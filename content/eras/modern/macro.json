@@ -1,0 +1,28 @@
+{
+  "start": {
+    "base_rate": 0.04125,
+    "inflation": 0.037,
+    "expected_inflation": 0.030,
+    "unemployment": 0.040,
+    "wage_growth": 0.030,
+    "output_gap": 0.0,
+    "annual_gdp": 32000000000000
+  },
+  "long_run": {
+    "inflation_target": 0.02,
+    "neutral_real_rate": 0.01,
+    "natural_unemployment": 0.042,
+    "potential_growth": 0.02,
+    "term_premium": 0.012,
+    "normal_credit_spread": 0.012
+  },
+  "monthly_randomness": {
+    "demand_shock": 0.0014,
+    "supply_shock": 0.0016,
+    "recession_chance": 0.008
+  },
+  "limits": {
+    "min_base_rate": 0.0,
+    "max_base_rate": 0.25
+  }
+}

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Unity never compiles this project, so it may use newer C#. -->
+    <LangVersion>latest</LangVersion>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>tycoon</AssemblyName>
+    <RootNamespace>Tycoon.Cli</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Screens/Screens.csproj" />
+    <ProjectReference Include="../../src/AdminTools/AdminTools.csproj" />
+    <ProjectReference Include="../../src/Content/Content.csproj" />
+  </ItemGroup>
+</Project>

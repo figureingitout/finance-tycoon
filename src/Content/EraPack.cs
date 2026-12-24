@@ -1,0 +1,151 @@
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Macro;
+using Tycoon.Sim.World;
+
+namespace Tycoon.Content
+{
+    /// <summary>An era, checked and ready to play.</summary>
+    public sealed class EraPack
+    {
+        /// <summary>The pack layout this version of the game reads.</summary>
+        public const int Format = 1;
+
+        private EraPack(string id, string name, string version, WorldSettings settings)
+        {
+            Id = id;
+            Name = name;
+            Version = version;
+            Settings = settings;
+        }
+
+        public string Id { get; }
+        public string Name { get; }
+        public string Version { get; }
+        public WorldSettings Settings { get; }
+
+        /// <summary>Loads a pack, or throws <see cref="PackException"/> listing everything wrong with it.</summary>
+        public static EraPack Load(IPackFiles files)
+        {
+            var problems = new List<PackProblem>();
+            EraPack? pack = Read(files, problems);
+            if (pack == null || problems.Count > 0) throw new PackException(problems);
+            return pack;
+        }
+
+        /// <summary>Lists every problem, or nothing if the pack is good.</summary>
+        public static IReadOnlyList<PackProblem> Validate(IPackFiles files)
+        {
+            var problems = new List<PackProblem>();
+            Read(files, problems);
+            return problems;
+        }
+
+        private static EraPack? Read(IPackFiles files, List<PackProblem> problems)
+        {
+            FieldReader? pack = FieldReader.Open(files, "pack.json", problems);
+            if (pack == null) return null;
+
+            int before = problems.Count;
+            int format = pack.WholeNumber("format", 1, int.MaxValue);
+            if (problems.Count == before && format != Format)
+            {
+                pack.Problem("format", "is " + format + ", but this version of the game reads format " + Format);
+                return null;
+            }
+
+            string id = pack.Text("id");
+            if (id.Length > 0 && !Regex.IsMatch(id, "^[a-z][a-z0-9_]{0,39}$"))
+                pack.Problem("id", "must be 1 to 40 lowercase letters, numbers or underscores, starting with a letter");
+            string name = pack.Text("name");
+            string version = pack.Text("version");
+            if (version.Length > 0 && !Regex.IsMatch(version, "^[0-9]{1,5}\\.[0-9]{1,5}\\.[0-9]{1,5}$"))
+                pack.Problem("version", "must look like 1.0.0");
+
+            before = problems.Count;
+            int lowest = pack.WholeNumber("min_engine_version", 1, 1_000_000);
+            int highest = pack.WholeNumber("max_engine_version", 1, 1_000_000);
+            if (problems.Count == before)
+            {
+                if (lowest > highest) pack.Problem("min_engine_version", "is above max_engine_version");
+                else if (GameWorld.EngineVersion < lowest || GameWorld.EngineVersion > highest)
+                    pack.Problem("min_engine_version", "and max_engine_version allow " + lowest + " to " + highest
+                        + ", but this game has engine version " + GameWorld.EngineVersion);
+            }
+
+            GameDate start = pack.Date("start_date");
+            if (start.Day != 1) pack.Problem("start_date", "must be the first day of a month");
+            Money cash = pack.Amount("starting_cash", 0, 1_000_000_000);
+
+            MacroSettings? macro = null;
+            FieldReader? list = pack.Section("files");
+            if (list != null)
+            {
+                string macroFile = list.Text("macro");
+                list.RejectUnknownFields();
+                if (macroFile.Length > 0)
+                {
+                    if (Regex.IsMatch(macroFile, "^[A-Za-z0-9_-]+\\.json$")) macro = ReadMacro(files, macroFile, problems);
+                    else list.Problem("macro", "must be a plain .json file name in the same folder");
+                }
+            }
+            pack.RejectUnknownFields();
+            return macro == null ? null : new EraPack(id, name, version, new WorldSettings(id, version, start, cash, macro));
+        }
+
+        private static MacroSettings? ReadMacro(IPackFiles files, string name, List<PackProblem> problems)
+        {
+            FieldReader? file = FieldReader.Open(files, name, problems);
+            if (file == null) return null;
+            var macro = new MacroSettings();
+
+            FieldReader? limits = file.Section("limits");
+            if (limits != null)
+            {
+                macro.MinBaseRate = limits.Rate("min_base_rate", 0m, 0.10m);
+                macro.MaxBaseRate = limits.Rate("max_base_rate", 0.01m, 0.50m);
+                if (macro.MinBaseRate >= macro.MaxBaseRate) limits.Problem("min_base_rate", "must be below max_base_rate");
+                limits.RejectUnknownFields();
+            }
+
+            FieldReader? start = file.Section("start");
+            if (start != null)
+            {
+                macro.BaseRate = start.Rate("base_rate", 0m, 0.50m);
+                if (limits != null && (macro.BaseRate < macro.MinBaseRate || macro.BaseRate > macro.MaxBaseRate))
+                    start.Problem("base_rate", "is outside the range set in limits");
+                macro.Inflation = start.Rate("inflation", -0.10m, 0.25m);
+                macro.ExpectedInflation = start.Rate("expected_inflation", -0.05m, 0.20m);
+                macro.Unemployment = start.Rate("unemployment", 0.01m, 0.30m);
+                macro.WageGrowth = start.Rate("wage_growth", -0.10m, 0.25m);
+                macro.OutputGap = start.Rate("output_gap", -0.15m, 0.10m);
+                macro.AnnualGdp = start.Amount("annual_gdp", 1_000_000m, 100_000_000_000_000m);
+                start.RejectUnknownFields();
+            }
+
+            FieldReader? longRun = file.Section("long_run");
+            if (longRun != null)
+            {
+                macro.InflationTarget = longRun.Rate("inflation_target", 0m, 0.10m);
+                macro.NeutralRealRate = longRun.Rate("neutral_real_rate", -0.02m, 0.06m);
+                macro.NaturalUnemployment = longRun.Rate("natural_unemployment", 0.01m, 0.15m);
+                macro.PotentialGrowth = longRun.Rate("potential_growth", -0.02m, 0.10m);
+                macro.TermPremium = longRun.Rate("term_premium", -0.02m, 0.05m);
+                macro.NormalCreditSpread = longRun.Rate("normal_credit_spread", 0m, 0.10m);
+                longRun.RejectUnknownFields();
+            }
+
+            FieldReader? random = file.Section("monthly_randomness");
+            if (random != null)
+            {
+                macro.DemandShockSize = random.Rate("demand_shock", 0m, 0.02m);
+                macro.SupplyShockSize = random.Rate("supply_shock", 0m, 0.02m);
+                macro.RecessionChance = random.Rate("recession_chance", 0m, 0.10m);
+                random.RejectUnknownFields();
+            }
+            file.RejectUnknownFields();
+            return macro;
+        }
+    }
+}

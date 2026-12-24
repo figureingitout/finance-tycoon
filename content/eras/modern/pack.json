@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "modern",
+  "name": "Modern",
+  "version": "0.1.0",
+  "min_engine_version": 1,
+  "max_engine_version": 1,
+  "start_date": "2027-01-01",
+  "starting_cash": 400.00,
+  "files": {
+    "macro": "macro.json"
+  }
+}

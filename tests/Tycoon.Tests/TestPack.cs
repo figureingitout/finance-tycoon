@@ -1,0 +1,44 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Tycoon.Content;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.World;
+
+namespace Tycoon.Tests;
+
+/// <summary>The real modern era pack, with optional edits held in memory.</summary>
+internal sealed class TestPack : IPackFiles
+{
+    public static readonly string Folder = Path.Combine(AppContext.BaseDirectory, "content", "eras", "modern");
+    public static readonly EraPack Modern = EraPack.Load(new FolderPackFiles(Folder));
+
+    private readonly Dictionary<string, string?> _files = new()
+    {
+        ["pack.json"] = File.ReadAllText(Path.Combine(Folder, "pack.json")),
+        ["macro.json"] = File.ReadAllText(Path.Combine(Folder, "macro.json")),
+    };
+
+    public string? Read(string name) => _files.GetValueOrDefault(name);
+
+    public TestPack Replace(string file, string old, string with)
+    {
+        string text = _files[file]!;
+        if (!text.Contains(old, StringComparison.Ordinal)) throw new ArgumentException($"{file} does not contain {old}");
+        _files[file] = text.Replace(old, with, StringComparison.Ordinal);
+        return this;
+    }
+
+    public TestPack Remove(string file)
+    {
+        _files[file] = null;
+        return this;
+    }
+
+    public static GameWorld NewWorld(ulong seed = 1) => new(seed, Modern.Settings);
+
+    public static void Run(GameWorld world, int days)
+    {
+        for (int i = 0; i < days * GameClock.TicksPerDay; i++) world.Tick();
+    }
+}

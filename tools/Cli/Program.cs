@@ -1,0 +1,114 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Threading.Tasks;
+using Tycoon.AdminTools;
+using Tycoon.Cli;
+using Tycoon.Content;
+using Tycoon.Screens;
+using Tycoon.Service;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Macro;
+using Tycoon.Sim.Markets;
+using Tycoon.Sim.World;
+
+const string Help = """
+    tycoon validate <pack folder>
+        Check an era pack and list every problem.
+    tycoon run <pack folder> [--seeds 200] [--years 30]
+        Play many games with nobody at the controls and check the economy stays believable.
+    tycoon record <pack folder> <file> [--seed 1] [--years 10]
+        Play one game with scripted actions and save its replay.
+    tycoon replay <pack folder> <file>
+        Play a replay again and check it gives the same result.
+    tycoon render <pack folder> <output folder> [--seed 1] [--years 10]
+        Draw the charts as SVG files.
+    """;
+
+try
+{
+    return await RunAsync(args);
+}
+catch (Exception error) when (error is PackException or InvalidDataException or IOException or ArgumentException)
+{
+    Console.Error.WriteLine(error.Message);
+    return 1;
+}
+
+static async Task<int> RunAsync(string[] args)
+{
+    if (args.Length == 0 || args[0] is "help" or "--help")
+    {
+        Console.WriteLine(Help);
+        return args.Length == 0 ? 2 : 0;
+    }
+
+    var places = new List<string>();
+    var options = new Dictionary<string, int> { ["--seeds"] = 200, ["--years"] = args[0] == "run" ? 30 : 10, ["--seed"] = 1 };
+    for (int i = 1; i < args.Length; i++)
+    {
+        if (!args[i].StartsWith("--", StringComparison.Ordinal))
+        {
+            places.Add(args[i]);
+            continue;
+        }
+        if (!options.ContainsKey(args[i])) throw new ArgumentException("Unknown option " + args[i] + ".\n\n" + Help);
+        if (i + 1 >= args.Length || !int.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out int value) || value < 1 || value > 1_000_000)
+            throw new ArgumentException(args[i] + " needs a whole number from 1 to 1000000.");
+        options[args[i++]] = value;
+    }
+    int wanted = args[0] is "validate" or "run" ? 1 : 2;
+    if (args[0] is not ("validate" or "run" or "record" or "replay" or "render") || places.Count != wanted)
+        throw new ArgumentException(Help);
+
+    var files = new FolderPackFiles(places[0]);
+    if (args[0] == "validate")
+    {
+        IReadOnlyList<PackProblem> problems = EraPack.Validate(files);
+        foreach (PackProblem problem in problems) Console.WriteLine(problem);
+        Console.WriteLine(problems.Count == 0 ? "The pack is good." : problems.Count + " problem(s) found.");
+        return problems.Count == 0 ? 0 : 1;
+    }
+
+    EraPack pack = EraPack.Load(files);
+    int years = Math.Min(options["--years"], 200);
+    switch (args[0])
+    {
+        case "run":
+            return MassRun.Run(pack, options["--seeds"], years);
+        case "record":
+        {
+            GameWorld world = ScriptedRun.Play((ulong)options["--seed"], pack.Settings, years);
+            var replay = Replay.Record(world);
+            File.WriteAllText(places[1], replay.ToJson() + "\n");
+            Console.WriteLine($"Saved {replay.Commands.Count} commands over {years} years. Final hash {replay.FinalHash:x16}.");
+            return 0;
+        }
+        case "replay":
+        {
+            ReplayOutcome outcome = Replay.FromJson(File.ReadAllText(places[1])).Run(pack.Settings);
+            Console.WriteLine(outcome.Message);
+            return outcome.Matched ? 0 : 1;
+        }
+        default:
+            await RenderAsync(pack, places[1], (ulong)options["--seed"], years);
+            return 0;
+    }
+}
+
+static async Task RenderAsync(EraPack pack, string folder, ulong seed, int years)
+{
+    Directory.CreateDirectory(folder);
+    var game = new LocalGameService(seed, pack);
+    for (int quarter = 0; quarter < years * 4; quarter++) game.SkipToNextQuarter();
+    ClockView clock = await game.GetClockAsync();
+    CandleSeries sample = SampleMarket.Create(seed, clock.Date, 500);
+    foreach (ChartRange range in new[] { ChartRange.Day, ChartRange.Week, ChartRange.Month, ChartRange.Year })
+    {
+        File.WriteAllText(Path.Combine(folder, "price-" + range.ToString().ToLowerInvariant() + ".svg"),
+            SvgWriter.Write(ChartScreens.Price("SAMPLE DATA", sample, range, 390, 560, 13)));
+    }
+    File.WriteAllText(Path.Combine(folder, "economy.svg"), SvgWriter.Write(await ChartScreens.EconomyAsync(game, 390, 360, 13)));
+    Console.WriteLine("Charts saved to " + folder);
+}
