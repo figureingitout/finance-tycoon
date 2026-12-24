@@ -1,0 +1,20 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AdminTools/AdminTools.csproj" />
+    <Project Path="src/Charts/Charts.csproj" />
+    <Project Path="src/Content/Content.csproj" />
+    <Project Path="src/Screens/Screens.csproj" />
+    <Project Path="src/Service/Service.csproj" />
+    <Project Path="src/Sim.Core/Sim.Core.csproj" />
+    <Project Path="src/Sim.Ledger/Sim.Ledger.csproj" />
+    <Project Path="src/Sim.Macro/Sim.Macro.csproj" />
+    <Project Path="src/Sim.Markets/Sim.Markets.csproj" />
+    <Project Path="src/Sim.World/Sim.World.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Tycoon.Tests/Tycoon.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Cli/Cli.csproj" />
+  </Folder>
+</Solution>

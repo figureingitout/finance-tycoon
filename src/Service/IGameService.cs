@@ -1,0 +1,99 @@
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Ledger;
+using Tycoon.Sim.Macro;
+using Tycoon.Sim.World;
+
+namespace Tycoon.Service
+{
+    /// <summary>
+    /// The only thing screens talk to. Every call is asynchronous because a future online version will answer
+    /// over the network. Later milestones add orders, portfolios, credit, taxes and property here.
+    /// </summary>
+    public interface IGameService
+    {
+        /// <summary>The only way to change the world.</summary>
+        ValueTask<CommandResult> SubmitAsync(Command command);
+
+        ValueTask<ClockView> GetClockAsync();
+        ValueTask<PlayerView> GetPlayerAsync();
+        ValueTask<MacroView> GetMacroAsync();
+
+        /// <summary>Every published figure of one kind, oldest first.</summary>
+        ValueTask<IReadOnlyList<PublishedFigure>> GetPublishedAsync(MacroNewsKind kind);
+
+        /// <summary>Streams events from now on. Each subscriber gets its own copy.</summary>
+        IAsyncEnumerable<GameEvent> SubscribeAsync(CancellationToken cancellation = default);
+
+        /// <summary>Pause and speed controls, or null in an online world, where everyone shares one clock.</summary>
+        ITimeControl? Time { get; }
+    }
+
+    public enum GameSpeed
+    {
+        Paused = 0,
+        Normal = 1,
+        Fast = 5,
+    }
+
+    public interface ITimeControl
+    {
+        GameSpeed Speed { get; set; }
+
+        /// <summary>Runs every hour up to the next quarter, with no shortcuts.</summary>
+        void SkipToNextQuarter();
+    }
+
+    public readonly struct ClockView
+    {
+        public readonly GameDate Date;
+        public readonly int Hour;
+        public readonly long Tick;
+        public readonly bool StockMarketOpen;
+
+        public ClockView(GameDate date, int hour, long tick, bool stockMarketOpen)
+        {
+            Date = date;
+            Hour = hour;
+            Tick = tick;
+            StockMarketOpen = stockMarketOpen;
+        }
+    }
+
+    public readonly struct PlayerView
+    {
+        public readonly string Name;
+        public readonly AccountId CashAccount;
+        public readonly Money Cash;
+
+        public PlayerView(string name, AccountId cashAccount, Money cash)
+        {
+            Name = name;
+            CashAccount = cashAccount;
+            Cash = cash;
+        }
+    }
+
+    /// <summary>What the public knows. Inflation, jobs and growth are the last released figures, not hidden live values.</summary>
+    public readonly struct MacroView
+    {
+        public readonly Fix BaseRate;
+        public readonly Fix Yield2Year;
+        public readonly Fix Yield10Year;
+        public readonly Fix Inflation;
+        public readonly Fix Unemployment;
+        public readonly Fix RealGrowth;
+
+        public MacroView(Fix baseRate, Fix yield2Year, Fix yield10Year, Fix inflation, Fix unemployment, Fix realGrowth)
+        {
+            BaseRate = baseRate;
+            Yield2Year = yield2Year;
+            Yield10Year = yield10Year;
+            Inflation = inflation;
+            Unemployment = unemployment;
+            RealGrowth = realGrowth;
+        }
+    }
+}

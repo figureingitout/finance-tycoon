@@ -1,0 +1,16 @@
+{
+  "name": "Tycoon.Sim.Markets",
+  "rootNamespace": "Tycoon.Sim.Markets",
+  "references": [
+    "Tycoon.Sim.Core"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

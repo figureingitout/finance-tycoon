@@ -9,3 +9,7 @@ app/Unity/Temp/
 app/Unity/Logs/
 app/Unity/UserSettings/
 app/Unity/Builds/
+app/Unity/Assets/StreamingAssets/
+app/Unity/Assets/Main.unity
+app/Unity/Packages/packages-lock.json
+*.meta

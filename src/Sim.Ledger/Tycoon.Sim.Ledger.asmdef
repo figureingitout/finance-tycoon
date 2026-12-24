@@ -1,0 +1,16 @@
+{
+  "name": "Tycoon.Sim.Ledger",
+  "rootNamespace": "Tycoon.Sim.Ledger",
+  "references": [
+    "Tycoon.Sim.Core"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

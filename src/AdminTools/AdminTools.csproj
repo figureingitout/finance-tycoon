@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>Tycoon.AdminTools</AssemblyName>
+    <RootNamespace>Tycoon.AdminTools</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Service/Service.csproj" />
+    <ProjectReference Include="../Sim.World/Sim.World.csproj" />
+    <ProjectReference Include="../Sim.Macro/Sim.Macro.csproj" />
+    <ProjectReference Include="../Sim.Core/Sim.Core.csproj" />
+  </ItemGroup>
+</Project>

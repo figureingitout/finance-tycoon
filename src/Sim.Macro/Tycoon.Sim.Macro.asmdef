@@ -1,0 +1,16 @@
+{
+  "name": "Tycoon.Sim.Macro",
+  "rootNamespace": "Tycoon.Sim.Macro",
+  "references": [
+    "Tycoon.Sim.Core"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

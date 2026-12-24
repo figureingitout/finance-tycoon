@@ -1,0 +1,110 @@
+name: iPhone build
+
+# Started by hand from the Actions tab. Sends a build to TestFlight.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone
+  cancel-in-progress: false
+
+env:
+  BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'com.figureingitout.financetycoon' }}
+
+jobs:
+  unity:
+    name: Make the Xcode project
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check that every secret is set
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          missing=0
+          for name in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD ASC_KEY_ID ASC_ISSUER_ID ASC_PRIVATE_KEY APPLE_TEAM_ID; do
+            if [ -z "${!name}" ]; then echo "::error::The secret $name is not set."; missing=1; fi
+          done
+          exit $missing
+      - uses: actions/checkout@v4
+      - name: Free disk space for Unity
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+      - uses: actions/cache@v4
+        with:
+          path: app/Unity/Library
+          key: unity-ios-${{ hashFiles('app/Unity/**', 'src/**') }}
+          restore-keys: unity-ios-
+      - uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00 # v4.8.2
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: app/Unity
+          targetPlatform: iOS
+          buildMethod: Tycoon.App.Editor.PhoneBuild.Run
+          versioning: Custom
+          version: 0.1.0
+          customParameters: -bundleId ${{ env.BUNDLE_ID }} -buildNumber ${{ github.run_number }}.${{ github.run_attempt }}
+      # An archive keeps the "may run" marks on Unity's scripts, which a plain upload loses.
+      - run: tar -czf xcode-project.tar.gz -C build/iOS iOS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xcode-project
+          path: xcode-project.tar.gz
+          retention-days: 1
+          compression-level: 0
+
+  testflight:
+    name: Sign and send to TestFlight
+    needs: unity
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: xcode-project
+      - name: Prepare the Xcode project
+        run: |
+          xcodebuild -version
+          tar -xzf xcode-project.tar.gz
+          icons=iOS/Unity-iPhone/Images.xcassets/AppIcon.appiconset
+          rm -rf "$icons" && mkdir -p "$icons"
+          cp app/ios/icon.png app/ios/Contents.json "$icons/"
+          # The app has no encryption of its own, so Apple does not need to ask about it on every build.
+          plutil -replace ITSAppUsesNonExemptEncryption -bool NO iOS/Info.plist
+      # Signing happens in the next step. Signing here too would need a registered test iPhone.
+      - name: Compile
+        run: |
+          xcodebuild archive -project iOS/Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release \
+            -destination generic/platform=iOS -archivePath "$RUNNER_TEMP/game.xcarchive" CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Sign and upload
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          key="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$key"' EXIT
+          (umask 077 && printf '%s\n' "$ASC_PRIVATE_KEY" > "$key")
+          options="$RUNNER_TEMP/export.plist"
+          plutil -create xml1 "$options"
+          plutil -insert method -string app-store-connect "$options"
+          plutil -insert destination -string upload "$options"
+          plutil -insert signingStyle -string automatic "$options"
+          plutil -insert teamID -string "$APPLE_TEAM_ID" "$options"
+          plutil -insert manageAppVersionAndBuildNumber -bool NO "$options"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/game.xcarchive" -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$options" -allowProvisioningUpdates \
+            -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
