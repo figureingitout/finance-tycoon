@@ -1,0 +1,11 @@
+artifacts/
+bin/
+obj/
+*.user
+.vs/
+.idea/
+app/Unity/Library/
+app/Unity/Temp/
+app/Unity/Logs/
+app/Unity/UserSettings/
+app/Unity/Builds/
