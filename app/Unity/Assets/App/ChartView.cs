@@ -72,11 +72,7 @@ namespace Tycoon.App
             var mesh = new MeshBuilder(context);
             foreach (BoxShape box in _drawing.Boxes)
             {
-                Color32 color = Palette.Of(box.Ink);
-                mesh.Box(box.X, box.Y, box.Width, box.Height, color);
-                const float edge = 1.25f;
-                if (box.Hollow && box.Width > edge * 2 && box.Height > edge * 2)
-                    mesh.Box(box.X + edge, box.Y + edge, box.Width - edge * 2, box.Height - edge * 2, Palette.Of(Ink.Panel));
+                mesh.Box(box.X, box.Y, box.Width, box.Height, Palette.Of(box.Ink));
             }
             foreach (LineShape line in _drawing.Lines)
             {

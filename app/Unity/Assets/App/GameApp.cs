@@ -94,7 +94,7 @@ namespace Tycoon.App
             _root = document.rootVisualElement;
             _root.style.flexGrow = 1;
             _root.style.backgroundColor = (Color)Palette.Of(Ink.Background);
-            _root.style.unityFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            _root.style.unityFontDefinition = FontDefinition.FromFont( Resources.Load<Font>("Fonts/Inter"));
             _text = 13 * Mathf.Clamp(AccessibilitySettings.fontScale, 1f, 1.6f);
             ApplySafeArea();
         }
@@ -283,7 +283,10 @@ namespace Tycoon.App
             button.style.flexGrow = 1;
             button.style.fontSize = _text;
             button.style.color = (Color)Palette.Of(Ink.Text);
-            button.style.backgroundColor = (Color)Palette.Of(Ink.Panel);
+            button.style.backgroundColor = (Color)Palette.Surface;
+            button.style.borderTopLeftRadius = button.style.borderTopRightRadius = 12;
+            button.style.borderBottomLeftRadius = button.style.borderBottomRightRadius = 12;
+            button.style.borderTopWidth = button.style.borderBottomWidth = button.style.borderLeftWidth = button.style.borderRightWidth = 0;
             _buttons.Add(button);
             return button;
         }

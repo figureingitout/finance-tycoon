@@ -8,23 +8,26 @@ namespace Tycoon.Cli
     /// <summary>Draws a chart as SVG, so charts can be checked without a phone or Unity.</summary>
     internal static class SvgWriter
     {
-        /// <summary>Placeholder colors until the visual style is chosen. Blue is up and orange is down, which stays
-        /// readable with common color blindness.</summary>
+        /// <summary>The approved look. Keep in step with Palette in app/Unity.</summary>
         private static string Color(Ink ink) => ink switch
         {
-            Ink.Background => "#0b0f14",
-            Ink.Panel => "#121821",
-            Ink.Grid => "#26303c",
-            Ink.Text => "#f2f5f8",
-            Ink.QuietText => "#9aa7b5",
-            Ink.Up => "#4da3ff",
-            Ink.Down => "#ff9f43",
-            Ink.FastAverage => "#e8d36b",
-            Ink.SlowAverage => "#c792ea",
-            Ink.Level => "#8fb8a8",
-            Ink.LineA => "#4da3ff",
-            Ink.LineB => "#ff9f43",
-            _ => "#c792ea",
+            Ink.Background => "#0f1012",
+            Ink.Panel => "#0f1012",
+            Ink.Grid => "#2b2d33",
+            Ink.Text => "#f4f4f5",
+            Ink.QuietText => "#a0a3ab",
+            Ink.Up => "#5aa9f7",
+            Ink.Down => "#f08a45",
+            Ink.UpCandle => "#3d94f0",
+            Ink.DownCandle => "#e8772e",
+            Ink.FastAverage => "#a0a3ab",
+            Ink.SlowAverage => "#f4f4f5",
+            Ink.Level => "#8d9099",
+            Ink.Volume => "#3a3d44",
+            Ink.LineA => "#5aa9f7",
+            Ink.LineB => "#f08a45",
+            Ink.LineC => "#f4f4f5",
+            _ => throw new System.ArgumentOutOfRangeException(nameof(ink)),
         };
 
         public static string Write(Drawing drawing)
@@ -34,7 +37,7 @@ namespace Tycoon.Cli
             svg.Append("<title>").Append(WebUtility.HtmlEncode(drawing.Summary)).Append("</title>\n");
             foreach (BoxShape b in drawing.Boxes)
             {
-                string paint = b.Hollow ? $"fill=\"{Color(Ink.Panel)}\" stroke=\"{Color(b.Ink)}\" stroke-width=\"1.25\"" : $"fill=\"{Color(b.Ink)}\"";
+                string paint = $"fill=\"{Color(b.Ink)}\"";
                 svg.Append(CultureInfo.InvariantCulture, $"<rect x=\"{b.X:0.##}\" y=\"{b.Y:0.##}\" width=\"{b.Width:0.##}\" height=\"{b.Height:0.##}\" {paint}/>\n");
             }
             foreach (LineShape l in drawing.Lines)

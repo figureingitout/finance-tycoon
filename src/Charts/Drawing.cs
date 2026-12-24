@@ -12,9 +12,12 @@ namespace Tycoon.Charts
         QuietText,
         Up,
         Down,
+        UpCandle,
+        DownCandle,
         FastAverage,
         SlowAverage,
         Level,
+        Volume,
         LineA,
         LineB,
         LineC,
@@ -32,17 +35,13 @@ namespace Tycoon.Charts
         public readonly float X, Y, Width, Height;
         public readonly Ink Ink;
 
-        /// <summary>Hollow boxes mark falling prices, so direction never depends on color alone.</summary>
-        public readonly bool Hollow;
-
-        public BoxShape(float x, float y, float width, float height, Ink ink, bool hollow = false)
+        public BoxShape(float x, float y, float width, float height, Ink ink)
         {
             X = x;
             Y = y;
             Width = width;
             Height = height;
             Ink = ink;
-            Hollow = hollow;
         }
     }
 
