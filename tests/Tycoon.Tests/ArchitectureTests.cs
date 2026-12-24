@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Xml.Linq;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
+using Newtonsoft.Json.Linq;
 using Xunit;
 
 namespace Tycoon.Tests;
@@ -75,6 +77,26 @@ public class ArchitectureTests
         {
             using ModuleDefinition module = Open(name);
             Assert.DoesNotContain(module.AssemblyReferences, r => r.Name == "Tycoon.AdminTools");
+        }
+    }
+
+    /// <summary>Unity builds the same code from its own project files, so both sets must agree.</summary>
+    [Fact]
+    public void Unity_project_files_match_the_dotnet_ones()
+    {
+        string[] projects = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "projects"), "*.csproj", SearchOption.AllDirectories);
+        Assert.Equal(10, projects.Length);
+        foreach (string project in projects)
+        {
+            string name = Path.GetFileNameWithoutExtension(project), folder = Path.GetDirectoryName(project)!;
+            XDocument source = XDocument.Load(project);
+            JObject unity = JObject.Parse(File.ReadAllText(Path.Combine(folder, "Tycoon." + name + ".asmdef")));
+            Assert.Equal("Tycoon." + name, (string?)unity["name"]);
+            Assert.True((bool)unity["noEngineReferences"]!);
+            Assert.Equal(
+                source.Descendants("ProjectReference").Select(r => "Tycoon." + Path.GetFileNameWithoutExtension(r.Attribute("Include")!.Value)).Order(),
+                unity["references"]!.Select(r => (string)r!).Order());
+            Assert.Equal("-checked+\n-nullable:enable\n", File.ReadAllText(Path.Combine(folder, "csc.rsp")).ReplaceLineEndings("\n"));
         }
     }
 }

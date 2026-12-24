@@ -1,0 +1,7 @@
+{
+  "name": "com.tycoon.admintools",
+  "displayName": "Tycoon AdminTools",
+  "version": "0.1.0",
+  "unity": "6000.3",
+  "description": "Part of the game. Plain C# with no Unity code."
+}

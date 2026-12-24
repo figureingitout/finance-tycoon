@@ -17,6 +17,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="../../content/**" LinkBase="content" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/**/*.csproj;../../src/**/*.asmdef;../../src/**/csc.rsp" LinkBase="projects" CopyToOutputDirectory="PreserveNewest" />
     <None Include="golden/**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

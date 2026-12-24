@@ -6,6 +6,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Tycoon.AdminTools;
+using Tycoon.Screens;
 using Tycoon.Service;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Macro;
@@ -152,4 +153,15 @@ public class ServiceTests
     [InlineData("{\"format\": 1, \"commands\": [5]}")]
     [InlineData("{\"format\": 99999999999999999999, \"commands\": []}")]
     public void A_damaged_replay_file_gives_a_clear_error(string json) => Assert.Throws<InvalidDataException>(() => Replay.FromJson(json));
+
+    [Fact]
+    public void News_reads_as_short_headlines()
+    {
+        var world = TestPack.NewWorld();
+        TestPack.Run(world, 60);
+        string[] headlines = world.TakeEvents().Select(NewsText.Headline).OfType<string>().ToArray();
+        Assert.StartsWith("2027-01-01  Unemployment ", headlines[0]);
+        Assert.Contains(headlines, h => h.StartsWith("2027-01-20  Central Bank ", StringComparison.Ordinal));
+        Assert.All(headlines, h => Assert.InRange(h.Length, 20, 60));
+    }
 }

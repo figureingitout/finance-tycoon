@@ -1,0 +1,18 @@
+{
+  "dependencies": {
+    "com.tycoon.admintools": "file:../../../src/AdminTools",
+    "com.tycoon.charts": "file:../../../src/Charts",
+    "com.tycoon.content": "file:../../../src/Content",
+    "com.tycoon.screens": "file:../../../src/Screens",
+    "com.tycoon.service": "file:../../../src/Service",
+    "com.tycoon.sim-core": "file:../../../src/Sim.Core",
+    "com.tycoon.sim-ledger": "file:../../../src/Sim.Ledger",
+    "com.tycoon.sim-macro": "file:../../../src/Sim.Macro",
+    "com.tycoon.sim-markets": "file:../../../src/Sim.Markets",
+    "com.tycoon.sim-world": "file:../../../src/Sim.World",
+    "com.unity.nuget.newtonsoft-json": "3.2.1",
+    "com.unity.modules.accessibility": "1.0.0",
+    "com.unity.modules.uielements": "1.0.0",
+    "com.unity.modules.jsonserialize": "1.0.0"
+  }
+}

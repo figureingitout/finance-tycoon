@@ -1,0 +1,23 @@
+{
+  "name": "Tycoon.App",
+  "rootNamespace": "Tycoon.App",
+  "references": [
+    "Tycoon.Sim.Core",
+    "Tycoon.Sim.Macro",
+    "Tycoon.Sim.Markets",
+    "Tycoon.Sim.World",
+    "Tycoon.Content",
+    "Tycoon.Charts",
+    "Tycoon.Service",
+    "Tycoon.Screens"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

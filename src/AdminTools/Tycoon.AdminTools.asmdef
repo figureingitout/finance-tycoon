@@ -1,0 +1,21 @@
+{
+  "name": "Tycoon.AdminTools",
+  "rootNamespace": "Tycoon.AdminTools",
+  "references": [
+    "Tycoon.Service",
+    "Tycoon.Sim.World",
+    "Tycoon.Sim.Macro",
+    "Tycoon.Sim.Core"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "TYCOON_ADMIN_TOOLS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": true
+}
