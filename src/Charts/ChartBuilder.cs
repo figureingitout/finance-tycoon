@@ -95,17 +95,16 @@ namespace Tycoon.Charts
             {
                 ChartCandle candle = candles[i];
                 float x = left + slot * (i - first + 0.5f);
-                bool up = candle.Close >= candle.Open;
-                Ink ink = up ? Ink.Up : Ink.Down;
+                Ink ink = candle.Close >= candle.Open ? Ink.UpCandle : Ink.DownCandle;
                 float bodyTop = price.Y(Math.Max(candle.Open, candle.Close));
                 float bodyBottom = price.Y(Math.Min(candle.Open, candle.Close));
                 drawing.Lines.Add(new LineShape(x, price.Y(candle.High), x, bodyTop, 1.25f, ink));
                 drawing.Lines.Add(new LineShape(x, bodyBottom, x, price.Y(candle.Low), 1.25f, ink));
-                drawing.Boxes.Add(new BoxShape(x - bar / 2, bodyTop, bar, Math.Max(1.25f, bodyBottom - bodyTop), ink, !up));
+                drawing.Boxes.Add(new BoxShape(x - bar / 2, bodyTop, bar, Math.Max(1.25f, bodyBottom - bodyTop), ink));
                 if (busiest > 0)
                 {
                     float size = (float)(candle.Volume / busiest) * (volumeBottom - volumeTop);
-                    drawing.Boxes.Add(new BoxShape(x - bar / 2, volumeBottom - size, bar, size, ink, !up));
+                    drawing.Boxes.Add(new BoxShape(x - bar / 2, volumeBottom - size, bar, size, Ink.Volume));
                 }
             }
 
@@ -179,7 +178,7 @@ namespace Tycoon.Charts
         {
             double start = candles[first].Open, last = candles[candles.Count - 1].Close;
             double change = last - start;
-            string sign = change >= 0 ? "+" : "-";
+            string sign = change >= 0 ? "\u25B2 +" : "\u25BC -";
             string text = sign + Math.Abs(change).ToString("0.00", CultureInfo.InvariantCulture) + " (" + Percent(Math.Abs(change) / start) + ")";
             drawing.Labels.Add(new LabelShape(left, top + textSize * 0.5f, textSize, title, Ink.QuietText, TextAlign.Left));
             drawing.Labels.Add(new LabelShape(left, top + textSize * 2.2f, textSize * 1.9f, Price(last), Ink.Text, TextAlign.Left));

@@ -4,27 +4,33 @@ using UnityEngine;
 namespace Tycoon.App
 {
     /// <summary>
-    /// Placeholder colors until the visual style is chosen. Blue is up and orange is down, which stays readable
-    /// with common color blindness. Keep in step with SvgWriter in tools/Cli.
+    /// The look approved on December 24, 2026: near-black gray with blue. Blue is up and orange is down, which
+    /// stays readable with common color blindness. Keep in step with SvgWriter in tools/Cli.
     /// </summary>
     public static class Palette
     {
         private static readonly Color32[] Colors =
         {
-            Rgb(0x0b0f14), // Background
-            Rgb(0x121821), // Panel
-            Rgb(0x26303c), // Grid
-            Rgb(0xf2f5f8), // Text
-            Rgb(0x9aa7b5), // QuietText
-            Rgb(0x4da3ff), // Up
-            Rgb(0xff9f43), // Down
-            Rgb(0xe8d36b), // FastAverage
-            Rgb(0xc792ea), // SlowAverage
-            Rgb(0x8fb8a8), // Level
-            Rgb(0x4da3ff), // LineA
-            Rgb(0xff9f43), // LineB
-            Rgb(0xc792ea), // LineC
+            Rgb(0x0f1012), // Background
+            Rgb(0x0f1012), // Panel
+            Rgb(0x2b2d33), // Grid
+            Rgb(0xf4f4f5), // Text
+            Rgb(0xa0a3ab), // QuietText
+            Rgb(0x5aa9f7), // Up
+            Rgb(0xf08a45), // Down
+            Rgb(0x3d94f0), // UpCandle
+            Rgb(0xe8772e), // DownCandle
+            Rgb(0xa0a3ab), // FastAverage
+            Rgb(0xf4f4f5), // SlowAverage
+            Rgb(0x8d9099), // Level
+            Rgb(0x3a3d44), // Volume
+            Rgb(0x5aa9f7), // LineA
+            Rgb(0xf08a45), // LineB
+            Rgb(0xf4f4f5), // LineC
         };
+
+        /// <summary>Quiet buttons and cards.</summary>
+        public static readonly Color32 Surface = Rgb(0x1b1c20);
 
         public static Color32 Of(Ink ink) => Colors[(int)ink];
 

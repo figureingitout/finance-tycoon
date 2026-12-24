@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Tycoon.Charts;
 using Tycoon.Screens;
@@ -118,12 +120,13 @@ public class ChartTests
     }
 
     [Fact]
-    public void Direction_never_depends_on_color_alone()
+    public void Direction_is_shown_by_color_sign_and_words()
     {
         ChartCandle[] candles = { new("a", 10, 12, 9, 11, 1), new("b", 11, 12, 8, 9, 1) };
         Drawing chart = ChartBuilder.Candles("Test", candles, 2, 390, 560, 13);
-        Assert.All(chart.Boxes.Where(b => b.Ink == Ink.Up), b => Assert.False(b.Hollow));
-        Assert.All(chart.Boxes.Where(b => b.Ink == Ink.Down), b => Assert.True(b.Hollow));
+        Assert.Single(chart.Boxes, b => b.Ink == Ink.UpCandle);
+        Assert.Single(chart.Boxes, b => b.Ink == Ink.DownCandle);
+        Assert.Contains(chart.Labels, l => l.Text == "\u25BC -1.00 (10.0%)");
         Assert.Contains("down 10.0%", chart.Summary);
     }
 
@@ -136,5 +139,15 @@ public class ChartTests
         string summary = (await ChartScreens.EconomyAsync(game, 390, 360, 13)).Summary;
         Assert.StartsWith("Economy, Jan 2027 to Jan 2029. Base rate 4.1% to ", summary);
         Assert.Contains("Unemployment 4.0% to", summary);
+    }
+
+    [Fact]
+    public void The_phone_and_the_renderer_use_the_same_colors()
+    {
+        string folder = Path.Combine(AppContext.BaseDirectory, "palettes");
+        string[] phone = Regex.Matches(File.ReadAllText(Path.Combine(folder, "Palette.cs")), @"Rgb\(0x(\w{6})\), // (\w+)").Select(m => m.Groups[2].Value + " " + m.Groups[1].Value).ToArray();
+        string[] renderer = Regex.Matches(File.ReadAllText(Path.Combine(folder, "SvgWriter.cs")), @"Ink\.(\w+) => ""#(\w{6})""").Select(m => m.Groups[1].Value + " " + m.Groups[2].Value).ToArray();
+        Assert.Equal(Enum.GetNames<Ink>(), phone.Select(c => c.Split(' ')[0]));
+        Assert.Equal(phone, renderer);
     }
 }
