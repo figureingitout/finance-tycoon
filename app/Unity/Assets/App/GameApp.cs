@@ -35,6 +35,7 @@ namespace Tycoon.App
         private ChartView _chart = null!;
         private Label _date = null!;
         private Label _news = null!;
+        private AccessibilityNode? _dateNode, _chartNode, _newsNode;
         private ChartRange? _range;
         private float _text = 13;
         private float _milliseconds;
@@ -224,26 +225,35 @@ namespace Tycoon.App
         private void DescribeForVoiceOver()
         {
             if (!AssistiveSupport.isScreenReaderEnabled) return;
-            var hierarchy = new AccessibilityHierarchy();
-            Describe(hierarchy, _date, _date.text, AccessibilityRole.StaticText);
-            foreach (Button button in _buttons)
+
+            // Built once and then only reworded, because replacing it would lose the listener's place.
+            if (_dateNode == null || _chartNode == null || _newsNode == null)
             {
-                AccessibilityNode node = Describe(hierarchy, button, button.tooltip, AccessibilityRole.Button);
-                var action = (Action)button.userData;
-                node.invoked += () =>
+                var hierarchy = new AccessibilityHierarchy();
+                _dateNode = Describe(hierarchy, _date, AccessibilityRole.StaticText);
+                foreach (Button button in _buttons)
                 {
-                    action();
-                    return true;
-                };
+                    AccessibilityNode node = Describe(hierarchy, button, AccessibilityRole.Button);
+                    node.label = button.tooltip;
+                    var action = (Action)button.userData;
+                    node.invoked += () =>
+                    {
+                        action();
+                        return true;
+                    };
+                }
+                _chartNode = Describe(hierarchy, _chart, AccessibilityRole.Image);
+                _newsNode = Describe(hierarchy, _news, AccessibilityRole.StaticText);
+                AssistiveSupport.activeHierarchy = hierarchy;
             }
-            Describe(hierarchy, _chart, _chart.Summary, AccessibilityRole.Image);
-            Describe(hierarchy, _news, _news.text, AccessibilityRole.StaticText);
-            AssistiveSupport.activeHierarchy = hierarchy;
+            _dateNode.label = _date.text;
+            _chartNode.label = _chart.Summary;
+            _newsNode.label = _news.text;
         }
 
-        private static AccessibilityNode Describe(AccessibilityHierarchy hierarchy, VisualElement element, string label, AccessibilityRole role)
+        private static AccessibilityNode Describe(AccessibilityHierarchy hierarchy, VisualElement element, AccessibilityRole role)
         {
-            AccessibilityNode node = hierarchy.AddNode(label);
+            AccessibilityNode node = hierarchy.AddNode("");
             node.role = role;
             float scale = Mathf.Min(Screen.width, Screen.height) / DesignWidth;
             node.frameGetter = () =>

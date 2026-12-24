@@ -58,7 +58,7 @@ namespace Tycoon.App
             label.style.left = shape.X;
             label.style.top = shape.Y;
             label.style.fontSize = shape.Size;
-            label.style.color = Palette.Of(shape.Ink);
+            label.style.color = (Color)Palette.Of(shape.Ink);
             Color patch = Palette.Of(Ink.Panel);
             patch.a = 0.85f;
             label.style.backgroundColor = shape.Backed ? patch : Color.clear;
