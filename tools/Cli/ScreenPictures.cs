@@ -102,6 +102,12 @@ namespace Tycoon.Cli
                 FirmsView firms = await game.GetFirmsAsync();
                 app.Show("firm:" + firms.ForSale.OrderByDescending(firm => firm.Asking).First().Number);
                 await Shoot("firm-for-sale");
+                FirmQuote? carrier = firms.ForSale.Find(firm => game.GetFirmAsync(firm.Number).AsTask().Result!.Carries.Length > 0);
+                if (carrier != null)
+                {
+                    app.Show("firm:" + carrier.Number);
+                    await Shoot("firm-carrier");
+                }
                 int mine = firms.Mine[0].Number;
                 foreach (string page in new[] { "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell" })
                 {
@@ -164,9 +170,9 @@ namespace Tycoon.Cli
         private static async Task BuyFirmAsync(LocalGameService game)
         {
             GameWorld world = game.World;
-            foreach (FirmQuote offer in (await game.GetFirmsAsync()).ForSale.OrderBy(firm => firm.Asking))
+            foreach (FirmQuote offer in (await game.GetFirmsAsync()).ForSale.OrderBy(firm => firm.Profit * Fix.FromInt(5) < firm.Asking).ThenBy(firm => firm.Asking))
             {
-                if ((await game.GetFirmAsync(offer.Number))!.Materials.Count < 2 || offer.Profit * Fix.FromInt(5) < offer.Asking) continue;
+                if ((await game.GetFirmAsync(offer.Number))!.Materials.Count < 2) continue;
                 world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, offer.Asking));
                 if (!(await game.SubmitAsync(new BuyFirm(offer.Number, offer.Asking))).Accepted) continue;
                 FirmView firm = (await game.GetFirmAsync(offer.Number))!;
