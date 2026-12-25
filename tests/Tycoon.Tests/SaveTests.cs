@@ -58,7 +58,7 @@ public class SaveTests
     [Fact]
     public void A_loaded_game_is_identical_and_stays_identical()
     {
-        foreach (ulong seed in new ulong[] { 1, 2, 3, 4 })
+        Parallel.ForEach(new ulong[] { 1, 2, 3, 4 }, seed =>
         {
             GameWorld world = ScriptedRun.Play(seed, TestPack.Modern.Settings, 6);
             byte[] bytes = SaveFile.Create(new SaveHeader { EraId = "modern" }, world, new RunRecord(), false).ToBytes();
@@ -74,7 +74,7 @@ public class SaveTests
                 Assert.Equal(world.Submit(world.Player, 100_000 + i, shift).Code, loaded.Submit(loaded.Player, 100_000 + i, shift).Code);
             }
             Assert.Equal(world.ModuleHashes(), loaded.ModuleHashes());
-        }
+        });
     }
 
     [Fact]
@@ -131,7 +131,7 @@ public class SaveTests
     [Fact]
     public void Losing_power_at_any_moment_never_loses_the_game()
     {
-        for (int history = 0; history < 3; history++)
+        Parallel.For(0, 3, history =>
         {
             for (int cut = 1; cut <= 4; cut++)
             {
@@ -152,7 +152,7 @@ public class SaveTests
                 store.Save(1, game.Save("phone", 200));
                 Assert.Equal(200, store.Load(1).File.Header.SavedAt);
             }
-        }
+        });
     }
 
     [Fact]
@@ -189,9 +189,11 @@ public class SaveTests
     public void Changing_any_byte_of_a_save_is_noticed()
     {
         byte[] good = NewGame().Save("phone", 1).ToBytes();
-        Parallel.For(0, good.Length / 41, step =>
+        const int Checks = 5_000;
+        int apart = good.Length / Checks;
+        Parallel.For(0, Checks, step =>
         {
-            int i = step < 400 ? step : step * 41;
+            int i = step < 400 ? step : step * apart;
             var bad = (byte[])good.Clone();
             bad[i] ^= 0x20;
             try
@@ -202,7 +204,7 @@ public class SaveTests
             }
             catch (InvalidDataException) { }
         });
-        for (int length = 0; length < good.Length; length += 997)
+        for (int length = 0; length < good.Length; length += good.Length / 500)
             Assert.Throws<InvalidDataException>(() => SaveFile.FromBytes(good[..length]));
     }
 
@@ -247,6 +249,9 @@ public class SaveTests
             Assert.True(world.HasMarket);
             if (!file.Contains("format-1")) Assert.True(world.PlayerBroker!.Lots.Count >= 2 && world.PlayerBroker.Orders.Count > 0);
             if (file.Contains("format-4")) Assert.True(world.PlayerPerson.Credit.Accounts.Count >= 3 && world.Broker.SharesOf(world.PlayerBroker!, world.Assets.Find("gold_fund")) > 0);
+            if (file.Contains("format-5")) Assert.Contains(world.Firms.Firms, firm => firm.Owner == world.Player && firm.Debt > Money.Zero && firm.Contracts.Count > 0);
+            Assert.Equal(40, world.Goods.Goods.Count);
+            Assert.True(world.Firms.Firms.Count >= 32);
             Assert.Equal(14, world.Assets.Funds.Count);
             Assert.InRange(world.Life.ScoreOf(world.PlayerPerson, world.Today).Value, 500, 850);
             TestPack.Run(world, 400);

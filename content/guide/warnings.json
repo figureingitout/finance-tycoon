@@ -65,6 +65,36 @@
       "title": "File for bankruptcy?",
       "text": "This cannot be undone. Your investments and most of your cash go to the people you owe, your cards close and your score drops. You cannot file again for four years. In exchange every debt is gone.",
       "confirm": "File for bankruptcy"
+    },
+    {
+      "id": "buy_firm",
+      "title": "Buy this business?",
+      "text": "The price leaves your bank account today, plus 2% for the paperwork. Its loans and problems come with it. A business can lose money and can fail, and selling it again takes time.",
+      "confirm": "Make the offer"
+    },
+    {
+      "id": "guarantee",
+      "title": "Guarantee this loan yourself?",
+      "text": "If the business cannot pay, you have to. What is left of the loan then becomes your own debt, and paying it late hurts your credit score.",
+      "confirm": "Borrow and guarantee"
+    },
+    {
+      "id": "close_site",
+      "title": "Close one of its places?",
+      "text": "The people there lose their work, and you get back only about half of what the machines are worth. Opening one again costs the full price.",
+      "confirm": "Close it"
+    },
+    {
+      "id": "sell_firm",
+      "title": "Sell it today?",
+      "text": "You get about three quarters of what it is worth. A buyer who has time to look would pay more.",
+      "confirm": "Sell it now"
+    },
+    {
+      "id": "close_firm",
+      "title": "Close this business for good?",
+      "text": "Its things are sold for part of their worth, and debts are paid first. This cannot be undone.",
+      "confirm": "Close it"
     }
   ]
 }

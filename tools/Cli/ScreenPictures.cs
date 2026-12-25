@@ -10,6 +10,7 @@ using Tycoon.Screens.Layout;
 using Tycoon.Service;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.World;
@@ -29,7 +30,7 @@ namespace Tycoon.Cli
             {
                 var session = new GameSession(pack, new SaveStore(Path.Combine(saves, "saves")), "pictures", () => 1_798_200_000_000, shared);
                 var settings = new DeviceSettings();
-                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.5.0", SelfTest = () => "" });
+                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.6.0", SelfTest = () => "" });
                 var options = new LayoutOptions { Width = 440, Height = 956, Safe = new Edges(59, 0, 34, 0) };
                 string art = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Art"))).AbsoluteUri;
                 string fonts = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Fonts"))).AbsoluteUri;
@@ -78,6 +79,27 @@ namespace Tycoon.Cli
                 app.ShowSheet("order:peach_bond:buy");
                 await Shoot("order-bond");
                 await (await app.BuildAsync()).Sheet!.Help!.Run();
+                app.Show("market");
+                await (await app.BuildAsync()).Page.AllButtons().First(button => button.Label == "Goods").Run();
+                await Shoot("market-goods");
+                app.Show("good:framing_lumber");
+                await Shoot("good");
+                app.Show("companies");
+                app.Show("firms");
+                await Shoot("firms");
+                FirmsView firms = await game.GetFirmsAsync();
+                app.Show("firm:" + firms.ForSale.OrderByDescending(firm => firm.Asking).First().Number);
+                await Shoot("firm-for-sale");
+                int mine = firms.Mine[0].Number;
+                foreach (string page in new[] { "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell" })
+                {
+                    app.Show(page + ":" + mine);
+                    await Shoot(page);
+                }
+                FirmReport books = (await game.GetFirmAsync(mine))!.Reports[0];
+                app.ShowSheet("firmbooks:" + mine + ":" + books.Year + "-" + books.Quarter);
+                await Shoot("firmbooks");
+                await (await app.BuildAsync()).Sheet!.Help!.Run();
                 IReadOnlyList<QuoteView> quotes = (await game.GetMarketAsync()).Quotes;
                 string own = (await game.GetPortfolioAsync()).Positions.Where(p => p.Quote.Kind == AssetKind.Share).OrderByDescending(p => p.Value).First().Quote.Id;
                 string wild = quotes.OrderByDescending(q => q.IsHot).ThenByDescending(q => q.IsWild).First().Id;
@@ -124,6 +146,23 @@ namespace Tycoon.Cli
             Console.WriteLine("Screens saved to " + folder);
         }
 
+        /// <summary>An inheritance pays for a business that uses materials, with one long price deal.</summary>
+        private static async Task BuyFirmAsync(LocalGameService game)
+        {
+            GameWorld world = game.World;
+            foreach (FirmQuote offer in (await game.GetFirmsAsync()).ForSale.OrderBy(firm => firm.Asking))
+            {
+                if ((await game.GetFirmAsync(offer.Number))!.Materials.Count < 2 || offer.Profit * Fix.FromInt(5) < offer.Asking) continue;
+                world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, offer.Asking));
+                if (!(await game.SubmitAsync(new BuyFirm(offer.Number, offer.Asking))).Accepted) continue;
+                FirmView firm = (await game.GetFirmAsync(offer.Number))!;
+                await game.SubmitAsync(new SetFirmPlan(offer.Number, firm.NextPlan, true));
+                await game.SubmitAsync(new SignContract(offer.Number, firm.Materials[0].Good, 24, Fix.Ratio(1, 2)));
+                return;
+            }
+            throw new InvalidOperationException("No business to buy. Try another seed.");
+        }
+
         private static void Hours(LocalGameService game, int hours)
         {
             game.Speed = GameSpeed.Normal;
@@ -149,6 +188,7 @@ namespace Tycoon.Cli
                     if (life.Cash > life.BrokerageMinimum * Fix.FromInt(2)) await game.SubmitAsync(new OpenBrokerage(life.BrokerageMinimum));
                     continue;
                 }
+                if (month == years * 12 - 20) await BuyFirmAsync(game);
                 if (life.Cash > Money.FromUnits(6_000)) await game.SubmitAsync(new MoveBrokerageCash(life.Cash - Money.FromUnits(5_000), true));
                 while (!(await game.GetClockAsync()).StockMarketOpen) Hours(game, 1);
 

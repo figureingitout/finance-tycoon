@@ -1,8 +1,10 @@
 using System.Collections.Generic;
+using System.Globalization;
 using Tycoon.Sim.Assets;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Credit;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.Tax;
@@ -33,12 +35,27 @@ namespace Tycoon.Service
                 GameDate day = GameDate.Of(today.Year, 2, TaxOffice.DueDay);
                 found.Add(new ComingUpView { Date = day >= today ? day : GameDate.Of(today.Year + 1, 2, TaxOffice.DueDay), Topic = NoticeTopic.Taxes, Text = "Tax refund", Amount = refund });
             }
+            if (world.HasFirms) AddFirms(world, found);
             BrokerAccount? account = world.PlayerBroker;
             if (account != null) AddShares(world, account, found);
 
             found.RemoveAll(item => item.Date.DayNumber - today.DayNumber > DaysAhead);
             Sort(found);
             return found;
+        }
+
+        private static void AddFirms(GameWorld world, List<ComingUpView> found)
+        {
+            foreach (Firm firm in world.Firms.Firms)
+            {
+                if (firm.Owner != world.Player) continue;
+                string number = firm.Number.ToString(CultureInfo.InvariantCulture);
+                if (firm.Bills > Money.Zero)
+                    found.Add(new ComingUpView { Date = firm.BillsSince.AddDays(FirmEngine.DaysUntilClosed), Topic = NoticeTopic.OwnBusiness, Company = number, Text = firm.Name + " closes if its bills stay unpaid", Amount = firm.Bills, IsPayment = true });
+                foreach (GameDate day in firm.Opening) found.Add(new ComingUpView { Date = day, Topic = NoticeTopic.OwnBusiness, Company = number, Text = firm.Name + " opens a new " + firm.Kind.Site });
+                foreach (FirmContract contract in firm.Contracts)
+                    found.Add(new ComingUpView { Date = contract.Until, Topic = NoticeTopic.OwnBusiness, Company = number, Text = firm.Name + "'s fixed price for " + world.Goods.Settings.Goods[contract.Good].Name.ToLowerInvariant() + " ends" });
+            }
         }
 
         private static void AddWork(GameWorld world, Person person, List<ComingUpView> found)

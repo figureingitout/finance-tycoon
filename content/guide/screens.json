@@ -3,7 +3,7 @@
     {
       "id": "market",
       "title": "The market",
-      "text": "Everything on the exchange: companies, funds and bonds. Tap one to see its price and what you own of it.\nThe number at the top is the index: all companies together. Prices move from 9:00 to 17:00 on weekdays.\nUse the buttons above the list to sort it, or type part of a name. Wild shares can multiply or collapse within weeks.",
+      "text": "Companies, funds and bonds on the exchange, and the goods that companies buy and make. Tap one to see its price and what you own of it.\nThe number at the top is the index: all companies together. Prices move from 9:00 to 17:00 on weekdays.\nUse the buttons above the list to sort it, or type part of a name. Wild shares can multiply or collapse within weeks.",
       "terms": [
         {
           "id": "index"
@@ -22,6 +22,9 @@
         },
         {
           "id": "bond"
+        },
+        {
+          "id": "good"
         }
       ]
     },
@@ -212,20 +215,20 @@
     {
       "id": "companies",
       "title": "Your companies",
-      "text": "How much of each company you own, and your own side businesses. Founding and running companies comes in a later version.",
+      "text": "At the top are businesses you own and run yourself. Below is your part of listed companies, whose shares you bought on the market, and your side work.\nTap a business to see its results and make decisions. A warning sign means it needs you.",
       "terms": [
         {
           "id": "share"
         },
         {
-          "id": "company_worth"
+          "id": "profit"
         }
       ]
     },
     {
       "id": "news",
       "title": "News",
-      "text": "For you: what happened to your money, job and orders. Economy: rates, prices and jobs. Companies: results, products and dividends.\nTap a line to open the page it is about.",
+      "text": "For you: what happened to your money, job and orders. Economy and goods: rates, jobs, growth and the prices of materials. Companies: results, products and dividends.\nTap a line to open the page it is about.",
       "terms": [
         {
           "id": "results"
@@ -443,6 +446,144 @@
         },
         {
           "id": "credit_score"
+        }
+      ]
+    },
+    {
+      "id": "good",
+      "title": "One good",
+      "text": "The price at the top is the average of the country. The chart shows three months or five years.\nBelow you see where it is made, what it is made from and who needs it. If a material on the way to it gets dear, this usually follows a few weeks later.\nYou do not buy goods here. Your businesses buy what they need.",
+      "terms": [
+        {
+          "id": "good"
+        },
+        {
+          "id": "import_price"
+        },
+        {
+          "id": "days_in_store"
+        }
+      ]
+    },
+    {
+      "id": "firms",
+      "title": "Businesses for sale",
+      "text": "Each row shows the asking price and last year's profit. Open one to see its books, what it needs and who runs it.\nCompare the price with the profit. A business that costs four times its yearly profit earns its price back in about four years, if nothing changes.",
+      "terms": [
+        {
+          "id": "price_to_profit"
+        },
+        {
+          "id": "profit"
+        }
+      ]
+    },
+    {
+      "id": "firm",
+      "title": "One business",
+      "text": "Before you buy, look at its results, its loan and whether the old owner did the work without pay. Then make an offer. Sellers often take a little less than they ask.\nOnce it is yours, you see how it stands and can open every decision: prices and pay, who runs it, materials, places of work, money and selling.",
+      "terms": [
+        {
+          "id": "busy"
+        },
+        {
+          "id": "firm_quality"
+        },
+        {
+          "id": "firm_reputation"
+        },
+        {
+          "id": "morale"
+        },
+        {
+          "id": "business_loan"
+        }
+      ]
+    },
+    {
+      "id": "firmplan",
+      "title": "The plan",
+      "text": "These choices start with the next quarter. Quality, reputation and mood move slowly, so give a change a few quarters to show.\nIf it is very busy, raise the price or open another place. If it is quiet, lower the price a little, or spend more on marketing.\nYou can also leave it to whoever runs it.",
+      "terms": [
+        {
+          "id": "busy"
+        },
+        {
+          "id": "firm_quality"
+        },
+        {
+          "id": "firm_reputation"
+        },
+        {
+          "id": "morale"
+        }
+      ]
+    },
+    {
+      "id": "firmboss",
+      "title": "Who runs it",
+      "text": "A better manager costs more, wastes less and makes better things. Running it yourself saves that pay but takes hours every week, on top of your job.\nA very small business often cannot pay a manager.",
+      "terms": [
+        {
+          "id": "skills"
+        },
+        {
+          "id": "energy"
+        }
+      ]
+    },
+    {
+      "id": "firmmoney",
+      "title": "Money of a business",
+      "text": "The business has its own bank account. Keep enough there for a month or two of costs. If it cannot pay its bills for 60 days, it is closed.\nHere you move money in and out, borrow, and choose who pays the tax on its profit.",
+      "terms": [
+        {
+          "id": "business_loan"
+        },
+        {
+          "id": "guarantee"
+        },
+        {
+          "id": "business_tax"
+        }
+      ]
+    },
+    {
+      "id": "firmgoods",
+      "title": "Materials",
+      "text": "What the business needs, today's price in its region and how long its store lasts.\nBuy ahead when a price is low. Fix a price when a jump would hurt. Both tie up money or bind you, so neither is always right.",
+      "terms": [
+        {
+          "id": "good"
+        },
+        {
+          "id": "supply_contract"
+        }
+      ]
+    },
+    {
+      "id": "firmsites",
+      "title": "Places of work",
+      "text": "More places mean more sales, but also more rent, staff and work for the boss. New ones start out quiet.\nOpen more when the ones you have are busy and the bank account can carry a few slow months.",
+      "terms": [
+        {
+          "id": "busy"
+        },
+        {
+          "id": "firm_reputation"
+        }
+      ]
+    },
+    {
+      "id": "firmsell",
+      "title": "Selling",
+      "text": "Waiting for a buyer brings more than selling today. The worth depends mostly on the last four quarters of profit, so a few good quarters before you sell pay off.\nIf you owned it for more than a year, the gain is taxed at the lower long-term rate.",
+      "terms": [
+        {
+          "id": "gain"
+        },
+        {
+          "id": "long_term"
         }
       ]
     }

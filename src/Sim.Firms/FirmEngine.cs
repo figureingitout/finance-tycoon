@@ -65,6 +65,10 @@ namespace Tycoon.Sim.Firms
                     _perUnit[k][i] = Fix.FromRaw(WideMath.MulDiv(kind.Inputs[i].Share.Raw, kind.Price.Cents, goods.Settings.Goods[kind.Inputs[i].Good].Price.Cents));
             }
             while (_firms.Count < settings.Others) Create(today);
+
+            // Some are for sale from the first day, and a few of those are small.
+            for (int i = 0; i < SmallOffers; i++) PutUpForSale(Create(today, true), today);
+            for (int i = SmallOffers; i < settings.ForSale; i++) OfferAnother(today);
         }
 
         public FirmsSettings Settings => _settings;

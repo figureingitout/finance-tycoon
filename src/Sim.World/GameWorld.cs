@@ -429,6 +429,11 @@ namespace Tycoon.Sim.World
                 message = "Move money in or out of a brokerage account from the Portfolio page.";
                 return CommandCode.NotAllowed;
             }
+            if (IsFirmAccount(transfer.From) || IsFirmAccount(transfer.To))
+            {
+                message = "Move money in or out of a business from its own page, because it changes your tax.";
+                return CommandCode.NotAllowed;
+            }
             switch (_ledger.Transfer(transfer.From, transfer.To, transfer.Amount))
             {
                 case TransferOutcome.Done:

@@ -216,8 +216,8 @@ public class RecordTests
         {
             foreach (NewsItem item in game.Step())
             {
-                int at = item.Company.Length == 0 ? -1 : Enumerable.Range(0, 60).First(c => Company(game, c) == item.Company);
                 if (!item.Text.Contains(" earns ", StringComparison.Ordinal)) continue;
+                int at = Enumerable.Range(0, 60).First(c => Company(game, c) == item.Company);
                 Assert.Equal(promised[at], item.Date);
                 kept++;
             }

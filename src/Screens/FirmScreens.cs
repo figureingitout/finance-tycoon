@@ -1,0 +1,477 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Threading.Tasks;
+using Tycoon.Service;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
+using Tycoon.Sim.World;
+
+namespace Tycoon.Screens
+{
+    /// <summary>Private businesses: those for sale, and everything an owner decides.</summary>
+    internal sealed class FirmScreens
+    {
+        private const int ReportsShown = 8;
+        private readonly ScreenKit _kit;
+
+        // What is being typed or planned, and for which screen.
+        private string _about = "";
+        private string _amount = "";
+        private string _name = "";
+        private FirmPlan _plan;
+        private int _hours = 20;
+        private int _count = 1;
+        private Fix _share = Fix.Ratio(8, 10);
+
+        public FirmScreens(ScreenKit kit) { _kit = kit; }
+
+        public void Reset() => _about = "";
+
+        /// <summary>Finds the business a screen is about. Writes a sentence and returns null if the player no longer has it.</summary>
+        private async Task<FirmView?> FindAsync(Page page, string number, bool own = true)
+        {
+            FirmView? firm = int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out int wanted) ? await _kit.Game.GetFirmAsync(wanted) : null;
+            if (firm != null && (firm.Quote.Mine || !own))
+            {
+                page.Title = firm.Quote.Name;
+                return firm;
+            }
+            page.Title = "Business";
+            page.Text("gone", own ? "You do not own this business any more." : "This business is not for sale any more.");
+            page.Actions("others", _kit.Go("See others", "See businesses for sale", "firms"));
+            return null;
+        }
+
+        /// <summary>True the first time a screen opens for something new, so that old input does not stay.</summary>
+        private bool IsNew(string about)
+        {
+            if (_about == about) return false;
+            _about = about;
+            return true;
+        }
+
+        private static string Places(FirmQuote quote) => Words.Count(quote.Sites, quote.Site).Replace("bakerys", "bakeries").Replace("factorys", "factories");
+        private static string OfUsual(Fix value) => Words.Percent(value, "0") + " of usual";
+        private static Tone ToneOfUsual(Fix value) => value >= Fix.Ratio(95, 100) ? Tone.Normal : value >= Fix.Ratio(80, 100) ? Tone.Quiet : Tone.Warning;
+
+        // ---- Lists ------------------------------------------------------------------------------------------
+
+        /// <summary>The player's own businesses, on the companies tab.</summary>
+        public async Task AddOwnAsync(Page page)
+        {
+            FirmsView firms = await _kit.Game.GetFirmsAsync();
+            if (!firms.Exists) return;
+            page.Heading("Your businesses", firms.Mine.Count == 0 ? null : _kit.Go("Buy more", "See businesses for sale", "firms"));
+            foreach (FirmQuote firm in firms.Mine)
+            {
+                page.Add("firm " + firm.Number, new RowItem
+                {
+                    Icon = firm.Bills > Money.Zero || firm.IsStopped ? "alert" : "", Title = firm.Name, Detail = firm.Kind + " \u00B7 " + Places(firm) + (firm.Bills > Money.Zero ? "\nUnpaid bills: " + Words.Money(firm.Bills) : firm.IsStopped ? "\nOn strike" : ""),
+                    Value = Words.Money(firm.Worth), Note = Words.Money(Words.Size(firm.LastProfit)) + (firm.LastProfit < Money.Zero ? " lost" : " profit") + " last quarter", NoteTone = Words.ToneOf(firm.LastProfit), Tap = _kit.Go("Open", "Open " + firm.Name, "firm:" + firm.Number),
+                });
+            }
+            if (firms.Mine.Count > 0) return;
+            page.Text("no-firms", "You do not run a business yet. Buy a small one, set its prices, pay and suppliers, and grow it from there.");
+            page.Actions("find", _kit.Go("Find a business", "See businesses for sale", "firms", ButtonStyle.Main));
+        }
+
+        public async Task AddForSaleAsync(Page page)
+        {
+            page.Title = "Businesses for sale";
+            FirmsView firms = await _kit.Game.GetFirmsAsync();
+            Money cash = (await _kit.Game.GetPlayerAsync()).Cash;
+            page.Text("about", "Each comes with its sites, materials, bank balance and loans. Offers change every few weeks. You have " + Words.Money(cash) + " in the bank.");
+            foreach (FirmQuote firm in firms.ForSale)
+            {
+                page.Add("offer " + firm.Number, new RowItem
+                {
+                    Title = firm.Name, Detail = firm.Kind + " in " + firm.Region + " \u00B7 " + Places(firm), Value = Words.Money(firm.Asking),
+                    Note = Words.Money(Words.Size(firm.Profit)) + (firm.Profit < Money.Zero ? " lost" : " profit") + " last year", NoteTone = Words.ToneOf(firm.Profit), Tap = _kit.Go("Open", "Open " + firm.Name, "firm:" + firm.Number),
+                });
+            }
+            if (firms.ForSale.Count == 0) page.Text("none", "Nothing is for sale right now. New offers come every few weeks.");
+        }
+
+        // ---- One business -----------------------------------------------------------------------------------
+
+        public async Task AddFirmAsync(Page page, string number)
+        {
+            FirmView? firm = await FindAsync(page, number, false);
+            if (firm == null) return;
+            page.Subtitle = firm.Quote.Kind + " in " + firm.Quote.Region;
+            if (firm.Quote.Mine) AddOwned(page, firm);
+            else await AddOfferedAsync(page, firm);
+        }
+
+        private void AddOwned(Page page, FirmView firm)
+        {
+            FirmQuote quote = firm.Quote;
+            string about = quote.Number.ToString(CultureInfo.InvariantCulture);
+            page.Add("worth", new HeroItem
+            {
+                Label = "What it could sell for", Value = Words.Money(quote.Worth), Change = Words.Money(Words.Size(quote.LastProfit)) + (quote.LastProfit < Money.Zero ? " lost" : " profit") + " last quarter", ChangeTone = Words.ToneOf(quote.LastProfit),
+                Note = "You paid " + Words.Money(firm.Basis) + " so far",
+            });
+            if (quote.Bills > Money.Zero)
+            {
+                var card = page.Add("bills", new CardItem { Kind = CardKind.Alert, Title = "Unpaid bills: " + Words.Money(quote.Bills), Detail = "If they are still unpaid on " + firm.ClosesOn.Words + ", the business is closed and its things are sold cheaply." + (firm.Guaranteed ? " You guaranteed its loan, so what is left of that becomes your own debt." : "") });
+                card.Actions.Add(_kit.Go("Add money", "Put money into the business", "firmmoney:" + about, ButtonStyle.Main));
+            }
+            if (quote.IsStopped)
+            {
+                var card = page.Add("strike", new CardItem { Kind = CardKind.Alert, Title = "Staff are on strike", Detail = "Nothing is made or sold until " + firm.StoppedUntil.Words + ". Better pay and enough staff keep people content." });
+                card.Actions.Add(_kit.Go("Change the plan", "Change the plan", "firmplan:" + about));
+            }
+            if (quote.Asking > Money.Zero) page.Add("listed", new CardItem { Kind = CardKind.Step, Title = "It is for sale", Detail = "The first buyer who offers at least " + Words.Money(quote.Asking) + " gets it." });
+
+            Fix busy = firm.Reports.Count == 0 ? Fix.Zero : firm.Reports[0].Busy;
+            page.Add("figures", new FiguresItem()
+                .Add("In its bank account", Words.Money(firm.Cash)).Add("Loan", firm.Debt == Money.Zero ? "None" : Words.Money(firm.Debt), _kit.Term("business_loan"))
+                .Add("Busy last quarter", Words.Percent(busy, "0"), _kit.Term("busy")).Add("Quality", OfUsual(firm.Quality), _kit.Term("firm_quality"), ToneOfUsual(firm.Quality))
+                .Add("Reputation", OfUsual(firm.Reputation), _kit.Term("firm_reputation"), ToneOfUsual(firm.Reputation)).Add("Mood of the staff", OfUsual(firm.Morale), _kit.Term("morale"), ToneOfUsual(firm.Morale)));
+
+            page.Heading("Decide");
+            Row(page, "firmplan", about, "Prices, pay and spending", firm.Automatic ? (firm.Manager.Length == 0 ? "Your staff adjust it" : firm.Manager + " adjusts it") + " every quarter" : "You decide");
+            Row(page, "firmboss", about, "Who runs it", firm.Manager.Length > 0 ? firm.Manager + ", " + Words.Money(firm.ManagerPay) + " a year" : "You, " + firm.OwnerHours + " hours a week");
+            Row(page, "firmgoods", about, "Materials", firm.Materials.Count == 0 ? "It needs none that are followed" : Words.Count(firm.Materials.Count, "material") + " and what they cost");
+            Row(page, "firmsites", about, "Places of work", Places(quote) + (firm.Opening.Count > 0 ? ", " + firm.Opening.Count + " more on the way" : ""));
+            Row(page, "firmmoney", about, "Money, loans and tax", "Put in, take out, borrow");
+            Row(page, "firmsell", about, "Sell, rename or close", "About " + Words.Money(quote.Worth));
+            AddReports(page, firm);
+            page.Text("note", Words.Disclaimer);
+        }
+
+        private void Row(Page page, string screen, string number, string title, string detail) =>
+            page.Add(screen, new RowItem { Title = title, Detail = detail, Tap = _kit.Go("Open", "Open " + title, screen + ":" + number) });
+
+        private void AddReports(Page page, FirmView firm)
+        {
+            page.Heading("Results");
+            if (firm.Quote.Mine) page.Row("now", "This quarter so far", "Sales " + Words.Money(firm.Current.Sales), Words.Money(firm.Current.BeforeTax) + (firm.Current.BeforeTax < Money.Zero ? "" : " profit"));
+            for (int i = 0; i < Math.Min(ReportsShown, firm.Reports.Count); i++)
+            {
+                FirmReport q = firm.Reports[i];
+                page.Add("results " + q.Year + " " + q.Quarter, new RowItem
+                {
+                    Title = "Quarter " + q.Quarter + " of " + q.Year, Detail = "Sales " + Words.Money(q.Sales), Value = Words.Money(q.Profit), Note = q.Profit < Money.Zero ? "Loss" : "Profit", NoteTone = Words.ToneOf(q.Profit),
+                    Tap = _kit.Sheet("Open", "Open these results", "firmbooks:" + firm.Quote.Number + ":" + q.Year + "-" + q.Quarter),
+                });
+            }
+        }
+
+        private async Task AddOfferedAsync(Page page, FirmView firm)
+        {
+            FirmQuote quote = firm.Quote;
+            page.Add("price", new HeroItem { Label = "Asking price", Value = Words.Money(quote.Asking), Change = Words.Money(Words.Size(quote.Profit)) + (quote.Profit < Money.Zero ? " lost" : " profit") + " last year", ChangeTone = Words.ToneOf(quote.Profit) });
+            page.Text("about", firm.About, Tone.Normal);
+            page.Add("figures", new FiguresItem()
+                .Add("Sales last year", Words.Money(quote.Sales), _kit.Term("sales")).Add("Price to profit", quote.Profit <= Money.Zero ? "No profit" : Words.Times(Fix.Ratio(quote.Asking.Cents, quote.Profit.Cents)), _kit.Term("price_to_profit"))
+                .Add("Money that comes with it", Words.Money(firm.Cash)).Add("Loan that comes with it", firm.Debt == Money.Zero ? "None" : Words.Money(firm.Debt) + " at " + Words.Percent(firm.DebtRate), _kit.Term("business_loan"))
+                .Add("Places of work", Places(quote)).Add("Staff", Words.Number(firm.Staff))
+                .Add("Quality", OfUsual(firm.Quality), _kit.Term("firm_quality"), ToneOfUsual(firm.Quality)).Add("Reputation", OfUsual(firm.Reputation), _kit.Term("firm_reputation"), ToneOfUsual(firm.Reputation)));
+            page.Text("boss", firm.Manager.Length > 0 ? firm.Manager + " runs it and stays."
+                : "The owner runs it alone, without pay. You would have to pay a manager from " + Words.Money(firm.Managers[0].YearlyPay) + " a year, or run it yourself for about " + firm.HoursNeeded + " hours a week.", Tone.Normal);
+            if (firm.Materials.Count > 0)
+            {
+                page.Heading("What it needs");
+                foreach (MaterialView material in firm.Materials) AddMaterialRow(page, material);
+            }
+            AddReports(page, firm);
+
+            page.Heading("Your offer");
+            GameDate today = firm.Today;
+            if (firm.TalksFrom > today)
+            {
+                page.Text("talks", "The owner turned down your last offer and will talk again on " + firm.TalksFrom.Words + ".", Tone.Normal);
+                return;
+            }
+            if (IsNew("firm:" + quote.Number)) _amount = Words.Typed(quote.Asking);
+            page.Add("amount", new FieldItem { Label = "Amount in dollars", Value = _amount, Hint = "0", Numeric = true, MostLetters = 14, Typed = text => _amount = text, Refreshes = true });
+            var chips = page.Add("amounts", new ChipsItem());
+            foreach ((string label, int percent) in new[] { ("Asking price", 100), ("5% less", 95), ("10% less", 90), ("15% less", 85) })
+            {
+                string typed = Words.Typed(Money.FromUnits((quote.Asking * Fix.Ratio(percent, 100)).Cents / 100));
+                PageButton chip = PageButton.Do(label, "Offer " + label, () => { _amount = typed; return ""; });
+                chip.Selected = _amount == typed;
+                chips.Choices.Add(chip);
+            }
+            bool good = Words.TryMoney(_amount, out Money amount);
+            Money cash = (await _kit.Game.GetPlayerAsync()).Cash;
+            page.Text("fee", "A lawyer and the paperwork cost 2% on top" + (good && amount <= quote.Asking ? ": " + Words.Money(amount + FirmEngine.FeeOn(amount)) + " in all" : "") + ". You have " + Words.Money(cash) + " in the bank. If you offer too little, the owner stops talking for a few days.");
+            page.Footer.Add(new PageButton("Make the offer", "Make the offer for " + quote.Name, async () =>
+                good ? await _kit.AskAsync("buy_firm", async () => (await _kit.SubmitAsync(new BuyFirm(quote.Number, amount))).Message) : Words.BadMoney, ButtonStyle.Main));
+        }
+
+        private void AddMaterialRow(Page page, MaterialView material) =>
+            page.Add("material " + material.Good, new RowItem
+            {
+                Title = material.Name, Detail = Words.Percent(material.Share, "0.#") + " of normal sales \u00B7 A " + material.Unit, Value = Words.Money(material.Price), Note = Words.Move(material.MonthChange) + " in a month", NoteTone = Words.ToneOf(material.MonthChange),
+                Tap = _kit.Go("Open", "Open " + material.Name, "good:" + material.Good),
+            });
+
+        // ---- The plan ---------------------------------------------------------------------------------------
+
+        public async Task AddPlanAsync(Page page, string number)
+        {
+            FirmView? firm = await FindAsync(page, number);
+            if (firm == null) return;
+            page.Subtitle = "Prices, pay and spending";
+            if (IsNew("firmplan:" + number)) _plan = firm.NextPlan;
+            string boss = firm.Manager.Length == 0 ? "your staff" : firm.Manager;
+            page.Add("automatic", new ToggleItem
+            {
+                Title = "Let " + boss + " adjust it", On = firm.Automatic, Detail = firm.Automatic ? "It changes a little every quarter, and spare cash goes into new places of work." : "Nothing changes until you change it. After a year without a decision, " + boss + " takes over.",
+                Tap = new PageButton("Let " + boss + " adjust it", firm.Automatic ? "Decide everything yourself" : "Let " + boss + " adjust the plan", async () =>
+                {
+                    CommandResult result = await _kit.SubmitAsync(new SetFirmPlan(firm.Quote.Number, firm.NextPlan, !firm.Automatic));
+                    return !firm.Automatic || !result.Accepted ? result.Message : "From now on you decide.";
+                }),
+            });
+            page.Heading("Next quarter");
+            Step(page, "price", "Price", "Against what others charge. Lower brings more customers, higher earns more on each.", _plan.Price, 2, 50, 200, value => _plan.Price = value);
+            Step(page, "pay", "Pay", "Against the usual for this work. Content staff do better work and do not strike.", _plan.Pay, 5, 60, 200, value => _plan.Pay = value);
+            Step(page, "staff", "Staff", "Against the usual number. Too few cannot serve everyone, too many stand around.", _plan.Staff, 5, 40, 130, value => _plan.Staff = value);
+            Step(page, "marketing", "Marketing", "Share of sales. Makes the name known over the coming year.", _plan.Marketing, 1, 0, 25, value => _plan.Marketing = value);
+            Step(page, "research", "Improving the product", "Share of sales. Raises quality over the coming year.", _plan.Research, 1, 0, 25, value => _plan.Research = value);
+            page.Add("stock", new StepperItem
+            {
+                Title = "Materials in store", Detail = "How many days they should last. More protects against price jumps, but ties up money.", Value = Words.Count(_plan.StockDays, "day"),
+                Less = PageButton.Do("Less", "Less material in store", () => { _plan.StockDays = Math.Max(5, _plan.StockDays - 5); return ""; }),
+                More = PageButton.Do("More", "More material in store", () => { _plan.StockDays = Math.Min(180, _plan.StockDays + 5); return ""; }),
+            });
+            Step(page, "payout", "Paid out to you", "Share of each quarter's profit. The rest stays in the business.", _plan.Payout, 10, 0, 100, value => _plan.Payout = value);
+            if (firm.Reports.Count > 0)
+            {
+                FirmReport q = firm.Reports[0];
+                Fix staff = firm.Plan.Pay * firm.Plan.Staff;
+                Money change = q.Wages * (_plan.Pay * _plan.Staff / staff - Fix.One) + q.Sales * (_plan.Marketing + _plan.Research - firm.Plan.Marketing - firm.Plan.Research);
+                page.Text("effect", change == Money.Zero ? "Costs stay as they are now." : "If sales stay the same, costs " + (change > Money.Zero ? "rise" : "fall") + " by about " + Words.Money(Money.FromUnits(Words.Size(change).Cents / 100)) + " a quarter. How customers react shows over the following months.", Tone.Normal);
+            }
+            page.Footer.Add(new PageButton("Use this plan", "Use this plan from next quarter", async () => (await _kit.SubmitAsync(new SetFirmPlan(firm.Quote.Number, _plan, false))).Message, ButtonStyle.Main));
+        }
+
+        private static void Step(Page page, string key, string title, string detail, Fix value, int step, int low, int high, Action<Fix> set)
+        {
+            int percent = (int)(value.ToDecimal() * 100);
+            PageButton To(string label, int target) => PageButton.Do(label, label + ": " + title, () => { set(Fix.Ratio(Math.Min(high, Math.Max(low, target)), 100)); return ""; });
+            page.Add(key, new StepperItem { Title = title, Detail = detail, Value = Words.Percent(value, "0.#"), Less = To("Less", percent - step), More = To("More", percent + step) });
+        }
+
+        // ---- Who runs it ------------------------------------------------------------------------------------
+
+        public async Task AddBossAsync(Page page, string number)
+        {
+            FirmView? firm = await FindAsync(page, number);
+            if (firm == null) return;
+            page.Subtitle = "Who runs it";
+            page.Add("now", new RowItem { Title = firm.Manager.Length > 0 ? firm.Manager : "You", Detail = firm.Manager.Length > 0 ? Words.Money(firm.ManagerPay) + " a year" : firm.OwnerHours + " of the " + firm.HoursNeeded + " hours a week it needs", Note = "Runs it now", NoteTone = Tone.Quiet, Meter = (double)firm.Skill.ToDecimal() });
+            page.Text("skill", "The bar shows how well it is run. Good management wastes less and makes better things. Your own skill grows as you do it, and faster with a course.");
+            page.Heading("Run it yourself");
+            if (IsNew("firmboss:" + number)) _hours = Math.Min(60, firm.OwnerHours > 0 ? firm.OwnerHours : firm.HoursNeeded);
+            page.Add("hours", new StepperItem
+            {
+                Title = "Your hours each week", Detail = "It needs about " + firm.HoursNeeded + ". You have " + firm.FreeHours + " free.", Value = Words.Count(_hours, "hour"),
+                Less = PageButton.Do("Less", "Fewer hours", () => { _hours = Math.Max(0, _hours - 5); return ""; }), More = PageButton.Do("More", "More hours", () => { _hours = Math.Min(60, _hours + 5); return ""; }),
+            });
+            page.Actions("self", _kit.Act("Run it myself", "Run it yourself for " + _hours + " hours a week", new SetFirmBoss(firm.Quote.Number, 0, _hours), ButtonStyle.Main));
+            page.Heading("Hire a manager");
+            foreach (ManagerOffer offer in firm.Managers)
+            {
+                page.Add("manager " + offer.Level, new RowItem
+                {
+                    Title = offer.Words, Detail = Words.Money(offer.YearlyPay) + " a year", Meter = (double)offer.Skill.ToDecimal(), Tap = _kit.Act("Hire", "Hire a manager: " + offer.Words, new SetFirmBoss(firm.Quote.Number, offer.Level, 0)),
+                });
+            }
+            page.Text("replace", "A new manager takes the place of whoever runs it now.");
+        }
+
+        // ---- Money ------------------------------------------------------------------------------------------
+
+        public async Task AddMoneyAsync(Page page, string number)
+        {
+            FirmView? firm = await FindAsync(page, number);
+            if (firm == null) return;
+            int id = firm.Quote.Number;
+            page.Subtitle = "Money, loans and tax";
+            page.Add("cash", new HeroItem { Label = "In its bank account", Value = Words.Money(firm.Cash), Note = firm.DailyCosts <= Money.Zero ? "" : "It spends about " + Words.Money(firm.DailyCosts * Fix.FromInt(30)) + " a month" });
+            if (IsNew("firmmoney:" + number)) _amount = "1000";
+            page.Add("amount", new FieldItem { Label = "Amount in dollars", Value = _amount, Hint = "0", Numeric = true, MostLetters = 14, Typed = text => _amount = text });
+            page.Actions("move", Typed("Put in", "Put this amount into the business", amount => new MoveFirmMoney(id, amount, true), ButtonStyle.Main), Typed("Take out", "Take this amount out of the business", amount => new MoveFirmMoney(id, amount, false)));
+            page.Text("free", firm.FreeOfTax > Money.Zero ? "You can take out " + Words.Money(firm.FreeOfTax) + " without tax, because you put it in or have already paid tax on it. The rest counts as a dividend." : "What you take out counts as a dividend, and you pay tax on it.");
+
+            page.Heading("Loan", _kit.Term("business_loan"));
+            if (firm.Debt > Money.Zero)
+            {
+                page.Add("loan", new FiguresItem().Add("Still owed", Words.Money(firm.Debt)).Add("Interest", Words.Percent(firm.DebtRate) + " a year", _kit.Term("interest_rate")).Add("Paid back each month", Words.Money(firm.Payment)).Add("Your guarantee", firm.Guaranteed ? "Yes" : "No", _kit.Term("guarantee")));
+                page.Actions("repay", Typed("Pay back", "Pay back this amount of the loan", amount => new RepayFirmLoan(id, amount)));
+            }
+            page.Text("most", firm.GuaranteedLoan.Most <= Money.Zero ? "No lender would give it more right now. They look at its profit, its property and its unpaid bills."
+                : "Lenders would give it up to " + Words.Money(firm.Loan.Most) + " at " + Words.Percent(firm.Loan.Rate) + " a year" + (firm.CanGuarantee ? ", or up to " + Words.Money(firm.GuaranteedLoan.Most) + " at " + Words.Percent(firm.GuaranteedLoan.Rate) + " if you guarantee it" : "") + ". It is paid back over seven years.", Tone.Normal);
+            if (firm.GuaranteedLoan.Most > Money.Zero)
+            {
+                ButtonsItem borrow = page.Actions("borrow", Typed("Borrow", "Borrow this amount for the business", amount => new BorrowForFirm(id, amount, false)));
+                if (firm.CanGuarantee)
+                {
+                    borrow.All.Add(new PageButton("Borrow with my guarantee", "Borrow this amount and guarantee it yourself", () => Words.TryMoney(_amount, out Money amount)
+                        ? _kit.AskAsync("guarantee", async () => (await _kit.SubmitAsync(new BorrowForFirm(id, amount, true))).Message) : Task.FromResult(Words.BadMoney)));
+                }
+            }
+
+            page.Heading("Tax on its profit", _kit.Term("business_tax"));
+            var tax = page.Add("tax", new ChipsItem());
+            foreach ((string label, bool passes) in new[] { ("The business pays", false), ("I pay", true) })
+            {
+                PageButton chip = _kit.Act(label, "Tax on its profit: " + label, new SetFirmTax(id, passes));
+                chip.Selected = firm.PassesNextYear == passes;
+                tax.Choices.Add(chip);
+            }
+            page.Text("tax-means", firm.PassesNextYear ? "Its profit counts as your own income, whether you take it out or not. Taking it out is then free. A loss lowers your other tax."
+                : "It pays tax on its profit first. What it pays out to you is taxed again as a dividend. This is often better if the profit stays in the business.");
+            if (firm.PassesNextYear != firm.PassesThrough) page.Text("tax-from", "This starts in January.");
+        }
+
+        /// <summary>A button that uses the typed amount.</summary>
+        private PageButton Typed(string label, string spoken, Func<Money, Command> command, ButtonStyle style = ButtonStyle.Second) =>
+            new PageButton(label, spoken, async () => Words.TryMoney(_amount, out Money amount) ? (await _kit.SubmitAsync(command(amount))).Message : Words.BadMoney, style);
+
+        // ---- Materials --------------------------------------------------------------------------------------
+
+        public async Task AddMaterialsAsync(Page page, string number)
+        {
+            FirmView? firm = await FindAsync(page, number);
+            if (firm == null) return;
+            int id = firm.Quote.Number;
+            page.Subtitle = "Materials";
+            page.Text("about", "The store is refilled at the day's price. You can buy ahead when something is cheap, or fix a price with a supplier.");
+            if (firm.Materials.Count == 0) page.Text("none", "It needs none that are followed one by one.");
+            else
+            {
+                page.Heading("How much a fixed price covers", _kit.Term("supply_contract"));
+                var shares = page.Add("share", new ChipsItem());
+                foreach (int percent in new[] { 50, 80, 100 })
+                {
+                    PageButton chip = PageButton.Do(percent + "%", "Cover " + percent + "% of the usual need", () => { _share = Fix.Ratio(percent, 100); return ""; });
+                    chip.Selected = _share == Fix.Ratio(percent, 100);
+                    shares.Choices.Add(chip);
+                }
+            }
+            foreach (MaterialView material in firm.Materials)
+            {
+                page.Heading(material.Name, _kit.Go("Prices", "Open " + material.Name, "good:" + material.Good));
+                page.Add("material " + material.Good, new RowItem
+                {
+                    Title = "Today's price", Detail = "A " + material.Unit + " in " + firm.Quote.Region, Value = Words.Money(material.Price), Note = Words.Move(material.MonthChange) + " in a month", NoteTone = Words.ToneOf(material.MonthChange),
+                });
+                page.Add("store " + material.Good, new RowItem
+                {
+                    Title = "In store for " + Words.Count(material.Days, "day"), Detail = "Cost " + Words.Money(material.InStore),
+                    Tap = _kit.Act("Buy 30 days for " + Words.Money(material.MonthCost), "Buy 30 more days of " + material.Name + " for " + Words.Money(material.MonthCost), new StockUp(id, material.Good, 30)),
+                });
+                if (material.HasContract)
+                {
+                    page.Row("contract " + material.Good, "Fixed price", "Until " + material.ContractUntil.Words, Words.Money(material.ContractPrice));
+                    continue;
+                }
+                var offers = page.Add("contracts " + material.Good, new ButtonsItem());
+                foreach ((int months, Money price) in material.Offers)
+                    offers.All.Add(_kit.Act(Words.Money(price) + " for " + months + " months", "Fix the price of " + material.Name + " at " + Words.Money(price) + " for " + months + " months", new SignContract(id, material.Good, months, _share)));
+            }
+        }
+
+        // ---- Places of work ---------------------------------------------------------------------------------
+
+        public async Task AddSitesAsync(Page page, string number)
+        {
+            FirmView? firm = await FindAsync(page, number);
+            if (firm == null) return;
+            int id = firm.Quote.Number;
+            page.Subtitle = "Places of work";
+            page.Add("figures", new FiguresItem().Add("Open now", Places(firm.Quote)).Add("Staff", Words.Number(firm.Staff)).Add("Busy last quarter", firm.Reports.Count == 0 ? "-" : Words.Percent(firm.Reports[0].Busy, "0"), _kit.Term("busy")).Add("In its bank account", Words.Money(firm.Cash)));
+            for (int i = 0; i < firm.Opening.Count; i++) page.Row("opening " + i, "A new " + firm.Quote.Site, "Opens " + Words.Until(firm.Opening[i], firm.Today));
+            page.Heading("Open more");
+            if (IsNew("firmsites:" + number)) _count = 1;
+            page.Text("grow", "New places need some months to become known. Opening them only pays if the ones you have are busy.");
+            page.Add("count", new StepperItem
+            {
+                Title = "How many", Detail = Words.Money(firm.SiteCost) + " each, open after " + firm.DaysToOpen + " days", Value = Words.Number(_count),
+                Less = PageButton.Do("Less", "Fewer", () => { _count = Math.Max(1, _count - 1); return ""; }), More = PageButton.Do("More", "More", () => { _count = Math.Min(500, _count + 1); return ""; }),
+            });
+            page.Actions("open", _kit.Act("Open for " + Words.Money(firm.SiteCost * Fix.FromInt(_count)), "Open " + _count + " more for " + Words.Money(firm.SiteCost * Fix.FromInt(_count)), new OpenFirmSites(id, _count), ButtonStyle.Main));
+            page.Heading("Close one");
+            page.Text("close-means", "Its machines bring about half of what they are worth. Rent and wages for it stop at once.");
+            page.Actions("close", _kit.Risky("close_site", "Close one", "Close one " + firm.Quote.Site, new CloseFirmSite(id)));
+        }
+
+        // ---- Selling ----------------------------------------------------------------------------------------
+
+        public async Task AddSellAsync(Page page, string number)
+        {
+            FirmView? firm = await FindAsync(page, number);
+            if (firm == null) return;
+            int id = firm.Quote.Number;
+            string here = "firmsell:" + number;
+            page.Subtitle = "Sell, rename or close";
+            page.Add("worth", new HeroItem { Label = "What it could sell for", Value = Words.Money(firm.Quote.Worth), Note = "You paid " + Words.Money(firm.Basis) + " so far" });
+            if (IsNew(here))
+            {
+                _amount = Words.Typed(firm.Quote.Asking > Money.Zero ? firm.Quote.Asking : Money.FromUnits(firm.Quote.Worth.Cents / 100));
+                _name = firm.Quote.Name;
+            }
+            page.Heading("Find a buyer");
+            page.Text("how", "Buyers look at it every week or two. Most offer a little less than it is worth. The first one who reaches your lowest price gets it.");
+            page.Add("amount", new FieldItem { Label = "Your lowest price", Value = _amount, Hint = "0", Numeric = true, MostLetters = 14, Typed = text => _amount = text });
+            ButtonsItem offer = page.Actions("offer", Typed(firm.Quote.Asking > Money.Zero ? "Change the price" : "Put it up for sale", "Put it up for sale at this price", amount => new OfferFirm(id, amount), ButtonStyle.Main));
+            if (firm.Quote.Asking > Money.Zero) offer.All.Add(_kit.Act("Stop selling", "Take it off the market", new OfferFirm(id, Money.Zero)));
+
+            page.Heading("Sell it today");
+            page.Text("quick", firm.QuickPrice > Money.Zero ? "Someone would take it right away for " + Words.Money(firm.QuickPrice) + "." : "Nobody would pay anything for it right now.");
+            if (firm.QuickPrice > Money.Zero) page.Actions("sell", Ending("sell_firm", "Sell for " + Words.Money(firm.QuickPrice), "Sell it today for " + Words.Money(firm.QuickPrice), new SellFirm(id), here));
+
+            page.Heading("Name");
+            page.Add("name", new FieldItem { Label = "Name", Value = _name, Hint = "2 to 32 letters", MostLetters = 32, Typed = text => _name = text });
+            page.Actions("rename", new PageButton("Rename", "Give it this name", async () => (await _kit.SubmitAsync(new RenameFirm(id, _name))).Message));
+
+            page.Heading("Close it for good");
+            page.Text("close-means", "Everything is sold for part of its worth, debts are paid first, and you get the rest. Selling is nearly always better.");
+            page.Actions("close", Ending("close_firm", "Close the business", "Close the business for good", new CloseFirm(id), here, ButtonStyle.Quiet));
+        }
+
+        /// <summary>A button after which the business is gone. It asks first, then leads back to the list.</summary>
+        private PageButton Ending(string warning, string label, string spoken, Command command, string here, ButtonStyle style = ButtonStyle.Second) =>
+            new PageButton(label, spoken, () => _kit.AskAsync(warning, async () =>
+            {
+                CommandResult result = await _kit.SubmitAsync(command);
+                if (result.Accepted && _kit.Nav.Here == here) _kit.Nav.Go("companies");
+                return result.Message;
+            }), style);
+
+        // ---- Results ----------------------------------------------------------------------------------------
+
+        /// <summary>One quarter's books, on a sheet.</summary>
+        public async Task AddBooksAsync(Page page, string about)
+        {
+            string[] parts = about.Split(':');
+            FirmView? firm = await FindAsync(page, parts[0], false);
+            if (firm == null) return;
+            FirmReport? q = firm.Reports.Find(item => item.Year + "-" + item.Quarter == parts[1]);
+            if (q == null)
+            {
+                page.Text("gone", "These results are too old to be kept.");
+                return;
+            }
+            page.Subtitle = "Quarter " + q.Quarter + " of " + q.Year;
+            page.Heading("Sales and profit");
+            page.Add("profit", new FiguresItem().Add("Sales", Words.Money(q.Sales), _kit.Term("sales")).Add("Costs", Words.Money(q.Costs)).Add("Interest", Words.Money(q.Interest)).Add("Tax", Words.Money(q.Tax)).Add("Profit", Words.Money(q.Profit), _kit.Term("profit"), Words.ToneOf(q.Profit)).Add("Busy", Words.Percent(q.Busy, "0"), _kit.Term("busy")));
+            page.Heading("Where the sales went");
+            var costs = page.Add("costs", new FiguresItem().Add("Materials", Words.Money(q.Goods)).Add("Other wares and parts", Words.Money(q.OtherMaterials)).Add("Wages", Words.Money(q.Wages)).Add("Manager", Words.Money(q.Manager)).Add("Rent and energy", Words.Money(q.Rent))
+                .Add("Marketing", Words.Money(q.Marketing)).Add("Improving the product", Words.Money(q.Research)).Add("Wear and tear", Words.Money(q.Wear), _kit.Term("wear")));
+            if (q.OneTime != Money.Zero) costs.Add("One-time losses", Words.Money(q.OneTime));
+            page.Heading("Cash");
+            page.Add("cash", new FiguresItem().Add("Put into the store", Words.Money(q.AddedStock)).Add("Spent on sites and machines", Words.Money(q.Invested)).Add("Borrowed, less paid back", Words.Money(q.Borrowed))
+                .Add("Put in by you", Words.Money(q.PaidIn)).Add("Paid out to you", Words.Money(q.PaidOut)).Add("Change in cash", Words.Money(q.CashChange), null, Words.ToneOf(q.CashChange)));
+            page.Heading("What it has and owes");
+            page.Add("balance", new FiguresItem().Add("Cash", Words.Money(q.Cash)).Add("Materials", Words.Money(q.Stock)).Add("Sites and machines", Words.Money(q.Property)).Add("Loan", Words.Money(q.Debt)).Add("Unpaid bills", Words.Money(q.Bills)).Add("Left for the owner", Words.Money(q.Equity)));
+        }
+    }
+}

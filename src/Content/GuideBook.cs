@@ -57,7 +57,7 @@ namespace Tycoon.Content
         /// <summary>What a first step can look at.</summary>
         public static readonly IReadOnlyList<string> Checks = new[]
         {
-            "has_job", "has_brokerage", "has_traded", "has_note", "has_cushion", "holds_five", "has_review", "has_seen_score",
+            "has_job", "has_brokerage", "has_traded", "has_note", "has_cushion", "holds_five", "has_review", "has_seen_score", "has_firm",
         };
 
         private const int Most = 500;

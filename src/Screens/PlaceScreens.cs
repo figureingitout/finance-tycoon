@@ -12,9 +12,14 @@ namespace Tycoon.Screens
         private const string Housing = "housing";
 
         private readonly ScreenKit _kit;
+        private readonly FirmScreens _firms;
         private NewsGroup _group;
 
-        public PlaceScreens(ScreenKit kit) { _kit = kit; }
+        public PlaceScreens(ScreenKit kit, FirmScreens firms)
+        {
+            _kit = kit;
+            _firms = firms;
+        }
 
         /// <summary>The ID of where the player lives now.</summary>
         public static async Task<string> HomeAsync(ScreenKit kit)
@@ -48,6 +53,7 @@ namespace Tycoon.Screens
         {
             page.Title = "My companies";
             PortfolioView mine = await _kit.Game.GetPortfolioAsync();
+            await _firms.AddOwnAsync(page);
             page.Heading("Your part of listed companies", _kit.Go("Market", "Open the market", "market"));
             bool any = false;
             foreach (PositionView position in mine.Positions)
@@ -72,8 +78,6 @@ namespace Tycoon.Screens
                 page.Row("side " + work.Id, work.Name, work.WeeklyHours == 0 ? "No weekly hours planned" : work.WeeklyHours + " hours every week", "About " + Words.Money(work.HourlyProfit) + " an hour", _kit.Go("Open", "Open work", "work"));
             }
             if (!any) page.Text("no-side", "None yet.");
-            page.Heading("Running companies");
-            page.Text("later", "Founding, buying and running your own companies comes in a later version.");
         }
 
         private static string Part(long mine, long all)
@@ -86,7 +90,7 @@ namespace Tycoon.Screens
         {
             page.Title = "News";
             var groups = page.Add("group", new ChipsItem());
-            foreach ((NewsGroup group, string label) in new[] { (NewsGroup.You, "For you"), (NewsGroup.Economy, "Economy"), (NewsGroup.Companies, "Companies") })
+            foreach ((NewsGroup group, string label) in new[] { (NewsGroup.You, "For you"), (NewsGroup.Economy, "Economy and goods"), (NewsGroup.Companies, "Companies") })
             {
                 NewsGroup target = group;
                 PageButton chip = PageButton.Do(label, "News: " + label, () => { _group = target; return ""; });
@@ -106,7 +110,7 @@ namespace Tycoon.Screens
         public static void AddItem(Page page, ScreenKit kit, string key, NewsItem item)
         {
             string place = Routes.For(item.Topic, item.Company);
-            if (item.Group == NewsGroup.Economy) place = "economy";
+            if (item.Group == NewsGroup.Economy && item.Topic != NoticeTopic.Goods) place = "economy";
             page.Add(key, new RowItem
             {
                 Icon = item.Kind == NoticeKind.Urgent ? "alert" : Routes.Icon(item.Topic, item.Group), Title = item.Text, Detail = item.Date.Words,

@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Tycoon.Content;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.Macro;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.World;
@@ -118,7 +119,7 @@ namespace Tycoon.Service
                 foreach (NewsItem item in Step())
                 {
                     if (item.Group == NewsGroup.You) report.Yours.Add(item);
-                    else if (item.Group == NewsGroup.Economy || HoldsShares(item.Company)) report.News.Add(item);
+                    else if (item.Topic == NoticeTopic.Goods ? UsesGood(item.Company) : item.Group == NewsGroup.Economy || HoldsShares(item.Company)) report.News.Add(item);
                     report.StoppedEarly |= stopWhenNeeded && item.Kind == NoticeKind.Urgent;
                 }
                 if (World.Hour == 0) report.Days++;
@@ -135,6 +136,17 @@ namespace Tycoon.Service
             foreach (Lot lot in account.Lots)
             {
                 if (World.IdOf(lot.Listing) == company) return true;
+            }
+            return false;
+        }
+
+        /// <summary>True if one of the player's businesses buys or makes it.</summary>
+        private bool UsesGood(string id)
+        {
+            int good = World.Goods.Settings.Find(id);
+            foreach (Firm firm in World.Firms.Firms)
+            {
+                if (firm.Owner == World.Player && (firm.Kind.Good == good || firm.Kind.Inputs.Exists(input => input.Good == good))) return true;
             }
             return false;
         }
@@ -234,6 +246,10 @@ namespace Tycoon.Service
         public ValueTask<MarketView> GetMarketAsync() => new ValueTask<MarketView>(MarketReader.Market(World));
         public ValueTask<CompanyView?> GetCompanyAsync(string id) => new ValueTask<CompanyView?>(MarketReader.Company(World, id));
         public ValueTask<PortfolioView> GetPortfolioAsync() => new ValueTask<PortfolioView>(MarketReader.Portfolio(World));
+        public ValueTask<GoodsView> GetGoodsAsync() => new ValueTask<GoodsView>(GoodsReader.All(World));
+        public ValueTask<GoodView?> GetGoodAsync(string id) => new ValueTask<GoodView?>(GoodsReader.One(World, id));
+        public ValueTask<FirmsView> GetFirmsAsync() => new ValueTask<FirmsView>(FirmReader.All(World));
+        public ValueTask<FirmView?> GetFirmAsync(int number) => new ValueTask<FirmView?>(FirmReader.One(World, number));
         public ValueTask<WorthView> GetWorthAsync() => new ValueTask<WorthView>(Record.Worth(World.Today, World.NetWorthOf(World.PlayerPerson)));
         public ValueTask<IReadOnlyList<NewsItem>> GetNewsAsync(NewsGroup group) => new ValueTask<IReadOnlyList<NewsItem>>(Record.News(group));
         public ValueTask<IReadOnlyList<ComingUpView>> GetComingUpAsync() => new ValueTask<IReadOnlyList<ComingUpView>>(ComingUpReader.Read(World));

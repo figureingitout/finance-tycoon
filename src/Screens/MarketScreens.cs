@@ -45,14 +45,21 @@ namespace Tycoon.Screens
         private ChartRange _range = ChartRange.Year;
         private Order _order;
         private AssetKind _kind;
+        private bool _goods;
+        private readonly GoodsScreens _goodsList;
         private string _search = "";
 
-        public MarketScreens(ScreenKit kit) { _kit = kit; }
+        public MarketScreens(ScreenKit kit, GoodsScreens goods)
+        {
+            _kit = kit;
+            _goodsList = goods;
+        }
 
         public void Reset()
         {
             _order = Order.Largest;
             _kind = AssetKind.Share;
+            _goods = false;
             _search = "";
         }
 
@@ -76,14 +83,23 @@ namespace Tycoon.Screens
             });
             page.Add("economy", new RowItem { Icon = "economy", Title = "The economy", Detail = "Rates, prices, jobs and growth", Tap = _kit.Go("Open", "Open the economy", "economy") });
 
-            page.Heading("On the exchange");
+            page.Heading("What to look at");
             var kinds = page.Add("kinds", new ChipsItem());
             foreach ((AssetKind kind, string label) in new[] { (AssetKind.Share, "Companies"), (AssetKind.Fund, "Funds"), (AssetKind.Bond, "Bonds") })
             {
                 AssetKind target = kind;
-                PageButton chip = PageButton.Do(label, "Show " + label.ToLowerInvariant(), () => { _kind = target; _order = Order.Largest; _search = ""; return ""; });
-                chip.Selected = _kind == kind;
+                PageButton chip = PageButton.Do(label, "Show " + label.ToLowerInvariant(), () => { _kind = target; _goods = false; _order = Order.Largest; _search = ""; return ""; });
+                chip.Selected = !_goods && _kind == kind;
                 kinds.Choices.Add(chip);
+            }
+            PageButton all = PageButton.Do("Goods", "Show goods", () => { _goods = true; _search = ""; return ""; });
+            all.Selected = _goods;
+            kinds.Choices.Add(all);
+            if (_goods)
+            {
+                page.Add("search", new FieldItem { Hint = "Find a good", Value = _search, Typed = text => _search = text, Refreshes = true });
+                await _goodsList.AddListAsync(page, _search.Trim());
+                return;
             }
             if (_kind != AssetKind.Share)
             {
@@ -265,6 +281,7 @@ namespace Tycoon.Screens
                 .Add("Credit rating", Words.RatingName(company.Rating), _kit.Term("rating")));
             if (company.BondId.Length > 0) page.Add("bond", new RowItem { Title = "Lend to this company", Detail = "It has a bond on the exchange", Tap = _kit.Go("Open", "Open the bond", "company:" + company.BondId) });
             AddBookRow(page, id);
+            GoodsScreens.AddLinks(page, _kit, company);
 
             page.Heading("Results");
             for (int i = 0; i < Math.Min(StatementsShown, company.Statements.Count); i++)
@@ -404,8 +421,12 @@ namespace Tycoon.Screens
             page.Add("chart", new ChartItem { Height = 300, Draw = (width, height, text) => ChartScreens.Economy(today, lines[0], lines[1], lines[2], width, height, text) });
             page.Heading("Latest");
             IReadOnlyList<NewsItem> news = await _kit.Game.GetNewsAsync(NewsGroup.Economy);
-            for (int i = 0; i < Math.Min(8, news.Count); i++) page.Row("news " + i, news[i].Text, news[i].Date.Words);
-            if (news.Count == 0) page.Text("no-news", "Nothing has been published yet.");
+            int shown = 0;
+            for (int i = 0; i < news.Count && shown < 8; i++)
+            {
+                if (news[i].Topic != NoticeTopic.Goods) page.Row("news " + shown++, news[i].Text, news[i].Date.Words);
+            }
+            if (shown == 0) page.Text("no-news", "Nothing has been published yet.");
         }
     }
 }

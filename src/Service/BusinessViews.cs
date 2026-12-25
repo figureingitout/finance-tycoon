@@ -1,0 +1,239 @@
+using System.Collections.Generic;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
+
+namespace Tycoon.Service
+{
+    /// <summary>One line in the list of goods.</summary>
+    public sealed class GoodQuote
+    {
+        public string Id = "";
+        public string Name = "";
+        public string Group = "";
+
+        /// <summary>What one of it is, such as "ton".</summary>
+        public string Unit = "";
+
+        /// <summary>The average of the country's regions.</summary>
+        public Money Price;
+        public Fix MonthChange;
+
+        /// <summary>True while makers in some region have to cut output.</summary>
+        public bool InTrouble;
+
+        /// <summary>True if one of the player's businesses buys or makes it.</summary>
+        public bool Mine;
+    }
+
+    public sealed class GoodsView
+    {
+        /// <summary>False in runs without goods markets.</summary>
+        public bool Exists;
+
+        /// <summary>In the order of the groups.</summary>
+        public List<GoodQuote> Goods { get; } = new List<GoodQuote>();
+    }
+
+    /// <summary>A good in one region.</summary>
+    public sealed class RegionPrice
+    {
+        public string Region = "";
+        public Money Price;
+
+        /// <summary>The share of the country's output made here lately.</summary>
+        public Fix Made;
+
+        /// <summary>The share of normal output that is missing, or zero.</summary>
+        public Fix Trouble;
+        public GameDate TroubleUntil;
+    }
+
+    /// <summary>A good, company or business that has to do with a good.</summary>
+    public readonly struct GoodLink
+    {
+        public readonly string Id;
+        public readonly string Name;
+
+        /// <summary>The share of costs, sales or output. What it is a share of depends on the list.</summary>
+        public readonly Fix Share;
+
+        public GoodLink(string id, string name, Fix share = default)
+        {
+            Id = id;
+            Name = name;
+            Share = share;
+        }
+    }
+
+    /// <summary>Everything about one good.</summary>
+    public sealed class GoodView
+    {
+        public GoodQuote Quote = new GoodQuote();
+        public GameDate Today;
+        public Fix YearChange;
+        public Money ImportPrice;
+
+        /// <summary>How many days sellers could deliver with nothing new made.</summary>
+        public Fix DaysInStore;
+        public int NormalDaysInStore;
+        public List<RegionPrice> Regions { get; } = new List<RegionPrice>();
+
+        /// <summary>What it is made from, as shares of its price.</summary>
+        public List<GoodLink> MadeFrom { get; } = new List<GoodLink>();
+
+        /// <summary>The goods that need it, as shares of their price, most first.</summary>
+        public List<GoodLink> UsedIn { get; } = new List<GoodLink>();
+
+        /// <summary>Listed companies that sell it, as shares of their sales, most first.</summary>
+        public List<GoodLink> Makers { get; } = new List<GoodLink>();
+
+        /// <summary>Listed companies that need it, as shares of their materials, most first.</summary>
+        public List<GoodLink> Buyers { get; } = new List<GoodLink>();
+
+        /// <summary>Prices in dollars, oldest first: one for each of the last days, and one for each of the last weeks.</summary>
+        public List<double> Days { get; } = new List<double>();
+        public List<double> Weeks { get; } = new List<double>();
+    }
+
+    /// <summary>One line in a list of private businesses.</summary>
+    public sealed class FirmQuote
+    {
+        public int Number;
+        public string Name = "";
+        public string Kind = "";
+        public string Region = "";
+
+        /// <summary>What one place of work is called, such as "shop".</summary>
+        public string Site = "";
+        public int Sites;
+        public bool Mine;
+
+        /// <summary>The asking price, or zero when it is not for sale.</summary>
+        public Money Asking;
+
+        /// <summary>Over the last four quarters.</summary>
+        public Money Sales;
+        public Money Profit;
+
+        /// <summary>What a careful buyer would pay.</summary>
+        public Money Worth;
+
+        /// <summary>The newest quarter's profit.</summary>
+        public Money LastProfit;
+        public Money Bills;
+        public bool IsStopped;
+    }
+
+    public sealed class FirmsView
+    {
+        /// <summary>False in runs without private businesses.</summary>
+        public bool Exists;
+
+        /// <summary>Everything the player owns, together.</summary>
+        public Money Worth;
+        public List<FirmQuote> Mine { get; } = new List<FirmQuote>();
+
+        /// <summary>Cheapest first.</summary>
+        public List<FirmQuote> ForSale { get; } = new List<FirmQuote>();
+    }
+
+    /// <summary>One material that a business uses.</summary>
+    public sealed class MaterialView
+    {
+        public string Good = "";
+        public string Name = "";
+        public string Unit = "";
+
+        /// <summary>Today's price where the business is.</summary>
+        public Money Price;
+        public Fix MonthChange;
+
+        /// <summary>The share of normal sales that goes into it.</summary>
+        public Fix Share;
+        public Money InStore;
+
+        /// <summary>How long the store lasts at the usual pace.</summary>
+        public int Days;
+
+        /// <summary>What one more month would cost today.</summary>
+        public Money MonthCost;
+        public bool HasContract;
+        public Money ContractPrice;
+        public GameDate ContractUntil;
+
+        /// <summary>The fixed prices suppliers offer for 6, 12 and 24 months.</summary>
+        public List<(int Months, Money Price)> Offers { get; } = new List<(int Months, Money Price)>();
+    }
+
+    /// <summary>Everything about one private business.</summary>
+    public sealed class FirmView
+    {
+        public FirmQuote Quote = new FirmQuote();
+        public string About = "";
+        public string Product = "";
+
+        /// <summary>The good it makes, or empty.</summary>
+        public string Good = "";
+        public GameDate Today;
+        public GameDate OwnedSince;
+
+        // How it stands. 1 is usual for each.
+        public Fix Quality;
+        public Fix Reputation;
+        public Fix Morale;
+        public GameDate StoppedUntil;
+
+        // Decisions
+        public FirmPlan Plan;
+        public FirmPlan NextPlan;
+        public bool Automatic;
+
+        // Who runs it
+        public string Manager = "";
+
+        /// <summary>From 0 to 1, with a busy owner's lack of time counted.</summary>
+        public Fix Skill;
+        public int OwnerHours;
+        public int HoursNeeded;
+        public int FreeHours;
+        public Money ManagerPay;
+        public List<ManagerOffer> Managers { get; } = new List<ManagerOffer>();
+
+        // Places of work
+        public int Staff;
+        public Money SiteCost;
+        public int DaysToOpen;
+        public List<GameDate> Opening { get; } = new List<GameDate>();
+
+        // Money
+        public Money Cash;
+        public Money DailyCosts;
+        public Money Debt;
+        public Fix DebtRate;
+        public Money Payment;
+        public bool Guaranteed;
+        public bool CanGuarantee;
+        public FirmLoanOffer Loan;
+        public FirmLoanOffer GuaranteedLoan;
+
+        /// <summary>The day it closes if its bills are still unpaid.</summary>
+        public GameDate ClosesOn;
+
+        /// <summary>What the player can take out without paying tax.</summary>
+        public Money FreeOfTax;
+        public Money Basis;
+        public bool PassesThrough;
+        public bool PassesNextYear;
+
+        // Buying and selling
+        public Money QuickPrice;
+        public Money Fee;
+        public GameDate TalksFrom;
+
+        public List<MaterialView> Materials { get; } = new List<MaterialView>();
+
+        /// <summary>The quarter so far, and finished ones with the newest first.</summary>
+        public FirmReport Current = new FirmReport();
+        public List<FirmReport> Reports { get; } = new List<FirmReport>();
+    }
+}

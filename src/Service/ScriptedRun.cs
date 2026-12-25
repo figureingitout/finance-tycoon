@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Credit;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.Ledger;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Macro;
@@ -27,13 +28,13 @@ namespace Tycoon.Service
                 world.Tick();
                 drift?.Observe(world);
                 if (choices.NextBelow(60) != 0) continue;
-                switch (choices.NextBelow(24))
+                switch (choices.NextBelow(27))
                 {
                     case 0:
                         world.Submit(world.Player, ++playerNumber, new TransferMoney(world.PlayerCash, world.MoneyIssuer, Money.FromCents(choices.NextBelow(5_000))));
                         break;
                     case 1:
-                        world.Submit(world.CentralBank, ++bankNumber, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromCents(1 + choices.NextBelow(1_000_000))));
+                        world.Submit(world.CentralBank, ++bankNumber, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromCents(1 + choices.NextBelow(4_000_000))));
                         break;
                     case 2:
                         world.Submit(world.CentralBank, ++bankNumber, new SetBaseRate(Fix.BasisPoints(25 * choices.NextBelow(40))));
@@ -58,6 +59,11 @@ namespace Tycoon.Service
                     case 11:
                     case 12:
                         if (world.HasMarket) world.Submit(world.Player, ++playerNumber, MarketAction(world, choices));
+                        break;
+                    case 13:
+                    case 14:
+                    case 15:
+                        if (world.HasFirms) world.Submit(world.Player, ++playerNumber, FirmAction(world, choices));
                         break;
                     default:
                         world.Submit(world.Player, ++playerNumber, LifeAction(settings.Life, choices));
@@ -116,6 +122,45 @@ namespace Tycoon.Service
                     long price = world.Exchange.Listings[listing].Last / Exchange.Tick * (90 + choices.NextBelow(21)) / 100 * Exchange.Tick;
                     return new PlaceOrder(world.IdOf(listing), (TradeSide)(1 + choices.NextBelow(4)), (TradeType)(1 + choices.NextBelow(3)),
                         1 + choices.NextBelow(40), price, choices.NextBelow(2) == 0);
+            }
+        }
+
+        /// <summary>Buys the cheapest business when there is none, and then does something with it.</summary>
+        private static Command FirmAction(GameWorld world, Rng choices)
+        {
+            Firm? mine = null, cheapest = null;
+            foreach (Firm firm in world.Firms.Firms)
+            {
+                if (firm.Owner == world.Player) mine = firm;
+                else if (firm.Owner == null && firm.IsForSale && (cheapest == null || firm.Asking < cheapest.Asking)) cheapest = firm;
+            }
+            if (mine == null) return new BuyFirm(cheapest == null ? 0 : cheapest.Number, cheapest == null ? Money.Zero : cheapest.Asking * Fix.Ratio(85 + choices.NextBelow(16), 100));
+            int number = mine.Number;
+            string good = mine.Kind.Inputs.Count == 0 ? "grain" : world.Goods.Settings.Goods[mine.Kind.Inputs[(int)choices.NextBelow(mine.Kind.Inputs.Count)].Good].Id;
+            switch (choices.NextBelow(16))
+            {
+                case 0:
+                case 1:
+                case 2:
+                    FirmPlan plan = mine.NextPlan;
+                    plan.Price = Fix.Ratio(85 + choices.NextBelow(31), 100);
+                    plan.Pay = Fix.Ratio(85 + choices.NextBelow(31), 100);
+                    plan.Marketing = Fix.Ratio(choices.NextBelow(6), 100);
+                    plan.StockDays = 10 + (int)choices.NextBelow(60);
+                    return new SetFirmPlan(number, plan, choices.NextBelow(2) == 0);
+                case 3: return new SetFirmBoss(number, (int)choices.NextBelow(4), (int)choices.NextBelow(40));
+                case 4:
+                case 5: return new MoveFirmMoney(number, Money.FromUnits(choices.NextBelow(8_000)), true);
+                case 6: return new MoveFirmMoney(number, Money.FromUnits(choices.NextBelow(4_000)), false);
+                case 7: return new BorrowForFirm(number, Money.FromUnits(choices.NextBelow(10_000)), choices.NextBelow(2) == 0);
+                case 8: return new RepayFirmLoan(number, Money.FromUnits(choices.NextBelow(5_000)));
+                case 9: return new SignContract(number, good, choices.NextBelow(2) == 0 ? 6 : 12, Fix.Ratio(1 + choices.NextBelow(10), 10));
+                case 10: return new StockUp(number, good, 1 + (int)choices.NextBelow(60));
+                case 11: return choices.NextBelow(3) == 0 ? (Command)new CloseFirmSite(number) : new OpenFirmSites(number, 1);
+                case 12: return new OfferFirm(number, choices.NextBelow(2) == 0 ? Money.Zero : world.Firms.ValueOf(mine));
+                case 13: return new SetFirmTax(number, choices.NextBelow(2) == 0);
+                case 14: return new RenameFirm(number, "Business " + choices.NextBelow(1_000));
+                default: return choices.NextBelow(3) == 0 ? (Command)new CloseFirm(number) : new SellFirm(number);
             }
         }
 

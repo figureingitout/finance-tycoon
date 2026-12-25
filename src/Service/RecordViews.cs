@@ -19,7 +19,7 @@ namespace Tycoon.Service
         public NoticeKind Kind = NoticeKind.Info;
         public NoticeTopic Topic;
 
-        /// <summary>The company's ID, or empty.</summary>
+        /// <summary>The ID of the company it is about, a good's ID for news about goods, the number of one of the player's businesses, or empty.</summary>
         public string Company = "";
         public string Text = "";
 

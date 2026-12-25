@@ -59,6 +59,18 @@
       "screen": "credit",
       "title": "The simple way up",
       "text": "Get a card, let it pay your everyday bills and pay it in full. That costs nothing and raises your score month by month."
+    },
+    {
+      "id": "first_firm",
+      "screen": "firms",
+      "title": "Your first business",
+      "text": "Start with a small one and keep some cash back. A slow month can cost more than you expect."
+    },
+    {
+      "id": "plan",
+      "screen": "firmplan",
+      "title": "Small steps",
+      "text": "Change one or two things at a time. Then you can see in the next results what they did."
     }
   ]
 }

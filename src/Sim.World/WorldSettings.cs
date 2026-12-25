@@ -48,6 +48,9 @@ namespace Tycoon.Sim.World
         public AssetsSettings? Assets { get; }
 
         /// <summary>The same world without a stock market. Long tests of everything else run much faster on it.</summary>
+        /// <summary>Only the economy and people, for tests of a hundred years of life.</summary>
+        public WorldSettings OnlyPeople() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax);
+
         public WorldSettings WithoutMarket() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, Goods, Firms);
     }
 }

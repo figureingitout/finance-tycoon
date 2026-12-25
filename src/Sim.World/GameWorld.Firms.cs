@@ -2,6 +2,7 @@ using System;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Credit;
 using Tycoon.Sim.Firms;
+using Tycoon.Sim.Ledger;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Tax;
 
@@ -210,6 +211,13 @@ namespace Tycoon.Sim.World
 
         /// <summary>Lenders only count the promise of someone who pays their own debts.</summary>
         public bool CanGuarantee(Person person) => _life.ScoreOf(person, Today).Band >= CreditBand.Fair;
+
+        private bool IsFirmAccount(AccountId account)
+        {
+            if (_firms == null) return false;
+            for (int i = 0; i < _firms.Firms.Count; i++) if (_firms.Firms[i].Account.Equals(account)) return true;
+            return false;
+        }
 
         private static CommandCode CodeOf(FirmOutcome outcome)
         {

@@ -35,6 +35,16 @@ namespace Tycoon.Service
         /// <summary>One listed company, fund or bond, or null if there is none with that ID.</summary>
         ValueTask<CompanyView?> GetCompanyAsync(string id);
         ValueTask<PortfolioView> GetPortfolioAsync();
+        ValueTask<GoodsView> GetGoodsAsync();
+
+        /// <summary>One good, or null if there is none with that ID.</summary>
+        ValueTask<GoodView?> GetGoodAsync(string id);
+
+        /// <summary>The player's own businesses, and those for sale.</summary>
+        ValueTask<FirmsView> GetFirmsAsync();
+
+        /// <summary>A business that the player owns or could buy, or null if there is none with that number.</summary>
+        ValueTask<FirmView?> GetFirmAsync(int number);
         ValueTask<WorthView> GetWorthAsync();
 
         /// <summary>One kind of news, newest first.</summary>

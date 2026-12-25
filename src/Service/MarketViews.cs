@@ -149,6 +149,10 @@ namespace Tycoon.Service
     /// <summary>Everything about one listed company, fund or bond.</summary>
     public sealed class CompanyView
     {
+        /// <summary>The goods it buys, as shares of its materials, and the goods it makes, as shares of its sales.</summary>
+        public List<GoodLink> Uses { get; } = new List<GoodLink>();
+        public List<GoodLink> Makes { get; } = new List<GoodLink>();
+
         public QuoteView Quote = new QuoteView();
 
         /// <summary>Only for funds.</summary>

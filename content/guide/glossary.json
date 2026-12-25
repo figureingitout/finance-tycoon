@@ -354,6 +354,66 @@
       "id": "bankruptcy",
       "name": "Bankruptcy",
       "text": "A legal way out for someone who owes more than they can pay. What you have above a protected amount goes to the people you owe, and the rest of the debt is cleared. It stays on your credit report for years."
+    },
+    {
+      "id": "good",
+      "name": "Goods",
+      "text": "Things that companies buy and make, such as steel, coffee or electricity. Each has its own price in each of the four regions.\nPrices rise when buyers want more than is made, or when a strike or storm stops makers. They fall when too much is in store.\nA dear material makes everything built from it dearer a little later."
+    },
+    {
+      "id": "import_price",
+      "name": "Price from abroad",
+      "text": "What a foreign seller asks, with shipping. Buyers turn to imports when goods at home cost more than this, so it keeps prices from rising without end."
+    },
+    {
+      "id": "days_in_store",
+      "name": "Days in store",
+      "text": "How long sellers could keep delivering if nothing new were made. When it falls well below normal, prices tend to rise."
+    },
+    {
+      "id": "busy",
+      "name": "Busy",
+      "text": "How much of what the business could make or serve was sold. Around 80% is usual. Close to 100% it turns customers away, and staff get tired. Far below, it pays for people and rent it does not use."
+    },
+    {
+      "id": "firm_quality",
+      "name": "Quality",
+      "text": "How good customers find what you sell. 100% is what others offer. Money for improving the product, a good boss and content staff raise it over some months."
+    },
+    {
+      "id": "firm_reputation",
+      "name": "Reputation of a business",
+      "text": "How well people know and trust the name. Marketing and good quality raise it over some months. New places start out less known, and turning customers away hurts it."
+    },
+    {
+      "id": "morale",
+      "name": "Mood of the staff",
+      "text": "How content the people who work there are. Good pay raises it. Too much work and unpaid bills lower it. When it is very low, they can go on strike."
+    },
+    {
+      "id": "business_loan",
+      "name": "Business loan",
+      "text": "A loan the business takes itself. Lenders look at its profit and at what it owns. It pays interest and a part of the loan every month for seven years.\nWithout your guarantee, you do not have to pay it if the business fails."
+    },
+    {
+      "id": "guarantee",
+      "name": "Guarantee",
+      "text": "Your own promise to pay the loan if the business cannot. Lenders then give more at a lower rate. If the business fails, what is left of the loan becomes your own debt."
+    },
+    {
+      "id": "business_tax",
+      "name": "Tax on a business",
+      "text": "There are two ways. Either the business pays tax on its profit and you pay again on what it pays out to you. Or the profit counts as your own income right away, and taking it out is free.\nYou can change it once a year. The change starts in January."
+    },
+    {
+      "id": "supply_contract",
+      "name": "Fixed price",
+      "text": "A supplier delivers the same amount every day at one price, for 6, 12 or 24 months. It costs a little more than today and protects you if the price jumps. You pay for the deliveries even if you need less."
+    },
+    {
+      "id": "wear",
+      "name": "Wear and tear",
+      "text": "Machines and fittings lose value as they age. It counts as a cost even though no money leaves the bank that day."
     }
   ]
 }

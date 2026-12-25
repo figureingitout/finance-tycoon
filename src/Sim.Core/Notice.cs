@@ -36,6 +36,9 @@ namespace Tycoon.Sim.Core
 
         /// <summary>A business the person owns. The notice's listing is the number of the business.</summary>
         OwnBusiness = 10,
+
+        /// <summary>News about a good. Nobody gets a notice of it; it only sorts the news.</summary>
+        Goods = 11,
     }
 
     /// <summary>Something that happened to one person, in words ready to show. The simulation never reads these back.</summary>

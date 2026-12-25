@@ -50,6 +50,9 @@ namespace Tycoon.Sim.Firms
     {
         public const int MostOwned = 40;
         public const int LoanMonths = 84;
+
+        /// <summary>How many offers there always are that someone with modest savings could take.</summary>
+        private const int SmallOffers = 3;
         private const int TalksPause = 5;
         private static readonly Fix BuyersFee = Fix.Ratio(2, 100);
         private static readonly Fix QuickSaleShare = Fix.Ratio(75, 100);
@@ -229,13 +232,16 @@ namespace Tycoon.Sim.Firms
                 listed++;
                 if (Counts(firm.Kind, true) && firm.Sites == 1) small++;
             }
-            if (small < 3) PutUpForSale(Create(today, true), today);
+            if (small < SmallOffers) PutUpForSale(Create(today, true), today);
             else if (listed < _settings.ForSale && (listed < _settings.ForSale / 2 || _rng.Chance(Fix.Ratio(1, 10))))
-            {
-                List<Firm> quiet = _firms.FindAll(firm => firm.Owner == null && !firm.IsForSale && firm.Bills == Money.Zero);
-                if (quiet.Count > 0) PutUpForSale(quiet[(int)_rng.NextBelow(quiet.Count)], today);
-            }
+                OfferAnother(today);
             if (others < _settings.Others) Create(today);
+        }
+
+        private void OfferAnother(GameDate today)
+        {
+            List<Firm> quiet = _firms.FindAll(firm => firm.Owner == null && !firm.IsForSale && firm.Bills == Money.Zero);
+            if (quiet.Count > 0) PutUpForSale(quiet[(int)_rng.NextBelow(quiet.Count)], today);
         }
 
         private void MeetBuyer(Firm firm, GameDate today)

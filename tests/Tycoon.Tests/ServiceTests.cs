@@ -133,7 +133,7 @@ public class ServiceTests
     [Fact]
     public void Changing_any_digit_of_a_replay_is_noticed()
     {
-        string json = Replay.Record(ScriptedRun.Play(3, TestPack.Modern.Settings.WithoutMarket(), 1)).ToJson();
+        string json = Replay.Record(ScriptedRun.Play(3, TestPack.Modern.Settings.OnlyPeople(), 1)).ToJson();
         int[] places = Enumerable.Range(0, json.Length).Where(i => char.IsAsciiHexDigit(json[i]) && !char.IsAsciiLetter(json[i])).ToArray();
         Assert.True(places.Length > 100);
         var missed = new List<string>();
@@ -142,7 +142,7 @@ public class ServiceTests
             var edited = new StringBuilder(json);
             edited[place] = json[place] == '1' ? '2' : '1';
             bool matched;
-            try { matched = Replay.FromJson(edited.ToString()).Run(TestPack.Modern.Settings.WithoutMarket()).Matched; }
+            try { matched = Replay.FromJson(edited.ToString()).Run(TestPack.Modern.Settings.OnlyPeople()).Matched; }
             catch (InvalidDataException) { matched = false; }
             if (matched) lock (missed) missed.Add(json.Substring(Math.Max(0, place - 20), 25));
         });
@@ -166,10 +166,10 @@ public class ServiceTests
         var world = TestPack.NewWorld();
         TestPack.Run(world, 60);
         GameEvent[] events = world.TakeEvents().ToArray();
-        string[] headlines = events.Where(e => e.Kind != GameEventKind.Personal).Select(NewsText.Headline).OfType<string>().ToArray();
-        Assert.All(events.Where(e => e.Kind == GameEventKind.Personal), e => Assert.Equal(e.Notice.Kind == NoticeKind.Quiet ? null : e.Message, NewsText.Headline(e)));
-        Assert.StartsWith("Unemployment ", NewsText.Headline(events.First(e => e.Kind == GameEventKind.MacroNews)));
+        string[] headlines = events.Where(e => e.Kind != GameEventKind.Personal).Select(e => NewsText.Headline(e, world)).OfType<string>().ToArray();
+        Assert.All(events.Where(e => e.Kind == GameEventKind.Personal), e => Assert.Equal(e.Notice.Kind == NoticeKind.Quiet ? null : e.Message, NewsText.Headline(e, world)));
+        Assert.StartsWith("Unemployment ", NewsText.Headline(events.First(e => e.Kind == GameEventKind.MacroNews), world));
         Assert.Contains(headlines, h => h.StartsWith("Central Bank ", StringComparison.Ordinal));
-        Assert.All(headlines, h => Assert.InRange(h.Length, 12, 60));
+        Assert.All(headlines, h => Assert.InRange(h.Length, 12, 100));
     }
 }

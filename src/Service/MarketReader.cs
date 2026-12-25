@@ -109,6 +109,13 @@ namespace Tycoon.Service
                 DividendDeclared = company.NextDividend < world.Companies.NextResultsDay(index, world.Today),
                 NextReport = world.Companies.NextResultsDay(index, world.Today),
             };
+            if (world.HasGoods)
+            {
+                foreach (GoodUse use in company.Settings.Uses) view.Uses.Add(new GoodLink(world.Goods.Settings.Goods[use.Good].Id, world.Goods.Settings.Goods[use.Good].Name, use.Share));
+                foreach (GoodUse use in company.Settings.Makes) view.Makes.Add(new GoodLink(world.Goods.Settings.Goods[use.Good].Id, world.Goods.Settings.Goods[use.Good].Name, use.Share));
+                GoodsReader.SortByShare(view.Uses);
+                GoodsReader.SortByShare(view.Makes);
+            }
             AddTrading(world, index, listing, view);
             for (int i = company.Statements.Count - 1; i >= 0; i--) view.Statements.Add(company.Statements[i]);
             return view;
