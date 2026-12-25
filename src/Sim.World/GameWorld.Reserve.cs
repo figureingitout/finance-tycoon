@@ -188,7 +188,7 @@ namespace Tycoon.Sim.World
             foreach (Company company in Companies.Companies)
             {
                 if (company.Rating != CreditRating.CCC || company.Emergency > Money.Zero || WhyNoLoan(company).Length > 0 || !IsImportant(company)) continue;
-                Lend(company, company.Debt * Fix.Ratio(20, 100));
+                Lend(company, company.Debt * Fix.Ratio(20, 100), CompanyLoanRate);
             }
         }
 
@@ -201,10 +201,11 @@ namespace Tycoon.Sim.World
             return CompanyEngine.EarnsBeforeWear(company) <= Money.Zero ? "Its business loses money even before interest." : "";
         }
 
+        public Fix CompanyLoanRate => _macro.BaseRate + Fix.Ratio(35, 1000);
+
         /// <summary>A loan for three years that pays off dearer debt. There are no dividends or buybacks until it is repaid.</summary>
-        private void Lend(Company company, Money amount)
+        private void Lend(Company company, Money amount, Fix rate)
         {
-            Fix rate = _macro.BaseRate + Fix.Ratio(35, 1000);
             _ledger.Transfer(MoneyIssuer, OutsideAccount, amount);
             Companies.Refinance(company, amount, rate);
             AddLoan(BorrowerKind.Company, company.Listing, company.Settings.Name, amount, rate, 36, false);
@@ -240,11 +241,16 @@ namespace Tycoon.Sim.World
                 message = "The Central Bank would lend " + firm.Name + " up to " + offer.Most + ".";
                 return FirmOutcome.OutOfRange;
             }
-            _ledger.Transfer(MoneyIssuer, OutsideAccount, amount);
-            Firms.TakeEmergencyLoan(firm, amount, offer.Rate, Today);
-            AddLoan(BorrowerKind.Firm, firm.Number, firm.Name, amount, offer.Rate, FirmEngine.EmergencyMonths, false);
-            message = "The Central Bank lent " + firm.Name + " " + amount + " at " + Percent(offer.Rate) + ". It pays back " + firm.EmergencyPayment + " a month. Until it is repaid you cannot take money out.";
+            message = Lend(firm, amount, offer.Rate);
             return FirmOutcome.Done;
+        }
+
+        private string Lend(Firm firm, Money amount, Fix rate)
+        {
+            _ledger.Transfer(MoneyIssuer, OutsideAccount, amount);
+            Firms.TakeEmergencyLoan(firm, amount, rate, Today);
+            AddLoan(BorrowerKind.Firm, firm.Number, firm.Name, amount, rate, FirmEngine.EmergencyMonths, false);
+            return "The Central Bank lent " + firm.Name + " " + amount + " at " + Percent(rate) + ". It pays back " + firm.EmergencyPayment + " a month. Until it is repaid you cannot take money out.";
         }
 
         /// <summary>What the Central Bank would lend on a lot that ordinary banks do not lend enough on.</summary>
@@ -255,13 +261,14 @@ namespace Tycoon.Sim.World
             if (person.Credit.Filing) return new CreditOffer("Your bankruptcy is being settled.", Money.Zero, rate);
             if (holding.Loan != 0) return new CreditOffer("There is already a loan on this lot.", Money.Zero, rate);
             if (Estate.AuctionOf(holding.Lot) != null || JobOn(holding.Lot) != null) return new CreditOffer("Not while the lot is being built on or auctioned.", Money.Zero, rate);
-            BuildingKind? kind = Estate.KindOf(holding);
-            Money most = Estate.ValueOf(holding) * (kind == null ? ReserveShareOfLand : ReserveShareOfLot);
-            most = Money.FromCents(most.Cents / 100_000 * 100_000);
+            Money most = MostOnLot(holding);
             if (most <= Money.Zero) return new CreditOffer("The lot is worth too little.", Money.Zero, rate);
             CreditOffer bank = MortgageFor(person, holding, Estate.ValueOf(holding), Estate.Map.Mortgages.Years[0], holding.IsHome);
             return bank.Approved && bank.Most >= most ? new CreditOffer("Ordinary banks would lend you at least as much. The Central Bank only steps in when they do not.", Money.Zero, rate) : new CreditOffer("", most, rate);
         }
+
+        private Money MostOnLot(Holding holding) =>
+            Money.FromCents((Estate.ValueOf(holding) * (Estate.KindOf(holding) == null ? ReserveShareOfLand : ReserveShareOfLot)).Cents / 100_000 * 100_000);
 
         private LifeOutcome BorrowFromReserve(Person person, Holding holding, Money amount, string address, out string message)
         {
@@ -272,11 +279,16 @@ namespace Tycoon.Sim.World
                 message = "The Central Bank would lend up to " + offer.Most + " on this lot.";
                 return LifeOutcome.OutOfRange;
             }
-            _ledger.Transfer(MoneyIssuer, OutsideAccount, amount);
-            holding.Loan = _life.OpenMortgage(person, "Central Bank loan on " + address, amount, offer.Rate, ReserveYears, false, Today);
-            AddLoan(BorrowerKind.Person, person.Actor.Value, _actors.NameOf(person.Actor), amount, offer.Rate, ReserveYears * 12, false, holding.Loan, holding.Lot);
-            message = "The Central Bank lent you " + amount + " on " + address + " at " + Percent(offer.Rate) + ", paid back over " + ReserveYears + " years. If you miss payments for long, the lot is sold.";
+            message = Lend(person, holding, amount, offer.Rate, address);
             return LifeOutcome.Done;
+        }
+
+        private string Lend(Person person, Holding holding, Money amount, Fix rate, string address)
+        {
+            _ledger.Transfer(MoneyIssuer, OutsideAccount, amount);
+            holding.Loan = _life.OpenMortgage(person, "Central Bank loan on " + address, amount, rate, ReserveYears, false, Today);
+            AddLoan(BorrowerKind.Person, person.Actor.Value, _actors.NameOf(person.Actor), amount, rate, ReserveYears * 12, false, holding.Loan, holding.Lot);
+            return "The Central Bank lent you " + amount + " on " + address + " at " + Percent(rate) + ", paid back over " + ReserveYears + " years. If you miss payments for long, the lot is sold.";
         }
 
         // ---- Shares from rescues ---------------------------------------------------------------------------

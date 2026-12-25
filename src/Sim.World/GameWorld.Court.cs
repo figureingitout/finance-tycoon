@@ -63,10 +63,13 @@ namespace Tycoon.Sim.World
                     return;
                 }
             }
-            bool closes = !(_assets?.HasBonds(company.Listing) ?? false) && (Companies.IsSmall(company) || CompanyEngine.EarnsBeforeWear(company) <= Money.Zero);
+            bool closes = !HasBonds(company) && (Companies.IsSmall(company) || CompanyEngine.EarnsBeforeWear(company) <= Money.Zero);
             if (closes) BeginClosing(company);
             else BeginReorganization(company);
         }
+
+        /// <summary>Bonds that people trade are always renewed by the same company, so it goes on whatever happens.</summary>
+        private bool HasBonds(Company company) => _assets?.HasBonds(company.Listing) ?? false;
 
         private CourtCase OpenCase(Company company, CaseKind kind, int days)
         {

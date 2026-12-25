@@ -125,7 +125,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 8;
+        public const int Format = 9;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -377,6 +377,25 @@ namespace Tycoon.Service
                     person["home_lot"] = -1;
                     person["home_comfort"] = 0;
                 }
+            },
+
+            // Format 8 had a Central Bank that only set rates, and no company could go to court. It opens its books when the save is loaded.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["reserve"] = new JObject { ["open"] = 0 };
+                JToken macro = CommandLog.Need(state, "macro");
+                macro["extra_bonds"] = macro["bond_goal"] = 0;
+                foreach (JToken person in CommandLog.Need((JObject)CommandLog.Need(state, "life"), "people")) person["credit"]!["correction"] = 0;
+                if (CommandLog.Need(state, "firms")["firms"] is JArray firms)
+                {
+                    foreach (JToken firm in firms) firm["emergency"] = firm["emergency_rate"] = firm["emergency_payment"] = 0;
+                    foreach (JToken job in CommandLog.Need((JObject)state["firms"]!, "jobs")) job["is_resumed"] = job["from"] = 0;
+                }
+                if (!(CommandLog.Need(state, "market")["companies"] is JObject market)) return;
+                foreach (string list in new[] { "companies", "gone" })
+                    foreach (JToken company in CommandLog.Need(market, list))
+                        foreach (string added in new[] { "emergency", "emergency_rate", "emergency_part", "court_until", "court_value", "last_case", "last_rescue" }) company[added] = 0;
             },
         };
 

@@ -334,6 +334,7 @@ namespace Tycoon.Sim.World
                 case SetRatePolicy policy: return ApplyPolicy(actor, policy, out message);
                 case TriggerMacroShock shock: return ApplyShock(actor, shock, out message);
                 case SetTaxRate tax: return ApplyTaxRate(actor, tax, out message);
+                case OwnerAction owner: return ApplyOwner(actor, owner, out message);
                 default: return ApplyToLife(actor, command, out message);
             }
         }
@@ -346,6 +347,7 @@ namespace Tycoon.Sim.World
                 return CommandCode.NotAllowed;
             }
             Person person = _life.PersonOf(actor);
+            if (IsStopped(actor, MovesMoney(command), out message)) return CommandCode.NotAllowed;
             if (person.Credit.Filing && MovesMoney(command))
             {
                 message = StillFiling;
@@ -437,6 +439,7 @@ namespace Tycoon.Sim.World
                 message = "You can only send money from your own account.";
                 return CommandCode.NotYourAccount;
             }
+            if (IsStopped(actor, true, out message)) return CommandCode.NotAllowed;
             if (_life.IsPerson(actor) && _life.PersonOf(actor).Credit.Filing)
             {
                 message = StillFiling;
@@ -521,8 +524,8 @@ namespace Tycoon.Sim.World
         private bool CanRunCentralBank(ActorId actor, out string message)
         {
             Role role = _actors.RoleOf(actor);
-            bool allowed = role == Role.CentralBank || role == Role.Admin || role == Role.Owner;
-            message = allowed ? "" : "Only the Central Bank can do that.";
+            bool allowed = role == Role.CentralBank || _byOwner;
+            message = allowed ? "" : role == Role.Owner || role == Role.Admin ? NeedsReason : "Only the Central Bank can do that.";
             return allowed;
         }
 

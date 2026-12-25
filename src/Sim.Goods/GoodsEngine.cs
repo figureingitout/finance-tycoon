@@ -317,6 +317,15 @@ namespace Tycoon.Sim.Goods
         private Fix Ceiling(Good good) => FixMath.Exp(good.World) * _plan.Normal[good.Index] * (Fix.One + _settings.ImportMarkup + good.Settings.Freight);
         private Fix Floor(Good good) => FixMath.Exp(good.World) * _plan.Normal[good.Index] * (Fix.One - _settings.ExportDiscount - good.Settings.Freight / Fix.FromInt(2));
 
+        /// <summary>Stops part of the makers of one good in one region for a while. A share of zero gets them going again.</summary>
+        public GoodsNews StopMakers(int good, int region, Fix share, GameDate until)
+        {
+            GoodsMarket market = _goods[good].Markets[region];
+            market.Trouble = share;
+            market.TroubleUntil = until;
+            return new GoodsNews(good, region, GoodsNewsKind.Trouble, share);
+        }
+
         /// <summary>The world price wanders, and now and then something goes wrong for makers in one region.</summary>
         private void Surprise(Good good, GameDate today, List<GoodsNews>? news)
         {

@@ -584,10 +584,10 @@ namespace Tycoon.Sim.Companies
         public bool IsSmall(Company c) => WideMath.MulDiv(c.Value, c.Shares, 10_000) < (long)SmallCompany * _macro.PriceLevel.Raw / Fix.Scale;
 
         /// <summary>Another company agrees to pay a fixed price for every share.</summary>
-        public void BeginToBeBought(Company c, Company buyer, long perShare, GameDate ends, GameDate today)
+        public void BeginToBeBought(Company c, Company? buyer, long perShare, GameDate ends, GameDate today)
         {
             c.State = CompanyState.BeingBought;
-            c.Buyer = buyer.Listing;
+            c.Buyer = buyer?.Listing ?? -1;
             c.OfferPrice = 0;
             c.PaidPerShare = perShare;
             c.Ends = ends;
