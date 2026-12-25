@@ -2,13 +2,14 @@
   "format": 1,
   "id": "modern",
   "name": "Modern",
-  "version": "0.4.0",
-  "min_engine_version": 4,
-  "max_engine_version": 4,
+  "version": "0.5.0",
+  "min_engine_version": 5,
+  "max_engine_version": 5,
   "start_date": "2027-01-01",
   "files": {
     "macro": "macro.json",
     "life": "life.json",
+    "credit": "credit.json",
     "tax": "tax.json",
     "companies": "companies.json",
     "look": "look.json"

@@ -77,6 +77,7 @@ namespace Tycoon.Service
 
     public sealed class DebtView
     {
+        public int Number;
         public string Name = "";
         public Money Balance;
         public Fix Rate;

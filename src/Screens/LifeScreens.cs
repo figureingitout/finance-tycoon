@@ -185,8 +185,8 @@ namespace Tycoon.Screens
                     Kind = CardKind.Step, Title = debt.Name + ": " + Words.Money(debt.Balance), Detail = Words.Percent(debt.Rate, "0.0#") + " interest, " + Words.Money(debt.MonthlyPayment) + " a month",
                 });
                 Money some = Money.FromUnits(500);
-                if (debt.Balance > some) card.Actions.Add(_kit.Act("Pay $500 extra", "Pay $500 extra on " + debt.Name, new PayDebt(i, some)));
-                card.Actions.Add(_kit.Act("Pay it off", "Pay off " + debt.Name, new PayDebt(i, debt.Balance)));
+                if (debt.Balance > some) card.Actions.Add(_kit.Act("Pay $500 extra", "Pay $500 extra on " + debt.Name, new PayDebt(debt.Number, some)));
+                card.Actions.Add(_kit.Act("Pay it off", "Pay off " + debt.Name, new PayDebt(debt.Number, debt.Balance)));
             }
             if (life.Debts.Count == 0) page.Text("no-debts", "You owe nothing.");
             page.Text("later", "Loans, credit cards and your credit score come in a later version.");

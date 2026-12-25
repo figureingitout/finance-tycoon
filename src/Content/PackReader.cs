@@ -195,6 +195,27 @@ namespace Tycoon.Content
             return InRange(token, field, value.Value, low, high) ? (int)value.Value : low;
         }
 
+        /// <summary>A list of whole numbers, each larger than the one before.</summary>
+        public List<int> WholeNumbers(string field, int fewest, int most, int low, int high)
+        {
+            var numbers = new List<int>();
+            JToken? token = Take(field);
+            if (token == null) return numbers;
+            if (!(token is JArray array) || array.Count < fewest || array.Count > most)
+            {
+                Report(token, field, "must be a list in [ ] with from " + fewest + " to " + most + " numbers");
+                return numbers;
+            }
+            foreach (JToken item in array)
+            {
+                decimal? value = Number(item, field);
+                if (value == null || !InRange(item, field, value.Value, low, high)) continue;
+                if (decimal.Truncate(value.Value) != value.Value || (numbers.Count > 0 && value.Value <= numbers[numbers.Count - 1])) Report(item, field, "must hold whole numbers in rising order");
+                else numbers.Add((int)value.Value);
+            }
+            return numbers;
+        }
+
         public Fix Rate(string field, decimal low, decimal high)
         {
             JToken? token = Take(field);

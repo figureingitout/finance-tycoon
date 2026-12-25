@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Credit;
 using Tycoon.Sim.Ledger;
 using Tycoon.Sim.Macro;
 using Tycoon.Sim.Tax;
@@ -27,7 +28,6 @@ namespace Tycoon.Sim.Life
         public const int StepHour = 6;
         private const string SurpriseBill = "Surprise bill";
         private const int PayPeriod = 14;
-        public const int DebtDay = 20;
         private const int AccountantDay = 5;
         private const int EventDay = 12;
         private const int SafeStartDays = 60;
@@ -88,25 +88,10 @@ namespace Tycoon.Sim.Life
             };
             if (start.Credential.Length > 0) person.Credentials.Add(start.Credential);
             if (start.Debt > Money.Zero)
-                person.Debts.Add(new Debt { Name = start.DebtName, Balance = start.Debt, Rate = start.DebtRate, Payment = start.DebtPayment });
+                AddStartingLoan(person, start, today);
             person.Living.AddRange(start.Living);
             _people.Add(person);
             return person;
-        }
-
-        /// <summary>Adds something owed, paid back over about ten years from the next month on.</summary>
-        public void AddDebt(Person person, string name, Money amount, Fix rate)
-        {
-            if (amount <= Money.Zero) return;
-            Money payment = Money.Max(Money.FromUnits(25), amount * (Fix.Ratio(1, 120) + rate * Fix.Ratio(1, 12)));
-            Debt? same = person.Debts.Find(item => item.Name == name);
-            if (same == null) person.Debts.Add(new Debt { Name = name, Balance = amount, Rate = rate, Payment = payment });
-            else
-            {
-                same.Balance += amount;
-                same.Rate = rate;
-                same.Payment += payment;
-            }
         }
 
         public Person PersonOf(ActorId actor)
@@ -118,6 +103,7 @@ namespace Tycoon.Sim.Life
             throw new ArgumentOutOfRangeException(nameof(actor), "That actor is not a person.");
         }
 
+        public IReadOnlyList<Person> People => _people;
         public bool IsPerson(ActorId actor) => _people.Exists(person => person.Actor == actor);
 
         /// <summary>Runs one game hour. All of a day's events happen at six in the morning.</summary>
@@ -131,6 +117,7 @@ namespace Tycoon.Sim.Life
 
         private void StepPerson(Person person, GameDate today, List<Notice> notices)
         {
+            if (today.Day == 1) person.Credit.StepMonth(today, person.Overdue.Count == 0, ScoreOf(person, today).Value);
             if (IsPayday(today)) PayWages(person, today, notices);
             AnswerApplications(person, today, notices);
             if (today.Weekday == 1) StepWeek(person, today, notices);
@@ -484,17 +471,7 @@ namespace Tycoon.Sim.Life
                     notices.Add(new Notice(person.Actor, NoticeKind.Urgent, "Your accountant stopped working for you because the monthly fee could not be paid.", NoticeTopic.Taxes));
                 }
             }
-            if (today.Day == DebtDay)
-            {
-                foreach (Debt debt in person.Debts)
-                {
-                    debt.Balance += debt.Balance * (debt.Rate * Twelfth);
-                    Money due = Money.Min(debt.Payment, debt.Balance);
-                    debt.Balance -= due;
-                    Charge(person, debt.Name, "", due, Money.Zero, today, notices);
-                }
-                person.Debts.RemoveAll(debt => debt.Balance <= Money.Zero);
-            }
+            PayCredit(person, today, notices);
         }
 
         private void ChargeLiving(Person person, int index, Fix share, GameDate today, List<Notice> notices)
@@ -504,21 +481,27 @@ namespace Tycoon.Sim.Life
             if (cost > Money.Zero) Charge(person, kind.Name, kind.Id, cost, SalesTaxOn(kind, cost), today, notices);
         }
 
-        /// <summary>Pays a bill, or adds it to the overdue list with one late fee.</summary>
-        private void Charge(Person person, string name, string livingKind, Money cost, Money salesTax, GameDate today, List<Notice> notices)
+        /// <summary>Pays a bill, or adds it to the overdue list with one late fee. Returns true if it was paid.</summary>
+        /// <param name="account">The loan or card it is a payment for, or 0.</param>
+        private bool Charge(Person person, string name, string livingKind, Money cost, Money salesTax, GameDate today, List<Notice> notices, int account = 0)
         {
-            if (cost <= Money.Zero) return;
-            if (Spend(person, cost, salesTax))
+            if (cost <= Money.Zero) return true;
+            bool byCard = account == 0 && PutOnCard(person, cost, salesTax);
+            if (byCard || Spend(person, cost, salesTax))
             {
+                if (byCard) name += " (by card)";
+                if (livingKind.Length > 0 && _settings.FindLiving(livingKind)!.BuildsCredit) person.Credit.PaidThisMonth = true;
+
                 // A surprise bill was already announced.
                 if (livingKind.Length > 0) notices.Add(new Notice(person.Actor, NoticeKind.Quiet, name + " paid.", NoticeTopic.Living, cost + salesTax));
-                else if (name != SurpriseBill) notices.Add(new Notice(person.Actor, NoticeKind.Quiet, name + " paid.", NoticeTopic.Debts, cost));
-                return;
+                else if (account != 0) notices.Add(new Notice(person.Actor, NoticeKind.Quiet, name + " paid.", NoticeTopic.Debts, cost));
+                return true;
             }
             Money fee = cost * _settings.LateBillFee;
-            person.Overdue.Add(new OverdueBill { Name = name, LivingKind = livingKind, Owed = cost + salesTax + fee, SalesTax = salesTax, Since = today });
+            person.Overdue.Add(new OverdueBill { Number = person.Credit.NextNumber(), Account = account, Name = name, LivingKind = livingKind, Owed = cost + salesTax + fee, SalesTax = salesTax, Since = today });
             notices.Add(new Notice(person.Actor, NoticeKind.Urgent, name + ": you could not pay " + (cost + salesTax) + ". A late fee of " + fee
                 + " was added. It is paid as soon as you have the money.", livingKind.Length > 0 ? NoticeTopic.Living : NoticeTopic.Debts, cost + salesTax));
+            return false;
         }
 
         /// <summary>Pays the whole amount or nothing.</summary>
@@ -544,6 +527,7 @@ namespace Tycoon.Sim.Life
             }
             person.Overdue.RemoveAll(bill => bill.Owed <= Money.Zero);
 
+            MarkLateBills(person, today, notices);
             foreach (OverdueBill bill in person.Overdue)
             {
                 if (bill.LivingKind.Length == 0 || today.DayNumber - bill.Since.DayNumber < DaysUntilDowngrade) continue;
@@ -551,6 +535,7 @@ namespace Tycoon.Sim.Life
                 LivingOption free = _settings.Living[index].Options[0];
                 if (person.Living[index] == free.Id) continue;
                 person.Living[index] = free.Id;
+                if (index == HousingIndex) ReturnRentDeposit(person);
                 ShrinkPlans(person);
                 notices.Add(new Notice(person.Actor, NoticeKind.Urgent, bill.Name + " went unpaid for " + DaysUntilDowngrade + " days. You now have: " + free.Name
                     + ". It is free, and you can change it whenever you like.", NoticeTopic.Living));
@@ -564,7 +549,7 @@ namespace Tycoon.Sim.Life
         {
             Money total = _ledger.Get(person.Cash).Balance + _ledger.Get(person.TaxSavings).Balance + _ledger.Get(person.Retirement).Balance;
             if (person.HasBrokerage) total += _ledger.Get(person.Brokerage).Balance;
-            foreach (Debt debt in person.Debts) total -= debt.Balance;
+            total += person.RentDeposit + person.Credit.Deposits() - person.Credit.Owed();
             foreach (OverdueBill bill in person.Overdue) total -= bill.Owed;
             TaxFile file = _taxes.FileOf(person.Actor);
             return total + file.Refund - file.Owed() - Money.Max(Money.Zero, _taxes.OwedSoFar(file, today));
@@ -579,7 +564,11 @@ namespace Tycoon.Sim.Life
                 Money cost = MonthlyCost(LivingChoice(person, i));
                 total += cost + SalesTaxOn(_settings.Living[i], cost);
             }
-            foreach (Debt debt in person.Debts) total += Money.Min(debt.Payment, debt.Balance);
+            foreach (CreditAccount account in person.Credit.Accounts)
+            {
+                // A card that is paid in full only carries costs that are already counted above.
+                if (!account.IsClosed && (!account.IsCard || account.Carries)) total += MonthlyPayment(account);
+            }
             return total;
         }
 
@@ -590,6 +579,10 @@ namespace Tycoon.Sim.Life
             {
                 if (person.Job.Length > 0 && _settings.FindJob(person.Job) == null) return person.Job;
                 if (person.Course.Length > 0 && _settings.FindCourse(person.Course) == null) return person.Course;
+                foreach (CreditAccount account in person.Credit.Accounts)
+                {
+                    if (account.Product.Length > 0 && _settings.Credit.FindCard(account.Product) == null && _settings.Credit.FindLoan(account.Product) == null) return account.Product;
+                }
                 foreach (Application item in person.Applications)
                 {
                     if (_settings.FindJob(item.Job) == null) return item.Job;

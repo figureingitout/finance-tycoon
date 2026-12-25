@@ -68,7 +68,7 @@ namespace Tycoon.Sim.World
     public sealed partial class GameWorld
     {
         /// <summary>Raise this whenever a change to the engine changes results. Replays only match within a version.</summary>
-        public const int EngineVersion = 4;
+        public const int EngineVersion = 5;
 
         private const int TaxHour = 5;
         private static readonly Fix LargestShock = Fix.Ratio(20, 100);
@@ -106,6 +106,8 @@ namespace Tycoon.Sim.World
             _taxes = new TaxOffice(settings.Tax, _ledger, GovernmentCash, settings.Start.Year);
             _life = new LifeEngine(settings.Life, Rng.ForStream(seed, "life"), _ledger, _taxes, _macro, settings.Macro.NaturalUnemployment,
                 OutsideAccount, Rules.Surprises);
+
+            _life.WealthOf = NetWorthOf;
 
             Player = _actors.Add(Rules.PlayerName, Role.Player);
             PlayerCash = _ledger.Open(Player, AccountKind.Cash);
@@ -183,6 +185,7 @@ namespace Tycoon.Sim.World
             if (_clock.Hour == TaxHour) _taxes.StepDay(_clock.Today, _macro.BaseRate, _macro.PriceLevel, _notices);
             _life.Step(_clock, _notices);
             StepMarket();
+            FinishBankruptcies();
             AnnounceNotices();
         }
 
@@ -314,6 +317,11 @@ namespace Tycoon.Sim.World
                 return CommandCode.NotAllowed;
             }
             Person person = _life.PersonOf(actor);
+            if (person.Credit.Filing && MovesMoney(command))
+            {
+                message = StillFiling;
+                return CommandCode.NotAvailable;
+            }
             switch (command)
             {
                 case ApplyForJob c: return CodeOf(_life.Apply(person, c.Job, Today, out message));
@@ -329,7 +337,13 @@ namespace Tycoon.Sim.World
                 case SetAccountant c: return CodeOf(_life.SetAccountant(person, c.Hired, out message));
                 case SetTaxSaving c: return CodeOf(_life.SetTaxSaving(person, c.On, out message));
                 case PayTaxes _: return CodeOf(_life.PayTaxes(person, out message));
-                case PayDebt c: return CodeOf(_life.PayDebt(person, c.Debt, c.Amount, out message));
+                case PayDebt c: return CodeOf(_life.PayDebt(person, c.Debt, c.Amount, Today, out message));
+                case TakeLoan c: return CodeOf(_life.Borrow(person, c.Loan, c.Amount, c.Months, Today, out message));
+                case OpenCard c: return CodeOf(_life.OpenCard(person, c.Card, c.Deposit, Today, out message));
+                case SetCard c: return CodeOf(_life.SetCard(person, c.Card, c.Use, c.PaysInFull, out message));
+                case TakeCardCash c: return CodeOf(_life.TakeCardCash(person, c.Card, c.Amount, out message));
+                case CloseCard c: return CodeOf(_life.CloseCard(person, c.Card, Today, out message));
+                case FileBankruptcy _: return ApplyBankruptcy(person, out message);
                 case OpenBrokerage c: return ApplyOpenBrokerage(person, c, out message);
                 case PlaceOrder c: return ApplyOrder(person, c, out message);
                 case CancelOrder c: return ApplyCancel(person, c, out message);
@@ -383,6 +397,11 @@ namespace Tycoon.Sim.World
             {
                 message = "You can only send money from your own account.";
                 return CommandCode.NotYourAccount;
+            }
+            if (_life.IsPerson(actor) && _life.PersonOf(actor).Credit.Filing)
+            {
+                message = StillFiling;
+                return CommandCode.NotAvailable;
             }
             if (from.Kind == AccountKind.Retirement || _ledger.Get(transfer.To).Kind == AccountKind.Retirement)
             {

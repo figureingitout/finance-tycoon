@@ -30,7 +30,6 @@ namespace Tycoon.Sim.Markets
 
         /// <summary>The most of a company's shares that can be sold short at once.</summary>
         public static readonly Fix MostShorted = Fix.Ratio(20, 100);
-        private static readonly Fix LoanSpread = Fix.Ratio(2, 100);
         private static readonly Fix LowestBorrowFee = Fix.Ratio(5, 1000);
         private static readonly Fix HighestBorrowFee = Fix.Ratio(25, 100);
 
@@ -142,7 +141,10 @@ namespace Tycoon.Sim.Markets
             return Money.Max(Money.Zero, Money.Min(free, account.Margin ? power * ToOpen : power));
         }
 
-        public Fix LoanRate(Fix baseRate) => baseRate + LoanSpread;
+        /// <summary>The yearly rate on this account's loan. The part above the base rate follows the player's credit score.</summary>
+        public static Fix LoanRate(BrokerAccount account, Fix baseRate) => baseRate + account.Spread;
+
+        public void SetSpread(BrokerAccount account, Fix spread) => account.Spread = spread;
 
         /// <summary>The yearly fee for borrowing a share. It climbs as the shares left to borrow run out.</summary>
         public Fix BorrowFee(int listing)
@@ -417,7 +419,7 @@ namespace Tycoon.Sim.Markets
         {
             foreach (BrokerAccount account in _accounts)
             {
-                Money cost = account.Loan * (LoanRate(baseRate) * Fix.Ratio(1, 365));
+                Money cost = account.Loan * (LoanRate(account, baseRate) * Fix.Ratio(1, 365));
                 for (int i = 0; i < _exchange.Listings.Count; i++)
                 {
                     long shares = SharesOf(account, i);
@@ -499,6 +501,23 @@ namespace Tycoon.Sim.Markets
             Events.Add(new BrokerEvent(account, BrokerEventKind.SellingStarted, -1, Money.Zero));
         }
 
+        /// <summary>For a bankruptcy: closes everything, however safe the loan is. Returns false if there is nothing to close.</summary>
+        public bool CloseEverything(BrokerAccount account)
+        {
+            foreach (PlayerOrder order in account.Orders.ToArray()) Cancel(account, order.Number);
+            TidyLoan(account);
+            if (IsEmpty(account)) return false;
+            account.ClosesAll = true;
+            if (account.State != MarginState.Selling) StartSelling(account);
+            return true;
+        }
+
+        public bool IsEmpty(BrokerAccount account)
+        {
+            Positions(account, out Money held, out Money shorted);
+            return held + shorted <= Money.Zero && account.Loan <= Money.Zero;
+        }
+
         /// <summary>Closes the largest positions first, no faster than the market can take them, until the loan is safe again.</summary>
         private void CloseSome(BrokerAccount account)
         {
@@ -513,7 +532,7 @@ namespace Tycoon.Sim.Markets
             {
                 Positions(account, out Money held, out Money shorted);
                 Money equity = Equity(account), wanted = MustKeep(account) * WarnAt;
-                if (held + shorted <= Money.Zero || (equity >= wanted && equity > Money.Zero))
+                if (held + shorted <= Money.Zero || (!account.ClosesAll && equity >= wanted && equity > Money.Zero))
                 {
                     StopSelling(account, held + shorted <= Money.Zero);
                     return;
@@ -528,7 +547,8 @@ namespace Tycoon.Sim.Markets
                 // Closing this much frees what is missing, with a little extra because the price will move against it.
                 Fix freed = (buying ? ToKeepShort : ToKeepLong) * WarnAt;
                 long needed = WideMath.MulDiv((wanted - equity).Cents, Fix.Scale, freed.Raw);
-                long most = Math.Min(Math.Max(1, book.NormalVolume / 4), needed / (book.Last / Exchange.Tick) * 11 / 10 + 1);
+                long most = Math.Max(1, book.NormalVolume / 4);
+                if (!account.ClosesAll) most = Math.Min(most, needed / (book.Last / Exchange.Tick) * 11 / 10 + 1);
                 var order = new PlayerOrder
                 {
                     Number = ++account.LastOrder,
@@ -562,6 +582,7 @@ namespace Tycoon.Sim.Markets
         {
             TidyLoan(account);
             account.State = MarginState.Fine;
+            account.ClosesAll = false;
             Events.Add(new BrokerEvent(account, BrokerEventKind.SellingDone, -1, Equity(account)));
             if (!nothingLeft || account.Loan <= Money.Zero) return;
 

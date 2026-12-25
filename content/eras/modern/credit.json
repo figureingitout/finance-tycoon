@@ -1,0 +1,21 @@
+{
+  "rules": {
+    "most_of_month": 0.40, "wealth_as_income": 0.04, "cash_fee": 0.03, "minimum_payment": 0.01, "lowest_payment": 25, "protected": 2500, "years_secured_only": 2
+  },
+  "bands": [
+    {"band": "poor", "loan_spread": 0.22, "most_of_income": 0.05, "broker_spread": 0.040},
+    {"band": "fair", "loan_spread": 0.14, "most_of_income": 0.15, "broker_spread": 0.035},
+    {"band": "good", "loan_spread": 0.08, "most_of_income": 0.30, "broker_spread": 0.030},
+    {"band": "very_good", "loan_spread": 0.05, "most_of_income": 0.45, "broker_spread": 0.025},
+    {"band": "exceptional", "loan_spread": 0.03, "most_of_income": 0.60, "broker_spread": 0.020}
+  ],
+  "cards": [
+    {"id": "secured_card", "name": "Secured card", "about": "Your deposit is the limit, so anyone can get one.", "secured": true, "spread": 0.18, "lowest_limit": 200, "highest_limit": 2500},
+    {"id": "everyday_card", "name": "Everyday card", "about": "A simple card for a fair score or better.", "lowest_score": 620, "spread": 0.08, "limit_of_income": 0.10, "lowest_limit": 500, "highest_limit": 15000},
+    {"id": "preferred_card", "name": "Preferred card", "about": "A higher limit and a lower rate for a strong score.", "lowest_score": 720, "spread": 0.05, "limit_of_income": 0.25, "lowest_limit": 2000, "highest_limit": 100000}
+  ],
+  "loans": [
+    {"id": "starter_loan", "name": "Starter loan", "about": "A small loan with a high rate. Paying it back on time builds your score.", "starter_spread": 0.22, "lowest": 300, "highest": 1000, "months": [12]},
+    {"id": "personal_loan", "name": "Personal loan", "about": "For anything you like. Your score and income set the rate and size.", "lowest": 1000, "highest": 250000, "months": [12, 24, 36, 60]}
+  ]
+}

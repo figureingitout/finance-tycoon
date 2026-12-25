@@ -31,6 +31,9 @@ namespace Tycoon.Sim.Tax
         public Money Billed;
         public Money SalesTax;
 
+        /// <summary>Tax on this year's income that a bankruptcy cleared.</summary>
+        public Money Cleared;
+
         public TaxYear Copy() => (TaxYear)MemberwiseClone();
 
         public void Sync(StateSync s)
@@ -49,6 +52,7 @@ namespace Tycoon.Sim.Tax
             Withheld = s.Value("withheld", Withheld);
             Billed = s.Value("billed", Billed);
             SalesTax = s.Value("sales_tax", SalesTax);
+            Cleared = s.Value("cleared", Cleared);
         }
     }
 

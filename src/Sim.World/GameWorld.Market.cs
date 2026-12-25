@@ -88,7 +88,11 @@ namespace Tycoon.Sim.World
                 if (weekday) CompanyMorning();
                 AnnounceCompanies();
             }
-            else if (Hour == InterestHour) Broker.ChargeInterest(_macro.BaseRate);
+            else if (Hour == InterestHour)
+            {
+                foreach (BrokerAccount account in Broker.Accounts) SetSpread(account);
+                Broker.ChargeInterest(_macro.BaseRate);
+            }
             else if (weekday && Hour == OvernightHour)
             {
                 Exchange.StartDay();
@@ -149,6 +153,7 @@ namespace Tycoon.Sim.World
         /// <summary>Turns what the broker did into tax records, debts and messages.</summary>
         private void HandleBrokerEvents()
         {
+            if (_broker == null) return;
             foreach (BrokerEvent item in Broker.Events)
             {
                 ActorId actor = item.Account.Actor;
@@ -198,7 +203,7 @@ namespace Tycoon.Sim.World
                         Tell(actor, NoticeKind.Info, "Your broker has finished closing positions. You can trade again.", NoticeTopic.Margin);
                         break;
                     case BrokerEventKind.Shortfall:
-                        _life.AddDebt(_life.PersonOf(actor), "Broker debt", item.Amount, Broker.LoanRate(_macro.BaseRate) + Fix.Ratio(4, 100));
+                        _life.AddBrokerDebt(_life.PersonOf(actor), item.Amount, Broker.LoanRate(item.Account, _macro.BaseRate) + Fix.Ratio(4, 100), Today);
                         Tell(actor, NoticeKind.Urgent, "Closing your positions did not cover your broker loan. The last " + item.Amount + " is now a debt you pay off each month.", NoticeTopic.Debts, item.Amount);
                         break;
                 }
@@ -232,7 +237,7 @@ namespace Tycoon.Sim.World
         private CommandCode ApplyOpenBrokerage(Person person, OpenBrokerage command, out string message)
         {
             CommandCode code = CodeOf(_life.OpenBrokerage(person, command.Deposit, out message));
-            if (code == CommandCode.Accepted) _broker?.Open(person.Actor, person.Brokerage);
+            if (code == CommandCode.Accepted && _broker != null) SetSpread(_broker.Open(person.Actor, person.Brokerage));
             return code;
         }
 

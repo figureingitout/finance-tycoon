@@ -3,8 +3,10 @@
   "rootNamespace": "Tycoon.Service",
   "references": [
     "Tycoon.Content",
+    "Tycoon.Sim.Assets",
     "Tycoon.Sim.Companies",
     "Tycoon.Sim.Core",
+    "Tycoon.Sim.Credit",
     "Tycoon.Sim.Ledger",
     "Tycoon.Sim.Life",
     "Tycoon.Sim.Macro",

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Credit;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.Tax;
@@ -64,8 +65,13 @@ namespace Tycoon.Service
                 Money tax = kind.SalesTaxed ? cost * world.Taxes.Rules.Sales : Money.Zero;
                 found.Add(new ComingUpView { Date = NextDay(world, kind.Day), Topic = NoticeTopic.Living, Text = kind.Name, Amount = cost + tax, IsPayment = true });
             }
-            foreach (Debt debt in person.Debts)
-                found.Add(new ComingUpView { Date = NextDay(world, LifeEngine.DebtDay), Topic = NoticeTopic.Debts, Text = debt.Name, Amount = Money.Min(debt.Payment, debt.Balance), IsPayment = true });
+            foreach (CreditAccount account in person.Credit.Accounts)
+            {
+                // A card's next payment is known once its statement is out.
+                Money due = account.IsCard ? account.PaysInFull ? account.StatementLeft : Money.Min(account.StatementLeft, world.Life.MonthlyPayment(account)) : world.Life.MonthlyPayment(account);
+                if (account.IsClosed || due <= Money.Zero) continue;
+                found.Add(new ComingUpView { Date = NextDay(world, account.IsCard ? LifeEngine.CardDueDay : LifeEngine.DebtDay), Topic = NoticeTopic.Debts, Text = account.Name, Amount = due, IsPayment = true });
+            }
         }
 
         private static void AddShares(GameWorld world, BrokerAccount account, List<ComingUpView> found)

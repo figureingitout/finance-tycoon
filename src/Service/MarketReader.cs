@@ -117,7 +117,7 @@ namespace Tycoon.Service
             view.BuyingPower = broker.BuyingPower(account);
             view.FreeCash = broker.FreeCash(account);
             view.Margin = account.Margin;
-            view.LoanRate = broker.LoanRate(world.Macro.BaseRate);
+            view.LoanRate = Broker.LoanRate(account, world.Macro.BaseRate);
             view.MustKeep = broker.MustKeep(account);
             view.State = account.State;
             view.Deadline = account.Deadline;

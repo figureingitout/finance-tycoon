@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Credit;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Macro;
 using Tycoon.Sim.Tax;
@@ -94,6 +95,9 @@ namespace Tycoon.Content
                 if (file != null) macro = ReadMacro(files, file, problems);
                 file = PlainName(list, "life");
                 if (file != null) life = LifePack.Read(files, file, problems);
+                file = PlainName(list, "credit");
+                CreditSettings? credit = file == null ? null : CreditPack.Read(files, file, problems);
+                if (life != null && credit != null) life.Credit = credit;
                 file = PlainName(list, "tax");
                 if (file != null) tax = TaxPack.Read(files, file, problems);
                 file = PlainName(list, "companies");

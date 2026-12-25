@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Credit;
 using Tycoon.Sim.Ledger;
 
 namespace Tycoon.Sim.Life
@@ -48,18 +49,14 @@ namespace Tycoon.Sim.Life
         }
     }
 
-    /// <summary>A fixed monthly payment. Loans with credit checks arrive in a later milestone.</summary>
-    public sealed class Debt
-    {
-        public string Name = "";
-        public Money Balance;
-        public Fix Rate;
-        public Money Payment;
-    }
-
     /// <summary>A bill that could not be paid in full. It is paid as soon as there is money.</summary>
     public sealed class OverdueBill
     {
+        /// <summary>Its number on the credit file, so that being later and later counts as one mark.</summary>
+        public int Number;
+
+        /// <summary>The loan or card it is a payment for, or 0.</summary>
+        public int Account;
         public string Name = "";
 
         /// <summary>The living kind it came from, or empty.</summary>
@@ -117,8 +114,13 @@ namespace Tycoon.Sim.Life
 
         /// <summary>One option for each living kind, in the era's order.</summary>
         public List<string> Living { get; } = new List<string>();
-        public List<Debt> Debts { get; } = new List<Debt>();
         public List<OverdueBill> Overdue { get; } = new List<OverdueBill>();
+
+        /// <summary>Loans, cards and everything lenders know.</summary>
+        public CreditFile Credit { get; } = new CreditFile();
+
+        /// <summary>Held by the landlord until the person moves out.</summary>
+        public Money RentDeposit;
 
         public bool HasBrokerage => Brokerage.Value >= 0;
 
@@ -171,18 +173,13 @@ namespace Tycoon.Sim.Life
             s.List("side_jobs", SideJobs, (x, j) =>
                 new SideJob(x.Value("id", j.Id ?? ""), x.Value("weekly_hours", j.WeeklyHours), x.Value("hours_worked", j.HoursWorked)));
             s.List("living", Living, SyncId);
-            s.List("debts", Debts, (x, d) =>
-            {
-                d ??= new Debt();
-                d.Name = x.Value("name", d.Name);
-                d.Balance = x.Value("balance", d.Balance);
-                d.Rate = x.Value("rate", d.Rate);
-                d.Payment = x.Value("payment", d.Payment);
-                return d;
-            });
+            RentDeposit = s.Value("rent_deposit", RentDeposit);
+            s.Group("credit", Credit.Sync);
             s.List("overdue", Overdue, (x, b) =>
             {
                 b ??= new OverdueBill();
+                b.Number = x.Value("number", b.Number);
+                b.Account = x.Value("account", b.Account);
                 b.Name = x.Value("name", b.Name);
                 b.LivingKind = x.Value("living_kind", b.LivingKind);
                 b.Owed = x.Value("owed", b.Owed);

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Credit;
 using Tycoon.Sim.Ledger;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Macro;
@@ -70,7 +71,7 @@ namespace Tycoon.Service
         /// <summary>Any everyday action, chosen without checking whether it makes sense.</summary>
         private static Command LifeAction(LifeSettings life, Rng choices)
         {
-            switch (choices.NextBelow(16))
+            switch (choices.NextBelow(21))
             {
                 case 0:
                 case 1:
@@ -89,7 +90,12 @@ namespace Tycoon.Service
                 case 12: return new WithdrawRetirement(Money.FromCents(choices.NextBelow(500_000)));
                 case 13: return new SetAccountant(choices.NextBelow(2) == 0);
                 case 14: return new SetTaxSaving(choices.NextBelow(2) == 0);
-                default: return choices.NextBelow(2) == 0 ? (Command)new PayDebt((int)choices.NextBelow(2), Money.FromCents(choices.NextBelow(100_000)))
+                case 15: return new TakeLoan(Pick(life.Credit.Loans, choices).Id, Money.FromUnits(300 + choices.NextBelow(3_000)), 12);
+                case 16: return new OpenCard(Pick(life.Credit.Cards, choices).Id, Money.FromUnits(choices.NextBelow(1_000)));
+                case 17: return new SetCard((int)choices.NextBelow(8), (CardUse)choices.NextBelow(4), choices.NextBelow(2) == 0);
+                case 18: return new TakeCardCash((int)choices.NextBelow(8), Money.FromUnits(choices.NextBelow(600)));
+                case 19: return choices.NextBelow(3) == 0 ? (Command)new FileBankruptcy() : new CloseCard((int)choices.NextBelow(8));
+                default: return choices.NextBelow(2) == 0 ? (Command)new PayDebt((int)choices.NextBelow(8), Money.FromCents(choices.NextBelow(100_000)))
                     : new OpenBrokerage(Money.FromCents(choices.NextBelow(500_000)));
             }
         }

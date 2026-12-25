@@ -136,6 +136,9 @@ namespace Tycoon.Sim.Companies
                 c.Statements.Add(past);
             }
 
+            c.Rating = RatingMath.For(RatingPoints(c));
+            c.DebtRate = RateFor(c);
+
             // A brand-new game starts just before the last quarter's results would normally be out, so they already are.
             c.Statements[3].Published = Earlier(c.Statements[3].Published, today);
             c.NextReport = PublicationDay(NextQuarter(today), index);
@@ -392,8 +395,7 @@ namespace Tycoon.Sim.Companies
             if (after < lowest) borrow += lowest - after;
             q.Borrowed = borrow;
             c.Debt += borrow;
-            Fix rate = _macro.Yield10Year + _macro.CreditSpread;
-            c.DebtRate += (rate - c.DebtRate) * Fix.Ratio(5, 100);
+            c.DebtRate += (RateFor(c) - c.DebtRate) * Fix.Ratio(5, 100);
 
             // Tax goes to the government. Everything else is with people and firms outside the listed companies.
             Money change = q.FreeCash + borrow;
@@ -414,6 +416,40 @@ namespace Tycoon.Sim.Companies
             c.NextReport = PublicationDay(lastDay.AddDays(1), index);
         }
 
+        /// <summary>What new long-term debt costs this company today.</summary>
+        public Fix RateFor(Company c) => _macro.Yield10Year + RatingMath.SpreadOf(c.Rating) * SpreadLevel;
+
+        /// <summary>What lenders want above government bonds now, compared with normal times.</summary>
+        public Fix SpreadLevel => _macro.CreditSpread / _macro.NormalCreditSpread;
+
+        private static int RatingPoints(Company c)
+        {
+            Money profit = Money.Zero, wear = Money.Zero;
+            for (int i = Math.Max(0, c.Statements.Count - 4); i < c.Statements.Count; i++)
+            {
+                profit += c.Statements[i].OperatingProfit;
+                wear += c.Statements[i].Depreciation;
+            }
+            Statement newest = c.Statements[c.Statements.Count - 1];
+            return RatingMath.Points(profit, wear, c.YearRevenue(), newest.Debt, newest.Cash, c.DebtRate);
+        }
+
+        private static void Rate(Company c, int index, List<CompanyNews> news)
+        {
+            CreditRating before = c.Rating;
+            c.Rating = RatingMath.Next(before, RatingPoints(c));
+            if (c.Rating != before) news.Add(new CompanyNews(index, CompanyNewsKind.Rating, Fix.FromInt(before - c.Rating)));
+        }
+
+        /// <summary>Lenders give up part of what a company that cannot pay owes them, and it carries on. Full company bankruptcy comes later.</summary>
+        public void AgreeOnLess(int company, Fix cleared)
+        {
+            Company c = _companies[company];
+            c.Debt -= c.Debt * cleared;
+            c.Rating = CreditRating.CCC;
+            c.DebtRate = RateFor(c);
+        }
+
         private static Fix Share(Money part, Money whole) => Fix.Ratio(part.Cents, whole.Cents);
 
         private void Publish(Company c, int index, GameDate today, List<CompanyNews> news)
@@ -429,6 +465,8 @@ namespace Tycoon.Sim.Companies
             Money room = Money.Max(q.ExpectedProfit, q.ExpectedRevenue * Fix.Ratio(2, 100));
             Fix surprise = Fix.Clamp(Share(q.Profit - q.ExpectedProfit, room), -Fix.FromInt(9), Fix.FromInt(9));
             news.Add(new CompanyNews(index, CompanyNewsKind.Results, surprise));
+
+            Rate(c, index, news);
 
             // The dividend moves a quarter of the way to what profit supports. Small changes are not worth announcing.
             long before = c.Dividend;
@@ -498,6 +536,7 @@ namespace Tycoon.Sim.Companies
                 string id = x.Value("id", company == null ? "" : company.Settings.Id);
                 company ??= new Company { Settings = _settings.Companies.Find(item => item.Id == id) ?? throw new ArgumentException("This save has a company called \"" + id + "\", which this version of the game does not have.") };
                 company.Sync(x);
+                if (company.Rating == 0) company.Rating = RatingMath.For(RatingPoints(company));
                 return company;
             });
         }
