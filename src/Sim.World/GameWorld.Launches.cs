@@ -310,10 +310,13 @@ namespace Tycoon.Sim.World
         private const int DaysOwned = 730, DaysBetweenTries = 91;
         public static readonly Fix LeastSold = Fix.Ratio(10, 100), MostSold = Fix.Ratio(49, 100);
 
-        /// <summary>A listed company is worth more than a private one, because its shares can be sold any day.</summary>
+        /// <summary>A listed company is worth more than a private one, because its shares can be sold any day. Cash is worth the same in both.</summary>
         private static readonly Fix ListedWorth = Fix.Ratio(125, 100);
 
         public Money WorthNeededToLaunch => SmallestLaunch * _macro.PriceLevel;
+
+        /// <summary>What a bank counts. Cash beyond a year of sales is only money that was put in, so it does not make a business big enough.</summary>
+        public Money WorthForLaunch(Firm firm) => Money.Max(Money.Zero, Firms.ValueOf(firm) - Money.Max(Money.Zero, Firms.CashOf(firm) - firm.LastYear(q => q.Sales)));
         public Launch? LaunchOf(Firm firm) => _launches.Find(item => item.Firm == firm.Number);
 
         /// <summary>What stops a business from going public now, or null.</summary>
@@ -321,7 +324,7 @@ namespace Tycoon.Sim.World
         {
             if (!HasMarket) return "This world has no stock market.";
             if (LaunchOf(firm) != null) return firm.Name + " is taking bids for its shares already.";
-            if (Firms.ValueOf(firm) < WorthNeededToLaunch) return "Banks help with a launch once a business is worth " + WorthNeededToLaunch + ". This one is worth " + Firms.ValueOf(firm) + ".";
+            if (WorthForLaunch(firm) < WorthNeededToLaunch) return "Banks help with a launch once a business is worth " + WorthNeededToLaunch + ". They count " + WorthForLaunch(firm) + " for this one, because cash beyond a year of sales does not count.";
             if (Today.DayNumber - firm.OwnedSince.DayNumber < DaysOwned) return "Investors want to see two years with the same owner. That is on " + firm.OwnedSince.AddDays(DaysOwned).Words + ".";
             if (firm.Reports.Count < 4 || firm.LastYear(q => q.Profit) <= Money.Zero) return "Investors want to see a profit over the last four quarters.";
             if (firm.Bills > Money.Zero) return "Pay the bills of the business first.";
@@ -330,7 +333,11 @@ namespace Tycoon.Sim.World
         }
 
         /// <summary>What the whole company would be worth on the exchange with the new money in it.</summary>
-        public Money WorthAsPublic(Firm firm, Fix sold) => Firms.ValueOf(firm) * (ListedWorth / (Fix.One - sold * (Fix.One - LaunchFee)));
+        public Money WorthAsPublic(Firm firm, Fix sold)
+        {
+            Money value = Firms.ValueOf(firm), business = Money.Max(Money.Zero, value - Firms.CashOf(firm));
+            return (value + business * (ListedWorth - Fix.One)) * (Fix.One / (Fix.One - sold * (Fix.One - LaunchFee)));
+        }
 
         private CommandCode ApplyGoPublic(Person person, GoPublic command, out string message)
         {

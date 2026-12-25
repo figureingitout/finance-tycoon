@@ -344,6 +344,8 @@ namespace Tycoon.Screens
                 await OrderScreens.AddAccountAsync(page, _kit, true);
                 return;
             }
+            if (company.Offer is { } open)
+                page.Add("open", new CardItem { Title = open.Rival.Length > 0 ? open.Rival + " offers " + Words.Price(open.RivalPrice) : "You offer " + Words.Price(open.Price) + " now", Detail = (open.Rival.Length > 0 ? "You offer " + Words.Price(open.Price) + ". Offer more by " : "Your offer is open until ") + open.Closes.Words + (open.Rival.Length > 0 ? ", or it gets the company." : ". You can raise it, not lower it.") });
             page.Text("about", "You offer everyone the same price. If you end up with more than half of the shares, you run the company. If too few people sell, nothing is bought and you only lose the fee.", Tone.Normal);
             page.Actions("more", _kit.Sheet("How takeovers work", "How takeovers work", "term:takeover", ButtonStyle.Quiet));
             page.Add("figures", new FiguresItem().Add("Last price", Words.Price(company.Quote.Price), _kit.Term("price")).Add("The board would back", "About " + Words.Price(plan.BoardPrice), _kit.Term("board_backing")).Add("You own now", Words.Percent(company.MyPart, "0.0#")).Add("Company worth", Words.Short(company.Quote.Worth), _kit.Term("company_worth")));

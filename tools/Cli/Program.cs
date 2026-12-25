@@ -36,6 +36,8 @@ const string Help = """
         Follow every share launch with a few simple bidders and check that none of them is a money machine.
     tycoon bosses <pack folder> [--seeds 20] [--years 5]
         Take over listed companies, run them in different ways, and check that only skill pays.
+    tycoon founders <pack folder> [--seeds 8] [--years 6]
+        Buy a private business, make it large enough, take it public, and check that idle money is no way to profit.
     tycoon check-launches <pack folder> <file.json or file.csv>
         Check a list of new companies. Every problem names the file, the line and the fix.
     tycoon preview-launches <pack folder> <file.json or file.csv> [--seed 1]
@@ -84,8 +86,8 @@ static async Task<int> RunAsync(string[] args)
             throw new ArgumentException(args[i] + " needs a whole number from 1 to 1000000.");
         options[args[i++]] = value;
     }
-    int wanted = args[0] is "validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "traders" or "companies" or "launches" or "bosses" ? 1 : 2;
-    if (args[0] is not ("validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "traders" or "companies" or "launches" or "bosses" or "check-launches" or "preview-launches" or "sample-save" or "record" or "replay" or "render" or "screens") || places.Count != wanted)
+    int wanted = args[0] is "validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "traders" or "companies" or "launches" or "bosses" or "founders" ? 1 : 2;
+    if (args[0] is not ("validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "traders" or "companies" or "launches" or "bosses" or "founders" or "check-launches" or "preview-launches" or "sample-save" or "record" or "replay" or "render" or "screens") || places.Count != wanted)
         throw new ArgumentException(Help);
 
     var files = new FolderPackFiles(places[0]);
@@ -121,6 +123,8 @@ static async Task<int> RunAsync(string[] args)
             return MassCompanies.Run(pack, options["--seeds"], years, options["--seed"]);
         case "launches":
             return MassLaunches.Run(pack, options["--seeds"], years);
+        case "founders":
+            return MassFounders.Run(pack, options["--seeds"], years);
         case "bosses":
             return MassBosses.Run(pack, options["--seeds"], years);
         case "check-launches":

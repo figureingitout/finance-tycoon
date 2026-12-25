@@ -210,9 +210,12 @@ namespace Tycoon.Cli
             while (world.Launches.Contains(launch)) Hours(game, 24);
             await show("portfolio", "portfolio-rich");
 
-            int mine = (await game.GetFirmsAsync()).Mine[0].Number;
-            await show("gopublic:" + mine, "gopublic-early");
-            await Must(game, new MoveFirmMoney(mine, world.WorthNeededToLaunch * Fix.FromInt(2), true));
+            await show("gopublic:" + (await game.GetFirmsAsync()).Mine[0].Number, "gopublic-early");
+            Firm large = world.Firms.Firms.Where(firm => firm.IsForSale && firm.LastYear(q => q.Profit) > Money.Zero).OrderByDescending(firm => firm.Asking).First();
+            int mine = large.Number;
+            await Must(game, new BuyFirm(mine, large.Asking));
+            await Must(game, new SetFirmBoss(mine, 3, 0));
+            await Must(game, new MoveFirmMoney(mine, large.LastYear(q => q.Sales), true));
             for (int day = 0; day < 1_000 && world.WhyNotPublic(world.Firms.Firms.First(firm => firm.Number == mine)) != null; day++) Hours(game, 24);
             await show("gopublic:" + mine, "gopublic");
             await show("companies", "companies-rich");

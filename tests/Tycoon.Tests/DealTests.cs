@@ -217,6 +217,8 @@ public class DealTests
         Assert.True(firm.Reputation > before);
         Assert.True(firm.LastYear(q => q.Sales) > Money.Zero);
         Assert.Contains("worth", world.WhyNotPublic(firm));
+        Ok(world, new MoveFirmMoney(firm.Number, world.WorthNeededToLaunch * Fix.FromInt(3), true));
+        Assert.Contains("cash beyond a year of sales does not count", world.WhyNotPublic(firm));
         Refused(world, new GoPublic(firm.Number, "CRNR", Fix.Ratio(25, 100), 0), "worth");
     }
 
@@ -227,7 +229,7 @@ public class DealTests
         Firm firm = world.Firms.Firms.Where(f => f.IsForSale && f.Asking > Money.FromUnits(3_000_000) && f.LastYear(q => q.Profit) > f.Asking * Fix.Ratio(12, 100)).OrderByDescending(f => f.Asking).First();
         Ok(world, new BuyFirm(firm.Number, firm.Asking));
         Ok(world, new SetFirmBoss(firm.Number, 3, 0));
-        Ok(world, new MoveFirmMoney(firm.Number, world.WorthNeededToLaunch * Fix.Ratio(12, 10), true));
+        Ok(world, new MoveFirmMoney(firm.Number, firm.LastYear(q => q.Sales) * Fix.FromInt(3), true));
         return firm;
     }
 
