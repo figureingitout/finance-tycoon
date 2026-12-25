@@ -9,7 +9,8 @@
     "Tycoon.Content",
     "Tycoon.Charts",
     "Tycoon.Service",
-    "Tycoon.Screens"
+    "Tycoon.Screens",
+    "Tycoon.SpeedTest"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

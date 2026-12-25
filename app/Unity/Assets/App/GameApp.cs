@@ -10,6 +10,7 @@ using Tycoon.Service;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.World;
+using Tycoon.SpeedTest;
 using UnityEngine;
 using UnityEngine.Accessibility;
 using UnityEngine.UIElements;
@@ -187,7 +188,7 @@ namespace Tycoon.App
                 _tabRow.Add(button);
             }
             _root.Add(_tabRow);
-            VisualElement selfTest = Ui.Row(Fixed("Run self-test", "Run self-test", SelfTest));
+            VisualElement selfTest = Ui.Row(Fixed("Run self-test", "Run self-test", SelfTest), Fixed("Speed test", "Run the goods speed test", SpeedTest));
             _root.Add(selfTest);
             Label note = Ui.NewLabel("Test build. All companies are fictional. Not financial advice.", Ink.QuietText, _text);
             note.style.marginLeft = note.style.marginRight = 13;
@@ -273,6 +274,27 @@ namespace Tycoon.App
                 Debug.LogException(error);
                 _message.text = "Self-test FAILED\n" + error.Message;
             }
+            DescribeForVoiceOver(false);
+        }
+
+        /// <summary>Throwaway: times about as much work as the planned 40-goods economy, one game quarter at a time.</summary>
+        private void SpeedTest()
+        {
+            var lines = new System.Text.StringBuilder("Speed test, one quarter each, " + SystemInfo.deviceModel);
+            foreach (int shipments in new[] { 5_000, 20_000, 50_000 })
+            {
+                GoodsSpeedTest.Result best = GoodsSpeedTest.Quarter(1, shipments);
+                long slowest = best.TotalMs;
+                for (int i = 0; i < 4; i++)
+                {
+                    GoodsSpeedTest.Result next = GoodsSpeedTest.Quarter(1, shipments);
+                    slowest = Math.Max(slowest, next.TotalMs);
+                    if (next.TotalMs < best.TotalMs) best = next;
+                }
+                lines.Append("\n" + shipments.ToString("#,##0") + " shipments: " + best.TotalMs + " to " + slowest + " ms (goods " + best.GoodsMs
+                    + ", loads " + best.ShipmentsMs + ", stocks " + best.StocksMs + ") " + best.Hash.ToString("x16").Substring(0, 6));
+            }
+            _message.text = lines.ToString();
             DescribeForVoiceOver(false);
         }
 

@@ -1,0 +1,10 @@
+{
+    "name": "Tycoon.SpeedTest",
+    "rootNamespace": "Tycoon.SpeedTest",
+    "references": ["Tycoon.Sim.Core"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "autoReferenced": false,
+    "noEngineReferences": true
+}
