@@ -61,7 +61,7 @@ namespace Tycoon.Sim.Core
         /// <summary>Money that came in or went out, or zero.</summary>
         public readonly Money Amount;
 
-        /// <summary>The listed company it is about, or -1. For <see cref="NoticeTopic.OwnBusiness"/>, the business.</summary>
+        /// <summary>The listed company it is about, or -1. For <see cref="NoticeTopic.OwnBusiness"/>, the business. For <see cref="NoticeTopic.Property"/>, the lot.</summary>
         public readonly int Listing;
 
         public Notice(ActorId actor, NoticeKind kind, string text, NoticeTopic topic, Money amount = default, int listing = -1)

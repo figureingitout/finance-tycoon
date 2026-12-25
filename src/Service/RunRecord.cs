@@ -119,7 +119,7 @@ namespace Tycoon.Service
             if (item.Kind == GameEventKind.GoodsNews) return item.Goods.Good < 0 ? world.Goods.Settings.Freight.Routes[item.Goods.Region].Id : world.Goods.Settings.Goods[item.Goods.Good].Id;
             int number = item.Kind == GameEventKind.Personal ? item.Notice.Listing : item.Kind == GameEventKind.CompanyNews ? item.Company.Listing : -1;
             if (number < 0) return "";
-            return item.Kind == GameEventKind.Personal && item.Notice.Topic == NoticeTopic.OwnBusiness ? number.ToString(CultureInfo.InvariantCulture) : world.IdOf(number);
+            return item.Kind == GameEventKind.Personal && (item.Notice.Topic == NoticeTopic.OwnBusiness || item.Notice.Topic == NoticeTopic.Property) ? number.ToString(CultureInfo.InvariantCulture) : world.IdOf(number);
         }
 
         // ---- Looking back -----------------------------------------------------------------------------------
