@@ -1,0 +1,359 @@
+using System;
+using System.Collections.Generic;
+using Tycoon.Sim.Actors;
+using Tycoon.Sim.Companies;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Ledger;
+using Tycoon.Sim.Life;
+using Tycoon.Sim.Markets;
+using Tycoon.Sim.Tax;
+
+namespace Tycoon.Sim.World
+{
+    /// <summary>The stock market's place in the world: its daily timetable, and what a player's orders do.</summary>
+    public sealed partial class GameWorld
+    {
+        private const int OvernightHour = GameClock.MarketOpenHour - 1;
+        private const int InterestHour = GameClock.MarketCloseHour + 1;
+
+        /// <summary>A share dearer than $1,500 is split, so that ordinary people can buy one.</summary>
+        private const long SplitFrom = 15_000_000;
+        private const long PriceAfterSplit = 2_000_000;
+
+        private CompanyEngine? _companies;
+        private Exchange? _exchange;
+        private Broker? _broker;
+        private TraderCrowd? _crowd;
+        private MarketIndex _index = new MarketIndex();
+        private readonly List<CompanyNews> _companyNews = new List<CompanyNews>();
+
+        /// <summary>False in worlds made without listed companies.</summary>
+        public bool HasMarket => _exchange != null;
+        public CompanyEngine Companies => _companies ?? throw NoMarket();
+        public Exchange Exchange => _exchange ?? throw NoMarket();
+        public Broker Broker => _broker ?? throw NoMarket();
+        public MarketIndex Index => _index;
+
+        private static InvalidOperationException NoMarket() => new InvalidOperationException("This world has no stock market.");
+
+        private void OpenMarket(CompaniesSettings settings)
+        {
+            Func<string, ActorId> register = name => _actors.Add(name, Role.Ai);
+            _companies = new CompanyEngine(settings, Rng.ForStream(Seed, "companies"), _ledger, _macro, OutsideAccount, GovernmentCash,
+                () => _taxes.Rules.Corporate, register, Today);
+            _exchange = new Exchange(_ledger);
+            _crowd = new TraderCrowd(_exchange, _companies, _ledger, OutsideAccount, Rng.ForStream(Seed, "traders"), register);
+            ActorId lender = register("Brokerage firm");
+            _broker = new Broker(_ledger, _exchange, _ledger.Open(lender, AccountKind.Outside));
+            _index = new MarketIndex();
+            PriceHistory.Fill(_exchange, _companies, _index, Rng.ForStream(Seed, "history"), Today);
+            SetMarketTime();
+            if (_life.IsPerson(Player) && PlayerPerson.HasBrokerage) _broker.Open(Player, PlayerPerson.Brokerage);
+        }
+
+        private void SyncMarket(StateSync s)
+        {
+            bool open = s.Value("open", HasMarket);
+            if (!open)
+            {
+                // A game saved before there was a stock market. It opens now, at today's size of the economy.
+                if (s.Loading && Settings.Companies != null) OpenMarket(Settings.Companies);
+                return;
+            }
+            if (!HasMarket) throw new ArgumentException("This save has a stock market, but these settings have no companies.");
+            s.Group("companies", Companies.Sync);
+            s.Group("exchange", Exchange.Sync);
+            s.Group("broker", Broker.Sync);
+            s.Group("traders", _crowd!.Sync);
+            s.Group("index", _index.Sync);
+        }
+
+        private void SetMarketTime()
+        {
+            Exchange.SetTime(Today, Hour);
+            Broker.SetTime(Today, Hour);
+        }
+
+        // ---- The daily timetable ---------------------------------------------------------------------------
+
+        private void StepMarket()
+        {
+            if (_exchange == null) return;
+            SetMarketTime();
+            bool weekday = !Today.IsWeekend;
+            if (Hour == 0 && Today.Day == 1) _crowd!.StepMonth();
+            else if (Hour == CompanyEngine.ResultsHour)
+            {
+                Companies.StepDay(Today, _companyNews);
+                if (weekday) CompanyMorning();
+                AnnounceCompanies();
+            }
+            else if (Hour == InterestHour) Broker.ChargeInterest(_macro.BaseRate);
+            else if (weekday && Hour == OvernightHour)
+            {
+                Exchange.StartDay();
+                Broker.StartDay();
+                _crowd!.BeforeOpen();
+            }
+            else if (weekday && Hour >= GameClock.MarketOpenHour && Hour < GameClock.MarketCloseHour)
+            {
+                if (Hour == GameClock.MarketOpenHour) Exchange.Open();
+                Companies.StepHour(Today);
+                _crowd!.TradeHour(Hour);
+                Broker.StepHour();
+                _index.Update(Exchange.Listings, Today, Hour, 0);
+            }
+            else if (weekday && Hour == GameClock.MarketCloseHour)
+            {
+                Exchange.Close();
+                Broker.EndDay();
+                _index.Rebase(Exchange.Listings);
+            }
+            HandleBrokerEvents();
+        }
+
+        /// <summary>Dividends and splits happen before trading starts.</summary>
+        private void CompanyMorning()
+        {
+            for (int i = 0; i < Companies.Companies.Count; i++)
+            {
+                Company company = Companies.Companies[i];
+                if (Today >= company.NextDividend)
+                {
+                    Money paid = company.Dividend > 0
+                        ? Exchange.PayDividend(i, company.Account, company.Dividend, (trader, amount) => Broker.RecordDividend(trader, i, amount)) : Money.Zero;
+                    Companies.RecordDividend(i, paid, Today);
+                }
+                long price = Exchange.Listings[i].Last;
+                if (price < SplitFrom) continue;
+                int parts = (int)Math.Min(20, price / PriceAfterSplit);
+                Exchange.Split(i, parts);
+                Broker.RecordSplit(i, parts);
+                Companies.RecordSplit(i, parts);
+                _index.Split(i, parts);
+                _companyNews.Add(new CompanyNews(i, CompanyNewsKind.Split, Fix.FromInt(parts)));
+                if (PlayerBroker != null && Broker.SharesOf(PlayerBroker, i) != 0)
+                    Tell(Player, NoticeKind.Info, "Each of your " + NameOf(i) + " shares became " + parts + " shares, each worth that much less. Your total is the same.");
+            }
+        }
+
+        private void AnnounceCompanies()
+        {
+            foreach (CompanyNews item in _companyNews)
+                _events.Add(new GameEvent(_clock.Tick, Today, GameEventKind.CompanyNews, default, -1, NameOf(item.Company), default, item));
+            _companyNews.Clear();
+        }
+
+        private string NameOf(int listing) => Companies.Companies[listing].Settings.Name;
+
+        /// <summary>Turns what the broker did into tax records, debts and messages.</summary>
+        private void HandleBrokerEvents()
+        {
+            foreach (BrokerEvent item in Broker.Events)
+            {
+                ActorId actor = item.Account.Actor;
+                TaxYear year = _taxes.FileOf(actor).Year;
+                switch (item.Kind)
+                {
+                    case BrokerEventKind.ShortTermGain:
+                        year.ShortGains += item.Amount;
+                        break;
+                    case BrokerEventKind.LongTermGain:
+                        year.LongGains += item.Amount;
+                        break;
+                    case BrokerEventKind.Dividend:
+                        // Dividends owed on borrowed shares count as a trading loss.
+                        if (item.Amount < Money.Zero)
+                        {
+                            year.ShortGains += item.Amount;
+                            Tell(actor, NoticeKind.Payment, "You paid " + -item.Amount + " because " + NameOf(item.Listing) + " paid a dividend while you were short.");
+                            break;
+                        }
+                        year.Dividends += item.Amount;
+                        Tell(actor, NoticeKind.Income, NameOf(item.Listing) + " paid you a dividend of " + item.Amount + ".");
+                        break;
+                    case BrokerEventKind.OrderFilled:
+                        Tell(actor, NoticeKind.Info, Describe(item.Order!, item.Order!.Filled) + ".");
+                        break;
+                    case BrokerEventKind.OrderDropped:
+                        PlayerOrder order = item.Order!;
+                        Tell(actor, NoticeKind.Info, order.Filled > 0
+                            ? Describe(order, order.Filled) + ". The other " + Count(order.Remaining) + " did not trade, and the order has ended."
+                            : "Your order for " + Count(order.Shares) + " " + NameOf(order.Listing) + " ended without trading.");
+                        break;
+                    case BrokerEventKind.Warned:
+                        Tell(actor, NoticeKind.Info, "Your broker loan is getting close to its limit. You have " + item.Amount + " of room before a margin call.");
+                        break;
+                    case BrokerEventKind.Called:
+                        Tell(actor, NoticeKind.Urgent, "Margin call: add " + item.Amount + " or close positions before the market closes on " + item.Account.Deadline
+                            + ". After that your broker sells for you.");
+                        break;
+                    case BrokerEventKind.CallMet:
+                        Tell(actor, NoticeKind.Info, "Your margin call is settled.");
+                        break;
+                    case BrokerEventKind.SellingStarted:
+                        Tell(actor, NoticeKind.Urgent, "Your broker is closing positions, because your loan was no longer covered.");
+                        break;
+                    case BrokerEventKind.SellingDone:
+                        Tell(actor, NoticeKind.Info, "Your broker has finished closing positions. You can trade again.");
+                        break;
+                    case BrokerEventKind.Shortfall:
+                        _life.AddDebt(_life.PersonOf(actor), "Broker debt", item.Amount, Broker.LoanRate(_macro.BaseRate) + Fix.Ratio(4, 100));
+                        Tell(actor, NoticeKind.Urgent, "Closing your positions did not cover your broker loan. The last " + item.Amount + " is now a debt you pay off each month.");
+                        break;
+                }
+            }
+            Broker.Events.Clear();
+        }
+
+        private void Tell(ActorId actor, NoticeKind kind, string text) => _notices.Add(new Notice(actor, kind, text));
+        private static string Count(long shares) => shares == 1 ? "1 share" : shares.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " shares";
+
+        private string Describe(PlayerOrder order, long shares)
+        {
+            string did = order.Side == TradeSide.Buy ? "Bought " : order.Side == TradeSide.Sell ? "Sold " : order.Side == TradeSide.Short ? "Sold short " : "Bought back ";
+            return did + Count(shares) + " of " + NameOf(order.Listing) + " for " + order.Value;
+        }
+
+        // ---- What players can do ---------------------------------------------------------------------------
+
+        /// <summary>Everything one person owns less everything they owe, with shares at their last price.</summary>
+        public Money NetWorthOf(Person person)
+        {
+            Money total = _life.NetWorth(person, Today);
+            BrokerAccount? account = _broker?.AccountOf(person.Actor);
+            return account == null ? total : total + Broker.HeldValue(account) - Broker.ShortValue(account) - account.Loan;
+        }
+
+        /// <summary>The player's own account with the broker, or null before it is opened.</summary>
+        public BrokerAccount? PlayerBroker => _broker?.AccountOf(Player);
+
+        private CommandCode ApplyOpenBrokerage(Person person, OpenBrokerage command, out string message)
+        {
+            CommandCode code = CodeOf(_life.OpenBrokerage(person, command.Deposit, out message));
+            if (code == CommandCode.Accepted) _broker?.Open(person.Actor, person.Brokerage);
+            return code;
+        }
+
+        private bool FindAccount(Person person, out BrokerAccount account, out string message)
+        {
+            account = _broker?.AccountOf(person.Actor)!;
+            message = account == null ? "Open a brokerage account first." : "";
+            return account != null;
+        }
+
+        private CommandCode ApplyOrder(Person person, PlaceOrder command, out string message)
+        {
+            if (!FindAccount(person, out BrokerAccount account, out message)) return CommandCode.NotAvailable;
+            int listing = -1;
+            for (int i = 0; i < Companies.Companies.Count; i++)
+            {
+                if (Companies.Companies[i].Settings.Id == command.Company) listing = i;
+            }
+            if (listing < 0)
+            {
+                message = "That company is not listed.";
+                return CommandCode.NotAvailable;
+            }
+            if (command.Side < TradeSide.Buy || command.Side > TradeSide.Cover || command.Type < TradeType.Market || command.Type > TradeType.Stop)
+            {
+                message = "That kind of order does not exist.";
+                return CommandCode.OutOfRange;
+            }
+            TradeOutcome outcome = Broker.Place(account, listing, command.Side, command.Type, command.Shares, command.Price, command.Lasting, out PlayerOrder? order);
+            if (outcome != TradeOutcome.Done) return Refuse(outcome, account, listing, command, out message);
+
+            if (order!.Remaining == 0) message = Describe(order, order.Filled) + ".";
+            else if (order.IsAsleep) message = "Your stop order is set.";
+            else if (order.Filled > 0) message = Describe(order, order.Filled) + ". The other " + Count(order.Remaining) + " are waiting for a price.";
+            else message = Exchange.IsOpen ? "Your order is waiting for a price." : "Your order is in. It trades when the market opens at 9:00.";
+
+            // The answer already says what happened, so there is no need to say it again.
+            Broker.Events.RemoveAll(item => item.Kind == BrokerEventKind.OrderFilled && item.Order == order);
+            HandleBrokerEvents();
+            AnnounceNotices();
+            return CommandCode.Accepted;
+        }
+
+        private CommandCode Refuse(TradeOutcome outcome, BrokerAccount account, int listing, PlaceOrder command, out string message)
+        {
+            switch (outcome)
+            {
+                case TradeOutcome.BadAmount:
+                    message = "Enter a whole number of shares above zero.";
+                    return CommandCode.OutOfRange;
+                case TradeOutcome.BadPrice:
+                    message = command.Type == TradeType.Stop
+                        ? command.Side == TradeSide.Buy || command.Side == TradeSide.Cover ? "A stop to buy must be above the last price, in whole cents." : "A stop to sell must be below the last price, in whole cents."
+                        : "Enter a price in whole cents.";
+                    return CommandCode.OutOfRange;
+                case TradeOutcome.NotEnoughMoney:
+                    message = account.State == MarginState.Called ? "Settle your margin call before opening new positions."
+                        : "That is more than your buying power of " + Broker.BuyingPower(account) + ". A market order sets aside 3% extra in case the price moves.";
+                    return CommandCode.NotEnoughMoney;
+                case TradeOutcome.NotEnoughShares:
+                    message = "You do not have that many shares free.";
+                    return CommandCode.OutOfRange;
+                case TradeOutcome.NeedsMargin:
+                    message = "Selling short needs a margin account. You can turn it on from the Portfolio page.";
+                    return CommandCode.NotAvailable;
+                case TradeOutcome.NothingToBorrow:
+                    message = "Only " + Count(Broker.SharesToBorrow(listing)) + " can be borrowed right now.";
+                    return CommandCode.OutOfRange;
+                case TradeOutcome.WrongWay:
+                    message = "Close or cancel what you have in " + NameOf(listing) + " before betting the other way.";
+                    return CommandCode.NotAvailable;
+                case TradeOutcome.BrokerIsSelling:
+                    message = "Your broker is closing positions. You can trade again when it is done.";
+                    return CommandCode.NotAvailable;
+                default:
+                    message = "You can have at most " + Broker.MostOrders + " orders waiting.";
+                    return CommandCode.OutOfRange;
+            }
+        }
+
+        private CommandCode ApplyCancel(Person person, CancelOrder command, out string message)
+        {
+            if (!FindAccount(person, out BrokerAccount account, out message)) return CommandCode.NotAvailable;
+            bool done = Broker.Cancel(account, command.Order) == TradeOutcome.Done;
+            message = done ? "The order is cancelled." : "That order is already finished.";
+            return done ? CommandCode.Accepted : CommandCode.NotAvailable;
+        }
+
+        private CommandCode ApplyMoveCash(Person person, MoveBrokerageCash command, out string message)
+        {
+            if (!FindAccount(person, out BrokerAccount account, out message)) return CommandCode.NotAvailable;
+            if (command.Amount <= Money.Zero)
+            {
+                message = "Enter an amount above $0.00.";
+                return CommandCode.InvalidAmount;
+            }
+            Money most = command.ToBroker ? _ledger.Get(person.Cash).Balance : Broker.FreeCash(account);
+            if (command.Amount > most)
+            {
+                message = command.ToBroker ? "Needs " + (command.Amount - most) + " more." : "You can take out up to " + most + " right now.";
+                return CommandCode.NotEnoughMoney;
+            }
+            _ledger.Transfer(command.ToBroker ? person.Cash : person.Brokerage, command.ToBroker ? person.Brokerage : person.Cash, command.Amount);
+            Broker.CashMoved(account);
+            HandleBrokerEvents();
+            AnnounceNotices();
+            message = command.ToBroker ? "Moved " + command.Amount + " to your brokerage account." : "Moved " + command.Amount + " to your bank account.";
+            return CommandCode.Accepted;
+        }
+
+        private CommandCode ApplyMargin(Person person, SetMargin command, out string message)
+        {
+            if (!FindAccount(person, out BrokerAccount account, out message)) return CommandCode.NotAvailable;
+            if (Broker.SetMargin(account, command.On) != TradeOutcome.Done)
+            {
+                message = "Pay back your loan and close short positions first.";
+                return CommandCode.NotAvailable;
+            }
+            HandleBrokerEvents();
+            AnnounceNotices();
+            message = command.On ? "You can now borrow from your broker. If your shares fall too far, it can sell them." : "Borrowing from your broker is off.";
+            return CommandCode.Accepted;
+        }
+    }
+}

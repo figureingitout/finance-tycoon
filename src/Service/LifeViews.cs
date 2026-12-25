@@ -95,6 +95,8 @@ namespace Tycoon.Service
         public Money Cash;
         public Money TaxSavings;
         public Money Retirement;
+
+        /// <summary>Everything in the brokerage account, less any loan from the broker.</summary>
         public Money Brokerage;
         public bool HasBrokerage;
 

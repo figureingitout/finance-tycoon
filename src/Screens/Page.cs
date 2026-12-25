@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Tycoon.Charts;
 
 namespace Tycoon.Screens
 {
@@ -34,6 +35,9 @@ namespace Tycoon.Screens
         /// <summary>Set for a text box. It is called with each change.</summary>
         public Action<string>? Typed;
 
+        /// <summary>Set for a chart. It makes a drawing for a width, a height and a text size.</summary>
+        public Func<float, float, float, Drawing>? Chart;
+
         public PageItem(string key, string title, string detail = "", bool isHeading = false)
         {
             Key = key;
@@ -47,6 +51,9 @@ namespace Tycoon.Screens
     public sealed class Page
     {
         public List<PageItem> Items { get; } = new List<PageItem>();
+
+        /// <summary>What the page is about, if one tab has several pages. A new subject starts at the top.</summary>
+        public string Subject = "";
 
         public PageItem Heading(string title) => Add(new PageItem("heading " + title, title, "", true));
 

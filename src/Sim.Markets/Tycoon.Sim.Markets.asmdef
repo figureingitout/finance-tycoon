@@ -2,7 +2,8 @@
   "name": "Tycoon.Sim.Markets",
   "rootNamespace": "Tycoon.Sim.Markets",
   "references": [
-    "Tycoon.Sim.Core"
+    "Tycoon.Sim.Core",
+    "Tycoon.Sim.Ledger"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

@@ -16,6 +16,7 @@ namespace Tycoon.App
         private readonly List<Block> _blocks = new List<Block>();
         private readonly Action<PageButton> _tapped;
         private readonly float _text;
+        private string _subject = "";
 
         public PageView(float textSize, Action<PageButton> tapped)
             : base(ScrollViewMode.Vertical)
@@ -32,6 +33,11 @@ namespace Tycoon.App
         {
             foreach (Block block in _blocks)
             {
+                if (block.Picture != null)
+                {
+                    yield return (block.Picture, block.Picture.Summary, null);
+                    continue;
+                }
                 yield return (block.Words, block.Item.Title + (block.Item.Title.Length > 0 && block.Item.Detail.Length > 0 ? ". " : "") + block.Item.Detail, null);
                 if (block.Box != null)
                 {
@@ -77,12 +83,15 @@ namespace Tycoon.App
                 }
                 contentContainer.Insert(i, block.Root);
             }
+            if (page.Subject != _subject) scrollOffset = Vector2.zero;
+            _subject = page.Subject;
             return changed;
         }
 
         private static bool Fits(Block block, PageItem item)
         {
-            if (block.Item.Key != item.Key || block.Item.Buttons.Count != item.Buttons.Count) return false;
+            if (block.Item.Key != item.Key || block.Item.Buttons.Count != item.Buttons.Count
+                || (block.Item.Chart == null) != (item.Chart == null) || (block.Item.Typed == null) != (item.Typed == null)) return false;
             for (int i = 0; i < item.Buttons.Count; i++)
             {
                 if (block.Item.Buttons[i].Label != item.Buttons[i].Label) return false;
@@ -92,12 +101,15 @@ namespace Tycoon.App
 
         private sealed class Block
         {
+            private const float ChartHeight = 300;
             private readonly Label _title;
             private readonly Label _detail;
+            private readonly float _text;
 
             public Block(PageItem item, float text, Action<PageButton> tapped)
             {
                 Item = item;
+                _text = text;
                 Root.style.flexShrink = 0;
                 Root.style.paddingTop = item.IsHeading ? 14 : 6;
                 Root.style.paddingBottom = 4;
@@ -107,6 +119,13 @@ namespace Tycoon.App
                 _detail = Ui.NewLabel("", Ink.QuietText, text);
                 Words.Add(_title);
                 Words.Add(_detail);
+                if (item.Chart != null)
+                {
+                    Picture = new ChartView();
+                    Picture.style.flexGrow = 0;
+                    Picture.style.height = ChartHeight;
+                    Root.Add(Picture);
+                }
                 if (item.Typed != null)
                 {
                     Box = new TextField { value = item.Detail, maxLength = Sim.World.RunRules.LongestName };
@@ -140,12 +159,17 @@ namespace Tycoon.App
             public VisualElement Words { get; } = new VisualElement();
             public List<Button> Buttons { get; } = new List<Button>();
             public TextField? Box { get; }
+            public ChartView? Picture { get; }
 
             public void Reword(PageItem item)
             {
                 Item = item;
                 Put(_title, item.Title);
+                if (item.Chart != null) Picture!.Show((width, height) => item.Chart(width, height, _text));
                 Put(_detail, Box == null ? item.Detail : "");
+
+                // The page may fill the box in itself, such as with today's price.
+                if (Box != null && Box.value != item.Detail) Box.SetValueWithoutNotify(item.Detail);
             }
 
             private static void Put(Label label, string text)

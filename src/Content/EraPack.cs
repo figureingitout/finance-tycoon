@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Macro;
@@ -82,6 +83,7 @@ namespace Tycoon.Content
             MacroSettings? macro = null;
             LifeSettings? life = null;
             TaxRules? tax = null;
+            CompaniesSettings? companies = null;
             FieldReader? list = pack.Section("files");
             if (list != null)
             {
@@ -91,11 +93,13 @@ namespace Tycoon.Content
                 if (file != null) life = LifePack.Read(files, file, problems);
                 file = PlainName(list, "tax");
                 if (file != null) tax = TaxPack.Read(files, file, problems);
+                file = PlainName(list, "companies");
+                if (file != null) companies = CompaniesPack.Read(files, file, problems);
                 list.RejectUnknownFields();
             }
             pack.RejectUnknownFields();
-            return macro == null || life == null || tax == null ? null
-                : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax));
+            return macro == null || life == null || tax == null || companies == null ? null
+                : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax, companies));
         }
 
         private static string? PlainName(FieldReader list, string field)

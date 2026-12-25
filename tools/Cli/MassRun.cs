@@ -57,7 +57,7 @@ namespace Tycoon.Cli
 
         private static Game Play(EraPack pack, ulong seed, int years)
         {
-            var world = new GameWorld(seed, pack.Settings);
+            var world = new GameWorld(seed, pack.Settings.WithoutMarket());
             long end = (GameDate.Of(world.Today.Year + years, world.Today.Month, 1).DayNumber - world.Today.DayNumber) * GameClock.TicksPerDay;
             while (world.CurrentTick < end)
             {

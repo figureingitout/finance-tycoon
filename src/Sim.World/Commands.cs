@@ -1,6 +1,7 @@
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Ledger;
 using Tycoon.Sim.Macro;
+using Tycoon.Sim.Markets;
 using Tycoon.Sim.Tax;
 
 namespace Tycoon.Sim.World
@@ -42,6 +43,10 @@ namespace Tycoon.Sim.World
                 case "pay_taxes": return new PayTaxes();
                 case "pay_debt": return new PayDebt(0, default);
                 case "open_brokerage": return new OpenBrokerage(default);
+                case "place_order": return new PlaceOrder("", default, default, 0, 0, false);
+                case "cancel_order": return new CancelOrder(0);
+                case "move_brokerage_cash": return new MoveBrokerageCash(default, false);
+                case "set_margin": return new SetMargin(false);
                 default: return null;
             }
         }
@@ -291,6 +296,79 @@ namespace Tycoon.Sim.World
         public Money Deposit { get; private set; }
         public override string Kind => "open_brokerage";
         public override void Sync(StateSync s) => Deposit = s.Value("cents", Deposit);
+    }
+
+    /// <summary>Buys, sells, sells short or covers a company's shares.</summary>
+    public sealed class PlaceOrder : Command
+    {
+        public PlaceOrder(string company, TradeSide side, TradeType type, long shares, long price, bool lasting)
+        {
+            Company = company;
+            Side = side;
+            Type = type;
+            Shares = shares;
+            Price = price;
+            Lasting = lasting;
+        }
+
+        public string Company { get; private set; }
+        public TradeSide Side { get; private set; }
+        public TradeType Type { get; private set; }
+        public long Shares { get; private set; }
+
+        /// <summary>The limit or stop price in ten-thousandths of a dollar. Zero for market orders.</summary>
+        public long Price { get; private set; }
+
+        /// <summary>True to keep it until cancelled. Otherwise it ends at the next close.</summary>
+        public bool Lasting { get; private set; }
+        public override string Kind => "place_order";
+
+        public override void Sync(StateSync s)
+        {
+            Company = s.Value("company", Company);
+            Side = (TradeSide)s.Value("side", (int)Side);
+            Type = (TradeType)s.Value("type", (int)Type);
+            Shares = s.Value("shares", Shares);
+            Price = s.Value("price", Price);
+            Lasting = s.Value("lasting", Lasting);
+        }
+    }
+
+    public sealed class CancelOrder : Command
+    {
+        public CancelOrder(long order) { Order = order; }
+        public long Order { get; private set; }
+        public override string Kind => "cancel_order";
+        public override void Sync(StateSync s) => Order = s.Value("order", Order);
+    }
+
+    /// <summary>Moves money between the player's bank and brokerage accounts.</summary>
+    public sealed class MoveBrokerageCash : Command
+    {
+        public MoveBrokerageCash(Money amount, bool toBroker)
+        {
+            Amount = amount;
+            ToBroker = toBroker;
+        }
+
+        public Money Amount { get; private set; }
+        public bool ToBroker { get; private set; }
+        public override string Kind => "move_brokerage_cash";
+
+        public override void Sync(StateSync s)
+        {
+            Amount = s.Value("amount", Amount);
+            ToBroker = s.Value("to_broker", ToBroker);
+        }
+    }
+
+    /// <summary>Turns borrowing from the broker on or off.</summary>
+    public sealed class SetMargin : Command
+    {
+        public SetMargin(bool on) { On = on; }
+        public bool On { get; private set; }
+        public override string Kind => "set_margin";
+        public override void Sync(StateSync s) => On = s.Value("on", On);
     }
 
     public enum CommandCode

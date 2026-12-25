@@ -16,7 +16,7 @@ Copyright Justin Miller. All rights reserved. The code is public to read, but no
 | `src/Content`, `content/` | Era packs and the checker that refuses broken ones. |
 | `src/AdminTools` | Sandbox controls, left out of normal builds. |
 | `app/Unity` | The iPhone app. Unity 6000.3.28f1. |
-| `tools/Cli` | Checks packs, plays thousands of games and simulated lives, replays saved runs and draws charts. |
+| `tools/Cli` | Checks packs, plays thousands of games and simulated lives, tries to cheat the stock market, replays saved runs and draws charts. |
 
 ## Try it
 
@@ -26,6 +26,7 @@ With the .NET 10 SDK:
 dotnet test tests/Tycoon.Tests
 dotnet run --project tools/Cli -c Release -- run content/eras/modern
 dotnet run --project tools/Cli -c Release -- lives content/eras/modern
+dotnet run --project tools/Cli -c Release -- market content/eras/modern
 dotnet run --project tools/Cli -c Release -- help
 ```
 

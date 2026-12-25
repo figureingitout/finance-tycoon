@@ -115,6 +115,18 @@ namespace Tycoon.Sim.Macro
         public Fix Yield10Year => BaseRate * Fix.Ratio(3, 10) + (_settings.NeutralRealRate + _publicExpectation) * Fix.Ratio(7, 10)
             + _settings.TermPremium;
 
+        /// <summary>The yearly price rise that people have come to expect, from published figures only.</summary>
+        public Fix PublicInflation => _publicExpectation;
+
+        /// <summary>How far the published jobs figure says the economy is above or below normal.</summary>
+        public Fix PublicGap => (_settings.NaturalUnemployment - LastPublished(MacroNewsKind.Jobs)) * Fix.FromInt(2);
+
+        public Fix PotentialGrowth => _settings.PotentialGrowth;
+        public Fix NormalCreditSpread => _settings.NormalCreditSpread;
+
+        /// <summary>The size of the economy in today's money, where 1 is the size at the start of the era.</summary>
+        public Fix Size => Fix.Min(RealLevel * PriceLevel, LargestGdpGrowth);
+
         public Fix Confidence =>
             Fix.Clamp(Fix.FromInt(100) + OutputGap * Fix.FromInt(900) - (Inflation - _settings.InflationTarget) * Fix.FromInt(400)
                 - (Unemployment - _settings.NaturalUnemployment) * Fix.FromInt(600), Fix.Zero, Fix.FromInt(200));

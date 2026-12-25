@@ -2,10 +2,13 @@
   "name": "Tycoon.Sim.World",
   "rootNamespace": "Tycoon.Sim.World",
   "references": [
+    "Tycoon.Sim.Actors",
+    "Tycoon.Sim.Companies",
     "Tycoon.Sim.Core",
     "Tycoon.Sim.Ledger",
     "Tycoon.Sim.Life",
     "Tycoon.Sim.Macro",
+    "Tycoon.Sim.Markets",
     "Tycoon.Sim.Tax"
   ],
   "includePlatforms": [],

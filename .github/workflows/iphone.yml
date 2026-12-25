@@ -3,6 +3,11 @@ name: iPhone build
 # Started by hand from the Actions tab. Sends a build to TestFlight.
 on:
   workflow_dispatch:
+    inputs:
+      icloud:
+        description: Ask Apple for iCloud syncing
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -61,7 +66,7 @@ jobs:
           targetPlatform: iOS
           buildMethod: Tycoon.App.Editor.PhoneBuild.Run
           versioning: Custom
-          version: 0.2.2
+          version: 0.3.0
           customParameters: -bundleId ${{ env.BUNDLE_ID }} -buildNumber ${{ github.run_number }}.${{ github.run_attempt }}
       # An archive keeps the "may run" marks on Unity's scripts, which a plain upload loses.
       - run: tar -czf xcode-project.tar.gz -C build/iOS iOS
@@ -101,6 +106,7 @@ jobs:
             -destination generic/platform=iOS -archivePath "$RUNNER_TEMP/game.xcarchive" CODE_SIGNING_ALLOWED=NO -quiet
       # Apple's export step only keeps special permissions that the archived app already asks for.
       - name: Ask for iCloud
+        if: inputs.icloud
         run: |
           app=$(echo "$RUNNER_TEMP"/game.xcarchive/Products/Applications/*.app)
           rights="$RUNNER_TEMP/rights.plist"
@@ -121,6 +127,7 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ICLOUD: ${{ inputs.icloud }}
         run: |
           key="$RUNNER_TEMP/AuthKey.p8"
           trap 'rm -f "$key"' EXIT
@@ -129,7 +136,7 @@ jobs:
           plutil -create xml1 "$options"
           plutil -insert method -string app-store-connect "$options"
           plutil -insert destination -string export "$options"
-          plutil -insert iCloudContainerEnvironment -string Production "$options"
+          if [ "$ICLOUD" = true ]; then plutil -insert iCloudContainerEnvironment -string Production "$options"; fi
           plutil -insert signingStyle -string automatic "$options"
           plutil -insert teamID -string "$APPLE_TEAM_ID" "$options"
           plutil -insert manageAppVersionAndBuildNumber -bool NO "$options"
@@ -142,7 +149,7 @@ jobs:
           export_app check
           unzip -q "$RUNNER_TEMP"/check/*.ipa -d "$RUNNER_TEMP/check"
           codesign -d --entitlements - --xml "$RUNNER_TEMP"/check/Payload/*.app > "$RUNNER_TEMP/granted.plist"
-          if ! grep -q "iCloud.$BUNDLE_ID" "$RUNNER_TEMP/granted.plist"; then
+          if [ "$ICLOUD" = true ] && ! grep -q "iCloud.$BUNDLE_ID" "$RUNNER_TEMP/granted.plist"; then
             echo "::error::The signed app has no iCloud permission. Check that iCloud and the container are turned on for the App ID."
             exit 1
           fi

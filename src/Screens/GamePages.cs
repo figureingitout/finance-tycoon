@@ -20,6 +20,8 @@ namespace Tycoon.Screens
         Economy = 5,
         News = 6,
         More = 7,
+        Market = 8,
+        Portfolio = 9,
     }
 
     /// <summary>
@@ -33,6 +35,8 @@ namespace Tycoon.Screens
         private readonly GameSession _session;
         private readonly Func<ulong> _newSeed;
         private readonly List<string> _news = new List<string>();
+        private readonly List<string> _companyNews = new List<string>();
+        private readonly MarketPages _market = new MarketPages();
         private string _name = "";
         private int _deleting;
 
@@ -43,13 +47,21 @@ namespace Tycoon.Screens
             _newSeed = newSeed;
         }
 
-        public void AddNews(string headline)
+        public void AddNews(string headline, GameEventKind kind)
         {
-            _news.Insert(0, headline);
-            if (_news.Count > NewsKept) _news.RemoveAt(NewsKept);
+            // Sixty companies would crowd out everything else, so they get a list of their own.
+            List<string> list = kind == GameEventKind.CompanyNews ? _companyNews : _news;
+            list.Insert(0, headline);
+            if (list.Count > NewsKept) list.RemoveAt(NewsKept);
         }
 
-        public void ClearNews() => _news.Clear();
+        /// <summary>Call when another run opens.</summary>
+        public void Reset()
+        {
+            _news.Clear();
+            _companyNews.Clear();
+            _market.Reset();
+        }
 
         /// <summary>The page for a tab. The economy tab is a chart, so its page is empty. Without an open run it is always the start page.</summary>
         public async Task<Page> BuildAsync(PageTab tab)
@@ -75,6 +87,8 @@ namespace Tycoon.Screens
                 case PageTab.Study: await AddStudyAsync(page, game); break;
                 case PageTab.Living: await AddLivingAsync(page, game); break;
                 case PageTab.Taxes: await AddTaxesAsync(page, game); break;
+                case PageTab.Market: await _market.AddMarketAsync(page, game); break;
+                case PageTab.Portfolio: await _market.AddPortfolioAsync(page, game); break;
                 case PageTab.News: AddNewsPage(page); break;
                 case PageTab.More: await AddMoreAsync(page, game); break;
             }
@@ -183,7 +197,7 @@ namespace Tycoon.Screens
             page.Heading("Savings");
             if (life.HasBrokerage)
             {
-                page.Text("brokerage", "Brokerage account " + life.Brokerage, "Trading arrives in the next milestone.");
+                page.Text("brokerage", "Brokerage account " + life.Brokerage, "Buy shares on the Market tab.");
             }
             else
             {
@@ -304,6 +318,9 @@ namespace Tycoon.Screens
             page.Heading("News");
             if (_news.Count == 0) page.Text("no-news", "Nothing yet. Start the clock.");
             for (int i = 0; i < _news.Count; i++) page.Text("news " + i, "", _news[i]);
+            if (_companyNews.Count == 0) return;
+            page.Heading("Companies");
+            for (int i = 0; i < _companyNews.Count; i++) page.Text("company-news " + i, "", _companyNews[i]);
         }
 
         private async Task AddMoreAsync(Page page, LocalGameService game)

@@ -1,0 +1,8527 @@
+{
+  "format": 2,
+  "seed": "0000000000000001",
+  "rules": {
+    "mode": 3,
+    "years": 0,
+    "target": 0,
+    "hold_days": 0,
+    "player_name": "Player",
+    "start": "",
+    "starting_cash": -1,
+    "surprises": 1,
+    "difficulty": 2
+  },
+  "era": "modern",
+  "content_version": "0.3.0",
+  "engine_version": 3,
+  "end_tick": 43824,
+  "final_hash": "d12d0d20bbaf6898",
+  "commands": [
+    {
+      "tick": 81,
+      "actor": 3,
+      "number": 1,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 1121
+      },
+      "code": 0,
+      "chain": "06841339ac6534ea"
+    },
+    {
+      "tick": 109,
+      "actor": 3,
+      "number": 2,
+      "kind": "place_order",
+      "data": {
+        "company": "querylane",
+        "side": 4,
+        "type": 3,
+        "shares": 18,
+        "price": 2817800,
+        "lasting": 0
+      },
+      "code": 12,
+      "chain": "aa6ba4e20c966ac6"
+    },
+    {
+      "tick": 113,
+      "actor": 3,
+      "number": 3,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 2421
+      },
+      "code": 0,
+      "chain": "effa1b9559cc8f2a"
+    },
+    {
+      "tick": 114,
+      "actor": 0,
+      "number": 1,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 1,
+        "size": 20100000
+      },
+      "code": 0,
+      "chain": "e1e750f91e1f3fa1"
+    },
+    {
+      "tick": 154,
+      "actor": 3,
+      "number": 4,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "9f8e0f68ab7f4583"
+    },
+    {
+      "tick": 161,
+      "actor": 3,
+      "number": 5,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "ae3b927562551c81"
+    },
+    {
+      "tick": 183,
+      "actor": 3,
+      "number": 6,
+      "kind": "place_order",
+      "data": {
+        "company": "joltane",
+        "side": 1,
+        "type": 3,
+        "shares": 19,
+        "price": 4519300,
+        "lasting": 1
+      },
+      "code": 12,
+      "chain": "8231daf8b7331369"
+    },
+    {
+      "tick": 316,
+      "actor": 3,
+      "number": 7,
+      "kind": "place_order",
+      "data": {
+        "company": "orinoco",
+        "side": 2,
+        "type": 2,
+        "shares": 11,
+        "price": 2729200,
+        "lasting": 0
+      },
+      "code": 12,
+      "chain": "0c3b40337c248d48"
+    },
+    {
+      "tick": 344,
+      "actor": 0,
+      "number": 2,
+      "kind": "transfer_money",
+      "data": {
+        "from": 0,
+        "to": 3,
+        "cents": 837230
+      },
+      "code": 0,
+      "chain": "960536f071b7fdd6"
+    },
+    {
+      "tick": 429,
+      "actor": 0,
+      "number": 3,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 1,
+        "size": 1100000
+      },
+      "code": 0,
+      "chain": "d1b58e827a1df280"
+    },
+    {
+      "tick": 467,
+      "actor": 3,
+      "number": 8,
+      "kind": "place_order",
+      "data": {
+        "company": "joltane",
+        "side": 1,
+        "type": 3,
+        "shares": 19,
+        "price": 4390400,
+        "lasting": 0
+      },
+      "code": 12,
+      "chain": "0e1298eabb94cc99"
+    },
+    {
+      "tick": 542,
+      "actor": 0,
+      "number": 4,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 2500000
+      },
+      "code": 0,
+      "chain": "c7a4e5b86546e83a"
+    },
+    {
+      "tick": 707,
+      "actor": 3,
+      "number": 9,
+      "kind": "place_order",
+      "data": {
+        "company": "paneworks",
+        "side": 3,
+        "type": 3,
+        "shares": 34,
+        "price": 6503900,
+        "lasting": 1
+      },
+      "code": 12,
+      "chain": "a4cb334d91c05c98"
+    },
+    {
+      "tick": 843,
+      "actor": 0,
+      "number": 5,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "0417eac6c2d2d40c"
+    },
+    {
+      "tick": 854,
+      "actor": 3,
+      "number": 10,
+      "kind": "work_shift",
+      "data": {
+        "work": "delivery"
+      },
+      "code": 0,
+      "chain": "5997cc9adbd981ec"
+    },
+    {
+      "tick": 966,
+      "actor": 3,
+      "number": 11,
+      "kind": "pay_taxes",
+      "data": {},
+      "code": 12,
+      "chain": "39be31e95cb979fa"
+    },
+    {
+      "tick": 993,
+      "actor": 3,
+      "number": 12,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 254493
+      },
+      "code": 7,
+      "chain": "e3ed7b03318e66b3"
+    },
+    {
+      "tick": 1049,
+      "actor": 0,
+      "number": 6,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 2,
+        "size": -28900000
+      },
+      "code": 0,
+      "chain": "98be8addf97112b5"
+    },
+    {
+      "tick": 1148,
+      "actor": 3,
+      "number": 13,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 226109
+      },
+      "code": 7,
+      "chain": "4fd2fa7071b385e6"
+    },
+    {
+      "tick": 1338,
+      "actor": 3,
+      "number": 14,
+      "kind": "place_order",
+      "data": {
+        "company": "querylane",
+        "side": 2,
+        "type": 2,
+        "shares": 23,
+        "price": 3294800,
+        "lasting": 0
+      },
+      "code": 12,
+      "chain": "086b2ee0eb8532d2"
+    },
+    {
+      "tick": 1344,
+      "actor": 3,
+      "number": 15,
+      "kind": "set_tax_saving",
+      "data": {
+        "on": 0
+      },
+      "code": 12,
+      "chain": "fa46a35404f25906"
+    },
+    {
+      "tick": 1594,
+      "actor": 0,
+      "number": 7,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "ead5764101699ed6"
+    },
+    {
+      "tick": 1609,
+      "actor": 3,
+      "number": 16,
+      "kind": "pay_taxes",
+      "data": {},
+      "code": 12,
+      "chain": "f00b875cdefa6d8a"
+    },
+    {
+      "tick": 1729,
+      "actor": 0,
+      "number": 8,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 27500000
+      },
+      "code": 0,
+      "chain": "7098c39d4b1ffe4a"
+    },
+    {
+      "tick": 1741,
+      "actor": 3,
+      "number": 17,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 832239,
+        "to_broker": 1
+      },
+      "code": 12,
+      "chain": "82891980481e7edd"
+    },
+    {
+      "tick": 1754,
+      "actor": 3,
+      "number": 18,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 16034
+      },
+      "code": 7,
+      "chain": "0d5fbde987287387"
+    },
+    {
+      "tick": 1769,
+      "actor": 3,
+      "number": 19,
+      "kind": "place_order",
+      "data": {
+        "company": "orinoco",
+        "side": 1,
+        "type": 1,
+        "shares": 15,
+        "price": 3003900,
+        "lasting": 0
+      },
+      "code": 12,
+      "chain": "29a1d628ec0c294d"
+    },
+    {
+      "tick": 1838,
+      "actor": 3,
+      "number": 20,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "laborer"
+      },
+      "code": 0,
+      "chain": "3cf21819d6dfaebc"
+    },
+    {
+      "tick": 1875,
+      "actor": 0,
+      "number": 9,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 95000000
+      },
+      "code": 0,
+      "chain": "572bb1e2e57dbcb3"
+    },
+    {
+      "tick": 1936,
+      "actor": 3,
+      "number": 21,
+      "kind": "choose_living",
+      "data": {
+        "living": "services",
+        "option": "library"
+      },
+      "code": 0,
+      "chain": "69d306eb0cefefe2"
+    },
+    {
+      "tick": 1944,
+      "actor": 3,
+      "number": 22,
+      "kind": "set_study_hours",
+      "data": {
+        "weekly_hours": 25
+      },
+      "code": 12,
+      "chain": "b70a4dd45dbf5148"
+    },
+    {
+      "tick": 1993,
+      "actor": 0,
+      "number": 10,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 9,
+        "bracket": 0,
+        "rate": 29900000
+      },
+      "code": 0,
+      "chain": "2f6bb3d6f1b80107"
+    },
+    {
+      "tick": 1995,
+      "actor": 3,
+      "number": 23,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 309261
+      },
+      "code": 7,
+      "chain": "59073fa7d3253332"
+    },
+    {
+      "tick": 2038,
+      "actor": 3,
+      "number": 24,
+      "kind": "set_tax_saving",
+      "data": {
+        "on": 0
+      },
+      "code": 12,
+      "chain": "f8c260d879fbc3b9"
+    },
+    {
+      "tick": 2040,
+      "actor": 3,
+      "number": 25,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "phone_agent"
+      },
+      "code": 0,
+      "chain": "19ec7af47c679764"
+    },
+    {
+      "tick": 2128,
+      "actor": 3,
+      "number": 26,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 28468,
+        "to_broker": 0
+      },
+      "code": 12,
+      "chain": "b2f48a4bf6b8c1b5"
+    },
+    {
+      "tick": 2142,
+      "actor": 3,
+      "number": 27,
+      "kind": "work_shift",
+      "data": {
+        "work": "handyman"
+      },
+      "code": 0,
+      "chain": "66604dbafc1225f0"
+    },
+    {
+      "tick": 2168,
+      "actor": 3,
+      "number": 28,
+      "kind": "place_order",
+      "data": {
+        "company": "peach",
+        "side": 2,
+        "type": 1,
+        "shares": 24,
+        "price": 2232600,
+        "lasting": 0
+      },
+      "code": 12,
+      "chain": "0f63825badd186ad"
+    },
+    {
+      "tick": 2206,
+      "actor": 3,
+      "number": 29,
+      "kind": "place_order",
+      "data": {
+        "company": "querylane",
+        "side": 3,
+        "type": 3,
+        "shares": 10,
+        "price": 1930400,
+        "lasting": 0
+      },
+      "code": 12,
+      "chain": "3a63adb781d3c9fc"
+    },
+    {
+      "tick": 2225,
+      "actor": 0,
+      "number": 11,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 1,
+        "size": -36000000
+      },
+      "code": 0,
+      "chain": "3f4b5909f97af711"
+    },
+    {
+      "tick": 2335,
+      "actor": 3,
+      "number": 30,
+      "kind": "set_tax_saving",
+      "data": {
+        "on": 0
+      },
+      "code": 12,
+      "chain": "01f3591de008e478"
+    },
+    {
+      "tick": 2407,
+      "actor": 3,
+      "number": 31,
+      "kind": "place_order",
+      "data": {
+        "company": "orinoco",
+        "side": 4,
+        "type": 1,
+        "shares": 22,
+        "price": 2271400,
+        "lasting": 0
+      },
+      "code": 12,
+      "chain": "5003a2139ba34985"
+    },
+    {
+      "tick": 2441,
+      "actor": 0,
+      "number": 12,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 7,
+        "bracket": 2,
+        "rate": 85600000
+      },
+      "code": 8,
+      "chain": "52d3caac07d86e0d"
+    },
+    {
+      "tick": 2452,
+      "actor": 3,
+      "number": 32,
+      "kind": "cancel_order",
+      "data": {
+        "order": 90
+      },
+      "code": 12,
+      "chain": "e710ba4664260e81"
+    },
+    {
+      "tick": 2623,
+      "actor": 3,
+      "number": 33,
+      "kind": "set_margin",
+      "data": {
+        "on": 1
+      },
+      "code": 12,
+      "chain": "4e46bc7c4bfb0e9e"
+    },
+    {
+      "tick": 2641,
+      "actor": 3,
+      "number": 34,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 414971
+      },
+      "code": 7,
+      "chain": "e0beaafe9b74da6a"
+    },
+    {
+      "tick": 2658,
+      "actor": 0,
+      "number": 13,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 2,
+        "bracket": 0,
+        "rate": 36300000
+      },
+      "code": 0,
+      "chain": "3673a05527c6c3eb"
+    },
+    {
+      "tick": 2682,
+      "actor": 0,
+      "number": 14,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 5,
+        "bracket": 1,
+        "rate": 263100000
+      },
+      "code": 8,
+      "chain": "704bbf6418708582"
+    },
+    {
+      "tick": 2858,
+      "actor": 3,
+      "number": 35,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "81e14d28bd64a822"
+    },
+    {
+      "tick": 2937,
+      "actor": 3,
+      "number": 36,
+      "kind": "work_shift",
+      "data": {
+        "work": "delivery"
+      },
+      "code": 0,
+      "chain": "741df233cb532dc2"
+    },
+    {
+      "tick": 2950,
+      "actor": 3,
+      "number": 37,
+      "kind": "work_shift",
+      "data": {
+        "work": "dog_walking"
+      },
+      "code": 0,
+      "chain": "0a652d1d4530dbf2"
+    },
+    {
+      "tick": 2991,
+      "actor": 3,
+      "number": 38,
+      "kind": "place_order",
+      "data": {
+        "company": "circlefeed",
+        "side": 1,
+        "type": 1,
+        "shares": 28,
+        "price": 5484700,
+        "lasting": 1
+      },
+      "code": 12,
+      "chain": "0b40a508857f969a"
+    },
+    {
+      "tick": 3011,
+      "actor": 0,
+      "number": 15,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 15000000
+      },
+      "code": 0,
+      "chain": "582c3a7ab0ea382d"
+    },
+    {
+      "tick": 3070,
+      "actor": 0,
+      "number": 16,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 1,
+        "size": -24500000
+      },
+      "code": 0,
+      "chain": "fad02764ea340e71"
+    },
+    {
+      "tick": 3088,
+      "actor": 3,
+      "number": 39,
+      "kind": "choose_living",
+      "data": {
+        "living": "services",
+        "option": "full"
+      },
+      "code": 0,
+      "chain": "2fb5083e2dcde772"
+    },
+    {
+      "tick": 3146,
+      "actor": 3,
+      "number": 40,
+      "kind": "set_study_hours",
+      "data": {
+        "weekly_hours": 7
+      },
+      "code": 12,
+      "chain": "85c91bd0b38835a1"
+    },
+    {
+      "tick": 3212,
+      "actor": 0,
+      "number": 17,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "7c8227ab73f2d5d6"
+    },
+    {
+      "tick": 3241,
+      "actor": 3,
+      "number": 41,
+      "kind": "set_tax_saving",
+      "data": {
+        "on": 0
+      },
+      "code": 12,
+      "chain": "78ba941679164f25"
+    },
+    {
+      "tick": 3277,
+      "actor": 3,
+      "number": 42,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "817f61d473397d33"
+    },
+    {
+      "tick": 3340,
+      "actor": 3,
+      "number": 43,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 111947
+      },
+      "code": 7,
+      "chain": "0cd1888e00b4b76a"
+    },
+    {
+      "tick": 3396,
+      "actor": 3,
+      "number": 44,
+      "kind": "open_brokerage",
+      "data": {
+        "cents": 195746
+      },
+      "code": 0,
+      "chain": "27d3ff224ad547a0"
+    },
+    {
+      "tick": 3419,
+      "actor": 3,
+      "number": 45,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 4720
+      },
+      "code": 0,
+      "chain": "a2e98e3661ea6377"
+    },
+    {
+      "tick": 3427,
+      "actor": 3,
+      "number": 46,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "sales_manager"
+      },
+      "code": 0,
+      "chain": "2351efaa3d2078b4"
+    },
+    {
+      "tick": 3432,
+      "actor": 3,
+      "number": 47,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 483181
+      },
+      "code": 7,
+      "chain": "866f68969c73abbf"
+    },
+    {
+      "tick": 3463,
+      "actor": 0,
+      "number": 18,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 3,
+        "bracket": 0,
+        "rate": 269200000
+      },
+      "code": 8,
+      "chain": "1966877574fcd7f6"
+    },
+    {
+      "tick": 3491,
+      "actor": 3,
+      "number": 48,
+      "kind": "place_order",
+      "data": {
+        "company": "orinoco",
+        "side": 1,
+        "type": 3,
+        "shares": 39,
+        "price": 3074400,
+        "lasting": 1
+      },
+      "code": 7,
+      "chain": "52acbdc34a899919"
+    },
+    {
+      "tick": 3534,
+      "actor": 0,
+      "number": 19,
+      "kind": "transfer_money",
+      "data": {
+        "from": 0,
+        "to": 3,
+        "cents": 844290
+      },
+      "code": 0,
+      "chain": "97cca1bd8172a6f9"
+    },
+    {
+      "tick": 3690,
+      "actor": 3,
+      "number": 49,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 115942,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "df7ce147a2d862af"
+    },
+    {
+      "tick": 3726,
+      "actor": 3,
+      "number": 50,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "accountant"
+      },
+      "code": 0,
+      "chain": "d7b07beb801d6b83"
+    },
+    {
+      "tick": 3746,
+      "actor": 3,
+      "number": 51,
+      "kind": "set_study_hours",
+      "data": {
+        "weekly_hours": 28
+      },
+      "code": 12,
+      "chain": "e01c6625457d229c"
+    },
+    {
+      "tick": 3759,
+      "actor": 3,
+      "number": 52,
+      "kind": "set_tax_saving",
+      "data": {
+        "on": 0
+      },
+      "code": 12,
+      "chain": "efcc839c48bfcc71"
+    },
+    {
+      "tick": 3856,
+      "actor": 3,
+      "number": 53,
+      "kind": "start_course",
+      "data": {
+        "course": "advanced_negotiation",
+        "weekly_hours": 19
+      },
+      "code": 0,
+      "chain": "8968d4166d70f257"
+    },
+    {
+      "tick": 4054,
+      "actor": 3,
+      "number": 54,
+      "kind": "set_tax_saving",
+      "data": {
+        "on": 0
+      },
+      "code": 12,
+      "chain": "ae47fe677efee171"
+    },
+    {
+      "tick": 4107,
+      "actor": 3,
+      "number": 55,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 3450
+      },
+      "code": 0,
+      "chain": "cf9d7cff0235a6e0"
+    },
+    {
+      "tick": 4159,
+      "actor": 0,
+      "number": 20,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 30000000
+      },
+      "code": 0,
+      "chain": "d5fddc7f790a3f57"
+    },
+    {
+      "tick": 4170,
+      "actor": 0,
+      "number": 21,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 9,
+        "bracket": 0,
+        "rate": 310200000
+      },
+      "code": 0,
+      "chain": "1a8416520ec57925"
+    },
+    {
+      "tick": 4247,
+      "actor": 3,
+      "number": 56,
+      "kind": "set_accountant",
+      "data": {
+        "hired": 0
+      },
+      "code": 12,
+      "chain": "4db8e85d56d7c1a7"
+    },
+    {
+      "tick": 4378,
+      "actor": 3,
+      "number": 57,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 831
+      },
+      "code": 0,
+      "chain": "c20d3a756452d6b6"
+    },
+    {
+      "tick": 4447,
+      "actor": 3,
+      "number": 58,
+      "kind": "place_order",
+      "data": {
+        "company": "querylane",
+        "side": 3,
+        "type": 1,
+        "shares": 20,
+        "price": 2070900,
+        "lasting": 1
+      },
+      "code": 12,
+      "chain": "d8732c89e94b9e7d"
+    },
+    {
+      "tick": 4564,
+      "actor": 3,
+      "number": 59,
+      "kind": "plan_side_work",
+      "data": {
+        "work": "photography",
+        "weekly_hours": 25
+      },
+      "code": 8,
+      "chain": "505efcbc461f26eb"
+    },
+    {
+      "tick": 4598,
+      "actor": 3,
+      "number": 60,
+      "kind": "set_study_hours",
+      "data": {
+        "weekly_hours": 22
+      },
+      "code": 0,
+      "chain": "db9d11d40efa85f2"
+    },
+    {
+      "tick": 4849,
+      "actor": 0,
+      "number": 22,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 1,
+        "bracket": 1,
+        "rate": 173800000
+      },
+      "code": 0,
+      "chain": "435bdaa82d202610"
+    },
+    {
+      "tick": 4882,
+      "actor": 3,
+      "number": 61,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 49183,
+        "to_broker": 0
+      },
+      "code": 0,
+      "chain": "4dc52a653211acdd"
+    },
+    {
+      "tick": 4884,
+      "actor": 0,
+      "number": 23,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "09eea8599f06d892"
+    },
+    {
+      "tick": 4892,
+      "actor": 3,
+      "number": 62,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 227159,
+        "to_broker": 0
+      },
+      "code": 0,
+      "chain": "65b9e67a1e88282a"
+    },
+    {
+      "tick": 4896,
+      "actor": 3,
+      "number": 63,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "no_such_job"
+      },
+      "code": 12,
+      "chain": "ab9f3889d9686f5b"
+    },
+    {
+      "tick": 4937,
+      "actor": 3,
+      "number": 64,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "stocker"
+      },
+      "code": 0,
+      "chain": "7b1df5e045839095"
+    },
+    {
+      "tick": 4938,
+      "actor": 3,
+      "number": 65,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "e3b4550658b930c9"
+    },
+    {
+      "tick": 4984,
+      "actor": 3,
+      "number": 66,
+      "kind": "choose_living",
+      "data": {
+        "living": "shopping",
+        "option": "plenty"
+      },
+      "code": 0,
+      "chain": "f87dba3f9fc94c6d"
+    },
+    {
+      "tick": 5016,
+      "actor": 3,
+      "number": 67,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 70850,
+        "to_broker": 0
+      },
+      "code": 7,
+      "chain": "7fed287b7bbdc842"
+    },
+    {
+      "tick": 5018,
+      "actor": 0,
+      "number": 24,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 87500000
+      },
+      "code": 0,
+      "chain": "82f9cde18cc8f86f"
+    },
+    {
+      "tick": 5061,
+      "actor": 3,
+      "number": 68,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "4cccb520fcdf9e87"
+    },
+    {
+      "tick": 5092,
+      "actor": 3,
+      "number": 69,
+      "kind": "place_order",
+      "data": {
+        "company": "paneworks",
+        "side": 4,
+        "type": 3,
+        "shares": 40,
+        "price": 3871200,
+        "lasting": 1
+      },
+      "code": 8,
+      "chain": "c3945d75cce81139"
+    },
+    {
+      "tick": 5108,
+      "actor": 3,
+      "number": 70,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 2089
+      },
+      "code": 0,
+      "chain": "dadbb64f813ceb38"
+    },
+    {
+      "tick": 5127,
+      "actor": 3,
+      "number": 71,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "no_such_job"
+      },
+      "code": 12,
+      "chain": "f981afba891271a9"
+    },
+    {
+      "tick": 5129,
+      "actor": 3,
+      "number": 72,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "construction_manager"
+      },
+      "code": 0,
+      "chain": "3649f1ae68fa3761"
+    },
+    {
+      "tick": 5138,
+      "actor": 3,
+      "number": 73,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 427900
+      },
+      "code": 7,
+      "chain": "41502f6638ec5718"
+    },
+    {
+      "tick": 5193,
+      "actor": 3,
+      "number": 74,
+      "kind": "work_shift",
+      "data": {
+        "work": "dog_walking"
+      },
+      "code": 0,
+      "chain": "1877065d87973371"
+    },
+    {
+      "tick": 5195,
+      "actor": 3,
+      "number": 75,
+      "kind": "place_order",
+      "data": {
+        "company": "streamhollow",
+        "side": 2,
+        "type": 2,
+        "shares": 25,
+        "price": 4151000,
+        "lasting": 1
+      },
+      "code": 8,
+      "chain": "a3d89b68304b6e53"
+    },
+    {
+      "tick": 5223,
+      "actor": 3,
+      "number": 76,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 3132
+      },
+      "code": 7,
+      "chain": "a541a5e22ff7ea55"
+    },
+    {
+      "tick": 5335,
+      "actor": 3,
+      "number": 77,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "finance_manager"
+      },
+      "code": 0,
+      "chain": "cbe1cb7364086608"
+    },
+    {
+      "tick": 5347,
+      "actor": 3,
+      "number": 78,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 341396
+      },
+      "code": 7,
+      "chain": "1a739767b2b5bf6b"
+    },
+    {
+      "tick": 5390,
+      "actor": 3,
+      "number": 79,
+      "kind": "work_shift",
+      "data": {
+        "work": "reselling"
+      },
+      "code": 0,
+      "chain": "79c4baae82f637c6"
+    },
+    {
+      "tick": 5491,
+      "actor": 3,
+      "number": 80,
+      "kind": "set_study_hours",
+      "data": {
+        "weekly_hours": 19
+      },
+      "code": 12,
+      "chain": "4dfe155f2a5b5c94"
+    },
+    {
+      "tick": 5526,
+      "actor": 3,
+      "number": 81,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "no_such_job"
+      },
+      "code": 12,
+      "chain": "5c34dd775f8af8cf"
+    },
+    {
+      "tick": 5545,
+      "actor": 3,
+      "number": 82,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 1470
+      },
+      "code": 0,
+      "chain": "7a273393fc441ee2"
+    },
+    {
+      "tick": 5576,
+      "actor": 3,
+      "number": 83,
+      "kind": "choose_living",
+      "data": {
+        "living": "shopping",
+        "option": "plenty"
+      },
+      "code": 12,
+      "chain": "2bb3f7dfb7255f0d"
+    },
+    {
+      "tick": 5663,
+      "actor": 3,
+      "number": 84,
+      "kind": "choose_living",
+      "data": {
+        "living": "transport",
+        "option": "bus"
+      },
+      "code": 12,
+      "chain": "25d85d59c6dcbba6"
+    },
+    {
+      "tick": 5774,
+      "actor": 0,
+      "number": 25,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 2,
+        "bracket": 1,
+        "rate": 380600000
+      },
+      "code": 8,
+      "chain": "0a3661abe2788a39"
+    },
+    {
+      "tick": 5804,
+      "actor": 3,
+      "number": 85,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 278127,
+        "to_broker": 0
+      },
+      "code": 7,
+      "chain": "577120957eaa2d59"
+    },
+    {
+      "tick": 5834,
+      "actor": 3,
+      "number": 86,
+      "kind": "place_order",
+      "data": {
+        "company": "joltane",
+        "side": 1,
+        "type": 2,
+        "shares": 2,
+        "price": 2219900,
+        "lasting": 0
+      },
+      "code": 7,
+      "chain": "c28d294c982383c4"
+    },
+    {
+      "tick": 5841,
+      "actor": 3,
+      "number": 87,
+      "kind": "cancel_order",
+      "data": {
+        "order": 8
+      },
+      "code": 12,
+      "chain": "b308f0439421707b"
+    },
+    {
+      "tick": 5893,
+      "actor": 3,
+      "number": 88,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 3714
+      },
+      "code": 0,
+      "chain": "3a45d1ae3fdbac1f"
+    },
+    {
+      "tick": 5901,
+      "actor": 3,
+      "number": 89,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 21720,
+        "to_broker": 0
+      },
+      "code": 0,
+      "chain": "544b6e62e9eba403"
+    },
+    {
+      "tick": 5911,
+      "actor": 0,
+      "number": 26,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 2,
+        "size": 13300000
+      },
+      "code": 0,
+      "chain": "3ee6c727c24ef7f7"
+    },
+    {
+      "tick": 6063,
+      "actor": 0,
+      "number": 27,
+      "kind": "transfer_money",
+      "data": {
+        "from": 0,
+        "to": 3,
+        "cents": 80084
+      },
+      "code": 0,
+      "chain": "53acb79ecce8ed7c"
+    },
+    {
+      "tick": 6082,
+      "actor": 0,
+      "number": 28,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 2500000
+      },
+      "code": 0,
+      "chain": "dc2079c4fa5f36ee"
+    },
+    {
+      "tick": 6083,
+      "actor": 3,
+      "number": 90,
+      "kind": "pay_debt",
+      "data": {
+        "debt": 0,
+        "cents": 61149
+      },
+      "code": 12,
+      "chain": "d29399d32d0b063f"
+    },
+    {
+      "tick": 6110,
+      "actor": 3,
+      "number": 91,
+      "kind": "set_accountant",
+      "data": {
+        "hired": 0
+      },
+      "code": 12,
+      "chain": "deb6c9982da2c907"
+    },
+    {
+      "tick": 6125,
+      "actor": 3,
+      "number": 92,
+      "kind": "set_tax_saving",
+      "data": {
+        "on": 0
+      },
+      "code": 12,
+      "chain": "9f0ed7909a41b4e9"
+    },
+    {
+      "tick": 6196,
+      "actor": 0,
+      "number": 29,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 1,
+        "size": 12300000
+      },
+      "code": 0,
+      "chain": "b7a0b624f7759535"
+    },
+    {
+      "tick": 6256,
+      "actor": 3,
+      "number": 93,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 397498
+      },
+      "code": 7,
+      "chain": "3ed3629e329d5690"
+    },
+    {
+      "tick": 6400,
+      "actor": 3,
+      "number": 94,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 826624,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "b0fde5d7a615b04e"
+    },
+    {
+      "tick": 6416,
+      "actor": 3,
+      "number": 95,
+      "kind": "pay_debt",
+      "data": {
+        "debt": 1,
+        "cents": 85692
+      },
+      "code": 12,
+      "chain": "7e3d41f04ce89c44"
+    },
+    {
+      "tick": 6537,
+      "actor": 3,
+      "number": 96,
+      "kind": "place_order",
+      "data": {
+        "company": "streamhollow",
+        "side": 2,
+        "type": 1,
+        "shares": 1,
+        "price": 6291700,
+        "lasting": 1
+      },
+      "code": 8,
+      "chain": "6f244c2a360055fd"
+    },
+    {
+      "tick": 6822,
+      "actor": 3,
+      "number": 97,
+      "kind": "open_brokerage",
+      "data": {
+        "cents": 275595
+      },
+      "code": 12,
+      "chain": "d97f923e9fa9075a"
+    },
+    {
+      "tick": 6832,
+      "actor": 3,
+      "number": 98,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 4704
+      },
+      "code": 0,
+      "chain": "91d65e995ece89b6"
+    },
+    {
+      "tick": 6879,
+      "actor": 3,
+      "number": 99,
+      "kind": "place_order",
+      "data": {
+        "company": "orinoco",
+        "side": 4,
+        "type": 2,
+        "shares": 16,
+        "price": 1876000,
+        "lasting": 0
+      },
+      "code": 8,
+      "chain": "0d21d4bd5f20724a"
+    },
+    {
+      "tick": 6918,
+      "actor": 3,
+      "number": 100,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 471307
+      },
+      "code": 7,
+      "chain": "4a60a7d4de02a8e2"
+    },
+    {
+      "tick": 6956,
+      "actor": 3,
+      "number": 101,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 47714,
+        "to_broker": 0
+      },
+      "code": 0,
+      "chain": "49a422859e497ab4"
+    },
+    {
+      "tick": 7087,
+      "actor": 0,
+      "number": 30,
+      "kind": "transfer_money",
+      "data": {
+        "from": 0,
+        "to": 3,
+        "cents": 810393
+      },
+      "code": 0,
+      "chain": "b930f37173977027"
+    },
+    {
+      "tick": 7199,
+      "actor": 3,
+      "number": 102,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "325550cb1acb1b8a"
+    },
+    {
+      "tick": 7525,
+      "actor": 3,
+      "number": 103,
+      "kind": "work_shift",
+      "data": {
+        "work": "lawn_care"
+      },
+      "code": 0,
+      "chain": "ab9445e6d58901f6"
+    },
+    {
+      "tick": 7609,
+      "actor": 3,
+      "number": 104,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 326498,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "e262a9f5e669f1e6"
+    },
+    {
+      "tick": 7682,
+      "actor": 3,
+      "number": 105,
+      "kind": "open_brokerage",
+      "data": {
+        "cents": 350464
+      },
+      "code": 12,
+      "chain": "f841b52b2862a2d8"
+    },
+    {
+      "tick": 7690,
+      "actor": 3,
+      "number": 106,
+      "kind": "set_margin",
+      "data": {
+        "on": 1
+      },
+      "code": 0,
+      "chain": "6fb95084e16d36e5"
+    },
+    {
+      "tick": 7791,
+      "actor": 3,
+      "number": 107,
+      "kind": "set_tax_saving",
+      "data": {
+        "on": 0
+      },
+      "code": 12,
+      "chain": "04ac6efed4fd048c"
+    },
+    {
+      "tick": 7831,
+      "actor": 3,
+      "number": 108,
+      "kind": "set_margin",
+      "data": {
+        "on": 1
+      },
+      "code": 0,
+      "chain": "a88eeb1a1de89306"
+    },
+    {
+      "tick": 7865,
+      "actor": 3,
+      "number": 109,
+      "kind": "set_accountant",
+      "data": {
+        "hired": 0
+      },
+      "code": 12,
+      "chain": "4dadbafb57135030"
+    },
+    {
+      "tick": 7913,
+      "actor": 3,
+      "number": 110,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 150421,
+        "to_broker": 0
+      },
+      "code": 0,
+      "chain": "8dad245ea7627fb7"
+    },
+    {
+      "tick": 8000,
+      "actor": 3,
+      "number": 111,
+      "kind": "place_order",
+      "data": {
+        "company": "circlefeed",
+        "side": 1,
+        "type": 2,
+        "shares": 10,
+        "price": 5223900,
+        "lasting": 0
+      },
+      "code": 0,
+      "chain": "c00ebb405484113b"
+    },
+    {
+      "tick": 8069,
+      "actor": 3,
+      "number": 112,
+      "kind": "choose_living",
+      "data": {
+        "living": "food",
+        "option": "dining"
+      },
+      "code": 0,
+      "chain": "f42fd21165e240ae"
+    },
+    {
+      "tick": 8171,
+      "actor": 3,
+      "number": 113,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "0f97cc946a55fadd"
+    },
+    {
+      "tick": 8298,
+      "actor": 3,
+      "number": 114,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 2288
+      },
+      "code": 0,
+      "chain": "ad5c1a81a0db8d8d"
+    },
+    {
+      "tick": 8531,
+      "actor": 3,
+      "number": 115,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "no_such_job"
+      },
+      "code": 12,
+      "chain": "92d913471ab4739d"
+    },
+    {
+      "tick": 8549,
+      "actor": 3,
+      "number": 116,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 143593,
+        "to_broker": 0
+      },
+      "code": 0,
+      "chain": "26fa83d8bf4fe547"
+    },
+    {
+      "tick": 8585,
+      "actor": 3,
+      "number": 117,
+      "kind": "plan_side_work",
+      "data": {
+        "work": "bookkeeping",
+        "weekly_hours": 18
+      },
+      "code": 0,
+      "chain": "779c375d3b22912a"
+    },
+    {
+      "tick": 8589,
+      "actor": 3,
+      "number": 118,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 499507
+      },
+      "code": 7,
+      "chain": "d897e4bcfc124a72"
+    },
+    {
+      "tick": 8635,
+      "actor": 3,
+      "number": 119,
+      "kind": "set_tax_saving",
+      "data": {
+        "on": 1
+      },
+      "code": 0,
+      "chain": "dc50e79493bfdb94"
+    },
+    {
+      "tick": 8645,
+      "actor": 3,
+      "number": 120,
+      "kind": "set_accountant",
+      "data": {
+        "hired": 1
+      },
+      "code": 0,
+      "chain": "69aa5122a7c63c52"
+    },
+    {
+      "tick": 8666,
+      "actor": 0,
+      "number": 31,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 1,
+        "size": -6500000
+      },
+      "code": 0,
+      "chain": "855e7a88c9a1a550"
+    },
+    {
+      "tick": 8806,
+      "actor": 3,
+      "number": 121,
+      "kind": "set_study_hours",
+      "data": {
+        "weekly_hours": 24
+      },
+      "code": 12,
+      "chain": "c09c5a4c129b9c70"
+    },
+    {
+      "tick": 8831,
+      "actor": 3,
+      "number": 122,
+      "kind": "place_order",
+      "data": {
+        "company": "querylane",
+        "side": 2,
+        "type": 3,
+        "shares": 21,
+        "price": 1829400,
+        "lasting": 0
+      },
+      "code": 8,
+      "chain": "842ec61d0c5db1e3"
+    },
+    {
+      "tick": 8870,
+      "actor": 3,
+      "number": 123,
+      "kind": "plan_side_work",
+      "data": {
+        "work": "photography",
+        "weekly_hours": 2
+      },
+      "code": 0,
+      "chain": "ec57e86dac13b49a"
+    },
+    {
+      "tick": 8882,
+      "actor": 0,
+      "number": 32,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 70000000
+      },
+      "code": 0,
+      "chain": "56379a73ae150ff5"
+    },
+    {
+      "tick": 8940,
+      "actor": 3,
+      "number": 124,
+      "kind": "set_accountant",
+      "data": {
+        "hired": 0
+      },
+      "code": 0,
+      "chain": "1cf20b36d66407c2"
+    },
+    {
+      "tick": 8946,
+      "actor": 3,
+      "number": 125,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "bookkeeper"
+      },
+      "code": 0,
+      "chain": "9dade7298e22f8a9"
+    },
+    {
+      "tick": 8948,
+      "actor": 3,
+      "number": 126,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "fda6b798be99b062"
+    },
+    {
+      "tick": 9154,
+      "actor": 3,
+      "number": 127,
+      "kind": "set_tax_saving",
+      "data": {
+        "on": 1
+      },
+      "code": 12,
+      "chain": "8857f9267a3fc653"
+    },
+    {
+      "tick": 9201,
+      "actor": 3,
+      "number": 128,
+      "kind": "work_shift",
+      "data": {
+        "work": "delivery"
+      },
+      "code": 0,
+      "chain": "4798a465e5702a5c"
+    },
+    {
+      "tick": 9299,
+      "actor": 3,
+      "number": 129,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 404422
+      },
+      "code": 7,
+      "chain": "eadf73d048fa45a6"
+    },
+    {
+      "tick": 9367,
+      "actor": 3,
+      "number": 130,
+      "kind": "choose_living",
+      "data": {
+        "living": "transport",
+        "option": "used_car"
+      },
+      "code": 0,
+      "chain": "dccbff24bf27c496"
+    },
+    {
+      "tick": 9374,
+      "actor": 3,
+      "number": 131,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 1590
+      },
+      "code": 0,
+      "chain": "dccd3282eb60a53c"
+    },
+    {
+      "tick": 9438,
+      "actor": 3,
+      "number": 132,
+      "kind": "place_order",
+      "data": {
+        "company": "circlefeed",
+        "side": 1,
+        "type": 3,
+        "shares": 39,
+        "price": 4129000,
+        "lasting": 1
+      },
+      "code": 7,
+      "chain": "d789add04f0589fc"
+    },
+    {
+      "tick": 9488,
+      "actor": 0,
+      "number": 33,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 1,
+        "bracket": 1,
+        "rate": 98600000
+      },
+      "code": 0,
+      "chain": "e860bb95862bd499"
+    },
+    {
+      "tick": 9522,
+      "actor": 3,
+      "number": 133,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 63424,
+        "to_broker": 0
+      },
+      "code": 0,
+      "chain": "51421d4e7c128ee4"
+    },
+    {
+      "tick": 9539,
+      "actor": 3,
+      "number": 134,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "5217659a1fbffcfb"
+    },
+    {
+      "tick": 9602,
+      "actor": 3,
+      "number": 135,
+      "kind": "choose_living",
+      "data": {
+        "living": "housing",
+        "option": "room"
+      },
+      "code": 12,
+      "chain": "6f228e7f5df7fd70"
+    },
+    {
+      "tick": 9657,
+      "actor": 0,
+      "number": 34,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 95000000
+      },
+      "code": 0,
+      "chain": "48c400a989dfa1f1"
+    },
+    {
+      "tick": 9694,
+      "actor": 3,
+      "number": 136,
+      "kind": "set_margin",
+      "data": {
+        "on": 0
+      },
+      "code": 0,
+      "chain": "840b7dca5264f4dd"
+    },
+    {
+      "tick": 9762,
+      "actor": 3,
+      "number": 137,
+      "kind": "plan_side_work",
+      "data": {
+        "work": "handyman",
+        "weekly_hours": 21
+      },
+      "code": 11,
+      "chain": "2fef873dd63a7277"
+    },
+    {
+      "tick": 9801,
+      "actor": 3,
+      "number": 138,
+      "kind": "start_course",
+      "data": {
+        "course": "mba",
+        "weekly_hours": 18
+      },
+      "code": 11,
+      "chain": "9a6d05df782c2c2e"
+    },
+    {
+      "tick": 9857,
+      "actor": 3,
+      "number": 139,
+      "kind": "place_order",
+      "data": {
+        "company": "circlefeed",
+        "side": 1,
+        "type": 1,
+        "shares": 2,
+        "price": 3479900,
+        "lasting": 0
+      },
+      "code": 0,
+      "chain": "381b735a40f75a68"
+    },
+    {
+      "tick": 9963,
+      "actor": 3,
+      "number": 140,
+      "kind": "choose_living",
+      "data": {
+        "living": "housing",
+        "option": "one_bedroom"
+      },
+      "code": 0,
+      "chain": "86efb24fe963c220"
+    },
+    {
+      "tick": 9967,
+      "actor": 0,
+      "number": 35,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 45000000
+      },
+      "code": 0,
+      "chain": "7c39c69fcf853fd2"
+    },
+    {
+      "tick": 10072,
+      "actor": 3,
+      "number": 141,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 4329
+      },
+      "code": 0,
+      "chain": "7bbef877e2f93489"
+    },
+    {
+      "tick": 10183,
+      "actor": 3,
+      "number": 142,
+      "kind": "place_order",
+      "data": {
+        "company": "streamhollow",
+        "side": 2,
+        "type": 1,
+        "shares": 40,
+        "price": 3805400,
+        "lasting": 1
+      },
+      "code": 8,
+      "chain": "2eb29faa9292e2d6"
+    },
+    {
+      "tick": 10206,
+      "actor": 3,
+      "number": 143,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "ebbff78118030bb6"
+    },
+    {
+      "tick": 10247,
+      "actor": 3,
+      "number": 144,
+      "kind": "place_order",
+      "data": {
+        "company": "rasterion",
+        "side": 4,
+        "type": 2,
+        "shares": 29,
+        "price": 817200,
+        "lasting": 1
+      },
+      "code": 8,
+      "chain": "fc326709a5fcb06a"
+    },
+    {
+      "tick": 10255,
+      "actor": 3,
+      "number": 145,
+      "kind": "set_retirement_share",
+      "data": {
+        "share": 30000000
+      },
+      "code": 0,
+      "chain": "280a33d6e0fb49f0"
+    },
+    {
+      "tick": 10330,
+      "actor": 3,
+      "number": 146,
+      "kind": "pay_debt",
+      "data": {
+        "debt": 0,
+        "cents": 79520
+      },
+      "code": 12,
+      "chain": "ffc348292d2753e8"
+    },
+    {
+      "tick": 10438,
+      "actor": 3,
+      "number": 147,
+      "kind": "place_order",
+      "data": {
+        "company": "rasterion",
+        "side": 2,
+        "type": 1,
+        "shares": 32,
+        "price": 691200,
+        "lasting": 0
+      },
+      "code": 8,
+      "chain": "f35e037b7ed105b7"
+    },
+    {
+      "tick": 10496,
+      "actor": 0,
+      "number": 36,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 3,
+        "bracket": 2,
+        "rate": 130800000
+      },
+      "code": 8,
+      "chain": "c23f6536eef4f039"
+    },
+    {
+      "tick": 10717,
+      "actor": 3,
+      "number": 148,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "cashier"
+      },
+      "code": 0,
+      "chain": "052dc8cb1c015696"
+    },
+    {
+      "tick": 10732,
+      "actor": 0,
+      "number": 37,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 3,
+        "bracket": 0,
+        "rate": 56000000
+      },
+      "code": 0,
+      "chain": "a4146b3242945ee8"
+    },
+    {
+      "tick": 10830,
+      "actor": 3,
+      "number": 149,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "mover"
+      },
+      "code": 0,
+      "chain": "d36f3edbe248859f"
+    },
+    {
+      "tick": 10957,
+      "actor": 3,
+      "number": 150,
+      "kind": "set_margin",
+      "data": {
+        "on": 0
+      },
+      "code": 0,
+      "chain": "ad340a9a04ebd837"
+    },
+    {
+      "tick": 10996,
+      "actor": 0,
+      "number": 38,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "e555c3a791faff88"
+    },
+    {
+      "tick": 11001,
+      "actor": 0,
+      "number": 39,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 2,
+        "size": -17000000
+      },
+      "code": 0,
+      "chain": "4d2d178744964d57"
+    },
+    {
+      "tick": 11039,
+      "actor": 0,
+      "number": 40,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 7,
+        "bracket": 0,
+        "rate": 337700000
+      },
+      "code": 0,
+      "chain": "45ba9bafc340b653"
+    },
+    {
+      "tick": 11042,
+      "actor": 3,
+      "number": 151,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "3b91bb9c8ece9f8a"
+    },
+    {
+      "tick": 11052,
+      "actor": 0,
+      "number": 41,
+      "kind": "transfer_money",
+      "data": {
+        "from": 0,
+        "to": 3,
+        "cents": 847054
+      },
+      "code": 0,
+      "chain": "a385a9eddfbfd298"
+    },
+    {
+      "tick": 11140,
+      "actor": 3,
+      "number": 152,
+      "kind": "work_shift",
+      "data": {
+        "work": "dog_walking"
+      },
+      "code": 0,
+      "chain": "e670c3a10459eb64"
+    },
+    {
+      "tick": 11172,
+      "actor": 0,
+      "number": 42,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 3,
+        "bracket": 1,
+        "rate": 118500000
+      },
+      "code": 8,
+      "chain": "f8478491cafb824c"
+    },
+    {
+      "tick": 11375,
+      "actor": 3,
+      "number": 153,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "phone_agent"
+      },
+      "code": 0,
+      "chain": "d1bae95f49883471"
+    },
+    {
+      "tick": 11400,
+      "actor": 3,
+      "number": 154,
+      "kind": "set_retirement_share",
+      "data": {
+        "share": 310000000
+      },
+      "code": 0,
+      "chain": "6e52dd2872ec3974"
+    },
+    {
+      "tick": 11402,
+      "actor": 3,
+      "number": 155,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "accountant"
+      },
+      "code": 0,
+      "chain": "667d9b65b385d094"
+    },
+    {
+      "tick": 11410,
+      "actor": 0,
+      "number": 43,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "a0e9ad7ea63714d5"
+    },
+    {
+      "tick": 11473,
+      "actor": 0,
+      "number": 44,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "78a2a70f7ee09202"
+    },
+    {
+      "tick": 11605,
+      "actor": 3,
+      "number": 156,
+      "kind": "choose_living",
+      "data": {
+        "living": "food",
+        "option": "mixed"
+      },
+      "code": 0,
+      "chain": "ea2a5758c0d6fa00"
+    },
+    {
+      "tick": 11844,
+      "actor": 3,
+      "number": 157,
+      "kind": "plan_side_work",
+      "data": {
+        "work": "handyman",
+        "weekly_hours": 15
+      },
+      "code": 0,
+      "chain": "33450095277a6980"
+    },
+    {
+      "tick": 11899,
+      "actor": 3,
+      "number": 158,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "operations_manager"
+      },
+      "code": 0,
+      "chain": "35c31a420ec13199"
+    },
+    {
+      "tick": 11900,
+      "actor": 0,
+      "number": 45,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "0a2c161d08aaa221"
+    },
+    {
+      "tick": 11915,
+      "actor": 3,
+      "number": 159,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "phone_agent"
+      },
+      "code": 12,
+      "chain": "f979e0446b5282c0"
+    },
+    {
+      "tick": 11936,
+      "actor": 0,
+      "number": 46,
+      "kind": "transfer_money",
+      "data": {
+        "from": 0,
+        "to": 3,
+        "cents": 267458
+      },
+      "code": 0,
+      "chain": "9eec74d1800e6ee1"
+    },
+    {
+      "tick": 11942,
+      "actor": 0,
+      "number": 47,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 1,
+        "size": 24100000
+      },
+      "code": 0,
+      "chain": "cd1bcdf7f3eee124"
+    },
+    {
+      "tick": 11972,
+      "actor": 0,
+      "number": 48,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 40000000
+      },
+      "code": 0,
+      "chain": "8645c3a1f32ae655"
+    },
+    {
+      "tick": 11986,
+      "actor": 3,
+      "number": 160,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 177932
+      },
+      "code": 7,
+      "chain": "5f7ed80164a111a0"
+    },
+    {
+      "tick": 12092,
+      "actor": 3,
+      "number": 161,
+      "kind": "place_order",
+      "data": {
+        "company": "joltane",
+        "side": 4,
+        "type": 3,
+        "shares": 40,
+        "price": 1213300,
+        "lasting": 0
+      },
+      "code": 8,
+      "chain": "13777f68af40c24f"
+    },
+    {
+      "tick": 12128,
+      "actor": 3,
+      "number": 162,
+      "kind": "work_shift",
+      "data": {
+        "work": "dog_walking"
+      },
+      "code": 11,
+      "chain": "4419e54e3a46ca90"
+    },
+    {
+      "tick": 12223,
+      "actor": 3,
+      "number": 163,
+      "kind": "work_shift",
+      "data": {
+        "work": "bookkeeping"
+      },
+      "code": 11,
+      "chain": "d976dfa3b0bfa127"
+    },
+    {
+      "tick": 12308,
+      "actor": 3,
+      "number": 164,
+      "kind": "set_tax_saving",
+      "data": {
+        "on": 0
+      },
+      "code": 0,
+      "chain": "21ad81c9c0ab9ef3"
+    },
+    {
+      "tick": 12311,
+      "actor": 3,
+      "number": 165,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 499159,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "54d5c81a893a1567"
+    },
+    {
+      "tick": 12609,
+      "actor": 3,
+      "number": 166,
+      "kind": "set_accountant",
+      "data": {
+        "hired": 0
+      },
+      "code": 12,
+      "chain": "f5c0acac296a510d"
+    },
+    {
+      "tick": 12682,
+      "actor": 0,
+      "number": 49,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 6,
+        "bracket": 1,
+        "rate": 78600000
+      },
+      "code": 8,
+      "chain": "cee8591c21acdc11"
+    },
+    {
+      "tick": 12734,
+      "actor": 0,
+      "number": 50,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 2,
+        "size": 8800000
+      },
+      "code": 0,
+      "chain": "c578e1418deffddd"
+    },
+    {
+      "tick": 12907,
+      "actor": 3,
+      "number": 167,
+      "kind": "place_order",
+      "data": {
+        "company": "querylane",
+        "side": 2,
+        "type": 1,
+        "shares": 18,
+        "price": 1438700,
+        "lasting": 1
+      },
+      "code": 8,
+      "chain": "7d2ad61690b68647"
+    },
+    {
+      "tick": 12925,
+      "actor": 3,
+      "number": 168,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "electrician"
+      },
+      "code": 0,
+      "chain": "128b1ddde6f8621c"
+    },
+    {
+      "tick": 12997,
+      "actor": 3,
+      "number": 169,
+      "kind": "place_order",
+      "data": {
+        "company": "orinoco",
+        "side": 3,
+        "type": 2,
+        "shares": 17,
+        "price": 1360600,
+        "lasting": 0
+      },
+      "code": 12,
+      "chain": "b15bac148f6d730e"
+    },
+    {
+      "tick": 13045,
+      "actor": 3,
+      "number": 170,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "site_supervisor"
+      },
+      "code": 0,
+      "chain": "12628b2a89e05466"
+    },
+    {
+      "tick": 13110,
+      "actor": 3,
+      "number": 171,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "0e7a8dc123e51637"
+    },
+    {
+      "tick": 13156,
+      "actor": 3,
+      "number": 172,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "cashier"
+      },
+      "code": 12,
+      "chain": "ce81db7e3da93db9"
+    },
+    {
+      "tick": 13158,
+      "actor": 3,
+      "number": 173,
+      "kind": "start_course",
+      "data": {
+        "course": "money_basics",
+        "weekly_hours": 11
+      },
+      "code": 11,
+      "chain": "313f8114e0b7a7b4"
+    },
+    {
+      "tick": 13186,
+      "actor": 0,
+      "number": 51,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 1,
+        "bracket": 1,
+        "rate": 40100000
+      },
+      "code": 0,
+      "chain": "8c25cde0bc4de240"
+    },
+    {
+      "tick": 13191,
+      "actor": 0,
+      "number": 52,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 10000000
+      },
+      "code": 0,
+      "chain": "f569586dae5a6640"
+    },
+    {
+      "tick": 13205,
+      "actor": 3,
+      "number": 174,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "no_such_job"
+      },
+      "code": 12,
+      "chain": "a50ab3b16e91226c"
+    },
+    {
+      "tick": 13255,
+      "actor": 3,
+      "number": 175,
+      "kind": "place_order",
+      "data": {
+        "company": "querylane",
+        "side": 3,
+        "type": 3,
+        "shares": 40,
+        "price": 1810900,
+        "lasting": 1
+      },
+      "code": 8,
+      "chain": "e6f68405d44ea44e"
+    },
+    {
+      "tick": 13334,
+      "actor": 3,
+      "number": 176,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "sales_manager"
+      },
+      "code": 0,
+      "chain": "5ab84d23bf6a0615"
+    },
+    {
+      "tick": 13366,
+      "actor": 3,
+      "number": 177,
+      "kind": "pay_debt",
+      "data": {
+        "debt": 1,
+        "cents": 87017
+      },
+      "code": 12,
+      "chain": "d6a704915dd43427"
+    },
+    {
+      "tick": 13521,
+      "actor": 3,
+      "number": 178,
+      "kind": "place_order",
+      "data": {
+        "company": "peach",
+        "side": 1,
+        "type": 1,
+        "shares": 8,
+        "price": 1896000,
+        "lasting": 0
+      },
+      "code": 0,
+      "chain": "abee53e5e12bf5cc"
+    },
+    {
+      "tick": 13596,
+      "actor": 0,
+      "number": 53,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 4,
+        "bracket": 2,
+        "rate": 271000000
+      },
+      "code": 8,
+      "chain": "2f92f963099668d8"
+    },
+    {
+      "tick": 13816,
+      "actor": 3,
+      "number": 179,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "no_such_job"
+      },
+      "code": 12,
+      "chain": "269e112370e05d45"
+    },
+    {
+      "tick": 13980,
+      "actor": 0,
+      "number": 54,
+      "kind": "transfer_money",
+      "data": {
+        "from": 0,
+        "to": 3,
+        "cents": 659322
+      },
+      "code": 0,
+      "chain": "9dc96837f52ce9cf"
+    },
+    {
+      "tick": 14050,
+      "actor": 3,
+      "number": 180,
+      "kind": "place_order",
+      "data": {
+        "company": "streamhollow",
+        "side": 4,
+        "type": 3,
+        "shares": 10,
+        "price": 3526200,
+        "lasting": 1
+      },
+      "code": 8,
+      "chain": "8624dc9f1a437b81"
+    },
+    {
+      "tick": 14065,
+      "actor": 3,
+      "number": 181,
+      "kind": "place_order",
+      "data": {
+        "company": "orinoco",
+        "side": 3,
+        "type": 2,
+        "shares": 22,
+        "price": 1477000,
+        "lasting": 1
+      },
+      "code": 12,
+      "chain": "2018f2da49cf4c1c"
+    },
+    {
+      "tick": 14100,
+      "actor": 3,
+      "number": 182,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 349704
+      },
+      "code": 0,
+      "chain": "6ca8782cab4890f7"
+    },
+    {
+      "tick": 14112,
+      "actor": 3,
+      "number": 183,
+      "kind": "set_accountant",
+      "data": {
+        "hired": 1
+      },
+      "code": 0,
+      "chain": "fcd8657a713764da"
+    },
+    {
+      "tick": 14129,
+      "actor": 3,
+      "number": 184,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 48694
+      },
+      "code": 0,
+      "chain": "a70181d70b3d99bc"
+    },
+    {
+      "tick": 14337,
+      "actor": 3,
+      "number": 185,
+      "kind": "set_margin",
+      "data": {
+        "on": 0
+      },
+      "code": 0,
+      "chain": "8ffe0329cd1158c4"
+    },
+    {
+      "tick": 14408,
+      "actor": 3,
+      "number": 186,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "no_such_job"
+      },
+      "code": 12,
+      "chain": "c2183d7b4d56b300"
+    },
+    {
+      "tick": 14510,
+      "actor": 3,
+      "number": 187,
+      "kind": "set_accountant",
+      "data": {
+        "hired": 1
+      },
+      "code": 12,
+      "chain": "d04c231393ba2279"
+    },
+    {
+      "tick": 14511,
+      "actor": 3,
+      "number": 188,
+      "kind": "place_order",
+      "data": {
+        "company": "joltane",
+        "side": 3,
+        "type": 1,
+        "shares": 12,
+        "price": 1073100,
+        "lasting": 0
+      },
+      "code": 12,
+      "chain": "788472de72a82e69"
+    },
+    {
+      "tick": 14528,
+      "actor": 3,
+      "number": 189,
+      "kind": "place_order",
+      "data": {
+        "company": "streamhollow",
+        "side": 4,
+        "type": 3,
+        "shares": 16,
+        "price": 3711700,
+        "lasting": 1
+      },
+      "code": 8,
+      "chain": "38d2bb62bf5f97b4"
+    },
+    {
+      "tick": 14564,
+      "actor": 3,
+      "number": 190,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 311179
+      },
+      "code": 7,
+      "chain": "e00a01dab723b73e"
+    },
+    {
+      "tick": 14576,
+      "actor": 3,
+      "number": 191,
+      "kind": "cancel_order",
+      "data": {
+        "order": 3
+      },
+      "code": 12,
+      "chain": "fef4251e5dc9632b"
+    },
+    {
+      "tick": 14655,
+      "actor": 3,
+      "number": 192,
+      "kind": "work_shift",
+      "data": {
+        "work": "tutoring"
+      },
+      "code": 11,
+      "chain": "a75c1cf7c0d15a02"
+    },
+    {
+      "tick": 14675,
+      "actor": 3,
+      "number": 193,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "ea00ce24c7ce4547"
+    },
+    {
+      "tick": 14743,
+      "actor": 0,
+      "number": 55,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 2,
+        "bracket": 1,
+        "rate": 300100000
+      },
+      "code": 0,
+      "chain": "059afb3d7c3cdd10"
+    },
+    {
+      "tick": 14805,
+      "actor": 3,
+      "number": 194,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 925712,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "ef86a439d794b604"
+    },
+    {
+      "tick": 14916,
+      "actor": 3,
+      "number": 195,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "no_such_job"
+      },
+      "code": 12,
+      "chain": "34634a842da3fe3f"
+    },
+    {
+      "tick": 14949,
+      "actor": 3,
+      "number": 196,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 3654
+      },
+      "code": 0,
+      "chain": "b6b1508d6a04eb40"
+    },
+    {
+      "tick": 15130,
+      "actor": 3,
+      "number": 197,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "stocker"
+      },
+      "code": 0,
+      "chain": "dabd6854731c5254"
+    },
+    {
+      "tick": 15234,
+      "actor": 3,
+      "number": 198,
+      "kind": "start_course",
+      "data": {
+        "course": "degree",
+        "weekly_hours": 1
+      },
+      "code": 0,
+      "chain": "49e907fdf00b162e"
+    },
+    {
+      "tick": 15275,
+      "actor": 3,
+      "number": 199,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 7241
+      },
+      "code": 0,
+      "chain": "cc403c032291b7ee"
+    },
+    {
+      "tick": 15396,
+      "actor": 3,
+      "number": 200,
+      "kind": "set_tax_saving",
+      "data": {
+        "on": 1
+      },
+      "code": 12,
+      "chain": "5b5d3608859e4969"
+    },
+    {
+      "tick": 15521,
+      "actor": 3,
+      "number": 201,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "13eee31afbc43ac0"
+    },
+    {
+      "tick": 15597,
+      "actor": 3,
+      "number": 202,
+      "kind": "set_tax_saving",
+      "data": {
+        "on": 1
+      },
+      "code": 12,
+      "chain": "4bae894e5115e7d6"
+    },
+    {
+      "tick": 15646,
+      "actor": 3,
+      "number": 203,
+      "kind": "plan_side_work",
+      "data": {
+        "work": "handyman",
+        "weekly_hours": 10
+      },
+      "code": 0,
+      "chain": "f4b1d3e5ed902c4a"
+    },
+    {
+      "tick": 15668,
+      "actor": 3,
+      "number": 204,
+      "kind": "set_retirement_share",
+      "data": {
+        "share": 50000000
+      },
+      "code": 0,
+      "chain": "a037e90f4eaa9649"
+    },
+    {
+      "tick": 15760,
+      "actor": 3,
+      "number": 205,
+      "kind": "set_margin",
+      "data": {
+        "on": 0
+      },
+      "code": 0,
+      "chain": "06655f84b0e5facd"
+    },
+    {
+      "tick": 15799,
+      "actor": 3,
+      "number": 206,
+      "kind": "work_shift",
+      "data": {
+        "work": "bookkeeping"
+      },
+      "code": 0,
+      "chain": "9698d17820f17f41"
+    },
+    {
+      "tick": 15934,
+      "actor": 3,
+      "number": 207,
+      "kind": "set_accountant",
+      "data": {
+        "hired": 0
+      },
+      "code": 0,
+      "chain": "25aecd8e13251690"
+    },
+    {
+      "tick": 16009,
+      "actor": 3,
+      "number": 208,
+      "kind": "pay_taxes",
+      "data": {},
+      "code": 12,
+      "chain": "a1fdbdc1616269f6"
+    },
+    {
+      "tick": 16039,
+      "actor": 3,
+      "number": 209,
+      "kind": "place_order",
+      "data": {
+        "company": "orinoco",
+        "side": 3,
+        "type": 3,
+        "shares": 18,
+        "price": 1713800,
+        "lasting": 0
+      },
+      "code": 8,
+      "chain": "c559bf88bb97aae7"
+    },
+    {
+      "tick": 16072,
+      "actor": 3,
+      "number": 210,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "chief_executive"
+      },
+      "code": 0,
+      "chain": "ca4d6de839a116c6"
+    },
+    {
+      "tick": 16223,
+      "actor": 0,
+      "number": 56,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 1,
+        "size": 28400000
+      },
+      "code": 0,
+      "chain": "24f146242cca3b64"
+    },
+    {
+      "tick": 16322,
+      "actor": 3,
+      "number": 211,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 375494
+      },
+      "code": 7,
+      "chain": "b401b87423266659"
+    },
+    {
+      "tick": 16390,
+      "actor": 3,
+      "number": 212,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 279
+      },
+      "code": 0,
+      "chain": "e81fff385c6d1b04"
+    },
+    {
+      "tick": 16446,
+      "actor": 3,
+      "number": 213,
+      "kind": "set_study_hours",
+      "data": {
+        "weekly_hours": 18
+      },
+      "code": 11,
+      "chain": "4b6dd43c771bae7b"
+    },
+    {
+      "tick": 16518,
+      "actor": 3,
+      "number": 214,
+      "kind": "cancel_order",
+      "data": {
+        "order": 93
+      },
+      "code": 12,
+      "chain": "b23c4a03e2d8937f"
+    },
+    {
+      "tick": 16590,
+      "actor": 3,
+      "number": 215,
+      "kind": "place_order",
+      "data": {
+        "company": "peach",
+        "side": 1,
+        "type": 1,
+        "shares": 28,
+        "price": 2173600,
+        "lasting": 1
+      },
+      "code": 0,
+      "chain": "658b4ef171c277c5"
+    },
+    {
+      "tick": 16629,
+      "actor": 3,
+      "number": 216,
+      "kind": "place_order",
+      "data": {
+        "company": "rasterion",
+        "side": 1,
+        "type": 1,
+        "shares": 23,
+        "price": 1291300,
+        "lasting": 1
+      },
+      "code": 0,
+      "chain": "b61ffaf0206f5827"
+    },
+    {
+      "tick": 16674,
+      "actor": 3,
+      "number": 217,
+      "kind": "place_order",
+      "data": {
+        "company": "paneworks",
+        "side": 2,
+        "type": 3,
+        "shares": 5,
+        "price": 4065700,
+        "lasting": 0
+      },
+      "code": 8,
+      "chain": "c8e68c47d08a4360"
+    },
+    {
+      "tick": 16691,
+      "actor": 3,
+      "number": 218,
+      "kind": "place_order",
+      "data": {
+        "company": "rasterion",
+        "side": 2,
+        "type": 2,
+        "shares": 24,
+        "price": 1204200,
+        "lasting": 1
+      },
+      "code": 8,
+      "chain": "01d6f533bd47a9ff"
+    },
+    {
+      "tick": 16795,
+      "actor": 3,
+      "number": 219,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "carpenter"
+      },
+      "code": 0,
+      "chain": "267749df1e12d788"
+    },
+    {
+      "tick": 16877,
+      "actor": 3,
+      "number": 220,
+      "kind": "set_retirement_share",
+      "data": {
+        "share": 530000000
+      },
+      "code": 8,
+      "chain": "ce6575dd01955dee"
+    },
+    {
+      "tick": 16892,
+      "actor": 3,
+      "number": 221,
+      "kind": "set_tax_saving",
+      "data": {
+        "on": 1
+      },
+      "code": 12,
+      "chain": "18fd5ccd1af01c6e"
+    },
+    {
+      "tick": 16924,
+      "actor": 3,
+      "number": 222,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 180996,
+        "to_broker": 0
+      },
+      "code": 0,
+      "chain": "9cb6057004b804be"
+    },
+    {
+      "tick": 16958,
+      "actor": 3,
+      "number": 223,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 554402,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "6ece5b78f7e703cd"
+    },
+    {
+      "tick": 17073,
+      "actor": 3,
+      "number": 224,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "fast_food_worker"
+      },
+      "code": 0,
+      "chain": "69705f84d50e4cbf"
+    },
+    {
+      "tick": 17161,
+      "actor": 0,
+      "number": 57,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "f2bfd72553cfe742"
+    },
+    {
+      "tick": 17186,
+      "actor": 3,
+      "number": 225,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "no_such_job"
+      },
+      "code": 12,
+      "chain": "c9d6e09e09b9b861"
+    },
+    {
+      "tick": 17217,
+      "actor": 3,
+      "number": 226,
+      "kind": "choose_living",
+      "data": {
+        "living": "services",
+        "option": "basic"
+      },
+      "code": 0,
+      "chain": "937831e7b3e8a881"
+    },
+    {
+      "tick": 17296,
+      "actor": 3,
+      "number": 227,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 188517,
+        "to_broker": 0
+      },
+      "code": 0,
+      "chain": "1d9753849aefac49"
+    },
+    {
+      "tick": 17586,
+      "actor": 0,
+      "number": 58,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 6,
+        "bracket": 1,
+        "rate": 274800000
+      },
+      "code": 8,
+      "chain": "fd5ec64f81c96830"
+    },
+    {
+      "tick": 17635,
+      "actor": 3,
+      "number": 228,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 678
+      },
+      "code": 0,
+      "chain": "97daa15de1acbcd2"
+    },
+    {
+      "tick": 17642,
+      "actor": 0,
+      "number": 59,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 52500000
+      },
+      "code": 0,
+      "chain": "3447ad45ce808c32"
+    },
+    {
+      "tick": 17797,
+      "actor": 3,
+      "number": 229,
+      "kind": "set_tax_saving",
+      "data": {
+        "on": 0
+      },
+      "code": 0,
+      "chain": "e5980c7f7f9bcf61"
+    },
+    {
+      "tick": 17827,
+      "actor": 0,
+      "number": 60,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "302a0522299a3631"
+    },
+    {
+      "tick": 17830,
+      "actor": 3,
+      "number": 230,
+      "kind": "pay_taxes",
+      "data": {},
+      "code": 0,
+      "chain": "78c11dd1bd505689"
+    },
+    {
+      "tick": 17864,
+      "actor": 3,
+      "number": 231,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 1033
+      },
+      "code": 0,
+      "chain": "3466f42634595351"
+    },
+    {
+      "tick": 17879,
+      "actor": 3,
+      "number": 232,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "sales_clerk"
+      },
+      "code": 0,
+      "chain": "ed6b92e6e37085d1"
+    },
+    {
+      "tick": 17958,
+      "actor": 3,
+      "number": 233,
+      "kind": "plan_side_work",
+      "data": {
+        "work": "dog_walking",
+        "weekly_hours": 33
+      },
+      "code": 8,
+      "chain": "9f7de89f92fad767"
+    },
+    {
+      "tick": 18006,
+      "actor": 3,
+      "number": 234,
+      "kind": "set_retirement_share",
+      "data": {
+        "share": 220000000
+      },
+      "code": 0,
+      "chain": "fdb9602435000173"
+    },
+    {
+      "tick": 18016,
+      "actor": 3,
+      "number": 235,
+      "kind": "place_order",
+      "data": {
+        "company": "querylane",
+        "side": 2,
+        "type": 1,
+        "shares": 14,
+        "price": 1824900,
+        "lasting": 1
+      },
+      "code": 8,
+      "chain": "3fa6b328df08d06d"
+    },
+    {
+      "tick": 18258,
+      "actor": 3,
+      "number": 236,
+      "kind": "place_order",
+      "data": {
+        "company": "streamhollow",
+        "side": 4,
+        "type": 2,
+        "shares": 38,
+        "price": 4925200,
+        "lasting": 1
+      },
+      "code": 8,
+      "chain": "b5089b9551cb7202"
+    },
+    {
+      "tick": 18272,
+      "actor": 3,
+      "number": 237,
+      "kind": "place_order",
+      "data": {
+        "company": "orinoco",
+        "side": 2,
+        "type": 1,
+        "shares": 5,
+        "price": 1629200,
+        "lasting": 0
+      },
+      "code": 8,
+      "chain": "bbb6321d7b658084"
+    },
+    {
+      "tick": 18380,
+      "actor": 3,
+      "number": 238,
+      "kind": "work_shift",
+      "data": {
+        "work": "dog_walking"
+      },
+      "code": 11,
+      "chain": "00bf8888f6006bfb"
+    },
+    {
+      "tick": 18475,
+      "actor": 3,
+      "number": 239,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "analyst"
+      },
+      "code": 0,
+      "chain": "64be4ebf9494bd6b"
+    },
+    {
+      "tick": 18488,
+      "actor": 3,
+      "number": 240,
+      "kind": "place_order",
+      "data": {
+        "company": "circlefeed",
+        "side": 2,
+        "type": 3,
+        "shares": 36,
+        "price": 5575900,
+        "lasting": 1
+      },
+      "code": 8,
+      "chain": "483ed5ef0c34c4d3"
+    },
+    {
+      "tick": 18521,
+      "actor": 3,
+      "number": 241,
+      "kind": "pay_debt",
+      "data": {
+        "debt": 1,
+        "cents": 1721
+      },
+      "code": 12,
+      "chain": "ec857cd1d5408c41"
+    },
+    {
+      "tick": 18561,
+      "actor": 3,
+      "number": 242,
+      "kind": "pay_debt",
+      "data": {
+        "debt": 1,
+        "cents": 60517
+      },
+      "code": 12,
+      "chain": "866954e5647ba037"
+    },
+    {
+      "tick": 18583,
+      "actor": 3,
+      "number": 243,
+      "kind": "place_order",
+      "data": {
+        "company": "orinoco",
+        "side": 1,
+        "type": 2,
+        "shares": 12,
+        "price": 1790500,
+        "lasting": 0
+      },
+      "code": 0,
+      "chain": "ef5078dc94d6304d"
+    },
+    {
+      "tick": 18743,
+      "actor": 3,
+      "number": 244,
+      "kind": "set_tax_saving",
+      "data": {
+        "on": 1
+      },
+      "code": 0,
+      "chain": "f15f32ad76b72db8"
+    },
+    {
+      "tick": 18834,
+      "actor": 3,
+      "number": 245,
+      "kind": "set_study_hours",
+      "data": {
+        "weekly_hours": 2
+      },
+      "code": 0,
+      "chain": "9ac3d1fbbfda03f0"
+    },
+    {
+      "tick": 18835,
+      "actor": 3,
+      "number": 246,
+      "kind": "start_course",
+      "data": {
+        "course": "running_a_business",
+        "weekly_hours": 20
+      },
+      "code": 12,
+      "chain": "a7fe18cee676cd1f"
+    },
+    {
+      "tick": 18967,
+      "actor": 3,
+      "number": 247,
+      "kind": "place_order",
+      "data": {
+        "company": "peach",
+        "side": 1,
+        "type": 1,
+        "shares": 19,
+        "price": 2976300,
+        "lasting": 0
+      },
+      "code": 0,
+      "chain": "b7c06da4dccbcf6e"
+    },
+    {
+      "tick": 19053,
+      "actor": 3,
+      "number": 248,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 170960
+      },
+      "code": 0,
+      "chain": "a05885fcce500c85"
+    },
+    {
+      "tick": 19087,
+      "actor": 3,
+      "number": 249,
+      "kind": "set_retirement_share",
+      "data": {
+        "share": 470000000
+      },
+      "code": 0,
+      "chain": "df208f4746b2039e"
+    },
+    {
+      "tick": 19111,
+      "actor": 0,
+      "number": 61,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 3,
+        "bracket": 2,
+        "rate": 112000000
+      },
+      "code": 8,
+      "chain": "0f369b01d34e1003"
+    },
+    {
+      "tick": 19301,
+      "actor": 3,
+      "number": 250,
+      "kind": "place_order",
+      "data": {
+        "company": "joltane",
+        "side": 3,
+        "type": 1,
+        "shares": 10,
+        "price": 1856700,
+        "lasting": 0
+      },
+      "code": 12,
+      "chain": "d34e30d969ea3fa6"
+    },
+    {
+      "tick": 19321,
+      "actor": 3,
+      "number": 251,
+      "kind": "set_margin",
+      "data": {
+        "on": 0
+      },
+      "code": 0,
+      "chain": "e91e5ce80c860cbc"
+    },
+    {
+      "tick": 19427,
+      "actor": 3,
+      "number": 252,
+      "kind": "place_order",
+      "data": {
+        "company": "streamhollow",
+        "side": 2,
+        "type": 3,
+        "shares": 21,
+        "price": 4694800,
+        "lasting": 1
+      },
+      "code": 8,
+      "chain": "2cab68fdb2fcb40a"
+    },
+    {
+      "tick": 19455,
+      "actor": 3,
+      "number": 253,
+      "kind": "cancel_order",
+      "data": {
+        "order": 52
+      },
+      "code": 12,
+      "chain": "ef91829e6d566f8c"
+    },
+    {
+      "tick": 19514,
+      "actor": 3,
+      "number": 254,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 1813
+      },
+      "code": 0,
+      "chain": "4d595aea2232bc57"
+    },
+    {
+      "tick": 19516,
+      "actor": 3,
+      "number": 255,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 62083,
+        "to_broker": 0
+      },
+      "code": 0,
+      "chain": "e0b697e79eae9aa2"
+    },
+    {
+      "tick": 19577,
+      "actor": 0,
+      "number": 62,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "441b824e4946a170"
+    },
+    {
+      "tick": 19636,
+      "actor": 3,
+      "number": 256,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "developer"
+      },
+      "code": 0,
+      "chain": "d806298d7844edce"
+    },
+    {
+      "tick": 19665,
+      "actor": 3,
+      "number": 257,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 2476
+      },
+      "code": 0,
+      "chain": "48a1d989458cdc02"
+    },
+    {
+      "tick": 19717,
+      "actor": 0,
+      "number": 63,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "dbe920b77f747808"
+    },
+    {
+      "tick": 19723,
+      "actor": 0,
+      "number": 64,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 40000000
+      },
+      "code": 0,
+      "chain": "9b1d62fd604f0e79"
+    },
+    {
+      "tick": 19727,
+      "actor": 3,
+      "number": 258,
+      "kind": "cancel_order",
+      "data": {
+        "order": 24
+      },
+      "code": 12,
+      "chain": "1283541f5e70b853"
+    },
+    {
+      "tick": 19770,
+      "actor": 3,
+      "number": 259,
+      "kind": "place_order",
+      "data": {
+        "company": "rasterion",
+        "side": 2,
+        "type": 1,
+        "shares": 35,
+        "price": 1606500,
+        "lasting": 1
+      },
+      "code": 8,
+      "chain": "c055d1831ffcd7cf"
+    },
+    {
+      "tick": 19861,
+      "actor": 3,
+      "number": 260,
+      "kind": "set_retirement_share",
+      "data": {
+        "share": 350000000
+      },
+      "code": 0,
+      "chain": "a93346bc1d29c214"
+    },
+    {
+      "tick": 19944,
+      "actor": 3,
+      "number": 261,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 223206,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "0a9da7041b5e5d37"
+    },
+    {
+      "tick": 20061,
+      "actor": 3,
+      "number": 262,
+      "kind": "place_order",
+      "data": {
+        "company": "paneworks",
+        "side": 2,
+        "type": 1,
+        "shares": 10,
+        "price": 4953900,
+        "lasting": 0
+      },
+      "code": 8,
+      "chain": "8c940169d8883a2e"
+    },
+    {
+      "tick": 20064,
+      "actor": 3,
+      "number": 263,
+      "kind": "place_order",
+      "data": {
+        "company": "streamhollow",
+        "side": 1,
+        "type": 1,
+        "shares": 32,
+        "price": 4892300,
+        "lasting": 1
+      },
+      "code": 7,
+      "chain": "ab43e708db76dc22"
+    },
+    {
+      "tick": 20136,
+      "actor": 0,
+      "number": 65,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "d774504764f24b36"
+    },
+    {
+      "tick": 20193,
+      "actor": 3,
+      "number": 264,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 463203,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "e7e55383f2fe17c8"
+    },
+    {
+      "tick": 20229,
+      "actor": 0,
+      "number": 66,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 5,
+        "bracket": 0,
+        "rate": 182200000
+      },
+      "code": 8,
+      "chain": "df02093d584180e8"
+    },
+    {
+      "tick": 20288,
+      "actor": 3,
+      "number": 265,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 4047
+      },
+      "code": 0,
+      "chain": "4fa0e7e99baf6946"
+    },
+    {
+      "tick": 20362,
+      "actor": 3,
+      "number": 266,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "no_such_job"
+      },
+      "code": 12,
+      "chain": "ef91e7822d8f44ab"
+    },
+    {
+      "tick": 20408,
+      "actor": 3,
+      "number": 267,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 411
+      },
+      "code": 0,
+      "chain": "60414fce3c807d56"
+    },
+    {
+      "tick": 20626,
+      "actor": 3,
+      "number": 268,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "no_such_job"
+      },
+      "code": 12,
+      "chain": "51b1a91cde5dce39"
+    },
+    {
+      "tick": 20671,
+      "actor": 3,
+      "number": 269,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "cashier"
+      },
+      "code": 0,
+      "chain": "ccd6f44b81e2ffd7"
+    },
+    {
+      "tick": 20725,
+      "actor": 3,
+      "number": 270,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 3204
+      },
+      "code": 0,
+      "chain": "4dcb2fec94bb4411"
+    },
+    {
+      "tick": 20858,
+      "actor": 3,
+      "number": 271,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 210
+      },
+      "code": 0,
+      "chain": "869af58d001018e7"
+    },
+    {
+      "tick": 20873,
+      "actor": 3,
+      "number": 272,
+      "kind": "set_margin",
+      "data": {
+        "on": 1
+      },
+      "code": 0,
+      "chain": "94043ae394d407d2"
+    },
+    {
+      "tick": 20899,
+      "actor": 0,
+      "number": 67,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "6ea80820d660ec8a"
+    },
+    {
+      "tick": 20907,
+      "actor": 0,
+      "number": 68,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 4,
+        "bracket": 2,
+        "rate": 161100000
+      },
+      "code": 8,
+      "chain": "5908c80865a4762d"
+    },
+    {
+      "tick": 20936,
+      "actor": 3,
+      "number": 273,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 161921,
+        "to_broker": 0
+      },
+      "code": 0,
+      "chain": "509039d29a8c7504"
+    },
+    {
+      "tick": 20992,
+      "actor": 0,
+      "number": 69,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "26cb78f41de41c94"
+    },
+    {
+      "tick": 21050,
+      "actor": 3,
+      "number": 274,
+      "kind": "set_margin",
+      "data": {
+        "on": 0
+      },
+      "code": 0,
+      "chain": "ca8685caa9913e6c"
+    },
+    {
+      "tick": 21085,
+      "actor": 3,
+      "number": 275,
+      "kind": "set_retirement_share",
+      "data": {
+        "share": 480000000
+      },
+      "code": 0,
+      "chain": "bbddccd2a761f54c"
+    },
+    {
+      "tick": 21089,
+      "actor": 3,
+      "number": 276,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "no_such_job"
+      },
+      "code": 12,
+      "chain": "bfd9c2aedf08126e"
+    },
+    {
+      "tick": 21168,
+      "actor": 3,
+      "number": 277,
+      "kind": "choose_living",
+      "data": {
+        "living": "housing",
+        "option": "couch"
+      },
+      "code": 0,
+      "chain": "774d8bcae8183ece"
+    },
+    {
+      "tick": 21215,
+      "actor": 3,
+      "number": 278,
+      "kind": "set_retirement_share",
+      "data": {
+        "share": 200000000
+      },
+      "code": 0,
+      "chain": "c886e71c51ad38f5"
+    },
+    {
+      "tick": 21267,
+      "actor": 3,
+      "number": 279,
+      "kind": "place_order",
+      "data": {
+        "company": "querylane",
+        "side": 4,
+        "type": 2,
+        "shares": 14,
+        "price": 2804800,
+        "lasting": 1
+      },
+      "code": 8,
+      "chain": "3dee8bd395fc539b"
+    },
+    {
+      "tick": 21391,
+      "actor": 3,
+      "number": 280,
+      "kind": "set_study_hours",
+      "data": {
+        "weekly_hours": 6
+      },
+      "code": 11,
+      "chain": "1b19188429c606f9"
+    },
+    {
+      "tick": 21445,
+      "actor": 3,
+      "number": 281,
+      "kind": "set_study_hours",
+      "data": {
+        "weekly_hours": 18
+      },
+      "code": 11,
+      "chain": "133e979f7682e5e6"
+    },
+    {
+      "tick": 21460,
+      "actor": 0,
+      "number": 70,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 17500000
+      },
+      "code": 0,
+      "chain": "8f8a9b232876f1b7"
+    },
+    {
+      "tick": 21693,
+      "actor": 3,
+      "number": 282,
+      "kind": "set_study_hours",
+      "data": {
+        "weekly_hours": 3
+      },
+      "code": 11,
+      "chain": "d118fe182f4f1644"
+    },
+    {
+      "tick": 21775,
+      "actor": 3,
+      "number": 283,
+      "kind": "set_tax_saving",
+      "data": {
+        "on": 1
+      },
+      "code": 12,
+      "chain": "fb2f269e14594143"
+    },
+    {
+      "tick": 21782,
+      "actor": 3,
+      "number": 284,
+      "kind": "work_shift",
+      "data": {
+        "work": "handyman"
+      },
+      "code": 11,
+      "chain": "1bcc0350fbafc868"
+    },
+    {
+      "tick": 21814,
+      "actor": 3,
+      "number": 285,
+      "kind": "set_margin",
+      "data": {
+        "on": 1
+      },
+      "code": 0,
+      "chain": "1ff8a6c05f64e693"
+    },
+    {
+      "tick": 21889,
+      "actor": 3,
+      "number": 286,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 24567
+      },
+      "code": 0,
+      "chain": "4776f7da0adf04cd"
+    },
+    {
+      "tick": 21897,
+      "actor": 3,
+      "number": 287,
+      "kind": "start_course",
+      "data": {
+        "course": "nursing_license",
+        "weekly_hours": 0
+      },
+      "code": 12,
+      "chain": "0a45693aaa4f0b7b"
+    },
+    {
+      "tick": 22053,
+      "actor": 3,
+      "number": 288,
+      "kind": "open_brokerage",
+      "data": {
+        "cents": 473175
+      },
+      "code": 12,
+      "chain": "4afe89119b49aff2"
+    },
+    {
+      "tick": 22055,
+      "actor": 0,
+      "number": 71,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 1,
+        "size": -24600000
+      },
+      "code": 0,
+      "chain": "f05d47ed8389cc6a"
+    },
+    {
+      "tick": 22062,
+      "actor": 3,
+      "number": 289,
+      "kind": "work_shift",
+      "data": {
+        "work": "photography"
+      },
+      "code": 11,
+      "chain": "3e4b8ea63cde259e"
+    },
+    {
+      "tick": 22134,
+      "actor": 0,
+      "number": 72,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 2500000
+      },
+      "code": 0,
+      "chain": "9adf3a1bc8b7a9ce"
+    },
+    {
+      "tick": 22362,
+      "actor": 0,
+      "number": 73,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "7e11ed625ed84717"
+    },
+    {
+      "tick": 22399,
+      "actor": 3,
+      "number": 290,
+      "kind": "set_accountant",
+      "data": {
+        "hired": 1
+      },
+      "code": 0,
+      "chain": "122d8a9f219d3307"
+    },
+    {
+      "tick": 22525,
+      "actor": 0,
+      "number": 74,
+      "kind": "transfer_money",
+      "data": {
+        "from": 0,
+        "to": 3,
+        "cents": 126929
+      },
+      "code": 0,
+      "chain": "f480a6a36fd1dbe1"
+    },
+    {
+      "tick": 22599,
+      "actor": 3,
+      "number": 291,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "no_such_job"
+      },
+      "code": 12,
+      "chain": "bf843e46292f2979"
+    },
+    {
+      "tick": 22676,
+      "actor": 3,
+      "number": 292,
+      "kind": "place_order",
+      "data": {
+        "company": "peach",
+        "side": 3,
+        "type": 1,
+        "shares": 40,
+        "price": 4168700,
+        "lasting": 0
+      },
+      "code": 12,
+      "chain": "75f76d18d402e331"
+    },
+    {
+      "tick": 22728,
+      "actor": 0,
+      "number": 75,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "0e1f668b7b3b7ac9"
+    },
+    {
+      "tick": 22734,
+      "actor": 3,
+      "number": 293,
+      "kind": "plan_side_work",
+      "data": {
+        "work": "tutoring",
+        "weekly_hours": 19
+      },
+      "code": 11,
+      "chain": "33f74b43aa2244ec"
+    },
+    {
+      "tick": 22741,
+      "actor": 3,
+      "number": 294,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 92560,
+        "to_broker": 0
+      },
+      "code": 0,
+      "chain": "9c6ef7988ed69f7f"
+    },
+    {
+      "tick": 22901,
+      "actor": 3,
+      "number": 295,
+      "kind": "place_order",
+      "data": {
+        "company": "paneworks",
+        "side": 1,
+        "type": 3,
+        "shares": 9,
+        "price": 7395200,
+        "lasting": 1
+      },
+      "code": 0,
+      "chain": "bc62e648c13a0a2a"
+    },
+    {
+      "tick": 23025,
+      "actor": 3,
+      "number": 296,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "no_such_job"
+      },
+      "code": 12,
+      "chain": "044224e1bb4a2db3"
+    },
+    {
+      "tick": 23042,
+      "actor": 3,
+      "number": 297,
+      "kind": "work_shift",
+      "data": {
+        "work": "tutoring"
+      },
+      "code": 11,
+      "chain": "81ceca8631769737"
+    },
+    {
+      "tick": 23152,
+      "actor": 3,
+      "number": 298,
+      "kind": "place_order",
+      "data": {
+        "company": "streamhollow",
+        "side": 4,
+        "type": 3,
+        "shares": 3,
+        "price": 6704900,
+        "lasting": 1
+      },
+      "code": 8,
+      "chain": "32a3b8849cace453"
+    },
+    {
+      "tick": 23186,
+      "actor": 3,
+      "number": 299,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "electrician"
+      },
+      "code": 0,
+      "chain": "6ef71d28389ff877"
+    },
+    {
+      "tick": 23212,
+      "actor": 3,
+      "number": 300,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 237015
+      },
+      "code": 0,
+      "chain": "e977493ab3cff24b"
+    },
+    {
+      "tick": 23309,
+      "actor": 0,
+      "number": 76,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 4,
+        "bracket": 1,
+        "rate": 301000000
+      },
+      "code": 8,
+      "chain": "a6c4839bedcc6a9b"
+    },
+    {
+      "tick": 23487,
+      "actor": 3,
+      "number": 301,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 2516
+      },
+      "code": 0,
+      "chain": "49c7c6cf02f6b7ea"
+    },
+    {
+      "tick": 23847,
+      "actor": 0,
+      "number": 77,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "3d9873725e5c9f88"
+    },
+    {
+      "tick": 23889,
+      "actor": 3,
+      "number": 302,
+      "kind": "place_order",
+      "data": {
+        "company": "querylane",
+        "side": 1,
+        "type": 3,
+        "shares": 20,
+        "price": 3432200,
+        "lasting": 0
+      },
+      "code": 0,
+      "chain": "bb7bb47cd4b37e41"
+    },
+    {
+      "tick": 24017,
+      "actor": 0,
+      "number": 78,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 1,
+        "size": -25000000
+      },
+      "code": 0,
+      "chain": "d4c6e175e10e658a"
+    },
+    {
+      "tick": 24048,
+      "actor": 3,
+      "number": 303,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "cashier"
+      },
+      "code": 0,
+      "chain": "95a4fc3f452ebf68"
+    },
+    {
+      "tick": 24084,
+      "actor": 3,
+      "number": 304,
+      "kind": "place_order",
+      "data": {
+        "company": "paneworks",
+        "side": 1,
+        "type": 1,
+        "shares": 26,
+        "price": 6280200,
+        "lasting": 0
+      },
+      "code": 0,
+      "chain": "28e680a1fc6dd7a2"
+    },
+    {
+      "tick": 24100,
+      "actor": 3,
+      "number": 305,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "no_such_job"
+      },
+      "code": 12,
+      "chain": "7526f04f9d30cc6e"
+    },
+    {
+      "tick": 24106,
+      "actor": 3,
+      "number": 306,
+      "kind": "place_order",
+      "data": {
+        "company": "streamhollow",
+        "side": 1,
+        "type": 3,
+        "shares": 28,
+        "price": 7245100,
+        "lasting": 0
+      },
+      "code": 0,
+      "chain": "7928b1e0d96aa42d"
+    },
+    {
+      "tick": 24114,
+      "actor": 3,
+      "number": 307,
+      "kind": "pay_debt",
+      "data": {
+        "debt": 0,
+        "cents": 84707
+      },
+      "code": 12,
+      "chain": "b07ffffb47918aee"
+    },
+    {
+      "tick": 24201,
+      "actor": 3,
+      "number": 308,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 208387
+      },
+      "code": 0,
+      "chain": "f98f919e24ed588c"
+    },
+    {
+      "tick": 24293,
+      "actor": 3,
+      "number": 309,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 2912
+      },
+      "code": 0,
+      "chain": "9262016d0cfa613f"
+    },
+    {
+      "tick": 24335,
+      "actor": 3,
+      "number": 310,
+      "kind": "place_order",
+      "data": {
+        "company": "peach",
+        "side": 3,
+        "type": 3,
+        "shares": 16,
+        "price": 3817300,
+        "lasting": 0
+      },
+      "code": 8,
+      "chain": "eb13b71480f2ff89"
+    },
+    {
+      "tick": 24410,
+      "actor": 0,
+      "number": 79,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 27500000
+      },
+      "code": 0,
+      "chain": "0ef550279a4840d7"
+    },
+    {
+      "tick": 24447,
+      "actor": 3,
+      "number": 311,
+      "kind": "set_tax_saving",
+      "data": {
+        "on": 1
+      },
+      "code": 12,
+      "chain": "42605a1c5b574b81"
+    },
+    {
+      "tick": 24507,
+      "actor": 0,
+      "number": 80,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 70000000
+      },
+      "code": 0,
+      "chain": "1a34cf288fc9a5de"
+    },
+    {
+      "tick": 24532,
+      "actor": 0,
+      "number": 81,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 2,
+        "size": -22700000
+      },
+      "code": 0,
+      "chain": "66f93cb185076d3f"
+    },
+    {
+      "tick": 24609,
+      "actor": 3,
+      "number": 312,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 2834
+      },
+      "code": 0,
+      "chain": "22a9b991be502948"
+    },
+    {
+      "tick": 24635,
+      "actor": 3,
+      "number": 313,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 948280,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "ab16852d9633223b"
+    },
+    {
+      "tick": 24821,
+      "actor": 3,
+      "number": 314,
+      "kind": "set_tax_saving",
+      "data": {
+        "on": 0
+      },
+      "code": 12,
+      "chain": "0d378ea959877b76"
+    },
+    {
+      "tick": 24866,
+      "actor": 3,
+      "number": 315,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "accountant"
+      },
+      "code": 0,
+      "chain": "572a7123d7a79092"
+    },
+    {
+      "tick": 24909,
+      "actor": 3,
+      "number": 316,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "office_clerk"
+      },
+      "code": 0,
+      "chain": "cdcd7388de44d285"
+    },
+    {
+      "tick": 24924,
+      "actor": 3,
+      "number": 317,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "1d9e3b502f6940ee"
+    },
+    {
+      "tick": 25029,
+      "actor": 3,
+      "number": 318,
+      "kind": "place_order",
+      "data": {
+        "company": "circlefeed",
+        "side": 2,
+        "type": 3,
+        "shares": 28,
+        "price": 6993300,
+        "lasting": 1
+      },
+      "code": 8,
+      "chain": "51f7c9ca4eabc2e1"
+    },
+    {
+      "tick": 25057,
+      "actor": 3,
+      "number": 319,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "no_such_job"
+      },
+      "code": 12,
+      "chain": "29fa6fae63386ff6"
+    },
+    {
+      "tick": 25086,
+      "actor": 3,
+      "number": 320,
+      "kind": "plan_side_work",
+      "data": {
+        "work": "reselling",
+        "weekly_hours": 8
+      },
+      "code": 11,
+      "chain": "050840c4121234f0"
+    },
+    {
+      "tick": 25130,
+      "actor": 3,
+      "number": 321,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 297798
+      },
+      "code": 0,
+      "chain": "1bf732da5dcbc149"
+    },
+    {
+      "tick": 25200,
+      "actor": 3,
+      "number": 322,
+      "kind": "place_order",
+      "data": {
+        "company": "rasterion",
+        "side": 1,
+        "type": 1,
+        "shares": 31,
+        "price": 1801800,
+        "lasting": 1
+      },
+      "code": 0,
+      "chain": "1d46cf768d62f8f9"
+    },
+    {
+      "tick": 25288,
+      "actor": 3,
+      "number": 323,
+      "kind": "work_shift",
+      "data": {
+        "work": "dog_walking"
+      },
+      "code": 11,
+      "chain": "85f351e1658cbad8"
+    },
+    {
+      "tick": 25368,
+      "actor": 3,
+      "number": 324,
+      "kind": "cancel_order",
+      "data": {
+        "order": 53
+      },
+      "code": 12,
+      "chain": "3f4ba1c6e4076621"
+    },
+    {
+      "tick": 25482,
+      "actor": 3,
+      "number": 325,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 1208
+      },
+      "code": 0,
+      "chain": "6d78335182a72f51"
+    },
+    {
+      "tick": 25677,
+      "actor": 3,
+      "number": 326,
+      "kind": "place_order",
+      "data": {
+        "company": "orinoco",
+        "side": 3,
+        "type": 3,
+        "shares": 33,
+        "price": 1827300,
+        "lasting": 0
+      },
+      "code": 8,
+      "chain": "5626cd2e9cb7c97e"
+    },
+    {
+      "tick": 25700,
+      "actor": 3,
+      "number": 327,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 374974
+      },
+      "code": 7,
+      "chain": "c687c7befe2a6f14"
+    },
+    {
+      "tick": 25869,
+      "actor": 3,
+      "number": 328,
+      "kind": "start_course",
+      "data": {
+        "course": "trade_license",
+        "weekly_hours": 23
+      },
+      "code": 12,
+      "chain": "a14b6685b858f29e"
+    },
+    {
+      "tick": 25937,
+      "actor": 0,
+      "number": 82,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 2,
+        "size": -22800000
+      },
+      "code": 0,
+      "chain": "8fdf16cc670b6e64"
+    },
+    {
+      "tick": 26088,
+      "actor": 3,
+      "number": 329,
+      "kind": "place_order",
+      "data": {
+        "company": "streamhollow",
+        "side": 1,
+        "type": 1,
+        "shares": 32,
+        "price": 4478500,
+        "lasting": 0
+      },
+      "code": 0,
+      "chain": "5110162803ded18b"
+    },
+    {
+      "tick": 26099,
+      "actor": 0,
+      "number": 83,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 1,
+        "size": -7000000
+      },
+      "code": 0,
+      "chain": "662bc2d504b7697c"
+    },
+    {
+      "tick": 26112,
+      "actor": 0,
+      "number": 84,
+      "kind": "transfer_money",
+      "data": {
+        "from": 0,
+        "to": 3,
+        "cents": 848664
+      },
+      "code": 0,
+      "chain": "0a520166dd28b75d"
+    },
+    {
+      "tick": 26195,
+      "actor": 3,
+      "number": 330,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 272482
+      },
+      "code": 0,
+      "chain": "ef54336041ced807"
+    },
+    {
+      "tick": 26223,
+      "actor": 3,
+      "number": 331,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "e7656a966c4109d6"
+    },
+    {
+      "tick": 26334,
+      "actor": 0,
+      "number": 85,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 72500000
+      },
+      "code": 0,
+      "chain": "4e09f7ea89a8cd8b"
+    },
+    {
+      "tick": 26557,
+      "actor": 3,
+      "number": 332,
+      "kind": "set_accountant",
+      "data": {
+        "hired": 0
+      },
+      "code": 0,
+      "chain": "47147c547bd110c3"
+    },
+    {
+      "tick": 26585,
+      "actor": 3,
+      "number": 333,
+      "kind": "choose_living",
+      "data": {
+        "living": "housing",
+        "option": "room"
+      },
+      "code": 0,
+      "chain": "a3f538987adbe2ef"
+    },
+    {
+      "tick": 26614,
+      "actor": 3,
+      "number": 334,
+      "kind": "set_retirement_share",
+      "data": {
+        "share": 580000000
+      },
+      "code": 8,
+      "chain": "cee1de2148f67b77"
+    },
+    {
+      "tick": 26702,
+      "actor": 3,
+      "number": 335,
+      "kind": "work_shift",
+      "data": {
+        "work": "dog_walking"
+      },
+      "code": 0,
+      "chain": "9fb6f8f133b19701"
+    },
+    {
+      "tick": 26756,
+      "actor": 0,
+      "number": 86,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 15000000
+      },
+      "code": 0,
+      "chain": "42f0eba3b43cc3ee"
+    },
+    {
+      "tick": 26797,
+      "actor": 3,
+      "number": 336,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 4515
+      },
+      "code": 0,
+      "chain": "6c84d7f76482aa32"
+    },
+    {
+      "tick": 26833,
+      "actor": 3,
+      "number": 337,
+      "kind": "place_order",
+      "data": {
+        "company": "peach",
+        "side": 3,
+        "type": 3,
+        "shares": 15,
+        "price": 2915500,
+        "lasting": 1
+      },
+      "code": 8,
+      "chain": "82ce84a99929e07c"
+    },
+    {
+      "tick": 26866,
+      "actor": 3,
+      "number": 338,
+      "kind": "place_order",
+      "data": {
+        "company": "streamhollow",
+        "side": 1,
+        "type": 1,
+        "shares": 36,
+        "price": 6357700,
+        "lasting": 0
+      },
+      "code": 7,
+      "chain": "e81a5b50aacae0fc"
+    },
+    {
+      "tick": 26875,
+      "actor": 3,
+      "number": 339,
+      "kind": "pay_taxes",
+      "data": {},
+      "code": 12,
+      "chain": "0d7eb62a36e6b427"
+    },
+    {
+      "tick": 26941,
+      "actor": 3,
+      "number": 340,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 77219,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "7c2903cdb4df184a"
+    },
+    {
+      "tick": 26971,
+      "actor": 3,
+      "number": 341,
+      "kind": "place_order",
+      "data": {
+        "company": "peach",
+        "side": 4,
+        "type": 3,
+        "shares": 7,
+        "price": 3053000,
+        "lasting": 0
+      },
+      "code": 8,
+      "chain": "c5f89676850135de"
+    },
+    {
+      "tick": 27041,
+      "actor": 3,
+      "number": 342,
+      "kind": "set_study_hours",
+      "data": {
+        "weekly_hours": 29
+      },
+      "code": 11,
+      "chain": "215925b642bfa526"
+    },
+    {
+      "tick": 27101,
+      "actor": 3,
+      "number": 343,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "10925ab567d992ac"
+    },
+    {
+      "tick": 27237,
+      "actor": 3,
+      "number": 344,
+      "kind": "choose_living",
+      "data": {
+        "living": "transport",
+        "option": "walk"
+      },
+      "code": 0,
+      "chain": "d4263c2c18f29b52"
+    },
+    {
+      "tick": 27266,
+      "actor": 0,
+      "number": 87,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 1,
+        "size": 13800000
+      },
+      "code": 0,
+      "chain": "946f7aef6946da2d"
+    },
+    {
+      "tick": 27301,
+      "actor": 0,
+      "number": 88,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "d2609cbb3070a3bc"
+    },
+    {
+      "tick": 27309,
+      "actor": 0,
+      "number": 89,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "122a82b9a6424209"
+    },
+    {
+      "tick": 27341,
+      "actor": 3,
+      "number": 345,
+      "kind": "choose_living",
+      "data": {
+        "living": "transport",
+        "option": "walk"
+      },
+      "code": 12,
+      "chain": "13d4b12ae8a9e854"
+    },
+    {
+      "tick": 27430,
+      "actor": 0,
+      "number": 90,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 62500000
+      },
+      "code": 0,
+      "chain": "d1f9c606818039f5"
+    },
+    {
+      "tick": 27451,
+      "actor": 3,
+      "number": 346,
+      "kind": "drop_course",
+      "data": {},
+      "code": 0,
+      "chain": "cb451be23aced696"
+    },
+    {
+      "tick": 27471,
+      "actor": 3,
+      "number": 347,
+      "kind": "plan_side_work",
+      "data": {
+        "work": "handyman",
+        "weekly_hours": 14
+      },
+      "code": 0,
+      "chain": "fa3083d8982834f2"
+    },
+    {
+      "tick": 27525,
+      "actor": 0,
+      "number": 91,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 75000000
+      },
+      "code": 0,
+      "chain": "f9adcae5c5c346e3"
+    },
+    {
+      "tick": 27599,
+      "actor": 3,
+      "number": 348,
+      "kind": "place_order",
+      "data": {
+        "company": "orinoco",
+        "side": 3,
+        "type": 3,
+        "shares": 37,
+        "price": 1469200,
+        "lasting": 0
+      },
+      "code": 12,
+      "chain": "74856a0a68b5125a"
+    },
+    {
+      "tick": 27606,
+      "actor": 3,
+      "number": 349,
+      "kind": "place_order",
+      "data": {
+        "company": "paneworks",
+        "side": 1,
+        "type": 3,
+        "shares": 12,
+        "price": 3893100,
+        "lasting": 0
+      },
+      "code": 8,
+      "chain": "94d404994464b47f"
+    },
+    {
+      "tick": 27727,
+      "actor": 0,
+      "number": 92,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 35000000
+      },
+      "code": 0,
+      "chain": "d910055a50b3292e"
+    },
+    {
+      "tick": 27792,
+      "actor": 0,
+      "number": 93,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 5,
+        "bracket": 1,
+        "rate": 81000000
+      },
+      "code": 8,
+      "chain": "e367bb0395553160"
+    },
+    {
+      "tick": 27804,
+      "actor": 3,
+      "number": 350,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "no_such_job"
+      },
+      "code": 12,
+      "chain": "b12b789eb326ccdb"
+    },
+    {
+      "tick": 27812,
+      "actor": 3,
+      "number": 351,
+      "kind": "choose_living",
+      "data": {
+        "living": "transport",
+        "option": "bus"
+      },
+      "code": 0,
+      "chain": "73df2230ef26626d"
+    },
+    {
+      "tick": 27820,
+      "actor": 0,
+      "number": 94,
+      "kind": "transfer_money",
+      "data": {
+        "from": 0,
+        "to": 3,
+        "cents": 216552
+      },
+      "code": 0,
+      "chain": "1f1e0aa27e942cbe"
+    },
+    {
+      "tick": 27832,
+      "actor": 3,
+      "number": 352,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "fast_food_worker"
+      },
+      "code": 0,
+      "chain": "9c8f81550720be8b"
+    },
+    {
+      "tick": 28128,
+      "actor": 3,
+      "number": 353,
+      "kind": "place_order",
+      "data": {
+        "company": "circlefeed",
+        "side": 2,
+        "type": 3,
+        "shares": 2,
+        "price": 6698200,
+        "lasting": 1
+      },
+      "code": 0,
+      "chain": "6ac2e0af2035d59d"
+    },
+    {
+      "tick": 28130,
+      "actor": 3,
+      "number": 354,
+      "kind": "work_shift",
+      "data": {
+        "work": "delivery"
+      },
+      "code": 11,
+      "chain": "e5ca5cc8c69a60dd"
+    },
+    {
+      "tick": 28136,
+      "actor": 3,
+      "number": 355,
+      "kind": "place_order",
+      "data": {
+        "company": "circlefeed",
+        "side": 3,
+        "type": 1,
+        "shares": 30,
+        "price": 7595900,
+        "lasting": 0
+      },
+      "code": 12,
+      "chain": "0a5d6090ce868e5c"
+    },
+    {
+      "tick": 28244,
+      "actor": 0,
+      "number": 95,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 1,
+        "size": -18300000
+      },
+      "code": 0,
+      "chain": "7a1d139d0dd254f6"
+    },
+    {
+      "tick": 28279,
+      "actor": 3,
+      "number": 356,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 118781,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "1d2a437211445f5f"
+    },
+    {
+      "tick": 28349,
+      "actor": 3,
+      "number": 357,
+      "kind": "plan_side_work",
+      "data": {
+        "work": "handyman",
+        "weekly_hours": 15
+      },
+      "code": 0,
+      "chain": "af80ca5a4eb3d6fc"
+    },
+    {
+      "tick": 28400,
+      "actor": 3,
+      "number": 358,
+      "kind": "set_tax_saving",
+      "data": {
+        "on": 0
+      },
+      "code": 0,
+      "chain": "2d2355da2a36ae06"
+    },
+    {
+      "tick": 28512,
+      "actor": 3,
+      "number": 359,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 901537,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "80e1a2cce31ceedb"
+    },
+    {
+      "tick": 28526,
+      "actor": 0,
+      "number": 96,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 2,
+        "size": -36000000
+      },
+      "code": 0,
+      "chain": "0684b37d1a7bbcee"
+    },
+    {
+      "tick": 28572,
+      "actor": 3,
+      "number": 360,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 441473
+      },
+      "code": 7,
+      "chain": "d3f188b81cd3dc6c"
+    },
+    {
+      "tick": 28577,
+      "actor": 0,
+      "number": 97,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 2,
+        "size": 6400000
+      },
+      "code": 0,
+      "chain": "0818194de52ab989"
+    },
+    {
+      "tick": 28617,
+      "actor": 3,
+      "number": 361,
+      "kind": "set_accountant",
+      "data": {
+        "hired": 0
+      },
+      "code": 12,
+      "chain": "13dd48867c36cc1c"
+    },
+    {
+      "tick": 28715,
+      "actor": 3,
+      "number": 362,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "laborer"
+      },
+      "code": 0,
+      "chain": "2cbab4179ee15473"
+    },
+    {
+      "tick": 28793,
+      "actor": 3,
+      "number": 363,
+      "kind": "set_margin",
+      "data": {
+        "on": 0
+      },
+      "code": 12,
+      "chain": "3ea8c376a5f0546b"
+    },
+    {
+      "tick": 28832,
+      "actor": 3,
+      "number": 364,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 631790,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "85692b59d0a63980"
+    },
+    {
+      "tick": 28867,
+      "actor": 3,
+      "number": 365,
+      "kind": "place_order",
+      "data": {
+        "company": "orinoco",
+        "side": 3,
+        "type": 3,
+        "shares": 25,
+        "price": 1812000,
+        "lasting": 1
+      },
+      "code": 12,
+      "chain": "fefde4388014e432"
+    },
+    {
+      "tick": 28963,
+      "actor": 3,
+      "number": 366,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 625109,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "65cf2f5436790353"
+    },
+    {
+      "tick": 28966,
+      "actor": 3,
+      "number": 367,
+      "kind": "place_order",
+      "data": {
+        "company": "peach",
+        "side": 1,
+        "type": 1,
+        "shares": 18,
+        "price": 2729000,
+        "lasting": 0
+      },
+      "code": 0,
+      "chain": "247320dc2627f0d3"
+    },
+    {
+      "tick": 29049,
+      "actor": 3,
+      "number": 368,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "befac8aff6430c2d"
+    },
+    {
+      "tick": 29052,
+      "actor": 3,
+      "number": 369,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 816555,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "f071f0431388daee"
+    },
+    {
+      "tick": 29064,
+      "actor": 3,
+      "number": 370,
+      "kind": "choose_living",
+      "data": {
+        "living": "food",
+        "option": "mixed"
+      },
+      "code": 12,
+      "chain": "8575cb731c24ff21"
+    },
+    {
+      "tick": 29069,
+      "actor": 3,
+      "number": 371,
+      "kind": "place_order",
+      "data": {
+        "company": "querylane",
+        "side": 4,
+        "type": 1,
+        "shares": 18,
+        "price": 2386100,
+        "lasting": 1
+      },
+      "code": 8,
+      "chain": "3996834fc990f476"
+    },
+    {
+      "tick": 29091,
+      "actor": 3,
+      "number": 372,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "finance_manager"
+      },
+      "code": 0,
+      "chain": "7fdc7f5b44ec2591"
+    },
+    {
+      "tick": 29123,
+      "actor": 3,
+      "number": 373,
+      "kind": "work_shift",
+      "data": {
+        "work": "dog_walking"
+      },
+      "code": 11,
+      "chain": "8bf1d85db6e405eb"
+    },
+    {
+      "tick": 29186,
+      "actor": 3,
+      "number": 374,
+      "kind": "place_order",
+      "data": {
+        "company": "streamhollow",
+        "side": 3,
+        "type": 1,
+        "shares": 7,
+        "price": 4759100,
+        "lasting": 0
+      },
+      "code": 12,
+      "chain": "07ba51f62a2fb3a9"
+    },
+    {
+      "tick": 29200,
+      "actor": 3,
+      "number": 375,
+      "kind": "pay_taxes",
+      "data": {},
+      "code": 0,
+      "chain": "a787068534e8204a"
+    },
+    {
+      "tick": 29243,
+      "actor": 0,
+      "number": 98,
+      "kind": "transfer_money",
+      "data": {
+        "from": 0,
+        "to": 3,
+        "cents": 80083
+      },
+      "code": 0,
+      "chain": "7a1e374ad83ae502"
+    },
+    {
+      "tick": 29291,
+      "actor": 3,
+      "number": 376,
+      "kind": "set_accountant",
+      "data": {
+        "hired": 1
+      },
+      "code": 0,
+      "chain": "56bb5d64acd4fb14"
+    },
+    {
+      "tick": 29320,
+      "actor": 3,
+      "number": 377,
+      "kind": "set_accountant",
+      "data": {
+        "hired": 1
+      },
+      "code": 12,
+      "chain": "7e43979c72053dfd"
+    },
+    {
+      "tick": 29388,
+      "actor": 3,
+      "number": 378,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "accountant"
+      },
+      "code": 0,
+      "chain": "40d4ebc7b05c7921"
+    },
+    {
+      "tick": 29511,
+      "actor": 0,
+      "number": 99,
+      "kind": "transfer_money",
+      "data": {
+        "from": 0,
+        "to": 3,
+        "cents": 967920
+      },
+      "code": 0,
+      "chain": "9f06a4d0f0b721e3"
+    },
+    {
+      "tick": 29555,
+      "actor": 0,
+      "number": 100,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "dce8e243546645cd"
+    },
+    {
+      "tick": 29558,
+      "actor": 3,
+      "number": 379,
+      "kind": "work_shift",
+      "data": {
+        "work": "lawn_care"
+      },
+      "code": 11,
+      "chain": "8513c30ac9e9e8c4"
+    },
+    {
+      "tick": 29608,
+      "actor": 3,
+      "number": 380,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "phone_agent"
+      },
+      "code": 0,
+      "chain": "660910ec2be60db1"
+    },
+    {
+      "tick": 29703,
+      "actor": 3,
+      "number": 381,
+      "kind": "place_order",
+      "data": {
+        "company": "peach",
+        "side": 1,
+        "type": 2,
+        "shares": 30,
+        "price": 2409400,
+        "lasting": 1
+      },
+      "code": 0,
+      "chain": "20068d872262e50b"
+    },
+    {
+      "tick": 29823,
+      "actor": 3,
+      "number": 382,
+      "kind": "set_accountant",
+      "data": {
+        "hired": 0
+      },
+      "code": 0,
+      "chain": "cb9fc9ffe0279c57"
+    },
+    {
+      "tick": 29914,
+      "actor": 3,
+      "number": 383,
+      "kind": "choose_living",
+      "data": {
+        "living": "transport",
+        "option": "walk"
+      },
+      "code": 0,
+      "chain": "471ef91f512c2ab5"
+    },
+    {
+      "tick": 29936,
+      "actor": 3,
+      "number": 384,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 3662
+      },
+      "code": 0,
+      "chain": "bc7d6b2d03fab7c3"
+    },
+    {
+      "tick": 29956,
+      "actor": 3,
+      "number": 385,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "no_such_job"
+      },
+      "code": 12,
+      "chain": "54a5eb8fe384b0de"
+    },
+    {
+      "tick": 30003,
+      "actor": 3,
+      "number": 386,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "mover"
+      },
+      "code": 0,
+      "chain": "24f27719b4280444"
+    },
+    {
+      "tick": 30012,
+      "actor": 3,
+      "number": 387,
+      "kind": "set_tax_saving",
+      "data": {
+        "on": 1
+      },
+      "code": 12,
+      "chain": "4131b29135bcc46b"
+    },
+    {
+      "tick": 30046,
+      "actor": 0,
+      "number": 101,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 2,
+        "size": -27300000
+      },
+      "code": 0,
+      "chain": "a6d6627114475123"
+    },
+    {
+      "tick": 30080,
+      "actor": 3,
+      "number": 388,
+      "kind": "plan_side_work",
+      "data": {
+        "work": "reselling",
+        "weekly_hours": 32
+      },
+      "code": 8,
+      "chain": "d0fa42037aefec6d"
+    },
+    {
+      "tick": 30142,
+      "actor": 3,
+      "number": 389,
+      "kind": "choose_living",
+      "data": {
+        "living": "shopping",
+        "option": "some"
+      },
+      "code": 0,
+      "chain": "632998510a8829b6"
+    },
+    {
+      "tick": 30154,
+      "actor": 0,
+      "number": 102,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "f830a11a0d2c72ca"
+    },
+    {
+      "tick": 30196,
+      "actor": 3,
+      "number": 390,
+      "kind": "place_order",
+      "data": {
+        "company": "orinoco",
+        "side": 4,
+        "type": 1,
+        "shares": 19,
+        "price": 1788200,
+        "lasting": 1
+      },
+      "code": 8,
+      "chain": "1497fd1514efb892"
+    },
+    {
+      "tick": 30288,
+      "actor": 3,
+      "number": 391,
+      "kind": "set_accountant",
+      "data": {
+        "hired": 1
+      },
+      "code": 0,
+      "chain": "b6a0dfe5a7188cc8"
+    },
+    {
+      "tick": 30360,
+      "actor": 3,
+      "number": 392,
+      "kind": "place_order",
+      "data": {
+        "company": "streamhollow",
+        "side": 3,
+        "type": 3,
+        "shares": 23,
+        "price": 5473600,
+        "lasting": 1
+      },
+      "code": 8,
+      "chain": "177ca5532b743b6c"
+    },
+    {
+      "tick": 30366,
+      "actor": 3,
+      "number": 393,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "3a63c42969b650e6"
+    },
+    {
+      "tick": 30381,
+      "actor": 3,
+      "number": 394,
+      "kind": "choose_living",
+      "data": {
+        "living": "food",
+        "option": "dining"
+      },
+      "code": 0,
+      "chain": "b09b13e1bef65e24"
+    },
+    {
+      "tick": 30450,
+      "actor": 3,
+      "number": 395,
+      "kind": "set_study_hours",
+      "data": {
+        "weekly_hours": 7
+      },
+      "code": 12,
+      "chain": "14076bef7eb71e61"
+    },
+    {
+      "tick": 30521,
+      "actor": 0,
+      "number": 103,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 1,
+        "size": 29600000
+      },
+      "code": 0,
+      "chain": "50bd157cf27f7e1a"
+    },
+    {
+      "tick": 30561,
+      "actor": 3,
+      "number": 396,
+      "kind": "start_course",
+      "data": {
+        "course": "leading_people",
+        "weekly_hours": 22
+      },
+      "code": 11,
+      "chain": "22995d42cd6be21b"
+    },
+    {
+      "tick": 30689,
+      "actor": 3,
+      "number": 397,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 488576,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "43b7fea8734f2186"
+    },
+    {
+      "tick": 30699,
+      "actor": 3,
+      "number": 398,
+      "kind": "place_order",
+      "data": {
+        "company": "orinoco",
+        "side": 3,
+        "type": 2,
+        "shares": 15,
+        "price": 2052500,
+        "lasting": 1
+      },
+      "code": 12,
+      "chain": "bef62e0100e2c8ba"
+    },
+    {
+      "tick": 30766,
+      "actor": 3,
+      "number": 399,
+      "kind": "place_order",
+      "data": {
+        "company": "peach",
+        "side": 3,
+        "type": 3,
+        "shares": 8,
+        "price": 2654300,
+        "lasting": 0
+      },
+      "code": 8,
+      "chain": "da74757a913e4184"
+    },
+    {
+      "tick": 30773,
+      "actor": 3,
+      "number": 400,
+      "kind": "work_shift",
+      "data": {
+        "work": "delivery"
+      },
+      "code": 11,
+      "chain": "8dc90bb8963d8dfa"
+    },
+    {
+      "tick": 30860,
+      "actor": 3,
+      "number": 401,
+      "kind": "place_order",
+      "data": {
+        "company": "rasterion",
+        "side": 2,
+        "type": 1,
+        "shares": 28,
+        "price": 1740600,
+        "lasting": 1
+      },
+      "code": 0,
+      "chain": "592c3f01a0fd7c23"
+    },
+    {
+      "tick": 30923,
+      "actor": 0,
+      "number": 104,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 92500000
+      },
+      "code": 0,
+      "chain": "35fa7789bc820c57"
+    },
+    {
+      "tick": 30951,
+      "actor": 3,
+      "number": 402,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 85140,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "b3e777462d8d9243"
+    },
+    {
+      "tick": 30974,
+      "actor": 0,
+      "number": 105,
+      "kind": "transfer_money",
+      "data": {
+        "from": 0,
+        "to": 3,
+        "cents": 173847
+      },
+      "code": 0,
+      "chain": "6b526caa3c627265"
+    },
+    {
+      "tick": 31115,
+      "actor": 3,
+      "number": 403,
+      "kind": "start_course",
+      "data": {
+        "course": "negotiation_workshop",
+        "weekly_hours": 11
+      },
+      "code": 11,
+      "chain": "a78e3400873ac7f5"
+    },
+    {
+      "tick": 31186,
+      "actor": 3,
+      "number": 404,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "sales_manager"
+      },
+      "code": 0,
+      "chain": "7a4d3dd56ac8f960"
+    },
+    {
+      "tick": 31237,
+      "actor": 3,
+      "number": 405,
+      "kind": "pay_taxes",
+      "data": {},
+      "code": 12,
+      "chain": "8a85b14724315cda"
+    },
+    {
+      "tick": 31361,
+      "actor": 3,
+      "number": 406,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "accountant"
+      },
+      "code": 0,
+      "chain": "6571bbe92b795fcd"
+    },
+    {
+      "tick": 31402,
+      "actor": 3,
+      "number": 407,
+      "kind": "open_brokerage",
+      "data": {
+        "cents": 198864
+      },
+      "code": 12,
+      "chain": "90c3526e2911f7d6"
+    },
+    {
+      "tick": 31407,
+      "actor": 3,
+      "number": 408,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 9443
+      },
+      "code": 0,
+      "chain": "6b3cb1ace5ba0a40"
+    },
+    {
+      "tick": 31448,
+      "actor": 3,
+      "number": 409,
+      "kind": "work_shift",
+      "data": {
+        "work": "delivery"
+      },
+      "code": 11,
+      "chain": "526af7b0a17d9bec"
+    },
+    {
+      "tick": 31492,
+      "actor": 3,
+      "number": 410,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "bfd38cf00219e1fb"
+    },
+    {
+      "tick": 31530,
+      "actor": 3,
+      "number": 411,
+      "kind": "place_order",
+      "data": {
+        "company": "rasterion",
+        "side": 1,
+        "type": 3,
+        "shares": 14,
+        "price": 1739700,
+        "lasting": 0
+      },
+      "code": 8,
+      "chain": "b83342eb56e5dbc4"
+    },
+    {
+      "tick": 31554,
+      "actor": 0,
+      "number": 106,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 7,
+        "bracket": 2,
+        "rate": 62600000
+      },
+      "code": 8,
+      "chain": "4c057c133933f1d3"
+    },
+    {
+      "tick": 31583,
+      "actor": 3,
+      "number": 412,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 22762,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "3c64b77afe3b078d"
+    },
+    {
+      "tick": 31838,
+      "actor": 3,
+      "number": 413,
+      "kind": "pay_debt",
+      "data": {
+        "debt": 0,
+        "cents": 72739
+      },
+      "code": 12,
+      "chain": "0b3da91a96a15e5a"
+    },
+    {
+      "tick": 32030,
+      "actor": 3,
+      "number": 414,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 161490
+      },
+      "code": 0,
+      "chain": "c87076ad5bb80907"
+    },
+    {
+      "tick": 32049,
+      "actor": 3,
+      "number": 415,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 368740,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "ec3c07a385bd3745"
+    },
+    {
+      "tick": 32223,
+      "actor": 3,
+      "number": 416,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "no_such_job"
+      },
+      "code": 12,
+      "chain": "d85bf91588a52b30"
+    },
+    {
+      "tick": 32271,
+      "actor": 3,
+      "number": 417,
+      "kind": "choose_living",
+      "data": {
+        "living": "transport",
+        "option": "new_car"
+      },
+      "code": 0,
+      "chain": "d9f2edc50e88d51e"
+    },
+    {
+      "tick": 32364,
+      "actor": 3,
+      "number": 418,
+      "kind": "work_shift",
+      "data": {
+        "work": "reselling"
+      },
+      "code": 0,
+      "chain": "e82e47ca92aec039"
+    },
+    {
+      "tick": 32387,
+      "actor": 3,
+      "number": 419,
+      "kind": "place_order",
+      "data": {
+        "company": "querylane",
+        "side": 3,
+        "type": 1,
+        "shares": 5,
+        "price": 2075200,
+        "lasting": 0
+      },
+      "code": 0,
+      "chain": "71cfc5e1f6ddc899"
+    },
+    {
+      "tick": 32481,
+      "actor": 3,
+      "number": 420,
+      "kind": "place_order",
+      "data": {
+        "company": "streamhollow",
+        "side": 4,
+        "type": 2,
+        "shares": 16,
+        "price": 3779400,
+        "lasting": 1
+      },
+      "code": 8,
+      "chain": "8a3cfa9119e0c233"
+    },
+    {
+      "tick": 32574,
+      "actor": 0,
+      "number": 107,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "77c13c7c090d9f30"
+    },
+    {
+      "tick": 32628,
+      "actor": 3,
+      "number": 421,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "no_such_job"
+      },
+      "code": 12,
+      "chain": "9268e674dd33b687"
+    },
+    {
+      "tick": 32781,
+      "actor": 3,
+      "number": 422,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 3490
+      },
+      "code": 0,
+      "chain": "ad1d63c41a21b93b"
+    },
+    {
+      "tick": 32911,
+      "actor": 3,
+      "number": 423,
+      "kind": "place_order",
+      "data": {
+        "company": "rasterion",
+        "side": 1,
+        "type": 3,
+        "shares": 23,
+        "price": 2613400,
+        "lasting": 0
+      },
+      "code": 0,
+      "chain": "10920ce64b7ca6c4"
+    },
+    {
+      "tick": 32999,
+      "actor": 3,
+      "number": 424,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "site_supervisor"
+      },
+      "code": 0,
+      "chain": "d2ed2bdba99c299b"
+    },
+    {
+      "tick": 33013,
+      "actor": 3,
+      "number": 425,
+      "kind": "set_study_hours",
+      "data": {
+        "weekly_hours": 19
+      },
+      "code": 12,
+      "chain": "fc03b4d67f89fd35"
+    },
+    {
+      "tick": 33045,
+      "actor": 3,
+      "number": 426,
+      "kind": "open_brokerage",
+      "data": {
+        "cents": 153745
+      },
+      "code": 12,
+      "chain": "4d7412aa8fd22738"
+    },
+    {
+      "tick": 33061,
+      "actor": 3,
+      "number": 427,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 2302
+      },
+      "code": 0,
+      "chain": "c40bc8220d6b2ffa"
+    },
+    {
+      "tick": 33098,
+      "actor": 3,
+      "number": 428,
+      "kind": "work_shift",
+      "data": {
+        "work": "reselling"
+      },
+      "code": 0,
+      "chain": "4ad7b4bcceef3ea2"
+    },
+    {
+      "tick": 33107,
+      "actor": 0,
+      "number": 108,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 50000000
+      },
+      "code": 0,
+      "chain": "0def62994f80a8c9"
+    },
+    {
+      "tick": 33132,
+      "actor": 0,
+      "number": 109,
+      "kind": "transfer_money",
+      "data": {
+        "from": 0,
+        "to": 3,
+        "cents": 714371
+      },
+      "code": 0,
+      "chain": "2465da5b1e640fae"
+    },
+    {
+      "tick": 33161,
+      "actor": 0,
+      "number": 110,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 90000000
+      },
+      "code": 0,
+      "chain": "b3805340a0a38468"
+    },
+    {
+      "tick": 33185,
+      "actor": 0,
+      "number": 111,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 2,
+        "size": 19400000
+      },
+      "code": 0,
+      "chain": "6f1571e95ced42fc"
+    },
+    {
+      "tick": 33218,
+      "actor": 3,
+      "number": 429,
+      "kind": "set_tax_saving",
+      "data": {
+        "on": 0
+      },
+      "code": 12,
+      "chain": "c62840f3e0cf9689"
+    },
+    {
+      "tick": 33508,
+      "actor": 0,
+      "number": 112,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 1,
+        "size": -37700000
+      },
+      "code": 0,
+      "chain": "39751a9331ad55bf"
+    },
+    {
+      "tick": 33556,
+      "actor": 3,
+      "number": 430,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 405401
+      },
+      "code": 0,
+      "chain": "d7876c606c46eaa8"
+    },
+    {
+      "tick": 33595,
+      "actor": 3,
+      "number": 431,
+      "kind": "place_order",
+      "data": {
+        "company": "circlefeed",
+        "side": 2,
+        "type": 2,
+        "shares": 26,
+        "price": 5460200,
+        "lasting": 0
+      },
+      "code": 8,
+      "chain": "df32f17b0d36a964"
+    },
+    {
+      "tick": 33602,
+      "actor": 3,
+      "number": 432,
+      "kind": "place_order",
+      "data": {
+        "company": "querylane",
+        "side": 4,
+        "type": 3,
+        "shares": 6,
+        "price": 2601400,
+        "lasting": 0
+      },
+      "code": 8,
+      "chain": "bc82bc220c31e94a"
+    },
+    {
+      "tick": 33654,
+      "actor": 3,
+      "number": 433,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "carpenter"
+      },
+      "code": 0,
+      "chain": "a2d910d468725b7f"
+    },
+    {
+      "tick": 33661,
+      "actor": 0,
+      "number": 113,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 8,
+        "bracket": 0,
+        "rate": 101300000
+      },
+      "code": 0,
+      "chain": "1906462e3cb7ed4c"
+    },
+    {
+      "tick": 33766,
+      "actor": 3,
+      "number": 434,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 278075,
+        "to_broker": 0
+      },
+      "code": 0,
+      "chain": "575abbdd31eaf5e3"
+    },
+    {
+      "tick": 33781,
+      "actor": 3,
+      "number": 435,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 95660,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "e174ad76bba735c0"
+    },
+    {
+      "tick": 33822,
+      "actor": 3,
+      "number": 436,
+      "kind": "work_shift",
+      "data": {
+        "work": "bookkeeping"
+      },
+      "code": 0,
+      "chain": "76383389658a3d4d"
+    },
+    {
+      "tick": 33861,
+      "actor": 3,
+      "number": 437,
+      "kind": "place_order",
+      "data": {
+        "company": "rasterion",
+        "side": 1,
+        "type": 1,
+        "shares": 2,
+        "price": 2029200,
+        "lasting": 0
+      },
+      "code": 0,
+      "chain": "28164a40817f0c55"
+    },
+    {
+      "tick": 33941,
+      "actor": 3,
+      "number": 438,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "8af3f6165cacae6c"
+    },
+    {
+      "tick": 33947,
+      "actor": 3,
+      "number": 439,
+      "kind": "work_shift",
+      "data": {
+        "work": "photography"
+      },
+      "code": 0,
+      "chain": "ed31f76521f05b80"
+    },
+    {
+      "tick": 34033,
+      "actor": 3,
+      "number": 440,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 4167
+      },
+      "code": 0,
+      "chain": "16bf9dac69efde0a"
+    },
+    {
+      "tick": 34062,
+      "actor": 0,
+      "number": 114,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 2,
+        "size": -27400000
+      },
+      "code": 0,
+      "chain": "3baa210f924ff53c"
+    },
+    {
+      "tick": 34209,
+      "actor": 3,
+      "number": 441,
+      "kind": "place_order",
+      "data": {
+        "company": "joltane",
+        "side": 2,
+        "type": 1,
+        "shares": 8,
+        "price": 1118200,
+        "lasting": 1
+      },
+      "code": 8,
+      "chain": "a02fbfd0285cd4bc"
+    },
+    {
+      "tick": 34227,
+      "actor": 3,
+      "number": 442,
+      "kind": "place_order",
+      "data": {
+        "company": "paneworks",
+        "side": 1,
+        "type": 3,
+        "shares": 35,
+        "price": 5739300,
+        "lasting": 0
+      },
+      "code": 0,
+      "chain": "31dea45adc094302"
+    },
+    {
+      "tick": 34229,
+      "actor": 3,
+      "number": 443,
+      "kind": "set_study_hours",
+      "data": {
+        "weekly_hours": 25
+      },
+      "code": 12,
+      "chain": "a4009b6ebd5cd539"
+    },
+    {
+      "tick": 34283,
+      "actor": 3,
+      "number": 444,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "nurse"
+      },
+      "code": 0,
+      "chain": "80ebcbf45dabe240"
+    },
+    {
+      "tick": 34374,
+      "actor": 3,
+      "number": 445,
+      "kind": "start_course",
+      "data": {
+        "course": "negotiation_workshop",
+        "weekly_hours": 18
+      },
+      "code": 11,
+      "chain": "4b8160a2e1a4fb1e"
+    },
+    {
+      "tick": 34416,
+      "actor": 0,
+      "number": 115,
+      "kind": "transfer_money",
+      "data": {
+        "from": 0,
+        "to": 3,
+        "cents": 804686
+      },
+      "code": 0,
+      "chain": "09fd823785ed43f8"
+    },
+    {
+      "tick": 34476,
+      "actor": 3,
+      "number": 446,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "cashier"
+      },
+      "code": 0,
+      "chain": "a09f4e86b7894188"
+    },
+    {
+      "tick": 34485,
+      "actor": 3,
+      "number": 447,
+      "kind": "place_order",
+      "data": {
+        "company": "streamhollow",
+        "side": 1,
+        "type": 1,
+        "shares": 8,
+        "price": 5259600,
+        "lasting": 0
+      },
+      "code": 0,
+      "chain": "64d03739b6ddce50"
+    },
+    {
+      "tick": 34564,
+      "actor": 3,
+      "number": 448,
+      "kind": "work_shift",
+      "data": {
+        "work": "reselling"
+      },
+      "code": 0,
+      "chain": "7033fffca4f1492d"
+    },
+    {
+      "tick": 34575,
+      "actor": 3,
+      "number": 449,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 315950,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "4b05b36f90606b69"
+    },
+    {
+      "tick": 34642,
+      "actor": 0,
+      "number": 116,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 6,
+        "bracket": 0,
+        "rate": 198400000
+      },
+      "code": 8,
+      "chain": "a6c691383563a4f1"
+    },
+    {
+      "tick": 34823,
+      "actor": 3,
+      "number": 450,
+      "kind": "open_brokerage",
+      "data": {
+        "cents": 309661
+      },
+      "code": 12,
+      "chain": "1b3f07357e87dd59"
+    },
+    {
+      "tick": 34854,
+      "actor": 0,
+      "number": 117,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "76a513b5ba42a801"
+    },
+    {
+      "tick": 34894,
+      "actor": 3,
+      "number": 451,
+      "kind": "set_margin",
+      "data": {
+        "on": 1
+      },
+      "code": 0,
+      "chain": "de2c1ea6dadf37c6"
+    },
+    {
+      "tick": 35259,
+      "actor": 3,
+      "number": 452,
+      "kind": "pay_taxes",
+      "data": {},
+      "code": 0,
+      "chain": "8c46902b733b9424"
+    },
+    {
+      "tick": 35471,
+      "actor": 3,
+      "number": 453,
+      "kind": "choose_living",
+      "data": {
+        "living": "services",
+        "option": "basic"
+      },
+      "code": 12,
+      "chain": "4633904f2eb1d15f"
+    },
+    {
+      "tick": 35492,
+      "actor": 0,
+      "number": 118,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "2454592460965862"
+    },
+    {
+      "tick": 35504,
+      "actor": 3,
+      "number": 454,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 383907,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "1400229a11bd7e6f"
+    },
+    {
+      "tick": 35506,
+      "actor": 3,
+      "number": 455,
+      "kind": "place_order",
+      "data": {
+        "company": "querylane",
+        "side": 4,
+        "type": 1,
+        "shares": 37,
+        "price": 2754800,
+        "lasting": 1
+      },
+      "code": 8,
+      "chain": "13a0183cb43e38a2"
+    },
+    {
+      "tick": 35559,
+      "actor": 3,
+      "number": 456,
+      "kind": "set_retirement_share",
+      "data": {
+        "share": 170000000
+      },
+      "code": 0,
+      "chain": "4d018ca8101e228c"
+    },
+    {
+      "tick": 35566,
+      "actor": 3,
+      "number": 457,
+      "kind": "set_study_hours",
+      "data": {
+        "weekly_hours": 12
+      },
+      "code": 12,
+      "chain": "59be5fbf9493753f"
+    },
+    {
+      "tick": 35616,
+      "actor": 0,
+      "number": 119,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 6,
+        "bracket": 0,
+        "rate": 262400000
+      },
+      "code": 8,
+      "chain": "fce1da7c0194e6ae"
+    },
+    {
+      "tick": 35696,
+      "actor": 3,
+      "number": 458,
+      "kind": "place_order",
+      "data": {
+        "company": "querylane",
+        "side": 2,
+        "type": 3,
+        "shares": 3,
+        "price": 2667300,
+        "lasting": 0
+      },
+      "code": 8,
+      "chain": "3f21223848cf1fb5"
+    },
+    {
+      "tick": 35703,
+      "actor": 3,
+      "number": 459,
+      "kind": "choose_living",
+      "data": {
+        "living": "food",
+        "option": "food_bank"
+      },
+      "code": 0,
+      "chain": "9badc64c07a495dd"
+    },
+    {
+      "tick": 35794,
+      "actor": 3,
+      "number": 460,
+      "kind": "set_retirement_share",
+      "data": {
+        "share": 530000000
+      },
+      "code": 8,
+      "chain": "13de71187e04d4b5"
+    },
+    {
+      "tick": 35839,
+      "actor": 0,
+      "number": 120,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 2,
+        "size": 5500000
+      },
+      "code": 0,
+      "chain": "57d4bf90a3c75628"
+    },
+    {
+      "tick": 35971,
+      "actor": 3,
+      "number": 461,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 977501,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "5d3efae1c89c1ba8"
+    },
+    {
+      "tick": 36071,
+      "actor": 0,
+      "number": 121,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 25000000
+      },
+      "code": 0,
+      "chain": "e12be8129ac198c6"
+    },
+    {
+      "tick": 36108,
+      "actor": 0,
+      "number": 122,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 55000000
+      },
+      "code": 0,
+      "chain": "b0a0258b173ea68c"
+    },
+    {
+      "tick": 36125,
+      "actor": 3,
+      "number": 462,
+      "kind": "set_accountant",
+      "data": {
+        "hired": 1
+      },
+      "code": 12,
+      "chain": "62930a823e8422a4"
+    },
+    {
+      "tick": 36315,
+      "actor": 0,
+      "number": 123,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 2,
+        "size": 21700000
+      },
+      "code": 0,
+      "chain": "81e2483b96033e03"
+    },
+    {
+      "tick": 36343,
+      "actor": 3,
+      "number": 463,
+      "kind": "set_tax_saving",
+      "data": {
+        "on": 0
+      },
+      "code": 12,
+      "chain": "f87fb0674e71bfbd"
+    },
+    {
+      "tick": 36389,
+      "actor": 3,
+      "number": 464,
+      "kind": "place_order",
+      "data": {
+        "company": "paneworks",
+        "side": 4,
+        "type": 2,
+        "shares": 18,
+        "price": 6258300,
+        "lasting": 0
+      },
+      "code": 12,
+      "chain": "8d9582a9ca609c3c"
+    },
+    {
+      "tick": 36452,
+      "actor": 3,
+      "number": 465,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "6aa7b8d295a9fdae"
+    },
+    {
+      "tick": 36530,
+      "actor": 0,
+      "number": 124,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 12500000
+      },
+      "code": 0,
+      "chain": "ff6793f3c70a6903"
+    },
+    {
+      "tick": 36546,
+      "actor": 3,
+      "number": 466,
+      "kind": "work_shift",
+      "data": {
+        "work": "lawn_care"
+      },
+      "code": 0,
+      "chain": "77ab5a8101f8b6d7"
+    },
+    {
+      "tick": 36620,
+      "actor": 3,
+      "number": 467,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "cdf4e79a4b3e2eab"
+    },
+    {
+      "tick": 36758,
+      "actor": 3,
+      "number": 468,
+      "kind": "work_shift",
+      "data": {
+        "work": "dog_walking"
+      },
+      "code": 0,
+      "chain": "c21e032030934b41"
+    },
+    {
+      "tick": 36802,
+      "actor": 3,
+      "number": 469,
+      "kind": "cancel_order",
+      "data": {
+        "order": 9
+      },
+      "code": 12,
+      "chain": "4cdfb5ce51fbd3e7"
+    },
+    {
+      "tick": 36837,
+      "actor": 3,
+      "number": 470,
+      "kind": "place_order",
+      "data": {
+        "company": "orinoco",
+        "side": 4,
+        "type": 3,
+        "shares": 25,
+        "price": 3029000,
+        "lasting": 0
+      },
+      "code": 8,
+      "chain": "7cdb6d90dd40f990"
+    },
+    {
+      "tick": 36876,
+      "actor": 3,
+      "number": 471,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "no_such_job"
+      },
+      "code": 12,
+      "chain": "15172ddc45308523"
+    },
+    {
+      "tick": 36969,
+      "actor": 3,
+      "number": 472,
+      "kind": "set_margin",
+      "data": {
+        "on": 1
+      },
+      "code": 0,
+      "chain": "762dd3a4e2ad0cf4"
+    },
+    {
+      "tick": 36983,
+      "actor": 0,
+      "number": 125,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 2,
+        "size": 19000000
+      },
+      "code": 0,
+      "chain": "7a93d03ff6e0e869"
+    },
+    {
+      "tick": 36989,
+      "actor": 3,
+      "number": 473,
+      "kind": "set_study_hours",
+      "data": {
+        "weekly_hours": 23
+      },
+      "code": 12,
+      "chain": "791428d74e14e15a"
+    },
+    {
+      "tick": 37033,
+      "actor": 3,
+      "number": 474,
+      "kind": "set_margin",
+      "data": {
+        "on": 1
+      },
+      "code": 0,
+      "chain": "4327fef2aeb79309"
+    },
+    {
+      "tick": 37052,
+      "actor": 3,
+      "number": 475,
+      "kind": "choose_living",
+      "data": {
+        "living": "food",
+        "option": "cook"
+      },
+      "code": 0,
+      "chain": "5fa28a708f9c4b17"
+    },
+    {
+      "tick": 37059,
+      "actor": 3,
+      "number": 476,
+      "kind": "start_course",
+      "data": {
+        "course": "degree",
+        "weekly_hours": 21
+      },
+      "code": 11,
+      "chain": "6aab3ef0681180aa"
+    },
+    {
+      "tick": 37107,
+      "actor": 3,
+      "number": 477,
+      "kind": "open_brokerage",
+      "data": {
+        "cents": 127518
+      },
+      "code": 12,
+      "chain": "5b1e6026f827cfc3"
+    },
+    {
+      "tick": 37122,
+      "actor": 3,
+      "number": 478,
+      "kind": "place_order",
+      "data": {
+        "company": "circlefeed",
+        "side": 1,
+        "type": 3,
+        "shares": 25,
+        "price": 7326200,
+        "lasting": 0
+      },
+      "code": 0,
+      "chain": "2757c445794f41d2"
+    },
+    {
+      "tick": 37190,
+      "actor": 3,
+      "number": 479,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "2c4d94ff935e20c6"
+    },
+    {
+      "tick": 37300,
+      "actor": 0,
+      "number": 126,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 2,
+        "size": -31200000
+      },
+      "code": 0,
+      "chain": "df5141e8aa040cce"
+    },
+    {
+      "tick": 37319,
+      "actor": 3,
+      "number": 480,
+      "kind": "set_accountant",
+      "data": {
+        "hired": 1
+      },
+      "code": 12,
+      "chain": "cf4e3188ad80afe6"
+    },
+    {
+      "tick": 37322,
+      "actor": 0,
+      "number": 127,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "c74aa73b9c23382d"
+    },
+    {
+      "tick": 37389,
+      "actor": 3,
+      "number": 481,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "analyst"
+      },
+      "code": 0,
+      "chain": "f0a9a967ff128132"
+    },
+    {
+      "tick": 37427,
+      "actor": 3,
+      "number": 482,
+      "kind": "place_order",
+      "data": {
+        "company": "querylane",
+        "side": 3,
+        "type": 1,
+        "shares": 1,
+        "price": 3838800,
+        "lasting": 1
+      },
+      "code": 0,
+      "chain": "bc0828240e75ac74"
+    },
+    {
+      "tick": 37446,
+      "actor": 3,
+      "number": 483,
+      "kind": "plan_side_work",
+      "data": {
+        "work": "dog_walking",
+        "weekly_hours": 8
+      },
+      "code": 11,
+      "chain": "c242477933ee2320"
+    },
+    {
+      "tick": 37462,
+      "actor": 3,
+      "number": 484,
+      "kind": "plan_side_work",
+      "data": {
+        "work": "dog_walking",
+        "weekly_hours": 22
+      },
+      "code": 8,
+      "chain": "9f18455ba20ab617"
+    },
+    {
+      "tick": 37470,
+      "actor": 3,
+      "number": 485,
+      "kind": "place_order",
+      "data": {
+        "company": "paneworks",
+        "side": 2,
+        "type": 2,
+        "shares": 12,
+        "price": 5481700,
+        "lasting": 0
+      },
+      "code": 0,
+      "chain": "ec9293ee93b569ab"
+    },
+    {
+      "tick": 37577,
+      "actor": 3,
+      "number": 486,
+      "kind": "set_study_hours",
+      "data": {
+        "weekly_hours": 5
+      },
+      "code": 12,
+      "chain": "69daa866580491d9"
+    },
+    {
+      "tick": 37618,
+      "actor": 3,
+      "number": 487,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 550153,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "ee587e93bb360f7f"
+    },
+    {
+      "tick": 37649,
+      "actor": 0,
+      "number": 128,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 1,
+        "size": -37100000
+      },
+      "code": 0,
+      "chain": "a59a515163d721bb"
+    },
+    {
+      "tick": 37731,
+      "actor": 3,
+      "number": 488,
+      "kind": "place_order",
+      "data": {
+        "company": "rasterion",
+        "side": 1,
+        "type": 1,
+        "shares": 29,
+        "price": 1818900,
+        "lasting": 1
+      },
+      "code": 0,
+      "chain": "6654da5817902041"
+    },
+    {
+      "tick": 37737,
+      "actor": 3,
+      "number": 489,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "9dab3de67c80194b"
+    },
+    {
+      "tick": 37798,
+      "actor": 0,
+      "number": 129,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "f1cdbab60fcbff1c"
+    },
+    {
+      "tick": 37839,
+      "actor": 3,
+      "number": 490,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 247193
+      },
+      "code": 0,
+      "chain": "e18e64076a17cebc"
+    },
+    {
+      "tick": 38041,
+      "actor": 3,
+      "number": 491,
+      "kind": "cancel_order",
+      "data": {
+        "order": 75
+      },
+      "code": 12,
+      "chain": "81ec2a8ecf7862be"
+    },
+    {
+      "tick": 38078,
+      "actor": 3,
+      "number": 492,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "office_clerk"
+      },
+      "code": 0,
+      "chain": "3ad52db1385f269c"
+    },
+    {
+      "tick": 38157,
+      "actor": 3,
+      "number": 493,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "office_clerk"
+      },
+      "code": 12,
+      "chain": "09b38f0eb600f31f"
+    },
+    {
+      "tick": 38215,
+      "actor": 3,
+      "number": 494,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "d3d3390c19b5c76b"
+    },
+    {
+      "tick": 38236,
+      "actor": 3,
+      "number": 495,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 777309,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "565c6a9521bdffa8"
+    },
+    {
+      "tick": 38250,
+      "actor": 3,
+      "number": 496,
+      "kind": "set_tax_saving",
+      "data": {
+        "on": 0
+      },
+      "code": 12,
+      "chain": "5bb916e630ebff03"
+    },
+    {
+      "tick": 38521,
+      "actor": 3,
+      "number": 497,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 85835,
+        "to_broker": 0
+      },
+      "code": 0,
+      "chain": "6e146edbe19aa312"
+    },
+    {
+      "tick": 38522,
+      "actor": 0,
+      "number": 130,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 1,
+        "size": 39000000
+      },
+      "code": 0,
+      "chain": "b91b5b7e03366e2e"
+    },
+    {
+      "tick": 38540,
+      "actor": 3,
+      "number": 498,
+      "kind": "place_order",
+      "data": {
+        "company": "paneworks",
+        "side": 2,
+        "type": 2,
+        "shares": 7,
+        "price": 6299700,
+        "lasting": 1
+      },
+      "code": 0,
+      "chain": "b24f6a5858cd8b93"
+    },
+    {
+      "tick": 38823,
+      "actor": 3,
+      "number": 499,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 15031
+      },
+      "code": 0,
+      "chain": "6212dd03d7968c98"
+    },
+    {
+      "tick": 38831,
+      "actor": 3,
+      "number": 500,
+      "kind": "plan_side_work",
+      "data": {
+        "work": "reselling",
+        "weekly_hours": 17
+      },
+      "code": 11,
+      "chain": "2333b80b091e3fc1"
+    },
+    {
+      "tick": 39005,
+      "actor": 3,
+      "number": 501,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "office_clerk"
+      },
+      "code": 12,
+      "chain": "252ec6cfb6b6aab8"
+    },
+    {
+      "tick": 39105,
+      "actor": 3,
+      "number": 502,
+      "kind": "set_accountant",
+      "data": {
+        "hired": 0
+      },
+      "code": 0,
+      "chain": "5df58ee39830229d"
+    },
+    {
+      "tick": 39128,
+      "actor": 3,
+      "number": 503,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "carpenter"
+      },
+      "code": 0,
+      "chain": "d296265560047d6a"
+    },
+    {
+      "tick": 39273,
+      "actor": 0,
+      "number": 131,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "6acc0bb8a20d0cd8"
+    },
+    {
+      "tick": 39361,
+      "actor": 3,
+      "number": 504,
+      "kind": "plan_side_work",
+      "data": {
+        "work": "photography",
+        "weekly_hours": 7
+      },
+      "code": 11,
+      "chain": "b137a909e95341d2"
+    },
+    {
+      "tick": 39362,
+      "actor": 3,
+      "number": 505,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "electrician"
+      },
+      "code": 0,
+      "chain": "42e4e799c226a96d"
+    },
+    {
+      "tick": 39410,
+      "actor": 3,
+      "number": 506,
+      "kind": "work_shift",
+      "data": {
+        "work": "reselling"
+      },
+      "code": 0,
+      "chain": "3cd8859ac81b8ab2"
+    },
+    {
+      "tick": 39520,
+      "actor": 3,
+      "number": 507,
+      "kind": "set_margin",
+      "data": {
+        "on": 0
+      },
+      "code": 12,
+      "chain": "91f1cbfc5b83c84f"
+    },
+    {
+      "tick": 39556,
+      "actor": 3,
+      "number": 508,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "construction_manager"
+      },
+      "code": 0,
+      "chain": "011b85c830bb3b39"
+    },
+    {
+      "tick": 39562,
+      "actor": 3,
+      "number": 509,
+      "kind": "place_order",
+      "data": {
+        "company": "peach",
+        "side": 1,
+        "type": 1,
+        "shares": 28,
+        "price": 3152000,
+        "lasting": 0
+      },
+      "code": 0,
+      "chain": "57ecd6eb287593bb"
+    },
+    {
+      "tick": 39582,
+      "actor": 3,
+      "number": 510,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 209413
+      },
+      "code": 0,
+      "chain": "e6b5e7c136fc9119"
+    },
+    {
+      "tick": 39595,
+      "actor": 3,
+      "number": 511,
+      "kind": "pay_taxes",
+      "data": {},
+      "code": 12,
+      "chain": "cb03e308b6a38f31"
+    },
+    {
+      "tick": 39691,
+      "actor": 3,
+      "number": 512,
+      "kind": "start_course",
+      "data": {
+        "course": "running_a_business",
+        "weekly_hours": 16
+      },
+      "code": 11,
+      "chain": "74eb8246960fd7ff"
+    },
+    {
+      "tick": 40058,
+      "actor": 3,
+      "number": 513,
+      "kind": "set_retirement_share",
+      "data": {
+        "share": 80000000
+      },
+      "code": 0,
+      "chain": "4d14ec9cb022cec7"
+    },
+    {
+      "tick": 40068,
+      "actor": 3,
+      "number": 514,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "177c1c3be0329851"
+    },
+    {
+      "tick": 40108,
+      "actor": 3,
+      "number": 515,
+      "kind": "set_retirement_share",
+      "data": {
+        "share": 590000000
+      },
+      "code": 8,
+      "chain": "483e53e343b14b28"
+    },
+    {
+      "tick": 40116,
+      "actor": 3,
+      "number": 516,
+      "kind": "set_retirement_share",
+      "data": {
+        "share": 210000000
+      },
+      "code": 0,
+      "chain": "c1c8e070a5e9cd05"
+    },
+    {
+      "tick": 40156,
+      "actor": 3,
+      "number": 517,
+      "kind": "set_retirement_share",
+      "data": {
+        "share": 290000000
+      },
+      "code": 0,
+      "chain": "5f700139c0387370"
+    },
+    {
+      "tick": 40229,
+      "actor": 0,
+      "number": 132,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 47500000
+      },
+      "code": 0,
+      "chain": "d8ccc64abd0100d5"
+    },
+    {
+      "tick": 40470,
+      "actor": 3,
+      "number": 518,
+      "kind": "pay_taxes",
+      "data": {},
+      "code": 12,
+      "chain": "519b92e36afe2aac"
+    },
+    {
+      "tick": 40605,
+      "actor": 3,
+      "number": 519,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 764602,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "189fe7e4c4fefbfe"
+    },
+    {
+      "tick": 40804,
+      "actor": 3,
+      "number": 520,
+      "kind": "open_brokerage",
+      "data": {
+        "cents": 130472
+      },
+      "code": 12,
+      "chain": "1894afd14b1be5f5"
+    },
+    {
+      "tick": 40817,
+      "actor": 3,
+      "number": 521,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "no_such_job"
+      },
+      "code": 12,
+      "chain": "30c1e8f9ee4e91e0"
+    },
+    {
+      "tick": 40847,
+      "actor": 3,
+      "number": 522,
+      "kind": "set_accountant",
+      "data": {
+        "hired": 1
+      },
+      "code": 0,
+      "chain": "bcb168e9d43405cf"
+    },
+    {
+      "tick": 40848,
+      "actor": 3,
+      "number": 523,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 233545,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "889fea7c3b74376e"
+    },
+    {
+      "tick": 40979,
+      "actor": 0,
+      "number": 133,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 1,
+        "size": -36900000
+      },
+      "code": 0,
+      "chain": "5a99fc1f393c0c2a"
+    },
+    {
+      "tick": 40989,
+      "actor": 0,
+      "number": 134,
+      "kind": "transfer_money",
+      "data": {
+        "from": 0,
+        "to": 3,
+        "cents": 886819
+      },
+      "code": 0,
+      "chain": "7ea24586a19a6394"
+    },
+    {
+      "tick": 41036,
+      "actor": 0,
+      "number": 135,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 32500000
+      },
+      "code": 0,
+      "chain": "d596731b525364f8"
+    },
+    {
+      "tick": 41066,
+      "actor": 3,
+      "number": 524,
+      "kind": "set_study_hours",
+      "data": {
+        "weekly_hours": 3
+      },
+      "code": 12,
+      "chain": "f3c19bb49ccf56ce"
+    },
+    {
+      "tick": 41094,
+      "actor": 3,
+      "number": 525,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "no_such_job"
+      },
+      "code": 12,
+      "chain": "13ea436384630ec8"
+    },
+    {
+      "tick": 41201,
+      "actor": 0,
+      "number": 136,
+      "kind": "transfer_money",
+      "data": {
+        "from": 0,
+        "to": 3,
+        "cents": 967569
+      },
+      "code": 0,
+      "chain": "eca3149cfd98d59f"
+    },
+    {
+      "tick": 41228,
+      "actor": 3,
+      "number": 526,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "electrician"
+      },
+      "code": 0,
+      "chain": "669420ffa63b93e2"
+    },
+    {
+      "tick": 41326,
+      "actor": 3,
+      "number": 527,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 336284
+      },
+      "code": 0,
+      "chain": "13cfcb7843bfde5e"
+    },
+    {
+      "tick": 41328,
+      "actor": 3,
+      "number": 528,
+      "kind": "set_accountant",
+      "data": {
+        "hired": 0
+      },
+      "code": 0,
+      "chain": "b05820e35d0e0c8b"
+    },
+    {
+      "tick": 41414,
+      "actor": 0,
+      "number": 137,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 2,
+        "size": 24800000
+      },
+      "code": 0,
+      "chain": "5d7df2c33859d1bb"
+    },
+    {
+      "tick": 41450,
+      "actor": 3,
+      "number": 529,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "no_such_job"
+      },
+      "code": 12,
+      "chain": "3f5b90be5294d573"
+    },
+    {
+      "tick": 41539,
+      "actor": 3,
+      "number": 530,
+      "kind": "cancel_order",
+      "data": {
+        "order": 72
+      },
+      "code": 12,
+      "chain": "6a502b9603d736e6"
+    },
+    {
+      "tick": 41552,
+      "actor": 3,
+      "number": 531,
+      "kind": "work_shift",
+      "data": {
+        "work": "bookkeeping"
+      },
+      "code": 0,
+      "chain": "819a77b4e6c9017b"
+    },
+    {
+      "tick": 41956,
+      "actor": 3,
+      "number": 532,
+      "kind": "pay_taxes",
+      "data": {},
+      "code": 12,
+      "chain": "6b1aad8e4718662b"
+    },
+    {
+      "tick": 41973,
+      "actor": 3,
+      "number": 533,
+      "kind": "set_retirement_share",
+      "data": {
+        "share": 220000000
+      },
+      "code": 0,
+      "chain": "682047ee395f8459"
+    },
+    {
+      "tick": 41977,
+      "actor": 3,
+      "number": 534,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 2848
+      },
+      "code": 0,
+      "chain": "b93ebb43c7a290f4"
+    },
+    {
+      "tick": 42058,
+      "actor": 0,
+      "number": 138,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 1,
+        "size": 5100000
+      },
+      "code": 0,
+      "chain": "4b232afeac862c4b"
+    },
+    {
+      "tick": 42061,
+      "actor": 3,
+      "number": 535,
+      "kind": "set_accountant",
+      "data": {
+        "hired": 0
+      },
+      "code": 12,
+      "chain": "5ddcaad658a281ac"
+    },
+    {
+      "tick": 42105,
+      "actor": 3,
+      "number": 536,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "construction_manager"
+      },
+      "code": 12,
+      "chain": "c34d22ad7c6726bf"
+    },
+    {
+      "tick": 42283,
+      "actor": 0,
+      "number": 139,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "3701d8282023efcd"
+    },
+    {
+      "tick": 42294,
+      "actor": 0,
+      "number": 140,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 12500000
+      },
+      "code": 0,
+      "chain": "55d1808c7d48d6b9"
+    },
+    {
+      "tick": 42359,
+      "actor": 3,
+      "number": 537,
+      "kind": "move_brokerage_cash",
+      "data": {
+        "amount": 146742,
+        "to_broker": 1
+      },
+      "code": 0,
+      "chain": "95f2db4584b6119a"
+    },
+    {
+      "tick": 42385,
+      "actor": 3,
+      "number": 538,
+      "kind": "place_order",
+      "data": {
+        "company": "querylane",
+        "side": 4,
+        "type": 3,
+        "shares": 11,
+        "price": 3362600,
+        "lasting": 1
+      },
+      "code": 8,
+      "chain": "cbe8652a4c62b17d"
+    },
+    {
+      "tick": 42488,
+      "actor": 3,
+      "number": 539,
+      "kind": "place_order",
+      "data": {
+        "company": "streamhollow",
+        "side": 4,
+        "type": 2,
+        "shares": 12,
+        "price": 7617600,
+        "lasting": 0
+      },
+      "code": 8,
+      "chain": "87e8fe2048670600"
+    },
+    {
+      "tick": 42563,
+      "actor": 0,
+      "number": 141,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 27500000
+      },
+      "code": 0,
+      "chain": "2f39e6add504cbcc"
+    },
+    {
+      "tick": 42574,
+      "actor": 3,
+      "number": 540,
+      "kind": "transfer_money",
+      "data": {
+        "from": 3,
+        "to": 0,
+        "cents": 711
+      },
+      "code": 0,
+      "chain": "376bfc4a419a9cb5"
+    },
+    {
+      "tick": 42664,
+      "actor": 3,
+      "number": 541,
+      "kind": "plan_side_work",
+      "data": {
+        "work": "lawn_care",
+        "weekly_hours": 27
+      },
+      "code": 11,
+      "chain": "de549aab5c909523"
+    },
+    {
+      "tick": 42784,
+      "actor": 3,
+      "number": 542,
+      "kind": "start_course",
+      "data": {
+        "course": "nursing_license",
+        "weekly_hours": 6
+      },
+      "code": 0,
+      "chain": "6485d7d85bb45401"
+    },
+    {
+      "tick": 42878,
+      "actor": 3,
+      "number": 543,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 150656
+      },
+      "code": 0,
+      "chain": "ae154c00a040e163"
+    },
+    {
+      "tick": 42953,
+      "actor": 3,
+      "number": 544,
+      "kind": "work_shift",
+      "data": {
+        "work": "dog_walking"
+      },
+      "code": 11,
+      "chain": "6c7119f0178c464d"
+    },
+    {
+      "tick": 42954,
+      "actor": 3,
+      "number": 545,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 361994
+      },
+      "code": 7,
+      "chain": "8be042ef1ee6fe71"
+    },
+    {
+      "tick": 43062,
+      "actor": 0,
+      "number": 142,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "5b3e2febf5e47b84"
+    },
+    {
+      "tick": 43101,
+      "actor": 3,
+      "number": 546,
+      "kind": "cancel_order",
+      "data": {
+        "order": 49
+      },
+      "code": 12,
+      "chain": "5a1f3f897162e182"
+    },
+    {
+      "tick": 43107,
+      "actor": 3,
+      "number": 547,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "operations_manager"
+      },
+      "code": 0,
+      "chain": "afbe516fbb2c3200"
+    },
+    {
+      "tick": 43192,
+      "actor": 3,
+      "number": 548,
+      "kind": "place_order",
+      "data": {
+        "company": "querylane",
+        "side": 3,
+        "type": 2,
+        "shares": 18,
+        "price": 3314400,
+        "lasting": 0
+      },
+      "code": 0,
+      "chain": "39fc473e41f74553"
+    },
+    {
+      "tick": 43258,
+      "actor": 3,
+      "number": 549,
+      "kind": "place_order",
+      "data": {
+        "company": "circlefeed",
+        "side": 2,
+        "type": 2,
+        "shares": 13,
+        "price": 7123800,
+        "lasting": 1
+      },
+      "code": 8,
+      "chain": "b807c4fe0718a05d"
+    },
+    {
+      "tick": 43286,
+      "actor": 3,
+      "number": 550,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 10701
+      },
+      "code": 0,
+      "chain": "fd0d1b1d4ec9eda1"
+    },
+    {
+      "tick": 43350,
+      "actor": 0,
+      "number": 143,
+      "kind": "transfer_money",
+      "data": {
+        "from": 0,
+        "to": 3,
+        "cents": 19021
+      },
+      "code": 0,
+      "chain": "24068d67b5b3c05a"
+    },
+    {
+      "tick": 43503,
+      "actor": 3,
+      "number": 551,
+      "kind": "work_shift",
+      "data": {
+        "work": "lawn_care"
+      },
+      "code": 11,
+      "chain": "9207a01f9ed9987f"
+    },
+    {
+      "tick": 43592,
+      "actor": 0,
+      "number": 144,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "90370336c158ad43"
+    },
+    {
+      "tick": 43697,
+      "actor": 3,
+      "number": 552,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 4673
+      },
+      "code": 0,
+      "chain": "1eedab82f18f67ea"
+    },
+    {
+      "tick": 43741,
+      "actor": 3,
+      "number": 553,
+      "kind": "work_shift",
+      "data": {
+        "work": "tutoring"
+      },
+      "code": 11,
+      "chain": "269d486a7eedd462"
+    },
+    {
+      "tick": 43760,
+      "actor": 3,
+      "number": 554,
+      "kind": "start_course",
+      "data": {
+        "course": "nursing_license",
+        "weekly_hours": 2
+      },
+      "code": 12,
+      "chain": "43d8088f5cfa3dd1"
+    },
+    {
+      "tick": 43775,
+      "actor": 3,
+      "number": 555,
+      "kind": "pay_taxes",
+      "data": {},
+      "code": 12,
+      "chain": "0a8493273a37b321"
+    },
+    {
+      "tick": 43782,
+      "actor": 0,
+      "number": 145,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 55000000
+      },
+      "code": 0,
+      "chain": "5d26d40987f9edb5"
+    },
+    {
+      "tick": 43816,
+      "actor": 3,
+      "number": 556,
+      "kind": "place_order",
+      "data": {
+        "company": "streamhollow",
+        "side": 1,
+        "type": 1,
+        "shares": 4,
+        "price": 6361900,
+        "lasting": 1
+      },
+      "code": 0,
+      "chain": "42b7b7df5217676c"
+    }
+  ]
+}

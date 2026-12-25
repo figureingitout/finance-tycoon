@@ -85,7 +85,7 @@ namespace Tycoon.App.Editor
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                 File.Copy(file, target);
             }
-            File.Copy(Path.Combine(repository, "tests", "Tycoon.Tests", "golden", "modern-20-years.json"), Path.Combine(bundled, "self-test.json"));
+            File.Copy(Path.Combine(repository, "tests", "Tycoon.Tests", "golden", "modern-5-years.json"), Path.Combine(bundled, "self-test.json"));
             AssetDatabase.Refresh();
         }
 

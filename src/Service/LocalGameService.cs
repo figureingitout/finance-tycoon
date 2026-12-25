@@ -79,7 +79,7 @@ namespace Tycoon.Service
                 EraName = _pack.Name,
                 Seed = World.Seed,
                 GameDate = World.Today,
-                NetWorth = World.Life.NetWorth(World.PlayerPerson, World.Today),
+                NetWorth = World.NetWorthOf(World.PlayerPerson),
                 PlayMilliseconds = before.PlayMilliseconds,
                 SavedAt = now,
             };
@@ -99,7 +99,7 @@ namespace Tycoon.Service
             if (!CatchUpAllowed || now <= _header.SavedAt) return null;
             int days = (int)Math.Min(LongestCatchUpDays, (now - _header.SavedAt) / MillisecondsPerDay);
             if (days == 0) return null;
-            var report = new AwayReport { NetWorthBefore = World.Life.NetWorth(World.PlayerPerson, World.Today) };
+            var report = new AwayReport { NetWorthBefore = World.NetWorthOf(World.PlayerPerson) };
             for (int hour = 0; hour < days * Sim.Core.GameClock.TicksPerDay && !report.StoppedEarly; hour++)
             {
                 World.Tick();
@@ -112,7 +112,7 @@ namespace Tycoon.Service
                 if (World.Hour == 0) report.Days++;
             }
             _header.SavedAt = now; // The same time away never counts twice.
-            report.NetWorthAfter = World.Life.NetWorth(World.PlayerPerson, World.Today);
+            report.NetWorthAfter = World.NetWorthOf(World.PlayerPerson);
             return report;
         }
 
@@ -199,6 +199,9 @@ namespace Tycoon.Service
         public ValueTask<IReadOnlyList<CourseView>> GetCoursesAsync() => new ValueTask<IReadOnlyList<CourseView>>(LifeReader.Courses(World));
         public ValueTask<IReadOnlyList<LivingView>> GetLivingAsync() => new ValueTask<IReadOnlyList<LivingView>>(LifeReader.Living(World));
         public ValueTask<TaxView> GetTaxSummaryAsync() => new ValueTask<TaxView>(LifeReader.Taxes(World));
+        public ValueTask<MarketView> GetMarketAsync() => new ValueTask<MarketView>(MarketReader.Market(World));
+        public ValueTask<CompanyView?> GetCompanyAsync(string id) => new ValueTask<CompanyView?>(MarketReader.Company(World, id));
+        public ValueTask<PortfolioView> GetPortfolioAsync() => new ValueTask<PortfolioView>(MarketReader.Portfolio(World));
 
         internal List<GameEvent> Deliver()
         {

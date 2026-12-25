@@ -13,7 +13,7 @@ namespace Tycoon.Tests;
 /// <summary>Reads the compiled simulation and fails if it uses anything that could differ between devices.</summary>
 public class ArchitectureTests
 {
-    private static readonly string[] Simulation = { "Sim.Core", "Sim.Ledger", "Sim.Macro", "Sim.Markets", "Sim.Tax", "Sim.Life", "Sim.World" };
+    private static readonly string[] Simulation = { "Sim.Core", "Sim.Ledger", "Sim.Macro", "Sim.Markets", "Sim.Tax", "Sim.Life", "Sim.Companies", "Sim.Actors", "Sim.World" };
 
     private static readonly string[] Forbidden =
     {
@@ -85,7 +85,7 @@ public class ArchitectureTests
     public void Unity_project_files_match_the_dotnet_ones()
     {
         string[] projects = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "projects"), "*.csproj", SearchOption.AllDirectories);
-        Assert.Equal(12, projects.Length);
+        Assert.Equal(14, projects.Length);
         foreach (string project in projects)
         {
             string name = Path.GetFileNameWithoutExtension(project), folder = Path.GetDirectoryName(project)!;
