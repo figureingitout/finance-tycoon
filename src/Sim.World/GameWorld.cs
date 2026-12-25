@@ -74,7 +74,7 @@ namespace Tycoon.Sim.World
     public sealed partial class GameWorld
     {
         /// <summary>Raise this whenever a change to the engine changes results. Replays only match within a version.</summary>
-        public const int EngineVersion = 8;
+        public const int EngineVersion = 9;
 
         private const int TaxHour = 5;
         private static readonly Fix LargestShock = Fix.Ratio(20, 100);
@@ -114,6 +114,7 @@ namespace Tycoon.Sim.World
                 OutsideAccount, Rules.Surprises);
 
             _life.WealthOf = NetWorthOf;
+            _life.RentOf = RentIncome;
 
             Player = _actors.Add(Rules.PlayerName, Role.Player);
             PlayerCash = _ledger.Open(Player, AccountKind.Cash);
@@ -125,6 +126,7 @@ namespace Tycoon.Sim.World
             if (settings.Goods != null) OpenGoods(settings.Goods);
             if (settings.Firms != null && settings.Goods != null) OpenFirms(settings.Firms);
             if (settings.Companies != null) OpenMarket(settings.Companies);
+            if (settings.Map != null) OpenEstate(settings.Map);
         }
 
         /// <summary>Rebuilds a world from a save. The log is checked against its own chain of fingerprints.</summary>
@@ -157,6 +159,7 @@ namespace Tycoon.Sim.World
             s.Group("firms", SyncFirms);
             s.Group("storage", SyncStorage);
             s.Group("market", SyncMarket);
+            s.Group("estate", SyncEstate);
         }
 
         public ulong Seed { get; }
@@ -195,6 +198,7 @@ namespace Tycoon.Sim.World
             StepGoods();
             StepStorage();
             StepFirms();
+            StepEstate();
 
             // Tax first, so that a year is closed before anyone earns in the next one.
             if (_clock.Hour == TaxHour) _taxes.StepDay(_clock.Today, _macro.BaseRate, _macro.PriceLevel, _notices);
@@ -286,6 +290,7 @@ namespace Tycoon.Sim.World
                 HashOf("firms", h => SyncFirms(new HashSync(h))),
                 HashOf("storage", h => SyncStorage(new HashSync(h))),
                 HashOf("market", h => SyncMarket(new HashSync(h))),
+                HashOf("estate", h => SyncEstate(new HashSync(h))),
                 HashOf("commands", h =>
                 {
                     h.Write((long)_log.Count);
@@ -376,6 +381,7 @@ namespace Tycoon.Sim.World
                 case GoPublic c: return ApplyGoPublic(person, c, out message);
                 case FirmCommand c: return ApplyToFirm(person, c, out message);
                 case StorageCommand c: return ApplyToStorage(person, c, out message);
+                case EstateCommand c: return ApplyToEstate(person, c, out message);
                 default:
                     message = "This version of the game does not know that action.";
                     return CommandCode.UnknownCommand;

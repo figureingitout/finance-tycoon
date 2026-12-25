@@ -18,13 +18,13 @@ namespace Tycoon.Sim.World
         private static bool MovesMoney(Command command) =>
             command is ChooseLiving || command is StartCourse || command is SetRetirementShare || command is WithdrawRetirement || command is PayDebt
             || command is PayTaxes || command is TakeLoan || command is OpenCard || command is CloseCard || command is TakeCardCash || command is FileBankruptcy
-            || command is OpenBrokerage || command is PlaceOrder || command is MoveBrokerageCash || command is SetMargin || command is FirmCommand || command is StorageCommand;
+            || command is OpenBrokerage || command is PlaceOrder || command is MoveBrokerageCash || command is SetMargin || command is FirmCommand || command is StorageCommand || command is EstateCommand;
 
         /// <summary>What could be used to pay debts: everything except retirement savings and a home deposit. Businesses count at the price of a quick sale.</summary>
         public Money CanPayWith(Person person)
         {
             Money total = _ledger.Get(person.Cash).Balance + _ledger.Get(person.TaxSavings).Balance + person.Credit.Deposits();
-            total += QuickBusinessWorth(person) + GoodsWorth(person);
+            total += QuickBusinessWorth(person) + GoodsWorth(person) + QuickEstateWorth(person);
             BrokerAccount? account = _broker?.AccountOf(person.Actor);
             if (account != null) return total + Broker.Equity(account);
             return person.HasBrokerage ? total + _ledger.Get(person.Brokerage).Balance : total;
@@ -50,6 +50,7 @@ namespace Tycoon.Sim.World
             }
             person.Credit.Filing = true;
             GiveUpBusinesses(person);
+            GiveUpEstate(person);
             BrokerAccount? account = _broker?.AccountOf(person.Actor);
             DropBids(person.Actor);
             bool sells = account != null && Broker.CloseEverything(account);

@@ -1,0 +1,234 @@
+using System;
+using System.Collections.Generic;
+using Tycoon.Sim.Core;
+
+namespace Tycoon.Sim.Property
+{
+    /// <summary>What an owner outside the game wants for a lot.</summary>
+    public readonly struct Listing
+    {
+        public readonly int Lot;
+
+        /// <summary>True if there is a sign outside. An owner who does not want to sell asks for much more.</summary>
+        public readonly bool ForSale;
+        public readonly Money Asking;
+
+        /// <summary>The lowest price the owner would take. The game never shows it.</summary>
+        internal readonly Money Lowest;
+
+        public Listing(int lot, bool forSale, Money asking, Money lowest)
+        {
+            Lot = lot;
+            ForSale = forSale;
+            Asking = asking;
+            Lowest = lowest;
+        }
+    }
+
+    public enum OfferAnswer
+    {
+        Accepted = 0,
+
+        /// <summary>The owner named a price they would take.</summary>
+        Counter = 1,
+        Refused = 2,
+
+        /// <summary>The owner said no a short while ago.</summary>
+        NotTalking = 3,
+    }
+
+    /// <summary>Buying and selling: listings, offers and auctions.</summary>
+    public sealed partial class Estate
+    {
+        public const int OfferDays = 14;
+        private const int QuietDays = 30;
+        private const int SaleMonths = 6;
+        private const int MonthsOnMarket = 3;
+        private const int FirstAuctionDay = 8;
+        private const int AuctionDays = 18;
+
+        /// <summary>What a buyer who pays at once gives, as a part of the value.</summary>
+        public static readonly Fix QuickPart = Fix.Ratio(85, 100);
+        private static readonly Fix OnMarket = Fix.Ratio(9, 100);
+
+        // ---- Buying ----------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// What the owner of a lot asks today. It follows from the seed and the month, so everyone who looks sees
+        /// the same signs. Only for lots without an owner in the game.
+        /// </summary>
+        public Listing ListingOf(Holding holding)
+        {
+            int month = _today.Year * Months + _today.Month - 1, shift = holding.Lot * 7 % SaleMonths, turn = (month + shift) / SaleMonths;
+            Rng rng = Rng.ForStream(_seed, "sale:" + holding.Lot + ":" + turn);
+            bool newOwner = holding.Since != default && _today.DayNumber - holding.Since.DayNumber < 365;
+            bool forSale = rng.Chance(OnMarket) && (month + shift) % SaleMonths < MonthsOnMarket && !newOwner;
+            Fix ask = forSale ? Fix.Ratio(97 + rng.NextBelow(16), 100) : Fix.Ratio(118 + rng.NextBelow(35), 100);
+            Fix give = Fix.Ratio(930 + rng.NextBelow(71), 1_000);
+            Money value = ValueOf(holding), asking = Rounded(value * ask);
+            return new Listing(holding.Lot, forSale, asking, Rounded(asking * give));
+        }
+
+        /// <summary>Three leading digits, the way prices are written on a sign.</summary>
+        public static Money Rounded(Money amount)
+        {
+            long step = 100_00;
+            while (amount.Cents / step >= 1_000) step *= 10;
+            return Money.FromCents(Math.Max(step, (amount.Cents + step / 2) / step * step));
+        }
+
+        /// <summary>The price at which the owner says yes at once: the one asked, or a lower one named in answer to an offer.</summary>
+        public Money PriceNow(Listing listing)
+        {
+            foreach (Refusal item in _refusals)
+            {
+                if (item.Lot == listing.Lot) return Money.Min(item.Wants, listing.Asking);
+            }
+            return listing.Asking;
+        }
+
+        public bool IsTalking(int lot) => !_refusals.Exists(item => item.Lot == lot);
+
+        /// <summary>Puts an offer to an owner outside the game. After a no, or once a price was named, only that price or more will do for a while.</summary>
+        /// <param name="talks">How much a good negotiator gets off, as a part of the price.</param>
+        public OfferAnswer Ask(Holding holding, Money offer, Fix talks, out Money wants)
+        {
+            Listing listing = ListingOf(holding);
+            wants = PriceNow(listing);
+            if (offer >= wants) return OfferAnswer.Accepted;
+            if (!IsTalking(holding.Lot)) return OfferAnswer.NotTalking;
+            Money lowest = Money.Min(listing.Asking, Rounded(listing.Lowest * (Fix.One - talks)));
+            if (offer >= lowest) return OfferAnswer.Accepted;
+
+            // A fair offer gets a price in return, between the lowest and the one asked.
+            bool isFair = offer >= listing.Asking * Fix.Ratio(85, 100);
+            if (isFair) wants = Rounded((lowest + listing.Asking) * Half);
+            _refusals.Add(new Refusal(holding.Lot, _today.AddDays(QuietDays), wants));
+            return isFair ? OfferAnswer.Counter : OfferAnswer.Refused;
+        }
+
+        // ---- Selling ---------------------------------------------------------------------------------------
+
+        public Money QuickPrice(Holding holding) => ValueOf(holding) * QuickPart;
+
+        /// <summary>How eager buyers are here, as a part of the price: above zero after a good year and below after a bad one.</summary>
+        public Fix MoodAt(Holding holding)
+        {
+            BuildingKind? kind = KindOf(holding);
+            Fix trend = Market.Of(LotMaker.PlaceOf(holding.Lot), kind?.Use ?? 0).Trend;
+            return Fix.Clamp(trend * Fix.Ratio(3, 10), Fix.Ratio(-5, 100), Fix.Ratio(3, 100));
+        }
+
+        private void LookForBuyer(Holding holding, ActorId owner)
+        {
+            if (holding.Offer > Money.Zero && _today > holding.OfferUntil) holding.Offer = Money.Zero;
+            if (!_rng.Chance(Fix.Ratio(35, 100))) return;
+            Money offer = Rounded(ValueOf(holding) * (Fix.Ratio(96, 100) + MoodAt(holding) + _rng.NextNormal() * Fix.Ratio(4, 100)));
+            if (offer >= holding.Asking)
+            {
+                Events.Add(new EstateEvent(EstateEventKind.SaleAgreed, holding, owner, holding.Asking));
+                return;
+            }
+            if (offer <= holding.Offer || offer < holding.Asking * Fix.Ratio(85, 100)) return;
+            holding.Offer = offer;
+            holding.OfferUntil = _today.AddDays(OfferDays);
+            Events.Add(new EstateEvent(EstateEventKind.OfferCame, holding, owner, offer));
+        }
+
+        // ---- Auctions --------------------------------------------------------------------------------------
+
+        public Auction? AuctionOf(int lot) => _auctions.Find(item => item.Lot == lot);
+
+        /// <summary>On the first of each month every city names the lots its banks will sell. There are more of them in bad years.</summary>
+        private void DrawAuctions()
+        {
+            int spare = _macro.PublicGap < Fix.Ratio(-15, 1_000) ? 3 : 2;
+            foreach (City city in _map.Cities)
+            {
+                for (long left = 1 + _rng.NextBelow(spare); left > 0; left--)
+                {
+                    IReadOnlyList<Lot> lots = Lots.In(city.First + (int)_rng.NextBelow(MapSettings.PerCity));
+                    Holding holding = Of(lots[(int)_rng.NextBelow(lots.Count)]);
+                    int day = FirstAuctionDay + (int)_rng.NextBelow(AuctionDays);
+                    if (holding.Owner != null || AuctionOf(holding.Lot) != null || day <= _today.Day) continue;
+                    _auctions.Add(new Auction { Lot = holding.Lot, Day = GameDate.Of(_today.Year, _today.Month, day), Start = Rounded(ValueOf(holding) * Fix.Ratio(65, 100)), Forced = true });
+                }
+            }
+        }
+
+        /// <summary>Puts a person's lot up for auction in a month.</summary>
+        public Auction PutUp(Holding holding, bool forced)
+        {
+            _auctions.RemoveAll(item => item.Lot == holding.Lot);
+            var auction = new Auction { Lot = holding.Lot, Day = _today.AddDays(30), Start = Rounded(ValueOf(holding) * Fix.Ratio(forced ? 65 : 80, 100)), Forced = forced };
+            _auctions.Add(auction);
+            return auction;
+        }
+
+        public void CallOff(int lot) => _auctions.RemoveAll(item => item.Lot == lot);
+
+        public void PlaceBid(Auction auction, ActorId person, Money most)
+        {
+            auction.Bids.RemoveAll(bid => bid.Person == person);
+            if (most > Money.Zero) auction.Bids.Add(new Bid(person, most));
+        }
+
+        /// <summary>True if the person can pay what they bid. The world sets this.</summary>
+        public Func<ActorId, Money, bool>? CanPay { get; set; }
+
+        private void HoldAuctions()
+        {
+            for (int i = 0; i < _auctions.Count; i++)
+            {
+                Auction auction = _auctions[i];
+                if (auction.Day > _today) continue;
+                _auctions.RemoveAt(i--);
+                Hold(auction);
+            }
+        }
+
+        private void Hold(Auction auction)
+        {
+            Holding holding = Find(auction.Lot)!;
+            Money value = ValueOf(holding), best = Money.Zero, second = Money.Zero;
+            ActorId? winner = null;
+            for (long left = 2 + _rng.NextBelow(4); left > 0; left--)
+                Take(null, value * (Fix.Ratio(87, 100) + MoodAt(holding) + _rng.NextNormal() * Fix.Ratio(6, 100)));
+            foreach (Bid bid in auction.Bids)
+            {
+                if (bid.Person != holding.Owner && (CanPay == null || CanPay(bid.Person, bid.Most))) Take(bid.Person, bid.Most);
+            }
+            Money price = Money.Min(best, Money.Max(auction.Start, second + best * Fix.Ratio(1, 200)));
+            bool sold = best >= auction.Start;
+            if (!sold && auction.Forced && holding.Owner != null)
+            {
+                // The bank keeps what nobody wants, at the starting price.
+                sold = true;
+                winner = null;
+                price = auction.Start;
+            }
+            foreach (Bid bid in auction.Bids)
+            {
+                if (!sold || bid.Person != winner) Events.Add(new EstateEvent(EstateEventKind.AuctionLost, holding, bid.Person, sold ? price : Money.Zero));
+            }
+            if (!sold)
+            {
+                if (holding.Owner is ActorId seller) Events.Add(new EstateEvent(EstateEventKind.AuctionFailed, holding, seller, best));
+                return;
+            }
+            if (holding.Owner is ActorId owner) Events.Add(new EstateEvent(EstateEventKind.SaleAgreed, holding, owner, price));
+            if (winner is ActorId person) Events.Add(new EstateEvent(EstateEventKind.AuctionWon, holding, person, price));
+
+            void Take(ActorId? who, Money most)
+            {
+                if (most > best)
+                {
+                    second = best;
+                    best = most;
+                    winner = who;
+                }
+                else if (most > second) second = most;
+            }
+        }
+    }
+}

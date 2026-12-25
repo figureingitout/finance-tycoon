@@ -68,13 +68,6 @@ namespace Tycoon.Sim.World
             HandleFirmEvents();
         }
 
-        private void CountBusinessHours(Person person)
-        {
-            int hours = 0;
-            foreach (Firm firm in Firms.Firms) hours += firm.Owner == person.Actor ? firm.OwnerHours : 0;
-            person.BusinessHours = hours;
-        }
-
         /// <summary>Turns what happened in private businesses into tax records, debts and messages for their owners.</summary>
         private void HandleFirmEvents()
         {
@@ -133,7 +126,7 @@ namespace Tycoon.Sim.World
                 }
             }
             Firms.Events.Clear();
-            foreach (Person person in _life.People) CountBusinessHours(person);
+            foreach (Person person in _life.People) CountHours(person);
         }
 
         private void CountGain(Firm firm, TaxYear year, Money gain)

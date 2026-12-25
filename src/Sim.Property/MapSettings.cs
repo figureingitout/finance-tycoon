@@ -21,6 +21,9 @@ namespace Tycoon.Sim.Property
         /// <summary>What buyers want to earn above a ten-year government bond.</summary>
         public Fix ExtraYield;
 
+        /// <summary>How many months a tenant usually stays.</summary>
+        public int Stay;
+
         /// <summary>How strongly demand follows the city's jobs.</summary>
         public Fix FollowsJobs;
     }
@@ -94,6 +97,33 @@ namespace Tycoon.Sim.Property
         public int First;
     }
 
+    /// <summary>What banks ask for a loan with a building behind it.</summary>
+    public sealed class MortgageTerms
+    {
+        /// <summary>Added to the ten-year government bond.</summary>
+        public Fix Spread;
+
+        /// <summary>Added on top when the borrower does not live there.</summary>
+        public Fix LetExtra;
+
+        /// <summary>The part of an ordinary loan's extra for a weak score that a mortgage carries too.</summary>
+        public Fix ScoreShare;
+
+        /// <summary>A part of the loan, paid at the start.</summary>
+        public Fix Fee;
+
+        /// <summary>The most that all loan payments may take from a month's income.</summary>
+        public Fix MostOfIncome;
+
+        /// <summary>The rent left after costs must be this many times the payment.</summary>
+        public Fix RentCover;
+        public List<int> Years { get; } = new List<int>();
+
+        /// <summary>The largest part of the price, for each band of credit score.</summary>
+        public List<Fix> HomeShare { get; } = new List<Fix>();
+        public List<Fix> LetShare { get; } = new List<Fix>();
+    }
+
     public sealed class MapSettings
     {
         /// <summary>Every city has this many neighborhoods.</summary>
@@ -106,6 +136,7 @@ namespace Tycoon.Sim.Property
         /// <summary>Parts of the price, paid to agents, lawyers and the land office.</summary>
         public Fix BuyingFee;
         public Fix SellingFee;
+        public MortgageTerms Mortgages { get; } = new MortgageTerms();
         public List<SpaceUse> Uses { get; } = new List<SpaceUse>();
         public List<BuildingKind> Buildings { get; } = new List<BuildingKind>();
         public List<Character> Characters { get; } = new List<Character>();

@@ -84,6 +84,14 @@ namespace Tycoon.Sim.World
                 case "go_public": return new GoPublic(0, "", default, 0);
                 case "rename_firm": return new RenameFirm(0, "");
                 case "set_firm_tax": return new SetFirmTax(0, false);
+                case "buy_lot": return new BuyLot(0, default, default, 0, false);
+                case "bid_at_auction": return new BidAtAuction(0, default);
+                case "sell_lot": return new SellLot(0, default);
+                case "close_sale": return new CloseSale(0, default);
+                case "set_letting": return new SetLetting(0, false, default, default, false);
+                case "repair_lot": return new RepairLot(0);
+                case "move_into": return new MoveInto(0);
+                case "take_mortgage": return new TakeMortgage(0, default, 0);
                 default: return null;
             }
         }

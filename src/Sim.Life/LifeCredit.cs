@@ -53,6 +53,9 @@ namespace Tycoon.Sim.Life
         /// <summary>Everything someone owns less everything they owe. The world sets this, because it also knows their investments.</summary>
         public Func<Person, Money>? WealthOf { get; set; }
 
+        /// <summary>What a lender counts of the rent a person takes in during a year. The world sets this.</summary>
+        public Func<Person, Money>? RentOf { get; set; }
+
         public CreditScore ScoreOf(Person person, GameDate today) => CreditScore.Of(person.Credit, today, person.Overdue.Count > 0);
 
         /// <summary>What lenders count as a year's income: pay, planned side work and a small part of what the person owns.</summary>
@@ -64,6 +67,7 @@ namespace Tycoon.Sim.Life
                 SideWorkInfo work = _settings.FindSideWork(side.Id)!;
                 total += SideHourlyPay(person, work, side.HoursWorked) * Fix.FromInt(side.WeeklyHours * 52L) * (Fix.One - work.CostShare);
             }
+            if (RentOf != null) total += RentOf(person);
             if (WealthOf != null) total += Money.Max(Money.Zero, WealthOf(person)) * _settings.Credit.WealthAsIncome;
             return total;
         }
@@ -113,7 +117,7 @@ namespace Tycoon.Sim.Life
             {
                 if (account.IsClosed) continue;
                 monthly -= MonthlyPayment(account);
-                if (account.Kind != CreditKind.StudentLoan) unsecured += account.Balance;
+                if (account.Kind != CreditKind.StudentLoan && account.Kind != CreditKind.Mortgage) unsecured += account.Balance;
             }
             if (monthly <= Money.Zero) return new CreditOffer("Your loan payments already take up too much of your income.", Money.Zero, rate);
 

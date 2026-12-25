@@ -45,6 +45,9 @@ namespace Tycoon.Sim.Core
 
         /// <summary>News about a route. Nobody gets a notice of it; it only sorts the news.</summary>
         Freight = 13,
+
+        /// <summary>A lot the person owns or bid for. The notice's listing is the number of the lot.</summary>
+        Property = 14,
     }
 
     /// <summary>Something that happened to one person, in words ready to show. The simulation never reads these back.</summary>
