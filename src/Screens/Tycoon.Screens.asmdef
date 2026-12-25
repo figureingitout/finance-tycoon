@@ -3,6 +3,7 @@
   "rootNamespace": "Tycoon.Screens",
   "references": [
     "Tycoon.Charts",
+    "Tycoon.Content",
     "Tycoon.Service",
     "Tycoon.Sim.Core",
     "Tycoon.Sim.Life",

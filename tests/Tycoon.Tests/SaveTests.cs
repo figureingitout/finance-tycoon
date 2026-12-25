@@ -368,11 +368,19 @@ public class SaveTests
     }
 
     [Fact]
+    public void The_phones_save_check_passes_and_cleans_up()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "tycoon-" + Guid.NewGuid().ToString("N"));
+        Assert.StartsWith("Saves passed: ", SaveCheck.Run(TestPack.Modern, folder));
+        Assert.False(Directory.Exists(folder));
+    }
+
+    [Fact]
     public void A_fifty_year_save_is_small()
     {
         GameWorld world = ScriptedRun.Play(8, TestPack.Modern.Settings, 50);
         byte[] bytes = SaveFile.Create(new SaveHeader { EraId = "modern" }, world, false).ToBytes();
         Assert.True(world.Log.Count > 5_000);
-        Assert.InRange(bytes.Length, 1, 2_000_000);
+        Assert.True(bytes.Length < 1_000_000, bytes.Length + " bytes");
     }
 }

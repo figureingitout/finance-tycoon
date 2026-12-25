@@ -61,7 +61,7 @@ jobs:
           targetPlatform: iOS
           buildMethod: Tycoon.App.Editor.PhoneBuild.Run
           versioning: Custom
-          version: 0.1.0
+          version: 0.2.0
           customParameters: -bundleId ${{ env.BUNDLE_ID }} -buildNumber ${{ github.run_number }}.${{ github.run_attempt }}
       # An archive keeps the "may run" marks on Unity's scripts, which a plain upload loses.
       - run: tar -czf xcode-project.tar.gz -C build/iOS iOS
@@ -91,6 +91,9 @@ jobs:
           cp app/ios/icon.png app/ios/Contents.json "$icons/"
           # The app has no encryption of its own, so Apple does not need to ask about it on every build.
           plutil -replace ITSAppUsesNonExemptEncryption -bool NO iOS/Info.plist
+          # Lets the player reach copies of their saves in the Files app.
+          plutil -replace UIFileSharingEnabled -bool YES iOS/Info.plist
+          plutil -replace LSSupportsOpeningDocumentsInPlace -bool YES iOS/Info.plist
       # Signing happens in the next step. Signing here too would need a registered test iPhone.
       - name: Compile
         run: |

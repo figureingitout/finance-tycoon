@@ -38,7 +38,8 @@ namespace Tycoon.Charts
     public static class ChartBuilder
     {
         /// <param name="visible">How many of the newest candles to show. Earlier ones only feed the averages.</param>
-        public static Drawing Candles(string title, IReadOnlyList<ChartCandle> candles, int visible, float width, float height, float textSize)
+        /// <param name="period">What the shown change covers, such as "past day".</param>
+        public static Drawing Candles(string title, string period, IReadOnlyList<ChartCandle> candles, int visible, float width, float height, float textSize)
         {
             RequireSize(width, height, textSize);
             int first = Math.Max(0, candles.Count - Math.Max(1, visible));
@@ -74,7 +75,7 @@ namespace Tycoon.Charts
                 busiest = Math.Max(busiest, candles[i].Volume);
             }
 
-            var drawing = new Drawing(width, height, Describe(title, candles, first, rsi[rsi.Length - 1], support, resistance));
+            var drawing = new Drawing(width, height, Describe(title, period, candles, first, rsi[rsi.Length - 1], support, resistance));
             float gap = textSize;
             float axis = textSize * 4.2f;
             float left = gap, right = width - axis;
@@ -86,7 +87,7 @@ namespace Tycoon.Charts
             var strength = new Scale(0, 100, headerBottom + body * 0.89f, bottom - textSize * 0.4f);
 
             drawing.Boxes.Add(new BoxShape(0, 0, width, height, Ink.Panel));
-            Header(drawing, title, candles, first, left, gap, textSize);
+            Header(drawing, title, period, candles, first, left, gap, textSize);
             Grid(drawing, price, left, right, textSize);
 
             float slot = (right - left) / count;
@@ -174,12 +175,12 @@ namespace Tycoon.Charts
             return drawing;
         }
 
-        private static void Header(Drawing drawing, string title, IReadOnlyList<ChartCandle> candles, int first, float left, float top, float textSize)
+        private static void Header(Drawing drawing, string title, string period, IReadOnlyList<ChartCandle> candles, int first, float left, float top, float textSize)
         {
             double start = candles[first].Open, last = candles[candles.Count - 1].Close;
             double change = last - start;
             string sign = change >= 0 ? "\u25B2 +" : "\u25BC -";
-            string text = sign + Math.Abs(change).ToString("0.00", CultureInfo.InvariantCulture) + " (" + Percent(Math.Abs(change) / start) + ")";
+            string text = sign + Math.Abs(change).ToString("0.00", CultureInfo.InvariantCulture) + " (" + Percent(Math.Abs(change) / start) + ") " + period;
             drawing.Labels.Add(new LabelShape(left, top + textSize * 0.5f, textSize, title, Ink.QuietText, TextAlign.Left));
             drawing.Labels.Add(new LabelShape(left, top + textSize * 2.2f, textSize * 1.9f, Price(last), Ink.Text, TextAlign.Left));
             drawing.Labels.Add(new LabelShape(left, top + textSize * 3.9f, textSize, text, change >= 0 ? Ink.Up : Ink.Down, TextAlign.Left));
@@ -229,7 +230,7 @@ namespace Tycoon.Charts
             return drawing;
         }
 
-        private static string Describe(string title, IReadOnlyList<ChartCandle> candles, int first, double? rsi, double? support, double? resistance)
+        private static string Describe(string title, string period, IReadOnlyList<ChartCandle> candles, int first, double? rsi, double? support, double? resistance)
         {
             ChartCandle start = candles[first], end = candles[candles.Count - 1];
             double low = double.MaxValue, high = double.MinValue;
@@ -241,7 +242,7 @@ namespace Tycoon.Charts
             double change = (end.Close - start.Open) / start.Open;
             string direction = change > 0 ? "up " : change < 0 ? "down " : "unchanged, ";
             string text = title + ", " + start.Label + " to " + end.Label + ". Last price " + Price(end.Close) + ", " + direction
-                + Percent(Math.Abs(change)) + ". Low " + Price(low) + ", high " + Price(high) + ".";
+                + Percent(Math.Abs(change)) + ", " + period + ". Low " + Price(low) + ", high " + Price(high) + ".";
             if (support != null) text += " Support near " + Price(support.Value) + ".";
             if (resistance != null) text += " Resistance near " + Price(resistance.Value) + ".";
             if (rsi != null) text += " RSI " + rsi.Value.ToString("0", CultureInfo.InvariantCulture) + ".";

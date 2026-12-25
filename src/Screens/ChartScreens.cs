@@ -24,7 +24,8 @@ namespace Tycoon.Screens
                 string label = range == ChartRange.Day ? c.Hour + ":00" : Label(c.Date, range == ChartRange.Year);
                 candles.Add(new ChartCandle(label, c.Open / 10000.0, c.High / 10000.0, c.Low / 10000.0, c.Close / 10000.0, c.Volume));
             }
-            return ChartBuilder.Candles(title, candles, shown.Count, width, height, textSize);
+            string period = "past " + range.ToString().ToLowerInvariant();
+            return ChartBuilder.Candles(title, period, candles, shown.Count, width, height, textSize);
         }
 
         /// <summary>Inflation, unemployment and the base rate at the start of each month, as the public knew them.</summary>
