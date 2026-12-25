@@ -98,6 +98,7 @@ namespace Tycoon.Sim.World
             else if (weekday && Hour >= GameClock.MarketOpenHour && Hour < GameClock.MarketCloseHour)
             {
                 if (Hour == GameClock.MarketOpenHour) Exchange.Open();
+                Companies.StepHour(Today);
                 _crowd!.TradeHour(Hour);
                 Broker.StepHour();
                 _index.Update(Exchange.Listings, Today, Hour, 0);

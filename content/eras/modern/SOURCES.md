@@ -20,7 +20,7 @@ Real 2027 US rules for a single person, simplified.
 | Income brackets, standard deduction and long-term gain brackets for 2027 | [IRS Revenue Procedure 2026-35](https://www.irs.gov/pub/irs-drop/rp-26-35.pdf) |
 | Workplace retirement limit ($25,500), Social Security limit ($192,300), Social Security, Medicare and extra Medicare rates | [2027 limits, quoting IRS Notice 2026-66 and the Social Security Administration](https://www.financewonk.com/references/annual-limits-2027) |
 
-Design choices: the 4.5% local income rate, 7% sales tax and 1% property tax are single stand-ins for state and city taxes that really vary by place. The late fee (0.5% a month) has no upper limit in the game. Late interest is 3 points above the base rate. All dollar limits rise with prices, though in real life a few never do. Marriage, tax credits, itemized deductions, the extra tax on investment income and the penalty for early retirement withdrawals are left out. The corporate and property rates are not used until companies and buildings arrive.
+Design choices: the 4.5% local income rate, 7% sales tax and 1% property tax are single stand-ins for state and city taxes that really vary by place. The late fee (0.5% a month) has no upper limit in the game. Late interest is 3 points above the base rate. All dollar limits rise with prices, though in real life a few never do. Marriage, tax credits, itemized deductions, the extra tax on investment income and the penalty for early retirement withdrawals are left out. The property rate is not used until buildings arrive. Interest on a broker loan cannot be deducted, and there is no rule against selling at a loss and buying straight back.
 
 ## Pay, in `life.json`
 
@@ -31,3 +31,11 @@ Starting pay is the US average for each job in May 2025, raised 5% and rounded, 
 These are design choices for one young person sharing or renting cheaply. For scale, the average US household spent $81,905 in 2025, including $17,626 on shelter, $10,633 on food and $13,492 on transport ([Consumer Expenditures 2025](https://www.bls.gov/news.release/archives/cesan_10292026.htm)).
 
 Experience, study time, course prices, side work, events and the odds of being hired or laid off are design choices. Careers move faster than in real life on purpose.
+
+## Companies, in `companies.json`
+
+All sixty companies are fictional, with made-up names. To give them believable proportions, the starting share price, number of shares, yearly sales and profit margin of 35 of them were set from rounded public figures for large companies in the same kind of business, collected in December 2026 from [Stock Analysis](https://stockanalysis.com), [ChartRow](https://chartrow.com/lists/biggest-companies-by-net-income) and [DataHub](https://datahub.io). A few of those were estimated where no recent figure was found. The other 25 were made up from nothing.
+
+Everything else about them is a design choice: how costs split into materials, wages, research and selling, and their cash, debt, property, growth, risk and dividends. From the first day of a game each company goes its own way.
+
+`share_premium`, the extra yearly return people want for owning shares, is 4.2%. It was set so that shares cost a normal multiple of profit at the start.

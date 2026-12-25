@@ -34,6 +34,10 @@ namespace Tycoon.Sim.Companies
 
         private static readonly Fix RootDays = Fix.FromRaw(19_104_973_174); // The square root of 365.
         private static readonly Fix Quarter = Fix.Ratio(1, 4);
+
+        // Squared, one night and eight trading hours add up to one whole day.
+        private static readonly Fix Overnight = Fix.Ratio(6, 10);
+        private static readonly Fix EachHour = Fix.Ratio(282_843, 1_000_000);
         private static readonly Fix Half = Fix.Ratio(1, 2);
         private static readonly Fix StoryChance = Fix.Ratio(14, 10 * DaysInYear);
         private static readonly Fix NarrowestSpread = Fix.Ratio(2, 100);
@@ -146,13 +150,14 @@ namespace Tycoon.Sim.Companies
         /// <summary>Early every morning. Closes the books when a quarter has ended and publishes results that are due.</summary>
         public void StepDay(GameDate today, List<CompanyNews> news)
         {
-            MoveMoods();
+            MoveMoods(Overnight);
             bool newQuarter = today.Day == 1 && (today.Month - 1) % 3 == 0;
             for (int i = 0; i < _companies.Count; i++)
             {
                 Company c = _companies[i];
                 if (newQuarter && !IsClosed(c, today.AddDays(-1))) CloseQuarter(c, today.AddDays(-1), i);
                 MoveCompany(c);
+                MoveFeelings(c, Overnight);
                 if (_rng.Chance(StoryChance)) TellStory(c, i, news);
                 if (c.Waiting != null && today >= c.NextReport) Publish(c, i, today, news);
                 c.Value = ValueNow(c, today);
@@ -170,12 +175,13 @@ namespace Tycoon.Sim.Companies
 
         private static Fix PerDay(Fix yearly) => Fix.FromRaw(yearly.Raw / DaysInYear);
 
-        private void MoveMoods()
+        private void MoveMoods(Fix part)
         {
             // Now and then a day is far bigger than usual, as in real markets.
             Fix swing = _rng.Chance(Fix.Ratio(1, 90)) ? MarketSwing * Fix.FromInt(3) : MarketSwing;
-            _marketMood += Daily(swing) - PerDay(_marketMood * MarketFade);
-            for (int i = 0; i < _sectorMoods.Length; i++) _sectorMoods[i] += Daily(SectorSwing) - PerDay(_sectorMoods[i] * MarketFade);
+            Fix fade = MarketFade * (part * part);
+            _marketMood += Daily(swing * part) - PerDay(_marketMood * fade);
+            for (int i = 0; i < _sectorMoods.Length; i++) _sectorMoods[i] += Daily(SectorSwing * part) - PerDay(_sectorMoods[i] * fade);
         }
 
         private void MoveCompany(Company c)
@@ -188,8 +194,26 @@ namespace Tycoon.Sim.Companies
             c.SeenTrend = MoveTrend(c.SeenTrend, _macro.PotentialGrowth + _macro.LastPublished(MacroNewsKind.Inflation) + c.SeenGrowth, Fix.Zero);
             c.SeenGap -= PerDay(c.SeenGap * MarginFade);
             c.SeenGrowth -= PerDay(c.SeenGrowth * GrowthFade);
-            c.Outlook += Daily(OutlookSwing * risk) - PerDay(c.Outlook * OutlookFade);
-            c.Mood += Daily(MoodSwing * risk) - PerDay(c.Mood * MoodFade);
+            c.Outlook -= PerDay(c.Outlook * OutlookFade);
+            c.Mood -= PerDay(c.Mood * MoodFade);
+        }
+
+        private void MoveFeelings(Company c, Fix part)
+        {
+            Fix risk = c.Settings.Risk * part;
+            c.Outlook += Daily(OutlookSwing * risk);
+            c.Mood += Daily(MoodSwing * risk);
+        }
+
+        /// <summary>News and feelings also move while the market is open, a little each hour.</summary>
+        public void StepHour(GameDate today)
+        {
+            MoveMoods(EachHour);
+            foreach (Company c in _companies)
+            {
+                MoveFeelings(c, EachHour);
+                c.Value = ValueNow(c, today);
+            }
         }
 
         private static Fix MoveTrend(Fix trend, Fix yearlyGrowth, Fix swing) =>
@@ -386,6 +410,9 @@ namespace Tycoon.Sim.Companies
             c.DividendsThisQuarter += paid;
             c.LastDividend = today;
             c.NextDividend = c.NextDividend.AddDays(91).NextWorkday();
+
+            // Today's value still counted the money that has just left. Buyers this morning do not get it.
+            c.Value = ValueNow(c, today);
         }
 
         /// <summary>Shares a company buys back stop existing.</summary>

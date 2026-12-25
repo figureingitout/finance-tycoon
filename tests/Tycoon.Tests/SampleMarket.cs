@@ -1,13 +1,12 @@
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Markets;
 
-namespace Tycoon.Screens
+namespace Tycoon.Tests
 {
     /// <summary>
-    /// Made-up prices for testing the chart until real order books arrive in milestone (c). It is not part of
-    /// the simulation, and screens must label it as sample data.
+    /// Made-up prices for testing charts and price history without running a whole market.
     /// </summary>
-    public static class SampleMarket
+    internal static class SampleMarket
     {
         public static CandleSeries Create(ulong seed, GameDate lastDay, int days)
         {

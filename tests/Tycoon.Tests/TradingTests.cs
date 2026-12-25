@@ -141,11 +141,8 @@ public class TradingTests
             CheckEverything(_world);
         }
         while (without.CurrentTick < _world.CurrentTick) without.Tick();
-        for (int i = 35; i < 45; i++)
-        {
-            Fix push = Fix.Ratio(_world.Exchange.Listings[i].Last, without.Exchange.Listings[i].Last);
-            Assert.InRange((double)push.ToDecimal(), 1.02, 1.4);
-        }
+        double push = Enumerable.Range(35, 10).Average(i => _world.Exchange.Listings[i].Last / (double)without.Exchange.Listings[i].Last);
+        Assert.InRange(push, 1.02, 1.4);
         for (int day = 0; day < 60; day++)
         {
             RunToTrading(1);

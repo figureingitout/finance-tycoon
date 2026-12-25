@@ -41,7 +41,7 @@ namespace Tycoon.Sim.Actors
         };
 
         private static readonly Fix DailyTurnover = Fix.Ratio(35, 10_000);
-        private static readonly Fix Eagerness = Fix.FromInt(6);
+        private static readonly Fix Eagerness = Fix.FromInt(3);
         private static readonly Fix OpinionSwing = Fix.Ratio(3, 1000);
         private static readonly Fix OpinionStays = Fix.Ratio(97, 100);
         private static readonly Fix WantedMargin = Fix.Ratio(4, 1000);
