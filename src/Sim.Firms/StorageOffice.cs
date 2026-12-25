@@ -4,6 +4,8 @@ using Tycoon.Sim.Core;
 using Tycoon.Sim.Goods;
 using Tycoon.Sim.Ledger;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tycoon.Tests")]
+
 namespace Tycoon.Sim.Firms
 {
     /// <summary>One good that a person keeps in one region.</summary>
@@ -233,7 +235,7 @@ namespace Tycoon.Sim.Firms
             }
             if (!_goods.Fits(route, good, amount))
             {
-                message = "That is more than the route can take for one customer in a day. Send less, or go another way.";
+                message = "That is more than the route can still take today. Send less, or go another way.";
                 return FirmOutcome.OutOfRange;
             }
             Money price = _goods.CostToSend(good, route, amount), cash = _ledger.Get(account).Balance;
@@ -374,7 +376,7 @@ namespace Tycoon.Sim.Firms
             item.Cost += cost;
         }
 
-        private static Money CostPart(KeptGood item, long amount) => amount >= item.Amount ? item.Cost : Money.FromCents(WideMath.MulDiv(item.Cost.Cents, amount, item.Amount));
+        public static Money CostPart(KeptGood item, long amount) => amount >= item.Amount ? item.Cost : Money.FromCents(WideMath.MulDiv(item.Cost.Cents, amount, item.Amount));
 
         private void SellPart(StorageRoom room, KeptGood item, long amount, StorageEventKind why)
         {
@@ -410,7 +412,7 @@ namespace Tycoon.Sim.Firms
             return number + " " + (amount == 1_000 ? good.Unit : Many(good.Unit));
         }
 
-        private static string Many(string unit)
+        public static string Many(string unit)
         {
             if (unit.StartsWith("square ", StringComparison.Ordinal) || unit.StartsWith("cubic ", StringComparison.Ordinal)) return unit + "s";
             if (unit == "thousand" || unit == "million BTU" || unit.EndsWith("feet", StringComparison.Ordinal)) return unit;

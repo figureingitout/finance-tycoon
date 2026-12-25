@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Tycoon.Sim.Assets;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Goods;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.World;
 
@@ -113,6 +114,9 @@ namespace Tycoon.Service
             {
                 foreach (GoodUse use in company.Settings.Uses) view.Uses.Add(new GoodLink(world.Goods.Settings.Goods[use.Good].Id, world.Goods.Settings.Goods[use.Good].Name, use.Share));
                 foreach (GoodUse use in company.Settings.Makes) view.Makes.Add(new GoodLink(world.Goods.Settings.Goods[use.Good].Id, world.Goods.Settings.Goods[use.Good].Name, use.Share));
+                FreightSettings freight = world.Goods.Settings.Freight;
+                foreach (GoodUse use in company.Settings.Carries)
+                    view.Carries.Add(use.Good < freight.Ways.Count ? new GoodLink(freight.Ways[use.Good].Id, freight.Ways[use.Good].Name + " freight", use.Share) : new GoodLink("storage", "Storage", use.Share));
                 GoodsReader.SortByShare(view.Uses);
                 GoodsReader.SortByShare(view.Makes);
             }

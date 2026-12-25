@@ -20,7 +20,7 @@ namespace Tycoon.Screens
         {
             GoodsView goods = await _kit.Game.GetGoodsAsync();
             page.Text("goods-means", "What companies buy and make. When a material gets dear, everyone who needs it earns less. Your own businesses buy at these prices too.");
-            page.Actions("goods-more", _kit.Sheet("How goods work", "How goods work", "term:good", ButtonStyle.Quiet));
+            page.Actions("goods-more", _kit.Go("Freight and storage", "Open freight and storage", "freight"), _kit.Sheet("How goods work", "How goods work", "term:good", ButtonStyle.Quiet));
             string group = "";
             int shown = 0;
             foreach (GoodQuote good in goods.Goods)
@@ -73,6 +73,17 @@ namespace Tycoon.Screens
                 .Add("In store", Words.Whole(good.DaysInStore) + " days of sales", _kit.Term("days_in_store")).Add("Normal", good.NormalDaysInStore + " days of sales", _kit.Term("days_in_store"))
                 .Add("Over a year", Words.Signed(good.YearChange), null, Words.ToneOf(good.YearChange)));
 
+            if (quote.CanKeep)
+            {
+                List<KeptView> kept = (await _kit.Game.GetFreightAsync()).Kept.FindAll(item => item.Good == id);
+                if (kept.Count > 0) page.Heading("Yours in store", _kit.Go("All", "Open freight and storage", "freight"));
+                foreach (KeptView item in kept)
+                {
+                    page.Add("kept " + item.RegionId, new RowItem { Title = item.Region, Detail = item.Amount, Value = Words.Money(item.Worth), Tap = _kit.Go("Open", "Open your " + item.Name + " in " + item.Region, "kept:" + id + ":" + item.RegionId) });
+                }
+                page.Footer.Add(_kit.Go("Buy to keep", "Buy " + quote.Name.ToLowerInvariant() + " to keep", "keep:" + id, ButtonStyle.Main));
+            }
+
             AddGoods(page, "Made from", "from", good.MadeFrom, "of its price", "It comes straight from the ground, forest or field.");
             AddGoods(page, "Needed for", "into", good.UsedIn, "of their price", "No other good on this list needs it.");
             AddCompanies(page, "Listed companies that make it", "maker", good.Makers, "of its sales");
@@ -100,8 +111,10 @@ namespace Tycoon.Screens
         /// <summary>What a listed company buys and makes, on its own page.</summary>
         public static void AddLinks(Page page, ScreenKit kit, CompanyView company)
         {
-            if (company.Uses.Count + company.Makes.Count == 0) return;
+            if (company.Uses.Count + company.Makes.Count + company.Carries.Count == 0) return;
             page.Heading("What it makes and buys");
+            foreach (GoodLink link in company.Carries)
+                page.Add("carries " + link.Id, new RowItem { Title = link.Name, Detail = "It sells this: " + Words.Percent(link.Share, "0") + " of its sales", Tap = kit.Go("Open", "Open freight and storage", "freight") });
             foreach (GoodLink link in company.Makes)
                 page.Add("makes " + link.Id, new RowItem { Title = link.Name, Detail = "It makes this: " + Words.Percent(link.Share, "0") + " of its sales", Tap = kit.Go("Open", "Open " + link.Name, "good:" + link.Id) });
             foreach (GoodLink link in company.Uses)

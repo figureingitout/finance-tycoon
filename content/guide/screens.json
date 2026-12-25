@@ -452,7 +452,7 @@
     {
       "id": "good",
       "title": "One good",
-      "text": "The price at the top is the average of the country. The chart shows three months or five years.\nBelow you see where it is made, what it is made from and who needs it. If a material on the way to it gets dear, this usually follows a few weeks later.\nYou do not buy goods here. Your businesses buy what they need.",
+      "text": "The price at the top is the average of the country. The chart shows three months or five years.\nBelow you see where it is made, what it is made from and who needs it. If a material on the way to it gets dear, this usually follows a few weeks later.\nYour businesses buy what they need by themselves. You can also buy goods to keep, and sell them later or in another region.",
       "terms": [
         {
           "id": "good"
@@ -462,6 +462,61 @@
         },
         {
           "id": "days_in_store"
+        }
+      ]
+    },
+    {
+      "id": "freight",
+      "title": "Freight and storage",
+      "text": "At the top is what you keep and what is on the way. Below are the price of storage in each region and every route between them.\nA route's price is compared with its usual price. It rises when the route is full, when something blocks it and when diesel is dear.\nTap a route to see what it carries and how its price has moved.",
+      "terms": [
+        {
+          "id": "storage"
+        },
+        {
+          "id": "freight_price"
+        }
+      ]
+    },
+    {
+      "id": "route",
+      "title": "One route",
+      "text": "How dear freight is on this route, how long a trip takes and how full it is. Loads go both ways.\nSnow, strikes and full ports block a route now and then. Loads that are already on it come late, and new ones take longer until it is clear.\nThe goods it carries can get dear where they do not arrive.",
+      "terms": [
+        {
+          "id": "freight_price"
+        }
+      ]
+    },
+    {
+      "id": "keep",
+      "title": "Buying goods to keep",
+      "text": "Pick a region and an amount. The cheapest region is chosen for you.\nYou pay the price, a little more for large amounts, and the dealer's fee. After that you pay rent for the room every month. Some goods go bad with time.\nYou earn only if the price rises by more than all of that. Many times it does not.",
+      "terms": [
+        {
+          "id": "storage"
+        },
+        {
+          "id": "dealers_fee"
+        },
+        {
+          "id": "spoils"
+        }
+      ]
+    },
+    {
+      "id": "kept",
+      "title": "Goods in store",
+      "text": "What you keep in one region, what it cost and what it would bring today.\nYou can sell all or part of it here, or send it to a region that pays more. Each way to send it shows its price, the day it arrives and what the goods would sell for there today.\nA gain counts as income for tax. A loss can lower your tax.",
+      "terms": [
+        {
+          "id": "storage"
+        },
+        {
+          "id": "dealers_fee"
+        },
+        {
+          "id": "freight_price"
         }
       ]
     },
@@ -551,13 +606,26 @@
     {
       "id": "firmgoods",
       "title": "Materials",
-      "text": "What the business needs, today's price in its region and how long its store lasts.\nBuy ahead when a price is low. Fix a price when a jump would hurt. Both tie up money or bind you, so neither is always right.",
+      "text": "What the business needs, today's price in its region and how long its store lasts.\nBuy ahead when a price is low. Order from another region when it is cheaper there, even with the trip. Fix a price when a jump would hurt. Both tie up money or bind you, so neither is always right.",
       "terms": [
         {
           "id": "good"
         },
         {
           "id": "supply_contract"
+        }
+      ]
+    },
+    {
+      "id": "firmorder",
+      "title": "Order from another region",
+      "text": "Every way to get this material from somewhere else, cheapest first. Each price includes the goods and the trip.\nThe business pays now and gets the load on the day shown. If something blocks the route, it comes later, so do not order when the store is almost empty.",
+      "terms": [
+        {
+          "id": "freight_price"
+        },
+        {
+          "id": "good"
         }
       ]
     },

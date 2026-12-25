@@ -71,6 +71,12 @@
       "screen": "firmplan",
       "title": "Small steps",
       "text": "Change one or two things at a time. Then you can see in the next results what they did."
+    },
+    {
+      "id": "keep_goods",
+      "screen": "keep",
+      "title": "Buying to keep",
+      "text": "Look at the five-year chart first. Buying makes sense when the price is far below what it usually was, not only because it fell this month."
     }
   ]
 }

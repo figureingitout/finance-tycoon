@@ -115,7 +115,7 @@ namespace Tycoon.Content
             foreach (FieldReader item in file.Items("routes", 1, 400))
             {
                 string way = item.Text("way"), from = item.Text("from"), to = item.Text("to");
-                var route = new RouteSettings { Way = all.Find(way), From = goods.FindRegion(from), To = goods.FindRegion(to), Days = item.WholeNumber("days", 1, 90), Cost = item.Rate("cost", 0.1m, 10m) };
+                var route = new RouteSettings { Id = way + "-" + from + "-" + to, Way = all.Find(way), From = goods.FindRegion(from), To = goods.FindRegion(to), Days = item.WholeNumber("days", 1, 90), Cost = item.Rate("cost", 0.1m, 10m) };
                 if (route.Way < 0) item.Problem("way", "names \"" + way + "\", which is not one of the ways");
                 if (route.From < 0) item.Problem("from", "names \"" + from + "\", which is not a region");
                 if (route.To < 0) item.Problem("to", "names \"" + to + "\", which is not a region");

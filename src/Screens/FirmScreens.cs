@@ -131,6 +131,7 @@ namespace Tycoon.Screens
                 .Add("Busy last quarter", Words.Percent(busy, "0"), _kit.Term("busy")).Add("Quality", OfUsual(firm.Quality), _kit.Term("firm_quality"), ToneOfUsual(firm.Quality))
                 .Add("Reputation", OfUsual(firm.Reputation), _kit.Term("firm_reputation"), ToneOfUsual(firm.Reputation)).Add("Mood of the staff", OfUsual(firm.Morale), _kit.Term("morale"), ToneOfUsual(firm.Morale)));
 
+            AddCarrying(page, firm);
             page.Heading("Decide");
             Row(page, "firmplan", about, "Prices, pay and spending", firm.Automatic ? (firm.Manager.Length == 0 ? "Your staff adjust it" : firm.Manager + " adjusts it") + " every quarter" : "You decide");
             Row(page, "firmboss", about, "Who runs it", firm.Manager.Length > 0 ? firm.Manager + ", " + Words.Money(firm.ManagerPay) + " a year" : "You, " + firm.OwnerHours + " hours a week");
@@ -140,6 +141,16 @@ namespace Tycoon.Screens
             Row(page, "firmsell", about, "Sell, rename or close", "About " + Words.Money(quote.Worth));
             AddReports(page, firm);
             page.Text("note", Words.Disclaimer);
+        }
+
+        /// <summary>For businesses that carry or keep goods for others: how that trade is going where they are.</summary>
+        private void AddCarrying(Page page, FirmView firm)
+        {
+            if (firm.Carries.Length == 0) return;
+            page.Heading(firm.Carries + " in " + firm.Quote.Region, _kit.Go("Routes", "Open freight and storage", "freight"));
+            var figures = page.Add("carrying", new FiguresItem().Add("Going price", FreightScreens.Against(firm.CarryRate), _kit.Term("freight_price")));
+            if (firm.CarryTraffic > Fix.Zero) figures.Add("To carry", OfUsual(firm.CarryTraffic));
+            page.Text("carrying-means", firm.CarryTraffic > Fix.Zero ? "It earns the going price. When you send goods or order materials on its routes, it carries them for you." : "It earns the going price, which rises when stores in the region are full.");
         }
 
         private void Row(Page page, string screen, string number, string title, string detail) =>
@@ -172,6 +183,7 @@ namespace Tycoon.Screens
                 .Add("Quality", OfUsual(firm.Quality), _kit.Term("firm_quality"), ToneOfUsual(firm.Quality)).Add("Reputation", OfUsual(firm.Reputation), _kit.Term("firm_reputation"), ToneOfUsual(firm.Reputation)));
             page.Text("boss", firm.Manager.Length > 0 ? firm.Manager + " runs it and stays."
                 : "The owner runs it alone, without pay. You would have to pay a manager from " + Words.Money(firm.Managers[0].YearlyPay) + " a year, or run it yourself for about " + firm.HoursNeeded + " hours a week.", Tone.Normal);
+            AddCarrying(page, firm);
             if (firm.Materials.Count > 0)
             {
                 page.Heading("What it needs");
@@ -343,7 +355,13 @@ namespace Tycoon.Screens
             if (firm == null) return;
             int id = firm.Quote.Number;
             page.Subtitle = "Materials";
-            page.Text("about", "The store is refilled at the day's price. You can buy ahead when something is cheap, or fix a price with a supplier.");
+            page.Text("about", "The store is refilled at the day's price. You can buy ahead when something is cheap, order it from another region, or fix a price with a supplier. The business has room for 60 days of each. More than that costs rent.");
+            if (firm.ExtraRoom > Money.Zero) page.Row("extra-room", "Rent for large stores", "For what is above 60 days", Words.Money(firm.ExtraRoom) + " a month");
+            if (firm.Loads.Count > 0)
+            {
+                page.Heading("On the way", _kit.Go("Routes", "Open freight and storage", "freight"));
+                foreach (LoadView load in firm.Loads) FreightScreens.AddLoad(page, _kit, load, firm.Today);
+            }
             if (firm.Materials.Count == 0) page.Text("none", "It needs none that are followed one by one.");
             else
             {
@@ -365,9 +383,10 @@ namespace Tycoon.Screens
                 });
                 page.Add("store " + material.Good, new RowItem
                 {
-                    Title = "In store for " + Words.Count(material.Days, "day"), Detail = "Cost " + Words.Money(material.InStore),
+                    Title = "In store for " + Words.Count(material.Days, "day"), Detail = "Cost " + Words.Money(material.InStore) + (material.DaysComing > 0 ? "\n" + Words.Count(material.DaysComing, "more day") + " on the way" : ""),
                     Tap = _kit.Act("Buy 30 days for " + Words.Money(material.MonthCost), "Buy 30 more days of " + material.Name + " for " + Words.Money(material.MonthCost), new StockUp(id, material.Good, 30)),
                 });
+                if (material.CanOrder) page.Add("order " + material.Good, new RowItem { Icon = "freight", Title = "Order from another region", Detail = "Compare prices with the trip", Tap = _kit.Go("Compare", "Order " + material.Name + " from another region", "firmorder:" + number + ":" + material.Good) });
                 if (material.HasContract)
                 {
                     page.Row("contract " + material.Good, "Fixed price", "Until " + material.ContractUntil.Words, Words.Money(material.ContractPrice));

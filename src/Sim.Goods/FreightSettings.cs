@@ -40,6 +40,8 @@ namespace Tycoon.Sim.Goods
     /// <summary>One way between two regions. Loads go in both directions.</summary>
     public sealed class RouteSettings
     {
+        /// <summary>Such as "road-north-east".</summary>
+        public string Id = "";
         public int Way;
         public int From;
         public int To;

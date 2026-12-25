@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using Tycoon.Sim.Core;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tycoon.Tests")]
+
 namespace Tycoon.Sim.Goods
 {
     /// <summary>A route on one day: how busy and how dear it is, and whether something is in the way.</summary>
@@ -25,6 +27,9 @@ namespace Tycoon.Sim.Goods
         public long Sent { get; internal set; }
         public long Traffic { get; internal set; }
 
+        /// <summary>Kilograms that people sent since the last daily step. Traders find that much less room.</summary>
+        public long Asked { get; internal set; }
+
         /// <summary>The share of its room that cannot be used, until <see cref="BlockedUntil"/>.</summary>
         public Fix Blocked { get; internal set; }
         public GameDate BlockedUntil { get; internal set; }
@@ -46,6 +51,7 @@ namespace Tycoon.Sim.Goods
             Rate = s.Value("rate", Rate);
             Sent = s.Value("sent", Sent);
             Traffic = s.Value("traffic", Traffic);
+            Asked = s.Value("asked", Asked);
             Blocked = s.Value("blocked", Blocked);
             BlockedUntil = s.Value("blocked_until", BlockedUntil);
             Delay = s.Value("delay", Delay);

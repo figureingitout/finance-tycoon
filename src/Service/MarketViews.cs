@@ -153,6 +153,9 @@ namespace Tycoon.Service
         public List<GoodLink> Uses { get; } = new List<GoodLink>();
         public List<GoodLink> Makes { get; } = new List<GoodLink>();
 
+        /// <summary>Kinds of freight or storage it sells, as shares of its sales.</summary>
+        public List<GoodLink> Carries { get; } = new List<GoodLink>();
+
         public QuoteView Quote = new QuoteView();
 
         /// <summary>Only for funds.</summary>

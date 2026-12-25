@@ -371,6 +371,26 @@
       "text": "How long sellers could keep delivering if nothing new were made. When it falls well below normal, prices tend to rise."
     },
     {
+      "id": "storage",
+      "name": "Storage",
+      "text": "Room in a hall that you rent by weight and day. The rent is taken from your bank account on the first of each month. It rises when stores in the region are full.\nLight, dear goods such as microchips cost almost nothing to keep. Heavy, cheap goods such as stone cost a lot for what they are worth.\nIf you cannot pay, the hall sells your goods to cover the rent."
+    },
+    {
+      "id": "dealers_fee",
+      "name": "Dealer's fee",
+      "text": "Dealers find a seller or a buyer for you and keep 2.5% each time. Buying and selling again therefore costs about 5%, even if the price stays the same."
+    },
+    {
+      "id": "spoils",
+      "name": "Goes bad",
+      "text": "Some goods lose a small part every month in store. Cement, paint and microchips go out of date fastest, and food does not keep forever. Most metals and stone keep for years."
+    },
+    {
+      "id": "freight_price",
+      "name": "Price of freight",
+      "text": "What it costs to send goods from one region to another, by road, rail or sea. Road is fastest and dearest. Sea is slowest and cheapest.\nThe price goes up when a route is full or blocked, and when diesel gets dear. Sending a small load costs more for each ton, because loading it has a fixed price."
+    },
+    {
       "id": "busy",
       "name": "Busy",
       "text": "How much of what the business could make or serve was sold. Around 80% is usual. Close to 100% it turns customers away, and staff get tired. Far below, it pays for people and rent it does not use."

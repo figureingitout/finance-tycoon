@@ -594,7 +594,7 @@ namespace Tycoon.Sim.Firms
             }
             if (!_goods.Fits(route, good, amount))
             {
-                message = "That is more than the route can take for one customer in a day. Order less, or go another way.";
+                message = "That is more than the route can still take today. Order less, or go another way.";
                 return FirmOutcome.OutOfRange;
             }
             Money trip = _goods.CostToSend(good, route, amount), cost = _goods.CostOf(good, from, amount) + trip;

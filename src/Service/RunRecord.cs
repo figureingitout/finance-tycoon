@@ -103,7 +103,7 @@ namespace Tycoon.Service
             {
                 Date = item.Date,
                 Group = group,
-                Topic = item.Kind == GameEventKind.Personal ? item.Notice.Topic : item.Kind == GameEventKind.GoodsNews ? NoticeTopic.Goods : NoticeTopic.Other,
+                Topic = item.Kind == GameEventKind.Personal ? item.Notice.Topic : item.Kind == GameEventKind.GoodsNews ? item.Goods.Good < 0 ? NoticeTopic.Freight : NoticeTopic.Goods : NoticeTopic.Other,
                 Kind = item.Kind == GameEventKind.Personal ? item.Notice.Kind : NoticeKind.Info,
                 Company = About(world, item),
                 Text = text,
@@ -116,7 +116,7 @@ namespace Tycoon.Service
         /// <summary>The ID of what it is about, or empty.</summary>
         private static string About(GameWorld world, GameEvent item)
         {
-            if (item.Kind == GameEventKind.GoodsNews) return world.Goods.Settings.Goods[item.Goods.Good].Id;
+            if (item.Kind == GameEventKind.GoodsNews) return item.Goods.Good < 0 ? world.Goods.Settings.Freight.Routes[item.Goods.Region].Id : world.Goods.Settings.Goods[item.Goods.Good].Id;
             int number = item.Kind == GameEventKind.Personal ? item.Notice.Listing : item.Kind == GameEventKind.CompanyNews ? item.Company.Company : -1;
             if (number < 0) return "";
             return item.Kind == GameEventKind.Personal && item.Notice.Topic == NoticeTopic.OwnBusiness ? number.ToString(CultureInfo.InvariantCulture) : world.IdOf(number);

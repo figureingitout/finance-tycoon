@@ -99,7 +99,7 @@ namespace Tycoon.Sim.Goods
                 Number = ++_lastLoad, Good = good, Amount = amount, Route = route.Index, Back = from == route.Settings.To, Left = today, Arrives = today.AddDays(DaysOn(route, today)),
                 Late = DaysOn(route, today) - route.Settings.Days, Owner = owner, PaysFrom = paysFrom, Firm = firm, Carrier = carrier, Cost = cost,
             };
-            route.Sent += Kilograms(good, amount);
+            route.Asked += Kilograms(good, amount);
             _sent.Add(load);
             return load;
         }
@@ -113,8 +113,11 @@ namespace Tycoon.Sim.Goods
             return index < 0 ? null : _routes[index];
         }
 
-        /// <summary>No single customer gets more than a quarter of a route's room in a day.</summary>
-        public bool Fits(Route route, int good, long amount) => Kilograms(good, amount) <= RoomOf(route) / 4;
+        /// <summary>People get at most a quarter of a route's room in a day. The rest is for traders.</summary>
+        public bool Fits(Route route, int good, long amount) => Kilograms(good, amount) <= LeftToSend(route);
+
+        /// <summary>Kilograms that people can still send by a route today.</summary>
+        public long LeftToSend(Route route) => Math.Max(0, RoomOf(route) / 4 - route.Asked);
 
         public int HeadedFor(Shipment load) => load.Back ? _routes[load.Route].Settings.From : _routes[load.Route].Settings.To;
         public int CameFrom(Shipment load) => load.Back ? _routes[load.Route].Settings.To : _routes[load.Route].Settings.From;
@@ -208,7 +211,11 @@ namespace Tycoon.Sim.Goods
 
         private void StepRoutes(GameDate today, List<GoodsNews>? news)
         {
-            foreach (Route route in _routes) route.Sent = 0;
+            foreach (Route route in _routes)
+            {
+                route.Sent = route.Asked;
+                route.Asked = 0;
+            }
             if (_rng == null) return;
             int kept = 0;
             for (int i = 0; i < _loads.Count; i++)
@@ -402,8 +409,15 @@ namespace Tycoon.Sim.Goods
         {
             bool open = s.Value("open", true);
 
-            // A game saved before there were routes. They open now, with nothing on them.
-            if (!open) return;
+            // A game saved before there were routes. They open now, as busy as usual but with nothing on them,
+            // because everything in that save is already in some region's store.
+            if (!open)
+            {
+                _loads.Clear();
+                _sent.Clear();
+                CountLoads();
+                return;
+            }
             int count = _routes.Count, at = 0;
             s.List("routes", _routes, (x, route) =>
             {

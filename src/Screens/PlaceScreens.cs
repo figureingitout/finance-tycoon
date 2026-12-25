@@ -54,6 +54,7 @@ namespace Tycoon.Screens
             page.Title = "My companies";
             PortfolioView mine = await _kit.Game.GetPortfolioAsync();
             await _firms.AddOwnAsync(page);
+            page.Add("freight", new RowItem { Icon = "freight", Title = "Freight and storage", Detail = "Routes, loads on the way and goods you keep", Tap = _kit.Go("Open", "Open freight and storage", "freight") });
             page.Heading("Your part of listed companies", _kit.Go("Market", "Open the market", "market"));
             bool any = false;
             foreach (PositionView position in mine.Positions)
@@ -110,7 +111,7 @@ namespace Tycoon.Screens
         public static void AddItem(Page page, ScreenKit kit, string key, NewsItem item)
         {
             string place = Routes.For(item.Topic, item.Company);
-            if (item.Group == NewsGroup.Economy && item.Topic != NoticeTopic.Goods) place = "economy";
+            if (item.Group == NewsGroup.Economy && item.Topic != NoticeTopic.Goods && item.Topic != NoticeTopic.Freight) place = "economy";
             page.Add(key, new RowItem
             {
                 Icon = item.Kind == NoticeKind.Urgent ? "alert" : Routes.Icon(item.Topic, item.Group), Title = item.Text, Detail = item.Date.Words,

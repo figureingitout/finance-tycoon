@@ -71,6 +71,7 @@ namespace Tycoon.Screens
             {
                 Icon = "orders", Title = "Waiting orders", Detail = mine.Orders.Count == 0 ? "None" : Words.Count(mine.Orders.Count, "order") + " not finished", Tap = _kit.Go("Open", "Open waiting orders", "orders"),
             });
+            if (life.Goods > Money.Zero) page.Add("goods", new RowItem { Icon = "goods", Title = "Your goods", Detail = "In store and on the way", Value = Words.Money(life.Goods), Tap = _kit.Go("Open", "Open freight and storage", "freight") });
             page.Add("debts", new RowItem { Icon = "savings", Title = "Savings and debts", Detail = "Retirement, loans and paying extra", Tap = _kit.Go("Open", "Open savings and debts", "debts") });
             page.Add("credit", new RowItem { Icon = "score", Title = "Credit report", Detail = "Your score, loans and cards", Tap = _kit.Go("Open", "Open your credit report", "credit") });
             page.Text("note", Words.Disclaimer);
@@ -174,7 +175,7 @@ namespace Tycoon.Screens
         {
             var parts = new List<(string Label, Money Amount)>
             {
-                ("Shares", HeldIn(mine, AssetKind.Share)), ("Funds", HeldIn(mine, AssetKind.Fund)), ("Bonds", HeldIn(mine, AssetKind.Bond)), ("Your businesses", life.Businesses), ("Cash", Money.Max(Money.Zero, mine.HasAccount ? mine.BankCash + mine.Cash : life.Cash)), ("Set aside for tax", life.TaxSavings), ("Retirement", life.Retirement),
+                ("Shares", HeldIn(mine, AssetKind.Share)), ("Funds", HeldIn(mine, AssetKind.Fund)), ("Bonds", HeldIn(mine, AssetKind.Bond)), ("Your businesses", life.Businesses), ("Goods", life.Goods), ("Cash", Money.Max(Money.Zero, mine.HasAccount ? mine.BankCash + mine.Cash : life.Cash)), ("Set aside for tax", life.TaxSavings), ("Retirement", life.Retirement),
             };
             AddSplit(page, "split", "", parts);
         }
@@ -364,6 +365,8 @@ namespace Tycoon.Screens
         public static string For(NoticeTopic topic, string company)
         {
             if (topic == NoticeTopic.Goods) return "good:" + company;
+            if (topic == NoticeTopic.Freight) return "route:" + company;
+            if (topic == NoticeTopic.Storage) return "freight";
             if (topic == NoticeTopic.OwnBusiness) return company.Length > 0 ? "firm:" + company : "companies";
             if (company.Length > 0) return "company:" + company;
             switch (topic)
@@ -384,6 +387,7 @@ namespace Tycoon.Screens
         public static string Icon(NoticeTopic topic, NewsGroup group)
         {
             if (topic == NoticeTopic.Goods) return "goods";
+            if (topic == NoticeTopic.Freight || topic == NoticeTopic.Storage) return "freight";
             if (topic == NoticeTopic.OwnBusiness) return "companies";
             if (group != NewsGroup.You) return group == NewsGroup.Economy ? "economy" : "companies";
             switch (topic)

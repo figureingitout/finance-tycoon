@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Tycoon.Content;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
+using Tycoon.Sim.Goods;
 using Tycoon.Sim.Macro;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.World;
@@ -119,7 +120,7 @@ namespace Tycoon.Service
                 foreach (NewsItem item in Step())
                 {
                     if (item.Group == NewsGroup.You) report.Yours.Add(item);
-                    else if (item.Topic == NoticeTopic.Goods ? UsesGood(item.Company) : item.Group == NewsGroup.Economy || HoldsShares(item.Company)) report.News.Add(item);
+                    else if (item.Topic == NoticeTopic.Goods ? UsesGood(item.Company) : item.Topic == NoticeTopic.Freight ? UsesRoute(item.Company) : item.Group == NewsGroup.Economy || HoldsShares(item.Company)) report.News.Add(item);
                     report.StoppedEarly |= stopWhenNeeded && item.Kind == NoticeKind.Urgent;
                 }
                 if (World.Hour == 0) report.Days++;
@@ -147,6 +148,26 @@ namespace Tycoon.Service
             foreach (Firm firm in World.Firms.Firms)
             {
                 if (firm.Owner == World.Player && (firm.Kind.Good == good || firm.Kind.Inputs.Exists(input => input.Good == good))) return true;
+            }
+            foreach (StorageRoom room in World.Storage.Rooms)
+            {
+                if (room.Owner == World.Player && room.Goods.Exists(kept => kept.Good == good)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>True if something of the player's is on it, or one of their businesses carries loads there.</summary>
+        private bool UsesRoute(string id)
+        {
+            Route? route = FreightReader.Find(World, id);
+            if (route == null) return false;
+            foreach (Shipment load in World.Goods.Sent)
+            {
+                if (load.Owner == World.Player && load.Route == route.Index) return true;
+            }
+            foreach (Firm firm in World.Firms.Firms)
+            {
+                if (firm.Owner == World.Player && firm.Kind.Way == route.Settings.Way && (firm.Region == route.Settings.From || firm.Region == route.Settings.To)) return true;
             }
             return false;
         }
@@ -248,6 +269,10 @@ namespace Tycoon.Service
         public ValueTask<PortfolioView> GetPortfolioAsync() => new ValueTask<PortfolioView>(MarketReader.Portfolio(World));
         public ValueTask<GoodsView> GetGoodsAsync() => new ValueTask<GoodsView>(GoodsReader.All(World));
         public ValueTask<GoodView?> GetGoodAsync(string id) => new ValueTask<GoodView?>(GoodsReader.One(World, id));
+        public ValueTask<FreightView> GetFreightAsync() => new ValueTask<FreightView>(FreightReader.All(World));
+        public ValueTask<RouteView?> GetRouteAsync(string id) => new ValueTask<RouteView?>(FreightReader.One(World, id));
+        public ValueTask<KeepView?> GetKeepAsync(string good, string region, long amount) => new ValueTask<KeepView?>(FreightReader.Keep(World, good, region, amount));
+        public ValueTask<FirmOrderView?> GetFirmOrderAsync(int firm, string good, int days) => new ValueTask<FirmOrderView?>(FreightReader.Order(World, firm, good, days));
         public ValueTask<FirmsView> GetFirmsAsync() => new ValueTask<FirmsView>(FirmReader.All(World));
         public ValueTask<FirmView?> GetFirmAsync(int number) => new ValueTask<FirmView?>(FirmReader.One(World, number));
         public ValueTask<WorthView> GetWorthAsync() => new ValueTask<WorthView>(Record.Worth(World.Today, World.NetWorthOf(World.PlayerPerson)));
