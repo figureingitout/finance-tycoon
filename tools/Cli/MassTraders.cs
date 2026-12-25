@@ -44,6 +44,7 @@ namespace Tycoon.Cli
                 ("Waiting for low prices pays more than buying anything at any time", middle[Way.Patient] > middle[Way.Hoarder]),
                 ("Waiting for low prices earns from 0% to 15% a year", middle[Way.Patient] > 0 && middle[Way.Patient] < 0.15),
                 ("Sending goods where they are dear earns less than 15% a year", middle[Way.Mover] < 0.15),
+                ("No single game lets sending goods earn more than 25% a year", Enumerable.Range(0, seeds).All(i => results[(int)Way.Mover, i].Growth < 0.25)),
                 ("Pushing a price up with a fortune loses money", middle[Way.Pusher] < 0),
             };
             foreach ((string name, bool passed) in checks) Console.WriteLine((passed ? "PASS  " : "FAIL  ") + name);
@@ -77,7 +78,7 @@ namespace Tycoon.Cli
                 world.TakeEvents();
                 days++;
                 Money cash = world.GetAccount(world.PlayerCash).Balance, worth = world.NetWorthOf(world.PlayerPerson);
-                stored += (double)world.GoodsWorth(world.PlayerPerson).Cents / Math.Max(1, worth.Cents);
+                stored += Math.Min(1, (double)world.GoodsWorth(world.PlayerPerson).Cents / Math.Max(1, worth.Cents));
                 Money spare = cash - Money.FromUnits(60_000) * world.Macro.PriceLevel;
                 List<(int Region, int Good, long Amount)> mine = storage.Rooms.Where(room => room.Owner == me).SelectMany(room => room.Goods.Select(item => (room.Region, item.Good, item.Amount))).ToList();
                 if (way == Way.Pusher)

@@ -19,6 +19,9 @@ namespace Tycoon.Sim.Goods
         private const int TrafficDays = 14;
         private const int MostTrips = 4;
 
+        /// <summary>The most days of use that carriers bring into a region in one day, when it pays far more than the trip costs.</summary>
+        private static readonly Fix MostBrought = Fix.FromInt(3);
+
         /// <summary>Sellers hold a little less than they like, because part of it is on the way.</summary>
         private static readonly Fix UsualStore = Fix.Ratio(96, 100);
 
@@ -319,7 +322,7 @@ namespace Tycoon.Sim.Goods
             }
             if (from < 0) return false;
             GoodsMarket source = good.Markets[from];
-            Fix wanted = Fix.Min(Fix.One, best * TraderSpeed * Fix.FromInt(2)) - sent;
+            Fix wanted = Fix.Min(by == null ? Fix.One : MostBrought, best * TraderSpeed * Fix.FromInt(2)) - sent;
             if (wanted <= Fix.Zero) return false;
             long moved = Math.Min(source.Stock / 6, Part(market.Need, wanted));
             if (moved <= 0) return false;

@@ -277,6 +277,22 @@ public class FreightTests
     }
 
     [Fact]
+    public void Carriers_bring_more_than_a_day_needs_where_it_pays_far_more()
+    {
+        Run(3);
+        int coffee = Goods.Settings.Find("coffee"), north = Goods.Settings.FindRegion("north");
+        GoodsMarket market = Goods.Goods[coffee].Markets[north];
+        market.Log += Fix.Ratio(5, 10);
+        Fix high = market.Log;
+        long before = market.Stock + market.OnTheWay;
+        Run(1);
+        Assert.InRange(market.MovedIn, market.Used + 1, market.Used * 3);
+        Assert.True(market.Stock + market.OnTheWay > before);
+        Run(60);
+        Assert.True(market.Log < high - Fix.Ratio(2, 10));
+    }
+
+    [Fact]
     public void In_a_bankruptcy_stores_and_loads_are_sold()
     {
         Ok(new BuyGoods("coffee", "west", 8_000));
