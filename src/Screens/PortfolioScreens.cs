@@ -322,14 +322,8 @@ namespace Tycoon.Screens
         {
             PortfolioView mine = await _kit.Game.GetPortfolioAsync();
             page.Title = "Free to spend";
-            page.Add("free", new HeroItem { Label = "Your own money, not borrowed", Value = Words.Money(mine.FreeToSpend) });
-            page.Add("bank", new RowItem { Icon = "savings", Title = "Bank account", Detail = "Pays for everything except shares, funds and bonds", Value = Words.Money(mine.BankCash) });
-            if (mine.HasAccount)
-            {
-                page.Add("broker", new RowItem { Icon = "portfolio", Title = "Brokerage account", Detail = "Pays for shares, funds and bonds", Value = Words.Money(mine.FreeCash) });
-                if (mine.SetAside > Money.Zero) page.Add("aside", new RowItem { Icon = "orders", Title = "Set aside for open orders", Detail = "Not counted until the order is filled or cancelled", Value = Words.Money(mine.SetAside) });
-            }
-            page.Add("not", new TextItem { Text = "Money inside your businesses and what cards or loans would lend you are not counted." });
+            page.Add("free", new HeroItem { Label = "In your bank account", Value = Words.Money(mine.FreeToSpend) });
+            page.Add("not", new TextItem { Text = "You can spend this on anything. Money in your brokerage account is not counted, because it only buys shares, funds and bonds until you move it to the bank. Money inside your businesses and what cards or loans would lend you are not counted either." });
             page.Actions("move", _kit.Go(mine.HasAccount ? "Move money" : "Open a brokerage account", mine.HasAccount ? "Move money between bank and brokerage" : "Open a brokerage account", "money", ButtonStyle.Main));
         }
 

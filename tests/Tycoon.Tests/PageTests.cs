@@ -64,7 +64,7 @@ public sealed class PageTests : IDisposable
     }
 
     [Fact]
-    public async Task Money_free_to_spend_is_on_every_screen_and_leaves_out_borrowed_money()
+    public async Task Money_free_to_spend_is_on_every_screen_and_leaves_out_the_brokerage()
     {
         Assert.Null((await _app.BuildAsync()).Money);
         await Start();
@@ -74,8 +74,8 @@ public sealed class PageTests : IDisposable
         Assert.True((await game.SubmitAsync(new OpenBrokerage(Money.FromUnits(20_000)))).Accepted);
         Assert.True((await game.SubmitAsync(new SetMargin(true))).Accepted);
         PortfolioView mine = await game.GetPortfolioAsync();
-        Assert.Equal(mine.BankCash + mine.FreeCash, mine.FreeToSpend);
-        Assert.True(mine.BuyingPower > mine.FreeCash);
+        Assert.True(mine.FreeCash > Money.Zero);
+        Assert.Equal(mine.BankCash, mine.FreeToSpend);
 
         foreach (string place in new[] { "market", "portfolio", "property", "companies", "news", "profile", "company:peach", "settings", "chart:peach" })
         {
