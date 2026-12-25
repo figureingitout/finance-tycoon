@@ -14,6 +14,39 @@ namespace Tycoon.Sim.World
         public override void Sync(StateSync s) => Firm = s.Value("firm", Firm);
     }
 
+    /// <summary>Starts a new business with one place of work. Its number is given when it starts.</summary>
+    public sealed class FoundFirm : FirmCommand
+    {
+        public FoundFirm(string type, string region, string name, Money money, int weeklyHours) : base(0)
+        {
+            Type = type;
+            Region = region;
+            Name = name;
+            Money = money;
+            WeeklyHours = weeklyHours;
+        }
+
+        /// <summary>The kind of business, by its ID.</summary>
+        public string Type { get; private set; }
+        public string Region { get; private set; }
+        public string Name { get; private set; }
+
+        /// <summary>What the owner puts in. It pays for the first place of work, and the rest stays in the bank.</summary>
+        public Money Money { get; private set; }
+        public int WeeklyHours { get; private set; }
+        public override string Kind => "found_firm";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            Type = s.Value("type", Type);
+            Region = s.Value("region", Region);
+            Name = s.Value("name", Name);
+            Money = s.Value("cents", Money);
+            WeeklyHours = s.Value("weekly_hours", WeeklyHours);
+        }
+    }
+
     /// <summary>Offers a price for a private business that is for sale.</summary>
     public sealed class BuyFirm : FirmCommand
     {

@@ -1,6 +1,8 @@
+using System.Collections.Generic;
 using System.Linq;
 using Tycoon.Content;
 using Tycoon.Service;
+using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
 using Tycoon.Sim.Goods;
@@ -15,16 +17,19 @@ namespace Tycoon.Cli
     /// </summary>
     internal static class SampleSave
     {
-        public static byte[] Make(EraPack pack)
+        public static byte[] Make(EraPack pack, ulong firstSeed, ulong step)
         {
-            for (ulong seed = 1; ; seed++)
+            for (ulong seed = firstSeed; ; seed += step)
             {
                 LocalGameService game = Play(pack, seed);
                 GameWorld world = game.World;
                 if (world.PlayerPerson.Job == "office_clerk" && world.PlayerBroker?.Lots.Count >= 4 && world.PlayerBroker.Orders.Count > 0 && world.PlayerPerson.Credit.Accounts.Count >= 3
                     && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("gold_fund")) > 0 && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("peach_bond")) > 0
                     && FirmOf(world) is Firm firm && firm.Contracts.Count > 0 && firm.Debt > Money.Zero && firm.Reports.Count > 4
-                    && world.Storage.Rooms.Count > 0 && world.Goods.Sent.Any(load => load.Firm == 0) && world.Goods.Sent.Any(load => load.Firm == firm.Number)) return Pack(pack, game);
+                    && world.Storage.Rooms.Count > 0 && world.Goods.Sent.Any(load => load.Firm == 0) && world.Goods.Sent.Any(load => load.Firm == firm.Number)
+                    && world.Offers.Any(offer => offer.SetAside > Money.Zero) && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(c => c.Boss == world.Player.Value)) return Pack(pack, game);
+                System.Console.WriteLine($"seed {seed}: {world.PlayerPerson.Job}, {world.PlayerBroker?.Lots.Count} lots, {world.PlayerBroker?.Orders.Count} orders, {world.PlayerPerson.Credit.Accounts.Count} accounts, " +
+                    $"{world.Offers.Count} offers, {world.Launches.Count} launches, {world.Companies.Companies.Count(c => c.Boss == world.Player.Value)} companies, {FirmOf(world)?.Contracts.Count} contracts, {world.Goods.Sent.Count} loads");
             }
         }
 
@@ -54,11 +59,24 @@ namespace Tycoon.Cli
             return SaveFile.Create(header, world, game.Record, true).ToBytes();
         }
 
+        /// <summary>The example pack, with one company that takes bids at the end of 2028 and one that comes later.</summary>
+        private sealed class ExampleFile : IPackFiles
+        {
+            public string? Read(string name) => LaunchPack.Example.Replace("2027-06-01", "2029-01-05").Replace("2027-09-01", "2030-09-02");
+        }
+
         // Touches every part of a life, so that the save has something in every field.
         private static void Act(GameWorld world)
         {
             if (world.Hour != 12) return;
             if (world.Today.Year == 2028 && world.Today.Month == 12 && world.Today.Day == 30) KeepGoods(world);
+            if (world.Today == GameDate.Of(2028, 6, 6) || world.Today == GameDate.Of(2028, 12, 28)) MakeDeals(world);
+            if (world.Today == GameDate.Of(2028, 11, 1))
+            {
+                LaunchPack more = LaunchPack.Read(new ExampleFile(), "example.csv", world.Goods.Settings, new List<PackProblem>())!;
+                Do(world, new AddLaunches(more.Name, more.Entries));
+            }
+            if (world.Today.Year == 2028 && world.Launches.Count > 0 && world.Launches[0].Bids.Count == 0) Do(world, new BidForLaunch(world.Launches[0].Number, 5, world.Launches[0].High));
             if (world.Today.Day != 5) return;
             if (world.PlayerPerson.Job != "office_clerk" && world.PlayerPerson.Applications.Count == 0) Do(world, new ApplyForJob("office_clerk"));
             Do(world, new WorkShift("delivery"));
@@ -105,6 +123,19 @@ namespace Tycoon.Cli
             Do(world, new SetFirmPlan(mine.Number, mine.NextPlan, true));
         }
 
+        /// <summary>Takes over one small company in the summer, and has an offer for another open at the end.</summary>
+        private static void MakeDeals(GameWorld world)
+        {
+            world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(4_000_000_000)));
+            Do(world, new MoveBrokerageCash(Money.FromUnits(3_900_000_000), true));
+            foreach (Company company in world.Companies.Companies)
+            {
+                if (company.State != CompanyState.Listed || !world.Companies.IsSmall(company) || company.Boss >= 0) continue;
+                Do(world, new MakeOffer(company.Settings.Id, System.Math.Max(world.BoardPrice(company), world.Exchange.Listings[company.Listing].Last), Fix.Ratio(80, 100)));
+                if (world.OfferFor(company.Listing) != null) return;
+            }
+        }
+
         /// <summary>Something in store, something on the way, and materials on the way for the business.</summary>
         private static void KeepGoods(GameWorld world)
         {
@@ -119,7 +150,7 @@ namespace Tycoon.Cli
             }
         }
 
-        private static string Company(GameWorld world, int index) => world.Companies.Companies[index].Settings.Id;
+        private static string Company(GameWorld world, int index) => world.Companies.At(index)!.Settings.Id;
 
         private static void Do(GameWorld world, Command command) =>
             world.Submit(world.Player, world.Actors.LastNumber(world.Player) + 1, command);

@@ -216,6 +216,7 @@ namespace Tycoon.Screens
                 .Add("Dividends and interest", Words.Money(mine.Dividends), _kit.Term("dividend"))
                 .Add("Interest and fees", Words.Money(mine.CostsPaid)));
             if (mine.Loan > Money.Zero) figures.Add("Broker loan", Words.Money(mine.Loan) + " at " + Words.Percent(mine.LoanRate), _kit.Term("margin"));
+            if (mine.SetAside > Money.Zero) figures.Add("Set aside for bids", Words.Money(mine.SetAside));
             if (mine.ShortValue > Money.Zero) figures.Add("To buy back", Words.Money(mine.ShortValue), _kit.Term("short_selling"));
 
             page.Heading("Your investments", _kit.Go("Find more", "Open the market", "market"));

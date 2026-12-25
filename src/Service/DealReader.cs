@@ -1,0 +1,126 @@
+using System;
+using Tycoon.Sim.Companies;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
+using Tycoon.Sim.Goods;
+using Tycoon.Sim.Life;
+using Tycoon.Sim.Markets;
+using Tycoon.Sim.World;
+
+namespace Tycoon.Service
+{
+    /// <summary>Builds what screens show about share launches, new businesses and takeovers. Never changes the world.</summary>
+    internal static class DealReader
+    {
+        public static LaunchesView Launches(GameWorld world)
+        {
+            var view = new LaunchesView { Exists = world.HasMarket, HasAccount = world.PlayerBroker != null };
+            if (!world.HasMarket) return view;
+            if (world.PlayerBroker != null) view.FreeCash = world.Broker.FreeCash(world.PlayerBroker);
+            foreach (Launch launch in world.Launches) view.Open.Add(One(world, launch));
+            foreach (LaunchEntry entry in world.ComingLaunches)
+                view.Coming.Add(new ComingLaunchView { Name = entry.Name, Business = entry.Business, Sector = entry.Sector, Date = entry.Date, Worth = entry.Valuation * world.Macro.Size });
+            return view;
+        }
+
+        private static LaunchView One(GameWorld world, Launch launch)
+        {
+            CompanySettings s = launch.Settings;
+            Firm? firm = launch.Firm == 0 ? null : world.Firms.Find(launch.Firm);
+            LaunchBid? bid = launch.Bids.Find(item => item.Actor == world.Player);
+            Fix size = world.Macro.Size;
+            return new LaunchView
+            {
+                Number = launch.Number, Name = firm?.Name ?? s.Name, Ticker = s.Ticker, Sector = s.Sector, Business = s.Business, Mine = firm != null && firm.Owner == world.Player,
+                Offered = launch.Offered, Sold = Fix.Ratio(launch.Offered, launch.Shares), Low = launch.Low, High = launch.High, MostPrice = launch.High * 11 / 10, MostShares = GameWorld.MostToBid(launch), Closes = launch.Closes,
+                WorthLow = Exchange.Cost(launch.Low, launch.Shares), WorthHigh = Exchange.Cost(launch.High, launch.Shares),
+                Sales = firm != null ? firm.LastYear(q => q.Sales) : s.Revenue * size, Profit = firm != null ? firm.LastYear(q => q.Profit) : s.Revenue * size * (s.NormalMargin + s.MarginGap),
+                Cash = firm != null ? world.Firms.CashOf(firm) : s.Cash * size, Debt = firm != null ? firm.Debt : s.Debt * size,
+                Bids = world.BidsSoFar(launch), MyShares = bid?.Shares ?? 0, MyLimit = bid?.Limit ?? 0, MySetAside = bid?.SetAside ?? Money.Zero,
+            };
+        }
+
+        public static StartFirmView Starts(GameWorld world)
+        {
+            Person person = world.PlayerPerson;
+            var view = new StartFirmView { Cash = world.GetAccount(world.PlayerCash).Balance, FreeHours = Math.Max(0, LifeEngine.MostWeeklyHours - world.Life.PlannedHours(person) - person.ShiftHours) };
+            if (!world.HasFirms) return view;
+            foreach (FirmKind kind in world.Firms.Settings.Kinds)
+            {
+                (Money site, Money papers, Money reserve) = world.Firms.StartCosts(kind);
+                view.Kinds.Add(new StartKindView
+                {
+                    Id = kind.Id, Name = kind.Name, About = kind.About, Site = kind.Site, SiteCost = site, Papers = papers, Reserve = reserve, SiteSales = kind.SiteSales * world.Macro.PriceLevel,
+                    DaysToOpen = kind.DaysToOpen, HoursNeeded = kind.BossHours, Staff = kind.Staff,
+                });
+            }
+            view.Kinds.Sort((a, b) => a.Needed != b.Needed ? a.Needed.CompareTo(b.Needed) : string.CompareOrdinal(a.Id, b.Id));
+            foreach (RegionSettings region in world.Goods.Settings.Regions) view.Regions.Add((region.Id, region.Name));
+            return view;
+        }
+
+        public static GoPublicView? GoPublic(GameWorld world, int number, Fix sold)
+        {
+            Firm? firm = world.HasFirms ? world.Firms.Find(number) : null;
+            if (firm == null || firm.Owner != world.Player) return null;
+            Fix part = Fix.Clamp(sold, GameWorld.LeastSold, GameWorld.MostSold);
+            Money worth = world.WorthAsPublic(firm, part), raised = worth * part;
+            return new GoPublicView
+            {
+                Name = firm.Name, Problem = world.WhyNotPublic(firm) ?? "", Launch = world.LaunchOf(firm)?.Number ?? 0, Worth = worth, Raised = raised, Fee = raised * GameWorld.LaunchFee, Days = GameWorld.BidDays,
+            };
+        }
+
+        /// <summary>Who owns and runs a company, and what is going on with it.</summary>
+        public static void AddOwners(GameWorld world, Company company, CompanyView view)
+        {
+            view.State = company.State;
+            view.Ends = company.Ends;
+            view.PaidPerShare = company.PaidPerShare;
+            if (company.Buyer >= 0)
+            {
+                Company buyer = world.Companies.At(company.Buyer)!;
+                view.BuyerId = buyer.Settings.Id;
+                view.Buyer = buyer.Settings.Name;
+            }
+            view.MyPart = world.PartOf(world.Player, company);
+            view.IsMine = company.Boss == world.Player.Value;
+            if (company.State != CompanyState.Listed) return;
+            TakeoverOffer? offer = world.OfferFor(company.Listing);
+            if (offer != null && offer.Actor == world.Player)
+            {
+                view.Offer = new OfferView
+                {
+                    Price = offer.Price, Wanted = offer.Wanted, Closes = offer.Closes, SetAside = offer.SetAside, RivalPrice = offer.RivalPrice,
+                    Rival = offer.Rival < 0 ? "" : world.Companies.At(offer.Rival)!.Settings.Name,
+                };
+            }
+            if (!view.IsMine) return;
+            var control = new ControlView
+            {
+                Plan = company.Plan, NextPlan = company.NextPlan, Usual = CompanyPlan.Usual(company.Settings), Automatic = company.Automatic, MostDebt = CompanyPlan.MostDebt(company.Settings), Staff = world.Companies.StaffOf(company),
+                NextQuarter = world.Today.Quarter == 4 ? GameDate.Of(world.Today.Year + 1, 1, 1) : GameDate.Of(world.Today.Year, world.Today.Quarter * 3 + 1, 1), MayIssueFrom = world.MayIssueFrom(company), IssuePrice = world.IssuePrice(company), OnlyAsFounder = view.MyPart <= Fix.Ratio(1, 2), LossQuarters = company.LossQuarters,
+            };
+            Fix skill = world.PlayerPerson.Skills.Management * Fix.Ratio(1, 100);
+            for (int i = 0; i < CompanyPlan.Levers; i++) control.Advice.Add(world.Companies.Advice(company, (PlanLever)i, skill, world.Seed, world.Today));
+            view.Control = control;
+        }
+
+        /// <summary>Null for a company that cannot be bought.</summary>
+        public static OfferPlanView? Offer(GameWorld world, string id, long price, Fix wanted)
+        {
+            Company? company = world.HasMarket ? world.Companies.Find(id) : null;
+            if (company == null || company.State != CompanyState.Listed) return null;
+            TakeoverOffer? open = world.OfferFor(company.Listing);
+            long last = world.Exchange.Listings[company.Listing].Last;
+            var view = new OfferPlanView { BoardPrice = world.BoardPrice(company), LowestPrice = open == null ? last : Math.Max(open.Price, open.RivalPrice) + 100 };
+            if (world.PlayerBroker != null) view.FreeCash = world.Broker.FreeCash(world.PlayerBroker) + (open != null && open.Actor == world.Player ? open.SetAside : Money.Zero);
+            if (price <= 0) return view;
+            long shares = Math.Max(0, WideMath.MulDiv(company.Shares, wanted.Raw, Fix.Scale) - Math.Max(0, world.PlayerBroker == null ? 0 : world.Broker.SharesOf(world.PlayerBroker, company.Listing)));
+            view.Cost = Exchange.Cost(price, shares);
+            view.Fee = open == null ? view.Cost * GameWorld.OfferFee : Money.Zero;
+            view.Expected = world.ExpectedPart(world.PlayerPerson, company, price, wanted);
+            return view;
+        }
+    }
+}

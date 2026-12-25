@@ -91,6 +91,7 @@ namespace Tycoon.Content
             TaxRules? tax = null;
             CompaniesSettings? companies = null;
             AssetsSettings? assets = null;
+            LaunchesSettings? launches = null;
             EraLook? look = null;
             GoodsPlan? plan = null;
             FirmsSettings? firms = null;
@@ -114,6 +115,8 @@ namespace Tycoon.Content
                 file = PlainName(list, "companies");
                 if (file != null) companies = CompaniesPack.Read(files, file, goods, problems);
                 if (goods != null && companies != null) plan = GoodsPack.Plan(list, goods, problems);
+                file = PlainName(list, "launches");
+                if (file != null && goods != null) launches = LaunchPack.ReadEra(files, file, goods, companies, problems);
                 file = PlainName(list, "assets");
                 if (file != null) assets = AssetsPack.Read(files, file, companies, problems);
                 file = PlainName(list, "look");
@@ -121,8 +124,8 @@ namespace Tycoon.Content
                 list.RejectUnknownFields();
             }
             pack.RejectUnknownFields();
-            return macro == null || life == null || tax == null || companies == null || assets == null || look == null || plan == null || firms == null ? null
-                : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax, plan, firms, companies, assets), look);
+            return macro == null || life == null || tax == null || companies == null || assets == null || launches == null || look == null || plan == null || firms == null ? null
+                : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax, plan, firms, companies, assets, launches), look);
         }
 
         private static string? PlainName(FieldReader list, string field)
@@ -170,6 +173,7 @@ namespace Tycoon.Content
                 macro.InflationTarget = longRun.Rate("inflation_target", 0m, 0.10m);
                 macro.NeutralRealRate = longRun.Rate("neutral_real_rate", -0.02m, 0.06m);
                 macro.NaturalUnemployment = longRun.Rate("natural_unemployment", 0.01m, 0.15m);
+                macro.LaborForce = longRun.WholeNumber("labor_force", 1_000_000, 2_000_000_000);
                 macro.PotentialGrowth = longRun.Rate("potential_growth", -0.02m, 0.10m);
                 macro.TermPremium = longRun.Rate("term_premium", -0.02m, 0.05m);
                 macro.NormalCreditSpread = longRun.Rate("normal_credit_spread", 0m, 0.10m);

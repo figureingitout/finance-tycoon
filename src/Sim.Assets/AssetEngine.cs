@@ -104,6 +104,8 @@ namespace Tycoon.Sim.Assets
             return -1;
         }
 
+        public bool HasTicker(string ticker) => _funds.Exists(fund => fund.Settings.Ticker == ticker) || _bonds.Exists(bond => bond.Settings.Ticker == ticker);
+
         /// <summary>What one unit is worth now, in ten-thousandths of a dollar.</summary>
         public long ValueOf(int listing) => FundAt(listing)?.Value ?? BondAt(listing)!.Value;
 
@@ -130,11 +132,8 @@ namespace Tycoon.Sim.Assets
 
         private int CompanyOf(string id)
         {
-            for (int i = 0; i < _companies.Companies.Count; i++)
-            {
-                if (_companies.Companies[i].Settings.Id == id) return i;
-            }
-            throw new ArgumentException("No listed company is called " + id + ".");
+            Company? company = _companies.Find(id);
+            return company == null ? throw new ArgumentException("No listed company is called " + id + ".") : company.Listing;
         }
 
         /// <summary>How many units change hands on a normal day.</summary>
@@ -163,7 +162,7 @@ namespace Tycoon.Sim.Assets
         public Fix YieldOf(Bond bond)
         {
             Fix yield = GovernmentYield(YearsLeft(bond));
-            return bond.IsGovernment ? yield : yield + RatingMath.SpreadOf(_companies.Companies[bond.Issuer].Rating) * _companies.SpreadLevel;
+            return bond.IsGovernment ? yield : yield + RatingMath.SpreadOf(_companies.At(bond.Issuer)!.Rating) * _companies.SpreadLevel;
         }
 
         /// <summary>The part of the half year before the next payment that is still ahead.</summary>
@@ -259,9 +258,9 @@ namespace Tycoon.Sim.Assets
         {
             FundSettings rules = fund.Settings;
             var found = new List<int>();
-            for (int i = 0; i < _companies.Companies.Count; i++)
+            foreach (Company company in _companies.Companies)
             {
-                if (rules.Sectors.Count == 0 || rules.Sectors.Contains(_companies.Companies[i].Settings.Sector)) found.Add(i);
+                if (company.State == CompanyState.Listed && (rules.Sectors.Count == 0 || rules.Sectors.Contains(company.Settings.Sector))) found.Add(company.Listing);
             }
             found.Sort((a, b) => SizeOf(a) != SizeOf(b) ? SizeOf(b).CompareTo(SizeOf(a)) : a.CompareTo(b));
             if (rules.Largest > 0 && found.Count > rules.Largest)
@@ -395,6 +394,26 @@ namespace Tycoon.Sim.Assets
                 if (at >= 0) fund.Amounts[at] = checked(fund.Amounts[at] * parts);
             }
         }
+
+        public void RecordCompanyMerge(int company, int parts)
+        {
+            foreach (Fund fund in _funds)
+            {
+                int at = fund.Members.IndexOf(company);
+                if (at >= 0) fund.Amounts[at] = Math.Max(1, fund.Amounts[at] / parts);
+            }
+        }
+
+        /// <summary>A company is about to leave the exchange. After the close, every fund that holds it picks its companies again.</summary>
+        public void DropCompany(int company)
+        {
+            foreach (Fund fund in _funds)
+            {
+                if (fund.Members.Contains(company)) Choose(fund, null);
+            }
+        }
+
+        public bool HasBonds(int company) => _bonds.Exists(bond => bond.Issuer == company);
 
         /// <summary>One unit became several, or several became one.</summary>
         public void RecordFundSplit(Fund fund, int parts, bool merged)

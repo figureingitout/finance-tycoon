@@ -18,6 +18,9 @@ namespace Tycoon.Sim.Macro
         public Fix InflationTarget;
         public Fix NeutralRealRate;
         public Fix NaturalUnemployment;
+
+        /// <summary>Everyone who works or looks for work.</summary>
+        public long LaborForce = 170_000_000;
         public Fix PotentialGrowth;
         public Fix TermPremium;
         public Fix NormalCreditSpread;
@@ -43,6 +46,7 @@ namespace Tycoon.Sim.Macro
             hash.Write(InflationTarget);
             hash.Write(NeutralRealRate);
             hash.Write(NaturalUnemployment);
+            hash.Write(LaborForce);
             hash.Write(PotentialGrowth);
             hash.Write(TermPremium);
             hash.Write(NormalCreditSpread);

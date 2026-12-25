@@ -323,7 +323,7 @@ namespace Tycoon.Charts
             foreach (double mark in Marks(scale))
             {
                 drawing.Lines.Add(new LineShape(left, scale.Y(mark), right, scale.Y(mark), 1, Ink.Grid));
-                drawing.Labels.Add(new LabelShape(right + textSize * 0.5f, scale.Y(mark), textSize * 0.85f, Price(mark), Ink.QuietText, TextAlign.Left));
+                drawing.Labels.Add(new LabelShape(right + textSize * 0.5f, scale.Y(mark), textSize * 0.85f, Short(mark), Ink.QuietText, TextAlign.Left));
             }
         }
 

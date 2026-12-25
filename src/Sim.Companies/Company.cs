@@ -11,6 +11,57 @@ namespace Tycoon.Sim.Companies
 
         public CompanySettings Settings { get; internal set; } = new CompanySettings();
 
+        /// <summary>Its place on the exchange. The same for good, also after its shares have ended.</summary>
+        public int Listing { get; internal set; } = -1;
+
+        /// <summary>Its place in the order of joining, from 0. Spreads results over the weeks.</summary>
+        public int Number { get; internal set; }
+
+        /// <summary>True for a company that is not in the era pack, so its settings are saved with the game.</summary>
+        internal bool OwnSettings;
+        public CompanyState State { get; internal set; }
+
+        /// <summary>The player who took it public, or -1.</summary>
+        public long Founder { get; internal set; } = -1;
+
+        /// <summary>The player who runs it, or -1 while the board does.</summary>
+        public long Boss { get; internal set; } = -1;
+
+        /// <summary>False as long as nobody but the board has ever decided anything.</summary>
+        public bool HasPlan { get; internal set; }
+        public CompanyPlan Plan { get; internal set; }
+        public CompanyPlan NextPlan { get; internal set; }
+
+        /// <summary>The staff keep to the usual plan while the boss does nothing.</summary>
+        public bool Automatic { get; internal set; }
+        public int QuietQuarters { get; internal set; }
+
+        /// <summary>Quarters with a loss in a row, counted while a player has a say.</summary>
+        public int LossQuarters { get; internal set; }
+
+        /// <summary>The best setting of each lever, from -1 to 1. Hidden.</summary>
+        internal readonly List<Fix> Best = new List<Fix>();
+
+        /// <summary>Money from new shares since the last results.</summary>
+        internal Money NewCash;
+        public GameDate LastIssue { get; internal set; }
+
+        /// <summary>The largest part that a player has bought.</summary>
+        public Fix Stake { get; internal set; }
+
+        /// <summary>What somebody offers for each share, or 0, and how much of their shares people expect to sell for it.</summary>
+        public long OfferPrice { get; internal set; }
+        internal Fix OfferPart;
+
+        /// <summary>The day its shares end, while it is failing or being bought. After that, the day they ended.</summary>
+        public GameDate Ends { get; internal set; }
+
+        /// <summary>What each share pays when the company is bought, in ten-thousandths of a dollar. 0 without a buyer.</summary>
+        public long PaidPerShare { get; internal set; }
+
+        /// <summary>The company that buys it, by its place on the exchange, or -1.</summary>
+        public int Buyer { get; internal set; } = -1;
+
         /// <summary>The company as a holder of money.</summary>
         public ActorId Actor { get; internal set; }
 
@@ -113,6 +164,29 @@ namespace Tycoon.Sim.Companies
 
         internal void Sync(StateSync s)
         {
+            Listing = s.Value("listing", Listing);
+            Number = s.Value("number", Number);
+            State = (CompanyState)s.Value("state", (int)State);
+            Founder = s.Value("founder", Founder);
+            Boss = s.Value("boss", Boss);
+            HasPlan = s.Value("has_plan", HasPlan);
+            if (HasPlan)
+            {
+                s.Group("plan", x => Plan = CompanyPlan.Sync(x, Plan));
+                s.Group("next_plan", x => NextPlan = CompanyPlan.Sync(x, NextPlan));
+            }
+            Automatic = s.Value("automatic", Automatic);
+            QuietQuarters = s.Value("quiet_quarters", QuietQuarters);
+            LossQuarters = s.Value("loss_quarters", LossQuarters);
+            s.List("best", Best, (x, best) => x.Value("at", best));
+            NewCash = s.Value("new_cash", NewCash);
+            LastIssue = s.Value("last_issue", LastIssue);
+            Stake = s.Value("stake", Stake);
+            OfferPrice = s.Value("offer_price", OfferPrice);
+            OfferPart = s.Value("offer_part", OfferPart);
+            Ends = s.Value("ends", Ends);
+            PaidPerShare = s.Value("paid_per_share", PaidPerShare);
+            Buyer = s.Value("buyer", Buyer);
             Actor = new ActorId(s.Value("actor", Actor.Value));
             Account = new AccountId(s.Value("account", Account.Value));
             Shares = s.Value("shares", Shares);
@@ -155,6 +229,23 @@ namespace Tycoon.Sim.Companies
         }
     }
 
+    public enum CompanyState
+    {
+        Listed = 0,
+
+        /// <summary>Another company has agreed to buy it. Its shares trade until everyone is paid out.</summary>
+        BeingBought = 1,
+
+        /// <summary>It is bankrupt. Its shares trade for a few last days.</summary>
+        Failing = 2,
+
+        /// <summary>It failed, and its shares are worth nothing.</summary>
+        Failed = 3,
+
+        /// <summary>Another company bought it, and its shares were paid out.</summary>
+        Bought = 4,
+    }
+
     public enum CompanyNewsKind
     {
         /// <summary>Quarterly results. The size is profit compared with what analysts expected.</summary>
@@ -186,19 +277,48 @@ namespace Tycoon.Sim.Companies
         /// <summary>The company was added to a fund that people follow. The size is the fund's place on the exchange.</summary>
         JoinedFund = 13,
         LeftFund = 14,
+
+        /// <summary>Several cheap shares became one. The size is how many.</summary>
+        Merged = 15,
+
+        /// <summary>It cannot pay its lenders and is bankrupt.</summary>
+        Failing = 16,
+
+        /// <summary>Its shares have ended and are worth nothing.</summary>
+        Failed = 17,
+
+        /// <summary>Another company agreed to buy it. The size is what it pays above the last price.</summary>
+        BeingBought = 18,
+
+        /// <summary>A company plans to sell shares for the first time. It has no place on the exchange yet.</summary>
+        LaunchPlanned = 19,
+
+        /// <summary>Its launch was called off, because too few people wanted the shares.</summary>
+        LaunchCalledOff = 20,
+
+        /// <summary>Its shares start to trade.</summary>
+        Launched = 21,
+
+        /// <summary>Somebody offers to buy the whole company, or gave up trying. The text says who.</summary>
+        Offer = 22,
     }
 
     public readonly struct CompanyNews
     {
-        public readonly int Company;
+        /// <summary>The company's place on the exchange.</summary>
+        public readonly int Listing;
         public readonly CompanyNewsKind Kind;
 
         /// <summary>Above zero for good news and below zero for bad.</summary>
         public readonly Fix Size;
 
-        public CompanyNews(int company, CompanyNewsKind kind, Fix size)
+        /// <summary>The whole headline, for news that needs more than a name. Null otherwise.</summary>
+        public readonly string? Text;
+
+        public CompanyNews(int listing, CompanyNewsKind kind, Fix size, string? text = null)
         {
-            Company = company;
+            Text = text;
+            Listing = listing;
             Kind = kind;
             Size = size;
         }

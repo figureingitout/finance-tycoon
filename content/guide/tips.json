@@ -77,6 +77,18 @@
       "screen": "keep",
       "title": "Buying to keep",
       "text": "Look at the five-year chart first. Buying makes sense when the price is far below what it usually was, not only because it fell this month."
+    },
+    {
+      "id": "launch_bid",
+      "screen": "launch",
+      "title": "No rush",
+      "text": "All bids are treated the same until the last day. You can wait and see how many people want the shares."
+    },
+    {
+      "id": "first_start",
+      "screen": "founding",
+      "title": "Start small",
+      "text": "Businesses that need little money are at the top. You can add more places of work once the first one is busy."
     }
   ]
 }

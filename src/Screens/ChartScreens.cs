@@ -15,26 +15,28 @@ namespace Tycoon.Screens
         public static Drawing Price(string title, CandleSeries series, ChartRange range, float width, float height, float textSize)
         {
             List<ChartCandle> candles = Read(series, range, out int shown);
-            string period = "past " + range.ToString().ToLowerInvariant();
-            return ChartBuilder.Candles(title, period, candles, shown, width, height, textSize);
+            return ChartBuilder.Candles(title, Period(range), candles, shown, width, height, textSize);
         }
 
         /// <summary>The simpler chart on a company's own page.</summary>
         public static Drawing Everyday(string title, CandleSeries series, ChartRange range, float width, float height, float textSize)
         {
             List<ChartCandle> candles = Read(series, range, out int shown);
-            return ChartBuilder.Simple(title, "past " + range.ToString().ToLowerInvariant(), candles, shown, width, height, textSize);
+            return ChartBuilder.Simple(title, Period(range), candles, shown, width, height, textSize);
         }
+
+        private static string Period(ChartRange range) => range == ChartRange.All ? "all time" : "past " + range.ToString().ToLowerInvariant();
 
         private static List<ChartCandle> Read(CandleSeries series, ChartRange range, out int shown)
         {
             // Earlier candles feed the averages, so lines start at the left edge when there is enough history.
-            shown = series.For(range).Count;
-            IReadOnlyList<Candle> all = range == ChartRange.Year ? series.Weekly : range == ChartRange.Month ? series.Daily : series.Hourly;
+            IReadOnlyList<Candle> wanted = series.For(range);
+            shown = wanted.Count;
+            IReadOnlyList<Candle> all = range == ChartRange.All ? wanted : range == ChartRange.Year ? series.Weekly : range == ChartRange.Month ? series.Daily : series.Hourly;
             var candles = new List<ChartCandle>(all.Count);
             foreach (Candle c in all)
             {
-                string label = range == ChartRange.Day ? c.Hour + ":00" : Label(c.Date, range == ChartRange.Year);
+                string label = range == ChartRange.Day ? c.Hour + ":00" : Label(c.Date, range >= ChartRange.Year);
                 candles.Add(new ChartCandle(label, c.Open / 10000.0, c.High / 10000.0, c.Low / 10000.0, c.Close / 10000.0, c.Volume));
             }
             return candles;

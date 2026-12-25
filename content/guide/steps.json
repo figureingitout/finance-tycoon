@@ -59,9 +59,9 @@
     {
       "id": "firm",
       "check": "has_firm",
-      "opens": "firms",
-      "title": "Look for a business",
-      "text": "When you have some money saved, buy a small business and run it your way. There is no hurry."
+      "opens": "companies",
+      "title": "Get a business of your own",
+      "text": "When you have some money saved, start a small business or buy one, and run it your way. There is no hurry."
     }
   ]
 }

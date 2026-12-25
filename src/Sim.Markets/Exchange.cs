@@ -159,6 +159,16 @@ namespace Tycoon.Sim.Markets
         public void SetMayShort(int trader, bool allowed) => _traders[trader].MayShort = allowed;
         public void SetNormalVolume(int listing, long shares) => _listings[listing].NormalVolume = Math.Max(1, shares);
 
+        /// <summary>One trader acts for every company that buys back its own shares, each time with that company's money.</summary>
+        public void SetCash(int trader, AccountId cash) => _traders[trader].Cash = cash;
+
+        /// <summary>Shares that players do not hold. AI traders share out these among themselves, and do not try to win back the rest.</summary>
+        public long SharesAround(int listing)
+        {
+            long shares = _listings[listing].Shares;
+            for (int i = ReportFrom; i < _traders.Count; i++) shares -= Math.Max(0, _traders[i].Shares[listing]);
+            return shares;
+        }
 
         /// <summary>Sets the 100-day average when a market opens with a past.</summary>
         public void SetAverage(int listing, long price) => _listings[listing].Average = Math.Max(Tick, price);
@@ -169,6 +179,32 @@ namespace Tycoon.Sim.Markets
             if (shares <= 0) return;
             _traders[trader].Shares[listing] += shares;
             _listings[listing].Shares += shares;
+        }
+
+        /// <summary>
+        /// Everyone but the players sells the same part of what they own to one buyer, at one price. Returns how many
+        /// shares changed hands, which can be a few less than asked because nobody sells part of a share.
+        /// </summary>
+        public long BuyFromAll(int listing, int buyer, long shares, long price)
+        {
+            long all = 0, bought = 0;
+            for (int t = 0; t < ReportFrom && t < _traders.Count; t++)
+            {
+                CancelAll(listing, t);
+                all += Math.Max(0, _traders[t].Shares[listing]);
+            }
+            if (shares <= 0 || shares > all) throw new ArgumentOutOfRangeException(nameof(shares));
+            for (int t = 0; t < ReportFrom && t < _traders.Count; t++)
+            {
+                long part = WideMath.MulDiv(Math.Max(0, _traders[t].Shares[listing]), shares, all);
+                if (part == 0) continue;
+                if (_ledger.Transfer(_traders[buyer].Cash, _traders[t].Cash, Cost(price, part)) != TransferOutcome.Done) throw new InvalidOperationException("The shares could not be paid for.");
+                _traders[t].Shares[listing] -= part;
+                bought += part;
+            }
+            _listings[listing].Shorted += ShortChange(_traders[buyer].Shares[listing], bought);
+            _traders[buyer].Shares[listing] += bought;
+            return bought;
         }
 
         /// <summary>Removes shares a company has bought back.</summary>
@@ -482,8 +518,8 @@ namespace Tycoon.Sim.Markets
         }
 
         /// <summary>
-        /// Pays a bond back. Every holder gets the money, everyone who is short pays it, and all positions and orders are
-        /// gone. The same listing can then be used for the next bond.
+        /// Pays a bond back, or a share that ends. Every holder gets the money, everyone who is short pays it, and all
+        /// positions and orders are gone. The same listing can then be used for the next bond.
         /// </summary>
         /// <param name="settled">Tells the caller what each reported trader held and got, before the money moves.</param>
         public void Redeem(int listing, AccountId issuer, long perUnit, Action<int, long, Money> settled)
@@ -503,6 +539,9 @@ namespace Tycoon.Sim.Markets
             }
             book.Shares = book.Shorted = book.VolumeToday = 0;
         }
+
+        /// <summary>Most of an ended share's old prices are dropped, so that saves stay small.</summary>
+        public void ShortenHistory(int listing) => _listings[listing].Candles.Shorten();
 
         /// <summary>Puts a new bond on a listing that was paid back.</summary>
         public void Reissue(int listing, long price)

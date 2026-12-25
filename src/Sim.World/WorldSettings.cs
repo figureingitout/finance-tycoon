@@ -14,7 +14,7 @@ namespace Tycoon.Sim.World
     public sealed class WorldSettings
     {
         public WorldSettings(string eraId, string contentVersion, GameDate start, MacroSettings macro, LifeSettings life, TaxRules tax, GoodsPlan? goods = null, FirmsSettings? firms = null,
-            CompaniesSettings? companies = null, AssetsSettings? assets = null)
+            CompaniesSettings? companies = null, AssetsSettings? assets = null, LaunchesSettings? launches = null)
         {
             EraId = eraId ?? throw new ArgumentNullException(nameof(eraId));
             ContentVersion = contentVersion ?? throw new ArgumentNullException(nameof(contentVersion));
@@ -26,6 +26,7 @@ namespace Tycoon.Sim.World
             Firms = firms;
             Companies = companies;
             Assets = assets;
+            Launches = launches;
         }
 
         public string EraId { get; }
@@ -47,10 +48,13 @@ namespace Tycoon.Sim.World
         /// <summary>The funds and bonds, or null for a market of shares only.</summary>
         public AssetsSettings? Assets { get; }
 
-        /// <summary>The same world without a stock market. Long tests of everything else run much faster on it.</summary>
+        /// <summary>Companies that join the stock market later, or null for a market where none do.</summary>
+        public LaunchesSettings? Launches { get; }
+
         /// <summary>Only the economy and people, for tests of a hundred years of life.</summary>
         public WorldSettings OnlyPeople() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax);
 
+        /// <summary>The same world without a stock market. Long tests of everything else run much faster on it.</summary>
         public WorldSettings WithoutMarket() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, Goods, Firms);
     }
 }

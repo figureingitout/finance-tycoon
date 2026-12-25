@@ -62,7 +62,7 @@ namespace Tycoon.Screens
         {
             FirmsView firms = await _kit.Game.GetFirmsAsync();
             if (!firms.Exists) return;
-            page.Heading("Your businesses", firms.Mine.Count == 0 ? null : _kit.Go("Buy more", "See businesses for sale", "firms"));
+            page.Heading("Your businesses");
             foreach (FirmQuote firm in firms.Mine)
             {
                 page.Add("firm " + firm.Number, new RowItem
@@ -71,9 +71,9 @@ namespace Tycoon.Screens
                     Value = Words.Money(firm.Worth), Note = Words.Money(Words.Size(firm.LastProfit)) + (firm.LastProfit < Money.Zero ? " lost" : " profit") + " last quarter", NoteTone = Words.ToneOf(firm.LastProfit), Tap = _kit.Go("Open", "Open " + firm.Name, "firm:" + firm.Number),
                 });
             }
-            if (firms.Mine.Count > 0) return;
-            page.Text("no-firms", "You do not run a business yet. Buy a small one, set its prices, pay and suppliers, and grow it from there.");
-            page.Actions("find", _kit.Go("Find a business", "See businesses for sale", "firms", ButtonStyle.Main));
+            bool none = firms.Mine.Count == 0;
+            if (none) page.Text("no-firms", "You do not run a business yet. Start one from nothing, or buy a small one. Then set its prices, pay and suppliers, and grow it from there.");
+            page.Actions("find", _kit.Go("Start a business", "Start a business from nothing", "founding", none ? ButtonStyle.Main : ButtonStyle.Second), _kit.Go("Buy a business", "See businesses for sale", "firms"));
         }
 
         public async Task AddForSaleAsync(Page page)
@@ -125,6 +125,7 @@ namespace Tycoon.Screens
             }
             if (quote.Asking > Money.Zero) page.Add("listed", new CardItem { Kind = CardKind.Step, Title = "It is for sale", Detail = "The first buyer who offers at least " + Words.Money(quote.Asking) + " gets it." });
 
+            if (quote.Sites == 0 && firm.Opening.Count > 0) page.Add("not-open", new CardItem { Kind = CardKind.Step, Title = "It opens on " + firm.Opening[0].Words, Detail = "Until then it sells nothing. You can already set prices, pay and suppliers." });
             Fix busy = firm.Reports.Count == 0 ? Fix.Zero : firm.Reports[0].Busy;
             page.Add("figures", new FiguresItem()
                 .Add("In its bank account", Words.Money(firm.Cash)).Add("Loan", firm.Debt == Money.Zero ? "None" : Words.Money(firm.Debt), _kit.Term("business_loan"))
@@ -138,6 +139,7 @@ namespace Tycoon.Screens
             Row(page, "firmgoods", about, "Materials", firm.Materials.Count == 0 ? "It needs none that are followed" : Words.Count(firm.Materials.Count, "material") + " and what they cost");
             Row(page, "firmsites", about, "Places of work", Places(quote) + (firm.Opening.Count > 0 ? ", " + firm.Opening.Count + " more on the way" : ""));
             Row(page, "firmmoney", about, "Money, loans and tax", "Put in, take out, borrow");
+            Row(page, "gopublic", about, "Go public", "Sell shares of it on the stock market");
             Row(page, "firmsell", about, "Sell, rename or close", "About " + Words.Money(quote.Worth));
             AddReports(page, firm);
             page.Text("note", Words.Disclaimer);
@@ -160,6 +162,8 @@ namespace Tycoon.Screens
         {
             page.Heading("Results");
             if (firm.Quote.Mine) page.Row("now", "This quarter so far", "Sales " + Words.Money(firm.Current.Sales), Words.Money(firm.Current.BeforeTax) + (firm.Current.BeforeTax < Money.Zero ? "" : " profit"));
+            if (firm.Reports.Count > 0)
+                page.Add("sheet", new RowItem { Title = "Profit and loss sheet", Detail = "Every line, by quarter or by year", Tap = _kit.Go("Open", "Open the profit and loss sheet", "firmsheet:" + firm.Quote.Number) });
             for (int i = 0; i < Math.Min(ReportsShown, firm.Reports.Count); i++)
             {
                 FirmReport q = firm.Reports[i];
@@ -263,7 +267,7 @@ namespace Tycoon.Screens
             page.Footer.Add(new PageButton("Use this plan", "Use this plan from next quarter", async () => (await _kit.SubmitAsync(new SetFirmPlan(firm.Quote.Number, _plan, false))).Message, ButtonStyle.Main));
         }
 
-        private static void Step(Page page, string key, string title, string detail, Fix value, int step, int low, int high, Action<Fix> set)
+        internal static void Step(Page page, string key, string title, string detail, Fix value, int step, int low, int high, Action<Fix> set)
         {
             int percent = (int)(value.ToDecimal() * 100);
             PageButton To(string label, int target) => PageButton.Do(label, label + ": " + title, () => { set(Fix.Ratio(Math.Min(high, Math.Max(low, target)), 100)); return ""; });
@@ -468,6 +472,12 @@ namespace Tycoon.Screens
         // ---- Results ----------------------------------------------------------------------------------------
 
         /// <summary>One quarter's books, on a sheet.</summary>
+        public async Task AddSheetAsync(Page page, string number, SheetScreens sheets)
+        {
+            FirmView? firm = await FindAsync(page, number, false);
+            if (firm != null) sheets.AddFirm(page, firm);
+        }
+
         public async Task AddBooksAsync(Page page, string about)
         {
             string[] parts = about.Split(':');

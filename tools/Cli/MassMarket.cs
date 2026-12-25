@@ -147,7 +147,7 @@ namespace Tycoon.Cli
             var closes = Enumerable.Range(0, count).Select(i => new List<double> { world.Exchange.Listings[i].Last }).ToArray();
             var parts = Enumerable.Repeat(1.0, count).ToArray();
             double gap = 0, volume = 0, fall = 0, high = 0;
-            int days = 0, splits = 0;
+            int days = 0, splits = 0, watched = 0;
             bool sound = true;
             long end = years * 365L * GameClock.TicksPerDay;
             while (world.CurrentTick < end)
@@ -156,8 +156,10 @@ namespace Tycoon.Cli
                 List<GameEvent> news = world.TakeEvents();
                 foreach (GameEvent item in news)
                 {
-                    if (item.Kind != GameEventKind.CompanyNews || item.Company.Kind != CompanyNewsKind.Split) continue;
-                    parts[item.Company.Company] *= (double)item.Company.Size.ToDecimal();
+                    if (item.Kind != GameEventKind.CompanyNews || item.Company.Listing < 0 || item.Company.Listing >= count) continue;
+                    if (item.Company.Kind == CompanyNewsKind.Merged) parts[item.Company.Listing] /= (double)item.Company.Size.ToDecimal();
+                    if (item.Company.Kind != CompanyNewsKind.Split) continue;
+                    parts[item.Company.Listing] *= (double)item.Company.Size.ToDecimal();
                     splits++;
                 }
                 player.Act(news);
@@ -168,19 +170,22 @@ namespace Tycoon.Cli
                 fall = Math.Max(fall, 1 - world.Index.Value / high);
                 for (int i = 0; i < count; i++)
                 {
+                    if (!world.IsListed(i)) continue;
+                    watched++;
                     Listing listing = world.Exchange.Listings[i];
                     closes[i].Add(listing.Last * parts[i]);
-                    gap += Math.Abs(Math.Log((double)listing.Last / world.Companies.Companies[i].Value));
+                    gap += Math.Abs(Math.Log((double)listing.Last / world.Companies.At(i)!.Value));
                     volume += (double)listing.VolumeToday / listing.NormalVolume;
                 }
                 int one = days % count, any = days % world.Exchange.Listings.Count;
-                sound &= world.Exchange.Listings[one].Shares == world.Companies.Companies[one].Shares && world.Exchange.CountShares(any) == world.Exchange.Listings[any].Shares;
+                sound &= world.Exchange.Listings[one].Shares == world.Companies.At(one)!.Shares && world.Exchange.CountShares(any) == world.Exchange.Listings[any].Shares;
                 sound &= world.Exchange.Listings.Skip(count).All(l => l.Last > 0);
             }
             sound &= world.LedgerSum() == Money.Zero && world.Companies.Companies.All(c => c.Statements.All(s => s.Equity == s.Assets - s.Debt));
-            double worth = world.Exchange.Listings.Take(count).Sum(l => (double)Exchange.Cost(l.Last, l.Shares).Cents), profit = world.Companies.Companies.Sum(c => (double)c.YearProfit().Cents);
+            Company[] alive = world.Companies.Companies.ToArray();
+            double worth = alive.Sum(c => (double)Exchange.Cost(world.Exchange.Listings[c.Listing].Last, c.Shares).Cents), profit = alive.Sum(c => (double)c.YearProfit().Cents);
             return new Game(trick, Math.Pow(Math.Max(0.0001, player.Growth), 1.0 / years) - 1, Math.Pow(index[^1] / index[0], 1.0 / years) - 1, Swing(index), fall,
-                closes.Select(Swing).Order().ElementAt(count / 2), gap / (days * count), volume / (days * count), closes.Average(Echo), worth / profit, splits, sound);
+                closes.Where(c => c.Count > 200).Select(Swing).Order().ElementAt(count / 2), gap / watched, volume / watched, closes.Where(c => c.Count > 200).Average(Echo), worth / profit, splits, sound);
         }
 
         /// <summary>One computer player who knows only what the screens show.</summary>
@@ -236,10 +241,13 @@ namespace Tycoon.Cli
                 }
                 foreach (GameEvent item in news)
                 {
-                    if (item.Kind == GameEventKind.CompanyNews && item.Company.Kind == CompanyNewsKind.Split) _parts[item.Company.Company] *= (double)item.Company.Size.ToDecimal();
+                    if (item.Kind == GameEventKind.CompanyNews && item.Company.Listing < 0) continue;
+                    bool old = item.Kind == GameEventKind.CompanyNews && item.Company.Listing < _parts.Length;
+                    if (old && item.Company.Kind == CompanyNewsKind.Merged) _parts[item.Company.Listing] /= (double)item.Company.Size.ToDecimal();
+                    if (old && item.Company.Kind == CompanyNewsKind.Split) _parts[item.Company.Listing] *= (double)item.Company.Size.ToDecimal();
                     if (_trick == Trick.Crazes && item.Kind == GameEventKind.CompanyNews)
                     {
-                        int hot = item.Company.Company;
+                        int hot = item.Company.Listing;
                         if (item.Company.Kind == CompanyNewsKind.CrazeEnded) _until[hot] = 0;
                         if (item.Company.Kind == CompanyNewsKind.CrazeBegan) _wanted.Add(hot);
                     }
@@ -250,11 +258,11 @@ namespace Tycoon.Cli
                         _rate = now;
                     }
                     if (_trick == Trick.Joins && item.Kind == GameEventKind.CompanyNews && item.Company.Kind is CompanyNewsKind.JoinedFund or CompanyNewsKind.LeftFund)
-                        _moves[item.Company.Company] = item.Company.Kind == CompanyNewsKind.JoinedFund ? TradeSide.Buy : TradeSide.Short;
+                        _moves[item.Company.Listing] = item.Company.Kind == CompanyNewsKind.JoinedFund ? TradeSide.Buy : TradeSide.Short;
                     if (_trick != Trick.Results || item.Kind != GameEventKind.CompanyNews || item.Company.Kind != CompanyNewsKind.Results) continue;
                     double size = (double)item.Company.Size.ToDecimal();
                     if (Math.Abs(size) < 0.03) continue;
-                    int company = item.Company.Company;
+                    int company = item.Company.Listing;
                     if (Trade(company, size > 0 ? TradeSide.Buy : TradeSide.Short, SharesFor(company, Equity / 5))) _until[company] = _world.Today.DayNumber + 7;
                 }
                 if (!_world.Exchange.IsOpen) return;
@@ -285,9 +293,9 @@ namespace Tycoon.Cli
                     case Trick.Dividends:
                         if (hour == 10) CloseAll();
                         if (hour != 16) break;
-                        for (int i = 0; i < 60; i++)
+                        for (int i = 0; i < _yesterday.Length; i++)
                         {
-                            if (_world.Companies.Companies[i].Dividend > 0 && _world.Companies.Companies[i].NextDividend == _world.Today.AddDays(1).NextWorkday())
+                            if (_world.Companies.At(i)!.Dividend > 0 && _world.Companies.At(i)!.NextDividend == _world.Today.AddDays(1).NextWorkday())
                                 Trade(i, TradeSide.Buy, SharesFor(i, Equity / 4));
                         }
                         break;
@@ -295,7 +303,7 @@ namespace Tycoon.Cli
                     case Trick.Winners:
                         if (hour != 9) break;
                         CloseAll();
-                        int[] order = Enumerable.Range(0, 60).OrderBy(i => _trick == Trick.Dips ? _yesterday[i] : -_yesterday[i]).Take(4).ToArray();
+                        int[] order = Enumerable.Range(0, _yesterday.Length).Where(_world.IsListed).OrderBy(i => _trick == Trick.Dips ? _yesterday[i] : -_yesterday[i]).Take(4).ToArray();
                         foreach (int i in order) Trade(i, TradeSide.Buy, SharesFor(i, Equity / 4.4));
                         break;
                     case Trick.Spread:
@@ -387,7 +395,7 @@ namespace Tycoon.Cli
             private readonly Dictionary<int, TradeSide> _moves = new();
 
             /// <summary>Every fund and bond.</summary>
-            private IEnumerable<int> Others => Enumerable.Range(_yesterday.Length, Listings.Count - _yesterday.Length);
+            private IEnumerable<int> Others => Enumerable.Range(_yesterday.Length, Listings.Count - _yesterday.Length).Where(i => _world.Companies.At(i) == null);
             private int Id(string id) => _world.Assets.Find(id);
 
             /// <summary>Moves to these parts of what the player has, selling first. A part below zero is a short.</summary>
@@ -434,7 +442,7 @@ namespace Tycoon.Cli
             private void BalanceWild()
             {
                 _month = _world.Today.Month;
-                Rebalance(Enumerable.Range(0, _closes.Length).Where(i => _world.Companies.Companies[i].Settings.Hype > Fix.Zero).ToArray());
+                Rebalance(Enumerable.Range(0, _closes.Length).Where(i => _world.IsListed(i) && _world.Companies.At(i)!.Settings.Hype > Fix.Zero).ToArray());
             }
 
             private void BuySlumps()
@@ -443,7 +451,7 @@ namespace Tycoon.Cli
                 _month = _world.Today.Month;
                 if (_index.Count < Lookback + 5) return;
                 double market = _index[^1] / _index[^Lookback];
-                int[] picks = Enumerable.Range(0, _closes.Length).OrderBy(i => _closes[i][^1] / _closes[i][^Lookback] / market).Take(Picks).ToArray();
+                int[] picks = Enumerable.Range(0, _closes.Length).Where(_world.IsListed).OrderBy(i => _closes[i][^1] / _closes[i][^Lookback] / market).Take(Picks).ToArray();
                 Rebalance(picks);
             }
 

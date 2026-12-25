@@ -11,6 +11,9 @@ namespace Tycoon.Sim.Firms
         public string Name = "";
         public string About = "";
 
+        /// <summary>Where it belongs once its shares are listed.</summary>
+        public Companies.Sector Sector;
+
         /// <summary>What it sells, such as "coffee and snacks".</summary>
         public string Product = "";
 

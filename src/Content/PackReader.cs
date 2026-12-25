@@ -64,17 +64,20 @@ namespace Tycoon.Content
         private readonly string _path;
         private readonly JObject _object;
         private readonly List<PackProblem> _problems;
+        private readonly bool _plain;
         private readonly HashSet<string> _used = new HashSet<string>(StringComparer.Ordinal);
 
-        private FieldReader(string file, string path, JObject source, List<PackProblem> problems)
+        private FieldReader(string file, string path, JObject source, List<PackProblem> problems, bool plain = false)
         {
+            _plain = plain;
             _file = file;
             _path = path;
             _object = source;
             _problems = problems;
         }
 
-        public static FieldReader? Open(IPackFiles files, string name, List<PackProblem> problems)
+        /// <param name="plain">For files that players write. Problems then name only the column, the value and the limit.</param>
+        public static FieldReader? Open(IPackFiles files, string name, List<PackProblem> problems, bool plain = false)
         {
             string? text;
             try
@@ -102,7 +105,7 @@ namespace Tycoon.Content
                 var settings = new JsonLoadSettings { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error };
                 JToken root = JToken.ReadFrom(reader, settings);
                 if (reader.Read()) throw new JsonReaderException("there is extra text after the end", "", reader.LineNumber, reader.LinePosition, null);
-                if (root is JObject found) return new FieldReader(name, "", found, problems);
+                if (root is JObject found) return new FieldReader(name, "", found, problems, plain);
                 problems.Add(new PackProblem(name, 1, "the file must hold one { ... } object"));
             }
             catch (JsonReaderException error)
@@ -120,7 +123,7 @@ namespace Tycoon.Content
         {
             JToken? token = Take(field);
             if (token == null) return null;
-            if (token is JObject found) return new FieldReader(_file, Full(field) + ".", found, _problems);
+            if (token is JObject found) return new FieldReader(_file, Full(field) + ".", found, _problems, _plain);
             Report(token, field, "must be a group in { }");
             return null;
         }
@@ -145,7 +148,7 @@ namespace Tycoon.Content
             if (array.Count < fewest || array.Count > most) Report(token, field, "must have from " + fewest + " to " + most + " entries, but has " + array.Count);
             for (int i = 0; i < array.Count; i++)
             {
-                if (array[i] is JObject found) items.Add(new FieldReader(_file, Full(field) + "[" + i + "].", found, _problems));
+                if (array[i] is JObject found) items.Add(new FieldReader(_file, Full(field) + "[" + i + "].", found, _problems, _plain));
                 else Report(array[i], field, "must hold only { } groups");
             }
             return items;
@@ -320,6 +323,11 @@ namespace Tycoon.Content
         private bool InRange(JToken token, string field, decimal value, decimal low, decimal high)
         {
             if (value >= low && value <= high) return true;
+            if (_plain)
+            {
+                Report(token, field, string.Format(CultureInfo.InvariantCulture, value > high ? "{0:0.#########} is above the {1:0.#########} limit" : "{0:0.#########} is below the lowest allowed, {1:0.#########}", value, value > high ? high : low));
+                return false;
+            }
             Report(token, field, string.Format(CultureInfo.InvariantCulture, "is {0:0.#########}, but must be from {1:0.#########} to {2:0.#########}", value, low, high));
             return false;
         }
@@ -327,7 +335,7 @@ namespace Tycoon.Content
         private void Report(JToken token, string field, string message)
         {
             int line = ((IJsonLineInfo)token).HasLineInfo() ? ((IJsonLineInfo)token).LineNumber : 0;
-            _problems.Add(new PackProblem(_file, line, "\"" + Full(field) + "\" " + message));
+            _problems.Add(new PackProblem(_file, line, (_plain ? field : "\"" + Full(field) + "\"") + " " + message));
         }
 
         private string Full(string field) => _path + field;

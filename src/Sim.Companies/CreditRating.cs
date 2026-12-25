@@ -46,7 +46,10 @@ namespace Tycoon.Sim.Companies
             int fromCover = Between(CoverSteps, CoverPoints, Ratio(operatingProfit, debt * debtRate));
             int fromMargin = Between(MarginSteps, MarginPoints, Ratio(operatingProfit, revenue));
             int fromCash = Between(CashSteps, CashPoints, Ratio(cash, debt));
-            return (fromDebt * 35 + fromCover * 35 + fromMargin * 20 + fromCash * 10) / 100;
+            int points = (fromDebt * 35 + fromCover * 35 + fromMargin * 20 + fromCash * 10) / 100;
+
+            // A young company that loses money is still good for its debts while it could pay them all after another such year.
+            return cash + beforeWear >= debt ? Math.Max(points, Needed[(int)CreditRating.B - 1] + Slack) : points;
         }
 
         public static CreditRating For(int points)
@@ -75,8 +78,13 @@ namespace Tycoon.Sim.Companies
 
         private static Fix Ratio(Money part, Money whole)
         {
-            if (whole <= Money.Zero) return part > Money.Zero ? Fix.FromInt(1_000) : Fix.Zero;
-            return Fix.Clamp(Fix.Ratio(part.Cents / 100, Math.Max(1, whole.Cents / 100)), -Fix.FromInt(1_000), Fix.FromInt(1_000));
+            const int Most = 1_000;
+            if (whole <= Money.Zero) return part > Money.Zero ? Fix.FromInt(Most) : Fix.Zero;
+            // Billions in cash against a last few cents of debt is more than a ratio can hold, so the limit comes before the division.
+            long top = part.Cents / 100, bottom = Math.Max(1, whole.Cents / 100);
+            if (top / bottom >= Most) return Fix.FromInt(Most);
+            if (top / bottom <= -Most) return -Fix.FromInt(Most);
+            return Fix.Ratio(top, bottom);
         }
 
         private static int Between(Fix[] steps, int[] points, Fix value)

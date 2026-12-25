@@ -2,9 +2,9 @@
   "format": 1,
   "id": "modern",
   "name": "Modern",
-  "version": "0.7.0",
-  "min_engine_version": 7,
-  "max_engine_version": 7,
+  "version": "0.8.0",
+  "min_engine_version": 8,
+  "max_engine_version": 8,
   "start_date": "2027-01-01",
   "files": {
     "macro": "macro.json",
@@ -15,6 +15,7 @@
     "freight": "freight.json",
     "businesses": "businesses.json",
     "companies": "companies.json",
+    "launches": "launches.json",
     "assets": "assets.json",
     "look": "look.json"
   }

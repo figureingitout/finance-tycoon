@@ -55,10 +55,12 @@ namespace Tycoon.Sim.Markets
         Week = 2,
         Month = 3,
         Year = 4,
+        /// <summary>Everything that is kept: up to 50 years.</summary>
+        All = 5,
     }
 
     /// <summary>
-    /// Turns trades into candles for the 1D, 1W, 1M and 1Y charts. Old detail is dropped, so a 50-year run
+    /// Turns trades into candles for the 1D, 1W, 1M, 1Y and all-time charts. Old detail is dropped, so a 50-year run
     /// keeps the same small footprint per stock: 60 hourly, 504 daily and 2,600 weekly candles at most.
     /// </summary>
     public sealed class CandleSeries
@@ -92,7 +94,7 @@ namespace Tycoon.Sim.Markets
             Put(_weekly, WeeklyKept, date.AddDays(1 - date.Weekday), 0, price, volume);
         }
 
-        /// <summary>The candles to draw. 1D and 1W are hourly, 1M is daily and 1Y is weekly.</summary>
+        /// <summary>The candles to draw. 1D and 1W are hourly, 1M is daily and 1Y is weekly. All time is grouped to about 130 candles at most.</summary>
         public IReadOnlyList<Candle> For(ChartRange range)
         {
             switch (range)
@@ -101,8 +103,33 @@ namespace Tycoon.Sim.Markets
                 case ChartRange.Week: return Since(_hourly, LastDate().AddDays(-6));
                 case ChartRange.Month: return Since(_daily, LastDate().AddDays(-30));
                 case ChartRange.Year: return Since(_weekly, LastDate().AddDays(-364));
+                case ChartRange.All: return Grouped(_weekly);
                 default: throw new ArgumentOutOfRangeException(nameof(range));
             }
+        }
+
+        /// <summary>Joins weeks into months, quarters or half years, so that 50 years still fit across a phone.</summary>
+        private static IReadOnlyList<Candle> Grouped(List<Candle> weeks)
+        {
+            const int WeeksPerYear = 52;
+            if (weeks.Count <= WeeksPerYear * 5 / 2) return weeks.GetRange(0, weeks.Count);
+            int months = weeks.Count <= WeeksPerYear * 10 ? 1 : weeks.Count <= WeeksPerYear * 30 ? 3 : 6;
+            var groups = new List<Candle>();
+            int current = -1;
+            foreach (Candle week in weeks)
+            {
+                int group = (week.Date.Year * 12 + week.Date.Month - 1) / months;
+                if (group != current)
+                {
+                    groups.Add(week);
+                    current = group;
+                    continue;
+                }
+                Candle sum = groups[groups.Count - 1];
+                groups[groups.Count - 1] = new Candle(sum.Date, 0, sum.Open, Math.Max(sum.High, week.High), Math.Min(sum.Low, week.Low), week.Close,
+                    checked(sum.Volume + week.Volume));
+            }
+            return groups;
         }
 
         private GameDate LastDate() => _daily.Count == 0 ? GameDate.FromDayNumber(0) : _daily[_daily.Count - 1].Date;
@@ -125,6 +152,13 @@ namespace Tycoon.Sim.Markets
             if (last >= 0) candles[last] = candles[last].Finished();
             if (candles.Count == kept) candles.RemoveAt(0);
             candles.Add(new Candle(date, hour, price, price, price, price, volume));
+        }
+
+        /// <summary>For shares that ended: keeps the last year in little room.</summary>
+        internal void Shorten()
+        {
+            foreach ((List<Candle> candles, int kept) in new[] { (_hourly, 10), (_daily, 31), (_weekly, 53) })
+                if (candles.Count > kept) candles.RemoveRange(0, candles.Count - kept);
         }
 
         /// <summary>Restates all prices after each share became several.</summary>

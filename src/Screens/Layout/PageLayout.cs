@@ -254,6 +254,7 @@ namespace Tycoon.Screens.Layout
                 case ToggleItem toggle: return Toggle(toggle, moreRows);
                 case StepperItem stepper: return Stepper(stepper, moreRows);
                 case FiguresItem figures: return Figures(figures);
+                case TableItem table: return Table(table);
                 case ChipsItem chips: return Chips(chips);
                 case ButtonsItem buttons: return ButtonRow(buttons.All);
                 case FieldItem field: return Field(field);
@@ -404,6 +405,44 @@ namespace Tycoon.Screens.Layout
                     cell.Spoken = Sentence(said, "Tap for what it means");
                 }
                 all.Add(cell);
+            }
+            return all;
+        }
+
+        // The longest amounts, such as "-$987,654", are nine characters of about 0.6 of their height.
+        private const float LongestAmount = 9 * 0.6f;
+
+        private View Table(TableItem item)
+        {
+            int columns = Math.Max(1, item.Columns.Count);
+            float width = _options.Width - 2 * Side;
+            // Large text puts each name above its amounts, which then share the full width.
+            float cell = _stacked ? width / columns : Math.Min(width * 0.66f / columns, Sized(14) * LongestAmount + 8);
+            float size = Math.Max(SmallestText, Math.Min(Sized(14), (cell - 6) / LongestAmount));
+            var all = new View { Key = "table" };
+
+            View Line(string label, List<string> values, bool total, bool head)
+            {
+                var amounts = new View { Row = true, Shrink = 0 };
+                foreach (string value in values)
+                {
+                    View text = Text(value, size, head ? Ink.QuietText : Ink.Text, total ? 600 : 400);
+                    text.OneLine = true;
+                    text.Align = Place.End;
+                    amounts.Add(new View { Width = cell }.Add(text));
+                }
+                View? name = label.Length == 0 ? null : Text(label, Sized(14), total ? Ink.Text : Ink.QuietText, total ? 600 : 400);
+                var line = new View { Row = !_stacked, Across = _stacked ? Place.Stretch : Place.Center, Padding = Edges.Of(8, 0), LineBottom = head || total, Line = Ink.Grid };
+                if (_stacked) return line.Add(name, amounts);
+                return line.Add(new View { Grow = 1, Shrink = 1, Padding = new Edges(0, 8, 0, 0) }.Add(name), amounts);
+            }
+
+            all.Add(Speak(Line("", item.Columns, false, true), item.Title + ". " + string.Join(", ", item.SpokenColumns), Role.Text));
+            foreach (TableLine line in item.Lines)
+            {
+                var said = new List<string> { line.Label };
+                for (int i = 0; i < line.Values.Count; i++) said.Add(item.SpokenColumns[i] + ": " + line.Values[i]);
+                all.Add(Speak(Line(line.Label, line.Values, line.Total, false), Sentence(said.ToArray()), Role.Text));
             }
             return all;
         }

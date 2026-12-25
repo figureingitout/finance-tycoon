@@ -30,7 +30,7 @@ namespace Tycoon.Cli
             {
                 var session = new GameSession(pack, new SaveStore(Path.Combine(saves, "saves")), "pictures", () => 1_798_200_000_000, shared);
                 var settings = new DeviceSettings();
-                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.7.0", SelfTest = () => "" });
+                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.8.1", SelfTest = () => "" });
                 var options = new LayoutOptions { Width = 440, Height = 956, Safe = new Edges(59, 0, 34, 0) };
                 string art = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Art"))).AbsoluteUri;
                 string fonts = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Fonts"))).AbsoluteUri;
@@ -131,6 +131,22 @@ namespace Tycoon.Cli
                 app.Show("chart:" + own);
                 await Shoot("chart");
                 await Shoot("chart-sideways", new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
+                async Task Range(string label) => await (await app.BuildAsync()).Page.Items.OfType<ChipsItem>().First().Choices.First(chip => chip.Label == label).Run();
+                await Range("All");
+                await Shoot("chart-all");
+                await Shoot("chart-all-sideways", new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
+                app.Show("company:" + own);
+                await Shoot("company-all");
+                await Range("1Y");
+                app.Show("sheet:" + own);
+                await Shoot("sheet");
+                await Shoot("sheet-whole", new LayoutOptions { Width = 440, Height = 1900, Safe = new Edges(59, 0, 34, 0) });
+                await Shoot("sheet-large-text", new LayoutOptions { Width = 440, Height = 956, TextScale = 2, Safe = new Edges(59, 0, 34, 0) });
+                await Range("Years");
+                await Shoot("sheet-years");
+                await Range("Quarters");
+                app.Show("firmsheet:" + mine);
+                await Shoot("firmsheet");
 
                 app.Show("company:" + own);
                 async Task Sheet(string sheet, string name)
@@ -158,12 +174,73 @@ namespace Tycoon.Cli
                 settings.Colors = ColorChoice.GreenRed;
                 app.Show("market");
                 await Shoot("market-green-red");
+                settings.Colors = default;
+                await DealsAsync(app, game, shared, (path, name) => { app.Show(path); return Shoot(name); });
             }
             finally
             {
                 Directory.Delete(saves, true);
             }
             Console.WriteLine("Screens saved to " + folder);
+        }
+
+        /// <summary>A billionaire's year: starts a business, takes over a small company, bids for new shares, and takes a business public.</summary>
+        private static async Task DealsAsync(AppScreens app, LocalGameService game, string shared, Func<string, string, Task> show)
+        {
+            GameWorld world = game.World;
+            world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(9_000_000_000)));
+            await Must(game, new MoveBrokerageCash(Money.FromUnits(6_000_000_000), true));
+            app.Show("companies");
+            await show("founding", "founding");
+            FirmKind kind = world.Firms.Settings.Kinds.OrderBy(k => k.SiteCost.Cents).First();
+            await show("founding:" + kind.Id, "founding-kind");
+            await Must(game, new FoundFirm(kind.Id, "north", "Reed & Co", Money.FromUnits(400_000), 0));
+            await show("firm:" + world.Firms.Firms[world.Firms.Firms.Count - 1].Number, "firm-new");
+
+            Company target = world.Companies.Companies.Where(c => c.State == CompanyState.Listed && world.Companies.IsSmall(c)).OrderByDescending(c => c.Value * (decimal)c.Shares).First();
+            string id = target.Settings.Id;
+            app.Show("market");
+            await show("company:" + id, "company-small");
+            await show("offer:" + id, "offer");
+            await Must(game, new MakeOffer(id, Math.Max(world.BoardPrice(target), world.Exchange.Listings[target.Listing].Last), Fix.Ratio(80, 100)));
+            await show("offer:" + id, "offer-open");
+            while (world.OfferFor(target.Listing) is { } offer)
+            {
+                if (offer.Rival >= 0) await Must(game, new MakeOffer(id, Exchange.RoundPrice(offer.RivalPrice * 106 / 100), Fix.Ratio(80, 100)));
+                Hours(game, 24);
+            }
+            Hours(game, 60);
+            await show("company:" + id, "company-mine");
+            await show("boss:" + id, "boss");
+
+            File.WriteAllText(Path.Combine(shared, "my companies.csv"), LaunchPack.Example);
+            while (world.Launches.Count == 0) Hours(game, 24);
+            app.Show("market");
+            await show("market", "market-launch");
+            await show("launches", "launches");
+            await show("launchpack:my companies.csv", "launchpack");
+            Launch launch = world.Launches[0];
+            await show("launch:" + launch.Number, "launch");
+            await Must(game, new BidForLaunch(launch.Number, 500, launch.High));
+            await show("launch:" + launch.Number, "launch-bid");
+            while (world.Launches.Contains(launch)) Hours(game, 24);
+            await show("portfolio", "portfolio-rich");
+
+            await show("gopublic:" + (await game.GetFirmsAsync()).Mine[0].Number, "gopublic-early");
+            Firm large = world.Firms.Firms.Where(firm => firm.IsForSale && firm.LastYear(q => q.Profit) > Money.Zero).OrderByDescending(firm => firm.Asking).First();
+            int mine = large.Number;
+            await Must(game, new BuyFirm(mine, large.Asking));
+            await Must(game, new SetFirmBoss(mine, 3, 0));
+            await Must(game, new MoveFirmMoney(mine, large.LastYear(q => q.Sales), true));
+            for (int day = 0; day < 1_000 && world.WhyNotPublic(world.Firms.Firms.First(firm => firm.Number == mine)) != null; day++) Hours(game, 24);
+            await show("gopublic:" + mine, "gopublic");
+            await show("companies", "companies-rich");
+        }
+
+        private static async Task Must(LocalGameService game, Command command)
+        {
+            CommandResult result = await game.SubmitAsync(command);
+            if (!result.Accepted) throw new InvalidOperationException(command.Kind + ": " + result.Message);
         }
 
         /// <summary>An inheritance pays for a business that uses materials, with one long price deal.</summary>

@@ -251,6 +251,7 @@ public class SaveTests
             if (file.Contains("format-4")) Assert.True(world.PlayerPerson.Credit.Accounts.Count >= 3 && world.Broker.SharesOf(world.PlayerBroker!, world.Assets.Find("gold_fund")) > 0);
             if (file.Contains("format-5")) Assert.Contains(world.Firms.Firms, firm => firm.Owner == world.Player && firm.Debt > Money.Zero && firm.Contracts.Count > 0);
             if (file.Contains("format-6")) Assert.True(world.Storage.Rooms.Count > 0 && world.Goods.Sent.Count >= 2 && world.Goods.Sent.ToList().Exists(load => load.Firm > 0));
+            if (file.Contains("format-7")) Assert.True(world.Offers.Count > 0 && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(company => company.Boss == world.Player.Value));
             Assert.Equal(40, world.Goods.Goods.Count);
             Assert.True(world.Firms.Firms.Count >= 32);
             Assert.Equal(14, world.Assets.Funds.Count);
@@ -396,8 +397,8 @@ public class SaveTests
         GameWorld world = ScriptedRun.Play(8, TestPack.Modern.Settings, 20);
         byte[] bytes = SaveFile.Create(new SaveHeader { EraId = "modern" }, world, new RunRecord(), false).ToBytes();
         Assert.True(world.Log.Count > 2_000);
-        // About 3.8 MB of text, most of it price history. Goods and businesses are 4% of that. The compression library
-        // of each system gets it down to between 2.0 and 2.6 MB.
-        Assert.True(bytes.Length < 2_800_000, bytes.Length + " bytes");
+        // About 4.8 MB of text for some 90 companies, most of it price history. It was 3.8 MB with sixty companies.
+        // The compression library of each system gets it down to between 2.5 and 3.2 MB.
+        Assert.True(bytes.Length < 3_500_000, bytes.Length + " bytes");
     }
 }

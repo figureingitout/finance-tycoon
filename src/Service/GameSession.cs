@@ -236,6 +236,32 @@ namespace Tycoon.Service
             return slot == 0 ? AllSlotsUsed : "Added " + _store.Import(Path.Combine(_sharedFolder, file), slot).PlayerName + "'s run.";
         });
 
+        /// <summary>Names of files with new companies in the shared folder.</summary>
+        public IReadOnlyList<string> Packs()
+        {
+            var names = new List<string>();
+            Try(() =>
+            {
+                if (!Directory.Exists(_sharedFolder)) return "";
+                foreach (string path in Directory.GetFiles(_sharedFolder))
+                {
+                    string end = Path.GetExtension(path).ToLowerInvariant();
+                    if (end == ".csv" || end == ".json") names.Add(Path.GetFileName(path));
+                }
+                names.Sort(StringComparer.Ordinal);
+                return "";
+            });
+            return names;
+        }
+
+        /// <summary>Reads a file with new companies. Lists every problem and returns null if anything is wrong.</summary>
+        public LaunchPack? ReadPack(string file, List<PackProblem> problems)
+        {
+            if (Path.GetFileName(file) == file && _pack.Settings.Goods != null) return LaunchPack.Read(new FolderPackFiles(_sharedFolder), file, _pack.Settings.Goods.Settings, problems);
+            problems.Add(new PackProblem(file, 0, "this file cannot be used"));
+            return null;
+        }
+
         private static string AllSlotsUsed => "All " + SaveStore.Slots + " save slots are in use. Delete a run first.";
 
         private void Use(LocalGameService game, int slot)

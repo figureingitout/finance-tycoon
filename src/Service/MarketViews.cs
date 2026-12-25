@@ -50,6 +50,12 @@ namespace Tycoon.Service
         /// <summary>True for the few shares that crazes form around.</summary>
         public bool IsWild;
 
+        /// <summary>True for companies that are small enough to go bankrupt or be bought.</summary>
+        public bool IsSmall;
+
+        /// <summary>For companies: whether the shares trade as usual.</summary>
+        public CompanyState State;
+
         /// <summary>The price of the whole company, or of all units of a fund or bond.</summary>
         public Money Worth;
 
@@ -176,6 +182,23 @@ namespace Tycoon.Service
         /// <summary>The share of the price that must be the player's own money when borrowing from the broker.</summary>
         public Fix OwnMoney;
         public string Business = "";
+
+        /// <summary>For companies: whether the shares still trade, when they end, and who buys the company for how much a share.</summary>
+        public CompanyState State;
+        public GameDate Ends;
+        public string BuyerId = "";
+        public string Buyer = "";
+        public long PaidPerShare;
+
+        /// <summary>The part that the player owns, and whether the player runs it.</summary>
+        public Fix MyPart;
+        public bool IsMine;
+
+        /// <summary>Only while the player runs it.</summary>
+        public ControlView? Control;
+
+        /// <summary>The player's open offer for the whole company, or null.</summary>
+        public OfferView? Offer;
         public long YearHigh;
         public long YearLow;
         public long VolumeToday;
@@ -253,6 +276,9 @@ namespace Tycoon.Service
 
         /// <summary>What can be moved to the bank account now.</summary>
         public Money FreeCash;
+
+        /// <summary>Promised to bids for new shares and to an offer for a company.</summary>
+        public Money SetAside;
         public bool Margin;
         public Fix LoanRate;
 

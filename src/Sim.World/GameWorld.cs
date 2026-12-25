@@ -74,7 +74,7 @@ namespace Tycoon.Sim.World
     public sealed partial class GameWorld
     {
         /// <summary>Raise this whenever a change to the engine changes results. Replays only match within a version.</summary>
-        public const int EngineVersion = 7;
+        public const int EngineVersion = 8;
 
         private const int TaxHour = 5;
         private static readonly Fix LargestShock = Fix.Ratio(20, 100);
@@ -367,6 +367,13 @@ namespace Tycoon.Sim.World
                 case CancelOrder c: return ApplyCancel(person, c, out message);
                 case MoveBrokerageCash c: return ApplyMoveCash(person, c, out message);
                 case SetMargin c: return ApplyMargin(person, c, out message);
+                case BidForLaunch c: return ApplyBid(person, c, out message);
+                case AddLaunches c: return ApplyAddLaunches(c, out message);
+                case MakeOffer c: return ApplyOffer(person, c, out message);
+                case WithdrawOffer c: return ApplyWithdraw(person, c, out message);
+                case SetCompanyPlan c: return ApplyPlan(person, c, out message);
+                case IssueShares c: return ApplyIssue(person, c, out message);
+                case GoPublic c: return ApplyGoPublic(person, c, out message);
                 case FirmCommand c: return ApplyToFirm(person, c, out message);
                 case StorageCommand c: return ApplyToStorage(person, c, out message);
                 default:

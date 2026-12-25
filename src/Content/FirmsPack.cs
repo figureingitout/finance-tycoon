@@ -21,6 +21,7 @@ namespace Tycoon.Content
             foreach (FieldReader item in file.Items("kinds", 1, 100))
             {
                 var kind = new FirmKind { Id = item.NewId("id", ids), Name = item.Text("name"), About = item.Text("about"), Product = item.Text("product"), Site = item.Text("site") };
+                kind.Sector = CompaniesPack.SectorOf(item);
                 if (item.Has("good"))
                 {
                     string good = item.Text("good");

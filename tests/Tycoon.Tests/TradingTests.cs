@@ -20,7 +20,7 @@ public class TradingTests
 
     private BrokerAccount Mine => _world.PlayerBroker!;
     private CommandResult Do(Command command) => _world.Submit(_world.Player, _world.Actors.LastNumber(_world.Player) + 1, command);
-    private string Id(int company) => _world.Companies.Companies[company].Settings.Id;
+    private string Id(int company) => _world.Companies.At(company)!.Settings.Id;
     private CommandResult Trade(TradeSide side, int company, long shares, TradeType type = TradeType.Market, long price = 0, bool lasting = false) =>
         Do(new PlaceOrder(Id(company), side, type, shares, price, lasting));
 
@@ -45,7 +45,7 @@ public class TradingTests
         for (int i = 0; i < world.Exchange.Listings.Count; i++)
         {
             Assert.Equal(world.Exchange.Listings[i].Shares, world.Exchange.CountShares(i));
-            if (i < world.Companies.Companies.Count) Assert.Equal(world.Companies.Companies[i].Shares, world.Exchange.Listings[i].Shares);
+            if (world.Companies.At(i) is Company company) Assert.Equal(company.Shares, world.Exchange.Listings[i].Shares);
         }
     }
 
@@ -89,7 +89,7 @@ public class TradingTests
     {
         Fund(1_000_000);
         RunToTrading();
-        int payer = Enumerable.Range(0, 60).First(i => _world.Companies.Companies[i].Dividend > 5_000);
+        int payer = Enumerable.Range(0, 60).First(i => _world.Companies.At(i)!.Dividend > 5_000);
         long shares = 500;
         Assert.True(Trade(TradeSide.Buy, payer, shares).Accepted);
         TestPack.Run(_world, 200);
@@ -111,7 +111,7 @@ public class TradingTests
         {
             string name = company.Settings.Name;
             Assert.Equal(company.Statements.Count, company.Statements.Select(s => (s.Year, s.Quarter)).Distinct().Count());
-            Assert.InRange(company.Statements.Count, 14, 16);
+            if (TestPack.Modern.Settings.Companies!.Companies.Exists(c => c.Id == company.Settings.Id)) Assert.InRange(company.Statements.Count, 14, 16);
             for (int i = 0; i < company.Statements.Count; i++)
             {
                 Statement now = company.Statements[i];
@@ -239,12 +239,12 @@ public class TradingTests
     }
 
     [Fact]
-    public void Sixty_fictional_companies_have_their_own_names_tickers_and_sectors()
+    public void Eighty_fictional_companies_have_their_own_names_tickers_and_sectors()
     {
         var all = TestPack.Modern.Settings.Companies!.Companies;
-        Assert.Equal(60, all.Count);
-        Assert.Equal(60, all.Select(c => c.Name).Distinct().Count());
-        Assert.Equal(60, all.Select(c => c.Ticker).Distinct().Count());
+        Assert.Equal(80, all.Count);
+        Assert.Equal(80, all.Select(c => c.Name).Distinct().Count());
+        Assert.Equal(80, all.Select(c => c.Ticker).Distinct().Count());
         Assert.True(all.Select(c => c.Sector).Distinct().Count() >= 10);
     }
 }

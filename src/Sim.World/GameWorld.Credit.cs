@@ -51,6 +51,7 @@ namespace Tycoon.Sim.World
             person.Credit.Filing = true;
             GiveUpBusinesses(person);
             BrokerAccount? account = _broker?.AccountOf(person.Actor);
+            DropBids(person.Actor);
             bool sells = account != null && Broker.CloseEverything(account);
             HandleBrokerEvents();
             message = sells ? "You filed for bankruptcy. Your investments are being sold first. This can take a few trading days." : "You filed for bankruptcy, and it is settled.";

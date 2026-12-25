@@ -13,14 +13,14 @@ namespace Tycoon.Cli
     /// <summary>Owns private businesses in several ways, from careful to careless, and compares how that ends.</summary>
     internal static class MassFirms
     {
-        internal enum Way { Manager, Owner, Builder, Borrower, Squeezer, Dreamer, Flipper }
+        internal enum Way { Manager, Owner, Builder, Borrower, Squeezer, Dreamer, Flipper, Starter }
 
-        private sealed record Result(double Growth, int Failed, bool Balanced, string? Wrong, double Millions);
+        private sealed record Result(double Growth, int Failed, bool Balanced, string? Wrong, double Millions, string Kind);
 
         public static int Run(EraPack pack, int seeds, int years)
         {
             var timer = Stopwatch.StartNew();
-            Way[] ways = Enum.GetValues<Way>();
+            Way[] ways = Environment.GetEnvironmentVariable("WAY") is string one ? new[] { Enum.Parse<Way>(one) } : Enum.GetValues<Way>();
             var results = new Result[ways.Length, seeds];
             Parallel.For(0, ways.Length * seeds, i => results[i / seeds, i % seeds] = Play(pack, (ulong)(i % seeds) + 1, years, ways[i / seeds]));
             Console.WriteLine($"{ways.Length} ways of owning, {seeds} games of {years} years each, in {timer.Elapsed.TotalSeconds:0.0} s. Yearly growth of net worth above inflation.");
@@ -28,7 +28,7 @@ namespace Tycoon.Cli
             var middle = new Dictionary<Way, double>();
             foreach (Way way in ways)
             {
-                Result[] all = Enumerable.Range(0, seeds).Select(i => results[(int)way, i]).ToArray();
+                Result[] all = Enumerable.Range(0, seeds).Select(i => results[Array.IndexOf(ways, way), i]).ToArray();
                 double[] growth = all.Select(item => item.Growth).Order().ToArray();
                 double At(double share) => growth[(int)(share * (growth.Length - 1))];
                 middle[way] = At(0.5);
@@ -36,7 +36,10 @@ namespace Tycoon.Cli
             }
             Result[] every = results.Cast<Result>().ToArray();
             foreach (string wrong in every.Where(item => item.Wrong != null).Select(item => item.Wrong!).Distinct().Take(5)) Console.WriteLine(wrong);
+            foreach (IGrouping<string, Result> kind in Enumerable.Range(0, seeds).Select(i => results[ways.Length - 1, i]).GroupBy(item => item.Kind).OrderBy(group => group.Key))
+                Console.WriteLine($"  started {kind.Key,-18}{kind.Select(item => item.Growth).Order().ElementAt(kind.Count() / 2),8:0.0%} a year, closed {kind.Average(item => item.Failed):0.00} times");
             Console.WriteLine();
+            if (ways.Length == 1) return 0;
             var checks = new List<(string Name, bool Passed)>
             {
                 ("Every quarter's accounts balance", every.All(item => item.Wrong == null)),
@@ -57,6 +60,7 @@ namespace Tycoon.Cli
             int last = world.Today.Year + years, failed = 0;
             long number = 0;
             string? wrong = null;
+            string kindTried = "";
             CommandResult Do(Command command) => world.Submit(world.Player, ++number, command);
             while (world.Today.Year < last)
             {
@@ -68,6 +72,15 @@ namespace Tycoon.Cli
                 Money cash = world.GetAccount(world.PlayerCash).Balance;
                 if (mine.Count == 0 && world.Today.Day % 5 == 0 && cash > Money.FromUnits(60_000))
                 {
+                    if (way == Way.Starter)
+                    {
+                        FirmKind[] kinds = world.Firms.Settings.Kinds.Where(kind => Needs(world, kind) < cash * Fix.Ratio(85, 100)).ToArray();
+                        if (kinds.Length == 0) continue;
+                        FirmKind start = kinds[seed % (ulong)kinds.Length];
+                        Do(new FoundFirm(start.Id, world.Goods.Settings.Regions[(int)(seed % (ulong)world.Goods.Settings.Regions.Count)].Id, "Mine", Needs(world, start), 25));
+                        kindTried = start.Id;
+                        continue;
+                    }
                     Firm? pick = world.Firms.Firms.Where(firm => firm.IsForSale && firm.Asking > cash * Fix.Ratio(1, 3) && firm.Asking < cash * Fix.Ratio(85, 100) && firm.TalksFrom <= world.Today)
                         .OrderByDescending(firm => Worth(world, firm)).FirstOrDefault();
                     if (pick == null) continue;
@@ -77,7 +90,13 @@ namespace Tycoon.Cli
                 foreach (Firm firm in mine) if (world.Today.Day == 8 && world.Today.Month % 3 == 2) Manage(world, firm, way, Do);
             }
             double after = Real(world);
-            return new Result(Math.Pow(Math.Max(after, 1) / before, 1.0 / years) - 1, failed, world.LedgerSum() == Money.Zero, wrong, after / 1e6);
+            return new Result(Math.Pow(Math.Max(after, 1) / before, 1.0 / years) - 1, failed, world.LedgerSum() == Money.Zero, wrong, after / 1e6, kindTried);
+        }
+
+        private static Money Needs(GameWorld world, FirmKind kind)
+        {
+            (Money site, _, Money reserve) = world.Firms.StartCosts(kind);
+            return site + reserve;
         }
 
         /// <summary>Yearly profit against price, as a careful buyer would compare offers.</summary>
@@ -105,6 +124,7 @@ namespace Tycoon.Cli
 
         private static void Manage(GameWorld world, Firm firm, Way way, Func<Command, CommandResult> act)
         {
+            if (firm.Reports.Count == 0) return;
             FirmPlan plan = firm.NextPlan;
             FirmReport q = firm.Reports[^1];
             Money cash = world.Firms.CashOf(firm), site = world.Firms.SiteCostNow(firm.Kind), reserve = world.Firms.DailyCosts(firm) * Fix.FromInt(30);
@@ -113,9 +133,10 @@ namespace Tycoon.Cli
                 case Way.Owner:
                 case Way.Builder:
                 case Way.Borrower:
+                case Way.Starter:
                     if (q.Busy > Fix.Ratio(92, 100)) plan.Price += Fix.Ratio(3, 100);
                     if (q.Busy < Fix.Ratio(78, 100)) plan.Price -= Fix.Ratio(2, 100);
-                    plan.Staff = Fix.Ratio(95, 100);
+                    plan.Staff = way == Way.Starter ? Fix.Clamp(q.Busy * plan.Staff + Fix.Ratio(12, 100), Fix.Ratio(60, 100), Fix.One) : Fix.Ratio(95, 100);
                     plan.Marketing = Fix.Ratio(3, 100);
                     plan.Research = Fix.Ratio(2, 100);
                     plan.Payout = way == Way.Owner ? Fix.Ratio(8, 10) : Fix.Zero;

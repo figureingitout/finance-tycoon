@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Tycoon.Service;
+using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.World;
@@ -36,7 +37,7 @@ public class RecordTests
         while (game.World.Today < from || game.World.Today.IsWeekend || game.World.Hour != 11) game.Step();
     }
 
-    private static string Company(LocalGameService game, int index) => game.World.Companies.Companies[index].Settings.Id;
+    private static string Company(LocalGameService game, int index) => game.World.IdOf(index);
     private static void Market(LocalGameService game, int index, TradeSide side, long shares) =>
         Do(game, new PlaceOrder(Company(game, index), side, TradeType.Market, shares, 0, false));
 
@@ -118,7 +119,7 @@ public class RecordTests
         long price = game.World.Exchange.Listings[7].Last;
         game.World.Exchange.Split(7, 4);
         game.World.Broker.RecordSplit(7, 4);
-        game.World.Companies.RecordSplit(7, 4);
+        game.World.Companies.RecordSplit(game.World.Companies.At(7)!, 4);
         game.World.Index.Split(7, 4);
         Wait(game, 1);
         Market(game, 7, TradeSide.Sell, 40);
@@ -210,21 +211,23 @@ public class RecordTests
     public void The_next_results_day_is_never_in_the_past()
     {
         LocalGameService game = Rich();
-        var promised = new GameDate[60];
+        var promised = new GameDate[1_000];
         int kept = 0;
         for (int i = 0; i < 400 * GameClock.TicksPerDay; i++)
         {
             foreach (NewsItem item in game.Step())
             {
                 if (!item.Text.Contains(" earns ", StringComparison.Ordinal)) continue;
-                int at = Enumerable.Range(0, 60).First(c => Company(game, c) == item.Company);
-                Assert.Equal(promised[at], item.Date);
+                Company? about = game.World.Companies.Find(item.Company);
+                if (about == null) continue;
+                Assert.Equal(promised[about.Listing], item.Date);
                 kept++;
             }
             if (game.World.Hour != 12) continue;
-            for (int c = 0; c < 60; c++)
+            foreach (Company listed in game.World.Companies.Companies)
             {
-                promised[c] = game.World.Companies.NextResultsDay(c, game.World.Today);
+                int c = listed.Listing;
+                promised[c] = game.World.Companies.NextResultsDay(listed, game.World.Today);
                 Assert.True(promised[c] > game.World.Today);
             }
         }

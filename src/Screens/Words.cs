@@ -54,6 +54,17 @@ namespace Tycoon.Screens
             return good && amount.Cents > 0;
         }
 
+        /// <summary>Reads a price for one share.</summary>
+        public static bool TryPrice(string text, out long price)
+        {
+            bool good = decimal.TryParse(text.Replace("$", "").Replace(",", "").Trim(), NumberStyles.AllowDecimalPoint, Plain, out decimal typed) && typed >= 0.01m && typed <= 10_000_000m;
+            price = good ? (long)(typed * 10_000m) : 0;
+            return good;
+        }
+
+        /// <summary>Reads a number of shares.</summary>
+        public static bool TryCount(string text, out long number) => long.TryParse(text.Replace(",", "").Trim(), NumberStyles.None, Plain, out number) && number > 0;
+
         public const string BadMoney = "Enter an amount such as 500.";
         public static string Points(long index) => (index / 10_000m).ToString("N0", Plain);
         public static string Percent(Fix share, string format = "0.0") => (share.ToDecimal() * 100).ToString(format, Plain) + "%";
@@ -100,7 +111,7 @@ namespace Tycoon.Screens
         /// <summary>What a share, fund or bond is, in a few words.</summary>
         public static string KindName(QuoteView quote)
         {
-            if (quote.Kind == AssetKind.Share) return SectorName(quote.Sector);
+            if (quote.Kind == AssetKind.Share) return quote.State == CompanyState.Failing ? "Bankrupt" : quote.State == CompanyState.BeingBought ? "Being bought" : SectorName(quote.Sector);
             if (quote.Kind == AssetKind.Bond) return quote.Rating == 0 ? "Government" : "Rated " + RatingName(quote.Rating);
             if (quote.Multiple < 0) return "Daily, the other way";
             if (quote.Multiple > 1) return "Daily, " + quote.Multiple + " times the move";

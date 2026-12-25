@@ -51,6 +51,7 @@ namespace Tycoon.Service
 
         private static string About(string name, CompanyNews news)
         {
+            if (news.Text != null) return news.Text;
             bool good = news.Size > Fix.Zero;
             switch (news.Kind)
             {
@@ -72,6 +73,12 @@ namespace Tycoon.Service
                 // The name already says which fund.
                 case CompanyNewsKind.JoinedFund: return name;
                 case CompanyNewsKind.LeftFund: return name;
+                case CompanyNewsKind.Merged: return name + " turns every " + news.Size.ToDecimal().ToString("0", CultureInfo.InvariantCulture) + " shares into 1";
+                case CompanyNewsKind.Failing: return name + " cannot pay its lenders and is bankrupt";
+                case CompanyNewsKind.Failed: return name + " is gone. Its shares ended worth nothing";
+
+                // The name already says who buys whom.
+                case CompanyNewsKind.BeingBought: return name + " for " + (news.Size.ToDecimal() * 100).ToString("0", CultureInfo.InvariantCulture) + "% more than its last price";
                 default: return name + " is in the news";
             }
         }

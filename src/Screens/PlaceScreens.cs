@@ -55,6 +55,7 @@ namespace Tycoon.Screens
             PortfolioView mine = await _kit.Game.GetPortfolioAsync();
             await _firms.AddOwnAsync(page);
             page.Add("freight", new RowItem { Icon = "freight", Title = "Freight and storage", Detail = "Routes, loads on the way and goods you keep", Tap = _kit.Go("Open", "Open freight and storage", "freight") });
+            page.Add("launches", new RowItem { Icon = "companies", Title = "New on the market", Detail = "Bid for shares before trading starts", Tap = _kit.Go("Open", "Open new companies", "launches") });
             page.Heading("Your part of listed companies", _kit.Go("Market", "Open the market", "market"));
             bool any = false;
             foreach (PositionView position in mine.Positions)
@@ -64,7 +65,7 @@ namespace Tycoon.Screens
                 any = true;
                 page.Add("part " + position.Quote.Id, new RowItem
                 {
-                    Title = position.Quote.Name, Detail = Words.SectorName(position.Quote.Sector), Value = Words.Money(position.Value), Note = Part(position.Shares, company.Shares), NoteTone = Tone.Quiet,
+                    Title = position.Quote.Name, Detail = Words.SectorName(position.Quote.Sector), Value = Words.Money(position.Value), Note = (company.IsMine ? "You run it \u00B7 " : "") + Part(position.Shares, company.Shares), NoteTone = company.IsMine ? Tone.Accent : Tone.Quiet,
                     Tap = _kit.Go("Open", "Open " + position.Quote.Name, "company:" + position.Quote.Id),
                 });
             }
@@ -112,6 +113,7 @@ namespace Tycoon.Screens
         {
             string place = Routes.For(item.Topic, item.Company);
             if (item.Group == NewsGroup.Economy && item.Topic != NoticeTopic.Goods && item.Topic != NoticeTopic.Freight) place = "economy";
+            if (item.Group == NewsGroup.Companies && place.Length == 0) place = "launches";
             page.Add(key, new RowItem
             {
                 Icon = item.Kind == NoticeKind.Urgent ? "alert" : Routes.Icon(item.Topic, item.Group), Title = item.Text, Detail = item.Date.Words,
