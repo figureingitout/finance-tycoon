@@ -156,6 +156,33 @@ namespace Tycoon.Screens
         }
     }
 
+    public sealed class TableLine
+    {
+        public string Label = "";
+        public List<string> Values = new List<string>();
+
+        /// <summary>A sum of the lines above it.</summary>
+        public bool Total;
+    }
+
+    /// <summary>Lines with one value under each column, such as the books of a company.</summary>
+    public sealed class TableItem : PageItem
+    {
+        public string Title = "";
+        public List<string> Columns = new List<string>();
+
+        /// <summary>The names of the columns for VoiceOver.</summary>
+        public List<string> SpokenColumns = new List<string>();
+        public List<TableLine> Lines = new List<TableLine>();
+        public override string Words => string.Join("\n", Columns) + "\n" + string.Join("\n", Lines.ConvertAll(line => line.Label + " " + string.Join(" ", line.Values)));
+
+        public void Add(string label, List<string> values, bool total = false)
+        {
+            if (values.Count != Columns.Count) throw new ArgumentException("Every column needs a value.", nameof(values));
+            Lines.Add(new TableLine { Label = label, Values = values, Total = total });
+        }
+    }
+
     /// <summary>A few choices of which one is on.</summary>
     public sealed class ChipsItem : PageItem
     {

@@ -142,7 +142,7 @@ public sealed class PageTests : IDisposable
                 await _session.Game.SubmitAsync(new BuyFirm(offers[0].Number, offers[0].Asking));
             }
             if (step % 40 == 25 && (await _session.Game!.GetFirmsAsync()).Mine is { Count: > 0 } mine)
-                _app.Show(new[] { "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "gopublic" }[choices.NextBelow(8)] + ":" + mine[0].Number);
+                _app.Show(new[] { "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "gopublic", "firmsheet" }[choices.NextBelow(9)] + ":" + mine[0].Number);
             if (step == 30)
             {
                 // Enough to take over a company, so that running one is tried too.
@@ -162,12 +162,12 @@ public sealed class PageTests : IDisposable
             if (step % 40 == 35) _app.Show(new[] { "freight", "keep:chips", "keep:paper", "keep:electricity", "kept:chips:north", "route:sea-east-west" }[choices.NextBelow(6)]);
             if (step % 120 == 36 && (await _session.Game!.GetFreightAsync()).Kept is { Count: > 0 } kept) _app.Show("kept:" + kept[0].Good + ":" + kept[0].RegionId);
             if (step % 200 == 30 && (await _session.Game!.GetCreditAsync()).Accounts.Find(account => account.IsCard) is { } card) _app.Show("card:" + card.Number);
-            if (step % 15 == 0) _app.Show(new[] { "work", "study", "living", "debts", "taxes", "settings", "help", "economy", "journal", "coming", "orders", "credit", "borrow", "bankruptcy", "firms", "companies", "good:coffee", "company:peach", "launches", "founding", "founding:coffee_shop", "launchpack:good.csv", "launchpack:bad.csv", "loan:personal_loan", "newcard:preferred_card" }[choices.NextBelow(25)]);
+            if (step % 15 == 0) _app.Show(new[] { "work", "study", "living", "debts", "taxes", "settings", "help", "economy", "journal", "coming", "orders", "credit", "borrow", "bankruptcy", "firms", "companies", "good:coffee", "company:peach", "sheet:peach", "launches", "founding", "founding:coffee_shop", "launchpack:good.csv", "launchpack:bad.csv", "loan:personal_loan", "newcard:preferred_card" }[choices.NextBelow(26)]);
             if (step % 100 == 0 && (await _session.Game!.GetJournalAsync()).Entries is { Count: > 0 } trades) _app.ShowSheet("trade:" + trades[(int)choices.NextBelow(trades.Count)].Id);
         }
         string[] expected =
         {
-            "market", "company", "chart", "statement", "book", "economy", "order", "portfolio", "worth", "coming", "orders", "money", "journal", "trade", "property", "companies", "news",
+            "market", "company", "chart", "statement", "sheet", "firmsheet", "book", "economy", "order", "portfolio", "worth", "coming", "orders", "money", "journal", "trade", "property", "companies", "news",
             "profile", "work", "study", "living", "debts", "taxes", "settings", "statistics", "help", "glossary", "explain", "term", "warning",
             "credit", "borrow", "loan", "newcard", "card", "bankruptcy",
             "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks", "freight", "route", "keep", "kept", "firmorder",
@@ -207,11 +207,59 @@ public sealed class PageTests : IDisposable
         }
     }
 
+    private static string Dollars(Money amount) => (amount < Money.Zero ? "-$" : "$") + Math.Abs(amount.Cents / 100_000_000_000m).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "B";
+
+    [Fact]
+    public async Task The_sheet_of_a_company_shows_every_line_and_its_columns_add_up()
+    {
+        await Start();
+        GameWorld world = _session.Game!.World;
+        GameDate began = world.Today;
+        TestPack.Run(world, 420);
+        int quarters = 0;
+        foreach (Company company in world.Companies.Companies.Take(12).ToArray())
+        {
+            for (int i = 1; i < company.Statements.Count; i++)
+            {
+                Statement before = company.Statements[i - 1], now = company.Statements[i];
+                if (now.Year < began.Year || (now.Year == began.Year && now.Quarter < began.Quarter)) continue; // Made up when the run began, with the same cash all along.
+                quarters++;
+                Assert.Equal(now.Cash - before.Cash, now.FreeCash + now.Borrowed - now.Dividends - now.Buybacks);
+            }
+        }
+
+        Assert.True(quarters >= 36, quarters + " quarters");
+
+        _app.Show("company:peach");
+        await Tap("Open", "sheet");
+        TableItem[] tables = (await Front()).Items.OfType<TableItem>().ToArray();
+        Assert.Equal(new[] { "Profit and loss", "Cash flow", "Balance sheet" }, tables.Select(t => t.Title));
+        Statement newest = world.Companies.Companies.First(c => c.Settings.Id == "peach").Statements[^1];
+        Assert.Equal("Q" + newest.Quarter + " " + newest.Year, tables[0].Columns[0]);
+        Assert.Equal(Dollars(newest.Revenue), tables[0].Lines[0].Values[0]);
+        Assert.Equal(Dollars(newest.Profit), tables[0].Lines.Single(l => l.Label == "Profit").Values[0]);
+        Assert.Equal(Dollars(newest.Assets), tables[2].Lines.Single(l => l.Label == "Everything it has").Values[0]);
+        Assert.DoesNotContain(tables[1].Lines, l => l.Label == "Other money in or out");
+
+        await Tap("Older");
+        string[] older = (await Front()).Items.OfType<TableItem>().First().Columns.ToArray();
+        Assert.NotEqual(tables[0].Columns, older);
+        await Tap("Newer");
+        Assert.Equal(tables[0].Columns, (await Front()).Items.OfType<TableItem>().First().Columns);
+
+        await Tap("Years", "periods");
+        TableItem year = (await Front()).Items.OfType<TableItem>().First();
+        int shown = int.Parse(year.Columns[0]);
+        Money sales = Money.Zero;
+        foreach (Statement q in world.Companies.Companies.First(c => c.Settings.Id == "peach").Statements.Where(q => q.Year == shown)) sales += q.Revenue;
+        Assert.Equal(Dollars(sales), year.Lines[0].Values[0]);
+    }
+
     [Fact]
     public async Task Every_main_screen_has_an_explanation()
     {
         await Start();
-        foreach (string screen in new[] { "market", "economy", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper", "launches", "launch:1", "launchpack:x.csv", "founding", "founding:coffee_shop", "gopublic:1", "offer:peach", "boss:peach" })
+        foreach (string screen in new[] { "market", "economy", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "sheet:peach", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper", "launches", "launch:1", "launchpack:x.csv", "founding", "founding:coffee_shop", "gopublic:1", "offer:peach", "boss:peach" })
         {
             _app.Show(screen);
             await Tap("?");

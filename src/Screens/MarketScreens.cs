@@ -185,6 +185,7 @@ namespace Tycoon.Screens
             foreach ((string label, ChartRange range, string spoken) in new[]
             {
                 ("1D", ChartRange.Day, "Chart of one day"), ("1W", ChartRange.Week, "Chart of one week"), ("1M", ChartRange.Month, "Chart of one month"), ("1Y", ChartRange.Year, "Chart of one year"),
+                ("All", ChartRange.All, "Chart of all time"),
             })
             {
                 ChartRange target = range;
@@ -294,6 +295,8 @@ namespace Tycoon.Screens
             GoodsScreens.AddLinks(page, _kit, company);
 
             page.Heading("Results");
+            if (company.Statements.Count > 0)
+                page.Add("sheet", new RowItem { Title = "Profit and loss sheet", Detail = "Every line, by quarter or by year", Tap = _kit.Go("Open", "Open the profit and loss sheet", "sheet:" + id) });
             for (int i = 0; i < Math.Min(StatementsShown, company.Statements.Count); i++)
             {
                 Statement q = company.Statements[i];

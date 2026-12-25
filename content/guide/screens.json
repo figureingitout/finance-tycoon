@@ -31,7 +31,7 @@
     {
       "id": "company",
       "title": "A company, fund or bond",
-      "text": "The price is at the top, with how far it has moved since the last close. The chart shows how it got there. Tap the chart to see it large, with more lines.\nBelow are key figures and what you own. A company also shows its results every quarter, a fund shows what is inside, and a bond shows what it pays and when. Tap a figure to read what it means.\nBuy and Sell stay at the bottom. Nothing is bought until you confirm.",
+      "text": "The price is at the top, with how far it has moved since the last close. The chart shows how it got there. The buttons under it go from one day to all time. Tap the chart to see it large, with more lines.\nBelow are key figures and what you own. A company also shows its results every quarter, a fund shows what is inside, and a bond shows what it pays and when. Tap a figure to read what it means.\nBuy and Sell stay at the bottom. Nothing is bought until you confirm.",
       "terms": [
         {
           "id": "candle"
@@ -60,9 +60,21 @@
       ]
     },
     {
+      "id": "sheet",
+      "title": "The profit and loss sheet",
+      "text": "Every line of the books, newest first. Costs and debts have a minus, so you can add up a column yourself. Choose quarters or years at the top, and use Older to go back up to five years.\nProfit and loss shows what came in and what it cost. Cash flow shows why the cash changed, which is not the same as profit. Other money in or out is money that came or went another way, such as with a company it took over. For the quarters before your game began, it is what was paid to the owners.\nThe balance sheet shows what the company has and owes on the last day.",
+      "terms": [{"id": "sales"}, {"id": "profit"}, {"id": "profit_per_share"}, {"id": "wear"}, {"id": "rating"}]
+    },
+    {
+      "id": "firmsheet",
+      "title": "The profit and loss sheet",
+      "text": "Every line of the books of this business, newest first. Costs and debts have a minus, so you can add up a column yourself. Choose quarters or years at the top, and use Older to go back up to five years.\nA business can make a profit and still run out of cash, for example when it fills its store or buys machines. Cash flow shows where the money went.",
+      "terms": [{"id": "sales"}, {"id": "profit"}, {"id": "wear"}, {"id": "business_loan"}, {"id": "business_tax"}]
+    },
+    {
       "id": "chart",
       "title": "The large chart",
-      "text": "Each candle is one stretch of time. The lines are average prices. The dashed lines are levels where the price turned around before.\nThe small chart at the bottom is RSI, which shows how fast the price has risen or fallen.\nTurn your iPhone sideways for more room. Everything here describes the past. It cannot say what comes next.",
+      "text": "Each candle is one stretch of time. All goes back to the first day the price is known, or 50 years at most. The lines are average prices. The dashed lines are levels where the price turned around before.\nThe small chart at the bottom is RSI, which shows how fast the price has risen or fallen.\nTurn your iPhone sideways for more room. Everything here describes the past. It cannot say what comes next.",
       "terms": [
         {
           "id": "candle"

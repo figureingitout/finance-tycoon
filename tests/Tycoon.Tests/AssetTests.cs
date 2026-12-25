@@ -50,6 +50,15 @@ public class AssetTests
     }
 
     [Fact]
+    public void A_giant_with_a_few_cents_of_debt_can_still_be_rated()
+    {
+        Money cash = Money.FromUnits(400_000_000_000), profit = Money.FromUnits(90_000_000_000);
+        foreach (long cents in new long[] { 1, 40, 5_000 })
+            Assert.Equal(100, Tycoon.Sim.Companies.RatingMath.Points(profit, Money.Zero, Money.FromUnits(200_000_000_000), Money.FromCents(cents), cash, Fix.Ratio(5, 100)));
+        Assert.InRange(Tycoon.Sim.Companies.RatingMath.Points(-profit, Money.Zero, Money.FromCents(1), Money.FromCents(1), Money.Zero, Fix.Ratio(5, 100)), 0, 20);
+    }
+
+    [Fact]
     public void Prices_stay_close_to_what_is_inside_and_books_balance()
     {
         for (int month = 0; month < 18; month++)

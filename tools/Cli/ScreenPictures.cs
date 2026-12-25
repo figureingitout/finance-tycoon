@@ -30,7 +30,7 @@ namespace Tycoon.Cli
             {
                 var session = new GameSession(pack, new SaveStore(Path.Combine(saves, "saves")), "pictures", () => 1_798_200_000_000, shared);
                 var settings = new DeviceSettings();
-                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.8.0", SelfTest = () => "" });
+                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.8.1", SelfTest = () => "" });
                 var options = new LayoutOptions { Width = 440, Height = 956, Safe = new Edges(59, 0, 34, 0) };
                 string art = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Art"))).AbsoluteUri;
                 string fonts = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Fonts"))).AbsoluteUri;
@@ -131,6 +131,22 @@ namespace Tycoon.Cli
                 app.Show("chart:" + own);
                 await Shoot("chart");
                 await Shoot("chart-sideways", new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
+                async Task Range(string label) => await (await app.BuildAsync()).Page.Items.OfType<ChipsItem>().First().Choices.First(chip => chip.Label == label).Run();
+                await Range("All");
+                await Shoot("chart-all");
+                await Shoot("chart-all-sideways", new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
+                app.Show("company:" + own);
+                await Shoot("company-all");
+                await Range("1Y");
+                app.Show("sheet:" + own);
+                await Shoot("sheet");
+                await Shoot("sheet-whole", new LayoutOptions { Width = 440, Height = 1900, Safe = new Edges(59, 0, 34, 0) });
+                await Shoot("sheet-large-text", new LayoutOptions { Width = 440, Height = 956, TextScale = 2, Safe = new Edges(59, 0, 34, 0) });
+                await Range("Years");
+                await Shoot("sheet-years");
+                await Range("Quarters");
+                app.Show("firmsheet:" + mine);
+                await Shoot("firmsheet");
 
                 app.Show("company:" + own);
                 async Task Sheet(string sheet, string name)

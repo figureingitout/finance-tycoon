@@ -47,6 +47,32 @@ public class ChartTests
         Assert.Equal(40, series.For(ChartRange.Week).Count);
         Assert.InRange(series.For(ChartRange.Month).Count, 21, 23);
         Assert.InRange(series.For(ChartRange.Year).Count, 52, 53);
+        Assert.InRange(series.For(ChartRange.All).Count, 99, 101);
+    }
+
+    [Theory]
+    [InlineData(20)]
+    [InlineData(365)]
+    [InlineData(365 * 2)]
+    [InlineData(365 * 5)]
+    [InlineData(365 * 12)]
+    [InlineData(365 * 35)]
+    [InlineData(365 * 60)]
+    public void All_time_covers_every_kept_week_and_still_fits_on_a_phone(int days)
+    {
+        CandleSeries series = SampleMarket.Create(2, GameDate.Of(2090, 1, 1), days);
+        IReadOnlyList<Candle> weeks = series.Weekly, all = series.For(ChartRange.All);
+        Assert.InRange(all.Count, Math.Min(weeks.Count, 40), 132);
+        Assert.Equal((weeks[0].Date, weeks[0].Open, weeks[^1].Close), (all[0].Date, all[0].Open, all[^1].Close));
+        Assert.Equal((weeks.Max(c => c.High), weeks.Min(c => c.Low), weeks.Sum(c => c.Volume)), (all.Max(c => c.High), all.Min(c => c.Low), all.Sum(c => c.Volume)));
+        for (int i = 1; i < all.Count; i++) Assert.True(all[i].Date.DayNumber > all[i - 1].Date.DayNumber);
+        Assert.Equal(weeks, series.Weekly);
+
+        string words = ChartScreens.Price("Test", series, ChartRange.All, 390, 560, 13).Summary;
+        Assert.Contains(", all time.", words);
+        Assert.EndsWith(" 2089", words.Split(" to ")[1].Split('.')[0]);
+        Assert.Contains(", all time.", ChartScreens.Everyday("Test", series, ChartRange.All, 390, 300, 13).Summary);
+        Assert.Contains("No data yet", ChartScreens.Price("Test", new CandleSeries(), ChartRange.All, 390, 560, 13).Summary);
     }
 
     [Fact]

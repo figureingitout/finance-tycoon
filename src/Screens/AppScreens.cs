@@ -58,6 +58,7 @@ namespace Tycoon.Screens
         private readonly FirmScreens _firms;
         private readonly FreightScreens _freight;
         private readonly DealScreens _deals;
+        private readonly SheetScreens _sheets;
         private readonly OrderScreens _orders;
         private readonly PortfolioScreens _portfolio;
         private readonly JournalScreens _journal;
@@ -81,6 +82,7 @@ namespace Tycoon.Screens
             _freight = new FreightScreens(_kit);
             _deals = new DealScreens(_kit);
             _market = new MarketScreens(_kit, _goods, _deals);
+            _sheets = new SheetScreens(_kit);
             _orders = new OrderScreens(_kit);
             _portfolio = new PortfolioScreens(_kit);
             _journal = new JournalScreens(_kit);
@@ -117,6 +119,7 @@ namespace Tycoon.Screens
                 _shown = game;
                 _kit.Nav.Reset();
                 _orders.Reset();
+                _sheets.Reset();
                 _credit.Reset();
                 _market.Reset();
                 _firms.Reset();
@@ -206,6 +209,8 @@ namespace Tycoon.Screens
                 case "company": await _market.AddCompanyAsync(page, about); break;
                 case "chart": await _market.AddChartAsync(page, about); break;
                 case "statement": await _market.AddStatementAsync(page, about); break;
+                case "sheet": await _sheets.AddCompanyAsync(page, about); break;
+                case "firmsheet": await _firms.AddSheetAsync(page, about, _sheets); break;
                 case "book": await _market.AddBookAsync(page, about); break;
                 case "economy": await _market.AddEconomyAsync(page); break;
                 case "order": await _orders.AddAsync(page, about); break;

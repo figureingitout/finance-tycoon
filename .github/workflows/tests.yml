@@ -37,3 +37,4 @@ jobs:
       - run: dotnet run --project tools/Cli -c Release -- launches content/eras/modern --seeds 6 --years 4
       - run: dotnet run --project tools/Cli -c Release -- bosses content/eras/modern --seeds 6 --years 4
       - run: dotnet run --project tools/Cli -c Release -- founders content/eras/modern --seeds 4 --years 6
+      - run: dotnet run --project tools/Cli -c Release -- worlds content/eras/modern --seeds 4 --years 50

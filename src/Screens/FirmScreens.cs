@@ -162,6 +162,8 @@ namespace Tycoon.Screens
         {
             page.Heading("Results");
             if (firm.Quote.Mine) page.Row("now", "This quarter so far", "Sales " + Words.Money(firm.Current.Sales), Words.Money(firm.Current.BeforeTax) + (firm.Current.BeforeTax < Money.Zero ? "" : " profit"));
+            if (firm.Reports.Count > 0)
+                page.Add("sheet", new RowItem { Title = "Profit and loss sheet", Detail = "Every line, by quarter or by year", Tap = _kit.Go("Open", "Open the profit and loss sheet", "firmsheet:" + firm.Quote.Number) });
             for (int i = 0; i < Math.Min(ReportsShown, firm.Reports.Count); i++)
             {
                 FirmReport q = firm.Reports[i];
@@ -470,6 +472,12 @@ namespace Tycoon.Screens
         // ---- Results ----------------------------------------------------------------------------------------
 
         /// <summary>One quarter's books, on a sheet.</summary>
+        public async Task AddSheetAsync(Page page, string number, SheetScreens sheets)
+        {
+            FirmView? firm = await FindAsync(page, number, false);
+            if (firm != null) sheets.AddFirm(page, firm);
+        }
+
         public async Task AddBooksAsync(Page page, string about)
         {
             string[] parts = about.Split(':');
