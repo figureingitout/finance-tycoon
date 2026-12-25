@@ -21,6 +21,7 @@ namespace Tycoon.App.Editor
                 string output = Argument("-customBuildPath");
                 ApplySettings(Argument("-bundleId"), Argument("-buildVersion"), Argument("-buildNumber"));
                 PreparePlugin();
+                PreparePictures();
                 CopyData();
                 MakeScene();
                 BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
@@ -44,6 +45,7 @@ namespace Tycoon.App.Editor
         [MenuItem("Tycoon/Prepare for Play")]
         public static void Prepare()
         {
+            PreparePictures();
             CopyData();
             MakeScene();
         }
@@ -57,7 +59,13 @@ namespace Tycoon.App.Editor
             PlayerSettings.iOS.buildNumber = buildNumber;
             PlayerSettings.iOS.targetOSVersionString = "15.0";
             PlayerSettings.iOS.appleEnableAutomaticSigning = false;
-            PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
+
+            // The app itself keeps the phone upright, except for a full-screen chart.
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+            PlayerSettings.allowedAutorotateToPortrait = true;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+            PlayerSettings.allowedAutorotateToLandscapeRight = true;
             PlayerSettings.SplashScreen.show = false;
             PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.iOS, ManagedStrippingLevel.Low);
         }
@@ -70,6 +78,24 @@ namespace Tycoon.App.Editor
             plugin.SetCompatibleWithPlatform(BuildTarget.iOS, true);
             plugin.SetPlatformData(BuildTarget.iOS, "CompileFlags", "-fobjc-arc");
             plugin.SaveAndReimport();
+        }
+
+        /// <summary>Unity would squeeze pictures into sizes that are powers of two, which blurs and bends them.</summary>
+        private static void PreparePictures()
+        {
+            string[] pictures = AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Resources/Art" });
+            if (pictures.Length == 0) throw new BuildFailedException("The pictures are missing.");
+            foreach (string id in pictures)
+            {
+                var picture = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(id));
+                picture.textureType = TextureImporterType.GUI;
+                picture.npotScale = TextureImporterNPOTScale.None;
+                picture.alphaIsTransparency = true;
+                picture.mipmapEnabled = true; // Shown at several sizes, all smaller than the picture.
+                picture.wrapMode = TextureWrapMode.Clamp;
+                picture.textureCompression = TextureImporterCompression.CompressedHQ;
+                picture.SaveAndReimport();
+            }
         }
 
         /// <summary>Copies the era packs and the self-test replay into the app. The originals stay outside Unity.</summary>

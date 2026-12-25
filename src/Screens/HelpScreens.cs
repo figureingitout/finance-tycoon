@@ -1,0 +1,170 @@
+using System;
+using System.Threading.Tasks;
+using Tycoon.Charts;
+using Tycoon.Content;
+using Tycoon.Service;
+
+namespace Tycoon.Screens
+{
+    /// <summary>Help, the glossary, questions before risky actions, and settings.</summary>
+    internal sealed class HelpScreens
+    {
+        private readonly ScreenKit _kit;
+        private readonly AppTools _tools;
+        private string _search = "";
+        private bool _neverAgain;
+
+        public HelpScreens(ScreenKit kit, AppTools tools)
+        {
+            _kit = kit;
+            _tools = tools;
+        }
+
+        // ---- Help -------------------------------------------------------------------------------------------
+
+        public async Task AddHelpAsync(Page page)
+        {
+            page.Title = "Help";
+            page.Add("glossary", new RowItem { Icon = "book", Title = "What words mean", Detail = Words.Count(_kit.Guide.Terms.Count, "word") + " in plain language", Tap = _kit.Sheet("Open", "Open the glossary", "glossary") });
+            page.Text("question-mark", "On any screen, the question mark at the top right explains what you are looking at.");
+
+            page.Heading("First steps");
+            page.Text("steps-about", "None of these is required, and none unlocks anything.");
+            foreach (GuideStep step in _kit.Guide.Steps)
+            {
+                page.Add("step " + step.Id, new RowItem
+                {
+                    Title = step.Title, Detail = step.Text, Chosen = _kit.Settings.IsStepDone(step.Id), Tap = _kit.Go("Open", "Show me where: " + step.Title, step.Opens),
+                });
+            }
+
+            page.Heading("Screens");
+            foreach (GuideScreen screen in _kit.Guide.Screens)
+                page.Row("screen " + screen.Id, screen.Title, "", "", _kit.Sheet("Open", "Explain: " + screen.Title, "explain:" + screen.Id));
+            page.Text("note", Words.Disclaimer);
+            await Task.CompletedTask;
+        }
+
+        public void AddGlossary(Page page)
+        {
+            page.Title = "What words mean";
+            page.Add("search", new FieldItem { Hint = "Find a word", Value = _search, Typed = text => _search = text, Refreshes = true });
+            var found = _kit.Guide.Terms.FindAll(term => _search.Trim().Length == 0 || Has(term.Name) || Has(term.Text));
+            found.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+            foreach (GuideTerm term in found)
+                page.Row("term " + term.Id, term.Name, term.Text.Split('\n')[0], "", _kit.Sheet("Open", "What " + term.Name + " means", "term:" + term.Id));
+            if (found.Count == 0) page.Text("none", "Nothing matches that.");
+        }
+
+        private bool Has(string text) => text.IndexOf(_search.Trim(), StringComparison.OrdinalIgnoreCase) >= 0;
+
+        public void AddTerm(Page page, string id)
+        {
+            GuideTerm term = _kit.Guide.Term(id)!;
+            page.Title = term.Name;
+            AddParagraphs(page, term.Text);
+            page.Actions("all", _kit.Sheet("All words", "Open the glossary", "glossary", ButtonStyle.Quiet));
+        }
+
+        public void AddExplain(Page page, string id)
+        {
+            GuideScreen screen = _kit.Guide.Screen(id)!;
+            page.Title = screen.Title;
+            AddParagraphs(page, screen.Text);
+            if (screen.Terms.Count == 0) return;
+            page.Heading("Words on this screen");
+            foreach (string term in screen.Terms) page.Row("term " + term, _kit.Guide.Term(term)!.Name, "", "", _kit.Term(term));
+        }
+
+        private static void AddParagraphs(Page page, string text)
+        {
+            string[] parts = text.Split('\n');
+            for (int i = 0; i < parts.Length; i++) page.Text("text " + i, parts[i], Tone.Normal);
+        }
+
+        // ---- A question before something risky --------------------------------------------------------------
+
+        public void AddWarning(Page page)
+        {
+            GuideWarning warning = _kit.Guide.Warning(_kit.WarningId)!;
+            Func<Task<string>> go = _kit.WarningGo!;
+            page.Subject = "warning:" + warning.Id;
+            page.Title = warning.Title;
+            page.Text("text", warning.Text, Tone.Normal);
+            page.Add("never", new ToggleItem
+            {
+                Title = "Do not ask again", Detail = "You can bring every question back in Settings.", On = _neverAgain,
+                Tap = PageButton.Do("Do not ask again", "Do not ask this again", () => { _neverAgain = !_neverAgain; return ""; }),
+            });
+            page.Footer.Add(PageButton.Do("Go back", "Go back without doing it", () => { _neverAgain = false; _kit.Nav.CloseSheet(); return ""; }));
+            page.Footer.Add(new PageButton(warning.Confirm, warning.Confirm, () =>
+            {
+                if (_neverAgain) _kit.Settings.TurnWarningOff(warning.Id);
+                _neverAgain = false;
+                _kit.Nav.CloseSheet();
+                return go();
+            }, ButtonStyle.Main));
+        }
+
+        // ---- Settings ---------------------------------------------------------------------------------------
+
+        public async Task AddSettingsAsync(Page page)
+        {
+            DeviceSettings settings = _kit.Settings;
+            LocalGameService game = _kit.Game;
+            page.Title = "Settings";
+            page.Heading("Colors for up and down");
+            var colors = page.Add("colors", new ChipsItem());
+            foreach ((ColorChoice choice, string label) in new[] { (ColorChoice.BlueOrange, "Blue and orange"), (ColorChoice.GreenRed, "Green and red"), (ColorChoice.LightDark, "Light and dark") })
+            {
+                ColorChoice target = choice;
+                PageButton chip = PageButton.Do(label, "Colors: " + label, () => { settings.Colors = target; return ""; });
+                chip.Selected = settings.Colors == choice;
+                colors.Choices.Add(chip);
+            }
+            page.Add("sample", new FiguresItem().Add("Up", "2.4%", null, Tone.Up).Add("Down", "1.8%", null, Tone.Down));
+            page.Text("colors-about", "Blue and orange stay apart with every common kind of color blindness. An arrow always says the same thing as the color. Text size and bold text follow your iPhone's settings.");
+
+            page.Heading("Time");
+            Toggle(page, "hold", "Wait while I read or decide", "Time stops while help, an order or a question is open.", settings.HoldTime, on => settings.HoldTime = on);
+            Toggle(page, "stop", "Stop skipping when something needs me", "Skipping ahead ends early for things like a margin call or losing your job.", settings.StopWhenNeeded, on => settings.StopWhenNeeded = on);
+            Toggle(page, "away", "Let time pass while the app is closed", game.CatchUpAllowed
+                    ? "Up to " + LocalGameService.LongestCatchUpDays + " game days pass while you are away. They stop if something needs you, and you get a summary."
+                    : "Off. The game waits exactly where you left it.", game.CatchUpAllowed, on =>
+            {
+                game.CatchUpAllowed = on;
+                _kit.Session.Save();
+            });
+
+            page.Heading("Help");
+            Toggle(page, "tips", "Tips", "Short hints, each shown once.", settings.Tips, on => settings.Tips = on);
+            Toggle(page, "steps", "First steps", "Ideas for what to do next, on the Portfolio tab.", settings.FirstSteps, on => settings.FirstSteps = on);
+            page.Actions("reset", PageButton.Do("Bring back all tips and questions", "Bring back every tip, first step and question", () => { settings.ResetHelp(); return "Every tip, first step and question is back."; }));
+
+            page.Heading("This run");
+            RunView run = await game.GetRunAsync();
+            page.Text("run", run.Mode + ", " + run.EraName + ". " + run.Goal + ". " + Words.PlayTime(run.PlayMilliseconds) + ".\nIt saves by itself every game week, after each action and when you leave the app.");
+            page.Actions("copy", PageButton.Do("Save a copy to Files", "Save a copy to the Files app", _kit.Session.SaveCopy));
+
+            page.Heading("About");
+            page.Row("statistics", "Play statistics", "Kept on this iPhone only", "", _kit.Sheet("Open", "Open play statistics", "statistics"));
+            if (_tools.SelfTest != null)
+                page.Row("self-test", "Check this iPhone", "Replays a recorded game and tests saving", "", PageButton.Do("Run", "Check that this iPhone calculates and saves correctly", _tools.SelfTest));
+            page.Text("about", (_tools.Version.Length == 0 ? "" : "Version " + _tools.Version + ". ") + "All companies, people and events are fictional. Any likeness to real ones is parody or chance. This is a game, not financial, tax or legal advice.");
+        }
+
+        private static void Toggle(Page page, string key, string title, string detail, bool on, Action<bool> set) => page.Add(key, new ToggleItem
+        {
+            Title = title, Detail = detail, On = on, Tap = PageButton.Do(title, title, () => { set(!on); return ""; }),
+        });
+
+        public void AddStatistics(Page page)
+        {
+            page.Title = "Play statistics";
+            page.Text("about", "This helps you see how you play, and helps fix the game if you choose to share it. It never leaves this iPhone by itself.");
+            page.Text("text", _kit.Settings.Statistics(), Tone.Normal);
+            page.Actions("do", PageButton.Do("Save to Files", "Save the statistics as a text file", () => _kit.Session.SaveText("Play statistics.txt", _kit.Settings.Statistics()), ButtonStyle.Main),
+                PageButton.Do("Clear", "Clear the statistics", () => { _kit.Settings.ClearStatistics(); return "The statistics are cleared."; }));
+        }
+    }
+}

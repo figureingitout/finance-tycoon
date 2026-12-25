@@ -1,0 +1,53 @@
+{
+  "steps": [
+    {
+      "id": "job",
+      "check": "has_job",
+      "opens": "work",
+      "title": "Get your first paycheck coming",
+      "text": "Apply for a job. Some always hire. They answer within days."
+    },
+    {
+      "id": "account",
+      "check": "has_brokerage",
+      "opens": "portfolio",
+      "title": "Open a brokerage account",
+      "text": "It holds the shares you buy. The first deposit comes out of your bank account and stays yours."
+    },
+    {
+      "id": "trade",
+      "check": "has_traded",
+      "opens": "market",
+      "title": "Buy your first share",
+      "text": "Pick a company you find interesting. One share is enough to learn how it works."
+    },
+    {
+      "id": "note",
+      "check": "has_note",
+      "opens": "journal",
+      "title": "Note why you bought",
+      "text": "One tap in the trade journal. It makes the review useful later."
+    },
+    {
+      "id": "cushion",
+      "check": "has_cushion",
+      "opens": "debts",
+      "title": "Keep a cushion",
+      "text": "Hold three months of spending in cash, so a surprise bill never forces you to sell."
+    },
+    {
+      "id": "spread",
+      "check": "holds_five",
+      "opens": "market",
+      "title": "Own five companies",
+      "text": "With several companies, one bad result hurts less."
+    },
+    {
+      "id": "sale",
+      "check": "has_review",
+      "opens": "journal",
+      "title": "Read your first review",
+      "text": "After you sell something, the journal shows how the trade went next to the whole market."
+    }
+  ]
+}

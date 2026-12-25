@@ -21,6 +21,24 @@ namespace Tycoon.Charts
         LineA,
         LineB,
         LineC,
+
+        /// <summary>Blocks and quiet buttons that sit on the background.</summary>
+        Raised,
+
+        /// <summary>The empty part of a bar.</summary>
+        Track,
+
+        /// <summary>Links and whatever is chosen.</summary>
+        Accent,
+        Warning,
+        MainButton,
+        MainButtonText,
+
+        /// <summary>Dims the page behind a sheet. Drawn half see-through.</summary>
+        Scrim,
+
+        /// <summary>The panel that slides over a page.</summary>
+        Sheet,
     }
 
     public enum TextAlign

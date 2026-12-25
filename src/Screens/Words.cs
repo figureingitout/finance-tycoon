@@ -1,0 +1,120 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using Tycoon.Service;
+using Tycoon.Sim.Companies;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Markets;
+
+namespace Tycoon.Screens
+{
+    /// <summary>Numbers and names the way every screen writes them.</summary>
+    internal static class Words
+    {
+        public const string Disclaimer = "All companies are fictional. This is a game, not financial advice.";
+
+        private static CultureInfo Plain => CultureInfo.InvariantCulture;
+
+        /// <summary>Money for lists: cents only below a thousand dollars.</summary>
+        public static string Money(Money amount)
+        {
+            decimal dollars = Math.Abs(amount.Cents / 100m);
+            string text = dollars >= 100_000_000m ? Big(dollars) : dollars.ToString(dollars < 1000 && amount.Cents % 100 != 0 ? "N2" : "N0", Plain);
+            return (amount.Cents < 0 && text != "0" ? "-$" : "$") + text;
+        }
+
+        /// <summary>Large amounts in a few letters, such as $4.90T.</summary>
+        public static string Short(Money amount)
+        {
+            decimal dollars = Math.Abs(amount.Cents / 100m);
+            return (amount.Cents < 0 ? "-$" : "$") + (dollars >= 1_000_000m ? Big(dollars) : dollars.ToString("N0", Plain));
+        }
+
+        private static string Big(decimal dollars) =>
+            dollars >= 1_000_000_000_000m ? (dollars / 1_000_000_000_000m).ToString("N2", Plain) + "T"
+            : dollars >= 1_000_000_000m ? (dollars / 1_000_000_000m).ToString("0.00", Plain) + "B" : (dollars / 1_000_000m).ToString("0.0", Plain) + "M";
+
+        public static Money Size(Money amount) => amount < Sim.Core.Money.Zero ? -amount : amount;
+
+        /// <param name="price">In ten-thousandths of a dollar.</param>
+        public static string Price(long price, bool exact = false) =>
+            (price < 0 ? "-$" : "$") + (Math.Abs(price) / 10_000m).ToString(exact ? "#,0.00##" : "N2", Plain);
+
+        /// <summary>A price without the sign, as a player would type it.</summary>
+        public static string Typed(long price) => (price / 10_000m).ToString("0.00", Plain);
+        public static string Points(long index) => (index / 10_000m).ToString("N0", Plain);
+        public static string Percent(Fix share, string format = "0.0") => (share.ToDecimal() * 100).ToString(format, Plain) + "%";
+
+        /// <summary>The size of a move. An arrow or a word beside it says which way.</summary>
+        public static string Move(Fix change) => (Math.Abs(change.ToDecimal()) * 100).ToString("0.0", Plain) + "%";
+        public static string Signed(Fix change) => (change < Fix.Zero ? "-" : "+") + Move(change);
+        public static string Times(Fix value) => value.ToDecimal().ToString("0.0", Plain);
+        public static string Whole(Fix value) => decimal.Truncate(value.ToDecimal()).ToString(Plain);
+        public static string Number(long value) => value.ToString("N0", Plain);
+        public static string Count(long number, string thing) => Number(number) + " " + thing + (number == 1 ? "" : "s");
+        public static string Shares(long number) => Count(Math.Abs(number), "share");
+        public static string Chance(Fix share) => share < Fix.Ratio(1, 100) ? "Under 1%" : decimal.Truncate(share.ToDecimal() * 100).ToString(Plain) + "%";
+
+        public static Tone ToneOf(Fix change) => change > Fix.Zero ? Tone.Up : change < Fix.Zero ? Tone.Down : Tone.Quiet;
+        public static Tone ToneOf(Money change) => change.Cents > 0 ? Tone.Up : change.Cents < 0 ? Tone.Down : Tone.Quiet;
+
+        public static string Until(GameDate day, GameDate today)
+        {
+            long days = day.DayNumber - today.DayNumber;
+            return days <= 0 ? "Today" : days == 1 ? "Tomorrow" : days < 7 ? "In " + days + " days" : day.Words;
+        }
+
+        public static string PlayTime(long milliseconds)
+        {
+            long minutes = milliseconds / 60_000;
+            return minutes < 60 ? minutes + " min played" : minutes / 60 + " h " + minutes % 60 + " min played";
+        }
+
+        public static string SectorName(Sector sector)
+        {
+            switch (sector)
+            {
+                case Sector.ConsumerDiscretionary: return "Shopping and leisure";
+                case Sector.ConsumerStaples: return "Everyday goods";
+                case Sector.HealthCare: return "Health care";
+                case Sector.RealEstate: return "Real estate";
+                case Sector.Financials: return "Finance";
+                case Sector.Industrials: return "Industry";
+                default: return sector.ToString();
+            }
+        }
+
+        public static string SideName(TradeSide side) => side == TradeSide.Buy ? "Buy" : side == TradeSide.Sell ? "Sell" : side == TradeSide.Short ? "Sell short" : "Buy back";
+        public static string Did(TradeSide side) => side == TradeSide.Buy ? "Bought" : side == TradeSide.Sell ? "Sold" : side == TradeSide.Short ? "Sold short" : "Bought back";
+
+        public static string ReasonName(TradeReason reason)
+        {
+            switch (reason)
+            {
+                case TradeReason.LooksCheap: return "Looked cheap";
+                case TradeReason.Growing: return "Growing fast";
+                case TradeReason.PriceTrend: return "Price was rising";
+                case TradeReason.News: return "News";
+                case TradeReason.Dividends: return "Dividends";
+                case TradeReason.LongTerm: return "Long-term plan";
+                case TradeReason.TakeProfit: return "Took the profit";
+                case TradeReason.CutLoss: return "Cut the loss";
+                case TradeReason.NeedMoney: return "Needed the money";
+                case TradeReason.TryingItOut: return "Trying it out";
+                case TradeReason.FallingPrice: return "Price was falling";
+                default: return "No reason noted";
+            }
+        }
+
+        public static IReadOnlyList<TradeReason> ReasonsFor(TradeSide side)
+        {
+            switch (side)
+            {
+                case TradeSide.Buy:
+                    return new[] { TradeReason.LooksCheap, TradeReason.Growing, TradeReason.PriceTrend, TradeReason.News, TradeReason.Dividends, TradeReason.LongTerm, TradeReason.TryingItOut };
+                case TradeSide.Short: return new[] { TradeReason.FallingPrice, TradeReason.News, TradeReason.TryingItOut };
+                default: return new[] { TradeReason.TakeProfit, TradeReason.CutLoss, TradeReason.NeedMoney, TradeReason.News, TradeReason.FallingPrice, TradeReason.LongTerm };
+            }
+        }
+    }
+}

@@ -37,6 +37,9 @@ namespace Tycoon.Charts
     /// <summary>Lays out charts for any size of screen. Text size is a setting, so larger system text works.</summary>
     public static class ChartBuilder
     {
+        // A chart lower than the first and wider than the second, counted in text sizes, is drawn in its short form.
+        private const float ShortChart = 32f, WideChart = 36f;
+
         /// <param name="visible">How many of the newest candles to show. Earlier ones only feed the averages.</param>
         /// <param name="period">What the shown change covers, such as "past day".</param>
         public static Drawing Candles(string title, string period, IReadOnlyList<ChartCandle> candles, int visible, float width, float height, float textSize)
@@ -79,15 +82,19 @@ namespace Tycoon.Charts
             float gap = textSize;
             float axis = textSize * 4.2f;
             float left = gap, right = width - axis;
-            float headerBottom = gap + textSize * 5.4f;
+            // A phone on its side has little height, so there the header is one line and volume stands behind the candles.
+            bool isShort = height < textSize * ShortChart && width > textSize * WideChart;
+            float headerBottom = gap + textSize * (isShort ? 1.8f : 5.4f);
             float bottom = height - gap - textSize * 1.4f;
             float body = bottom - headerBottom;
-            var price = new Scale(low, high, headerBottom, headerBottom + body * 0.66f);
-            float volumeTop = headerBottom + body * 0.73f, volumeBottom = headerBottom + body * 0.82f;
-            var strength = new Scale(0, 100, headerBottom + body * 0.89f, bottom - textSize * 0.4f);
+            float strengthTop = isShort ? bottom - textSize * 3f : headerBottom + body * 0.89f;
+            float volumeBottom = isShort ? strengthTop - textSize * 1.6f : headerBottom + body * 0.82f;
+            float volumeTop = isShort ? volumeBottom - textSize * 2.4f : headerBottom + body * 0.73f;
+            var price = new Scale(low, high, headerBottom, isShort ? volumeBottom : headerBottom + body * 0.66f);
+            var strength = new Scale(0, 100, strengthTop, bottom - textSize * 0.4f);
 
             drawing.Boxes.Add(new BoxShape(0, 0, width, height, Ink.Panel));
-            Header(drawing, title, period, candles, first, left, gap, textSize);
+            Header(drawing, isShort ? "" : title, period, candles, first, left, gap, textSize);
             Grid(drawing, price, left, right, textSize);
 
             float slot = (right - left) / count;
@@ -96,17 +103,7 @@ namespace Tycoon.Charts
             {
                 ChartCandle candle = candles[i];
                 float x = left + slot * (i - first + 0.5f);
-                Ink ink = candle.Close >= candle.Open ? Ink.UpCandle : Ink.DownCandle;
-                float bodyTop = price.Y(Math.Max(candle.Open, candle.Close));
-                float bodyBottom = price.Y(Math.Min(candle.Open, candle.Close));
-                drawing.Lines.Add(new LineShape(x, price.Y(candle.High), x, bodyTop, 1.25f, ink));
-                drawing.Lines.Add(new LineShape(x, bodyBottom, x, price.Y(candle.Low), 1.25f, ink));
-                drawing.Boxes.Add(new BoxShape(x - bar / 2, bodyTop, bar, Math.Max(1.25f, bodyBottom - bodyTop), ink));
-                if (busiest > 0)
-                {
-                    float size = (float)(candle.Volume / busiest) * (volumeBottom - volumeTop);
-                    drawing.Boxes.Add(new BoxShape(x - bar / 2, volumeBottom - size, bar, size, Ink.Volume));
-                }
+                Bar(drawing, candle, x, bar, price, busiest, volumeBottom, volumeBottom - volumeTop);
             }
 
             Average(drawing, slow, first, left, slot, price, Ink.SlowAverage);
@@ -121,10 +118,132 @@ namespace Tycoon.Charts
                     mark.ToString("0", CultureInfo.InvariantCulture), Ink.QuietText, TextAlign.Left));
             }
             Average(drawing, rsi, first, left, slot, strength, Ink.LineA);
-            drawing.Labels.Add(new LabelShape(left, volumeTop - textSize * 0.8f, textSize * 0.85f, "Volume", Ink.QuietText, TextAlign.Left));
+            if (!isShort) drawing.Labels.Add(new LabelShape(left, volumeTop - textSize * 0.8f, textSize * 0.85f, "Volume", Ink.QuietText, TextAlign.Left));
             drawing.Labels.Add(new LabelShape(left, strength.Top - textSize * 0.8f, textSize * 0.85f, "RSI 14", Ink.QuietText, TextAlign.Left));
             TimeLabels(drawing, count, i => candles[first + i].Label, left, right, slot, height - gap, textSize);
             return drawing;
+        }
+
+        /// <summary>
+        /// The everyday price chart: candles, one average, volume and the last price. It has no title, because the
+        /// page around it already says what it shows.
+        /// </summary>
+        public static Drawing Simple(string title, string period, IReadOnlyList<ChartCandle> candles, int shown, float width, float height, float textSize)
+        {
+            RequireSize(width, height, textSize);
+            int count = Math.Min(shown, candles.Count);
+            if (count == 0) return Empty(title, width, height, textSize);
+            int first = candles.Count - count;
+            var closes = new double[candles.Count];
+            double low = double.MaxValue, high = double.MinValue, busiest = 0;
+            for (int i = 0; i < candles.Count; i++) closes[i] = candles[i].Close;
+            double?[] average = Indicators.Sma(closes, 20);
+            for (int i = first; i < candles.Count; i++)
+            {
+                low = Math.Min(low, Math.Min(candles[i].Low, average[i] ?? candles[i].Low));
+                high = Math.Max(high, Math.Max(candles[i].High, average[i] ?? candles[i].High));
+                busiest = Math.Max(busiest, candles[i].Volume);
+            }
+
+            var drawing = new Drawing(width, height, Describe(title, period, candles, first, null, null, null));
+            double last = closes[closes.Length - 1];
+            float small = textSize * 0.85f, right = width - AxisWidth(textSize, low, high);
+            float bottom = height - textSize * 2f;
+            var price = new Scale(low, high, textSize * 0.6f, bottom * 0.78f);
+            float lastY = price.Y(last);
+            foreach (double mark in Marks(price))
+            {
+                drawing.Lines.Add(new LineShape(0, price.Y(mark), right, price.Y(mark), 1, Ink.Grid));
+                if (Math.Abs(price.Y(mark) - lastY) > textSize * 1.5f)
+                    drawing.Labels.Add(new LabelShape(right + textSize * 0.5f, price.Y(mark), small, Short(mark), Ink.QuietText, TextAlign.Left));
+            }
+            float slot = right / count, bar = Math.Max(1f, slot * 0.62f);
+            for (int i = first; i < candles.Count; i++) Bar(drawing, candles[i], slot * (i - first + 0.5f), bar, price, busiest, bottom, bottom * 0.17f);
+            Average(drawing, average, first, 0, slot, price, Ink.FastAverage);
+
+            float tag = textSize * 1.6f;
+            drawing.Boxes.Add(new BoxShape(right + 2, lastY - tag / 2, width - right - 2, tag, Ink.MainButton));
+            drawing.Labels.Add(new LabelShape(right + 2 + (width - right - 2) / 2, lastY, small, Short(last), Ink.MainButtonText, TextAlign.Center));
+            TimeLabels(drawing, count, i => candles[first + i].Label, 0, right, slot, height - textSize * 0.6f, textSize);
+            return drawing;
+        }
+
+        private static void Bar(Drawing drawing, ChartCandle candle, float x, float bar, Scale price, double busiest, float volumeBottom, float volumeHeight)
+        {
+            Ink ink = candle.Close >= candle.Open ? Ink.UpCandle : Ink.DownCandle;
+            float bodyTop = price.Y(Math.Max(candle.Open, candle.Close)), bodyBottom = price.Y(Math.Min(candle.Open, candle.Close));
+            drawing.Lines.Add(new LineShape(x, price.Y(candle.High), x, bodyTop, 1.25f, ink));
+            drawing.Lines.Add(new LineShape(x, bodyBottom, x, price.Y(candle.Low), 1.25f, ink));
+            drawing.Boxes.Add(new BoxShape(x - bar / 2, bodyTop, bar, Math.Max(1.25f, bodyBottom - bodyTop), ink));
+            if (busiest <= 0) return;
+            float size = (float)(candle.Volume / busiest) * volumeHeight;
+            drawing.Boxes.Add(new BoxShape(x - bar / 2, volumeBottom - size, bar, size, Ink.Volume));
+        }
+
+        /// <summary>One line of dollars over time, such as net worth.</summary>
+        public static Drawing Dollars(string title, IReadOnlyList<string> labels, IReadOnlyList<double> values, float width, float height, float textSize)
+        {
+            RequireSize(width, height, textSize);
+            if (values.Count != labels.Count) throw new ArgumentException("Every value needs a label.", nameof(labels));
+            if (values.Count == 0) return Empty(title, width, height, textSize);
+            (double low, double high) = Range(values);
+            int count = values.Count;
+            var drawing = new Drawing(width, height, title + ", " + labels[0] + " to " + labels[count - 1] + ". From " + Short(values[0]) + " to " + Short(values[count - 1])
+                + ". Low " + Short(low) + ", high " + Short(high) + ".");
+            float right = width - AxisWidth(textSize, low, high);
+            var scale = new Scale(low, high, textSize * 0.6f, height - textSize * 2f);
+            foreach (double mark in Marks(scale))
+            {
+                drawing.Lines.Add(new LineShape(0, scale.Y(mark), right, scale.Y(mark), 1, Ink.Grid));
+                drawing.Labels.Add(new LabelShape(right + textSize * 0.5f, scale.Y(mark), textSize * 0.85f, Short(mark), Ink.QuietText, TextAlign.Left));
+            }
+            Plot(drawing, values, scale, right);
+            TimeLabels(drawing, count, i => labels[i], 0, right, right / count, height - textSize * 0.6f, textSize);
+            return drawing;
+        }
+
+        /// <summary>A small line with no marks, shown under a big figure that already gives the numbers.</summary>
+        public static Drawing Spark(string summary, IReadOnlyList<double> values, float width, float height)
+        {
+            RequireSize(width, height, 1);
+            var drawing = new Drawing(width, height, summary);
+            if (values.Count < 2) return drawing;
+            (double low, double high) = Range(values);
+            Plot(drawing, values, new Scale(low, high, 2, height - 2), width - 1);
+            return drawing;
+        }
+
+        private static (double Low, double High) Range(IReadOnlyList<double> values)
+        {
+            double low = double.MaxValue, high = double.MinValue;
+            foreach (double value in values)
+            {
+                low = Math.Min(low, value);
+                high = Math.Max(high, value);
+            }
+            return (low, high);
+        }
+
+        private static void Plot(Drawing drawing, IReadOnlyList<double> values, Scale scale, float width)
+        {
+            float step = values.Count == 1 ? 0 : width / (values.Count - 1);
+            for (int i = 1; i < values.Count; i++)
+                drawing.Lines.Add(new LineShape(step * (i - 1), scale.Y(values[i - 1]), step * i, scale.Y(values[i]), 2f, Ink.LineA));
+        }
+
+        // Room for the longest price label. A letter is a little over half as wide as it is tall.
+        private static float AxisWidth(float textSize, double low, double high) =>
+            textSize * (1f + 0.52f * Math.Max(Short(low).Length, Short(high).Length));
+
+        /// <summary>Dollars in as few letters as stay exact enough for a chart, such as $187.42 or $1.28M.</summary>
+        private static string Short(double value)
+        {
+            double size = Math.Abs(value);
+            string text = size >= 1e12 ? (size / 1e12).ToString("0.00", CultureInfo.InvariantCulture) + "T"
+                : size >= 1e9 ? (size / 1e9).ToString("0.00", CultureInfo.InvariantCulture) + "B"
+                : size >= 1e6 ? (size / 1e6).ToString("0.00", CultureInfo.InvariantCulture) + "M"
+                : size >= 1000 ? size.ToString("N0", CultureInfo.InvariantCulture) : size.ToString("0.00", CultureInfo.InvariantCulture);
+            return (value < 0 ? "-$" : "$") + text;
         }
 
         /// <summary>One to three lines over time, such as inflation against the base rate. Values are fractions: 0.04 is 4%.</summary>
@@ -180,11 +299,21 @@ namespace Tycoon.Charts
             double start = candles[first].Open, last = candles[candles.Count - 1].Close;
             double change = last - start;
             string sign = change >= 0 ? "\u25B2 +" : "\u25BC -";
+            float x = drawing.Width - textSize;
             string text = sign + Math.Abs(change).ToString("0.00", CultureInfo.InvariantCulture) + " (" + Percent(Math.Abs(change) / start) + ") " + period;
+            if (title.Length == 0)
+            {
+                // One line. The page above already gives the name.
+                string figure = Price(last);
+                drawing.Labels.Add(new LabelShape(left, top + textSize * 0.4f, textSize * 1.4f, figure, Ink.Text, TextAlign.Left));
+                drawing.Labels.Add(new LabelShape(left + textSize * (1f + 0.85f * figure.Length), top + textSize * 0.4f, textSize, text, change >= 0 ? Ink.Up : Ink.Down, TextAlign.Left));
+                drawing.Labels.Add(new LabelShape(x, top + textSize * 0.4f, textSize * 0.9f, "SMA 20", Ink.SlowAverage, TextAlign.Right));
+                drawing.Labels.Add(new LabelShape(x - textSize * 5f, top + textSize * 0.4f, textSize * 0.9f, "EMA 9", Ink.FastAverage, TextAlign.Right));
+                return;
+            }
             drawing.Labels.Add(new LabelShape(left, top + textSize * 0.5f, textSize, title, Ink.QuietText, TextAlign.Left));
             drawing.Labels.Add(new LabelShape(left, top + textSize * 2.2f, textSize * 1.9f, Price(last), Ink.Text, TextAlign.Left));
             drawing.Labels.Add(new LabelShape(left, top + textSize * 3.9f, textSize, text, change >= 0 ? Ink.Up : Ink.Down, TextAlign.Left));
-            float x = drawing.Width - textSize;
             drawing.Labels.Add(new LabelShape(x, top + textSize * 2.2f, textSize * 0.9f, "EMA 9", Ink.FastAverage, TextAlign.Right));
             drawing.Labels.Add(new LabelShape(x, top + textSize * 3.6f, textSize * 0.9f, "SMA 20", Ink.SlowAverage, TextAlign.Right));
         }

@@ -168,7 +168,7 @@ public class ServiceTests
         GameEvent[] events = world.TakeEvents().ToArray();
         string[] headlines = events.Where(e => e.Kind != GameEventKind.Personal).Select(NewsText.Headline).OfType<string>().ToArray();
         Assert.All(events.Where(e => e.Kind == GameEventKind.Personal), e => Assert.Equal(e.Notice.Kind == NoticeKind.Quiet ? null : e.Message, NewsText.Headline(e)));
-        Assert.StartsWith("Unemployment ", headlines[0]);
+        Assert.StartsWith("Unemployment ", NewsText.Headline(events.First(e => e.Kind == GameEventKind.MacroNews)));
         Assert.Contains(headlines, h => h.StartsWith("Central Bank ", StringComparison.Ordinal));
         Assert.All(headlines, h => Assert.InRange(h.Length, 12, 60));
     }

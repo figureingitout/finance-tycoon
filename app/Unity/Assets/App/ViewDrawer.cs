@@ -1,0 +1,342 @@
+using System;
+using System.Collections.Generic;
+using Tycoon.Charts;
+using Tycoon.Screens;
+using Tycoon.Screens.Layout;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Tycoon.App
+{
+    /// <summary>
+    /// Shows a tree of <see cref="View"/>s. A new tree changes the old elements in place wherever the same view is still
+    /// there, so nothing moves under a finger and a text box keeps its cursor.
+    /// </summary>
+    public sealed class ViewDrawer
+    {
+        private const float Pressed = 0.6f;
+
+        private readonly Action<PageButton> _tapped;
+        private readonly Action _typed;
+        private readonly Dictionary<int, FontDefinition> _fonts = new Dictionary<int, FontDefinition>();
+        private readonly Dictionary<string, Texture2D> _pictures = new Dictionary<string, Texture2D>();
+        private readonly Dictionary<string, Vector2> _places = new Dictionary<string, Vector2>();
+        private Node? _top;
+
+        /// <param name="typed">Called when something was typed that the page depends on.</param>
+        public ViewDrawer(Action<PageButton> tapped, Action typed)
+        {
+            _tapped = tapped;
+            _typed = typed;
+            foreach ((int weight, string name) in new[] { (400, "Regular"), (500, "Medium"), (600, "SemiBold") })
+                _fonts[weight] = FontDefinition.FromFont(Resources.Load<Font>("Fonts/Inter-" + name));
+            Root.style.flexGrow = 1;
+            Root.pickingMode = PickingMode.Ignore;
+            Root.style.unityFontDefinition = _fonts[400];
+        }
+
+        public VisualElement Root { get; } = new VisualElement();
+
+        /// <summary>True while a finger is on a button.</summary>
+        public bool IsPressed { get; private set; }
+
+        /// <returns>True if elements came or went, not only their words and colors.</returns>
+        public bool Show(View view)
+        {
+            if (_top != null && Fits(_top.View, view)) return Update(_top, view);
+            Root.Clear();
+            IsPressed = false;
+            _top = Make(view);
+            Root.Add(_top.Element);
+            return true;
+        }
+
+        /// <summary>What VoiceOver should offer, in reading order. With a sheet open, only the sheet and what is above it.</summary>
+        public List<(View View, VisualElement Element, string Words)> Spoken()
+        {
+            var all = new List<(View, VisualElement, string)>();
+            if (_top == null) return all;
+            int sheet = _top.Children.FindIndex(child => child.View.Key == "sheet-place");
+            for (int i = Math.Max(0, sheet); i < _top.Children.Count; i++) Collect(_top.Children[i], all);
+
+            // The dimmed page behind a sheet also closes it, but the sheet has a button that says so.
+            int scrim = all.FindIndex(item => item.Item1.Key == "scrim");
+            if (scrim >= 0) all.RemoveAt(scrim);
+            return all;
+        }
+
+        private static void Collect(Node node, List<(View, VisualElement, string)> all)
+        {
+            if (node.View.Spoken.Length > 0)
+            {
+                string words = node.Element is ChartView chart && node.View.Tap == null && node.View.Spoken == "chart" ? chart.Summary
+                    : node.Element is ChartView tapped && node.View.Tap != null ? tapped.Summary + " " + node.View.Spoken : node.View.Spoken;
+                all.Add((node.View, node.Element, words));
+            }
+            foreach (Node child in node.Children) Collect(child, all);
+        }
+
+        // ---- Making and changing elements -------------------------------------------------------------------
+
+        private sealed class Node
+        {
+            public View View = null!;
+            public VisualElement Element = null!;
+            public readonly List<Node> Children = new List<Node>();
+
+            /// <summary>What was last typed or shown in a text box.</summary>
+            public string Typed = "";
+        }
+
+        /// <summary>True if an element made for one view can show the other.</summary>
+        private static bool Fits(View old, View next) =>
+            old.Kind == next.Kind && old.Key == next.Key && old.Scrolls == next.Scrolls && (old.Tap == null) == (next.Tap == null) && old.Field?.Numeric == next.Field?.Numeric;
+
+        private Node Make(View view)
+        {
+            var node = new Node { View = view };
+            node.Element = view.Kind == ViewKind.Text ? new Label { enableRichText = false } : view.Kind == ViewKind.Icon ? new IconView() : view.Kind == ViewKind.Chart ? new ChartView()
+                : view.Kind == ViewKind.Field ? MakeField(node) : view.Scrolls ? MakeScroller(view) : new VisualElement();
+            Style(node, null, view);
+            if (view.Tap != null) Press(node);
+            foreach (View child in view.Children)
+            {
+                Node made = Make(child);
+                node.Children.Add(made);
+                node.Element.Add(made.Element);
+            }
+            return node;
+        }
+
+        private bool Update(Node node, View next)
+        {
+            bool changed = false;
+            Style(node, node.View, next);
+            node.View = next;
+            for (int i = 0; i < next.Children.Count; i++)
+            {
+                if (i < node.Children.Count && Fits(node.Children[i].View, next.Children[i]))
+                {
+                    changed |= Update(node.Children[i], next.Children[i]);
+                    continue;
+                }
+                changed = true;
+
+                // When something in the middle went away, what follows can keep its element.
+                int same = next.Children[i].Key.Length == 0 ? -1 : node.Children.FindIndex(Math.Min(i, node.Children.Count), child => Fits(child.View, next.Children[i]));
+                if (same > i)
+                {
+                    for (int gone = same - 1; gone >= i; gone--) Remove(node, gone);
+                    Update(node.Children[i], next.Children[i]);
+                    continue;
+                }
+                Node made = Make(next.Children[i]);
+                bool stays = i < node.Children.Count && next.Children.FindIndex(i + 1, view => Fits(node.Children[i].View, view)) >= 0;
+                if (i < node.Children.Count && !stays) Remove(node, i);
+                node.Children.Insert(i, made);
+                node.Element.Insert(i, made.Element);
+            }
+            while (node.Children.Count > next.Children.Count)
+            {
+                Remove(node, node.Children.Count - 1);
+                changed = true;
+            }
+            return changed;
+        }
+
+        private static void Remove(Node node, int index)
+        {
+            node.Children[index].Element.RemoveFromHierarchy();
+            node.Children.RemoveAt(index);
+        }
+
+        private void Press(Node node)
+        {
+            VisualElement element = node.Element;
+            void Release()
+            {
+                element.style.opacity = 1;
+                IsPressed = false;
+            }
+            element.AddManipulator(new Clickable(() =>
+            {
+                Release();
+                _tapped(node.View.Tap!);
+            }));
+            element.RegisterCallback<PointerDownEvent>(_ =>
+            {
+                IsPressed = true;
+                if (node.View.Key != "scrim") element.style.opacity = Pressed;
+            }, TrickleDown.TrickleDown);
+            element.RegisterCallback<PointerUpEvent>(_ => Release(), TrickleDown.TrickleDown);
+            element.RegisterCallback<PointerCancelEvent>(_ => Release(), TrickleDown.TrickleDown);
+            element.RegisterCallback<PointerCaptureOutEvent>(_ => Release());
+            element.RegisterCallback<DetachFromPanelEvent>(_ => Release());
+        }
+
+        private ScrollView MakeScroller(View view)
+        {
+            var scroller = new ScrollView(ScrollViewMode.Vertical)
+            {
+                horizontalScrollerVisibility = ScrollerVisibility.Hidden, verticalScrollerVisibility = ScrollerVisibility.Hidden, touchScrollBehavior = ScrollView.TouchScrollBehavior.Elastic,
+            };
+            scroller.contentContainer.style.flexShrink = 0;
+
+            // On a sheet the content decides the height, up to what fits.
+            if (view.Grow <= 0) scroller.contentContainer.RegisterCallback<GeometryChangedEvent>(change => scroller.style.flexBasis = change.newRect.height);
+
+            // Going back shows a long list where it was left.
+            string key = view.Key;
+            scroller.RegisterCallback<DetachFromPanelEvent>(_ => _places[key] = scroller.scrollOffset);
+            if (view.Returned && _places.TryGetValue(key, out Vector2 place))
+            {
+                void Restore(GeometryChangedEvent change)
+                {
+                    scroller.contentContainer.UnregisterCallback<GeometryChangedEvent>(Restore);
+                    scroller.scrollOffset = place;
+                }
+                scroller.contentContainer.RegisterCallback<GeometryChangedEvent>(Restore);
+            }
+            return scroller;
+        }
+
+        private TextField MakeField(Node node)
+        {
+            FieldItem item = node.View.Field!;
+            var box = new TextField { value = item.Value, maxLength = item.MostLetters };
+            node.Typed = item.Value;
+            box.keyboardType = item.Numeric ? TouchScreenKeyboardType.DecimalPad : TouchScreenKeyboardType.Default;
+            box.hideMobileInput = true;
+            box.selectAllOnFocus = item.Numeric;
+            box.selectAllOnMouseUp = item.Numeric;
+            box.textEdition.placeholder = item.Hint;
+            VisualElement inside = box.Q(TextField.textInputUssName);
+            inside.style.backgroundColor = Color.clear;
+            inside.style.borderTopWidth = inside.style.borderBottomWidth = inside.style.borderLeftWidth = inside.style.borderRightWidth = 0;
+            inside.style.paddingTop = inside.style.paddingBottom = inside.style.paddingLeft = inside.style.paddingRight = 0;
+            inside.style.color = (Color)Palette.Of(Ink.Text);
+            box.RegisterValueChangedCallback(change =>
+            {
+                node.Typed = change.newValue;
+                node.View.Field!.Typed(change.newValue);
+                if (node.View.Field.Refreshes) _typed();
+            });
+            return box;
+        }
+
+        // ---- Style ------------------------------------------------------------------------------------------
+
+        /// <summary>Sets what differs from the old view, or everything if there is none.</summary>
+        private void Style(Node node, View? old, View view)
+        {
+            VisualElement element = node.Element;
+            IStyle style = element.style;
+            if (old == null) SetPlace(element, view);
+            else if (!SamePlace(old, view)) SetPlace(element, view);
+
+            // Colors are always set, because the player can choose others. Unity skips values that did not change.
+            Color fill = view.Fill is Ink ink ? (Color)Palette.Of(ink) : Color.clear;
+            fill.a *= view.FillStrength;
+            style.backgroundColor = fill;
+            if (view.Line is Ink line)
+            {
+                Color color = Palette.Of(line);
+                style.borderTopColor = style.borderBottomColor = style.borderLeftColor = style.borderRightColor = color;
+                style.borderTopWidth = view.LineTop || view.LineAround ? 1 : 0;
+                style.borderBottomWidth = view.LineBottom || view.LineAround ? 1 : 0;
+                style.borderLeftWidth = style.borderRightWidth = view.LineAround ? 1 : 0;
+            }
+            else if (old?.Line != null) style.borderTopWidth = style.borderBottomWidth = style.borderLeftWidth = style.borderRightWidth = 0;
+
+            // Touches fall through to whatever scrolls, except on buttons, boxes and solid panels.
+            element.pickingMode = view.Tap != null || view.Scrolls || view.Kind == ViewKind.Field || (view.Fill != null && view.Key.Length > 0) ? PickingMode.Position : PickingMode.Ignore;
+
+            switch (view.Kind)
+            {
+                case ViewKind.Text:
+                    var label = (Label)element;
+                    if (label.text != view.Words) label.text = view.Words;
+                    style.color = (Color)Palette.Of(view.Ink);
+                    if (old == null || old.Size != view.Size) style.fontSize = view.Size;
+                    if (old == null || old.Weight != view.Weight) style.unityFontDefinition = _fonts[view.Weight];
+                    if (old == null || old.OneLine != view.OneLine) style.whiteSpace = view.OneLine ? WhiteSpace.Pre : WhiteSpace.PreWrap;
+                    if (old == null || old.Align != view.Align) style.unityTextAlign = view.Align == Place.Center ? TextAnchor.UpperCenter : view.Align == Place.End ? TextAnchor.UpperRight : TextAnchor.UpperLeft;
+                    break;
+                case ViewKind.Icon:
+                    ((IconView)element).Show(view.Name, Palette.Of(view.Ink), view.Size);
+                    break;
+                case ViewKind.Chart:
+                    ((ChartView)element).Show(view.Draw!);
+                    break;
+                case ViewKind.Picture:
+                    if (old == null || old.Name != view.Name)
+                    {
+                        style.backgroundImage = new StyleBackground(Picture(view.Name));
+                        style.backgroundSize = new BackgroundSize(BackgroundSizeType.Contain);
+                        style.backgroundRepeat = new BackgroundRepeat(Repeat.NoRepeat, Repeat.NoRepeat);
+                        style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Center);
+                        style.backgroundPositionY = new BackgroundPosition(BackgroundPositionKeyword.Center);
+                    }
+                    break;
+                case ViewKind.Field:
+                    var box = (TextField)element;
+                    style.fontSize = view.Size;
+
+                    // The page may fill the box in itself, such as with today's price.
+                    if (view.Field!.Value != node.Typed)
+                    {
+                        node.Typed = view.Field.Value;
+                        box.SetValueWithoutNotify(view.Field.Value);
+                    }
+                    if (old == null || old.Name != view.Name) box.textEdition.placeholder = view.Name;
+                    break;
+            }
+        }
+
+        private Texture2D Picture(string name)
+        {
+            if (!_pictures.TryGetValue(name, out Texture2D picture)) _pictures[name] = picture = Resources.Load<Texture2D>("Art/" + name);
+            return picture;
+        }
+
+        private static bool Same(Edges a, Edges b) => a.Top == b.Top && a.Right == b.Right && a.Bottom == b.Bottom && a.Left == b.Left;
+
+        private static bool SamePlace(View a, View b) => a.Row == b.Row && a.Wraps == b.Wraps && a.Grow == b.Grow && a.Shrink == b.Shrink && a.Width == b.Width && a.Height == b.Height && a.MinWidth == b.MinWidth
+            && a.MinHeight == b.MinHeight && a.MaxHeight == b.MaxHeight && a.WidthShare == b.WidthShare && Same(a.Padding, b.Padding) && Same(a.Margin, b.Margin) && a.Along == b.Along && a.Across == b.Across
+            && a.Covers == b.Covers && a.Corner == b.Corner && a.TopCornersOnly == b.TopCornersOnly;
+
+        private static StyleLength Points(float value) => value < 0 ? new StyleLength(StyleKeyword.Null) : new StyleLength(value);
+
+        private static void SetPlace(VisualElement element, View view)
+        {
+            IStyle style = element.style;
+            style.flexDirection = view.Row ? FlexDirection.Row : FlexDirection.Column;
+            style.flexWrap = view.Wraps ? Wrap.Wrap : Wrap.NoWrap;
+            style.alignContent = Align.FlexStart;
+            style.flexGrow = view.Grow;
+            style.flexShrink = view.Shrink;
+            style.width = view.WidthShare >= 0 && view.Width < 0 ? Length.Percent(view.WidthShare * 100) : Points(view.Width);
+            style.height = Points(view.Height);
+            style.minWidth = view.MinWidth < 0 ? 0 : view.MinWidth;
+            style.minHeight = view.MinHeight < 0 ? 0 : view.MinHeight;
+            style.maxHeight = Points(view.MaxHeight);
+            style.paddingTop = view.Padding.Top;
+            style.paddingRight = view.Padding.Right;
+            style.paddingBottom = view.Padding.Bottom;
+            style.paddingLeft = view.Padding.Left;
+            style.marginTop = view.Margin.Top;
+            style.marginRight = view.Margin.Right;
+            style.marginBottom = view.Margin.Bottom;
+            style.marginLeft = view.Margin.Left;
+            style.justifyContent = view.Along == Place.Center ? Justify.Center : view.Along == Place.End ? Justify.FlexEnd : view.Along == Place.Between ? Justify.SpaceBetween : Justify.FlexStart;
+            style.alignItems = view.Across == Place.Center ? Align.Center : view.Across == Place.End ? Align.FlexEnd : view.Across == Place.Start ? Align.FlexStart : Align.Stretch;
+            if (view.Covers)
+            {
+                style.position = Position.Absolute;
+                style.left = style.top = style.right = style.bottom = 0;
+            }
+            style.borderTopLeftRadius = style.borderTopRightRadius = view.Corner;
+            style.borderBottomLeftRadius = style.borderBottomRightRadius = view.TopCornersOnly ? 0 : view.Corner;
+        }
+    }
+}

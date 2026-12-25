@@ -1,14 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Threading;
 using System.Threading.Tasks;
 using Tycoon.Charts;
 using Tycoon.Content;
 using Tycoon.Screens;
+using Tycoon.Screens.Layout;
 using Tycoon.Service;
-using Tycoon.Sim.Core;
-using Tycoon.Sim.World;
 using UnityEngine;
 using UnityEngine.Accessibility;
 using UnityEngine.UIElements;
@@ -16,40 +14,38 @@ using UnityEngine.UIElements;
 namespace Tycoon.App
 {
     /// <summary>
-    /// Plain test screens for milestone (c): runs and saves, everyday life, shares, taxes, the economy and a self-test.
-    /// It starts itself, so the scene stays empty.
+    /// The app on the phone. It passes time, taps and the phone's settings to <see cref="AppScreens"/> and draws what comes
+    /// back. What the screens say and do is not decided here. It starts itself, so the scene stays empty.
     /// </summary>
     public sealed class GameApp : MonoBehaviour
     {
         private const float DesignWidth = 390;
-        private const string TapHint = "Tap an action to begin.";
+        private const float SecondsBetweenDrawings = 0.25f;
+        private const float ShortestToast = 2.5f, SecondsPerLetter = 0.05f;
 
-        private readonly List<(VisualElement Element, Func<string> Words, Action? Tap)> _fixed = new List<(VisualElement, Func<string>, Action?)>();
-        private CancellationTokenSource _reading = new CancellationTokenSource();
         private GameSession _session = null!;
-        private GamePages _pages = null!;
-        private VisualElement _root = null!, _clockRow = null!, _tabRow = null!, _economy = null!;
-        private PageView _page = null!;
-        private ChartView _chart = null!;
-        private Label _date = null!, _message = null!;
-        private readonly List<(Button Button, PageTab Tab)> _tabs = new List<(Button, PageTab)>();
-        private LocalGameService? _shown;
-        private PageTab _tab;
-        private float _text = 13;
-        private float _milliseconds;
-        private GameDate _drawnDate;
-        private Rect _safeArea;
-        private bool _busy;
+        private AppScreens _screens = null!;
+        private DeviceSettings _settings = null!;
+        private ViewDrawer _drawer = null!;
+        private PanelSettings _panel = null!;
+        private VisualElement _root = null!;
+        private AppFrame? _frame;
+        private string _toast = "";
+        private float _toastUntil, _drawAgainAt, _milliseconds;
+        private bool _busy, _drawing, _stale, _gameMoved, _canTurn;
+        private (int Width, int Height, Rect Safe, float Text, bool Bold, float Keyboard) _phone;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Launch() => DontDestroyOnLoad(new GameObject("Game", typeof(GameApp)));
 
-        private static string DataFolder => Path.Combine(Application.streamingAssetsPath, "content", "eras", "modern");
+        private static string ContentFolder => Path.Combine(Application.streamingAssetsPath, "content");
 
         /// <summary>The app's private folder. Unity's own data folder is the one the player sees in the Files app.</summary>
         private static string PrivateFolder => Application.platform == RuntimePlatform.IPhonePlayer
             ? Path.Combine(Path.GetDirectoryName(Application.persistentDataPath)!, "Library", "Application Support")
             : Path.Combine(Application.persistentDataPath, "Private");
+
+        private static string SettingsFile => Path.Combine(PrivateFolder, "settings.txt");
 
         // A short code made from Apple's per-app ID. Saves can be shared, so the ID itself stays out of them.
         private static string DeviceName => Hash128.Compute("tycoon " + SystemInfo.deviceUniqueIdentifier).ToString().Substring(0, 12);
@@ -66,193 +62,245 @@ namespace Tycoon.App
         private void Start()
         {
             Application.targetFrameRate = 60;
+            Turn(false);
             BuildPanel();
             try
             {
-                EraPack pack = EraPack.Load(new FolderPackFiles(DataFolder));
+                EraPack pack = EraPack.Load(new FolderPackFiles(Path.Combine(ContentFolder, "eras", "modern")));
+                GuideBook guide = GuideBook.Load(new FolderPackFiles(Path.Combine(ContentFolder, "guide")));
+                _settings = ReadSettings();
+                Palette.Choice = _settings.Colors;
                 _session = new GameSession(pack, new SaveStore(Path.Combine(PrivateFolder, "saves")), DeviceName,
                     () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Application.persistentDataPath, NewCloud());
-                _pages = new GamePages(_session, () => (ulong)DateTime.UtcNow.Ticks);
-                BuildScreen();
-                Refresh();
+                _screens = new AppScreens(_session, _settings, guide, new AppTools { NewSeed = () => (ulong)DateTime.UtcNow.Ticks, SelfTest = SelfTest, Version = Application.version });
+                _drawer = new ViewDrawer(Tapped, () => _stale = true);
+                _root.Add(_drawer.Root);
+                _phone = LookAtPhone();
+                Draw();
             }
             catch (Exception error)
             {
                 Debug.LogException(error);
                 _root.Clear();
-                _root.Add(Ui.NewLabel("The game could not start.\n" + error.Message, Ink.Text, _text));
+                var label = new Label("The game could not start.\n" + error.Message) { enableRichText = false };
+                label.style.color = (Color)Palette.Of(Ink.Text);
+                label.style.whiteSpace = WhiteSpace.Normal;
+                label.style.marginTop = 80;
+                label.style.marginLeft = label.style.marginRight = 20;
+                _root.Add(label);
                 enabled = false;
             }
         }
 
-        private void OnDestroy()
-        {
-            _reading.Cancel();
-            AssistiveSupport.activeHierarchy = null;
-        }
+        private void OnDestroy() => AssistiveSupport.activeHierarchy = null;
 
         private void OnApplicationPause(bool paused)
         {
             if (!enabled || _session == null) return;
-            if (paused)
+            if (paused) Leave();
+            else
             {
-                _session.Pause();
-                return;
+                _session.ComeBack();
+                _stale = true;
             }
-            _session.ComeBack();
-            Redraw();
         }
 
         private void OnApplicationQuit()
         {
-            if (enabled && _session != null) _session.Pause();
+            if (enabled && _session != null) Leave();
+        }
+
+        private void Leave()
+        {
+            _session.Pause();
+            SaveSettings();
         }
 
         private void Update()
         {
-            if (Screen.safeArea != _safeArea) ApplySafeArea();
             _milliseconds += Time.unscaledDeltaTime * 1000;
             int whole = (int)_milliseconds;
             _milliseconds -= whole;
+            _screens.Played(whole);
             int synced = _session.SyncCount;
-            if (_session.Update(whole) > 0) Refresh();
-            if (_session.SyncCount != synced) Redraw();
+
+            // With nothing passing, the session still keeps saves and the cloud in step.
+            if (_session.Update(_screens.HoldsTime ? 0 : whole) > 0) _gameMoved = true;
+            if (_session.SyncCount != synced) _stale = true;
+
+            var phone = LookAtPhone();
+            if (!phone.Equals(_phone))
+            {
+                _phone = phone;
+                _stale = true;
+            }
+            if (_toast.Length > 0 && Time.unscaledTime > _toastUntil)
+            {
+                _toast = "";
+                _stale = true;
+            }
+
+            // New prices can wait until the finger is up, so a button never changes under it.
+            if (_stale || (_gameMoved && !_drawer.IsPressed && Time.unscaledTime >= _drawAgainAt)) Draw();
         }
 
-        // ---- Building ---------------------------------------------------------------------------------------
+        // ---- The phone --------------------------------------------------------------------------------------
 
         private void BuildPanel()
         {
-            var settings = ScriptableObject.CreateInstance<PanelSettings>();
-            settings.themeStyleSheet = Resources.Load<ThemeStyleSheet>("Theme");
-            settings.scaleMode = PanelScaleMode.ConstantPixelSize;
-            settings.scale = Scale;
+            _panel = ScriptableObject.CreateInstance<PanelSettings>();
+            _panel.themeStyleSheet = Resources.Load<ThemeStyleSheet>("Theme");
+            _panel.scaleMode = PanelScaleMode.ConstantPixelSize;
+            _panel.scale = Scale;
             var document = gameObject.AddComponent<UIDocument>();
-            document.panelSettings = settings;
+            document.panelSettings = _panel;
             _root = document.rootVisualElement;
             _root.style.flexGrow = 1;
             _root.style.backgroundColor = (Color)Palette.Of(Ink.Background);
-            _root.style.unityFontDefinition = FontDefinition.FromFont(Resources.Load<Font>("Fonts/Inter"));
-            _text = 13 * Mathf.Clamp(AccessibilitySettings.fontScale, 1f, 1.6f);
-            ApplySafeArea();
+            _root.RegisterCallback<PointerDownEvent>(PutKeyboardAway, TrickleDown.TrickleDown);
         }
 
-        private static float Scale => Mathf.Min(Screen.width, Screen.height) / DesignWidth;
-
-        private void ApplySafeArea()
+        /// <summary>Pixels per point. Every iPhone since the 12 has three, so sizes match Apple's own apps.</summary>
+        private static float Scale
         {
-            _safeArea = Screen.safeArea;
-            _root.style.paddingLeft = _safeArea.xMin / Scale;
-            _root.style.paddingRight = (Screen.width - _safeArea.xMax) / Scale;
-            _root.style.paddingTop = (Screen.height - _safeArea.yMax) / Scale;
-            _root.style.paddingBottom = _safeArea.yMin / Scale;
-        }
-
-        private void BuildScreen()
-        {
-            _date = Ui.NewLabel("", Ink.Text, _text * 1.3f);
-            _date.style.marginLeft = _date.style.marginRight = 13;
-            _root.Add(_date);
-            _fixed.Add((_date, () => _date.text, null));
-
-            _clockRow = Ui.Row(
-                Fixed("Pause", "Pause", () => SetSpeed(GameSpeed.Paused)),
-                Fixed("1x", "Normal speed", () => SetSpeed(GameSpeed.Normal)),
-                Fixed("5x", "Five times speed", () => SetSpeed(GameSpeed.Fast)),
-                Fixed("Next quarter", "Skip to the next quarter", SkipQuarter));
-            _root.Add(_clockRow);
-
-            _message = Ui.NewLabel(TapHint, Ink.LineA, _text);
-            _message.style.marginLeft = _message.style.marginRight = 13;
-            _message.style.minHeight = _text * 2.8f;
-            _root.Add(_message);
-            _fixed.Add((_message, () => _message.text, null));
-
-            _page = new PageView(_text, button => Run(button.Run));
-            _root.Add(_page);
-
-            _economy = new VisualElement();
-            _economy.style.flexGrow = 1;
-            _chart = new ChartView();
-            _economy.Add(_chart);
-            _root.Add(_economy);
-            _fixed.Add((_chart, () => _chart.Summary, null));
-
-            _tabRow = Ui.Row();
-            foreach (PageTab tab in new[] { PageTab.Life, PageTab.Market, PageTab.Portfolio, PageTab.Work, PageTab.Study, PageTab.Living, PageTab.Taxes, PageTab.Economy,
-                PageTab.News, PageTab.More })
+            get
             {
-                PageTab target = tab;
-                Button button = Fixed(tab.ToString(), tab + " tab", () => ShowTab(target));
-                button.style.flexBasis = Length.Percent(18);
-                _tabs.Add((button, tab));
-                _tabRow.Add(button);
+                float narrow = Mathf.Min(Screen.width, Screen.height);
+                return narrow / 3 >= 340 && narrow / 3 <= 480 ? 3 : narrow / DesignWidth;
             }
-            _root.Add(_tabRow);
-            VisualElement selfTest = Ui.Row(Fixed("Run self-test", "Run self-test", SelfTest));
-            _root.Add(selfTest);
-            Label note = Ui.NewLabel("Test build. All companies are fictional. Not financial advice.", Ink.QuietText, _text);
-            note.style.marginLeft = note.style.marginRight = 13;
-            _root.Add(note);
-            _fixed.Add((note, () => note.text, null));
-            _root.RegisterCallback<GeometryChangedEvent>(_ => DescribeForVoiceOver(true));
         }
 
-        /// <summary>Makes a button that is always on the screen, not part of a page.</summary>
-        private Button Fixed(string text, string spoken, Action action)
+        private static (int, int, Rect, float, bool, float) LookAtPhone() => (Screen.width, Screen.height, Screen.safeArea, AccessibilitySettings.fontScale, AccessibilitySettings.isBoldTextEnabled,
+            TouchScreenKeyboard.visible ? TouchScreenKeyboard.area.height : 0);
+
+        private LayoutOptions Options()
         {
-            Button button = Ui.NewButton(text, _text, action);
-            _fixed.Add((button, () => spoken, action));
-            return button;
+            float scale = Scale;
+            Rect safe = _phone.Safe;
+            float keyboard = _phone.Keyboard / scale;
+            return new LayoutOptions
+            {
+                Width = _phone.Width / scale, Height = _phone.Height / scale - keyboard, TextScale = _phone.Text > 0 ? _phone.Text : 1, Bold = _phone.Bold,
+                Safe = new Edges((_phone.Height - safe.yMax) / scale, (_phone.Width - safe.xMax) / scale, keyboard > 0 ? 0 : safe.yMin / scale, safe.xMin / scale),
+            };
         }
 
-        // ---- Actions ----------------------------------------------------------------------------------------
-
-        private void SetSpeed(GameSpeed speed)
+        /// <summary>Only a full-screen chart may turn sideways.</summary>
+        private void Turn(bool canTurn)
         {
-            if (_session.Game != null) _session.Game.Speed = speed;
-            Redraw();
+            Screen.autorotateToPortrait = true;
+            Screen.autorotateToPortraitUpsideDown = false;
+            Screen.autorotateToLandscapeLeft = Screen.autorotateToLandscapeRight = canTurn;
+            Screen.orientation = canTurn ? ScreenOrientation.AutoRotation : ScreenOrientation.Portrait;
+            _canTurn = canTurn;
         }
 
-        private void SkipQuarter()
+        private void PutKeyboardAway(PointerDownEvent press)
         {
-            _session.Game?.SkipToNextQuarter();
-            Redraw();
+            if (!(_root.focusController?.focusedElement is VisualElement focused)) return;
+            for (var at = press.target as VisualElement; at != null; at = at.parent)
+            {
+                if (at is TextField) return;
+            }
+            focused.Blur();
         }
 
-        private void ShowTab(PageTab tab)
-        {
-            _tab = tab;
-            _page.scrollOffset = Vector2.zero;
-            Redraw();
-        }
+        // ---- Taps -------------------------------------------------------------------------------------------
 
-        private async void Run(Func<Task<string>> action)
+        private async void Tapped(PageButton button)
         {
             if (_busy) return;
             _busy = true;
             try
             {
-                string message = await action();
-                _message.text = message;
+                Say(await button.Run());
             }
             catch (Exception error)
             {
                 Debug.LogException(error);
-                _message.text = "Something went wrong: " + error.Message;
+                Say("Something went wrong: " + error.Message);
             }
             finally
             {
                 _busy = false;
             }
-            Redraw();
+            Palette.Choice = _settings.Colors;
+            if (_settings.Changed) SaveSettings();
+            Draw();
+        }
+
+        private void Say(string message)
+        {
+            if (message.Length == 0) return;
+            _toast = message;
+            _toastUntil = Time.unscaledTime + ShortestToast + message.Length * SecondsPerLetter;
+            if (AssistiveSupport.isScreenReaderEnabled) AssistiveSupport.notificationDispatcher.SendAnnouncement(message);
+        }
+
+        // ---- Drawing ----------------------------------------------------------------------------------------
+
+        // On this device every answer is ready at once, so this never waits. Another service might, so it never overlaps.
+        private async void Draw()
+        {
+            if (_drawing) return;
+            _drawing = true;
+            _stale = _gameMoved = false;
+            _drawAgainAt = Time.unscaledTime + SecondsBetweenDrawings;
+            try
+            {
+                _frame = await _screens.BuildAsync();
+                Say(_frame.News);
+                if (_frame.CanTurn != _canTurn) Turn(_frame.CanTurn);
+                _panel.scale = Scale;
+                _root.style.paddingBottom = _phone.Keyboard / Scale;
+                _root.style.backgroundColor = (Color)Palette.Of(Ink.Background);
+                bool changed = _drawer.Show(new PageLayout(Options()).Screen(_frame, _toast));
+                DescribeForVoiceOver(changed);
+            }
+            catch (Exception error)
+            {
+                Debug.LogException(error);
+                Say("Something went wrong: " + error.Message);
+            }
+            finally
+            {
+                _drawing = false;
+            }
+        }
+
+        // ---- Files ------------------------------------------------------------------------------------------
+
+        private static DeviceSettings ReadSettings()
+        {
+            try
+            {
+                return DeviceSettings.Read(File.Exists(SettingsFile) ? File.ReadAllText(SettingsFile) : "");
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                Debug.LogException(error);
+                return new DeviceSettings();
+            }
+        }
+
+        private void SaveSettings()
+        {
+            try
+            {
+                Directory.CreateDirectory(PrivateFolder);
+                File.WriteAllText(SettingsFile, _settings.Write());
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                Debug.LogException(error); // Only help and statistics are lost. The runs have their own files and warnings.
+            }
         }
 
         /// <summary>
         /// Replays a game recorded on another computer, then saves, damages and recovers a game. A match
         /// proves this phone calculates the same and keeps saves safe.
         /// </summary>
-        private void SelfTest()
+        private string SelfTest()
         {
             try
             {
@@ -261,162 +309,72 @@ namespace Tycoon.App
                 ReplayOutcome outcome = Replay.FromJson(saved).Run(_session.Pack.Settings);
                 long replaying = timer.ElapsedMilliseconds;
                 string saves = SaveCheck.Run(_session.Pack, Path.Combine(Application.temporaryCachePath, "save-check"));
-                _message.text = (outcome.Matched ? "Self-test passed" : "Self-test FAILED. " + outcome.Message) + " in " + replaying + " ms, "
-                    + outcome.FinalHash.ToString("x16") + "\n" + saves;
+                return (outcome.Matched ? "Self-test passed" : "Self-test FAILED. " + outcome.Message) + " in " + replaying + " ms, " + outcome.FinalHash.ToString("x16") + ".\n" + saves;
             }
             catch (Exception error)
             {
                 Debug.LogException(error);
-                _message.text = "Self-test FAILED\n" + error.Message;
-            }
-            DescribeForVoiceOver(false);
-        }
-
-        // ---- Showing ----------------------------------------------------------------------------------------
-
-        private void Redraw()
-        {
-            _drawnDate = default;
-            Refresh();
-        }
-
-        // On this device every answer is ready at once, so this never overlaps itself.
-        private async void Refresh()
-        {
-            try
-            {
-                LocalGameService? game = _session.Game;
-                if (game != _shown) Follow(game);
-                bool chart = game != null && _tab == PageTab.Economy;
-                _clockRow.style.display = _tabRow.style.display = game == null ? DisplayStyle.None : DisplayStyle.Flex;
-                _page.style.display = chart ? DisplayStyle.None : DisplayStyle.Flex;
-                _economy.style.display = chart ? DisplayStyle.Flex : DisplayStyle.None;
-                if (game == null)
-                {
-                    _date.text = "Finance tycoon";
-                }
-                else
-                {
-                    ClockView clock = await game.GetClockAsync();
-                    string speed = game.Speed == GameSpeed.Paused ? "Paused" : (int)game.Speed + "x";
-                    PlayerView player = await game.GetPlayerAsync();
-                    _date.text = clock.Date + "  " + clock.Hour.ToString("00") + ":00  " + speed + "  " + player.Cash;
-                    bool prices = (_tab == PageTab.Market || _tab == PageTab.Portfolio) && game.Speed == GameSpeed.Normal;
-                    if (clock.Date == _drawnDate && !prices) return;
-                    _drawnDate = clock.Date;
-                }
-                foreach ((Button button, PageTab tab) in _tabs) button.style.color = (Color)Palette.Of(tab == _tab ? Ink.LineA : Ink.Text);
-
-                bool changed = false;
-                if (!chart)
-                {
-                    changed = _page.Show(await _pages.BuildAsync(_tab));
-                }
-                else
-                {
-                    _chart.Show((width, height) => ChartScreens.EconomyAsync(game!, width, height, _text).GetAwaiter().GetResult());
-                }
-                DescribeForVoiceOver(changed);
-            }
-            catch (Exception error)
-            {
-                Debug.LogException(error);
-                _message.text = "Something went wrong: " + error.Message;
-            }
-        }
-
-        /// <summary>Starts listening to a newly opened run.</summary>
-        private void Follow(LocalGameService? game)
-        {
-            _shown = game;
-            _reading.Cancel();
-            _reading = new CancellationTokenSource();
-            _pages.Reset();
-            _tab = PageTab.Life;
-            _page.scrollOffset = Vector2.zero;
-            if (game != null) _ = ReadNews(game.SubscribeAsync(_reading.Token));
-        }
-
-        private async Task ReadNews(IAsyncEnumerable<GameEvent> events)
-        {
-            try
-            {
-                await foreach (GameEvent item in events)
-                {
-                    string? headline = NewsText.Headline(item);
-                    if (headline == null) continue;
-                    _pages.AddNews(headline, item.Kind);
-                    if (item.Kind != GameEventKind.CompanyNews) _message.text = headline;
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                // Another run was opened, or the app is closing.
-            }
-            catch (Exception error)
-            {
-                Debug.LogException(error);
+                return "Self-test FAILED.\n" + error.Message;
             }
         }
 
         // ---- VoiceOver --------------------------------------------------------------------------------------
 
-        private readonly List<AccessibilityNode> _nodes = new List<AccessibilityNode>();
+        private readonly List<(AccessibilityNode Node, VisualElement Element)> _nodes = new List<(AccessibilityNode, VisualElement)>();
+        private List<(View View, VisualElement Element, string Words)> _spoken = new List<(View, VisualElement, string)>();
 
-        /// <param name="rebuild">True when blocks came or went. Otherwise only the words change, so the listener keeps their place.</param>
-        private void DescribeForVoiceOver(bool rebuild)
+        /// <param name="changed">True when elements came or went. Otherwise only the words change, so the listener keeps their place.</param>
+        private void DescribeForVoiceOver(bool changed)
         {
             if (!AssistiveSupport.isScreenReaderEnabled) return;
-            var all = new List<(VisualElement Element, string Words, Action? Tap)>();
-            foreach ((VisualElement element, Func<string> words, Action? tap) in _fixed)
+            _spoken = _drawer.Spoken();
+            bool same = !changed && AssistiveSupport.activeHierarchy != null && _nodes.Count == _spoken.Count;
+            for (int i = 0; same && i < _spoken.Count; i++) same = _nodes[i].Element == _spoken[i].Element;
+            if (same)
             {
-                if (IsShown(element)) all.Add((element, words(), tap));
-                if (element == _message && IsShown(_page)) all.AddRange(_page.Spoken());
-            }
-            if (!rebuild && AssistiveSupport.activeHierarchy != null && _nodes.Count == all.Count)
-            {
-                for (int i = 0; i < all.Count; i++) _nodes[i].label = all[i].Words;
+                for (int i = 0; i < _spoken.Count; i++) Describe(_nodes[i].Node, _spoken[i].View, _spoken[i].Words);
                 return;
             }
             var hierarchy = new AccessibilityHierarchy();
             _nodes.Clear();
-            foreach ((VisualElement element, string words, Action? tap) in all) _nodes.Add(Describe(hierarchy, element, words, tap));
+            for (int i = 0; i < _spoken.Count; i++) _nodes.Add((NewNode(hierarchy, i), _spoken[i].Element));
             AssistiveSupport.activeHierarchy = hierarchy;
         }
 
-        private static bool IsShown(VisualElement element)
+        private static void Describe(AccessibilityNode node, View view, string words)
         {
-            for (VisualElement? at = element; at != null; at = at.parent)
-            {
-                if (at.resolvedStyle.display == DisplayStyle.None) return false;
-            }
-            return true;
+            if (node.label != words) node.label = words;
+            AccessibilityState state = view.Selected ? AccessibilityState.Selected : AccessibilityState.None;
+            if (node.state != state) node.state = state;
         }
 
-        private AccessibilityNode Describe(AccessibilityHierarchy hierarchy, VisualElement element, string words, Action? tap)
+        private AccessibilityNode NewNode(AccessibilityHierarchy hierarchy, int index)
         {
+            (View view, VisualElement element, string words) = _spoken[index];
             AccessibilityNode node = hierarchy.AddNode(words);
-            node.role = tap != null ? AccessibilityRole.Button : element is ChartView ? AccessibilityRole.Image : AccessibilityRole.StaticText;
+            node.role = view.Role == Role.Heading ? AccessibilityRole.Header : view.Role == Role.Tab ? AccessibilityRole.TabButton : view.Role == Role.Switch ? AccessibilityRole.Toggle
+                : view.Role == Role.Field ? AccessibilityRole.TextField : view.Role == Role.Image ? AccessibilityRole.Image : view.Tap != null ? AccessibilityRole.Button : AccessibilityRole.StaticText;
+            Describe(node, view, words);
             node.frameGetter = () =>
             {
                 Rect box = element.worldBound;
-                return new Rect(box.x * Scale, box.y * Scale, box.width * Scale, box.height * Scale);
+                float scale = Scale;
+                return new Rect(box.x * scale, box.y * scale, box.width * scale, box.height * scale);
             };
-            if (tap != null)
+            if (view.Tap != null || view.Kind == ViewKind.Field)
             {
                 node.invoked += () =>
                 {
-                    tap();
+                    // The view may have changed since, so the newest one is asked.
+                    if (element is TextField box) box.Focus();
+                    else if (index < _spoken.Count && _spoken[index].Element == element && _spoken[index].View.Tap != null) Tapped(_spoken[index].View.Tap!);
                     return true;
                 };
             }
-            if (_page.contentContainer.Contains(element))
+            node.focusChanged += (_, focused) =>
             {
-                node.focusChanged += (_, focused) =>
-                {
-                    if (focused) _page.ScrollTo(element);
-                };
-            }
+                if (focused) element.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(element);
+            };
             return node;
         }
     }

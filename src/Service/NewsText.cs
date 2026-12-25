@@ -46,6 +46,8 @@ namespace Tycoon.Service
                 case CompanyNewsKind.NewBoss: return name + (good ? " names a popular new boss" : "'s boss quits without warning");
                 case CompanyNewsKind.Split: return name + " splits each share into " + news.Size.ToDecimal().ToString("0", CultureInfo.InvariantCulture);
                 case CompanyNewsKind.Dividend: return name + (good ? " raises" : " cuts") + " its dividend by " + (Math.Abs(news.Size.ToDecimal()) * 100).ToString("0", CultureInfo.InvariantCulture) + "%";
+                case CompanyNewsKind.CrazeBegan: return "Everyone is talking about " + name + ". The price jumps";
+                case CompanyNewsKind.CrazeEnded: return "The craze around " + name + " is over. The price dives";
                 default: return name + " is in the news";
             }
         }

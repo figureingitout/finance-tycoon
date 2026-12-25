@@ -68,6 +68,7 @@ namespace Tycoon.Content
                 c.Cyclicality = item.Rate("cyclicality", 0m, 4m);
                 c.Risk = item.Rate("risk", 0.1m, 4m);
                 c.Beta = item.Rate("beta", 0.1m, 4m);
+                if (item.Has("hype")) c.Hype = item.Rate("hype", 0m, 6m);
                 item.RejectUnknownFields();
                 all.Companies.Add(c);
             }

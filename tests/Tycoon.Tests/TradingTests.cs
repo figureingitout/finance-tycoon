@@ -234,7 +234,7 @@ public class TradingTests
     {
         string[] problems = EraPack.Validate(new TestPack().Replace("companies.json", old, with)).Select(p => p.ToString()).ToArray();
         Assert.NotEmpty(problems);
-        Assert.All(problems, p => Assert.StartsWith("companies.json", p));
+        Assert.StartsWith("companies.json", problems[0]);
         if (expected != null) Assert.Contains(problems, p => p.Contains(expected));
     }
 

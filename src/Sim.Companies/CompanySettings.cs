@@ -49,6 +49,9 @@ namespace Tycoon.Sim.Companies
 
         /// <summary>How strongly the share follows the whole market, where 1 is typical.</summary>
         public Fix Beta;
+
+        /// <summary>How many crazes a year start around this share, on average. Zero for ordinary ones.</summary>
+        public Fix Hype;
         public Money Cash;
         public Money Debt;
         public Money Property;

@@ -15,6 +15,15 @@ namespace Tycoon.Service
         public long Price;
         public long PreviousClose;
 
+        /// <summary>What the price has done over the past month.</summary>
+        public Fix MonthChange;
+
+        /// <summary>True during a craze that has been in the news.</summary>
+        public bool IsHot;
+
+        /// <summary>True for the few shares that crazes form around.</summary>
+        public bool IsWild;
+
         /// <summary>The price of the whole company.</summary>
         public Money Worth;
 

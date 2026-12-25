@@ -3,9 +3,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Tycoon.Charts;
+using Tycoon.Content;
 using Tycoon.Screens;
+using Tycoon.Screens.Layout;
 using Tycoon.Service;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Markets;
 using Tycoon.Sim.World;
 using Xunit;
 
@@ -13,16 +17,19 @@ namespace Tycoon.Tests;
 
 public sealed class PageTests : IDisposable
 {
+    internal static readonly GuideBook Guide = GuideBook.Load(new FolderPackFiles(Path.Combine(AppContext.BaseDirectory, "content", "guide")));
+
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "tycoon-" + Guid.NewGuid().ToString("N"));
     private readonly GameSession _session;
-    private readonly GamePages _pages;
+    private readonly DeviceSettings _settings = new();
+    private readonly AppScreens _app;
     private long _now = 1_000_000;
     private ulong _seed;
 
     public PageTests()
     {
         _session = NewSession();
-        _pages = new GamePages(_session, () => ++_seed);
+        _app = new AppScreens(_session, _settings, Guide, new AppTools { NewSeed = () => ++_seed });
     }
 
     public void Dispose()
@@ -32,86 +39,240 @@ public sealed class PageTests : IDisposable
 
     private GameSession NewSession() => new(TestPack.Modern, new SaveStore(Path.Combine(_folder, "saves")), "phone", () => _now, Path.Combine(_folder, "shared"));
 
-    private async Task<string> Tap(PageTab tab, string key, string label)
+    /// <summary>The sheet if one is open, or else the page.</summary>
+    private async Task<Page> Front()
     {
-        Page page = await _pages.BuildAsync(tab);
-        return await page.Items.Single(i => i.Key == key).Buttons.Single(b => b.Label == label).Run();
+        AppFrame frame = await _app.BuildAsync();
+        return frame.Sheet ?? frame.Page;
+    }
+
+    private async Task<string> Tap(string label, string? key = null)
+    {
+        Page page = await Front();
+        IEnumerable<PageButton> buttons = key == null ? page.AllButtons() : page.Items.Single(i => i.Key == key).Buttons;
+        return await buttons.First(b => b.Label == label).Run();
+    }
+
+    private async Task<T> Item<T>(string key) where T : PageItem => (T)(await Front()).Items.Single(i => i.Key == key);
+
+    private async Task<string> Start(string start = "fresh_start")
+    {
+        string message = await Tap("Start", "start " + start);
+        await Front();
+        return message;
     }
 
     [Fact]
     public async Task A_run_can_be_named_started_left_opened_copied_and_deleted()
     {
-        Page start = await _pages.BuildAsync(PageTab.Life);
-        start.Items.Single(i => i.Typed != null).Typed!("  Ana/Lu: ");
-        Assert.Equal("", await Tap(PageTab.Life, "start graduate", "Start"));
+        (await Item<FieldItem>("name")).Typed("  Ana/Lu: ");
+        Assert.Equal("", await Start("graduate"));
         Assert.Equal("Ana/Lu:", (await _session.Game!.GetPlayerAsync()).Name);
-        Assert.StartsWith("You applied", await Tap(PageTab.Work, "job fast_food_worker", "Apply"));
-        Assert.Equal("Saved a copy named AnaLu 2027-01-01.tycoonsave.", await Tap(PageTab.More, "run", "Save a copy"));
+        _app.Show("work");
+        Assert.StartsWith("You applied", await Tap("Apply", "job fast_food_worker"));
+        _app.Show("settings");
+        Assert.Equal("Saved a copy named AnaLu 2027-01-01.tycoonsave.", await Tap("Save a copy to Files"));
         ulong hash = _session.Game.World.StateHash();
-        await Tap(PageTab.More, "run", "All runs");
+        _app.Show("profile");
+        await Tap("Open", "runs");
         Assert.Null(_session.Game);
 
-        Assert.Equal("Added Ana/Lu:'s run.", await Tap(PageTab.Life, "copy AnaLu 2027-01-01.tycoonsave", "Add"));
-        Assert.Equal("", await Tap(PageTab.Work, "slot 2", "Open"));
+        Assert.Equal("Added Ana/Lu:'s run.", await Tap("Add", "copy AnaLu 2027-01-01.tycoonsave"));
+        Assert.Equal("", await Tap("Open", "slot 2"));
         Assert.Equal(hash, _session.Game!.World.StateHash());
         _session.Close();
 
-        await Tap(PageTab.Life, "slot 1", "Delete");
-        Assert.Equal("Nothing was deleted.", await Tap(PageTab.Life, "slot 1", "Keep"));
-        await Tap(PageTab.Life, "slot 1", "Delete");
-        Assert.Equal("The run was deleted.", await Tap(PageTab.Life, "slot 1", "Delete for good"));
-        Assert.DoesNotContain((await _pages.BuildAsync(PageTab.Life)).Items, i => i.Key == "slot 1");
-        Assert.Contains((await _pages.BuildAsync(PageTab.Life)).Items, i => i.Key == "slot 2");
+        await Tap("Delete", "slot 1");
+        Assert.Equal("Nothing was deleted.", await Tap("Keep", "slot 1"));
+        await Tap("Delete", "slot 1");
+        Assert.Equal("The run was deleted.", await Tap("Delete for good", "slot 1"));
+        Page after = await Front();
+        Assert.DoesNotContain(after.Items, i => i.Key == "slot 1");
+        Assert.Contains(after.Items, i => i.Key == "slot 2");
     }
 
-    /// <summary>Taps every button on every page again and again over several years.</summary>
-    [Fact]
-    public async Task Every_button_works_or_says_why_not()
+    /// <summary>Wanders through the app for years, tapping and typing at random, and checks every screen on the way.</summary>
+    [Theory]
+    [InlineData("fresh_start", 1.0f, 440)]
+    [InlineData("graduate", 2.2f, 375)]
+    [InlineData("trade_school", 1.4f, 390)]
+    public async Task Every_button_works_or_says_why_not(string start, float scale, float width)
     {
-        Rng choices = Rng.ForStream(3, "taps");
-        foreach (string start in new[] { "fresh_start", "graduate", "trade_school" })
+        Rng choices = Rng.ForStream(3, "taps " + start);
+        await Start(start);
+        await _app.BuildAsync();
+        _session.Game!.World.Submit(_session.Game.World.CentralBank, 1, new TransferMoney(_session.Game.World.MoneyIssuer, _session.Game.World.PlayerCash, Money.FromUnits(200_000)));
+        var layout = new PageLayout(new LayoutOptions { Width = width, Height = 812, TextScale = scale });
+        var seen = new SortedSet<string>();
+        var tapped = new SortedDictionary<string, int>();
+        for (int step = 0; step < 6_000; step++)
         {
-            await Tap(PageTab.Life, "start " + start, "Start");
-            var tapped = new SortedSet<string>();
-            for (int round = 0; round < 60; round++)
+            AppFrame frame = await _app.BuildAsync();
+            Page page = frame.Sheet ?? frame.Page;
+            if (seen.Add(page.Screen) || step % 10 == 0) Check(layout, frame);
+            foreach (FieldItem field in page.Items.OfType<FieldItem>())
             {
-                foreach (PageTab tab in Enum.GetValues<PageTab>())
-                {
-                    Page page = await _pages.BuildAsync(tab);
-                    Assert.Empty(page.Items.GroupBy(i => i.Key).Where(g => g.Count() > 1).Select(g => tab + " " + g.Key));
-                    foreach (PageItem item in page.Items.Where(i => i.Key != "run"))
-                    foreach (PageButton button in item.Buttons)
-                    {
-                        Assert.True(button.Label.Length > 0 && button.Spoken.Length >= button.Label.Length - 3, button.Label);
-                        if (choices.NextBelow(6) != 0 || (button.Label == "Quit" && round % 10 != 0)) continue;
-                        string message = await button.Run();
-                        if (item.Key != "catch-up") Assert.EndsWith(".", message);
-                        tapped.Add(item.Key.Split(' ')[0] + " " + button.Label);
-                    }
-                }
-                TestPack.Run(_session.Game!.World, 45);
+                if (choices.NextBelow(2) == 0) field.Typed(field.Numeric ? new[] { "1", "25", "3000", "12.5", "", "abc", "99999999999999999999" }[choices.NextBelow(7)] : "a");
             }
-            Assert.True(tapped.Count >= 20, string.Join(", ", tapped));
-            Assert.Equal(Money.Zero, _session.Game!.World.LedgerSum());
-            _session.Close();
+
+            List<PageButton> buttons = page.AllButtons().ToList();
+            if (frame.Sheet == null || choices.NextBelow(12) == 0) buttons.AddRange(frame.Tabs);
+
+            // Quitting work and leaving the run every few minutes would make this a dull life.
+            buttons.RemoveAll(b => b.Spoken.StartsWith("Save and go", StringComparison.Ordinal) || b.Label is "Hide all" or "No more tips" || (b.Label == "Quit" && step % 50 != 0));
+            // Of three at random, the one tapped least, so that rare corners are reached too.
+            string Name(PageButton b) => page.Screen + " " + (b.Label);
+            PageButton button = Enumerable.Range(0, 3).Select(_ => buttons[(int)choices.NextBelow(buttons.Count)]).MinBy(b => tapped.GetValueOrDefault(Name(b)))!;
+            string message = await button.Run();
+            Assert.True(message.Length == 0 || message.EndsWith('.'), button.Spoken + ": " + message);
+            tapped[Name(button)] = tapped.GetValueOrDefault(Name(button)) + 1;
+            if (step % 4 == 0) Pass(24);
+            if (step == 20)
+            {
+                await _session.Game!.SubmitAsync(new OpenBrokerage(Money.FromUnits(20_000)));
+                await _session.Game.SubmitAsync(new PlaceOrder("peach", TradeSide.Buy, TradeType.Market, 5, 0, false));
+            }
+            if (step % 15 == 0) _app.Show(new[] { "work", "study", "living", "debts", "taxes", "settings", "help", "economy", "journal", "coming", "orders" }[choices.NextBelow(11)]);
+            if (step % 100 == 0 && (await _session.Game!.GetJournalAsync()).Entries is { Count: > 0 } trades) _app.ShowSheet("trade:" + trades[(int)choices.NextBelow(trades.Count)].Id);
         }
+        string[] expected =
+        {
+            "market", "company", "chart", "statement", "book", "economy", "order", "portfolio", "worth", "coming", "orders", "money", "journal", "trade", "property", "companies", "news",
+            "profile", "work", "study", "living", "debts", "taxes", "settings", "statistics", "help", "glossary", "explain", "term", "warning",
+        };
+        Assert.Empty(expected.Except(seen));
+        Assert.True(tapped.Count > 150, tapped.Count + " different buttons");
+        Assert.Equal(Money.Zero, _session.Game!.World.LedgerSum());
+    }
+
+    private void Pass(int hours)
+    {
+        _session.Game!.Speed = GameSpeed.Fast;
+        while (hours > 0) hours -= _session.Game.Update(80);
+    }
+
+    private static void Check(PageLayout layout, AppFrame frame)
+    {
+        foreach (Page? page in new Page?[] { frame.Page, frame.Sheet })
+        {
+            if (page == null) continue;
+            Assert.Empty(page.Items.GroupBy(i => i.Key).Where(g => g.Count() > 1 || g.Key.Length == 0).Select(g => page.Screen + " " + g.Key));
+            Assert.True(page.Title.Length > 0, page.Screen);
+            foreach (PageButton button in page.AllButtons()) Assert.True(button.Label.Length > 0 && button.Spoken.Length > 0, page.Screen + " " + button.Label);
+        }
+        View screen = layout.Screen(frame, "Done.");
+        foreach (View view in screen.All())
+        {
+            string where = frame.Page.Screen + " " + frame.Sheet?.Screen + ": " + view.Words + view.Spoken;
+            if (view.Kind == ViewKind.Text) Assert.True(view.Size >= PageLayout.SmallestText && view.Words.Length > 0, "Text is too small or empty on " + where);
+            if (view.Kind == ViewKind.Icon) Assert.NotEmpty(Icons.Steps(view.Name));
+            if (view.Kind == ViewKind.Picture) Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "art", view.Name + ".png")), view.Name);
+            if (view.Tap == null) continue;
+            Assert.True(view.Spoken.Length > 0, "VoiceOver has nothing to say on " + where);
+            if (view.Key != "scrim") Assert.True(Math.Max(view.Height, view.MinHeight) >= PageLayout.Touch, "Too low to tap: " + where);
+            Assert.DoesNotContain(view.Children.SelectMany(child => child.All()), inner => inner.Tap != null);
+        }
+    }
+
+    [Fact]
+    public async Task Every_main_screen_has_an_explanation()
+    {
+        await Start();
+        foreach (string screen in new[] { "market", "economy", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes" })
+        {
+            _app.Show(screen);
+            await Tap("?");
+            Page help = await Front();
+            Assert.Equal("explain", help.Screen);
+            Assert.Contains(help.Items, item => item is TextItem);
+            await Tap("Close");
+        }
+    }
+
+    [Fact]
+    public async Task The_first_goal_leads_from_a_new_run_to_a_first_share()
+    {
+        await Start();
+        _settings.Tips = false;
+        _app.Show("portfolio");
+        Assert.Contains((await Front()).Items, item => item.Key == "brokerage");
+        LocalGameService game = _session.Game!;
+        game.World.Submit(game.World.CentralBank, 1, new TransferMoney(game.World.MoneyIssuer, game.World.PlayerCash, Money.FromUnits(5_000)));
+        await Tap("Open account", "brokerage");
+        TestPack.Run(game.World, 1);
+        while (!game.World.IsStockMarketOpen) game.World.Tick();
+        await game.SubmitAsync(new MoveBrokerageCash(Money.FromUnits(3_000), true));
+
+        string cheap = (await game.GetMarketAsync()).Quotes.OrderBy(q => q.Price).First().Id;
+        _app.Show("company:" + cheap);
+        await Tap("Buy");
+        Assert.Equal("Enter a whole number of shares above zero.", await Tap("Buy"));
+        (await Item<FieldItem>("shares")).Typed("2");
+        await Tap("Trying it out", "reasons");
+        await Tap("Buy 2 shares");
+        Page now = await Front();
+        if (now.Screen == "warning") await now.Footer[1].Run();
+        Assert.Equal("company", (await Front()).Screen);
+        Pass(24);
+        JournalEntry trade = Assert.Single((await game.GetJournalAsync()).Entries);
+        Assert.Equal(2, trade.Shares);
+        Assert.Equal(TradeReason.TryingItOut, trade.Reason);
+
+        _app.Show("portfolio");
+        await Front();
+        Assert.True(_settings.IsStepDone("account") && _settings.IsStepDone("trade") && _settings.IsStepDone("note"));
+    }
+
+    [Fact]
+    public async Task Tips_and_warnings_can_be_turned_off_and_brought_back()
+    {
+        await Start();
+        _app.Show("portfolio");
+        PageItem tip = (await Front()).Items.First(item => item.Key.StartsWith("tip ", StringComparison.Ordinal));
+        await tip.Buttons.First().Run();
+        Assert.DoesNotContain((await Front()).Items, item => item.Key == tip.Key);
+
+        _session.Game!.World.Submit(_session.Game.World.CentralBank, 1, new TransferMoney(_session.Game.World.MoneyIssuer, _session.Game.World.PlayerCash, Money.FromUnits(5_000)));
+        await _session.Game.SubmitAsync(new OpenBrokerage(Money.FromUnits(2_000)));
+        _app.Show("money");
+        ToggleItem margin = await Item<ToggleItem>("margin");
+        await margin.Tap.Run();
+        Assert.Equal("warning", (await Front()).Screen);
+        await Tap("Go back");
+        Assert.False((await _session.Game.GetPortfolioAsync()).Margin);
+
+        await (await Item<ToggleItem>("margin")).Tap.Run();
+        await (await Item<ToggleItem>("never")).Tap.Run();
+        await (await Front()).Footer[1].Run();
+        Assert.True((await _session.Game.GetPortfolioAsync()).Margin);
+        Assert.True(_settings.IsWarningOff("margin"));
+
+        await _session.Game.SubmitAsync(new SetMargin(false));
+        await (await Item<ToggleItem>("margin")).Tap.Run();
+        Assert.True((await _session.Game.GetPortfolioAsync()).Margin);
+        _settings.ResetHelp();
+        Assert.False(_settings.IsWarningOff("margin"));
     }
 
     [Fact]
     public async Task Leaving_and_returning_follows_the_time_away_setting()
     {
-        await Tap(PageTab.Life, "start fresh_start", "Start");
+        await Start();
+        await _app.BuildAsync();
         _session.Save();
         _now += LocalGameService.MillisecondsPerDay * 2;
         _session.ComeBack();
         Assert.Null(_session.Away);
 
-        await Tap(PageTab.More, "catch-up", "Turn on");
+        _app.Show("settings");
+        await (await Item<ToggleItem>("away")).Tap.Run();
         _now += LocalGameService.MillisecondsPerDay * 2;
         _session.ComeBack();
         Assert.Equal(2, _session.Away!.Days);
-        Assert.Contains((await _pages.BuildAsync(PageTab.News)).Items, i => i.Title == "While you were away: 2 days");
-        await Tap(PageTab.News, "away", "OK");
+        Page away = await Front();
+        Assert.Equal("While you were away", away.Title);
+        Assert.True(_app.HoldsTime);
+        await Tap("Done");
         Assert.Null(_session.Away);
 
         // Opening the save again, as after a crash, must not run the same two days twice.
@@ -122,23 +283,103 @@ public sealed class PageTests : IDisposable
     }
 
     [Fact]
+    public async Task A_skipped_quarter_is_summed_up_and_every_line_opens_its_screen()
+    {
+        await Start("graduate");
+        _settings.StopWhenNeeded = false;
+        _app.Show("portfolio");
+        var opened = new SortedSet<string>();
+        for (int quarter = 0; quarter < 6; quarter++)
+        {
+            foreach (JobView job in (await _session.Game!.GetJobsAsync()).Where(job => job.Status == JobStatus.Open).Take(3)) await _session.Game.SubmitAsync(new ApplyForJob(job.Id));
+            await (await _app.BuildAsync()).Clock!.Skip.Run();
+            AwayReport report = _session.Away!;
+            Page page = await Front();
+            var hero = (HeroItem)page.Items.Single(item => item is HeroItem);
+            Assert.Equal((await _session.Game.GetWorthAsync()).Now, report.NetWorthAfter);
+            Assert.NotEqual("", hero.Value);
+            foreach (RowItem row in page.Items.OfType<RowItem>().Where(row => row.Tap != null).ToList())
+            {
+                _session.Away = report;
+                await row.Tap!.Run();
+                Assert.Null(_session.Away);
+                opened.Add((await Front()).Screen);
+            }
+        }
+        Assert.Contains("work", opened);
+        Assert.Contains("economy", opened);
+    }
+
+    [Fact]
     public async Task Problems_become_sentences()
     {
         Assert.Equal("This slot is empty.", _session.Open(4));
         Directory.CreateDirectory(Path.Combine(_folder, "shared"));
         File.WriteAllText(Path.Combine(_folder, "shared", "bad.tycoonsave"), "hello");
-        Assert.Contains("not a save from this game", await Tap(PageTab.Life, "copy bad.tycoonsave", "Add"));
+        Assert.Contains("not a save from this game", await Tap("Add", "copy bad.tycoonsave"));
         for (int i = 0; i < SaveStore.Slots; i++)
         {
-            Assert.Equal("", await Tap(PageTab.Life, "start fresh_start", "Start"));
+            Assert.Equal("", await Start());
             _session.Close();
         }
-        Assert.Contains("slots are in use", await Tap(PageTab.Life, "start fresh_start", "Start"));
+        Assert.Contains("slots are in use", await Start());
         Assert.Null(_session.Game);
 
         File.WriteAllText(Path.Combine(_folder, "saves", "slot-1.save"), "x");
         File.Delete(Path.Combine(_folder, "saves", "slot-1.backup"));
-        Assert.Equal("Slot 1 is damaged", (await _pages.BuildAsync(PageTab.Life)).Items.Single(i => i.Key == "slot 1").Title);
+        Assert.Equal("Slot 1 is damaged", (await Item<CardItem>("slot 1")).Title);
+    }
+
+    [Fact]
+    public void Text_reads_well_on_everything_it_is_written_on()
+    {
+        foreach (ColorChoice choice in Enum.GetValues<ColorChoice>())
+        {
+            foreach (Ink paper in new[] { Ink.Background, Ink.Sheet, Ink.Raised })
+            foreach (Ink ink in new[] { Ink.Text, Ink.QuietText, Ink.Up, Ink.Down, Ink.Accent, Ink.Warning })
+                Assert.True(Theme.Contrast(Theme.Color(ink, choice), Theme.Color(paper, choice)) >= 4.5, choice + ": " + ink + " on " + paper);
+            Assert.True(Theme.Contrast(Theme.Color(Ink.MainButtonText, choice), Theme.Color(Ink.MainButton, choice)) >= 4.5);
+        }
+    }
+
+    /// <summary>Machado, Oliveira and Fernandes (2009), complete loss of one kind of color receptor.</summary>
+    [Fact]
+    public void The_standard_colors_stay_apart_with_color_blindness()
+    {
+        double[][] kinds =
+        {
+            new[] { 0.152286, 1.052583, -0.204868, 0.114503, 0.786281, 0.099216, -0.003882, -0.048116, 1.051998 },
+            new[] { 0.367322, 0.860646, -0.227968, 0.280085, 0.672501, 0.047413, -0.011820, 0.042940, 0.968881 },
+            new[] { 1.255528, -0.076749, -0.178779, -0.078411, 0.930809, 0.147602, 0.004733, 0.691367, 0.303900 },
+        };
+        foreach ((Ink up, Ink down) in new[] { (Ink.Up, Ink.Down), (Ink.UpCandle, Ink.DownCandle) })
+        foreach (double[] kind in kinds)
+        {
+            double[] a = See(Theme.Color(up), kind), b = See(Theme.Color(down), kind);
+            Assert.True(Math.Sqrt(a.Zip(b, (x, y) => (x - y) * (x - y)).Sum()) > 0.35);
+        }
+
+        static double[] See(int color, double[] m)
+        {
+            double[] c = { (color >> 16) / 255.0, ((color >> 8) & 255) / 255.0, (color & 255) / 255.0 };
+            return Enumerable.Range(0, 3).Select(row => Math.Clamp(m[row * 3] * c[0] + m[row * 3 + 1] * c[1] + m[row * 3 + 2] * c[2], 0, 1)).ToArray();
+        }
+    }
+
+    [Fact]
+    public void Phone_settings_survive_a_restart_and_a_damaged_file()
+    {
+        _settings.Tips = false;
+        _settings.Colors = ColorChoice.LightDark;
+        _settings.SeeTip("clock");
+        _settings.Count("action PlaceOrder", 3);
+        DeviceSettings again = DeviceSettings.Read(_settings.Write());
+        Assert.False(again.Tips);
+        Assert.Equal(ColorChoice.LightDark, again.Colors);
+        Assert.True(again.HasSeenTip("clock"));
+        Assert.Equal(3, again.CountOf("action PlaceOrder"));
+        Assert.False(again.Changed);
+        Assert.True(DeviceSettings.Read("\0\u0001 nonsense\ncolors 99\ncount x y").Tips);
     }
 
     [Fact]

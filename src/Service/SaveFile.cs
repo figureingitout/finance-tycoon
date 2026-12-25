@@ -285,11 +285,16 @@ namespace Tycoon.Service
             // Format 1 had no stock market. One opens when the save is loaded.
             (header, body) => ((JObject)CommandLog.Need(body, "state"))["market"] = new JObject { ["open"] = 0 },
 
-            // Format 2 kept no record to look back on. It starts now.
-            (header, body) => body["record"] = new JObject
+            // Format 2 kept no record to look back on, and no share was ever in a craze. Both start now.
+            (header, body) =>
             {
-                ["days"] = "", ["day_worth"] = "", ["months"] = "", ["month_worth"] = "",
-                ["yours"] = new JArray(), ["economy"] = new JArray(), ["companies"] = new JArray(), ["notes"] = new JArray(), ["order_notes"] = new JArray(),
+                body["record"] = new JObject
+                {
+                    ["days"] = "", ["day_worth"] = "", ["months"] = "", ["month_worth"] = "",
+                    ["yours"] = new JArray(), ["economy"] = new JArray(), ["companies"] = new JArray(), ["notes"] = new JArray(), ["order_notes"] = new JArray(),
+                };
+                if (!(CommandLog.Need((JObject)CommandLog.Need(body, "state"), "market")["companies"] is JObject market)) return;
+                foreach (JToken company in CommandLog.Need(market, "companies")) company["heat"] = company["heat_speed"] = 0;
             },
         };
 

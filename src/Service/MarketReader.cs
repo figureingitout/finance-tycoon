@@ -31,8 +31,18 @@ namespace Tycoon.Service
             {
                 Id = company.Id, Name = company.Name, Ticker = company.Ticker, Sector = company.Sector, Price = listing.Last,
                 PreviousClose = listing.PreviousClose, Worth = Exchange.Cost(listing.Last, listing.Shares),
+                IsHot = world.Companies.Companies[index].IsHot, IsWild = company.Hype > Fix.Zero, MonthChange = MonthChange(listing),
                 Held = world.PlayerBroker == null ? 0 : world.Broker.SharesOf(world.PlayerBroker, index),
             };
+        }
+
+        private static Fix MonthChange(Listing listing)
+        {
+            const int TradingDays = 21;
+            System.Collections.Generic.IReadOnlyList<Candle> days = listing.Candles.Daily;
+            if (days.Count == 0) return Fix.Zero;
+            long before = days[System.Math.Max(0, days.Count - 1 - TradingDays)].Close;
+            return Fix.Ratio(listing.Last - before, before);
         }
 
         /// <summary>Returns null if no such company is listed.</summary>

@@ -15,6 +15,7 @@ namespace Tycoon.Sim.Companies
         public const int ResultsHour = 7;
         private const int DaysInYear = 365;
         private const int DaysFromReportToDividend = 21;
+        private const int TradingDaysInYear = 260;
 
         // Yearly swings before a company's own risk is counted. Daily ones divide by the square root of 365.
         private static readonly Fix HiddenTrendSwing = Fix.Ratio(35, 1000);
@@ -38,13 +39,25 @@ namespace Tycoon.Sim.Companies
         // Squared, one night and eight trading hours add up to one whole day.
         private static readonly Fix Overnight = Fix.Ratio(6, 10);
         private static readonly Fix EachHour = Fix.Ratio(282_843, 1_000_000);
-        private static readonly Fix Half = Fix.Ratio(1, 2);
         private static readonly Fix StoryChance = Fix.Ratio(14, 10 * DaysInYear);
         private static readonly Fix NarrowestSpread = Fix.Ratio(2, 100);
         private static readonly Fix WidestSpread = Fix.Ratio(20, 100);
         private static readonly Fix SmallestTrend = Fix.Ratio(1, 1000);
         private static readonly Fix LargestTrend = Fix.FromInt(100_000);
         private static readonly Fix SmallestEarnings = Fix.Ratio(5, 1000);
+        private static readonly Fix Half = Fix.Ratio(1, 2);
+        private static readonly Fix ShareOfRunAtNight = Fix.Ratio(4, 10);
+        private static readonly Fix ShareOfRunPerHour = Fix.Ratio(75, 1000);
+        private static readonly Fix NormalBurst = Fix.Ratio(60, 100);
+
+        /// <summary>Between crazes interest leaks away, a little faster than the first jumps bring it in, so waiting for one is no free gift.</summary>
+        private static readonly Fix JumpWorth = Fix.Ratio(30, 100);
+        private static readonly Fix ColdestHeat = -Half;
+
+        /// <summary>One would make each morning of a craze a fair bet. Slightly more, or owning all of these shares at once would pay too reliably.</summary>
+        private static readonly Fix CrazeOdds = Fix.Ratio(105, 100);
+        private static readonly Fix HotSwing = Fix.Ratio(16, 10);
+        private static readonly Fix HottestHeat = Fix.Ratio(22, 10);
         private static readonly Fix CashYield = Fix.Ratio(8, 10);
 
         private readonly CompaniesSettings _settings;
@@ -166,6 +179,7 @@ namespace Tycoon.Sim.Companies
                 MoveCompany(c);
                 MoveFeelings(c, Overnight);
                 if (_rng.Chance(StoryChance)) TellStory(c, i, news);
+                if (c.Settings.Hype > Fix.Zero && !today.IsWeekend) MoveCraze(c, i, news);
                 if (c.Waiting != null && today >= c.NextReport) Publish(c, i, today, news);
                 c.Value = ValueNow(c, today);
             }
@@ -205,9 +219,39 @@ namespace Tycoon.Sim.Companies
             c.Mood -= PerDay(c.Mood * MoodFade);
         }
 
+        /// <summary>
+        /// Crazes come and go in a few shares. A climb can end any morning, and the higher it is the further it falls. The
+        /// odds are set so that joining in is close to a fair bet: most crazes fizzle, and a few multiply the price.
+        /// </summary>
+        private void MoveCraze(Company c, int index, List<CompanyNews> news)
+        {
+            if (!c.IsHot)
+            {
+                c.Heat = Fix.Max(ColdestHeat, c.Heat - c.Settings.Hype * JumpWorth * Fix.Ratio(1, TradingDaysInYear));
+                if (!_rng.Chance(c.Settings.Hype * Fix.Ratio(1, TradingDaysInYear))) return;
+                Fix jump = Fix.Ratio(10 + _rng.NextBelow(21), 100);
+                c.Heat += jump;
+                c.HeatSpeed = Fix.Ratio(15 + _rng.NextBelow(46), 1000);
+                news.Add(new CompanyNews(index, CompanyNewsKind.CrazeBegan, FixMath.Exp(jump) - Fix.One));
+                return;
+            }
+            Fix climb = FixMath.Exp(c.HeatSpeed) - Fix.One;
+            Fix fall = Fix.One - FixMath.Exp(-((c.Heat - ColdestHeat) * NormalBurst));
+            if (c.Heat < HottestHeat && !_rng.Chance(Fix.Min(Half, climb / (climb + fall) * CrazeOdds)))
+            {
+                c.Heat += c.HeatSpeed * ShareOfRunAtNight;
+                return;
+            }
+            Fix lost = (c.Heat - ColdestHeat) * Fix.Ratio(45 + _rng.NextBelow(31), 100);
+            c.Heat -= lost;
+            c.HeatSpeed = Fix.Zero;
+            news.Add(new CompanyNews(index, CompanyNewsKind.CrazeEnded, FixMath.Exp(-lost) - Fix.One));
+        }
+
         private void MoveFeelings(Company c, Fix part)
         {
             Fix risk = c.Settings.Risk * part;
+            if (c.IsHot) risk *= HotSwing;
             c.Outlook += Daily(OutlookSwing * risk);
             c.Mood += Daily(MoodSwing * risk);
         }
@@ -219,6 +263,7 @@ namespace Tycoon.Sim.Companies
             foreach (Company c in _companies)
             {
                 MoveFeelings(c, EachHour);
+                if (c.IsHot) c.Heat += c.HeatSpeed * ShareOfRunPerHour;
                 c.Value = ValueNow(c, today);
             }
         }
@@ -275,6 +320,7 @@ namespace Tycoon.Sim.Companies
 
             Fix growth = FixMath.Exp(Fix.Clamp(c.SeenGrowth / GrowthFade, -Fix.One, Fix.FromInt(2)));
             Fix feeling = FixMath.Exp(Fix.Clamp(c.Outlook + c.Mood + _sectorMoods[(int)s.Sector] + s.Beta * _marketMood, -Fix.FromInt(2), Fix.FromInt(2)));
+            feeling *= FixMath.Exp(c.Heat);
             long perShare = Statement.PerShare(afterTax, c.Shares);
             long value = WideMath.MulDiv(perShare, Fix.Scale, spread.Raw);
             value = WideMath.MulDiv(value, (growth * feeling).Raw, Fix.Scale);
