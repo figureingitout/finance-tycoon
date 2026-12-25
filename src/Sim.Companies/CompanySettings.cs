@@ -89,6 +89,13 @@ namespace Tycoon.Sim.Companies
         /// <summary>The share of normal profit paid out as dividends.</summary>
         public Fix Payout;
 
+        /// <summary>The same with the ID, for a company that is not listed yet.</summary>
+        public void SyncAll(StateSync s)
+        {
+            Id = s.Value("id", Id);
+            Sync(s);
+        }
+
         /// <summary>Everything about a company that is not in the era pack.</summary>
         internal void Sync(StateSync s)
         {

@@ -26,6 +26,14 @@ namespace Tycoon.Content
             ["utilities"] = Sector.Utilities,
         };
 
+        internal static Sector SectorOf(FieldReader item)
+        {
+            string name = item.Text("sector");
+            if (Sectors.TryGetValue(name, out Sector sector)) return sector;
+            if (name.Length > 0) item.Problem("sector", "must be one of: " + string.Join(", ", Sectors.Keys));
+            return Sector.Technology;
+        }
+
         public static CompaniesSettings? Read(IPackFiles files, string name, GoodsSettings? goods, List<PackProblem> problems)
         {
             FieldReader? file = FieldReader.Open(files, name, problems);
@@ -40,9 +48,7 @@ namespace Tycoon.Content
                 if (c.Name.Length > 0 && !names.Add(c.Name)) item.Problem("name", "is already used above");
                 if (c.Ticker.Length > 0 && !Regex.IsMatch(c.Ticker, "^[A-Z]{1,5}$")) item.Problem("ticker", "must be 1 to 5 capital letters");
                 else if (c.Ticker.Length > 0 && !tickers.Add(c.Ticker)) item.Problem("ticker", "is already used above");
-                string sector = item.Text("sector");
-                if (sector.Length > 0 && !Sectors.TryGetValue(sector, out c.Sector))
-                    item.Problem("sector", "must be one of: " + string.Join(", ", Sectors.Keys));
+                c.Sector = SectorOf(item);
 
                 Money price = item.Amount("price", 0.01m, 100_000m);
                 c.Price = price.Cents * 100;

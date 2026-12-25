@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Credit;
 using Tycoon.Sim.Firms;
@@ -73,6 +75,13 @@ namespace Tycoon.Sim.World
                 case "sell_firm": return new SellFirm(0);
                 case "close_firm": return new CloseFirm(0);
                 case "found_firm": return new FoundFirm("", "", "", default, 0);
+                case "bid_for_launch": return new BidForLaunch(0, 0, 0);
+                case "add_launches": return new AddLaunches("", new List<LaunchEntry>());
+                case "make_offer": return new MakeOffer("", 0, default);
+                case "withdraw_offer": return new WithdrawOffer("");
+                case "set_company_plan": return new SetCompanyPlan("", default, false);
+                case "issue_shares": return new IssueShares("", default);
+                case "go_public": return new GoPublic(0, "", default, 0);
                 case "rename_firm": return new RenameFirm(0, "");
                 case "set_firm_tax": return new SetFirmTax(0, false);
                 default: return null;

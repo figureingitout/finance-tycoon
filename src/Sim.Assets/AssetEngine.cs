@@ -104,6 +104,8 @@ namespace Tycoon.Sim.Assets
             return -1;
         }
 
+        public bool HasTicker(string ticker) => _funds.Exists(fund => fund.Settings.Ticker == ticker) || _bonds.Exists(bond => bond.Settings.Ticker == ticker);
+
         /// <summary>What one unit is worth now, in ten-thousandths of a dollar.</summary>
         public long ValueOf(int listing) => FundAt(listing)?.Value ?? BondAt(listing)!.Value;
 

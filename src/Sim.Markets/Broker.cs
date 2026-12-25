@@ -146,7 +146,7 @@ namespace Tycoon.Sim.Markets
         /// <param name="listing">What to buy. Below zero for an ordinary share.</param>
         public Money BuyingPower(BrokerAccount account, int listing = -1)
         {
-            Money ordered = Money.Zero;
+            Money ordered = account.SetAside;
             foreach (PlayerOrder order in account.Orders)
             {
                 if (!order.IsOpening) continue;
@@ -657,7 +657,7 @@ namespace Tycoon.Sim.Markets
 
         private bool Overcommitted(BrokerAccount account)
         {
-            Money ordered = Money.Zero;
+            Money ordered = account.SetAside;
             foreach (PlayerOrder order in account.Orders)
             {
                 if (!order.IsOpening) continue;
@@ -692,6 +692,21 @@ namespace Tycoon.Sim.Markets
             account.History.Add(new TradeRecord { Date = _today, Hour = _hour, Listing = listing, Side = held > 0 ? TradeSide.Sell : TradeSide.Cover, Shares = Math.Abs(held), Value = amount, Gain = gain });
             if (account.History.Count > HistoryKept) account.History.RemoveAt(0);
             if (repaid) Events.Add(new BrokerEvent(account, BrokerEventKind.Repaid, listing, held < 0 ? -amount : amount));
+        }
+
+        /// <summary>Keeps cash back for a bid, or lets it go again with an amount below zero.</summary>
+        public void SetAside(BrokerAccount account, Money change) => account.SetAside = Money.Max(Money.Zero, account.SetAside + change);
+
+        /// <summary>Shares that did not come from a trade on the exchange. The money moves separately.</summary>
+        public void Receive(BrokerAccount account, int listing, long shares, Money cost, GameDate since)
+        {
+            if (since == _today)
+            {
+                ChangeLots(account, listing, shares, cost);
+                account.History.Add(new TradeRecord { Date = _today, Hour = _hour, Listing = listing, Side = TradeSide.Buy, Shares = shares, Value = cost });
+                if (account.History.Count > HistoryKept) account.History.RemoveAt(0);
+            }
+            else account.Lots.Add(new Lot { Listing = listing, Shares = shares, Cost = cost, Opened = since });
         }
 
         /// <summary>Several units became one. Call after the leftovers were closed.</summary>

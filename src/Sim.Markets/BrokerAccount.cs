@@ -157,6 +157,9 @@ namespace Tycoon.Sim.Markets
         /// <summary>True if the player may borrow from the broker.</summary>
         public bool Margin { get; internal set; }
         public Money Loan { get; internal set; }
+
+        /// <summary>Cash kept back for bids and offers that are still open. It cannot be spent or moved until they end.</summary>
+        public Money SetAside { get; internal set; }
         public MarginState State { get; internal set; }
 
         /// <summary>What a loan costs a year above the base rate.</summary>
@@ -185,6 +188,7 @@ namespace Tycoon.Sim.Markets
             Trader = s.Value("trader", Trader);
             Margin = s.Value("margin", Margin);
             Loan = s.Value("loan", Loan);
+            SetAside = s.Value("set_aside", SetAside);
             State = (MarginState)s.Value("state", (int)State);
             Spread = s.Value("spread", Spread);
             ClosesAll = s.Value("closes_all", ClosesAll);

@@ -12,7 +12,25 @@ namespace Tycoon.Content
         public static readonly IReadOnlyList<string> Kinds = new[] { "tower", "bank", "plant", "campus", "store", "depot" };
 
         /// <summary>The name of the picture of a company's headquarters.</summary>
-        public string Building(string company) => "hq-" + _buildings[company];
+        public string Building(string company, Sector sector) => "hq-" + (_buildings.TryGetValue(company, out string? kind) ? kind : UsualFor(sector));
+
+        /// <summary>For companies that joined later.</summary>
+        private static string UsualFor(Sector sector)
+        {
+            switch (sector)
+            {
+                case Sector.Technology:
+                case Sector.HealthCare: return "campus";
+                case Sector.Financials: return "bank";
+                case Sector.ConsumerDiscretionary:
+                case Sector.ConsumerStaples: return "store";
+                case Sector.Energy:
+                case Sector.Materials:
+                case Sector.Utilities: return "plant";
+                case Sector.Industrials: return "depot";
+                default: return "tower";
+            }
+        }
 
         internal static EraLook? Read(IPackFiles files, string name, CompaniesSettings? companies, List<PackProblem> problems)
         {

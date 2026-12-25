@@ -15,6 +15,7 @@
     "freight": "freight.json",
     "businesses": "businesses.json",
     "companies": "companies.json",
+    "launches": "launches.json",
     "assets": "assets.json",
     "look": "look.json"
   }

@@ -17,16 +17,23 @@ namespace Tycoon.Sim.World
 
         private Rng _deals = null!;
 
+        private void OpenDeals()
+        {
+            _deals = Rng.ForStream(Seed, "deals");
+            OpenLaunches();
+        }
+
         private void SyncDeals(StateSync s)
         {
             // A game saved before companies could be bought starts with none under way.
             if (!s.Value("open", true))
             {
-                _deals = Rng.ForStream(Seed, "deals");
+                OpenDeals();
                 return;
             }
             _deals ??= Rng.ForStream(Seed, "deals");
             _deals.Sync(s);
+            SyncLaunches(s);
         }
 
         /// <summary>A smaller company that cannot pay its lenders is bankrupt. Its shares trade for a last week.</summary>
@@ -62,7 +69,7 @@ namespace Tycoon.Sim.World
         }
 
         private bool CanBeBought(Company company) =>
-            company.State == CompanyState.Listed && Companies.IsSmall(company) && !company.IsHot && !(_assets?.HasBonds(company.Listing) ?? false);
+            company.State == CompanyState.Listed && company.Boss < 0 && company.OfferPrice == 0 && Companies.IsSmall(company) && !company.IsHot && !(_assets?.HasBonds(company.Listing) ?? false);
 
         /// <summary>A company at least eight times as large. One in the same sector if there is one, picked at random.</summary>
         private Company? BuyerFor(Company company)
@@ -79,6 +86,8 @@ namespace Tycoon.Sim.World
             List<Company> from = close.Count > 0 ? close : any;
             return from.Count == 0 ? null : from[(int)_deals.NextBelow(from.Count)];
         }
+
+        private static bool IsTaken(string word, CompanySettings by) => by.Id == word || by.Ticker == word;
 
         /// <summary>After the close: shares whose time is up are gone, and holders get what they are due.</summary>
         private void EndShares()

@@ -122,7 +122,14 @@ namespace Tycoon.Sim.Firms
         /// <summary>Until this day people are curious about it, so its name spreads faster. Only for a business that a player started.</summary>
         public GameDate NewUntil { get; internal set; }
 
+        /// <summary>The first day on which it can try to go public again.</summary>
+        public GameDate LaunchFrom { get; set; }
+
         public int Sites { get; internal set; }
+
+        /// <summary>The staff that the jobs figure already counts, or -1 for a business that a player has just taken over.</summary>
+        internal int StaffCounted = -1;
+        public int Staff => (int)(WideMath.MulDiv(Kind.Staff * Sites, Plan.Staff.Raw, Fix.Scale));
 
         /// <summary>The days on which ordered sites open.</summary>
         public List<GameDate> Opening { get; } = new List<GameDate>();
@@ -252,7 +259,9 @@ namespace Tycoon.Sim.Firms
             OwnerAccount = new AccountId(s.Value("owner_account", OwnerAccount.Value));
             OwnedSince = s.Value("owned_since", OwnedSince);
             NewUntil = s.Value("new_until", NewUntil);
+            LaunchFrom = s.Value("launch_from", LaunchFrom);
             Sites = s.Value("sites", Sites);
+            StaffCounted = s.Value("staff_counted", StaffCounted);
             s.List("opening", Opening, (x, day) => x.Value("day", day));
             Quality = s.Value("quality", Quality);
             Reputation = s.Value("reputation", Reputation);

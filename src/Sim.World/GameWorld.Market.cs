@@ -49,7 +49,7 @@ namespace Tycoon.Sim.World
             _index = new MarketIndex();
             PriceHistory.Fill(_exchange, _companies, _index, Rng.ForStream(Seed, "history"), Today);
             _assets = null;
-            _deals = Rng.ForStream(Seed, "deals");
+            OpenDeals();
             if (Settings.Assets != null) OpenAssets(Settings.Assets);
             SetMarketTime();
             if (_life.IsPerson(Player) && PlayerPerson.HasBrokerage) _broker.Open(Player, PlayerPerson.Brokerage);
@@ -107,6 +107,10 @@ namespace Tycoon.Sim.World
                 if (weekday) CompanyMorning();
                 AssetMorning(weekday);
                 if (weekday) StepBuyouts();
+                StepLaunches();
+                StepOffers();
+                StepControl();
+                CountHiring();
                 AnnounceCompanies();
             }
             else if (Hour == InterestHour)
@@ -135,6 +139,9 @@ namespace Tycoon.Sim.World
                 Broker.EndDay();
                 CloseAssets();
                 EndShares();
+                CloseLaunches();
+                CloseOffers();
+                AnnounceCompanies();
                 _index.Rebase(Exchange.Listings, IsShare);
             }
             HandleBrokerEvents();
@@ -192,7 +199,7 @@ namespace Tycoon.Sim.World
         {
             foreach (CompanyNews item in _companyNews)
             {
-                string about = NameOf(item.Listing);
+                string about = item.Text ?? NameOf(item.Listing);
                 if (item.Kind == CompanyNewsKind.BeingBought) about = NameOf(Companies.At(item.Listing)!.Buyer) + " is buying " + about;
                 if (item.Kind == CompanyNewsKind.JoinedFund || item.Kind == CompanyNewsKind.LeftFund)
                     about += (item.Kind == CompanyNewsKind.JoinedFund ? " joins the " : " leaves the ") + NameOf((int)(item.Size.Raw / Fix.Scale));
@@ -337,6 +344,7 @@ namespace Tycoon.Sim.World
                 message = "That kind of order does not exist.";
                 return CommandCode.OutOfRange;
             }
+            if (MayNotTrade(person.Actor, listing, out message)) return CommandCode.NotAvailable;
             TradeOutcome outcome = Broker.Place(account, listing, command.Side, command.Type, command.Shares, command.Price, command.Lasting, out PlayerOrder? order);
             if (outcome != TradeOutcome.Done) return Refuse(outcome, account, listing, command, out message);
 

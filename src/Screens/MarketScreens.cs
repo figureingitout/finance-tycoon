@@ -216,7 +216,7 @@ namespace Tycoon.Screens
             page.Subtitle = company.Business.Length == 0 ? quote.Ticker : quote.Ticker + " \u00B7 " + company.Business;
             page.Add("price", new HeroItem
             {
-                Label = "Price", Value = Words.Price(quote.Price), Change = Words.Move(quote.Change) + " today", ChangeTone = Words.ToneOf(quote.Change), Picture = quote.Kind == AssetKind.Share ? _kit.Look.Building(id) : "",
+                Label = "Price", Value = Words.Price(quote.Price), Change = Words.Move(quote.Change) + " today", ChangeTone = Words.ToneOf(quote.Change), Picture = quote.Kind == AssetKind.Share ? _kit.Look.Building(id, quote.Sector) : "",
                 Note = quote.IsWild ? "Wild: crazes form around it" : Words.KindName(quote),
             });
             if (quote.IsHot)

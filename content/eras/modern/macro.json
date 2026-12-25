@@ -12,6 +12,7 @@
     "inflation_target": 0.02,
     "neutral_real_rate": 0.01,
     "natural_unemployment": 0.042,
+    "labor_force": 171000000,
     "potential_growth": 0.02,
     "term_premium": 0.012,
     "normal_credit_spread": 0.012

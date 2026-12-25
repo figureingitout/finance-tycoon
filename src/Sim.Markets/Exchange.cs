@@ -181,6 +181,32 @@ namespace Tycoon.Sim.Markets
             _listings[listing].Shares += shares;
         }
 
+        /// <summary>
+        /// Everyone but the players sells the same part of what they own to one buyer, at one price. Returns how many
+        /// shares changed hands, which can be a few less than asked because nobody sells part of a share.
+        /// </summary>
+        public long BuyFromAll(int listing, int buyer, long shares, long price)
+        {
+            long all = 0, bought = 0;
+            for (int t = 0; t < ReportFrom && t < _traders.Count; t++)
+            {
+                CancelAll(listing, t);
+                all += Math.Max(0, _traders[t].Shares[listing]);
+            }
+            if (shares <= 0 || shares > all) throw new ArgumentOutOfRangeException(nameof(shares));
+            for (int t = 0; t < ReportFrom && t < _traders.Count; t++)
+            {
+                long part = WideMath.MulDiv(Math.Max(0, _traders[t].Shares[listing]), shares, all);
+                if (part == 0) continue;
+                if (_ledger.Transfer(_traders[buyer].Cash, _traders[t].Cash, Cost(price, part)) != TransferOutcome.Done) throw new InvalidOperationException("The shares could not be paid for.");
+                _traders[t].Shares[listing] -= part;
+                bought += part;
+            }
+            _listings[listing].Shorted += ShortChange(_traders[buyer].Shares[listing], bought);
+            _traders[buyer].Shares[listing] += bought;
+            return bought;
+        }
+
         /// <summary>Removes shares a company has bought back.</summary>
         public void Retire(int listing, int trader, long shares)
         {

@@ -51,6 +51,7 @@ namespace Tycoon.Service
 
         private static string About(string name, CompanyNews news)
         {
+            if (news.Text != null) return news.Text;
             bool good = news.Size > Fix.Zero;
             switch (news.Kind)
             {

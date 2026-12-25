@@ -21,6 +21,38 @@ namespace Tycoon.Sim.Companies
         internal bool OwnSettings;
         public CompanyState State { get; internal set; }
 
+        /// <summary>The player who took it public, or -1.</summary>
+        public long Founder { get; internal set; } = -1;
+
+        /// <summary>The player who runs it, or -1 while the board does.</summary>
+        public long Boss { get; internal set; } = -1;
+
+        /// <summary>False as long as nobody but the board has ever decided anything.</summary>
+        public bool HasPlan { get; internal set; }
+        public CompanyPlan Plan { get; internal set; }
+        public CompanyPlan NextPlan { get; internal set; }
+
+        /// <summary>The staff keep to the usual plan while the boss does nothing.</summary>
+        public bool Automatic { get; internal set; }
+        public int QuietQuarters { get; internal set; }
+
+        /// <summary>Quarters with a loss in a row, counted while a player has a say.</summary>
+        public int LossQuarters { get; internal set; }
+
+        /// <summary>The best setting of each lever, from -1 to 1. Hidden.</summary>
+        internal readonly List<Fix> Best = new List<Fix>();
+
+        /// <summary>Money from new shares since the last results.</summary>
+        internal Money NewCash;
+        public GameDate LastIssue { get; internal set; }
+
+        /// <summary>The largest part that a player has bought.</summary>
+        public Fix Stake { get; internal set; }
+
+        /// <summary>What somebody offers for each share, or 0, and how much of their shares people expect to sell for it.</summary>
+        public long OfferPrice { get; internal set; }
+        internal Fix OfferPart;
+
         /// <summary>The day its shares end, while it is failing or being bought. After that, the day they ended.</summary>
         public GameDate Ends { get; internal set; }
 
@@ -135,6 +167,23 @@ namespace Tycoon.Sim.Companies
             Listing = s.Value("listing", Listing);
             Number = s.Value("number", Number);
             State = (CompanyState)s.Value("state", (int)State);
+            Founder = s.Value("founder", Founder);
+            Boss = s.Value("boss", Boss);
+            HasPlan = s.Value("has_plan", HasPlan);
+            if (HasPlan)
+            {
+                s.Group("plan", x => Plan = CompanyPlan.Sync(x, Plan));
+                s.Group("next_plan", x => NextPlan = CompanyPlan.Sync(x, NextPlan));
+            }
+            Automatic = s.Value("automatic", Automatic);
+            QuietQuarters = s.Value("quiet_quarters", QuietQuarters);
+            LossQuarters = s.Value("loss_quarters", LossQuarters);
+            s.List("best", Best, (x, best) => x.Value("at", best));
+            NewCash = s.Value("new_cash", NewCash);
+            LastIssue = s.Value("last_issue", LastIssue);
+            Stake = s.Value("stake", Stake);
+            OfferPrice = s.Value("offer_price", OfferPrice);
+            OfferPart = s.Value("offer_part", OfferPart);
             Ends = s.Value("ends", Ends);
             PaidPerShare = s.Value("paid_per_share", PaidPerShare);
             Buyer = s.Value("buyer", Buyer);
@@ -240,6 +289,18 @@ namespace Tycoon.Sim.Companies
 
         /// <summary>Another company agreed to buy it. The size is what it pays above the last price.</summary>
         BeingBought = 18,
+
+        /// <summary>A company plans to sell shares for the first time. It has no place on the exchange yet.</summary>
+        LaunchPlanned = 19,
+
+        /// <summary>Its launch was called off, because too few people wanted the shares.</summary>
+        LaunchCalledOff = 20,
+
+        /// <summary>Its shares start to trade.</summary>
+        Launched = 21,
+
+        /// <summary>Somebody offers to buy the whole company, or gave up trying. The text says who.</summary>
+        Offer = 22,
     }
 
     public readonly struct CompanyNews
@@ -251,8 +312,12 @@ namespace Tycoon.Sim.Companies
         /// <summary>Above zero for good news and below zero for bad.</summary>
         public readonly Fix Size;
 
-        public CompanyNews(int listing, CompanyNewsKind kind, Fix size)
+        /// <summary>The whole headline, for news that needs more than a name. Null otherwise.</summary>
+        public readonly string? Text;
+
+        public CompanyNews(int listing, CompanyNewsKind kind, Fix size, string? text = null)
         {
+            Text = text;
             Listing = listing;
             Kind = kind;
             Size = size;

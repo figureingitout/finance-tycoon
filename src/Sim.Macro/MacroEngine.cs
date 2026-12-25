@@ -20,6 +20,8 @@ namespace Tycoon.Sim.Macro
         private static readonly Fix ExpectedToTarget = Fix.Ratio(3, 100);
         private static readonly Fix JobsSpeed = Fix.Ratio(15, 100);
         private static readonly Fix JobsPerGap = Fix.Ratio(50, 100);
+        private static readonly Fix HiringFade = Fix.Ratio(8, 100);
+        private static readonly Fix MostHired = Fix.Ratio(3, 100);
         private static readonly Fix WageSpeed = Fix.Ratio(12, 100);
         private static readonly Fix WagePerJobs = Fix.Ratio(40, 100);
         private static readonly Fix SpreadSpeed = Fix.Ratio(20, 100);
@@ -57,6 +59,9 @@ namespace Tycoon.Sim.Macro
         private Fix _growthForecast;
         private Fix _publicExpectation;
         private bool _recessionAnnounced;
+
+        /// <summary>People that businesses hired beyond the usual, as a share of everyone who can work. Fades as others adjust.</summary>
+        private Fix _hired;
 
         public MacroEngine(MacroSettings settings, Rng rng, GameDate start)
         {
@@ -163,8 +168,12 @@ namespace Tycoon.Sim.Macro
             else _supply = Fix.Clamp(_supply + size * (Fix.One - SupplyFade), -LargestShock, LargestShock);
         }
 
+        /// <summary>Businesses hire people, or let them go when the number is below zero. The jobs figure follows over the next months.</summary>
+        public void Hire(long people) => _hired = Fix.Clamp(_hired + Fix.Ratio(people, _settings.LaborForce), -MostHired, MostHired);
+
         private void StepMonth(GameDate today)
         {
+            _hired -= _hired * HiringFade;
             Fix demandNews = _rng.NextNormal() * _settings.DemandShockSize - DrawSlump();
             Fix supplyNews = _rng.NextNormal() * _settings.SupplyShockSize;
             _demand *= DemandFade;
@@ -223,7 +232,7 @@ namespace Tycoon.Sim.Macro
 
         private Fix NextUnemployment(Fix gap)
         {
-            Fix target = _settings.NaturalUnemployment - gap * JobsPerGap;
+            Fix target = _settings.NaturalUnemployment - gap * JobsPerGap - _hired;
             return Fix.Clamp(Unemployment + (target - Unemployment) * JobsSpeed, LowestUnemployment, HighestUnemployment);
         }
 
@@ -319,6 +328,7 @@ namespace Tycoon.Sim.Macro
             AutomaticPolicy = s.Value("automatic_policy", AutomaticPolicy);
             _demand = s.Value("demand", _demand);
             _supply = s.Value("supply", _supply);
+            _hired = s.Value("hired", _hired);
             _potentialLevel = s.Value("potential_level", _potentialLevel);
             _inflationForecast = s.Value("inflation_forecast", _inflationForecast);
             _unemploymentForecast = s.Value("unemployment_forecast", _unemploymentForecast);

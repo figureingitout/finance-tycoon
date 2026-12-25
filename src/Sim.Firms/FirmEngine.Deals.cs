@@ -60,6 +60,22 @@ namespace Tycoon.Sim.Firms
         private static readonly string[] ManagerWords = { "New to the job", "Experienced", "Among the best" };
         private static readonly int[] ManagerSkills = { 35, 60, 85 };
 
+        private long _laidOff;
+
+        /// <summary>People that players' businesses hired since the last call, less those they let go.</summary>
+        public long TakeHired()
+        {
+            long hired = -_laidOff;
+            _laidOff = 0;
+            foreach (Firm firm in _firms)
+            {
+                if (firm.Owner == null) continue;
+                if (firm.StaffCounted >= 0) hired += firm.Staff - firm.StaffCounted;
+                firm.StaffCounted = firm.Staff;
+            }
+            return hired;
+        }
+
         // ---- What a business is worth ----------------------------------------------------------------------
 
         /// <summary>
@@ -366,7 +382,7 @@ namespace Tycoon.Sim.Firms
             var firm = new Firm
             {
                 Kind = kind, Region = region, OwnedSince = today, StoppedUntil = today, TalksFrom = today, ListedUntil = today, BillsSince = today, Owner = owner, OwnerAccount = account,
-                Reputation = NewSiteReputation, Skill = skill, OwnerHours = hours, Bought = papers, PutIn = money,
+                StaffCounted = 0, Reputation = NewSiteReputation, Skill = skill, OwnerHours = hours, Bought = papers, PutIn = money,
             };
             FirmPlan plan = FirmPlan.Usual;
             plan.Staff = Fix.Ratio(75, 100);
@@ -744,6 +760,14 @@ namespace Tycoon.Sim.Firms
             firm.Asking = lowest;
             message = lowest == Money.Zero ? firm.Name + " is no longer for sale." : firm.Name + " is for sale. The first buyer who offers at least " + lowest + " gets it.";
             return FirmOutcome.Done;
+        }
+
+        /// <summary>The business goes on as a listed company, which takes its money over.</summary>
+        public void Leave(Firm firm)
+        {
+            Money cash = CashOf(firm);
+            if (cash > Money.Zero) _ledger.Transfer(firm.Account, _outside, cash);
+            Remove(firm);
         }
 
         public Money QuickPrice(Firm firm) => Rounded(ValueOf(firm) * QuickSaleShare);

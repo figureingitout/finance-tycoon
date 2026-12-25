@@ -337,16 +337,21 @@ namespace Tycoon.Service
             (header, body) =>
             {
                 var state = (JObject)CommandLog.Need(body, "state");
-                if (CommandLog.Need(state, "firms")["firms"] is JArray firms) foreach (JToken firm in firms) firm["new_until"] = 0;
+                CommandLog.Need(state, "macro")["hired"] = CommandLog.Need(state, "firms")["laid_off"] = 0;
+                if (CommandLog.Need(state, "firms")["firms"] is JArray firms) foreach (JToken firm in firms) { firm["new_until"] = firm["launch_from"] = 0; firm["staff_counted"] = -1; }
                 if (!(CommandLog.Need(state, "market")["companies"] is JObject market)) return;
                 int count = 0;
                 foreach (JToken company in CommandLog.Need(market, "companies"))
                 {
                     company["listing"] = company["number"] = count++;
                     company["own_settings"] = company["state"] = company["ends"] = company["paid_per_share"] = 0;
-                    company["buyer"] = -1;
+                    company["buyer"] = company["founder"] = company["boss"] = -1;
+                    foreach (string added in new[] { "has_plan", "automatic", "quiet_quarters", "loss_quarters", "new_cash", "last_issue", "stake", "offer_price", "offer_part" }) company[added] = 0;
+                    company["best"] = new JArray();
                 }
+                foreach (JToken account in CommandLog.Need((JObject)state["market"]!["broker"]!, "accounts")) account["set_aside"] = 0;
                 market["joined"] = count;
+                market["hired"] = 0;
                 market["gone"] = new JArray();
                 state["market"]!["deals"] = new JObject { ["open"] = 0 };
             },

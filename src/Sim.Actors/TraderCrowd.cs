@@ -85,9 +85,10 @@ namespace Tycoon.Sim.Actors
 
         /// <summary>Puts a company on the exchange at what analysts think it is worth, and hands shares to the AI traders.</summary>
         /// <param name="shares">What they get together. They look after the money themselves.</param>
-        public void List(Company company, long shares)
+        /// <param name="price">The first price, when it is not what analysts think the share is worth.</param>
+        public void List(Company company, long shares, long price = 0)
         {
-            int listing = _exchange.AddListing(company.Value, 1);
+            int listing = _exchange.AddListing(price > 0 ? price : company.Value, 1);
             _companies.Place(company, listing);
             _exchange.SetNormalVolume(listing, TurnoverOf(company, company.Shares));
             while (_opinions.Count < listing * ValueFunds) _opinions.Add(Fix.Zero);

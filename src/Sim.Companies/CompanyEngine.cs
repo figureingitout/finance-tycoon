@@ -10,7 +10,7 @@ namespace Tycoon.Sim.Companies
     /// Runs every company: sales and costs each day, a full set of accounts each quarter, and what analysts think
     /// a share is worth. It never sets a price. It only gives AI traders something to have an opinion about.
     /// </summary>
-    public sealed class CompanyEngine
+    public sealed partial class CompanyEngine
     {
         public const int ResultsHour = 7;
         private const int DaysInYear = 365;
@@ -107,6 +107,9 @@ namespace Tycoon.Sim.Companies
             foreach (CompanySettings start in settings.Companies) Open(start, today);
         }
 
+        /// <summary>How the whole market feels, where 0 is normal.</summary>
+        public Fix MarketMood => _marketMood;
+
         /// <summary>Every company with shares on the exchange, in the order they joined.</summary>
         public IReadOnlyList<Company> Companies => _companies;
 
@@ -127,6 +130,20 @@ namespace Tycoon.Sim.Companies
             company.Listing = listing;
             while (_byListing.Count <= listing) _byListing.Add(null);
             _byListing[listing] = company;
+        }
+
+        /// <summary>A new company, described in the money of the first year, starts its life among the listed ones.</summary>
+        /// <param name="price">What the first buyers paid for a share.</param>
+        /// <param name="worth">What analysts think it is worth on its first day.</param>
+        public Company Join(CompanySettings settings, long price, long worth, long founder, GameDate today)
+        {
+            settings.Price = Math.Max(100, WideMath.MulDiv(price, Fix.Scale, _macro.Size.Raw));
+            Company c = Open(settings, today);
+            c.OwnSettings = true;
+            c.Founder = founder;
+            c.StartFactor = c.StartFactor * Fix.Ratio(worth, c.Value);
+            c.Value = worth;
+            return c;
         }
 
         /// <summary>Companies in the era that a game saved long ago does not have yet.</summary>
@@ -307,12 +324,12 @@ namespace Tycoon.Sim.Companies
 
         private void MoveCompany(Company c)
         {
-            Fix risk = c.Settings.Risk;
-            c.TrueTrend = MoveTrend(c.TrueTrend, _macro.PotentialGrowth + _macro.Inflation + c.TrueGrowth, Daily(HiddenTrendSwing * risk));
+            Fix risk = c.Settings.Risk, planned = PlanGrowth(c);
+            c.TrueTrend = MoveTrend(c.TrueTrend, _macro.PotentialGrowth + _macro.Inflation + c.TrueGrowth + planned, Daily(HiddenTrendSwing * risk));
             c.TrueGap += Daily(HiddenMarginSwing * risk) - PerDay(c.TrueGap * MarginFade);
             c.TrueGrowth += Daily(GrowthSwing * risk) - PerDay(c.TrueGrowth * GrowthFade);
 
-            c.SeenTrend = MoveTrend(c.SeenTrend, _macro.PotentialGrowth + _macro.LastPublished(MacroNewsKind.Inflation) + c.SeenGrowth, Fix.Zero);
+            c.SeenTrend = MoveTrend(c.SeenTrend, _macro.PotentialGrowth + _macro.LastPublished(MacroNewsKind.Inflation) + c.SeenGrowth + planned, Fix.Zero);
             c.SeenGap -= PerDay(c.SeenGap * MarginFade);
             c.SeenGrowth -= PerDay(c.SeenGrowth * GrowthFade);
             c.Outlook -= PerDay(c.Outlook * OutlookFade);
@@ -416,13 +433,14 @@ namespace Tycoon.Sim.Companies
             Fix lasting = spread / (spread + MarginFade);
             Fix passing = s.Cyclicality * _macro.PublicGap * lasting * Fix.FromInt(2);
             Fix goods = FromGoods(s, c.BuysAt, c.SellsAt, out _, out _) * (spread / (spread + GoodsFade)) * Fix.FromInt(2);
-            Money profit = revenue * ((Fix.One + passing) * (s.NormalMargin + c.SeenGap * lasting + goods));
+            Money profit = revenue * ((Fix.One + passing) * (s.NormalMargin + c.SeenGap * lasting + goods + PlanGap(c) * spread));
             Money afterTax = (profit - c.Debt * c.DebtRate + SeenCash(c) * (_macro.BaseRate * CashYield)) * (Fix.One - _profitTax());
             afterTax = Money.Max(afterTax, revenue * SmallestEarnings);
 
             Fix growth = FixMath.Exp(Fix.Clamp(c.SeenGrowth / GrowthFade, -Fix.One, Fix.FromInt(2)));
             Fix feeling = FixMath.Exp(Fix.Clamp(c.Outlook + c.Mood + _sectorMoods[(int)s.Sector] + s.Beta * _marketMood, -Fix.FromInt(2), Fix.FromInt(2)));
             feeling *= FixMath.Exp(c.Heat);
+            if (c.HasPlan) growth *= FixMath.Exp(PlanGrowth(c));
             if (c.Rating >= CreditRating.CCC && IsSmall(c)) feeling *= Weakened[c.Rating - CreditRating.CCC];
             long perShare = Statement.PerShare(afterTax, c.Shares);
             long value = WideMath.MulDiv(perShare, Fix.Scale, spread.Raw);
@@ -432,10 +450,10 @@ namespace Tycoon.Sim.Companies
             // The next dividend belongs to today's holders a little more each day, and leaves the price when it is paid.
             long period = Math.Max(1, c.NextDividend.DayNumber - c.LastDividend.DayNumber);
             long built = Math.Max(0, Math.Min(period, today.DayNumber - c.LastDividend.DayNumber));
-            return Math.Max(1, value + c.Dividend * built / period);
+            return Math.Max(1, WithBuyers(c, value) + c.Dividend * built / period);
         }
 
-        private static Money SeenCash(Company c) => c.Statements[c.Statements.Count - 1].Cash;
+        private static Money SeenCash(Company c) => c.Statements[c.Statements.Count - 1].Cash + c.NewCash;
 
         // ---- Accounts --------------------------------------------------------------------------------------
 
@@ -460,6 +478,7 @@ namespace Tycoon.Sim.Companies
                 Depreciation = normal * s.Depreciation,
                 Interest = c.Debt * (c.DebtRate * Quarter) - _ledger.Get(c.Account).Balance * (_macro.BaseRate * CashYield * Quarter),
             };
+            AddPlan(c, normal, result);
             Money before = result.BeforeTax;
             Money used = Money.Max(Money.Zero, Money.Min(before, c.TaxLosses));
             result.Tax = Money.Max(Money.Zero, before - used) * _profitTax();
@@ -492,7 +511,7 @@ namespace Tycoon.Sim.Companies
 
             // Debt follows the size of the business, plus whatever keeps a few weeks of cash in the bank.
             Money cash = _ledger.Get(c.Account).Balance;
-            Money borrow = (revenue * Share(s.Debt, s.Revenue) - c.Debt) * Quarter;
+            Money borrow = (revenue * WantedDebt(c) - c.Debt) * Quarter;
             borrow = Money.Max(borrow, -c.Debt);
             Money lowest = Money.Min(revenue * Fix.Ratio(3, 100), revenue * Share(s.Cash, s.Revenue) * Half);
             Money after = cash + q.FreeCash + borrow;
@@ -517,6 +536,7 @@ namespace Tycoon.Sim.Companies
             q.Shares = c.Shares;
             q.Equity = q.Assets - q.Debt;
             c.Waiting = q;
+            StartNextPlan(c, q.Profit);
             c.NextReport = PublicationDay(lastDay.AddDays(1), c.Number);
         }
 
@@ -561,6 +581,7 @@ namespace Tycoon.Sim.Companies
         {
             c.State = CompanyState.BeingBought;
             c.Buyer = buyer.Listing;
+            c.OfferPrice = 0;
             c.PaidPerShare = perShare;
             c.Ends = ends;
             c.Dividend = 0;
@@ -603,6 +624,7 @@ namespace Tycoon.Sim.Companies
         /// <summary>The company leaves the exchange for good. Whoever ran it or lent to it settles what is left.</summary>
         public void Leave(Company c, CompanyState state, GameDate today)
         {
+            if (state == CompanyState.Failed) _hired -= StaffOf(c);
             c.State = state;
             c.Ends = today;
             c.Shares = 0;
@@ -621,6 +643,7 @@ namespace Tycoon.Sim.Companies
         {
             Statement q = c.Waiting!;
             c.Waiting = null;
+            c.NewCash = Money.Zero;
             q.Published = today;
             c.Statements.Add(q);
             if (c.Statements.Count > Company.StatementsKept) c.Statements.RemoveAt(0);
@@ -649,14 +672,14 @@ namespace Tycoon.Sim.Companies
             Money revenue = c.StartRevenue * c.SeenTrend;
             Money needed = revenue * Share(c.Settings.Cash, c.Settings.Revenue) + DividendCost(c);
             Money spare = q.Cash - needed;
-            c.BuybackBudget = spare > Money.Zero && q.Profit > Money.Zero ? Money.Min(spare, revenue * Fix.Ratio(1, 5)) : Money.Zero;
+            c.BuybackBudget = spare > Money.Zero && q.Profit > Money.Zero ? Money.Min(spare, revenue * Fix.Ratio(1, 5)) * (c.HasPlan ? c.Plan.Buybacks : Fix.One) : Money.Zero;
         }
 
         private long WantedDividend(Company c)
         {
             Money year = c.YearProfit();
             if (year <= Money.Zero) return 0;
-            return Statement.PerShare(year * (c.Settings.Payout * Quarter), c.Shares);
+            return Statement.PerShare(year * (PayoutOf(c) * Quarter), c.Shares);
         }
 
         private static Money DividendCost(Company c) => Money.FromCents(WideMath.MulDiv(c.Shares, c.Dividend, 100));
@@ -706,6 +729,7 @@ namespace Tycoon.Sim.Companies
             _marketMood = s.Value("market_mood", _marketMood);
             for (int i = 0; i < _sectorMoods.Length; i++) _sectorMoods[i] = s.Value("sector_mood_" + i, _sectorMoods[i]);
             _joined = s.Value("joined", _joined);
+            _hired = s.Value("hired", _hired);
             s.List("companies", _companies, Sync);
             s.List("gone", _gone, Sync);
             if (!s.Loading) return;

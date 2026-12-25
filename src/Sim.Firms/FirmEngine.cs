@@ -542,6 +542,7 @@ namespace Tycoon.Sim.Firms
             Money left = cash - bills - debt, owed = firm.Guaranteed ? firm.Debt - debt : Money.Zero;
             if (left > Money.Zero) _ledger.Transfer(firm.Account, firm.Owner == null ? _outside : firm.OwnerAccount, left);
             Events.Add(new FirmEvent(firm, why, left - owed, left - Basis(firm)));
+            _laidOff += Math.Max(0, firm.StaffCounted);
             Remove(firm);
         }
 
@@ -562,6 +563,7 @@ namespace Tycoon.Sim.Firms
         {
             s.Group("random", _rng.Sync);
             _lastNumber = s.Value("last_number", _lastNumber);
+            _laidOff = s.Value("laid_off", _laidOff);
             s.List("firms", _firms, (x, firm) =>
             {
                 string id = x.Value("kind", firm == null ? "" : firm.Kind.Id);
