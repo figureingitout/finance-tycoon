@@ -164,16 +164,4 @@ namespace Tycoon.Service
         public string EraName = "";
         public long PlayMilliseconds;
     }
-
-    /// <summary>What happened while the app was closed.</summary>
-    public sealed class AwayReport
-    {
-        public int Days;
-
-        /// <summary>True if time stopped early because something needs the player.</summary>
-        public bool StoppedEarly;
-        public Money NetWorthBefore;
-        public Money NetWorthAfter;
-        public List<string> Events { get; } = new List<string>();
-    }
 }

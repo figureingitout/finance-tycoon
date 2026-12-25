@@ -16,33 +16,36 @@ namespace Tycoon.Cli
         {
             for (ulong seed = 1; ; seed++)
             {
-                GameWorld world = Play(pack, seed);
-                if (world.PlayerPerson.Job == "office_clerk" && world.PlayerBroker?.Lots.Count >= 2 && world.PlayerBroker.Orders.Count > 0) return Pack(pack, world);
+                LocalGameService game = Play(pack, seed);
+                GameWorld world = game.World;
+                if (world.PlayerPerson.Job == "office_clerk" && world.PlayerBroker?.Lots.Count >= 2 && world.PlayerBroker.Orders.Count > 0) return Pack(pack, game);
             }
         }
 
-        private static GameWorld Play(EraPack pack, ulong seed)
+        private static LocalGameService Play(EraPack pack, ulong seed)
         {
-            var world = new GameWorld(seed, pack.Settings, new RunRules { Start = "graduate", PlayerName = "Riley" });
+            var game = new LocalGameService(seed, pack, new RunRules { Start = "graduate", PlayerName = "Riley" });
+            GameWorld world = game.World;
             GameDate end = GameDate.Of(2029, 1, 1);
             while (world.Today < end)
             {
-                world.Tick();
-                world.TakeEvents();
+                game.Step();
                 Act(world);
+                if (world.Hour == 12 && world.Today.Day == 5) game.NoteNewestOrderAsync(TradeReason.TryingItOut, "Sample note").AsTask().Wait();
             }
-            return world;
+            return game;
         }
 
-        private static byte[] Pack(EraPack pack, GameWorld world)
+        private static byte[] Pack(EraPack pack, LocalGameService game)
         {
+            GameWorld world = game.World;
             var header = new SaveHeader
             {
                 RunId = "sample", PlayerName = "Riley", Mode = world.Rules.Mode, EraId = pack.Id, EraName = pack.Name, Seed = world.Seed,
                 GameDate = world.Today, NetWorth = world.NetWorthOf(world.PlayerPerson), PlayMilliseconds = 7_200_000,
             };
             header.Devices["phone"] = 1;
-            return SaveFile.Create(header, world, true).ToBytes();
+            return SaveFile.Create(header, world, game.Record, true).ToBytes();
         }
 
         // Touches every part of a life, so that the save has something in every field.

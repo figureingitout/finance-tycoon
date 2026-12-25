@@ -167,9 +167,9 @@ public class ServiceTests
         TestPack.Run(world, 60);
         GameEvent[] events = world.TakeEvents().ToArray();
         string[] headlines = events.Where(e => e.Kind != GameEventKind.Personal).Select(NewsText.Headline).OfType<string>().ToArray();
-        Assert.All(events.Where(e => e.Kind == GameEventKind.Personal), e => Assert.Contains(e.Message, NewsText.Headline(e)));
-        Assert.StartsWith("2027-01-01  Unemployment ", headlines[0]);
-        Assert.Contains(headlines, h => h.StartsWith("2027-01-20  Central Bank ", StringComparison.Ordinal));
-        Assert.All(headlines, h => Assert.InRange(h.Length, 20, 70));
+        Assert.All(events.Where(e => e.Kind == GameEventKind.Personal), e => Assert.Equal(e.Notice.Kind == NoticeKind.Quiet ? null : e.Message, NewsText.Headline(e)));
+        Assert.StartsWith("Unemployment ", headlines[0]);
+        Assert.Contains(headlines, h => h.StartsWith("Central Bank ", StringComparison.Ordinal));
+        Assert.All(headlines, h => Assert.InRange(h.Length, 12, 60));
     }
 }

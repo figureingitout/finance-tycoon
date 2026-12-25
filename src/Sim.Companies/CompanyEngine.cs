@@ -145,6 +145,13 @@ namespace Tycoon.Sim.Companies
         /// <summary>Results come out over weeks three to six of the next quarter, a few companies a day.</summary>
         private static GameDate PublicationDay(GameDate quarterStart, int index) => quarterStart.AddDays(14 + index * 7 % 29).NextWorkday();
 
+        /// <summary>The next day with results, also between two quarters.</summary>
+        public GameDate NextResultsDay(int company, GameDate today)
+        {
+            Company c = _companies[company];
+            return c.Waiting != null || c.NextReport > today ? c.NextReport : PublicationDay(NextQuarter(today), company);
+        }
+
         // ---- Each day --------------------------------------------------------------------------------------
 
         /// <summary>Early every morning. Closes the books when a quarter has ended and publishes results that are due.</summary>

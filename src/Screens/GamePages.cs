@@ -177,7 +177,7 @@ namespace Tycoon.Screens
         {
             string change = away.NetWorthAfter - away.NetWorthBefore >= Money.Zero ? "up " + (away.NetWorthAfter - away.NetWorthBefore) : "down " + (away.NetWorthBefore - away.NetWorthAfter);
             page.Text("away", "While you were away: " + Count(away.Days, "day"), "Net worth " + change + "."
-                    + (away.StoppedEarly ? " Time stopped because something needs you." : "") + (away.Events.Count == 0 ? "" : "\n" + string.Join("\n", away.Events)))
+                    + (away.StoppedEarly ? " Time stopped because something needs you." : "") + "")
                 .Buttons.Add(Button("OK", "Close the summary", () => { _session.Away = null; return ""; }));
         }
 

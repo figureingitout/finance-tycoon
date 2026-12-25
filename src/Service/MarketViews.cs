@@ -70,6 +70,9 @@ namespace Tycoon.Service
         public long Dividend;
         public Fix DividendYield;
         public GameDate NextDividend;
+
+        /// <summary>False while the next results could still change the dividend and its day.</summary>
+        public bool DividendDeclared;
         public GameDate NextReport;
         public long SharesToBorrow;
         public Fix BorrowFee;
@@ -102,6 +105,7 @@ namespace Tycoon.Service
     public sealed class OrderView
     {
         public long Number;
+        public string CompanyId = "";
         public string Company = "";
         public TradeSide Side;
         public TradeType Type;
@@ -111,17 +115,6 @@ namespace Tycoon.Service
         /// <summary>The limit, or the stop price for a stop order.</summary>
         public long Price;
         public bool Lasting;
-    }
-
-    public sealed class TradeView
-    {
-        public GameDate Date;
-        public string Company = "";
-        public TradeSide Side;
-        public long Shares;
-        public long Price;
-        public Money Value;
-        public Money Gain;
     }
 
     public sealed class PortfolioView
@@ -149,8 +142,5 @@ namespace Tycoon.Service
         public Money CostsPaid;
         public List<PositionView> Positions { get; } = new List<PositionView>();
         public List<OrderView> Orders { get; } = new List<OrderView>();
-
-        /// <summary>Newest first.</summary>
-        public List<TradeView> History { get; } = new List<TradeView>();
     }
 }

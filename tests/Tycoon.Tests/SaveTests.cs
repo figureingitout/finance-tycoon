@@ -61,7 +61,7 @@ public class SaveTests
         foreach (ulong seed in new ulong[] { 1, 2, 3, 4 })
         {
             GameWorld world = ScriptedRun.Play(seed, TestPack.Modern.Settings, 6);
-            byte[] bytes = SaveFile.Create(new SaveHeader { EraId = "modern" }, world, false).ToBytes();
+            byte[] bytes = SaveFile.Create(new SaveHeader { EraId = "modern" }, world, new RunRecord(), false).ToBytes();
             GameWorld loaded = SaveFile.FromBytes(bytes).Restore(TestPack.Modern);
             Assert.Equal(world.ModuleHashes(), loaded.ModuleHashes());
             Assert.Equal(world.Log.Count, loaded.Log.Count);
@@ -345,7 +345,7 @@ public class SaveTests
         AwayReport report = LocalGameService.Open(save, TestPack.Modern).CatchUp(long.MaxValue / 2)!;
         Assert.True(report.StoppedEarly);
         Assert.Equal(3, report.Days); // The first food bill is on Monday, January 4.
-        Assert.Contains("could not pay", Assert.Single(report.Events));
+        Assert.Contains("could not pay", Assert.Single(report.Yours).Text);
         Assert.True(report.NetWorthAfter < report.NetWorthBefore);
     }
 
@@ -383,7 +383,7 @@ public class SaveTests
     public void A_twenty_year_save_is_small()
     {
         GameWorld world = ScriptedRun.Play(8, TestPack.Modern.Settings, 20);
-        byte[] bytes = SaveFile.Create(new SaveHeader { EraId = "modern" }, world, false).ToBytes();
+        byte[] bytes = SaveFile.Create(new SaveHeader { EraId = "modern" }, world, new RunRecord(), false).ToBytes();
         Assert.True(world.Log.Count > 2_000);
         // About 3 MB of text, nearly all of it price history. The compression library of each system gets that down to 1.6 to 2.0 MB.
         Assert.True(bytes.Length < 2_500_000, bytes.Length + " bytes");

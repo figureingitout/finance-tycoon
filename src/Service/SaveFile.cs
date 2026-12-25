@@ -124,7 +124,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 2;
+        public const int Format = 3;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -139,8 +139,10 @@ namespace Tycoon.Service
 
         internal bool CatchUp => (bool)CommandLog.Need(_body, "catch_up");
 
-        internal static SaveFile Create(SaveHeader header, GameWorld world, bool catchUp)
+        internal static SaveFile Create(SaveHeader header, GameWorld world, RunRecord record, bool catchUp)
         {
+            var looksBack = new JObject();
+            record.Sync(new JsonStateWriter(looksBack));
             var rules = new JObject();
             world.Rules.Copy().Sync(new JsonStateWriter(rules));
             var state = new JObject();
@@ -154,6 +156,7 @@ namespace Tycoon.Service
                 ["rules"] = rules,
                 ["state"] = state,
                 ["log"] = CommandLog.Write(world.Log),
+                ["record"] = looksBack,
                 ["state_hash"] = CommandLog.Hex(world.StateHash()),
             });
         }
@@ -178,6 +181,14 @@ namespace Tycoon.Service
                 return world;
             });
         }
+
+        /// <summary>Net worth by day, news and trade notes.</summary>
+        internal RunRecord RestoreRecord() => Guard(() =>
+        {
+            var record = new RunRecord();
+            record.Sync(new JsonStateReader((JObject)CommandLog.Need(_body, "record")));
+            return record;
+        });
 
         public byte[] ToBytes()
         {
@@ -273,6 +284,13 @@ namespace Tycoon.Service
         {
             // Format 1 had no stock market. One opens when the save is loaded.
             (header, body) => ((JObject)CommandLog.Need(body, "state"))["market"] = new JObject { ["open"] = 0 },
+
+            // Format 2 kept no record to look back on. It starts now.
+            (header, body) => body["record"] = new JObject
+            {
+                ["days"] = "", ["day_worth"] = "", ["months"] = "", ["month_worth"] = "",
+                ["yours"] = new JArray(), ["economy"] = new JArray(), ["companies"] = new JArray(), ["notes"] = new JArray(), ["order_notes"] = new JArray(),
+            },
         };
 
         public static void Run(int from, JObject header, JObject body) => Run(Steps, from, header, body);

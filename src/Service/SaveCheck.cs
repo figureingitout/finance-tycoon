@@ -19,9 +19,9 @@ namespace Tycoon.Service
             var store = new SaveStore(folder);
             try
             {
-                store.Save(1, SaveFile.Create(header, world, false));
+                store.Save(1, SaveFile.Create(header, world, new RunRecord(), false));
                 var timer = Stopwatch.StartNew();
-                store.Save(1, SaveFile.Create(header, world, false));
+                store.Save(1, SaveFile.Create(header, world, new RunRecord(), false));
                 long saving = timer.ElapsedMilliseconds;
                 string newest = Path.Combine(folder, "slot-1.save");
                 long size = new FileInfo(newest).Length;

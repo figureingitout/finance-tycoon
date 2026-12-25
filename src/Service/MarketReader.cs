@@ -64,7 +64,8 @@ namespace Tycoon.Service
                 Dividend = company.Dividend,
                 DividendYield = Fix.Ratio(company.Dividend * 4, listing.Last),
                 NextDividend = company.NextDividend,
-                NextReport = company.NextReport,
+                DividendDeclared = company.NextDividend < world.Companies.NextResultsDay(index, world.Today),
+                NextReport = world.Companies.NextResultsDay(index, world.Today),
                 SharesToBorrow = world.Broker.SharesToBorrow(index),
                 BorrowFee = world.Broker.BorrowFee(index),
                 Candles = listing.Candles,
@@ -133,17 +134,8 @@ namespace Tycoon.Service
             {
                 view.Orders.Add(new OrderView
                 {
-                    Number = order.Number, Company = world.Companies.Companies[order.Listing].Settings.Name, Side = order.Side, Type = order.Type, Shares = order.Shares,
+                    Number = order.Number, CompanyId = world.Companies.Companies[order.Listing].Settings.Id, Company = world.Companies.Companies[order.Listing].Settings.Name, Side = order.Side, Type = order.Type, Shares = order.Shares,
                     Filled = order.Filled, Price = order.Type == TradeType.Stop ? order.Stop : order.Limit, Lasting = order.Lasting,
-                });
-            }
-            for (int i = account.History.Count - 1; i >= 0; i--)
-            {
-                TradeRecord trade = account.History[i];
-                view.History.Add(new TradeView
-                {
-                    Date = trade.Date, Company = world.Companies.Companies[trade.Listing].Settings.Name, Side = trade.Side, Shares = trade.Shares, Price = trade.Price,
-                    Value = trade.Value, Gain = trade.Gain,
                 });
             }
             return view;

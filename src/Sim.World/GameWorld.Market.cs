@@ -133,7 +133,7 @@ namespace Tycoon.Sim.World
                 _index.Split(i, parts);
                 _companyNews.Add(new CompanyNews(i, CompanyNewsKind.Split, Fix.FromInt(parts)));
                 if (PlayerBroker != null && Broker.SharesOf(PlayerBroker, i) != 0)
-                    Tell(Player, NoticeKind.Info, "Each of your " + NameOf(i) + " shares became " + parts + " shares, each worth that much less. Your total is the same.");
+                    Tell(Player, NoticeKind.Info, "Each of your " + NameOf(i) + " shares became " + parts + " shares, each worth that much less. Your total is the same.", NoticeTopic.Orders, Money.Zero, i);
             }
         }
 
@@ -166,47 +166,48 @@ namespace Tycoon.Sim.World
                         if (item.Amount < Money.Zero)
                         {
                             year.ShortGains += item.Amount;
-                            Tell(actor, NoticeKind.Payment, "You paid " + -item.Amount + " because " + NameOf(item.Listing) + " paid a dividend while you were short.");
+                            Tell(actor, NoticeKind.Payment, "You paid " + -item.Amount + " because " + NameOf(item.Listing) + " paid a dividend while you were short.", NoticeTopic.Dividends, item.Amount, item.Listing);
                             break;
                         }
                         year.Dividends += item.Amount;
-                        Tell(actor, NoticeKind.Income, NameOf(item.Listing) + " paid you a dividend of " + item.Amount + ".");
+                        Tell(actor, NoticeKind.Income, NameOf(item.Listing) + " paid you a dividend of " + item.Amount + ".", NoticeTopic.Dividends, item.Amount, item.Listing);
                         break;
                     case BrokerEventKind.OrderFilled:
-                        Tell(actor, NoticeKind.Info, Describe(item.Order!, item.Order!.Filled) + ".");
+                        Tell(actor, NoticeKind.Info, Describe(item.Order!, item.Order!.Filled) + ".", NoticeTopic.Orders, item.Order!.Value, item.Listing);
                         break;
                     case BrokerEventKind.OrderDropped:
                         PlayerOrder order = item.Order!;
                         Tell(actor, NoticeKind.Info, order.Filled > 0
                             ? Describe(order, order.Filled) + ". The other " + Count(order.Remaining) + " did not trade, and the order has ended."
-                            : "Your order for " + Count(order.Shares) + " " + NameOf(order.Listing) + " ended without trading.");
+                            : "Your order for " + Count(order.Shares) + " " + NameOf(order.Listing) + " ended without trading.", NoticeTopic.Orders, order.Value, item.Listing);
                         break;
                     case BrokerEventKind.Warned:
-                        Tell(actor, NoticeKind.Info, "Your broker loan is getting close to its limit. You have " + item.Amount + " of room before a margin call.");
+                        Tell(actor, NoticeKind.Info, "Your broker loan is getting close to its limit. You have " + item.Amount + " of room before a margin call.", NoticeTopic.Margin);
                         break;
                     case BrokerEventKind.Called:
-                        Tell(actor, NoticeKind.Urgent, "Margin call: add " + item.Amount + " or close positions before the market closes on " + item.Account.Deadline
-                            + ". After that your broker sells for you.");
+                        Tell(actor, NoticeKind.Urgent, "Margin call: add " + item.Amount + " or close positions before the market closes on " + item.Account.Deadline.Words
+                            + ". After that your broker sells for you.", NoticeTopic.Margin);
                         break;
                     case BrokerEventKind.CallMet:
-                        Tell(actor, NoticeKind.Info, "Your margin call is settled.");
+                        Tell(actor, NoticeKind.Info, "Your margin call is settled.", NoticeTopic.Margin);
                         break;
                     case BrokerEventKind.SellingStarted:
-                        Tell(actor, NoticeKind.Urgent, "Your broker is closing positions, because your loan was no longer covered.");
+                        Tell(actor, NoticeKind.Urgent, "Your broker is closing positions, because your loan was no longer covered.", NoticeTopic.Margin);
                         break;
                     case BrokerEventKind.SellingDone:
-                        Tell(actor, NoticeKind.Info, "Your broker has finished closing positions. You can trade again.");
+                        Tell(actor, NoticeKind.Info, "Your broker has finished closing positions. You can trade again.", NoticeTopic.Margin);
                         break;
                     case BrokerEventKind.Shortfall:
                         _life.AddDebt(_life.PersonOf(actor), "Broker debt", item.Amount, Broker.LoanRate(_macro.BaseRate) + Fix.Ratio(4, 100));
-                        Tell(actor, NoticeKind.Urgent, "Closing your positions did not cover your broker loan. The last " + item.Amount + " is now a debt you pay off each month.");
+                        Tell(actor, NoticeKind.Urgent, "Closing your positions did not cover your broker loan. The last " + item.Amount + " is now a debt you pay off each month.", NoticeTopic.Debts, item.Amount);
                         break;
                 }
             }
             Broker.Events.Clear();
         }
 
-        private void Tell(ActorId actor, NoticeKind kind, string text) => _notices.Add(new Notice(actor, kind, text));
+        private void Tell(ActorId actor, NoticeKind kind, string text, NoticeTopic topic, Money amount = default, int listing = -1) =>
+            _notices.Add(new Notice(actor, kind, text, topic, amount, listing));
         private static string Count(long shares) => shares == 1 ? "1 share" : shares.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " shares";
 
         private string Describe(PlayerOrder order, long shares)

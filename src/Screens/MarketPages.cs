@@ -14,7 +14,6 @@ namespace Tycoon.Screens
     internal sealed class MarketPages
     {
         private const int StatementsShown = 8;
-        private const int TradesShown = 20;
 
         private enum Sorting
         {
@@ -263,12 +262,6 @@ namespace Tycoon.Screens
 
             page.Heading("So far");
             page.Text("totals", "Gains taken " + mine.GainsTaken, "Dividends " + mine.Dividends + "\nInterest and fees " + mine.CostsPaid);
-            for (int i = 0; i < Math.Min(TradesShown, mine.History.Count); i++)
-            {
-                TradeView trade = mine.History[i];
-                page.Text("trade " + i, trade.Date + "  " + Did(trade.Side) + " " + Count(trade.Shares) + " of " + trade.Company,
-                    "At " + Price(trade.Price) + ", " + trade.Value + (trade.Gain == Money.Zero ? "" : trade.Gain > Money.Zero ? ", gain " + trade.Gain : ", loss " + -trade.Gain));
-            }
             AddNote(page);
         }
 
