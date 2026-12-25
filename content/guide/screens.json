@@ -1,0 +1,330 @@
+{
+  "screens": [
+    {
+      "id": "market",
+      "title": "The market",
+      "text": "Every listed company in one list. Tap a company to see its price, its results and what you own of it.\nThe number at the top is the index: all companies together. Prices move from 9:00 to 17:00 on weekdays.\nUse the buttons above the list to sort it, or type part of a name to find a company. Wild shares can multiply or collapse within weeks.",
+      "terms": [
+        {
+          "id": "index"
+        },
+        {
+          "id": "price"
+        },
+        {
+          "id": "day_change"
+        },
+        {
+          "id": "company_worth"
+        }
+      ]
+    },
+    {
+      "id": "company",
+      "title": "A company",
+      "text": "The price is at the top, with how far it has moved since the last close. The chart shows how it got there. Tap the chart to see it large, with more lines.\nBelow are key figures, what you own, and the company's results every quarter. Tap a figure to read what it means.\nBuy and Sell stay at the bottom. Nothing is bought until you confirm.",
+      "terms": [
+        {
+          "id": "candle"
+        },
+        {
+          "id": "price_to_profit"
+        },
+        {
+          "id": "dividend"
+        },
+        {
+          "id": "results"
+        },
+        {
+          "id": "volume"
+        }
+      ]
+    },
+    {
+      "id": "chart",
+      "title": "The large chart",
+      "text": "Each candle is one stretch of time. The lines are average prices. The dashed lines are levels where the price turned around before.\nThe small chart at the bottom is RSI, which shows how fast the price has risen or fallen.\nTurn your iPhone sideways for more room. Everything here describes the past. It cannot say what comes next.",
+      "terms": [
+        {
+          "id": "candle"
+        },
+        {
+          "id": "average_line"
+        },
+        {
+          "id": "support"
+        },
+        {
+          "id": "rsi"
+        },
+        {
+          "id": "volume"
+        }
+      ]
+    },
+    {
+      "id": "order",
+      "title": "Placing an order",
+      "text": "Choose how many shares, then check the cost before you confirm.\nA market order trades right away. A limit order waits for your price. A stop order sleeps until the price reaches your level.\nYou can note why you are trading. After you sell, the journal compares that with what happened.",
+      "terms": [
+        {
+          "id": "market_order"
+        },
+        {
+          "id": "limit_order"
+        },
+        {
+          "id": "stop_order"
+        },
+        {
+          "id": "buying_power"
+        }
+      ]
+    },
+    {
+      "id": "portfolio",
+      "title": "Your portfolio",
+      "text": "Your net worth is everything you own less everything you owe. The line shows how it has moved.\nBelow are the next dates to know about, what your money is in, and each company you own with its gain or loss.\nOrders, the trade journal and moving money are at the bottom.",
+      "terms": [
+        {
+          "id": "net_worth"
+        },
+        {
+          "id": "gain"
+        },
+        {
+          "id": "cost_basis"
+        },
+        {
+          "id": "diversify"
+        }
+      ]
+    },
+    {
+      "id": "worth",
+      "title": "Net worth",
+      "text": "The long view: your net worth at the start of every month since you began, and what it is made of today.",
+      "terms": [
+        {
+          "id": "net_worth"
+        }
+      ]
+    },
+    {
+      "id": "journal",
+      "title": "The trade journal",
+      "text": "Every trade on record, newest first. Tap one to note why you made it.\nWhen you sell, the review shows how long you held, what you made and what all companies together did over the same time. That tells you whether the choice worked or the whole market moved.\nThe summary groups finished trades by the reason you gave.",
+      "terms": [
+        {
+          "id": "index"
+        },
+        {
+          "id": "gain"
+        },
+        {
+          "id": "long_term"
+        }
+      ]
+    },
+    {
+      "id": "orders",
+      "title": "Waiting orders",
+      "text": "Orders that have not traded yet, or only in part. You can cancel any of them. An order either ends at the next close or waits until you cancel it.",
+      "terms": [
+        {
+          "id": "limit_order"
+        },
+        {
+          "id": "stop_order"
+        }
+      ]
+    },
+    {
+      "id": "money",
+      "title": "Moving money",
+      "text": "Money for shares sits in your brokerage account, apart from your bank account. Move it either way here, at no cost.\nBorrowing from your broker is also switched on and off here.",
+      "terms": [
+        {
+          "id": "brokerage"
+        },
+        {
+          "id": "buying_power"
+        },
+        {
+          "id": "margin"
+        },
+        {
+          "id": "margin_call"
+        }
+      ]
+    },
+    {
+      "id": "economy",
+      "title": "The economy",
+      "text": "The Central Bank moves its base rate to keep inflation steady and people in work. These figures are released once a month or once a quarter, so they always look back a little.",
+      "terms": [
+        {
+          "id": "base_rate"
+        },
+        {
+          "id": "inflation"
+        },
+        {
+          "id": "unemployment"
+        },
+        {
+          "id": "growth"
+        },
+        {
+          "id": "recession"
+        }
+      ]
+    },
+    {
+      "id": "property",
+      "title": "Where you live",
+      "text": "Your home now and the others you could rent. A nicer home costs more each month and helps your energy recover.\nBuying property to live in or rent out comes in a later version.",
+      "terms": [
+        {
+          "id": "comfort"
+        },
+        {
+          "id": "energy"
+        }
+      ]
+    },
+    {
+      "id": "companies",
+      "title": "Your companies",
+      "text": "How much of each company you own, and your own side businesses. Founding and running companies comes in a later version.",
+      "terms": [
+        {
+          "id": "share"
+        },
+        {
+          "id": "company_worth"
+        }
+      ]
+    },
+    {
+      "id": "news",
+      "title": "News",
+      "text": "For you: what happened to your money, job and orders. Economy: rates, prices and jobs. Companies: results, products and dividends.\nTap a line to open the page it is about.",
+      "terms": [
+        {
+          "id": "results"
+        },
+        {
+          "id": "base_rate"
+        }
+      ]
+    },
+    {
+      "id": "profile",
+      "title": "You",
+      "text": "Your work, studies, daily life, debts and taxes, plus help and settings.",
+      "terms": [
+        {
+          "id": "energy"
+        },
+        {
+          "id": "reputation"
+        },
+        {
+          "id": "skills"
+        }
+      ]
+    },
+    {
+      "id": "work",
+      "title": "Work",
+      "text": "Your job pays every second Friday. Apply for another one here at any time. The chance shows how well you fit today, and what would raise it.\nSide work pays by the hour. Work one shift now, or plan hours for every week.",
+      "terms": [
+        {
+          "id": "energy"
+        },
+        {
+          "id": "reputation"
+        },
+        {
+          "id": "skills"
+        }
+      ]
+    },
+    {
+      "id": "study",
+      "title": "Study",
+      "text": "A course costs money and hours, and gives a certificate or skills that make better jobs easier to get. You can drop it, but the fee is not paid back.",
+      "terms": [
+        {
+          "id": "skills"
+        },
+        {
+          "id": "energy"
+        }
+      ]
+    },
+    {
+      "id": "living",
+      "title": "Daily life",
+      "text": "Food, transport and the rest of everyday life. Cheaper choices leave more to save. Some cost time instead of money, and time comes out of your week.",
+      "terms": [
+        {
+          "id": "comfort"
+        },
+        {
+          "id": "energy"
+        }
+      ]
+    },
+    {
+      "id": "debts",
+      "title": "Savings and debts",
+      "text": "Money put away for retirement, and what you owe. Paying extra on a debt saves the interest you would have paid.",
+      "terms": [
+        {
+          "id": "retirement"
+        },
+        {
+          "id": "interest_rate"
+        }
+      ]
+    },
+    {
+      "id": "taxes",
+      "title": "Taxes",
+      "text": "Your employer withholds tax from each paycheck. Side work and gains from shares are different: tax on them builds up and is billed each quarter.\nLeave setting aside switched on and the money is there when the bill comes. This is a simplified tax system for the game, not tax advice.",
+      "terms": [
+        {
+          "id": "withheld"
+        },
+        {
+          "id": "estimated_tax"
+        },
+        {
+          "id": "deduct"
+        },
+        {
+          "id": "long_term"
+        },
+        {
+          "id": "standard_deduction"
+        }
+      ]
+    },
+    {
+      "id": "coming",
+      "title": "Coming up",
+      "text": "Everything with a known date in the next weeks: paydays, bills, tax, results and dividends. Amounts are what the game expects today.",
+      "terms": [
+        {
+          "id": "results"
+        },
+        {
+          "id": "dividend"
+        }
+      ]
+    }
+  ]
+}

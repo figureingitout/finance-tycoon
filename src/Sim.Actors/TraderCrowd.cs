@@ -89,7 +89,7 @@ namespace Tycoon.Sim.Actors
             MoveClientMoney(Fix.One);
         }
 
-        private long TurnoverOf(Company company) => Math.Max(1, Part(company.Shares, DailyTurnover * Fix.Max(Fix.Ratio(1, 2), company.Settings.Risk)));
+        private long TurnoverOf(Company company) => Math.Max(1, Part(company.Shares, DailyTurnover * Fix.Max(Fix.Ratio(1, 2), company.Settings.Risk) * (Fix.One + Fix.Max(Fix.Zero, company.Heat) * Fix.FromInt(2))));
         private static long Part(long shares, Fix part) => WideMath.MulDiv(shares, part.Raw, Fix.Scale);
         private static long Move(long price, Fix by) => price + WideMath.MulDiv(price, by.Raw, Fix.Scale);
 

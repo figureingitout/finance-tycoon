@@ -13,6 +13,23 @@ namespace Tycoon.Sim.Core
 
         /// <summary>Something the player should look at soon, such as a lost job or an unpaid bill.</summary>
         Urgent = 4,
+
+        /// <summary>An ordinary bill that was paid. It only shows up in totals, such as the summary of time away.</summary>
+        Quiet = 5,
+    }
+
+    /// <summary>The part of life a notice is about, so that a screen can open the right page.</summary>
+    public enum NoticeTopic
+    {
+        Other = 0,
+        Work = 1,
+        Study = 2,
+        Living = 3,
+        Debts = 4,
+        Taxes = 5,
+        Orders = 6,
+        Dividends = 7,
+        Margin = 8,
     }
 
     /// <summary>Something that happened to one person, in words ready to show. The simulation never reads these back.</summary>
@@ -21,12 +38,22 @@ namespace Tycoon.Sim.Core
         public readonly ActorId Actor;
         public readonly NoticeKind Kind;
         public readonly string Text;
+        public readonly NoticeTopic Topic;
 
-        public Notice(ActorId actor, NoticeKind kind, string text)
+        /// <summary>Money that came in or went out, or zero.</summary>
+        public readonly Money Amount;
+
+        /// <summary>The listed company it is about, or -1.</summary>
+        public readonly int Listing;
+
+        public Notice(ActorId actor, NoticeKind kind, string text, NoticeTopic topic, Money amount = default, int listing = -1)
         {
             Actor = actor;
             Kind = kind;
             Text = text;
+            Topic = topic;
+            Amount = amount;
+            Listing = listing;
         }
     }
 }

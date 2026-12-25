@@ -35,6 +35,15 @@ namespace Tycoon.Sim.Companies
         /// <summary>Passing enthusiasm or gloom about this one share.</summary>
         internal Fix Mood;
 
+        /// <summary>How far a craze has carried the share above its normal worth, as a power of e. Below zero when it is out of favor.</summary>
+        public Fix Heat { get; internal set; }
+
+        /// <summary>How fast a craze is climbing each trading day, or zero when there is none.</summary>
+        internal Fix HeatSpeed;
+
+        /// <summary>True while a craze is climbing.</summary>
+        public bool IsHot => HeatSpeed > Fix.Zero;
+
         /// <summary>Makes the worked-out value match the price on the first day. Never changes after that.</summary>
         internal Fix StartFactor = Fix.One;
 
@@ -99,6 +108,8 @@ namespace Tycoon.Sim.Companies
             SeenGrowth = s.Value("seen_growth", SeenGrowth);
             Outlook = s.Value("outlook", Outlook);
             Mood = s.Value("mood", Mood);
+            Heat = s.Value("heat", Heat);
+            HeatSpeed = s.Value("heat_speed", HeatSpeed);
             StartFactor = s.Value("start_factor", StartFactor);
             StartRevenue = s.Value("start_revenue", StartRevenue);
             WorkingCapital = s.Value("working_capital", WorkingCapital);
@@ -137,6 +148,12 @@ namespace Tycoon.Sim.Companies
 
         /// <summary>The quarterly dividend changed. The size is the change.</summary>
         Dividend = 8,
+
+        /// <summary>A craze began. The size is how far the first jump went.</summary>
+        CrazeBegan = 9,
+
+        /// <summary>A craze burst. The size is what it took off the price, below zero.</summary>
+        CrazeEnded = 10,
     }
 
     public readonly struct CompanyNews

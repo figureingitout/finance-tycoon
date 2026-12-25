@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using Tycoon.Charts;
 using Tycoon.Service;
 using Tycoon.Sim.Core;
@@ -15,8 +14,22 @@ namespace Tycoon.Screens
 
         public static Drawing Price(string title, CandleSeries series, ChartRange range, float width, float height, float textSize)
         {
+            List<ChartCandle> candles = Read(series, range, out int shown);
+            string period = "past " + range.ToString().ToLowerInvariant();
+            return ChartBuilder.Candles(title, period, candles, shown, width, height, textSize);
+        }
+
+        /// <summary>The simpler chart on a company's own page.</summary>
+        public static Drawing Everyday(string title, CandleSeries series, ChartRange range, float width, float height, float textSize)
+        {
+            List<ChartCandle> candles = Read(series, range, out int shown);
+            return ChartBuilder.Simple(title, "past " + range.ToString().ToLowerInvariant(), candles, shown, width, height, textSize);
+        }
+
+        private static List<ChartCandle> Read(CandleSeries series, ChartRange range, out int shown)
+        {
             // Earlier candles feed the averages, so lines start at the left edge when there is enough history.
-            IReadOnlyList<Candle> shown = series.For(range);
+            shown = series.For(range).Count;
             IReadOnlyList<Candle> all = range == ChartRange.Year ? series.Weekly : range == ChartRange.Month ? series.Daily : series.Hourly;
             var candles = new List<ChartCandle>(all.Count);
             foreach (Candle c in all)
@@ -24,24 +37,35 @@ namespace Tycoon.Screens
                 string label = range == ChartRange.Day ? c.Hour + ":00" : Label(c.Date, range == ChartRange.Year);
                 candles.Add(new ChartCandle(label, c.Open / 10000.0, c.High / 10000.0, c.Low / 10000.0, c.Close / 10000.0, c.Volume));
             }
-            string period = "past " + range.ToString().ToLowerInvariant();
-            return ChartBuilder.Candles(title, period, candles, shown.Count, width, height, textSize);
+            return candles;
+        }
+
+        /// <summary>Net worth at the start of each month, or each day while there are only a few months.</summary>
+        public static Drawing Worth(WorthView worth, float width, float height, float textSize)
+        {
+            bool months = worth.Months.Count > 4;
+            var labels = new List<string>();
+            var values = new List<double>();
+            foreach (WorthPoint point in months ? worth.Months : worth.Days)
+            {
+                labels.Add(Label(point.Date, months));
+                values.Add(point.Worth.Cents / 100.0);
+            }
+            labels.Add("Today");
+            values.Add(worth.Now.Cents / 100.0);
+            return ChartBuilder.Dollars("Net worth", labels, values, width, height, textSize);
         }
 
         /// <summary>Inflation, unemployment and the base rate at the start of each month, as the public knew them.</summary>
-        public static async Task<Drawing> EconomyAsync(IGameService game, float width, float height, float textSize)
+        public static Drawing Economy(GameDate today, IReadOnlyList<PublishedFigure> rates, IReadOnlyList<PublishedFigure> inflation, IReadOnlyList<PublishedFigure> jobs,
+            float width, float height, float textSize)
         {
-            ClockView clock = await game.GetClockAsync();
-            IReadOnlyList<PublishedFigure> inflation = await game.GetPublishedAsync(MacroNewsKind.Inflation);
-            IReadOnlyList<PublishedFigure> jobs = await game.GetPublishedAsync(MacroNewsKind.Jobs);
-            IReadOnlyList<PublishedFigure> rates = await game.GetPublishedAsync(MacroNewsKind.RateDecision);
-
             var labels = new List<string>();
             var inflationLine = new List<double>();
             var jobsLine = new List<double>();
             var rateLine = new List<double>();
             GameDate month = inflation[0].Date;
-            while (month.DayNumber <= clock.Date.DayNumber)
+            while (month.DayNumber <= today.DayNumber)
             {
                 labels.Add(Label(month, true));
                 inflationLine.Add(KnownOn(inflation, month));

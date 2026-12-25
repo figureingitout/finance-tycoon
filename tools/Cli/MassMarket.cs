@@ -45,6 +45,15 @@ namespace Tycoon.Cli
 
             /// <summary>Has $20 billion, pushes one price up for a week and then sells.</summary>
             Pump = 8,
+
+            /// <summary>Each month moves into the twelve shares that fell most in four months, against the whole market.</summary>
+            Slumps = 9,
+
+            /// <summary>Jumps on every craze the hour it is in the news, and sells after two weeks or when it bursts.</summary>
+            Crazes = 10,
+
+            /// <summary>Owns only the shares that crazes form around, and evens them out every month.</summary>
+            WildMix = 11,
         }
 
         private sealed record Game(Trick Trick, double YearlyReturn, double Index, double IndexSwing, double WorstFall, double StockSwing, double Gap,
@@ -90,7 +99,12 @@ namespace Tycoon.Cli
                 ("Trading stays near normal", quiet.All(g => Within(g.Volume, 0.6, 1.6))),
             };
             foreach (Trick trick in tricks.Where(t => t > Trick.HoldBorrowed))
-                checks.Add(($"{trick} does not beat holding by more than 5% a year", Mean(games, trick) < hold + 0.05));
+            {
+                // Buying slumps is known to win by 6% to 9% a year, as patient bargain hunting should. It must not grow into more.
+                // Owning all the wild shares wins by about 10%, for six times the swings of the market.
+                double most = trick == Trick.Slumps ? 0.12 : trick == Trick.WildMix ? 0.16 : 0.05;
+                checks.Add(($"{trick} does not beat holding by more than {most:P0} a year", Mean(games, trick) < hold + most));
+            }
             foreach ((string name, bool passed) in checks) Console.WriteLine((passed ? "PASS  " : "FAIL  ") + name);
             return checks.All(c => c.Passed) ? 0 : 1;
         }
@@ -145,6 +159,11 @@ namespace Tycoon.Cli
             private readonly Trick _trick;
             private readonly Money _start;
             private readonly double[] _yesterday;
+            private readonly List<double>[] _closes;
+            private readonly double[] _parts;
+            private readonly List<double> _index = new();
+            private readonly List<int> _wanted = new();
+            private int _month;
             private readonly Dictionary<int, long> _until = new();
             private bool _bought;
 
@@ -153,6 +172,8 @@ namespace Tycoon.Cli
                 _world = world;
                 _trick = trick;
                 _yesterday = new double[world.Exchange.Listings.Count];
+                _closes = _yesterday.Select(_ => new List<double>()).ToArray();
+                _parts = _yesterday.Select(_ => 1.0).ToArray();
                 _start = Money.FromUnits(trick == Trick.Pump ? 20_000_000_000 : 1_000_000);
                 if (trick == Trick.None) return;
                 world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, _start));
@@ -179,9 +200,18 @@ namespace Tycoon.Cli
                 if (hour == GameClock.MarketCloseHour && !_world.Today.IsWeekend)
                 {
                     for (int i = 0; i < _yesterday.Length; i++) _yesterday[i] = (double)Listings[i].Last / Listings[i].PreviousClose - 1;
+                    for (int i = 0; i < _closes.Length; i++) _closes[i].Add(Listings[i].Last * _parts[i]);
+                    _index.Add(_world.Index.Value);
                 }
                 foreach (GameEvent item in news)
                 {
+                    if (item.Kind == GameEventKind.CompanyNews && item.Company.Kind == CompanyNewsKind.Split) _parts[item.Company.Company] *= (double)item.Company.Size.ToDecimal();
+                    if (_trick == Trick.Crazes && item.Kind == GameEventKind.CompanyNews)
+                    {
+                        int hot = item.Company.Company;
+                        if (item.Company.Kind == CompanyNewsKind.CrazeEnded) _until[hot] = 0;
+                        if (item.Company.Kind == CompanyNewsKind.CrazeBegan) _wanted.Add(hot);
+                    }
                     if (_trick != Trick.Results || item.Kind != GameEventKind.CompanyNews || item.Company.Kind != CompanyNewsKind.Results) continue;
                     double size = (double)item.Company.Size.ToDecimal();
                     if (Math.Abs(size) < 0.03) continue;
@@ -198,7 +228,20 @@ namespace Tycoon.Cli
                         for (int i = 0; i < 60; i++) Trade(i, TradeSide.Buy, SharesFor(i, _start.Cents / 100.0 / 62 * (_trick == Trick.Hold ? 1 : 1.6)));
                         break;
                     case Trick.Results:
-                        if (hour == 10) CloseDue();
+                    case Trick.Crazes:
+                        if (hour != 10) break;
+                        CloseDue();
+                        foreach (int hot in _wanted)
+                        {
+                            if (Trade(hot, TradeSide.Buy, SharesFor(hot, Equity / 4))) _until[hot] = _world.Today.DayNumber + 14;
+                        }
+                        _wanted.Clear();
+                        break;
+                    case Trick.WildMix:
+                        if (hour == 11 && _world.Today.Month != _month) BalanceWild();
+                        break;
+                    case Trick.Slumps:
+                        if (hour == 11 && _world.Today.Month != _month) BuySlumps();
                         break;
                     case Trick.Dividends:
                         if (hour == 10) CloseAll();
@@ -234,6 +277,33 @@ namespace Tycoon.Cli
                         else Trade(Target, TradeSide.Sell, Math.Min(Listings[Target].NormalVolume / 2, _world.Broker.SharesOf(Mine, Target)));
                         break;
                 }
+            }
+
+            private void BalanceWild()
+            {
+                _month = _world.Today.Month;
+                Rebalance(Enumerable.Range(0, _closes.Length).Where(i => _world.Companies.Companies[i].Settings.Hype > Fix.Zero).ToArray());
+            }
+
+            private void BuySlumps()
+            {
+                const int Lookback = 85, Picks = 12;
+                _month = _world.Today.Month;
+                if (_index.Count < Lookback + 5) return;
+                double market = _index[^1] / _index[^Lookback];
+                int[] picks = Enumerable.Range(0, _closes.Length).OrderBy(i => _closes[i][^1] / _closes[i][^Lookback] / market).Take(Picks).ToArray();
+                Rebalance(picks);
+            }
+
+            private void Rebalance(int[] picks)
+            {
+                double each = Equity * 0.98 / picks.Length;
+                for (int i = 0; i < _closes.Length; i++)
+                {
+                    long extra = _world.Broker.SharesOf(Mine, i) - (picks.Contains(i) ? SharesFor(i, each) : 0);
+                    if (extra > 0) Trade(i, TradeSide.Sell, extra);
+                }
+                foreach (int i in picks) Trade(i, TradeSide.Buy, SharesFor(i, each) - _world.Broker.SharesOf(Mine, i));
             }
 
             private void CloseDue()

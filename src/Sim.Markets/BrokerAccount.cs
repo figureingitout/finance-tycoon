@@ -169,7 +169,9 @@ namespace Tycoon.Sim.Markets
         public Money GainsTaken { get; internal set; }
         public Money DividendsPaid { get; internal set; }
         public Money CostsPaid { get; internal set; }
-        internal long LastOrder;
+
+        /// <summary>The number given to the newest order.</summary>
+        public long LastOrder { get; internal set; }
 
         internal void Sync(StateSync s)
         {

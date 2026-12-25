@@ -19,6 +19,7 @@ internal sealed class TestPack : IPackFiles
         ["life.json"] = File.ReadAllText(Path.Combine(Folder, "life.json")),
         ["tax.json"] = File.ReadAllText(Path.Combine(Folder, "tax.json")),
         ["macro.json"] = File.ReadAllText(Path.Combine(Folder, "macro.json")),
+        ["look.json"] = File.ReadAllText(Path.Combine(Folder, "look.json")),
         ["companies.json"] = File.ReadAllText(Path.Combine(Folder, "companies.json")),
     };
 

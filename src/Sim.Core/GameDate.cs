@@ -71,6 +71,11 @@ namespace Tycoon.Sim.Core
         public static bool operator <=(GameDate a, GameDate b) => a.DayNumber <= b.DayNumber;
         public static bool operator >=(GameDate a, GameDate b) => a.DayNumber >= b.DayNumber;
 
+        private static readonly string[] Months = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
+
+        /// <summary>For people to read, such as "Mar 14, 2028".</summary>
+        public string Words => Months[Month - 1] + " " + Day.ToString(CultureInfo.InvariantCulture) + ", " + Year.ToString(CultureInfo.InvariantCulture);
+
         public override string ToString() => string.Format(CultureInfo.InvariantCulture, "{0:0000}-{1:00}-{2:00}", Year, Month, Day);
     }
 }

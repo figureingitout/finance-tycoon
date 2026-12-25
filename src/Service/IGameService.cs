@@ -32,6 +32,21 @@ namespace Tycoon.Service
         /// <summary>One listed company, or null if there is none with that ID.</summary>
         ValueTask<CompanyView?> GetCompanyAsync(string id);
         ValueTask<PortfolioView> GetPortfolioAsync();
+        ValueTask<WorthView> GetWorthAsync();
+
+        /// <summary>One kind of news, newest first.</summary>
+        ValueTask<IReadOnlyList<NewsItem>> GetNewsAsync(NewsGroup group);
+
+        /// <summary>What is due in the next weeks, soonest first.</summary>
+        ValueTask<IReadOnlyList<ComingUpView>> GetComingUpAsync();
+        ValueTask<JournalView> GetJournalAsync();
+
+        /// <summary>Writes in the journal why a trade was made. Never changes the game.</summary>
+        /// <returns>False if that trade is no longer on record.</returns>
+        ValueTask<bool> NoteTradeAsync(string trade, TradeReason reason, string text);
+
+        /// <summary>Writes why the newest order was placed, for every trade it leads to.</summary>
+        ValueTask<bool> NoteNewestOrderAsync(TradeReason reason, string text);
 
         /// <summary>Every published figure of one kind, oldest first.</summary>
         ValueTask<IReadOnlyList<PublishedFigure>> GetPublishedAsync(MacroNewsKind kind);
@@ -55,7 +70,9 @@ namespace Tycoon.Service
         GameSpeed Speed { get; set; }
 
         /// <summary>Runs every hour up to the next quarter, with no shortcuts.</summary>
-        void SkipToNextQuarter();
+        /// <param name="stopWhenNeeded">Stop early if something needs the player.</param>
+        /// <returns>What happened in between.</returns>
+        AwayReport SkipToNextQuarter(bool stopWhenNeeded = false);
     }
 
     public readonly struct ClockView

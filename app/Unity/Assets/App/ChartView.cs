@@ -15,7 +15,6 @@ namespace Tycoon.App
 
         public ChartView()
         {
-            style.flexGrow = 1;
             style.overflow = Overflow.Hidden;
             generateVisualContent += Paint;
             RegisterCallback<GeometryChangedEvent>(_ => Rebuild());

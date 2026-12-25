@@ -15,18 +15,20 @@ namespace Tycoon.Content
         /// <summary>The pack layout this version of the game reads.</summary>
         public const int Format = 1;
 
-        private EraPack(string id, string name, string version, WorldSettings settings)
+        private EraPack(string id, string name, string version, WorldSettings settings, EraLook look)
         {
             Id = id;
             Name = name;
             Version = version;
             Settings = settings;
+            Look = look;
         }
 
         public string Id { get; }
         public string Name { get; }
         public string Version { get; }
         public WorldSettings Settings { get; }
+        public EraLook Look { get; }
 
         /// <summary>Loads a pack, or throws <see cref="PackException"/> listing everything wrong with it.</summary>
         public static EraPack Load(IPackFiles files)
@@ -84,6 +86,7 @@ namespace Tycoon.Content
             LifeSettings? life = null;
             TaxRules? tax = null;
             CompaniesSettings? companies = null;
+            EraLook? look = null;
             FieldReader? list = pack.Section("files");
             if (list != null)
             {
@@ -95,11 +98,13 @@ namespace Tycoon.Content
                 if (file != null) tax = TaxPack.Read(files, file, problems);
                 file = PlainName(list, "companies");
                 if (file != null) companies = CompaniesPack.Read(files, file, problems);
+                file = PlainName(list, "look");
+                if (file != null) look = EraLook.Read(files, file, companies, problems);
                 list.RejectUnknownFields();
             }
             pack.RejectUnknownFields();
-            return macro == null || life == null || tax == null || companies == null ? null
-                : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax, companies));
+            return macro == null || life == null || tax == null || companies == null || look == null ? null
+                : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax, companies), look);
         }
 
         private static string? PlainName(FieldReader list, string field)

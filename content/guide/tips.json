@@ -1,0 +1,52 @@
+{
+  "tips": [
+    {
+      "id": "clock",
+      "screen": "portfolio",
+      "title": "Time",
+      "text": "The buttons at the top pause time, run it at normal speed or run it five times faster. The arrow skips to the next quarter."
+    },
+    {
+      "id": "explain",
+      "screen": "portfolio",
+      "title": "Lost?",
+      "text": "The question mark at the top right explains any screen in plain words."
+    },
+    {
+      "id": "pick",
+      "screen": "market",
+      "title": "Where to begin",
+      "text": "Open any company to look around. Looking is free, and nothing is bought until you confirm."
+    },
+    {
+      "id": "figures",
+      "screen": "company",
+      "title": "Small circles",
+      "text": "Tap a figure with a small circle to read what it means."
+    },
+    {
+      "id": "first_order",
+      "screen": "order",
+      "title": "Your first trade",
+      "text": "Start small. Pick a number of shares, look at the cost below, then confirm. You can sell again whenever the market is open."
+    },
+    {
+      "id": "review",
+      "screen": "journal",
+      "title": "Why write it down?",
+      "text": "A note takes a second. When you sell, you can see which of your reasons worked."
+    },
+    {
+      "id": "chance",
+      "screen": "work",
+      "title": "Chances",
+      "text": "Applying is free. If they choose someone else, that job opens again later."
+    },
+    {
+      "id": "aside",
+      "screen": "taxes",
+      "title": "No surprises",
+      "text": "With setting aside switched on, tax money is put away each week."
+    }
+  ]
+}

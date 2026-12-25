@@ -182,9 +182,12 @@ public sealed class CloudTests : IDisposable
 
     private GameSession Session(string name) => new(TestPack.Modern, new SaveStore(Path.Combine(_root, name)), name, () => 5_000, Path.Combine(_root, name + "-shared"), _cloud);
 
+    private static async Task<Page> Show(GameSession session) =>
+        (await new AppScreens(session, new DeviceSettings { Tips = false }, PageTests.Guide, new AppTools()).BuildAsync()).Page;
+
     private static async Task<string> Tap(GameSession session, string key, string label)
     {
-        Page page = await new GamePages(session, () => 1).BuildAsync(PageTab.Life);
+        Page page = await Show(session);
         return await page.Items.Single(i => i.Key == key).Buttons.Single(b => b.Label == label).Run();
     }
 
@@ -224,11 +227,11 @@ public sealed class CloudTests : IDisposable
         phone.Pause();
         tablet.Pause();
         Assert.Equal(OpenRunState.Diverged, tablet.OpenRun);
-        Assert.Contains((await new GamePages(tablet, () => 1).BuildAsync(PageTab.Life)).Items, i => i.Key == "diverged");
+        Assert.Contains((await Show(tablet)).Items, i => i.Key == "diverged");
         tablet.Close();
-        Page page = await new GamePages(tablet, () => 1).BuildAsync(PageTab.Life);
-        Assert.Contains("Game date 2027-01-07", page.Items.Single(i => i.Key == "conflict 1 here").Detail);
-        Assert.Contains("Game date 2027-01-04", page.Items.Single(i => i.Key == "conflict 1 cloud").Detail);
+        Page page = await Show(tablet);
+        Assert.Contains("Game date Jan 7, 2027", page.Items.Single(i => i.Key == "conflict 1 here").Words);
+        Assert.Contains("Game date Jan 4, 2027", page.Items.Single(i => i.Key == "conflict 1 cloud").Words);
         Assert.Equal("Both copies are kept, as two runs.", await Tap(tablet, "conflict 1 both", "Keep both"));
         Assert.Empty(tablet.Conflicts);
         Assert.Equal(2, tablet.Slots().Count(s => s.Header != null));
@@ -240,7 +243,7 @@ public sealed class CloudTests : IDisposable
         _cloud.IsReady = false;
         GameSession phone = Session("phone");
         phone.Update(16);
-        Assert.Contains((await new GamePages(phone, () => 1).BuildAsync(PageTab.Life)).Items, i => i.Title == "iCloud sync: waiting");
+        Assert.Contains((await Show(phone)).Items, i => i.Words.StartsWith("iCloud sync: waiting", StringComparison.Ordinal));
         phone.Start(5, new RunRules());
         phone.Pause();
         Assert.Single(_cloud.Files);

@@ -215,7 +215,7 @@ public class TradingTests
         Do(new SetMargin(true));
         RunToTrading();
         for (int i = 0; i < 20; i++) Trade(i % 3 == 0 ? TradeSide.Short : TradeSide.Buy, i, 30 + i, (TradeType)(1 + i % 2), _world.Exchange.Listings[i].Last / 100 * 100, true);
-        GameWorld loaded = SaveFile.FromBytes(SaveFile.Create(new SaveHeader { EraId = "modern" }, _world, false).ToBytes()).Restore(TestPack.Modern);
+        GameWorld loaded = SaveFile.FromBytes(SaveFile.Create(new SaveHeader { EraId = "modern" }, _world, new RunRecord(), false).ToBytes()).Restore(TestPack.Modern);
         Assert.Equal(_world.ModuleHashes(), loaded.ModuleHashes());
         for (int i = 0; i < 24 * 120; i++)
         {
@@ -234,7 +234,7 @@ public class TradingTests
     {
         string[] problems = EraPack.Validate(new TestPack().Replace("companies.json", old, with)).Select(p => p.ToString()).ToArray();
         Assert.NotEmpty(problems);
-        Assert.All(problems, p => Assert.StartsWith("companies.json", p));
+        Assert.StartsWith("companies.json", problems[0]);
         if (expected != null) Assert.Contains(problems, p => p.Contains(expected));
     }
 

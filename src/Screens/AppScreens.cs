@@ -1,0 +1,274 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Tycoon.Content;
+using Tycoon.Service;
+using Tycoon.Sim.Core;
+
+namespace Tycoon.Screens
+{
+    /// <summary>The date and the time buttons.</summary>
+    public sealed class ClockBar
+    {
+        public string Date = "";
+        public string Note = "";
+        public PageButton Pause = null!;
+        public PageButton Skip = null!;
+        public List<PageButton> Buttons { get; } = new List<PageButton>();
+    }
+
+    /// <summary>Everything on the screen at one moment.</summary>
+    public sealed class AppFrame
+    {
+        /// <summary>Null on the start screen.</summary>
+        public ClockBar? Clock;
+        public Page Page = new Page();
+        public Page? Sheet;
+
+        /// <summary>Empty on the start screen.</summary>
+        public List<PageButton> Tabs { get; } = new List<PageButton>();
+
+        /// <summary>True if this page is better sideways. Only then may the phone turn.</summary>
+        public bool CanTurn;
+
+        /// <summary>Something that just happened to the player, such as a payday or a finished trade. Empty most of the time.</summary>
+        public string News = "";
+    }
+
+    /// <summary>What the app can do that the screens cannot do themselves.</summary>
+    public sealed class AppTools
+    {
+        /// <summary>Gives a different number for each new run.</summary>
+        public Func<ulong> NewSeed = () => 1;
+        public Func<string>? SelfTest;
+        public string Version = "";
+    }
+
+    /// <summary>
+    /// The whole app apart from drawing: where the player is, and what every screen says and does. The phone draws
+    /// the frames it builds, and the tests tap them.
+    /// </summary>
+    public sealed class AppScreens
+    {
+        private readonly ScreenKit _kit;
+        private readonly AppTools _tools;
+        private readonly StartScreens _start;
+        private readonly MarketScreens _market;
+        private readonly OrderScreens _orders;
+        private readonly PortfolioScreens _portfolio;
+        private readonly JournalScreens _journal;
+        private readonly LifeScreens _life;
+        private readonly PlaceScreens _places;
+        private readonly HelpScreens _help;
+        private readonly AwayScreens _away;
+        private LocalGameService? _shown;
+        private string _counted = "";
+        private NewsItem? _newest;
+        private long _millisecondsPlayed;
+
+        public AppScreens(GameSession session, DeviceSettings settings, GuideBook guide, AppTools tools)
+        {
+            _kit = new ScreenKit(session, settings, guide);
+            _tools = tools;
+            _start = new StartScreens(_kit, tools);
+            _market = new MarketScreens(_kit);
+            _orders = new OrderScreens(_kit);
+            _portfolio = new PortfolioScreens(_kit);
+            _journal = new JournalScreens(_kit);
+            _life = new LifeScreens(_kit);
+            _places = new PlaceScreens(_kit);
+            _help = new HelpScreens(_kit, tools);
+            _away = new AwayScreens(_kit);
+        }
+
+        /// <summary>True while game time should wait, because the player is reading or deciding.</summary>
+        public bool HoldsTime => _kit.Session.Game != null && (_kit.Session.Away != null || (_kit.Settings.HoldTime && _kit.Nav.Sheet.Length > 0));
+
+        /// <summary>Call every frame, for the play statistics.</summary>
+        public void Played(int milliseconds)
+        {
+            _millisecondsPlayed += milliseconds;
+            if (_millisecondsPlayed < 10_000) return;
+            string speed = _kit.Session.Game == null ? "start screen" : HoldsTime || _kit.Game.Speed == GameSpeed.Paused ? "paused" : _kit.Game.Speed == GameSpeed.Fast ? "5x" : "1x";
+            _kit.Settings.Count("time " + speed, _millisecondsPlayed / 1000);
+            _millisecondsPlayed %= 1000;
+        }
+
+        /// <summary>Opens a place from outside, for tests and pictures.</summary>
+        public void Show(string place) => _kit.Nav.Go(place);
+        public void ShowSheet(string sheet) => _kit.Nav.Open(sheet);
+        internal string Here => _kit.Nav.Sheet.Length > 0 ? _kit.Nav.Sheet : _kit.Nav.Here;
+
+        public async Task<AppFrame> BuildAsync()
+        {
+            LocalGameService? game = _kit.Session.Game;
+            if (game != _shown)
+            {
+                _shown = game;
+                _kit.Nav.Reset();
+                _orders.Reset();
+                _market.Reset();
+                _newest = game == null ? null : Newest(await game.GetNewsAsync(NewsGroup.You));
+            }
+            var frame = new AppFrame();
+            if (game == null)
+            {
+                frame.Page = _start.Build();
+            }
+            else
+            {
+                string place = _kit.Nav.Here;
+                frame.Page = await BuildPageAsync(place);
+                frame.Clock = await ClockAsync(game);
+                foreach (AppTab tab in Enum.GetValues(typeof(AppTab)))
+                {
+                    AppTab target = tab;
+                    PageButton button = PageButton.Do(tab.ToString(), tab.ToString(), () => { _kit.Nav.Pick(target); return ""; });
+                    button.Selected = tab == _kit.Nav.Tab;
+                    frame.Tabs.Add(button);
+                }
+                frame.News = await NewsAsync(game);
+                frame.CanTurn = NameOf(place) == "chart" && _kit.Nav.Sheet.Length == 0;
+            }
+
+            string sheet = _kit.Nav.Sheet;
+            if (_kit.Session.Away != null && sheet.Length == 0)
+            {
+                frame.Sheet = await _away.BuildAsync(_kit.Session.Away);
+                frame.Sheet.Screen = "away";
+                frame.Sheet.Help = PageButton.Do("Close", "Close the summary", () => { _kit.Session.Away = null; return ""; });
+            }
+            else if (sheet.Length > 0)
+            {
+                frame.Sheet = await BuildPageAsync(sheet);
+                PageButton? help = frame.Sheet.Help;
+                if (help != null) frame.Sheet.Actions("explain", new PageButton("Explain this", help.Spoken, help.Run, ButtonStyle.Quiet));
+                frame.Sheet.Help = PageButton.Do("Close", "Close", () => { _kit.Nav.CloseSheet(); return ""; });
+            }
+            CountOpened(frame);
+            return frame;
+        }
+
+        /// <summary>The newest thing the player should hear about that was not said before. A summary of skipped time says it all itself.</summary>
+        private async Task<string> NewsAsync(LocalGameService game)
+        {
+            NewsItem? newest = Newest(await game.GetNewsAsync(NewsGroup.You));
+            if (newest == null || (_newest != null && newest.Date == _newest.Date && newest.Text == _newest.Text)) return "";
+            _newest = newest;
+            return _kit.Session.Away != null ? "" : newest.Text;
+        }
+
+        private static NewsItem? Newest(IReadOnlyList<NewsItem> news)
+        {
+            foreach (NewsItem item in news)
+            {
+                if (item.Kind != NoticeKind.Quiet) return item;
+            }
+            return null;
+        }
+
+        private void CountOpened(AppFrame frame)
+        {
+            string open = frame.Sheet != null ? frame.Sheet.Screen : frame.Page.Screen;
+            string at = (frame.Sheet != null ? "sheet " : "") + open + " " + Here;
+            if (at == _counted) return;
+            _counted = at;
+            _kit.Settings.Count((frame.Sheet != null && (open == "term" || open == "explain" || open == "glossary") ? "help " : "screen ") + open);
+        }
+
+        private static string NameOf(string place) => place.IndexOf(':') < 0 ? place : place.Substring(0, place.IndexOf(':'));
+
+        private async Task<Page> BuildPageAsync(string place)
+        {
+            string name = NameOf(place), about = name.Length == place.Length ? "" : place.Substring(name.Length + 1);
+            var page = new Page { Screen = name, Subject = place, Returned = place == _kit.Nav.Here && _kit.Nav.Returned };
+            if (_kit.Nav.CanGoBack && place == _kit.Nav.Here) page.Back = PageButton.Do("Back", "Back", () => { _kit.Nav.Back(); return ""; });
+            if (_kit.Guide.Screen(name) != null) page.Help = _kit.Sheet("?", "Explain this screen", "explain:" + name);
+            if (place == _kit.Nav.Here) AddProblems(page);
+            AddTip(page, name);
+            switch (name)
+            {
+                case "market": await _market.AddMarketAsync(page); break;
+                case "company": await _market.AddCompanyAsync(page, about); break;
+                case "chart": await _market.AddChartAsync(page, about); break;
+                case "statement": await _market.AddStatementAsync(page, about); break;
+                case "book": await _market.AddBookAsync(page, about); break;
+                case "economy": await _market.AddEconomyAsync(page); break;
+                case "order": await _orders.AddAsync(page, about); break;
+                case "portfolio": await _portfolio.AddPortfolioAsync(page); break;
+                case "worth": await _portfolio.AddWorthAsync(page); break;
+                case "coming": await _portfolio.AddComingAsync(page); break;
+                case "orders": await _portfolio.AddOrdersAsync(page); break;
+                case "money": await _portfolio.AddMoneyAsync(page); break;
+                case "journal": await _journal.AddJournalAsync(page); break;
+                case "trade": await _journal.AddTradeAsync(page, about); break;
+                case "property": await _places.AddPropertyAsync(page); break;
+                case "companies": await _places.AddCompaniesAsync(page); break;
+                case "news": await _places.AddNewsAsync(page); break;
+                case "profile": await _life.AddProfileAsync(page); break;
+                case "work": await _life.AddWorkAsync(page); break;
+                case "study": await _life.AddStudyAsync(page); break;
+                case "living": await _life.AddLivingAsync(page); break;
+                case "debts": await _life.AddDebtsAsync(page); break;
+                case "taxes": await _life.AddTaxesAsync(page); break;
+                case "settings": await _help.AddSettingsAsync(page); break;
+                case "statistics": _help.AddStatistics(page); break;
+                case "help": await _help.AddHelpAsync(page); break;
+                case "glossary": _help.AddGlossary(page); break;
+                case "explain": _help.AddExplain(page, about); break;
+                case "term": _help.AddTerm(page, about); break;
+                case "warning": _help.AddWarning(page); break;
+                default: throw new ArgumentOutOfRangeException(nameof(place), place);
+            }
+            return page;
+        }
+
+        private void AddProblems(Page page)
+        {
+            GameSession session = _kit.Session;
+            if (session.SaveProblem.Length > 0)
+                page.Add("save-problem", new CardItem { Kind = CardKind.Alert, Title = session.SaveProblem, Detail = "Free up space on this device. The game keeps trying." });
+            if (session.OpenRun == OpenRunState.NewerInCloud)
+            {
+                var card = page.Add("newer", new CardItem { Kind = CardKind.Alert, Title = "This run is further along on another device", Detail = "Playing on here starts a second version of it." });
+                card.Actions.Add(PageButton.Do("Use the newer one", "Switch to the newer copy from iCloud", session.OpenNewer, ButtonStyle.Main));
+            }
+            else if (session.OpenRun == OpenRunState.Diverged)
+            {
+                var card = page.Add("diverged", new CardItem { Kind = CardKind.Alert, Title = "This run was also played on another device", Detail = "Choose which one to keep on the list of runs." });
+                card.Actions.Add(PageButton.Do("All runs", "Save and go to the list of runs", () => { session.Close(); return ""; }));
+            }
+        }
+
+        /// <summary>The first tip for this screen that the player has not seen.</summary>
+        private void AddTip(Page page, string screen)
+        {
+            if (!_kit.Settings.Tips) return;
+            GuideTip? tip = _kit.Guide.Tips.Find(item => item.Screen == screen && !_kit.Settings.HasSeenTip(item.Id));
+            if (tip == null) return;
+            var card = page.Add("tip " + tip.Id, new CardItem { Title = tip.Title, Detail = tip.Text });
+            card.Actions.Add(PageButton.Do("Got it", "Got it", () => { _kit.Settings.SeeTip(tip.Id); return ""; }));
+            card.Actions.Add(PageButton.Do("No more tips", "Turn off all tips", () => { _kit.Settings.Tips = false; return "Tips are off. You can turn them on again in Settings."; }, ButtonStyle.Quiet));
+        }
+
+        private async Task<ClockBar> ClockAsync(LocalGameService game)
+        {
+            ClockView clock = await game.GetClockAsync();
+            var bar = new ClockBar { Date = clock.Date.Words, Note = clock.StockMarketOpen ? "Market open" : "Market closed" };
+            bar.Pause = Speed(game, "Pause", "Pause time", GameSpeed.Paused);
+            bar.Buttons.Add(bar.Pause);
+            bar.Buttons.Add(Speed(game, "1x", "Normal speed", GameSpeed.Normal));
+            bar.Buttons.Add(Speed(game, "5x", "Five times speed", GameSpeed.Fast));
+            bar.Skip = PageButton.Do("Skip", "Skip to the next quarter", () => _away.Skip());
+            bar.Buttons.Add(bar.Skip);
+            return bar;
+        }
+
+        private static PageButton Speed(LocalGameService game, string label, string spoken, GameSpeed speed)
+        {
+            PageButton button = PageButton.Do(label, spoken, () => { game.Speed = speed; return ""; });
+            button.Selected = game.Speed == speed;
+            return button;
+        }
+    }
+}

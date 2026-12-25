@@ -207,6 +207,14 @@ namespace Tycoon.Service
             return Try(() => { _store.Export(Slot, Path.Combine(_sharedFolder, file)); return "Saved a copy named " + file + "."; });
         }
 
+        /// <summary>Writes some text where the player can find it.</summary>
+        public string SaveText(string file, string text) => Try(() =>
+        {
+            Directory.CreateDirectory(_sharedFolder);
+            File.WriteAllText(Path.Combine(_sharedFolder, file), text);
+            return "Saved as " + file + ", in this game's folder in the Files app.";
+        });
+
         /// <summary>Names of save files waiting in the shared folder.</summary>
         public IReadOnlyList<string> Copies()
         {

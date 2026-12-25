@@ -24,9 +24,10 @@ namespace Tycoon.Sim.Life
 
         /// <summary>An unpaid living cost this old means moving to the free option.</summary>
         public const int DaysUntilDowngrade = 60;
-        private const int StepHour = 6;
+        public const int StepHour = 6;
+        private const string SurpriseBill = "Surprise bill";
         private const int PayPeriod = 14;
-        private const int DebtDay = 20;
+        public const int DebtDay = 20;
         private const int AccountantDay = 5;
         private const int EventDay = 12;
         private const int SafeStartDays = 60;
@@ -204,7 +205,7 @@ namespace Tycoon.Sim.Life
                 if (!_rng.Chance(OfferChance(person, job)))
                 {
                     person.TurnedDown.Add(new Application(job.Id, today.AddDays(DaysUntilReapply(job))));
-                    notices.Add(new Notice(person.Actor, NoticeKind.Info, job.Title + ": they chose someone else. You can apply again in " + DaysUntilReapply(job) + " days."));
+                    notices.Add(new Notice(person.Actor, NoticeKind.Info, job.Title + ": they chose someone else. You can apply again in " + DaysUntilReapply(job) + " days.", NoticeTopic.Work));
                     continue;
                 }
                 LeaveJob(person, today, Money.Zero);
@@ -213,7 +214,7 @@ namespace Tycoon.Sim.Life
                 person.JobStarted = person.PaidThrough = today;
                 person.Applications.Clear();
                 ShrinkPlans(person);
-                notices.Add(new Notice(person.Actor, NoticeKind.Info, "You got the job: " + job.Title + ", " + person.YearlyPay + " a year. You start today."));
+                notices.Add(new Notice(person.Actor, NoticeKind.Info, "You got the job: " + job.Title + ", " + person.YearlyPay + " a year. You start today.", NoticeTopic.Work));
                 return;
             }
         }
@@ -222,7 +223,7 @@ namespace Tycoon.Sim.Life
         {
             if (person.Job.Length == 0) return;
             Money received = PayGross(person, EarnedPay(person, today));
-            if (received > Money.Zero) notices.Add(new Notice(person.Actor, NoticeKind.Income, "Payday: " + received + " after tax."));
+            if (received > Money.Zero) notices.Add(new Notice(person.Actor, NoticeKind.Income, "Payday: " + received + " after tax.", NoticeTopic.Work, received));
         }
 
         /// <summary>Pay for the days since the last paycheck, which this counts as paid.</summary>
@@ -265,7 +266,7 @@ namespace Tycoon.Sim.Life
             Money most = job.YearlyPay * WageLevel * HighestPayOverMarket;
             Fix raise = Fix.Max(Fix.Zero, _macro.WageGrowth) + HighestRaise * FitFor(person, job) * Efficiency(person);
             person.YearlyPay = Money.Max(before, Money.Min(most, before * (Fix.One + raise)));
-            if (person.YearlyPay > before) notices.Add(new Notice(person.Actor, NoticeKind.Info, "You got a raise. You now earn " + person.YearlyPay + " a year."));
+            if (person.YearlyPay > before) notices.Add(new Notice(person.Actor, NoticeKind.Info, "You got a raise. You now earn " + person.YearlyPay + " a year.", NoticeTopic.Work));
         }
 
         private void RollLayoff(Person person, GameDate today, List<Notice> notices)
@@ -275,7 +276,7 @@ namespace Tycoon.Sim.Life
             Fix risk = _settings.LayoffChance * (_macro.Unemployment / _normalUnemployment) * (Fix.One + (Fix.One - FitFor(person, job)) * Fix.FromInt(3));
             if (!_rng.Chance(Fix.Min(Fix.Ratio(1, 4), risk))) return;
             LeaveJob(person, today, person.YearlyPay * Fix.Ratio(1, PaysPerYear));
-            notices.Add(new Notice(person.Actor, NoticeKind.Urgent, "You were laid off as " + job.Title + ". You got two weeks of extra pay. Other jobs are open now."));
+            notices.Add(new Notice(person.Actor, NoticeKind.Urgent, "You were laid off as " + job.Title + ". You got two weeks of extra pay. Other jobs are open now.", NoticeTopic.Work));
         }
 
         /// <summary>How much gets done in an hour, from about half when worn out to 1 when rested.</summary>
@@ -376,7 +377,7 @@ namespace Tycoon.Sim.Life
                 earned += DoSideWork(person, i, side.WeeklyHours, luck);
                 load += Fix.FromInt(side.WeeklyHours) * work.Strain;
             }
-            if (earned > Money.Zero) notices.Add(new Notice(person.Actor, NoticeKind.Income, "Side work brought in " + earned + " this week."));
+            if (earned > Money.Zero) notices.Add(new Notice(person.Actor, NoticeKind.Income, "Side work brought in " + earned + " this week.", NoticeTopic.Work, earned));
 
             Study(person, notices);
             Fix rested = Fix.Clamp((Fix.FromInt(WakingHours) - load) * EnergyPerFreeHour + comfort, Fix.FromInt(5), Hundred);
@@ -417,7 +418,7 @@ namespace Tycoon.Sim.Life
             person.Course = "";
             person.CourseHoursDone = Fix.Zero;
             person.StudyHours = 0;
-            notices.Add(new Notice(person.Actor, NoticeKind.Info, "You finished " + course.Name + "."));
+            notices.Add(new Notice(person.Actor, NoticeKind.Info, "You finished " + course.Name + ".", NoticeTopic.Study));
         }
 
         private void StepMonth(Person person, GameDate today, List<Notice> notices)
@@ -443,7 +444,7 @@ namespace Tycoon.Sim.Life
                 if (item.Kind == LifeEventKind.Energy)
                 {
                     person.Energy = Fix.Clamp(person.Energy + Fix.FromInt(item.EnergyChange), Fix.Zero, Hundred);
-                    notices.Add(new Notice(person.Actor, NoticeKind.Info, item.Text));
+                    notices.Add(new Notice(person.Actor, NoticeKind.Info, item.Text, NoticeTopic.Other));
                     return;
                 }
                 long whole = item.LowCost.Cents / 100 + _rng.NextBelow((item.HighCost - item.LowCost).Cents / 100 + 1);
@@ -451,12 +452,12 @@ namespace Tycoon.Sim.Life
                 if (item.Kind == LifeEventKind.Gift)
                 {
                     _ledger.Transfer(_outside, person.Cash, amount);
-                    notices.Add(new Notice(person.Actor, NoticeKind.Income, item.Text + " You received " + amount + "."));
+                    notices.Add(new Notice(person.Actor, NoticeKind.Income, item.Text + " You received " + amount + ".", NoticeTopic.Other, amount));
                 }
                 else
                 {
-                    notices.Add(new Notice(person.Actor, NoticeKind.Payment, item.Text + " It cost " + amount + "."));
-                    Charge(person, "Surprise bill", "", amount, Money.Zero, today, notices);
+                    notices.Add(new Notice(person.Actor, NoticeKind.Payment, item.Text + " It cost " + amount + ".", NoticeTopic.Living, amount));
+                    Charge(person, SurpriseBill, "", amount, Money.Zero, today, notices);
                 }
                 return;
             }
@@ -480,7 +481,7 @@ namespace Tycoon.Sim.Life
                 if (!Spend(person, _settings.AccountantMonthlyCost * _macro.PriceLevel, Money.Zero))
                 {
                     person.Accountant = false;
-                    notices.Add(new Notice(person.Actor, NoticeKind.Urgent, "Your accountant stopped working for you because the monthly fee could not be paid."));
+                    notices.Add(new Notice(person.Actor, NoticeKind.Urgent, "Your accountant stopped working for you because the monthly fee could not be paid.", NoticeTopic.Taxes));
                 }
             }
             if (today.Day == DebtDay)
@@ -506,11 +507,18 @@ namespace Tycoon.Sim.Life
         /// <summary>Pays a bill, or adds it to the overdue list with one late fee.</summary>
         private void Charge(Person person, string name, string livingKind, Money cost, Money salesTax, GameDate today, List<Notice> notices)
         {
-            if (cost <= Money.Zero || Spend(person, cost, salesTax)) return;
+            if (cost <= Money.Zero) return;
+            if (Spend(person, cost, salesTax))
+            {
+                // A surprise bill was already announced.
+                if (livingKind.Length > 0) notices.Add(new Notice(person.Actor, NoticeKind.Quiet, name + " paid.", NoticeTopic.Living, cost + salesTax));
+                else if (name != SurpriseBill) notices.Add(new Notice(person.Actor, NoticeKind.Quiet, name + " paid.", NoticeTopic.Debts, cost));
+                return;
+            }
             Money fee = cost * _settings.LateBillFee;
             person.Overdue.Add(new OverdueBill { Name = name, LivingKind = livingKind, Owed = cost + salesTax + fee, SalesTax = salesTax, Since = today });
             notices.Add(new Notice(person.Actor, NoticeKind.Urgent, name + ": you could not pay " + (cost + salesTax) + ". A late fee of " + fee
-                + " was added. It is paid as soon as you have the money."));
+                + " was added. It is paid as soon as you have the money.", livingKind.Length > 0 ? NoticeTopic.Living : NoticeTopic.Debts, cost + salesTax));
         }
 
         /// <summary>Pays the whole amount or nothing.</summary>
@@ -545,7 +553,7 @@ namespace Tycoon.Sim.Life
                 person.Living[index] = free.Id;
                 ShrinkPlans(person);
                 notices.Add(new Notice(person.Actor, NoticeKind.Urgent, bill.Name + " went unpaid for " + DaysUntilDowngrade + " days. You now have: " + free.Name
-                    + ". It is free, and you can change it whenever you like."));
+                    + ". It is free, and you can change it whenever you like.", NoticeTopic.Living));
             }
         }
 

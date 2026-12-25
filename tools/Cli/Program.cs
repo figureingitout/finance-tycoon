@@ -21,7 +21,7 @@ const string Help = """
     tycoon lives <pack folder> [--seeds 200] [--years 10]
         Play many lives in four styles, from idle to skilled, and check that nobody gets stuck.
     tycoon market <pack folder> [--seeds 8] [--years 5]
-        Run the stock market with nine kinds of player and check that prices are believable and no trick beats it.
+        Run the stock market with a dozen kinds of player and check that prices are believable and no trick beats it.
     tycoon sample-save <pack folder> <file>
         Write the fixed sample save that every later version must still open.
     tycoon record <pack folder> <file> [--seed 1] [--years 10]
@@ -30,6 +30,8 @@ const string Help = """
         Play a replay again and check it gives the same result.
     tycoon render <pack folder> <output folder> [--seed 1] [--years 10]
         Draw the charts as SVG files.
+    tycoon screens <pack folder> <output folder> [--seed 1] [--years 4]
+        Play a sensible life, then write every screen as a web page. Run it from the repository folder.
     """;
 
 try
@@ -51,7 +53,7 @@ static async Task<int> RunAsync(string[] args)
     }
 
     var places = new List<string>();
-    var options = new Dictionary<string, int> { ["--seeds"] = args[0] == "market" ? 8 : 200, ["--years"] = args[0] switch { "run" => 30, "market" => 5, _ => 10 }, ["--seed"] = 1 };
+    var options = new Dictionary<string, int> { ["--seeds"] = args[0] == "market" ? 8 : 200, ["--years"] = args[0] switch { "run" => 30, "market" => 5, "screens" => 4, _ => 10 }, ["--seed"] = 1 };
     for (int i = 1; i < args.Length; i++)
     {
         if (!args[i].StartsWith("--", StringComparison.Ordinal))
@@ -65,15 +67,17 @@ static async Task<int> RunAsync(string[] args)
         options[args[i++]] = value;
     }
     int wanted = args[0] is "validate" or "run" or "lives" or "market" ? 1 : 2;
-    if (args[0] is not ("validate" or "run" or "lives" or "market" or "sample-save" or "record" or "replay" or "render") || places.Count != wanted)
+    if (args[0] is not ("validate" or "run" or "lives" or "market" or "sample-save" or "record" or "replay" or "render" or "screens") || places.Count != wanted)
         throw new ArgumentException(Help);
 
     var files = new FolderPackFiles(places[0]);
     if (args[0] == "validate")
     {
-        IReadOnlyList<PackProblem> problems = EraPack.Validate(files);
+        // A folder of help text is checked the same way.
+        bool guide = File.Exists(Path.Combine(places[0], "glossary.json"));
+        IReadOnlyList<PackProblem> problems = guide ? GuideBook.Validate(files) : EraPack.Validate(files);
         foreach (PackProblem problem in problems) Console.WriteLine(problem);
-        Console.WriteLine(problems.Count == 0 ? "The pack is good." : problems.Count + " problem(s) found.");
+        Console.WriteLine(problems.Count == 0 ? guide ? "The guide is good." : "The pack is good." : problems.Count + " problem(s) found.");
         return problems.Count == 0 ? 0 : 1;
     }
 
@@ -104,6 +108,9 @@ static async Task<int> RunAsync(string[] args)
             Console.WriteLine(outcome.Message);
             return outcome.Matched ? 0 : 1;
         }
+        case "screens":
+            await ScreenPictures.WriteAsync(pack, GuideBook.Load(new FolderPackFiles("content/guide")), ".", places[1], (ulong)options["--seed"], years);
+            return 0;
         default:
             await RenderAsync(pack, places[1], (ulong)options["--seed"], years);
             return 0;
@@ -121,6 +128,7 @@ static async Task RenderAsync(EraPack pack, string folder, ulong seed, int years
         File.WriteAllText(Path.Combine(folder, "price-" + range.ToString().ToLowerInvariant() + ".svg"),
             SvgWriter.Write(ChartScreens.Price(company.Quote.Name, company.Candles, range, 390, 560, 13)));
     }
-    File.WriteAllText(Path.Combine(folder, "economy.svg"), SvgWriter.Write(await ChartScreens.EconomyAsync(game, 390, 360, 13)));
+    File.WriteAllText(Path.Combine(folder, "economy.svg"), SvgWriter.Write(ChartScreens.Economy((await game.GetClockAsync()).Date, await game.GetPublishedAsync(MacroNewsKind.RateDecision),
+        await game.GetPublishedAsync(MacroNewsKind.Inflation), await game.GetPublishedAsync(MacroNewsKind.Jobs), 390, 360, 13)));
     Console.WriteLine("Charts saved to " + folder);
 }

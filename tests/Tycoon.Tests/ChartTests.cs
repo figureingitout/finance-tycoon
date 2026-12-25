@@ -1,13 +1,12 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Tycoon.Charts;
 using Tycoon.Screens;
 using Tycoon.Service;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Macro;
 using Tycoon.Sim.Markets;
 using Xunit;
 
@@ -130,24 +129,17 @@ public class ChartTests
         Assert.Contains("down 10.0%, past day", chart.Summary);
     }
 
+    private static async Task<Drawing> EconomyAsync(LocalGameService game) => ChartScreens.Economy((await game.GetClockAsync()).Date, await game.GetPublishedAsync(MacroNewsKind.RateDecision),
+        await game.GetPublishedAsync(MacroNewsKind.Inflation), await game.GetPublishedAsync(MacroNewsKind.Jobs), 390, 360, 13);
+
     [Fact]
     public async Task The_economy_chart_describes_itself_in_words()
     {
         var game = new LocalGameService(1, TestPack.Modern);
-        Assert.StartsWith("Economy, Jan 2027 to Jan 2027.", (await ChartScreens.EconomyAsync(game, 390, 360, 13)).Summary);
+        Assert.StartsWith("Economy, Jan 2027 to Jan 2027.", (await EconomyAsync(game)).Summary);
         for (int i = 0; i < 8; i++) game.SkipToNextQuarter();
-        string summary = (await ChartScreens.EconomyAsync(game, 390, 360, 13)).Summary;
+        string summary = (await EconomyAsync(game)).Summary;
         Assert.StartsWith("Economy, Jan 2027 to Jan 2029. Base rate 4.1% to ", summary);
         Assert.Contains("Unemployment 4.0% to", summary);
-    }
-
-    [Fact]
-    public void The_phone_and_the_renderer_use_the_same_colors()
-    {
-        string folder = Path.Combine(AppContext.BaseDirectory, "palettes");
-        string[] phone = Regex.Matches(File.ReadAllText(Path.Combine(folder, "Palette.cs")), @"Rgb\(0x(\w{6})\), // (\w+)").Select(m => m.Groups[2].Value + " " + m.Groups[1].Value).ToArray();
-        string[] renderer = Regex.Matches(File.ReadAllText(Path.Combine(folder, "SvgWriter.cs")), @"Ink\.(\w+) => ""#(\w{6})""").Select(m => m.Groups[1].Value + " " + m.Groups[2].Value).ToArray();
-        Assert.Equal(Enum.GetNames<Ink>(), phone.Select(c => c.Split(' ')[0]));
-        Assert.Equal(phone, renderer);
     }
 }

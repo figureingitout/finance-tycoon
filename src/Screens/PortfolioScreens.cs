@@ -1,0 +1,378 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Threading.Tasks;
+using Tycoon.Content;
+using Tycoon.Service;
+using Tycoon.Sim.Companies;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Markets;
+using Tycoon.Sim.World;
+
+namespace Tycoon.Screens
+{
+    /// <summary>What the player has: net worth, what is coming up, shares, orders and moving money.</summary>
+    internal sealed class PortfolioScreens
+    {
+        private const int ComingShown = 3;
+        private const int PartsShown = 5;
+
+        /// <summary>With fewer days than this, the little line would say nothing.</summary>
+        private const int FewestPoints = 8;
+
+        private readonly ScreenKit _kit;
+        private string _amount = "500";
+
+        public PortfolioScreens(ScreenKit kit) { _kit = kit; }
+
+        public async Task AddPortfolioAsync(Page page)
+        {
+            LifeView life = await _kit.Game.GetLifeAsync();
+            PortfolioView mine = await _kit.Game.GetPortfolioAsync();
+            WorthView worth = await _kit.Game.GetWorthAsync();
+            page.Title = "Portfolio";
+
+            Money change = worth.Now - worth.MonthStart;
+            var line = new List<double>();
+            foreach (WorthPoint point in worth.Days) line.Add(point.Worth.Cents / 100.0);
+            line.Add(worth.Now.Cents / 100.0);
+            if (line.Count < FewestPoints) line.Clear();
+            page.Add("worth", new HeroItem
+            {
+                Label = "Net worth", Value = Words.Money(worth.Now), Change = change == Money.Zero ? "No change this month" : Words.Money(Words.Size(change)) + " this month",
+                ChangeTone = Words.ToneOf(change), Picture = "home-" + await PlaceScreens.HomeAsync(_kit), Line = line, LineWords = "Line of your net worth over the past year",
+                Tap = _kit.Go("Details", "Open net worth", "worth"),
+            });
+
+            AddAlerts(page, life, mine);
+            await AddStepAsync(page, life, mine);
+            if (!mine.HasAccount) await OrderScreens.AddAccountAsync(page, _kit, false);
+
+            IReadOnlyList<ComingUpView> coming = await _kit.Game.GetComingUpAsync();
+            if (coming.Count > 0)
+            {
+                page.Heading("Coming up", _kit.Go("See all", "See everything coming up", "coming"));
+                await AddComingRows(page, coming, ComingShown);
+            }
+
+            page.Heading("What you have", _kit.Go("Move money", "Move money between your accounts", "money"));
+            AddAllocation(page, life, mine);
+            if (mine.HasAccount) AddShares(page, mine);
+
+            page.Heading("More");
+            page.Add("journal", new RowItem { Icon = "journal", Title = "Trade journal", Detail = "Every trade, and how it turned out", Tap = _kit.Go("Open", "Open the trade journal", "journal") });
+            page.Add("orders", new RowItem
+            {
+                Icon = "orders", Title = "Waiting orders", Detail = mine.Orders.Count == 0 ? "None" : Words.Count(mine.Orders.Count, "order") + " not finished", Tap = _kit.Go("Open", "Open waiting orders", "orders"),
+            });
+            page.Add("debts", new RowItem { Icon = "savings", Title = "Savings and debts", Detail = "Retirement, loans and paying extra", Tap = _kit.Go("Open", "Open savings and debts", "debts") });
+            page.Text("note", Words.Disclaimer);
+        }
+
+        // ---- What needs the player, and what to do next ------------------------------------------------------
+
+        private void AddAlerts(Page page, LifeView life, PortfolioView mine)
+        {
+            string title = "", detail = "";
+            if (mine.State == MarginState.Called)
+            {
+                title = "Margin call";
+                detail = "Add " + Words.Money(mine.MustKeep - mine.Equity) + " or sell something before the market closes on " + mine.Deadline.Words + ". After that your broker sells for you.";
+            }
+            else if (mine.State == MarginState.Selling)
+            {
+                title = "Your broker is closing positions";
+                detail = "You can trade again when it is done.";
+            }
+            else if (mine.State == MarginState.Warned)
+            {
+                title = "Your loan is close to its limit";
+                detail = "You have " + Words.Money(mine.Equity - mine.MustKeep) + " of room before a margin call.";
+            }
+            if (title.Length > 0)
+            {
+                var card = page.Add("margin", new CardItem { Kind = CardKind.Alert, Title = title, Detail = detail });
+                card.Actions.Add(_kit.Go("Add money", "Move money to your brokerage account", "money", ButtonStyle.Main));
+                card.Actions.Add(_kit.Sheet("What is that?", "What a margin call is", "term:margin_call", ButtonStyle.Quiet));
+            }
+            if (life.OverdueBills > Money.Zero)
+                page.Add("overdue", new CardItem { Kind = CardKind.Alert, Title = "Unpaid bills: " + Words.Money(life.OverdueBills), Detail = "They are paid as soon as there is money in your bank account." });
+        }
+
+        /// <summary>The next of the first steps. All of them can be skipped, and none unlocks anything.</summary>
+        private async Task AddStepAsync(Page page, LifeView life, PortfolioView mine)
+        {
+            foreach (GuideStep step in _kit.Guide.Steps)
+            {
+                if (!_kit.Settings.IsStepDone(step.Id) && await IsDoneAsync(step.Check, life, mine)) _kit.Settings.FinishStep(step.Id);
+            }
+            if (!_kit.Settings.FirstSteps) return;
+            GuideStep? next = _kit.Guide.Steps.Find(step => !_kit.Settings.IsStepDone(step.Id));
+
+            // Opening an account has a card of its own on this screen.
+            if (next == null || next.Check == "has_brokerage") return;
+            int number = _kit.Guide.Steps.IndexOf(next) + 1;
+            var card = page.Add("step", new CardItem { Kind = CardKind.Step, Title = next.Title, Detail = next.Text + "\nFirst steps, " + number + " of " + _kit.Guide.Steps.Count });
+            card.Actions.Add(_kit.Go("Show me", "Show me where: " + next.Title, next.Opens, ButtonStyle.Main));
+            card.Actions.Add(PageButton.Do("Skip", "Skip this step", () => { _kit.Settings.FinishStep(next.Id); return ""; }));
+            card.Actions.Add(PageButton.Do("Hide all", "Hide all first steps", () => { _kit.Settings.FirstSteps = false; return "First steps are hidden. You can bring them back in Settings."; }, ButtonStyle.Quiet));
+        }
+
+        private async Task<bool> IsDoneAsync(string check, LifeView life, PortfolioView mine)
+        {
+            switch (check)
+            {
+                case "has_job": return life.JobTitle.Length > 0;
+                case "has_brokerage": return life.HasBrokerage;
+                case "has_traded": return (await _kit.Game.GetJournalAsync()).Entries.Count > 0;
+                case "has_note": return (await _kit.Game.GetJournalAsync()).Entries.Exists(entry => entry.Reason != TradeReason.None || entry.Note.Length > 0);
+                case "has_cushion": return life.Cash >= life.MonthlySpending * Fix.FromInt(3) && life.MonthlySpending > Money.Zero;
+                case "holds_five": return mine.Positions.Count >= 5;
+                case "has_review": return _kit.Settings.CountOf("help review") > 0;
+                default: throw new ArgumentOutOfRangeException(nameof(check), check);
+            }
+        }
+
+        // ---- Coming up --------------------------------------------------------------------------------------
+
+        private async Task AddComingRows(Page page, IReadOnlyList<ComingUpView> coming, int most)
+        {
+            GameDate today = (await _kit.Game.GetClockAsync()).Date;
+            for (int i = 0; i < Math.Min(most, coming.Count); i++)
+            {
+                ComingUpView item = coming[i];
+                string place = Routes.For(item.Topic, item.Company);
+                page.Add("coming " + i, new RowItem
+                {
+                    Title = item.Text, Detail = Words.Until(item.Date, today), Value = item.Amount == Money.Zero ? "" : (item.IsPayment ? "-" : "+") + Words.Money(item.Amount),
+                    Tap = place.Length == 0 ? null : _kit.Go("Open", "Open " + item.Text, place),
+                });
+            }
+        }
+
+        public async Task AddComingAsync(Page page)
+        {
+            page.Title = "Coming up";
+            page.Subtitle = "The next 45 days";
+            IReadOnlyList<ComingUpView> coming = await _kit.Game.GetComingUpAsync();
+            await AddComingRows(page, coming, int.MaxValue);
+            page.Text("note", coming.Count == 0 ? "Nothing is due." : "Weekly costs such as food are not listed. Amounts can still change a little.");
+        }
+
+        // ---- What there is ----------------------------------------------------------------------------------
+
+        private static void AddAllocation(Page page, LifeView life, PortfolioView mine)
+        {
+            var parts = new List<(string Label, Money Amount)>
+            {
+                ("Shares", mine.HeldValue), ("Cash", Money.Max(Money.Zero, mine.HasAccount ? mine.BankCash + mine.Cash : life.Cash)), ("Set aside for tax", life.TaxSavings), ("Retirement", life.Retirement),
+            };
+            AddSplit(page, "split", "", parts);
+        }
+
+        private static void AddSplit(Page page, string key, string title, List<(string Label, Money Amount)> parts)
+        {
+            parts.RemoveAll(part => part.Amount <= Money.Zero);
+            Money total = Money.Zero;
+            foreach ((string _, Money amount) in parts) total += amount;
+            if (total <= Money.Zero) return;
+            var split = page.Add(key, new SplitItem { Title = title });
+            foreach ((string label, Money amount) in parts)
+            {
+                double share = (double)amount.Cents / total.Cents;
+                split.Parts.Add(new SplitPart(label, (share * 100).ToString(share < 0.01 ? "0.0" : "0", CultureInfo.InvariantCulture) + "%", share));
+            }
+        }
+
+        private void AddShares(Page page, PortfolioView mine)
+        {
+            Money open = Money.Zero;
+            foreach (PositionView position in mine.Positions) open += position.Gain;
+            var figures = page.Add("account", new FiguresItem()
+                .Add("Brokerage account", Words.Money(mine.Equity), _kit.Term("brokerage"))
+                .Add("Buying power", Words.Money(mine.BuyingPower), _kit.Term("buying_power"))
+                .Add("Gain on what you own", Words.Money(Words.Size(open)), _kit.Term("gain"), Words.ToneOf(open))
+                .Add("Gain already taken", Words.Money(Words.Size(mine.GainsTaken)), _kit.Term("gain"), Words.ToneOf(mine.GainsTaken))
+                .Add("Dividends so far", Words.Money(mine.Dividends), _kit.Term("dividend"))
+                .Add("Interest and fees", Words.Money(mine.CostsPaid)));
+            if (mine.Loan > Money.Zero) figures.Add("Broker loan", Words.Money(mine.Loan) + " at " + Words.Percent(mine.LoanRate), _kit.Term("margin"));
+            if (mine.ShortValue > Money.Zero) figures.Add("To buy back", Words.Money(mine.ShortValue), _kit.Term("short_selling"));
+
+            page.Heading("Your shares", _kit.Go("Find more", "Open the market", "market"));
+            if (mine.Positions.Count == 0) page.Text("no-positions", "Nothing yet. Pick a company on the Market tab.");
+            foreach (PositionView position in mine.Positions)
+            {
+                QuoteView quote = position.Quote;
+                Fix gain = position.Cost <= Money.Zero ? Fix.Zero : Ratio(position.Gain, position.Cost);
+                page.Add("position " + quote.Id, new RowItem
+                {
+                    Title = quote.Name, Detail = (position.Shares < 0 ? "Short " : "") + Words.Shares(position.Shares) + " at " + Words.Price(quote.Price),
+                    Value = Words.Money(position.Value), Note = Words.Money(Words.Size(position.Gain)) + " (" + Words.Move(gain) + ")", NoteTone = Words.ToneOf(position.Gain),
+                    Tap = _kit.Go("Open", "Open " + quote.Name, "company:" + quote.Id),
+                });
+            }
+            AddSectors(page, mine);
+        }
+
+        private static Fix Ratio(Money part, Money whole) =>
+            Fix.FromRaw(Math.Max(-9_000 * Fix.Scale, Math.Min(9_000 * Fix.Scale, (long)Math.Max(-9e18m, Math.Min(9e18m, (decimal)part.Cents / whole.Cents * Fix.Scale)))));
+
+        private static void AddSectors(Page page, PortfolioView mine)
+        {
+            var bySector = new SortedDictionary<Sector, Money>();
+            foreach (PositionView position in mine.Positions)
+            {
+                if (position.Shares <= 0) continue;
+                bySector.TryGetValue(position.Quote.Sector, out Money before);
+                bySector[position.Quote.Sector] = before + position.Value;
+            }
+            if (bySector.Count < 2) return;
+            var parts = new List<(string Label, Money Amount)>();
+            foreach (KeyValuePair<Sector, Money> item in bySector) parts.Add((Words.SectorName(item.Key), item.Value));
+            parts.Sort((a, b) => b.Amount != a.Amount ? b.Amount.CompareTo(a.Amount) : string.CompareOrdinal(a.Label, b.Label));
+            if (parts.Count > PartsShown + 1)
+            {
+                Money rest = Money.Zero;
+                for (int i = PartsShown; i < parts.Count; i++) rest += parts[i].Amount;
+                parts.RemoveRange(PartsShown, parts.Count - PartsShown);
+                parts.Add(("Everything else", rest));
+            }
+            AddSplit(page, "sectors", "Your shares by business", parts);
+        }
+
+        public async Task AddWorthAsync(Page page)
+        {
+            page.Title = "Net worth";
+            WorthView worth = await _kit.Game.GetWorthAsync();
+            LifeView life = await _kit.Game.GetLifeAsync();
+            PortfolioView mine = await _kit.Game.GetPortfolioAsync();
+            Money change = worth.Now - worth.First;
+            page.Add("worth", new HeroItem
+            {
+                Label = "Now", Value = Words.Money(worth.Now), Change = change == Money.Zero ? "No change" : Words.Money(Words.Size(change)), ChangeTone = Words.ToneOf(change), Note = "Since " + worth.Since.Words,
+            });
+            page.Add("chart", new ChartItem { Draw = (width, height, text) => ChartScreens.Worth(worth, width, height, text) });
+            page.Heading("You own");
+            page.Row("bank", "Bank account", "", Words.Money(life.Cash), _kit.Go("Open", "Move money", "money"));
+            if (mine.HasAccount)
+            {
+                page.Row("shares", "Shares", "", Words.Money(mine.HeldValue), _kit.Go("Open", "Open your portfolio", "portfolio"));
+                page.Row("broker-cash", "Cash in the brokerage account", "", Words.Money(mine.Cash));
+            }
+            if (life.TaxSavings > Money.Zero) page.Row("tax", "Set aside for tax", "", Words.Money(life.TaxSavings), _kit.Go("Open", "Open taxes", "taxes"));
+            if (life.Retirement > Money.Zero) page.Row("retirement", "Retirement savings", "", Words.Money(life.Retirement), _kit.Go("Open", "Open savings and debts", "debts"));
+            if (life.Debts.Count == 0 && mine.Loan <= Money.Zero && mine.ShortValue <= Money.Zero && life.OverdueBills <= Money.Zero) return;
+            page.Heading("You owe");
+            for (int i = 0; i < life.Debts.Count; i++) page.Row("debt " + i, life.Debts[i].Name, "", Words.Money(life.Debts[i].Balance), _kit.Go("Open", "Open savings and debts", "debts"));
+            if (mine.Loan > Money.Zero) page.Row("loan", "Broker loan", "", Words.Money(mine.Loan));
+            if (mine.ShortValue > Money.Zero) page.Row("short", "Shares to buy back", "", Words.Money(mine.ShortValue));
+            if (life.OverdueBills > Money.Zero) page.Row("overdue", "Unpaid bills", "", Words.Money(life.OverdueBills));
+        }
+
+        // ---- Orders -----------------------------------------------------------------------------------------
+
+        public async Task AddOrdersAsync(Page page)
+        {
+            page.Title = "Waiting orders";
+            PortfolioView mine = await _kit.Game.GetPortfolioAsync();
+            foreach (OrderView order in mine.Orders) AddOrder(page, _kit, order);
+            if (mine.Orders.Count == 0) page.Text("none", "No orders are waiting. Finished trades are in the trade journal.");
+        }
+
+        public static void AddOrder(Page page, ScreenKit kit, OrderView order)
+        {
+            var card = page.Add("waiting " + order.Number, new CardItem
+            {
+                Kind = CardKind.Step, Title = Words.SideName(order.Side) + " " + Words.Shares(order.Shares) + " of " + order.Company,
+                Detail = (order.Type == TradeType.Stop ? "When the price reaches " : "At ") + Words.Price(order.Price) + (order.Type == TradeType.Stop ? "" : " or better")
+                    + (order.Filled > 0 ? ". " + Words.Number(order.Filled) + " done" : "") + (order.Lasting ? ". Waits until you cancel it." : ". Ends at the next close."),
+            });
+            card.Actions.Add(kit.Act("Cancel order", "Cancel the order for " + order.Company, new CancelOrder(order.Number)));
+        }
+
+        // ---- Moving money -----------------------------------------------------------------------------------
+
+        public async Task AddMoneyAsync(Page page)
+        {
+            page.Title = "Move money";
+            PortfolioView mine = await _kit.Game.GetPortfolioAsync();
+            if (!mine.HasAccount)
+            {
+                await OrderScreens.AddAccountAsync(page, _kit, false);
+                return;
+            }
+            page.Add("both", new FiguresItem().Add("Bank account", Words.Money(mine.BankCash)).Add("Free in brokerage", Words.Money(mine.FreeCash)));
+            page.Add("amount", new FieldItem { Label = "Amount in dollars", Value = _amount, Hint = "0", Numeric = true, MostLetters = 18, Typed = text => _amount = text });
+            var chips = page.Add("amounts", new ChipsItem());
+            foreach ((string label, string spoken, Money amount) in new[]
+            {
+                ("$500", "500 dollars", Money.FromUnits(500)), ("$5,000", "5,000 dollars", Money.FromUnits(5_000)),
+                ("All in bank", "Everything in the bank account", mine.BankCash), ("All free", "Everything free in the brokerage account", mine.FreeCash),
+            })
+            {
+                string typed = (amount.Cents / 100m).ToString("0.00", CultureInfo.InvariantCulture);
+                if (typed.EndsWith(".00", StringComparison.Ordinal)) typed = typed.Substring(0, typed.Length - 3);
+                chips.Choices.Add(PageButton.Do(label, spoken, () => { _amount = typed; return ""; }));
+            }
+            page.Actions("move", new PageButton("To brokerage", "Move it to your brokerage account", () => MoveAsync(true), ButtonStyle.Main), new PageButton("To bank", "Move it to your bank account", () => MoveAsync(false)));
+
+            page.Heading("Borrowing");
+            PageButton turn = mine.Margin
+                ? _kit.Act("Borrow from your broker", "Stop borrowing from your broker", new SetMargin(false))
+                : _kit.Risky("margin", "Borrow from your broker", "Allow borrowing from your broker", new SetMargin(true));
+            page.Add("margin", new ToggleItem
+            {
+                Title = "Borrow from your broker", On = mine.Margin, Tap = turn,
+                Detail = mine.Margin ? "You can own up to twice your own money, and sell short. Loans cost " + Words.Percent(mine.LoanRate) + " a year."
+                    : "It lets you own more than you can pay for, and sell short. Losses grow just as fast as gains.",
+            });
+            page.Actions("margin-means", _kit.Sheet("How borrowing works", "How borrowing from your broker works", "term:margin", ButtonStyle.Quiet));
+        }
+
+        private async Task<string> MoveAsync(bool toBroker)
+        {
+            if (!decimal.TryParse(_amount.Replace("$", "").Replace(",", "").Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal typed) || typed <= 0 || typed > 90_000_000_000_000_000m)
+                return "Enter an amount such as 500.";
+            return (await _kit.SubmitAsync(new MoveBrokerageCash(Money.FromCents((long)(typed * 100)), toBroker))).Message;
+        }
+    }
+
+    /// <summary>Which screen something in the news or the calendar is about.</summary>
+    internal static class Routes
+    {
+        /// <returns>A place, or empty if there is nothing more to see.</returns>
+        public static string For(NoticeTopic topic, string company)
+        {
+            if (company.Length > 0) return "company:" + company;
+            switch (topic)
+            {
+                case NoticeTopic.Work: return "work";
+                case NoticeTopic.Study: return "study";
+                case NoticeTopic.Living: return "living";
+                case NoticeTopic.Debts: return "debts";
+                case NoticeTopic.Taxes: return "taxes";
+                case NoticeTopic.Orders: return "journal";
+                case NoticeTopic.Dividends: return "portfolio";
+                case NoticeTopic.Margin: return "money";
+                default: return "";
+            }
+        }
+
+        public static string Icon(NoticeTopic topic, NewsGroup group)
+        {
+            if (group != NewsGroup.You) return group == NewsGroup.Economy ? "economy" : "companies";
+            switch (topic)
+            {
+                case NoticeTopic.Work: return "work";
+                case NoticeTopic.Study: return "study";
+                case NoticeTopic.Living: return "living";
+                case NoticeTopic.Debts: return "savings";
+                case NoticeTopic.Taxes: return "taxes";
+                case NoticeTopic.Orders: return "orders";
+                case NoticeTopic.Dividends: return "portfolio";
+                case NoticeTopic.Margin: return "alert";
+                default: return "info";
+            }
+        }
+    }
+}

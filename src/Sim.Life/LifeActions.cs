@@ -30,11 +30,11 @@ namespace Tycoon.Sim.Life
             if (person.Job == jobId) return Refuse("You already have this job.", out message);
             foreach (Application open in person.Applications)
             {
-                if (open.Job == jobId) return Refuse("You already applied. They answer by " + open.Day + ".", out message);
+                if (open.Job == jobId) return Refuse("You already applied. They answer by " + open.Day.Words + ".", out message);
             }
             foreach (Application past in person.TurnedDown)
             {
-                if (past.Job == jobId) return Refuse("You can apply here again on " + past.Day + ".", out message);
+                if (past.Job == jobId) return Refuse("You can apply here again on " + past.Day.Words + ".", out message);
             }
             if (person.Applications.Count >= MostApplications)
                 return Refuse("You can wait on " + MostApplications + " applications at once.", out message);

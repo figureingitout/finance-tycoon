@@ -1,0 +1,40 @@
+{
+  "warnings": [
+    {
+      "id": "margin",
+      "title": "Borrow to buy shares?",
+      "text": "Your gains grow, and so do your losses. You can lose more than you put in. If your shares fall too far, your broker sells them for you, often at a bad price. The loan costs interest every day.",
+      "confirm": "Turn on borrowing"
+    },
+    {
+      "id": "short",
+      "title": "Sell short?",
+      "text": "You are selling shares you do not own. If the price rises instead of falling, there is no limit to what you can lose, and you pay a fee for as long as you wait.",
+      "confirm": "Sell short"
+    },
+    {
+      "id": "craze",
+      "title": "Join the craze?",
+      "text": "This share is climbing because people are excited, not because the company earns more. It can keep going, and it can lose half its value in one morning. Only use money you can afford to lose.",
+      "confirm": "Buy anyway"
+    },
+    {
+      "id": "large_order",
+      "title": "That is a lot in one company",
+      "text": "This order uses more than half of your money. If this company has a bad quarter, most of what you have falls with it.",
+      "confirm": "Place the order"
+    },
+    {
+      "id": "quit",
+      "title": "Leave your job?",
+      "text": "Your pay stops today. Your bills do not. It is easier to apply for a new job first and leave when you have it.",
+      "confirm": "Quit my job"
+    },
+    {
+      "id": "retirement",
+      "title": "Take out your retirement savings?",
+      "text": "The money counts as income, so you pay tax on it this year. Part of it is held back for that right away.",
+      "confirm": "Take it out"
+    }
+  ]
+}

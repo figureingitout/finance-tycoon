@@ -277,7 +277,7 @@ namespace Tycoon.Sim.Tax
                 file.Bills.RemoveAll(bill => bill.Owed <= Money.Zero);
                 file.Refund += back;
                 if (back > Money.Zero)
-                    notices.Add(new Notice(file.Actor, NoticeKind.Info, "Your " + year.Year + " tax return is done. A refund of " + back + " arrives on February 15."));
+                    notices.Add(new Notice(file.Actor, NoticeKind.Info, "Your " + year.Year + " tax return is done. A refund of " + back + " arrives on February 15.", NoticeTopic.Taxes));
             }
         }
 
@@ -294,7 +294,7 @@ namespace Tycoon.Sim.Tax
         {
             file.Bills.Add(new TaxBill { Kind = kind, Year = year, Due = due, Amount = amount });
             string what = kind == TaxBillKind.Quarterly ? "Estimated tax of " : "Tax for " + year + " of ";
-            notices.Add(new Notice(file.Actor, NoticeKind.Payment, what + amount + " is due on " + due + "."));
+            notices.Add(new Notice(file.Actor, NoticeKind.Payment, what + amount + " is due on " + due.Words + ".", NoticeTopic.Taxes));
         }
 
         private void AddLateCharges(TaxFile file, GameDate today, Fix baseRate)
@@ -317,7 +317,7 @@ namespace Tycoon.Sim.Tax
         {
             if (file.Refund <= Money.Zero || today.Month != 2 || today.Day != DueDay) return;
             if (_ledger.Transfer(_government, file.Cash, file.Refund) != TransferOutcome.Done) return;
-            notices.Add(new Notice(file.Actor, NoticeKind.Income, "Your tax refund of " + file.Refund + " arrived."));
+            notices.Add(new Notice(file.Actor, NoticeKind.Income, "Your tax refund of " + file.Refund + " arrived.", NoticeTopic.Taxes, file.Refund));
             file.Refund = Money.Zero;
         }
 
@@ -328,13 +328,13 @@ namespace Tycoon.Sim.Tax
                 if (file.SetAside && today >= bill.Due)
                 {
                     Money paid = Pay(file, bill);
-                    if (paid > Money.Zero) notices.Add(new Notice(file.Actor, NoticeKind.Payment, "Paid " + paid + " of tax."));
+                    if (paid > Money.Zero) notices.Add(new Notice(file.Actor, NoticeKind.Payment, "Paid " + paid + " of tax.", NoticeTopic.Taxes, paid));
                 }
                 if (bill.Owed <= Money.Zero) continue;
                 if (today == bill.Due.AddDays(-1))
-                    notices.Add(new Notice(file.Actor, NoticeKind.Urgent, "Tax of " + bill.Owed + " is due tomorrow."));
+                    notices.Add(new Notice(file.Actor, NoticeKind.Urgent, "Tax of " + bill.Owed + " is due tomorrow.", NoticeTopic.Taxes));
                 else if (today == bill.Due.AddDays(1))
-                    notices.Add(new Notice(file.Actor, NoticeKind.Urgent, "Tax of " + bill.Owed + " is late. A fee and interest are added each month until it is paid."));
+                    notices.Add(new Notice(file.Actor, NoticeKind.Urgent, "Tax of " + bill.Owed + " is late. A fee and interest are added each month until it is paid.", NoticeTopic.Taxes));
             }
             file.Bills.RemoveAll(bill => bill.Owed <= Money.Zero);
         }

@@ -1,0 +1,586 @@
+using System;
+using System.Collections.Generic;
+using Tycoon.Charts;
+
+namespace Tycoon.Screens.Layout
+{
+    /// <summary>What the phone says about how to show things.</summary>
+    public sealed class LayoutOptions
+    {
+        /// <summary>Points from edge to edge, without the safe area.</summary>
+        public float Width = 390;
+
+        /// <summary>The iPhone's text size setting, where 1 is normal.</summary>
+        public float TextScale = 1;
+
+        /// <summary>The iPhone's bold text setting.</summary>
+        public bool Bold;
+
+        /// <summary>Points from top to bottom, with the safe area.</summary>
+        public float Height = 844;
+
+        /// <summary>What the clock, the rounded corners and the home bar need.</summary>
+        public Edges Safe;
+
+        /// <summary>True while the phone is held sideways.</summary>
+        public bool Sideways => Width > Height;
+    }
+
+    /// <summary>
+    /// Turns pages into views. This is the only place that knows sizes and spacing, so every screen looks alike and
+    /// one test can check all of them.
+    /// </summary>
+    public sealed class PageLayout
+    {
+        /// <summary>Apple's smallest comfortable touch size.</summary>
+        public const float Touch = 44;
+        public const float SmallestText = 11;
+
+        private const float Side = 18;
+        private const float Gap = 10;
+        private const float Corner = 12;
+        private const float LargestScale = 2.2f;
+
+        /// <summary>"Companies" is this many times as wide as its letters are high.</summary>
+        private const float LongestTab = 5.4f;
+
+        private readonly LayoutOptions _options;
+        private readonly float _scale;
+
+        /// <summary>True when text is so large that things must go under each other.</summary>
+        private readonly bool _stacked;
+
+        public PageLayout(LayoutOptions options)
+        {
+            _options = options;
+            _scale = Math.Max(0.85f, Math.Min(LargestScale, options.TextScale));
+            _stacked = _scale > 1.3f || options.Width / _scale < 290;
+        }
+
+        /// <summary>The size of ordinary text, which charts use too.</summary>
+        public float BodySize => Sized(15);
+
+        // Large text grows less, as on the rest of the iPhone, or a big figure would not fit.
+        private float Sized(float size)
+        {
+            float scale = size <= 17 ? _scale : 1 + (_scale - 1) * 17 / size;
+            return Math.Max(SmallestText, size * scale);
+        }
+
+        // ---- The whole screen -------------------------------------------------------------------------------
+
+        private const float TallestSheet = 0.93f;
+
+        /// <param name="toast">A sentence about what just happened, or empty.</param>
+        public View Screen(AppFrame frame, string toast = "")
+        {
+            Edges safe = _options.Safe;
+            bool onlyChart = _options.Sideways && frame.CanTurn;
+            var under = new View { Key = "under", Grow = 1, Shrink = 1, MinHeight = 0, Padding = new Edges(safe.Top, safe.Right, frame.Tabs.Count == 0 || onlyChart ? safe.Bottom : 0, safe.Left) };
+            if (frame.Clock != null && !onlyChart) under.Add(Clock(frame.Clock));
+            AddPage(under, frame.Page, true);
+
+            var screen = new View { Key = "screen", Fill = Ink.Background, Grow = 1, Shrink = 1, MinHeight = 0 }.Add(under);
+            if (frame.Tabs.Count > 0 && !onlyChart)
+            {
+                View tabs = Tabs(frame.Tabs);
+                tabs.Padding = new Edges(4, 2 + safe.Right, Math.Max(4, safe.Bottom - 6), 2 + safe.Left);
+                under.Shrink = 1;
+                screen.Add(tabs);
+            }
+            if (frame.Sheet != null) screen.Add(Sheet(frame.Sheet));
+            if (toast.Length > 0)
+            {
+                var over = new View { Key = "over", Covers = true, PassesTouches = true, Along = Place.Start, Padding = new Edges(safe.Top + 44, safe.Right, 0, safe.Left) };
+                screen.Add(over.Add(Toast(toast)));
+            }
+            return screen;
+        }
+
+        private View Sheet(Page page)
+        {
+            Edges safe = _options.Safe;
+            View scrim = Tappable(new View { Key = "scrim", Covers = true, Fill = Ink.Scrim, FillStrength = 0.72f }, page.Help!);
+            var sheet = new View
+            {
+                Key = "sheet", Fill = Ink.Sheet, Corner = 20, TopCornersOnly = true, Shrink = 1, MinHeight = 0, MaxHeight = _options.Height * TallestSheet - safe.Top / 2,
+                Padding = new Edges(8, safe.Right, Math.Max(8, safe.Bottom - 6), safe.Left),
+            };
+            AddPage(sheet, page, false);
+            return new View { Key = "sheet-place", Covers = true, Along = Place.End }.Add(scrim, sheet);
+        }
+
+        /// <summary>The name, everything that scrolls, and the buttons that do not.</summary>
+        /// <param name="fills">True to take all the room there is, even with little on the page.</param>
+        private void AddPage(View place, Page page, bool fills)
+        {
+            // A way back should never scroll out of reach.
+            bool fixedTitle = page.Back != null || !fills;
+            bool chartFills = page.Items.Exists(item => item is ChartItem chart && chart.Fills);
+            // Sideways there is little height, so the choices move up beside the name.
+            ChipsItem? besideName = chartFills && _options.Sideways ? page.Items.Find(item => item is ChipsItem) as ChipsItem : null;
+            if (fixedTitle) place.Add(Title(page, besideName));
+            View body = Body(page, !fixedTitle, besideName);
+            if (chartFills)
+            {
+                body.Grow = 1;
+                body.Shrink = 1;
+                body.MinHeight = 0;
+                body.Padding = default;
+                place.Add(body);
+            }
+            else
+            {
+                place.Add(new View { Key = "scroll " + page.Subject, Scrolls = true, Returned = page.Returned, Grow = fills ? 1 : 0, Shrink = 1, MinHeight = 0 }.Add(body));
+            }
+            place.Add(Footer(page));
+        }
+
+        // ---- The parts of the screen ------------------------------------------------------------------------
+
+        /// <summary>The date and the pause, speed and skip buttons.</summary>
+        public View Clock(ClockBar bar)
+        {
+            var buttons = new View { Row = true, Across = Place.Center };
+            foreach (PageButton button in bar.Buttons)
+            {
+                string icon = button == bar.Pause ? "pause" : button == bar.Skip ? "skip" : "";
+                View inside = icon.Length > 0 ? Icon(icon, 18, button.Selected ? Ink.Background : Ink.QuietText, 2.2f)
+                    : Text(button.Label, Math.Min(Sized(14), 20), button.Selected ? Ink.Background : Ink.QuietText, 600);
+                inside.Spoken = "";
+                var pill = new View
+                {
+                    MinWidth = 40, Height = 32, Corner = 9, Along = Place.Center, Across = Place.Center, Padding = Edges.Of(0, 8), Fill = button.Selected ? Ink.MainButton : (Ink?)null,
+                }.Add(inside);
+                buttons.Add(Tappable(new View { MinWidth = Touch, MinHeight = Touch, Along = Place.Center, Across = Place.Center }.Add(pill), button));
+            }
+            var words = new View { Shrink = 1, Grow = 1, Along = Place.Center }.Add(
+                Text(bar.Date, Math.Min(Sized(15), 20), Ink.Text, 500), bar.Note.Length == 0 ? null : Text(bar.Note, Math.Min(Sized(12), 16), Ink.QuietText));
+            Speak(words, bar.Date + ". " + bar.Note, Role.Text);
+            return new View { Key = "clock", Row = true, Across = Place.Center, Padding = new Edges(2, Side - 4, 2, Side), Shrink = 0 }.Add(words, buttons);
+        }
+
+        public View Tabs(IReadOnlyList<PageButton> tabs)
+        {
+            var row = new View { Key = "tabs", Row = true, LineTop = true, Line = Ink.Grid, Fill = Ink.Background, Padding = Edges.Of(4, 2) };
+            float text = Math.Max(SmallestText, Math.Min(Sized(11), (_options.Width - 4) / tabs.Count / LongestTab));
+            foreach (PageButton tab in tabs)
+            {
+                Ink ink = tab.Selected ? Ink.Text : Ink.QuietText;
+                View label = Text(tab.Label, text, ink, tab.Selected ? 600 : 500);
+                label.OneLine = true;
+                label.Align = Place.Center;
+                View cell = new View { Grow = 1, Shrink = 1, WidthShare = 1f / tabs.Count, MinHeight = 48, Along = Place.Center, Across = Place.Center }
+                    .Add(Icon(tab.Label.ToLowerInvariant(), 23, tab.Selected ? Ink.Accent : Ink.QuietText), Space(3), label);
+                Tappable(cell, tab);
+                cell.Role = Role.Tab;
+                row.Add(cell);
+            }
+            return row;
+        }
+
+        /// <summary>The scrolling part of a page.</summary>
+        public View Body(Page page, bool withTitle = true, PageItem? shownElsewhere = null)
+        {
+            var body = new View { Key = "body", Padding = new Edges(0, 0, 24, 0), Shrink = 0 };
+            if (withTitle) body.Add(Title(page));
+            PageItem? before = null;
+            for (int i = 0; i < page.Items.Count; i++)
+            {
+                PageItem item = page.Items[i];
+                if (item == shownElsewhere) continue;
+                PageItem? after = i + 1 < page.Items.Count ? page.Items[i + 1] : null;
+                View view = Build(item, after is RowItem || after is ToggleItem || after is StepperItem);
+                view.Key = item.Key;
+                view.Margin = new Edges(before == null ? 6 : SpaceBetween(before, item), Side, 0, Side);
+                body.Add(view);
+                before = item;
+            }
+            return body;
+        }
+
+        /// <summary>The buttons that stay at the bottom, or null.</summary>
+        public View? Footer(Page page)
+        {
+            if (page.Footer.Count == 0) return null;
+            View buttons = ButtonRow(page.Footer);
+            buttons.Key = "footer";
+            buttons.Padding = Edges.Of(8, Side);
+            return buttons;
+        }
+
+        public View Toast(string text) => Speak(new View
+        {
+            Key = "toast", Fill = Ink.MainButton, Corner = Corner, Padding = Edges.Of(12, 16), Margin = Edges.Of(8, Side),
+        }.Add(Text(text, Sized(14), Ink.MainButtonText, 500)), text, Role.Text);
+
+        /// <summary>The top of a page: back, name, and help.</summary>
+        private View? Title(Page page, ChipsItem? choices = null)
+        {
+            if (page.Title.Length == 0 && page.Back == null && page.Help == null) return null;
+            var row = new View { Key = "title", Row = true, Across = Place.Center, Shrink = 0, Margin = new Edges(2, Side - 10, 4, page.Back == null ? Side : Side - 14), MinHeight = Touch };
+            if (page.Back != null) row.Add(Tappable(new View { Width = Touch, Height = Touch, Along = Place.Center, Across = Place.Center }.Add(Icon("back", 24, Ink.Text, 2)), page.Back));
+            var words = new View { Grow = 1, Shrink = 1 }.Add(
+                Text(page.Title, Sized(page.Back == null ? 24 : 19), Ink.Text, 600), page.Subtitle.Length == 0 || choices != null ? null : Text(page.Subtitle, Sized(13), Ink.QuietText));
+            Speak(words, Sentence(page.Title, choices != null ? "" : page.Subtitle), Role.Heading);
+            row.Add(words);
+            if (choices != null) row.Add(Chips(choices));
+            if (page.Help != null)
+                row.Add(Tappable(new View { Width = Touch, Height = Touch, Along = Place.Center, Across = Place.Center }
+                    .Add(Icon(page.Help.Label == "Close" ? "close" : "help", 22, Ink.QuietText)), page.Help));
+            return row;
+        }
+
+        private static float SpaceBetween(PageItem before, PageItem item)
+        {
+            if (item is HeadingItem) return 26;
+            if (before is HeadingItem) return item is RowItem || item is ToggleItem || item is StepperItem ? 0 : 8;
+            bool list = item is RowItem || item is ToggleItem || item is StepperItem;
+            bool listBefore = before is RowItem || before is ToggleItem || before is StepperItem;
+            if (list && listBefore) return 0;
+            if (item is TextItem || before is HeroItem) return 12;
+            return 14;
+        }
+
+        // ---- Every kind of block ----------------------------------------------------------------------------
+
+        private View Build(PageItem item, bool moreRows)
+        {
+            switch (item)
+            {
+                case HeadingItem heading: return Heading(heading);
+                case HeroItem hero: return Hero(hero);
+                case RowItem row: return Row(row, moreRows);
+                case ToggleItem toggle: return Toggle(toggle, moreRows);
+                case StepperItem stepper: return Stepper(stepper, moreRows);
+                case FiguresItem figures: return Figures(figures);
+                case ChipsItem chips: return Chips(chips);
+                case ButtonsItem buttons: return ButtonRow(buttons.All);
+                case FieldItem field: return Field(field);
+                case ChartItem chart: return Chart(chart);
+                case PictureItem picture: return Speak(new View { Kind = ViewKind.Picture, Name = picture.Name, Height = _options.Width * 0.62f }, picture.Shows, Role.Image);
+                case TextItem text: return Speak(Text(text.Text, Sized(14), InkOf(text.Tone)), text.Text, Role.Text);
+                case CardItem card: return Card(card);
+                case SplitItem split: return Split(split);
+                default: throw new ArgumentOutOfRangeException(nameof(item), item.GetType().Name);
+            }
+        }
+
+        private View Heading(HeadingItem item)
+        {
+            var row = new View { Row = true, Across = Place.Center, Along = Place.Between, Wraps = _stacked };
+            row.Add(Speak(new View { Shrink = 1 }.Add(Text(item.Title, Sized(17), Ink.Text, 600)), item.Title, Role.Heading));
+            if (item.Link != null)
+                row.Add(Tappable(new View { MinHeight = Touch, MinWidth = Touch, Along = Place.Center, Across = Place.End }.Add(Text(item.Link.Label, Sized(14), Ink.Accent, 500)), item.Link));
+            else row.Padding = Edges.Of(6, 0);
+            return row;
+        }
+
+        private View Hero(HeroItem item)
+        {
+            var words = new View { Grow = 1, Shrink = 1 };
+            if (item.Label.Length > 0) words.Add(Text(item.Label, Sized(14), Ink.QuietText));
+            View figure = Text(item.Value, FitFigure(item.Value, item.Picture.Length > 0), Ink.Text, 600);
+            figure.OneLine = true;
+            words.Add(figure);
+            if (item.Change.Length > 0) words.Add(Space(3), Text(Arrow(item.ChangeTone) + item.Change, Sized(15), InkOf(item.ChangeTone), 500));
+            if (item.Note.Length > 0) words.Add(Space(3), Text(item.Note, Sized(13), Ink.QuietText));
+            Speak(words, Sentence(item.Label, item.Value, SayTone(item.ChangeTone) + item.Change, item.Note), Role.Text);
+
+            var top = new View { Row = true, Across = Place.Center }.Add(words);
+            if (item.Picture.Length > 0) top.Add(new View { Kind = ViewKind.Picture, Name = item.Picture, Width = 132, Height = 132 });
+            var all = new View().Add(top);
+            if (item.Line.Count > 1)
+            {
+                List<double> line = item.Line;
+                string about = item.LineWords;
+                all.Add(Space(8), Speak(new View { Kind = ViewKind.Chart, Height = 64, Draw = (width, height) => ChartBuilder.Spark(about, line, width, height) }, item.LineWords, Role.Image));
+            }
+            if (item.Tap == null) return all;
+            words.Spoken = "";
+            foreach (View view in all.All()) view.Spoken = "";
+            all.MinHeight = Touch;
+            Tappable(all, item.Tap);
+            all.Spoken = Sentence(item.Label, item.Value, SayTone(item.ChangeTone) + item.Change, item.Note, item.Tap.Spoken);
+            return all;
+        }
+
+        // A letter of Inter is close to 0.6 of its height wide, so long amounts step down instead of being cut off.
+        private float FitFigure(string text, bool besidePicture)
+        {
+            float room = _options.Width - 2 * Side - (besidePicture ? 136 : 0);
+            return Math.Max(Sized(17), Math.Min(Sized(40), room / (Math.Max(1, text.Length) * 0.61f)));
+        }
+
+        private View Row(RowItem item, bool moreRows)
+        {
+            View words = new View { Grow = 1, Shrink = 1, Along = Place.Center };
+            words.Add(Text(item.Title, Sized(16), Ink.Text, 500));
+            if (item.Detail.Length > 0) words.Add(Space(2), Text(item.Detail, Sized(13), Ink.QuietText));
+
+            View? right = null;
+            if (item.Value.Length > 0 || item.Note.Length > 0)
+            {
+                right = new View { Across = _stacked ? Place.Start : Place.End, Along = Place.Center, Margin = _stacked ? new Edges(3, 0, 0, 0) : new Edges(0, 0, 0, 12), Shrink = 0 };
+                if (item.Value.Length > 0) right.Add(Text(item.Value, Sized(16), Ink.Text, 500));
+                if (item.Note.Length > 0) right.Add(Space(2), Text(Arrow(item.NoteTone) + item.Note, Sized(13), InkOf(item.NoteTone), item.NoteTone == Tone.Quiet ? 400 : 500));
+            }
+            var middle = new View { Row = !_stacked, Grow = 1, Shrink = 1, Across = _stacked ? Place.Stretch : Place.Center }.Add(_stacked ? Loosen(words) : words, right);
+            var line = new View { Row = true, Across = Place.Center };
+            if (item.Icon.Length > 0) line.Add(new View { Margin = new Edges(0, 14, 0, 0) }.Add(Icon(item.Icon, 22, Ink.QuietText)));
+            line.Add(middle);
+            if (item.Chosen) line.Add(new View { Margin = new Edges(0, 0, 0, 10) }.Add(Icon("check", 20, Ink.Accent, 2.2f)));
+            else if (item.Tap != null) line.Add(new View { Margin = new Edges(0, 0, 0, 8) }.Add(Icon("next", 16, Ink.Level, 2)));
+
+            View all = new View { Padding = Edges.Of(11, 0), MinHeight = 56, Along = Place.Center, LineBottom = moreRows, Line = Ink.Grid }.Add(line);
+            if (item.Meter >= 0) all.Add(Space(8), Meter(item.Meter));
+            string said = Sentence(item.Title, item.Detail, item.Value, SayTone(item.NoteTone) + item.Note, item.Chosen ? "Chosen" : "");
+            if (item.Tap == null) return Speak(all, said, Role.Text);
+            Tappable(all, item.Tap);
+            all.Spoken = said;
+            return all;
+        }
+
+        // In a column, growing would push things apart instead of filling the width.
+        private static View Loosen(View view)
+        {
+            view.Grow = 0;
+            view.Shrink = 0;
+            return view;
+        }
+
+        private View Toggle(ToggleItem item, bool moreRows)
+        {
+            var knob = new View { Width = 26, Height = 26, Corner = 13, Fill = item.On ? Ink.Background : Ink.QuietText };
+            var track = new View { Width = 50, Height = 30, Corner = 15, Row = true, Padding = Edges.Of(2, 2), Along = item.On ? Place.End : Place.Start, Fill = item.On ? Ink.Accent : Ink.Track }.Add(knob);
+            View words = new View { Grow = 1, Shrink = 1, Margin = new Edges(0, 14, 0, 0) }.Add(Text(item.Title, Sized(16), Ink.Text, 500));
+            if (item.Detail.Length > 0) words.Add(Space(2), Text(item.Detail, Sized(13), Ink.QuietText));
+            View all = new View { Row = true, Across = Place.Center, Padding = Edges.Of(11, 0), MinHeight = 56, LineBottom = moreRows, Line = Ink.Grid }.Add(words, track);
+            Tappable(all, item.Tap);
+            all.Role = Role.Switch;
+            all.Selected = item.On;
+            all.Spoken = Sentence(item.Title, item.On ? "On" : "Off", item.Detail);
+            return all;
+        }
+
+        private View Stepper(StepperItem item, bool moreRows)
+        {
+            View words = new View { Grow = 1, Shrink = 1, Margin = new Edges(0, _stacked ? 0 : 12, _stacked ? 6 : 0, 0) }.Add(Text(item.Title, Sized(16), Ink.Text, 500));
+            if (item.Detail.Length > 0) words.Add(Space(2), Text(item.Detail, Sized(13), Ink.QuietText));
+            Speak(words, Sentence(item.Title, item.Value, item.Detail), Role.Text);
+            View value = Text(item.Value, Sized(16), Ink.Text, 600);
+            value.Align = Place.Center;
+            value.MinWidth = Sized(54);
+            var control = new View { Row = true, Across = Place.Center }.Add(Round(item.Less, "\u2212"), value, Round(item.More, "+"));
+            return new View { Row = !_stacked, Across = _stacked ? Place.Start : Place.Center, Padding = Edges.Of(9, 0), LineBottom = moreRows, Line = Ink.Grid }
+                .Add(_stacked ? Loosen(words) : words, control);
+        }
+
+        private View Round(PageButton button, string sign)
+        {
+            View text = Text(sign, 22, Ink.Text, 500);
+            return Tappable(new View { Width = Touch, Height = Touch, Corner = Touch / 2, Fill = Ink.Raised, Along = Place.Center, Across = Place.Center }.Add(text), button);
+        }
+
+        private View Figures(FiguresItem item)
+        {
+            int columns = _scale > 1.6f ? 1 : 2;
+            if (item.Figures.Count == 3 && _scale <= 1.1f && item.Figures.TrueForAll(figure => figure.Value.Length <= 9 && figure.Label.Length <= 14)) columns = 3;
+            var all = new View { Row = true, Wraps = true };
+            foreach (Figure figure in item.Figures)
+            {
+                View label = Text(figure.Label, Sized(13), Ink.QuietText);
+                label.Shrink = 1;
+                var name = new View { Row = true, Across = Place.Center }.Add(label);
+                if (figure.Term != null) name.Add(new View { Margin = new Edges(0, 0, 0, 4) }.Add(Icon("info", 13, Ink.Level)));
+                View cell = new View { WidthShare = 1f / columns, MinHeight = 52, Padding = new Edges(6, 10, 6, 0), Along = Place.Center }
+                    .Add(name, Space(2), Text(Arrow(figure.Tone) + figure.Value, Sized(16), InkOf(figure.Tone), 500));
+                string said = Sentence(figure.Label, SayTone(figure.Tone) + figure.Value);
+                if (figure.Term == null) Speak(cell, said, Role.Text);
+                else
+                {
+                    Tappable(cell, figure.Term);
+                    cell.Spoken = Sentence(said, "Tap for what it means");
+                }
+                all.Add(cell);
+            }
+            return all;
+        }
+
+        private View Chips(ChipsItem item)
+        {
+            var row = new View { Row = true, Wraps = true, Margin = Edges.Of(0, 0) };
+            foreach (PageButton choice in item.Choices)
+            {
+                View text = Text(choice.Label, Sized(14), choice.Selected ? Ink.Background : Ink.Text, 500);
+                text.OneLine = true;
+                View pill = new View { MinHeight = 34, Corner = 10, Padding = Edges.Of(6, 13), Along = Place.Center, Across = Place.Center, Fill = choice.Selected ? Ink.MainButton : Ink.Raised }.Add(text);
+                row.Add(Tappable(new View { MinHeight = Touch, MinWidth = Touch, Along = Place.Center, Margin = new Edges(0, 8, 0, 0) }.Add(pill), choice));
+            }
+            return row;
+        }
+
+        private View ButtonRow(IReadOnlyList<PageButton> buttons)
+        {
+            // Side by side only when every label has room.
+            float each = (_options.Width - 2 * Side - (buttons.Count - 1) * Gap) / Math.Max(1, buttons.Count) - 24;
+            bool beside = buttons.Count > 1;
+            foreach (PageButton button in buttons) beside &= button.Label.Length * Sized(16) * 0.56f <= each;
+            var all = new View { Row = beside };
+            for (int i = 0; i < buttons.Count; i++)
+            {
+                PageButton button = buttons[i];
+                bool quiet = button.Style == ButtonStyle.Quiet;
+                View text = Text(button.Label, Sized(16), quiet ? Ink.Accent : button.Style == ButtonStyle.Main ? Ink.MainButtonText : Ink.Text, 600);
+                text.Align = Place.Center;
+                View view = new View
+                {
+                    MinHeight = quiet ? Touch : 50, Corner = Corner, Padding = Edges.Of(quiet ? 8 : 12, 12), Along = Place.Center, Across = Place.Center,
+                    Fill = quiet ? (Ink?)null : button.Style == ButtonStyle.Main ? Ink.MainButton : Ink.Raised,
+                    Margin = i == 0 ? default : beside ? new Edges(0, 0, 0, Gap) : new Edges(Gap, 0, 0, 0),
+                }.Add(text);
+                if (beside)
+                {
+                    view.Grow = 1;
+                    view.Shrink = 1;
+                    view.WidthShare = 1f / buttons.Count;
+                }
+                all.Add(Tappable(view, button));
+            }
+            return all;
+        }
+
+        private View Field(FieldItem item)
+        {
+            var box = new View
+            {
+                Kind = ViewKind.Field, Field = item, MinHeight = 48, Fill = Ink.Raised, Corner = Corner, Padding = Edges.Of(10, 14), Size = Sized(17), Words = item.Value, Name = item.Hint,
+                Spoken = Sentence(item.Label, item.Value.Length == 0 ? "Empty" : item.Value), Role = Role.Field,
+            };
+            var all = new View();
+            if (item.Label.Length > 0) all.Add(Text(item.Label, Sized(13), Ink.QuietText), Space(6));
+            return all.Add(box);
+        }
+
+        private View Chart(ChartItem item)
+        {
+            float text = Math.Min(BodySize, 22) * 0.87f;
+            var chart = new View { Kind = ViewKind.Chart, Draw = (width, height) => item.Draw(width, height, text), Role = Role.Image };
+            if (item.Fills) chart.Grow = 1;
+            else chart.Height = item.Height * Math.Min(1.35f, 0.7f + 0.3f * _scale);
+            if (item.Tap != null) Tappable(chart, item.Tap);
+            chart.Spoken = "chart"; // The drawer asks the drawing for its words, because they change with the data.
+            return chart;
+        }
+
+        private View Card(CardItem item)
+        {
+            var card = new View { Fill = Ink.Raised, Corner = 14, Padding = Edges.Of(14, 16) };
+            var words = new View { Grow = 1, Shrink = 1 };
+            if (item.Title.Length > 0) words.Add(Text(item.Title, Sized(16), Ink.Text, 600));
+            if (item.Detail.Length > 0) words.Add(item.Title.Length > 0 ? Space(4) : null, Text(item.Detail, Sized(14), Ink.QuietText));
+            Speak(words, Sentence(item.Kind == CardKind.Tip ? "Tip" : item.Kind == CardKind.Alert ? "Needs you" : "", item.Title, item.Detail), Role.Text);
+            string icon = item.Kind == CardKind.Alert ? "alert" : item.Kind == CardKind.Tip ? "info" : "";
+            card.Add(icon.Length == 0 ? words : new View { Row = true, Across = Place.Start }.Add(
+                new View { Margin = new Edges(1, 12, 0, 0) }.Add(Icon(icon, 20, item.Kind == CardKind.Alert ? Ink.Warning : Ink.Accent, 1.9f)), words));
+            if (item.Meter >= 0) card.Add(Space(10), Meter(item.Meter));
+            if (item.Actions.Count == 0) return card;
+
+            var row = new View { Row = true, Wraps = true, Margin = new Edges(10, 0, 0, 0) };
+            foreach (PageButton button in item.Actions)
+            {
+                bool quiet = button.Style == ButtonStyle.Quiet;
+                View text = Text(button.Label, Sized(15), quiet ? Ink.Accent : button.Style == ButtonStyle.Main ? Ink.MainButtonText : Ink.Text, 600);
+                row.Add(Tappable(new View
+                {
+                    MinHeight = Touch, MinWidth = Touch, Corner = 11, Padding = Edges.Of(8, quiet ? 6 : 16), Along = Place.Center, Across = Place.Center, Margin = new Edges(0, 10, 0, 0),
+                    Fill = quiet ? (Ink?)null : button.Style == ButtonStyle.Main ? Ink.MainButton : Ink.Track,
+                }.Add(text), button));
+            }
+            return card.Add(row);
+        }
+
+        private static readonly Ink[] SplitInks = { Ink.LineA, Ink.Text, Ink.LineB, Ink.QuietText, Ink.Warning, Ink.Volume };
+
+        private View Split(SplitItem item)
+        {
+            var all = new View();
+            if (item.Title.Length > 0) all.Add(Text(item.Title, Sized(14), Ink.QuietText), Space(8));
+            var bar = new View { Row = true, Height = 12 };
+            var names = new View { Row = true, Wraps = true, Margin = new Edges(8, 0, 0, 0) };
+            for (int i = 0; i < item.Parts.Count; i++)
+            {
+                SplitPart part = item.Parts[i];
+                Ink ink = SplitInks[Math.Min(i, SplitInks.Length - 1)];
+                if (part.Share > 0) bar.Add(new View { Grow = (float)part.Share, MinWidth = 3, Corner = 3, Fill = ink, Margin = i == 0 ? default : new Edges(0, 0, 0, 2) });
+                View name = Text(part.Label + "  " + part.Value, Sized(13), Ink.QuietText);
+                names.Add(new View { Row = true, Across = Place.Center, Margin = new Edges(4, 16, 0, 0) }.Add(
+                    new View { Width = 9, Height = 9, Corner = 3, Fill = ink, Margin = new Edges(0, 6, 0, 0) }, name));
+            }
+            return Speak(all.Add(bar, names), Sentence(item.Title, string.Join(", ", item.Parts.ConvertAll(part => part.Label + " " + part.Value))), Role.Text);
+        }
+
+        // ---- Small pieces -----------------------------------------------------------------------------------
+
+        private View Text(string words, float size, Ink ink, int weight = 400) =>
+            new View { Kind = ViewKind.Text, Words = words, Size = size, Ink = ink, Weight = _options.Bold ? Math.Min(600, weight + 100) : weight, Shrink = 0 };
+
+        private static View Space(float height) => new View { Height = height };
+
+        private static View Icon(string name, float size, Ink ink, float thickness = 1.7f) =>
+            new View { Kind = ViewKind.Icon, Name = name, Width = size, Height = size, Ink = ink, Size = thickness };
+
+        private static View Meter(double share)
+        {
+            float part = (float)Math.Max(0, Math.Min(1, share));
+            return new View { Row = true, Height = 6, Corner = 3, Fill = Ink.Track }.Add(new View { WidthShare = part, Corner = 3, Fill = Ink.Accent });
+        }
+
+        private static View Speak(View view, string words, Role role)
+        {
+            view.Spoken = words;
+            view.Role = role;
+            return view;
+        }
+
+        private static View Tappable(View view, PageButton button)
+        {
+            view.Tap = button;
+            view.Role = Role.Button;
+            view.Selected = button.Selected;
+            view.Spoken = button.Spoken;
+            foreach (View child in view.All())
+            {
+                if (child != view) child.Spoken = "";
+            }
+            return view;
+        }
+
+        /// <summary>Parts read one after the other, with a pause between them.</summary>
+        private static string Sentence(params string[] parts)
+        {
+            var said = new List<string>();
+            foreach (string part in parts)
+            {
+                if (part.Length > 0) said.Add(part.Replace("\n", ". ").TrimEnd('.', ' '));
+            }
+            return string.Join(". ", said);
+        }
+
+        private static string Arrow(Tone tone) => tone == Tone.Up ? "\u25B2 " : tone == Tone.Down ? "\u25BC " : "";
+        private static string SayTone(Tone tone) => tone == Tone.Up ? "Up " : tone == Tone.Down ? "Down " : "";
+
+        private static Ink InkOf(Tone tone)
+        {
+            switch (tone)
+            {
+                case Tone.Quiet: return Ink.QuietText;
+                case Tone.Up: return Ink.Up;
+                case Tone.Down: return Ink.Down;
+                case Tone.Accent: return Ink.Accent;
+                case Tone.Warning: return Ink.Warning;
+                default: return Ink.Text;
+            }
+        }
+    }
+}

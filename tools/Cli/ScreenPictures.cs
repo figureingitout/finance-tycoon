@@ -1,0 +1,154 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Tycoon.Charts;
+using Tycoon.Content;
+using Tycoon.Screens;
+using Tycoon.Screens.Layout;
+using Tycoon.Service;
+using Tycoon.Sim.Companies;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Life;
+using Tycoon.Sim.Markets;
+using Tycoon.Sim.World;
+
+namespace Tycoon.Cli
+{
+    /// <summary>Plays a sensible life for a few years, then writes every screen of the app as a web page.</summary>
+    internal static class ScreenPictures
+    {
+        public static async Task WriteAsync(EraPack pack, GuideBook guide, string repository, string folder, ulong seed, int years)
+        {
+            Directory.CreateDirectory(folder);
+            string saves = Path.Combine(Path.GetTempPath(), "tycoon-screens-" + Guid.NewGuid().ToString("N"));
+            string shared = Path.Combine(saves, "shared");
+            Directory.CreateDirectory(shared);
+            try
+            {
+                var session = new GameSession(pack, new SaveStore(Path.Combine(saves, "saves")), "pictures", () => 1_798_200_000_000, shared);
+                var settings = new DeviceSettings();
+                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.4.0", SelfTest = () => "" });
+                var options = new LayoutOptions { Width = 440, Height = 956, Safe = new Edges(59, 0, 34, 0) };
+                string art = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Art"))).AbsoluteUri;
+                string fonts = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Fonts"))).AbsoluteUri;
+
+                async Task Shoot(string name, LayoutOptions? other = null, string toast = "")
+                {
+                    LayoutOptions used = other ?? options;
+                    View view = new PageLayout(used).Screen(await app.BuildAsync(), toast);
+                    File.WriteAllText(Path.Combine(folder, name + ".html"), HtmlWriter.Write(view, used, settings.Colors, art, fonts));
+                }
+
+                await Shoot("start");
+                session.Start(seed, new RunRules { Start = "graduate", PlayerName = "Alex Reed" });
+                LocalGameService game = session.Game!;
+                await app.BuildAsync();
+                app.Show("portfolio");
+                await Shoot("new-portfolio");
+                settings.Tips = false;
+                await PlayAsync(game, years);
+
+                foreach (string path in new[] { "market", "economy", "portfolio", "portfolio worth", "portfolio coming", "portfolio orders", "portfolio money", "portfolio journal", "property", "companies", "news", "profile", "profile work", "profile study", "profile living", "profile debts", "profile taxes", "profile settings", "profile help" })
+                {
+                    string place = path[(path.LastIndexOf(' ') + 1)..];
+                    foreach (string step in path.Split(' ')) app.Show(step);
+                    await Shoot(place);
+                }
+                IReadOnlyList<QuoteView> quotes = (await game.GetMarketAsync()).Quotes;
+                string own = (await game.GetPortfolioAsync()).Positions.OrderByDescending(p => p.Value).First().Quote.Id;
+                string wild = quotes.OrderByDescending(q => q.IsHot).ThenByDescending(q => q.IsWild).First().Id;
+                app.Show("market");
+                app.Show("company:" + own);
+                await Shoot("company");
+                app.Show("company:" + wild);
+                await Shoot("company-wild");
+                app.Show("chart:" + own);
+                await Shoot("chart");
+                await Shoot("chart-sideways", new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
+
+                app.Show("company:" + own);
+                async Task Sheet(string sheet, string name)
+                {
+                    app.ShowSheet(sheet);
+                    await Shoot(name);
+                    await (await app.BuildAsync()).Sheet!.Help!.Run();
+                }
+                await Sheet("order:" + own + ":buy", "order");
+                await Sheet("term:dividend", "term");
+                await Sheet("explain:company", "explain");
+                Statement results = (await game.GetCompanyAsync(own))!.Statements[0];
+                await Sheet("statement:" + own + ":" + results.Year + "-" + results.Quarter, "statement");
+                await Sheet("book:" + own, "book");
+                await Sheet("statistics", "statistics");
+                JournalEntry? reviewed = (await game.GetJournalAsync()).Entries.Find(entry => entry.HasResult);
+                if (reviewed != null) await Sheet("trade:" + reviewed.Id, "trade");
+
+                app.Show("portfolio");
+                await Shoot("portfolio-large-text", new LayoutOptions { Width = 375, Height = 812, TextScale = 1.9f, Safe = new Edges(50, 0, 34, 0) });
+                await Shoot("portfolio-small-phone", new LayoutOptions { Width = 375, Height = 812, Safe = new Edges(50, 0, 34, 0) });
+                await (await app.BuildAsync()).Clock!.Skip.Run();
+                await Shoot("away");
+                session.Away = null;
+                settings.Colors = ColorChoice.GreenRed;
+                app.Show("market");
+                await Shoot("market-green-red");
+            }
+            finally
+            {
+                Directory.Delete(saves, true);
+            }
+            Console.WriteLine("Screens saved to " + folder);
+        }
+
+        private static void Hours(LocalGameService game, int hours)
+        {
+            game.Speed = GameSpeed.Normal;
+            while (hours > 0) hours -= game.Update(100);
+        }
+
+        /// <summary>Works, saves, and buys a few shares each month with reasons, like someone who is learning.</summary>
+        private static async Task PlayAsync(LocalGameService game, int years)
+        {
+            var random = new Random(7);
+            TradeReason[] reasons = { TradeReason.LooksCheap, TradeReason.Growing, TradeReason.LongTerm };
+            for (int month = 0; month < years * 12; month++)
+            {
+                Hours(game, 30 * 24);
+                JobView? better = (await game.GetJobsAsync()).Where(job => job.Status == JobStatus.Open && job.Chance > Fix.Ratio(15, 100)).OrderByDescending(job => job.YearlyPay).FirstOrDefault();
+                LifeView life = await game.GetLifeAsync();
+                if (better != null && better.YearlyPay > life.YearlyPay) await game.SubmitAsync(new ApplyForJob(better.Id));
+                if (!life.HasBrokerage)
+                {
+                    if (life.Cash > life.BrokerageMinimum * Fix.FromInt(2)) await game.SubmitAsync(new OpenBrokerage(life.BrokerageMinimum));
+                    continue;
+                }
+                if (life.Cash > Money.FromUnits(6_000)) await game.SubmitAsync(new MoveBrokerageCash(life.Cash - Money.FromUnits(5_000), true));
+                while (!(await game.GetClockAsync()).StockMarketOpen) Hours(game, 1);
+
+                PortfolioView mine = await game.GetPortfolioAsync();
+                IReadOnlyList<QuoteView> quotes = (await game.GetMarketAsync()).Quotes;
+                if (month % 5 == 4 && mine.Positions.Count > 3)
+                {
+                    PositionView sold = mine.Positions[random.Next(mine.Positions.Count)];
+                    await game.SubmitAsync(new PlaceOrder(sold.Quote.Id, TradeSide.Sell, TradeType.Market, sold.Shares, 0, false));
+                    await game.NoteNewestOrderAsync(TradeReason.TakeProfit, "");
+                }
+                else
+                {
+                    QuoteView pick = quotes[random.Next(quotes.Count)];
+                    long shares = mine.FreeCash.Cents * 94 / Math.Max(1, pick.Price);
+                    if (shares > 0)
+                    {
+                        await game.SubmitAsync(new PlaceOrder(pick.Id, TradeSide.Buy, TradeType.Market, shares, 0, false));
+                        await game.NoteNewestOrderAsync(reasons[random.Next(reasons.Length)], "");
+                    }
+                }
+                Hours(game, 2);
+            }
+            QuoteView waiting = (await game.GetMarketAsync()).Quotes.OrderBy(quote => quote.Price).First();
+            await game.SubmitAsync(new PlaceOrder(waiting.Id, TradeSide.Buy, TradeType.Limit, 1, waiting.Price * 8 / 10 / 100 * 100, true));
+        }
+    }
+}

@@ -1,0 +1,259 @@
+{
+  "terms": [
+    {
+      "id": "share",
+      "name": "Share",
+      "text": "One small piece of a company. If a company has 1,000,000 shares and you own 1,000, you own a tenth of one percent of it.\nA share can rise in price, pay dividends, or lose value."
+    },
+    {
+      "id": "ticker",
+      "name": "Ticker",
+      "text": "A short code for a company's shares, such as the letters next to its name."
+    },
+    {
+      "id": "price",
+      "name": "Price",
+      "text": "What the last share changed hands for. The next one can cost a little more or less."
+    },
+    {
+      "id": "day_change",
+      "name": "Change today",
+      "text": "How far the price has moved since the market last closed."
+    },
+    {
+      "id": "company_worth",
+      "name": "Company worth",
+      "text": "The price of one share times the number of shares. It is what the market thinks the whole company is worth now.\nPeople also call it market cap."
+    },
+    {
+      "id": "index",
+      "name": "Market index",
+      "text": "One number for all listed companies together, with bigger companies counting for more. Compare your own results with it to see whether picking shares paid off."
+    },
+    {
+      "id": "candle",
+      "name": "Candles",
+      "text": "Each candle covers one stretch of time. The thick part runs from the first price to the last. The thin lines reach to the highest and lowest price.\nThe color shows whether the price ended higher or lower than it began."
+    },
+    {
+      "id": "average_line",
+      "name": "Average line",
+      "text": "The average price of the last 20 candles. It smooths out small jumps so the direction is easier to see."
+    },
+    {
+      "id": "volume",
+      "name": "Volume",
+      "text": "How many shares changed hands. A big price move with high volume means many people took part."
+    },
+    {
+      "id": "support",
+      "name": "Support and resistance",
+      "text": "Price levels where the price has turned around before. Support is below the price and resistance above it. They describe the past and can break at any time."
+    },
+    {
+      "id": "rsi",
+      "name": "RSI",
+      "text": "A number from 0 to 100 that compares recent rises with recent falls. Above 70 means the price has risen fast. Below 30 means it has fallen fast. Neither says what comes next."
+    },
+    {
+      "id": "profit",
+      "name": "Profit",
+      "text": "What is left of sales after all costs, interest and tax."
+    },
+    {
+      "id": "sales",
+      "name": "Sales",
+      "text": "All the money customers paid in the quarter, before any costs. Also called revenue."
+    },
+    {
+      "id": "profit_per_share",
+      "name": "Profit per share",
+      "text": "The profit of the whole company divided by its shares. Also called earnings per share, or EPS."
+    },
+    {
+      "id": "price_to_profit",
+      "name": "Price to profit",
+      "text": "The price compared with one year of profit. At 20, you pay $20 for each $1 of yearly profit.\nA high number often means people expect growth. A low one can mean a bargain, or trouble. Also called P/E."
+    },
+    {
+      "id": "dividend",
+      "name": "Dividend",
+      "text": "Money a company pays its owners for each share, here every quarter. It lands in your brokerage account. A company can raise it, cut it or stop it."
+    },
+    {
+      "id": "dividend_yield",
+      "name": "Dividend yield",
+      "text": "A year of dividends compared with the price. At 3%, $1,000 of shares pays about $30 a year."
+    },
+    {
+      "id": "results",
+      "name": "Results",
+      "text": "Every quarter a company says what it sold and earned. The price often jumps, because it depends on whether the results beat what people expected."
+    },
+    {
+      "id": "expected",
+      "name": "Expected",
+      "text": "What analysts thought the company would earn. Prices already include it, so good results can still disappoint."
+    },
+    {
+      "id": "year_range",
+      "name": "Past year",
+      "text": "The lowest and highest price of the last twelve months."
+    },
+    {
+      "id": "market_order",
+      "name": "Market order",
+      "text": "Trades right away at the best price on offer. In this game it never goes more than 3% past the last price. What does not fill then waits."
+    },
+    {
+      "id": "limit_order",
+      "name": "Limit order",
+      "text": "Trades only at your price or better. You control the price, but the order may never fill."
+    },
+    {
+      "id": "stop_order",
+      "name": "Stop order",
+      "text": "Sleeps until the price reaches your level, then trades at once. People use it to limit a loss. After a sudden drop it can sell for less than your level."
+    },
+    {
+      "id": "buying_power",
+      "name": "Buying power",
+      "text": "The most you can spend on shares right now. With borrowing on, it includes money your broker would lend."
+    },
+    {
+      "id": "craze",
+      "name": "Craze",
+      "text": "Now and then everyone wants the same share, and the price climbs for days without better results behind it. It can double or more, and it can lose half its value in one morning.\nMost crazes fizzle within days. Nobody can see the end coming, so decide what you can afford to lose before you join, and when you will take your profit."
+    },
+    {
+      "id": "brokerage",
+      "name": "Brokerage account",
+      "text": "An account for buying and holding shares. It is separate from your bank account, so you move money in before you buy."
+    },
+    {
+      "id": "cost_basis",
+      "name": "What you paid",
+      "text": "What your shares cost to buy. Gains, losses and tax are measured from it. Also called cost basis."
+    },
+    {
+      "id": "gain",
+      "name": "Gain or loss",
+      "text": "The difference between what your shares are worth and what you paid. It becomes real, and taxable, when you sell."
+    },
+    {
+      "id": "long_term",
+      "name": "Long-term gain",
+      "text": "A gain on shares held for more than a year. It is taxed at a lower rate than a quick gain."
+    },
+    {
+      "id": "diversify",
+      "name": "Spreading risk",
+      "text": "Owning several companies in different businesses, so one bad result cannot sink everything."
+    },
+    {
+      "id": "margin",
+      "name": "Borrowing from your broker",
+      "text": "A loan that uses your shares as security. It lets you own up to twice your own money. Gains and losses both grow, and the loan costs interest every day. Also called margin."
+    },
+    {
+      "id": "margin_call",
+      "name": "Margin call",
+      "text": "A warning that your own part of the account is too small for what you borrowed. Add money or sell before the deadline, or the broker sells for you."
+    },
+    {
+      "id": "short_selling",
+      "name": "Selling short",
+      "text": "Selling borrowed shares now and buying them back later. You gain if the price falls. If it rises, there is no limit to what you can lose."
+    },
+    {
+      "id": "borrow_fee",
+      "name": "Borrowing fee",
+      "text": "What you pay each year to borrow shares for selling short. It climbs when many people want the same shares."
+    },
+    {
+      "id": "net_worth",
+      "name": "Net worth",
+      "text": "Everything you own less everything you owe. It can be below zero, for example after borrowing for school."
+    },
+    {
+      "id": "base_rate",
+      "name": "Base rate",
+      "text": "The interest rate the Central Bank sets. When it rises, loans cost more and share prices tend to feel pressure."
+    },
+    {
+      "id": "inflation",
+      "name": "Inflation",
+      "text": "How much prices have risen in a year. Money that earns less than inflation slowly loses value."
+    },
+    {
+      "id": "unemployment",
+      "name": "Unemployment",
+      "text": "The share of people who want a job and have none. When it is high, jobs are harder to get."
+    },
+    {
+      "id": "growth",
+      "name": "Growth",
+      "text": "How much more the whole economy makes than a year ago, after inflation."
+    },
+    {
+      "id": "recession",
+      "name": "Recession",
+      "text": "A long stretch in which the economy shrinks. Sales, jobs and share prices often fall."
+    },
+    {
+      "id": "retirement",
+      "name": "Retirement savings",
+      "text": "Money put away from your paycheck before income tax. In exchange you pay the tax when you take it out."
+    },
+    {
+      "id": "withheld",
+      "name": "Withheld",
+      "text": "Tax your employer takes out of each paycheck and sends in for you."
+    },
+    {
+      "id": "estimated_tax",
+      "name": "Quarterly payment",
+      "text": "Tax on income nobody withholds from, such as side work and gains from shares. It is due four times a year."
+    },
+    {
+      "id": "deduct",
+      "name": "Deducting costs",
+      "text": "Taking costs off your income before tax is worked out. It lowers the tax, not by the whole cost but by a part of it."
+    },
+    {
+      "id": "standard_deduction",
+      "name": "Tax-free part",
+      "text": "The first part of each year's income, on which you pay no income tax. Also called the standard deduction."
+    },
+    {
+      "id": "interest_rate",
+      "name": "Interest",
+      "text": "What borrowing costs, as a yearly share of what you owe."
+    },
+    {
+      "id": "energy",
+      "name": "Energy",
+      "text": "How rested you are, from 0 to 100. Long weeks bring it down. Tired people earn less from side work, learn more slowly and get smaller raises."
+    },
+    {
+      "id": "reputation",
+      "name": "Reputation",
+      "text": "How others see you at work, from 0 to 100. It helps when you apply for jobs."
+    },
+    {
+      "id": "skills",
+      "name": "Skills",
+      "text": "Finance, negotiation and management, from 0 to 100. They grow with jobs, side work and courses, and make better jobs easier to get."
+    },
+    {
+      "id": "comfort",
+      "name": "Comfort",
+      "text": "How pleasant a choice is to live with. More comfort helps your energy recover."
+    },
+    {
+      "id": "quarter",
+      "name": "Quarter",
+      "text": "Three months. Companies report every quarter."
+    }
+  ]
+}

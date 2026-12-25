@@ -4,7 +4,9 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Tycoon.Content;
+using Tycoon.Sim.Core;
 using Tycoon.Sim.Macro;
+using Tycoon.Sim.Markets;
 using Tycoon.Sim.World;
 
 [assembly: InternalsVisibleTo("Tycoon.AdminTools")]
@@ -33,24 +35,27 @@ namespace Tycoon.Service
         private long _progress;
 
         public LocalGameService(ulong seed, EraPack pack, RunRules? rules = null)
-            : this(new GameWorld(seed, pack.Settings, rules), pack, new SaveHeader { RunId = Guid.NewGuid().ToString("N") })
+            : this(new GameWorld(seed, pack.Settings, rules), pack, new SaveHeader { RunId = Guid.NewGuid().ToString("N") }, new RunRecord())
         {
         }
 
-        private LocalGameService(GameWorld world, EraPack pack, SaveHeader header)
+        private LocalGameService(GameWorld world, EraPack pack, SaveHeader header, RunRecord record)
         {
             World = world;
             _pack = pack;
             _header = header;
+            Record = record;
+            Record.Watch(world);
         }
 
         /// <summary>Opens a saved game, paused. Throws <see cref="System.IO.InvalidDataException"/> with a plain reason if it cannot.</summary>
-        public static LocalGameService Open(SaveFile save, EraPack pack) => new LocalGameService(save.Restore(pack), pack, save.Header)
+        public static LocalGameService Open(SaveFile save, EraPack pack) => new LocalGameService(save.Restore(pack), pack, save.Header, save.RestoreRecord())
         {
             CatchUpAllowed = save.CatchUp,
         };
 
         internal GameWorld World { get; }
+        internal RunRecord Record { get; }
 
         public ITimeControl? Time => this;
         public GameSpeed Speed { get; set; } = GameSpeed.Paused;
@@ -87,7 +92,7 @@ namespace Tycoon.Service
             header.Devices.TryGetValue(device, out long count);
             header.Devices[device] = count + 1;
             _header = header;
-            return SaveFile.Create(header, World, CatchUpAllowed);
+            return SaveFile.Create(header, World, Record, CatchUpAllowed);
         }
 
         /// <summary>
@@ -99,21 +104,47 @@ namespace Tycoon.Service
             if (!CatchUpAllowed || now <= _header.SavedAt) return null;
             int days = (int)Math.Min(LongestCatchUpDays, (now - _header.SavedAt) / MillisecondsPerDay);
             if (days == 0) return null;
-            var report = new AwayReport { NetWorthBefore = World.NetWorthOf(World.PlayerPerson) };
-            for (int hour = 0; hour < days * Sim.Core.GameClock.TicksPerDay && !report.StoppedEarly; hour++)
+            AwayReport report = Run((long)days * GameClock.TicksPerDay, true);
+            _header.SavedAt = now; // The same time away never counts twice.
+            return report;
+        }
+
+        /// <summary>Runs whole hours and writes down what matters to the player.</summary>
+        private AwayReport Run(long hours, bool stopWhenNeeded)
+        {
+            var report = new AwayReport { From = World.Today, NetWorthBefore = World.NetWorthOf(World.PlayerPerson) };
+            for (long hour = 0; hour < hours && !report.StoppedEarly; hour++)
             {
-                World.Tick();
-                foreach (GameEvent item in Deliver())
+                foreach (NewsItem item in Step())
                 {
-                    if (item.Kind != GameEventKind.Personal) continue;
-                    report.Events.Add(item.Date + "  " + item.Message);
-                    report.StoppedEarly |= item.Notice.Kind == Sim.Core.NoticeKind.Urgent;
+                    if (item.Group == NewsGroup.You) report.Yours.Add(item);
+                    else if (item.Group == NewsGroup.Economy || HoldsShares(item.Company)) report.News.Add(item);
+                    report.StoppedEarly |= stopWhenNeeded && item.Kind == NoticeKind.Urgent;
                 }
                 if (World.Hour == 0) report.Days++;
             }
-            _header.SavedAt = now; // The same time away never counts twice.
+            report.To = World.Today;
             report.NetWorthAfter = World.NetWorthOf(World.PlayerPerson);
             return report;
+        }
+
+        private bool HoldsShares(string company)
+        {
+            BrokerAccount? account = World.PlayerBroker;
+            if (account == null) return false;
+            foreach (Lot lot in account.Lots)
+            {
+                if (World.Companies.Companies[lot.Listing].Settings.Id == company) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Runs one hour. Returns its news, with ordinary bills included.</summary>
+        internal List<NewsItem> Step()
+        {
+            World.Tick();
+            Record.Watch(World);
+            return Deliver();
         }
 
         /// <summary>Moves game time forward by the real time since the last frame.</summary>
@@ -122,25 +153,25 @@ namespace Tycoon.Service
         {
             if (elapsedMilliseconds > 0) _header.PlayMilliseconds += Math.Min(elapsedMilliseconds, LongestFrame);
             if (elapsedMilliseconds <= 0 || Speed == GameSpeed.Paused) return 0;
-            _progress += (long)Math.Min(elapsedMilliseconds, LongestFrame) * (int)Speed * Sim.Core.GameClock.TicksPerDay;
+            _progress += (long)Math.Min(elapsedMilliseconds, LongestFrame) * (int)Speed * GameClock.TicksPerDay;
             int ticks = (int)(_progress / MillisecondsPerDay);
             _progress -= (long)ticks * MillisecondsPerDay;
-            for (int i = 0; i < ticks; i++) World.Tick();
-            Deliver();
+            for (int i = 0; i < ticks; i++) Step();
             return ticks;
         }
 
-        public void SkipToNextQuarter()
+        public AwayReport SkipToNextQuarter(bool stopWhenNeeded = false)
         {
-            long target = World.NextQuarterStart;
-            while (World.CurrentTick < target) World.Tick();
-            Deliver();
+            AwayReport report = Run(World.NextQuarterStart - World.CurrentTick, stopWhenNeeded);
+            report.Skipped = true;
+            return report;
         }
 
         public ValueTask<CommandResult> SubmitAsync(Command command)
         {
             CommandResult result = World.Submit(World.Player, World.Actors.LastNumber(World.Player) + 1, command);
             if (result.Accepted) ActionCount++;
+            Record.Watch(World);
             Deliver();
             return new ValueTask<CommandResult>(result);
         }
@@ -202,17 +233,45 @@ namespace Tycoon.Service
         public ValueTask<MarketView> GetMarketAsync() => new ValueTask<MarketView>(MarketReader.Market(World));
         public ValueTask<CompanyView?> GetCompanyAsync(string id) => new ValueTask<CompanyView?>(MarketReader.Company(World, id));
         public ValueTask<PortfolioView> GetPortfolioAsync() => new ValueTask<PortfolioView>(MarketReader.Portfolio(World));
+        public ValueTask<WorthView> GetWorthAsync() => new ValueTask<WorthView>(Record.Worth(World.Today, World.NetWorthOf(World.PlayerPerson)));
+        public ValueTask<IReadOnlyList<NewsItem>> GetNewsAsync(NewsGroup group) => new ValueTask<IReadOnlyList<NewsItem>>(Record.News(group));
+        public ValueTask<IReadOnlyList<ComingUpView>> GetComingUpAsync() => new ValueTask<IReadOnlyList<ComingUpView>>(ComingUpReader.Read(World));
+        public ValueTask<JournalView> GetJournalAsync() => new ValueTask<JournalView>(JournalReader.Read(World, Record));
 
-        internal List<GameEvent> Deliver()
+        public ValueTask<bool> NoteTradeAsync(string trade, TradeReason reason, string text)
         {
+            TradeNote? note = JournalReader.NoteOf(World, Record, trade);
+            if (note == null) return new ValueTask<bool>(false);
+            note.Write(reason, text);
+            ActionCount++; // So that it is saved.
+            return new ValueTask<bool>(true);
+        }
+
+        public ValueTask<bool> NoteNewestOrderAsync(TradeReason reason, string text)
+        {
+            if (World.PlayerBroker == null || World.PlayerBroker.LastOrder == 0) return new ValueTask<bool>(false);
+            Record.NoteOrder(World.PlayerBroker.LastOrder, reason, text);
+            ActionCount++;
+            return new ValueTask<bool>(true);
+        }
+
+        /// <summary>Hands new events to everyone listening and keeps the news among them.</summary>
+        internal List<NewsItem> Deliver()
+        {
+            var news = new List<NewsItem>();
             List<GameEvent> events = World.TakeEvents();
-            if (events.Count == 0) return events;
+            if (events.Count == 0) return news;
+            foreach (GameEvent item in events)
+            {
+                NewsItem? found = Record.AddNews(World, item);
+                if (found != null) news.Add(found);
+            }
             foreach (Subscriber subscriber in _subscribers.ToArray())
             {
                 foreach (GameEvent item in events) subscriber.Waiting.Enqueue(item);
                 subscriber.Wake();
             }
-            return events;
+            return news;
         }
 
         private sealed class Subscriber

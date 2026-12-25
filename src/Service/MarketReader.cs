@@ -31,8 +31,18 @@ namespace Tycoon.Service
             {
                 Id = company.Id, Name = company.Name, Ticker = company.Ticker, Sector = company.Sector, Price = listing.Last,
                 PreviousClose = listing.PreviousClose, Worth = Exchange.Cost(listing.Last, listing.Shares),
+                IsHot = world.Companies.Companies[index].IsHot, IsWild = company.Hype > Fix.Zero, MonthChange = MonthChange(listing),
                 Held = world.PlayerBroker == null ? 0 : world.Broker.SharesOf(world.PlayerBroker, index),
             };
+        }
+
+        private static Fix MonthChange(Listing listing)
+        {
+            const int TradingDays = 21;
+            System.Collections.Generic.IReadOnlyList<Candle> days = listing.Candles.Daily;
+            if (days.Count == 0) return Fix.Zero;
+            long before = days[System.Math.Max(0, days.Count - 1 - TradingDays)].Close;
+            return Fix.Ratio(listing.Last - before, before);
         }
 
         /// <summary>Returns null if no such company is listed.</summary>
@@ -64,7 +74,8 @@ namespace Tycoon.Service
                 Dividend = company.Dividend,
                 DividendYield = Fix.Ratio(company.Dividend * 4, listing.Last),
                 NextDividend = company.NextDividend,
-                NextReport = company.NextReport,
+                DividendDeclared = company.NextDividend < world.Companies.NextResultsDay(index, world.Today),
+                NextReport = world.Companies.NextResultsDay(index, world.Today),
                 SharesToBorrow = world.Broker.SharesToBorrow(index),
                 BorrowFee = world.Broker.BorrowFee(index),
                 Candles = listing.Candles,
@@ -133,17 +144,8 @@ namespace Tycoon.Service
             {
                 view.Orders.Add(new OrderView
                 {
-                    Number = order.Number, Company = world.Companies.Companies[order.Listing].Settings.Name, Side = order.Side, Type = order.Type, Shares = order.Shares,
+                    Number = order.Number, CompanyId = world.Companies.Companies[order.Listing].Settings.Id, Company = world.Companies.Companies[order.Listing].Settings.Name, Side = order.Side, Type = order.Type, Shares = order.Shares,
                     Filled = order.Filled, Price = order.Type == TradeType.Stop ? order.Stop : order.Limit, Lasting = order.Lasting,
-                });
-            }
-            for (int i = account.History.Count - 1; i >= 0; i--)
-            {
-                TradeRecord trade = account.History[i];
-                view.History.Add(new TradeView
-                {
-                    Date = trade.Date, Company = world.Companies.Companies[trade.Listing].Settings.Name, Side = trade.Side, Shares = trade.Shares, Price = trade.Price,
-                    Value = trade.Value, Gain = trade.Gain,
                 });
             }
             return view;
