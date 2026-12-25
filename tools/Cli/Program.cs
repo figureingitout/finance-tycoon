@@ -20,6 +20,8 @@ const string Help = """
         Play many games with nobody at the controls and check the economy stays believable.
     tycoon lives <pack folder> [--seeds 200] [--years 10]
         Play many lives in four styles, from idle to skilled, and check that nobody gets stuck.
+    tycoon market <pack folder> [--seeds 8] [--years 5]
+        Run the stock market with nine kinds of player and check that prices are believable and no trick beats it.
     tycoon sample-save <pack folder> <file>
         Write the fixed sample save that every later version must still open.
     tycoon record <pack folder> <file> [--seed 1] [--years 10]
@@ -49,7 +51,7 @@ static async Task<int> RunAsync(string[] args)
     }
 
     var places = new List<string>();
-    var options = new Dictionary<string, int> { ["--seeds"] = 200, ["--years"] = args[0] == "run" ? 30 : 10, ["--seed"] = 1 };
+    var options = new Dictionary<string, int> { ["--seeds"] = args[0] == "market" ? 8 : 200, ["--years"] = args[0] switch { "run" => 30, "market" => 5, _ => 10 }, ["--seed"] = 1 };
     for (int i = 1; i < args.Length; i++)
     {
         if (!args[i].StartsWith("--", StringComparison.Ordinal))
@@ -62,8 +64,8 @@ static async Task<int> RunAsync(string[] args)
             throw new ArgumentException(args[i] + " needs a whole number from 1 to 1000000.");
         options[args[i++]] = value;
     }
-    int wanted = args[0] is "validate" or "run" or "lives" ? 1 : 2;
-    if (args[0] is not ("validate" or "run" or "lives" or "sample-save" or "record" or "replay" or "render") || places.Count != wanted)
+    int wanted = args[0] is "validate" or "run" or "lives" or "market" ? 1 : 2;
+    if (args[0] is not ("validate" or "run" or "lives" or "market" or "sample-save" or "record" or "replay" or "render") || places.Count != wanted)
         throw new ArgumentException(Help);
 
     var files = new FolderPackFiles(places[0]);
@@ -83,6 +85,8 @@ static async Task<int> RunAsync(string[] args)
             return MassRun.Run(pack, options["--seeds"], years);
         case "lives":
             return MassLives.Run(pack, options["--seeds"], years);
+        case "market":
+            return MassMarket.Run(pack, options["--seeds"], years);
         case "sample-save":
             File.WriteAllBytes(places[1], SampleSave.Make(pack));
             return 0;
@@ -111,12 +115,11 @@ static async Task RenderAsync(EraPack pack, string folder, ulong seed, int years
     Directory.CreateDirectory(folder);
     var game = new LocalGameService(seed, pack);
     for (int quarter = 0; quarter < years * 4; quarter++) game.SkipToNextQuarter();
-    ClockView clock = await game.GetClockAsync();
-    CandleSeries sample = SampleMarket.Create(seed, clock.Date, 500);
+    CompanyView company = (await game.GetCompanyAsync((await game.GetMarketAsync()).Quotes[0].Id))!;
     foreach (ChartRange range in new[] { ChartRange.Day, ChartRange.Week, ChartRange.Month, ChartRange.Year })
     {
         File.WriteAllText(Path.Combine(folder, "price-" + range.ToString().ToLowerInvariant() + ".svg"),
-            SvgWriter.Write(ChartScreens.Price("SAMPLE DATA", sample, range, 390, 560, 13)));
+            SvgWriter.Write(ChartScreens.Price(company.Quote.Name, company.Candles, range, 390, 560, 13)));
     }
     File.WriteAllText(Path.Combine(folder, "economy.svg"), SvgWriter.Write(await ChartScreens.EconomyAsync(game, 390, 360, 13)));
     Console.WriteLine("Charts saved to " + folder);

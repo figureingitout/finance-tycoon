@@ -20,6 +20,8 @@ namespace Tycoon.Screens
         Economy = 5,
         News = 6,
         More = 7,
+        Market = 8,
+        Portfolio = 9,
     }
 
     /// <summary>
@@ -33,6 +35,8 @@ namespace Tycoon.Screens
         private readonly GameSession _session;
         private readonly Func<ulong> _newSeed;
         private readonly List<string> _news = new List<string>();
+        private readonly List<string> _companyNews = new List<string>();
+        private readonly MarketPages _market = new MarketPages();
         private string _name = "";
         private int _deleting;
 
@@ -43,13 +47,21 @@ namespace Tycoon.Screens
             _newSeed = newSeed;
         }
 
-        public void AddNews(string headline)
+        public void AddNews(string headline, GameEventKind kind)
         {
-            _news.Insert(0, headline);
-            if (_news.Count > NewsKept) _news.RemoveAt(NewsKept);
+            // Sixty companies would crowd out everything else, so they get a list of their own.
+            List<string> list = kind == GameEventKind.CompanyNews ? _companyNews : _news;
+            list.Insert(0, headline);
+            if (list.Count > NewsKept) list.RemoveAt(NewsKept);
         }
 
-        public void ClearNews() => _news.Clear();
+        /// <summary>Call when another run opens.</summary>
+        public void Reset()
+        {
+            _news.Clear();
+            _companyNews.Clear();
+            _market.Reset();
+        }
 
         /// <summary>The page for a tab. The economy tab is a chart, so its page is empty. Without an open run it is always the start page.</summary>
         public async Task<Page> BuildAsync(PageTab tab)
@@ -63,6 +75,11 @@ namespace Tycoon.Screens
             }
             if (_session.SaveProblem.Length > 0) page.Text("save-problem", _session.SaveProblem, "Free up space on this device. The game keeps trying.");
             if (_session.Away != null) AddAway(page, _session.Away);
+            if (_session.OpenRun == OpenRunState.NewerInCloud)
+                page.Text("newer", "This run is further along on another device", "Playing on here starts a second version of it.")
+                    .Buttons.Add(Button("Use the newer one", "Switch to the newer copy from iCloud", _session.OpenNewer));
+            else if (_session.OpenRun == OpenRunState.Diverged)
+                page.Text("diverged", "This run was also played on another device", "Go to More, then All runs, to choose which to keep.");
             switch (tab)
             {
                 case PageTab.Life: await AddLifeAsync(page, game); break;
@@ -70,6 +87,8 @@ namespace Tycoon.Screens
                 case PageTab.Study: await AddStudyAsync(page, game); break;
                 case PageTab.Living: await AddLivingAsync(page, game); break;
                 case PageTab.Taxes: await AddTaxesAsync(page, game); break;
+                case PageTab.Market: await _market.AddMarketAsync(page, game); break;
+                case PageTab.Portfolio: await _market.AddPortfolioAsync(page, game); break;
                 case PageTab.News: AddNewsPage(page); break;
                 case PageTab.More: await AddMoreAsync(page, game); break;
             }
@@ -81,6 +100,7 @@ namespace Tycoon.Screens
         private void AddStart(Page page)
         {
             IReadOnlyList<SlotInfo> slots = _session.Slots();
+            foreach (CloudConflict conflict in _session.Conflicts) AddConflict(page, conflict);
             page.Heading("Your runs");
             bool any = false;
             foreach (SlotInfo slot in slots)
@@ -103,6 +123,11 @@ namespace Tycoon.Screens
             }
             if (!any) page.Text("no-runs", "No saved runs yet.");
 
+            if (_session.HasCloud)
+                page.Text("cloud", "iCloud sync: " + (_session.CloudProblem.Length > 0 ? "problem" : _session.CloudReady ? "on" : "waiting"),
+                    _session.CloudProblem.Length > 0 ? _session.CloudProblem : _session.CloudReady ? "Runs stay the same on all your devices."
+                        : "It needs iCloud Drive to be on in Settings, and can take a minute to connect. Runs are always saved on this device.");
+
             page.Heading("New run");
             page.Text("name", "Your name", _name).Typed = text => _name = text;
             foreach (StartInfo start in _session.Pack.Settings.Life.Starts)
@@ -120,6 +145,22 @@ namespace Tycoon.Screens
                 page.Text("copy " + copy, copy).Buttons.Add(Button("Add", "Add the run in " + copy, () => _session.Import(copy)));
             if (copies.Count == 0) page.Text("no-copies", "No copies found.", "In the Files app, put a " + GameSession.FileEnding + " file in this game's folder under On My iPhone.");
         }
+
+        /// <summary>Two versions of one run, side by side. Neither is touched until the player chooses.</summary>
+        private void AddConflict(Page page, CloudConflict conflict)
+        {
+            string key = "conflict " + conflict.Slot + " ";
+            page.Heading(conflict.Here.PlayerName + "'s run was played on two devices");
+            page.Text(key + "here", "On this device", Describe(conflict.Here)).Buttons.Add(Button("Keep this one", "Keep the copy on this device",
+                () => _session.Resolve(conflict, CloudChoice.KeepHere)));
+            page.Text(key + "cloud", "In iCloud", Describe(conflict.Cloud)).Buttons.Add(Button("Keep this one", "Keep the copy in iCloud",
+                () => _session.Resolve(conflict, CloudChoice.KeepCloud)));
+            page.Text(key + "both", "Not sure?", "Keeping both makes two separate runs.").Buttons.Add(Button("Keep both", "Keep both copies",
+                () => _session.Resolve(conflict, CloudChoice.KeepBoth)));
+        }
+
+        private static string Describe(SaveHeader header) => "Saved " + DateTimeOffset.FromUnixTimeMilliseconds(header.SavedAt).ToLocalTime()
+            .ToString("MMM d, yyyy, h:mm tt", CultureInfo.InvariantCulture) + "\nGame date " + header.GameDate + ", net worth " + header.NetWorth + "\n" + PlayTime(header.PlayMilliseconds);
 
         private void AddDelete(PageItem item, int slot, string name)
         {
@@ -156,7 +197,7 @@ namespace Tycoon.Screens
             page.Heading("Savings");
             if (life.HasBrokerage)
             {
-                page.Text("brokerage", "Brokerage account " + life.Brokerage, "Trading arrives in the next milestone.");
+                page.Text("brokerage", "Brokerage account " + life.Brokerage, "Buy shares on the Market tab.");
             }
             else
             {
@@ -277,6 +318,9 @@ namespace Tycoon.Screens
             page.Heading("News");
             if (_news.Count == 0) page.Text("no-news", "Nothing yet. Start the clock.");
             for (int i = 0; i < _news.Count; i++) page.Text("news " + i, "", _news[i]);
+            if (_companyNews.Count == 0) return;
+            page.Heading("Companies");
+            for (int i = 0; i < _companyNews.Count; i++) page.Text("company-news " + i, "", _companyNews[i]);
         }
 
         private async Task AddMoreAsync(Page page, LocalGameService game)

@@ -93,6 +93,21 @@ namespace Tycoon.Sim.Life
             return person;
         }
 
+        /// <summary>Adds something owed, paid back over about ten years from the next month on.</summary>
+        public void AddDebt(Person person, string name, Money amount, Fix rate)
+        {
+            if (amount <= Money.Zero) return;
+            Money payment = Money.Max(Money.FromUnits(25), amount * (Fix.Ratio(1, 120) + rate * Fix.Ratio(1, 12)));
+            Debt? same = person.Debts.Find(item => item.Name == name);
+            if (same == null) person.Debts.Add(new Debt { Name = name, Balance = amount, Rate = rate, Payment = payment });
+            else
+            {
+                same.Balance += amount;
+                same.Rate = rate;
+                same.Payment += payment;
+            }
+        }
+
         public Person PersonOf(ActorId actor)
         {
             foreach (Person person in _people)

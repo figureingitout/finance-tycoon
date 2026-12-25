@@ -2,6 +2,7 @@
   "name": "Tycoon.Content",
   "rootNamespace": "Tycoon.Content",
   "references": [
+    "Tycoon.Sim.Companies",
     "Tycoon.Sim.Core",
     "Tycoon.Sim.Life",
     "Tycoon.Sim.Macro",

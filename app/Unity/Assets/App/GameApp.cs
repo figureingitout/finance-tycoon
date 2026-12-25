@@ -8,7 +8,6 @@ using Tycoon.Content;
 using Tycoon.Screens;
 using Tycoon.Service;
 using Tycoon.Sim.Core;
-using Tycoon.Sim.Markets;
 using Tycoon.Sim.World;
 using UnityEngine;
 using UnityEngine.Accessibility;
@@ -17,7 +16,7 @@ using UnityEngine.UIElements;
 namespace Tycoon.App
 {
     /// <summary>
-    /// Plain test screens for milestone (b): runs and saves, everyday life, taxes, the economy and a self-test.
+    /// Plain test screens for milestone (c): runs and saves, everyday life, shares, taxes, the economy and a self-test.
     /// It starts itself, so the scene stays empty.
     /// </summary>
     public sealed class GameApp : MonoBehaviour
@@ -29,7 +28,6 @@ namespace Tycoon.App
         private CancellationTokenSource _reading = new CancellationTokenSource();
         private GameSession _session = null!;
         private GamePages _pages = null!;
-        private CandleSeries _sample = null!;
         private VisualElement _root = null!, _clockRow = null!, _tabRow = null!, _economy = null!;
         private PageView _page = null!;
         private ChartView _chart = null!;
@@ -37,7 +35,6 @@ namespace Tycoon.App
         private readonly List<(Button Button, PageTab Tab)> _tabs = new List<(Button, PageTab)>();
         private LocalGameService? _shown;
         private PageTab _tab;
-        private ChartRange? _range;
         private float _text = 13;
         private float _milliseconds;
         private GameDate _drawnDate;
@@ -57,6 +54,15 @@ namespace Tycoon.App
         // A short code made from Apple's per-app ID. Saves can be shared, so the ID itself stays out of them.
         private static string DeviceName => Hash128.Compute("tycoon " + SystemInfo.deviceUniqueIdentifier).ToString().Substring(0, 12);
 
+        private static ICloudFolder? NewCloud()
+        {
+#if UNITY_IOS && !UNITY_EDITOR
+            return new PhoneCloud();
+#else
+            return null;
+#endif
+        }
+
         private void Start()
         {
             Application.targetFrameRate = 60;
@@ -65,9 +71,8 @@ namespace Tycoon.App
             {
                 EraPack pack = EraPack.Load(new FolderPackFiles(DataFolder));
                 _session = new GameSession(pack, new SaveStore(Path.Combine(PrivateFolder, "saves")), DeviceName,
-                    () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Application.persistentDataPath);
+                    () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Application.persistentDataPath, NewCloud());
                 _pages = new GamePages(_session, () => (ulong)DateTime.UtcNow.Ticks);
-                _sample = SampleMarket.Create(1, pack.Settings.Start, 500);
                 BuildScreen();
                 Refresh();
             }
@@ -91,7 +96,7 @@ namespace Tycoon.App
             if (!enabled || _session == null) return;
             if (paused)
             {
-                _session.Save();
+                _session.Pause();
                 return;
             }
             _session.ComeBack();
@@ -100,7 +105,7 @@ namespace Tycoon.App
 
         private void OnApplicationQuit()
         {
-            if (enabled && _session != null) _session.Save();
+            if (enabled && _session != null) _session.Pause();
         }
 
         private void Update()
@@ -109,7 +114,9 @@ namespace Tycoon.App
             _milliseconds += Time.unscaledDeltaTime * 1000;
             int whole = (int)_milliseconds;
             _milliseconds -= whole;
+            int synced = _session.SyncCount;
             if (_session.Update(whole) > 0) Refresh();
+            if (_session.SyncCount != synced) Redraw();
         }
 
         // ---- Building ---------------------------------------------------------------------------------------
@@ -166,23 +173,18 @@ namespace Tycoon.App
 
             _economy = new VisualElement();
             _economy.style.flexGrow = 1;
-            _economy.Add(Ui.Row(
-                Fixed("Economy", "Economy chart", () => ShowChart(null)),
-                Fixed("1D", "Sample prices, one day", () => ShowChart(ChartRange.Day)),
-                Fixed("1W", "Sample prices, one week", () => ShowChart(ChartRange.Week)),
-                Fixed("1M", "Sample prices, one month", () => ShowChart(ChartRange.Month)),
-                Fixed("1Y", "Sample prices, one year", () => ShowChart(ChartRange.Year))));
             _chart = new ChartView();
             _economy.Add(_chart);
             _root.Add(_economy);
             _fixed.Add((_chart, () => _chart.Summary, null));
 
             _tabRow = Ui.Row();
-            foreach (PageTab tab in new[] { PageTab.Life, PageTab.Work, PageTab.Study, PageTab.Living, PageTab.Taxes, PageTab.Economy, PageTab.News, PageTab.More })
+            foreach (PageTab tab in new[] { PageTab.Life, PageTab.Market, PageTab.Portfolio, PageTab.Work, PageTab.Study, PageTab.Living, PageTab.Taxes, PageTab.Economy,
+                PageTab.News, PageTab.More })
             {
                 PageTab target = tab;
                 Button button = Fixed(tab.ToString(), tab + " tab", () => ShowTab(target));
-                button.style.flexBasis = Length.Percent(22);
+                button.style.flexBasis = Length.Percent(18);
                 _tabs.Add((button, tab));
                 _tabRow.Add(button);
             }
@@ -225,12 +227,6 @@ namespace Tycoon.App
             Redraw();
         }
 
-        private void ShowChart(ChartRange? range)
-        {
-            _range = range;
-            Redraw();
-        }
-
         private async void Run(Func<Task<string>> action)
         {
             if (_busy) return;
@@ -253,7 +249,7 @@ namespace Tycoon.App
         }
 
         /// <summary>
-        /// Replays a 20-year game recorded on another computer, then saves, damages and recovers a game. A match
+        /// Replays a game recorded on another computer, then saves, damages and recovers a game. A match
         /// proves this phone calculates the same and keeps saves safe.
         /// </summary>
         private void SelfTest()
@@ -305,7 +301,8 @@ namespace Tycoon.App
                     string speed = game.Speed == GameSpeed.Paused ? "Paused" : (int)game.Speed + "x";
                     PlayerView player = await game.GetPlayerAsync();
                     _date.text = clock.Date + "  " + clock.Hour.ToString("00") + ":00  " + speed + "  " + player.Cash;
-                    if (clock.Date == _drawnDate) return;
+                    bool prices = (_tab == PageTab.Market || _tab == PageTab.Portfolio) && game.Speed == GameSpeed.Normal;
+                    if (clock.Date == _drawnDate && !prices) return;
                     _drawnDate = clock.Date;
                 }
                 foreach ((Button button, PageTab tab) in _tabs) button.style.color = (Color)Palette.Of(tab == _tab ? Ink.LineA : Ink.Text);
@@ -314,10 +311,6 @@ namespace Tycoon.App
                 if (!chart)
                 {
                     changed = _page.Show(await _pages.BuildAsync(_tab));
-                }
-                else if (_range is ChartRange range)
-                {
-                    _chart.Show((width, height) => ChartScreens.Price("SAMPLE DATA", _sample, range, width, height, _text));
                 }
                 else
                 {
@@ -338,7 +331,7 @@ namespace Tycoon.App
             _shown = game;
             _reading.Cancel();
             _reading = new CancellationTokenSource();
-            _pages.ClearNews();
+            _pages.Reset();
             _tab = PageTab.Life;
             _page.scrollOffset = Vector2.zero;
             if (game != null) _ = ReadNews(game.SubscribeAsync(_reading.Token));
@@ -352,8 +345,8 @@ namespace Tycoon.App
                 {
                     string? headline = NewsText.Headline(item);
                     if (headline == null) continue;
-                    _pages.AddNews(headline);
-                    _message.text = headline;
+                    _pages.AddNews(headline, item.Kind);
+                    if (item.Kind != GameEventKind.CompanyNews) _message.text = headline;
                 }
             }
             catch (OperationCanceledException)

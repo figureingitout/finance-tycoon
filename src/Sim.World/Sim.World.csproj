@@ -5,10 +5,13 @@
     <RootNamespace>Tycoon.Sim.World</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Sim.Actors/Sim.Actors.csproj" />
+    <ProjectReference Include="../Sim.Companies/Sim.Companies.csproj" />
     <ProjectReference Include="../Sim.Core/Sim.Core.csproj" />
     <ProjectReference Include="../Sim.Ledger/Sim.Ledger.csproj" />
     <ProjectReference Include="../Sim.Life/Sim.Life.csproj" />
     <ProjectReference Include="../Sim.Macro/Sim.Macro.csproj" />
+    <ProjectReference Include="../Sim.Markets/Sim.Markets.csproj" />
     <ProjectReference Include="../Sim.Tax/Sim.Tax.csproj" />
   </ItemGroup>
 </Project>

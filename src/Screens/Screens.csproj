@@ -8,6 +8,7 @@
     <ProjectReference Include="../Charts/Charts.csproj" />
     <ProjectReference Include="../Content/Content.csproj" />
     <ProjectReference Include="../Service/Service.csproj" />
+    <ProjectReference Include="../Sim.Companies/Sim.Companies.csproj" />
     <ProjectReference Include="../Sim.Core/Sim.Core.csproj" />
     <ProjectReference Include="../Sim.Life/Sim.Life.csproj" />
     <ProjectReference Include="../Sim.Macro/Sim.Macro.csproj" />

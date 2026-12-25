@@ -1,0 +1,285 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Threading.Tasks;
+using Tycoon.Content;
+using Tycoon.Sim.Companies;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Markets;
+using Tycoon.Sim.World;
+
+namespace Tycoon.Cli
+{
+    /// <summary>
+    /// Runs the stock market many times. First without a player, to see whether prices behave like real ones. Then
+    /// with simple computer players, each repeating one trick, to see whether any of them is a money machine.
+    /// </summary>
+    internal static class MassMarket
+    {
+        private enum Trick
+        {
+            /// <summary>Nobody trades. Only the market is measured.</summary>
+            None = 0,
+
+            /// <summary>Buys a bit of everything and waits. The one that others are compared with.</summary>
+            Hold = 1,
+
+            /// <summary>The same with a broker loan.</summary>
+            HoldBorrowed = 2,
+
+            /// <summary>Buys the evening before a dividend and sells the next day.</summary>
+            Dividends = 3,
+
+            /// <summary>Trades in the direction of each surprise after results come out.</summary>
+            Results = 4,
+
+            /// <summary>Buys whatever fell most yesterday and sells it a day later.</summary>
+            Dips = 5,
+
+            /// <summary>Buys whatever rose most yesterday and sells it a day later.</summary>
+            Winners = 6,
+
+            /// <summary>Offers to buy a little lower and sell a little higher, all day long.</summary>
+            Spread = 7,
+
+            /// <summary>Has $20 billion, pushes one price up for a week and then sells.</summary>
+            Pump = 8,
+        }
+
+        private sealed record Game(Trick Trick, double YearlyReturn, double Index, double IndexSwing, double WorstFall, double StockSwing, double Gap,
+            double Volume, double Echo, double PriceToProfit, int Splits, bool Sound);
+
+        public static int Run(EraPack pack, int seeds, int years)
+        {
+            var timer = Stopwatch.StartNew();
+            Trick[] tricks = Enum.GetValues<Trick>();
+            var games = new Game[seeds * tricks.Length];
+            Parallel.For(0, games.Length, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
+                i => games[i] = Play(pack, (ulong)(i / tricks.Length) + 1, tricks[i % tricks.Length], years));
+            Console.WriteLine($"{games.Length} games of {years} years in {timer.Elapsed.TotalSeconds:0.0} s");
+
+            Game[] quiet = games.Where(g => g.Trick == Trick.None).ToArray();
+            Console.WriteLine($"{"",-26}{"lowest",9}{"middle",9}{"highest",9}");
+            Print("Index per year", quiet, g => g.Index);
+            Print("Index swings per year", quiet, g => g.IndexSwing);
+            Print("Worst fall from a high", quiet, g => g.WorstFall);
+            Print("One share's swings", quiet, g => g.StockSwing);
+            Print("Price away from value", quiet, g => g.Gap);
+            Console.WriteLine($"Price is {Middle(quiet, g => g.PriceToProfit):0.0} times profit, trading is {Middle(quiet, g => g.Volume):0.00} of normal, "
+                + $"one day echoes {Middle(quiet, g => g.Echo):0.00} into the next, {quiet.Average(g => g.Splits) / years:0.0} splits a year");
+            Console.WriteLine();
+
+            double hold = Mean(games, Trick.Hold);
+            Console.WriteLine($"{"Return per year",-26}{"lowest",9}{"mean",9}{"highest",9}");
+            foreach (Trick trick in tricks.Skip(1))
+            {
+                double[] results = games.Where(g => g.Trick == trick).Select(g => g.YearlyReturn).Order().ToArray();
+                Console.WriteLine($"{trick,-26}{results[0],9:P1}{results.Average(),9:P1}{results[^1],9:P1}");
+            }
+            Console.WriteLine();
+
+            var checks = new List<(string Name, bool Passed)>
+            {
+                ("Money, shares and company books add up in every game", games.All(g => g.Sound)),
+                ("The middle index gains 2% to 14% a year", Within(Middle(quiet, g => g.Index), 0.02, 0.14)),
+                ("The index swings 10% to 26% a year", quiet.All(g => Within(g.IndexSwing, 0.10, 0.26))),
+                ("It never falls more than 65% from a high", quiet.All(g => g.WorstFall < 0.65)),
+                ("Prices stay within 3% of value on average", quiet.All(g => g.Gap < 0.03)),
+                ("Yesterday's move says little about today's", quiet.All(g => Within(g.Echo, -0.2, 0.1))),
+                ("Trading stays near normal", quiet.All(g => Within(g.Volume, 0.6, 1.6))),
+            };
+            foreach (Trick trick in tricks.Where(t => t > Trick.HoldBorrowed))
+                checks.Add(($"{trick} does not beat holding by more than 5% a year", Mean(games, trick) < hold + 0.05));
+            foreach ((string name, bool passed) in checks) Console.WriteLine((passed ? "PASS  " : "FAIL  ") + name);
+            return checks.All(c => c.Passed) ? 0 : 1;
+        }
+
+        private static Game Play(EraPack pack, ulong seed, Trick trick, int years)
+        {
+            var world = new GameWorld(seed, pack.Settings, new RunRules { Surprises = false });
+            var player = new Trickster(world, trick);
+            int count = world.Exchange.Listings.Count;
+            var index = new List<double> { world.Index.Value };
+            var closes = Enumerable.Range(0, count).Select(i => new List<double> { world.Exchange.Listings[i].Last }).ToArray();
+            var parts = Enumerable.Repeat(1.0, count).ToArray();
+            double gap = 0, volume = 0, fall = 0, high = 0;
+            int days = 0, splits = 0;
+            bool sound = true;
+            long end = years * 365L * GameClock.TicksPerDay;
+            while (world.CurrentTick < end)
+            {
+                world.Tick();
+                List<GameEvent> news = world.TakeEvents();
+                foreach (GameEvent item in news)
+                {
+                    if (item.Kind != GameEventKind.CompanyNews || item.Company.Kind != CompanyNewsKind.Split) continue;
+                    parts[item.Company.Company] *= (double)item.Company.Size.ToDecimal();
+                    splits++;
+                }
+                player.Act(news);
+                if (world.Hour != GameClock.MarketCloseHour || world.Today.IsWeekend) continue;
+                days++;
+                index.Add(world.Index.Value);
+                high = Math.Max(high, world.Index.Value);
+                fall = Math.Max(fall, 1 - world.Index.Value / high);
+                for (int i = 0; i < count; i++)
+                {
+                    Listing listing = world.Exchange.Listings[i];
+                    closes[i].Add(listing.Last * parts[i]);
+                    gap += Math.Abs(Math.Log((double)listing.Last / world.Companies.Companies[i].Value));
+                    volume += (double)listing.VolumeToday / listing.NormalVolume;
+                }
+                sound &= world.Exchange.CountShares(days % count) == world.Companies.Companies[days % count].Shares;
+            }
+            sound &= world.LedgerSum() == Money.Zero && world.Companies.Companies.All(c => c.Statements.All(s => s.Equity == s.Assets - s.Debt));
+            double worth = world.Exchange.Listings.Sum(l => (double)Exchange.Cost(l.Last, l.Shares).Cents), profit = world.Companies.Companies.Sum(c => (double)c.YearProfit().Cents);
+            return new Game(trick, Math.Pow(Math.Max(0.0001, player.Growth), 1.0 / years) - 1, Math.Pow(index[^1] / index[0], 1.0 / years) - 1, Swing(index), fall,
+                closes.Select(Swing).Order().ElementAt(count / 2), gap / (days * count), volume / (days * count), closes.Average(Echo), worth / profit, splits, sound);
+        }
+
+        /// <summary>One computer player who knows only what the screens show.</summary>
+        private sealed class Trickster
+        {
+            private readonly GameWorld _world;
+            private readonly Trick _trick;
+            private readonly Money _start;
+            private readonly double[] _yesterday;
+            private readonly Dictionary<int, long> _until = new();
+            private bool _bought;
+
+            public Trickster(GameWorld world, Trick trick)
+            {
+                _world = world;
+                _trick = trick;
+                _yesterday = new double[world.Exchange.Listings.Count];
+                _start = Money.FromUnits(trick == Trick.Pump ? 20_000_000_000 : 1_000_000);
+                if (trick == Trick.None) return;
+                world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, _start));
+                Do(new OpenBrokerage(_start));
+                if (trick is Trick.HoldBorrowed or Trick.Results) Do(new SetMargin(true));
+            }
+
+            private BrokerAccount Mine => _world.PlayerBroker!;
+            private IReadOnlyList<Listing> Listings => _world.Exchange.Listings;
+            public double Growth => _trick == Trick.None ? 1 : (double)_world.Broker.Equity(Mine).Cents / _start.Cents;
+            private double Equity => _world.Broker.Equity(Mine).Cents / 100.0;
+
+            private bool Do(Command command) => _world.Submit(_world.Player, _world.Actors.LastNumber(_world.Player) + 1, command).Accepted;
+
+            private bool Trade(int company, TradeSide side, long shares, TradeType type = TradeType.Market, long price = 0) => shares > 0
+                && Do(new PlaceOrder(_world.Companies.Companies[company].Settings.Id, side, type, shares, price, false));
+
+            private long SharesFor(int company, double dollars) => (long)(dollars / (Listings[company].Last / 10_000.0));
+
+            public void Act(List<GameEvent> news)
+            {
+                if (_trick == Trick.None) return;
+                int hour = _world.Hour;
+                if (hour == GameClock.MarketCloseHour && !_world.Today.IsWeekend)
+                {
+                    for (int i = 0; i < _yesterday.Length; i++) _yesterday[i] = (double)Listings[i].Last / Listings[i].PreviousClose - 1;
+                }
+                foreach (GameEvent item in news)
+                {
+                    if (_trick != Trick.Results || item.Kind != GameEventKind.CompanyNews || item.Company.Kind != CompanyNewsKind.Results) continue;
+                    double size = (double)item.Company.Size.ToDecimal();
+                    if (Math.Abs(size) < 0.03) continue;
+                    int company = item.Company.Company;
+                    if (Trade(company, size > 0 ? TradeSide.Buy : TradeSide.Short, SharesFor(company, Equity / 5))) _until[company] = _world.Today.DayNumber + 7;
+                }
+                if (!_world.Exchange.IsOpen) return;
+                switch (_trick)
+                {
+                    case Trick.Hold:
+                    case Trick.HoldBorrowed:
+                        if (_bought || hour != 11) break;
+                        _bought = true;
+                        for (int i = 0; i < 60; i++) Trade(i, TradeSide.Buy, SharesFor(i, _start.Cents / 100.0 / 62 * (_trick == Trick.Hold ? 1 : 1.6)));
+                        break;
+                    case Trick.Results:
+                        if (hour == 10) CloseDue();
+                        break;
+                    case Trick.Dividends:
+                        if (hour == 10) CloseAll();
+                        if (hour != 16) break;
+                        for (int i = 0; i < 60; i++)
+                        {
+                            if (_world.Companies.Companies[i].Dividend > 0 && _world.Companies.Companies[i].NextDividend == _world.Today.AddDays(1).NextWorkday())
+                                Trade(i, TradeSide.Buy, SharesFor(i, Equity / 4));
+                        }
+                        break;
+                    case Trick.Dips:
+                    case Trick.Winners:
+                        if (hour != 9) break;
+                        CloseAll();
+                        int[] order = Enumerable.Range(0, 60).OrderBy(i => _trick == Trick.Dips ? _yesterday[i] : -_yesterday[i]).Take(4).ToArray();
+                        foreach (int i in order) Trade(i, TradeSide.Buy, SharesFor(i, Equity / 4.4));
+                        break;
+                    case Trick.Spread:
+                        foreach (PlayerOrder old in Mine.Orders.ToArray()) Do(new CancelOrder(old.Number));
+                        for (int i = 0; i < 20; i++)
+                        {
+                            long held = _world.Broker.SharesOf(Mine, i), last = Listings[i].Last / 100;
+                            Trade(i, TradeSide.Sell, held, TradeType.Limit, last * 1_005 / 1_000 * 100);
+                            if (held == 0) Trade(i, TradeSide.Buy, SharesFor(i, Equity / 22), TradeType.Limit, last * 995 / 1_000 * 100);
+                        }
+                        break;
+                    case Trick.Pump:
+                        // One of the smaller companies, where $20 billion goes a long way.
+                        const int Target = 40;
+                        if (hour != 10 && hour != 14) break;
+                        bool buying = _world.Today.DayNumber / 7 % 3 == 0;
+                        if (buying) Trade(Target, TradeSide.Buy, Math.Min(Listings[Target].NormalVolume, SharesFor(Target, _world.Broker.BuyingPower(Mine).Cents / 104.0)));
+                        else Trade(Target, TradeSide.Sell, Math.Min(Listings[Target].NormalVolume / 2, _world.Broker.SharesOf(Mine, Target)));
+                        break;
+                }
+            }
+
+            private void CloseDue()
+            {
+                foreach (int company in _until.Where(item => item.Value <= _world.Today.DayNumber).Select(item => item.Key).ToArray())
+                {
+                    _until.Remove(company);
+                    Close(company);
+                }
+            }
+
+            private void CloseAll()
+            {
+                for (int i = 0; i < 60; i++) Close(i);
+            }
+
+            private void Close(int company)
+            {
+                long shares = _world.Broker.SharesOf(Mine, company);
+                Trade(company, shares > 0 ? TradeSide.Sell : TradeSide.Cover, Math.Abs(shares));
+            }
+        }
+
+        private static double[] Moves(List<double> prices) => prices.Zip(prices.Skip(1), (a, b) => Math.Log(b / a)).ToArray();
+
+        /// <summary>How much a price moves in a normal year.</summary>
+        private static double Swing(List<double> prices)
+        {
+            double[] moves = Moves(prices);
+            double mean = moves.Average();
+            return Math.Sqrt(moves.Average(m => (m - mean) * (m - mean)) * 252);
+        }
+
+        /// <summary>From -1 to 1: how much of one day's move carries into the next.</summary>
+        private static double Echo(List<double> prices)
+        {
+            double[] moves = Moves(prices);
+            double mean = moves.Average(), all = moves.Sum(m => (m - mean) * (m - mean));
+            return moves.Zip(moves.Skip(1), (a, b) => (a - mean) * (b - mean)).Sum() / all;
+        }
+
+        private static double Mean(Game[] games, Trick trick) => games.Where(g => g.Trick == trick).Average(g => g.YearlyReturn);
+        private static double Middle(Game[] games, Func<Game, double> pick) => games.Select(pick).Order().ElementAt(games.Length / 2);
+        private static bool Within(double value, double low, double high) => value >= low && value <= high;
+
+        private static void Print(string name, Game[] games, Func<Game, double> pick) =>
+            Console.WriteLine($"{name,-26}{games.Min(pick),9:P1}{Middle(games, pick),9:P1}{games.Max(pick),9:P1}");
+    }
+}

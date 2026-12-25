@@ -5,6 +5,8 @@
     "com.tycoon.content": "file:../../../src/Content",
     "com.tycoon.screens": "file:../../../src/Screens",
     "com.tycoon.service": "file:../../../src/Service",
+    "com.tycoon.sim-actors": "file:../../../src/Sim.Actors",
+    "com.tycoon.sim-companies": "file:../../../src/Sim.Companies",
     "com.tycoon.sim-core": "file:../../../src/Sim.Core",
     "com.tycoon.sim-ledger": "file:../../../src/Sim.Ledger",
     "com.tycoon.sim-life": "file:../../../src/Sim.Life",

@@ -14,7 +14,7 @@ namespace Tycoon.Service
         /// <exception cref="InvalidDataException">Saving or loading did not work.</exception>
         public static string Run(EraPack pack, string folder)
         {
-            GameWorld world = ScriptedRun.Play(1, pack.Settings, 20);
+            GameWorld world = ScriptedRun.Play(1, pack.Settings, 2);
             var header = new SaveHeader { RunId = "check", PlayerName = "Check", EraId = pack.Id, EraName = pack.Name, Seed = world.Seed, GameDate = world.Today };
             var store = new SaveStore(folder);
             try

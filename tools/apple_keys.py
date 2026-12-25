@@ -1,6 +1,7 @@
 """Checks the four Apple secrets before a build uses them. Never prints a secret.
 
-apple_keys.py check        looks at each value, then signs in to App Store Connect and finds the app
+apple_keys.py check        looks at each value, then signs in to App Store Connect, finds the app
+                           and checks that iCloud is turned on for it
 apple_keys.py write PATH   saves the private key in the exact form Xcode needs
 """
 import base64, binascii, json, os, re, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
@@ -75,20 +76,35 @@ def check():
     pem = private_key()
     print("All four Apple values have the right shape.")
     bundle = os.environ["BUNDLE_ID"]
-    query = urllib.parse.urlencode({"filter[bundleId]": bundle, "fields[apps]": "bundleId"})
-    request = urllib.request.Request("https://api.appstoreconnect.apple.com/v1/apps?" + query, headers={"Authorization": "Bearer " + token(pem)})
+    signed = token(pem)
+    apps = ask("apps", {"filter[bundleId]": bundle, "fields[apps]": "bundleId"}, signed)["data"]
+    if not any(app["attributes"]["bundleId"] == bundle for app in apps):
+        fail("The key works, but App Store Connect has no app with the bundle ID " + bundle + ".")
+    print("Apple accepted the key, and the app exists in App Store Connect.")
+    found = ask("bundleIds", {"filter[identifier]": bundle, "include": "bundleIdCapabilities", "limit[bundleIdCapabilities]": 50}, signed)
+    ours = [item["id"] for item in found["data"] if item["attributes"]["identifier"] == bundle]
+    if not ours:
+        fail("Apple has no App ID " + bundle + ".")
+    links = [link["id"] for item in found["data"] if item["id"] in ours
+             for link in item["relationships"]["bundleIdCapabilities"].get("data", [])]
+    turned_on = sorted(item["attributes"]["capabilityType"] for item in found.get("included", [])
+                       if item["type"] == "bundleIdCapabilities" and item["id"] in links)
+    print("Turned on for the App ID: " + (", ".join(turned_on) or "nothing"))
+    if "ICLOUD" not in turned_on:
+        fail("iCloud is not turned on for the App ID " + bundle + ".")
+
+
+def ask(what, query, signed):
+    url = "https://api.appstoreconnect.apple.com/v1/" + what + "?" + urllib.parse.urlencode(query)
     try:
-        with urllib.request.urlopen(request, timeout=30) as reply:
-            apps = json.load(reply)["data"]
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"Authorization": "Bearer " + signed}), timeout=30) as reply:
+            return json.load(reply)
     except urllib.error.HTTPError as error:
         if error.code == 401:
             fail("Apple refused the key. ASC_KEY_ID, ASC_ISSUER_ID and ASC_PRIVATE_KEY do not belong together, or the key was revoked.")
         if error.code == 403:
             fail("Apple knows the key but it may not do this. It needs the Admin role, and any new agreement must be accepted.")
         fail("App Store Connect answered with error " + str(error.code) + ".")
-    if not any(app["attributes"]["bundleId"] == bundle for app in apps):
-        fail("The key works, but App Store Connect has no app with the bundle ID " + bundle + ".")
-    print("Apple accepted the key, and the app exists in App Store Connect.")
 
 
 if len(sys.argv) == 3 and sys.argv[1] == "write":
