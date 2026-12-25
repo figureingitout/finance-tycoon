@@ -3,7 +3,9 @@
   "rootNamespace": "Tycoon.Content",
   "references": [
     "Tycoon.Sim.Core",
+    "Tycoon.Sim.Life",
     "Tycoon.Sim.Macro",
+    "Tycoon.Sim.Tax",
     "Tycoon.Sim.World"
   ],
   "includePlatforms": [],

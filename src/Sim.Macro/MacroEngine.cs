@@ -291,26 +291,31 @@ namespace Tycoon.Sim.Macro
         private MacroSnapshot Snapshot(GameDate date) => new MacroSnapshot(date, BaseRate, Yield2Year, Yield10Year, CreditSpread,
             Inflation, ExpectedInflation, Unemployment, WageGrowth, OutputGap, RealGrowth, AnnualGdp, PriceLevel, Confidence, InRecession);
 
-        public void WriteTo(StateHasher hash)
+        public void Sync(StateSync s)
         {
-            _settings.WriteTo(hash);
-            _rng.WriteTo(hash);
-            Snapshot(GameDate.FromDayNumber(0)).WriteTo(hash);
-            hash.Write(AutomaticPolicy);
-            hash.Write(_demand);
-            hash.Write(_supply);
-            hash.Write(_potentialLevel);
-            hash.Write(_inflationForecast);
-            hash.Write(_unemploymentForecast);
-            hash.Write(_growthForecast);
-            hash.Write(_publicExpectation);
-            hash.Write(_recessionAnnounced);
-            hash.Write((long)_realLevels.Count);
-            foreach (Fix level in _realLevels) hash.Write(level);
-            hash.Write((long)_published.Count);
-            foreach (PublishedFigure figure in _published) figure.WriteTo(hash);
-            hash.Write((long)_history.Count);
-            foreach (MacroSnapshot month in _history) month.WriteTo(hash);
+            s.Group("random", _rng.Sync);
+            BaseRate = s.Value("base_rate", BaseRate);
+            Inflation = s.Value("inflation", Inflation);
+            ExpectedInflation = s.Value("expected_inflation", ExpectedInflation);
+            Unemployment = s.Value("unemployment", Unemployment);
+            WageGrowth = s.Value("wage_growth", WageGrowth);
+            OutputGap = s.Value("output_gap", OutputGap);
+            CreditSpread = s.Value("credit_spread", CreditSpread);
+            PriceLevel = s.Value("price_level", PriceLevel);
+            RealGrowth = s.Value("real_growth", RealGrowth);
+            InRecession = s.Value("in_recession", InRecession);
+            AutomaticPolicy = s.Value("automatic_policy", AutomaticPolicy);
+            _demand = s.Value("demand", _demand);
+            _supply = s.Value("supply", _supply);
+            _potentialLevel = s.Value("potential_level", _potentialLevel);
+            _inflationForecast = s.Value("inflation_forecast", _inflationForecast);
+            _unemploymentForecast = s.Value("unemployment_forecast", _unemploymentForecast);
+            _growthForecast = s.Value("growth_forecast", _growthForecast);
+            _publicExpectation = s.Value("public_expectation", _publicExpectation);
+            _recessionAnnounced = s.Value("recession_announced", _recessionAnnounced);
+            s.List("real_levels", _realLevels, (x, level) => x.Value("level", level));
+            s.List("published", _published, PublishedFigure.Sync);
+            s.List("history", _history, MacroSnapshot.Sync);
         }
     }
 }

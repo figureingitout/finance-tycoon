@@ -58,7 +58,8 @@ public class ServiceTests
         Assert.Equal(inflation[^1].Value, view.Inflation);
         Assert.Equal(CommandCode.NotAllowed, (await game.SubmitAsync(new SetBaseRate(Fix.Zero))).Code);
         PlayerView player = await game.GetPlayerAsync();
-        Assert.Equal(Money.FromUnits(400), player.Cash);
+        Assert.Equal(game.World.GetAccount(game.World.PlayerCash).Balance, player.Cash);
+        Assert.Equal(Money.FromUnits(400), (await new LocalGameService(1, TestPack.Modern).GetPlayerAsync()).Cash);
     }
 
     [Fact]
@@ -68,6 +69,12 @@ public class ServiceTests
         using var stop = new CancellationTokenSource();
         IAsyncEnumerable<GameEvent> first = game.SubscribeAsync(stop.Token), second = game.SubscribeAsync(stop.Token);
         game.SkipToNextQuarter();
+        GameWorld same = TestPack.NewWorld();
+        TestPack.Run(same, 90);
+        GameEvent[] events = same.TakeEvents().ToArray();
+        int expected = events.Length;
+        // Three jobs reports, three inflation reports, one growth report and two rate decisions, besides personal news.
+        Assert.Equal(9, events.Count(e => e.Kind != GameEventKind.Personal));
 
         async Task<int> CountAsync(IAsyncEnumerable<GameEvent> stream, int enough)
         {
@@ -79,10 +86,9 @@ public class ServiceTests
             return count;
         }
 
-        // Three jobs reports, three inflation reports, one growth report and two rate decisions.
-        Assert.Equal(9, await CountAsync(first, 9));
+        Assert.Equal(expected, await CountAsync(first, expected));
         await using IAsyncEnumerator<GameEvent> reader = second.GetAsyncEnumerator();
-        for (int i = 0; i < 9; i++) Assert.True(await reader.MoveNextAsync());
+        for (int i = 0; i < expected; i++) Assert.True(await reader.MoveNextAsync());
         ValueTask<bool> waiting = reader.MoveNextAsync();
         Assert.False(waiting.IsCompleted);
         await game.SubmitAsync(new SetBaseRate(Fix.Zero));
@@ -109,7 +115,7 @@ public class ServiceTests
     public void A_saved_replay_gives_the_same_game()
     {
         GameWorld world = ScriptedRun.Play(21, TestPack.Modern.Settings, 6);
-        Assert.Equal(4, world.Log.Select(l => l.Command.Kind).Distinct().Count());
+        Assert.True(world.Log.Select(l => l.Command.Kind).Distinct().Count() >= 18, "The script should use nearly every kind of action.");
         Assert.Contains(world.Log, l => l.Code != CommandCode.Accepted);
         ReplayOutcome outcome = Replay.FromJson(Replay.Record(world).ToJson()).Run(TestPack.Modern.Settings);
         Assert.True(outcome.Matched, outcome.Message);
@@ -159,7 +165,9 @@ public class ServiceTests
     {
         var world = TestPack.NewWorld();
         TestPack.Run(world, 60);
-        string[] headlines = world.TakeEvents().Select(NewsText.Headline).OfType<string>().ToArray();
+        GameEvent[] events = world.TakeEvents().ToArray();
+        string[] headlines = events.Where(e => e.Kind != GameEventKind.Personal).Select(NewsText.Headline).OfType<string>().ToArray();
+        Assert.All(events.Where(e => e.Kind == GameEventKind.Personal), e => Assert.Contains(e.Message, NewsText.Headline(e)));
         Assert.StartsWith("2027-01-01  Unemployment ", headlines[0]);
         Assert.Contains(headlines, h => h.StartsWith("2027-01-20  Central Bank ", StringComparison.Ordinal));
         Assert.All(headlines, h => Assert.InRange(h.Length, 20, 60));

@@ -1,6 +1,9 @@
+using System.Collections.Generic;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Ledger;
+using Tycoon.Sim.Life;
 using Tycoon.Sim.Macro;
+using Tycoon.Sim.Tax;
 using Tycoon.Sim.World;
 
 namespace Tycoon.Service
@@ -11,9 +14,9 @@ namespace Tycoon.Service
     /// </summary>
     public static class ScriptedRun
     {
-        public static GameWorld Play(ulong seed, WorldSettings settings, int years, DriftLog? drift = null)
+        public static GameWorld Play(ulong seed, WorldSettings settings, int years, DriftLog? drift = null, RunRules? rules = null)
         {
-            var world = new GameWorld(seed, settings);
+            var world = new GameWorld(seed, settings, rules);
             Rng choices = Rng.ForStream(seed, "script");
             long end = (GameDate.Of(world.Today.Year + years, world.Today.Month, 1).DayNumber - world.Today.DayNumber) * GameClock.TicksPerDay;
             long playerNumber = 0, bankNumber = 0;
@@ -21,8 +24,8 @@ namespace Tycoon.Service
             {
                 world.Tick();
                 drift?.Observe(world);
-                if (choices.NextBelow(500) != 0) continue;
-                switch (choices.NextBelow(6))
+                if (choices.NextBelow(60) != 0) continue;
+                switch (choices.NextBelow(24))
                 {
                     case 0:
                         world.Submit(world.Player, ++playerNumber, new TransferMoney(world.PlayerCash, world.MoneyIssuer, Money.FromCents(choices.NextBelow(5_000))));
@@ -40,13 +43,48 @@ namespace Tycoon.Service
                         world.Submit(world.CentralBank, ++bankNumber, new TriggerMacroShock(
                             choices.NextBelow(2) == 0 ? MacroShockKind.Demand : MacroShockKind.Supply, Fix.BasisPoints(choices.NextBelow(801) - 400)));
                         break;
-                    default:
+                    case 5:
                         world.Submit(world.Player, ++playerNumber, new SetBaseRate(Fix.Zero));
+                        break;
+                    case 6:
+                        world.Submit(world.CentralBank, ++bankNumber, new SetTaxRate((TaxRateKind)(1 + choices.NextBelow(10)), (int)choices.NextBelow(3), Fix.BasisPoints(choices.NextBelow(4_000))));
+                        break;
+                    default:
+                        world.Submit(world.Player, ++playerNumber, LifeAction(settings.Life, choices));
                         break;
                 }
                 world.TakeEvents();
             }
             return world;
         }
+
+        /// <summary>Any everyday action, chosen without checking whether it makes sense.</summary>
+        private static Command LifeAction(LifeSettings life, Rng choices)
+        {
+            switch (choices.NextBelow(16))
+            {
+                case 0:
+                case 1:
+                case 2: return new ApplyForJob(Pick(life.Jobs, choices).Id);
+                case 3: return choices.NextBelow(8) == 0 ? (Command)new QuitJob() : new ApplyForJob("no_such_job");
+                case 4:
+                case 5: return new WorkShift(Pick(life.SideWork, choices).Id);
+                case 6: return new PlanSideWork(Pick(life.SideWork, choices).Id, (int)choices.NextBelow(35));
+                case 7: return new StartCourse(Pick(life.Courses, choices).Id, (int)choices.NextBelow(25));
+                case 8: return new SetStudyHours((int)choices.NextBelow(30));
+                case 9: return choices.NextBelow(8) == 0 ? (Command)new DropCourse() : new PayTaxes();
+                case 10:
+                    LivingKind kind = Pick(life.Living, choices);
+                    return new ChooseLiving(kind.Id, Pick(kind.Options, choices).Id);
+                case 11: return new SetRetirementShare(Fix.Ratio(choices.NextBelow(60), 100));
+                case 12: return new WithdrawRetirement(Money.FromCents(choices.NextBelow(500_000)));
+                case 13: return new SetAccountant(choices.NextBelow(2) == 0);
+                case 14: return new SetTaxSaving(choices.NextBelow(2) == 0);
+                default: return choices.NextBelow(2) == 0 ? (Command)new PayDebt((int)choices.NextBelow(2), Money.FromCents(choices.NextBelow(100_000)))
+                    : new OpenBrokerage(Money.FromCents(choices.NextBelow(500_000)));
+            }
+        }
+
+        private static T Pick<T>(List<T> from, Rng choices) => from[(int)choices.NextBelow(from.Count)];
     }
 }

@@ -68,6 +68,8 @@ namespace Tycoon.Sim.Core
         public static bool operator !=(GameDate a, GameDate b) => a.DayNumber != b.DayNumber;
         public static bool operator <(GameDate a, GameDate b) => a.DayNumber < b.DayNumber;
         public static bool operator >(GameDate a, GameDate b) => a.DayNumber > b.DayNumber;
+        public static bool operator <=(GameDate a, GameDate b) => a.DayNumber <= b.DayNumber;
+        public static bool operator >=(GameDate a, GameDate b) => a.DayNumber >= b.DayNumber;
 
         public override string ToString() => string.Format(CultureInfo.InvariantCulture, "{0:0000}-{1:00}-{2:00}", Year, Month, Day);
     }

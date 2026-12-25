@@ -1,0 +1,258 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using Tycoon.Content;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.World;
+
+namespace Tycoon.Service
+{
+    /// <summary>How two saves of the same run relate.</summary>
+    public enum SaveOrder
+    {
+        Same = 0,
+
+        /// <summary>The first continues from the second.</summary>
+        FirstIsNewer = 1,
+        SecondIsNewer = 2,
+
+        /// <summary>Both moved on separately, so only the player can choose.</summary>
+        Diverged = 3,
+        DifferentRuns = 4,
+    }
+
+    /// <summary>The part of a save shown in lists. It can be read without loading the game.</summary>
+    public sealed class SaveHeader
+    {
+        public string RunId = "";
+        public string PlayerName = "";
+        public GameMode Mode;
+        public string EraId = "";
+        public string EraName = "";
+        public ulong Seed;
+        public GameDate GameDate;
+        public Money NetWorth;
+        public long PlayMilliseconds;
+
+        /// <summary>From the device's clock, in milliseconds since 1970. Shown to the player, never used to decide which save is newer.</summary>
+        public long SavedAt;
+
+        /// <summary>How many times each device has saved this run. This is what tells a newer copy from a separate one.</summary>
+        public SortedDictionary<string, long> Devices { get; } = new SortedDictionary<string, long>(StringComparer.Ordinal);
+
+        public static SaveOrder Compare(SaveHeader a, SaveHeader b)
+        {
+            if (a.RunId != b.RunId) return SaveOrder.DifferentRuns;
+            bool aAhead = HasMore(a, b), bAhead = HasMore(b, a);
+            return aAhead && bAhead ? SaveOrder.Diverged : aAhead ? SaveOrder.FirstIsNewer : bAhead ? SaveOrder.SecondIsNewer : SaveOrder.Same;
+        }
+
+        private static bool HasMore(SaveHeader a, SaveHeader b)
+        {
+            foreach (KeyValuePair<string, long> item in a.Devices)
+            {
+                if (!b.Devices.TryGetValue(item.Key, out long other) || other < item.Value) return true;
+            }
+            return false;
+        }
+
+        internal JObject ToJson()
+        {
+            var devices = new JObject();
+            foreach (KeyValuePair<string, long> item in Devices) devices[item.Key] = item.Value;
+            return new JObject
+            {
+                ["run"] = RunId,
+                ["player"] = PlayerName,
+                ["mode"] = (int)Mode,
+                ["era"] = EraId,
+                ["era_name"] = EraName,
+                ["seed"] = CommandLog.Hex(Seed),
+                ["game_date"] = GameDate.DayNumber,
+                ["net_worth"] = NetWorth.Cents,
+                ["play_ms"] = PlayMilliseconds,
+                ["saved_at"] = SavedAt,
+                ["devices"] = devices,
+            };
+        }
+
+        internal static SaveHeader FromJson(JObject json)
+        {
+            var header = new SaveHeader
+            {
+                RunId = (string)CommandLog.Need(json, "run")!,
+                PlayerName = (string)CommandLog.Need(json, "player")!,
+                Mode = (GameMode)(int)CommandLog.Need(json, "mode"),
+                EraId = (string)CommandLog.Need(json, "era")!,
+                EraName = (string)CommandLog.Need(json, "era_name")!,
+                Seed = CommandLog.FromHex(CommandLog.Need(json, "seed")),
+                GameDate = GameDate.FromDayNumber((long)CommandLog.Need(json, "game_date")),
+                NetWorth = Money.FromCents((long)CommandLog.Need(json, "net_worth")),
+                PlayMilliseconds = (long)CommandLog.Need(json, "play_ms"),
+                SavedAt = (long)CommandLog.Need(json, "saved_at"),
+            };
+            foreach (JProperty item in ((JObject)CommandLog.Need(json, "devices")).Properties()) header.Devices[item.Name] = (long)item.Value;
+            return header;
+        }
+    }
+
+    /// <summary>
+    /// One saved game: a line with a checksum, a readable line about the run, and the compressed game. The whole
+    /// command log is kept, so any save can also be replayed to find a bug.
+    /// </summary>
+    public sealed class SaveFile
+    {
+        /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
+        public const int Format = 1;
+
+        private const string Mark = "TYCOON-SAVE";
+        private readonly JObject _body;
+
+        private SaveFile(SaveHeader header, JObject body)
+        {
+            Header = header;
+            _body = body;
+        }
+
+        public SaveHeader Header { get; }
+
+        internal bool CatchUp => (bool)CommandLog.Need(_body, "catch_up");
+
+        internal static SaveFile Create(SaveHeader header, GameWorld world, bool catchUp)
+        {
+            var rules = new JObject();
+            world.Rules.Copy().Sync(new JsonStateWriter(rules));
+            var state = new JObject();
+            world.Sync(new JsonStateWriter(state));
+            return new SaveFile(header, new JObject
+            {
+                ["engine_version"] = GameWorld.EngineVersion,
+                ["content_version"] = world.Settings.ContentVersion,
+                ["seed"] = CommandLog.Hex(world.Seed),
+                ["catch_up"] = catchUp,
+                ["rules"] = rules,
+                ["state"] = state,
+                ["log"] = CommandLog.Write(world.Log),
+                ["state_hash"] = CommandLog.Hex(world.StateHash()),
+            });
+        }
+
+        /// <summary>Rebuilds the game. Throws <see cref="InvalidDataException"/> with a plain reason if it cannot.</summary>
+        internal GameWorld Restore(EraPack pack)
+        {
+            if (pack.Id != Header.EraId) throw new InvalidDataException("This save needs the era " + Header.EraName + ".");
+            return Guard(() =>
+            {
+                var rules = new RunRules();
+                rules.Sync(new JsonStateReader((JObject)CommandLog.Need(_body, "rules")));
+                GameWorld world = GameWorld.Load(CommandLog.FromHex(CommandLog.Need(_body, "seed")), pack.Settings, rules,
+                    new JsonStateReader((JObject)CommandLog.Need(_body, "state")), CommandLog.Read((JArray)CommandLog.Need(_body, "log")));
+
+                // The fingerprint only compares within one version, because it covers the version numbers too.
+                bool sameVersion = (int)CommandLog.Need(_body, "engine_version") == GameWorld.EngineVersion
+                    && (string)CommandLog.Need(_body, "content_version")! == pack.Version;
+                if (sameVersion && world.StateHash() != CommandLog.FromHex(CommandLog.Need(_body, "state_hash")))
+                    throw new InvalidDataException("the loaded game does not match its fingerprint.");
+                if (world.LedgerSum() != Money.Zero) throw new InvalidDataException("the money in it does not add up.");
+                return world;
+            });
+        }
+
+        public byte[] ToBytes()
+        {
+            using var content = new MemoryStream();
+            byte[] header = Encoding.UTF8.GetBytes(Header.ToJson().ToString(Formatting.None) + "\n");
+            content.Write(header, 0, header.Length);
+            using (var zip = new GZipStream(content, CompressionLevel.Fastest, true))
+            using (var text = new StreamWriter(zip, new UTF8Encoding(false)))
+            using (var json = new JsonTextWriter(text))
+            {
+                _body.WriteTo(json);
+            }
+            byte[] rest = content.ToArray();
+            byte[] first = Encoding.ASCII.GetBytes(Mark + " " + Format + " " + Checksum(rest, 0) + "\n");
+            var all = new byte[first.Length + rest.Length];
+            first.CopyTo(all, 0);
+            rest.CopyTo(all, first.Length);
+            return all;
+        }
+
+        /// <summary>Reads and checks a save. Throws <see cref="InvalidDataException"/> with a plain reason if it is not usable.</summary>
+        public static SaveFile FromBytes(byte[] bytes) => Guard(() =>
+        {
+            SaveHeader header = Open(bytes, out int format, out JObject headerJson, out int bodyStart);
+            using var zip = new GZipStream(new MemoryStream(bytes, bodyStart, bytes.Length - bodyStart), CompressionMode.Decompress);
+            using var json = new JsonTextReader(new StreamReader(zip, Encoding.UTF8)) { DateParseHandling = DateParseHandling.None };
+            JObject body = JObject.Load(json);
+            if (format != Format)
+            {
+                SaveMigrations.Run(format, headerJson, body);
+                header = SaveHeader.FromJson(headerJson);
+            }
+            return new SaveFile(header, body);
+        });
+
+        /// <summary>Checks the whole file but reads only the line about the run.</summary>
+        public static SaveHeader ReadHeader(byte[] bytes) => Guard(() => Open(bytes, out _, out _, out _));
+
+        private static SaveHeader Open(byte[] bytes, out int format, out JObject headerJson, out int bodyStart)
+        {
+            int firstEnd = Array.IndexOf(bytes, (byte)'\n');
+            string[] first = firstEnd < 0 || firstEnd > 200 ? Array.Empty<string>() : Encoding.ASCII.GetString(bytes, 0, firstEnd).Split(' ');
+            if (first.Length != 3 || first[0] != Mark || !int.TryParse(first[1], out format) || format < 1)
+                throw new InvalidDataException("it is not a save from this game.");
+            if (format > Format) throw new InvalidDataException("it was made by a newer version of the game. Update the game to open it.");
+            if (Checksum(bytes, firstEnd + 1) != first[2]) throw new InvalidDataException("some of it is missing or was changed.");
+            int secondEnd = Array.IndexOf(bytes, (byte)'\n', firstEnd + 1);
+            if (secondEnd < 0) throw new InvalidDataException("it is incomplete.");
+            headerJson = JObject.Parse(Encoding.UTF8.GetString(bytes, firstEnd + 1, secondEnd - firstEnd - 1));
+            bodyStart = secondEnd + 1;
+            return SaveHeader.FromJson(headerJson);
+        }
+
+        private static string Checksum(byte[] bytes, int from)
+        {
+            using SHA256 sha = SHA256.Create();
+            var text = new StringBuilder(64);
+            foreach (byte part in sha.ComputeHash(bytes, from, bytes.Length - from)) text.Append(part.ToString("x2"));
+            return text.ToString();
+        }
+
+        /// <summary>Anything wrong inside the file becomes one kind of error with a reason that can be shown.</summary>
+        private static T Guard<T>(Func<T> read)
+        {
+            try
+            {
+                return read();
+            }
+            catch (InvalidDataException error)
+            {
+                throw new InvalidDataException("This save cannot be opened: " + error.Message, error);
+            }
+            catch (Exception error) when (error is JsonException || error is FormatException || error is InvalidCastException
+                || error is ArgumentException || error is OverflowException || error is IOException)
+            {
+                throw new InvalidDataException("This save cannot be opened: " + error.Message, error);
+            }
+        }
+    }
+
+    /// <summary>Brings old saves up to date, one version at a time.</summary>
+    internal static class SaveMigrations
+    {
+        /// <summary>Step 0 turns format 1 into format 2, step 1 turns format 2 into format 3, and so on.</summary>
+        internal static readonly Action<JObject, JObject>[] Steps = { };
+
+        public static void Run(int from, JObject header, JObject body) => Run(Steps, from, header, body);
+
+        internal static void Run(Action<JObject, JObject>[] steps, int from, JObject header, JObject body)
+        {
+            for (int format = from; format <= steps.Length; format++) steps[format - 1](header, body);
+        }
+    }
+}

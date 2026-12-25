@@ -10,8 +10,9 @@ namespace Tycoon.Screens
         /// <summary>Returns null for events that are not news.</summary>
         public static string? Headline(GameEvent item)
         {
-            if (item.Kind != GameEventKind.MacroNews) return null;
             string date = item.Date + "  ";
+            if (item.Kind == GameEventKind.Personal) return date + item.Message;
+            if (item.Kind != GameEventKind.MacroNews) return null;
             switch (item.News.Kind)
             {
                 case MacroNewsKind.Inflation: return date + "Inflation " + WithForecast(item.News);

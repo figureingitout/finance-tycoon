@@ -52,4 +52,22 @@ public class ContentTests
         PackException error = Assert.Throws<PackException>(() => EraPack.Load(pack));
         Assert.Equal(2, error.Problems.Count);
     }
+
+    [Theory]
+    [InlineData("life.json", "\"always_hires\": true", "\"always_hires\": false", "nobody can get stuck without work")]
+    [InlineData("life.json", "\"id\": \"cashier\"", "\"id\": \"fast_food_worker\"", "already used above")]
+    [InlineData("life.json", "\"name\": \"A friend's couch\", \"monthly_cost\": 0", "\"name\": \"A friend's couch\", \"monthly_cost\": 5", "must be 0 for the first option")]
+    [InlineData("life.json", "\"credential\": \"nursing_license\", \"teaches\": {\"negotiation\": 6", "\"credential\": \"nursing\", \"teaches\": {\"negotiation\": 6", "is not given by any course")]
+    [InlineData("life.json", "\"housing\": \"room\"", "\"housing\": \"castle\"", "not one of the options")]
+    [InlineData("life.json", "\"needs_option\": \"used_car\"", "\"needs_option\": \"tank\"", "must name a living choice")]
+    [InlineData("life.json", "\"monthly_payment\": 330", "\"monthly_payment\": 100", "does not cover the interest")]
+    [InlineData("life.json", "\"yearly_pay\": 35000", "\"yearly_pay\": -1", "must be from 1 to")]
+    [InlineData("tax.json", "\"from\": 12800", "\"from\": 0", "must be above the bracket before it")]
+    [InlineData("tax.json", "\"rate\": 0.37", "\"rate\": 0.60", "earning more always leaves people with more")]
+    [InlineData("tax.json", "\"local_income\"", "\"local_incom\"", "is missing")]
+    public void Bad_life_and_tax_files_are_refused_with_a_clear_message(string file, string old, string with, string expected)
+    {
+        string[] problems = Problems(new TestPack().Replace(file, old, with));
+        Assert.Contains(problems, p => p.StartsWith(file + " line ") && p.Contains(expected));
+    }
 }

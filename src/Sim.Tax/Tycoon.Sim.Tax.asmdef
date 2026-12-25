@@ -1,0 +1,17 @@
+{
+  "name": "Tycoon.Sim.Tax",
+  "rootNamespace": "Tycoon.Sim.Tax",
+  "references": [
+    "Tycoon.Sim.Core",
+    "Tycoon.Sim.Ledger"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

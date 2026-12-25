@@ -10,7 +10,7 @@ namespace Tycoon.Service
 {
     /// <summary>
     /// The only thing screens talk to. Every call is asynchronous because a future online version will answer
-    /// over the network. Later milestones add orders, portfolios, credit, taxes and property here.
+    /// over the network. Later milestones add orders, portfolios, credit and property here.
     /// </summary>
     public interface IGameService
     {
@@ -20,6 +20,13 @@ namespace Tycoon.Service
         ValueTask<ClockView> GetClockAsync();
         ValueTask<PlayerView> GetPlayerAsync();
         ValueTask<MacroView> GetMacroAsync();
+        ValueTask<RunView> GetRunAsync();
+        ValueTask<LifeView> GetLifeAsync();
+        ValueTask<IReadOnlyList<JobView>> GetJobsAsync();
+        ValueTask<IReadOnlyList<SideWorkView>> GetSideWorkAsync();
+        ValueTask<IReadOnlyList<CourseView>> GetCoursesAsync();
+        ValueTask<IReadOnlyList<LivingView>> GetLivingAsync();
+        ValueTask<TaxView> GetTaxSummaryAsync();
 
         /// <summary>Every published figure of one kind, oldest first.</summary>
         ValueTask<IReadOnlyList<PublishedFigure>> GetPublishedAsync(MacroNewsKind kind);

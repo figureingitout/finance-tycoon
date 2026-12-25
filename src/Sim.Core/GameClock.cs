@@ -15,7 +15,7 @@ namespace Tycoon.Sim.Core
             Today = start;
         }
 
-        public GameDate Start { get; }
+        public GameDate Start { get; private set; }
         public GameDate Today { get; private set; }
         public long Tick { get; private set; }
         public int Hour => (int)(Tick % TicksPerDay);
@@ -38,10 +38,11 @@ namespace Tycoon.Sim.Core
             return checked((next.DayNumber - Start.DayNumber) * TicksPerDay);
         }
 
-        public void WriteTo(StateHasher hash)
+        public void Sync(StateSync s)
         {
-            hash.Write(Start.DayNumber);
-            hash.Write(Tick);
+            Start = s.Value("start", Start);
+            Tick = s.Value("tick", Tick);
+            Today = Start.AddDays(Tick / TicksPerDay);
         }
     }
 }

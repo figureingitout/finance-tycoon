@@ -1,0 +1,19 @@
+{
+  "name": "Tycoon.Sim.Life",
+  "rootNamespace": "Tycoon.Sim.Life",
+  "references": [
+    "Tycoon.Sim.Core",
+    "Tycoon.Sim.Ledger",
+    "Tycoon.Sim.Macro",
+    "Tycoon.Sim.Tax"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

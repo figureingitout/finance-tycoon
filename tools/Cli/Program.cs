@@ -18,6 +18,10 @@ const string Help = """
         Check an era pack and list every problem.
     tycoon run <pack folder> [--seeds 200] [--years 30]
         Play many games with nobody at the controls and check the economy stays believable.
+    tycoon lives <pack folder> [--seeds 200] [--years 10]
+        Play many lives in four styles, from idle to skilled, and check that nobody gets stuck.
+    tycoon sample-save <pack folder> <file>
+        Write the fixed sample save that every later version must still open.
     tycoon record <pack folder> <file> [--seed 1] [--years 10]
         Play one game with scripted actions and save its replay.
     tycoon replay <pack folder> <file>
@@ -58,8 +62,8 @@ static async Task<int> RunAsync(string[] args)
             throw new ArgumentException(args[i] + " needs a whole number from 1 to 1000000.");
         options[args[i++]] = value;
     }
-    int wanted = args[0] is "validate" or "run" ? 1 : 2;
-    if (args[0] is not ("validate" or "run" or "record" or "replay" or "render") || places.Count != wanted)
+    int wanted = args[0] is "validate" or "run" or "lives" ? 1 : 2;
+    if (args[0] is not ("validate" or "run" or "lives" or "sample-save" or "record" or "replay" or "render") || places.Count != wanted)
         throw new ArgumentException(Help);
 
     var files = new FolderPackFiles(places[0]);
@@ -77,6 +81,11 @@ static async Task<int> RunAsync(string[] args)
     {
         case "run":
             return MassRun.Run(pack, options["--seeds"], years);
+        case "lives":
+            return MassLives.Run(pack, options["--seeds"], years);
+        case "sample-save":
+            File.WriteAllBytes(places[1], SampleSave.Make(pack));
+            return 0;
         case "record":
         {
             GameWorld world = ScriptedRun.Play((ulong)options["--seed"], pack.Settings, years);

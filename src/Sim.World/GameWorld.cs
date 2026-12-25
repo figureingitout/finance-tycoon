@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Ledger;
+using Tycoon.Sim.Life;
 using Tycoon.Sim.Macro;
+using Tycoon.Sim.Tax;
 
 namespace Tycoon.Sim.World
 {
@@ -11,6 +13,9 @@ namespace Tycoon.Sim.World
         CommandAccepted = 1,
         CommandRejected = 2,
         MacroNews = 3,
+
+        /// <summary>Something happened to the player. See <see cref="GameEvent.Notice"/>.</summary>
+        Personal = 4,
     }
 
     /// <summary>Something that happened, for screens and notifications. Never read back by the simulation.</summary>
@@ -20,10 +25,11 @@ namespace Tycoon.Sim.World
         public readonly GameDate Date;
         public readonly GameEventKind Kind;
         public readonly MacroNews News;
+        public readonly Notice Notice;
         public readonly long LogIndex;
         public readonly string Message;
 
-        public GameEvent(long tick, GameDate date, GameEventKind kind, MacroNews news, long logIndex, string message)
+        public GameEvent(long tick, GameDate date, GameEventKind kind, MacroNews news, long logIndex, string message, Notice notice = default)
         {
             Tick = tick;
             Date = date;
@@ -31,6 +37,7 @@ namespace Tycoon.Sim.World
             News = news;
             LogIndex = logIndex;
             Message = message;
+            Notice = notice;
         }
     }
 
@@ -54,8 +61,9 @@ namespace Tycoon.Sim.World
     public sealed class GameWorld
     {
         /// <summary>Raise this whenever a change to the engine changes results. Replays only match within a version.</summary>
-        public const int EngineVersion = 1;
+        public const int EngineVersion = 2;
 
+        private const int TaxHour = 5;
         private static readonly Fix LargestShock = Fix.Ratio(20, 100);
 
         private readonly LedgerBook _ledger = new LedgerBook();
@@ -63,29 +71,83 @@ namespace Tycoon.Sim.World
         private readonly GameClock _clock;
         private readonly MacroEngine _macro;
         private readonly List<LoggedCommand> _log = new List<LoggedCommand>();
+        private readonly List<Notice> _notices = new List<Notice>();
+        private readonly TaxOffice _taxes;
+        private readonly LifeEngine _life;
         private readonly List<MacroNews> _news = new List<MacroNews>();
         private readonly List<GameEvent> _events = new List<GameEvent>();
 
-        public GameWorld(ulong seed, WorldSettings settings)
+        public GameWorld(ulong seed, WorldSettings settings, RunRules? rules = null)
         {
             Seed = seed;
             Settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            Rules = (rules ?? new RunRules()).Copy();
+            string? problem = Rules.Problem();
+            if (problem != null) throw new ArgumentException(problem, nameof(rules));
+            StartInfo? start = Rules.Start.Length == 0 ? settings.Life.Starts[0] : settings.Life.FindStart(Rules.Start);
+            if (start == null) throw new ArgumentException("This era has no background called " + Rules.Start + ".", nameof(rules));
+
             _clock = new GameClock(settings.Start);
             _macro = new MacroEngine(settings.Macro, Rng.ForStream(seed, "macro"), settings.Start);
 
             CentralBank = _actors.Add("Central Bank", Role.CentralBank);
             MoneyIssuer = _ledger.Open(CentralBank, AccountKind.Issuer);
-            Player = _actors.Add("Player", Role.Player);
+            Government = _actors.Add("Government", Role.Ai);
+            GovernmentCash = _ledger.Open(Government, AccountKind.Cash);
+            Outside = _actors.Add("Everyone else", Role.Ai);
+            OutsideAccount = _ledger.Open(Outside, AccountKind.Outside);
+            _taxes = new TaxOffice(settings.Tax, _ledger, GovernmentCash, settings.Start.Year);
+            _life = new LifeEngine(settings.Life, Rng.ForStream(seed, "life"), _ledger, _taxes, _macro, settings.Macro.NaturalUnemployment,
+                OutsideAccount, Rules.Surprises);
+
+            Player = _actors.Add(Rules.PlayerName, Role.Player);
             PlayerCash = _ledger.Open(Player, AccountKind.Cash);
-            if (settings.StartingCash > Money.Zero) _ledger.Transfer(MoneyIssuer, PlayerCash, settings.StartingCash);
+            AccountId taxSavings = _ledger.Open(Player, AccountKind.TaxSavings);
+            _life.Add(Player, start, settings.Start, PlayerCash, taxSavings, _ledger.Open(Player, AccountKind.Retirement));
+            _taxes.Register(Player, PlayerCash, taxSavings);
+            Money cash = Rules.StartingCash >= Money.Zero ? Rules.StartingCash : start.Cash;
+            if (cash > Money.Zero) _ledger.Transfer(MoneyIssuer, PlayerCash, cash);
+        }
+
+        /// <summary>Rebuilds a world from a save. The log is checked against its own chain of fingerprints.</summary>
+        /// <exception cref="ArgumentException">The log was changed, or the save names something the era pack no longer has.</exception>
+        public static GameWorld Load(ulong seed, WorldSettings settings, RunRules rules, StateSync saved, IEnumerable<LoggedCommand> log)
+        {
+            var world = new GameWorld(seed, settings, rules);
+            world.Sync(saved);
+            foreach (LoggedCommand entry in log)
+            {
+                if (world.NextChain(entry.Tick, entry.Actor, entry.Number, entry.Command, entry.Code) != entry.Chain)
+                    throw new ArgumentException("The action log does not match its fingerprint.", nameof(log));
+                world._log.Add(entry);
+            }
+            string? missing = world._life.MissingContent();
+            if (missing != null) throw new ArgumentException("This save uses \"" + missing + "\", which this version of the game does not have.", nameof(settings));
+            return world;
+        }
+
+        /// <summary>Everything that can change during play, except the command log.</summary>
+        public void Sync(StateSync s)
+        {
+            s.Group("clock", _clock.Sync);
+            s.Group("actors", _actors.Sync);
+            s.Group("ledger", _ledger.Sync);
+            s.Group("macro", _macro.Sync);
+            s.Group("tax", _taxes.Sync);
+            s.Group("life", _life.Sync);
         }
 
         public ulong Seed { get; }
         public WorldSettings Settings { get; }
+        public RunRules Rules { get; }
         public ActorId CentralBank { get; }
+        public ActorId Government { get; }
+        public ActorId Outside { get; }
         public ActorId Player { get; }
         public AccountId MoneyIssuer { get; }
         public AccountId PlayerCash { get; }
+        public AccountId GovernmentCash { get; }
+        public AccountId OutsideAccount { get; }
 
         public long CurrentTick => _clock.Tick;
         public GameDate Today => _clock.Today;
@@ -93,7 +155,10 @@ namespace Tycoon.Sim.World
         public bool IsStockMarketOpen => _clock.IsStockMarketOpen;
         public long NextQuarterStart => _clock.NextQuarterStart();
         public MacroEngine Macro => _macro;
+        public LifeEngine Life => _life;
+        public TaxOffice Taxes => _taxes;
         public ActorRegistry Actors => _actors;
+        public Person PlayerPerson => _life.PersonOf(Player);
         public IReadOnlyList<LoggedCommand> Log => _log;
 
         public AccountView GetAccount(AccountId id) => _ledger.Get(id);
@@ -104,6 +169,11 @@ namespace Tycoon.Sim.World
             _clock.Advance();
             _macro.Step(_clock, _news);
             AnnounceNews();
+
+            // Tax first, so that a year is closed before anyone earns in the next one.
+            if (_clock.Hour == TaxHour) _taxes.StepDay(_clock.Today, _macro.BaseRate, _macro.PriceLevel, _notices);
+            _life.Step(_clock, _notices);
+            AnnounceNotices();
         }
 
         private void AnnounceNews()
@@ -113,6 +183,15 @@ namespace Tycoon.Sim.World
                 _events.Add(new GameEvent(_clock.Tick, _clock.Today, GameEventKind.MacroNews, item, -1, ""));
             }
             _news.Clear();
+        }
+
+        private void AnnounceNotices()
+        {
+            foreach (Notice item in _notices)
+            {
+                if (item.Actor == Player) _events.Add(new GameEvent(_clock.Tick, _clock.Today, GameEventKind.Personal, default, -1, item.Text, item));
+            }
+            _notices.Clear();
         }
 
         /// <summary>Checks a command, then applies all of it or none of it, and logs the outcome either way.</summary>
@@ -128,7 +207,7 @@ namespace Tycoon.Sim.World
 
             CommandCode code = Apply(actor, command, out string message);
             long index = _log.Count;
-            _log.Add(new LoggedCommand(_clock.Tick, actor, number, command, code, NextChain(actor, number, command, code)));
+            _log.Add(new LoggedCommand(_clock.Tick, actor, number, command, code, NextChain(_clock.Tick, actor, number, command, code)));
             GameEventKind kind = code == CommandCode.Accepted ? GameEventKind.CommandAccepted : GameEventKind.CommandRejected;
             _events.Add(new GameEvent(_clock.Tick, _clock.Today, kind, default, index, message));
             return new CommandResult(code, message, index);
@@ -166,12 +245,15 @@ namespace Tycoon.Sim.World
                     h.Write(Seed);
                     h.Write(Settings.EraId);
                     h.Write(Settings.ContentVersion);
-                    h.Write(Settings.StartingCash);
+                    Rules.Sync(new HashSync(h));
+                    Settings.Macro.WriteTo(h);
                 }),
-                HashOf("clock", _clock.WriteTo),
-                HashOf("actors", _actors.WriteTo),
-                HashOf("ledger", _ledger.WriteTo),
-                HashOf("macro", _macro.WriteTo),
+                HashOf("clock", h => _clock.Sync(new HashSync(h))),
+                HashOf("actors", h => _actors.Sync(new HashSync(h))),
+                HashOf("ledger", h => _ledger.Sync(new HashSync(h))),
+                HashOf("macro", h => _macro.Sync(new HashSync(h))),
+                HashOf("tax", h => _taxes.Sync(new HashSync(h))),
+                HashOf("life", h => _life.Sync(new HashSync(h))),
                 HashOf("commands", h =>
                 {
                     h.Write((long)_log.Count);
@@ -187,15 +269,15 @@ namespace Tycoon.Sim.World
             return new ModuleHash(module, hash.Value);
         }
 
-        private ulong NextChain(ActorId actor, long number, Command command, CommandCode code)
+        private ulong NextChain(long tick, ActorId actor, long number, Command command, CommandCode code)
         {
             var hash = new StateHasher();
             hash.Write(_log.Count == 0 ? 0UL : _log[_log.Count - 1].Chain);
-            hash.Write(_clock.Tick);
+            hash.Write(tick);
             hash.Write(actor.Value);
             hash.Write(number);
             hash.Write(command.Kind);
-            command.WriteTo(hash);
+            command.Sync(new HashSync(hash));
             hash.Write((long)code);
             return hash.Value;
         }
@@ -208,10 +290,70 @@ namespace Tycoon.Sim.World
                 case SetBaseRate rate: return ApplyBaseRate(actor, rate, out message);
                 case SetRatePolicy policy: return ApplyPolicy(actor, policy, out message);
                 case TriggerMacroShock shock: return ApplyShock(actor, shock, out message);
+                case SetTaxRate tax: return ApplyTaxRate(actor, tax, out message);
+                default: return ApplyToLife(actor, command, out message);
+            }
+        }
+
+        private CommandCode ApplyToLife(ActorId actor, Command command, out string message)
+        {
+            if (!_life.IsPerson(actor))
+            {
+                message = "Only people can do that.";
+                return CommandCode.NotAllowed;
+            }
+            Person person = _life.PersonOf(actor);
+            switch (command)
+            {
+                case ApplyForJob c: return CodeOf(_life.Apply(person, c.Job, Today, out message));
+                case QuitJob _: return CodeOf(_life.Quit(person, Today, out message));
+                case WorkShift c: return CodeOf(_life.WorkShift(person, c.Work, out message));
+                case PlanSideWork c: return CodeOf(_life.PlanSideWork(person, c.Work, c.WeeklyHours, out message));
+                case StartCourse c: return CodeOf(_life.StartCourse(person, c.Course, c.WeeklyHours, out message));
+                case SetStudyHours c: return CodeOf(_life.SetStudyHours(person, c.WeeklyHours, out message));
+                case DropCourse _: return CodeOf(_life.DropCourse(person, out message));
+                case ChooseLiving c: return CodeOf(_life.ChooseLiving(person, c.Living, c.Option, Today, out message));
+                case SetRetirementShare c: return CodeOf(_life.SetRetirementShare(person, c.Share, out message));
+                case WithdrawRetirement c: return CodeOf(_life.WithdrawRetirement(person, c.Amount, out message));
+                case SetAccountant c: return CodeOf(_life.SetAccountant(person, c.Hired, out message));
+                case SetTaxSaving c: return CodeOf(_life.SetTaxSaving(person, c.On, out message));
+                case PayTaxes _: return CodeOf(_life.PayTaxes(person, out message));
+                case PayDebt c: return CodeOf(_life.PayDebt(person, c.Debt, c.Amount, out message));
+                case OpenBrokerage c: return CodeOf(_life.OpenBrokerage(person, c.Deposit, out message));
                 default:
                     message = "This version of the game does not know that action.";
                     return CommandCode.UnknownCommand;
             }
+        }
+
+        private static CommandCode CodeOf(LifeOutcome outcome)
+        {
+            switch (outcome)
+            {
+                case LifeOutcome.Done: return CommandCode.Accepted;
+                case LifeOutcome.NotEnoughMoney: return CommandCode.NotEnoughMoney;
+                case LifeOutcome.NotEnoughTime: return CommandCode.NotEnoughTime;
+                case LifeOutcome.OutOfRange: return CommandCode.OutOfRange;
+                default: return CommandCode.NotAvailable;
+            }
+        }
+
+        private CommandCode ApplyTaxRate(ActorId actor, SetTaxRate command, out string message)
+        {
+            if (!CanRunCentralBank(actor, out message)) return CommandCode.NotAllowed;
+            if (!_taxes.Rules.HasRate(command.Tax, command.Bracket))
+            {
+                message = "That tax rate does not exist.";
+                return CommandCode.OutOfRange;
+            }
+            if (!_taxes.TrySetRate(command.Tax, command.Bracket, command.Rate))
+            {
+                message = "A rate must be between 0% and " + Percent(TaxRules.HighestRate) + ", and all taxes on one extra dollar must stay under "
+                    + Percent(TaxRules.HighestCombinedRate) + ".";
+                return CommandCode.OutOfRange;
+            }
+            message = "The new tax rate is " + Percent(command.Rate) + " and covers this whole year.";
+            return CommandCode.Accepted;
         }
 
         private CommandCode ApplyTransfer(ActorId actor, TransferMoney transfer, out string message)
@@ -226,6 +368,11 @@ namespace Tycoon.Sim.World
             {
                 message = "You can only send money from your own account.";
                 return CommandCode.NotYourAccount;
+            }
+            if (from.Kind == AccountKind.Retirement || _ledger.Get(transfer.To).Kind == AccountKind.Retirement)
+            {
+                message = "Retirement money moves only through pay and withdrawals, because it changes your tax.";
+                return CommandCode.NotAllowed;
             }
             switch (_ledger.Transfer(transfer.From, transfer.To, transfer.Amount))
             {

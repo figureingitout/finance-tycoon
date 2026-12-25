@@ -102,7 +102,7 @@ public class ChartTests
             double open = 50 + rng.NextBelow(100), close = 50 + rng.NextBelow(100);
             candles.Add(new ChartCandle("Day " + i, open, Math.Max(open, close) + 5, Math.Min(open, close) - 5, close, rng.NextBelow(3)));
         }
-        Drawing chart = ChartBuilder.Candles("Test", candles, 60, width, height, textSize);
+        Drawing chart = ChartBuilder.Candles("Test", "past day", candles, 60, width, height, textSize);
         Assert.NotEmpty(chart.Summary);
         Assert.All(chart.Boxes, b => Assert.True(b.X >= 0 && b.Y >= 0 && b.X + b.Width <= width + 0.01 && b.Y + b.Height <= height + 0.01 && b.Height >= 0));
         Assert.All(chart.Lines, l => Assert.True(Inside(l.X1, l.Y1) && Inside(l.X2, l.Y2)));
@@ -114,7 +114,7 @@ public class ChartTests
     public void A_flat_market_still_draws()
     {
         ChartCandle[] flat = Enumerable.Range(0, 30).Select(i => new ChartCandle("d" + i, 5, 5, 5, 5, 0)).ToArray();
-        Drawing chart = ChartBuilder.Candles("Flat", flat, 30, 390, 560, 13);
+        Drawing chart = ChartBuilder.Candles("Flat", "past day", flat, 30, 390, 560, 13);
         Assert.All(chart.Lines, l => Assert.False(float.IsNaN(l.Y1) || float.IsNaN(l.Y2)));
         Assert.Contains("unchanged", chart.Summary);
     }
@@ -123,11 +123,11 @@ public class ChartTests
     public void Direction_is_shown_by_color_sign_and_words()
     {
         ChartCandle[] candles = { new("a", 10, 12, 9, 11, 1), new("b", 11, 12, 8, 9, 1) };
-        Drawing chart = ChartBuilder.Candles("Test", candles, 2, 390, 560, 13);
+        Drawing chart = ChartBuilder.Candles("Test", "past day", candles, 2, 390, 560, 13);
         Assert.Single(chart.Boxes, b => b.Ink == Ink.UpCandle);
         Assert.Single(chart.Boxes, b => b.Ink == Ink.DownCandle);
-        Assert.Contains(chart.Labels, l => l.Text == "\u25BC -1.00 (10.0%)");
-        Assert.Contains("down 10.0%", chart.Summary);
+        Assert.Contains(chart.Labels, l => l.Text == "\u25BC -1.00 (10.0%) past day");
+        Assert.Contains("down 10.0%, past day", chart.Summary);
     }
 
     [Fact]

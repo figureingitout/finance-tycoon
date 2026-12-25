@@ -50,24 +50,12 @@ namespace Tycoon.Sim.Macro
             InRecession = inRecession;
         }
 
-        public void WriteTo(StateHasher hash)
-        {
-            hash.Write(Date.DayNumber);
-            hash.Write(BaseRate);
-            hash.Write(Yield2Year);
-            hash.Write(Yield10Year);
-            hash.Write(CreditSpread);
-            hash.Write(Inflation);
-            hash.Write(ExpectedInflation);
-            hash.Write(Unemployment);
-            hash.Write(WageGrowth);
-            hash.Write(OutputGap);
-            hash.Write(RealGrowth);
-            hash.Write(AnnualGdp);
-            hash.Write(PriceLevel);
-            hash.Write(Confidence);
-            hash.Write(InRecession);
-        }
+        public static MacroSnapshot Sync(StateSync s, MacroSnapshot m) => new MacroSnapshot(
+            s.Value("date", m.Date), s.Value("base_rate", m.BaseRate), s.Value("yield_2y", m.Yield2Year), s.Value("yield_10y", m.Yield10Year),
+            s.Value("credit_spread", m.CreditSpread), s.Value("inflation", m.Inflation), s.Value("expected_inflation", m.ExpectedInflation),
+            s.Value("unemployment", m.Unemployment), s.Value("wage_growth", m.WageGrowth), s.Value("output_gap", m.OutputGap),
+            s.Value("real_growth", m.RealGrowth), s.Value("annual_gdp", m.AnnualGdp), s.Value("price_level", m.PriceLevel),
+            s.Value("confidence", m.Confidence), s.Value("in_recession", m.InRecession));
     }
 
     public enum MacroNewsKind
@@ -113,12 +101,8 @@ namespace Tycoon.Sim.Macro
             Value = value;
         }
 
-        public void WriteTo(StateHasher hash)
-        {
-            hash.Write((long)Kind);
-            hash.Write(Date.DayNumber);
-            hash.Write(Value);
-        }
+        public static PublishedFigure Sync(StateSync s, PublishedFigure f) =>
+            new PublishedFigure((MacroNewsKind)s.Value("kind", (int)f.Kind), s.Value("date", f.Date), s.Value("value", f.Value));
     }
 
     public enum MacroShockKind

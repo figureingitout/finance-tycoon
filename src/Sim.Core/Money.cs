@@ -26,6 +26,9 @@ namespace Tycoon.Sim.Core
         public static bool operator ==(Money a, Money b) => a.Cents == b.Cents;
         public static bool operator !=(Money a, Money b) => a.Cents != b.Cents;
 
+        public static Money Min(Money a, Money b) => a.Cents <= b.Cents ? a : b;
+        public static Money Max(Money a, Money b) => a.Cents >= b.Cents ? a : b;
+
         public bool Equals(Money other) => Cents == other.Cents;
         public override bool Equals(object? obj) => obj is Money other && Equals(other);
         public override int GetHashCode() => Cents.GetHashCode();

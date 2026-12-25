@@ -4,7 +4,9 @@
   "references": [
     "Tycoon.Sim.Core",
     "Tycoon.Sim.Ledger",
-    "Tycoon.Sim.Macro"
+    "Tycoon.Sim.Life",
+    "Tycoon.Sim.Macro",
+    "Tycoon.Sim.Tax"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

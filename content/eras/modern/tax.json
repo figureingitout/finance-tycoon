@@ -1,0 +1,31 @@
+{
+  "income": [
+    {"from": 0, "rate": 0.10},
+    {"from": 12800, "rate": 0.12},
+    {"from": 52025, "rate": 0.22},
+    {"from": 109125, "rate": 0.24},
+    {"from": 208325, "rate": 0.32},
+    {"from": 264550, "rate": 0.35},
+    {"from": 661375, "rate": 0.37}
+  ],
+  "long_term_gains": [
+    {"from": 0, "rate": 0.0},
+    {"from": 51050, "rate": 0.15},
+    {"from": 563200, "rate": 0.20}
+  ],
+  "standard_deduction": 16600,
+  "local_income": 0.045,
+  "social_security": 0.062,
+  "social_security_limit": 192300,
+  "medicare": 0.0145,
+  "extra_medicare": 0.009,
+  "extra_medicare_from": 200000,
+  "sales": 0.07,
+  "corporate": 0.21,
+  "property": 0.01,
+  "retirement_limit": 25500,
+  "investment_loss_limit": 3000,
+  "quarterly_payments_from": 1000,
+  "late_fee_per_month": 0.005,
+  "late_interest_above_base_rate": 0.03
+}

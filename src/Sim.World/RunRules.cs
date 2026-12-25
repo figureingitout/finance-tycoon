@@ -1,0 +1,100 @@
+using Tycoon.Sim.Core;
+
+namespace Tycoon.Sim.World
+{
+    public enum GameMode
+    {
+        /// <summary>Ends after a chosen number of years. The score is net worth and rich-list rank.</summary>
+        TimeBased = 1,
+
+        /// <summary>Won by reaching a net worth, or first place on the rich list.</summary>
+        WealthTarget = 2,
+
+        /// <summary>Never ends. Starting cash, events and difficulty can be changed.</summary>
+        Sandbox = 3,
+    }
+
+    public enum Difficulty
+    {
+        Easy = 1,
+        Normal = 2,
+        Hard = 3,
+    }
+
+    /// <summary>
+    /// The choices made when a run begins. They are saved with the run and never change. Winning and scoring
+    /// arrive with the mode screens in a later milestone; the choices are recorded from the start so that no
+    /// save ever lacks them.
+    /// </summary>
+    public sealed class RunRules
+    {
+        public const int LongestName = 24;
+
+        public GameMode Mode = GameMode.Sandbox;
+
+        /// <summary>For time-based runs.</summary>
+        public int Years;
+
+        /// <summary>For wealth-target runs. Zero means the goal is first place on the rich list.</summary>
+        public Money Target;
+
+        /// <summary>For wealth-target runs: how long the goal must be held. Zero means reaching it is enough.</summary>
+        public int HoldDays;
+
+        public string PlayerName = "Player";
+
+        /// <summary>Which background from the era pack. Empty means the first.</summary>
+        public string Start = "";
+
+        /// <summary>Sandbox only: replaces the background's cash. Below zero means no change.</summary>
+        public Money StartingCash = Money.FromCents(-1);
+
+        /// <summary>Sandbox only: false turns off life events and layoffs.</summary>
+        public bool Surprises = true;
+
+        /// <summary>Sandbox only. Recorded now; the systems it changes arrive later.</summary>
+        public Difficulty Difficulty = Difficulty.Normal;
+
+        public static RunRules TimeBased(int years) => new RunRules { Mode = GameMode.TimeBased, Years = years };
+        public static RunRules WealthTarget(Money target, int holdDays = 0) => new RunRules { Mode = GameMode.WealthTarget, Target = target, HoldDays = holdDays };
+
+        /// <summary>Returns what is wrong with these choices, or null if they are fine.</summary>
+        public string? Problem()
+        {
+            if (PlayerName.Trim().Length == 0 || PlayerName.Length > LongestName) return "Choose a name of 1 to " + LongestName + " letters.";
+            switch (Mode)
+            {
+                case GameMode.TimeBased:
+                    if (Years < 1 || Years > 100) return "Choose from 1 to 100 years.";
+                    break;
+                case GameMode.WealthTarget:
+                    if (Target < Money.Zero) return "The goal must be above $0.00.";
+                    if (HoldDays < 0 || HoldDays > 3_650) return "The goal can be held for up to 10 years.";
+                    break;
+                case GameMode.Sandbox:
+                    if (StartingCash > Money.FromUnits(1_000_000_000_000)) return "Starting cash can be at most $1 trillion.";
+                    return null;
+                default:
+                    return "Choose a game mode.";
+            }
+            if (StartingCash >= Money.Zero || !Surprises || Difficulty != Difficulty.Normal)
+                return "Starting cash, events and difficulty can only be changed in sandbox.";
+            return null;
+        }
+
+        public RunRules Copy() => (RunRules)MemberwiseClone();
+
+        public void Sync(StateSync s)
+        {
+            Mode = (GameMode)s.Value("mode", (int)Mode);
+            Years = s.Value("years", Years);
+            Target = s.Value("target", Target);
+            HoldDays = s.Value("hold_days", HoldDays);
+            PlayerName = s.Value("player_name", PlayerName);
+            Start = s.Value("start", Start);
+            StartingCash = s.Value("starting_cash", StartingCash);
+            Surprises = s.Value("surprises", Surprises);
+            Difficulty = (Difficulty)s.Value("difficulty", (int)Difficulty);
+        }
+    }
+}

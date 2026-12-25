@@ -1,0 +1,63 @@
+using Tycoon.Content;
+using Tycoon.Service;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.World;
+
+namespace Tycoon.Cli
+{
+    /// <summary>
+    /// Plays the life behind the sample saves in tests/Tycoon.Tests/golden/saves. Each released save format keeps
+    /// its file for good, so run this once per format and never overwrite an older one.
+    /// </summary>
+    internal static class SampleSave
+    {
+        public static byte[] Make(EraPack pack)
+        {
+            for (ulong seed = 1; ; seed++)
+            {
+                GameWorld world = Play(pack, seed);
+                if (world.PlayerPerson.Job == "office_clerk") return Pack(pack, world);
+            }
+        }
+
+        private static GameWorld Play(EraPack pack, ulong seed)
+        {
+            var world = new GameWorld(seed, pack.Settings, new RunRules { Start = "graduate", PlayerName = "Riley" });
+            GameDate end = GameDate.Of(2029, 1, 1);
+            while (world.Today < end)
+            {
+                world.Tick();
+                world.TakeEvents();
+                Act(world);
+            }
+            return world;
+        }
+
+        private static byte[] Pack(EraPack pack, GameWorld world)
+        {
+            var header = new SaveHeader
+            {
+                RunId = "sample", PlayerName = "Riley", Mode = world.Rules.Mode, EraId = pack.Id, EraName = pack.Name, Seed = world.Seed,
+                GameDate = world.Today, NetWorth = world.Life.NetWorth(world.PlayerPerson, world.Today), PlayMilliseconds = 7_200_000,
+            };
+            header.Devices["phone"] = 1;
+            return SaveFile.Create(header, world, true).ToBytes();
+        }
+
+        // Touches every part of a life, so that the save has something in every field.
+        private static void Act(GameWorld world)
+        {
+            if (world.Hour != 12 || world.Today.Day != 5) return;
+            if (world.PlayerPerson.Job != "office_clerk" && world.PlayerPerson.Applications.Count == 0) Do(world, new ApplyForJob("office_clerk"));
+            Do(world, new WorkShift("delivery"));
+            Do(world, new PlanSideWork("delivery", 8));
+            Do(world, new SetRetirementShare(Fix.Ratio(5, 100)));
+            Do(world, new SetTaxSaving(true));
+            Do(world, new OpenBrokerage(Money.FromUnits(1_000)));
+            Do(world, new StartCourse("money_basics", 4));
+        }
+
+        private static void Do(GameWorld world, Command command) =>
+            world.Submit(world.Player, world.Actors.LastNumber(world.Player) + 1, command);
+    }
+}

@@ -20,6 +20,21 @@ namespace Tycoon.Sim.Ledger
 
         /// <summary>Where new money comes from. Its balance is negative by exactly the amount in circulation.</summary>
         Issuer = 2,
+
+        /// <summary>
+        /// People and businesses the game does not simulate one by one yet, such as employers and shops. It can
+        /// go below zero. Later milestones replace it with real companies and banks.
+        /// </summary>
+        Outside = 3,
+
+        /// <summary>Money set aside for taxes. It still belongs to the player.</summary>
+        TaxSavings = 4,
+
+        /// <summary>A retirement account, paid into before income tax.</summary>
+        Retirement = 5,
+
+        /// <summary>Cash held at a broker, ready to invest.</summary>
+        Brokerage = 6,
     }
 
     public readonly struct AccountView
@@ -88,7 +103,7 @@ namespace Tycoon.Sim.Ledger
 
             long source = _balances[from.Value];
             long target = _balances[to.Value];
-            if (_kinds[from.Value] != AccountKind.Issuer && source < amount.Cents) return TransferOutcome.NotEnoughMoney;
+            if (!CanGoNegative(_kinds[from.Value]) && source < amount.Cents) return TransferOutcome.NotEnoughMoney;
             if (source < long.MinValue + 1 + amount.Cents || target > long.MaxValue - amount.Cents) return TransferOutcome.TooLarge;
 
             _balances[from.Value] = source - amount.Cents;
@@ -96,6 +111,8 @@ namespace Tycoon.Sim.Ledger
             TransferCount++;
             return TransferOutcome.Done;
         }
+
+        private static bool CanGoNegative(AccountKind kind) => kind == AccountKind.Issuer || kind == AccountKind.Outside;
 
         /// <summary>Always zero. Checked by tests and once a game day in debug builds.</summary>
         public Money Sum()
@@ -105,16 +122,12 @@ namespace Tycoon.Sim.Ledger
             return Money.FromCents((long)total);
         }
 
-        public void WriteTo(StateHasher hash)
+        public void Sync(StateSync s)
         {
-            hash.Write((long)_balances.Count);
-            for (int i = 0; i < _balances.Count; i++)
-            {
-                hash.Write(_owners[i].Value);
-                hash.Write((long)_kinds[i]);
-                hash.Write(_balances[i]);
-            }
-            hash.Write(TransferCount);
+            s.List("owners", _owners, (x, owner) => new ActorId(x.Value("actor", owner.Value)));
+            s.List("kinds", _kinds, (x, kind) => (AccountKind)x.Value("kind", (int)kind));
+            s.List("balances", _balances, (x, balance) => x.Value("cents", balance));
+            TransferCount = s.Value("transfer_count", TransferCount);
         }
     }
 }

@@ -68,12 +68,12 @@ namespace Tycoon.Sim.Core
             return Fix.FromRaw(sum - 6 * Fix.Scale);
         }
 
-        public void WriteTo(StateHasher hash)
+        public void Sync(StateSync s)
         {
-            hash.Write(_a);
-            hash.Write(_b);
-            hash.Write(_c);
-            hash.Write(_d);
+            _a = s.Value("a", _a);
+            _b = s.Value("b", _b);
+            _c = s.Value("c", _c);
+            _d = s.Value("d", _d);
         }
 
         private static ulong RotateLeft(ulong value, int by) => (value << by) | (value >> (64 - by));

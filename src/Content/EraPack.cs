@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Life;
 using Tycoon.Sim.Macro;
+using Tycoon.Sim.Tax;
 using Tycoon.Sim.World;
 
 namespace Tycoon.Content
@@ -76,22 +78,33 @@ namespace Tycoon.Content
 
             GameDate start = pack.Date("start_date");
             if (start.Day != 1) pack.Problem("start_date", "must be the first day of a month");
-            Money cash = pack.Amount("starting_cash", 0, 1_000_000_000);
 
             MacroSettings? macro = null;
+            LifeSettings? life = null;
+            TaxRules? tax = null;
             FieldReader? list = pack.Section("files");
             if (list != null)
             {
-                string macroFile = list.Text("macro");
+                string? file = PlainName(list, "macro");
+                if (file != null) macro = ReadMacro(files, file, problems);
+                file = PlainName(list, "life");
+                if (file != null) life = LifePack.Read(files, file, problems);
+                file = PlainName(list, "tax");
+                if (file != null) tax = TaxPack.Read(files, file, problems);
                 list.RejectUnknownFields();
-                if (macroFile.Length > 0)
-                {
-                    if (Regex.IsMatch(macroFile, "^[A-Za-z0-9_-]+\\.json$")) macro = ReadMacro(files, macroFile, problems);
-                    else list.Problem("macro", "must be a plain .json file name in the same folder");
-                }
             }
             pack.RejectUnknownFields();
-            return macro == null ? null : new EraPack(id, name, version, new WorldSettings(id, version, start, cash, macro));
+            return macro == null || life == null || tax == null ? null
+                : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax));
+        }
+
+        private static string? PlainName(FieldReader list, string field)
+        {
+            string name = list.Text(field);
+            if (name.Length == 0) return null;
+            if (Regex.IsMatch(name, "^[A-Za-z0-9_-]+\\.json$")) return name;
+            list.Problem(field, "must be a plain .json file name in the same folder");
+            return null;
         }
 
         private static MacroSettings? ReadMacro(IPackFiles files, string name, List<PackProblem> problems)
