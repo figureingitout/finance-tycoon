@@ -13,6 +13,7 @@
     "tax": "tax.json",
     "goods": "goods.json",
     "freight": "freight.json",
+    "map": "map.json",
     "businesses": "businesses.json",
     "companies": "companies.json",
     "launches": "launches.json",

@@ -13,7 +13,7 @@ namespace Tycoon.Tests;
 /// <summary>Reads the compiled simulation and fails if it uses anything that could differ between devices.</summary>
 public class ArchitectureTests
 {
-    private static readonly string[] Simulation = { "Sim.Core", "Sim.Ledger", "Sim.Macro", "Sim.Markets", "Sim.Tax", "Sim.Life", "Sim.Credit", "Sim.Assets", "Sim.Companies", "Sim.Goods", "Sim.Firms", "Sim.Actors", "Sim.World" };
+    private static readonly string[] Simulation = { "Sim.Core", "Sim.Ledger", "Sim.Macro", "Sim.Markets", "Sim.Tax", "Sim.Life", "Sim.Credit", "Sim.Assets", "Sim.Companies", "Sim.Goods", "Sim.Property", "Sim.Firms", "Sim.Actors", "Sim.World" };
 
     private static readonly string[] Forbidden =
     {

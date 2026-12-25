@@ -6,6 +6,7 @@ using Tycoon.Sim.Firms;
 using Tycoon.Sim.Goods;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Macro;
+using Tycoon.Sim.Property;
 using Tycoon.Sim.Tax;
 
 namespace Tycoon.Sim.World
@@ -14,7 +15,7 @@ namespace Tycoon.Sim.World
     public sealed class WorldSettings
     {
         public WorldSettings(string eraId, string contentVersion, GameDate start, MacroSettings macro, LifeSettings life, TaxRules tax, GoodsPlan? goods = null, FirmsSettings? firms = null,
-            CompaniesSettings? companies = null, AssetsSettings? assets = null, LaunchesSettings? launches = null)
+            CompaniesSettings? companies = null, AssetsSettings? assets = null, LaunchesSettings? launches = null, MapSettings? map = null)
         {
             EraId = eraId ?? throw new ArgumentNullException(nameof(eraId));
             ContentVersion = contentVersion ?? throw new ArgumentNullException(nameof(contentVersion));
@@ -27,6 +28,7 @@ namespace Tycoon.Sim.World
             Companies = companies;
             Assets = assets;
             Launches = launches;
+            Map = map;
         }
 
         public string EraId { get; }
@@ -51,10 +53,13 @@ namespace Tycoon.Sim.World
         /// <summary>Companies that join the stock market later, or null for a market where none do.</summary>
         public LaunchesSettings? Launches { get; }
 
+        /// <summary>Cities and what stands in them, or null for a world without property.</summary>
+        public MapSettings? Map { get; }
+
         /// <summary>Only the economy and people, for tests of a hundred years of life.</summary>
         public WorldSettings OnlyPeople() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax);
 
         /// <summary>The same world without a stock market. Long tests of everything else run much faster on it.</summary>
-        public WorldSettings WithoutMarket() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, Goods, Firms);
+        public WorldSettings WithoutMarket() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, Goods, Firms, map: Map);
     }
 }

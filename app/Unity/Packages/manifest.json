@@ -12,6 +12,7 @@
     "com.tycoon.sim-assets": "file:../../../src/Sim.Assets",
     "com.tycoon.sim-credit": "file:../../../src/Sim.Credit",
     "com.tycoon.sim-goods": "file:../../../src/Sim.Goods",
+    "com.tycoon.sim-property": "file:../../../src/Sim.Property",
     "com.tycoon.sim-firms": "file:../../../src/Sim.Firms",
     "com.tycoon.sim-life": "file:../../../src/Sim.Life",
     "com.tycoon.sim-macro": "file:../../../src/Sim.Macro",
