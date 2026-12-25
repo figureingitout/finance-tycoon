@@ -18,6 +18,20 @@ namespace Tycoon.Sim.Companies
         Utilities = 11,
     }
 
+    /// <summary>One good's share of what a company buys or sells.</summary>
+    public readonly struct GoodUse
+    {
+        /// <summary>The good's place in the era's list.</summary>
+        public readonly int Good;
+        public readonly Fix Share;
+
+        public GoodUse(int good, Fix share)
+        {
+            Good = good;
+            Share = share;
+        }
+    }
+
     /// <summary>One company as it stands when the era begins. Every share is a share of yearly revenue.</summary>
     public sealed class CompanySettings
     {
@@ -30,6 +44,12 @@ namespace Tycoon.Sim.Companies
         /// <summary>Revenue of the last twelve months.</summary>
         public Money Revenue;
         public Fix Materials;
+
+        /// <summary>The goods it buys, as shares of its materials. The rest is parts and wares that are not followed one by one.</summary>
+        public List<GoodUse> Uses { get; } = new List<GoodUse>();
+
+        /// <summary>The goods it makes, as shares of its sales.</summary>
+        public List<GoodUse> Makes { get; } = new List<GoodUse>();
         public Fix Wages;
         public Fix Research;
         public Fix Selling;
@@ -63,6 +83,17 @@ namespace Tycoon.Sim.Companies
 
         /// <summary>The share of normal profit paid out as dividends.</summary>
         public Fix Payout;
+
+        /// <summary>The share of its business that is not making goods. What goes into goods is already counted in their recipes.</summary>
+        public Fix OtherBusiness
+        {
+            get
+            {
+                Fix left = Fix.One;
+                foreach (GoodUse made in Makes) left -= made.Share;
+                return left;
+            }
+        }
 
         /// <summary>What is left of each dollar of sales after normal costs, before interest and tax.</summary>
         public Fix NormalMargin => Fix.One - Materials - Wages - Research - Selling - Depreciation;

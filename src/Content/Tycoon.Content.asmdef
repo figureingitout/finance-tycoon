@@ -6,6 +6,8 @@
     "Tycoon.Sim.Companies",
     "Tycoon.Sim.Core",
     "Tycoon.Sim.Credit",
+    "Tycoon.Sim.Firms",
+    "Tycoon.Sim.Goods",
     "Tycoon.Sim.Life",
     "Tycoon.Sim.Macro",
     "Tycoon.Sim.Tax",

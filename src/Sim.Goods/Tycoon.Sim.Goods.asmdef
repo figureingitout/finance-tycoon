@@ -1,0 +1,17 @@
+{
+  "name": "Tycoon.Sim.Goods",
+  "rootNamespace": "Tycoon.Sim.Goods",
+  "references": [
+    "Tycoon.Sim.Core",
+    "Tycoon.Sim.Macro"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

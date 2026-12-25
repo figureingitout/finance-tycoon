@@ -60,6 +60,15 @@ namespace Tycoon.Sim.Companies
         private static readonly Fix HottestHeat = Fix.Ratio(22, 10);
         private static readonly Fix CashYield = Fix.Ratio(8, 10);
 
+        /// <summary>Half of all goods are bought and sold at prices agreed long before, so only the rest follows the market.</summary>
+        private static readonly Fix AtMarketPrice = Half;
+
+        /// <summary>Companies pass this much of a rise in costs on to their customers.</summary>
+        private static readonly Fix PassedOn = Half;
+
+        /// <summary>How fast analysts expect goods prices to return to normal.</summary>
+        private static readonly Fix GoodsFade = Fix.Ratio(7, 10);
+
         private readonly CompaniesSettings _settings;
         private readonly LedgerBook _ledger;
         private readonly MacroEngine _macro;
@@ -88,6 +97,50 @@ namespace Tycoon.Sim.Companies
         }
 
         public IReadOnlyList<Company> Companies => _companies;
+
+        // ---- Goods -----------------------------------------------------------------------------------------
+
+        /// <summary>Tells every company today's goods prices, where 1 is normal. Call once a day.</summary>
+        public void SetGoodsPrices(Func<int, Fix> priceOf)
+        {
+            foreach (Company c in _companies)
+            {
+                c.BuysAt = Away(c.Settings.Uses, priceOf);
+                c.SellsAt = Away(c.Settings.Makes, priceOf);
+                c.BuysSum += c.BuysAt;
+                c.SellsSum += c.SellsAt;
+                c.PriceDays++;
+            }
+        }
+
+        private static Fix Away(List<GoodUse> goods, Func<int, Fix> priceOf)
+        {
+            Fix total = Fix.Zero;
+            foreach (GoodUse good in goods) total += good.Share * (priceOf(good.Good) - Fix.One);
+            return total;
+        }
+
+        /// <summary>What all companies buy of each good in a year at normal prices, apart from what makers of goods need.</summary>
+        public Money[] GoodsBought(int goods)
+        {
+            var bought = new Money[goods];
+            foreach (Company c in _companies)
+            {
+                Money materials = c.StartRevenue * (c.SeenTrend / _macro.PriceLevel * c.Settings.Materials * c.Settings.OtherBusiness);
+                foreach (GoodUse use in c.Settings.Uses) bought[use.Good] += materials * use.Share;
+            }
+            return bought;
+        }
+
+        /// <summary>The profit on each dollar of sales that comes from goods prices away from normal.</summary>
+        private static Fix FromGoods(CompanySettings s, Fix buys, Fix sells, out Fix sales, out Fix materials)
+        {
+            materials = s.Materials * buys * AtMarketPrice;
+            sales = sells * AtMarketPrice + materials * PassedOn * s.OtherBusiness;
+            return sales - materials;
+        }
+
+        private static Fix Average(Fix sum, int days) => days == 0 ? Fix.Zero : Fix.FromRaw(sum.Raw / days);
 
         private void Open(CompanySettings start, ActorId actor, GameDate today, int index)
         {
@@ -120,7 +173,7 @@ namespace Tycoon.Sim.Companies
             for (int i = 0; i < 4; i++)
             {
                 Fix trend = Fix.Max(Fix.Ratio(1, 2), Fix.One - growth * Fix.Ratio(7 - 2 * i, 8));
-                Statement past = Work(c, trend, c.SeenGap, Fix.Zero, out _);
+                Statement past = Work(c, trend, c.SeenGap, Fix.Zero, Fix.Zero, Fix.Zero, out _);
                 past.Year = quarter[i].Year;
                 past.Quarter = quarter[i].Quarter;
                 past.Published = PublicationDay(quarter[i].AddDays(1), index);
@@ -317,7 +370,8 @@ namespace Tycoon.Sim.Companies
             Money revenue = c.StartRevenue * c.SeenTrend;
             Fix lasting = spread / (spread + MarginFade);
             Fix passing = s.Cyclicality * _macro.PublicGap * lasting * Fix.FromInt(2);
-            Money profit = revenue * ((Fix.One + passing) * (s.NormalMargin + c.SeenGap * lasting));
+            Fix goods = FromGoods(s, c.BuysAt, c.SellsAt, out _, out _) * (spread / (spread + GoodsFade)) * Fix.FromInt(2);
+            Money profit = revenue * ((Fix.One + passing) * (s.NormalMargin + c.SeenGap * lasting + goods));
             Money afterTax = (profit - c.Debt * c.DebtRate + SeenCash(c) * (_macro.BaseRate * CashYield)) * (Fix.One - _profitTax());
             afterTax = Money.Max(afterTax, revenue * SmallestEarnings);
 
@@ -340,7 +394,7 @@ namespace Tycoon.Sim.Companies
         // ---- Accounts --------------------------------------------------------------------------------------
 
         /// <summary>One quarter's sales and costs. Wages, research and wear cost the same in good and bad times.</summary>
-        private Statement Work(Company c, Fix trend, Fix gap, Fix outputGap, out Money taxLossesLeft)
+        private Statement Work(Company c, Fix trend, Fix gap, Fix outputGap, Fix buys, Fix sells, out Money taxLossesLeft)
         {
             CompanySettings s = c.Settings;
             Money normal = c.StartRevenue * (trend * Quarter);
@@ -349,10 +403,11 @@ namespace Tycoon.Sim.Companies
             Money extra = -(normal * gap);
             Fix flexible = s.Materials + s.Wages + s.Selling;
             Money extraMaterials = extra * (s.Materials / flexible), extraWages = extra * (s.Wages / flexible);
+            FromGoods(s, buys, sells, out Fix dearerSales, out Fix dearerMaterials);
             var result = new Statement
             {
-                Revenue = revenue,
-                Materials = Money.Max(Money.Zero, revenue * s.Materials + extraMaterials),
+                Revenue = revenue + revenue * dearerSales,
+                Materials = Money.Max(Money.Zero, revenue * (s.Materials + dearerMaterials) + extraMaterials),
                 Wages = Money.Max(Money.Zero, normal * s.Wages + extraWages),
                 Research = normal * s.Research,
                 Selling = Money.Max(Money.Zero, revenue * s.Selling + extra - extraMaterials - extraWages),
@@ -369,8 +424,11 @@ namespace Tycoon.Sim.Companies
         private void CloseQuarter(Company c, GameDate lastDay, int index)
         {
             // Analysts write down what they expect before the books close.
-            Statement expected = Work(c, c.SeenTrend, c.SeenGap, _macro.PublicGap, out _);
-            Statement q = Work(c, c.TrueTrend, c.TrueGap, _macro.OutputGap, out Money lossesLeft);
+            Fix buys = Average(c.BuysSum, c.PriceDays), sells = Average(c.SellsSum, c.PriceDays);
+            c.BuysSum = c.SellsSum = Fix.Zero;
+            c.PriceDays = 0;
+            Statement expected = Work(c, c.SeenTrend, c.SeenGap, _macro.PublicGap, buys, sells, out _);
+            Statement q = Work(c, c.TrueTrend, c.TrueGap, _macro.OutputGap, buys, sells, out Money lossesLeft);
             c.TaxLosses = lossesLeft;
             q.Year = lastDay.Year;
             q.Quarter = lastDay.Quarter;

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Goods;
 
 namespace Tycoon.Content
 {
@@ -25,7 +26,7 @@ namespace Tycoon.Content
             ["utilities"] = Sector.Utilities,
         };
 
-        public static CompaniesSettings? Read(IPackFiles files, string name, List<PackProblem> problems)
+        public static CompaniesSettings? Read(IPackFiles files, string name, GoodsSettings? goods, List<PackProblem> problems)
         {
             FieldReader? file = FieldReader.Open(files, name, problems);
             if (file == null) return null;
@@ -57,6 +58,13 @@ namespace Tycoon.Content
                     c.Depreciation = costs.Rate("depreciation", 0m, 1m);
                     if (c.NormalMargin < Fix.Ratio(1, 100)) costs.Problem("wages", "and the other costs must leave at least 0.01 of each dollar as normal profit");
                     costs.RejectUnknownFields();
+                }
+                if (goods != null)
+                {
+                    foreach (GoodShare use in GoodsPack.Shares(item, "uses", goods, 0.90m)) c.Uses.Add(new GoodUse(use.Good, use.Share));
+                    foreach (GoodShare made in GoodsPack.Shares(item, "makes", goods, 1m)) c.Makes.Add(new GoodUse(made.Good, made.Share));
+                    Money materials = c.Revenue * (c.Materials * c.OtherBusiness);
+                    foreach (GoodUse use in c.Uses) goods.Goods[use.Good].CompanyUse += materials * use.Share;
                 }
                 c.MarginGap = item.Rate("margin_gap", -5m, 1m);
                 c.ExtraGrowth = item.Rate("extra_growth", -0.20m, 0.40m);

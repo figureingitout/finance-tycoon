@@ -32,6 +32,16 @@ namespace Tycoon.Sim.Companies
         /// <summary>What people think of the company's long-run future. Moves with news and fades over many years.</summary>
         internal Fix Outlook;
 
+        /// <summary>How far today's prices of the goods it buys are from normal, as a share of its materials.</summary>
+        public Fix BuysAt { get; internal set; }
+
+        /// <summary>The same for the goods it makes, as a share of its sales.</summary>
+        public Fix SellsAt { get; internal set; }
+
+        // Added up each day of the quarter, for its average.
+        internal Fix BuysSum, SellsSum;
+        internal int PriceDays;
+
         /// <summary>Passing enthusiasm or gloom about this one share.</summary>
         internal Fix Mood;
 
@@ -114,6 +124,11 @@ namespace Tycoon.Sim.Companies
             SeenGrowth = s.Value("seen_growth", SeenGrowth);
             Outlook = s.Value("outlook", Outlook);
             Mood = s.Value("mood", Mood);
+            BuysAt = s.Value("buys_at", BuysAt);
+            SellsAt = s.Value("sells_at", SellsAt);
+            BuysSum = s.Value("buys_sum", BuysSum);
+            SellsSum = s.Value("sells_sum", SellsSum);
+            PriceDays = s.Value("price_days", PriceDays);
             Heat = s.Value("heat", Heat);
             HeatSpeed = s.Value("heat_speed", HeatSpeed);
             StartFactor = s.Value("start_factor", StartFactor);

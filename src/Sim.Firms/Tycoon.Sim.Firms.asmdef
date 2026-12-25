@@ -1,0 +1,21 @@
+{
+  "name": "Tycoon.Sim.Firms",
+  "rootNamespace": "Tycoon.Sim.Firms",
+  "references": [
+    "Tycoon.Sim.Core",
+    "Tycoon.Sim.Companies",
+    "Tycoon.Sim.Goods",
+    "Tycoon.Sim.Ledger",
+    "Tycoon.Sim.Macro",
+    "Tycoon.Sim.Tax"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}
