@@ -1,0 +1,27 @@
+name: Long games
+
+# 1,000 games of 50 years, shared out over ten machines. Too slow for every push, so it runs once when a pull request
+# opens, and by hand after that.
+on:
+  pull_request:
+    types: [opened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  games:
+    name: games from seed ${{ matrix.first }}
+    strategy:
+      fail-fast: false
+      matrix:
+        first: [1, 101, 201, 301, 401, 501, 601, 701, 801, 901]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet run --project tools/Cli -c Release -- run content/eras/modern --seeds 100 --years 50 --seed ${{ matrix.first }}

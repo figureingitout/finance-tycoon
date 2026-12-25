@@ -44,6 +44,10 @@ namespace Tycoon.Sim.Companies
         private static readonly Fix WidestSpread = Fix.Ratio(20, 100);
         private static readonly Fix SmallestTrend = Fix.Ratio(1, 1000);
         private static readonly Fix LargestTrend = Fix.FromInt(100_000);
+
+        /// <summary>A company that sells more than this share of the economy's yearly output runs out of new customers. The largest real ones sell about 2.5%.</summary>
+        private static readonly Fix CrowdedShare = Fix.Ratio(3, 100);
+        private static readonly Fix WorstCrowding = Fix.Ratio(10, 100);
         private static readonly Fix SmallestEarnings = Fix.Ratio(5, 1000);
         private static readonly Fix Half = Fix.Ratio(1, 2);
         private static readonly Fix ShareOfRunAtNight = Fix.Ratio(4, 10);
@@ -325,16 +329,20 @@ namespace Tycoon.Sim.Companies
         private void MoveCompany(Company c)
         {
             Fix risk = c.Settings.Risk, planned = PlanGrowth(c);
-            c.TrueTrend = MoveTrend(c.TrueTrend, _macro.PotentialGrowth + _macro.Inflation + c.TrueGrowth + planned, Daily(HiddenTrendSwing * risk));
+            c.TrueTrend = MoveTrend(c.TrueTrend, _macro.PotentialGrowth + _macro.Inflation + c.TrueGrowth + planned - Crowding(c.StartRevenue * c.TrueTrend), Daily(HiddenTrendSwing * risk));
             c.TrueGap += Daily(HiddenMarginSwing * risk) - PerDay(c.TrueGap * MarginFade);
             c.TrueGrowth += Daily(GrowthSwing * risk) - PerDay(c.TrueGrowth * GrowthFade);
 
-            c.SeenTrend = MoveTrend(c.SeenTrend, _macro.PotentialGrowth + _macro.LastPublished(MacroNewsKind.Inflation) + c.SeenGrowth + planned, Fix.Zero);
+            c.SeenTrend = MoveTrend(c.SeenTrend, _macro.PotentialGrowth + _macro.LastPublished(MacroNewsKind.Inflation) + c.SeenGrowth + planned - Crowding(c.StartRevenue * c.SeenTrend), Fix.Zero);
             c.SeenGap -= PerDay(c.SeenGap * MarginFade);
             c.SeenGrowth -= PerDay(c.SeenGrowth * GrowthFade);
             c.Outlook -= PerDay(c.Outlook * OutlookFade);
             c.Mood -= PerDay(c.Mood * MoodFade);
         }
+
+        /// <summary>How much slower a giant grows each year. Without it, one lucky company in many decades outgrows the whole economy.</summary>
+        private Fix Crowding(Money yearlySales) =>
+            Fix.Clamp((Share(yearlySales, _macro.AnnualGdp) - CrowdedShare) * Fix.FromInt(3), Fix.Zero, WorstCrowding);
 
         /// <summary>
         /// Crazes come and go in a few shares. A climb can end any morning, and the higher it is the further it falls. The

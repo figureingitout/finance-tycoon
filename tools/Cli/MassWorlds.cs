@@ -14,7 +14,10 @@ namespace Tycoon.Cli
     /// </summary>
     internal static class MassWorlds
     {
-        private sealed record Game(bool Finished, bool Sound, string Words);
+        /// <summary>The sales of one company as a share of the economy's yearly output. The largest real ones reach about 2.5%.</summary>
+        private const decimal LargestShare = 0.10m;
+
+        private sealed record Game(bool Finished, bool Sound, decimal Share, string Words);
 
         public static int Run(EraPack pack, int seeds, int years, int first)
         {
@@ -30,6 +33,7 @@ namespace Tycoon.Cli
             {
                 ("Every game reaches its last day", games.All(g => g.Finished)),
                 ("Money and shares add up in every game", games.All(g => g.Sound)),
+                ($"No company ever sells more than {LargestShare:0%} of what the economy makes (the most was {games.Max(g => g.Share):0.0%})", games.All(g => g.Share <= LargestShare)),
             };
             foreach ((string name, bool passed) in checks) Console.WriteLine((passed ? "PASS  " : "FAIL  ") + name);
             return checks.All(c => c.Passed) ? 0 : 1;
@@ -42,6 +46,7 @@ namespace Tycoon.Cli
             try
             {
                 bool sound = true;
+                decimal share = 0;
                 for (int month = 0; month < years * 12; month++)
                 {
                     day = world.Today.ToString();
@@ -53,13 +58,14 @@ namespace Tycoon.Cli
                     }
                     sound &= world.LedgerSum() == Money.Zero;
                     for (int i = 0; i < world.Exchange.Listings.Count; i++) sound &= world.Exchange.CountShares(i) == world.Exchange.Listings[i].Shares;
+                    share = Math.Max(share, world.Companies.Companies.Max(c => (decimal)c.YearRevenue().Cents) / world.Macro.AnnualGdp.Cents);
                 }
                 long top = world.Companies.Companies.Max(c => WideMath.MulDiv(c.Value, c.Shares, 10_000));
-                return new Game(true, sound, $"{world.Companies.Companies.Count} companies listed, prices x{(double)world.Macro.PriceLevel.ToDecimal():0.0}, the largest is worth ${top / 1e12:0.0} trillion");
+                return new Game(true, sound, share, $"{world.Companies.Companies.Count} companies listed, prices x{(double)world.Macro.PriceLevel.ToDecimal():0.0}, the largest is worth ${top / 1e12:0.0} trillion");
             }
             catch (Exception error)
             {
-                return new Game(false, true, "stopped in the month after " + day + "\n" + error);
+                return new Game(false, true, 0, "stopped in the month after " + day + "\n" + error);
             }
         }
     }
