@@ -1,5 +1,6 @@
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Credit;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.Ledger;
 using Tycoon.Sim.Macro;
 using Tycoon.Sim.Markets;
@@ -54,6 +55,21 @@ namespace Tycoon.Sim.World
                 case "cancel_order": return new CancelOrder(0);
                 case "move_brokerage_cash": return new MoveBrokerageCash(default, false);
                 case "set_margin": return new SetMargin(false);
+                case "buy_firm": return new BuyFirm(0, default);
+                case "set_firm_plan": return new SetFirmPlan(0, FirmPlan.Usual, false);
+                case "set_firm_boss": return new SetFirmBoss(0, 0, 0);
+                case "move_firm_money": return new MoveFirmMoney(0, default, false);
+                case "borrow_for_firm": return new BorrowForFirm(0, default, false);
+                case "repay_firm_loan": return new RepayFirmLoan(0, default);
+                case "sign_contract": return new SignContract(0, "", 0, default);
+                case "stock_up": return new StockUp(0, "", 0);
+                case "open_firm_sites": return new OpenFirmSites(0, 0);
+                case "close_firm_site": return new CloseFirmSite(0);
+                case "offer_firm": return new OfferFirm(0, default);
+                case "sell_firm": return new SellFirm(0);
+                case "close_firm": return new CloseFirm(0);
+                case "rename_firm": return new RenameFirm(0, "");
+                case "set_firm_tax": return new SetFirmTax(0, false);
                 default: return null;
             }
         }

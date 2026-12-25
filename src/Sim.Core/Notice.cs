@@ -33,6 +33,12 @@ namespace Tycoon.Sim.Core
 
         /// <summary>Interest from bonds.</summary>
         Interest = 9,
+
+        /// <summary>A business the person owns. The notice's listing is the number of the business.</summary>
+        OwnBusiness = 10,
+
+        /// <summary>News about a good. Nobody gets a notice of it; it only sorts the news.</summary>
+        Goods = 11,
     }
 
     /// <summary>Something that happened to one person, in words ready to show. The simulation never reads these back.</summary>
@@ -46,7 +52,7 @@ namespace Tycoon.Sim.Core
         /// <summary>Money that came in or went out, or zero.</summary>
         public readonly Money Amount;
 
-        /// <summary>The listed company it is about, or -1.</summary>
+        /// <summary>The listed company it is about, or -1. For <see cref="NoticeTopic.OwnBusiness"/>, the business.</summary>
         public readonly int Listing;
 
         public Notice(ActorId actor, NoticeKind kind, string text, NoticeTopic topic, Money amount = default, int listing = -1)

@@ -54,6 +54,8 @@ namespace Tycoon.Screens
         private readonly AppTools _tools;
         private readonly StartScreens _start;
         private readonly MarketScreens _market;
+        private readonly GoodsScreens _goods;
+        private readonly FirmScreens _firms;
         private readonly OrderScreens _orders;
         private readonly PortfolioScreens _portfolio;
         private readonly JournalScreens _journal;
@@ -72,13 +74,15 @@ namespace Tycoon.Screens
             _kit = new ScreenKit(session, settings, guide);
             _tools = tools;
             _start = new StartScreens(_kit, tools);
-            _market = new MarketScreens(_kit);
+            _goods = new GoodsScreens(_kit);
+            _firms = new FirmScreens(_kit);
+            _market = new MarketScreens(_kit, _goods);
             _orders = new OrderScreens(_kit);
             _portfolio = new PortfolioScreens(_kit);
             _journal = new JournalScreens(_kit);
             _life = new LifeScreens(_kit);
             _credit = new CreditScreens(_kit);
-            _places = new PlaceScreens(_kit);
+            _places = new PlaceScreens(_kit, _firms);
             _help = new HelpScreens(_kit, tools);
             _away = new AwayScreens(_kit);
         }
@@ -111,6 +115,7 @@ namespace Tycoon.Screens
                 _orders.Reset();
                 _credit.Reset();
                 _market.Reset();
+                _firms.Reset();
                 _newest = game == null ? null : Newest(await game.GetNewsAsync(NewsGroup.You));
             }
             var frame = new AppFrame();
@@ -207,6 +212,16 @@ namespace Tycoon.Screens
                 case "trade": await _journal.AddTradeAsync(page, about); break;
                 case "property": await _places.AddPropertyAsync(page); break;
                 case "companies": await _places.AddCompaniesAsync(page); break;
+                case "good": await _goods.AddGoodAsync(page, about); break;
+                case "firms": await _firms.AddForSaleAsync(page); break;
+                case "firm": await _firms.AddFirmAsync(page, about); break;
+                case "firmplan": await _firms.AddPlanAsync(page, about); break;
+                case "firmboss": await _firms.AddBossAsync(page, about); break;
+                case "firmmoney": await _firms.AddMoneyAsync(page, about); break;
+                case "firmgoods": await _firms.AddMaterialsAsync(page, about); break;
+                case "firmsites": await _firms.AddSitesAsync(page, about); break;
+                case "firmsell": await _firms.AddSellAsync(page, about); break;
+                case "firmbooks": await _firms.AddBooksAsync(page, about); break;
                 case "news": await _places.AddNewsAsync(page); break;
                 case "profile": await _life.AddProfileAsync(page); break;
                 case "work": await _life.AddWorkAsync(page); break;

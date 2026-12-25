@@ -5,6 +5,11 @@ namespace Tycoon.Sim.Core
     {
         private static readonly Fix Limit = Fix.FromInt(8);
         private static readonly Fix Shrink = Fix.Ratio(1, 256);
+        private static readonly Fix LnOfTwo = Fix.FromRaw(693_147_181);
+        private static readonly Fix Half = Fix.Ratio(1, 2);
+        private static readonly Fix Two = Fix.FromInt(2);
+        private static readonly Fix Three = Fix.FromInt(3);
+        private static readonly Fix Third = Fix.Ratio(1, 3);
 
         /// <summary>The exponential function. Inputs beyond plus or minus 8 are treated as 8.</summary>
         public static Fix Exp(Fix x)
@@ -19,6 +24,22 @@ namespace Tycoon.Sim.Core
             }
             for (int i = 0; i < 8; i++) sum *= sum;
             return sum;
+        }
+
+        /// <summary>The natural logarithm of a number above zero.</summary>
+        public static Fix Ln(Fix x)
+        {
+            if (x <= Fix.Zero) throw new System.ArgumentOutOfRangeException(nameof(x));
+            Fix whole = Fix.Zero;
+            while (x > Three) { x *= Half; whole += LnOfTwo; }
+            while (x < Third) { x += x; whole -= LnOfTwo; }
+            Fix guess = Fix.Zero;
+            for (int i = 0; i < 4; i++)
+            {
+                Fix now = Exp(guess);
+                guess += (x - now) / (x + now) * Two;
+            }
+            return whole + guess;
         }
 
         /// <summary>The square root of a number that is zero or more.</summary>

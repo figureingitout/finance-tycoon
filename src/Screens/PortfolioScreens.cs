@@ -45,6 +45,12 @@ namespace Tycoon.Screens
             });
 
             AddAlerts(page, life, mine);
+            foreach (FirmQuote firm in (await _kit.Game.GetFirmsAsync()).Mine)
+            {
+                if (firm.Bills <= Money.Zero) continue;
+                var card = page.Add("firm bills " + firm.Number, new CardItem { Kind = CardKind.Alert, Title = firm.Name + " cannot pay its bills", Detail = "It owes " + Words.Money(firm.Bills) + ". Businesses that stay behind for 60 days are closed." });
+                card.Actions.Add(_kit.Go("Look at it", "Open " + firm.Name, "firm:" + firm.Number, ButtonStyle.Main));
+            }
             await AddStepAsync(page, life, mine);
             if (!mine.HasAccount) await OrderScreens.AddAccountAsync(page, _kit, false);
 
@@ -130,6 +136,7 @@ namespace Tycoon.Screens
                 case "has_cushion": return life.Cash >= life.MonthlySpending * Fix.FromInt(3) && life.MonthlySpending > Money.Zero;
                 case "holds_five": return mine.Positions.FindAll(position => position.Quote.Kind == AssetKind.Share).Count >= 5 || mine.Positions.Exists(position => position.Shares > 0 && position.Quote.IsBroad);
                 case "has_seen_score": return _kit.Settings.CountOf("screen credit") > 0;
+                case "has_firm": return life.Businesses > Money.Zero;
                 case "has_review": return _kit.Settings.CountOf("help review") > 0;
                 default: throw new ArgumentOutOfRangeException(nameof(check), check);
             }
@@ -167,7 +174,7 @@ namespace Tycoon.Screens
         {
             var parts = new List<(string Label, Money Amount)>
             {
-                ("Shares", HeldIn(mine, AssetKind.Share)), ("Funds", HeldIn(mine, AssetKind.Fund)), ("Bonds", HeldIn(mine, AssetKind.Bond)), ("Cash", Money.Max(Money.Zero, mine.HasAccount ? mine.BankCash + mine.Cash : life.Cash)), ("Set aside for tax", life.TaxSavings), ("Retirement", life.Retirement),
+                ("Shares", HeldIn(mine, AssetKind.Share)), ("Funds", HeldIn(mine, AssetKind.Fund)), ("Bonds", HeldIn(mine, AssetKind.Bond)), ("Your businesses", life.Businesses), ("Cash", Money.Max(Money.Zero, mine.HasAccount ? mine.BankCash + mine.Cash : life.Cash)), ("Set aside for tax", life.TaxSavings), ("Retirement", life.Retirement),
             };
             AddSplit(page, "split", "", parts);
         }
@@ -356,6 +363,8 @@ namespace Tycoon.Screens
         /// <returns>A place, or empty if there is nothing more to see.</returns>
         public static string For(NoticeTopic topic, string company)
         {
+            if (topic == NoticeTopic.Goods) return "good:" + company;
+            if (topic == NoticeTopic.OwnBusiness) return company.Length > 0 ? "firm:" + company : "companies";
             if (company.Length > 0) return "company:" + company;
             switch (topic)
             {
@@ -374,6 +383,8 @@ namespace Tycoon.Screens
 
         public static string Icon(NoticeTopic topic, NewsGroup group)
         {
+            if (topic == NoticeTopic.Goods) return "goods";
+            if (topic == NoticeTopic.OwnBusiness) return "companies";
             if (group != NewsGroup.You) return group == NewsGroup.Economy ? "economy" : "companies";
             switch (topic)
             {

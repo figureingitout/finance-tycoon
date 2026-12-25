@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Goods;
 using Tycoon.Sim.Ledger;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Macro;
@@ -20,6 +21,9 @@ namespace Tycoon.Sim.World
 
         /// <summary>A listed company did something. See <see cref="GameEvent.Company"/>. The message is its name.</summary>
         CompanyNews = 5,
+
+        /// <summary>Something happened to a good. See <see cref="GameEvent.Goods"/>.</summary>
+        GoodsNews = 6,
     }
 
     /// <summary>Something that happened, for screens and notifications. Never read back by the simulation.</summary>
@@ -31,11 +35,12 @@ namespace Tycoon.Sim.World
         public readonly MacroNews News;
         public readonly Notice Notice;
         public readonly CompanyNews Company;
+        public readonly GoodsNews Goods;
         public readonly long LogIndex;
         public readonly string Message;
 
         public GameEvent(long tick, GameDate date, GameEventKind kind, MacroNews news, long logIndex, string message, Notice notice = default,
-            CompanyNews company = default)
+            CompanyNews company = default, GoodsNews goods = default)
         {
             Tick = tick;
             Date = date;
@@ -45,6 +50,7 @@ namespace Tycoon.Sim.World
             Message = message;
             Notice = notice;
             Company = company;
+            Goods = goods;
         }
     }
 
@@ -68,7 +74,7 @@ namespace Tycoon.Sim.World
     public sealed partial class GameWorld
     {
         /// <summary>Raise this whenever a change to the engine changes results. Replays only match within a version.</summary>
-        public const int EngineVersion = 5;
+        public const int EngineVersion = 6;
 
         private const int TaxHour = 5;
         private static readonly Fix LargestShock = Fix.Ratio(20, 100);
@@ -116,6 +122,8 @@ namespace Tycoon.Sim.World
             _taxes.Register(Player, PlayerCash, taxSavings);
             Money cash = Rules.StartingCash >= Money.Zero ? Rules.StartingCash : start.Cash;
             if (cash > Money.Zero) _ledger.Transfer(MoneyIssuer, PlayerCash, cash);
+            if (settings.Goods != null) OpenGoods(settings.Goods);
+            if (settings.Firms != null && settings.Goods != null) OpenFirms(settings.Firms);
             if (settings.Companies != null) OpenMarket(settings.Companies);
         }
 
@@ -145,6 +153,8 @@ namespace Tycoon.Sim.World
             s.Group("macro", _macro.Sync);
             s.Group("tax", _taxes.Sync);
             s.Group("life", _life.Sync);
+            s.Group("goods", SyncGoods);
+            s.Group("firms", SyncFirms);
             s.Group("market", SyncMarket);
         }
 
@@ -180,6 +190,9 @@ namespace Tycoon.Sim.World
             _clock.Advance();
             _macro.Step(_clock, _news);
             AnnounceNews();
+
+            StepGoods();
+            StepFirms();
 
             // Tax first, so that a year is closed before anyone earns in the next one.
             if (_clock.Hour == TaxHour) _taxes.StepDay(_clock.Today, _macro.BaseRate, _macro.PriceLevel, _notices);
@@ -267,6 +280,8 @@ namespace Tycoon.Sim.World
                 HashOf("macro", h => _macro.Sync(new HashSync(h))),
                 HashOf("tax", h => _taxes.Sync(new HashSync(h))),
                 HashOf("life", h => _life.Sync(new HashSync(h))),
+                HashOf("goods", h => SyncGoods(new HashSync(h))),
+                HashOf("firms", h => SyncFirms(new HashSync(h))),
                 HashOf("market", h => SyncMarket(new HashSync(h))),
                 HashOf("commands", h =>
                 {
@@ -349,6 +364,7 @@ namespace Tycoon.Sim.World
                 case CancelOrder c: return ApplyCancel(person, c, out message);
                 case MoveBrokerageCash c: return ApplyMoveCash(person, c, out message);
                 case SetMargin c: return ApplyMargin(person, c, out message);
+                case FirmCommand c: return ApplyToFirm(person, c, out message);
                 default:
                     message = "This version of the game does not know that action.";
                     return CommandCode.UnknownCommand;
@@ -411,6 +427,11 @@ namespace Tycoon.Sim.World
             if (from.Kind == AccountKind.Brokerage || _ledger.Get(transfer.To).Kind == AccountKind.Brokerage)
             {
                 message = "Move money in or out of a brokerage account from the Portfolio page.";
+                return CommandCode.NotAllowed;
+            }
+            if (IsFirmAccount(transfer.From) || IsFirmAccount(transfer.To))
+            {
+                message = "Move money in or out of a business from its own page, because it changes your tax.";
                 return CommandCode.NotAllowed;
             }
             switch (_ledger.Transfer(transfer.From, transfer.To, transfer.Amount))

@@ -16,11 +16,11 @@ namespace Tycoon.Cli
         private sealed record Game(ulong Seed, int Recessions, double RecessionShare, double[] Inflation, double[] Unemployment,
             double[] Rate, double RealGrowth, bool Conserved);
 
-        public static int Run(EraPack pack, int seeds, int years)
+        public static int Run(EraPack pack, int seeds, int years, bool goods, int first = 1)
         {
             var timer = Stopwatch.StartNew();
             var games = new Game[seeds];
-            Parallel.For(0, seeds, i => games[i] = Play(pack, (ulong)i + 1, years));
+            Parallel.For(0, seeds, i => games[i] = Play(pack, (ulong)(first + i), years, goods));
             timer.Stop();
 
             double[] inflation = Sorted(games, g => g.Inflation);
@@ -55,9 +55,9 @@ namespace Tycoon.Cli
             return checks.All(c => c.Passed) ? 0 : 1;
         }
 
-        private static Game Play(EraPack pack, ulong seed, int years)
+        private static Game Play(EraPack pack, ulong seed, int years, bool goods)
         {
-            var world = new GameWorld(seed, pack.Settings.WithoutMarket());
+            var world = new GameWorld(seed, goods ? pack.Settings.WithoutMarket() : pack.Settings.OnlyPeople());
             long end = (GameDate.Of(world.Today.Year + years, world.Today.Month, 1).DayNumber - world.Today.DayNumber) * GameClock.TicksPerDay;
             while (world.CurrentTick < end)
             {

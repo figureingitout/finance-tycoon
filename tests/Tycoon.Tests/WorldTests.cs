@@ -39,7 +39,7 @@ public class WorldTests
     {
         var theft = new TransferMoney(_world.MoneyIssuer, _world.PlayerCash, Money.FromUnits(1_000_000));
         Assert.Equal(CommandCode.NotYourAccount, _world.Submit(_world.Player, 1, theft).Code);
-        var missing = new TransferMoney(_world.PlayerCash, new AccountId(99), Money.FromUnits(1));
+        var missing = new TransferMoney(_world.PlayerCash, new AccountId(9_999), Money.FromUnits(1));
         Assert.Equal(CommandCode.UnknownAccount, _world.Submit(_world.Player, 2, missing).Code);
         var toSelf = new TransferMoney(_world.PlayerCash, _world.PlayerCash, Money.FromUnits(1));
         Assert.Equal(CommandCode.SameAccount, _world.Submit(_world.Player, 3, toSelf).Code);
@@ -75,7 +75,7 @@ public class WorldTests
         Assert.Equal(CommandCode.AlreadyHandled, _world.Submit(_world.Player, 0, pay).Code);
         Assert.Equal(Money.FromUnits(300), Cash);
         Assert.Equal(after, _world.StateHash());
-        Assert.Equal(CommandCode.UnknownActor, _world.Submit(new ActorId(77), 1, pay).Code);
+        Assert.Equal(CommandCode.UnknownActor, _world.Submit(new ActorId(9_999), 1, pay).Code);
     }
 
     [Fact]

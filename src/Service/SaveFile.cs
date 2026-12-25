@@ -125,7 +125,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 4;
+        public const int Format = 5;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -301,6 +301,19 @@ namespace Tycoon.Service
             // Format 3 had plain debts and no credit file. Each debt becomes an account that began the day the
             // run did, because nobody wrote down another day.
             (header, body) => AddCredit((JObject)CommandLog.Need(body, "state")),
+
+            // Format 4 had no goods and no private businesses. Both open when the save is loaded.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["goods"] = new JObject { ["open"] = 0 };
+                state["firms"] = new JObject { ["open"] = 0 };
+                foreach (JToken person in CommandLog.Need((JObject)CommandLog.Need(state, "life"), "people")) person["business_hours"] = 0;
+                foreach (JToken file in CommandLog.Need((JObject)CommandLog.Need(state, "tax"), "files")) file["year"]!["passed_profit"] = 0;
+                if (!(CommandLog.Need(state, "market")["companies"] is JObject market)) return;
+                foreach (JToken company in CommandLog.Need(market, "companies"))
+                    company["buys_at"] = company["sells_at"] = company["buys_sum"] = company["sells_sum"] = company["price_days"] = 0;
+            },
         };
 
         private static void AddCredit(JObject state)

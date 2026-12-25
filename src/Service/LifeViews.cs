@@ -111,6 +111,9 @@ namespace Tycoon.Service
         public Money Brokerage;
         public bool HasBrokerage;
 
+        /// <summary>What the player's own businesses would bring at a fair price.</summary>
+        public Money Businesses;
+
         /// <summary>The first goal: what it takes to open a brokerage account.</summary>
         public Money BrokerageMinimum;
         public Money NetWorth;

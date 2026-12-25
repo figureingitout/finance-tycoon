@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.World;
@@ -14,7 +15,7 @@ namespace Tycoon.Service
         private const int DaysKept = 400;
         private const int MonthsKept = 1_200;
         private const int YoursKept = 80;
-        private const int EconomyKept = 40;
+        private const int EconomyKept = 80;
         private const int CompaniesKept = 160;
         private const int OrdersKept = 100;
 
@@ -95,22 +96,30 @@ namespace Tycoon.Service
         public NewsItem? AddNews(GameWorld world, GameEvent item)
         {
             bool quiet = item.Kind == GameEventKind.Personal && item.Notice.Kind == NoticeKind.Quiet;
-            string? text = quiet ? item.Message : NewsText.Headline(item);
+            string? text = quiet ? item.Message : NewsText.Headline(item, world);
             if (text == null) return null;
-            NewsGroup group = item.Kind == GameEventKind.Personal ? NewsGroup.You : item.Kind == GameEventKind.MacroNews ? NewsGroup.Economy : NewsGroup.Companies;
-            int listing = item.Kind == GameEventKind.Personal ? item.Notice.Listing : item.Kind == GameEventKind.CompanyNews ? item.Company.Company : -1;
+            NewsGroup group = item.Kind == GameEventKind.Personal ? NewsGroup.You : item.Kind == GameEventKind.MacroNews || item.Kind == GameEventKind.GoodsNews ? NewsGroup.Economy : NewsGroup.Companies;
             var news = new NewsItem
             {
                 Date = item.Date,
                 Group = group,
-                Topic = item.Kind == GameEventKind.Personal ? item.Notice.Topic : NoticeTopic.Other,
+                Topic = item.Kind == GameEventKind.Personal ? item.Notice.Topic : item.Kind == GameEventKind.GoodsNews ? NoticeTopic.Goods : NoticeTopic.Other,
                 Kind = item.Kind == GameEventKind.Personal ? item.Notice.Kind : NoticeKind.Info,
-                Company = listing < 0 ? "" : world.IdOf(listing),
+                Company = About(world, item),
                 Text = text,
                 Amount = item.Kind == GameEventKind.Personal ? item.Notice.Amount : Money.Zero,
             };
             if (!quiet) Append(_news[(int)group], news, group == NewsGroup.You ? YoursKept : group == NewsGroup.Economy ? EconomyKept : CompaniesKept);
             return news;
+        }
+
+        /// <summary>The ID of what it is about, or empty.</summary>
+        private static string About(GameWorld world, GameEvent item)
+        {
+            if (item.Kind == GameEventKind.GoodsNews) return world.Goods.Settings.Goods[item.Goods.Good].Id;
+            int number = item.Kind == GameEventKind.Personal ? item.Notice.Listing : item.Kind == GameEventKind.CompanyNews ? item.Company.Company : -1;
+            if (number < 0) return "";
+            return item.Kind == GameEventKind.Personal && item.Notice.Topic == NoticeTopic.OwnBusiness ? number.ToString(CultureInfo.InvariantCulture) : world.IdOf(number);
         }
 
         // ---- Looking back -----------------------------------------------------------------------------------

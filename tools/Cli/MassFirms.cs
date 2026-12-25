@@ -1,0 +1,152 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Threading.Tasks;
+using Tycoon.Content;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
+using Tycoon.Sim.World;
+
+namespace Tycoon.Cli
+{
+    /// <summary>Owns private businesses in several ways, from careful to careless, and compares how that ends.</summary>
+    internal static class MassFirms
+    {
+        internal enum Way { Manager, Owner, Builder, Borrower, Squeezer, Dreamer, Flipper }
+
+        private sealed record Result(double Growth, int Failed, bool Balanced, string? Wrong, double Millions);
+
+        public static int Run(EraPack pack, int seeds, int years)
+        {
+            var timer = Stopwatch.StartNew();
+            Way[] ways = Enum.GetValues<Way>();
+            var results = new Result[ways.Length, seeds];
+            Parallel.For(0, ways.Length * seeds, i => results[i / seeds, i % seeds] = Play(pack, (ulong)(i % seeds) + 1, years, ways[i / seeds]));
+            Console.WriteLine($"{ways.Length} ways of owning, {seeds} games of {years} years each, in {timer.Elapsed.TotalSeconds:0.0} s. Yearly growth of net worth above inflation.");
+            Console.WriteLine($"{"",-10}{"lowest",9}{"5%",9}{"middle",9}{"95%",9}{"highest",9}{"richest",12}{"failed",9}");
+            var middle = new Dictionary<Way, double>();
+            foreach (Way way in ways)
+            {
+                Result[] all = Enumerable.Range(0, seeds).Select(i => results[(int)way, i]).ToArray();
+                double[] growth = all.Select(item => item.Growth).Order().ToArray();
+                double At(double share) => growth[(int)(share * (growth.Length - 1))];
+                middle[way] = At(0.5);
+                Console.WriteLine($"{way,-10}{growth[0],9:0.0%}{At(0.05),9:0.0%}{At(0.5),9:0.0%}{At(0.95),9:0.0%}{growth[^1],9:0.0%}{all.Max(item => item.Millions),10:0.0} M{all.Average(item => item.Failed),9:0.00}");
+            }
+            Result[] every = results.Cast<Result>().ToArray();
+            foreach (string wrong in every.Where(item => item.Wrong != null).Select(item => item.Wrong!).Distinct().Take(5)) Console.WriteLine(wrong);
+            Console.WriteLine();
+            var checks = new List<(string Name, bool Passed)>
+            {
+                ("Every quarter's accounts balance", every.All(item => item.Wrong == null)),
+                ("Money is conserved in every game", every.All(item => item.Balanced)),
+                ("Building up a business beats leaving it alone", middle[Way.Builder] > middle[Way.Manager]),
+                ("Running it badly loses to running it well", middle[Way.Squeezer] < middle[Way.Owner] && middle[Way.Dreamer] < middle[Way.Owner]),
+                ("Buying and selling quickly does not beat running", middle[Way.Flipper] < middle[Way.Builder] && middle[Way.Flipper] < 0.10),
+                ("Middle growth of a good owner is 5% to 35% a year", middle[Way.Builder] > 0.05 && middle[Way.Builder] < 0.35),
+            };
+            foreach ((string name, bool passed) in checks) Console.WriteLine((passed ? "PASS  " : "FAIL  ") + name);
+            return checks.All(check => check.Passed) ? 0 : 1;
+        }
+
+        private static Result Play(EraPack pack, ulong seed, int years, Way way)
+        {
+            var world = new GameWorld(seed, pack.Settings.WithoutMarket(), new RunRules { StartingCash = Money.FromUnits(1_000_000), Surprises = false });
+            double before = Real(world);
+            int last = world.Today.Year + years, failed = 0;
+            long number = 0;
+            string? wrong = null;
+            CommandResult Do(Command command) => world.Submit(world.Player, ++number, command);
+            while (world.Today.Year < last)
+            {
+                world.Tick();
+                foreach (GameEvent item in world.TakeEvents()) failed += item.Kind == GameEventKind.Personal && item.Message.Contains("is closed") ? 1 : 0;
+                if (world.Hour != 9) continue;
+                List<Firm> mine = world.Firms.Firms.Where(firm => firm.Owner == world.Player).ToList();
+                foreach (Firm firm in world.Firms.Firms) wrong ??= Check(firm);
+                Money cash = world.GetAccount(world.PlayerCash).Balance;
+                if (mine.Count == 0 && world.Today.Day % 5 == 0 && cash > Money.FromUnits(60_000))
+                {
+                    Firm? pick = world.Firms.Firms.Where(firm => firm.IsForSale && firm.Asking > cash * Fix.Ratio(1, 3) && firm.Asking < cash * Fix.Ratio(85, 100) && firm.TalksFrom <= world.Today)
+                        .OrderByDescending(firm => Worth(world, firm)).FirstOrDefault();
+                    if (pick == null) continue;
+                    if (!Do(new BuyFirm(pick.Number, pick.Asking * Fix.Ratio(94, 100))).Accepted) continue;
+                    Take(world, pick, way, Do);
+                }
+                foreach (Firm firm in mine) if (world.Today.Day == 8 && world.Today.Month % 3 == 2) Manage(world, firm, way, Do);
+            }
+            double after = Real(world);
+            return new Result(Math.Pow(Math.Max(after, 1) / before, 1.0 / years) - 1, failed, world.LedgerSum() == Money.Zero, wrong, after / 1e6);
+        }
+
+        /// <summary>Yearly profit against price, as a careful buyer would compare offers.</summary>
+        private static double Worth(GameWorld world, Firm firm) => (double)firm.LastYear(q => q.OperatingProfit).Cents / firm.Asking.Cents;
+
+        private static double Real(GameWorld world) => world.NetWorthOf(world.PlayerPerson).Cents / 100.0 / (double)world.Macro.PriceLevel.ToDecimal();
+
+        private static string? Check(Firm firm)
+        {
+            for (int i = 1; i < firm.Reports.Count; i++)
+            {
+                FirmReport was = firm.Reports[i - 1], now = firm.Reports[i];
+                if (was.Cash + now.CashChange != now.Cash) return $"{firm.Kind.Id} {now.Year} Q{now.Quarter}: cash went from {was.Cash} to {now.Cash}, not by {now.CashChange}";
+                if (was.Equity + now.Profit + now.PaidIn - now.PaidOut != now.Equity) return $"{firm.Kind.Id} {now.Year} Q{now.Quarter}: the balance sheet is off by {now.Equity - was.Equity - now.Profit - now.PaidIn + now.PaidOut}";
+            }
+            return null;
+        }
+
+        private static void Take(GameWorld world, Firm firm, Way way, Func<Command, CommandResult> act)
+        {
+            if (way is Way.Owner or Way.Builder or Way.Borrower) act(new SetFirmBoss(firm.Number, 0, Math.Min(45, FirmEngine.HoursNeeded(firm))));
+            if (way is Way.Manager) act(new SetFirmPlan(firm.Number, firm.NextPlan, true));
+            if (way is Way.Flipper) act(new OfferFirm(firm.Number, firm.Bought * Fix.Ratio(103, 100)));
+        }
+
+        private static void Manage(GameWorld world, Firm firm, Way way, Func<Command, CommandResult> act)
+        {
+            FirmPlan plan = firm.NextPlan;
+            FirmReport q = firm.Reports[^1];
+            Money cash = world.Firms.CashOf(firm), site = world.Firms.SiteCostNow(firm.Kind), reserve = world.Firms.DailyCosts(firm) * Fix.FromInt(30);
+            switch (way)
+            {
+                case Way.Owner:
+                case Way.Builder:
+                case Way.Borrower:
+                    if (q.Busy > Fix.Ratio(92, 100)) plan.Price += Fix.Ratio(3, 100);
+                    if (q.Busy < Fix.Ratio(78, 100)) plan.Price -= Fix.Ratio(2, 100);
+                    plan.Staff = Fix.Ratio(95, 100);
+                    plan.Marketing = Fix.Ratio(3, 100);
+                    plan.Research = Fix.Ratio(2, 100);
+                    plan.Payout = way == Way.Owner ? Fix.Ratio(8, 10) : Fix.Zero;
+                    act(new SetFirmPlan(firm.Number, plan, false));
+                    if (firm.RunByOwner && FirmEngine.HoursNeeded(firm) > 60) act(new SetFirmBoss(firm.Number, 2, 0));
+                    else if (firm.RunByOwner) act(new SetFirmBoss(firm.Number, 0, FirmEngine.HoursNeeded(firm)));
+                    if (way == Way.Owner) break;
+                    if (way == Way.Borrower && q.Profit > Money.Zero && firm.Opening.Count == 0)
+                    {
+                        Money most = world.Firms.LoanFor(firm, true).Most;
+                        if (most > site) act(new BorrowForFirm(firm.Number, most, true));
+                        cash = world.Firms.CashOf(firm);
+                    }
+                    int count = 0;
+                    while (cash > site + reserve && count < Math.Max(2, firm.Sites) - firm.Opening.Count) { cash -= site; count++; }
+                    if (count > 0 && q.Busy > Fix.Ratio(78, 100) && q.Profit > Money.Zero) act(new OpenFirmSites(firm.Number, count));
+                    break;
+                case Way.Squeezer:
+                    plan.Price = Fix.Ratio(140, 100);
+                    plan.Pay = Fix.Ratio(70, 100);
+                    plan.Marketing = plan.Research = Fix.Zero;
+                    plan.Payout = Fix.One;
+                    act(new SetFirmPlan(firm.Number, plan, false));
+                    break;
+                case Way.Dreamer:
+                    plan.Price = Fix.Ratio(80, 100);
+                    plan.Pay = Fix.Ratio(140, 100);
+                    plan.Marketing = plan.Research = Fix.Ratio(12, 100);
+                    act(new SetFirmPlan(firm.Number, plan, false));
+                    break;
+            }
+        }
+    }
+}

@@ -28,6 +28,7 @@ namespace Tycoon.Service
                     : world.PlayerBroker == null ? world.GetAccount(person.Brokerage).Balance : world.Broker.Equity(world.PlayerBroker),
                 BrokerageMinimum = life.Settings.BrokerageMinimum,
                 NetWorth = world.NetWorthOf(person),
+                Businesses = world.BusinessWorth(person),
                 MonthlySpending = life.MonthlySpending(person),
                 RetirementShare = person.RetirementShare,
                 Energy = person.Energy,

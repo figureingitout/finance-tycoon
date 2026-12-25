@@ -205,6 +205,7 @@ namespace Tycoon.Sim.Tax
             year.RetirementPaidIn *= grow;
             year.BusinessIncome *= grow;
             year.BusinessCosts *= grow;
+            year.PassedProfit *= grow;
             year.Interest *= grow;
             year.Dividends *= grow;
             year.ShortGains = year.LongGains = year.RetirementTakenOut = year.LossCarriedIn = Money.Zero;

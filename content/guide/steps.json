@@ -55,6 +55,13 @@
       "opens": "journal",
       "title": "Read your first review",
       "text": "After you sell something, the journal shows how the trade went next to the whole market."
+    },
+    {
+      "id": "firm",
+      "check": "has_firm",
+      "opens": "firms",
+      "title": "Look for a business",
+      "text": "When you have some money saved, buy a small business and run it your way. There is no hurry."
     }
   ]
 }

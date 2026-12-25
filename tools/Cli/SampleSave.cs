@@ -1,6 +1,7 @@
 using Tycoon.Content;
 using Tycoon.Service;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.World;
 
@@ -19,7 +20,8 @@ namespace Tycoon.Cli
                 LocalGameService game = Play(pack, seed);
                 GameWorld world = game.World;
                 if (world.PlayerPerson.Job == "office_clerk" && world.PlayerBroker?.Lots.Count >= 4 && world.PlayerBroker.Orders.Count > 0 && world.PlayerPerson.Credit.Accounts.Count >= 3
-                    && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("gold_fund")) > 0 && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("peach_bond")) > 0) return Pack(pack, game);
+                    && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("gold_fund")) > 0 && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("peach_bond")) > 0
+                    && FirmOf(world) is Firm firm && firm.Contracts.Count > 0 && firm.Debt > Money.Zero && firm.Reports.Count > 4) return Pack(pack, game);
             }
         }
 
@@ -64,11 +66,38 @@ namespace Tycoon.Cli
             Do(world, new SetMargin(true));
             Do(world, new OpenCard("secured_card", Money.FromUnits(300)));
             Do(world, new TakeLoan("starter_loan", Money.FromUnits(500), 12));
+            if (world.Today.Year == 2027 && world.Today.Month == 6)
+                world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(400_000)));
+            RunFirm(world);
             Do(world, new PlaceOrder("gold_fund", TradeSide.Buy, TradeType.Market, 1, 0, false));
             Do(world, new PlaceOrder("peach_bond", TradeSide.Buy, TradeType.Market, 1, 0, false));
             Do(world, new PlaceOrder(Company(world, 5), TradeSide.Buy, TradeType.Market, 1, 0, false));
             Do(world, new PlaceOrder(Company(world, 6), TradeSide.Short, TradeType.Market, 1, 0, false));
             Do(world, new PlaceOrder(Company(world, 7), TradeSide.Buy, TradeType.Limit, 1, 10_000, true));
+        }
+
+        private static Firm? FirmOf(GameWorld world)
+        {
+            foreach (Firm firm in world.Firms.Firms) if (firm.Owner == world.Player) return firm;
+            return null;
+        }
+
+        private static void RunFirm(GameWorld world)
+        {
+            Firm? mine = FirmOf(world);
+            if (mine == null)
+            {
+                foreach (Firm firm in world.Firms.Firms)
+                {
+                    if (!firm.IsForSale || firm.Sites > 3 || firm.LastYear(q => q.OperatingProfit) < firm.Asking * Fix.Ratio(1, 5) || firm.Asking > world.GetAccount(world.PlayerCash).Balance * Fix.Ratio(8, 10)) continue;
+                    Do(world, new BuyFirm(firm.Number, firm.Asking));
+                    return;
+                }
+                return;
+            }
+            if (mine.Contracts.Count == 0 && mine.Kind.Inputs.Count > 0) Do(world, new SignContract(mine.Number, world.Goods.Settings.Goods[mine.Kind.Inputs[0].Good].Id, 24, Fix.Ratio(1, 2)));
+            if (mine.Debt == Money.Zero) Do(world, new BorrowForFirm(mine.Number, Money.FromUnits(10_000), true));
+            Do(world, new SetFirmPlan(mine.Number, mine.NextPlan, true));
         }
 
         private static string Company(GameWorld world, int index) => world.Companies.Companies[index].Settings.Id;

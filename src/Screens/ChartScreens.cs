@@ -56,6 +56,14 @@ namespace Tycoon.Screens
             return ChartBuilder.Dollars("Net worth", labels, values, width, height, textSize);
         }
 
+        /// <summary>A good's price in dollars: one entry for each week, or for each day.</summary>
+        public static Drawing Goods(string title, IReadOnlyList<double> prices, bool weekly, GameDate today, float width, float height, float textSize)
+        {
+            var labels = new List<string>(prices.Count);
+            for (int i = 0; i < prices.Count; i++) labels.Add(Label(today.AddDays((i + 1 - prices.Count) * (weekly ? 7 : 1)), weekly));
+            return ChartBuilder.Dollars(title, labels, prices, width, height, textSize);
+        }
+
         /// <summary>Inflation, unemployment and the base rate at the start of each month, as the public knew them.</summary>
         public static Drawing Economy(GameDate today, IReadOnlyList<PublishedFigure> rates, IReadOnlyList<PublishedFigure> inflation, IReadOnlyList<PublishedFigure> jobs,
             float width, float height, float textSize)

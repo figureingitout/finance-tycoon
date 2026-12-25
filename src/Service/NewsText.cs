@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Goods;
 using Tycoon.Sim.Macro;
 using Tycoon.Sim.World;
 
@@ -11,10 +12,11 @@ namespace Tycoon.Service
     internal static class NewsText
     {
         /// <summary>Returns null for events that are not news.</summary>
-        public static string? Headline(GameEvent item)
+        public static string? Headline(GameEvent item, GameWorld world)
         {
             if (item.Kind == GameEventKind.Personal) return item.Notice.Kind == NoticeKind.Quiet ? null : item.Message;
             if (item.Kind == GameEventKind.CompanyNews) return About(item.Message, item.Company);
+            if (item.Kind == GameEventKind.GoodsNews) return About(world.Goods.Settings, item.Goods);
             if (item.Kind != GameEventKind.MacroNews) return null;
             switch (item.News.Kind)
             {
@@ -30,6 +32,17 @@ namespace Tycoon.Service
                 default: return null;
             }
         }
+
+        private static string About(GoodsSettings goods, GoodsNews news)
+        {
+            GoodSettings good = goods.Goods[news.Good];
+            if (news.Kind == GoodsNewsKind.Trouble) return goods.Groups[good.Group].Trouble + " in " + goods.Regions[news.Region].Name + ". " + good.Name + " may get scarce";
+            string size = (Math.Abs(news.Size.ToDecimal()) * 100).ToString("0", CultureInfo.InvariantCulture) + "%";
+            return good.Name + (Plural(good.Name) ? " cost " : " costs ") + size + (news.Size > Fix.Zero ? " more" : " less") + " than three months ago";
+        }
+
+        /// <summary>For names such as "Softwood logs" and "Bricks", but not "Window glass" or "Natural gas".</summary>
+        private static bool Plural(string name) => name.EndsWith("s", StringComparison.Ordinal) && !name.EndsWith("ss", StringComparison.Ordinal) && !name.EndsWith("gas", StringComparison.Ordinal);
 
         private static string About(string name, CompanyNews news)
         {

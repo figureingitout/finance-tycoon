@@ -316,16 +316,21 @@ namespace Tycoon.Sim.Life
         }
 
         /// <summary>What a broker loan left behind. It is paid back over about ten years.</summary>
-        public void AddBrokerDebt(Person person, Money amount, Fix rate, GameDate today)
+        public void AddBrokerDebt(Person person, Money amount, Fix rate, GameDate today) => AddDebt(person, CreditKind.BrokerDebt, "Broker debt", amount, rate, today);
+
+        /// <summary>A guaranteed loan that a failed business left behind. It is paid back over about ten years.</summary>
+        public void AddBusinessDebt(Person person, Money amount, Fix rate, GameDate today) => AddDebt(person, CreditKind.BusinessDebt, "Business debt", amount, rate, today);
+
+        private static void AddDebt(Person person, CreditKind kind, string name, Money amount, Fix rate, GameDate today)
         {
             if (amount <= Money.Zero) return;
-            CreditAccount? same = person.Credit.Accounts.Find(item => item.Kind == CreditKind.BrokerDebt && !item.IsClosed);
-            if (same == null) same = person.Credit.Add(new CreditAccount { Kind = CreditKind.BrokerDebt, Name = "Broker debt", Opened = today });
+            CreditAccount? same = person.Credit.Accounts.Find(item => item.Kind == kind && !item.IsClosed);
+            if (same == null) same = person.Credit.Add(new CreditAccount { Kind = kind, Name = name, Opened = today });
             same.Balance += amount;
             same.Borrowed += amount;
             same.Rate = rate;
             same.Payment = Money.Max(Money.FromUnits(25), PaymentFor(same.Balance, rate, BrokerDebtMonths));
-            person.Credit.Mark(0, MarkKind.Shortfall, today, "Broker debt");
+            person.Credit.Mark(0, MarkKind.Shortfall, today, name);
         }
 
         private bool PutOnCard(Person person, Money cost, Money salesTax)

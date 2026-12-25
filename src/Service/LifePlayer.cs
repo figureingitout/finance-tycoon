@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Credit;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.World;
 
@@ -26,6 +27,9 @@ namespace Tycoon.Service
 
         /// <summary>The same as the saver, but borrows all it can and goes bankrupt on purpose, over and over.</summary>
         Defaulter = 6,
+
+        /// <summary>The same as skilled, and puts its savings into small businesses with a manager.</summary>
+        Owner = 7,
     }
 
     /// <summary>
@@ -65,7 +69,12 @@ namespace Tycoon.Service
                 return;
             }
             Plan(me);
-            if (_style == PlayStyle.Skilled || _style == PlayStyle.Saver) BuildCredit(me);
+            if (_style == PlayStyle.Skilled || _style == PlayStyle.Saver || _style == PlayStyle.Owner) BuildCredit(me);
+            if (_style == PlayStyle.Owner)
+            {
+                LookForBusiness(me);
+                return;
+            }
             if (_style < PlayStyle.Saver) return;
             if (me.RetirementShare == Fix.Zero) Submit(new SetRetirementShare(Fix.Ratio(1, 2)));
             if (_style == PlayStyle.Saver) return;
@@ -162,6 +171,25 @@ namespace Tycoon.Service
             }
             int free = LifeEngine.MostWeeklyHours - _world.Life.PlannedHours(me);
             if (me.SideJobs.Count == 0 && free > 14) Submit(new PlanSideWork(_world.Life.Settings.SideWork[0].Id, Math.Min(12, free)));
+        }
+
+        /// <summary>Buys the business that earns the most for its price, and leaves it to its manager.</summary>
+        private void LookForBusiness(Person me)
+        {
+            if (!_world.HasFirms || _world.Today.Day > 7 || _world.Firms.OwnedBy(_world.Player) >= 5) return;
+            Money most = (Cash - _world.Life.MonthlySpending(me) * Fix.FromInt(3)) * Fix.Ratio(85, 100);
+            Firm? best = null;
+            Fix bestReturn = Fix.Ratio(15, 100);
+            foreach (Firm firm in _world.Firms.Firms)
+            {
+                if (firm.Owner != null || !firm.IsForSale || firm.Asking > most || firm.TalksFrom > _world.Today) continue;
+                Money earns = firm.LastYear(q => q.Profit) - (firm.RunByOwner ? _world.Firms.Managers(firm)[0].YearlyPay : Money.Zero);
+                Fix a = Fix.Ratio(earns.Cents, firm.Asking.Cents);
+                if (a <= bestReturn) continue;
+                best = firm;
+                bestReturn = a;
+            }
+            if (best != null && Submit(new BuyFirm(best.Number, best.Asking))) Submit(new SetFirmPlan(best.Number, best.NextPlan, true));
         }
 
         private string SafeJob() => _world.Life.Settings.Jobs.Find(job => job.AlwaysHires)!.Id;

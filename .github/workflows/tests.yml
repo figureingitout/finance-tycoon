@@ -26,6 +26,9 @@ jobs:
       - run: dotnet test tests/Tycoon.Tests -c Release
       - run: dotnet run --project tools/Cli -c Release -- validate content/eras/modern
       - run: dotnet run --project tools/Cli -c Release -- validate content/guide
-      - run: dotnet run --project tools/Cli -c Release -- run content/eras/modern --seeds 1000 --years 50
+      - run: dotnet run --project tools/Cli -c Release -- economy content/eras/modern --seeds 1000 --years 50
+      - run: dotnet run --project tools/Cli -c Release -- run content/eras/modern --seeds 40 --years 30
       - run: dotnet run --project tools/Cli -c Release -- lives content/eras/modern --seeds 300 --years 10
+      - run: dotnet run --project tools/Cli -c Release -- goods content/eras/modern --seeds 12 --years 20
+      - run: dotnet run --project tools/Cli -c Release -- firms content/eras/modern --seeds 16 --years 8
       - run: dotnet run --project tools/Cli -c Release -- market content/eras/modern --seeds 8 --years 4

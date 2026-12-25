@@ -151,6 +151,14 @@ namespace Tycoon.Content
             return items;
         }
 
+        /// <summary>The names used inside this group, in order.</summary>
+        public List<string> Names()
+        {
+            var names = new List<string>();
+            foreach (JProperty property in _object.Properties()) names.Add(property.Name);
+            return names;
+        }
+
         public bool Flag(string field)
         {
             JToken? token = Take(field);

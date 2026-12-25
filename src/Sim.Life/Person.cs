@@ -96,6 +96,9 @@ namespace Tycoon.Sim.Life
         public GameDate PaidThrough;
         public int StudyHours;
 
+        /// <summary>Hours a week spent running their own businesses. The world keeps this up to date.</summary>
+        public int BusinessHours;
+
         /// <summary>Empty when not studying.</summary>
         public string Course = "";
         public Fix CourseHoursDone;
@@ -160,6 +163,7 @@ namespace Tycoon.Sim.Life
             JobStarted = s.Value("job_started", JobStarted);
             PaidThrough = s.Value("paid_through", PaidThrough);
             StudyHours = s.Value("study_hours", StudyHours);
+            BusinessHours = s.Value("business_hours", BusinessHours);
             Course = s.Value("course", Course);
             CourseHoursDone = s.Value("course_hours_done", CourseHoursDone);
             ShiftHours = s.Value("shift_hours", ShiftHours);

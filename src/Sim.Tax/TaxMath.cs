@@ -14,6 +14,9 @@ namespace Tycoon.Sim.Tax
         public Money RetirementTakenOut;
         public Money BusinessIncome;
         public Money BusinessCosts;
+
+        /// <summary>Profit of the person's own companies that is taxed as their income. It carries no payroll tax.</summary>
+        public Money PassedProfit;
         public Money Interest;
         public Money Dividends;
 
@@ -44,6 +47,7 @@ namespace Tycoon.Sim.Tax
             RetirementTakenOut = s.Value("retirement_taken_out", RetirementTakenOut);
             BusinessIncome = s.Value("business_income", BusinessIncome);
             BusinessCosts = s.Value("business_costs", BusinessCosts);
+            PassedProfit = s.Value("passed_profit", PassedProfit);
             Interest = s.Value("interest", Interest);
             Dividends = s.Value("dividends", Dividends);
             ShortGains = s.Value("short_gains", ShortGains);
@@ -100,7 +104,7 @@ namespace Tycoon.Sim.Tax
             Money payroll = PayrollOnWages(rules, year.Wages) + selfTax + ExtraMedicare(rules, year.Wages + selfEmployed);
 
             NetGains(rules, year, out Money shortGains, out Money longGains, out Money lossUsed, out Money lossLeft);
-            Money ordinary = year.Wages - year.RetirementPaidIn + year.RetirementTakenOut + profit - selfTax * Half + year.Interest
+            Money ordinary = year.Wages - year.RetirementPaidIn + year.RetirementTakenOut + profit - selfTax * Half + year.PassedProfit + year.Interest
                 + shortGains - lossUsed - rules.StandardDeduction;
             Money longIncome = longGains + year.Dividends;
             Money taxableOrdinary = Money.Max(Money.Zero, ordinary);
@@ -110,7 +114,7 @@ namespace Tycoon.Sim.Tax
 
             Money federal = Bracketed(rules.Income, Money.Zero, taxableOrdinary) + Bracketed(rules.LongTermGains, taxableOrdinary, taxableLong);
             Money taxable = taxableOrdinary + taxableLong;
-            Money income = year.Wages + profit + year.RetirementTakenOut + year.Interest + year.Dividends + year.ShortGains + year.LongGains;
+            Money income = year.Wages + profit + year.PassedProfit + year.RetirementTakenOut + year.Interest + year.Dividends + year.ShortGains + year.LongGains;
             return new TaxResult(income, taxable, federal, taxable * rules.LocalIncome, payroll, lossLeft);
         }
 

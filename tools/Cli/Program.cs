@@ -16,8 +16,14 @@ using Tycoon.Sim.World;
 const string Help = """
     tycoon validate <pack folder>
         Check an era pack and list every problem.
-    tycoon run <pack folder> [--seeds 200] [--years 30]
+    tycoon run <pack folder> [--seeds 200] [--years 30] [--seed 1]
         Play many games with nobody at the controls and check the economy stays believable.
+    tycoon economy <pack folder> [--seeds 200] [--years 30]
+        The same without goods and businesses, which is 20 times faster.
+    tycoon goods <pack folder> [--seeds 40] [--years 50]
+        Trade all goods for many years and check that prices stay believable and nothing is lost.
+    tycoon firms <pack folder> [--seeds 100] [--years 10]
+        Buy and run private businesses in several ways and check that accounts balance and skill pays.
     tycoon lives <pack folder> [--seeds 200] [--years 10]
         Play many lives in four styles, from idle to skilled, and check that nobody gets stuck.
     tycoon market <pack folder> [--seeds 8] [--years 5]
@@ -53,7 +59,7 @@ static async Task<int> RunAsync(string[] args)
     }
 
     var places = new List<string>();
-    var options = new Dictionary<string, int> { ["--seeds"] = args[0] == "market" ? 8 : 200, ["--years"] = args[0] switch { "run" => 30, "market" => 5, "screens" => 4, _ => 10 }, ["--seed"] = 1 };
+    var options = new Dictionary<string, int> { ["--seeds"] = args[0] == "market" ? 8 : 200, ["--years"] = args[0] switch { "run" or "economy" => 30, "market" => 5, "screens" => 4, _ => 10 }, ["--seed"] = 1 };
     for (int i = 1; i < args.Length; i++)
     {
         if (!args[i].StartsWith("--", StringComparison.Ordinal))
@@ -66,8 +72,8 @@ static async Task<int> RunAsync(string[] args)
             throw new ArgumentException(args[i] + " needs a whole number from 1 to 1000000.");
         options[args[i++]] = value;
     }
-    int wanted = args[0] is "validate" or "run" or "lives" or "market" ? 1 : 2;
-    if (args[0] is not ("validate" or "run" or "lives" or "market" or "sample-save" or "record" or "replay" or "render" or "screens") || places.Count != wanted)
+    int wanted = args[0] is "validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" ? 1 : 2;
+    if (args[0] is not ("validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "sample-save" or "record" or "replay" or "render" or "screens") || places.Count != wanted)
         throw new ArgumentException(Help);
 
     var files = new FolderPackFiles(places[0]);
@@ -86,7 +92,13 @@ static async Task<int> RunAsync(string[] args)
     switch (args[0])
     {
         case "run":
-            return MassRun.Run(pack, options["--seeds"], years);
+            return MassRun.Run(pack, options["--seeds"], years, true, options["--seed"]);
+        case "economy":
+            return MassRun.Run(pack, options["--seeds"], years, false, options["--seed"]);
+        case "goods":
+            return MassGoods.Run(pack, options["--seeds"], years);
+        case "firms":
+            return MassFirms.Run(pack, options["--seeds"], years);
         case "lives":
             return MassLives.Run(pack, options["--seeds"], years);
         case "market":

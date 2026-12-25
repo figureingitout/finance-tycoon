@@ -50,19 +50,33 @@ namespace Tycoon.Sim.Core
             }
             unchecked
             {
-                ulong quotient = 0;
-                remainder = high;
-                for (int bit = 63; bit >= 0; bit--)
+                // Long division with 32-bit digits, as on paper. The divisor is shifted so that its top bit is set,
+                // which keeps each guessed digit at most two too high. The caller makes sure that high < divisor.
+                int shift = 0;
+                while ((divisor << shift) >> 63 == 0) shift++;
+                ulong d = divisor << shift, dHigh = d >> 32, dLow = (uint)d;
+                ulong top = shift == 0 ? high : (high << shift) | (low >> (64 - shift)), rest = low << shift;
+                ulong first = Digit(ref top, rest >> 32, d, dHigh, dLow);
+                ulong second = Digit(ref top, (uint)rest, d, dHigh, dLow);
+                remainder = top >> shift;
+                return (first << 32) | second;
+            }
+        }
+
+        /// <summary>One digit of the answer. Leaves what remains in <paramref name="top"/>.</summary>
+        private static ulong Digit(ref ulong top, ulong next, ulong d, ulong dHigh, ulong dLow)
+        {
+            unchecked
+            {
+                ulong digit = top / dHigh, left = top % dHigh;
+                while (digit >> 32 != 0 || digit * dLow > ((left << 32) | next))
                 {
-                    bool carry = (remainder >> 63) != 0;
-                    remainder = (remainder << 1) | ((low >> bit) & 1);
-                    if (carry || remainder >= divisor)
-                    {
-                        remainder -= divisor;
-                        quotient |= 1UL << bit;
-                    }
+                    digit--;
+                    left += dHigh;
+                    if (left >> 32 != 0) break;
                 }
-                return quotient;
+                top = ((top << 32) | next) - digit * d;
+                return digit;
             }
         }
     }

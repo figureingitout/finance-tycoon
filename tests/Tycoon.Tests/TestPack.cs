@@ -23,6 +23,8 @@ internal sealed class TestPack : IPackFiles
         ["look.json"] = File.ReadAllText(Path.Combine(Folder, "look.json")),
         ["assets.json"] = File.ReadAllText(Path.Combine(Folder, "assets.json")),
         ["companies.json"] = File.ReadAllText(Path.Combine(Folder, "companies.json")),
+        ["goods.json"] = File.ReadAllText(Path.Combine(Folder, "goods.json")),
+        ["businesses.json"] = File.ReadAllText(Path.Combine(Folder, "businesses.json")),
     };
 
     public string? Read(string name) => _files.GetValueOrDefault(name);
@@ -44,7 +46,10 @@ internal sealed class TestPack : IPackFiles
     public static GameWorld NewWorld(ulong seed = 1, RunRules? rules = null) => new(seed, Modern.Settings, rules);
 
     /// <summary>A world without a stock market, for long runs that test something else.</summary>
-    public static GameWorld NewQuietWorld(ulong seed = 1, RunRules? rules = null) => new(seed, Modern.Settings.WithoutMarket(), rules);
+    public static GameWorld NewQuietWorld(ulong seed = 1, RunRules? rules = null) => new(seed, Modern.Settings.OnlyPeople(), rules);
+
+    /// <summary>A world with goods and private businesses but no stock market.</summary>
+    public static GameWorld NewBusinessWorld(ulong seed = 1, RunRules? rules = null) => new(seed, Modern.Settings.WithoutMarket(), rules);
 
     public static void Run(GameWorld world, int days)
     {

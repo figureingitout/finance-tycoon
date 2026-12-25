@@ -1,0 +1,84 @@
+using System;
+using System.Collections.Generic;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
+using Tycoon.Sim.Goods;
+using Tycoon.Sim.Life;
+using Tycoon.Sim.World;
+
+namespace Tycoon.Service
+{
+    /// <summary>Builds what screens show about private businesses. Never changes the world.</summary>
+    internal static class FirmReader
+    {
+        public static FirmsView All(GameWorld world)
+        {
+            var view = new FirmsView { Exists = world.HasFirms, Worth = world.BusinessWorth(world.PlayerPerson) };
+            if (!world.HasFirms) return view;
+            foreach (Firm firm in world.Firms.Firms)
+            {
+                if (firm.Owner == world.Player) view.Mine.Add(Quote(world, firm));
+                else if (firm.Owner == null && firm.IsForSale) view.ForSale.Add(Quote(world, firm));
+            }
+            view.Mine.Sort((a, b) => a.Worth != b.Worth ? b.Worth.CompareTo(a.Worth) : a.Number.CompareTo(b.Number));
+            view.ForSale.Sort((a, b) => a.Asking != b.Asking ? a.Asking.CompareTo(b.Asking) : a.Number.CompareTo(b.Number));
+            return view;
+        }
+
+        private static FirmQuote Quote(GameWorld world, Firm firm) => new FirmQuote
+        {
+            Number = firm.Number, Name = firm.Name, Kind = firm.Kind.Name, Region = world.Goods.Settings.Regions[firm.Region].Name, Site = firm.Kind.Site, Sites = firm.Sites, Mine = firm.Owner == world.Player,
+            Asking = firm.Asking, Sales = firm.LastYear(q => q.Sales), Profit = firm.LastYear(q => q.Profit), Worth = world.Firms.ValueOf(firm), Bills = firm.Bills, IsStopped = firm.StoppedUntil > world.Today,
+            LastProfit = firm.Reports.Count == 0 ? Money.Zero : firm.Reports[firm.Reports.Count - 1].Profit,
+        };
+
+        /// <summary>A business that the player owns or could buy, or null.</summary>
+        public static FirmView? One(GameWorld world, int number)
+        {
+            Firm? firm = world.HasFirms ? world.Firms.Find(number) : null;
+            if (firm == null || (firm.Owner == null ? !firm.IsForSale : firm.Owner != world.Player)) return null;
+            FirmEngine firms = world.Firms;
+            Person person = world.PlayerPerson;
+            FirmKind kind = firm.Kind;
+            var view = new FirmView
+            {
+                Quote = Quote(world, firm), About = kind.About, Product = kind.Product, Good = kind.Good < 0 ? "" : world.Goods.Settings.Goods[kind.Good].Id, Today = world.Today, OwnedSince = firm.OwnedSince,
+                Quality = firm.Quality, Reputation = firm.Reputation, Morale = firm.Morale, StoppedUntil = firm.StoppedUntil, Plan = firm.Plan, NextPlan = firm.NextPlan, Automatic = firm.Automatic,
+                Manager = firm.Manager, Skill = FirmEngine.SkillNow(firm), OwnerHours = firm.OwnerHours, HoursNeeded = FirmEngine.HoursNeeded(firm), ManagerPay = firm.RunByOwner ? Money.Zero : firms.ManagerPay(firm, firm.Skill),
+                FreeHours = Math.Max(0, LifeEngine.MostWeeklyHours - world.Life.PlannedHours(person) - person.ShiftHours + firm.OwnerHours),
+                Staff = kind.Staff * firm.Sites, SiteCost = firms.SiteCostNow(kind), DaysToOpen = kind.DaysToOpen,
+                Cash = firms.CashOf(firm), DailyCosts = firms.DailyCosts(firm), Debt = firm.Debt, DebtRate = firm.DebtRate, Payment = Money.Min(firm.Payment, firm.Debt), Guaranteed = firm.Guaranteed, CanGuarantee = world.CanGuarantee(person),
+                Loan = firms.LoanFor(firm, false), GuaranteedLoan = firms.LoanFor(firm, true), ClosesOn = firm.BillsSince.AddDays(FirmEngine.DaysUntilClosed),
+                FreeOfTax = Money.Max(Money.Zero, firm.PutIn + firm.TaxedProfit), Basis = FirmEngine.Basis(firm), PassesThrough = firm.PassesThrough, PassesNextYear = firm.PassesNextYear,
+                QuickPrice = firms.QuickPrice(firm), Fee = FirmEngine.FeeOn(firm.Asking), TalksFrom = firm.TalksFrom, Current = firm.Current,
+            };
+            view.Managers.AddRange(firms.Managers(firm));
+            view.Opening.AddRange(firm.Opening);
+            for (int i = 0; i < kind.Inputs.Count; i++) view.Materials.Add(Material(world, firm, i));
+            for (int i = firm.Reports.Count - 1; i >= 0; i--) view.Reports.Add(firm.Reports[i]);
+            return view;
+        }
+
+        private static MaterialView Material(GameWorld world, Firm firm, int input)
+        {
+            int good = firm.Kind.Inputs[input].Good;
+            GoodSettings settings = world.Goods.Settings.Goods[good];
+            FirmStock stock = firm.Stocks[input];
+            long daily = world.Firms.DailyNeed(firm, input);
+            var view = new MaterialView
+            {
+                Good = settings.Id, Name = settings.Name, Unit = settings.Unit, Price = world.Goods.PriceOf(good, firm.Region), MonthChange = GoodsReader.Change(world.Goods.Goods[good].Days, 30), Share = firm.Kind.Inputs[input].Share,
+                InStore = stock.Value, Days = (int)Math.Min(9_999, stock.Amount / 1_000 / daily), MonthCost = world.Goods.CostOf(good, firm.Region, daily * 30),
+            };
+            FirmContract? contract = firm.Contracts.Find(item => item.Good == good);
+            if (contract != null)
+            {
+                view.HasContract = true;
+                view.ContractPrice = contract.UnitPrice;
+                view.ContractUntil = contract.Until;
+            }
+            else foreach (int months in new[] { 6, 12, 24 }) view.Offers.Add((months, world.Firms.ContractPrice(firm, good, months)));
+            return view;
+        }
+    }
+}
