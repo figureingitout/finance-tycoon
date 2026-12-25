@@ -1,157 +1,20 @@
 name: iPhone build
-
-# Started by hand from the Actions tab. Sends a build to TestFlight.
 on:
   workflow_dispatch:
-    inputs:
-      icloud:
-        description: Ask Apple for iCloud syncing
-        type: boolean
-        default: true
-
 permissions:
   contents: read
-
-concurrency:
-  group: iphone
-  cancel-in-progress: false
-
-env:
-  BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'com.figureingitout.financetycoon' }}
-
 jobs:
-  unity:
-    name: Make the Xcode project
+  probe:
+    name: Look at the App ID
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    steps:
-      - name: Check that every secret is set
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          missing=0
-          for name in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD ASC_KEY_ID ASC_ISSUER_ID ASC_PRIVATE_KEY APPLE_TEAM_ID; do
-            if [ -z "${!name}" ]; then echo "::error::The secret $name is not set."; missing=1; fi
-          done
-          exit $missing
-      - uses: actions/checkout@v4
-      # Takes seconds here. Without it, a wrong key only shows up at the very end, on a Mac.
-      - name: Check the Apple keys
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: python3 tools/apple_keys.py check
-      - name: Free disk space for Unity
-        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
-      - uses: actions/cache@v4
-        with:
-          path: app/Unity/Library
-          key: unity-ios-${{ hashFiles('app/Unity/**', 'src/**') }}
-          restore-keys: unity-ios-
-      - uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00 # v4.8.2
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          projectPath: app/Unity
-          targetPlatform: iOS
-          buildMethod: Tycoon.App.Editor.PhoneBuild.Run
-          versioning: Custom
-          version: 0.3.0
-          customParameters: -bundleId ${{ env.BUNDLE_ID }} -buildNumber ${{ github.run_number }}.${{ github.run_attempt }}
-      # An archive keeps the "may run" marks on Unity's scripts, which a plain upload loses.
-      - run: tar -czf xcode-project.tar.gz -C build/iOS iOS
-      - uses: actions/upload-artifact@v4
-        with:
-          name: xcode-project
-          path: xcode-project.tar.gz
-          retention-days: 1
-          compression-level: 0
-
-  testflight:
-    name: Sign and send to TestFlight
-    needs: unity
-    runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 5
+    env:
+      BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'com.figureingitout.financetycoon' }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: xcode-project
-      - name: Prepare the Xcode project
-        run: |
-          xcodebuild -version
-          tar -xzf xcode-project.tar.gz
-          icons=iOS/Unity-iPhone/Images.xcassets/AppIcon.appiconset
-          rm -rf "$icons" && mkdir -p "$icons"
-          cp app/ios/icon.png app/ios/Contents.json "$icons/"
-          # The app has no encryption of its own, so Apple does not need to ask about it on every build.
-          plutil -replace ITSAppUsesNonExemptEncryption -bool NO iOS/Info.plist
-          # Lets the player reach copies of their saves in the Files app.
-          plutil -replace UIFileSharingEnabled -bool YES iOS/Info.plist
-          plutil -replace LSSupportsOpeningDocumentsInPlace -bool YES iOS/Info.plist
-      # Signing happens in the next step. Signing here too would need a registered test iPhone.
-      - name: Compile
-        run: |
-          xcodebuild archive -project iOS/Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release \
-            -destination generic/platform=iOS -archivePath "$RUNNER_TEMP/game.xcarchive" CODE_SIGNING_ALLOWED=NO -quiet
-      # Apple's export step only keeps special permissions that the archived app already asks for.
-      - name: Ask for iCloud
-        if: inputs.icloud
-        run: |
-          app=$(echo "$RUNNER_TEMP"/game.xcarchive/Products/Applications/*.app)
-          rights="$RUNNER_TEMP/rights.plist"
-          container="iCloud.$BUNDLE_ID"
-          plutil -create xml1 "$rights"
-          /usr/libexec/PlistBuddy -c "Add :com.apple.developer.icloud-services array" \
-            -c "Add :com.apple.developer.icloud-services:0 string CloudDocuments" \
-            -c "Add :com.apple.developer.icloud-container-identifiers array" \
-            -c "Add :com.apple.developer.icloud-container-identifiers:0 string $container" \
-            -c "Add :com.apple.developer.ubiquity-container-identifiers array" \
-            -c "Add :com.apple.developer.ubiquity-container-identifiers:0 string $container" "$rights"
-          find "$app/Frameworks" -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) -exec codesign --force --sign - {} \;
-          codesign --force --sign - --entitlements "$rights" "$app"
-          codesign -d --entitlements - "$app"
-      - name: Sign and upload
-        env:
+      - env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          ICLOUD: ${{ inputs.icloud }}
-        run: |
-          key="$RUNNER_TEMP/AuthKey.p8"
-          trap 'rm -f "$key"' EXIT
-          python3 tools/apple_keys.py write "$key"
-          options="$RUNNER_TEMP/export.plist"
-          plutil -create xml1 "$options"
-          plutil -insert method -string app-store-connect "$options"
-          plutil -insert destination -string export "$options"
-          if [ "$ICLOUD" = true ]; then plutil -insert iCloudContainerEnvironment -string Production "$options"; fi
-          plutil -insert signingStyle -string automatic "$options"
-          plutil -insert teamID -string "$APPLE_TEAM_ID" "$options"
-          plutil -insert manageAppVersionAndBuildNumber -bool NO "$options"
-          export_app() {
-            xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/game.xcarchive" -exportPath "$RUNNER_TEMP/$1" \
-              -exportOptionsPlist "$options" -allowProvisioningUpdates \
-              -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
-          }
-          # A first copy stays here, to check that Apple really granted iCloud before anything is sent.
-          export_app check
-          unzip -q "$RUNNER_TEMP"/check/*.ipa -d "$RUNNER_TEMP/check"
-          codesign -d --entitlements - --xml "$RUNNER_TEMP"/check/Payload/*.app > "$RUNNER_TEMP/granted.plist"
-          if [ "$ICLOUD" = true ] && ! grep -q "iCloud.$BUNDLE_ID" "$RUNNER_TEMP/granted.plist"; then
-            echo "::error::The signed app has no iCloud permission. Check that iCloud and the container are turned on for the App ID."
-            exit 1
-          fi
-          plutil -replace destination -string upload "$options"
-          export_app export
+        run: python3 tools/apple_probe.py
