@@ -64,6 +64,39 @@ public sealed class PageTests : IDisposable
     }
 
     [Fact]
+    public async Task Money_free_to_spend_is_on_every_screen_and_leaves_out_borrowed_money()
+    {
+        Assert.Null((await _app.BuildAsync()).Money);
+        await Start();
+        LocalGameService game = _session.Game!;
+        static bool Says(View view, string words) => view.Words == words || view.All().Any(child => child.Words == words);
+        game.World.Submit(game.World.CentralBank, 1, new TransferMoney(game.World.MoneyIssuer, game.World.PlayerCash, Money.FromUnits(50_000)));
+        Assert.True((await game.SubmitAsync(new OpenBrokerage(Money.FromUnits(20_000)))).Accepted);
+        Assert.True((await game.SubmitAsync(new SetMargin(true))).Accepted);
+        PortfolioView mine = await game.GetPortfolioAsync();
+        Assert.Equal(mine.BankCash + mine.FreeCash, mine.FreeToSpend);
+        Assert.True(mine.BuyingPower > mine.FreeCash);
+
+        foreach (string place in new[] { "market", "portfolio", "property", "companies", "news", "profile", "company:peach", "settings", "chart:peach" })
+        {
+            foreach (bool sideways in new[] { false, true })
+            {
+                _app.Show(place);
+                AppFrame frame = await _app.BuildAsync();
+                string amount = frame.Money!.Amount;
+                View screen = new PageLayout(new LayoutOptions { Width = sideways ? 844 : 390, Height = sideways ? 390 : 844 }).Screen(frame);
+                Assert.True(Says(screen, amount) || Says(screen, amount + " to spend"), place);
+            }
+        }
+        _app.ShowSheet("order:peach:buy");
+        AppFrame open = await _app.BuildAsync();
+        Assert.True(Says(new PageLayout(new LayoutOptions { Width = 390, Height = 844 }).Screen(open), open.Money!.Amount + " free to spend"));
+        _app.Show("market");
+        await (await _app.BuildAsync()).Money!.Tap.Run();
+        Assert.Equal("free", (await Front()).Screen);
+    }
+
+    [Fact]
     public async Task A_run_can_be_named_started_left_opened_copied_and_deleted()
     {
         (await Item<FieldItem>("name")).Typed("  Ana/Lu: ");
@@ -119,6 +152,7 @@ public sealed class PageTests : IDisposable
 
             List<PageButton> buttons = page.AllButtons().ToList();
             if (frame.Sheet == null || choices.NextBelow(12) == 0) buttons.AddRange(frame.Tabs);
+            if (frame.Sheet == null && step % 25 == 0) buttons = new List<PageButton> { frame.Money!.Tap };
 
             // Quitting work and leaving the run every few minutes would make this a dull life.
             buttons.RemoveAll(b => b.Spoken.StartsWith("Save and go", StringComparison.Ordinal) || b.Label is "Hide all" or "No more tips" || (b.Label == "Quit" && step % 50 != 0));
@@ -162,12 +196,12 @@ public sealed class PageTests : IDisposable
             if (step % 40 == 35) _app.Show(new[] { "freight", "keep:chips", "keep:paper", "keep:electricity", "kept:chips:north", "route:sea-east-west" }[choices.NextBelow(6)]);
             if (step % 120 == 36 && (await _session.Game!.GetFreightAsync()).Kept is { Count: > 0 } kept) _app.Show("kept:" + kept[0].Good + ":" + kept[0].RegionId);
             if (step % 200 == 30 && (await _session.Game!.GetCreditAsync()).Accounts.Find(account => account.IsCard) is { } card) _app.Show("card:" + card.Number);
-            if (step % 15 == 0) _app.Show(new[] { "work", "study", "living", "debts", "taxes", "settings", "help", "economy", "journal", "coming", "orders", "credit", "borrow", "bankruptcy", "firms", "companies", "good:coffee", "company:peach", "sheet:peach", "launches", "founding", "founding:coffee_shop", "launchpack:good.csv", "launchpack:bad.csv", "loan:personal_loan", "newcard:preferred_card" }[choices.NextBelow(26)]);
+            if (step % 15 == 0) _app.Show(new[] { "work", "study", "living", "debts", "taxes", "settings", "help", "economy", "journal", "coming", "orders", "credit", "borrow", "bankruptcy", "firms", "companies", "good:coffee", "company:peach", "sheet:peach", "launches", "founding", "founding:coffee_shop", "launchpack:good.csv", "launchpack:bad.csv", "loan:personal_loan", "newcard:preferred_card", "book:peach" }[choices.NextBelow(27)]);
             if (step % 100 == 0 && (await _session.Game!.GetJournalAsync()).Entries is { Count: > 0 } trades) _app.ShowSheet("trade:" + trades[(int)choices.NextBelow(trades.Count)].Id);
         }
         string[] expected =
         {
-            "market", "company", "chart", "statement", "sheet", "firmsheet", "book", "economy", "order", "portfolio", "worth", "coming", "orders", "money", "journal", "trade", "property", "companies", "news",
+            "market", "company", "chart", "statement", "sheet", "firmsheet", "book", "economy", "order", "portfolio", "worth", "coming", "orders", "free", "money", "journal", "trade", "property", "companies", "news",
             "profile", "work", "study", "living", "debts", "taxes", "settings", "statistics", "help", "glossary", "explain", "term", "warning",
             "credit", "borrow", "loan", "newcard", "card", "bankruptcy",
             "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks", "freight", "route", "keep", "kept", "firmorder",

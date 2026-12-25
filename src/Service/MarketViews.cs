@@ -277,6 +277,9 @@ namespace Tycoon.Service
         /// <summary>What can be moved to the bank account now.</summary>
         public Money FreeCash;
 
+        /// <summary>The player's own money that nothing else needs: in the bank, and in the brokerage account without borrowing.</summary>
+        public Money FreeToSpend => Money.Max(Money.Zero, BankCash) + FreeCash;
+
         /// <summary>Promised to bids for new shares and to an offer for a company.</summary>
         public Money SetAside;
         public bool Margin;

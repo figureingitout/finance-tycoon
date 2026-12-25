@@ -17,11 +17,21 @@ namespace Tycoon.Screens
         public List<PageButton> Buttons { get; } = new List<PageButton>();
     }
 
+    /// <summary>What the player could spend right now, which is on every screen of a run.</summary>
+    public sealed class MoneyTag
+    {
+        public string Amount = "";
+        public PageButton Tap = null!;
+    }
+
     /// <summary>Everything on the screen at one moment.</summary>
     public sealed class AppFrame
     {
         /// <summary>Null on the start screen.</summary>
         public ClockBar? Clock;
+
+        /// <summary>Null on the start screen.</summary>
+        public MoneyTag? Money;
         public Page Page = new Page();
         public Page? Sheet;
 
@@ -137,6 +147,7 @@ namespace Tycoon.Screens
                 string place = _kit.Nav.Here;
                 frame.Page = await BuildPageAsync(place);
                 frame.Clock = await ClockAsync(game);
+                frame.Money = Tag(await game.GetPortfolioAsync());
                 foreach (AppTab tab in Enum.GetValues(typeof(AppTab)))
                 {
                     AppTab target = tab;
@@ -218,6 +229,7 @@ namespace Tycoon.Screens
                 case "worth": await _portfolio.AddWorthAsync(page); break;
                 case "coming": await _portfolio.AddComingAsync(page); break;
                 case "orders": await _portfolio.AddOrdersAsync(page); break;
+                case "free": await _portfolio.AddFreeAsync(page); break;
                 case "money": await _portfolio.AddMoneyAsync(page); break;
                 case "journal": await _journal.AddJournalAsync(page); break;
                 case "trade": await _journal.AddTradeAsync(page, about); break;
@@ -296,6 +308,13 @@ namespace Tycoon.Screens
             var card = page.Add("tip " + tip.Id, new CardItem { Title = tip.Title, Detail = tip.Text });
             card.Actions.Add(PageButton.Do("Got it", "Got it", () => { _kit.Settings.SeeTip(tip.Id); return ""; }));
             card.Actions.Add(PageButton.Do("No more tips", "Turn off all tips", () => { _kit.Settings.Tips = false; return "Tips are off. You can turn them on again in Settings."; }, ButtonStyle.Quiet));
+        }
+
+        /// <summary>Tapping it says where the money is. Tapping it again changes nothing.</summary>
+        private MoneyTag Tag(PortfolioView mine)
+        {
+            string amount = Words.Money(mine.FreeToSpend);
+            return new MoneyTag { Amount = amount, Tap = _kit.Sheet(amount, amount + " free to spend. Shows where it is", "free") };
         }
 
         private async Task<ClockBar> ClockAsync(LocalGameService game)

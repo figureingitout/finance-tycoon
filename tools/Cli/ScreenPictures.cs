@@ -30,7 +30,7 @@ namespace Tycoon.Cli
             {
                 var session = new GameSession(pack, new SaveStore(Path.Combine(saves, "saves")), "pictures", () => 1_798_200_000_000, shared);
                 var settings = new DeviceSettings();
-                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.8.1", SelfTest = () => "" });
+                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.8.2", SelfTest = () => "" });
                 var options = new LayoutOptions { Width = 440, Height = 956, Safe = new Edges(59, 0, 34, 0) };
                 string art = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Art"))).AbsoluteUri;
                 string fonts = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Fonts"))).AbsoluteUri;
@@ -78,6 +78,8 @@ namespace Tycoon.Cli
                 }
                 app.ShowSheet("order:peach_bond:buy");
                 await Shoot("order-bond");
+                app.ShowSheet("free");
+                await Shoot("free");
                 await (await app.BuildAsync()).Sheet!.Help!.Run();
                 app.Show("market");
                 await (await app.BuildAsync()).Page.AllButtons().First(button => button.Label == "Goods").Run();

@@ -317,6 +317,22 @@ namespace Tycoon.Screens
 
         // ---- Moving money -----------------------------------------------------------------------------------
 
+        /// <summary>What the figure at the top of every screen is made of.</summary>
+        public async Task AddFreeAsync(Page page)
+        {
+            PortfolioView mine = await _kit.Game.GetPortfolioAsync();
+            page.Title = "Free to spend";
+            page.Add("free", new HeroItem { Label = "Your own money, not borrowed", Value = Words.Money(mine.FreeToSpend) });
+            page.Add("bank", new RowItem { Icon = "savings", Title = "Bank account", Detail = "Pays for everything except shares, funds and bonds", Value = Words.Money(mine.BankCash) });
+            if (mine.HasAccount)
+            {
+                page.Add("broker", new RowItem { Icon = "portfolio", Title = "Brokerage account", Detail = "Pays for shares, funds and bonds", Value = Words.Money(mine.FreeCash) });
+                if (mine.SetAside > Money.Zero) page.Add("aside", new RowItem { Icon = "orders", Title = "Set aside for open orders", Detail = "Not counted until the order is filled or cancelled", Value = Words.Money(mine.SetAside) });
+            }
+            page.Add("not", new TextItem { Text = "Money inside your businesses and what cards or loans would lend you are not counted." });
+            page.Actions("move", _kit.Go(mine.HasAccount ? "Move money" : "Open a brokerage account", mine.HasAccount ? "Move money between bank and brokerage" : "Open a brokerage account", "money", ButtonStyle.Main));
+        }
+
         public async Task AddMoneyAsync(Page page)
         {
             page.Title = "Move money";
