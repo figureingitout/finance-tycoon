@@ -1,6 +1,7 @@
 using Tycoon.Content;
 using Tycoon.Service;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Markets;
 using Tycoon.Sim.World;
 
 namespace Tycoon.Cli
@@ -16,7 +17,7 @@ namespace Tycoon.Cli
             for (ulong seed = 1; ; seed++)
             {
                 GameWorld world = Play(pack, seed);
-                if (world.PlayerPerson.Job == "office_clerk") return Pack(pack, world);
+                if (world.PlayerPerson.Job == "office_clerk" && world.PlayerBroker?.Lots.Count >= 2 && world.PlayerBroker.Orders.Count > 0) return Pack(pack, world);
             }
         }
 
@@ -38,7 +39,7 @@ namespace Tycoon.Cli
             var header = new SaveHeader
             {
                 RunId = "sample", PlayerName = "Riley", Mode = world.Rules.Mode, EraId = pack.Id, EraName = pack.Name, Seed = world.Seed,
-                GameDate = world.Today, NetWorth = world.Life.NetWorth(world.PlayerPerson, world.Today), PlayMilliseconds = 7_200_000,
+                GameDate = world.Today, NetWorth = world.NetWorthOf(world.PlayerPerson), PlayMilliseconds = 7_200_000,
             };
             header.Devices["phone"] = 1;
             return SaveFile.Create(header, world, true).ToBytes();
@@ -55,7 +56,14 @@ namespace Tycoon.Cli
             Do(world, new SetTaxSaving(true));
             Do(world, new OpenBrokerage(Money.FromUnits(1_000)));
             Do(world, new StartCourse("money_basics", 4));
+            Do(world, new MoveBrokerageCash(Money.FromUnits(100), true));
+            Do(world, new SetMargin(true));
+            Do(world, new PlaceOrder(Company(world, 5), TradeSide.Buy, TradeType.Market, 1, 0, false));
+            Do(world, new PlaceOrder(Company(world, 6), TradeSide.Short, TradeType.Market, 1, 0, false));
+            Do(world, new PlaceOrder(Company(world, 7), TradeSide.Buy, TradeType.Limit, 1, 10_000, true));
         }
+
+        private static string Company(GameWorld world, int index) => world.Companies.Companies[index].Settings.Id;
 
         private static void Do(GameWorld world, Command command) =>
             world.Submit(world.Player, world.Actors.LastNumber(world.Player) + 1, command);

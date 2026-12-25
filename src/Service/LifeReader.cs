@@ -23,9 +23,10 @@ namespace Tycoon.Service
                 TaxSavings = world.GetAccount(person.TaxSavings).Balance,
                 Retirement = world.GetAccount(person.Retirement).Balance,
                 HasBrokerage = person.HasBrokerage,
-                Brokerage = person.HasBrokerage ? world.GetAccount(person.Brokerage).Balance : Money.Zero,
+                Brokerage = !person.HasBrokerage ? Money.Zero
+                    : world.PlayerBroker == null ? world.GetAccount(person.Brokerage).Balance : world.Broker.Equity(world.PlayerBroker),
                 BrokerageMinimum = life.Settings.BrokerageMinimum,
-                NetWorth = life.NetWorth(person, world.Today),
+                NetWorth = world.NetWorthOf(person),
                 MonthlySpending = life.MonthlySpending(person),
                 RetirementShare = person.RetirementShare,
                 Energy = person.Energy,

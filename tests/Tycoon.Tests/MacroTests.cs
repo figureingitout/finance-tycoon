@@ -16,7 +16,7 @@ public class MacroTests
         long total = 0;
         for (ulong seed = 1; seed <= 40; seed++)
         {
-            GameWorld world = TestPack.NewWorld(seed);
+            GameWorld world = TestPack.NewQuietWorld(seed);
             change?.Invoke(world);
             TestPack.Run(world, days);
             total += measure(world).Raw;
@@ -58,7 +58,7 @@ public class MacroTests
     {
         Parallel.For(1, 9, seed =>
         {
-            GameWorld world = TestPack.NewWorld((ulong)seed);
+            GameWorld world = TestPack.NewQuietWorld((ulong)seed);
             world.Submit(world.CentralBank, 1, new SetBaseRate(Fix.BasisPoints(basisPoints)));
             TestPack.Run(world, 365 * 60);
             Assert.All(world.Macro.History, month =>
@@ -73,7 +73,7 @@ public class MacroTests
     [Fact]
     public void Repeated_maximum_shocks_never_break_the_math()
     {
-        GameWorld world = TestPack.NewWorld();
+        GameWorld world = TestPack.NewQuietWorld();
         for (int i = 0; i < 400; i++)
         {
             Fix size = Fix.Ratio(i % 40 < 20 ? 20 : -20, 100);
@@ -87,7 +87,7 @@ public class MacroTests
     [Fact]
     public void News_comes_out_on_the_calendar_at_the_right_hour()
     {
-        GameWorld world = TestPack.NewWorld();
+        GameWorld world = TestPack.NewQuietWorld();
         TestPack.Run(world, 365);
         List<GameEvent> news = world.TakeEvents().Where(e => e.Kind == GameEventKind.MacroNews).ToList();
         string[] DatesOf(MacroNewsKind kind) => news.Where(e => e.News.Kind == kind).Select(e => e.Date.ToString()).ToArray();
@@ -105,7 +105,7 @@ public class MacroTests
     [Fact]
     public void Public_numbers_only_change_when_news_comes_out()
     {
-        GameWorld world = TestPack.NewWorld(4);
+        GameWorld world = TestPack.NewQuietWorld(4);
         MacroEngine macro = world.Macro;
         (Fix, Fix, Fix) Seen() => (macro.BaseRate, macro.Yield2Year, macro.Yield10Year);
         (Fix, Fix, Fix) before = Seen();
@@ -123,7 +123,7 @@ public class MacroTests
     {
         for (ulong seed = 1; seed <= 20; seed++)
         {
-            GameWorld world = TestPack.NewWorld(seed);
+            GameWorld world = TestPack.NewQuietWorld(seed);
             TestPack.Run(world, 365 * 30);
             MacroNewsKind[] kinds = world.TakeEvents().Where(e => e.Kind == GameEventKind.MacroNews).Select(e => e.News.Kind)
                 .Where(k => k is MacroNewsKind.RecessionBegan or MacroNewsKind.RecessionEnded).ToArray();
@@ -135,7 +135,7 @@ public class MacroTests
     [Fact]
     public void Forecasts_are_usually_close_but_sometimes_wrong()
     {
-        GameWorld world = TestPack.NewWorld(2);
+        GameWorld world = TestPack.NewQuietWorld(2);
         TestPack.Run(world, 365 * 20);
         Fix[] surprises = world.TakeEvents().Where(e => e.Kind == GameEventKind.MacroNews && e.News.Kind == MacroNewsKind.Inflation)
             .Select(e => e.News.Surprise).ToArray();

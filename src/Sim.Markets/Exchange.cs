@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Ledger;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tycoon.Tests")]
+
 namespace Tycoon.Sim.Markets
 {
     /// <summary>One share traded on the exchange.</summary>
@@ -331,8 +333,13 @@ namespace Tycoon.Sim.Markets
 
         private void Auction(int index, Listing book)
         {
-            long price = AuctionPrice(book);
-            if (price == 0) return;
+            // Orders that turn out not to be good are dropped on the way, so buyers and sellers may be left who still
+            // agree. They get another round. Each round trades or drops something, so this ends.
+            for (long price = AuctionPrice(book); price != 0; price = AuctionPrice(book)) AuctionAt(index, book, price);
+        }
+
+        private void AuctionAt(int index, Listing book, long price)
+        {
             while (book.Buys.Count > 0 && book.Sells.Count > 0)
             {
                 ref BookOrder buy = ref book.Buys[0];
@@ -442,7 +449,7 @@ namespace Tycoon.Sim.Markets
                 if (i >= ReportFrom) paidBy(i, amount);
             }
 
-            // The share is worth that much less now, so orders and averages move down with it.
+            // The share is worth that much less now, so the averages move down with it.
             Listing book = _listings[listing];
             book.Last = Math.Max(Tick, RoundPrice(book.Last - perShare));
             book.PreviousClose = Math.Max(Tick, RoundPrice(book.PreviousClose - perShare));

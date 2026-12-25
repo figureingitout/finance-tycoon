@@ -124,7 +124,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 1;
+        public const int Format = 2;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -269,7 +269,11 @@ namespace Tycoon.Service
     internal static class SaveMigrations
     {
         /// <summary>Step 0 turns format 1 into format 2, step 1 turns format 2 into format 3, and so on.</summary>
-        internal static readonly Action<JObject, JObject>[] Steps = { };
+        internal static readonly Action<JObject, JObject>[] Steps =
+        {
+            // Format 1 had no stock market. One opens when the save is loaded.
+            (header, body) => ((JObject)CommandLog.Need(body, "state"))["market"] = new JObject { ["open"] = 0 },
+        };
 
         public static void Run(int from, JObject header, JObject body) => Run(Steps, from, header, body);
 

@@ -79,7 +79,7 @@ namespace Tycoon.Sim.Core
                 ulong left = unchecked((ulong)((value << 1) ^ (value >> 63)));
                 while (left >= 0x80)
                 {
-                    bytes.Add((byte)(left | 0x80));
+                    bytes.Add((byte)((left & 0x7F) | 0x80));
                     left >>= 7;
                 }
                 bytes.Add((byte)left);

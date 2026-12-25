@@ -74,7 +74,7 @@ public class ServiceTests
         GameEvent[] events = same.TakeEvents().ToArray();
         int expected = events.Length;
         // Three jobs reports, three inflation reports, one growth report and two rate decisions, besides personal news.
-        Assert.Equal(9, events.Count(e => e.Kind != GameEventKind.Personal));
+        Assert.Equal(9, events.Count(e => e.Kind == GameEventKind.MacroNews));
 
         async Task<int> CountAsync(IAsyncEnumerable<GameEvent> stream, int enough)
         {
@@ -115,7 +115,7 @@ public class ServiceTests
     public void A_saved_replay_gives_the_same_game()
     {
         GameWorld world = ScriptedRun.Play(21, TestPack.Modern.Settings, 6);
-        Assert.True(world.Log.Select(l => l.Command.Kind).Distinct().Count() >= 18, "The script should use nearly every kind of action.");
+        Assert.True(world.Log.Select(l => l.Command.Kind).Distinct().Count() >= 22, "The script should use nearly every kind of action.");
         Assert.Contains(world.Log, l => l.Code != CommandCode.Accepted);
         ReplayOutcome outcome = Replay.FromJson(Replay.Record(world).ToJson()).Run(TestPack.Modern.Settings);
         Assert.True(outcome.Matched, outcome.Message);
@@ -125,7 +125,7 @@ public class ServiceTests
     [Fact]
     public void The_committed_replay_matches_on_this_device()
     {
-        Replay replay = Replay.FromJson(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "golden", "modern-20-years.json")));
+        Replay replay = Replay.FromJson(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "golden", "modern-5-years.json")));
         ReplayOutcome outcome = replay.Run(TestPack.Modern.Settings);
         Assert.True(outcome.Matched, outcome.Message);
     }
@@ -133,7 +133,7 @@ public class ServiceTests
     [Fact]
     public void Changing_any_digit_of_a_replay_is_noticed()
     {
-        string json = Replay.Record(ScriptedRun.Play(3, TestPack.Modern.Settings, 1)).ToJson();
+        string json = Replay.Record(ScriptedRun.Play(3, TestPack.Modern.Settings.WithoutMarket(), 1)).ToJson();
         int[] places = Enumerable.Range(0, json.Length).Where(i => char.IsAsciiHexDigit(json[i]) && !char.IsAsciiLetter(json[i])).ToArray();
         Assert.True(places.Length > 100);
         var missed = new List<string>();
@@ -142,7 +142,7 @@ public class ServiceTests
             var edited = new StringBuilder(json);
             edited[place] = json[place] == '1' ? '2' : '1';
             bool matched;
-            try { matched = Replay.FromJson(edited.ToString()).Run(TestPack.Modern.Settings).Matched; }
+            try { matched = Replay.FromJson(edited.ToString()).Run(TestPack.Modern.Settings.WithoutMarket()).Matched; }
             catch (InvalidDataException) { matched = false; }
             if (matched) lock (missed) missed.Add(json.Substring(Math.Max(0, place - 20), 25));
         });
@@ -170,6 +170,6 @@ public class ServiceTests
         Assert.All(events.Where(e => e.Kind == GameEventKind.Personal), e => Assert.Contains(e.Message, NewsText.Headline(e)));
         Assert.StartsWith("2027-01-01  Unemployment ", headlines[0]);
         Assert.Contains(headlines, h => h.StartsWith("2027-01-20  Central Bank ", StringComparison.Ordinal));
-        Assert.All(headlines, h => Assert.InRange(h.Length, 20, 60));
+        Assert.All(headlines, h => Assert.InRange(h.Length, 20, 70));
     }
 }

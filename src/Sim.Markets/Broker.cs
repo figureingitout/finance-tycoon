@@ -508,20 +508,27 @@ namespace Tycoon.Sim.Markets
                 if (account.Orders[i].BookId != 0) _exchange.Cancel(account.Orders[i].Listing, account.Orders[i].BookId);
                 account.Orders.RemoveAt(i);
             }
-            for (int round = 0; round < _exchange.Listings.Count; round++)
+            var done = new bool[_exchange.Listings.Count];
+            for (int round = 0; round < done.Length; round++)
             {
                 Positions(account, out Money held, out Money shorted);
-                if (held + shorted <= Money.Zero || (Equity(account) >= MustKeep(account) * WarnAt && Equity(account) > Money.Zero))
+                Money equity = Equity(account), wanted = MustKeep(account) * WarnAt;
+                if (held + shorted <= Money.Zero || (equity >= wanted && equity > Money.Zero))
                 {
                     StopSelling(account, held + shorted <= Money.Zero);
                     return;
                 }
-                int biggest = Biggest(account);
+                int biggest = Biggest(account, done);
                 if (biggest < 0) return;
+                done[biggest] = true;
                 long shares = SharesOf(account, biggest);
                 Listing book = _exchange.Listings[biggest];
-                long most = Math.Max(1, book.NormalVolume / 4);
                 bool buying = shares < 0;
+
+                // Closing this much frees what is missing, with a little extra because the price will move against it.
+                Fix freed = (buying ? ToKeepShort : ToKeepLong) * WarnAt;
+                long needed = WideMath.MulDiv((wanted - equity).Cents, Fix.Scale, freed.Raw);
+                long most = Math.Min(Math.Max(1, book.NormalVolume / 4), needed / (book.Last / Exchange.Tick) * 11 / 10 + 1);
                 var order = new PlayerOrder
                 {
                     Number = ++account.LastOrder,
@@ -537,15 +544,14 @@ namespace Tycoon.Sim.Markets
             }
         }
 
-        /// <summary>The largest position without an order already waiting, or -1.</summary>
-        private int Biggest(BrokerAccount account)
+        /// <summary>The largest position not yet dealt with this hour, or -1.</summary>
+        private int Biggest(BrokerAccount account, bool[] done)
         {
             var values = new List<KeyValuePair<long, int>>();
             for (int i = 0; i < _exchange.Listings.Count; i++)
             {
                 long shares = SharesOf(account, i);
-                bool ordered = account.Orders.Exists(item => item.Listing == i);
-                if (shares != 0 && !ordered) values.Add(new KeyValuePair<long, int>(ValueOf(i, Math.Abs(shares)).Cents, i));
+                if (shares != 0 && !done[i]) values.Add(new KeyValuePair<long, int>(ValueOf(i, Math.Abs(shares)).Cents, i));
             }
             if (values.Count == 0) return -1;
             values.Sort((a, b) => a.Key != b.Key ? b.Key.CompareTo(a.Key) : a.Value.CompareTo(b.Value));

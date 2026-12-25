@@ -18,7 +18,7 @@ namespace Tycoon.Sim.World
         /// <summary>Something happened to the player. See <see cref="GameEvent.Notice"/>.</summary>
         Personal = 4,
 
-        /// <summary>A listed company did something. See <see cref="GameEvent.Company"/>.</summary>
+        /// <summary>A listed company did something. See <see cref="GameEvent.Company"/>. The message is its name.</summary>
         CompanyNews = 5,
     }
 
@@ -391,7 +391,7 @@ namespace Tycoon.Sim.World
             }
             if (from.Kind == AccountKind.Brokerage || _ledger.Get(transfer.To).Kind == AccountKind.Brokerage)
             {
-                message = "Move money in or out of a brokerage account from the Invest page.";
+                message = "Move money in or out of a brokerage account from the Portfolio page.";
                 return CommandCode.NotAllowed;
             }
             switch (_ledger.Transfer(transfer.From, transfer.To, transfer.Amount))

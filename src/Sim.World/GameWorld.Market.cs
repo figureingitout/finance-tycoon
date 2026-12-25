@@ -131,13 +131,15 @@ namespace Tycoon.Sim.World
                 Companies.RecordSplit(i, parts);
                 _index.Split(i, parts);
                 _companyNews.Add(new CompanyNews(i, CompanyNewsKind.Split, Fix.FromInt(parts)));
+                if (PlayerBroker != null && Broker.SharesOf(PlayerBroker, i) != 0)
+                    Tell(Player, NoticeKind.Info, "Each of your " + NameOf(i) + " shares became " + parts + " shares, each worth that much less. Your total is the same.");
             }
         }
 
         private void AnnounceCompanies()
         {
             foreach (CompanyNews item in _companyNews)
-                _events.Add(new GameEvent(_clock.Tick, Today, GameEventKind.CompanyNews, default, -1, "", default, item));
+                _events.Add(new GameEvent(_clock.Tick, Today, GameEventKind.CompanyNews, default, -1, NameOf(item.Company), default, item));
             _companyNews.Clear();
         }
 
@@ -292,7 +294,7 @@ namespace Tycoon.Sim.World
                     message = "You do not have that many shares free.";
                     return CommandCode.OutOfRange;
                 case TradeOutcome.NeedsMargin:
-                    message = "Selling short needs a margin account. You can turn it on from the Invest page.";
+                    message = "Selling short needs a margin account. You can turn it on from the Portfolio page.";
                     return CommandCode.NotAvailable;
                 case TradeOutcome.NothingToBorrow:
                     message = "Only " + Count(Broker.SharesToBorrow(listing)) + " can be borrowed right now.";

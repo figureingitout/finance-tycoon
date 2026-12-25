@@ -29,6 +29,14 @@ namespace Tycoon.Sim.Markets
         internal Candle With(long price, long volume) => new Candle(Date, Hour, Open, Math.Max(High, price), Math.Min(Low, price),
             price, checked(Volume + volume));
 
+        /// <summary>The same candle once its period is over. Three digits of volume are plenty for a chart, and keep saves small.</summary>
+        internal Candle Finished()
+        {
+            long unit = 1;
+            while (Volume / unit >= 1_000) unit *= 10;
+            return new Candle(Date, Hour, Open, High, Low, Close, Volume / unit * unit);
+        }
+
         public void WriteTo(StateHasher hash)
         {
             hash.Write(Date.DayNumber);
@@ -114,6 +122,7 @@ namespace Tycoon.Sim.Markets
                 candles[last] = candles[last].With(price, volume);
                 return;
             }
+            if (last >= 0) candles[last] = candles[last].Finished();
             if (candles.Count == kept) candles.RemoveAt(0);
             candles.Add(new Candle(date, hour, price, price, price, price, volume));
         }
@@ -126,8 +135,8 @@ namespace Tycoon.Sim.Markets
                 for (int i = 0; i < candles.Count; i++)
                 {
                     Candle c = candles[i];
-                    candles[i] = new Candle(c.Date, c.Hour, Math.Max(1, c.Open / parts), Math.Max(1, c.High / parts), Math.Max(1, c.Low / parts),
-                        Math.Max(1, c.Close / parts), checked(c.Volume * parts));
+                    candles[i] = new Candle(c.Date, c.Hour, Exchange.RoundPrice(c.Open / parts), Exchange.RoundPrice(c.High / parts), Exchange.RoundPrice(c.Low / parts),
+                        Exchange.RoundPrice(c.Close / parts), checked(c.Volume * parts));
                 }
             }
         }
@@ -143,33 +152,62 @@ namespace Tycoon.Sim.Markets
         private static void Sync(StateSync s, string name, List<Candle> candles)
         {
             const int Fields = 6;
-            var numbers = new List<long>(candles.Count * Fields);
+            var numbers = new List<long>(candles.Count * Fields + 1);
+
+            // Share prices are whole cents, so counting in cents makes them shorter. An index is finer than that.
+            long unit = candles.TrueForAll(c => c.Open % Exchange.Tick == 0 && c.High % Exchange.Tick == 0 && c.Low % Exchange.Tick == 0 && c.Close % Exchange.Tick == 0)
+                ? Exchange.Tick : 1;
+            numbers.Add(unit);
             long time = 0, price = 0;
             foreach (Candle c in candles)
             {
                 long now = c.Date.DayNumber * GameClock.TicksPerDay + c.Hour;
                 numbers.Add(now - time);
-                numbers.Add(c.Open - price);
-                numbers.Add(c.High - c.Open);
-                numbers.Add(c.Low - c.Open);
-                numbers.Add(c.Close - c.Open);
-                numbers.Add(c.Volume);
+                numbers.Add((c.Open - price) / unit);
+                numbers.Add((c.High - c.Open) / unit);
+                numbers.Add((c.Open - c.Low) / unit);
+                numbers.Add((c.Close - c.Open) / unit);
+                int zeros = Zeros(c.Volume, out long digits);
+                numbers.Add(digits * MostZeros + zeros);
                 time = now;
                 price = c.Close;
             }
             s.Packed(name, numbers);
             if (!s.Loading) return;
-            if (numbers.Count % Fields != 0) throw new ArgumentException("Price history is damaged.");
+            if (numbers.Count % Fields != 1) throw new ArgumentException("Price history is damaged.");
             candles.Clear();
             time = price = 0;
-            for (int i = 0; i < numbers.Count; i += Fields)
+            unit = numbers[0];
+            for (int i = 1; i < numbers.Count; i += Fields)
             {
                 time = checked(time + numbers[i]);
-                long open = checked(price + numbers[i + 1]);
-                price = checked(open + numbers[i + 4]);
+                long open = checked(price + numbers[i + 1] * unit);
+                price = checked(open + numbers[i + 4] * unit);
                 candles.Add(new Candle(GameDate.FromDayNumber(time / GameClock.TicksPerDay), (int)(time % GameClock.TicksPerDay), open,
-                    checked(open + numbers[i + 2]), checked(open + numbers[i + 3]), price, numbers[i + 5]));
+                    checked(open + numbers[i + 2] * unit), checked(open - numbers[i + 3] * unit), price, WithZeros(numbers[i + 5])));
             }
+        }
+
+        private const int MostZeros = 20;
+
+        /// <summary>Splits 4,830,000 into 483 and four zeros, which is shorter to store.</summary>
+        private static int Zeros(long volume, out long digits)
+        {
+            int zeros = 0;
+            digits = volume;
+            while (digits != 0 && digits % 10 == 0)
+            {
+                digits /= 10;
+                zeros++;
+            }
+            return zeros;
+        }
+
+        private static long WithZeros(long stored)
+        {
+            long volume = stored / MostZeros;
+            for (long zeros = stored % MostZeros; zeros > 0; zeros--) volume = checked(volume * 10);
+            return volume;
         }
 
         public void WriteTo(StateHasher hash)

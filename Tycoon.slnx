@@ -5,6 +5,8 @@
     <Project Path="src/Content/Content.csproj" />
     <Project Path="src/Screens/Screens.csproj" />
     <Project Path="src/Service/Service.csproj" />
+    <Project Path="src/Sim.Actors/Sim.Actors.csproj" />
+    <Project Path="src/Sim.Companies/Sim.Companies.csproj" />
     <Project Path="src/Sim.Core/Sim.Core.csproj" />
     <Project Path="src/Sim.Ledger/Sim.Ledger.csproj" />
     <Project Path="src/Sim.Life/Sim.Life.csproj" />

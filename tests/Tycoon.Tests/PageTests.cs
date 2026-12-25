@@ -78,7 +78,7 @@ public sealed class PageTests : IDisposable
                 foreach (PageTab tab in Enum.GetValues<PageTab>())
                 {
                     Page page = await _pages.BuildAsync(tab);
-                    Assert.Equal(page.Items.Count, page.Items.Select(i => i.Key).Distinct().Count());
+                    Assert.Empty(page.Items.GroupBy(i => i.Key).Where(g => g.Count() > 1).Select(g => tab + " " + g.Key));
                     foreach (PageItem item in page.Items.Where(i => i.Key != "run"))
                     foreach (PageButton button in item.Buttons)
                     {

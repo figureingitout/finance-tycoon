@@ -265,7 +265,7 @@ public class LifeTests
         int layoffs = 0;
         for (ulong seed = 1; seed <= 40; seed++)
         {
-            GameWorld world = TestPack.NewWorld(seed);
+            GameWorld world = TestPack.NewQuietWorld(seed);
             Person person = world.PlayerPerson;
             person.Job = seed % 4 == 0 ? "fast_food_worker" : "office_clerk";
             person.YearlyPay = Money.FromUnits(48_000);
@@ -326,7 +326,7 @@ public class LifeTests
         foreach (PlayStyle style in Enum.GetValues<PlayStyle>())
         foreach (string start in new[] { "fresh_start", "graduate", "trade_school" })
         {
-            GameWorld world = TestPack.NewWorld(11, new RunRules { Start = start });
+            GameWorld world = TestPack.NewQuietWorld(11, new RunRules { Start = start });
             var player = new LifePlayer(world, style);
             for (int i = 0; i < 365 * 24 * 10; i++)
             {

@@ -151,12 +151,19 @@ namespace Tycoon.Sim.Companies
             for (int i = 0; i < _companies.Count; i++)
             {
                 Company c = _companies[i];
-                if (newQuarter) CloseQuarter(c, today.AddDays(-1), i);
+                if (newQuarter && !IsClosed(c, today.AddDays(-1))) CloseQuarter(c, today.AddDays(-1), i);
                 MoveCompany(c);
                 if (_rng.Chance(StoryChance)) TellStory(c, i, news);
                 if (c.Waiting != null && today >= c.NextReport) Publish(c, i, today, news);
                 c.Value = ValueNow(c, today);
             }
+        }
+
+        /// <summary>True on the day a market opens at the start of a quarter, because its made-up past includes the quarter before.</summary>
+        private static bool IsClosed(Company c, GameDate lastDay)
+        {
+            Statement newest = c.Statements[c.Statements.Count - 1];
+            return newest.Year == lastDay.Year && newest.Quarter == lastDay.Quarter;
         }
 
         private Fix Daily(Fix yearly) => _rng.NextNormal() * yearly / RootDays;

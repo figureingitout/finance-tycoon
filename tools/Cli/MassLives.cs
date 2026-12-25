@@ -62,7 +62,7 @@ namespace Tycoon.Cli
 
         private static Life Play(EraPack pack, ulong seed, string start, PlayStyle style, int years)
         {
-            var world = new GameWorld(seed, pack.Settings, new RunRules { Start = start });
+            var world = new GameWorld(seed, pack.Settings.WithoutMarket(), new RunRules { Start = start });
             var player = new LifePlayer(world, style);
             GameDate first = world.Today;
             var worth = new List<double> { Worth(world) };
@@ -84,7 +84,7 @@ namespace Tycoon.Cli
                 player.BrokerageOpened is GameDate day ? (int)(day.DayNumber - first.DayNumber) : -1, longest, longestJobless, world.PlayerPerson.Job, world.LedgerSum() == Money.Zero);
         }
 
-        private static double Worth(GameWorld world) => Real(world, world.Life.NetWorth(world.PlayerPerson, world.Today));
+        private static double Worth(GameWorld world) => Real(world, world.NetWorthOf(world.PlayerPerson));
         private static double Real(GameWorld world, Money amount) => (double)(amount.Cents / 100m / world.Macro.PriceLevel.ToDecimal());
         private static double[] Sorted(IEnumerable<Life> lives, Func<Life, double> pick) => lives.Select(pick).Order().ToArray();
         private static double Middle(IEnumerable<Life> lives, Func<Life, double> pick) => At(Sorted(lives, pick), 0.5);

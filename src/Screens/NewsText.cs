@@ -1,3 +1,6 @@
+using System;
+using System.Globalization;
+using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Macro;
 using Tycoon.Sim.World;
@@ -12,6 +15,7 @@ namespace Tycoon.Screens
         {
             string date = item.Date + "  ";
             if (item.Kind == GameEventKind.Personal) return date + item.Message;
+            if (item.Kind == GameEventKind.CompanyNews) return date + About(item.Message, item.Company);
             if (item.Kind != GameEventKind.MacroNews) return null;
             switch (item.News.Kind)
             {
@@ -28,9 +32,28 @@ namespace Tycoon.Screens
             }
         }
 
+        private static string About(string name, CompanyNews news)
+        {
+            bool good = news.Size > Fix.Zero;
+            switch (news.Kind)
+            {
+                case CompanyNewsKind.Results:
+                    if (news.Size > -Fix.Ratio(2, 100) && news.Size < Fix.Ratio(2, 100)) return name + " earns what analysts expected";
+                    return name + " earns " + (Math.Abs(news.Size.ToDecimal()) * 100).ToString("0", CultureInfo.InvariantCulture) + "% " + (good ? "more" : "less") + " than expected";
+                case CompanyNewsKind.NewProduct: return name + (good ? " shows a promising product" : " drops a failed product");
+                case CompanyNewsKind.BigCustomer: return name + (good ? " wins a large customer" : " loses a large customer");
+                case CompanyNewsKind.CostsChange: return name + (good ? " finds ways to cut costs" : " warns of rising costs");
+                case CompanyNewsKind.CourtCase: return name + (good ? " wins an important court case" : " loses an important court case");
+                case CompanyNewsKind.NewBoss: return name + (good ? " names a popular new boss" : "'s boss quits without warning");
+                case CompanyNewsKind.Split: return name + " splits each share into " + news.Size.ToDecimal().ToString("0", CultureInfo.InvariantCulture);
+                case CompanyNewsKind.Dividend: return name + (good ? " raises" : " cuts") + " its dividend by " + (Math.Abs(news.Size.ToDecimal()) * 100).ToString("0", CultureInfo.InvariantCulture) + "%";
+                default: return name + " is in the news";
+            }
+        }
+
         private static string WithForecast(MacroNews news) => Percent(news.Actual) + ", forecast " + Percent(news.Forecast);
 
         private static string Percent(Fix value) =>
-            (value.ToDecimal() * 100).ToString("0.0##", System.Globalization.CultureInfo.InvariantCulture) + "%";
+            (value.ToDecimal() * 100).ToString("0.0##", CultureInfo.InvariantCulture) + "%";
     }
 }

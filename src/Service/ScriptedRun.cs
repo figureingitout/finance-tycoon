@@ -3,6 +3,7 @@ using Tycoon.Sim.Core;
 using Tycoon.Sim.Ledger;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Macro;
+using Tycoon.Sim.Markets;
 using Tycoon.Sim.Tax;
 using Tycoon.Sim.World;
 
@@ -31,7 +32,7 @@ namespace Tycoon.Service
                         world.Submit(world.Player, ++playerNumber, new TransferMoney(world.PlayerCash, world.MoneyIssuer, Money.FromCents(choices.NextBelow(5_000))));
                         break;
                     case 1:
-                        world.Submit(world.CentralBank, ++bankNumber, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromCents(1 + choices.NextBelow(50_000))));
+                        world.Submit(world.CentralBank, ++bankNumber, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromCents(1 + choices.NextBelow(1_000_000))));
                         break;
                     case 2:
                         world.Submit(world.CentralBank, ++bankNumber, new SetBaseRate(Fix.BasisPoints(25 * choices.NextBelow(40))));
@@ -48,6 +49,14 @@ namespace Tycoon.Service
                         break;
                     case 6:
                         world.Submit(world.CentralBank, ++bankNumber, new SetTaxRate((TaxRateKind)(1 + choices.NextBelow(10)), (int)choices.NextBelow(3), Fix.BasisPoints(choices.NextBelow(4_000))));
+                        break;
+                    case 7:
+                    case 8:
+                    case 9:
+                    case 10:
+                    case 11:
+                    case 12:
+                        if (world.HasMarket) world.Submit(world.Player, ++playerNumber, MarketAction(world, choices));
                         break;
                     default:
                         world.Submit(world.Player, ++playerNumber, LifeAction(settings.Life, choices));
@@ -82,6 +91,24 @@ namespace Tycoon.Service
                 case 14: return new SetTaxSaving(choices.NextBelow(2) == 0);
                 default: return choices.NextBelow(2) == 0 ? (Command)new PayDebt((int)choices.NextBelow(2), Money.FromCents(choices.NextBelow(100_000)))
                     : new OpenBrokerage(Money.FromCents(choices.NextBelow(500_000)));
+            }
+        }
+
+        private static Command MarketAction(GameWorld world, Rng choices)
+        {
+            switch (choices.NextBelow(12))
+            {
+                case 0: return new SetMargin(choices.NextBelow(4) != 0);
+                case 1: return new CancelOrder(choices.NextBelow(100));
+                case 2: return new MoveBrokerageCash(Money.FromCents(choices.NextBelow(300_000)), false);
+                case 3:
+                case 4: return new MoveBrokerageCash(Money.FromCents(choices.NextBelow(1_000_000)), true);
+                default:
+                    // Few companies, so that positions are closed as well as opened.
+                    int listing = (int)choices.NextBelow(8);
+                    long price = world.Exchange.Listings[listing].Last / Exchange.Tick * (90 + choices.NextBelow(21)) / 100 * Exchange.Tick;
+                    return new PlaceOrder(world.Companies.Companies[listing].Settings.Id, (TradeSide)(1 + choices.NextBelow(4)), (TradeType)(1 + choices.NextBelow(3)),
+                        1 + choices.NextBelow(40), price, choices.NextBelow(2) == 0);
             }
         }
 
