@@ -85,7 +85,7 @@ public class ArchitectureTests
     public void Unity_project_files_match_the_dotnet_ones()
     {
         string[] projects = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "projects"), "*.csproj", SearchOption.AllDirectories);
-        Assert.Equal(18, projects.Length);
+        Assert.Equal(19, projects.Length);
         foreach (string project in projects)
         {
             string name = Path.GetFileNameWithoutExtension(project), folder = Path.GetDirectoryName(project)!;

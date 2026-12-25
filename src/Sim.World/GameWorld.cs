@@ -354,7 +354,7 @@ namespace Tycoon.Sim.World
                 case StartCourse c: return CodeOf(_life.StartCourse(person, c.Course, c.WeeklyHours, out message));
                 case SetStudyHours c: return CodeOf(_life.SetStudyHours(person, c.WeeklyHours, out message));
                 case DropCourse _: return CodeOf(_life.DropCourse(person, out message));
-                case ChooseLiving c: return CodeOf(_life.ChooseLiving(person, c.Living, c.Option, Today, out message));
+                case ChooseLiving c: return ApplyLiving(person, c, out message);
                 case SetRetirementShare c: return CodeOf(_life.SetRetirementShare(person, c.Share, out message));
                 case WithdrawRetirement c: return CodeOf(_life.WithdrawRetirement(person, c.Amount, out message));
                 case SetAccountant c: return CodeOf(_life.SetAccountant(person, c.Hired, out message));

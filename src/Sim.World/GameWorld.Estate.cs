@@ -363,6 +363,16 @@ namespace Tycoon.Sim.World
             return LifeOutcome.Done;
         }
 
+        private CommandCode ApplyLiving(Person person, ChooseLiving command, out string message)
+        {
+            int home = person.HomeLot;
+            CommandCode code = CodeOf(_life.ChooseLiving(person, command.Living, command.Option, Today, out message));
+
+            // Someone who rents again leaves their own home empty.
+            if (home >= 0 && !person.OwnsHome) Estate.Find(home)!.IsHome = false;
+            return code;
+        }
+
         private bool CanLiveIn(Holding holding) => Estate.KindOf(holding) is BuildingKind kind && kind.Use == 0;
 
         private void MoveIn(Person person, Holding holding)
