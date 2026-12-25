@@ -46,7 +46,10 @@ namespace Tycoon.Sim.Companies
             int fromCover = Between(CoverSteps, CoverPoints, Ratio(operatingProfit, debt * debtRate));
             int fromMargin = Between(MarginSteps, MarginPoints, Ratio(operatingProfit, revenue));
             int fromCash = Between(CashSteps, CashPoints, Ratio(cash, debt));
-            return (fromDebt * 35 + fromCover * 35 + fromMargin * 20 + fromCash * 10) / 100;
+            int points = (fromDebt * 35 + fromCover * 35 + fromMargin * 20 + fromCash * 10) / 100;
+
+            // A young company that loses money is still good for its debts while it could pay them all after another such year.
+            return cash + beforeWear >= debt ? Math.Max(points, Needed[(int)CreditRating.B - 1] + Slack) : points;
         }
 
         public static CreditRating For(int points)

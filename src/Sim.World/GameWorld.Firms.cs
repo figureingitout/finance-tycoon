@@ -165,6 +165,12 @@ namespace Tycoon.Sim.World
 
         private CommandCode ApplyToFirm(Person person, FirmCommand command, out string message)
         {
+            if (command is FoundFirm start && _firms != null)
+            {
+                CommandCode started = CodeOf(Found(person, start, out message));
+                HandleFirmEvents();
+                return started;
+            }
             Firm? firm = _firms?.Find(command.Firm);
             if (firm == null || (command is BuyFirm ? firm.Owner != null : firm.Owner != person.Actor))
             {
@@ -177,6 +183,26 @@ namespace Tycoon.Sim.World
             return code;
         }
 
+        private FirmOutcome Found(Person person, FoundFirm command, out string message)
+        {
+            FirmKind? kind = Firms.Settings.Find(command.Type);
+            int region = Goods.Settings.FindRegion(command.Region);
+            if (kind == null || region < 0)
+            {
+                message = "Choose a kind of business and a region.";
+                return FirmOutcome.NotAvailable;
+            }
+            if (!HasHoursFor(person, command.WeeklyHours, 0, out message)) return FirmOutcome.OutOfRange;
+            return Firms.Found(kind, region, command.Name, command.Money, command.WeeklyHours, person.Actor, person.Cash, person.Skills.Management * Fix.Ratio(1, 100), Today, out message);
+        }
+
+        private bool HasHoursFor(Person person, int hours, int already, out string message)
+        {
+            int free = LifeEngine.MostWeeklyHours - _life.PlannedHours(person) - person.ShiftHours + already;
+            message = "You have " + Math.Max(0, free) + " free hours a week for this. Cut something else first.";
+            return hours <= free;
+        }
+
         private FirmOutcome DoToFirm(Person person, Firm firm, FirmCommand command, out string message)
         {
             switch (command)
@@ -184,15 +210,7 @@ namespace Tycoon.Sim.World
                 case BuyFirm c: return Firms.Buy(firm, person.Actor, person.Cash, c.Offer, person.Skills.Negotiation * Fix.Ratio(1, 100), Today, out message);
                 case SetFirmPlan c: return Firms.SetPlan(firm, c.Plan, c.Automatic, out message);
                 case SetFirmBoss c:
-                    if (c.Level == 0 && c.WeeklyHours > firm.OwnerHours)
-                    {
-                        int free = LifeEngine.MostWeeklyHours - _life.PlannedHours(person) - person.ShiftHours + firm.OwnerHours;
-                        if (c.WeeklyHours > free)
-                        {
-                            message = "You have " + Math.Max(0, free) + " free hours a week for this. Cut something else first.";
-                            return FirmOutcome.OutOfRange;
-                        }
-                    }
+                    if (c.Level == 0 && c.WeeklyHours > firm.OwnerHours && !HasHoursFor(person, c.WeeklyHours, firm.OwnerHours, out message)) return FirmOutcome.OutOfRange;
                     FirmOutcome done = Firms.SetBoss(firm, c.Level, c.WeeklyHours, out message);
                     Firms.SetOwnerSkill(person.Actor, person.Skills.Management * Fix.Ratio(1, 100));
                     return done;

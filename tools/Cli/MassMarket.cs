@@ -157,7 +157,7 @@ namespace Tycoon.Cli
                 foreach (GameEvent item in news)
                 {
                     if (item.Kind != GameEventKind.CompanyNews || item.Company.Kind != CompanyNewsKind.Split) continue;
-                    parts[item.Company.Company] *= (double)item.Company.Size.ToDecimal();
+                    parts[item.Company.Listing] *= (double)item.Company.Size.ToDecimal();
                     splits++;
                 }
                 player.Act(news);
@@ -170,11 +170,11 @@ namespace Tycoon.Cli
                 {
                     Listing listing = world.Exchange.Listings[i];
                     closes[i].Add(listing.Last * parts[i]);
-                    gap += Math.Abs(Math.Log((double)listing.Last / world.Companies.Companies[i].Value));
+                    gap += Math.Abs(Math.Log((double)listing.Last / world.Companies.At(i)!.Value));
                     volume += (double)listing.VolumeToday / listing.NormalVolume;
                 }
                 int one = days % count, any = days % world.Exchange.Listings.Count;
-                sound &= world.Exchange.Listings[one].Shares == world.Companies.Companies[one].Shares && world.Exchange.CountShares(any) == world.Exchange.Listings[any].Shares;
+                sound &= world.Exchange.Listings[one].Shares == world.Companies.At(one)!.Shares && world.Exchange.CountShares(any) == world.Exchange.Listings[any].Shares;
                 sound &= world.Exchange.Listings.Skip(count).All(l => l.Last > 0);
             }
             sound &= world.LedgerSum() == Money.Zero && world.Companies.Companies.All(c => c.Statements.All(s => s.Equity == s.Assets - s.Debt));
@@ -236,10 +236,10 @@ namespace Tycoon.Cli
                 }
                 foreach (GameEvent item in news)
                 {
-                    if (item.Kind == GameEventKind.CompanyNews && item.Company.Kind == CompanyNewsKind.Split) _parts[item.Company.Company] *= (double)item.Company.Size.ToDecimal();
+                    if (item.Kind == GameEventKind.CompanyNews && item.Company.Kind == CompanyNewsKind.Split) _parts[item.Company.Listing] *= (double)item.Company.Size.ToDecimal();
                     if (_trick == Trick.Crazes && item.Kind == GameEventKind.CompanyNews)
                     {
-                        int hot = item.Company.Company;
+                        int hot = item.Company.Listing;
                         if (item.Company.Kind == CompanyNewsKind.CrazeEnded) _until[hot] = 0;
                         if (item.Company.Kind == CompanyNewsKind.CrazeBegan) _wanted.Add(hot);
                     }
@@ -250,11 +250,11 @@ namespace Tycoon.Cli
                         _rate = now;
                     }
                     if (_trick == Trick.Joins && item.Kind == GameEventKind.CompanyNews && item.Company.Kind is CompanyNewsKind.JoinedFund or CompanyNewsKind.LeftFund)
-                        _moves[item.Company.Company] = item.Company.Kind == CompanyNewsKind.JoinedFund ? TradeSide.Buy : TradeSide.Short;
+                        _moves[item.Company.Listing] = item.Company.Kind == CompanyNewsKind.JoinedFund ? TradeSide.Buy : TradeSide.Short;
                     if (_trick != Trick.Results || item.Kind != GameEventKind.CompanyNews || item.Company.Kind != CompanyNewsKind.Results) continue;
                     double size = (double)item.Company.Size.ToDecimal();
                     if (Math.Abs(size) < 0.03) continue;
-                    int company = item.Company.Company;
+                    int company = item.Company.Listing;
                     if (Trade(company, size > 0 ? TradeSide.Buy : TradeSide.Short, SharesFor(company, Equity / 5))) _until[company] = _world.Today.DayNumber + 7;
                 }
                 if (!_world.Exchange.IsOpen) return;
@@ -287,7 +287,7 @@ namespace Tycoon.Cli
                         if (hour != 16) break;
                         for (int i = 0; i < 60; i++)
                         {
-                            if (_world.Companies.Companies[i].Dividend > 0 && _world.Companies.Companies[i].NextDividend == _world.Today.AddDays(1).NextWorkday())
+                            if (_world.Companies.At(i)!.Dividend > 0 && _world.Companies.At(i)!.NextDividend == _world.Today.AddDays(1).NextWorkday())
                                 Trade(i, TradeSide.Buy, SharesFor(i, Equity / 4));
                         }
                         break;
@@ -434,7 +434,7 @@ namespace Tycoon.Cli
             private void BalanceWild()
             {
                 _month = _world.Today.Month;
-                Rebalance(Enumerable.Range(0, _closes.Length).Where(i => _world.Companies.Companies[i].Settings.Hype > Fix.Zero).ToArray());
+                Rebalance(Enumerable.Range(0, _closes.Length).Where(i => _world.Companies.At(i)!.Settings.Hype > Fix.Zero).ToArray());
             }
 
             private void BuySlumps()

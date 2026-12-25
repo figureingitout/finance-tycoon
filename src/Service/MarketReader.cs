@@ -21,25 +21,29 @@ namespace Tycoon.Service
             view.Index = world.Index.Value;
             view.IndexBefore = world.Index.AtClose;
             view.IndexCandles = world.Index.Candles;
-            for (int i = 0; i < world.Exchange.Listings.Count; i++) view.Quotes.Add(Quote(world, i));
+            for (int i = 0; i < world.Exchange.Listings.Count; i++)
+            {
+                if (world.IsListed(i)) view.Quotes.Add(Quote(world, i));
+            }
             return view;
         }
 
         private static QuoteView Quote(GameWorld world, int index)
         {
             Listing listing = world.Exchange.Listings[index];
-            if (index >= world.Companies.Companies.Count) return AssetQuote(world, index, listing);
-            CompanySettings company = world.Companies.Companies[index].Settings;
+            Company? issuer = world.Companies.At(index);
+            if (issuer == null) return AssetQuote(world, index, listing);
+            CompanySettings company = issuer.Settings;
             return new QuoteView
             {
                 Id = company.Id, Name = company.Name, Ticker = company.Ticker, Sector = company.Sector, Price = listing.Last,
                 PreviousClose = listing.PreviousClose, Worth = Exchange.Cost(listing.Last, listing.Shares),
-                IsHot = world.Companies.Companies[index].IsHot, IsWild = company.Hype > Fix.Zero, MonthChange = MonthChange(listing),
+                IsHot = issuer.IsHot, IsWild = company.Hype > Fix.Zero, MonthChange = MonthChange(listing),
                 Held = Held(world, index),
             };
         }
 
-        public static AssetKind KindOf(GameWorld world, int listing) => listing < world.Companies.Companies.Count ? AssetKind.Share : world.Assets.FundAt(listing) != null ? AssetKind.Fund : AssetKind.Bond;
+        public static AssetKind KindOf(GameWorld world, int listing) => world.Companies.At(listing) != null ? AssetKind.Share : world.Assets.FundAt(listing) != null ? AssetKind.Fund : AssetKind.Bond;
 
         private static long Held(GameWorld world, int index) => world.PlayerBroker == null ? 0 : world.Broker.SharesOf(world.PlayerBroker, index);
 
@@ -62,7 +66,7 @@ namespace Tycoon.Service
             }
             quote.Ends = bond!.Matures.NextWorkday();
             quote.Interest = bond.Coupon;
-            if (!bond.IsGovernment) quote.Rating = world.Companies.Companies[bond.Issuer].Rating;
+            if (!bond.IsGovernment) quote.Rating = world.Companies.At(bond.Issuer)!.Rating;
             return quote;
         }
 
@@ -79,17 +83,15 @@ namespace Tycoon.Service
         public static CompanyView? Company(GameWorld world, string id)
         {
             if (!world.HasMarket) return null;
-            for (int i = 0; i < world.Companies.Companies.Count; i++)
-            {
-                if (world.Companies.Companies[i].Settings.Id == id) return Company(world, i);
-            }
+            Company? company = world.Companies.Find(id) ?? world.Companies.FindGone(id);
+            if (company != null) return Company(world, company);
             int index = world.HasAssets ? world.Assets.Find(id) : -1;
             return index < 0 ? null : Asset(world, index);
         }
 
-        private static CompanyView Company(GameWorld world, int index)
+        private static CompanyView Company(GameWorld world, Company company)
         {
-            Company company = world.Companies.Companies[index];
+            int index = company.Listing;
             Listing listing = world.Exchange.Listings[index];
             QuoteView quote = Quote(world, index);
             Money profit = company.YearProfit();
@@ -107,8 +109,8 @@ namespace Tycoon.Service
                 Dividend = company.Dividend,
                 DividendYield = Fix.Ratio(company.Dividend * 4, listing.Last),
                 NextDividend = company.NextDividend,
-                DividendDeclared = company.NextDividend < world.Companies.NextResultsDay(index, world.Today),
-                NextReport = world.Companies.NextResultsDay(index, world.Today),
+                DividendDeclared = company.NextDividend < world.Companies.NextResultsDay(company, world.Today),
+                NextReport = world.Companies.NextResultsDay(company, world.Today),
             };
             if (world.HasGoods)
             {
@@ -166,7 +168,7 @@ namespace Tycoon.Service
             for (int i = 0; i < fund.Companies.Count; i++)
             {
                 int at = (int)fund.Companies[i];
-                Company company = world.Companies.Companies[at];
+                Company company = world.Companies.At(at)!;
                 Fix share = world.Assets.ShareOf(fund, i);
                 if (fund.PaysOut) view.Income += share * Fix.Ratio(company.Dividend * 4, world.Exchange.Listings[at].Last);
                 int place = view.Largest.Count;
@@ -186,7 +188,7 @@ namespace Tycoon.Service
                 Ends = bond.Matures.NextWorkday(), BuiltUp = WideMath.MulDiv(bond.Payment, passed.Raw, Fix.Scale),
             };
             if (bond.IsGovernment) return view;
-            Company company = world.Companies.Companies[bond.Issuer];
+            Company company = world.Companies.At(bond.Issuer)!;
             view.IssuerId = company.Settings.Id;
             view.Issuer = company.Settings.Name;
             view.Rating = company.Rating;

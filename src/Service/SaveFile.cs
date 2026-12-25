@@ -125,7 +125,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 6;
+        public const int Format = 7;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -331,6 +331,23 @@ namespace Tycoon.Service
                     firm["on_the_way"] = firm["booked"] = 0;
                     foreach (JToken stock in CommandLog.Need((JObject)firm, "stocks")) stock["coming"] = 0;
                 }
+            },
+
+            // Format 6 had one place on the exchange for each company, in the same order, and none ever left.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                if (!(CommandLog.Need(state, "market")["companies"] is JObject market)) return;
+                int count = 0;
+                foreach (JToken company in CommandLog.Need(market, "companies"))
+                {
+                    company["listing"] = company["number"] = count++;
+                    company["own_settings"] = company["state"] = company["ends"] = company["paid_per_share"] = 0;
+                    company["buyer"] = -1;
+                }
+                market["joined"] = count;
+                market["gone"] = new JArray();
+                state["market"]!["deals"] = new JObject { ["open"] = 0 };
             },
         };
 

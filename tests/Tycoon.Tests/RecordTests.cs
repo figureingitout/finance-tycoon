@@ -36,7 +36,7 @@ public class RecordTests
         while (game.World.Today < from || game.World.Today.IsWeekend || game.World.Hour != 11) game.Step();
     }
 
-    private static string Company(LocalGameService game, int index) => game.World.Companies.Companies[index].Settings.Id;
+    private static string Company(LocalGameService game, int index) => game.World.Companies.At(index)!.Settings.Id;
     private static void Market(LocalGameService game, int index, TradeSide side, long shares) =>
         Do(game, new PlaceOrder(Company(game, index), side, TradeType.Market, shares, 0, false));
 
@@ -118,7 +118,7 @@ public class RecordTests
         long price = game.World.Exchange.Listings[7].Last;
         game.World.Exchange.Split(7, 4);
         game.World.Broker.RecordSplit(7, 4);
-        game.World.Companies.RecordSplit(7, 4);
+        game.World.Companies.RecordSplit(game.World.Companies.At(7)!, 4);
         game.World.Index.Split(7, 4);
         Wait(game, 1);
         Market(game, 7, TradeSide.Sell, 40);
@@ -224,7 +224,7 @@ public class RecordTests
             if (game.World.Hour != 12) continue;
             for (int c = 0; c < 60; c++)
             {
-                promised[c] = game.World.Companies.NextResultsDay(c, game.World.Today);
+                promised[c] = game.World.Companies.NextResultsDay(game.World.Companies.At(c)!, game.World.Today);
                 Assert.True(promised[c] > game.World.Today);
             }
         }

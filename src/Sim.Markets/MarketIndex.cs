@@ -25,16 +25,16 @@ namespace Tycoon.Sim.Markets
         public CandleSeries Candles { get; } = new CandleSeries();
 
         /// <summary>Remembers today's shares and prices as the base for the next moves.</summary>
-        /// <param name="companies">How many listings, from the first, are companies. Funds and bonds would count them twice.</param>
-        public void Rebase(IReadOnlyList<Listing> listings, int companies)
+        /// <param name="counts">Says which listings are companies. Funds and bonds would count them twice.</param>
+        public void Rebase(IReadOnlyList<Listing> listings, Func<int, bool> counts)
         {
             AtClose = Value;
             Highest = Math.Max(Highest, Value);
             _shares.Clear();
             _prices.Clear();
-            for (int i = 0; i < companies; i++)
+            for (int i = 0; i < listings.Count; i++)
             {
-                _shares.Add(listings[i].Shares);
+                _shares.Add(counts(i) ? listings[i].Shares : 0);
                 _prices.Add(listings[i].Last);
             }
         }
@@ -44,6 +44,13 @@ namespace Tycoon.Sim.Markets
         {
             _shares[listing] *= parts;
             _prices[listing] /= parts;
+        }
+
+        /// <summary>Several shares became one.</summary>
+        public void Merge(int listing, int parts)
+        {
+            _shares[listing] /= parts;
+            _prices[listing] *= parts;
         }
 
         /// <summary>A dividend left the price. The index counts prices only, as real ones do.</summary>

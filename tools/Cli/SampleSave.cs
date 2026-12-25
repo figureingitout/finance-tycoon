@@ -119,7 +119,7 @@ namespace Tycoon.Cli
             }
         }
 
-        private static string Company(GameWorld world, int index) => world.Companies.Companies[index].Settings.Id;
+        private static string Company(GameWorld world, int index) => world.Companies.At(index)!.Settings.Id;
 
         private static void Do(GameWorld world, Command command) =>
             world.Submit(world.Player, world.Actors.LastNumber(world.Player) + 1, command);

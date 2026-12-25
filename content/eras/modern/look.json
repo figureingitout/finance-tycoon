@@ -59,6 +59,26 @@
     {"company": "wirrendale", "looks_like": "plant"},
     {"company": "fallowgate", "looks_like": "plant"},
     {"company": "longfettle", "looks_like": "depot"},
-    {"company": "stowmere", "looks_like": "depot"}
+    {"company": "stowmere", "looks_like": "depot"},
+    {"company": "rotherquill", "looks_like": "tower"},
+    {"company": "wychbarrow", "looks_like": "bank"},
+    {"company": "grindlebeck", "looks_like": "plant"},
+    {"company": "pellmarrow", "looks_like": "plant"},
+    {"company": "veldtwick", "looks_like": "plant"},
+    {"company": "haverlisle", "looks_like": "campus"},
+    {"company": "pipsgrove", "looks_like": "store"},
+    {"company": "quernhollow", "looks_like": "plant"},
+    {"company": "skimmelstone", "looks_like": "plant"},
+    {"company": "bobbinwick", "looks_like": "store"},
+    {"company": "gorsefell", "looks_like": "plant"},
+    {"company": "tarnwhistle", "looks_like": "depot"},
+    {"company": "brindlecote", "looks_like": "store"},
+    {"company": "fennimoor", "looks_like": "plant"},
+    {"company": "drumlinger", "looks_like": "store"},
+    {"company": "tusslebrook", "looks_like": "store"},
+    {"company": "osmerleigh", "looks_like": "campus"},
+    {"company": "hushwick", "looks_like": "store"},
+    {"company": "skerrivane", "looks_like": "plant"},
+    {"company": "ochrelode", "looks_like": "plant"}
   ]
 }

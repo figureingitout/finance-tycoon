@@ -54,6 +54,7 @@ namespace Tycoon.Sim.Firms
         /// <summary>How many offers there always are that someone with modest savings could take.</summary>
         private const int SmallOffers = 3;
         private const int TalksPause = 5;
+        private static readonly Money StartPapers = Money.FromUnits(600);
         private static readonly Fix BuyersFee = Fix.Ratio(2, 100);
         private static readonly Fix QuickSaleShare = Fix.Ratio(75, 100);
         private static readonly string[] ManagerWords = { "New to the job", "Experienced", "Among the best" };
@@ -331,6 +332,63 @@ namespace Tycoon.Sim.Firms
             return FirmOutcome.Done;
         }
 
+        /// <summary>What starting a business of a kind takes today: the first place of work, the papers, and money to get through the first weeks.</summary>
+        public (Money Site, Money Papers, Money Reserve) StartCosts(FirmKind kind)
+        {
+            // Half a month of sales for wages and rent, and what fills the store for a month.
+            Money sales = kind.SiteSales * _macro.PriceLevel;
+            Fix materials = kind.OtherMaterials;
+            foreach (GoodShare input in kind.Inputs) materials += input.Share;
+            return (SiteCostNow(kind), StartPapers * _macro.PriceLevel, Rounded(sales * (Fix.Ratio(5, 100) + materials * Fix.Ratio(1, 12))));
+        }
+
+        /// <summary>Starts a new business with one place of work, which opens after the kind's usual time. Nobody knows it yet.</summary>
+        public FirmOutcome Found(FirmKind kind, int region, string name, Money money, int hours, ActorId owner, AccountId account, Fix skill, GameDate today, out string message)
+        {
+            if (OwnedBy(owner) >= MostOwned)
+            {
+                message = "You can own at most " + MostOwned + " businesses.";
+                return FirmOutcome.OutOfRange;
+            }
+            if (hours < 0 || hours > 60) return SetBossProblem(out message);
+            (Money site, Money papers, _) = StartCosts(kind);
+            if (money < site)
+            {
+                message = "The first " + kind.Site + " costs " + site + ". Put in at least that.";
+                return FirmOutcome.OutOfRange;
+            }
+            Money cash = _ledger.Get(account).Balance;
+            if (cash < money + papers)
+            {
+                message = "With " + papers + " for the papers you need " + (money + papers - cash) + " more.";
+                return FirmOutcome.NotEnoughMoney;
+            }
+            var firm = new Firm
+            {
+                Kind = kind, Region = region, OwnedSince = today, StoppedUntil = today, TalksFrom = today, ListedUntil = today, BillsSince = today, Owner = owner, OwnerAccount = account,
+                Reputation = NewSiteReputation, Skill = skill, OwnerHours = hours, Bought = papers, PutIn = money,
+            };
+            FirmOutcome named = Rename(firm, name, out message);
+            if (named != FirmOutcome.Done) return named;
+            firm.Number = ++_lastNumber;
+            foreach (GoodShare input in kind.Inputs) firm.Stocks.Add(new FirmStock { Good = input.Good });
+            firm.Actor = _register(firm.Name);
+            firm.Account = _ledger.Open(firm.Actor, AccountKind.Cash);
+            _ledger.Transfer(account, _outside, papers);
+            _ledger.Transfer(account, firm.Account, money);
+            firm.Current.PaidIn += money;
+            _firms.Add(firm);
+            OrderSite(firm, today);
+            message = "You started " + firm.Name + ". Its first " + kind.Site + " opens on " + firm.Opening[0].Words + ".";
+            return FirmOutcome.Done;
+        }
+
+        private static FirmOutcome SetBossProblem(out string message)
+        {
+            message = "Choose one of the managers, or from 0 to 60 hours a week of your own.";
+            return FirmOutcome.OutOfRange;
+        }
+
         public FirmOutcome SetPlan(Firm firm, FirmPlan plan, bool automatic, out string message)
         {
             string? problem = plan.Problem();
@@ -361,10 +419,7 @@ namespace Tycoon.Sim.Firms
         public FirmOutcome SetBoss(Firm firm, int level, int ownerHours, out string message)
         {
             if (level < 0 || level > ManagerSkills.Length || ownerHours < 0 || ownerHours > 60)
-            {
-                message = "Choose one of the managers, or from 0 to 60 hours a week of your own.";
-                return FirmOutcome.OutOfRange;
-            }
+                return SetBossProblem(out message);
             firm.QuietQuarters = 0;
             if (level == 0)
             {

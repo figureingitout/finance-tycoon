@@ -135,7 +135,7 @@ public class AssetTests
     {
         Fund(100_000);
         Bond bond = _world.Assets.BondAt(At("quillstone_bond"))!;
-        Company issuer = _world.Companies.Companies[bond.Issuer];
+        Company issuer = _world.Companies.At(bond.Issuer)!;
         Assert.True(Trade(TradeSide.Buy, "quillstone_bond", 50).Accepted);
         Money paid = Mine.Lots.Aggregate(Money.Zero, (sum, lot) => sum + lot.Cost);
         _world.TakeEvents();

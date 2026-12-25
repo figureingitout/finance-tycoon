@@ -123,12 +123,17 @@ namespace Tycoon.Service
             GameDate today = world.Today;
             if (account.State == MarginState.Called)
                 found.Add(new ComingUpView { Date = account.Deadline, Topic = NoticeTopic.Margin, Text = "Margin call runs out", IsPayment = true });
-            for (int i = 0; i < world.Companies.Companies.Count; i++)
+            foreach (Company company in world.Companies.Companies)
             {
+                int i = company.Listing;
                 long shares = world.Broker.SharesOf(account, i);
                 if (shares == 0) continue;
-                Company company = world.Companies.Companies[i];
-                GameDate results = world.Companies.NextResultsDay(i, today);
+                if (company.State == CompanyState.Failing)
+                {
+                    found.Add(new ComingUpView { Date = company.Ends, Topic = NoticeTopic.Orders, Company = company.Settings.Id, Text = "Last day for " + company.Settings.Name + " shares" });
+                    continue;
+                }
+                GameDate results = world.Companies.NextResultsDay(company, today);
                 found.Add(new ComingUpView { Date = results, Topic = NoticeTopic.Other, Company = company.Settings.Id, Text = company.Settings.Name + " results" });
 
                 // Results can still change a later dividend, so only a declared one is listed.

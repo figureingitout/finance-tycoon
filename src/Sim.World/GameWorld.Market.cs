@@ -19,6 +19,7 @@ namespace Tycoon.Sim.World
         /// <summary>A share dearer than $1,500 is split, so that ordinary people can buy one.</summary>
         private const long SplitFrom = 15_000_000;
         private const long PriceAfterSplit = 2_000_000;
+        private const long MergeSharesBelow = 10_000;
 
         private CompanyEngine? _companies;
         private Exchange? _exchange;
@@ -48,6 +49,7 @@ namespace Tycoon.Sim.World
             _index = new MarketIndex();
             PriceHistory.Fill(_exchange, _companies, _index, Rng.ForStream(Seed, "history"), Today);
             _assets = null;
+            _deals = Rng.ForStream(Seed, "deals");
             if (Settings.Assets != null) OpenAssets(Settings.Assets);
             SetMarketTime();
             if (_life.IsPerson(Player) && PlayerPerson.HasBrokerage) _broker.Open(Player, PlayerPerson.Brokerage);
@@ -69,6 +71,20 @@ namespace Tycoon.Sim.World
             s.Group("traders", _crowd!.Sync);
             s.Group("index", _index.Sync);
             s.Group("assets", SyncAssets);
+            s.Group("deals", SyncDeals);
+            if (s.Loading) ListMissing();
+        }
+
+        /// <summary>Companies that came with a later version of the game join a game saved before them.</summary>
+        private void ListMissing()
+        {
+            List<Company> missing = Companies.OpenMissing(Today);
+            if (missing.Count > 0) _crowd!.DropOldBuybacks();
+            foreach (Company company in missing)
+            {
+                _crowd!.List(company, company.Shares);
+                PriceHistory.Fill(Exchange, company, Rng.ForStream(Seed, "history of " + company.Settings.Id), Today);
+            }
         }
 
         private void SetMarketTime()
@@ -90,6 +106,7 @@ namespace Tycoon.Sim.World
                 Companies.StepDay(Today, _companyNews);
                 if (weekday) CompanyMorning();
                 AssetMorning(weekday);
+                if (weekday) StepBuyouts();
                 AnnounceCompanies();
             }
             else if (Hour == InterestHour)
@@ -116,8 +133,9 @@ namespace Tycoon.Sim.World
             {
                 Exchange.Close();
                 Broker.EndDay();
-                _index.Rebase(Exchange.Listings, Companies.Companies.Count);
                 CloseAssets();
+                EndShares();
+                _index.Rebase(Exchange.Listings, IsShare);
             }
             HandleBrokerEvents();
         }
@@ -125,22 +143,24 @@ namespace Tycoon.Sim.World
         /// <summary>Dividends and splits happen before trading starts.</summary>
         private void CompanyMorning()
         {
-            for (int i = 0; i < Companies.Companies.Count; i++)
+            foreach (Company company in Companies.Companies)
             {
-                Company company = Companies.Companies[i];
+                int i = company.Listing;
+                if (company.State != CompanyState.Listed) continue;
                 if (Today >= company.NextDividend)
                 {
                     Money paid = company.Dividend > 0
                         ? Exchange.PayDividend(i, company.Account, company.Dividend, (trader, amount) => Broker.RecordDividend(trader, i, amount)) : Money.Zero;
                     _assets?.RecordDividend(i, company.Dividend);
-                    Companies.RecordDividend(i, paid, Today);
+                    Companies.RecordDividend(company, paid, Today);
                 }
                 long price = Exchange.Listings[i].Last;
+                if (price < MergeSharesBelow) MergeShares(company);
                 if (price < SplitFrom) continue;
                 int parts = (int)Math.Min(20, price / PriceAfterSplit);
                 Exchange.Split(i, parts);
                 Broker.RecordSplit(i, parts);
-                Companies.RecordSplit(i, parts);
+                Companies.RecordSplit(company, parts);
                 _index.Split(i, parts);
                 _assets?.RecordCompanySplit(i, parts);
                 _companyNews.Add(new CompanyNews(i, CompanyNewsKind.Split, Fix.FromInt(parts)));
@@ -149,11 +169,31 @@ namespace Tycoon.Sim.World
             }
         }
 
+        /// <summary>A share below $1 is merged, ten into one, so that a cent is never a big part of its price.</summary>
+        private void MergeShares(Company company)
+        {
+            int listing = company.Listing;
+            bool holds = PlayerBroker != null && Broker.SharesOf(PlayerBroker, listing) != 0;
+            Exchange.Merge(listing, MergeParts, OutsideAccount, (trader, held, amount) => Broker.RecordClosing(trader, listing, held, amount, false));
+            Broker.RecordMerge(listing, MergeParts);
+            Companies.RecordMerge(company, MergeParts, Exchange.Listings[listing].Shares);
+            _index.Merge(listing, MergeParts);
+            _assets?.RecordCompanyMerge(listing, MergeParts);
+            _companyNews.Add(new CompanyNews(listing, CompanyNewsKind.Merged, Fix.FromInt(MergeParts)));
+            if (holds) Tell(Player, NoticeKind.Info, "Every " + MergeParts + " of your " + NameOf(listing) + " shares became 1 share worth " + MergeParts + " times as much. Any left over were paid out.", NoticeTopic.Orders, Money.Zero, listing);
+        }
+
+        /// <summary>False once a company's shares have ended.</summary>
+        public bool IsListed(int listing) => (Companies.At(listing)?.State ?? CompanyState.Listed) <= CompanyState.Failing;
+
+        private bool IsShare(int listing) => Companies.At(listing) != null;
+
         private void AnnounceCompanies()
         {
             foreach (CompanyNews item in _companyNews)
             {
-                string about = NameOf(item.Company);
+                string about = NameOf(item.Listing);
+                if (item.Kind == CompanyNewsKind.BeingBought) about = NameOf(Companies.At(item.Listing)!.Buyer) + " is buying " + about;
                 if (item.Kind == CompanyNewsKind.JoinedFund || item.Kind == CompanyNewsKind.LeftFund)
                     about += (item.Kind == CompanyNewsKind.JoinedFund ? " joins the " : " leaves the ") + NameOf((int)(item.Size.Raw / Fix.Scale));
                 _events.Add(new GameEvent(_clock.Tick, Today, GameEventKind.CompanyNews, default, -1, about, default, item));
@@ -162,10 +202,10 @@ namespace Tycoon.Sim.World
         }
 
         /// <summary>The name of a company, fund or bond by its place on the exchange.</summary>
-        public string NameOf(int listing) => listing < Companies.Companies.Count ? Companies.Companies[listing].Settings.Name : _assets!.NameOf(listing)!;
+        public string NameOf(int listing) => Companies.At(listing)?.Settings.Name ?? _assets!.NameOf(listing)!;
 
         /// <summary>The ID that orders use for a company, fund or bond.</summary>
-        public string IdOf(int listing) => listing < Companies.Companies.Count ? Companies.Companies[listing].Settings.Id : _assets!.IdOf(listing)!;
+        public string IdOf(int listing) => Companies.At(listing)?.Settings.Id ?? _assets!.IdOf(listing)!;
 
         /// <summary>Turns what the broker did into tax records, debts and messages.</summary>
         private void HandleBrokerEvents()
@@ -208,6 +248,9 @@ namespace Tycoon.Sim.World
                         Tell(actor, NoticeKind.Info, order.Filled > 0
                             ? Describe(order, order.Filled) + ". The other " + Count(order.Remaining, order.Listing) + " did not trade, and the order has ended."
                             : "Your order for " + Count(order.Shares, order.Listing) + " " + NameOf(order.Listing) + " ended without trading.", NoticeTopic.Orders, order.Value, item.Listing);
+                        break;
+                    case BrokerEventKind.Repaid when Companies.At(item.Listing) != null && item.Amount == Money.Zero:
+                        Tell(actor, NoticeKind.Info, "The shares of " + NameOf(item.Listing) + " have ended and are worth nothing. The loss counts against your gains for tax.", NoticeTopic.Orders, item.Amount, item.Listing);
                         break;
                     case BrokerEventKind.Repaid:
                         if (item.Amount < Money.Zero) Tell(actor, NoticeKind.Payment, NameOf(item.Listing) + " ended while you were short. You paid back " + -item.Amount + ".", NoticeTopic.Orders, item.Amount, item.Listing);
@@ -282,11 +325,7 @@ namespace Tycoon.Sim.World
         private CommandCode ApplyOrder(Person person, PlaceOrder command, out string message)
         {
             if (!FindAccount(person, out BrokerAccount account, out message)) return CommandCode.NotAvailable;
-            int listing = -1;
-            for (int i = 0; i < Companies.Companies.Count; i++)
-            {
-                if (Companies.Companies[i].Settings.Id == command.Company) listing = i;
-            }
+            int listing = Companies.Find(command.Company)?.Listing ?? -1;
             if (listing < 0 && _assets != null) listing = _assets.Find(command.Company);
             if (listing < 0)
             {

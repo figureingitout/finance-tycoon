@@ -30,6 +30,8 @@ const string Help = """
         Play many lives in four styles, from idle to skilled, and check that nobody gets stuck.
     tycoon market <pack folder> [--seeds 8] [--years 5]
         Run the stock market with a dozen kinds of player and check that prices are believable and no trick beats it.
+    tycoon companies <pack folder> [--seeds 40] [--years 10] [--seed 1]
+        Follow every listed company with nobody at the controls and check who fails, who is bought and who joins.
     tycoon sample-save <pack folder> <file>
         Write the fixed sample save that every later version must still open.
     tycoon record <pack folder> <file> [--seed 1] [--years 10]
@@ -74,8 +76,8 @@ static async Task<int> RunAsync(string[] args)
             throw new ArgumentException(args[i] + " needs a whole number from 1 to 1000000.");
         options[args[i++]] = value;
     }
-    int wanted = args[0] is "validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "traders" ? 1 : 2;
-    if (args[0] is not ("validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "traders" or "sample-save" or "record" or "replay" or "render" or "screens") || places.Count != wanted)
+    int wanted = args[0] is "validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "traders" or "companies" ? 1 : 2;
+    if (args[0] is not ("validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "traders" or "companies" or "sample-save" or "record" or "replay" or "render" or "screens") || places.Count != wanted)
         throw new ArgumentException(Help);
 
     var files = new FolderPackFiles(places[0]);
@@ -107,6 +109,8 @@ static async Task<int> RunAsync(string[] args)
             return MassLives.Run(pack, options["--seeds"], years);
         case "market":
             return MassMarket.Run(pack, options["--seeds"], years);
+        case "companies":
+            return MassCompanies.Run(pack, options["--seeds"], years, options["--seed"]);
         case "sample-save":
             File.WriteAllBytes(places[1], SampleSave.Make(pack));
             return 0;

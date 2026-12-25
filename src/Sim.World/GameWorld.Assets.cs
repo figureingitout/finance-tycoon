@@ -56,13 +56,18 @@ namespace Tycoon.Sim.World
         /// <summary>Shares open first. Funds are then priced from the shares inside them, so nobody can trade on an old price.</summary>
         private void OpenExchange()
         {
-            int companies = Companies.Companies.Count;
-            Exchange.OpenPart(0, companies);
+            for (int i = 0; i < Exchange.Listings.Count; i++)
+            {
+                if (IsShare(i)) Exchange.OpenPart(i, 1);
+            }
             if (_assets != null)
             {
                 _assets.Update();
                 _assetTraders!.Trade(Hour);
-                Exchange.OpenPart(companies, Exchange.Listings.Count - companies);
+                for (int i = 0; i < Exchange.Listings.Count; i++)
+                {
+                    if (!IsShare(i)) Exchange.OpenPart(i, 1);
+                }
             }
             Exchange.FinishOpening();
         }
@@ -91,9 +96,11 @@ namespace Tycoon.Sim.World
             if (_assets == null) return;
             _assets.StepDay(Today);
             if (!weekday) return;
-            for (int i = 0; i < Companies.Companies.Count; i++)
+            foreach (Company company in Companies.Companies)
             {
-                if (Companies.Companies[i].Rating == CreditRating.D) MissPayment(i);
+                if (company.Rating != CreditRating.D || company.State != CompanyState.Listed) continue;
+                if (Companies.IsSmall(company) && !Assets.HasBonds(company.Listing)) BeginToFail(company);
+                else MissPayment(company);
             }
             foreach (Fund fund in _assets.Funds)
             {
@@ -133,15 +140,15 @@ namespace Tycoon.Sim.World
         }
 
         /// <summary>A company cannot pay its lenders. They settle for part of the money, and the company carries on.</summary>
-        private void MissPayment(int company)
+        private void MissPayment(Company company)
         {
             Companies.AgreeOnLess(company, Fix.One - AssetEngine.PaidInDefault);
             Assets.RecordDefault();
             foreach (Bond bond in Assets.Bonds)
             {
-                if (bond.Issuer == company) PayBack(bond, WideMath.MulDiv(Bond.Face, AssetEngine.PaidInDefault.Raw, Fix.Scale));
+                if (bond.Issuer == company.Listing) PayBack(bond, WideMath.MulDiv(Bond.Face, AssetEngine.PaidInDefault.Raw, Fix.Scale));
             }
-            _companyNews.Add(new CompanyNews(company, CompanyNewsKind.MissedPayment, AssetEngine.PaidInDefault - Fix.One));
+            _companyNews.Add(new CompanyNews(company.Listing, CompanyNewsKind.MissedPayment, AssetEngine.PaidInDefault - Fix.One));
         }
 
         /// <summary>Splits units that became dear and merges ones that became too cheap.</summary>

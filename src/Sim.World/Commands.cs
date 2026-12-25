@@ -72,6 +72,7 @@ namespace Tycoon.Sim.World
                 case "offer_firm": return new OfferFirm(0, default);
                 case "sell_firm": return new SellFirm(0);
                 case "close_firm": return new CloseFirm(0);
+                case "found_firm": return new FoundFirm("", "", "", default, 0);
                 case "rename_firm": return new RenameFirm(0, "");
                 case "set_firm_tax": return new SetFirmTax(0, false);
                 default: return null;

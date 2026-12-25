@@ -19,13 +19,13 @@ namespace Tycoon.Sim.Actors
         private const int TrendFund = FirstValueFund + ValueFunds;
         private const int IndexFund = TrendFund + 1;
         private const int SmallInvestors = IndexFund + 1;
-        private const int FirstCompany = SmallInvestors + 1;
+        private const int Buybacks = SmallInvestors + 1;
         private const int TradingHours = GameClock.MarketCloseHour - GameClock.MarketOpenHour;
         private const int BuybackDays = 55;
 
         private static readonly string[] Names =
         {
-            "Market maker one", "Market maker two", "Long-view funds", "Pension managers", "Bargain funds", "Trend funds", "Index funds", "Small investors",
+            "Market maker one", "Market maker two", "Long-view funds", "Pension managers", "Bargain funds", "Trend funds", "Index funds", "Small investors", "Companies buying back shares",
         };
 
         /// <summary>The part of each company every group wants to own when the price looks fair. The rest is with small investors.</summary>
@@ -55,7 +55,7 @@ namespace Tycoon.Sim.Actors
         private readonly AccountId _outside;
         private readonly Rng _rng;
 
-        /// <summary>How far each value fund's estimate is from the analysts' for each company.</summary>
+        /// <summary>How far each value fund's estimate is from the analysts', for each place on the exchange.</summary>
         private readonly List<Fix> _opinions = new List<Fix>();
 
         /// <summary>Extra shares of a company to hold for the funds on the exchange.</summary>
@@ -74,31 +74,44 @@ namespace Tycoon.Sim.Actors
             _ledger = ledger;
             _outside = outside;
             _rng = rng;
-            for (int i = 0; i < companies.Companies.Count * ValueFunds; i++) _opinions.Add(rng.NextNormal() * Fix.Ratio(12, 1000));
-            foreach (Company company in companies.Companies)
-                exchange.AddListing(company.Value, TurnoverOf(company));
             for (int i = 0; i < Names.Length; i++)
             {
                 ActorId actor = register(Names[i]);
                 exchange.AddTrader(actor, ledger.Open(actor, AccountKind.Cash), i < Makers);
             }
-            foreach (Company company in companies.Companies) exchange.AddTrader(company.Actor, company.Account, false);
-
-            for (int i = 0; i < companies.Companies.Count; i++)
-            {
-                long left = companies.Companies[i].Shares;
-                for (int t = 0; t < SmallInvestors; t++)
-                {
-                    long part = Part(companies.Companies[i].Shares, Owns[t]);
-                    exchange.Issue(i, t, part);
-                    left -= part;
-                }
-                exchange.Issue(i, SmallInvestors, left);
-            }
+            foreach (Company company in companies.Companies) List(company, company.Shares);
             MoveClientMoney(Fix.One);
         }
 
-        private long TurnoverOf(Company company) => Math.Max(1, Part(company.Shares, DailyTurnover * Fix.Max(Fix.Ratio(1, 2), company.Settings.Risk) * (Fix.One + Fix.Max(Fix.Zero, company.Heat) * Fix.FromInt(2))));
+        /// <summary>Puts a company on the exchange at what analysts think it is worth, and hands shares to the AI traders.</summary>
+        /// <param name="shares">What they get together. They look after the money themselves.</param>
+        public void List(Company company, long shares)
+        {
+            int listing = _exchange.AddListing(company.Value, 1);
+            _companies.Place(company, listing);
+            _exchange.SetNormalVolume(listing, TurnoverOf(company, company.Shares));
+            while (_opinions.Count < listing * ValueFunds) _opinions.Add(Fix.Zero);
+            for (int i = 0; i < ValueFunds; i++) _opinions.Add(_rng.NextNormal() * Fix.Ratio(12, 1000));
+            long left = shares;
+            for (int t = 0; t < SmallInvestors; t++)
+            {
+                long part = Part(shares, Owns[t]);
+                _exchange.Issue(listing, t, part);
+                left -= part;
+            }
+            _exchange.Issue(listing, SmallInvestors, left);
+        }
+
+        /// <summary>Games saved long ago had one trader for each company that bought back shares. Their last orders would wait forever.</summary>
+        public void DropOldBuybacks()
+        {
+            for (int trader = Names.Length; trader < _exchange.Traders.Count && trader < _exchange.ReportFrom; trader++)
+            {
+                for (int listing = 0; listing < _exchange.Listings.Count; listing++) _exchange.CancelAll(listing, trader);
+            }
+        }
+
+        private static long TurnoverOf(Company company, long around) => Math.Max(1, Part(around, DailyTurnover * Fix.Max(Fix.Ratio(1, 2), company.Settings.Risk) * (Fix.One + Fix.Max(Fix.Zero, company.Heat) * Fix.FromInt(2))));
         private static long Part(long shares, Fix part) => WideMath.MulDiv(shares, part.Raw, Fix.Scale);
         private static long Move(long price, Fix by) => price + WideMath.MulDiv(price, by.Raw, Fix.Scale);
 
@@ -115,7 +128,7 @@ namespace Tycoon.Sim.Actors
 
         private void MoveClientMoney(Fix part)
         {
-            for (int t = 0; t < FirstCompany; t++)
+            for (int t = 0; t < Buybacks; t++)
             {
                 Money holdings = Money.Zero;
                 for (int i = 0; i < _exchange.Listings.Count; i++)
@@ -134,13 +147,14 @@ namespace Tycoon.Sim.Actors
         /// <summary>Before the open: everyone reads the news, forms a view and lines up orders for the opening auction.</summary>
         public void BeforeOpen()
         {
-            for (int i = 0; i < _opinions.Count; i++) _opinions[i] = _opinions[i] * OpinionStays + _rng.NextNormal() * OpinionSwing;
-            for (int i = 0; i < _companies.Companies.Count; i++)
+            foreach (Company company in _companies.Companies)
             {
-                _exchange.SetNormalVolume(i, TurnoverOf(_companies.Companies[i]));
+                int i = company.Listing;
+                _exchange.SetNormalVolume(i, TurnoverOf(company, _exchange.SharesAround(i)));
                 long hourly = Hourly(i);
                 for (int fund = 0; fund < ValueFunds; fund++)
                 {
+                    _opinions[i * ValueFunds + fund] = _opinions[i * ValueFunds + fund] * OpinionStays + _rng.NextNormal() * OpinionSwing;
                     int trader = FirstValueFund + fund;
                     long worth = Opinion(i, fund);
                     long gap = Wanted(i, fund, worth) - _exchange.Traders[trader].SharesOf(i);
@@ -159,8 +173,9 @@ namespace Tycoon.Sim.Actors
         public void TradeHour(int hour)
         {
             int round = hour - GameClock.MarketOpenHour;
-            for (int i = 0; i < _companies.Companies.Count; i++)
+            foreach (Company company in _companies.Companies)
             {
+                int i = company.Listing;
                 long hourly = Hourly(i);
                 ValueOrder(i, (round + i) % ValueFunds, hourly);
                 SmallOrder(i, hourly);
@@ -169,8 +184,8 @@ namespace Tycoon.Sim.Actors
                 int slot = (round + i) % TradingHours;
                 if (slot == 1) TrendOrder(i, hourly);
                 else if (slot == 3) IndexOrder(i, hourly);
-                else if (slot == 5) BuybackOrder(i, hourly);
-                Quote(i, (round + i) % Makers, hourly);
+                else if (slot == 5) BuybackOrder(company, hourly);
+                Quote(company, (round + i) % Makers, hourly);
             }
         }
 
@@ -183,7 +198,7 @@ namespace Tycoon.Sim.Actors
 
         // ---- Value funds -----------------------------------------------------------------------------------
 
-        private long Opinion(int listing, int fund) => Move(_companies.Companies[listing].Value, _opinions[listing * ValueFunds + fund]);
+        private long Opinion(int listing, int fund) => Move(_companies.At(listing)!.Value, _opinions[listing * ValueFunds + fund]);
 
         /// <summary>They hold more of what looks cheap and less of what looks dear.</summary>
         private long Wanted(int listing, int fund, long worth)
@@ -191,7 +206,7 @@ namespace Tycoon.Sim.Actors
             Listing book = _exchange.Listings[listing];
             Fix gap = Fix.Clamp(Fix.Ratio(worth - book.Last, book.Last), -Fix.One, Fix.One);
             Fix size = Fix.Clamp(Fix.One + Eagerness * gap, Fix.Zero, Four);
-            return Part(book.Shares, Owns[FirstValueFund + fund] * size);
+            return Part(_exchange.SharesAround(listing), Owns[FirstValueFund + fund] * size);
         }
 
         private void ValueOrder(int listing, int fund, long hourly)
@@ -214,7 +229,7 @@ namespace Tycoon.Sim.Actors
         {
             Listing book = _exchange.Listings[listing];
             long held = _exchange.Traders[SmallInvestors].SharesOf(listing);
-            long wanted = Math.Max(1, book.Shares - Part(book.Shares, Fix.Ratio(654, 1000)));
+            long around = _exchange.SharesAround(listing), wanted = Math.Max(1, around - Part(around, Fix.Ratio(654, 1000)));
             Fix missing = Fix.Ratio(wanted - held, wanted);
             Fix trend = Fix.Clamp(Fix.Ratio(book.Last - book.Average, book.Average), -Fix.Ratio(1, 5), Fix.Ratio(1, 5));
             bool buy = _rng.Chance(Fix.Clamp(Fix.Ratio(1, 2) + missing * Fix.Ratio(8, 10) + trend * Fix.Ratio(1, 4), Fix.Ratio(1, 10), Fix.Ratio(9, 10)));
@@ -230,7 +245,7 @@ namespace Tycoon.Sim.Actors
             Listing book = _exchange.Listings[listing];
             Fix trend = Fix.Ratio(book.Last - book.Average, book.Average);
             Fix size = Fix.Clamp(Fix.One + Fix.FromInt(8) * Fix.Clamp(trend, -Fix.One, Fix.One), Fix.Zero, Fix.FromInt(3));
-            Rebalance(listing, TrendFund, Part(book.Shares, Owns[TrendFund] * size), hourly * 2);
+            Rebalance(listing, TrendFund, Part(_exchange.SharesAround(listing), Owns[TrendFund] * size), hourly * 2);
         }
 
         /// <summary>
@@ -239,7 +254,7 @@ namespace Tycoon.Sim.Actors
         /// </summary>
         private void IndexOrder(int listing, long hourly)
         {
-            long all = _exchange.Listings[listing].Shares;
+            long all = _exchange.SharesAround(listing);
             long wanted = Part(all, Owns[IndexFund]) + (ForFunds == null ? 0 : ForFunds(listing));
             Rebalance(listing, IndexFund, Math.Max(0, Math.Min(Part(all, MostForFunds), wanted)), hourly);
         }
@@ -253,20 +268,21 @@ namespace Tycoon.Sim.Actors
         }
 
         /// <summary>A company with spare cash buys its own shares a little each day. They then stop existing.</summary>
-        private void BuybackOrder(int listing, long hourly)
+        private void BuybackOrder(Company company, long hourly)
         {
-            Company company = _companies.Companies[listing];
             if (company.BuybackBudget <= Money.Zero) return;
-            int trader = FirstCompany + listing;
+            int listing = company.Listing;
+            const int trader = Buybacks;
+            _exchange.SetCash(trader, company.Account);
             long last = _exchange.Listings[listing].Last;
-            Money daily = Money.Max(company.BuybackBudget * Fix.Ratio(1, BuybackDays), Money.FromUnits(100_000));
+            Money daily = Money.Max(company.BuybackBudget * Fix.Ratio(1, BuybackDays), Money.FromUnits(5_000));
             long shares = Math.Min(Money.Min(daily, company.BuybackBudget).Cents / (last / Exchange.Tick), hourly);
             Money before = _exchange.CashOf(trader);
             Send(listing, trader, true, Move(last, Hundredth), shares, false);
             long bought = _exchange.Traders[trader].SharesOf(listing);
             if (bought <= 0) return;
             _exchange.Retire(listing, trader, bought);
-            _companies.RecordBuyback(listing, bought, before - _exchange.CashOf(trader));
+            _companies.RecordBuyback(company, bought, before - _exchange.CashOf(trader));
         }
 
         // ---- Market makers ---------------------------------------------------------------------------------
@@ -275,11 +291,11 @@ namespace Tycoon.Sim.Actors
         /// Makers always offer to buy a little lower and sell a little higher. When they hold too much they shade
         /// their prices down, and when they are short they shade them up, so that someone takes it off their hands.
         /// </summary>
-        private void Quote(int listing, int maker, long hourly)
+        private void Quote(Company company, int maker, long hourly)
         {
+            int listing = company.Listing;
             Listing book = _exchange.Listings[listing];
             _exchange.CancelAll(listing, maker);
-            Company company = _companies.Companies[listing];
             Fix step = StepOf(company, book);
             long limit = hourly * 6;
             long held = _exchange.Traders[maker].SharesOf(listing) - Part(book.Shares, Owns[maker]);
@@ -299,9 +315,9 @@ namespace Tycoon.Sim.Actors
         /// <summary>Half the gap between buying and selling prices. Smaller and riskier companies have wider ones.</summary>
         private static Fix StepOf(Company company, Listing book)
         {
-            long billions = Math.Max(1, Exchange.Cost(book.Last, book.Shares).Cents / 100_000_000_000);
-            Fix size = FixMath.Sqrt(Fix.Ratio(1000, billions));
-            return company.Settings.Risk * (Fix.BasisPoints(3) + Fix.BasisPoints(1) * Fix.Min(size, Fix.FromInt(40)));
+            long millions = Math.Max(1, Exchange.Cost(book.Last, book.Shares).Cents / 100_000_000);
+            Fix size = FixMath.Sqrt(Fix.Ratio(1_000_000, millions));
+            return company.Settings.Risk * (Fix.BasisPoints(3) + Fix.BasisPoints(1) * Fix.Min(size, Fix.FromInt(60)));
         }
 
         public void Sync(StateSync s)

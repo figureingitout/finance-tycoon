@@ -11,6 +11,25 @@ namespace Tycoon.Sim.Companies
 
         public CompanySettings Settings { get; internal set; } = new CompanySettings();
 
+        /// <summary>Its place on the exchange. The same for good, also after its shares have ended.</summary>
+        public int Listing { get; internal set; } = -1;
+
+        /// <summary>Its place in the order of joining, from 0. Spreads results over the weeks.</summary>
+        public int Number { get; internal set; }
+
+        /// <summary>True for a company that is not in the era pack, so its settings are saved with the game.</summary>
+        internal bool OwnSettings;
+        public CompanyState State { get; internal set; }
+
+        /// <summary>The day its shares end, while it is failing or being bought. After that, the day they ended.</summary>
+        public GameDate Ends { get; internal set; }
+
+        /// <summary>What each share pays when the company is bought, in ten-thousandths of a dollar. 0 without a buyer.</summary>
+        public long PaidPerShare { get; internal set; }
+
+        /// <summary>The company that buys it, by its place on the exchange, or -1.</summary>
+        public int Buyer { get; internal set; } = -1;
+
         /// <summary>The company as a holder of money.</summary>
         public ActorId Actor { get; internal set; }
 
@@ -113,6 +132,12 @@ namespace Tycoon.Sim.Companies
 
         internal void Sync(StateSync s)
         {
+            Listing = s.Value("listing", Listing);
+            Number = s.Value("number", Number);
+            State = (CompanyState)s.Value("state", (int)State);
+            Ends = s.Value("ends", Ends);
+            PaidPerShare = s.Value("paid_per_share", PaidPerShare);
+            Buyer = s.Value("buyer", Buyer);
             Actor = new ActorId(s.Value("actor", Actor.Value));
             Account = new AccountId(s.Value("account", Account.Value));
             Shares = s.Value("shares", Shares);
@@ -155,6 +180,23 @@ namespace Tycoon.Sim.Companies
         }
     }
 
+    public enum CompanyState
+    {
+        Listed = 0,
+
+        /// <summary>Another company has agreed to buy it. Its shares trade until everyone is paid out.</summary>
+        BeingBought = 1,
+
+        /// <summary>It is bankrupt. Its shares trade for a few last days.</summary>
+        Failing = 2,
+
+        /// <summary>It failed, and its shares are worth nothing.</summary>
+        Failed = 3,
+
+        /// <summary>Another company bought it, and its shares were paid out.</summary>
+        Bought = 4,
+    }
+
     public enum CompanyNewsKind
     {
         /// <summary>Quarterly results. The size is profit compared with what analysts expected.</summary>
@@ -186,19 +228,32 @@ namespace Tycoon.Sim.Companies
         /// <summary>The company was added to a fund that people follow. The size is the fund's place on the exchange.</summary>
         JoinedFund = 13,
         LeftFund = 14,
+
+        /// <summary>Several cheap shares became one. The size is how many.</summary>
+        Merged = 15,
+
+        /// <summary>It cannot pay its lenders and is bankrupt.</summary>
+        Failing = 16,
+
+        /// <summary>Its shares have ended and are worth nothing.</summary>
+        Failed = 17,
+
+        /// <summary>Another company agreed to buy it. The size is what it pays above the last price.</summary>
+        BeingBought = 18,
     }
 
     public readonly struct CompanyNews
     {
-        public readonly int Company;
+        /// <summary>The company's place on the exchange.</summary>
+        public readonly int Listing;
         public readonly CompanyNewsKind Kind;
 
         /// <summary>Above zero for good news and below zero for bad.</summary>
         public readonly Fix Size;
 
-        public CompanyNews(int company, CompanyNewsKind kind, Fix size)
+        public CompanyNews(int listing, CompanyNewsKind kind, Fix size)
         {
-            Company = company;
+            Listing = listing;
             Kind = kind;
             Size = size;
         }

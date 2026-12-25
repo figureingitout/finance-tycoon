@@ -30,6 +30,8 @@ namespace Tycoon.Sim.Companies
             Good = good;
             Share = share;
         }
+
+        internal static GoodUse Sync(StateSync s, GoodUse use) => new GoodUse(s.Value("good", use.Good), s.Value("share", use.Share));
     }
 
     /// <summary>One company as it stands when the era begins. Every share is a share of yearly revenue.</summary>
@@ -86,6 +88,37 @@ namespace Tycoon.Sim.Companies
 
         /// <summary>The share of normal profit paid out as dividends.</summary>
         public Fix Payout;
+
+        /// <summary>Everything about a company that is not in the era pack.</summary>
+        internal void Sync(StateSync s)
+        {
+            Name = s.Value("name", Name);
+            Ticker = s.Value("ticker", Ticker);
+            Business = s.Value("business", Business);
+            Sector = (Sector)s.Value("sector", (int)Sector);
+            Revenue = s.Value("revenue", Revenue);
+            Materials = s.Value("materials", Materials);
+            s.List("uses", Uses, GoodUse.Sync);
+            s.List("makes", Makes, GoodUse.Sync);
+            s.List("carries", Carries, GoodUse.Sync);
+            Wages = s.Value("wages", Wages);
+            Research = s.Value("research", Research);
+            Selling = s.Value("selling", Selling);
+            Depreciation = s.Value("depreciation", Depreciation);
+            MarginGap = s.Value("margin_gap", MarginGap);
+            ExtraGrowth = s.Value("extra_growth", ExtraGrowth);
+            Cyclicality = s.Value("cyclicality", Cyclicality);
+            Risk = s.Value("risk", Risk);
+            Beta = s.Value("beta", Beta);
+            Hype = s.Value("hype", Hype);
+            Cash = s.Value("cash", Cash);
+            Debt = s.Value("debt", Debt);
+            Property = s.Value("property", Property);
+            WorkingCapital = s.Value("working_capital", WorkingCapital);
+            Shares = s.Value("shares", Shares);
+            Price = s.Value("price", Price);
+            Payout = s.Value("payout", Payout);
+        }
 
         /// <summary>The share of its business that is not making goods. What goes into goods is already counted in their recipes.</summary>
         public Fix OtherBusiness

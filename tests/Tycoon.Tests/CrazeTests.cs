@@ -26,7 +26,7 @@ public class CrazeTests
                 world.Tick();
                 foreach (GameEvent item in world.TakeEvents().Where(item => item.Kind == GameEventKind.CompanyNews))
                 {
-                    int index = item.Company.Company;
+                    int index = item.Company.Listing;
                     if (item.Company.Kind == CompanyNewsKind.CrazeBegan)
                     {
                         began++;
