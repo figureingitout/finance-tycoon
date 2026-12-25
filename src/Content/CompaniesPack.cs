@@ -63,6 +63,7 @@ namespace Tycoon.Content
                 {
                     foreach (GoodShare use in GoodsPack.Shares(item, "uses", goods, 0.90m)) c.Uses.Add(new GoodUse(use.Good, use.Share));
                     foreach (GoodShare made in GoodsPack.Shares(item, "makes", goods, 1m)) c.Makes.Add(new GoodUse(made.Good, made.Share));
+                    ReadCarries(item, goods.Freight, c);
                     Money materials = c.Revenue * (c.Materials * c.OtherBusiness);
                     foreach (GoodUse use in c.Uses) goods.Goods[use.Good].CompanyUse += materials * use.Share;
                 }
@@ -81,7 +82,26 @@ namespace Tycoon.Content
                 all.Companies.Add(c);
             }
             file.RejectUnknownFields();
+            if (goods != null)
+            {
+                foreach (FreightWay way in goods.Freight.Ways) if (!ids.Contains(way.Carrier)) file.Problem("companies", "has no \"" + way.Carrier + "\", which carries goods by " + way.Id);
+                if (!ids.Contains(goods.Freight.Keeper)) file.Problem("companies", "has no \"" + goods.Freight.Keeper + "\", which keeps goods");
+            }
             return all;
+        }
+
+        /// <summary>Such as { "rail": 0.3 } or { "storage": 0.3 }.</summary>
+        private static void ReadCarries(FieldReader item, FreightSettings freight, CompanySettings company)
+        {
+            FieldReader? group = item.Has("carries") ? item.Section("carries") : null;
+            if (group == null) return;
+            foreach (string id in group.Names())
+            {
+                int way = id == "storage" ? freight.Ways.Count : freight.Find(id);
+                Fix share = group.Rate(id, 0.0001m, 1m);
+                if (way < 0) group.Problem(id, "is not one of the ways to carry goods, or storage");
+                else company.Carries.Add(new GoodUse(way, share));
+            }
         }
     }
 }

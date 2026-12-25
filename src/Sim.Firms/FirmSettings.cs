@@ -20,6 +20,12 @@ namespace Tycoon.Sim.Firms
         /// <summary>The good it makes, or -1 when it sells something that is not followed one by one.</summary>
         public int Good = -1;
 
+        /// <summary>The way it carries goods for others, or -1.</summary>
+        public int Way = -1;
+
+        /// <summary>True when it keeps goods for others.</summary>
+        public bool Stores;
+
         /// <summary>The normal price of one unit. For a good it is the good's own price.</summary>
         public Money Price;
 

@@ -107,7 +107,8 @@ namespace Tycoon.Content
                 file = PlainName(list, "tax");
                 if (file != null) tax = TaxPack.Read(files, file, problems);
                 file = PlainName(list, "goods");
-                GoodsSettings? goods = file == null ? null : GoodsPack.Read(files, file, problems);
+                string? freight = PlainName(list, "freight");
+                GoodsSettings? goods = file == null || freight == null ? null : GoodsPack.Read(files, file, freight, problems);
                 file = PlainName(list, "businesses");
                 if (file != null && goods != null) firms = FirmsPack.Read(files, file, goods, problems);
                 file = PlainName(list, "companies");

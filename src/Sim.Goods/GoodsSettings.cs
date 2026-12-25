@@ -70,6 +70,15 @@ namespace Tycoon.Sim.Goods
         /// <summary>What it costs to move to another region, as a share of the price.</summary>
         public Fix Freight;
 
+        /// <summary>How it gets to other regions.</summary>
+        public GoodMoves Moves;
+
+        /// <summary>Tons that one unit counts for when it is carried or stored.</summary>
+        public Fix Weight;
+
+        /// <summary>The share that is lost in a year in store.</summary>
+        public Fix Spoils;
+
         /// <summary>The share made in each region.</summary>
         public List<Fix> MadeIn { get; } = new List<Fix>();
     }
@@ -87,6 +96,7 @@ namespace Tycoon.Sim.Goods
         public List<RegionSettings> Regions { get; } = new List<RegionSettings>();
         public List<GoodsGroup> Groups { get; } = new List<GoodsGroup>();
         public List<GoodSettings> Goods { get; } = new List<GoodSettings>();
+        public FreightSettings Freight { get; set; } = new FreightSettings();
 
         public int Find(string id) => Goods.FindIndex(good => good.Id == id);
         public int FindRegion(string id) => Regions.FindIndex(region => region.Id == id);

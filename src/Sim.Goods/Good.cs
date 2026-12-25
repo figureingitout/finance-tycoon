@@ -46,6 +46,12 @@ namespace Tycoon.Sim.Goods
         public long TotalImported { get; internal set; }
         public long TotalExported { get; internal set; }
 
+        /// <summary>What traders have on the way.</summary>
+        public long OnTheWay { get; internal set; }
+
+        /// <summary>What people have bought to keep, in storage or on the way.</summary>
+        public long Kept { get; internal set; }
+
         /// <summary>The next day on which a big price move may be news again.</summary>
         internal GameDate QuietUntil;
 
@@ -64,7 +70,7 @@ namespace Tycoon.Sim.Goods
         }
 
         /// <summary>Zero as long as every unit is accounted for.</summary>
-        public long Missing => Opening + TotalMade + TotalImported - TotalUsed - TotalExported - Stock;
+        public long Missing => Opening + TotalMade + TotalImported - TotalUsed - TotalExported - Stock - OnTheWay - Kept;
 
         internal void Record(long price, bool endOfWeek)
         {
@@ -92,6 +98,7 @@ namespace Tycoon.Sim.Goods
             TotalUsed = s.Value("total_used", TotalUsed);
             TotalImported = s.Value("total_imported", TotalImported);
             TotalExported = s.Value("total_exported", TotalExported);
+            Kept = s.Value("kept", Kept);
             QuietUntil = s.Value("quiet_until", QuietUntil);
             SyncChanges(s, "days", _days);
             SyncChanges(s, "weeks", _weeks);
@@ -122,6 +129,9 @@ namespace Tycoon.Sim.Goods
 
         /// <summary>The price moved a lot in three months.</summary>
         BigMove = 2,
+
+        /// <summary>Something blocks a route. The good is -1 and the region is the route.</summary>
+        RouteTrouble = 3,
     }
 
     public readonly struct GoodsNews

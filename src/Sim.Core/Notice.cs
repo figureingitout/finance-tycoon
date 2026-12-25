@@ -39,6 +39,12 @@ namespace Tycoon.Sim.Core
 
         /// <summary>News about a good. Nobody gets a notice of it; it only sorts the news.</summary>
         Goods = 11,
+
+        /// <summary>Goods that the person keeps or has on the way.</summary>
+        Storage = 12,
+
+        /// <summary>News about a route. Nobody gets a notice of it; it only sorts the news.</summary>
+        Freight = 13,
     }
 
     /// <summary>Something that happened to one person, in words ready to show. The simulation never reads these back.</summary>

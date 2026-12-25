@@ -179,6 +179,33 @@ namespace Tycoon.Sim.World
         }
     }
 
+    /// <summary>Buys some days of a material in another region and has it brought.</summary>
+    public sealed class OrderMaterials : FirmCommand
+    {
+        public OrderMaterials(int firm, string good, string from, string way, int days) : base(firm)
+        {
+            Good = good;
+            From = from;
+            Way = way;
+            Days = days;
+        }
+
+        public string Good { get; private set; }
+        public string From { get; private set; }
+        public string Way { get; private set; }
+        public int Days { get; private set; }
+        public override string Kind => "order_materials";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            Good = s.Value("good", Good);
+            From = s.Value("from", From);
+            Way = s.Value("way", Way);
+            Days = s.Value("days", Days);
+        }
+    }
+
     /// <summary>Orders more places of work.</summary>
     public sealed class OpenFirmSites : FirmCommand
     {

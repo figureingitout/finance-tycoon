@@ -1,0 +1,96 @@
+using System;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
+using Tycoon.Sim.Goods;
+using Tycoon.Sim.Life;
+
+namespace Tycoon.Sim.World
+{
+    /// <summary>Goods that people keep and send themselves.</summary>
+    public sealed partial class GameWorld
+    {
+        private StorageOffice? _storage;
+
+        public StorageOffice Storage => _storage ?? throw new InvalidOperationException("This world has no goods.");
+
+        private void OpenStorage() => _storage = new StorageOffice(Goods, _firms, _ledger, OutsideAccount);
+
+        private void SyncStorage(StateSync s)
+        {
+            bool open = s.Value("open", _storage != null);
+            if (open) Storage.Sync(s);
+        }
+
+        /// <summary>What a person's stored goods and loads would bring today.</summary>
+        public Money GoodsWorth(Person person) => _storage == null ? Money.Zero : _storage.WorthOf(person.Actor);
+
+        private void StepStorage()
+        {
+            if (_storage == null || Hour != GoodsHour) return;
+            _storage.StepDay(Today);
+            HandleStorageEvents();
+        }
+
+        /// <summary>Tells everyone with a load on a blocked route that it will be late.</summary>
+        private void TellAboutDelay(Route route)
+        {
+            foreach (Shipment load in Goods.Sent)
+            {
+                if (load.Route != route.Index || !(load.Owner is ActorId owner)) continue;
+                Tell(owner, NoticeKind.Urgent, "Your " + Goods.Settings.Goods[load.Good].Name.ToLowerInvariant() + " for " + Goods.Settings.Regions[Goods.HeadedFor(load)].Name + " will be " + route.Delay + " days late. It should arrive " + load.Arrives.Words + ".", NoticeTopic.Storage);
+            }
+        }
+
+        private void HandleStorageEvents()
+        {
+            foreach (StorageEvent item in Storage.Events)
+            {
+                Person person = _life.PersonOf(item.Owner);
+                _taxes.FileOf(item.Owner).Year.ShortGains += item.Taxed;
+                string region = Goods.Settings.Regions[item.Region].Name;
+                string good = item.Good < 0 ? "" : Goods.Settings.Goods[item.Good].Name;
+                switch (item.Kind)
+                {
+                    case StorageEventKind.Arrived:
+                        Tell(item.Owner, NoticeKind.Info, "Your " + good.ToLowerInvariant() + " arrived in " + region + ". It would sell for " + item.Amount + " there.", NoticeTopic.Storage);
+                        break;
+                    case StorageEventKind.RentPaid:
+                        if (item.Amount > Money.Zero) Tell(item.Owner, NoticeKind.Quiet, "Storage in " + region + " for the past month.", NoticeTopic.Storage, -item.Amount);
+                        break;
+                    case StorageEventKind.SoldForRent:
+                        Tell(item.Owner, NoticeKind.Urgent, "You could not pay for storage in " + region + ", so your " + good.ToLowerInvariant() + " was sold for " + item.Amount + ".", NoticeTopic.Storage, item.Amount);
+                        break;
+                    case StorageEventKind.Unpaid:
+                        _life.AddBusinessDebt(person, item.Amount, _macro.BaseRate + Fix.Ratio(6, 100), Today);
+                        Tell(item.Owner, NoticeKind.Urgent, "You still owe " + item.Amount + " for storage in " + region + ". It is now a debt, paid off each month.", NoticeTopic.Storage);
+                        break;
+                }
+            }
+            Storage.Events.Clear();
+        }
+
+        private CommandCode ApplyToStorage(Person person, StorageCommand command, out string message)
+        {
+            if (_storage == null)
+            {
+                message = "There are no goods to trade in this game.";
+                return CommandCode.NotAvailable;
+            }
+            GoodsSettings all = Goods.Settings;
+            int good = all.Find(command.Good), region = all.FindRegion(command.Region);
+            FirmOutcome outcome;
+            switch (command)
+            {
+                case BuyGoods c: outcome = _storage.Buy(person.Actor, person.Cash, good, region, c.Amount, out message); break;
+                case SellGoods c: outcome = _storage.Sell(person.Actor, good, region, c.Amount, out message); break;
+                case SendGoods c: outcome = _storage.Send(person.Actor, person.Cash, good, region, all.FindRegion(c.To), all.Freight.Find(c.Way), c.Amount, Today, out message); break;
+                default:
+                    message = "This version of the game does not know that action.";
+                    return CommandCode.UnknownCommand;
+            }
+            HandleStorageEvents();
+            AnnounceNotices();
+            return CodeOf(outcome);
+        }
+    }
+}

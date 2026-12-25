@@ -262,7 +262,7 @@ namespace Tycoon.Sim.Firms
             Money cash = CashOf(firm);
             if (cash > Money.Zero) _ledger.Transfer(firm.Account, _outside, cash);
             Events.Add(new FirmEvent(firm, FirmEventKind.Sold, price, price - Basis(firm)));
-            _firms.Remove(firm);
+            Remove(firm);
         }
 
         // ---- What an owner can do --------------------------------------------------------------------------
@@ -567,6 +567,76 @@ namespace Tycoon.Sim.Firms
             firm.Current.AddedStock += cost;
             message = "Bought " + days + " days of " + _goods.Settings.Goods[good].Name.ToLowerInvariant() + " for " + cost + ".";
             return FirmOutcome.Done;
+        }
+
+        /// <summary>Buys some days of a material in another region and has it brought here.</summary>
+        public FirmOutcome Order(Firm firm, int good, int from, int way, int days, GameDate today, out string message)
+        {
+            int input = InputOf(firm, good);
+            if (input < 0 || days < 1 || days > 365)
+            {
+                message = "Choose something the business uses, for 1 to 365 days.";
+                return FirmOutcome.OutOfRange;
+            }
+            Route? route = from < 0 || way < 0 ? null : _goods.FindRoute(way, from, firm.Region);
+            GoodSettings item = _goods.Settings.Goods[good];
+            if (route == null || item.Moves != GoodMoves.Loads)
+            {
+                message = route == null ? "There is no such route." : item.Name + " cannot be sent.";
+                return FirmOutcome.NotAvailable;
+            }
+            FirmStock stock = firm.Stocks[input];
+            long amount = checked(DailyNeed(firm, input) * days);
+            if ((stock.Amount + stock.Coming) / 1_000 + amount > DailyNeed(firm, input) * 400)
+            {
+                message = "There is no room for more than about a year of materials.";
+                return FirmOutcome.OutOfRange;
+            }
+            if (!_goods.Fits(route, good, amount))
+            {
+                message = "That is more than the route can take for one customer in a day. Order less, or go another way.";
+                return FirmOutcome.OutOfRange;
+            }
+            Money trip = _goods.CostToSend(good, route, amount), cost = _goods.CostOf(good, from, amount) + trip;
+            if (cost > CashOf(firm))
+            {
+                message = "That costs " + cost + ", and the business has " + CashOf(firm) + ".";
+                return FirmOutcome.NotEnoughMoney;
+            }
+            _goods.Buy(good, from, amount);
+            _ledger.Transfer(firm.Account, _outside, cost);
+            firm.Current.AddedStock += cost;
+            firm.OnTheWay += cost;
+            stock.Coming += amount * 1_000;
+            Shipment load = _goods.Send(good, route, from, amount, firm.Owner!.Value, firm.OwnerAccount.Value, firm.Number, Book(firm.Owner.Value, way, from, firm.Region, trip), cost, today);
+            message = "Ordered " + days + " days of " + item.Name.ToLowerInvariant() + " for " + cost + ". Arrives " + load.Arrives.Words + ".";
+            return FirmOutcome.Done;
+        }
+
+        /// <summary>A load for a business has arrived.</summary>
+        internal void Receive(Shipment load)
+        {
+            Firm? firm = Find(load.Firm);
+            if (firm == null) return;
+            FirmStock stock = firm.Stocks[InputOf(firm, load.Good)];
+            stock.Coming -= load.Amount * 1_000;
+            stock.Amount += load.Amount * 1_000;
+            stock.Value += load.Cost;
+            firm.OnTheWay -= load.Cost;
+            Events.Add(new FirmEvent(firm, FirmEventKind.LoadArrived, load.Cost, default, load.Good));
+        }
+
+        /// <summary>Gives a load to one of the owner's own carriers, at the going price. Returns its number, or zero when there is none.</summary>
+        internal int Book(ActorId owner, int way, int from, int to, Money price)
+        {
+            foreach (Firm firm in _firms)
+            {
+                if (firm.Owner != owner || firm.Kind.Way != way || (firm.Region != from && firm.Region != to)) continue;
+                Money unit = firm.Kind.Price * UsualPrice(firm.Kind, firm.Region);
+                firm.Booked += WideMath.MulDiv(price.Cents, 1_000, Math.Max(1, unit.Cents));
+                return firm.Number;
+            }
+            return 0;
         }
 
         // ---- Sites and endings -----------------------------------------------------------------------------
