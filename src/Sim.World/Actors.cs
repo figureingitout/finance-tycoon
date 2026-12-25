@@ -46,15 +46,11 @@ namespace Tycoon.Sim.World
             return (int)id.Value;
         }
 
-        public void WriteTo(StateHasher hash)
+        public void Sync(StateSync s)
         {
-            hash.Write((long)_names.Count);
-            for (int i = 0; i < _names.Count; i++)
-            {
-                hash.Write(_names[i]);
-                hash.Write((long)_roles[i]);
-                hash.Write(_lastNumber[i]);
-            }
+            s.List("names", _names, (x, name) => x.Value("name", name));
+            s.List("roles", _roles, (x, role) => (Role)x.Value("role", (int)role));
+            s.List("last_numbers", _lastNumber, (x, number) => x.Value("number", number));
         }
     }
 }

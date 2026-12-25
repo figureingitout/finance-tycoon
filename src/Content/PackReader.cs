@@ -125,6 +125,53 @@ namespace Tycoon.Content
             return null;
         }
 
+        public bool Has(string field)
+        {
+            _used.Add(field);
+            return _object[field] != null;
+        }
+
+        /// <summary>A list of { } groups.</summary>
+        public List<FieldReader> Items(string field, int fewest, int most)
+        {
+            var items = new List<FieldReader>();
+            JToken? token = Take(field);
+            if (token == null) return items;
+            if (!(token is JArray array))
+            {
+                Report(token, field, "must be a list in [ ]");
+                return items;
+            }
+            if (array.Count < fewest || array.Count > most) Report(token, field, "must have from " + fewest + " to " + most + " entries, but has " + array.Count);
+            for (int i = 0; i < array.Count; i++)
+            {
+                if (array[i] is JObject found) items.Add(new FieldReader(_file, Full(field) + "[" + i + "].", found, _problems));
+                else Report(array[i], field, "must hold only { } groups");
+            }
+            return items;
+        }
+
+        public bool Flag(string field)
+        {
+            JToken? token = Take(field);
+            if (token == null) return false;
+            if (token.Type == JTokenType.Boolean) return token.Value<bool>();
+            Report(token, field, "must be true or false");
+            return false;
+        }
+
+        /// <summary>An ID, which must be new in <paramref name="seen"/>.</summary>
+        public string NewId(string field, ICollection<string> seen)
+        {
+            string id = Text(field);
+            if (id.Length == 0) return id;
+            if (!System.Text.RegularExpressions.Regex.IsMatch(id, "^[a-z][a-z0-9_]{0,39}$"))
+                Problem(field, "must be 1 to 40 lowercase letters, numbers or underscores, starting with a letter");
+            else if (seen.Contains(id)) Problem(field, "is \"" + id + "\", which is already used above");
+            else seen.Add(id);
+            return id;
+        }
+
         public string Text(string field)
         {
             JToken? token = Take(field);

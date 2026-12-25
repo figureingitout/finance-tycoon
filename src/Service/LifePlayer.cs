@@ -1,0 +1,115 @@
+using System;
+using System.Collections.Generic;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Life;
+using Tycoon.Sim.World;
+
+namespace Tycoon.Service
+{
+    public enum PlayStyle
+    {
+        /// <summary>Never does anything after the first job. The game must stay playable.</summary>
+        Idle = 1,
+
+        /// <summary>Spends whatever comes in, never plans and ignores tax bills.</summary>
+        Careless = 2,
+
+        /// <summary>Works, changes jobs now and then, and lives within their means.</summary>
+        Average = 3,
+
+        /// <summary>Studies, does side work, climbs quickly and keeps costs low.</summary>
+        Skilled = 4,
+    }
+
+    /// <summary>
+    /// A simple computer player, used to check balance over many games. It decides once a week and acts only
+    /// through commands, like anyone else.
+    /// </summary>
+    public sealed class LifePlayer
+    {
+        private readonly GameWorld _world;
+        private readonly PlayStyle _style;
+
+        public LifePlayer(GameWorld world, PlayStyle style)
+        {
+            _world = world;
+            _style = style;
+        }
+
+        /// <summary>The day the first brokerage account was opened, if it has been.</summary>
+        public GameDate? BrokerageOpened { get; private set; }
+
+        /// <summary>Call after each tick.</summary>
+        public void Act()
+        {
+            if (_world.Hour != 12 || (_world.Today.Weekday != 2 && _world.CurrentTick > GameClock.TicksPerDay)) return;
+            Person me = _world.PlayerPerson;
+            if (me.Job.Length == 0 && me.Applications.Count == 0) Submit(new ApplyForJob(SafeJob()));
+            if (_style == PlayStyle.Idle) return;
+
+            LookForBetterJob(me);
+            if (!me.HasBrokerage && Cash > _world.Life.Settings.BrokerageMinimum + _world.Life.MonthlySpending(me) * Fix.Ratio(1, 2)
+                && Submit(new OpenBrokerage(_world.Life.Settings.BrokerageMinimum)))
+                BrokerageOpened = _world.Today;
+            if (_style == PlayStyle.Careless) LiveLarge(me);
+            else Plan(me);
+        }
+
+        private Money Cash => _world.GetAccount(_world.PlayerCash).Balance;
+
+        private void LookForBetterJob(Person me)
+        {
+            if (_style != PlayStyle.Skilled && _world.Today.Day > 7) return;
+            JobInfo? best = null;
+            Money bestValue = Money.Zero;
+            foreach (JobInfo job in _world.Life.Settings.Jobs)
+            {
+                if (job.Id == me.Job || me.TurnedDown.Exists(x => x.Job == job.Id) || me.Applications.Exists(x => x.Job == job.Id)) continue;
+                Fix chance = _world.Life.OfferChance(me, job);
+                Money pay = _world.Life.OfferedPay(me, job);
+                if (pay < me.YearlyPay * Fix.Ratio(108, 100) || chance < Fix.Ratio(_style == PlayStyle.Skilled ? 10 : 35, 100)) continue;
+                Money value = pay * chance;
+                if (value <= bestValue) continue;
+                best = job;
+                bestValue = value;
+            }
+            if (best != null) Submit(new ApplyForJob(best.Id));
+        }
+
+        private void LiveLarge(Person me)
+        {
+            List<LivingKind> living = _world.Life.Settings.Living;
+            for (int i = 0; i < living.Count; i++)
+            {
+                int now = living[i].Options.FindIndex(x => x.Id == me.Living[i]);
+                if (now + 1 < living[i].Options.Count) Submit(new ChooseLiving(living[i].Id, living[i].Options[now + 1].Id));
+            }
+        }
+
+        private void Plan(Person me)
+        {
+            if (_style == PlayStyle.Average)
+            {
+                if (_world.Taxes.FileOf(_world.Player).Bills.Count > 0) Submit(new PayTaxes());
+                return;
+            }
+            if (!_world.Taxes.FileOf(_world.Player).SetAside) Submit(new SetTaxSaving(true));
+            if (me.Course.Length == 0)
+            {
+                foreach (CourseInfo course in _world.Life.Settings.Courses)
+                {
+                    if (me.FinishedCourses.Contains(course.Id) || (course.Credential.Length > 0 && me.Credentials.Contains(course.Credential))) continue;
+                    if (Cash < course.Cost * _world.Macro.PriceLevel + _world.Life.MonthlySpending(me)) continue;
+                    if (Submit(new StartCourse(course.Id, 12))) break;
+                }
+            }
+            int free = LifeEngine.MostWeeklyHours - _world.Life.PlannedHours(me);
+            if (me.SideJobs.Count == 0 && free > 14) Submit(new PlanSideWork(_world.Life.Settings.SideWork[0].Id, Math.Min(12, free)));
+        }
+
+        private string SafeJob() => _world.Life.Settings.Jobs.Find(job => job.AlwaysHires)!.Id;
+
+        private bool Submit(Command command) =>
+            _world.Submit(_world.Player, _world.Actors.LastNumber(_world.Player) + 1, command).Accepted;
+    }
+}

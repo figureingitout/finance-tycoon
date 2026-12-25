@@ -7,8 +7,10 @@
     <Project Path="src/Service/Service.csproj" />
     <Project Path="src/Sim.Core/Sim.Core.csproj" />
     <Project Path="src/Sim.Ledger/Sim.Ledger.csproj" />
+    <Project Path="src/Sim.Life/Sim.Life.csproj" />
     <Project Path="src/Sim.Macro/Sim.Macro.csproj" />
     <Project Path="src/Sim.Markets/Sim.Markets.csproj" />
+    <Project Path="src/Sim.Tax/Sim.Tax.csproj" />
     <Project Path="src/Sim.World/Sim.World.csproj" />
   </Folder>
   <Folder Name="/tests/">

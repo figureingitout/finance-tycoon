@@ -1,6 +1,7 @@
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Ledger;
 using Tycoon.Sim.Macro;
+using Tycoon.Sim.Tax;
 
 namespace Tycoon.Sim.World
 {
@@ -10,9 +11,40 @@ namespace Tycoon.Sim.World
     /// </summary>
     public abstract class Command
     {
-        /// <summary>A stable name used in logs and replay files.</summary>
+        /// <summary>A stable name used in logs, saves and replay files. Never change one after release.</summary>
         public abstract string Kind { get; }
-        public abstract void WriteTo(StateHasher hash);
+
+        /// <summary>Lists the command's fields once, for the log's fingerprint and for reading and writing files.</summary>
+        public abstract void Sync(StateSync s);
+
+        /// <summary>Returns an empty command of the given kind, or null if this version does not know it.</summary>
+        public static Command? Create(string kind)
+        {
+            switch (kind)
+            {
+                case "transfer_money": return new TransferMoney(default, default, default);
+                case "set_base_rate": return new SetBaseRate(default);
+                case "set_rate_policy": return new SetRatePolicy(false);
+                case "trigger_macro_shock": return new TriggerMacroShock(default, default);
+                case "set_tax_rate": return new SetTaxRate(default, 0, default);
+                case "apply_for_job": return new ApplyForJob("");
+                case "quit_job": return new QuitJob();
+                case "work_shift": return new WorkShift("");
+                case "plan_side_work": return new PlanSideWork("", 0);
+                case "start_course": return new StartCourse("", 0);
+                case "set_study_hours": return new SetStudyHours(0);
+                case "drop_course": return new DropCourse();
+                case "choose_living": return new ChooseLiving("", "");
+                case "set_retirement_share": return new SetRetirementShare(default);
+                case "withdraw_retirement": return new WithdrawRetirement(default);
+                case "set_accountant": return new SetAccountant(false);
+                case "set_tax_saving": return new SetTaxSaving(false);
+                case "pay_taxes": return new PayTaxes();
+                case "pay_debt": return new PayDebt(0, default);
+                case "open_brokerage": return new OpenBrokerage(default);
+                default: return null;
+            }
+        }
     }
 
     public sealed class TransferMoney : Command
@@ -24,16 +56,16 @@ namespace Tycoon.Sim.World
             Amount = amount;
         }
 
-        public AccountId From { get; }
-        public AccountId To { get; }
-        public Money Amount { get; }
+        public AccountId From { get; private set; }
+        public AccountId To { get; private set; }
+        public Money Amount { get; private set; }
         public override string Kind => "transfer_money";
 
-        public override void WriteTo(StateHasher hash)
+        public override void Sync(StateSync s)
         {
-            hash.Write((long)From.Value);
-            hash.Write((long)To.Value);
-            hash.Write(Amount);
+            From = new AccountId(s.Value("from", From.Value));
+            To = new AccountId(s.Value("to", To.Value));
+            Amount = s.Value("cents", Amount);
         }
     }
 
@@ -41,18 +73,18 @@ namespace Tycoon.Sim.World
     public sealed class SetBaseRate : Command
     {
         public SetBaseRate(Fix rate) { Rate = rate; }
-        public Fix Rate { get; }
+        public Fix Rate { get; private set; }
         public override string Kind => "set_base_rate";
-        public override void WriteTo(StateHasher hash) => hash.Write(Rate);
+        public override void Sync(StateSync s) => Rate = s.Value("rate", Rate);
     }
 
     /// <summary>Central Bank only.</summary>
     public sealed class SetRatePolicy : Command
     {
         public SetRatePolicy(bool automatic) { Automatic = automatic; }
-        public bool Automatic { get; }
+        public bool Automatic { get; private set; }
         public override string Kind => "set_rate_policy";
-        public override void WriteTo(StateHasher hash) => hash.Write(Automatic);
+        public override void Sync(StateSync s) => Automatic = s.Value("automatic", Automatic);
     }
 
     /// <summary>Admin only.</summary>
@@ -64,15 +96,201 @@ namespace Tycoon.Sim.World
             Size = size;
         }
 
-        public MacroShockKind Shock { get; }
-        public Fix Size { get; }
+        public MacroShockKind Shock { get; private set; }
+        public Fix Size { get; private set; }
         public override string Kind => "trigger_macro_shock";
 
-        public override void WriteTo(StateHasher hash)
+        public override void Sync(StateSync s)
         {
-            hash.Write((long)Shock);
-            hash.Write(Size);
+            Shock = (MacroShockKind)s.Value("shock", (int)Shock);
+            Size = s.Value("size", Size);
         }
+    }
+
+    /// <summary>Central Bank and admins only. Applies to everyone.</summary>
+    public sealed class SetTaxRate : Command
+    {
+        public SetTaxRate(TaxRateKind tax, int bracket, Fix rate)
+        {
+            Tax = tax;
+            Bracket = bracket;
+            Rate = rate;
+        }
+
+        public TaxRateKind Tax { get; private set; }
+
+        /// <summary>Which bracket, counting from 0, for taxes that have brackets.</summary>
+        public int Bracket { get; private set; }
+        public Fix Rate { get; private set; }
+        public override string Kind => "set_tax_rate";
+
+        public override void Sync(StateSync s)
+        {
+            Tax = (TaxRateKind)s.Value("tax", (int)Tax);
+            Bracket = s.Value("bracket", Bracket);
+            Rate = s.Value("rate", Rate);
+        }
+    }
+
+    public sealed class ApplyForJob : Command
+    {
+        public ApplyForJob(string job) { Job = job; }
+        public string Job { get; private set; }
+        public override string Kind => "apply_for_job";
+        public override void Sync(StateSync s) => Job = s.Value("job", Job);
+    }
+
+    public sealed class QuitJob : Command
+    {
+        public override string Kind => "quit_job";
+        public override void Sync(StateSync s) { }
+    }
+
+    /// <summary>One tap, one shift, paid at once.</summary>
+    public sealed class WorkShift : Command
+    {
+        public WorkShift(string work) { Work = work; }
+        public string Work { get; private set; }
+        public override string Kind => "work_shift";
+        public override void Sync(StateSync s) => Work = s.Value("work", Work);
+    }
+
+    public sealed class PlanSideWork : Command
+    {
+        public PlanSideWork(string work, int weeklyHours)
+        {
+            Work = work;
+            WeeklyHours = weeklyHours;
+        }
+
+        public string Work { get; private set; }
+        public int WeeklyHours { get; private set; }
+        public override string Kind => "plan_side_work";
+
+        public override void Sync(StateSync s)
+        {
+            Work = s.Value("work", Work);
+            WeeklyHours = s.Value("weekly_hours", WeeklyHours);
+        }
+    }
+
+    public sealed class StartCourse : Command
+    {
+        public StartCourse(string course, int weeklyHours)
+        {
+            Course = course;
+            WeeklyHours = weeklyHours;
+        }
+
+        public string Course { get; private set; }
+        public int WeeklyHours { get; private set; }
+        public override string Kind => "start_course";
+
+        public override void Sync(StateSync s)
+        {
+            Course = s.Value("course", Course);
+            WeeklyHours = s.Value("weekly_hours", WeeklyHours);
+        }
+    }
+
+    public sealed class SetStudyHours : Command
+    {
+        public SetStudyHours(int weeklyHours) { WeeklyHours = weeklyHours; }
+        public int WeeklyHours { get; private set; }
+        public override string Kind => "set_study_hours";
+        public override void Sync(StateSync s) => WeeklyHours = s.Value("weekly_hours", WeeklyHours);
+    }
+
+    public sealed class DropCourse : Command
+    {
+        public override string Kind => "drop_course";
+        public override void Sync(StateSync s) { }
+    }
+
+    public sealed class ChooseLiving : Command
+    {
+        public ChooseLiving(string living, string option)
+        {
+            Living = living;
+            Option = option;
+        }
+
+        public string Living { get; private set; }
+        public string Option { get; private set; }
+        public override string Kind => "choose_living";
+
+        public override void Sync(StateSync s)
+        {
+            Living = s.Value("living", Living);
+            Option = s.Value("option", Option);
+        }
+    }
+
+    public sealed class SetRetirementShare : Command
+    {
+        public SetRetirementShare(Fix share) { Share = share; }
+        public Fix Share { get; private set; }
+        public override string Kind => "set_retirement_share";
+        public override void Sync(StateSync s) => Share = s.Value("share", Share);
+    }
+
+    public sealed class WithdrawRetirement : Command
+    {
+        public WithdrawRetirement(Money amount) { Amount = amount; }
+        public Money Amount { get; private set; }
+        public override string Kind => "withdraw_retirement";
+        public override void Sync(StateSync s) => Amount = s.Value("cents", Amount);
+    }
+
+    public sealed class SetAccountant : Command
+    {
+        public SetAccountant(bool hired) { Hired = hired; }
+        public bool Hired { get; private set; }
+        public override string Kind => "set_accountant";
+        public override void Sync(StateSync s) => Hired = s.Value("hired", Hired);
+    }
+
+    /// <summary>The one-tap "set aside for taxes" switch.</summary>
+    public sealed class SetTaxSaving : Command
+    {
+        public SetTaxSaving(bool on) { On = on; }
+        public bool On { get; private set; }
+        public override string Kind => "set_tax_saving";
+        public override void Sync(StateSync s) => On = s.Value("on", On);
+    }
+
+    public sealed class PayTaxes : Command
+    {
+        public override string Kind => "pay_taxes";
+        public override void Sync(StateSync s) { }
+    }
+
+    public sealed class PayDebt : Command
+    {
+        public PayDebt(int debt, Money amount)
+        {
+            Debt = debt;
+            Amount = amount;
+        }
+
+        /// <summary>Position in the person's list of debts.</summary>
+        public int Debt { get; private set; }
+        public Money Amount { get; private set; }
+        public override string Kind => "pay_debt";
+
+        public override void Sync(StateSync s)
+        {
+            Debt = s.Value("debt", Debt);
+            Amount = s.Value("cents", Amount);
+        }
+    }
+
+    public sealed class OpenBrokerage : Command
+    {
+        public OpenBrokerage(Money deposit) { Deposit = deposit; }
+        public Money Deposit { get; private set; }
+        public override string Kind => "open_brokerage";
+        public override void Sync(StateSync s) => Deposit = s.Value("cents", Deposit);
     }
 
     public enum CommandCode
@@ -88,6 +306,10 @@ namespace Tycoon.Sim.World
         OutOfRange = 8,
         UnknownCommand = 9,
         SameAccount = 10,
+        NotEnoughTime = 11,
+
+        /// <summary>It makes no sense right now, such as leaving a job you do not have.</summary>
+        NotAvailable = 12,
     }
 
     public readonly struct CommandResult

@@ -1,0 +1,378 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
+using Tycoon.Service;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.World;
+using Xunit;
+
+namespace Tycoon.Tests;
+
+public class SaveTests
+{
+    private const string Folder = "saves";
+
+    /// <summary>A disk in memory that can lose power after any number of steps.</summary>
+    private sealed class FakeDisk : ISaveDisk
+    {
+        public readonly Dictionary<string, byte[]> Files = new();
+        public int StepsUntilPowerCut = int.MaxValue;
+
+        public byte[]? Read(string path) => Files.TryGetValue(path, out byte[]? bytes) ? bytes : null;
+
+        public void Write(string path, byte[] bytes)
+        {
+            if (StepsUntilPowerCut == 1) Files[path] = bytes[..(bytes.Length / 2)];
+            Step();
+            Files[path] = bytes;
+        }
+
+        public void Move(string from, string to)
+        {
+            Step();
+            Files[to] = Files[from];
+            Files.Remove(from);
+        }
+
+        public void Delete(string path)
+        {
+            Step();
+            Files.Remove(path);
+        }
+
+        private void Step()
+        {
+            if (--StepsUntilPowerCut <= 0) throw new IOException("The power went out.");
+        }
+    }
+
+    private static LocalGameService NewGame(ulong seed = 5, RunRules? rules = null) => new(seed, TestPack.Modern, rules);
+
+    private static string Slot(string ending) => Path.Combine(Folder, "slot-1" + ending);
+
+    /// <summary>If a field were left out of saving, the copy would drift apart from the original.</summary>
+    [Fact]
+    public void A_loaded_game_is_identical_and_stays_identical()
+    {
+        foreach (ulong seed in new ulong[] { 1, 2, 3, 4 })
+        {
+            GameWorld world = ScriptedRun.Play(seed, TestPack.Modern.Settings, 6);
+            byte[] bytes = SaveFile.Create(new SaveHeader { EraId = "modern" }, world, false).ToBytes();
+            GameWorld loaded = SaveFile.FromBytes(bytes).Restore(TestPack.Modern);
+            Assert.Equal(world.ModuleHashes(), loaded.ModuleHashes());
+            Assert.Equal(world.Log.Count, loaded.Log.Count);
+            for (int i = 0; i < 24 * 500; i++)
+            {
+                world.Tick();
+                loaded.Tick();
+                if (i % 900 != 0) continue;
+                var shift = new WorkShift("delivery");
+                Assert.Equal(world.Submit(world.Player, 100_000 + i, shift).Code, loaded.Submit(loaded.Player, 100_000 + i, shift).Code);
+            }
+            Assert.Equal(world.ModuleHashes(), loaded.ModuleHashes());
+        }
+    }
+
+    [Fact]
+    public void All_three_modes_and_their_choices_are_saved()
+    {
+        RunRules[] choices =
+        {
+            RunRules.TimeBased(30), RunRules.WealthTarget(Money.FromUnits(1_000_000_000_000), 90), RunRules.WealthTarget(Money.Zero),
+            new() { StartingCash = Money.FromUnits(5_000_000), Surprises = false, Difficulty = Difficulty.Hard, PlayerName = "Zoë", Start = "graduate" },
+        };
+        foreach (RunRules rules in choices)
+        {
+            SaveFile saved = SaveFile.FromBytes(NewGame(9, rules).Save("phone", 1).ToBytes());
+            RunRules back = LocalGameService.Open(saved, TestPack.Modern).World.Rules;
+            Assert.Equal((rules.Mode, rules.Years, rules.Target, rules.HoldDays), (back.Mode, back.Years, back.Target, back.HoldDays));
+            Assert.Equal((rules.StartingCash, rules.Surprises, rules.Difficulty), (back.StartingCash, back.Surprises, back.Difficulty));
+            Assert.Equal((rules.PlayerName, rules.Mode), (saved.Header.PlayerName, saved.Header.Mode));
+        }
+        Assert.Equal(Money.FromUnits(5_000_000), NewGame(9, choices[3]).World.GetAccount(NewGame(9, choices[3]).World.PlayerCash).Balance);
+    }
+
+    [Theory]
+    [InlineData(GameMode.TimeBased, 0, false)]
+    [InlineData(GameMode.TimeBased, 30, true)]
+    [InlineData((GameMode)9, 0, false)]
+    public void Nonsense_choices_are_refused(GameMode mode, int years, bool good)
+    {
+        var rules = new RunRules { Mode = mode, Years = years };
+        if (good) NewGame(1, rules);
+        else Assert.Throws<ArgumentException>(() => NewGame(1, rules));
+        Assert.Throws<ArgumentException>(() => NewGame(1, new RunRules { PlayerName = "  " }));
+        Assert.Throws<ArgumentException>(() => NewGame(1, new RunRules { Start = "royalty" }));
+        Assert.Throws<ArgumentException>(() => NewGame(1, new RunRules { Mode = GameMode.TimeBased, Years = 10, StartingCash = Money.FromUnits(1) }));
+    }
+
+    [Fact]
+    public void The_list_of_slots_shows_mode_era_seed_worth_and_play_time()
+    {
+        var store = new SaveStore(Folder, new FakeDisk());
+        LocalGameService game = NewGame(77, RunRules.TimeBased(20));
+        game.Speed = GameSpeed.Fast;
+        for (int i = 0; i < 50; i++) game.Update(400);
+        store.Save(3, game.Save("phone", 1_234));
+        SlotInfo slot = store.List()[2];
+        Assert.Equal((3, SlotState.Good), (slot.Slot, slot.State));
+        SaveHeader header = slot.Header!;
+        Assert.Equal((GameMode.TimeBased, "Modern", 77UL, 20_000L, 1_234L), (header.Mode, header.EraName, header.Seed, header.PlayMilliseconds, header.SavedAt));
+        Assert.Equal(game.World.Life.NetWorth(game.World.PlayerPerson, game.World.Today), header.NetWorth);
+        Assert.Equal(SaveStore.Slots - 1, store.List().Count(s => s.State == SlotState.Empty));
+        Assert.Equal(1, store.FreeSlot());
+    }
+
+    /// <summary>Cuts the power at every step of saving. Afterwards a good game must always load, old or new.</summary>
+    [Fact]
+    public void Losing_power_at_any_moment_never_loses_the_game()
+    {
+        for (int history = 0; history < 3; history++)
+        {
+            for (int cut = 1; cut <= 4; cut++)
+            {
+                var disk = new FakeDisk();
+                var store = new SaveStore(Folder, disk);
+                LocalGameService game = NewGame();
+                for (int i = 0; i <= history; i++) store.Save(1, game.Save("phone", i));
+                game.SkipToNextQuarter();
+                disk.StepsUntilPowerCut = cut;
+                bool saved = true;
+                try { store.Save(1, game.Save("phone", 100)); }
+                catch (IOException) { saved = false; }
+                disk.StepsUntilPowerCut = int.MaxValue;
+
+                long day = store.Load(1).File.Header.SavedAt;
+                Assert.True(day == 100 || (!saved && day == history), $"history {history}, cut {cut}, loaded {day}");
+                Assert.True(store.Look(1).State is SlotState.Good or SlotState.BackupOnly);
+                store.Save(1, game.Save("phone", 200));
+                Assert.Equal(200, store.Load(1).File.Header.SavedAt);
+            }
+        }
+    }
+
+    [Fact]
+    public void A_damaged_save_falls_back_to_the_one_before_and_says_so()
+    {
+        var disk = new FakeDisk();
+        var store = new SaveStore(Folder, disk);
+        LocalGameService game = NewGame();
+        store.Save(1, game.Save("phone", 1));
+        store.Save(1, game.Save("phone", 2));
+        byte[] damaged = disk.Files[Slot(".save")];
+        damaged[damaged.Length / 2] ^= 1;
+
+        LoadedSave loaded = store.Load(1);
+        Assert.Equal(1, loaded.File.Header.SavedAt);
+        Assert.Contains("damaged", loaded.Warning);
+        Assert.Equal(SlotState.BackupOnly, store.Look(1).State);
+        Assert.True(disk.Files.ContainsKey(Slot(".save")), "Nothing is deleted just for being damaged.");
+
+        // Saving again must not push the damaged file over the good backup.
+        disk.StepsUntilPowerCut = 2;
+        Assert.Throws<IOException>(() => store.Save(1, game.Save("phone", 3)));
+        disk.StepsUntilPowerCut = int.MaxValue;
+        disk.Files.Remove(Slot(".new"));
+        Assert.Equal(1, store.Load(1).File.Header.SavedAt);
+
+        disk.Files[Slot(".backup")] = new byte[] { 1, 2, 3 };
+        Assert.Equal(SlotState.Damaged, store.Look(1).State);
+        Assert.Contains("cannot be opened", Assert.Throws<InvalidDataException>(() => store.Load(1)).Message);
+        Assert.Contains("empty", Assert.Throws<InvalidDataException>(() => store.Load(2)).Message);
+    }
+
+    [Fact]
+    public void Changing_any_byte_of_a_save_is_noticed()
+    {
+        byte[] good = NewGame().Save("phone", 1).ToBytes();
+        Parallel.For(0, good.Length, i =>
+        {
+            var bad = (byte[])good.Clone();
+            bad[i] ^= 0x20;
+            try
+            {
+                // The checksum's own letters may change case and nothing else.
+                SaveFile.FromBytes(bad);
+                Assert.Fail("Byte " + i + " was changed and not noticed.");
+            }
+            catch (InvalidDataException) { }
+        });
+        for (int length = 0; length < good.Length; length += 97)
+            Assert.Throws<InvalidDataException>(() => SaveFile.FromBytes(good[..length]));
+    }
+
+    [Fact]
+    public void A_save_from_a_newer_version_asks_for_an_update()
+    {
+        byte[] bytes = NewGame().Save("phone", 1).ToBytes();
+        bytes[12] = (byte)'9';
+        Assert.Contains("newer version", Assert.Throws<InvalidDataException>(() => SaveFile.FromBytes(bytes)).Message);
+    }
+
+    [Fact]
+    public void Old_saves_are_upgraded_one_version_at_a_time()
+    {
+        Action<JObject, JObject>[] steps =
+        {
+            (_, body) => body["path"] = "2",
+            (_, body) => body["path"] = body["path"] + "3",
+            (header, body) => { body["path"] = body["path"] + "4"; header["new"] = 1; },
+        };
+        foreach ((int from, string path) in new[] { (1, "234"), (2, "34"), (3, "4"), (4, "") })
+        {
+            JObject header = new(), body = new() { ["path"] = "" };
+            SaveMigrations.Run(steps, from, header, body);
+            Assert.Equal(path, (string?)body["path"]);
+        }
+        Assert.True(SaveMigrations.Steps.Length == SaveFile.Format - 1, "Every new format needs a step from the one before.");
+    }
+
+    /// <summary>One file from every released save format stays here for good. It must always open and keep playing.</summary>
+    [Fact]
+    public void Saves_from_every_released_version_still_open()
+    {
+        string[] files = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "golden", "saves"));
+        Assert.True(files.Length == SaveFile.Format, "Every format needs its own sample file.");
+        foreach (string file in files)
+        {
+            GameWorld world = LocalGameService.Open(SaveFile.FromBytes(File.ReadAllBytes(file)), TestPack.Modern).World;
+            Assert.Equal("Riley", world.Actors.NameOf(world.Player));
+            Assert.Equal("office_clerk", world.PlayerPerson.Job);
+            Assert.Equal(GameDate.Of(2029, 1, 1), world.Today);
+            TestPack.Run(world, 400);
+            Assert.Equal(Money.Zero, world.LedgerSum());
+        }
+    }
+
+    [Fact]
+    public void Export_and_import_make_an_equal_copy_and_never_replace_a_run()
+    {
+        var disk = new FakeDisk();
+        var store = new SaveStore(Folder, disk);
+        LocalGameService game = NewGame();
+        game.SkipToNextQuarter();
+        store.Save(1, game.Save("phone", 1));
+        store.Export(1, "shared.tycoonsave");
+        Assert.Equal("Player", store.Import("shared.tycoonsave", 4).PlayerName);
+        Assert.Equal(game.World.StateHash(), LocalGameService.Open(store.Load(4).File, TestPack.Modern).World.StateHash());
+        Assert.Contains("in use", Assert.Throws<InvalidDataException>(() => store.Import("shared.tycoonsave", 1)).Message);
+        disk.Files["junk"] = Encoding.UTF8.GetBytes("hello\nthere\n");
+        Assert.Contains("not a save", Assert.Throws<InvalidDataException>(() => store.Import("junk", 5)).Message);
+        Assert.Equal(SlotState.Empty, store.Look(5).State);
+        store.Delete(1);
+        Assert.Equal(SlotState.Empty, store.Look(1).State);
+    }
+
+    [Fact]
+    public void Copies_from_two_devices_are_told_apart()
+    {
+        LocalGameService phone = NewGame();
+        SaveFile first = phone.Save("phone", 10);
+        LocalGameService tablet = LocalGameService.Open(SaveFile.FromBytes(first.ToBytes()), TestPack.Modern);
+        SaveHeader later = tablet.Save("tablet", 5).Header; // The tablet's clock is behind. It must not matter.
+        Assert.Equal(SaveOrder.Same, SaveHeader.Compare(first.Header, first.Header));
+        Assert.Equal(SaveOrder.SecondIsNewer, SaveHeader.Compare(first.Header, later));
+        Assert.Equal(SaveOrder.FirstIsNewer, SaveHeader.Compare(later, first.Header));
+        Assert.Equal(SaveOrder.Diverged, SaveHeader.Compare(phone.Save("phone", 20).Header, later));
+        Assert.Equal(SaveOrder.DifferentRuns, SaveHeader.Compare(NewGame().Save("phone", 1).Header, later));
+    }
+
+    [Fact]
+    public async Task The_game_saves_itself_each_week_and_after_actions()
+    {
+        var disk = new FakeDisk();
+        var store = new SaveStore(Folder, disk);
+        LocalGameService game = NewGame();
+        var saver = new AutoSaver(game, store, 1, "phone", () => 50);
+        Assert.False(saver.Update(10_000));
+        await game.SubmitAsync(new WorkShift("delivery"));
+        Assert.True(saver.Update(10));
+        await game.SubmitAsync(new WorkShift("delivery"));
+        Assert.False(saver.Update(100), "Quick taps share a save.");
+        Assert.True(saver.Update(AutoSaver.ShortestGap));
+        game.Speed = GameSpeed.Normal;
+        int saves = 0;
+        for (int second = 0; second < 142; second++)
+        {
+            game.Update(1_000);
+            if (saver.Update(1_000)) saves++;
+        }
+        Assert.Equal(2, saves);
+        Assert.Equal(GameDate.Of(2027, 1, 15), LocalGameService.Open(store.Load(1).File, TestPack.Modern).World.Today);
+        await game.SubmitAsync(new ApplyForJob("no_such_job"));
+        Assert.False(saver.Update(10_000), "A refused action changes nothing worth saving.");
+    }
+
+    [Fact]
+    public async Task Time_away_follows_the_players_setting()
+    {
+        const long day = LocalGameService.MillisecondsPerDay, saved = 1_000_000;
+        SaveFile Closed(bool allowed)
+        {
+            LocalGameService game = NewGame(5, new RunRules { Surprises = false });
+            game.CatchUpAllowed = allowed;
+            return SaveFile.FromBytes(game.Save("phone", saved).ToBytes());
+        }
+
+        Assert.Null(LocalGameService.Open(Closed(false), TestPack.Modern).CatchUp(saved + day * 5));
+        LocalGameService back = LocalGameService.Open(Closed(true), TestPack.Modern);
+        Assert.Null(back.CatchUp(saved - day * 50));
+        Assert.Null(back.CatchUp(saved + day - 1));
+        AwayReport report = back.CatchUp(saved + day * 3 + 5)!;
+        Assert.Equal((3, false), (report.Days, report.StoppedEarly));
+        Assert.Equal(GameDate.Of(2027, 1, 4), (await back.GetClockAsync()).Date);
+        Assert.Null(back.CatchUp(saved + day * 3 + 5));
+
+        LocalGameService yearLater = LocalGameService.Open(Closed(true), TestPack.Modern);
+        Assert.Equal(7, yearLater.CatchUp(saved + day * 1_000_000)!.Days);
+    }
+
+    [Fact]
+    public async Task Time_away_stops_when_something_needs_the_player()
+    {
+        LocalGameService game = NewGame(5, new RunRules { Surprises = false });
+        game.CatchUpAllowed = true;
+        await game.SubmitAsync(new TransferMoney(game.World.PlayerCash, game.World.MoneyIssuer, Money.FromUnits(400)));
+        SaveFile save = game.Save("phone", 0);
+        AwayReport report = LocalGameService.Open(save, TestPack.Modern).CatchUp(long.MaxValue / 2)!;
+        Assert.True(report.StoppedEarly);
+        Assert.Equal(3, report.Days); // The first food bill is on Monday, January 4.
+        Assert.Contains("could not pay", Assert.Single(report.Events));
+        Assert.True(report.NetWorthAfter < report.NetWorthBefore);
+    }
+
+    [Fact]
+    public void Real_files_on_a_real_disk_work_too()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "tycoon-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new SaveStore(folder);
+            LocalGameService game = NewGame();
+            for (int i = 1; i <= 3; i++) store.Save(2, game.Save("phone", i));
+            Assert.Equal(3, store.Load(2).File.Header.SavedAt);
+            Assert.Equal(new[] { "slot-2.backup", "slot-2.save" }, Directory.GetFiles(folder).Select(Path.GetFileName).Order());
+            File.WriteAllText(Path.Combine(folder, "slot-2.save"), "");
+            Assert.Equal(2, store.Load(2).File.Header.SavedAt);
+            store.Delete(2);
+            Assert.Empty(Directory.GetFiles(folder));
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void A_fifty_year_save_is_small()
+    {
+        GameWorld world = ScriptedRun.Play(8, TestPack.Modern.Settings, 50);
+        byte[] bytes = SaveFile.Create(new SaveHeader { EraId = "modern" }, world, false).ToBytes();
+        Assert.True(world.Log.Count > 5_000);
+        Assert.InRange(bytes.Length, 1, 2_000_000);
+    }
+}

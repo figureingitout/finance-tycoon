@@ -1,0 +1,106 @@
+{
+  "rules": {
+    "brokerage_minimum": 1000,
+    "accountant_monthly_cost": 140,
+    "late_bill_fee": 0.05,
+    "layoff_chance": 0.007
+  },
+  "starts": [
+    {"id": "fresh_start", "name": "Fresh start", "about": "A rented room, $400 and no debt.", "age": 20, "cash": 400, "skills": {"finance": 5, "negotiation": 5, "management": 5}, "living": {"housing": "room", "food": "cook", "transport": "bus", "services": "basic", "shopping": "little"}},
+    {"id": "graduate", "name": "New graduate", "about": "A business degree and the student loan that paid for it.", "age": 22, "cash": 600, "credential": "degree", "debt": {"name": "Student loan", "amount": 29000, "rate": 0.065, "monthly_payment": 330}, "skills": {"finance": 25, "negotiation": 12, "management": 12}, "living": {"housing": "room", "food": "cook", "transport": "bus", "services": "basic", "shopping": "little"}},
+    {"id": "trade_school", "name": "Trade school", "about": "A trade license, a small loan and $400.", "age": 21, "cash": 400, "credential": "trade_license", "debt": {"name": "Trade school loan", "amount": 6000, "rate": 0.065, "monthly_payment": 120}, "skills": {"finance": 6, "negotiation": 8, "management": 10}, "living": {"housing": "room", "food": "cook", "transport": "bus", "services": "basic", "shopping": "little"}}
+  ],
+  "jobs": [
+    {"id": "fast_food_worker", "title": "Fast food worker", "track": "service", "yearly_pay": 34000, "weekly_hours": 35, "strain": 1.1, "teaches": {"negotiation": 0.2, "management": 0.1}, "always_hires": true},
+    {"id": "cashier", "title": "Cashier", "track": "sales", "yearly_pay": 35000, "weekly_hours": 35, "teaches": {"finance": 0.2, "negotiation": 0.2}},
+    {"id": "stocker", "title": "Stocker", "track": "service", "yearly_pay": 41500, "weekly_hours": 40, "strain": 1.2, "teaches": {"management": 0.1}},
+    {"id": "mover", "title": "Warehouse and moving worker", "track": "service", "yearly_pay": 44500, "weekly_hours": 40, "strain": 1.35, "teaches": {"management": 0.1}},
+    {"id": "sales_clerk", "title": "Shop salesperson", "track": "sales", "yearly_pay": 39000, "weekly_hours": 38, "experience_months": 2, "teaches": {"finance": 0.05, "negotiation": 0.55, "management": 0.05}},
+    {"id": "phone_agent", "title": "Customer service agent", "track": "office", "yearly_pay": 49000, "weekly_hours": 40, "experience_months": 3, "asks": {"negotiation": 8}, "teaches": {"finance": 0.05, "negotiation": 0.5, "management": 0.05}},
+    {"id": "office_clerk", "title": "Office clerk", "track": "office", "yearly_pay": 48500, "weekly_hours": 40, "experience_months": 3, "asks": {"finance": 5}, "teaches": {"finance": 0.4, "negotiation": 0.05, "management": 0.2}},
+    {"id": "bookkeeper", "title": "Bookkeeper", "track": "office", "yearly_pay": 56000, "weekly_hours": 40, "experience_months": 8, "asks": {"finance": 18}, "teaches": {"finance": 0.7, "negotiation": 0.05, "management": 0.1}},
+    {"id": "accountant", "title": "Accountant", "track": "office", "yearly_pay": 99500, "weekly_hours": 42, "credential": "degree", "experience_months": 14, "asks": {"finance": 35}, "teaches": {"finance": 0.8, "negotiation": 0.1, "management": 0.2}},
+    {"id": "analyst", "title": "Financial analyst", "track": "office", "yearly_pay": 122500, "weekly_hours": 46, "credential": "degree", "experience_months": 22, "asks": {"finance": 50, "negotiation": 15}, "teaches": {"finance": 0.9, "negotiation": 0.25, "management": 0.2}},
+    {"id": "finance_manager", "title": "Finance manager", "track": "office", "yearly_pay": 196000, "weekly_hours": 48, "credential": "degree", "experience_months": 42, "asks": {"finance": 62, "negotiation": 30, "management": 40}, "teaches": {"finance": 0.7, "negotiation": 0.4, "management": 0.7}},
+    {"id": "laborer", "title": "Construction laborer", "track": "building", "yearly_pay": 54500, "weekly_hours": 42, "strain": 1.4, "teaches": {"negotiation": 0.05, "management": 0.1}},
+    {"id": "carpenter", "title": "Carpenter", "track": "building", "yearly_pay": 69000, "weekly_hours": 42, "strain": 1.3, "experience_months": 10, "teaches": {"finance": 0.05, "negotiation": 0.1, "management": 0.2}},
+    {"id": "electrician", "title": "Electrician", "track": "building", "yearly_pay": 75000, "weekly_hours": 42, "strain": 1.2, "credential": "trade_license", "experience_months": 10, "teaches": {"finance": 0.1, "negotiation": 0.1, "management": 0.2}},
+    {"id": "site_supervisor", "title": "Building site supervisor", "track": "building", "yearly_pay": 91000, "weekly_hours": 46, "strain": 1.1, "experience_months": 24, "asks": {"negotiation": 15, "management": 25}, "teaches": {"finance": 0.2, "negotiation": 0.35, "management": 0.8}},
+    {"id": "construction_manager", "title": "Construction manager", "track": "building", "yearly_pay": 130500, "weekly_hours": 48, "strain": 1.1, "experience_months": 40, "asks": {"finance": 25, "negotiation": 30, "management": 45}, "teaches": {"finance": 0.35, "negotiation": 0.55, "management": 0.85}},
+    {"id": "adviser", "title": "Financial adviser", "track": "sales", "yearly_pay": 164500, "weekly_hours": 44, "credential": "degree", "experience_months": 24, "asks": {"finance": 50, "negotiation": 45}, "teaches": {"finance": 0.65, "negotiation": 0.7, "management": 0.1}},
+    {"id": "sales_manager", "title": "Sales manager", "track": "sales", "yearly_pay": 172500, "weekly_hours": 48, "experience_months": 36, "asks": {"finance": 20, "negotiation": 60, "management": 40}, "teaches": {"finance": 0.25, "negotiation": 0.7, "management": 0.7}},
+    {"id": "nurse", "title": "Registered nurse", "track": "health", "yearly_pay": 106500, "weekly_hours": 40, "strain": 1.3, "credential": "nursing_license", "teaches": {"negotiation": 0.25, "management": 0.3}},
+    {"id": "developer", "title": "Software developer", "track": "technology", "yearly_pay": 155500, "weekly_hours": 42, "credential": "software_certificate", "asks": {"negotiation": 10, "management": 10}, "teaches": {"finance": 0.1, "negotiation": 0.2, "management": 0.25}},
+    {"id": "operations_manager", "title": "Operations manager", "track": "management", "yearly_pay": 141500, "weekly_hours": 48, "experience_months": 24, "asks": {"finance": 35, "negotiation": 40, "management": 55}, "teaches": {"finance": 0.5, "negotiation": 0.55, "management": 0.9}},
+    {"id": "chief_executive", "title": "Chief executive", "track": "management", "yearly_pay": 283000, "weekly_hours": 55, "strain": 1.1, "credential": "mba", "experience_months": 36, "asks": {"finance": 65, "negotiation": 70, "management": 78}, "teaches": {"finance": 0.6, "negotiation": 0.7, "management": 0.9}}
+  ],
+  "side_work": [
+    {"id": "delivery", "name": "Food delivery", "start_cost": 0, "hourly_pay": 23, "cost_share": 0.25, "strain": 1.1, "max_weekly_hours": 40, "swing": 0.12, "teaches": {"negotiation": 0.1}},
+    {"id": "dog_walking", "name": "Dog walking", "start_cost": 0, "hourly_pay": 20, "cost_share": 0.05, "strain": 0.9, "max_weekly_hours": 20, "swing": 0.15, "teaches": {"negotiation": 0.2}},
+    {"id": "reselling", "name": "Buying and reselling", "start_cost": 200, "hourly_pay": 30, "cost_share": 0.35, "strain": 0.9, "max_weekly_hours": 25, "swing": 0.4, "skill": "negotiation", "teaches": {"finance": 0.5, "negotiation": 1, "management": 0.1}},
+    {"id": "tutoring", "name": "Tutoring", "start_cost": 50, "hourly_pay": 31, "cost_share": 0.05, "strain": 1, "max_weekly_hours": 20, "swing": 0.2, "skill": "finance", "teaches": {"finance": 0.4, "negotiation": 0.4}},
+    {"id": "handyman", "name": "Handyman jobs", "start_cost": 450, "hourly_pay": 40, "cost_share": 0.2, "strain": 1.35, "max_weekly_hours": 30, "swing": 0.25, "skill": "negotiation", "teaches": {"finance": 0.1, "negotiation": 0.4, "management": 0.3}},
+    {"id": "lawn_care", "name": "Lawn care", "start_cost": 900, "hourly_pay": 41, "cost_share": 0.25, "strain": 1.4, "max_weekly_hours": 30, "swing": 0.2, "skill": "management", "teaches": {"finance": 0.2, "negotiation": 0.4, "management": 0.7}},
+    {"id": "bookkeeping", "name": "Freelance bookkeeping", "start_cost": 300, "hourly_pay": 42, "cost_share": 0.08, "strain": 1, "max_weekly_hours": 30, "swing": 0.2, "skill": "finance", "teaches": {"finance": 0.9, "negotiation": 0.3, "management": 0.1}},
+    {"id": "photography", "name": "Event photography", "start_cost": 1800, "hourly_pay": 55, "cost_share": 0.2, "strain": 1.1, "max_weekly_hours": 20, "swing": 0.4, "skill": "negotiation", "teaches": {"finance": 0.2, "negotiation": 0.7, "management": 0.4}}
+  ],
+  "courses": [
+    {"id": "money_basics", "name": "Money basics", "cost": 150, "hours": 40, "teaches": {"finance": 12}},
+    {"id": "negotiation_workshop", "name": "Negotiation workshop", "cost": 200, "hours": 40, "teaches": {"negotiation": 12}},
+    {"id": "leading_people", "name": "Leading people", "cost": 200, "hours": 40, "teaches": {"management": 12}},
+    {"id": "investing_and_accounts", "name": "Investing and company accounts", "cost": 900, "hours": 130, "teaches": {"finance": 25}},
+    {"id": "advanced_negotiation", "name": "Advanced negotiation", "cost": 900, "hours": 130, "teaches": {"negotiation": 25}},
+    {"id": "running_a_business", "name": "Running a business", "cost": 1200, "hours": 150, "teaches": {"finance": 6, "negotiation": 6, "management": 25}},
+    {"id": "trade_license", "name": "Trade license", "cost": 4500, "hours": 450, "credential": "trade_license", "teaches": {"management": 4}},
+    {"id": "software_certificate", "name": "Software certificate", "cost": 9500, "hours": 900, "credential": "software_certificate", "teaches": {"finance": 4, "management": 4}},
+    {"id": "nursing_license", "name": "Nursing license", "cost": 15000, "hours": 1300, "credential": "nursing_license", "teaches": {"negotiation": 6, "management": 6}},
+    {"id": "degree", "name": "Business degree, online", "cost": 16000, "hours": 1700, "credential": "degree", "teaches": {"finance": 30, "negotiation": 12, "management": 18}},
+    {"id": "mba", "name": "Master's in business", "cost": 42000, "hours": 800, "credential": "mba", "teaches": {"finance": 35, "negotiation": 30, "management": 35}}
+  ],
+  "living": [
+    {"id": "housing", "name": "Home", "due_day": 1, "options": [
+      {"id": "couch", "name": "A friend's couch", "monthly_cost": 0, "move_cost": 0, "comfort": -15, "weekly_hours": 8},
+      {"id": "room", "name": "Rented room", "monthly_cost": 750, "move_cost": 250, "comfort": 0, "weekly_hours": 4},
+      {"id": "studio", "name": "Studio apartment", "monthly_cost": 1250, "move_cost": 600, "comfort": 6, "weekly_hours": 5},
+      {"id": "one_bedroom", "name": "One-bedroom apartment", "monthly_cost": 1650, "move_cost": 900, "comfort": 12, "weekly_hours": 6},
+      {"id": "two_bedroom", "name": "Two-bedroom apartment", "monthly_cost": 2400, "move_cost": 1500, "comfort": 16, "weekly_hours": 7},
+      {"id": "townhouse", "name": "Rented townhouse", "monthly_cost": 4200, "move_cost": 3000, "comfort": 22, "weekly_hours": 8}
+    ]},
+    {"id": "food", "name": "Food", "weekly": true, "options": [
+      {"id": "food_bank", "name": "Food bank", "monthly_cost": 0, "move_cost": 0, "comfort": -10, "weekly_hours": 6},
+      {"id": "cook", "name": "Cook at home", "monthly_cost": 320, "move_cost": 0, "comfort": 0, "weekly_hours": 7},
+      {"id": "mixed", "name": "Some meals out", "monthly_cost": 540, "move_cost": 0, "comfort": 5, "weekly_hours": 4},
+      {"id": "dining", "name": "Eat out most days", "monthly_cost": 1100, "move_cost": 0, "comfort": 8, "weekly_hours": 1}
+    ]},
+    {"id": "transport", "name": "Transport", "due_day": 15, "options": [
+      {"id": "walk", "name": "Walk and cycle", "monthly_cost": 0, "move_cost": 0, "comfort": -5, "weekly_hours": 7},
+      {"id": "bus", "name": "Bus pass", "monthly_cost": 85, "move_cost": 0, "comfort": 0, "weekly_hours": 5},
+      {"id": "used_car", "name": "Used car", "monthly_cost": 480, "move_cost": 4500, "comfort": 4, "weekly_hours": 3},
+      {"id": "new_car", "name": "New car", "monthly_cost": 980, "move_cost": 9000, "comfort": 8, "weekly_hours": 3}
+    ]},
+    {"id": "services", "name": "Phone, internet and health cover", "due_day": 10, "options": [
+      {"id": "library", "name": "Library internet and a free clinic", "monthly_cost": 0, "move_cost": 0, "comfort": -6, "weekly_hours": 3},
+      {"id": "basic", "name": "Basic plans", "monthly_cost": 190, "move_cost": 0, "comfort": 0, "weekly_hours": 1},
+      {"id": "full", "name": "Full plans", "monthly_cost": 430, "move_cost": 0, "comfort": 5, "weekly_hours": 0}
+    ]},
+    {"id": "shopping", "name": "Clothes and fun", "due_day": 20, "sales_taxed": true, "options": [
+      {"id": "nothing", "name": "Nothing extra", "monthly_cost": 0, "move_cost": 0, "comfort": -6, "weekly_hours": 0},
+      {"id": "little", "name": "A little", "monthly_cost": 120, "move_cost": 0, "comfort": 0, "weekly_hours": 0},
+      {"id": "some", "name": "Some treats", "monthly_cost": 350, "move_cost": 0, "comfort": 6, "weekly_hours": 0},
+      {"id": "plenty", "name": "Plenty", "monthly_cost": 1000, "move_cost": 0, "comfort": 12, "weekly_hours": 0}
+    ]}
+  ],
+  "events": [
+    {"id": "doctor", "text": "You needed to see a doctor.", "kind": "bill", "monthly_chance": 0.035, "low": 80, "high": 420},
+    {"id": "phone_broke", "text": "Your phone broke.", "kind": "bill", "monthly_chance": 0.03, "low": 120, "high": 380},
+    {"id": "dentist", "text": "A tooth needed fixing.", "kind": "bill", "monthly_chance": 0.02, "low": 150, "high": 650},
+    {"id": "car_repair", "text": "Your car broke down.", "kind": "bill", "monthly_chance": 0.07, "low": 250, "high": 1100, "needs_living": "transport", "needs_option": "used_car"},
+    {"id": "parking", "text": "You got a parking ticket.", "kind": "bill", "monthly_chance": 0.05, "low": 60, "high": 140, "needs_living": "transport", "needs_option": "new_car"},
+    {"id": "birthday", "text": "A relative sent you money.", "kind": "gift", "monthly_chance": 0.04, "low": 40, "high": 200},
+    {"id": "sold_things", "text": "You sold things you no longer need.", "kind": "gift", "monthly_chance": 0.03, "low": 40, "high": 250},
+    {"id": "prize", "text": "You won a small local prize draw.", "kind": "gift", "monthly_chance": 0.004, "low": 500, "high": 2500},
+    {"id": "inheritance", "text": "A distant relative left you money.", "kind": "gift", "monthly_chance": 0.002, "low": 2000, "high": 8000},
+    {"id": "flu", "text": "You caught the flu and lost a few days.", "kind": "energy", "monthly_chance": 0.03, "energy": -25},
+    {"id": "good_weekend", "text": "A great weekend with friends left you rested.", "kind": "energy", "monthly_chance": 0.05, "energy": 12}
+  ]
+}

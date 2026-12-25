@@ -7,6 +7,8 @@
   <ItemGroup>
     <ProjectReference Include="../Sim.Core/Sim.Core.csproj" />
     <ProjectReference Include="../Sim.Ledger/Sim.Ledger.csproj" />
+    <ProjectReference Include="../Sim.Life/Sim.Life.csproj" />
     <ProjectReference Include="../Sim.Macro/Sim.Macro.csproj" />
+    <ProjectReference Include="../Sim.Tax/Sim.Tax.csproj" />
   </ItemGroup>
 </Project>

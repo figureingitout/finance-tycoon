@@ -2,12 +2,14 @@
   "name": "Tycoon.Service",
   "rootNamespace": "Tycoon.Service",
   "references": [
+    "Tycoon.Content",
     "Tycoon.Sim.Core",
     "Tycoon.Sim.Ledger",
+    "Tycoon.Sim.Life",
     "Tycoon.Sim.Macro",
     "Tycoon.Sim.Markets",
-    "Tycoon.Sim.World",
-    "Tycoon.Content"
+    "Tycoon.Sim.Tax",
+    "Tycoon.Sim.World"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

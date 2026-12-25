@@ -1,0 +1,157 @@
+using System.Collections.Generic;
+using Tycoon.Sim.Core;
+
+namespace Tycoon.Sim.Tax
+{
+    /// <summary>One person's income and tax payments in one calendar year.</summary>
+    public sealed class TaxYear
+    {
+        public int Year;
+
+        /// <summary>Pay before anything is taken off.</summary>
+        public Money Wages;
+        public Money RetirementPaidIn;
+        public Money RetirementTakenOut;
+        public Money BusinessIncome;
+        public Money BusinessCosts;
+        public Money Interest;
+        public Money Dividends;
+
+        /// <summary>Gain or loss on things held for a year or less.</summary>
+        public Money ShortGains;
+
+        /// <summary>Gain or loss on things held for more than a year.</summary>
+        public Money LongGains;
+        public Money LossCarriedIn;
+
+        /// <summary>Income and payroll tax already taken from pay.</summary>
+        public Money Withheld;
+
+        /// <summary>Quarterly payments asked for so far, whether or not they have been paid.</summary>
+        public Money Billed;
+        public Money SalesTax;
+
+        public TaxYear Copy() => (TaxYear)MemberwiseClone();
+
+        public void Sync(StateSync s)
+        {
+            Year = s.Value("year", Year);
+            Wages = s.Value("wages", Wages);
+            RetirementPaidIn = s.Value("retirement_paid_in", RetirementPaidIn);
+            RetirementTakenOut = s.Value("retirement_taken_out", RetirementTakenOut);
+            BusinessIncome = s.Value("business_income", BusinessIncome);
+            BusinessCosts = s.Value("business_costs", BusinessCosts);
+            Interest = s.Value("interest", Interest);
+            Dividends = s.Value("dividends", Dividends);
+            ShortGains = s.Value("short_gains", ShortGains);
+            LongGains = s.Value("long_gains", LongGains);
+            LossCarriedIn = s.Value("loss_carried_in", LossCarriedIn);
+            Withheld = s.Value("withheld", Withheld);
+            Billed = s.Value("billed", Billed);
+            SalesTax = s.Value("sales_tax", SalesTax);
+        }
+    }
+
+    /// <summary>A worked-out tax return.</summary>
+    public readonly struct TaxResult
+    {
+        /// <summary>Everything earned, before tax and before deductions other than business costs.</summary>
+        public readonly Money Income;
+        public readonly Money Taxable;
+        public readonly Money Federal;
+        public readonly Money Local;
+
+        /// <summary>Social Security and Medicare.</summary>
+        public readonly Money Payroll;
+        public readonly Money LossCarriedOut;
+
+        public TaxResult(Money income, Money taxable, Money federal, Money local, Money payroll, Money lossCarriedOut)
+        {
+            Income = income;
+            Taxable = taxable;
+            Federal = federal;
+            Local = local;
+            Payroll = payroll;
+            LossCarriedOut = lossCarriedOut;
+        }
+
+        public Money Total => Federal + Local + Payroll;
+    }
+
+    /// <summary>Works out tax from the rules. It changes nothing, so it can also answer "what if" questions.</summary>
+    public static class TaxMath
+    {
+        // The self-employed pay both halves, on profit less the half an employer would have covered.
+        private static readonly Fix SelfEmployedShare = Fix.Ratio(9_235, 10_000);
+        private static readonly Fix Two = Fix.FromInt(2);
+        private static readonly Fix Half = Fix.Ratio(1, 2);
+
+        /// <param name="rules">Rules already scaled to the year's prices.</param>
+        public static TaxResult Work(TaxRules rules, TaxYear year)
+        {
+            Money profit = year.BusinessIncome - year.BusinessCosts;
+            Money selfEmployed = Money.Max(Money.Zero, profit) * SelfEmployedShare;
+            Money socialSecurityLeft = Money.Max(Money.Zero, rules.SocialSecurityLimit - year.Wages);
+            Money selfTax = Money.Min(selfEmployed, socialSecurityLeft) * (rules.SocialSecurity * Two) + selfEmployed * (rules.Medicare * Two);
+            Money payroll = PayrollOnWages(rules, year.Wages) + selfTax + ExtraMedicare(rules, year.Wages + selfEmployed);
+
+            NetGains(rules, year, out Money shortGains, out Money longGains, out Money lossUsed, out Money lossLeft);
+            Money ordinary = year.Wages - year.RetirementPaidIn + year.RetirementTakenOut + profit - selfTax * Half + year.Interest
+                + shortGains - lossUsed - rules.StandardDeduction;
+            Money longIncome = longGains + year.Dividends;
+            Money taxableOrdinary = Money.Max(Money.Zero, ordinary);
+
+            // Deductions left over after ordinary income reduce gains and dividends.
+            Money taxableLong = Money.Max(Money.Zero, longIncome + Money.Min(Money.Zero, ordinary));
+
+            Money federal = Bracketed(rules.Income, Money.Zero, taxableOrdinary) + Bracketed(rules.LongTermGains, taxableOrdinary, taxableLong);
+            Money taxable = taxableOrdinary + taxableLong;
+            Money income = year.Wages + profit + year.RetirementTakenOut + year.Interest + year.Dividends + year.ShortGains + year.LongGains;
+            return new TaxResult(income, taxable, federal, taxable * rules.LocalIncome, payroll, lossLeft);
+        }
+
+        /// <summary>Social Security and Medicare on pay, without the extra rate for high earners.</summary>
+        public static Money PayrollOnWages(TaxRules rules, Money wages) =>
+            Money.Min(wages, rules.SocialSecurityLimit) * rules.SocialSecurity + wages * rules.Medicare;
+
+        public static Money ExtraMedicare(TaxRules rules, Money earned) =>
+            Money.Max(Money.Zero, earned - rules.ExtraMedicareFrom) * rules.ExtraMedicare;
+
+        /// <summary>Taxes <paramref name="amount"/> stacked on top of <paramref name="below"/>.</summary>
+        private static Money Bracketed(List<TaxBracket> brackets, Money below, Money amount)
+        {
+            Money tax = Money.Zero, top = below + amount;
+            for (int i = 0; i < brackets.Count; i++)
+            {
+                Money from = Money.Max(brackets[i].From, below);
+                Money to = i + 1 < brackets.Count ? Money.Min(brackets[i + 1].From, top) : top;
+                if (to > from) tax += (to - from) * brackets[i].Rate;
+            }
+            return tax;
+        }
+
+        /// <summary>Sets losses against gains, then up to the yearly limit against other income. The rest carries forward.</summary>
+        private static void NetGains(TaxRules rules, TaxYear year, out Money shortGains, out Money longGains, out Money lossUsed, out Money lossLeft)
+        {
+            shortGains = year.ShortGains - year.LossCarriedIn;
+            longGains = year.LongGains;
+            if (shortGains < Money.Zero && longGains > Money.Zero)
+            {
+                Money covered = Money.Min(-shortGains, longGains);
+                shortGains += covered;
+                longGains -= covered;
+            }
+            else if (longGains < Money.Zero && shortGains > Money.Zero)
+            {
+                Money covered = Money.Min(-longGains, shortGains);
+                shortGains -= covered;
+                longGains += covered;
+            }
+            Money loss = -(Money.Min(Money.Zero, shortGains) + Money.Min(Money.Zero, longGains));
+            lossUsed = Money.Min(loss, rules.LossLimit);
+            lossLeft = loss - lossUsed;
+            shortGains = Money.Max(Money.Zero, shortGains);
+            longGains = Money.Max(Money.Zero, longGains);
+        }
+    }
+}

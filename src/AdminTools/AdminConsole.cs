@@ -1,6 +1,7 @@
 using Tycoon.Service;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Macro;
+using Tycoon.Sim.Tax;
 using Tycoon.Sim.World;
 
 namespace Tycoon.AdminTools
@@ -18,6 +19,8 @@ namespace Tycoon.AdminTools
         public CommandResult SetBaseRate(Fix rate) => Submit(new SetBaseRate(rate));
         public CommandResult SetRatePolicy(bool automatic) => Submit(new SetRatePolicy(automatic));
         public CommandResult TriggerShock(MacroShockKind kind, Fix size) => Submit(new TriggerMacroShock(kind, size));
+
+        public CommandResult SetTaxRate(TaxRateKind tax, int bracket, Fix rate) => Submit(new SetTaxRate(tax, bracket, rate));
 
         private CommandResult Submit(Command command)
         {

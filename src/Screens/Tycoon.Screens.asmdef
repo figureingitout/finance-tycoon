@@ -2,12 +2,14 @@
   "name": "Tycoon.Screens",
   "rootNamespace": "Tycoon.Screens",
   "references": [
-    "Tycoon.Service",
     "Tycoon.Charts",
-    "Tycoon.Sim.Markets",
-    "Tycoon.Sim.World",
+    "Tycoon.Service",
+    "Tycoon.Sim.Core",
+    "Tycoon.Sim.Life",
     "Tycoon.Sim.Macro",
-    "Tycoon.Sim.Core"
+    "Tycoon.Sim.Markets",
+    "Tycoon.Sim.Tax",
+    "Tycoon.Sim.World"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

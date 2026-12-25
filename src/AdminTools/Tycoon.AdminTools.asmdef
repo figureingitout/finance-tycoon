@@ -3,9 +3,11 @@
   "rootNamespace": "Tycoon.AdminTools",
   "references": [
     "Tycoon.Service",
-    "Tycoon.Sim.World",
+    "Tycoon.Sim.Core",
+    "Tycoon.Sim.Life",
     "Tycoon.Sim.Macro",
-    "Tycoon.Sim.Core"
+    "Tycoon.Sim.Tax",
+    "Tycoon.Sim.World"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

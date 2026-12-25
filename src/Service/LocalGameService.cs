@@ -9,6 +9,7 @@ using Tycoon.Sim.World;
 
 [assembly: InternalsVisibleTo("Tycoon.AdminTools")]
 [assembly: InternalsVisibleTo("Tycoon.Tests")]
+[assembly: InternalsVisibleTo("tycoon")]
 
 namespace Tycoon.Service
 {
@@ -21,28 +22,105 @@ namespace Tycoon.Service
         /// <summary>At normal speed a game day takes ten real seconds, so a game year takes about an hour.</summary>
         public const int MillisecondsPerDay = 10_000;
 
+        public const int LongestCatchUpDays = 7;
+
         // A long pause, such as the app being closed, never turns into a burst of game time.
         private const int LongestFrame = 1_000;
 
         private readonly List<Subscriber> _subscribers = new List<Subscriber>();
+        private readonly EraPack _pack;
+        private SaveHeader _header;
         private long _progress;
-        private long _nextNumber = 1;
 
-        public LocalGameService(ulong seed, EraPack pack) : this(new GameWorld(seed, pack.Settings))
+        public LocalGameService(ulong seed, EraPack pack, RunRules? rules = null)
+            : this(new GameWorld(seed, pack.Settings, rules), pack, new SaveHeader { RunId = Guid.NewGuid().ToString("N") })
         {
         }
 
-        internal LocalGameService(GameWorld world) { World = world; }
+        private LocalGameService(GameWorld world, EraPack pack, SaveHeader header)
+        {
+            World = world;
+            _pack = pack;
+            _header = header;
+        }
+
+        /// <summary>Opens a saved game, paused. Throws <see cref="System.IO.InvalidDataException"/> with a plain reason if it cannot.</summary>
+        public static LocalGameService Open(SaveFile save, EraPack pack) => new LocalGameService(save.Restore(pack), pack, save.Header)
+        {
+            CatchUpAllowed = save.CatchUp,
+        };
 
         internal GameWorld World { get; }
 
         public ITimeControl? Time => this;
         public GameSpeed Speed { get; set; } = GameSpeed.Paused;
 
+        /// <summary>
+        /// The player's setting for time away. Off means the game waits exactly where it was left. On means up to
+        /// <see cref="LongestCatchUpDays"/> game days pass while the app is closed.
+        /// </summary>
+        public bool CatchUpAllowed { get; set; }
+
+        /// <summary>Real time spent with the game open.</summary>
+        public long PlayMilliseconds => _header.PlayMilliseconds;
+
+        /// <summary>How many of the player's actions have been accepted since this was opened.</summary>
+        internal long ActionCount { get; private set; }
+
+        internal SaveFile Save(string device, long now)
+        {
+            SaveHeader before = _header;
+            var header = new SaveHeader
+            {
+                RunId = before.RunId,
+                PlayerName = World.Actors.NameOf(World.Player),
+                Mode = World.Rules.Mode,
+                EraId = _pack.Id,
+                EraName = _pack.Name,
+                Seed = World.Seed,
+                GameDate = World.Today,
+                NetWorth = World.Life.NetWorth(World.PlayerPerson, World.Today),
+                PlayMilliseconds = before.PlayMilliseconds,
+                SavedAt = now,
+            };
+            foreach (KeyValuePair<string, long> item in before.Devices) header.Devices[item.Key] = item.Value;
+            header.Devices.TryGetValue(device, out long count);
+            header.Devices[device] = count + 1;
+            _header = header;
+            return SaveFile.Create(header, World, CatchUpAllowed);
+        }
+
+        /// <summary>
+        /// Runs game time for the real time the app was closed, at normal speed. It stops early if something needs
+        /// the player. Returns null if no time passes, which is also what happens if the device's clock went back.
+        /// </summary>
+        public AwayReport? CatchUp(long now)
+        {
+            if (!CatchUpAllowed || now <= _header.SavedAt) return null;
+            int days = (int)Math.Min(LongestCatchUpDays, (now - _header.SavedAt) / MillisecondsPerDay);
+            if (days == 0) return null;
+            var report = new AwayReport { NetWorthBefore = World.Life.NetWorth(World.PlayerPerson, World.Today) };
+            for (int hour = 0; hour < days * Sim.Core.GameClock.TicksPerDay && !report.StoppedEarly; hour++)
+            {
+                World.Tick();
+                foreach (GameEvent item in Deliver())
+                {
+                    if (item.Kind != GameEventKind.Personal) continue;
+                    report.Events.Add(item.Date + "  " + item.Message);
+                    report.StoppedEarly |= item.Notice.Kind == Sim.Core.NoticeKind.Urgent;
+                }
+                if (World.Hour == 0) report.Days++;
+            }
+            _header.SavedAt = now; // The same time away never counts twice.
+            report.NetWorthAfter = World.Life.NetWorth(World.PlayerPerson, World.Today);
+            return report;
+        }
+
         /// <summary>Moves game time forward by the real time since the last frame.</summary>
         /// <returns>How many game hours passed.</returns>
         public int Update(int elapsedMilliseconds)
         {
+            if (elapsedMilliseconds > 0) _header.PlayMilliseconds += Math.Min(elapsedMilliseconds, LongestFrame);
             if (elapsedMilliseconds <= 0 || Speed == GameSpeed.Paused) return 0;
             _progress += (long)Math.Min(elapsedMilliseconds, LongestFrame) * (int)Speed * Sim.Core.GameClock.TicksPerDay;
             int ticks = (int)(_progress / MillisecondsPerDay);
@@ -61,7 +139,8 @@ namespace Tycoon.Service
 
         public ValueTask<CommandResult> SubmitAsync(Command command)
         {
-            CommandResult result = World.Submit(World.Player, _nextNumber++, command);
+            CommandResult result = World.Submit(World.Player, World.Actors.LastNumber(World.Player) + 1, command);
+            if (result.Accepted) ActionCount++;
             Deliver();
             return new ValueTask<CommandResult>(result);
         }
@@ -113,15 +192,24 @@ namespace Tycoon.Service
             }
         }
 
-        internal void Deliver()
+        public ValueTask<RunView> GetRunAsync() => new ValueTask<RunView>(LifeReader.Run(World, _pack.Name, PlayMilliseconds));
+        public ValueTask<LifeView> GetLifeAsync() => new ValueTask<LifeView>(LifeReader.Life(World));
+        public ValueTask<IReadOnlyList<JobView>> GetJobsAsync() => new ValueTask<IReadOnlyList<JobView>>(LifeReader.Jobs(World));
+        public ValueTask<IReadOnlyList<SideWorkView>> GetSideWorkAsync() => new ValueTask<IReadOnlyList<SideWorkView>>(LifeReader.SideWork(World));
+        public ValueTask<IReadOnlyList<CourseView>> GetCoursesAsync() => new ValueTask<IReadOnlyList<CourseView>>(LifeReader.Courses(World));
+        public ValueTask<IReadOnlyList<LivingView>> GetLivingAsync() => new ValueTask<IReadOnlyList<LivingView>>(LifeReader.Living(World));
+        public ValueTask<TaxView> GetTaxSummaryAsync() => new ValueTask<TaxView>(LifeReader.Taxes(World));
+
+        internal List<GameEvent> Deliver()
         {
             List<GameEvent> events = World.TakeEvents();
-            if (events.Count == 0) return;
+            if (events.Count == 0) return events;
             foreach (Subscriber subscriber in _subscribers.ToArray())
             {
                 foreach (GameEvent item in events) subscriber.Waiting.Enqueue(item);
                 subscriber.Wake();
             }
+            return events;
         }
 
         private sealed class Subscriber
