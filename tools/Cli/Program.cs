@@ -16,7 +16,7 @@ using Tycoon.Sim.World;
 const string Help = """
     tycoon validate <pack folder>
         Check an era pack and list every problem.
-    tycoon run <pack folder> [--seeds 200] [--years 30]
+    tycoon run <pack folder> [--seeds 200] [--years 30] [--seed 1]
         Play many games with nobody at the controls and check the economy stays believable.
     tycoon economy <pack folder> [--seeds 200] [--years 30]
         The same without goods and businesses, which is 20 times faster.
@@ -92,9 +92,9 @@ static async Task<int> RunAsync(string[] args)
     switch (args[0])
     {
         case "run":
-            return MassRun.Run(pack, options["--seeds"], years, true);
+            return MassRun.Run(pack, options["--seeds"], years, true, options["--seed"]);
         case "economy":
-            return MassRun.Run(pack, options["--seeds"], years, false);
+            return MassRun.Run(pack, options["--seeds"], years, false, options["--seed"]);
         case "goods":
             return MassGoods.Run(pack, options["--seeds"], years);
         case "firms":

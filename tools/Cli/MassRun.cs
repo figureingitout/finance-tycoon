@@ -16,11 +16,11 @@ namespace Tycoon.Cli
         private sealed record Game(ulong Seed, int Recessions, double RecessionShare, double[] Inflation, double[] Unemployment,
             double[] Rate, double RealGrowth, bool Conserved);
 
-        public static int Run(EraPack pack, int seeds, int years, bool goods)
+        public static int Run(EraPack pack, int seeds, int years, bool goods, int first = 1)
         {
             var timer = Stopwatch.StartNew();
             var games = new Game[seeds];
-            Parallel.For(0, seeds, i => games[i] = Play(pack, (ulong)i + 1, years, goods));
+            Parallel.For(0, seeds, i => games[i] = Play(pack, (ulong)(first + i), years, goods));
             timer.Stop();
 
             double[] inflation = Sorted(games, g => g.Inflation);
