@@ -28,6 +28,7 @@ namespace Tycoon.Sim.Firms
         // How fast each of these moves toward where decisions lead it, per day.
         private static readonly Fix QualitySpeed = Fix.Ratio(1, 250);
         private static readonly Fix ReputationSpeed = Fix.Ratio(1, 300);
+        private static readonly Fix CuriousSpeed = Fix.Ratio(1, 80);
         private static readonly Fix MoraleSpeed = Fix.Ratio(1, 90);
         private static readonly Fix LuckSpeed = Fix.Ratio(1, 120);
         private static readonly Fix NewSiteReputation = Fix.Ratio(55, 100);
@@ -261,7 +262,7 @@ namespace Tycoon.Sim.Firms
             firm.Quality += (Fix.Clamp(good, Fix.Ratio(4, 10), Fix.Ratio(2, 1)) - firm.Quality) * QualitySpeed;
             Fix known = Fix.Ratio(70, 100) + firm.MarketingRoot * Fix.Ratio(30, 100) + (firm.Quality - Fix.One) * Half
                 - (orders > couldMake ? Fix.Ratio(5, 100) : Fix.Zero);
-            firm.Reputation += (Fix.Clamp(known, Fix.Ratio(4, 10), Fix.Ratio(2, 1)) - firm.Reputation) * ReputationSpeed;
+            firm.Reputation += (Fix.Clamp(known, Fix.Ratio(4, 10), Fix.Ratio(2, 1)) - firm.Reputation) * (today < firm.NewUntil ? CuriousSpeed : ReputationSpeed);
             if (firm.Morale < Fix.Ratio(75, 100) && today >= firm.StoppedUntil && _rng.Chance((Fix.Ratio(75, 100) - firm.Morale) * Fix.Ratio(2, 100)))
             {
                 firm.StoppedUntil = today.AddDays(5 + _rng.NextBelow(16));

@@ -335,11 +335,11 @@ namespace Tycoon.Sim.Firms
         /// <summary>What starting a business of a kind takes today: the first place of work, the papers, and money to get through the first weeks.</summary>
         public (Money Site, Money Papers, Money Reserve) StartCosts(FirmKind kind)
         {
-            // Half a month of sales for wages and rent, and what fills the store for a month.
+            // Two months of sales for wages and rent while customers are few, and what fills the store for a month.
             Money sales = kind.SiteSales * _macro.PriceLevel;
             Fix materials = kind.OtherMaterials;
             foreach (GoodShare input in kind.Inputs) materials += input.Share;
-            return (SiteCostNow(kind), StartPapers * _macro.PriceLevel, Rounded(sales * (Fix.Ratio(5, 100) + materials * Fix.Ratio(1, 12))));
+            return (SiteCostNow(kind), StartPapers * _macro.PriceLevel, Rounded(sales * (Fix.Ratio(16, 100) + materials * Fix.Ratio(1, 12))));
         }
 
         /// <summary>Starts a new business with one place of work, which opens after the kind's usual time. Nobody knows it yet.</summary>
@@ -368,6 +368,11 @@ namespace Tycoon.Sim.Firms
                 Kind = kind, Region = region, OwnedSince = today, StoppedUntil = today, TalksFrom = today, ListedUntil = today, BillsSince = today, Owner = owner, OwnerAccount = account,
                 Reputation = NewSiteReputation, Skill = skill, OwnerHours = hours, Bought = papers, PutIn = money,
             };
+            FirmPlan plan = FirmPlan.Usual;
+            plan.Staff = Fix.Ratio(75, 100);
+            plan.Marketing = Fix.Ratio(4, 100);
+            plan.Payout = Fix.Zero;
+            firm.Plan = firm.NextPlan = plan;
             FirmOutcome named = Rename(firm, name, out message);
             if (named != FirmOutcome.Done) return named;
             firm.Number = ++_lastNumber;
@@ -379,6 +384,7 @@ namespace Tycoon.Sim.Firms
             firm.Current.PaidIn += money;
             _firms.Add(firm);
             OrderSite(firm, today);
+            firm.NewUntil = firm.Opening[0].AddDays(365);
             message = "You started " + firm.Name + ". Its first " + kind.Site + " opens on " + firm.Opening[0].Words + ".";
             return FirmOutcome.Done;
         }

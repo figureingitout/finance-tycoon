@@ -20,7 +20,7 @@ namespace Tycoon.Cli
         public static int Run(EraPack pack, int seeds, int years)
         {
             var timer = Stopwatch.StartNew();
-            Way[] ways = Enum.GetValues<Way>();
+            Way[] ways = Environment.GetEnvironmentVariable("WAY") is string one ? new[] { Enum.Parse<Way>(one) } : Enum.GetValues<Way>();
             var results = new Result[ways.Length, seeds];
             Parallel.For(0, ways.Length * seeds, i => results[i / seeds, i % seeds] = Play(pack, (ulong)(i % seeds) + 1, years, ways[i / seeds]));
             Console.WriteLine($"{ways.Length} ways of owning, {seeds} games of {years} years each, in {timer.Elapsed.TotalSeconds:0.0} s. Yearly growth of net worth above inflation.");
@@ -28,7 +28,7 @@ namespace Tycoon.Cli
             var middle = new Dictionary<Way, double>();
             foreach (Way way in ways)
             {
-                Result[] all = Enumerable.Range(0, seeds).Select(i => results[(int)way, i]).ToArray();
+                Result[] all = Enumerable.Range(0, seeds).Select(i => results[Array.IndexOf(ways, way), i]).ToArray();
                 double[] growth = all.Select(item => item.Growth).Order().ToArray();
                 double At(double share) => growth[(int)(share * (growth.Length - 1))];
                 middle[way] = At(0.5);
@@ -36,9 +36,10 @@ namespace Tycoon.Cli
             }
             Result[] every = results.Cast<Result>().ToArray();
             foreach (string wrong in every.Where(item => item.Wrong != null).Select(item => item.Wrong!).Distinct().Take(5)) Console.WriteLine(wrong);
-            foreach (IGrouping<string, Result> kind in Enumerable.Range(0, seeds).Select(i => results[(int)Way.Starter, i]).GroupBy(item => item.Kind).OrderBy(group => group.Key))
+            foreach (IGrouping<string, Result> kind in Enumerable.Range(0, seeds).Select(i => results[ways.Length - 1, i]).GroupBy(item => item.Kind).OrderBy(group => group.Key))
                 Console.WriteLine($"  started {kind.Key,-18}{kind.Select(item => item.Growth).Order().ElementAt(kind.Count() / 2),8:0.0%} a year, closed {kind.Average(item => item.Failed):0.00} times");
             Console.WriteLine();
+            if (ways.Length == 1) return 0;
             var checks = new List<(string Name, bool Passed)>
             {
                 ("Every quarter's accounts balance", every.All(item => item.Wrong == null)),
@@ -135,7 +136,7 @@ namespace Tycoon.Cli
                 case Way.Starter:
                     if (q.Busy > Fix.Ratio(92, 100)) plan.Price += Fix.Ratio(3, 100);
                     if (q.Busy < Fix.Ratio(78, 100)) plan.Price -= Fix.Ratio(2, 100);
-                    plan.Staff = Fix.Ratio(95, 100);
+                    plan.Staff = way == Way.Starter ? Fix.Clamp(q.Busy * plan.Staff + Fix.Ratio(12, 100), Fix.Ratio(60, 100), Fix.One) : Fix.Ratio(95, 100);
                     plan.Marketing = Fix.Ratio(3, 100);
                     plan.Research = Fix.Ratio(2, 100);
                     plan.Payout = way == Way.Owner ? Fix.Ratio(8, 10) : Fix.Zero;

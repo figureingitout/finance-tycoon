@@ -337,6 +337,7 @@ namespace Tycoon.Service
             (header, body) =>
             {
                 var state = (JObject)CommandLog.Need(body, "state");
+                if (CommandLog.Need(state, "firms")["firms"] is JArray firms) foreach (JToken firm in firms) firm["new_until"] = 0;
                 if (!(CommandLog.Need(state, "market")["companies"] is JObject market)) return;
                 int count = 0;
                 foreach (JToken company in CommandLog.Need(market, "companies"))

@@ -119,6 +119,9 @@ namespace Tycoon.Sim.Firms
         public AccountId OwnerAccount { get; internal set; }
         public GameDate OwnedSince { get; internal set; }
 
+        /// <summary>Until this day people are curious about it, so its name spreads faster. Only for a business that a player started.</summary>
+        public GameDate NewUntil { get; internal set; }
+
         public int Sites { get; internal set; }
 
         /// <summary>The days on which ordered sites open.</summary>
@@ -248,6 +251,7 @@ namespace Tycoon.Sim.Firms
             Owner = owner < 0 ? (ActorId?)null : new ActorId(owner);
             OwnerAccount = new AccountId(s.Value("owner_account", OwnerAccount.Value));
             OwnedSince = s.Value("owned_since", OwnedSince);
+            NewUntil = s.Value("new_until", NewUntil);
             Sites = s.Value("sites", Sites);
             s.List("opening", Opening, (x, day) => x.Value("day", day));
             Quality = s.Value("quality", Quality);

@@ -30,9 +30,9 @@ public class CrazeTests
                     if (item.Company.Kind == CompanyNewsKind.CrazeBegan)
                     {
                         began++;
-                        Assert.True(companies[index].Settings.Hype > Fix.Zero);
+                        Assert.True(world.Companies.At(index)!.Settings.Hype > Fix.Zero);
                         Assert.InRange(item.Company.Size.ToDecimal(), 0.10m, 0.36m);
-                        hot.Add(index, companies[index].Heat);
+                        hot.Add(index, world.Companies.At(index)!.Heat);
                     }
                     if (item.Company.Kind != CompanyNewsKind.CrazeEnded) continue;
                     ended++;
@@ -41,19 +41,22 @@ public class CrazeTests
                 }
                 foreach (int index in hot.Keys.ToArray())
                 {
-                    Assert.True(companies[index].IsHot);
-                    if (companies[index].Heat - hot[index] < Fix.Ratio(69, 100)) continue;
+                    Company company = world.Companies.At(index)!;
+                    if (company.State != CompanyState.Listed) hot.Remove(index);
+                    if (company.State != CompanyState.Listed) continue;
+                    Assert.True(company.IsHot);
+                    if (company.Heat - hot[index] < Fix.Ratio(69, 100)) continue;
                     doubled++;
                     hot[index] = Fix.FromInt(100);
                 }
             }
             Assert.All(companies, c => Assert.InRange(c.Heat.ToDecimal(), -0.5m, 2.6m));
             Assert.All(companies.Where(c => c.Settings.Hype == Fix.Zero), c => Assert.True(c.Heat == Fix.Zero && !c.IsHot));
-            Assert.Equal(6, companies.Count(c => c.Settings.Hype > Fix.Zero));
+            Assert.Equal(12, companies.Concat(world.Companies.Gone).Count(c => c.Settings.Hype > Fix.Zero));
         }
-        Assert.InRange(began, 40, 180);
-        Assert.InRange(began - ended, 0, 18);
-        Assert.InRange(doubled, 4, 60);
+        Assert.InRange(began, 70, 360);
+        Assert.InRange(began - ended, 0, 36);
+        Assert.InRange(doubled, 8, 120);
     }
 
     [Fact]

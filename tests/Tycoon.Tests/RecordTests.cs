@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Tycoon.Service;
+using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.World;
@@ -36,7 +37,7 @@ public class RecordTests
         while (game.World.Today < from || game.World.Today.IsWeekend || game.World.Hour != 11) game.Step();
     }
 
-    private static string Company(LocalGameService game, int index) => game.World.Companies.At(index)!.Settings.Id;
+    private static string Company(LocalGameService game, int index) => game.World.IdOf(index);
     private static void Market(LocalGameService game, int index, TradeSide side, long shares) =>
         Do(game, new PlaceOrder(Company(game, index), side, TradeType.Market, shares, 0, false));
 
@@ -210,21 +211,22 @@ public class RecordTests
     public void The_next_results_day_is_never_in_the_past()
     {
         LocalGameService game = Rich();
-        var promised = new GameDate[60];
+        var promised = new GameDate[80];
         int kept = 0;
         for (int i = 0; i < 400 * GameClock.TicksPerDay; i++)
         {
             foreach (NewsItem item in game.Step())
             {
                 if (!item.Text.Contains(" earns ", StringComparison.Ordinal)) continue;
-                int at = Enumerable.Range(0, 60).First(c => Company(game, c) == item.Company);
+                int at = Enumerable.Range(0, 80).First(c => Company(game, c) == item.Company);
                 Assert.Equal(promised[at], item.Date);
                 kept++;
             }
             if (game.World.Hour != 12) continue;
-            for (int c = 0; c < 60; c++)
+            foreach (Company listed in game.World.Companies.Companies)
             {
-                promised[c] = game.World.Companies.NextResultsDay(game.World.Companies.At(c)!, game.World.Today);
+                int c = listed.Listing;
+                promised[c] = game.World.Companies.NextResultsDay(listed, game.World.Today);
                 Assert.True(promised[c] > game.World.Today);
             }
         }

@@ -45,7 +45,7 @@ public class TradingTests
         for (int i = 0; i < world.Exchange.Listings.Count; i++)
         {
             Assert.Equal(world.Exchange.Listings[i].Shares, world.Exchange.CountShares(i));
-            if (i < world.Companies.Companies.Count) Assert.Equal(world.Companies.At(i)!.Shares, world.Exchange.Listings[i].Shares);
+            if (world.Companies.At(i) is Company company) Assert.Equal(company.Shares, world.Exchange.Listings[i].Shares);
         }
     }
 
@@ -239,12 +239,12 @@ public class TradingTests
     }
 
     [Fact]
-    public void Sixty_fictional_companies_have_their_own_names_tickers_and_sectors()
+    public void Eighty_fictional_companies_have_their_own_names_tickers_and_sectors()
     {
         var all = TestPack.Modern.Settings.Companies!.Companies;
-        Assert.Equal(60, all.Count);
-        Assert.Equal(60, all.Select(c => c.Name).Distinct().Count());
-        Assert.Equal(60, all.Select(c => c.Ticker).Distinct().Count());
+        Assert.Equal(80, all.Count);
+        Assert.Equal(80, all.Select(c => c.Name).Distinct().Count());
+        Assert.Equal(80, all.Select(c => c.Ticker).Distinct().Count());
         Assert.True(all.Select(c => c.Sector).Distinct().Count() >= 10);
     }
 }
