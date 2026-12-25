@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
+using Tycoon.Screens;
 using Tycoon.Service;
 using Tycoon.Sim.World;
 using Xunit;
@@ -15,6 +17,7 @@ public sealed class CloudTests : IDisposable
     {
         public readonly Dictionary<string, byte[]> Files = new();
         public bool IsReady { get; set; } = true;
+        public int Changes { get; set; }
         public IReadOnlyList<string> Names() => Files.Keys.Order().ToArray();
         public byte[]? Read(string name) => Files.GetValueOrDefault(name);
         public void Write(string name, byte[] bytes) => Files[name] = bytes;
@@ -173,5 +176,81 @@ public sealed class CloudTests : IDisposable
         _phone.Store.ImportBytes(copy.ToBytes(), 2);
         Assert.NotEqual(_phone.Store.Look(1).Header!.RunId, _phone.Store.Look(2).Header!.RunId);
         Assert.Equal(copy.Header.RunId, _tablet.Store.Look(1).Header!.RunId);
+    }
+
+    // ---- The whole session, with screens ----
+
+    private GameSession Session(string name) => new(TestPack.Modern, new SaveStore(Path.Combine(_root, name)), name, () => 5_000, Path.Combine(_root, name + "-shared"), _cloud);
+
+    private static async Task<string> Tap(GameSession session, string key, string label)
+    {
+        Page page = await new GamePages(session, () => 1).BuildAsync(PageTab.Life);
+        return await page.Items.Single(i => i.Key == key).Buttons.Single(b => b.Label == label).Run();
+    }
+
+    [Fact]
+    public async Task Playing_in_turns_on_two_devices_never_asks()
+    {
+        GameSession phone = Session("phone"), tablet = Session("tablet");
+        Assert.Equal("", phone.Open(1));
+        TestPack.Run(phone.Game!.World, 3);
+        phone.Pause();
+        phone.Pause(); // Looking at the app without playing changes nothing.
+        _cloud.Changes++;
+        tablet.Update(16);
+        Assert.Equal("", tablet.Open(1));
+        Assert.Equal(TestPack.Modern.Settings.Start.AddDays(3), tablet.Game!.World.Today);
+        TestPack.Run(tablet.Game.World, 4);
+        tablet.Pause();
+
+        _cloud.Changes++;
+        phone.Update(16);
+        Assert.Equal(OpenRunState.NewerInCloud, phone.OpenRun);
+        Assert.Equal("", await Tap(phone, "newer", "Use the newer one"));
+        Assert.Equal(TestPack.Modern.Settings.Start.AddDays(7), phone.Game!.World.Today);
+        Assert.Equal(OpenRunState.InStep, phone.OpenRun);
+        phone.Close();
+        Assert.Empty(phone.Conflicts);
+    }
+
+    [Fact]
+    public async Task Playing_on_two_devices_at_once_shows_both_copies()
+    {
+        GameSession phone = Session("phone"), tablet = Session("tablet");
+        phone.Open(1);
+        tablet.Open(1);
+        TestPack.Run(phone.Game!.World, 3);
+        TestPack.Run(tablet.Game!.World, 6);
+        phone.Pause();
+        tablet.Pause();
+        Assert.Equal(OpenRunState.Diverged, tablet.OpenRun);
+        Assert.Contains((await new GamePages(tablet, () => 1).BuildAsync(PageTab.Life)).Items, i => i.Key == "diverged");
+        tablet.Close();
+        Page page = await new GamePages(tablet, () => 1).BuildAsync(PageTab.Life);
+        Assert.Contains("Game date 2027-01-07", page.Items.Single(i => i.Key == "conflict 1 here").Detail);
+        Assert.Contains("Game date 2027-01-04", page.Items.Single(i => i.Key == "conflict 1 cloud").Detail);
+        Assert.Equal("Both copies are kept, as two runs.", await Tap(tablet, "conflict 1 both", "Keep both"));
+        Assert.Empty(tablet.Conflicts);
+        Assert.Equal(2, tablet.Slots().Count(s => s.Header != null));
+    }
+
+    [Fact]
+    public async Task Sync_waits_until_the_cloud_is_ready_and_deleting_reaches_it()
+    {
+        _cloud.IsReady = false;
+        GameSession phone = Session("phone");
+        phone.Update(16);
+        Assert.Contains((await new GamePages(phone, () => 1).BuildAsync(PageTab.Life)).Items, i => i.Title == "iCloud sync: waiting");
+        phone.Start(5, new RunRules());
+        phone.Pause();
+        Assert.Single(_cloud.Files);
+        _cloud.IsReady = true;
+        phone.Update(16);
+        Assert.Equal(2, _cloud.Files.Count);
+        phone.Close();
+        Assert.Equal("The run was deleted.", phone.Delete(2));
+        Assert.Contains(_cloud.Files.Keys, name => name.EndsWith(".deleted", StringComparison.Ordinal));
+        Session("tablet").Update(16);
+        Assert.Single(_tablet.Store.List(), s => s.Header != null);
     }
 }

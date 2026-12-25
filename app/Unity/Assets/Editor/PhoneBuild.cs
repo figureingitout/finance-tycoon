@@ -20,6 +20,7 @@ namespace Tycoon.App.Editor
             {
                 string output = Argument("-customBuildPath");
                 ApplySettings(Argument("-bundleId"), Argument("-buildVersion"), Argument("-buildNumber"));
+                PreparePlugin();
                 CopyData();
                 MakeScene();
                 BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
@@ -59,6 +60,16 @@ namespace Tycoon.App.Editor
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
             PlayerSettings.SplashScreen.show = false;
             PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.iOS, ManagedStrippingLevel.Low);
+        }
+
+        private static void PreparePlugin()
+        {
+            const string path = "Assets/Plugins/iOS/TycoonCloud.mm";
+            if (!(AssetImporter.GetAtPath(path) is PluginImporter plugin)) throw new BuildFailedException(path + " is missing.");
+            plugin.SetCompatibleWithAnyPlatform(false);
+            plugin.SetCompatibleWithPlatform(BuildTarget.iOS, true);
+            plugin.SetPlatformData(BuildTarget.iOS, "CompileFlags", "-fobjc-arc");
+            plugin.SaveAndReimport();
         }
 
         /// <summary>Copies the era packs and the self-test replay into the app. The originals stay outside Unity.</summary>

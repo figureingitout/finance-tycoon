@@ -20,13 +20,20 @@ namespace Tycoon.Service
         private readonly string _device;
         private readonly Func<long> _clock;
         private readonly string _sharedFolder;
+        private readonly ICloudFolder? _cloudFolder;
+        private readonly CloudSync? _cloud;
         private AutoSaver? _saver;
+        private bool _cloudWasReady;
+        private int _cloudSeen;
 
         /// <param name="device">A name for this device that never changes.</param>
         /// <param name="clock">The device's time in milliseconds since 1970.</param>
         /// <param name="sharedFolder">Where copies are written and looked for. The player can see it in the Files app.</param>
-        public GameSession(EraPack pack, SaveStore store, string device, Func<long> clock, string sharedFolder)
+        /// <param name="cloud">Null where there is no cloud to sync with.</param>
+        public GameSession(EraPack pack, SaveStore store, string device, Func<long> clock, string sharedFolder, ICloudFolder? cloud = null)
         {
+            _cloudFolder = cloud;
+            _cloud = cloud == null ? null : new CloudSync(store, cloud, device);
             _pack = pack;
             _store = store;
             _device = device;
@@ -45,6 +52,18 @@ namespace Tycoon.Service
 
         /// <summary>What happened while the app was closed, until the player has seen it.</summary>
         public AwayReport? Away { get; set; }
+
+        /// <summary>False where the game cannot sync at all, such as on a PC without a cloud folder.</summary>
+        public bool HasCloud => _cloud != null;
+        public bool CloudReady => _cloudFolder != null && _cloudFolder.IsReady;
+
+        /// <summary>Goes up with every sync, so that a screen knows to refresh.</summary>
+        public int SyncCount { get; private set; }
+
+        /// <summary>What went wrong with the latest sync, or empty if it worked.</summary>
+        public string CloudProblem { get; private set; } = "";
+        public IReadOnlyList<CloudConflict> Conflicts => _cloud == null ? (IReadOnlyList<CloudConflict>)Array.Empty<CloudConflict>() : _cloud.Conflicts;
+        public OpenRunState OpenRun => _cloud == null || Game == null ? OpenRunState.InStep : _cloud.OpenRun;
 
         public IReadOnlyList<SlotInfo> Slots() => _store.List();
 
@@ -80,7 +99,14 @@ namespace Tycoon.Service
         /// <summary>Saves and leaves the open run.</summary>
         public void Close()
         {
+            if (Game == null) return;
             Save();
+            Leave();
+            Sync();
+        }
+
+        private void Leave()
+        {
             _saver = null;
             Game = null;
             Away = null;
@@ -89,6 +115,7 @@ namespace Tycoon.Service
         /// <summary>Call every frame. Returns how many game hours passed.</summary>
         public int Update(int elapsedMilliseconds)
         {
+            if (_cloudFolder != null && (_cloudFolder.IsReady != _cloudWasReady || _cloudFolder.Changes != _cloudSeen)) Sync();
             if (Game == null) return 0;
             int hours = Game.Update(elapsedMilliseconds);
             Guarded(() =>
@@ -106,6 +133,43 @@ namespace Tycoon.Service
             Guarded(_saver.SaveNow);
         }
 
+        /// <summary>Call when the app goes to the background: saves, then sends the run to the cloud.</summary>
+        public void Pause()
+        {
+            // An untouched run is not saved again, or it would look as if two devices had both moved on. Time away
+            // counts from the last save, so with that setting on it always saves.
+            if (_saver != null && (_saver.HasChanges || SaveProblem.Length > 0 || Game!.CatchUpAllowed)) Save();
+            Sync();
+        }
+
+        /// <summary>Brings saves and the cloud in step. Never touches the run being played.</summary>
+        public void Sync()
+        {
+            if (_cloud == null) return;
+            SyncCount++;
+            _cloudWasReady = _cloudFolder!.IsReady;
+            _cloudSeen = _cloudFolder.Changes;
+            CloudProblem = Try(() => { _cloud.Run(Slot); return ""; });
+        }
+
+        /// <summary>Settles two copies of a run that both moved on.</summary>
+        public string Resolve(CloudConflict conflict, CloudChoice choice) => Try(() =>
+        {
+            _cloud!.Resolve(conflict, choice);
+            return choice == CloudChoice.KeepBoth ? "Both copies are kept, as two runs." : "The copy you chose is kept.";
+        });
+
+        /// <summary>Swaps the open run for the copy another device carried on with.</summary>
+        public string OpenNewer()
+        {
+            if (OpenRun != OpenRunState.NewerInCloud) return "This is already the newest copy.";
+            int slot = Slot;
+            Leave();
+            Sync();
+            string problem = Open(slot);
+            return problem.Length > 0 ? problem : CloudProblem;
+        }
+
         /// <summary>Call when the app returns from the background.</summary>
         public void ComeBack()
         {
@@ -117,13 +181,14 @@ namespace Tycoon.Service
 
         public string Delete(int slot)
         {
-            if (slot == Slot)
+            if (slot == Slot) Leave();
+            return Try(() =>
             {
-                _saver = null;
-                Game = null;
-                Away = null;
-            }
-            return Try(() => { _store.Delete(slot); return "The run was deleted."; });
+                string? run = _store.Look(slot).Header?.RunId;
+                _store.Delete(slot);
+                if (run != null) _cloud?.Forget(run);
+                return "The run was deleted.";
+            });
         }
 
         /// <summary>Writes a copy of the open run where the player can find it.</summary>

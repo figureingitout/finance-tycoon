@@ -63,6 +63,11 @@ namespace Tycoon.Screens
             }
             if (_session.SaveProblem.Length > 0) page.Text("save-problem", _session.SaveProblem, "Free up space on this device. The game keeps trying.");
             if (_session.Away != null) AddAway(page, _session.Away);
+            if (_session.OpenRun == OpenRunState.NewerInCloud)
+                page.Text("newer", "This run is further along on another device", "Playing on here starts a second version of it.")
+                    .Buttons.Add(Button("Use the newer one", "Switch to the newer copy from iCloud", _session.OpenNewer));
+            else if (_session.OpenRun == OpenRunState.Diverged)
+                page.Text("diverged", "This run was also played on another device", "Go to More, then All runs, to choose which to keep.");
             switch (tab)
             {
                 case PageTab.Life: await AddLifeAsync(page, game); break;
@@ -81,6 +86,7 @@ namespace Tycoon.Screens
         private void AddStart(Page page)
         {
             IReadOnlyList<SlotInfo> slots = _session.Slots();
+            foreach (CloudConflict conflict in _session.Conflicts) AddConflict(page, conflict);
             page.Heading("Your runs");
             bool any = false;
             foreach (SlotInfo slot in slots)
@@ -103,6 +109,11 @@ namespace Tycoon.Screens
             }
             if (!any) page.Text("no-runs", "No saved runs yet.");
 
+            if (_session.HasCloud)
+                page.Text("cloud", "iCloud sync: " + (_session.CloudProblem.Length > 0 ? "problem" : _session.CloudReady ? "on" : "waiting"),
+                    _session.CloudProblem.Length > 0 ? _session.CloudProblem : _session.CloudReady ? "Runs stay the same on all your devices."
+                        : "It needs iCloud Drive to be on in Settings, and can take a minute to connect. Runs are always saved on this device.");
+
             page.Heading("New run");
             page.Text("name", "Your name", _name).Typed = text => _name = text;
             foreach (StartInfo start in _session.Pack.Settings.Life.Starts)
@@ -120,6 +131,22 @@ namespace Tycoon.Screens
                 page.Text("copy " + copy, copy).Buttons.Add(Button("Add", "Add the run in " + copy, () => _session.Import(copy)));
             if (copies.Count == 0) page.Text("no-copies", "No copies found.", "In the Files app, put a " + GameSession.FileEnding + " file in this game's folder under On My iPhone.");
         }
+
+        /// <summary>Two versions of one run, side by side. Neither is touched until the player chooses.</summary>
+        private void AddConflict(Page page, CloudConflict conflict)
+        {
+            string key = "conflict " + conflict.Slot + " ";
+            page.Heading(conflict.Here.PlayerName + "'s run was played on two devices");
+            page.Text(key + "here", "On this device", Describe(conflict.Here)).Buttons.Add(Button("Keep this one", "Keep the copy on this device",
+                () => _session.Resolve(conflict, CloudChoice.KeepHere)));
+            page.Text(key + "cloud", "In iCloud", Describe(conflict.Cloud)).Buttons.Add(Button("Keep this one", "Keep the copy in iCloud",
+                () => _session.Resolve(conflict, CloudChoice.KeepCloud)));
+            page.Text(key + "both", "Not sure?", "Keeping both makes two separate runs.").Buttons.Add(Button("Keep both", "Keep both copies",
+                () => _session.Resolve(conflict, CloudChoice.KeepBoth)));
+        }
+
+        private static string Describe(SaveHeader header) => "Saved " + DateTimeOffset.FromUnixTimeMilliseconds(header.SavedAt).ToLocalTime()
+            .ToString("MMM d, yyyy, h:mm tt", CultureInfo.InvariantCulture) + "\nGame date " + header.GameDate + ", net worth " + header.NetWorth + "\n" + PlayTime(header.PlayMilliseconds);
 
         private void AddDelete(PageItem item, int slot, string name)
         {

@@ -10,8 +10,14 @@ namespace Tycoon.Service
     /// </summary>
     public interface ICloudFolder
     {
-        /// <summary>False when the player is signed out, or the folder is not known yet.</summary>
+        /// <summary>
+        /// False when the player is signed out, or while anything in the folder is still unknown or downloading.
+        /// Syncing sooner could replace a newer copy that has not arrived yet.
+        /// </summary>
         bool IsReady { get; }
+
+        /// <summary>Goes up whenever the folder may have changed.</summary>
+        int Changes { get; }
 
         /// <summary>Names of the files that are fully downloaded.</summary>
         IReadOnlyList<string> Names();
@@ -34,6 +40,18 @@ namespace Tycoon.Service
             Here = here;
             Cloud = cloud;
         }
+    }
+
+    /// <summary>How the run being played compares with its copy in the cloud.</summary>
+    public enum OpenRunState
+    {
+        InStep = 0,
+
+        /// <summary>Another device carried on from here.</summary>
+        NewerInCloud = 1,
+
+        /// <summary>Both devices moved on. The player chooses after leaving the run.</summary>
+        Diverged = 2,
     }
 
     public enum CloudChoice
@@ -68,10 +86,14 @@ namespace Tycoon.Service
         /// <summary>Found by the latest sync.</summary>
         public List<CloudConflict> Conflicts { get; } = new List<CloudConflict>();
 
+        /// <summary>Found by the latest sync.</summary>
+        public OpenRunState OpenRun { get; private set; }
+
         /// <param name="openSlot">The run being played. The cloud never replaces it. 0 if none is open.</param>
         public void Run(int openSlot)
         {
             Conflicts.Clear();
+            OpenRun = OpenRunState.InStep;
             if (!_cloud.IsReady) return;
             var names = new List<string>(_cloud.Names());
             var here = new List<string>();
@@ -131,11 +153,13 @@ namespace Tycoon.Service
                 case SaveOrder.FirstIsNewer:
                     Send(_store.Load(slot.Slot).File);
                     break;
-                case SaveOrder.SecondIsNewer when !isOpen:
-                    _store.Save(slot.Slot, cloud!);
+                case SaveOrder.SecondIsNewer:
+                    if (isOpen) OpenRun = OpenRunState.NewerInCloud;
+                    else _store.Save(slot.Slot, cloud!);
                     break;
                 case SaveOrder.Diverged:
-                    if (!isOpen) Conflicts.Add(new CloudConflict(slot.Slot, mine, cloud!.Header));
+                    if (isOpen) OpenRun = OpenRunState.Diverged;
+                    else Conflicts.Add(new CloudConflict(slot.Slot, mine, cloud!.Header));
                     break;
             }
         }

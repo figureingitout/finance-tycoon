@@ -48,6 +48,9 @@ namespace Tycoon.Service
             return true;
         }
 
+        /// <summary>True if anything happened since the last save.</summary>
+        public bool HasChanges => _game.World.CurrentTick != _savedTick || _game.ActionCount != _savedActions;
+
         public void SaveNow()
         {
             // Counted as saved even if the disk is full, so a failure is not retried on every frame.

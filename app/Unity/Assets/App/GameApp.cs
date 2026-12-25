@@ -57,6 +57,15 @@ namespace Tycoon.App
         // A short code made from Apple's per-app ID. Saves can be shared, so the ID itself stays out of them.
         private static string DeviceName => Hash128.Compute("tycoon " + SystemInfo.deviceUniqueIdentifier).ToString().Substring(0, 12);
 
+        private static ICloudFolder? NewCloud()
+        {
+#if UNITY_IOS && !UNITY_EDITOR
+            return new PhoneCloud();
+#else
+            return null;
+#endif
+        }
+
         private void Start()
         {
             Application.targetFrameRate = 60;
@@ -65,7 +74,7 @@ namespace Tycoon.App
             {
                 EraPack pack = EraPack.Load(new FolderPackFiles(DataFolder));
                 _session = new GameSession(pack, new SaveStore(Path.Combine(PrivateFolder, "saves")), DeviceName,
-                    () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Application.persistentDataPath);
+                    () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Application.persistentDataPath, NewCloud());
                 _pages = new GamePages(_session, () => (ulong)DateTime.UtcNow.Ticks);
                 _sample = SampleMarket.Create(1, pack.Settings.Start, 500);
                 BuildScreen();
@@ -91,7 +100,7 @@ namespace Tycoon.App
             if (!enabled || _session == null) return;
             if (paused)
             {
-                _session.Save();
+                _session.Pause();
                 return;
             }
             _session.ComeBack();
@@ -100,7 +109,7 @@ namespace Tycoon.App
 
         private void OnApplicationQuit()
         {
-            if (enabled && _session != null) _session.Save();
+            if (enabled && _session != null) _session.Pause();
         }
 
         private void Update()
@@ -109,7 +118,9 @@ namespace Tycoon.App
             _milliseconds += Time.unscaledDeltaTime * 1000;
             int whole = (int)_milliseconds;
             _milliseconds -= whole;
+            int synced = _session.SyncCount;
             if (_session.Update(whole) > 0) Refresh();
+            if (_session.SyncCount != synced) Redraw();
         }
 
         // ---- Building ---------------------------------------------------------------------------------------
