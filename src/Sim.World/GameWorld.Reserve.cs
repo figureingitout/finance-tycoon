@@ -25,6 +25,7 @@ namespace Tycoon.Sim.World
         private static readonly Fix ReserveShareOfLot = Fix.Ratio(50, 100), ReserveShareOfLand = Fix.Ratio(30, 100);
         private static readonly Fix ReserveLotSpread = Fix.Ratio(3, 100);
         private const int DaysBeforeSelling = 365, ReserveYears = 5;
+        private static readonly Fix SaleShare = Fix.Ratio(97, 100);
 
         public Reserve Reserve { get; private set; } = new Reserve();
 
@@ -60,7 +61,11 @@ namespace Tycoon.Sim.World
 
         private void StepReserve()
         {
-            if (Hour == GameClock.MarketOpenHour + 1 && !Today.IsWeekend) SellStakes();
+            if (Hour == GameClock.MarketCloseHour + 1 && !Today.IsWeekend && Reserve.Stakes.Count > 0)
+            {
+                SellStakes();
+                AnnounceCompanies();
+            }
             if (Hour != ReserveHour) return;
             CollectLoans();
             if (Today.Day != 1) return;
@@ -223,7 +228,8 @@ namespace Tycoon.Sim.World
         {
             FirmLoanOffer offer = Firms.EmergencyOffer(firm);
             if (Reserve.Refuses(BorrowerKind.Firm, firm.Number) || (firm.Owner is ActorId owner && Reserve.Refuses(BorrowerKind.Person, owner.Value))) return new CreditOffer(ReserveSaysNo, Money.Zero, offer.Rate);
-            if (Firms.LoanFor(firm, false).Most >= offer.Most && offer.Most > Money.Zero) return new CreditOffer("Ordinary lenders would give at least as much. The Central Bank only steps in when they do not.", Money.Zero, offer.Rate);
+            Money others = Firms.LoanFor(firm, false).Most;
+            if (offer.Most > Money.Zero && others * Fix.FromInt(4) >= offer.Most) return new CreditOffer("Ordinary lenders would still give " + others + ". The Central Bank only steps in when they do not.", Money.Zero, offer.Rate);
             return offer.Most > Money.Zero ? new CreditOffer("", offer.Most, offer.Rate)
                 : new CreditOffer(firm.Emergency > Money.Zero ? "It already owes the Central Bank as much as it could get." : "It owes more than it is worth, or has too little that could stand behind a loan.", Money.Zero, offer.Rate);
         }
@@ -297,14 +303,17 @@ namespace Tycoon.Sim.World
         {
             if (Reserve.Trader < 0) Reserve.Trader = Exchange.Keeper = Exchange.AddTrader(CentralBank, Reserve.Cash, false);
             Exchange.Issue(company.Listing, Reserve.Trader, shares);
-            Reserve.Stakes.Add(new ReserveStake { Listing = company.Listing, Cost = cost, Since = Today });
+            Reserve.Stakes.Add(new ReserveStake { Listing = company.Listing, Cost = cost, Since = Today, NextSale = Today.AddDays(DaysBeforeSelling).NextWorkday() });
         }
 
         /// <summary>The part of a company that the Central Bank owns.</summary>
         public Fix ReservePartOf(Company company) =>
             Reserve.Trader < 0 || company.Shares == 0 ? Fix.Zero : Fix.Ratio(Exchange.Traders[Reserve.Trader].SharesOf(company.Listing), company.Shares);
 
-        /// <summary>A year after a rescue, once the loan is repaid and the company stands on its own, the shares are sold a few at a time.</summary>
+        /// <summary>
+        /// From a year after a rescue, once the loan is repaid and the company stands on its own, a fifth of the shares is
+        /// sold to investors every quarter, a little below the price of the day.
+        /// </summary>
         private void SellStakes()
         {
             for (int i = Reserve.Stakes.Count - 1; i >= 0; i--)
@@ -314,14 +323,18 @@ namespace Tycoon.Sim.World
                 long held = Exchange.Traders[Reserve.Trader].SharesOf(stake.Listing);
                 if (held > 0 && company != null)
                 {
-                    if (company.State != CompanyState.Listed || company.PaysNothingOut || company.Rating > CreditRating.BB || Today.DayNumber - stake.Since.DayNumber < DaysBeforeSelling) continue;
-                    Markets.Listing book = Exchange.Listings[stake.Listing];
-                    long offered = Math.Min(held, Math.Max(1, book.NormalVolume / 12));
-                    Exchange.Place(stake.Listing, Reserve.Trader, false, Markets.Exchange.RoundPrice(book.Last - book.Last / 100), offered, false, false);
-                    long now = Exchange.Traders[Reserve.Trader].SharesOf(stake.Listing);
-                    WriteOff(stake, Money.FromCents(WideMath.MulDiv(stake.Cost.Cents, held - now, held)));
-                    if (now > 0) continue;
-                    Reserve.Say(Today, "The Central Bank sold its last shares of " + company.Settings.Name + ".");
+                    if (Today < stake.NextSale || company.State != CompanyState.Listed || company.PaysNothingOut || company.Rating > CreditRating.BB || OfferFor(company.Listing) != null) continue;
+                    long part = held <= company.Shares / 50 ? held : WideMath.MulDiv(held, 1, 5) + 1;
+                    Money raised = Markets.Exchange.Cost(Exchange.Listings[stake.Listing].Last, part) * SaleShare;
+                    Exchange.TakeBack(stake.Listing, Reserve.Trader, part);
+                    _crowd!.HandOut(stake.Listing, part);
+                    _ledger.Transfer(OutsideAccount, Reserve.Cash, raised);
+                    WriteOff(stake, Money.FromCents(WideMath.MulDiv(stake.Cost.Cents, part, held)));
+                    stake.NextSale = Today.AddDays(91).NextWorkday();
+                    string text = part == held ? "The Central Bank sold its last shares of " + company.Settings.Name + " for " + raised : "The Central Bank sold a fifth of its shares of " + company.Settings.Name + " for " + raised + " and still owns " + Percent(ReservePartOf(company).RoundTo(Fix.Ratio(1, 1000)));
+                    Reserve.Say(Today, text + ".");
+                    _companyNews.Add(new CompanyNews(company.Listing, CompanyNewsKind.Decision, Fix.Zero, text));
+                    if (part < held) continue;
                 }
                 WriteOff(stake, stake.Cost);
                 Reserve.Stakes.RemoveAt(i);

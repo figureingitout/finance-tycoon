@@ -140,7 +140,7 @@ public class AssetTests
     }
 
     [Fact]
-    public void When_a_company_cannot_pay_its_bond_gives_back_forty_cents_on_the_dollar()
+    public void When_a_company_cannot_pay_its_bond_gives_back_what_the_court_leaves()
     {
         Fund(100_000);
         Bond bond = _world.Assets.BondAt(At("quillstone_bond"))!;
@@ -150,7 +150,11 @@ public class AssetTests
         _world.TakeEvents();
         typeof(Company).GetProperty(nameof(Company.Rating))!.SetValue(issuer, CreditRating.D);
         while (Held("quillstone_bond") > 0) _world.Tick();
-        Assert.Equal(Money.FromUnits(50 * 40) - paid, Mine.GainsTaken);
+        CaseLine lenders = _world.CaseOf(issuer.Listing)!.Lines.Single(line => line.Who == Creditor.Lenders);
+        double part = (double)(Mine.GainsTaken + paid).Cents / Money.FromUnits(50 * 100).Cents;
+        Assert.InRange(part, 0.2, 0.6);
+        Assert.Equal((double)lenders.Got.Cents / lenders.Owed.Cents, part, 3);
+        TestPack.Run(_world, 40);
         Assert.NotEqual(CreditRating.D, issuer.Rating);
         Assert.True(_world.Assets.YieldOf(bond) > _world.Assets.GovernmentYield(Fix.FromInt(5)) + Fix.Ratio(2, 100));
         TestPack.Run(_world, 10);

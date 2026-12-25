@@ -210,11 +210,18 @@ public class SaveTests
             Assert.Throws<InvalidDataException>(() => SaveFile.FromBytes(good[..length]));
     }
 
+    /// <summary>The same file with a format number that no game has yet.</summary>
+    internal static byte[] Newer(byte[] save)
+    {
+        int end = Array.IndexOf(save, (byte)' ', 12);
+        return save[..12].Concat("9999"u8.ToArray()).Concat(save[end..]).ToArray();
+    }
+
     [Fact]
     public void A_save_from_a_newer_version_asks_for_an_update()
     {
         byte[] bytes = NewGame().Save("phone", 1).ToBytes();
-        bytes[12] = (byte)'9';
+        bytes = Newer(bytes);
         Assert.Contains("newer version", Assert.Throws<InvalidDataException>(() => SaveFile.FromBytes(bytes)).Message);
     }
 

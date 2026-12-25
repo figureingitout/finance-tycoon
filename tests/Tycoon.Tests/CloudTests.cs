@@ -145,8 +145,7 @@ public sealed class CloudTests : IDisposable
     public void A_copy_from_a_newer_game_is_left_alone()
     {
         string name = _cloud.Files.Keys.Single();
-        byte[] newer = (byte[])_cloud.Files[name].Clone();
-        newer[12] = (byte)'9';
+        byte[] newer = SaveTests.Newer(_cloud.Files[name]);
         _cloud.Files[name] = newer;
         Assert.Contains("newer version", Assert.Throws<InvalidDataException>(() => _phone.Sync.Run(0)).Message);
         Assert.Same(newer, _cloud.Files[name]);

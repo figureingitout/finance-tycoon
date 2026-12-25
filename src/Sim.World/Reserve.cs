@@ -68,12 +68,16 @@ namespace Tycoon.Sim.World
         public Money Cost { get; internal set; }
         public GameDate Since { get; internal set; }
 
+        /// <summary>The next part is not sold before this day.</summary>
+        public GameDate NextSale { get; internal set; }
+
         internal static ReserveStake Sync(StateSync s, ReserveStake stake)
         {
             stake ??= new ReserveStake();
             stake.Listing = s.Value("listing", stake.Listing);
             stake.Cost = s.Value("cost", stake.Cost);
             stake.Since = s.Value("since", stake.Since);
+            stake.NextSale = s.Value("next_sale", stake.NextSale);
             return stake;
         }
     }

@@ -162,6 +162,8 @@ namespace Tycoon.Sim.World
                     _assets?.RecordDividend(i, company.Dividend);
                     Companies.RecordDividend(company, paid, Today);
                 }
+                // In court it is already settled what one share will be worth, so their number must not change.
+                if (company.InCourt) continue;
                 long price = Exchange.Listings[i].Last;
                 if (price < MergeSharesBelow) MergeShares(company);
                 if (price < SplitFrom) continue;

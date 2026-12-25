@@ -303,7 +303,7 @@ namespace Tycoon.Sim.World
             switch (command.Step)
             {
                 case CompanyStep.Rescue:
-                    if (company.Debt <= Money.Zero) return Deny(name + " has no debt, so there is nothing to rescue it from.", out message);
+                    if (company.Rating < CreditRating.B) return Deny(name + " can pay its debts, so it needs no rescue.", out message);
                     BeginRescue(company);
                     message = "The rescue of " + name + " is announced and takes effect on " + company.CourtUntil.Words + ".";
                     return CommandCode.Accepted;

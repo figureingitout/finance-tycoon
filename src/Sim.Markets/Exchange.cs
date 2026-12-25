@@ -185,6 +185,15 @@ namespace Tycoon.Sim.Markets
             _listings[listing].Shares += shares;
         }
 
+        /// <summary>Takes shares from someone who sells them outside the daily trade. The caller hands them to others.</summary>
+        public void TakeBack(int listing, int trader, long shares)
+        {
+            if (shares <= 0 || shares > _traders[trader].Shares[listing]) throw new ArgumentOutOfRangeException(nameof(shares));
+            CancelAll(listing, trader);
+            _traders[trader].Shares[listing] -= shares;
+            _listings[listing].Shares -= shares;
+        }
+
         /// <summary>
         /// Everyone but the players sells the same part of what they own to one buyer, at one price. Returns how many
         /// shares changed hands, which can be a few less than asked because nobody sells part of a share.

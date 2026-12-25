@@ -107,7 +107,7 @@ public class ServiceTests
         Assert.True(admin.SetBaseRate(Fix.BasisPoints(900)).Accepted);
         Assert.True(admin.TriggerShock(MacroShockKind.Demand, Fix.Ratio(-5, 100)).Accepted);
         Assert.Equal(Fix.BasisPoints(900), (await game.GetMacroAsync()).BaseRate);
-        Assert.Equal(new[] { "set_base_rate", "trigger_macro_shock" }, game.World.Log.Select(l => l.Command.Kind));
+        Assert.Equal(new[] { "set_base_rate", "trigger_macro_shock" }, game.World.Log.Select(l => ((OwnerAction)l.Command).Action!.Kind));
         Assert.True(Replay.Record(game.World).Run(TestPack.Modern.Settings).Matched);
     }
 
