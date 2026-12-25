@@ -199,6 +199,7 @@ namespace Tycoon.Sim.World
             StepStorage();
             StepFirms();
             StepEstate();
+            StepWorks();
 
             // Tax first, so that a year is closed before anyone earns in the next one.
             if (_clock.Hour == TaxHour) _taxes.StepDay(_clock.Today, _macro.BaseRate, _macro.PriceLevel, _notices);

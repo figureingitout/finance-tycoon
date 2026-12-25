@@ -331,4 +331,43 @@ namespace Tycoon.Sim.World
             PassesThrough = s.Value("passes_through", PassesThrough);
         }
     }
+
+    /// <summary>Names a price for a building job. Zero takes it back.</summary>
+    public sealed class BidForJob : FirmCommand
+    {
+        public BidForJob(int firm, int job, Money price) : base(firm)
+        {
+            Job = job;
+            Price = price;
+        }
+
+        public int Job { get; private set; }
+        public Money Price { get; private set; }
+        public override string Kind => "bid_for_job";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            Job = s.Value("job", Job);
+            Price = s.Value("price", Price);
+        }
+    }
+
+    /// <summary>What a builder's own bids add to its costs. Below zero it bids only when told to.</summary>
+    public sealed class SetJobMargin : FirmCommand
+    {
+        public SetJobMargin(int firm, Fix margin) : base(firm)
+        {
+            Margin = margin;
+        }
+
+        public Fix Margin { get; private set; }
+        public override string Kind => "set_job_margin";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            Margin = s.Value("margin", Margin);
+        }
+    }
 }

@@ -59,6 +59,9 @@ namespace Tycoon.Sim.Property
         /// <summary>What the owner paid, with fees and improvements.</summary>
         public Money Paid;
 
+        /// <summary>What was paid for the building that is going up.</summary>
+        public Money Works;
+
         /// <summary>Wear that already lowered the owner's taxed income.</summary>
         public Money WrittenOff;
 
@@ -107,6 +110,7 @@ namespace Tycoon.Sim.Property
             h.AllRent = s.Value("all_rent", h.AllRent);
             h.AllCosts = s.Value("all_costs", h.AllCosts);
             h.Paid = s.Value("paid", h.Paid);
+            h.Works = s.Value("works", h.Works);
             h.WrittenOff = s.Value("written_off", h.WrittenOff);
             h.LossKept = s.Value("loss_kept", h.LossKept);
             h.Loan = s.Value("loan", h.Loan);

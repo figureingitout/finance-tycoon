@@ -92,6 +92,10 @@ namespace Tycoon.Sim.World
                 case "repair_lot": return new RepairLot(0);
                 case "move_into": return new MoveInto(0);
                 case "take_mortgage": return new TakeMortgage(0, default, 0);
+                case "order_building": return new OrderBuilding(0, 0);
+                case "choose_builder": return new ChooseBuilder(0, 0);
+                case "bid_for_job": return new BidForJob(0, 0, default);
+                case "set_job_margin": return new SetJobMargin(0, default);
                 default: return null;
             }
         }

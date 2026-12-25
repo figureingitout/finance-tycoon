@@ -158,6 +158,7 @@ namespace Tycoon.Sim.Firms
                 PayBills(firm, today);
                 if (firm.Bills > Money.Zero && today.DayNumber - firm.BillsSince.DayNumber >= DaysUntilClosed) Fail(firm, today);
             }
+            StepJobs(today);
             StepSales(today);
         }
 
@@ -181,13 +182,20 @@ namespace Tycoon.Sim.Firms
             Fix crew = plan.Staff * (Half + firm.Morale * Half);
             long couldMake = WideMath.MulDiv(SiteMakes(kind) * firm.Sites, Fix.Min(crew, Fix.Ratio(125, 100)).Raw, Fix.Scale);
             firm.Luck += _rng.NextNormal() * LuckSwing / RootDays - firm.Luck * LuckSpeed;
-            long orders = OrdersFor(firm, gap);
-            long made = today < firm.StoppedUntil ? 0 : Math.Min(couldMake, orders + firm.Booked);
+            long orders = OrdersFor(firm, gap), jobs = 0;
+            var needs = kind.Builds ? new long[kind.Inputs.Count] : null;
+            if (kind.Builds && firm.Owner != null)
+            {
+                orders = WideMath.MulDiv(orders, SmallWork.Raw, Fix.Scale);
+                if (today >= firm.StoppedUntil) jobs = Math.Min(couldMake, JobsToday(firm, today));
+                if (jobs > 0) WorkOnJobs(firm, jobs, needs!, today);
+            }
+            long made = today < firm.StoppedUntil ? 0 : jobs + Math.Min(couldMake - jobs, orders + firm.Booked);
             firm.Booked -= Math.Min(firm.Booked, made);
             firm.Made += made;
             firm.CouldMake += couldMake;
             Fix usual = UsualPrice(kind, firm.Region), level = _macro.PriceLevel, waste = Waste(firm);
-            Money sales = Money.FromCents(WideMath.MulDiv(WideMath.MulDiv(made, kind.Price.Cents, 1_000), (usual * plan.Price).Raw, Fix.Scale));
+            Money sales = Money.FromCents(WideMath.MulDiv(WideMath.MulDiv(made - jobs, kind.Price.Cents, 1_000), (usual * plan.Price).Raw, Fix.Scale));
             if (kind.Good >= 0 && !firm.Rehearsing) _goods.Deliver(kind.Good, firm.Region, made);
 
             // Materials come out of the store at their average cost, and new ones come in.
@@ -195,7 +203,7 @@ namespace Tycoon.Sim.Firms
             for (int i = 0; i < kind.Inputs.Count; i++)
             {
                 FirmStock stock = firm.Stocks[i];
-                long need = WideMath.MulDiv(GoodsPerDay(firm, i, made), waste.Raw, Fix.Scale);
+                long need = WideMath.MulDiv(GoodsPerDay(firm, i, made - jobs) + (needs == null ? 0 : needs[i]), waste.Raw, Fix.Scale);
                 foreach (FirmContract contract in firm.Contracts)
                 {
                     if (contract.Good != stock.Good) continue;
@@ -553,6 +561,7 @@ namespace Tycoon.Sim.Firms
             {
                 if (_goods.Sent[i].Firm == firm.Number) _goods.TakeOff(_goods.Sent[i]);
             }
+            LeaveJobs(firm);
             _firms.Remove(firm);
         }
 
@@ -571,6 +580,7 @@ namespace Tycoon.Sim.Firms
                 firm.Sync(x);
                 return firm;
             });
+            SyncJobs(s);
         }
     }
 }

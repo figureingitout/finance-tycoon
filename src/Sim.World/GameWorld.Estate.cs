@@ -1,6 +1,7 @@
 using System;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Credit;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Property;
 using Tycoon.Sim.Tax;
@@ -229,6 +230,7 @@ namespace Tycoon.Sim.World
 
         private void PayForLot(Person person, Holding holding, Money price)
         {
+            StopWorks(holding);
             Money fee = price * Estate.Map.BuyingFee;
             _ledger.Transfer(person.Cash, OutsideAccount, price + fee);
             Estate.HandOver(holding, person.Actor, price + fee);
@@ -238,6 +240,7 @@ namespace Tycoon.Sim.World
         private void Sell(Person person, Holding holding, Money price, Macro.MacroEngine macro)
         {
             string address = AddressOf(holding);
+            StopWorks(holding);
             Money fee = price * Estate.Map.SellingFee, gain = price - fee - (holding.Paid - holding.WrittenOff) - holding.LossKept;
             if (holding.DaysLived >= DaysLivedForRelief && gain > Money.Zero) gain -= Money.Min(gain, HomeRelief * macro.PriceLevel);
             TaxYear year = _taxes.FileOf(person.Actor).Year;
@@ -316,6 +319,7 @@ namespace Tycoon.Sim.World
             MortgageTerms terms = Estate.Map.Mortgages;
             if (holding.Owner != null) return No(IsMine(holding, person) ? "You already own this lot." : "This lot is not for sale.", out message);
             if (Estate.AuctionOf(holding.Lot) is Auction auction) return No("This lot is sold at auction on " + auction.Day.Words + ". You can bid until then.", out message);
+            if (JobOn(holding.Lot) != null) return No("Somebody is building there. The owner will not sell now.", out message);
             if (command.Offer <= Money.Zero || command.Borrow < Money.Zero || command.Borrow > command.Offer)
             {
                 message = "Enter a price above $0.00, and borrow no more than that.";
@@ -412,8 +416,11 @@ namespace Tycoon.Sim.World
         {
             string address = AddressOf(holding);
             Auction? auction = Estate.AuctionOf(holding.Lot);
+            if (JobOn(holding.Lot) is Job job && job.State >= JobState.Permit && (command is SetLetting || command is RepairLot || command is MoveInto)) return No("Builders are at work there.", out message);
             switch (command)
             {
+                case OrderBuilding order: return Order(person, holding, order.Building, address, out message);
+                case ChooseBuilder choose: return Choose(person, holding, choose, out message);
                 case SellLot sell:
                     if (sell.Asking < Money.Zero) return No("Enter a price above $0.00.", out message);
                     if (auction != null) return No("This lot is already going to auction.", out message);

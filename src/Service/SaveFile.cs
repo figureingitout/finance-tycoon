@@ -356,10 +356,16 @@ namespace Tycoon.Service
                 state["market"]!["deals"] = new JObject { ["open"] = 0 };
             },
 
-            // Format 7 had no map, so everybody rented. It opens when the save is loaded.
+            // Format 7 had no map, so everybody rented, and nobody built anything. The map opens when the save is loaded.
             (header, body) =>
             {
                 var state = (JObject)CommandLog.Need(body, "state");
+                if (CommandLog.Need(state, "firms")["firms"] is JArray firms)
+                {
+                    state["firms"]!["last_job"] = 0;
+                    state["firms"]!["jobs"] = new JArray();
+                    foreach (JToken firm in firms) firm["job_margin"] = Fix.Ratio(8, 100).Raw;
+                }
                 state["estate"] = new JObject { ["open"] = 0 };
                 foreach (JToken person in CommandLog.Need((JObject)CommandLog.Need(state, "life"), "people"))
                 {

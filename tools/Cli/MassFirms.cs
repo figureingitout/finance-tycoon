@@ -104,7 +104,7 @@ namespace Tycoon.Cli
 
         private static double Real(GameWorld world) => world.NetWorthOf(world.PlayerPerson).Cents / 100.0 / (double)world.Macro.PriceLevel.ToDecimal();
 
-        private static string? Check(Firm firm)
+        internal static string? Check(Firm firm)
         {
             for (int i = 1; i < firm.Reports.Count; i++)
             {

@@ -88,8 +88,8 @@ static async Task<int> RunAsync(string[] args)
             throw new ArgumentException(args[i] + " needs a whole number from 1 to 1000000.");
         options[args[i++]] = value;
     }
-    int wanted = args[0] is "validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "cities" or "landlords" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" ? 1 : 2;
-    if (args[0] is not ("validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "cities" or "landlords" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "check-launches" or "preview-launches" or "sample-save" or "record" or "replay" or "render" or "screens") || places.Count != wanted)
+    int wanted = args[0] is "validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" ? 1 : 2;
+    if (args[0] is not ("validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "check-launches" or "preview-launches" or "sample-save" or "record" or "replay" or "render" or "screens") || places.Count != wanted)
         throw new ArgumentException(Help);
 
     var files = new FolderPackFiles(places[0]);
@@ -115,6 +115,8 @@ static async Task<int> RunAsync(string[] args)
             return MassGoods.Run(pack, options["--seeds"], years);
         case "landlords":
             return MassLandlords.Run(pack, options["--seeds"], years);
+        case "builders":
+            return MassBuilders.Run(pack, options["--seeds"], years);
         case "lots":
             return LotStats.Run(pack, (ulong)options["--seeds"]);
         case "cities":

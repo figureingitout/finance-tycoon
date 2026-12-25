@@ -126,7 +126,7 @@ namespace Tycoon.Sim.Property
             Lot ground = GroundOf(holding);
             Money land = LandValue(ground.Neighborhood, ground.Size);
             BuildingKind? kind = KindOf(holding);
-            if (kind == null) return land;
+            if (kind == null) return land + holding.Works * Fix.Ratio(9, 10);
             Space space = Market.Of(ground.Neighborhood, kind.Use);
             Money value = Total(space.Price, holding.Area) * GradeOf(holding);
 
@@ -148,9 +148,9 @@ namespace Tycoon.Sim.Property
             {
                 BuildingKind kind = _map.Buildings[i];
                 if (character.Mix[i] == 0 || kind.Size > size) continue;
-                Fix price = Market.Of(neighborhood, kind.Use).Price, left = price - Market.BuildCostOf(kind) * Fix.Ratio(115, 100);
+                Fix price = Market.Of(neighborhood, kind.Use).Price, left = price - Market.BuildCostOf(kind) * Fix.Ratio(119, 100);
                 Fix part = left / price;
-                Fix share = left <= Fix.Zero ? Fix.Zero : Fix.Min(Fix.Ratio(85, 100), Half + part * Fix.Ratio(4, 10));
+                Fix share = left <= Fix.Zero ? Fix.Zero : Fix.Min(Fix.Ratio(75, 100), Fix.Ratio(35, 100) + part * Fix.Ratio(4, 10));
                 Money worth = Total(Fix.Max(price * Fix.Ratio(6, 100), left * share), kind.Area);
                 best = Money.Max(best, worth);
             }
@@ -328,7 +328,7 @@ namespace Tycoon.Sim.Property
             holding.Managed = true;
             holding.LastRent = holding.LastCosts = holding.AllRent = holding.AllCosts = Money.Zero;
             holding.Paid = paid;
-            holding.WrittenOff = holding.LossKept = holding.Asking = holding.Offer = Money.Zero;
+            holding.Works = holding.WrittenOff = holding.LossKept = holding.Asking = holding.Offer = Money.Zero;
             holding.Loan = 0;
             holding.IsHome = holding.Repairing = false;
             holding.DaysLived = 0;

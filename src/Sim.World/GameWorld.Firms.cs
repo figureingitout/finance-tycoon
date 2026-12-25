@@ -225,6 +225,8 @@ namespace Tycoon.Sim.World
                 case SellFirm _: return Firms.SellNow(firm, out message);
                 case CloseFirm _: return Firms.CloseDown(firm, Today, out message);
                 case RenameFirm c: return Firms.Rename(firm, c.Name, out message);
+                case BidForJob c: return Firms.Bid(firm, c.Job, c.Price, out message);
+                case SetJobMargin c: return Firms.SetJobMargin(firm, c.Margin, out message);
                 case SetFirmTax c: return Firms.SetTax(firm, c.PassesThrough, out message);
                 default:
                     message = "This version of the game does not know that action.";

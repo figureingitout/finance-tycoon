@@ -159,4 +159,36 @@ namespace Tycoon.Sim.World
             Years = s.Value("years", Years);
         }
     }
+
+    /// <summary>Asks builders for prices to put up a building. What stands there now is torn down.</summary>
+    public sealed class OrderBuilding : EstateCommand
+    {
+        public OrderBuilding(int lot, int building) : base(lot) { Building = building; }
+
+        /// <summary>The number of the building in the map file.</summary>
+        public int Building { get; private set; }
+        public override string Kind => "order_building";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            Building = s.Value("building", Building);
+        }
+    }
+
+    /// <summary>Gives the job to one of the builders who named a price, or calls it off.</summary>
+    public sealed class ChooseBuilder : EstateCommand
+    {
+        public ChooseBuilder(int lot, int bid) : base(lot) { Bid = bid; }
+
+        /// <summary>The place of the bid on the list, or -1 to call the job off.</summary>
+        public int Bid { get; private set; }
+        public override string Kind => "choose_builder";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            Bid = s.Value("bid", Bid);
+        }
+    }
 }

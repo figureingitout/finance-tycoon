@@ -173,6 +173,9 @@ namespace Tycoon.Sim.Firms
         /// <summary>Work for loads that the owner sends, in thousandths of a unit. It is done before other orders.</summary>
         public long Booked { get; internal set; }
 
+        /// <summary>For a builder: what its own bids add to the costs. Below zero it bids only when told to.</summary>
+        public Fix JobMargin { get; internal set; } = Fix.Ratio(8, 100);
+
         /// <summary>What sites and machines are worth on the books.</summary>
         public Money Property { get; internal set; }
         public Money Debt { get; internal set; }
@@ -279,6 +282,7 @@ namespace Tycoon.Sim.Firms
             s.List("contracts", Contracts, FirmContract.Sync);
             OnTheWay = s.Value("on_the_way", OnTheWay);
             Booked = s.Value("booked", Booked);
+            JobMargin = s.Value("job_margin", JobMargin);
             Property = s.Value("property", Property);
             Debt = s.Value("debt", Debt);
             DebtRate = s.Value("debt_rate", DebtRate);
