@@ -58,6 +58,7 @@ namespace Tycoon.Service
 
         internal GameWorld World { get; }
         internal RunRecord Record { get; }
+        internal string RunId => _header.RunId;
 
         public ITimeControl? Time => this;
         public GameSpeed Speed { get; set; } = GameSpeed.Paused;

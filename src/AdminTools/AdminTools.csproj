@@ -5,10 +5,19 @@
     <RootNamespace>Tycoon.AdminTools</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Charts/Charts.csproj" />
+    <ProjectReference Include="../Screens/Screens.csproj" />
     <ProjectReference Include="../Service/Service.csproj" />
+    <ProjectReference Include="../Sim.Companies/Sim.Companies.csproj" />
     <ProjectReference Include="../Sim.Core/Sim.Core.csproj" />
+    <ProjectReference Include="../Sim.Credit/Sim.Credit.csproj" />
+    <ProjectReference Include="../Sim.Firms/Sim.Firms.csproj" />
+    <ProjectReference Include="../Sim.Goods/Sim.Goods.csproj" />
+    <ProjectReference Include="../Sim.Ledger/Sim.Ledger.csproj" />
     <ProjectReference Include="../Sim.Life/Sim.Life.csproj" />
     <ProjectReference Include="../Sim.Macro/Sim.Macro.csproj" />
+    <ProjectReference Include="../Sim.Markets/Sim.Markets.csproj" />
+    <ProjectReference Include="../Sim.Property/Sim.Property.csproj" />
     <ProjectReference Include="../Sim.Tax/Sim.Tax.csproj" />
     <ProjectReference Include="../Sim.World/Sim.World.csproj" />
   </ItemGroup>

@@ -276,7 +276,8 @@ namespace Tycoon.Sim.World
             return bank.Approved && bank.Most >= most ? new CreditOffer("Ordinary banks would lend you at least as much. The Central Bank only steps in when they do not.", Money.Zero, rate) : new CreditOffer("", most, rate);
         }
 
-        private Money MostOnLot(Holding holding) =>
+        /// <summary>The most it lends on a lot, whoever owns it.</summary>
+        public Money MostOnLot(Holding holding) =>
             Money.FromCents((Estate.ValueOf(holding) * (Estate.KindOf(holding) == null ? ReserveShareOfLand : ReserveShareOfLot)).Cents / 100_000 * 100_000);
 
         private LifeOutcome BorrowFromReserve(Person person, Holding holding, Money amount, string address, out string message)

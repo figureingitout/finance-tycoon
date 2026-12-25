@@ -219,7 +219,7 @@ namespace Tycoon.Service
             string goal = rules.Mode == GameMode.TimeBased ? "Highest net worth after " + rules.Years + " years"
                 : rules.Mode == GameMode.Sandbox ? "No goal"
                 : rules.Target > Money.Zero ? "Reach " + rules.Target : "Become the richest person in the world";
-            return new RunView { Mode = mode, Goal = goal, EraName = eraName, PlayMilliseconds = playMilliseconds };
+            return new RunView { Mode = mode, Goal = goal, EraName = eraName, PlayMilliseconds = playMilliseconds, OwnerActed = world.Reserve.OwnerActed };
         }
 
         private static string NameOf(Skill skill) => skill == Skill.Finance ? "finance" : skill == Skill.Negotiation ? "negotiation" : "management";

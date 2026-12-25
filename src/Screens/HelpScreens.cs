@@ -144,7 +144,10 @@ namespace Tycoon.Screens
             page.Heading("This run");
             RunView run = await game.GetRunAsync();
             page.Text("run", run.Mode + ", " + run.EraName + ". " + run.Goal + ". " + Words.PlayTime(run.PlayMilliseconds) + ".\nIt saves by itself every game week, after each action and when you leave the app.");
+            if (run.OwnerActed) page.Text("owner-acted", "The owner's menu was used in this run, so it is not a fair game.");
             page.Actions("copy", PageButton.Do("Save a copy to Files", "Save a copy to the Files app", _kit.Session.SaveCopy));
+
+            if (_tools.Extra != null) page.Row("extra", _tools.Extra.Title, _tools.Extra.Detail, "", _kit.Go("Open", "Open " + _tools.Extra.Title, _tools.Extra.Name));
 
             page.Heading("About");
             page.Row("statistics", "Play statistics", "Kept on this iPhone only", "", _kit.Sheet("Open", "Open play statistics", "statistics"));

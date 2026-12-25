@@ -52,6 +52,9 @@ namespace Tycoon.Screens
         public Func<ulong> NewSeed = () => 1;
         public Func<string>? SelfTest;
         public string Version = "";
+
+        /// <summary>Null in builds for players.</summary>
+        public ExtraScreens? Extra;
     }
 
     /// <summary>
@@ -141,6 +144,7 @@ namespace Tycoon.Screens
                 _estate.Reset();
                 _freight.Reset();
                 _reserve.Reset();
+                _tools.Extra?.Reset();
                 _newest = game == null ? null : Newest(await game.GetNewsAsync(NewsGroup.You));
             }
             var frame = new AppFrame();
@@ -306,7 +310,9 @@ namespace Tycoon.Screens
                 case "explain": _help.AddExplain(page, about); break;
                 case "term": _help.AddTerm(page, about); break;
                 case "warning": _help.AddWarning(page); break;
-                default: throw new ArgumentOutOfRangeException(nameof(place), place);
+                default:
+                    if (_tools.Extra == null || !name.StartsWith(_tools.Extra.Name, StringComparison.Ordinal) || !await _tools.Extra.AddAsync(_kit, page, name, about)) throw new ArgumentOutOfRangeException(nameof(place), place);
+                    break;
             }
             return page;
         }

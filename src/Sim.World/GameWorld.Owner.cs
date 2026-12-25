@@ -97,7 +97,7 @@ namespace Tycoon.Sim.World
                 case SetBaseRate c: return Say(ApplyBaseRate(GameOwner, c, out message), "The Central Bank sets the base rate to " + Percent(c.Rate) + ".");
                 case SetRatePolicy c: return ApplyPolicy(GameOwner, c, out message);
                 case TriggerMacroShock c: return ApplyShock(GameOwner, c, out message);
-                case SetTaxRate c: return Say(ApplyTaxRate(GameOwner, c, out message), "The government changes a tax: " + TaxName(c) + " is now " + Percent(c.Rate) + ".");
+                case SetTaxRate c: return Say(ApplyTaxRate(GameOwner, c, out message), "The government changes a tax: " + TaxName(c.Tax, c.Bracket) + " is now " + Percent(c.Rate) + ".");
                 case SetBondGoal c: return ApplyBondGoal(c, out message);
                 case LendByHand c: return ApplyLoan(c, out message);
                 case CallLoan c: return ApplyCall(c, out message);
@@ -130,12 +130,12 @@ namespace Tycoon.Sim.World
             return code;
         }
 
-        private static string TaxName(SetTaxRate command)
+        public static string TaxName(Tax.TaxRateKind tax, int bracket)
         {
-            switch (command.Tax)
+            switch (tax)
             {
-                case Tax.TaxRateKind.Income: return "income tax bracket " + (command.Bracket + 1);
-                case Tax.TaxRateKind.LongTermGains: return "tax on long-held gains, bracket " + (command.Bracket + 1) + ",";
+                case Tax.TaxRateKind.Income: return "income tax bracket " + (bracket + 1);
+                case Tax.TaxRateKind.LongTermGains: return "tax on long-held gains, bracket " + (bracket + 1) + ",";
                 case Tax.TaxRateKind.LocalIncome: return "local income tax";
                 case Tax.TaxRateKind.SocialSecurity: return "social security tax";
                 case Tax.TaxRateKind.Medicare: return "health insurance tax";
