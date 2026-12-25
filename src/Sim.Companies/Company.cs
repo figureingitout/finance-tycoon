@@ -127,6 +127,9 @@ namespace Tycoon.Sim.Companies
         /// <summary>Everything it owes to anyone.</summary>
         public Money AllDebt => Debt + Emergency;
 
+        /// <summary>What it must pay for something that went very wrong. It is booked when the quarter ends.</summary>
+        public Money Damage { get; internal set; }
+
         /// <summary>While a court or the Central Bank settles its debts: the day it is done, and what a share will be worth then.</summary>
         public GameDate CourtUntil { get; internal set; }
         internal long CourtValue;
@@ -240,6 +243,7 @@ namespace Tycoon.Sim.Companies
             Emergency = s.Value("emergency", Emergency);
             EmergencyRate = s.Value("emergency_rate", EmergencyRate);
             EmergencyPart = s.Value("emergency_part", EmergencyPart);
+            Damage = s.Value("damage", Damage);
             CourtUntil = s.Value("court_until", CourtUntil);
             CourtValue = s.Value("court_value", CourtValue);
             LastCase = s.Value("last_case", LastCase);
@@ -349,6 +353,9 @@ namespace Tycoon.Sim.Companies
 
         /// <summary>The owner of the game took it off the exchange or changed its name. The text says it.</summary>
         Decision = 27,
+
+        /// <summary>Something went very wrong and costs a lot at once. The text says what. The size is what it takes off a share's worth.</summary>
+        Disaster = 28,
     }
 
     public readonly struct CompanyNews

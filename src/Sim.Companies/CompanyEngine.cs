@@ -75,8 +75,15 @@ namespace Tycoon.Sim.Companies
 
         private const long SmallCompany = 2_000_000_000;
 
-        // For small companies with the ratings CCC, CC and C: how much of the price is left, and how often results are the last ones.
-        private static readonly Fix[] Weakened = { Fix.Ratio(82, 100), Fix.Ratio(60, 100), Fix.Ratio(38, 100), Fix.Ratio(20, 100) };
+        /// <summary>How often a large company suffers something that costs years of earnings.</summary>
+        private static readonly Fix DisasterChance = Fix.Ratio(12, 1000 * DaysInYear);
+        private static readonly string[] Disasters =
+        {
+            "must pay {0} after a court ruling", "must pay {0} for a project that failed", "admits that losses of {0} were hidden in its books", "must pay {0} for breaking the law", "",
+        };
+
+        // For companies with the ratings CCC, CC and C: how much of the price is left, and how often lenders lose patience when it reports.
+        private static readonly Fix[] Weakened = { Fix.Ratio(66, 100), Fix.Ratio(35, 100), Fix.Ratio(17, 100), Fix.Ratio(8, 100) };
         private static readonly Fix[] LastReport = { Fix.Ratio(12, 100), Fix.Ratio(30, 100), Fix.Ratio(55, 100) };
 
         private readonly CompaniesSettings _settings;
@@ -300,6 +307,7 @@ namespace Tycoon.Sim.Companies
                 MoveCompany(c);
                 MoveFeelings(c, Overnight);
                 if (_rng.Chance(StoryChance)) TellStory(c, news);
+                if (!today.IsWeekend && _rng.Chance(DisasterChance)) Suffer(c, today, news);
                 if (c.Settings.Hype > Fix.Zero && !today.IsWeekend) MoveCraze(c, news);
                 if (c.Waiting != null && today >= c.NextReport) Publish(c, today, news);
                 c.Value = ValueNow(c, today);
@@ -343,6 +351,39 @@ namespace Tycoon.Sim.Companies
         /// <summary>How much slower a giant grows each year. Without it, one lucky company in many decades outgrows the whole economy.</summary>
         private Fix Crowding(Money yearlySales) =>
             Fix.Clamp((Share(yearlySales, _macro.AnnualGdp) - CrowdedShare) * Fix.FromInt(3), Fix.Zero, WorstCrowding);
+
+        /// <summary>The kind of thing that goes wrong in this line of business.</summary>
+        private static string OwnDisaster(Sector sector)
+        {
+            switch (sector)
+            {
+                case Sector.Technology: case Sector.Communication: case Sector.Financials: return "must pay {0} after its customers' data was stolen";
+                case Sector.ConsumerDiscretionary: case Sector.ConsumerStaples: case Sector.HealthCare: return "calls back a product that hurt people, which costs {0}";
+                default: return "must pay {0} after an accident at one of its sites";
+            }
+        }
+
+        /// <summary>
+        /// An accident, a ruling or a fraud that costs from one to more than ten years of what the business earns. Most
+        /// companies pay it off over many years. Those with much debt already may not live through it.
+        /// </summary>
+        private void Suffer(Company c, GameDate today, List<CompanyNews> news)
+        {
+            Fix years = FixMath.Exp(_rng.NextNormal() * Fix.Ratio(65, 100));
+            string what = Disasters[(int)_rng.NextBelow(Disasters.Length)];
+            Money earns = EarnsBeforeWear(c);
+            if (IsSmall(c) || c.InCourt || c.Damage > Money.Zero || earns <= Money.Zero) return;
+            long before = ValueNow(c, today);
+            c.Damage = Money.FromCents((earns * Fix.Clamp(years * Fix.Ratio(45, 10), Fix.One, Fix.FromInt(14))).Cents / 10_000_000_00 * 10_000_000_00);
+
+            if (what.Length == 0) what = OwnDisaster(c.Settings.Sector);
+
+            // Raters do not wait for the next results.
+            var now = RatingMath.For(RatingPoints(c));
+            if (now > c.Rating) c.Rating = now < CreditRating.C ? now : CreditRating.C;
+            c.Value = ValueNow(c, today);
+            news.Add(new CompanyNews(c.Listing, CompanyNewsKind.Disaster, Fix.Ratio(c.Value, before) - Fix.One, c.Settings.Name + " " + string.Format(System.Globalization.CultureInfo.InvariantCulture, what, c.Damage.Said)));
+        }
 
         /// <summary>
         /// Crazes come and go in a few shares. A climb can end any morning, and the higher it is the further it falls. The
@@ -443,14 +484,14 @@ namespace Tycoon.Sim.Companies
             Fix passing = s.Cyclicality * _macro.PublicGap * lasting * Fix.FromInt(2);
             Fix goods = FromGoods(s, c.BuysAt, c.SellsAt, out _, out _) * (spread / (spread + GoodsFade)) * Fix.FromInt(2);
             Money profit = revenue * ((Fix.One + passing) * (s.NormalMargin + c.SeenGap * lasting + goods + PlanGap(c) * spread));
-            Money afterTax = (profit - c.Debt * c.DebtRate - c.Emergency * c.EmergencyRate + SeenCash(c) * (_macro.BaseRate * CashYield)) * (Fix.One - _profitTax());
+            Money afterTax = (profit - (c.Debt + c.Damage) * c.DebtRate - c.Emergency * c.EmergencyRate + SeenCash(c) * (_macro.BaseRate * CashYield)) * (Fix.One - _profitTax());
             afterTax = Money.Max(afterTax, revenue * SmallestEarnings);
 
             Fix growth = FixMath.Exp(Fix.Clamp(c.SeenGrowth / GrowthFade, -Fix.One, Fix.FromInt(2)));
             Fix feeling = FixMath.Exp(Fix.Clamp(c.Outlook + c.Mood + _sectorMoods[(int)s.Sector] + s.Beta * _marketMood, -Fix.FromInt(2), Fix.FromInt(2)));
             feeling *= FixMath.Exp(c.Heat);
             if (c.HasPlan) growth *= FixMath.Exp(PlanGrowth(c));
-            if (c.Rating >= CreditRating.CCC && IsSmall(c)) feeling *= Weakened[c.Rating - CreditRating.CCC];
+            if (c.Rating >= CreditRating.CCC) feeling *= Weakened[c.Rating - CreditRating.CCC];
             long perShare = Statement.PerShare(afterTax, c.Shares);
             long value = WideMath.MulDiv(perShare, Fix.Scale, spread.Raw);
             value = WideMath.MulDiv(value, (growth * feeling).Raw, Fix.Scale);
@@ -485,6 +526,7 @@ namespace Tycoon.Sim.Companies
                 Research = normal * s.Research,
                 Selling = Money.Max(Money.Zero, revenue * s.Selling + extra - extraMaterials - extraWages) + c.Leases * Quarter,
                 Depreciation = normal * s.Depreciation,
+                OneTime = c.Damage,
                 Interest = c.Debt * (c.DebtRate * Quarter) + c.Emergency * (c.EmergencyRate * Quarter) - _ledger.Get(c.Account).Balance * (_macro.BaseRate * CashYield * Quarter),
             };
             AddPlan(c, normal, result);
@@ -504,6 +546,7 @@ namespace Tycoon.Sim.Companies
             Statement expected = Work(c, c.SeenTrend, c.SeenGap, _macro.PublicGap, buys, sells, out _);
             Statement q = Work(c, c.TrueTrend, c.TrueGap, _macro.OutputGap, buys, sells, out Money lossesLeft);
             c.TaxLosses = lossesLeft;
+            c.Damage = Money.Zero;
             q.Year = lastDay.Year;
             q.Quarter = lastDay.Quarter;
             q.ExpectedRevenue = expected.Revenue;
@@ -566,11 +609,11 @@ namespace Tycoon.Sim.Companies
             Money profit = Money.Zero, wear = Money.Zero;
             for (int i = Math.Max(0, c.Statements.Count - 4); i < c.Statements.Count; i++)
             {
-                profit += c.Statements[i].OperatingProfit;
+                profit += c.Statements[i].UsualProfit;
                 wear += c.Statements[i].Depreciation;
             }
             Statement newest = c.Statements[c.Statements.Count - 1];
-            return RatingMath.Points(profit, wear, c.YearRevenue(), newest.Debt, newest.Cash, c.DebtRate);
+            return RatingMath.Points(profit, wear, c.YearRevenue(), newest.Debt + c.Damage, newest.Cash, c.DebtRate);
         }
 
         private static void Rate(Company c, List<CompanyNews> news)
@@ -692,8 +735,8 @@ namespace Tycoon.Sim.Companies
             if (c.InCourt) return;
             Rate(c, news);
 
-            // Lenders do not wait forever for a small company. Each time it reports from a weak place, it may be the last.
-            if (c.Rating >= CreditRating.CCC && c.Rating < CreditRating.D && IsSmall(c) && _rng.Chance(LastReport[c.Rating - CreditRating.CCC])) c.Rating = CreditRating.D;
+            // Lenders do not wait forever. Each time a company reports from a weak place, it may be the last.
+            if (c.Rating >= CreditRating.CCC && c.Rating < CreditRating.D && _rng.Chance(LastReport[c.Rating - CreditRating.CCC])) c.Rating = CreditRating.D;
 
             // The dividend moves a quarter of the way to what profit supports. Small changes are not worth announcing.
             long before = c.Dividend;

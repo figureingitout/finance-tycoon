@@ -172,12 +172,15 @@ namespace Tycoon.Sim.Markets
 
         public void SetSpread(BrokerAccount account, Fix spread) => account.Spread = spread;
 
+        /// <summary>What lenders of a share ask on top when many expect it to fall, such as shares of a company that may fail.</summary>
+        public Func<int, Fix>? ExtraBorrowFee { get; set; }
+
         /// <summary>The yearly fee for borrowing a share. It climbs as the shares left to borrow run out.</summary>
         public Fix BorrowFee(int listing)
         {
             Listing book = _exchange.Listings[listing];
             Fix used = Fix.Min(Fix.One, Fix.Ratio(book.Shorted, Math.Max(1, book.Shares)) / MostShorted);
-            return LowestBorrowFee + (HighestBorrowFee - LowestBorrowFee) * used * used;
+            return LowestBorrowFee + (HighestBorrowFee - LowestBorrowFee) * used * used + (ExtraBorrowFee == null ? Fix.Zero : ExtraBorrowFee(listing));
         }
 
         public long SharesToBorrow(int listing)

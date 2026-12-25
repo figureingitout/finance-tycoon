@@ -395,7 +395,11 @@ namespace Tycoon.Service
                 if (!(CommandLog.Need(state, "market")["companies"] is JObject market)) return;
                 foreach (string list in new[] { "companies", "gone" })
                     foreach (JToken company in CommandLog.Need(market, list))
-                        foreach (string added in new[] { "emergency", "emergency_rate", "emergency_part", "court_until", "court_value", "last_case", "last_rescue" }) company[added] = 0;
+                    {
+                        foreach (JToken statement in CommandLog.Need((JObject)company, "statements")) statement["one_time"] = 0;
+                        foreach (JToken statement in CommandLog.Need((JObject)company, "waiting")) statement["one_time"] = 0;
+                        foreach (string added in new[] { "emergency", "emergency_rate", "emergency_part", "damage", "court_until", "court_value", "last_case", "last_rescue" }) company[added] = 0;
+                    }
             },
         };
 

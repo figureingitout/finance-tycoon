@@ -34,6 +34,18 @@ namespace Tycoon.Sim.Core
         public override int GetHashCode() => Cents.GetHashCode();
         public int CompareTo(Money other) => Cents.CompareTo(other.Cents);
 
+        /// <summary>For news, where nobody needs the last cent of a large sum: $3.05 trillion.</summary>
+        public string Said
+        {
+            get
+            {
+                decimal dollars = Math.Abs((decimal)Cents) / 100m;
+                if (dollars < 1_000_000m) return ToString();
+                (decimal size, string word) = dollars >= 999_995_000_000m ? (1_000_000_000_000m, " trillion") : dollars >= 999_995_000m ? (1_000_000_000m, " billion") : (1_000_000m, " million");
+                return (Cents < 0 ? "-$" : "$") + (dollars / size).ToString("#,##0.##", CultureInfo.InvariantCulture) + word;
+            }
+        }
+
         public override string ToString()
         {
             decimal units = Math.Abs((decimal)Cents) / 100m;

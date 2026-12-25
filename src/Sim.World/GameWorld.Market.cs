@@ -35,6 +35,15 @@ namespace Tycoon.Sim.World
         public Broker Broker => _broker ?? throw NoMarket();
         public MarketIndex Index => _index;
 
+        // Everybody wants to bet against a company that may fail, so its shares are dear to borrow: ratings CCC, CC and C.
+        private static readonly Fix[] WeakFees = { Fix.Ratio(65, 100), Fix.Ratio(170, 100), Fix.Ratio(300, 100) };
+
+        private Fix FeeForWeakness(int listing)
+        {
+            Company? company = _companies!.At(listing);
+            return company == null || company.Rating < CreditRating.CCC ? Fix.Zero : WeakFees[Math.Min((int)(company.Rating - CreditRating.CCC), WeakFees.Length - 1)];
+        }
+
         private static InvalidOperationException NoMarket() => new InvalidOperationException("This world has no stock market.");
 
         private void OpenMarket(CompaniesSettings settings)
@@ -45,7 +54,7 @@ namespace Tycoon.Sim.World
             _exchange = new Exchange(_ledger);
             _crowd = new TraderCrowd(_exchange, _companies, _ledger, OutsideAccount, Rng.ForStream(Seed, "traders"), register);
             ActorId lender = register("Brokerage firm");
-            _broker = new Broker(_ledger, _exchange, _ledger.Open(lender, AccountKind.Outside));
+            _broker = new Broker(_ledger, _exchange, _ledger.Open(lender, AccountKind.Outside)) { ExtraBorrowFee = FeeForWeakness };
             _index = new MarketIndex();
             PriceHistory.Fill(_exchange, _companies, _index, Rng.ForStream(Seed, "history"), Today);
             _assets = null;

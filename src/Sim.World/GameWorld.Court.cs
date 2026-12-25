@@ -19,7 +19,7 @@ namespace Tycoon.Sim.World
         private const int DaysInCourt = 30, DaysToRescue = 14, YearsBetweenRescues = 10, DaysOwedToFirms = 20;
 
         /// <summary>Only a company that sells more than this part of the economy's yearly output is large enough to rescue.</summary>
-        private static readonly Fix ImportantFrom = Fix.Ratio(3, 1000);
+        private static readonly Fix ImportantFrom = Fix.Ratio(1, 1000);
         private static readonly Fix CourtTakes = Fix.Ratio(4, 100), SecuredPart = Fix.Ratio(1, 2);
         private static readonly Fix KeptInCourt = Fix.Ratio(8, 100), KeptInRescue = Fix.Ratio(20, 100);
         private static readonly Fix MostOfPriceInCourt = Fix.Ratio(25, 100), MostOfPriceInRescue = Fix.Ratio(35, 100);
@@ -56,7 +56,7 @@ namespace Tycoon.Sim.World
             if (NoRescueBecause(company).Length == 0)
             {
                 // The worse the times, the less the economy can bear another failure.
-                Fix chance = _macro.InRecession ? Fix.Ratio(80, 100) : Fix.Ratio(35, 100);
+                Fix chance = _macro.InRecession ? Fix.Ratio(85, 100) : Fix.Ratio(50, 100);
                 if (Rng.ForStream(Seed, "rescue of " + company.Settings.Id + " " + Today.DayNumber).Chance(chance))
                 {
                     BeginRescue(company);
@@ -207,7 +207,7 @@ namespace Tycoon.Sim.World
 
             Companies.GoToCourt(company, made.Ends, made.PerShare, true, Today);
             _companyNews.Add(new CompanyNews(company.Listing, CompanyNewsKind.Rescued, made.Kept - Fix.One));
-            Reserve.Say(Today, "The Central Bank rescues " + company.Settings.Name + " with " + help + ": a loan of " + made.Loan + " at " + Percent(RescueRate) + " and " + made.ForShares + " for new shares. It pays no dividends and buys back no shares until the loan is repaid.");
+            Reserve.Say(Today, "The Central Bank rescues " + company.Settings.Name + " with " + help.Said + ": a loan of " + made.Loan.Said + " at " + Percent(RescueRate) + " and " + made.ForShares.Said + " for new shares. It pays no dividends and buys back no shares until the loan is repaid.");
             if (PlayerHolds(company.Listing))
                 Tell(Player, NoticeKind.Urgent, "The Central Bank rescues " + company.Settings.Name + ". It gets new shares on " + made.Ends.Words + ", so your part of the company shrinks to about " + PartKept(made) + " of what it was. There are no dividends until its loan is repaid.", NoticeTopic.Orders, Money.Zero, company.Listing);
         }

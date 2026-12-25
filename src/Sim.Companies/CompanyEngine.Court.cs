@@ -17,7 +17,7 @@ namespace Tycoon.Sim.Companies
         public static Money EarnsBeforeWear(Company c)
         {
             Money total = Money.Zero;
-            for (int i = Math.Max(0, c.Statements.Count - 4); i < c.Statements.Count; i++) total += c.Statements[i].OperatingProfit + c.Statements[i].Depreciation;
+            for (int i = Math.Max(0, c.Statements.Count - 4); i < c.Statements.Count; i++) total += c.Statements[i].UsualProfit + c.Statements[i].Depreciation;
             return total;
         }
 
@@ -25,7 +25,7 @@ namespace Tycoon.Sim.Companies
         public Money CanCarry(Company c)
         {
             Money earns = Money.Max(Money.Zero, EarnsBeforeWear(c)), profit = Money.Zero;
-            for (int i = Math.Max(0, c.Statements.Count - 4); i < c.Statements.Count; i++) profit += c.Statements[i].OperatingProfit;
+            for (int i = Math.Max(0, c.Statements.Count - 4); i < c.Statements.Count; i++) profit += c.Statements[i].UsualProfit;
             Fix rate = _macro.Yield10Year + RatingMath.SpreadOf(CreditRating.B) * SpreadLevel;
             return Money.Max(earns * Fix.Ratio(1, 2), Money.Min(earns * Fix.FromInt(3), Money.Max(Money.Zero, profit) * (Fix.Ratio(1, 2) / rate)));
         }

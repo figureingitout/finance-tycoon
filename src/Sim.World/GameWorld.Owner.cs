@@ -199,7 +199,7 @@ namespace Tycoon.Sim.World
                     if (company.Debt <= Money.Zero) return Deny("It has no debt that the loan could pay off.", out message);
                     if (command.Amount <= Money.Zero || command.Amount > company.Debt) return Most(company.Debt, out message);
                     Lend(company, command.Amount, command.Rate);
-                    message = "The Central Bank lent " + company.Settings.Name + " " + command.Amount + ".";
+                    message = "The Central Bank lent " + company.Settings.Name + " " + command.Amount.Said + ".";
                     return CommandCode.Accepted;
 
                 case BorrowerKind.Firm:
@@ -245,7 +245,7 @@ namespace Tycoon.Sim.World
                     Company? company = Companies.At((int)loan.Borrower);
                     if (company == null || company.InCourt || company.State != CompanyState.Listed) return Deny("Its future is being settled.", out message);
                     Companies.RepayNow(company);
-                    message = loan.Name + " pays back " + loan.Left + " with money from ordinary lenders.";
+                    message = loan.Name + " pays back " + loan.Left.Said + " with money from ordinary lenders.";
                     Reserve.Say(Today, "The Central Bank wants its money back from " + loan.Name + ".");
                     return CommandCode.Accepted;
 

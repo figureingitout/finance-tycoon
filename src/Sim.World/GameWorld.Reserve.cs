@@ -214,7 +214,7 @@ namespace Tycoon.Sim.World
             _ledger.Transfer(MoneyIssuer, OutsideAccount, amount);
             Companies.Refinance(company, amount, rate);
             AddLoan(BorrowerKind.Company, company.Listing, company.Settings.Name, amount, rate, 36, false);
-            string text = "The Central Bank lends " + company.Settings.Name + " " + amount + " at " + Percent(rate) + " for three years. It pays no dividends until the loan is repaid";
+            string text = "The Central Bank lends " + company.Settings.Name + " " + amount.Said + " at " + Percent(rate) + " for three years. It pays no dividends until the loan is repaid";
             Reserve.Say(Today, text + ".");
             _companyNews.Add(new CompanyNews(company.Listing, CompanyNewsKind.Decision, Fix.Zero, text));
         }
@@ -331,7 +331,7 @@ namespace Tycoon.Sim.World
                     _ledger.Transfer(OutsideAccount, Reserve.Cash, raised);
                     WriteOff(stake, Money.FromCents(WideMath.MulDiv(stake.Cost.Cents, part, held)));
                     stake.NextSale = Today.AddDays(91).NextWorkday();
-                    string text = part == held ? "The Central Bank sold its last shares of " + company.Settings.Name + " for " + raised : "The Central Bank sold a fifth of its shares of " + company.Settings.Name + " for " + raised + " and still owns " + Percent(ReservePartOf(company).RoundTo(Fix.Ratio(1, 1000)));
+                    string text = part == held ? "The Central Bank sold its last shares of " + company.Settings.Name + " for " + raised.Said : "The Central Bank sold a fifth of its shares of " + company.Settings.Name + " for " + raised.Said + " and still owns " + Percent(ReservePartOf(company).RoundTo(Fix.Ratio(1, 1000)));
                     Reserve.Say(Today, text + ".");
                     _companyNews.Add(new CompanyNews(company.Listing, CompanyNewsKind.Decision, Fix.Zero, text));
                     if (part < held) continue;

@@ -66,6 +66,7 @@ namespace Tycoon.Screens
             Add(profit, shown, "Research", q => -q.Research);
             Add(profit, shown, "Selling and other", q => -q.Selling);
             Add(profit, shown, "Wear and tear", q => -q.Depreciation);
+            Add(profit, shown, "Accidents, fines and failed projects", q => -q.OneTime);
             Add(profit, shown, "Operating profit", q => q.OperatingProfit, RowKind.Total);
             Add(profit, shown, "Interest", q => -q.Interest);
             Add(profit, shown, "Profit before tax", q => q.BeforeTax, RowKind.Total);
