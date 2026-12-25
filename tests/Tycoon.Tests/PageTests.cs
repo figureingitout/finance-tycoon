@@ -196,7 +196,21 @@ public sealed class PageTests : IDisposable
             if (step % 40 == 35) _app.Show(new[] { "freight", "keep:chips", "keep:paper", "keep:electricity", "kept:chips:north", "route:sea-east-west" }[choices.NextBelow(6)]);
             if (step % 120 == 36 && (await _session.Game!.GetFreightAsync()).Kept is { Count: > 0 } kept) _app.Show("kept:" + kept[0].Good + ":" + kept[0].RegionId);
             if (step % 200 == 30 && (await _session.Game!.GetCreditAsync()).Accounts.Find(account => account.IsCard) is { } card) _app.Show("card:" + card.Number);
-            if (step % 15 == 0) _app.Show(new[] { "work", "study", "living", "debts", "taxes", "settings", "help", "economy", "journal", "coming", "orders", "credit", "borrow", "bankruptcy", "firms", "companies", "good:coffee", "company:peach", "sheet:peach", "launches", "founding", "founding:coffee_shop", "launchpack:good.csv", "launchpack:bad.csv", "loan:personal_loan", "newcard:preferred_card", "book:peach" }[choices.NextBelow(27)]);
+            if (step % 15 == 0) _app.Show(new[] { "work", "study", "living", "debts", "taxes", "settings", "help", "economy", "journal", "coming", "orders", "credit", "borrow", "bankruptcy", "firms", "companies", "good:coffee", "company:peach", "sheet:peach", "launches", "founding", "founding:coffee_shop", "launchpack:good.csv", "launchpack:bad.csv", "loan:personal_loan", "newcard:preferred_card", "book:peach", "reserve", "cases" }[choices.NextBelow(29)]);
+            if (step == 60)
+            {
+                foreach ((string company, CompanyStep what) in new[] { ("vantree", CompanyStep.Reorganize), ("quernhollow", CompanyStep.Close) })
+                    _session.Game!.World.Submit(_session.Game.World.GameOwner, step + (int)what, new OwnerAction(OwnerReason.Test, new DecideCompany(company, what)));
+            }
+            if (step % 90 == 62 && (await _session.Game!.GetReserveAsync()).Cases is { Count: > 0 } cases) _app.Show("case:" + cases[(int)choices.NextBelow(cases.Count)].Case.Number);
+            if (step % 50 == 47)
+            {
+                GameWorld world = _session.Game!.World;
+                var own = world.Estate.Holdings.FirstOrDefault(h => h.Owner == world.Player);
+                var firm = world.Firms.Firms.FirstOrDefault(f => f.Owner == world.Player);
+                if (own != null && step % 100 == 47) _app.ShowSheet("askreserve:lot:" + own.Lot);
+                else if (firm != null) _app.ShowSheet("askreserve:firm:" + firm.Number);
+            }
             if (step % 100 == 0 && (await _session.Game!.GetJournalAsync()).Entries is { Count: > 0 } trades) _app.ShowSheet("trade:" + trades[(int)choices.NextBelow(trades.Count)].Id);
         }
         string[] expected =
@@ -205,7 +219,7 @@ public sealed class PageTests : IDisposable
             "profile", "work", "study", "living", "debts", "taxes", "settings", "statistics", "help", "glossary", "explain", "term", "warning",
             "credit", "borrow", "loan", "newcard", "card", "bankruptcy",
             "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks", "freight", "route", "keep", "kept", "firmorder",
-            "launches", "launch", "launchpack", "founding", "gopublic", "offer", "boss",
+            "launches", "launch", "launchpack", "founding", "gopublic", "offer", "boss", "reserve", "cases", "case", "askreserve",
         };
         Assert.Empty(expected.Except(seen));
         Assert.True(tapped.Count > 150, tapped.Count + " different buttons");
@@ -293,7 +307,7 @@ public sealed class PageTests : IDisposable
     public async Task Every_main_screen_has_an_explanation()
     {
         await Start();
-        foreach (string screen in new[] { "market", "economy", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "sheet:peach", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper", "launches", "launch:1", "launchpack:x.csv", "founding", "founding:coffee_shop", "gopublic:1", "offer:peach", "boss:peach" })
+        foreach (string screen in new[] { "market", "economy", "reserve", "cases", "case:1", "askreserve:lot:1", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "sheet:peach", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper", "launches", "launch:1", "launchpack:x.csv", "founding", "founding:coffee_shop", "gopublic:1", "offer:peach", "boss:peach" })
         {
             _app.Show(screen);
             await Tap("?");

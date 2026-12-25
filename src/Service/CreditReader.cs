@@ -21,7 +21,7 @@ namespace Tycoon.Service
             {
                 Score = score.Value, Band = score.Band, LastMonth = file.Scores.Count == 0 ? 0 : file.Scores[file.Scores.Count - 1].Score,
                 LoanSpread = terms.LoanSpread, BrokerSpread = terms.BrokerSpread, CashFee = life.Settings.Credit.CashFee, Owed = life.AllOwed(person, today), CouldPay = world.CanPayWith(person),
-                Protected = life.ProtectedCash, CanFile = world.CanFile(person), MayFileFrom = world.MayFileFrom(person), Filing = file.Filing,
+                Protected = life.ProtectedCash, CanFile = world.CanFile(person), MayFileFrom = world.MayFileFrom(person), Filing = file.Filing, Correction = file.Correction,
             };
             view.History.AddRange(file.Scores);
             foreach (bool closed in new[] { false, true })

@@ -244,6 +244,70 @@
       ]
     },
     {
+      "id": "reserve",
+      "title": "The Central Bank",
+      "text": "The bank behind all other banks. It moves the base rate, makes new money and helps in hard times. Here you see what it owns, whom it lent to and what it announced.\nCompanies that could not pay are listed too, with a report about each.",
+      "terms": [
+        {
+          "id": "base_rate"
+        },
+        {
+          "id": "money_supply"
+        },
+        {
+          "id": "bond_buying"
+        },
+        {
+          "id": "last_lender"
+        },
+        {
+          "id": "rescue"
+        }
+      ]
+    },
+    {
+      "id": "cases",
+      "title": "Companies that could not pay",
+      "text": "Every listed company that went bankrupt or was rescued, newest first. Open one to read who got what.",
+      "terms": [
+        {
+          "id": "bankrupt_company"
+        },
+        {
+          "id": "rescue"
+        }
+      ]
+    },
+    {
+      "id": "case",
+      "title": "Report about a bankruptcy",
+      "text": "It shows the debt before and after, and what each group gets. The order matters: people at the top of the list are paid before those below them. Shareholders are always last.",
+      "terms": [
+        {
+          "id": "bankrupt_company"
+        },
+        {
+          "id": "debt_cut"
+        },
+        {
+          "id": "rescue"
+        }
+      ]
+    },
+    {
+      "id": "askreserve",
+      "title": "Asking the Central Bank",
+      "text": "The Central Bank only lends when ordinary lenders do not lend enough, and only if something of worth stands behind the loan. The most it lends and its price are shown before you decide.",
+      "terms": [
+        {
+          "id": "last_lender"
+        },
+        {
+          "id": "interest_rate"
+        }
+      ]
+    },
+    {
       "id": "property",
       "title": "Property",
       "text": "At the top is what your land and buildings are worth and what they left over last month. The map shows every city. Tap one to see its neighborhoods and prices.\nYou can live in what you buy, rent it out, use it for a business, build on it or sell it. Everything can be bought at any time. If a lot is not for sale, asking costs more.",

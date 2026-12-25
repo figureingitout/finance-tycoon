@@ -318,10 +318,17 @@ namespace Tycoon.Screens
             page.Text("free", firm.FreeOfTax > Money.Zero ? "You can take out " + Words.Money(firm.FreeOfTax) + " without tax, because you put it in or have already paid tax on it. The rest counts as a dividend." : "What you take out counts as a dividend, and you pay tax on it.");
 
             page.Heading("Loan", _kit.Term("business_loan"));
+            bool first = firm.Emergency == Money.Zero;
             if (firm.Debt > Money.Zero)
             {
                 page.Add("loan", new FiguresItem().Add("Still owed", Words.Money(firm.Debt)).Add("Interest", Words.Percent(firm.DebtRate) + " a year", _kit.Term("interest_rate")).Add("Paid back each month", Words.Money(firm.Payment)).Add("Your guarantee", firm.Guaranteed ? "Yes" : "No", _kit.Term("guarantee")));
-                page.Actions("repay", Typed("Pay back", "Pay back this amount of the loan", amount => new RepayFirmLoan(id, amount)));
+                if (first) page.Actions("repay", Typed("Pay back", "Pay back this amount of the loan", amount => new RepayFirmLoan(id, amount)));
+            }
+            if (firm.Emergency > Money.Zero)
+            {
+                page.Add("reserve-loan", new FiguresItem().Add("Owed to the Central Bank", Words.Money(firm.Emergency), _kit.Term("last_lender")).Add("Interest", Words.Percent(firm.EmergencyRate) + " a year", _kit.Term("interest_rate")).Add("Paid back each month", Words.Money(firm.EmergencyPayment)));
+                page.Actions("reserve-repay", Typed("Pay back the Central Bank", "Pay back this amount to the Central Bank", amount => new RepayFirmLoan(id, amount)));
+                page.Text("reserve-means", "Until this is repaid you cannot take money out. It is paid back before any other loan.");
             }
             page.Text("most", firm.GuaranteedLoan.Most <= Money.Zero ? "No lender would give it more right now. They look at its profit, its property and its unpaid bills."
                 : "Lenders would give it up to " + Words.Money(firm.Loan.Most) + " at " + Words.Percent(firm.Loan.Rate) + " a year" + (firm.CanGuarantee ? ", or up to " + Words.Money(firm.GuaranteedLoan.Most) + " at " + Words.Percent(firm.GuaranteedLoan.Rate) + " if you guarantee it" : "") + ". It is paid back over seven years.", Tone.Normal);
@@ -334,6 +341,8 @@ namespace Tycoon.Screens
                         ? _kit.AskAsync("guarantee", async () => (await _kit.SubmitAsync(new BorrowForFirm(id, amount, true))).Message) : Task.FromResult(Words.BadMoney)));
                 }
             }
+
+            page.Add("reserve", new RowItem { Title = "Ask the Central Bank", Detail = "A last resort when no lender helps", Tap = _kit.Sheet("Ask", "Ask the Central Bank for a loan", "askreserve:firm:" + number) });
 
             page.Heading("Tax on its profit", _kit.Term("business_tax"));
             var tax = page.Add("tax", new ChipsItem());

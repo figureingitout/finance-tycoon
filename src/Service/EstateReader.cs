@@ -325,7 +325,7 @@ namespace Tycoon.Service
             var view = new WorksView
             {
                 Number = job.Number, Lot = job.Lot, Name = job.Name, State = job.State, Next = job.Next, Area = job.Area, UsualPrice = firms.UsualPrice(job), UsualDays = job.UsualDays, Builder = job.Builder, Price = job.Price, Paid = job.Paid, Due = job.Due,
-                Stage = job.State == JobState.Building && job.Stage < firms.Settings.Stages.Count ? firms.Settings.Stages[job.Stage].Name : "", Done = firms.DoneOf(job), Unpaid = job.Unpaid,
+                Stage = job.State == JobState.Building && job.Stage < firms.Settings.Stages.Count ? firms.Settings.Stages[job.Stage].Name : "", Done = firms.DoneOf(job), Unpaid = job.Unpaid, Resumed = job.IsResumed,
             };
 
             // While bids can still come in, only the player's own are open to them.

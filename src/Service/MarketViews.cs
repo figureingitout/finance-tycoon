@@ -3,6 +3,7 @@ using Tycoon.Sim.Assets;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Markets;
+using Tycoon.Sim.World;
 
 namespace Tycoon.Service
 {
@@ -189,6 +190,17 @@ namespace Tycoon.Service
         public string BuyerId = "";
         public string Buyer = "";
         public long PaidPerShare;
+
+        /// <summary>While a court or the Central Bank settles its debt: the day that takes effect. Day 0 otherwise.</summary>
+        public GameDate CourtUntil;
+
+        /// <summary>The newest report on a bankruptcy or rescue, or null.</summary>
+        public CourtCase? Case;
+
+        /// <summary>What it owes the Central Bank, and the part that the Central Bank owns.</summary>
+        public Money Emergency;
+        public Fix EmergencyRate;
+        public Fix ReservePart;
 
         /// <summary>The part that the player owns, and whether the player runs it.</summary>
         public Fix MyPart;

@@ -139,6 +139,8 @@ namespace Tycoon.Sim.World
         /// <summary>Launches that got a yes, by number.</summary>
         internal readonly List<long> Approved = new List<long>();
 
+        public bool HasApproved(long launch) => Approved.Contains(launch);
+
         /// <summary>Who gets nothing from the Central Bank: the kind of borrower times a trillion, plus its number.</summary>
         internal readonly List<long> Refused = new List<long>();
 

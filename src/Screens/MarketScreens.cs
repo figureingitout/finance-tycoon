@@ -428,6 +428,7 @@ namespace Tycoon.Screens
                 .Add("Base rate", Words.Percent(macro.BaseRate, "0.00"), _kit.Term("base_rate")).Add("Inflation", Words.Percent(macro.Inflation), _kit.Term("inflation"))
                 .Add("Unemployment", Words.Percent(macro.Unemployment), _kit.Term("unemployment")).Add("Growth", Words.Percent(macro.RealGrowth), _kit.Term("growth"))
                 .Add("2-year interest", Words.Percent(macro.Yield2Year, "0.00")).Add("10-year interest", Words.Percent(macro.Yield10Year, "0.00")));
+            page.Add("reserve", new RowItem { Title = "The Central Bank", Detail = "Its books, its loans, and companies it rescued", Tap = _kit.Go("Open", "Open the Central Bank", "reserve") });
             IReadOnlyList<PublishedFigure>[] lines =
             {
                 await _kit.Game.GetPublishedAsync(MacroNewsKind.RateDecision), await _kit.Game.GetPublishedAsync(MacroNewsKind.Inflation), await _kit.Game.GetPublishedAsync(MacroNewsKind.Jobs),

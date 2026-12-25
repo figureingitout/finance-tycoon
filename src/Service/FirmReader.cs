@@ -49,6 +49,7 @@ namespace Tycoon.Service
                 Staff = kind.Staff * firm.Sites, SiteCost = firms.SiteCostNow(kind), DaysToOpen = kind.DaysToOpen,
                 Cash = firms.CashOf(firm), DailyCosts = firms.DailyCosts(firm), Debt = firm.Debt, DebtRate = firm.DebtRate, Payment = Money.Min(firm.Payment, firm.Debt), Guaranteed = firm.Guaranteed, CanGuarantee = world.CanGuarantee(person),
                 Loan = firms.LoanFor(firm, false), GuaranteedLoan = firms.LoanFor(firm, true), ClosesOn = firm.BillsSince.AddDays(FirmEngine.DaysUntilClosed),
+                Emergency = firm.Emergency, EmergencyRate = firm.EmergencyRate, EmergencyPayment = Money.Min(firm.Emergency, firm.EmergencyPayment),
                 FreeOfTax = Money.Max(Money.Zero, firm.PutIn + firm.TaxedProfit), Basis = FirmEngine.Basis(firm), PassesThrough = firm.PassesThrough, PassesNextYear = firm.PassesNextYear,
                 QuickPrice = firms.QuickPrice(firm), Fee = FirmEngine.FeeOn(firm.Asking), TalksFrom = firm.TalksFrom, Current = firm.Current,
             };

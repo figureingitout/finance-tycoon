@@ -76,6 +76,7 @@ namespace Tycoon.Screens
         private readonly CreditScreens _credit;
         private readonly PlaceScreens _places;
         private readonly EstateScreens _estate;
+        private readonly ReserveScreens _reserve;
         private readonly HelpScreens _help;
         private readonly AwayScreens _away;
         private LocalGameService? _shown;
@@ -101,6 +102,7 @@ namespace Tycoon.Screens
             _credit = new CreditScreens(_kit);
             _places = new PlaceScreens(_kit, _firms);
             _estate = new EstateScreens(_kit);
+            _reserve = new ReserveScreens(_kit);
             _help = new HelpScreens(_kit, tools);
             _away = new AwayScreens(_kit);
         }
@@ -138,6 +140,7 @@ namespace Tycoon.Screens
                 _deals.Reset();
                 _estate.Reset();
                 _freight.Reset();
+                _reserve.Reset();
                 _newest = game == null ? null : Newest(await game.GetNewsAsync(NewsGroup.You));
             }
             var frame = new AppFrame();
@@ -227,6 +230,10 @@ namespace Tycoon.Screens
                 case "firmsheet": await _firms.AddSheetAsync(page, about, _sheets); break;
                 case "book": await _market.AddBookAsync(page, about); break;
                 case "economy": await _market.AddEconomyAsync(page); break;
+                case "reserve": await _reserve.AddReserveAsync(page); break;
+                case "cases": await _reserve.AddCasesAsync(page); break;
+                case "case": await _reserve.AddCaseAsync(page, about); break;
+                case "askreserve": await _reserve.AddAskAsync(page, about); break;
                 case "order": await _orders.AddAsync(page, about); break;
                 case "portfolio": await _portfolio.AddPortfolioAsync(page); break;
                 case "worth": await _portfolio.AddWorthAsync(page); break;

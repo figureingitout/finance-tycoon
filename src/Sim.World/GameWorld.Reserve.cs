@@ -24,7 +24,10 @@ namespace Tycoon.Sim.World
         private static readonly Fix NearZero = Fix.Ratio(25, 10_000), SafeRate = Fix.Ratio(1, 100), CrisisRate = Fix.Ratio(-5, 1000);
         private static readonly Fix ReserveShareOfLot = Fix.Ratio(50, 100), ReserveShareOfLand = Fix.Ratio(30, 100);
         private static readonly Fix ReserveLotSpread = Fix.Ratio(3, 100);
-        private const int DaysBeforeSelling = 365, ReserveYears = 5;
+        private const int DaysBeforeSelling = 365;
+
+        /// <summary>How long people have to pay back a loan on a lot.</summary>
+        public const int ReserveYears = 5;
         private static readonly Fix SaleShare = Fix.Ratio(97, 100);
 
         public Reserve Reserve { get; private set; } = new Reserve();

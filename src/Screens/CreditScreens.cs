@@ -60,6 +60,8 @@ namespace Tycoon.Screens
                 });
             }
 
+            if (credit.Correction != 0) page.Row("correction", "Corrected by hand", "To put a mistake right", (credit.Correction > 0 ? "+" : "-") + Words.Count(Math.Abs(credit.Correction), "point"));
+
             page.Heading("What it means for you today");
             page.Add("terms", new FiguresItem()
                 .Add("Personal loan", "Base rate + " + Words.Percent(credit.LoanSpread), _kit.Term("base_rate")).Add("Broker loan", "Base rate + " + Words.Percent(credit.BrokerSpread), _kit.Term("margin")));

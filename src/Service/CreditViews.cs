@@ -127,5 +127,8 @@ namespace Tycoon.Service
         /// <summary>The first day on which another bankruptcy is possible. In the past for nearly everyone.</summary>
         public GameDate MayFileFrom;
         public bool Filing;
+
+        /// <summary>Points that were added or taken off by hand, to put a mistake right.</summary>
+        public int Correction;
     }
 }

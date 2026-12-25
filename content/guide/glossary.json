@@ -473,7 +473,7 @@
     {
       "id": "bankrupt_company",
       "name": "Bankrupt company",
-      "text": "It cannot pay its lenders. The lenders get what is left, and the owners get nothing. Its shares trade for a last week and then end at zero. Small companies with a weak credit rating are most at risk."
+      "text": "A company that cannot pay its lenders. If its business still earns money, a court cuts its debt and the lenders get most of the company. It goes on, and old shares keep only a small part of their worth.\nIf the business is not worth going on with, everything is sold and its shares end. The court, workers and secured lenders are paid first, then suppliers and bondholders, and shareholders last."
     },
     {
       "id": "reserve",
@@ -519,6 +519,36 @@
       "id": "job_stage",
       "name": "Stages of a building job",
       "text": "A building goes up in stages, such as the ground, the frame, the walls and the inside. Each stage needs its own materials and people. The client pays after each one."
+    },
+    {
+      "id": "money_supply",
+      "name": "New money",
+      "text": "The Central Bank makes money when it buys bonds or lends. That money is gone again when the bonds end or the loan is repaid. So what it has made is always the same as what it owns and what it lost."
+    },
+    {
+      "id": "bond_buying",
+      "name": "Buying bonds",
+      "text": "When the base rate is close to zero and the economy still needs help, the Central Bank buys government bonds with new money. That pushes interest rates for long loans down. When times are better, it lets those bonds run out."
+    },
+    {
+      "id": "last_lender",
+      "name": "Loan of last resort",
+      "text": "A loan from the Central Bank for somebody whom ordinary lenders turn away. Something must stand behind it, such as a building or machines. It costs more than a normal loan, and it comes with conditions."
+    },
+    {
+      "id": "rescue",
+      "name": "Rescue",
+      "text": "When a very large company cannot pay in hard times, the Central Bank may step in. It lends money and buys new shares, so the old shareholders keep only a small part. The company pays no dividends until the loan is repaid. Workers keep their jobs.\nLater the Central Bank sells its shares bit by bit."
+    },
+    {
+      "id": "debt_cut",
+      "name": "Debt cut",
+      "text": "In bankruptcy court, lenders give up a part of what they are owed. In return they get most of the company's shares. The smaller debt is one that the business can pay from what it earns."
+    },
+    {
+      "id": "bankrupt_builder",
+      "name": "A builder that goes bankrupt",
+      "text": "What it built stays yours, and you do not pay for work that was not done. Other builders name a price for the rest. Taking over somebody else's work costs a bit more. If nobody is chosen, the site falls apart and half of what was built is lost."
     }
   ]
 }
