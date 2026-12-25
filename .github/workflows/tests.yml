@@ -49,6 +49,6 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - run: dotnet run --project tools/Cli -c Release -- cities content/eras/modern --seeds 8 --years 20
+      - run: dotnet run --project tools/Cli -c Release -- cities content/eras/modern --seeds 24 --years 50
       - run: dotnet run --project tools/Cli -c Release -- landlords content/eras/modern --seeds 8 --years 10
       - run: dotnet run --project tools/Cli -c Release -- builders content/eras/modern --seeds 8 --years 10
