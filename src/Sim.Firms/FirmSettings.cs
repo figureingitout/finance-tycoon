@@ -29,6 +29,9 @@ namespace Tycoon.Sim.Firms
         /// <summary>True when it keeps goods for others.</summary>
         public bool Stores;
 
+        /// <summary>The use of space that it works in, as the map names it, or empty when it needs no building.</summary>
+        public string Space = "";
+
         /// <summary>True when it puts up buildings, and the square feet it takes on.</summary>
         public bool Builds;
         public int SmallestJob;

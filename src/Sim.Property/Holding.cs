@@ -71,6 +71,17 @@ namespace Tycoon.Sim.Property
         /// <summary>The number of the mortgage on the owner's credit file, or 0.</summary>
         public int Loan;
 
+        // ---- Own use and long leases ----
+
+        /// <summary>The number of the owner's business that works here, -1 when the owner stores goods here, or 0.</summary>
+        public int UsedBy;
+
+        /// <summary>The listed company that leases all of it for years and pays all costs, or -1.</summary>
+        public int Tenant = -1;
+        public string TenantName = "";
+        public Money LeaseRent;
+        public GameDate LeaseUntil;
+
         // ---- Living there ----
         public bool IsHome;
         public int DaysLived;
@@ -114,6 +125,11 @@ namespace Tycoon.Sim.Property
             h.WrittenOff = s.Value("written_off", h.WrittenOff);
             h.LossKept = s.Value("loss_kept", h.LossKept);
             h.Loan = s.Value("loan", h.Loan);
+            h.UsedBy = s.Value("used_by", h.UsedBy);
+            h.Tenant = s.Value("tenant", h.Tenant);
+            h.TenantName = s.Value("tenant_name", h.TenantName);
+            h.LeaseRent = s.Value("lease_rent", h.LeaseRent);
+            h.LeaseUntil = s.Value("lease_until", h.LeaseUntil);
             h.IsHome = s.Value("is_home", h.IsHome);
             h.DaysLived = s.Value("days_lived", h.DaysLived);
             h.Asking = s.Value("asking", h.Asking);
@@ -145,6 +161,9 @@ namespace Tycoon.Sim.Property
 
         /// <summary>A person's lot found no buyer at its auction.</summary>
         AuctionFailed = 9,
+
+        /// <summary>A company's long lease ran out and it moved out.</summary>
+        LeaseEnded = 10,
     }
 
     /// <summary>Something that happened to a lot. The world turns it into money, tax and messages.</summary>

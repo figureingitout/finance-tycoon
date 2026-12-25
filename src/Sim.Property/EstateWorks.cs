@@ -31,7 +31,7 @@ namespace Tycoon.Sim.Property
                 IReadOnlyList<Lot> lots = Lots.In(place);
                 Lot lot = lots[(int)_rng.NextBelow(lots.Count)];
                 Holding holding = Of(lot);
-                if (holding.Owner != null || (holding.Building >= 0 && holding.Condition > WornOut) || isTaken(lot.Number) || AuctionOf(lot.Number) != null) continue;
+                if (holding.Owner != null || (holding.Building >= 0 && holding.Condition > WornOut) || isTaken(lot.Number) || AuctionOf(lot.Number) != null || LeasebackOf(lot.Number) != null) continue;
                 int kind = (int)_rng.NextBelow(_map.Buildings.Count);
                 BuildingKind plan = _map.Buildings[kind];
                 if (!MayBuild(lot, kind) || plan.Area < smallest || plan.Area > largest || plan.Area <= holding.Area) continue;

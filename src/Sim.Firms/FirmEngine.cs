@@ -110,6 +110,9 @@ namespace Tycoon.Sim.Firms
 
         private static long Thousandths(long millionths) => (millionths + 999) / 1_000;
 
+        /// <summary>The usual rent of all its places of work in a month.</summary>
+        public Money MonthlyRent(Firm firm) => firm.Kind.SiteSales * _macro.PriceLevel * Fix.FromInt(firm.Sites) * (firm.Kind.Rent * Waste(firm) * Fix.Ratio(1, 12));
+
         /// <summary>What opening one more site costs today.</summary>
         public Money SiteCostNow(FirmKind kind) => kind.SiteCost * _macro.PriceLevel;
 

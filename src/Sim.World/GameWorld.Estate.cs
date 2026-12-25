@@ -28,6 +28,7 @@ namespace Tycoon.Sim.World
         private void OpenEstate(MapSettings map)
         {
             _estate = new Estate(map, _macro, Seed, Settings.Start, Today);
+            _estate.RentFromOwn = RentFromOwn;
             _estate.CanPay = (actor, most) => _ledger.Get(_life.PersonOf(actor).Cash).Balance >= most + most * map.BuyingFee;
         }
 
@@ -168,6 +169,9 @@ namespace Tycoon.Sim.World
                     case EstateEventKind.AuctionLost:
                         Tell(item.Person, NoticeKind.Info, item.Amount > Money.Zero ? address + " went to somebody else at the auction, for " + item.Amount + "." : address + " was not sold at the auction. No bid reached the starting price.", NoticeTopic.Property, default, item.Lot.Lot);
                         break;
+                    case EstateEventKind.LeaseEnded:
+                        LoseTenant(item);
+                        break;
                     case EstateEventKind.AuctionFailed:
                         TellAbout(item.Lot, NoticeKind.Info, "Nobody bid enough for " + address + " at the auction. The highest bid was " + item.Amount + ". It is still yours.");
                         break;
@@ -305,10 +309,12 @@ namespace Tycoon.Sim.World
             BuildingKind? kind = Estate.KindOf(holding);
             bool isHome = live && kind != null && kind.Use == 0 && kind.Units == 1;
             Fix empty = kind == null ? Fix.One : Estate.EmptyAt(holding, Fix.One);
-            Money costs = Estate.MonthlyKeep(holding) + Estate.MonthlyTax(holding);
+            Money costs = Estate.MonthlyKeep(holding) + Estate.MonthlyTax(holding), left = Estate.FullRent(holding) * (Fix.One - empty - Estate.AgentFee) - costs;
+            if (holding.Tenant >= 0) left = Estate.RentNow(holding);
+            else if (Estate.LeasebackOf(holding.Lot) is Leaseback lease) left = lease.Rent * Fix.Ratio(1, 12);
             return _life.OfferFor(person, new MortgageAsk
             {
-                Worth = Money.Min(price, Estate.ValueOf(holding)), IsHome = isHome, IsLand = kind == null, Costs = costs, RentLeft = Estate.FullRent(holding) * (Fix.One - empty - Estate.AgentFee) - costs, Years = years,
+                Worth = Money.Min(price, Estate.ValueOf(holding)), IsHome = isHome, IsLand = kind == null, Costs = costs, RentLeft = left, Years = years,
                 Shares = isHome ? terms.HomeShare : terms.LetShare, Spread = isHome ? terms.Spread : terms.Spread + terms.LetExtra, ScoreShare = terms.ScoreShare, MostOfIncome = terms.MostOfIncome, RentCover = terms.RentCover,
                 Replaces = IsMine(holding, person) ? holding.Loan : 0,
             }, Today);
@@ -359,10 +365,12 @@ namespace Tycoon.Sim.World
                 number = _life.OpenMortgage(person, "Mortgage on " + address, borrow, loan.Rate, command.Years, command.Live && kind!.Units == 1, Today);
                 _ledger.Transfer(person.Cash, OutsideAccount, borrow * terms.Fee);
             }
+            Leaseback? deal = Estate.LeasebackOf(holding.Lot);
             PayForLot(person, holding, price);
             holding = Estate.Find(holding.Lot)!;
             holding.Loan = number;
             message = "You bought " + address + " in " + CityOf(holding) + " for " + price + ".";
+            if (deal != null) message += " " + BeginLease(holding, deal);
             if (command.Live) MoveIn(person, holding);
             return LifeOutcome.Done;
         }
@@ -429,6 +437,7 @@ namespace Tycoon.Sim.World
                     message = sell.Asking > Money.Zero ? address + " is for sale for " + sell.Asking + ". Buyers look at it every week." : address + " is no longer for sale.";
                     return LifeOutcome.Done;
                 case CloseSale close: return Close(person, holding, close.Way, auction, address, out message);
+                case UseLot use: return Use(person, holding, use.Use, address, out message);
                 case SetLetting let: return Let(person, holding, let, out message);
                 case RepairLot _: return Repair(person, holding, address, out message);
                 case MoveInto _:
@@ -478,6 +487,8 @@ namespace Tycoon.Sim.World
                 message = "The rent can be from half to one and a half times what neighbors ask.";
                 return LifeOutcome.OutOfRange;
             }
+            if (holding.Tenant >= 0) return No(holding.TenantName + " leases the whole building until " + holding.LeaseUntil.Words + ".", out message);
+            if (holding.UsedBy != 0 && command.Letting) Estate.UseFor(holding, 0);
             if (command.Letting && Estate.UnitsOf(holding) == 0) return No("You live there, so there is nothing to let.", out message);
             holding.Letting = command.Letting;
             holding.RentLevel = command.RentLevel;

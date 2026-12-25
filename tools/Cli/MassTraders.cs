@@ -64,7 +64,7 @@ namespace Tycoon.Cli
             int last = world.Today.Year + years, deals = 0, days = 0, pushed = -1, step = 0;
             long number = 0;
             void Do(Command command) => deals += world.Submit(me, ++number, command).Accepted ? 1 : 0;
-            long For(int good, int region, Money budget) => budget <= Money.Zero ? 0 : Math.Min(storage.MostToBuy(good, region), WideMath.MulDiv(budget.Cents, 900, Math.Max(1, goods.PriceOf(good, region).Cents)));
+            long For(int good, int region, Money budget) => budget <= Money.Zero ? 0 : Math.Min(storage.MostToBuy(world.Player, good, region), WideMath.MulDiv(budget.Cents, 900, Math.Max(1, goods.PriceOf(good, region).Cents)));
             void SellAt(int good, int region, long amount)
             {
                 amount = Math.Min(amount, goods.LeftToSell(good, region));

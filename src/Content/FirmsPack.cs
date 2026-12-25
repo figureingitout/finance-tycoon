@@ -45,6 +45,7 @@ namespace Tycoon.Content
                     kind.Price = item.Amount("price", 0.10m, 1_000_000m);
                     kind.Market = item.Amount("market", 1_000_000_000m, 10_000_000_000_000m);
                 }
+                if (item.Has("space")) kind.Space = item.Text("space");
                 if (item.Has("smallest_job"))
                 {
                     kind.Builds = true;

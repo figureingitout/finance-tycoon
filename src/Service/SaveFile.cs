@@ -367,6 +367,11 @@ namespace Tycoon.Service
                     foreach (JToken firm in firms) firm["job_margin"] = Fix.Ratio(8, 100).Raw;
                 }
                 state["estate"] = new JObject { ["open"] = 0 };
+                if (CommandLog.Need(state, "market")["companies"] is JObject market)
+                {
+                    foreach (string list in new[] { "companies", "gone" })
+                        foreach (JToken company in CommandLog.Need(market, list)) company["leases"] = company["sold_property"] = 0;
+                }
                 foreach (JToken person in CommandLog.Need((JObject)CommandLog.Need(state, "life"), "people"))
                 {
                     person["home_lot"] = -1;

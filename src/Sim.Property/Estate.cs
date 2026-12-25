@@ -130,6 +130,8 @@ namespace Tycoon.Sim.Property
             Space space = Market.Of(ground.Neighborhood, kind.Use);
             Money value = Total(space.Price, holding.Area) * GradeOf(holding);
 
+            if (holding.Tenant >= 0) return LeasedValue(holding, value, kind);
+
             // Buyers of a building that is let pay less when it stands emptier than its neighbors.
             if (holding.Owner != null && kind.Units > 1)
             {
@@ -174,6 +176,8 @@ namespace Tycoon.Sim.Property
         /// <summary>A month's rent from the tenants there are.</summary>
         public Money RentNow(Holding holding)
         {
+            if (holding.Tenant >= 0) return holding.LeaseRent * Twelfth;
+            if (holding.UsedBy != 0) return Money.Zero;
             BuildingKind? kind = KindOf(holding);
             return kind == null || holding.Let == 0 ? Money.Zero : Total(holding.LetRent * Twelfth, holding.Area) * Fix.Ratio(holding.Let, kind.Units);
         }
@@ -203,7 +207,7 @@ namespace Tycoon.Sim.Property
             int units = 0;
             foreach (Holding holding in _holdings)
             {
-                if (holding.Owner == owner && !holding.Managed && holding.Letting) units += Math.Max(1, holding.Let);
+                if (holding.Owner == owner && !holding.Managed && holding.Letting && holding.Tenant < 0 && holding.UsedBy == 0) units += Math.Max(1, holding.Let);
             }
             return (units + 1) / 2;
         }
@@ -245,10 +249,14 @@ namespace Tycoon.Sim.Property
             if (kind != null)
             {
                 // Tenants pay for the month that ended, and then come and go.
-                rent = RentNow(holding);
-                if (holding.Managed) keep += rent * AgentFee;
-                StepTenants(holding, owner, kind);
-                Fix wear = holding.Care == Care.Full ? Fix.Zero : holding.Care == Care.Basic ? Fix.Ratio(3, 100) : Fix.Ratio(7, 100);
+                rent = holding.UsedBy > 0 ? RentFromOwn(holding) : RentNow(holding);
+                if (holding.Tenant >= 0) keep = tax = Money.Zero;
+                else if (holding.UsedBy == 0)
+                {
+                    if (holding.Managed) keep += rent * AgentFee;
+                    StepTenants(holding, owner, kind);
+                }
+                Fix wear = holding.Care == Care.Full || holding.Tenant >= 0 ? Fix.Zero : holding.Care == Care.Basic ? Fix.Ratio(3, 100) : Fix.Ratio(7, 100);
                 holding.Condition = Fix.Max(Fix.Ratio(20, 100), holding.Condition - wear * Twelfth);
             }
             holding.LastRent = rent;
@@ -256,6 +264,7 @@ namespace Tycoon.Sim.Property
             holding.AllRent += rent;
             holding.AllCosts += keep + tax;
             Events.Add(new EstateEvent(EstateEventKind.MonthClosed, holding, owner, rent, keep, tax));
+            if (holding.Tenant >= 0) StepLease(holding, owner);
         }
 
         /// <summary>How many months a tenant stays.</summary>
@@ -331,6 +340,7 @@ namespace Tycoon.Sim.Property
             holding.Works = holding.WrittenOff = holding.LossKept = holding.Asking = holding.Offer = Money.Zero;
             holding.Loan = 0;
             holding.IsHome = holding.Repairing = false;
+            ClearUse(holding);
             holding.DaysLived = 0;
             if (to == null)
             {
@@ -355,6 +365,7 @@ namespace Tycoon.Sim.Property
             s.Group("market", Market.Sync);
             s.List("holdings", _holdings, Holding.Sync);
             s.List("auctions", _auctions, Auction.Sync);
+            s.List("leasebacks", _leasebacks, Leaseback.Sync);
             s.List("refusals", _refusals, (x, item) => new Refusal(x.Value("lot", item.Lot), x.Value("until", item.Until), x.Value("wants", item.Wants)));
             if (!s.Loading) return;
             int last = -1;

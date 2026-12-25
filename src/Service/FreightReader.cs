@@ -138,7 +138,7 @@ namespace Tycoon.Service
             GoodSettings item = goods.Settings.Goods[good];
             StorageRoom? room = storage.RoomOf(world.Player, region);
             KeptGood? kept = room?.Goods.Find(k => k.Good == good);
-            long most = storage.MostToBuy(good, region), have = kept?.Amount ?? 0;
+            long most = storage.MostToBuy(world.Player, good, region), have = kept?.Amount ?? 0;
             var view = new KeepView
             {
                 Good = GoodsReader.Quote(world, good), Units = FreightWords.Many(item.Unit), RegionId = regionId, Region = goods.Settings.Regions[region].Name, Today = world.Today, Price = goods.PriceOf(good, region), Cash = world.GetAccount(world.PlayerCash).Balance,

@@ -474,7 +474,7 @@ namespace Tycoon.Sim.Companies
                 Materials = Money.Max(Money.Zero, revenue * (s.Materials + dearerMaterials) + extraMaterials),
                 Wages = Money.Max(Money.Zero, normal * s.Wages + extraWages),
                 Research = normal * s.Research,
-                Selling = Money.Max(Money.Zero, revenue * s.Selling + extra - extraMaterials - extraWages),
+                Selling = Money.Max(Money.Zero, revenue * s.Selling + extra - extraMaterials - extraWages) + c.Leases * Quarter,
                 Depreciation = normal * s.Depreciation,
                 Interest = c.Debt * (c.DebtRate * Quarter) - _ledger.Get(c.Account).Balance * (_macro.BaseRate * CashYield * Quarter),
             };
@@ -504,7 +504,7 @@ namespace Tycoon.Sim.Companies
             Money revenue = c.StartRevenue * c.TrueTrend;
             Money wantedCapital = revenue * Share(s.WorkingCapital, s.Revenue);
             q.AddedWorkingCapital = (wantedCapital - c.WorkingCapital) * Quarter;
-            Money wantedProperty = revenue * Share(s.Property, s.Revenue);
+            Money wantedProperty = Money.Max(Money.Zero, revenue * Share(s.Property, s.Revenue) - c.SoldProperty);
             q.Invested = Money.Max(q.Depreciation * Half, q.Depreciation + (wantedProperty - c.Property) * Quarter);
             c.WorkingCapital += q.AddedWorkingCapital;
             c.Property += q.Invested - q.Depreciation;
@@ -604,9 +604,35 @@ namespace Tycoon.Sim.Companies
             buyer.Debt += price + bought.Debt;
             buyer.Property += bought.Property;
             buyer.WorkingCapital += bought.WorkingCapital;
+            buyer.Leases += bought.Leases;
+            buyer.SoldProperty += bought.SoldProperty;
             _ledger.Transfer(_outside, buyer.Account, price);
             Money cash = _ledger.Get(bought.Account).Balance;
             if (cash > Money.Zero) _ledger.Transfer(bought.Account, buyer.Account, cash);
+        }
+
+        /// <summary>A company sells a building and rents it from the new owner. The price becomes cash, and rent becomes a cost.</summary>
+        public void SellAndLeaseBack(Company c, Money price, Money yearlyRent)
+        {
+            Money worth = Money.Min(price * Fix.Ratio(85, 100), c.Property);
+            _ledger.Transfer(_outside, c.Account, price);
+            c.NewCash += price;
+            c.Property -= worth;
+            c.SoldProperty += worth;
+            c.Leases += yearlyRent;
+        }
+
+        /// <summary>Every January all leases get dearer.</summary>
+        public void RaiseLeases(Fix step)
+        {
+            foreach (Company c in _companies) c.Leases += c.Leases * step;
+        }
+
+        /// <summary>A lease ran out. The company moves to a building of its own again.</summary>
+        public void EndLease(Company c, Money price, Money yearlyRent)
+        {
+            c.Leases = Money.Max(Money.Zero, c.Leases - yearlyRent);
+            c.SoldProperty = Money.Max(Money.Zero, c.SoldProperty - price * Fix.Ratio(85, 100));
         }
 
         /// <summary>A company goes bankrupt. Its shares trade until the given day, and everyone knows that nothing will be left.</summary>
@@ -628,7 +654,7 @@ namespace Tycoon.Sim.Companies
             c.State = state;
             c.Ends = today;
             c.Shares = 0;
-            c.Debt = c.Property = c.WorkingCapital = Money.Zero;
+            c.Debt = c.Property = c.WorkingCapital = c.Leases = c.SoldProperty = Money.Zero;
             Money cash = _ledger.Get(c.Account).Balance;
             if (cash > Money.Zero) _ledger.Transfer(c.Account, _outside, cash);
             else if (cash < Money.Zero) _ledger.Transfer(_outside, c.Account, -cash);

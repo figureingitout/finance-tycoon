@@ -191,4 +191,20 @@ namespace Tycoon.Sim.World
             Bid = s.Value("bid", Bid);
         }
     }
+
+    /// <summary>Uses an empty building for an own business or for storing own goods.</summary>
+    public sealed class UseLot : EstateCommand
+    {
+        public UseLot(int lot, int use) : base(lot) { Use = use; }
+
+        /// <summary>The number of the business, -1 to store goods, or 0 to clear the building out.</summary>
+        public int Use { get; private set; }
+        public override string Kind => "use_lot";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            Use = s.Value("use", Use);
+        }
+    }
 }

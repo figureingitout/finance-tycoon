@@ -59,6 +59,7 @@ namespace Tycoon.Sim.Property
         /// </summary>
         public Listing ListingOf(Holding holding)
         {
+            if (LeasebackOf(holding.Lot) is Leaseback deal) return new Listing(holding.Lot, true, deal.Price, deal.Price);
             int month = _today.Year * Months + _today.Month - 1, shift = holding.Lot * 7 % SaleMonths, turn = (month + shift) / SaleMonths;
             Rng rng = Rng.ForStream(_seed, "sale:" + holding.Lot + ":" + turn);
             bool newOwner = holding.Since != default && _today.DayNumber - holding.Since.DayNumber < 365;
@@ -150,7 +151,7 @@ namespace Tycoon.Sim.Property
                     IReadOnlyList<Lot> lots = Lots.In(city.First + (int)_rng.NextBelow(MapSettings.PerCity));
                     Holding holding = Of(lots[(int)_rng.NextBelow(lots.Count)]);
                     int day = FirstAuctionDay + (int)_rng.NextBelow(AuctionDays);
-                    if (holding.Owner != null || AuctionOf(holding.Lot) != null || day <= _today.Day) continue;
+                    if (holding.Owner != null || AuctionOf(holding.Lot) != null || LeasebackOf(holding.Lot) != null || day <= _today.Day) continue;
                     _auctions.Add(new Auction { Lot = holding.Lot, Day = GameDate.Of(_today.Year, _today.Month, day), Start = Rounded(ValueOf(holding) * Fix.Ratio(65, 100)), Forced = true });
                 }
             }

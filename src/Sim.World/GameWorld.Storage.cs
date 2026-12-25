@@ -13,7 +13,7 @@ namespace Tycoon.Sim.World
 
         public StorageOffice Storage => _storage ?? throw new InvalidOperationException("This world has no goods.");
 
-        private void OpenStorage() => _storage = new StorageOffice(Goods, _firms, _ledger, OutsideAccount);
+        private void OpenStorage() => _storage = new StorageOffice(Goods, _firms, _ledger, OutsideAccount) { OwnHalls = (owner, region) => _estate?.HallRoom(owner, region) ?? 0 };
 
         private void SyncStorage(StateSync s)
         {

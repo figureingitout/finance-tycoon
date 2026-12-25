@@ -115,6 +115,10 @@ namespace Tycoon.Sim.Companies
         public Money Property { get; internal set; }
         public Money Debt { get; internal set; }
 
+        /// <summary>A year's rent for buildings it sold and now rents back, and what those buildings were worth on its books.</summary>
+        public Money Leases { get; internal set; }
+        internal Money SoldProperty;
+
         /// <summary>The yearly interest rate on its debt. Old debt is replaced a little at a time.</summary>
         public Fix DebtRate { get; internal set; }
 
@@ -210,6 +214,8 @@ namespace Tycoon.Sim.Companies
             WorkingCapital = s.Value("working_capital", WorkingCapital);
             Property = s.Value("property", Property);
             Debt = s.Value("debt", Debt);
+            Leases = s.Value("leases", Leases);
+            SoldProperty = s.Value("sold_property", SoldProperty);
             DebtRate = s.Value("debt_rate", DebtRate);
             Rating = (CreditRating)s.Value("rating", (int)Rating);
             TaxLosses = s.Value("tax_losses", TaxLosses);

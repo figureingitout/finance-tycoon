@@ -135,6 +135,8 @@ namespace Tycoon.Sim.World
             if (holding.Building >= 0)
             {
                 if (holding.IsHome) return No("You live there. Move out first.", out message);
+                if (holding.Tenant >= 0) return No(holding.TenantName + " leases the building until " + holding.LeaseUntil.Words + ".", out message);
+                if (holding.UsedBy != 0) return No("You use this building yourself. Clear it out first.", out message);
                 if (holding.Let > 0) return No("There are still tenants. Stop looking for new ones and wait until they leave.", out message);
                 if (holding.Repairing) return No("Wait until the repairs are done.", out message);
                 if (LifeEngine.OwedOn(person, holding.Loan) > Money.Zero) return No("The old building stands behind your mortgage. Pay it off before you tear the building down.", out message);
