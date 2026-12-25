@@ -128,7 +128,7 @@
     {
       "id": "brokerage",
       "name": "Brokerage account",
-      "text": "An account for buying and holding shares. It is separate from your bank account, so you move money in before you buy."
+      "text": "An account for buying and holding shares, funds and bonds. It is separate from your bank account, so you move money in before you buy."
     },
     {
       "id": "cost_basis",
@@ -148,7 +148,7 @@
     {
       "id": "diversify",
       "name": "Spreading risk",
-      "text": "Owning several companies in different businesses, so one bad result cannot sink everything."
+      "text": "Owning several companies in different businesses, so one bad result cannot sink everything. An index fund does this in one step."
     },
     {
       "id": "margin",
@@ -254,6 +254,106 @@
       "id": "quarter",
       "name": "Quarter",
       "text": "Three months. Companies report every quarter."
+    },
+    {
+      "id": "fund",
+      "name": "Fund",
+      "text": "A basket of many shares or bonds that you buy as one share. An index fund simply holds a whole market or its largest companies.\nOne bad company hurts a fund much less than it hurts someone who owns only that company. In exchange you never beat the market it follows. Also called an ETF."
+    },
+    {
+      "id": "fund_fee",
+      "name": "Yearly fee",
+      "text": "What a fund keeps for its work, as a part of your money each year. It is taken a little every day, so you never see a bill. Over many years a small difference adds up. Also called the expense ratio."
+    },
+    {
+      "id": "fund_value",
+      "name": "Worth of what is inside",
+      "text": "What everything in the fund is worth, for one share of the fund. The price stays close to it, because big traders swap fund shares for what is inside whenever the two drift apart. Also called net asset value."
+    },
+    {
+      "id": "daily_fund",
+      "name": "Daily funds",
+      "text": "Funds that aim for two or three times the market's move, or the opposite of it, on each single day.\nOver longer times they do something else. If the market falls 10% and then rises 11%, it is about even. A fund with three times the move falls 30% and rises 33%, and is still down 7%.\nPeople use them for days, not for years."
+    },
+    {
+      "id": "bond",
+      "name": "Bond",
+      "text": "A loan you make to the government or a company. Each bond pays interest twice a year and $100 at the end. You can sell it to someone else at any time before that."
+    },
+    {
+      "id": "bond_yield",
+      "name": "Yearly return",
+      "text": "What you earn a year at today's price if you keep it to the end, counting both the interest and the difference between the price and $100. Also called the yield."
+    },
+    {
+      "id": "coupon",
+      "name": "Bond interest",
+      "text": "What the bond pays each year for every $100. Half comes every six months. It never changes, whatever happens to the price. Also called the coupon."
+    },
+    {
+      "id": "maturity",
+      "name": "End of a bond",
+      "text": "The day the $100 comes back and the bond is gone. Bonds with a far-off end move more when interest rates change. Also called maturity."
+    },
+    {
+      "id": "built_up_interest",
+      "name": "Interest built up",
+      "text": "The part of the next interest payment that has been earned so far. It is already in the price, which drops by the payment on the day it is paid."
+    },
+    {
+      "id": "rating",
+      "name": "Credit rating",
+      "text": "How likely a borrower is to pay everything back, from AAA, the safest, down to D, which means it did not pay. From BB down, lenders see a real risk. A lower rating means higher interest."
+    },
+    {
+      "id": "credit_score",
+      "name": "Credit score",
+      "text": "A number from 300 to 850 that tells lenders how you have handled borrowed money. It is made of five things: paying on time counts 35%, how much you owe 30%, how long you have had credit 15%, new applications 10% and the kinds of credit 10%.\nThe same rules work for everyone in the game. A better score means cheaper loans. It never decides whether you may buy something with your own money."
+    },
+    {
+      "id": "payment_history",
+      "name": "Paying on time",
+      "text": "Every month in which you pay all your bills helps. A payment that is 30 days late leaves a mark, and 60 and 90 days are worse. A mark fades a little every day."
+    },
+    {
+      "id": "card_use",
+      "name": "How much you owe",
+      "text": "For cards, the part of your limits that your last bill used. Below 10% is best. For loans, how much of them you have paid back."
+    },
+    {
+      "id": "credit_age",
+      "name": "Age of your credit",
+      "text": "How old your oldest account is, and all of them on average. That is why it can be smart to keep an old card open."
+    },
+    {
+      "id": "inquiry",
+      "name": "Applications",
+      "text": "When you take a loan or a card, the lender looks at your report, and that costs a few points for a year. Looking at offers yourself costs nothing."
+    },
+    {
+      "id": "credit_mix",
+      "name": "Kinds of credit",
+      "text": "Handling both a card and a loan well shows more than one of them alone. It counts for little, so it is not worth paying interest for."
+    },
+    {
+      "id": "credit_limit",
+      "name": "Limit",
+      "text": "The most you can owe on a card at one time."
+    },
+    {
+      "id": "card_bill",
+      "name": "Card bill",
+      "text": "Once a month the card adds up what you owe. Pay all of it by the due date and you owe no interest."
+    },
+    {
+      "id": "secured_card",
+      "name": "Secured card",
+      "text": "A card with a deposit that is also its limit. The lender risks nothing, so anyone can get one. Paid on time, it builds a score like any other card."
+    },
+    {
+      "id": "bankruptcy",
+      "name": "Bankruptcy",
+      "text": "A legal way out for someone who owes more than they can pay. What you have above a protected amount goes to the people you owe, and the rest of the debt is cleared. It stays on your credit report for years."
     }
   ]
 }

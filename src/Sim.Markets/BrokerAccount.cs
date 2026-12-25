@@ -159,6 +159,12 @@ namespace Tycoon.Sim.Markets
         public Money Loan { get; internal set; }
         public MarginState State { get; internal set; }
 
+        /// <summary>What a loan costs a year above the base rate.</summary>
+        public Fix Spread { get; internal set; } = Fix.Ratio(2, 100);
+
+        /// <summary>True while everything is being sold for a bankruptcy.</summary>
+        public bool ClosesAll { get; internal set; }
+
         /// <summary>A margin call must be met before the close of this day.</summary>
         public GameDate Deadline { get; internal set; }
         public List<PlayerOrder> Orders { get; } = new List<PlayerOrder>();
@@ -180,6 +186,8 @@ namespace Tycoon.Sim.Markets
             Margin = s.Value("margin", Margin);
             Loan = s.Value("loan", Loan);
             State = (MarginState)s.Value("state", (int)State);
+            Spread = s.Value("spread", Spread);
+            ClosesAll = s.Value("closes_all", ClosesAll);
             Deadline = s.Value("deadline", Deadline);
             GainsTaken = s.Value("gains_taken", GainsTaken);
             DividendsPaid = s.Value("dividends_paid", DividendsPaid);
@@ -213,6 +221,9 @@ namespace Tycoon.Sim.Markets
 
         /// <summary>Everything was sold and this much is still owed to the broker.</summary>
         Shortfall = 11,
+
+        /// <summary>A bond ended and was paid back. Below zero when the player was short.</summary>
+        Repaid = 12,
     }
 
     /// <summary>Something the rest of the game must hear about, such as a gain to tax.</summary>

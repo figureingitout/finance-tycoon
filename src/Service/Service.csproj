@@ -6,14 +6,16 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Content/Content.csproj" />
+    <ProjectReference Include="../Sim.Assets/Sim.Assets.csproj" />
     <ProjectReference Include="../Sim.Companies/Sim.Companies.csproj" />
     <ProjectReference Include="../Sim.Core/Sim.Core.csproj" />
+    <ProjectReference Include="../Sim.Credit/Sim.Credit.csproj" />
     <ProjectReference Include="../Sim.Ledger/Sim.Ledger.csproj" />
     <ProjectReference Include="../Sim.Life/Sim.Life.csproj" />
     <ProjectReference Include="../Sim.Macro/Sim.Macro.csproj" />
     <ProjectReference Include="../Sim.Markets/Sim.Markets.csproj" />
     <ProjectReference Include="../Sim.Tax/Sim.Tax.csproj" />
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <ProjectReference Include="../Sim.World/Sim.World.csproj" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
 </Project>

@@ -7,8 +7,8 @@
   },
   "starts": [
     {"id": "fresh_start", "name": "Fresh start", "about": "A rented room, $400 and no debt.", "age": 20, "cash": 400, "skills": {"finance": 5, "negotiation": 5, "management": 5}, "living": {"housing": "room", "food": "cook", "transport": "bus", "services": "basic", "shopping": "little"}},
-    {"id": "graduate", "name": "New graduate", "about": "A business degree and the student loan that paid for it.", "age": 22, "cash": 600, "credential": "degree", "debt": {"name": "Student loan", "amount": 29000, "rate": 0.065, "monthly_payment": 330}, "skills": {"finance": 25, "negotiation": 12, "management": 12}, "living": {"housing": "room", "food": "cook", "transport": "bus", "services": "basic", "shopping": "little"}},
-    {"id": "trade_school", "name": "Trade school", "about": "A trade license, a small loan and $400.", "age": 21, "cash": 400, "credential": "trade_license", "debt": {"name": "Trade school loan", "amount": 6000, "rate": 0.065, "monthly_payment": 120}, "skills": {"finance": 6, "negotiation": 8, "management": 10}, "living": {"housing": "room", "food": "cook", "transport": "bus", "services": "basic", "shopping": "little"}}
+    {"id": "graduate", "name": "New graduate", "about": "A business degree and the student loan that paid for it.", "age": 22, "cash": 600, "credential": "degree", "debt": {"name": "Student loan", "amount": 29000, "rate": 0.065, "monthly_payment": 330, "years_open": 4}, "skills": {"finance": 25, "negotiation": 12, "management": 12}, "living": {"housing": "room", "food": "cook", "transport": "bus", "services": "basic", "shopping": "little"}},
+    {"id": "trade_school", "name": "Trade school", "about": "A trade license, a small loan and $400.", "age": 21, "cash": 400, "credential": "trade_license", "debt": {"name": "Trade school loan", "amount": 6000, "rate": 0.065, "monthly_payment": 120, "years_open": 2}, "skills": {"finance": 6, "negotiation": 8, "management": 10}, "living": {"housing": "room", "food": "cook", "transport": "bus", "services": "basic", "shopping": "little"}}
   ],
   "jobs": [
     {"id": "fast_food_worker", "title": "Fast food worker", "track": "service", "yearly_pay": 34000, "weekly_hours": 35, "strain": 1.1, "teaches": {"negotiation": 0.2, "management": 0.1}, "always_hires": true},
@@ -58,13 +58,13 @@
     {"id": "mba", "name": "Master's in business", "cost": 42000, "hours": 800, "credential": "mba", "teaches": {"finance": 35, "negotiation": 30, "management": 35}}
   ],
   "living": [
-    {"id": "housing", "name": "Home", "due_day": 1, "options": [
+    {"id": "housing", "name": "Home", "due_day": 1, "builds_credit": true, "options": [
       {"id": "couch", "name": "A friend's couch", "monthly_cost": 0, "move_cost": 0, "comfort": -15, "weekly_hours": 8},
       {"id": "room", "name": "Rented room", "monthly_cost": 750, "move_cost": 250, "comfort": 0, "weekly_hours": 4},
-      {"id": "studio", "name": "Studio apartment", "monthly_cost": 1250, "move_cost": 600, "comfort": 6, "weekly_hours": 5},
-      {"id": "one_bedroom", "name": "One-bedroom apartment", "monthly_cost": 1650, "move_cost": 900, "comfort": 12, "weekly_hours": 6},
-      {"id": "two_bedroom", "name": "Two-bedroom apartment", "monthly_cost": 2400, "move_cost": 1500, "comfort": 16, "weekly_hours": 7},
-      {"id": "townhouse", "name": "Rented townhouse", "monthly_cost": 4200, "move_cost": 3000, "comfort": 22, "weekly_hours": 8}
+      {"id": "studio", "name": "Studio apartment", "monthly_cost": 1250, "move_cost": 600, "comfort": 6, "weekly_hours": 5, "lowest_score": 580},
+      {"id": "one_bedroom", "name": "One-bedroom apartment", "monthly_cost": 1650, "move_cost": 900, "comfort": 12, "weekly_hours": 6, "lowest_score": 620},
+      {"id": "two_bedroom", "name": "Two-bedroom apartment", "monthly_cost": 2400, "move_cost": 1500, "comfort": 16, "weekly_hours": 7, "lowest_score": 640},
+      {"id": "townhouse", "name": "Rented townhouse", "monthly_cost": 4200, "move_cost": 3000, "comfort": 22, "weekly_hours": 8, "lowest_score": 680}
     ]},
     {"id": "food", "name": "Food", "weekly": true, "options": [
       {"id": "food_bank", "name": "Food bank", "monthly_cost": 0, "move_cost": 0, "comfort": -10, "weekly_hours": 6},

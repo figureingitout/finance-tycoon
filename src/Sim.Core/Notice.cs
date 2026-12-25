@@ -30,6 +30,9 @@ namespace Tycoon.Sim.Core
         Orders = 6,
         Dividends = 7,
         Margin = 8,
+
+        /// <summary>Interest from bonds.</summary>
+        Interest = 9,
     }
 
     /// <summary>Something that happened to one person, in words ready to show. The simulation never reads these back.</summary>

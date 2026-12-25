@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using Tycoon.Sim.Assets;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Credit;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Macro;
 using Tycoon.Sim.Tax;
@@ -86,6 +88,7 @@ namespace Tycoon.Content
             LifeSettings? life = null;
             TaxRules? tax = null;
             CompaniesSettings? companies = null;
+            AssetsSettings? assets = null;
             EraLook? look = null;
             FieldReader? list = pack.Section("files");
             if (list != null)
@@ -94,17 +97,22 @@ namespace Tycoon.Content
                 if (file != null) macro = ReadMacro(files, file, problems);
                 file = PlainName(list, "life");
                 if (file != null) life = LifePack.Read(files, file, problems);
+                file = PlainName(list, "credit");
+                CreditSettings? credit = file == null ? null : CreditPack.Read(files, file, problems);
+                if (life != null && credit != null) life.Credit = credit;
                 file = PlainName(list, "tax");
                 if (file != null) tax = TaxPack.Read(files, file, problems);
                 file = PlainName(list, "companies");
                 if (file != null) companies = CompaniesPack.Read(files, file, problems);
+                file = PlainName(list, "assets");
+                if (file != null) assets = AssetsPack.Read(files, file, companies, problems);
                 file = PlainName(list, "look");
                 if (file != null) look = EraLook.Read(files, file, companies, problems);
                 list.RejectUnknownFields();
             }
             pack.RejectUnknownFields();
-            return macro == null || life == null || tax == null || companies == null || look == null ? null
-                : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax, companies), look);
+            return macro == null || life == null || tax == null || companies == null || assets == null || look == null ? null
+                : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax, companies, assets), look);
         }
 
         private static string? PlainName(FieldReader list, string field)

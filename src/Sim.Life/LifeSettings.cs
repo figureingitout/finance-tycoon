@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Credit;
 
 namespace Tycoon.Sim.Life
 {
@@ -95,6 +96,9 @@ namespace Tycoon.Sim.Life
 
         /// <summary>Weekly hours spent on travel or chores.</summary>
         public int WeeklyHours;
+
+        /// <summary>The credit score a landlord wants to see. Below it they ask for a deposit, and far below it they say no. Zero means nobody asks.</summary>
+        public int LowestScore;
     }
 
     /// <summary>One kind of living cost. The first option is the fallback and costs nothing.</summary>
@@ -109,6 +113,9 @@ namespace Tycoon.Sim.Life
         /// <summary>The day of the month it is due, when not weekly.</summary>
         public int Day = 1;
         public bool SalesTaxed;
+
+        /// <summary>True if paying it on time builds a credit history, as rent does.</summary>
+        public bool BuildsCredit;
         public List<LivingOption> Options { get; } = new List<LivingOption>();
 
         public LivingOption? Find(string id)
@@ -161,6 +168,7 @@ namespace Tycoon.Sim.Life
         public Money Debt;
         public Fix DebtRate;
         public Money DebtPayment;
+        public int DebtYearsOpen;
         public string Credential = "";
         public SkillSet Skills;
 
@@ -180,6 +188,7 @@ namespace Tycoon.Sim.Life
 
         /// <summary>The first goal: enough to open a brokerage account.</summary>
         public Money BrokerageMinimum;
+        public CreditSettings Credit = new CreditSettings();
         public Money AccountantMonthlyCost;
         public Fix LateBillFee;
 

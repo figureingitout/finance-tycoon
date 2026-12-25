@@ -16,7 +16,7 @@ namespace Tycoon.Cli
     /// </summary>
     internal static class MassLives
     {
-        private sealed record Life(PlayStyle Style, string Start, double[] Worth, double Pay, int BrokerageDays, int LongestBroke, int LongestJobless, string Job, bool Conserved);
+        private sealed record Life(PlayStyle Style, string Start, double[] Worth, double Pay, int BrokerageDays, int LongestBroke, int LongestJobless, int Score, int Bankruptcies, string Job, bool Conserved);
 
         public static int Run(EraPack pack, int seeds, int years)
         {
@@ -27,7 +27,7 @@ namespace Tycoon.Cli
             Parallel.For(0, lives.Length, i =>
                 lives[i] = Play(pack, (ulong)(i / (starts.Length * styles.Length)) + 1, starts[i / styles.Length % starts.Length], styles[i % styles.Length], years));
             Console.WriteLine($"{lives.Length} lives of {years} years in {timer.Elapsed.TotalSeconds:0.0} s");
-            Console.WriteLine($"{"",-26}{"after 1 yr",12}{"5 yrs",12}{"low 5%",12}{"end",12}{"high 5%",12}{"end pay",12}{"brokerage",12}{"broke",8}");
+            Console.WriteLine($"{"",-26}{"after 1 yr",12}{"5 yrs",12}{"low 5%",12}{"end",12}{"high 5%",12}{"end pay",12}{"brokerage",12}{"broke",8}{"score",8}{"failed",8}");
             foreach (string start in starts)
             foreach (PlayStyle style in styles)
             {
@@ -35,7 +35,7 @@ namespace Tycoon.Cli
                 double[] end = Sorted(group, l => l.Worth[^1]);
                 Console.WriteLine($"{start + " " + style,-26}{Middle(group, l => l.Worth[Math.Min(1, years)]),12:N0}{Middle(group, l => l.Worth[Math.Min(5, years)]),12:N0}"
                     + $"{At(end, 0.05),12:N0}{At(end, 0.5),12:N0}{At(end, 0.95),12:N0}{Middle(group, l => l.Pay),12:N0}"
-                    + $"{Middle(group, l => l.BrokerageDays),8:0} days{group.Max(l => l.LongestBroke),6} d");
+                    + $"{Middle(group, l => l.BrokerageDays),8:0} days{group.Max(l => l.LongestBroke),6} d{Middle(group, l => l.Score),8:0}{group.Average(l => l.Bankruptcies),8:0.0}");
             }
             foreach (PlayStyle style in styles)
             {
@@ -49,11 +49,14 @@ namespace Tycoon.Cli
             var checks = new List<(string Name, bool Passed)>
             {
                 ("Money is conserved in every life", lives.All(l => l.Conserved)),
-                ("Nobody who lives within their means is out of money for more than 60 days", lives.Where(l => l.Style != PlayStyle.Careless).All(l => l.LongestBroke <= 60)),
+                ("Nobody who lives within their means is out of money for more than 60 days", lives.Where(l => l.Style is not (PlayStyle.Careless or PlayStyle.Defaulter)).All(l => l.LongestBroke <= 60)),
                 ("Anyone who looks for work finds it within 60 days", lives.All(l => l.LongestJobless <= 60)),
                 ("Everyone who works and plans opens a brokerage account", lives.Where(l => l.Style >= PlayStyle.Average).All(l => l.BrokerageDays >= 0)),
                 ("Skilled players do so in 14 to 120 days", Within(Middle(Of(PlayStyle.Skilled), l => l.BrokerageDays), 14, 120)),
                 ("Skill pays: skilled ends above average, average above careless", End(PlayStyle.Skilled) > End(PlayStyle.Average) * 1.5 && End(PlayStyle.Average) > End(PlayStyle.Careless)),
+                ("Going bankrupt on purpose does not pay", End(PlayStyle.Defaulter) < End(PlayStyle.Saver)),
+                ("Nobody goes bankrupt who pays their bills", lives.Where(l => l.Style is PlayStyle.Average or PlayStyle.Skilled or PlayStyle.Saver or PlayStyle.Idle).All(l => l.Bankruptcies == 0)),
+                ("Skilled players reach a very good score", years < 5 || Middle(Of(PlayStyle.Skilled), l => l.Score) >= 740),
                 ("Wages alone do not make a million in five years", years < 5 || Of(PlayStyle.Skilled).All(l => l.Worth[5] < 1_000_000)),
             };
             foreach ((string name, bool passed) in checks) Console.WriteLine((passed ? "PASS  " : "FAIL  ") + name);
@@ -66,7 +69,7 @@ namespace Tycoon.Cli
             var player = new LifePlayer(world, style);
             GameDate first = world.Today;
             var worth = new List<double> { Worth(world) };
-            int broke = 0, longest = 0, jobless = 0, longestJobless = 0;
+            int bankruptcies = 0, known = 0, broke = 0, longest = 0, jobless = 0, longestJobless = 0;
             while (world.Today.Year < first.Year + years)
             {
                 int year = world.Today.Year;
@@ -74,6 +77,9 @@ namespace Tycoon.Cli
                 player.Act();
                 if (world.Hour != 0) continue;
                 world.TakeEvents();
+                int now = world.PlayerPerson.Credit.Bankruptcies.Count == 0 ? 0 : (int)world.PlayerPerson.Credit.Bankruptcies[^1].Date.DayNumber;
+                if (now > known) bankruptcies++;
+                known = Math.Max(known, now);
                 broke = world.GetAccount(world.PlayerCash).Balance <= Money.Zero ? broke + 1 : 0;
                 longest = Math.Max(longest, broke);
                 jobless = world.PlayerPerson.Job.Length == 0 ? jobless + 1 : 0;
@@ -81,7 +87,7 @@ namespace Tycoon.Cli
                 if (world.Today.Year != year) worth.Add(Worth(world));
             }
             return new Life(style, start, worth.ToArray(), Real(world, world.PlayerPerson.YearlyPay),
-                player.BrokerageOpened is GameDate day ? (int)(day.DayNumber - first.DayNumber) : -1, longest, longestJobless, world.PlayerPerson.Job, world.LedgerSum() == Money.Zero);
+                player.BrokerageOpened is GameDate day ? (int)(day.DayNumber - first.DayNumber) : -1, longest, longestJobless, world.Life.ScoreOf(world.PlayerPerson, world.Today).Value, bankruptcies, world.PlayerPerson.Job, world.LedgerSum() == Money.Zero);
         }
 
         private static double Worth(GameWorld world) => Real(world, world.NetWorthOf(world.PlayerPerson));

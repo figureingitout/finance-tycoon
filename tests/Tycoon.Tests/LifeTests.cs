@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Tycoon.Service;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Credit;
 using Tycoon.Sim.Ledger;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Tax;
@@ -199,15 +200,15 @@ public class LifeTests
         Person sam = world.PlayerPerson;
         Assert.Equal(22, sam.AgeOn(world.Today));
         Assert.Equal("Sam", world.Actors.NameOf(world.Player));
-        Debt loan = Assert.Single(sam.Debts);
+        CreditAccount loan = Assert.Single(sam.Credit.Accounts);
         TestPack.Run(world, 22);
         Money interest = Money.FromUnits(29_000) * Fix.Ratio(65, 12_000);
         Assert.InRange((loan.Balance - (Money.FromUnits(29_000 - 330) + interest)).Cents, -1, 1);
         world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(50_000)));
-        CommandResult result = world.Submit(world.Player, 1, new PayDebt(0, Money.FromUnits(1_000_000)));
+        CommandResult result = world.Submit(world.Player, 1, new PayDebt(loan.Number, Money.FromUnits(1_000_000)));
         Assert.True(result.Accepted);
-        Assert.Empty(sam.Debts);
-        Assert.Equal(CommandCode.NotAvailable, world.Submit(world.Player, 2, new PayDebt(0, Money.FromUnits(1))).Code);
+        Assert.True(loan.IsClosed);
+        Assert.Equal(CommandCode.NotAvailable, world.Submit(world.Player, 2, new PayDebt(loan.Number, Money.FromUnits(1))).Code);
     }
 
     [Fact]

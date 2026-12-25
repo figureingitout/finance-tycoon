@@ -36,7 +36,7 @@ namespace Tycoon.Screens
                 JournalEntry entry = entries[i];
                 page.Add("trade " + entry.Id, new RowItem
                 {
-                    Title = Words.Did(entry.Side) + " " + entry.Company, Detail = entry.Date.Words + " \u00B7 " + Words.Shares(entry.Shares) + " at " + Words.Price(entry.Price)
+                    Title = Words.Did(entry.Side) + " " + entry.Company, Detail = entry.Date.Words + " \u00B7 " + Words.Units(entry.Shares, entry.Kind) + " at " + Words.Price(entry.Price)
                         + (entry.Reason == TradeReason.None ? "" : "\n" + Words.ReasonName(entry.Reason)),
                     Value = Words.Money(entry.Value), Note = entry.IsClosing ? Words.Money(Words.Size(entry.Gain)) : "", NoteTone = Words.ToneOf(entry.Gain),
                     Tap = _kit.Sheet("Open", "Open this trade of " + entry.Company, "trade:" + entry.Id),
@@ -109,7 +109,7 @@ namespace Tycoon.Screens
             }
             page.Title = Words.Did(entry.Side) + " " + entry.Company;
             page.Subtitle = entry.Date.Words;
-            page.Add("facts", new FiguresItem().Add("Shares", Words.Number(entry.Shares)).Add("Price", Words.Price(entry.Price)).Add("Total", Words.Money(entry.Value))
+            page.Add("facts", new FiguresItem().Add(entry.Kind == AssetKind.Bond ? "Bonds" : "Shares", Words.Number(entry.Shares)).Add("Price", Words.Price(entry.Price)).Add("Total", Words.Money(entry.Value))
                 .Add("Price since then", Words.Move(entry.PriceSince), null, Words.ToneOf(entry.PriceSince)));
             if (entry.HasResult)
             {

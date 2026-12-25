@@ -48,7 +48,7 @@ namespace Tycoon.Sim.Tax
         public readonly Money Payroll;
         public readonly Money SalesTax;
 
-        /// <summary>Withheld from pay or asked for in quarterly payments.</summary>
+        /// <summary>Withheld from pay, asked for in quarterly payments, or cleared by a bankruptcy.</summary>
         public readonly Money AlreadyPaid;
 
         public TaxReport(int year, Money income, Money federal, Money local, Money payroll, Money salesTax, Money alreadyPaid)
@@ -214,8 +214,11 @@ namespace Tycoon.Sim.Tax
             year.RetirementTakenOut = takenOut;
             year.LossCarriedIn = carried;
             Money everything = TaxMath.Work(_current, year).Total;
-            return regular * passed + (everything - regular) - file.Year.Withheld - file.Year.Billed;
+            return LessCleared(file.Year, regular * passed + (everything - regular) - file.Year.Withheld - file.Year.Billed);
         }
+
+        /// <summary>Tax cleared by a bankruptcy is not asked for again, but it is never paid back either.</summary>
+        private static Money LessCleared(TaxYear year, Money owed) => owed <= Money.Zero ? owed : Money.Max(Money.Zero, owed - year.Cleared);
 
         /// <summary>Run once a day, before anyone is paid.</summary>
         public void StepDay(GameDate today, Fix baseRate, Fix priceLevel, List<Notice> notices)
@@ -249,11 +252,28 @@ namespace Tycoon.Sim.Tax
             return paid;
         }
 
+        /// <summary>For a bankruptcy: pays what it can of all tax owed, including this year's so far, and clears the rest. Returns what was paid.</summary>
+        public Money Settle(TaxFile file, Money available, GameDate today)
+        {
+            Money soFar = Money.Max(Money.Zero, OwedSoFar(file, today));
+            Money older = file.Owed(), pay = Money.Min(available, older + soFar);
+            if (pay > Money.Zero) _ledger.Transfer(file.Cash, _government, pay);
+            file.Bills.Clear();
+
+            // The part that was paid counts as a payment. The rest is remembered as cleared, so nobody asks for it again.
+            Money paidSoFar = Money.Max(Money.Zero, pay - older);
+            file.Year.Billed += paidSoFar;
+            file.Year.Cleared += soFar - paidSoFar;
+            return pay;
+        }
+
         private void CloseYear(TaxFile file, GameDate today, List<Notice> notices)
         {
             TaxYear year = file.Year;
             TaxResult result = TaxMath.Work(_current, year);
-            var report = new TaxReport(year.Year, result.Income, result.Federal, result.Local, result.Payroll, year.SalesTax, year.Withheld + year.Billed);
+            Money settled = year.Withheld + year.Billed;
+            settled = result.Total - LessCleared(year, result.Total - settled);
+            var report = new TaxReport(year.Year, result.Income, result.Federal, result.Local, result.Payroll, year.SalesTax, settled);
             file.Reports.Add(report);
             file.Year = new TaxYear { Year = today.Year, LossCarriedIn = result.LossCarriedOut };
 

@@ -131,6 +131,7 @@ namespace Tycoon.Service
         public GameDate Date;
         public string CompanyId = "";
         public string Company = "";
+        public AssetKind Kind;
         public TradeSide Side;
         public long Shares;
         public long Price;

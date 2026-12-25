@@ -3,6 +3,7 @@
   "rootNamespace": "Tycoon.Sim.Life",
   "references": [
     "Tycoon.Sim.Core",
+    "Tycoon.Sim.Credit",
     "Tycoon.Sim.Ledger",
     "Tycoon.Sim.Macro",
     "Tycoon.Sim.Tax"

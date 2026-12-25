@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Credit;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Tax;
 using Tycoon.Sim.World;
@@ -46,8 +47,11 @@ namespace Tycoon.Service
                 view.CourseProgress = Fix.Min(Fix.One, person.CourseHoursDone / Fix.FromInt(course.Hours));
             }
             foreach (OverdueBill bill in person.Overdue) view.OverdueBills += bill.Owed;
-            foreach (Debt debt in person.Debts)
-                view.Debts.Add(new DebtView { Name = debt.Name, Balance = debt.Balance, Rate = debt.Rate, MonthlyPayment = debt.Payment });
+            foreach (CreditAccount account in person.Credit.Accounts)
+            {
+                if (account.Balance > Money.Zero)
+                    view.Debts.Add(new DebtView { Number = account.Number, Name = account.Name, Balance = account.Balance, Rate = life.RateOf(account), MonthlyPayment = life.MonthlyPayment(account) });
+            }
             return view;
         }
 
@@ -157,6 +161,7 @@ namespace Tycoon.Service
                     {
                         Id = option.Id, Name = option.Name, MonthlyCost = world.Life.MonthlyCost(option), MoveCost = option.MoveCost * world.Macro.PriceLevel,
                         WeeklyHours = option.WeeklyHours, Comfort = option.Comfort, Chosen = person.Living[i] == option.Id,
+                        Landlord = world.Life.AskLandlord(person, option, world.Today), LowestScore = option.LowestScore, Deposit = world.Life.DepositFor(option),
                     });
                 }
                 views.Add(view);

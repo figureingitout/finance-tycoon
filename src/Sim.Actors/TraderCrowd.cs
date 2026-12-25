@@ -40,6 +40,7 @@ namespace Tycoon.Sim.Actors
             Fix.FromInt(8), Fix.FromInt(8), Fix.Ratio(15, 100), Fix.Ratio(15, 100), Fix.Ratio(15, 100), Fix.Ratio(60, 100), Fix.Ratio(5, 100), Fix.Ratio(15, 100),
         };
 
+        private static readonly Fix MostForFunds = Fix.Ratio(45, 100);
         private static readonly Fix DailyTurnover = Fix.Ratio(35, 10_000);
         private static readonly Fix Eagerness = Fix.FromInt(3);
         private static readonly Fix OpinionSwing = Fix.Ratio(3, 1000);
@@ -56,6 +57,14 @@ namespace Tycoon.Sim.Actors
 
         /// <summary>How far each value fund's estimate is from the analysts' for each company.</summary>
         private readonly List<Fix> _opinions = new List<Fix>();
+
+        /// <summary>Extra shares of a company to hold for the funds on the exchange.</summary>
+        public Func<int, long>? ForFunds;
+
+        /// <summary>Traders that also deal in funds and bonds.</summary>
+        public const int PensionManagers = FirstValueFund + 1;
+        public const int Public = SmallInvestors;
+        public const int MakerCount = Makers;
 
         /// <param name="register">Adds someone to the list of everyone who can act.</param>
         public TraderCrowd(Exchange exchange, CompanyEngine companies, LedgerBook ledger, AccountId outside, Rng rng, Func<string, ActorId> register)
@@ -101,6 +110,9 @@ namespace Tycoon.Sim.Actors
         /// <summary>On the first of each month, clients add money to funds that run low and take it out of ones with too much.</summary>
         public void StepMonth() => MoveClientMoney(Fix.Ratio(1, 2));
 
+        /// <summary>Gives everyone the cash they need at once, when more things are listed.</summary>
+        public void SettleClientMoney() => MoveClientMoney(Fix.One);
+
         private void MoveClientMoney(Fix part)
         {
             for (int t = 0; t < FirstCompany; t++)
@@ -123,7 +135,7 @@ namespace Tycoon.Sim.Actors
         public void BeforeOpen()
         {
             for (int i = 0; i < _opinions.Count; i++) _opinions[i] = _opinions[i] * OpinionStays + _rng.NextNormal() * OpinionSwing;
-            for (int i = 0; i < _exchange.Listings.Count; i++)
+            for (int i = 0; i < _companies.Companies.Count; i++)
             {
                 _exchange.SetNormalVolume(i, TurnoverOf(_companies.Companies[i]));
                 long hourly = Hourly(i);
@@ -147,7 +159,7 @@ namespace Tycoon.Sim.Actors
         public void TradeHour(int hour)
         {
             int round = hour - GameClock.MarketOpenHour;
-            for (int i = 0; i < _exchange.Listings.Count; i++)
+            for (int i = 0; i < _companies.Companies.Count; i++)
             {
                 long hourly = Hourly(i);
                 ValueOrder(i, (round + i) % ValueFunds, hourly);
@@ -221,9 +233,16 @@ namespace Tycoon.Sim.Actors
             Rebalance(listing, TrendFund, Part(book.Shares, Owns[TrendFund] * size), hourly * 2);
         }
 
-        /// <summary>Index funds own the same part of every company, whatever the price.</summary>
-        private void IndexOrder(int listing, long hourly) =>
-            Rebalance(listing, IndexFund, Part(_exchange.Listings[listing].Shares, Owns[IndexFund]), hourly);
+        /// <summary>
+        /// Index funds own the same part of every company, whatever the price. When people put more money into the funds
+        /// on the exchange than they began with, more shares are bought for them here.
+        /// </summary>
+        private void IndexOrder(int listing, long hourly)
+        {
+            long all = _exchange.Listings[listing].Shares;
+            long wanted = Part(all, Owns[IndexFund]) + (ForFunds == null ? 0 : ForFunds(listing));
+            Rebalance(listing, IndexFund, Math.Max(0, Math.Min(Part(all, MostForFunds), wanted)), hourly);
+        }
 
         private void Rebalance(int listing, int trader, long wanted, long most)
         {

@@ -102,6 +102,7 @@ namespace Tycoon.Content
             {
                 var kind = new LivingKind { Id = item.NewId("id", ids), Name = item.Text("name"), Weekly = item.Has("weekly") && item.Flag("weekly") };
                 if (!kind.Weekly) kind.Day = item.WholeNumber("due_day", 1, 28);
+                kind.BuildsCredit = item.Has("builds_credit") && item.Flag("builds_credit");
                 kind.SalesTaxed = item.Has("sales_taxed") && item.Flag("sales_taxed");
                 var optionIds = new HashSet<string>();
                 foreach (FieldReader choice in item.Items("options", 1, 50))
@@ -111,9 +112,10 @@ namespace Tycoon.Content
                         Id = choice.NewId("id", optionIds), Name = choice.Text("name"), MonthlyCost = choice.Amount("monthly_cost", 0, 100_000_000),
                         MoveCost = choice.Amount("move_cost", 0, 100_000_000), Comfort = choice.Rate("comfort", -50m, 50m),
                         WeeklyHours = choice.WholeNumber("weekly_hours", 0, 30),
+                        LowestScore = choice.Has("lowest_score") ? choice.WholeNumber("lowest_score", 300, 850) : 0,
                     };
-                    if (kind.Options.Count == 0 && (option.MonthlyCost > Money.Zero || option.MoveCost > Money.Zero))
-                        choice.Problem("monthly_cost", "and move_cost must be 0 for the first option, because people who cannot pay fall back to it");
+                    if (kind.Options.Count == 0 && (option.MonthlyCost > Money.Zero || option.MoveCost > Money.Zero || option.LowestScore > 0))
+                        choice.Problem("monthly_cost", "and move_cost must be 0 for the first option, with no lowest_score, because people who cannot pay fall back to it");
                     choice.RejectUnknownFields();
                     kind.Options.Add(option);
                 }
@@ -175,6 +177,7 @@ namespace Tycoon.Content
                         start.Debt = debt.Amount("amount", 1, 10_000_000);
                         start.DebtRate = debt.Rate("rate", 0m, 0.40m);
                         start.DebtPayment = debt.Amount("monthly_payment", 1, 1_000_000);
+                        start.DebtYearsOpen = debt.WholeNumber("years_open", 0, 30);
                         if (start.DebtPayment <= start.Debt * (start.DebtRate * Fix.Ratio(1, 12)))
                             debt.Problem("monthly_payment", "does not cover the interest, so the debt would grow forever");
                         debt.RejectUnknownFields();

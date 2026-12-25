@@ -48,6 +48,12 @@ namespace Tycoon.Service
                 case CompanyNewsKind.Dividend: return name + (good ? " raises" : " cuts") + " its dividend by " + (Math.Abs(news.Size.ToDecimal()) * 100).ToString("0", CultureInfo.InvariantCulture) + "%";
                 case CompanyNewsKind.CrazeBegan: return "Everyone is talking about " + name + ". The price jumps";
                 case CompanyNewsKind.CrazeEnded: return "The craze around " + name + " is over. The price dives";
+                case CompanyNewsKind.Rating: return name + (good ? " looks safer to lenders. Its credit rating goes up" : " looks riskier to lenders. Its credit rating goes down");
+                case CompanyNewsKind.MissedPayment: return name + " cannot pay its lenders, who settle for part of the money";
+
+                // The name already says which fund.
+                case CompanyNewsKind.JoinedFund: return name;
+                case CompanyNewsKind.LeftFund: return name;
                 default: return name + " is in the news";
             }
         }

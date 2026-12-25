@@ -56,6 +56,12 @@ namespace Tycoon.Sim.Companies
 
         /// <summary>The yearly interest rate on its debt. Old debt is replaced a little at a time.</summary>
         public Fix DebtRate { get; internal set; }
+
+        /// <summary>How likely lenders think it is to pay them back. Looked at again after each result.</summary>
+        public CreditRating Rating { get; internal set; } = CreditRating.BBB;
+
+        /// <summary>Growth beyond the whole economy's that analysts expect.</summary>
+        public Fix ExpectedGrowth => SeenGrowth;
         internal Money TaxLosses;
         internal Money DividendsThisQuarter;
         internal Money BuybacksThisQuarter;
@@ -116,6 +122,7 @@ namespace Tycoon.Sim.Companies
             Property = s.Value("property", Property);
             Debt = s.Value("debt", Debt);
             DebtRate = s.Value("debt_rate", DebtRate);
+            Rating = (CreditRating)s.Value("rating", (int)Rating);
             TaxLosses = s.Value("tax_losses", TaxLosses);
             DividendsThisQuarter = s.Value("dividends_this_quarter", DividendsThisQuarter);
             BuybacksThisQuarter = s.Value("buybacks_this_quarter", BuybacksThisQuarter);
@@ -154,6 +161,16 @@ namespace Tycoon.Sim.Companies
 
         /// <summary>A craze burst. The size is what it took off the price, below zero.</summary>
         CrazeEnded = 10,
+
+        /// <summary>The credit rating changed. The size is how many steps, above zero for better.</summary>
+        Rating = 11,
+
+        /// <summary>It could not pay its lenders in full and agreed on less with them.</summary>
+        MissedPayment = 12,
+
+        /// <summary>The company was added to a fund that people follow. The size is the fund's place on the exchange.</summary>
+        JoinedFund = 13,
+        LeftFund = 14,
     }
 
     public readonly struct CompanyNews

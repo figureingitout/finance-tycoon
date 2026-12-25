@@ -8,6 +8,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Tycoon.Content;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Credit;
 using Tycoon.Sim.World;
 
 namespace Tycoon.Service
@@ -124,7 +125,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 3;
+        public const int Format = 4;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -296,7 +297,57 @@ namespace Tycoon.Service
                 if (!(CommandLog.Need((JObject)CommandLog.Need(body, "state"), "market")["companies"] is JObject market)) return;
                 foreach (JToken company in CommandLog.Need(market, "companies")) company["heat"] = company["heat_speed"] = 0;
             },
+
+            // Format 3 had plain debts and no credit file. Each debt becomes an account that began the day the
+            // run did, because nobody wrote down another day.
+            (header, body) => AddCredit((JObject)CommandLog.Need(body, "state")),
         };
+
+        private static void AddCredit(JObject state)
+        {
+            // Rent and loans were always due every month, so the time played counts as a record of paying.
+            long months = Math.Min(36, (long)CommandLog.Need((JObject)CommandLog.Need(state, "clock"), "tick") / GameClock.TicksPerDay / 30);
+            foreach (JToken person in CommandLog.Need((JObject)CommandLog.Need(state, "life"), "people"))
+            {
+                var accounts = new JArray();
+                foreach (JToken debt in CommandLog.Need((JObject)person, "debts"))
+                {
+                    accounts.Add(new JObject
+                    {
+                        ["number"] = accounts.Count + 1, ["kind"] = (int)((string)debt["name"]! == "Broker debt" ? CreditKind.BrokerDebt : CreditKind.StudentLoan), ["product"] = "", ["name"] = debt["name"],
+                        ["opened"] = person["arrived"], ["is_closed"] = 0, ["closed"] = 0, ["balance"] = debt["balance"], ["rate"] = debt["rate"], ["borrowed"] = debt["balance"], ["payment"] = debt["payment"],
+                        ["limit"] = 0, ["deposit"] = 0, ["use"] = 0, ["pays_in_full"] = 0, ["statement"] = 0, ["statement_left"] = 0, ["carries"] = 0, ["frozen"] = 0, ["on_time"] = months,
+                    });
+                }
+                int number = accounts.Count;
+                foreach (JToken bill in CommandLog.Need((JObject)person, "overdue"))
+                {
+                    bill["number"] = ++number;
+                    bill["account"] = 0;
+                }
+                person["rent_deposit"] = 0;
+                person["credit"] = new JObject
+                {
+                    ["last_number"] = number, ["months_on_time"] = months, ["paid_this_month"] = 0, ["filing"] = 0, ["accounts"] = accounts,
+                    ["marks"] = new JArray(), ["inquiries"] = new JArray(), ["bankruptcies"] = new JArray(), ["scores"] = "",
+                };
+            }
+            foreach (JToken file in CommandLog.Need((JObject)CommandLog.Need(state, "tax"), "files")) file["year"]!["cleared"] = 0;
+
+            if (!(CommandLog.Need(state, "market")["companies"] is JObject market)) return;
+
+            // Zero asks the game to rate the company from its results.
+            foreach (JToken company in CommandLog.Need(market, "companies")) company["rating"] = 0;
+            foreach (JToken account in CommandLog.Need((JObject)state["market"]!["broker"]!, "accounts"))
+            {
+                account["spread"] = Fix.Ratio(2, 100).Raw;
+                account["closes_all"] = 0;
+            }
+
+            // Funds and bonds are listed when the game opens.
+            foreach (JToken listing in CommandLog.Need((JObject)state["market"]!["exchange"]!, "listings")) listing["weight"] = 1;
+            state["market"]!["assets"] = new JObject { ["open"] = 0 };
+        }
 
         public static void Run(int from, JObject header, JObject body) => Run(Steps, from, header, body);
 

@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Tycoon.Service;
+using Tycoon.Sim.Assets;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Credit;
 using Tycoon.Sim.Markets;
 
 namespace Tycoon.Screens
@@ -42,6 +44,17 @@ namespace Tycoon.Screens
 
         /// <summary>A price without the sign, as a player would type it.</summary>
         public static string Typed(long price) => (price / 10_000m).ToString("0.00", Plain);
+        public static string Typed(Money amount) => (amount.Cents / 100m).ToString(amount.Cents % 100 == 0 ? "0" : "0.00", Plain);
+
+        /// <summary>Reads an amount the player typed, such as 500 or $1,250.50.</summary>
+        public static bool TryMoney(string text, out Money amount)
+        {
+            bool good = decimal.TryParse(text.Replace("$", "").Replace(",", "").Trim(), NumberStyles.AllowDecimalPoint, Plain, out decimal typed) && typed > 0 && typed <= 90_000_000_000_000_000m;
+            amount = good ? Sim.Core.Money.FromCents((long)(typed * 100)) : Sim.Core.Money.Zero;
+            return good && amount.Cents > 0;
+        }
+
+        public const string BadMoney = "Enter an amount such as 500.";
         public static string Points(long index) => (index / 10_000m).ToString("N0", Plain);
         public static string Percent(Fix share, string format = "0.0") => (share.ToDecimal() * 100).ToString(format, Plain) + "%";
 
@@ -52,7 +65,7 @@ namespace Tycoon.Screens
         public static string Whole(Fix value) => decimal.Truncate(value.ToDecimal()).ToString(Plain);
         public static string Number(long value) => value.ToString("N0", Plain);
         public static string Count(long number, string thing) => Number(number) + " " + thing + (number == 1 ? "" : "s");
-        public static string Shares(long number) => Count(Math.Abs(number), "share");
+        public static string Units(long number, AssetKind kind) => Count(Math.Abs(number), kind == AssetKind.Bond ? "bond" : "share");
         public static string Chance(Fix share) => share < Fix.Ratio(1, 100) ? "Under 1%" : decimal.Truncate(share.ToDecimal() * 100).ToString(Plain) + "%";
 
         public static Tone ToneOf(Fix change) => change > Fix.Zero ? Tone.Up : change < Fix.Zero ? Tone.Down : Tone.Quiet;
@@ -83,6 +96,21 @@ namespace Tycoon.Screens
                 default: return sector.ToString();
             }
         }
+
+        /// <summary>What a share, fund or bond is, in a few words.</summary>
+        public static string KindName(QuoteView quote)
+        {
+            if (quote.Kind == AssetKind.Share) return SectorName(quote.Sector);
+            if (quote.Kind == AssetKind.Bond) return quote.Rating == 0 ? "Government" : "Rated " + RatingName(quote.Rating);
+            if (quote.Multiple < 0) return "Daily, the other way";
+            if (quote.Multiple > 1) return "Daily, " + quote.Multiple + " times the move";
+            return quote.Fund == FundKind.Gold ? "Gold" : quote.Fund == FundKind.Shares ? quote.IsBroad ? "Index fund" : "Fund of shares" : "Fund of bonds";
+        }
+
+        /// <summary>From AAA, the safest, to D.</summary>
+        public static string RatingName(CreditRating rating) => rating.ToString();
+
+        public static string BandName(CreditBand band) => band == CreditBand.VeryGood ? "Very good" : band.ToString();
 
         public static string SideName(TradeSide side) => side == TradeSide.Buy ? "Buy" : side == TradeSide.Sell ? "Sell" : side == TradeSide.Short ? "Sell short" : "Buy back";
         public static string Did(TradeSide side) => side == TradeSide.Buy ? "Bought" : side == TradeSide.Sell ? "Sold" : side == TradeSide.Short ? "Sold short" : "Bought back";

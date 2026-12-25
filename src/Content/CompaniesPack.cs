@@ -10,7 +10,7 @@ namespace Tycoon.Content
     {
         private const decimal Most = 20_000_000_000_000m;
 
-        private static readonly Dictionary<string, Sector> Sectors = new Dictionary<string, Sector>
+        internal static readonly Dictionary<string, Sector> Sectors = new Dictionary<string, Sector>
         {
             ["technology"] = Sector.Technology,
             ["communication"] = Sector.Communication,

@@ -1,4 +1,5 @@
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Credit;
 using Tycoon.Sim.Ledger;
 using Tycoon.Sim.Macro;
 using Tycoon.Sim.Markets;
@@ -42,6 +43,12 @@ namespace Tycoon.Sim.World
                 case "set_tax_saving": return new SetTaxSaving(false);
                 case "pay_taxes": return new PayTaxes();
                 case "pay_debt": return new PayDebt(0, default);
+                case "take_loan": return new TakeLoan("", default, 0);
+                case "open_card": return new OpenCard("", default);
+                case "set_card": return new SetCard(0, default, false);
+                case "take_card_cash": return new TakeCardCash(0, default);
+                case "close_card": return new CloseCard(0);
+                case "file_bankruptcy": return new FileBankruptcy();
                 case "open_brokerage": return new OpenBrokerage(default);
                 case "place_order": return new PlaceOrder("", default, default, 0, 0, false);
                 case "cancel_order": return new CancelOrder(0);
@@ -278,7 +285,7 @@ namespace Tycoon.Sim.World
             Amount = amount;
         }
 
-        /// <summary>Position in the person's list of debts.</summary>
+        /// <summary>The number of the loan or card.</summary>
         public int Debt { get; private set; }
         public Money Amount { get; private set; }
         public override string Kind => "pay_debt";
@@ -288,6 +295,106 @@ namespace Tycoon.Sim.World
             Debt = s.Value("debt", Debt);
             Amount = s.Value("cents", Amount);
         }
+    }
+
+    public sealed class TakeLoan : Command
+    {
+        public TakeLoan(string loan, Money amount, int months)
+        {
+            Loan = loan;
+            Amount = amount;
+            Months = months;
+        }
+
+        public string Loan { get; private set; }
+        public Money Amount { get; private set; }
+        public int Months { get; private set; }
+        public override string Kind => "take_loan";
+
+        public override void Sync(StateSync s)
+        {
+            Loan = s.Value("loan", Loan);
+            Amount = s.Value("cents", Amount);
+            Months = s.Value("months", Months);
+        }
+    }
+
+    public sealed class OpenCard : Command
+    {
+        public OpenCard(string card, Money deposit)
+        {
+            Card = card;
+            Deposit = deposit;
+        }
+
+        public string Card { get; private set; }
+
+        /// <summary>For secured cards only.</summary>
+        public Money Deposit { get; private set; }
+        public override string Kind => "open_card";
+
+        public override void Sync(StateSync s)
+        {
+            Card = s.Value("card", Card);
+            Deposit = s.Value("cents", Deposit);
+        }
+    }
+
+    /// <summary>Chooses which bills a card pays, and whether it is paid in full each month.</summary>
+    public sealed class SetCard : Command
+    {
+        public SetCard(int card, CardUse use, bool paysInFull)
+        {
+            Card = card;
+            Use = use;
+            PaysInFull = paysInFull;
+        }
+
+        public int Card { get; private set; }
+        public CardUse Use { get; private set; }
+        public bool PaysInFull { get; private set; }
+        public override string Kind => "set_card";
+
+        public override void Sync(StateSync s)
+        {
+            Card = s.Value("card", Card);
+            Use = (CardUse)s.Value("use", (int)Use);
+            PaysInFull = s.Value("pays_in_full", PaysInFull);
+        }
+    }
+
+    public sealed class TakeCardCash : Command
+    {
+        public TakeCardCash(int card, Money amount)
+        {
+            Card = card;
+            Amount = amount;
+        }
+
+        public int Card { get; private set; }
+        public Money Amount { get; private set; }
+        public override string Kind => "take_card_cash";
+
+        public override void Sync(StateSync s)
+        {
+            Card = s.Value("card", Card);
+            Amount = s.Value("cents", Amount);
+        }
+    }
+
+    public sealed class CloseCard : Command
+    {
+        public CloseCard(int card) { Card = card; }
+        public int Card { get; private set; }
+        public override string Kind => "close_card";
+        public override void Sync(StateSync s) => Card = s.Value("card", Card);
+    }
+
+    /// <summary>Sells what the person owns, pays what it can and clears the rest.</summary>
+    public sealed class FileBankruptcy : Command
+    {
+        public override string Kind => "file_bankruptcy";
+        public override void Sync(StateSync s) { }
     }
 
     public sealed class OpenBrokerage : Command

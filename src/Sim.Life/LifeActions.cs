@@ -139,11 +139,26 @@ namespace Tycoon.Sim.Life
                 int left = kind.Day > today.Day ? kind.Day - today.Day : kind.Day + monthDays - today.Day;
                 cost += MonthlyCost(option) * Fix.Ratio(Math.Min(left, monthDays), monthDays);
             }
-            Money tax = SalesTaxOn(kind, cost);
-            if (cost > Money.Zero && !Spend(person, cost, tax)) return TooPoor(person, cost + tax, out message);
+            Money tax = SalesTaxOn(kind, cost), deposit = Money.Zero;
+            if (option.LowestScore > 0)
+            {
+                LandlordAnswer answer = AskLandlord(person, option, today);
+                if (answer == LandlordAnswer.No)
+                    return Refuse("The landlord said no. They look for a credit score of " + option.LowestScore + ", and yours is " + ScoreOf(person, today).Value + ". A rented room needs no score.", out message);
+                if (answer == LandlordAnswer.Deposit) deposit = DepositFor(option);
+            }
+
+            // The old landlord's deposit comes back first and can go toward the new one.
+            Money returned = index == HousingIndex ? person.RentDeposit : Money.Zero;
+            Money total = cost + tax + deposit;
+            if (_ledger.Get(person.Cash).Balance + returned < total) return TooPoor(person, total - returned, out message);
+            if (index == HousingIndex) ReturnRentDeposit(person);
+            Spend(person, cost, tax);
+            _ledger.Transfer(person.Cash, _outside, deposit);
+            if (index == HousingIndex) person.RentDeposit = deposit;
             person.Living[index] = optionId;
             ShrinkPlans(person);
-            return Accept(kind.Name + ": " + option.Name + (cost > Money.Zero ? ". You paid " + (cost + tax) + " now." : "."), out message);
+            return Accept(kind.Name + ": " + option.Name + (cost > Money.Zero ? ". You paid " + (cost + tax) + " now" + (deposit > Money.Zero ? ", and a deposit of " + deposit + " that you get back when you move out." : ".") : "."), out message);
         }
 
         public LifeOutcome SetRetirementShare(Person person, Fix share, out string message)
@@ -215,24 +230,6 @@ namespace Tycoon.Sim.Life
             }
             Money left = file.Owed();
             return Accept("You paid " + paid + " of tax." + (left > Money.Zero ? " " + left + " is left." : ""), out message);
-        }
-
-        /// <summary>Pays extra on a debt. Asking to pay more than is owed clears it.</summary>
-        public LifeOutcome PayDebt(Person person, int index, Money amount, out string message)
-        {
-            if (index < 0 || index >= person.Debts.Count) return Refuse("That debt does not exist.", out message);
-            if (amount <= Money.Zero)
-            {
-                message = "Enter an amount above $0.00.";
-                return LifeOutcome.OutOfRange;
-            }
-            Debt debt = person.Debts[index];
-            Money pay = Money.Min(amount, debt.Balance);
-            if (!Spend(person, pay, Money.Zero)) return TooPoor(person, pay, out message);
-            debt.Balance -= pay;
-            bool cleared = debt.Balance <= Money.Zero;
-            if (cleared) person.Debts.RemoveAt(index);
-            return Accept(cleared ? debt.Name + " is paid off." : "You paid " + pay + ". " + debt.Balance + " is left on " + debt.Name + ".", out message);
         }
 
         public LifeOutcome OpenBrokerage(Person person, Money deposit, out string message)

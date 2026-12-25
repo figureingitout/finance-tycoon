@@ -3,7 +3,7 @@
     {
       "id": "market",
       "title": "The market",
-      "text": "Every listed company in one list. Tap a company to see its price, its results and what you own of it.\nThe number at the top is the index: all companies together. Prices move from 9:00 to 17:00 on weekdays.\nUse the buttons above the list to sort it, or type part of a name to find a company. Wild shares can multiply or collapse within weeks.",
+      "text": "Everything on the exchange: companies, funds and bonds. Tap one to see its price and what you own of it.\nThe number at the top is the index: all companies together. Prices move from 9:00 to 17:00 on weekdays.\nUse the buttons above the list to sort it, or type part of a name. Wild shares can multiply or collapse within weeks.",
       "terms": [
         {
           "id": "index"
@@ -16,13 +16,19 @@
         },
         {
           "id": "company_worth"
+        },
+        {
+          "id": "fund"
+        },
+        {
+          "id": "bond"
         }
       ]
     },
     {
       "id": "company",
-      "title": "A company",
-      "text": "The price is at the top, with how far it has moved since the last close. The chart shows how it got there. Tap the chart to see it large, with more lines.\nBelow are key figures, what you own, and the company's results every quarter. Tap a figure to read what it means.\nBuy and Sell stay at the bottom. Nothing is bought until you confirm.",
+      "title": "A company, fund or bond",
+      "text": "The price is at the top, with how far it has moved since the last close. The chart shows how it got there. Tap the chart to see it large, with more lines.\nBelow are key figures and what you own. A company also shows its results every quarter, a fund shows what is inside, and a bond shows what it pays and when. Tap a figure to read what it means.\nBuy and Sell stay at the bottom. Nothing is bought until you confirm.",
       "terms": [
         {
           "id": "candle"
@@ -38,6 +44,15 @@
         },
         {
           "id": "volume"
+        },
+        {
+          "id": "fund_fee"
+        },
+        {
+          "id": "bond_yield"
+        },
+        {
+          "id": "rating"
         }
       ]
     },
@@ -323,6 +338,111 @@
         },
         {
           "id": "dividend"
+        }
+      ]
+    },
+    {
+      "id": "credit",
+      "title": "Your credit report",
+      "text": "Everything lenders know about you. The score at the top is made of the five things below it. Each line says what is on file and what would help.\nYour score decides what borrowing costs and whether a landlord asks for a deposit. It never locks anything you can pay for yourself.",
+      "terms": [
+        {
+          "id": "credit_score"
+        },
+        {
+          "id": "payment_history"
+        },
+        {
+          "id": "card_use"
+        },
+        {
+          "id": "credit_age"
+        },
+        {
+          "id": "inquiry"
+        },
+        {
+          "id": "credit_mix"
+        }
+      ]
+    },
+    {
+      "id": "borrow",
+      "title": "Borrowing",
+      "text": "What lenders offer you today. The rate depends on the base rate and on your score, and the amount on what you earn and already owe.\nThere is always something on offer: anyone who can pay a deposit can get a secured card.",
+      "terms": [
+        {
+          "id": "interest_rate"
+        },
+        {
+          "id": "credit_score"
+        },
+        {
+          "id": "secured_card"
+        }
+      ]
+    },
+    {
+      "id": "loan",
+      "title": "Taking a loan",
+      "text": "Choose an amount and how long you take to pay it back. Longer means less a month, but more interest in the end.\nThe money is in your bank account right away. Pay on time and it builds your score.",
+      "terms": [
+        {
+          "id": "interest_rate"
+        },
+        {
+          "id": "payment_history"
+        }
+      ]
+    },
+    {
+      "id": "newcard",
+      "title": "Opening a card",
+      "text": "A card lends you money until the bill is due. Paid in full each month it costs nothing and builds your score.",
+      "terms": [
+        {
+          "id": "credit_limit"
+        },
+        {
+          "id": "card_bill"
+        },
+        {
+          "id": "secured_card"
+        }
+      ]
+    },
+    {
+      "id": "card",
+      "title": "Your card",
+      "text": "Choose what the card pays for and whether the whole bill is paid each month. Used for everyday bills and paid in full, it costs nothing and helps your score.\nTaking out cash or paying only the smallest amount is expensive.",
+      "terms": [
+        {
+          "id": "credit_limit"
+        },
+        {
+          "id": "card_bill"
+        },
+        {
+          "id": "card_use"
+        },
+        {
+          "id": "interest_rate"
+        }
+      ]
+    },
+    {
+      "id": "bankruptcy",
+      "title": "Bankruptcy",
+      "text": "A last way out when you owe more than you could pay. This screen shows what you would lose, what you would keep and how people come back from it.",
+      "terms": [
+        {
+          "id": "bankruptcy"
+        },
+        {
+          "id": "secured_card"
+        },
+        {
+          "id": "credit_score"
         }
       ]
     }

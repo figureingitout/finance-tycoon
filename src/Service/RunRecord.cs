@@ -105,7 +105,7 @@ namespace Tycoon.Service
                 Group = group,
                 Topic = item.Kind == GameEventKind.Personal ? item.Notice.Topic : NoticeTopic.Other,
                 Kind = item.Kind == GameEventKind.Personal ? item.Notice.Kind : NoticeKind.Info,
-                Company = listing < 0 ? "" : world.Companies.Companies[listing].Settings.Id,
+                Company = listing < 0 ? "" : world.IdOf(listing),
                 Text = text,
                 Amount = item.Kind == GameEventKind.Personal ? item.Notice.Amount : Money.Zero,
             };

@@ -1,0 +1,16 @@
+{
+  "name": "Tycoon.Sim.Credit",
+  "rootNamespace": "Tycoon.Sim.Credit",
+  "references": [
+    "Tycoon.Sim.Core"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

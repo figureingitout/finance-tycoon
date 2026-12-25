@@ -1,17 +1,43 @@
 using System.Collections.Generic;
+using Tycoon.Sim.Assets;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Markets;
 
 namespace Tycoon.Service
 {
-    /// <summary>One line in the list of shares. Prices are in ten-thousandths of a dollar.</summary>
+    public enum AssetKind
+    {
+        Share = 0,
+        Fund = 1,
+        Bond = 2,
+    }
+
+    /// <summary>One line in the list of shares, funds and bonds. Prices are in ten-thousandths of a dollar.</summary>
     public sealed class QuoteView
     {
         public string Id = "";
         public string Name = "";
         public string Ticker = "";
+        public AssetKind Kind;
+
+        /// <summary>Only for shares.</summary>
         public Sector Sector;
+
+        /// <summary>Only for funds. A daily fund multiplies each day's move by something other than 1.</summary>
+        public FundKind Fund;
+        public int Multiple = 1;
+
+        /// <summary>True for a fund of every company or of the largest ones, whatever they do.</summary>
+        public bool IsBroad;
+
+        /// <summary>Only for bonds. The rating is of the company that owes the money, or 0 for the government.</summary>
+        public GameDate Ends;
+        public Fix Interest;
+        public CreditRating Rating;
+
+        /// <summary>For bonds and bond funds: what a buyer earns a year. Zero for everything else.</summary>
+        public Fix Yield;
         public long Price;
         public long PreviousClose;
 
@@ -24,7 +50,7 @@ namespace Tycoon.Service
         /// <summary>True for the few shares that crazes form around.</summary>
         public bool IsWild;
 
-        /// <summary>The price of the whole company.</summary>
+        /// <summary>The price of the whole company, or of all units of a fund or bond.</summary>
         public Money Worth;
 
         /// <summary>The player's shares, below zero if sold short.</summary>
@@ -59,9 +85,89 @@ namespace Tycoon.Service
         }
     }
 
+    /// <summary>One company in a fund.</summary>
+    public readonly struct FundPart
+    {
+        public readonly string Id;
+        public readonly string Name;
+        public readonly Fix Share;
+
+        public FundPart(string id, string name, Fix share)
+        {
+            Id = id;
+            Name = name;
+            Share = share;
+        }
+    }
+
+    public sealed class FundView
+    {
+        public FundKind Kind;
+
+        /// <summary>1, or how many times each day's move is multiplied.</summary>
+        public int Multiple;
+
+        /// <summary>Taken out of the value a little each day, as a share per year.</summary>
+        public Fix Fee;
+
+        /// <summary>What one unit's holdings are worth.</summary>
+        public long Value;
+        public bool PaysOut;
+
+        /// <summary>Collected for each unit and paid out on the next payout day.</summary>
+        public long Collected;
+        public GameDate NextPayout;
+
+        /// <summary>What it pays out in a year at today's price.</summary>
+        public Fix Income;
+        public int Companies;
+
+        /// <summary>The largest companies in the fund, largest first.</summary>
+        public List<FundPart> Largest { get; } = new List<FundPart>();
+    }
+
+    public sealed class BondView
+    {
+        /// <summary>The company that owes the money, or empty for the government.</summary>
+        public string IssuerId = "";
+        public string Issuer = "";
+        public CreditRating Rating;
+
+        /// <summary>Yearly interest as a share of $100.</summary>
+        public Fix Interest;
+
+        /// <summary>One payment for one bond, twice a year.</summary>
+        public long Payment;
+        public GameDate NextPayment;
+        public int PaymentsLeft;
+        public GameDate Ends;
+
+        /// <summary>Interest built up since the last payment. It is part of the price.</summary>
+        public long BuiltUp;
+    }
+
+    /// <summary>Everything about one listed company, fund or bond.</summary>
     public sealed class CompanyView
     {
         public QuoteView Quote = new QuoteView();
+
+        /// <summary>Only for funds.</summary>
+        public FundView? Fund;
+
+        /// <summary>Only for bonds.</summary>
+        public BondView? Bond;
+
+        /// <summary>For companies: how safe lenders think it is.</summary>
+        public CreditRating Rating;
+
+        /// <summary>The bond this company has on the exchange, or empty.</summary>
+        public string BondId = "";
+
+        /// <summary>The most the player could buy of this one. Funds that multiply moves need more of the player's own money.</summary>
+        public Money BuyingPower;
+
+        /// <summary>The share of the price that must be the player's own money when borrowing from the broker.</summary>
+        public Fix OwnMoney;
         public string Business = "";
         public long YearHigh;
         public long YearLow;
@@ -116,6 +222,7 @@ namespace Tycoon.Service
         public long Number;
         public string CompanyId = "";
         public string Company = "";
+        public AssetKind Kind;
         public TradeSide Side;
         public TradeType Type;
         public long Shares;

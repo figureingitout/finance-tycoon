@@ -29,7 +29,7 @@ namespace Tycoon.Sim.Actors
             var market = new Fix[Days];
             for (int i = 0; i < Days; i++) market[i] = rng.NextNormal() * Fix.BasisPoints(85) + Fix.BasisPoints(3);
 
-            var closes = new long[exchange.Listings.Count][];
+            var closes = new long[companies.Companies.Count][];
             for (int c = 0; c < closes.Length; c++)
             {
                 CompanySettings company = companies.Companies[c].Settings;
@@ -79,7 +79,7 @@ namespace Tycoon.Sim.Actors
                     index.Candles.Add(dates[i], GameClock.MarketOpenHour + step * 7 / (steps - 1), before + (value - before) * step / (steps - 1), 0);
                 before = value;
             }
-            index.Rebase(exchange.Listings);
+            index.Rebase(exchange.Listings, closes.Length);
         }
     }
 }

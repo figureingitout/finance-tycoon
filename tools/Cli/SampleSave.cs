@@ -18,7 +18,8 @@ namespace Tycoon.Cli
             {
                 LocalGameService game = Play(pack, seed);
                 GameWorld world = game.World;
-                if (world.PlayerPerson.Job == "office_clerk" && world.PlayerBroker?.Lots.Count >= 2 && world.PlayerBroker.Orders.Count > 0) return Pack(pack, game);
+                if (world.PlayerPerson.Job == "office_clerk" && world.PlayerBroker?.Lots.Count >= 4 && world.PlayerBroker.Orders.Count > 0 && world.PlayerPerson.Credit.Accounts.Count >= 3
+                    && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("gold_fund")) > 0 && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("peach_bond")) > 0) return Pack(pack, game);
             }
         }
 
@@ -61,6 +62,10 @@ namespace Tycoon.Cli
             Do(world, new StartCourse("money_basics", 4));
             Do(world, new MoveBrokerageCash(Money.FromUnits(100), true));
             Do(world, new SetMargin(true));
+            Do(world, new OpenCard("secured_card", Money.FromUnits(300)));
+            Do(world, new TakeLoan("starter_loan", Money.FromUnits(500), 12));
+            Do(world, new PlaceOrder("gold_fund", TradeSide.Buy, TradeType.Market, 1, 0, false));
+            Do(world, new PlaceOrder("peach_bond", TradeSide.Buy, TradeType.Market, 1, 0, false));
             Do(world, new PlaceOrder(Company(world, 5), TradeSide.Buy, TradeType.Market, 1, 0, false));
             Do(world, new PlaceOrder(Company(world, 6), TradeSide.Short, TradeType.Market, 1, 0, false));
             Do(world, new PlaceOrder(Company(world, 7), TradeSide.Buy, TradeType.Limit, 1, 10_000, true));
