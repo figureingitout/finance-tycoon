@@ -23,6 +23,7 @@ namespace Tycoon.Content
                 credit.MinimumPayment = rules.Rate("minimum_payment", 0.005m, 0.25m);
                 credit.LowestPayment = rules.Amount("lowest_payment", 1, 1_000);
                 credit.Protected = rules.Amount("protected", 1, 1_000_000);
+                credit.YearsBetween = rules.WholeNumber("years_between", 0, 10);
                 credit.YearsSecuredOnly = rules.WholeNumber("years_secured_only", 0, 10);
                 rules.RejectUnknownFields();
             }

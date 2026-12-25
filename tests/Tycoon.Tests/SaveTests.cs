@@ -246,6 +246,9 @@ public class SaveTests
             Assert.Equal(GameDate.Of(2029, 1, 1), world.Today);
             Assert.True(world.HasMarket);
             if (!file.Contains("format-1")) Assert.True(world.PlayerBroker!.Lots.Count >= 2 && world.PlayerBroker.Orders.Count > 0);
+            if (file.Contains("format-4")) Assert.True(world.PlayerPerson.Credit.Accounts.Count >= 3 && world.Broker.SharesOf(world.PlayerBroker!, world.Assets.Find("gold_fund")) > 0);
+            Assert.Equal(14, world.Assets.Funds.Count);
+            Assert.InRange(world.Life.ScoreOf(world.PlayerPerson, world.Today).Value, 500, 850);
             TestPack.Run(world, 400);
             Assert.Equal(Money.Zero, world.LedgerSum());
             Assert.True(world.Exchange.Listings[0].VolumeToday > 0 || world.Today.IsWeekend);

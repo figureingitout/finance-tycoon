@@ -63,7 +63,7 @@
     {
       "id": "bankruptcy",
       "title": "File for bankruptcy?",
-      "text": "This cannot be undone. Your investments and most of your cash go to the people you owe, your cards close and your score drops. In exchange every debt is gone.",
+      "text": "This cannot be undone. Your investments and most of your cash go to the people you owe, your cards close and your score drops. You cannot file again for four years. In exchange every debt is gone.",
       "confirm": "File for bankruptcy"
     }
   ]

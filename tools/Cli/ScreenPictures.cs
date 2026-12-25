@@ -29,7 +29,7 @@ namespace Tycoon.Cli
             {
                 var session = new GameSession(pack, new SaveStore(Path.Combine(saves, "saves")), "pictures", () => 1_798_200_000_000, shared);
                 var settings = new DeviceSettings();
-                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.4.0", SelfTest = () => "" });
+                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.5.0", SelfTest = () => "" });
                 var options = new LayoutOptions { Width = 440, Height = 956, Safe = new Edges(59, 0, 34, 0) };
                 string art = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Art"))).AbsoluteUri;
                 string fonts = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Fonts"))).AbsoluteUri;
@@ -50,14 +50,36 @@ namespace Tycoon.Cli
                 settings.Tips = false;
                 await PlayAsync(game, years);
 
-                foreach (string path in new[] { "market", "economy", "portfolio", "portfolio worth", "portfolio coming", "portfolio orders", "portfolio money", "portfolio journal", "property", "companies", "news", "profile", "profile work", "profile study", "profile living", "profile debts", "profile taxes", "profile settings", "profile help" })
+                foreach (string path in new[] { "market", "economy", "portfolio", "portfolio worth", "portfolio coming", "portfolio orders", "portfolio money", "portfolio journal", "property", "companies", "news", "profile", "profile work", "profile study", "profile living", "profile debts", "profile credit", "profile credit borrow", "profile credit bankruptcy", "profile taxes", "profile settings", "profile help" })
                 {
                     string place = path[(path.LastIndexOf(' ') + 1)..];
                     foreach (string step in path.Split(' ')) app.Show(step);
                     await Shoot(place);
                 }
+                app.Show("profile");
+                app.Show("borrow");
+                CreditView credit = await game.GetCreditAsync();
+                foreach ((string place, string name) in new[] { ("loan:personal_loan", "loan"), ("newcard:preferred_card", "newcard"), ("card:" + credit.Accounts.Find(account => account.IsCard && !account.IsClosed)!.Number, "card") })
+                {
+                    app.Show(place);
+                    await Shoot(name);
+                }
+                app.Show("market");
+                foreach (string kind in new[] { "Bonds", "Funds" })
+                {
+                    await (await app.BuildAsync()).Page.AllButtons().First(button => button.Label == kind).Run();
+                    await Shoot("market-" + kind.ToLowerInvariant());
+                }
+                foreach ((string id, string name) in new[] { ("growth_20_triple", "fund-daily"), ("peach_bond", "bond"), ("big_30_fund", "fund") })
+                {
+                    app.Show("company:" + id);
+                    await Shoot(name);
+                }
+                app.ShowSheet("order:peach_bond:buy");
+                await Shoot("order-bond");
+                await (await app.BuildAsync()).Sheet!.Help!.Run();
                 IReadOnlyList<QuoteView> quotes = (await game.GetMarketAsync()).Quotes;
-                string own = (await game.GetPortfolioAsync()).Positions.OrderByDescending(p => p.Value).First().Quote.Id;
+                string own = (await game.GetPortfolioAsync()).Positions.Where(p => p.Quote.Kind == AssetKind.Share).OrderByDescending(p => p.Value).First().Quote.Id;
                 string wild = quotes.OrderByDescending(q => q.IsHot).ThenByDescending(q => q.IsWild).First().Id;
                 app.Show("market");
                 app.Show("company:" + own);
@@ -119,6 +141,9 @@ namespace Tycoon.Cli
                 JobView? better = (await game.GetJobsAsync()).Where(job => job.Status == JobStatus.Open && job.Chance > Fix.Ratio(15, 100)).OrderByDescending(job => job.YearlyPay).FirstOrDefault();
                 LifeView life = await game.GetLifeAsync();
                 if (better != null && better.YearlyPay > life.YearlyPay) await game.SubmitAsync(new ApplyForJob(better.Id));
+                CardOfferView card = (await game.GetCreditAsync()).Cards.Find(offer => !offer.Secured && offer.Refusal.Length == 0) ?? (await game.GetCreditAsync()).Cards[0];
+                if (month < 24 && card.Refusal.Length == 0) await game.SubmitAsync(new OpenCard(card.Id, card.Secured ? Money.FromUnits(500) : Money.Zero));
+                if (month == years * 12 - 14) await game.SubmitAsync(new TakeLoan("personal_loan", Money.FromUnits(6_000), 24));
                 if (!life.HasBrokerage)
                 {
                     if (life.Cash > life.BrokerageMinimum * Fix.FromInt(2)) await game.SubmitAsync(new OpenBrokerage(life.BrokerageMinimum));
@@ -128,7 +153,8 @@ namespace Tycoon.Cli
                 while (!(await game.GetClockAsync()).StockMarketOpen) Hours(game, 1);
 
                 PortfolioView mine = await game.GetPortfolioAsync();
-                IReadOnlyList<QuoteView> quotes = (await game.GetMarketAsync()).Quotes;
+                AssetKind kind = month % 4 == 1 ? AssetKind.Fund : month % 4 == 3 ? AssetKind.Bond : AssetKind.Share;
+                List<QuoteView> quotes = (await game.GetMarketAsync()).Quotes.FindAll(quote => quote.Kind == kind && quote.Multiple == 1);
                 if (month % 5 == 4 && mine.Positions.Count > 3)
                 {
                     PositionView sold = mine.Positions[random.Next(mine.Positions.Count)];

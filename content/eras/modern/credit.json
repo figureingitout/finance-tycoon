@@ -1,6 +1,6 @@
 {
   "rules": {
-    "most_of_month": 0.40, "wealth_as_income": 0.04, "cash_fee": 0.03, "minimum_payment": 0.01, "lowest_payment": 25, "protected": 2500, "years_secured_only": 2
+    "most_of_month": 0.40, "wealth_as_income": 0.04, "cash_fee": 0.03, "minimum_payment": 0.01, "lowest_payment": 25, "protected": 2500, "years_secured_only": 2, "years_between": 4
   },
   "bands": [
     {"band": "poor", "loan_spread": 0.22, "most_of_income": 0.05, "broker_spread": 0.040},
@@ -15,7 +15,7 @@
     {"id": "preferred_card", "name": "Preferred card", "about": "A higher limit and a lower rate for a strong score.", "lowest_score": 720, "spread": 0.05, "limit_of_income": 0.25, "lowest_limit": 2000, "highest_limit": 100000}
   ],
   "loans": [
-    {"id": "starter_loan", "name": "Starter loan", "about": "A small loan with a high rate. Paying it back on time builds your score.", "starter_spread": 0.22, "lowest": 300, "highest": 1000, "months": [12]},
+    {"id": "starter_loan", "name": "Starter loan", "about": "A small loan that nearly anyone can get. Paying it back on time builds your score.", "starter_spread": 0.22, "lowest": 300, "highest": 1000, "months": [12]},
     {"id": "personal_loan", "name": "Personal loan", "about": "For anything you like. Your score and income set the rate and size.", "lowest": 1000, "highest": 250000, "months": [12, 24, 36, 60]}
   ]
 }

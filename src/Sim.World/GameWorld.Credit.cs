@@ -29,14 +29,22 @@ namespace Tycoon.Sim.World
             return person.HasBrokerage ? total + _ledger.Get(person.Brokerage).Balance : total;
         }
 
-        /// <summary>Only someone who owes more than they could pay may file.</summary>
-        public bool CanFile(Person person) => !person.Credit.Filing && _life.AllOwed(person, Today) > CanPayWith(person);
+        /// <summary>The first day on which this person may go bankrupt again. In the past for nearly everyone.</summary>
+        public GameDate MayFileFrom(Person person)
+        {
+            int count = person.Credit.Bankruptcies.Count;
+            return count == 0 ? Today : person.Credit.Bankruptcies[count - 1].Date.AddDays(_life.Settings.Credit.YearsBetween * 365);
+        }
+
+        /// <summary>Only someone who owes more than they could pay may file, and only once every few years.</summary>
+        public bool CanFile(Person person) => !person.Credit.Filing && Today >= MayFileFrom(person) && _life.AllOwed(person, Today) > CanPayWith(person);
 
         private CommandCode ApplyBankruptcy(Person person, out string message)
         {
             if (!CanFile(person))
             {
-                message = "Bankruptcy is only for people who owe more than they own. You could pay everything you owe.";
+                message = Today < MayFileFrom(person) ? "Your last bankruptcy was not long ago. You can file again from " + MayFileFrom(person).Words + "."
+                    : "Bankruptcy is only for people who owe more than they own. You could pay everything you owe.";
                 return CommandCode.NotAvailable;
             }
             person.Credit.Filing = true;

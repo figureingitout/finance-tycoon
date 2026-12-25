@@ -74,6 +74,9 @@ namespace Tycoon.Sim.Credit
         /// <summary>How long after a bankruptcy only secured credit is offered.</summary>
         public int YearsSecuredOnly;
 
+        /// <summary>How long after one bankruptcy a person can file for the next.</summary>
+        public int YearsBetween;
+
         public BandTerms Of(CreditBand band) => Bands[(int)band - 1];
         public CardProduct? FindCard(string id) => Cards.Find(card => card.Id == id);
         public LoanProduct? FindLoan(string id) => Loans.Find(loan => loan.Id == id);

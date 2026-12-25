@@ -41,9 +41,11 @@ namespace Tycoon.Screens
                 Change = change == 0 ? "" : Words.Count(Math.Abs(change), "point") + " this month", ChangeTone = change > 0 ? Tone.Up : change < 0 ? Tone.Down : Tone.Quiet,
                 Line = line.Count < 3 ? new List<double>() : line, LineWords = "Line of your score by month",
             });
-            page.Add("bands", new SplitItem
+            int next = credit.Band == CreditBand.Exceptional ? 0 : credit.Band == CreditBand.VeryGood ? 800 : credit.Band == CreditBand.Good ? 740 : credit.Band == CreditBand.Fair ? 670 : 580;
+            page.Add("bands", new RowItem
             {
-                Parts = { new SplitPart("Poor", "300-579", 280 / 551.0), new SplitPart("Fair", "580-669", 90 / 551.0), new SplitPart("Good", "670-739", 70 / 551.0), new SplitPart("Very good", "740-799", 60 / 551.0), new SplitPart("Exceptional", "800-850", 51 / 551.0) },
+                Title = next == 0 ? "The top band" : Words.Count(next - credit.Score, "point") + " to the next band", Meter = Along(credit.Score),
+                Detail = "Poor to 579, fair from 580, good from 670, very good from 740, exceptional from 800",
             });
             page.Text("means", "A score changes what borrowing costs you and what landlords ask for. It never stops you from paying cash for anything.");
             page.Actions("actions", _kit.Go("Borrow or get a card", "See loans and cards", "borrow", ButtonStyle.Main), _kit.Sheet("How it works", "How a credit score works", "term:credit_score", ButtonStyle.Quiet));
@@ -134,7 +136,7 @@ namespace Tycoon.Screens
             foreach (CardOfferView card in credit.Cards)
             {
                 bool open = card.Refusal.Length == 0;
-                CreditAccountView? mine = credit.Accounts.Find(account => account.IsCard && !account.IsClosed && account.Name == card.Name);
+                CreditAccountView? mine = credit.Accounts.Find(account => account.IsCard && !account.IsClosed && account.Product == card.Id);
                 page.Add("offer " + card.Id, new RowItem
                 {
                     Title = card.Name, Detail = card.About + (open ? "" : "\n" + card.Refusal), Value = open ? (card.Secured ? "Up to " : "Limit ") + Words.Money(card.Most) : "", Note = open ? Words.Percent(card.Rate) + " a year" : mine != null ? "Yours" : "Not now", NoteTone = Tone.Quiet,
@@ -303,13 +305,14 @@ namespace Tycoon.Screens
             page.Text("about", "If you owe more than you could ever pay, bankruptcy clears it. It is not the end of the game.", Tone.Normal);
             page.Add("figures", new FiguresItem().Add("You owe", Words.Money(credit.Owed)).Add("You could pay", Words.Money(credit.CouldPay), _kit.Term("bankruptcy")));
             page.Heading("What you lose");
-            page.Text("lose", "Your investments and cash above " + Words.Money(credit.Protected) + " go to the people you owe. All cards close. Your score drops sharply, and for two years lenders offer you only a secured card.", Tone.Normal);
+            page.Text("lose", "Your investments and cash above " + Words.Money(credit.Protected) + " go to the people you owe. All cards close. Your score drops sharply, and for two years lenders offer you only a secured card. You cannot do it again for four years.", Tone.Normal);
             page.Heading("What you keep");
             page.Text("keep", "Your home, your job, your skills, your retirement savings and " + Words.Money(credit.Protected) + ". Every debt is gone, and someone is always hiring.", Tone.Normal);
             page.Heading("The way back");
             page.Text("back", "Get a secured card, let it pay your everyday bills and pay it in full. The mark fades a little every day.", Tone.Normal);
             if (credit.Filing) return;
             if (credit.CanFile) page.Footer.Add(_kit.Risky("bankruptcy", "File for bankruptcy", "File for bankruptcy", new FileBankruptcy(), ButtonStyle.Main));
+            else if (credit.MayFileFrom > (await _kit.Game.GetClockAsync()).Date) page.Text("not-now", "You did this not long ago. You can file again from " + credit.MayFileFrom.Words + ". Until then, cut your costs and pay what is overdue first.");
             else page.Text("not-now", "You do not need this now: you could pay everything you owe.");
         }
     }

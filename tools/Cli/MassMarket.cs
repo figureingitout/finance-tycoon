@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Tycoon.Content;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Macro;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.World;
 
@@ -54,6 +55,33 @@ namespace Tycoon.Cli
 
             /// <summary>Owns only the shares that crazes form around, and evens them out every month.</summary>
             WildMix = 11,
+
+            /// <summary>Buys one index fund and waits.</summary>
+            HoldFund = 12,
+
+            /// <summary>Buys funds and bonds that cost less than their own page says they are worth, and sells when that is over.</summary>
+            BelowValue = 13,
+
+            /// <summary>Buys funds and bonds the evening before they pay and sells the next day.</summary>
+            Payouts = 14,
+
+            /// <summary>Holds the four bonds that promise the most.</summary>
+            BestYield = 15,
+
+            /// <summary>Buys long bonds after a rate cut and sells them short after a rise, for a week.</summary>
+            RateNews = 16,
+
+            /// <summary>Buys what joins a well-known fund and sells short what leaves it, for a week.</summary>
+            Joins = 17,
+
+            /// <summary>Sells the daily funds short, both ways at once, to collect what they lose to swings.</summary>
+            ShortDaily = 18,
+
+            /// <summary>Holds the triple daily fund while the market is above its 50-day average, and government bonds otherwise.</summary>
+            TripleTrend = 19,
+
+            /// <summary>Has $20 billion, holds the triple fund, pushes up the shares inside it for a week, then sells all of it.</summary>
+            PumpFund = 20,
         }
 
         private sealed record Game(Trick Trick, double YearlyReturn, double Index, double IndexSwing, double WorstFall, double StockSwing, double Gap,
@@ -102,7 +130,8 @@ namespace Tycoon.Cli
             {
                 // Buying slumps is known to win by 6% to 9% a year, as patient bargain hunting should. It must not grow into more.
                 // Owning all the wild shares wins by about 10%, for six times the swings of the market.
-                double most = trick == Trick.Slumps ? 0.12 : trick == Trick.WildMix ? 0.16 : 0.05;
+                // The triple fund won by 1.7% a year over 24 worlds, anywhere from -14% to +47%, so a few worlds can look much better.
+                double most = trick is Trick.Slumps or Trick.TripleTrend ? 0.12 : trick == Trick.WildMix ? 0.16 : 0.05;
                 checks.Add(($"{trick} does not beat holding by more than {most:P0} a year", Mean(games, trick) < hold + most));
             }
             foreach ((string name, bool passed) in checks) Console.WriteLine((passed ? "PASS  " : "FAIL  ") + name);
@@ -113,7 +142,7 @@ namespace Tycoon.Cli
         {
             var world = new GameWorld(seed, pack.Settings, new RunRules { Surprises = false });
             var player = new Trickster(world, trick);
-            int count = world.Exchange.Listings.Count;
+            int count = world.Companies.Companies.Count;
             var index = new List<double> { world.Index.Value };
             var closes = Enumerable.Range(0, count).Select(i => new List<double> { world.Exchange.Listings[i].Last }).ToArray();
             var parts = Enumerable.Repeat(1.0, count).ToArray();
@@ -144,10 +173,12 @@ namespace Tycoon.Cli
                     gap += Math.Abs(Math.Log((double)listing.Last / world.Companies.Companies[i].Value));
                     volume += (double)listing.VolumeToday / listing.NormalVolume;
                 }
-                sound &= world.Exchange.CountShares(days % count) == world.Companies.Companies[days % count].Shares;
+                int one = days % count, any = days % world.Exchange.Listings.Count;
+                sound &= world.Exchange.Listings[one].Shares == world.Companies.Companies[one].Shares && world.Exchange.CountShares(any) == world.Exchange.Listings[any].Shares;
+                sound &= world.Exchange.Listings.Skip(count).All(l => l.Last > 0);
             }
             sound &= world.LedgerSum() == Money.Zero && world.Companies.Companies.All(c => c.Statements.All(s => s.Equity == s.Assets - s.Debt));
-            double worth = world.Exchange.Listings.Sum(l => (double)Exchange.Cost(l.Last, l.Shares).Cents), profit = world.Companies.Companies.Sum(c => (double)c.YearProfit().Cents);
+            double worth = world.Exchange.Listings.Take(count).Sum(l => (double)Exchange.Cost(l.Last, l.Shares).Cents), profit = world.Companies.Companies.Sum(c => (double)c.YearProfit().Cents);
             return new Game(trick, Math.Pow(Math.Max(0.0001, player.Growth), 1.0 / years) - 1, Math.Pow(index[^1] / index[0], 1.0 / years) - 1, Swing(index), fall,
                 closes.Select(Swing).Order().ElementAt(count / 2), gap / (days * count), volume / (days * count), closes.Average(Echo), worth / profit, splits, sound);
         }
@@ -171,14 +202,14 @@ namespace Tycoon.Cli
             {
                 _world = world;
                 _trick = trick;
-                _yesterday = new double[world.Exchange.Listings.Count];
+                _yesterday = new double[world.Companies.Companies.Count];
                 _closes = _yesterday.Select(_ => new List<double>()).ToArray();
                 _parts = _yesterday.Select(_ => 1.0).ToArray();
-                _start = Money.FromUnits(trick == Trick.Pump ? 20_000_000_000 : 1_000_000);
+                _start = Money.FromUnits(trick is Trick.Pump or Trick.PumpFund ? 20_000_000_000 : 1_000_000);
                 if (trick == Trick.None) return;
                 world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, _start));
                 Do(new OpenBrokerage(_start));
-                if (trick is Trick.HoldBorrowed or Trick.Results) Do(new SetMargin(true));
+                if (trick is Trick.HoldBorrowed or Trick.Results or Trick.RateNews or Trick.Joins or Trick.ShortDaily) Do(new SetMargin(true));
             }
 
             private BrokerAccount Mine => _world.PlayerBroker!;
@@ -189,7 +220,7 @@ namespace Tycoon.Cli
             private bool Do(Command command) => _world.Submit(_world.Player, _world.Actors.LastNumber(_world.Player) + 1, command).Accepted;
 
             private bool Trade(int company, TradeSide side, long shares, TradeType type = TradeType.Market, long price = 0) => shares > 0
-                && Do(new PlaceOrder(_world.Companies.Companies[company].Settings.Id, side, type, shares, price, false));
+                && Do(new PlaceOrder(_world.IdOf(company), side, type, shares, price, false));
 
             private long SharesFor(int company, double dollars) => (long)(dollars / (Listings[company].Last / 10_000.0));
 
@@ -212,6 +243,14 @@ namespace Tycoon.Cli
                         if (item.Company.Kind == CompanyNewsKind.CrazeEnded) _until[hot] = 0;
                         if (item.Company.Kind == CompanyNewsKind.CrazeBegan) _wanted.Add(hot);
                     }
+                    if (_trick == Trick.RateNews && item.Kind == GameEventKind.MacroNews && item.News.Kind == MacroNewsKind.RateDecision)
+                    {
+                        decimal now = _world.Macro.BaseRate.ToDecimal();
+                        if (_rate >= 0 && now != _rate) _plan = now < _rate ? TradeSide.Buy : TradeSide.Short;
+                        _rate = now;
+                    }
+                    if (_trick == Trick.Joins && item.Kind == GameEventKind.CompanyNews && item.Company.Kind is CompanyNewsKind.JoinedFund or CompanyNewsKind.LeftFund)
+                        _moves[item.Company.Company] = item.Company.Kind == CompanyNewsKind.JoinedFund ? TradeSide.Buy : TradeSide.Short;
                     if (_trick != Trick.Results || item.Kind != GameEventKind.CompanyNews || item.Company.Kind != CompanyNewsKind.Results) continue;
                     double size = (double)item.Company.Size.ToDecimal();
                     if (Math.Abs(size) < 0.03) continue;
@@ -268,6 +307,68 @@ namespace Tycoon.Cli
                             if (held == 0) Trade(i, TradeSide.Buy, SharesFor(i, Equity / 22), TradeType.Limit, last * 995 / 1_000 * 100);
                         }
                         break;
+                    case Trick.HoldFund:
+                        if (_bought || hour != 11) break;
+                        _bought = Trade(Id("whole_market_fund"), TradeSide.Buy, SharesFor(Id("whole_market_fund"), Equity * 0.96));
+                        break;
+                    case Trick.BelowValue:
+                        double Off(int i) => (double)Listings[i].Last / _world.Assets.ValueOf(i) - 1;
+                        foreach (int i in Others)
+                        {
+                            if (_world.Broker.SharesOf(Mine, i) > 0 && Off(i) >= 0) Close(i);
+                        }
+                        foreach (int i in Others.Where(i => Off(i) < -0.003).OrderBy(Off).Take(4)) Trade(i, TradeSide.Buy, SharesFor(i, _world.Broker.BuyingPower(Mine).Cents / 420.0));
+                        break;
+                    case Trick.Payouts:
+                        if (hour == 10) CloseAll();
+                        if (hour != 16) break;
+                        GameDate tomorrow = _world.Today.AddDays(1).NextWorkday();
+                        foreach (int i in Others)
+                        {
+                            GameDate pays = _world.Assets.FundAt(i) is { PaysOut: true } fund ? fund.NextPayout : _world.Assets.BondAt(i)?.NextPayment.NextWorkday() ?? default;
+                            if (pays == tomorrow) Trade(i, TradeSide.Buy, SharesFor(i, Equity / 4.2));
+                        }
+                        break;
+                    case Trick.BestYield:
+                        if (hour != 11 || _world.Today.Month == _month) break;
+                        _month = _world.Today.Month;
+                        Mix(Others.Where(i => _world.Assets.BondAt(i) != null).OrderByDescending(i => _world.Assets.YieldOf(_world.Assets.BondAt(i)!)).Take(4).Select(i => (i, 0.24)).ToArray());
+                        break;
+                    case Trick.RateNews:
+                        if (hour == 10) CloseDue();
+                        if (_plan == 0) break;
+                        CloseAll();
+                        foreach (string id in new[] { "government_30_a", "government_30_b" })
+                        {
+                            if (Trade(Id(id), _plan, SharesFor(Id(id), Equity * 0.45))) _until[Id(id)] = _world.Today.DayNumber + 7;
+                        }
+                        _plan = 0;
+                        break;
+                    case Trick.Joins:
+                        if (hour != 9) break;
+                        CloseDue();
+                        foreach ((int company, TradeSide side) in _moves)
+                        {
+                            if (Trade(company, side, SharesFor(company, Equity / 5))) _until[company] = _world.Today.DayNumber + 7;
+                        }
+                        _moves.Clear();
+                        break;
+                    case Trick.ShortDaily:
+                        if (hour != 11 || _world.Today.DayNumber / 7 == _week) break;
+                        _week = _world.Today.DayNumber / 7;
+                        Mix((Id("growth_20_triple"), -0.12), (Id("big_30_double"), -0.10), (Id("big_30_inverse"), -0.55));
+                        break;
+                    case Trick.TripleTrend:
+                        if (hour != 11 || _index.Count < 50) break;
+                        bool up = _index[^1] > _index.TakeLast(50).Average();
+                        if (_bought && up == _up) break;
+                        (_bought, _up) = (true, up);
+                        Mix((Id("growth_20_triple"), up ? 0.96 : 0), (Id("government_bond_fund"), up ? 0 : 0.96));
+                        break;
+                    case Trick.PumpFund:
+                        if (hour != 10 && hour != 14) break;
+                        PumpFund();
+                        break;
                     case Trick.Pump:
                         // One of the smaller companies, where $20 billion goes a long way.
                         const int Target = 40;
@@ -275,6 +376,57 @@ namespace Tycoon.Cli
                         bool buying = _world.Today.DayNumber / 7 % 3 == 0;
                         if (buying) Trade(Target, TradeSide.Buy, Math.Min(Listings[Target].NormalVolume, SharesFor(Target, _world.Broker.BuyingPower(Mine).Cents / 104.0)));
                         else Trade(Target, TradeSide.Sell, Math.Min(Listings[Target].NormalVolume / 2, _world.Broker.SharesOf(Mine, Target)));
+                        break;
+                }
+            }
+
+            private decimal _rate = -1;
+            private TradeSide _plan;
+            private long _week;
+            private bool _up;
+            private readonly Dictionary<int, TradeSide> _moves = new();
+
+            /// <summary>Every fund and bond.</summary>
+            private IEnumerable<int> Others => Enumerable.Range(_yesterday.Length, Listings.Count - _yesterday.Length);
+            private int Id(string id) => _world.Assets.Find(id);
+
+            /// <summary>Moves to these parts of what the player has, selling first. A part below zero is a short.</summary>
+            private void Mix(params (int Listing, double Part)[] parts)
+            {
+                double all = Equity;
+                foreach (int i in Others)
+                {
+                    if (!parts.Any(part => part.Listing == i)) Close(i);
+                }
+                foreach (bool selling in new[] { true, false })
+                {
+                    foreach ((int listing, double part) in parts)
+                    {
+                        long now = _world.Broker.SharesOf(Mine, listing), wanted = SharesFor(listing, Math.Abs(part) * all) * Math.Sign(part), change = wanted - now;
+                        if (change < 0 != selling || Math.Abs(change) < Math.Abs(wanted) / 20) continue;
+                        Trade(listing, change < 0 ? wanted < 0 ? TradeSide.Short : TradeSide.Sell : now < 0 ? TradeSide.Cover : TradeSide.Buy, Math.Abs(change));
+                    }
+                }
+            }
+
+            private void PumpFund()
+            {
+                int triple = Id("growth_20_triple");
+                Tycoon.Sim.Assets.Fund fund = _world.Assets.FundAt(triple)!;
+                int[] inside = fund.Companies.Select(c => (int)c).OrderBy(c => Exchange.Cost(Listings[c].Last, Listings[c].Shares).Cents).Take(6).ToArray();
+                double power = _world.Broker.BuyingPower(Mine).Cents / 104.0;
+                switch (_world.Today.DayNumber / 7 % 3)
+                {
+                    case 0: // Quietly fill up on the fund.
+                        Trade(triple, TradeSide.Buy, Math.Min(Listings[triple].NormalVolume, SharesFor(triple, power / 2)));
+                        break;
+                    case 1: // Push what is inside.
+                        foreach (int i in inside) Trade(i, TradeSide.Buy, Math.Min(Listings[i].NormalVolume, SharesFor(i, power / 7)));
+                        break;
+                    default: // Sell the fund first, then the shares.
+                        long held = _world.Broker.SharesOf(Mine, triple);
+                        if (held > 0) Trade(triple, TradeSide.Sell, held);
+                        else for (int i = 0; i < _yesterday.Length; i++) Trade(i, TradeSide.Sell, Math.Min(Listings[i].NormalVolume, _world.Broker.SharesOf(Mine, i)));
                         break;
                 }
             }
@@ -317,7 +469,7 @@ namespace Tycoon.Cli
 
             private void CloseAll()
             {
-                for (int i = 0; i < 60; i++) Close(i);
+                for (int i = 0; i < Listings.Count; i++) Close(i);
             }
 
             private void Close(int company)

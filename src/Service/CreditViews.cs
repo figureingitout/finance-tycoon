@@ -31,6 +31,7 @@ namespace Tycoon.Service
     {
         public int Number;
         public CreditKind Kind;
+        public string Product = "";
         public string Name = "";
         public GameDate Opened;
         public bool IsClosed;
@@ -122,6 +123,9 @@ namespace Tycoon.Service
         public Money CouldPay;
         public Money Protected;
         public bool CanFile;
+
+        /// <summary>The first day on which another bankruptcy is possible. In the past for nearly everyone.</summary>
+        public GameDate MayFileFrom;
         public bool Filing;
     }
 }

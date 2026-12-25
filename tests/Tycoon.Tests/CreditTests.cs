@@ -303,6 +303,29 @@ public class CreditTests
     }
 
     [Fact]
+    public void Bankruptcy_is_possible_once_in_four_years()
+    {
+        void GoBroke()
+        {
+            if (Cash > Money.Zero) Ok(new TransferMoney(_world.PlayerCash, _world.GovernmentCash, Cash));
+            Me.Overdue.Add(new OverdueBill { Number = 9_000, Name = "Old bill", Owed = Money.FromUnits(400_000), Since = _world.Today });
+        }
+
+        Work();
+        GoBroke();
+        Ok(new FileBankruptcy());
+        GameDate again = _world.Today.AddDays(4 * 365);
+        Run(300);
+        GoBroke();
+        CommandResult refused = Do(new FileBankruptcy());
+        Assert.Equal("Your last bankruptcy was not long ago. You can file again from " + again.Words + ".", refused.Message);
+        while (_world.Today < again) _world.Tick();
+        GoBroke();
+        Ok(new FileBankruptcy());
+        Assert.Empty(Me.Overdue);
+    }
+
+    [Fact]
     public void Bankruptcy_clears_tax_once_and_never_pays_tax_back()
     {
         Work(200_000);

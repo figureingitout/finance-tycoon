@@ -20,6 +20,12 @@ namespace Tycoon.Service
 
         /// <summary>Studies, does side work, climbs quickly and keeps costs low.</summary>
         Skilled = 4,
+
+        /// <summary>The same as skilled, and puts half of each paycheck into retirement savings.</summary>
+        Saver = 5,
+
+        /// <summary>The same as the saver, but borrows all it can and goes bankrupt on purpose, over and over.</summary>
+        Defaulter = 6,
     }
 
     /// <summary>
@@ -59,14 +65,19 @@ namespace Tycoon.Service
                 return;
             }
             Plan(me);
-            if (_style == PlayStyle.Skilled) BuildCredit(me);
+            if (_style == PlayStyle.Skilled || _style == PlayStyle.Saver) BuildCredit(me);
+            if (_style < PlayStyle.Saver) return;
+            if (me.RetirementShare == Fix.Zero) Submit(new SetRetirementShare(Fix.Ratio(1, 2)));
+            if (_style == PlayStyle.Saver) return;
+            if (_world.CanFile(me)) Submit(new FileBankruptcy());
+            else BorrowFreely(me);
         }
 
         private Money Cash => _world.GetAccount(_world.PlayerCash).Balance;
 
         private void LookForBetterJob(Person me)
         {
-            if (_style != PlayStyle.Skilled && _world.Today.Day > 7) return;
+            if (_style < PlayStyle.Skilled && _world.Today.Day > 7) return;
             JobInfo? best = null;
             Money bestValue = Money.Zero;
             foreach (JobInfo job in _world.Life.Settings.Jobs)
@@ -74,7 +85,7 @@ namespace Tycoon.Service
                 if (job.Id == me.Job || me.TurnedDown.Exists(x => x.Job == job.Id) || me.Applications.Exists(x => x.Job == job.Id)) continue;
                 Fix chance = _world.Life.OfferChance(me, job);
                 Money pay = _world.Life.OfferedPay(me, job);
-                if (pay < me.YearlyPay * Fix.Ratio(108, 100) || chance < Fix.Ratio(_style == PlayStyle.Skilled ? 10 : 35, 100)) continue;
+                if (pay < me.YearlyPay * Fix.Ratio(108, 100) || chance < Fix.Ratio(_style >= PlayStyle.Skilled ? 10 : 35, 100)) continue;
                 Money value = pay * chance;
                 if (value <= bestValue) continue;
                 best = job;

@@ -392,7 +392,8 @@ namespace Tycoon.Sim.Life
                 _ledger.Transfer(_outside, person.Cash, deposit);
                 card.Deposit = Money.Zero;
                 card.Kind = CreditKind.Card;
-                notices.Add(new Notice(person.Actor, NoticeKind.Income, "Your card company trusts you now. Your card stays open, and your deposit of " + deposit + " is back.", NoticeTopic.Debts, deposit));
+                card.Name = "Basic card";
+                notices.Add(new Notice(person.Actor, NoticeKind.Income, "Your card company trusts you now. Your secured card became a basic card, and your deposit of " + deposit + " is back.", NoticeTopic.Debts, deposit));
                 return;
             }
             Money limit = CardLimit(person, product);
