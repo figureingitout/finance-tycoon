@@ -40,7 +40,7 @@ namespace Tycoon.Screens
             page.Add("worth", new HeroItem
             {
                 Label = "Net worth", Value = Words.Money(worth.Now), Change = change == Money.Zero ? "No change this month" : Words.Money(Words.Size(change)) + " this month",
-                ChangeTone = Words.ToneOf(change), Picture = "home-" + await PlaceScreens.HomeAsync(_kit), Line = line, LineWords = "Line of your net worth over the past year",
+                ChangeTone = Words.ToneOf(change), Picture = await EstateScreens.HomePictureAsync(_kit), Line = line, LineWords = "Line of your net worth over the past year",
                 Tap = _kit.Go("Details", "Open net worth", "worth"),
             });
 
@@ -175,7 +175,7 @@ namespace Tycoon.Screens
         {
             var parts = new List<(string Label, Money Amount)>
             {
-                ("Shares", HeldIn(mine, AssetKind.Share)), ("Funds", HeldIn(mine, AssetKind.Fund)), ("Bonds", HeldIn(mine, AssetKind.Bond)), ("Your businesses", life.Businesses), ("Goods", life.Goods), ("Cash", Money.Max(Money.Zero, mine.HasAccount ? mine.BankCash + mine.Cash : life.Cash)), ("Set aside for tax", life.TaxSavings), ("Retirement", life.Retirement),
+                ("Shares", HeldIn(mine, AssetKind.Share)), ("Funds", HeldIn(mine, AssetKind.Fund)), ("Bonds", HeldIn(mine, AssetKind.Bond)), ("Your businesses", life.Businesses), ("Property", life.Property), ("Goods", life.Goods), ("Cash", Money.Max(Money.Zero, mine.HasAccount ? mine.BankCash + mine.Cash : life.Cash)), ("Set aside for tax", life.TaxSavings), ("Retirement", life.Retirement),
             };
             AddSplit(page, "split", "", parts);
         }
@@ -378,6 +378,7 @@ namespace Tycoon.Screens
             if (topic == NoticeTopic.Goods) return "good:" + company;
             if (topic == NoticeTopic.Freight) return "route:" + company;
             if (topic == NoticeTopic.Storage) return "freight";
+            if (topic == NoticeTopic.Property) return company.Length > 0 ? "lot:" + company : "property";
             if (topic == NoticeTopic.OwnBusiness) return company.Length > 0 ? "firm:" + company : "companies";
             if (company.Length > 0) return "company:" + company;
             switch (topic)
@@ -412,6 +413,7 @@ namespace Tycoon.Screens
                 case NoticeTopic.Dividends: return "portfolio";
                 case NoticeTopic.Interest: return "portfolio";
                 case NoticeTopic.Margin: return "alert";
+                case NoticeTopic.Property: return "property";
                 default: return "info";
             }
         }

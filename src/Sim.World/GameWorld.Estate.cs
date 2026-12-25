@@ -18,6 +18,8 @@ namespace Tycoon.Sim.World
         private const int OtherLife = 39 * 12;
         private static readonly Money HomeRelief = Money.FromUnits(250_000);
         private static readonly Money MoveCost = Money.FromUnits(1_500);
+        /// <summary>What movers cost today.</summary>
+        public Money MoveCostNow => MoveCost * _macro.PriceLevel;
         private static readonly Fix BuildingPart = Fix.Ratio(8, 10);
         private static readonly Fix MostTalk = Fix.Ratio(3, 10_000);
         private Estate? _estate;
@@ -346,7 +348,7 @@ namespace Tycoon.Sim.World
                     return LifeOutcome.OutOfRange;
                 }
             }
-            Money moving = command.Live ? MoveCost * _macro.PriceLevel : Money.Zero;
+            Money moving = command.Live ? MoveCostNow : Money.Zero;
             Money needed = price - borrow + price * Estate.Map.BuyingFee + borrow * terms.Fee + moving;
             if (_ledger.Get(person.Cash).Balance < needed) return TooPoor(person, needed, out message);
 
@@ -393,7 +395,7 @@ namespace Tycoon.Sim.World
             holding.IsHome = true;
             if (Estate.KindOf(holding)!.Units == 1) holding.Letting = false;
             holding.Let = Math.Min(holding.Let, Estate.UnitsOf(holding));
-            _ledger.Transfer(person.Cash, OutsideAccount, MoveCost * _macro.PriceLevel);
+            _ledger.Transfer(person.Cash, OutsideAccount, MoveCostNow);
             _life.MoveIntoOwnHome(person, holding.Lot, ComfortOf(holding));
         }
 
@@ -444,7 +446,7 @@ namespace Tycoon.Sim.World
                     if (!CanLiveIn(holding)) return No("Nobody can live there.", out message);
                     if (holding.IsHome) return No("You already live there.", out message);
                     if (holding.Let >= Estate.KindOf(holding)!.Units) return No("Every home there is let. Stop looking for tenants and wait until one leaves.", out message);
-                    if (_ledger.Get(person.Cash).Balance < MoveCost * _macro.PriceLevel) return TooPoor(person, MoveCost * _macro.PriceLevel, out message);
+                    if (_ledger.Get(person.Cash).Balance < MoveCostNow) return TooPoor(person, MoveCostNow, out message);
                     MoveIn(person, holding);
                     message = "You now live at " + address + ".";
                     return LifeOutcome.Done;

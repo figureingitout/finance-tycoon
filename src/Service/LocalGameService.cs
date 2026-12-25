@@ -72,7 +72,7 @@ namespace Tycoon.Service
         public long PlayMilliseconds => _header.PlayMilliseconds;
 
         /// <summary>How many of the player's actions have been accepted since this was opened.</summary>
-        internal long ActionCount { get; private set; }
+        public long ActionCount { get; private set; }
 
         internal SaveFile Save(string device, long now)
         {
@@ -278,6 +278,13 @@ namespace Tycoon.Service
         public ValueTask<RouteView?> GetRouteAsync(string id) => new ValueTask<RouteView?>(FreightReader.One(World, id));
         public ValueTask<KeepView?> GetKeepAsync(string good, string region, long amount) => new ValueTask<KeepView?>(FreightReader.Keep(World, good, region, amount));
         public ValueTask<FirmOrderView?> GetFirmOrderAsync(int firm, string good, int days) => new ValueTask<FirmOrderView?>(FreightReader.Order(World, firm, good, days));
+        public ValueTask<CountryView> GetCountryAsync() => new ValueTask<CountryView>(EstateReader.Country(World));
+        public ValueTask<CityView?> GetCityAsync(int city) => new ValueTask<CityView?>(EstateReader.City(World, city));
+        public ValueTask<TownView?> GetTownAsync(int town) => new ValueTask<TownView?>(EstateReader.Town(World, town));
+        public ValueTask<LotView?> GetLotAsync(int lot) => new ValueTask<LotView?>(EstateReader.One(World, lot));
+        public ValueTask<EstateView> GetEstateAsync() => new ValueTask<EstateView>(EstateReader.All(World));
+        public ValueTask<IReadOnlyList<MortgageView>> GetMortgagesAsync(int lot, Money price, Money borrow, bool live) => new ValueTask<IReadOnlyList<MortgageView>>(EstateReader.Mortgages(World, lot, price, borrow, live));
+        public ValueTask<JobsView?> GetBuildingJobsAsync(int firm) => new ValueTask<JobsView?>(EstateReader.Jobs(World, firm));
         public ValueTask<FirmsView> GetFirmsAsync() => new ValueTask<FirmsView>(FirmReader.All(World));
         public ValueTask<FirmView?> GetFirmAsync(int number) => new ValueTask<FirmView?>(FirmReader.One(World, number));
         public ValueTask<WorthView> GetWorthAsync() => new ValueTask<WorthView>(Record.Worth(World.Today, World.NetWorthOf(World.PlayerPerson)));

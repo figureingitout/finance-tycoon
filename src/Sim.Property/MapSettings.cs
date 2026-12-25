@@ -95,6 +95,9 @@ namespace Tycoon.Sim.Property
 
         /// <summary>The first of its neighborhoods.</summary>
         public int First;
+
+        /// <summary>Where it lies, from the west (0 to 100) and from the north (0 to 130). Only pictures use it.</summary>
+        public int X, Y;
     }
 
     /// <summary>What banks ask for a loan with a building behind it.</summary>
@@ -142,6 +145,9 @@ namespace Tycoon.Sim.Property
         public List<Character> Characters { get; } = new List<Character>();
         public List<City> Cities { get; } = new List<City>();
         public List<Neighborhood> Neighborhoods { get; } = new List<Neighborhood>();
+
+        /// <summary>The corners of the country as x, y, x, y and so on, on the scale of the cities.</summary>
+        public List<int> Coast { get; } = new List<int>();
         public List<string> Streets { get; } = new List<string>();
         public List<string> Owners { get; } = new List<string>();
 

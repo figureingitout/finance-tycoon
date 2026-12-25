@@ -479,6 +479,46 @@
       "id": "reserve",
       "name": "Money for the first months",
       "text": "A new business has wages and rent from the first day, but few customers. This is about what it needs until sales cover its costs. If it runs out, it cannot pay its bills and has to close."
+    },
+    {
+      "id": "rent_yield",
+      "name": "Rent yield",
+      "text": "A year's rent as a part of the price. A house that costs $200,000 and brings $14,000 of rent a year yields 7%.\nIt is before empty months, taxes, repairs and interest, so you keep less."
+    },
+    {
+      "id": "vacancy",
+      "name": "Vacancy",
+      "text": "The part of similar space nearby that stands empty. When it is high, finding tenants takes longer and rents tend to fall. When it is low, rents tend to rise and builders start new projects."
+    },
+    {
+      "id": "mortgage",
+      "name": "Mortgage",
+      "text": "A loan with a building or land behind it. That makes it cheaper than other loans. You pay it back every month over 15 or 30 years.\nIf you stop paying for about four months, the bank sells the property at auction."
+    },
+    {
+      "id": "foreclosure",
+      "name": "Foreclosure",
+      "text": "When an owner stops paying a mortgage, the bank takes the property and sells it at auction. The loan and the costs are paid first, and the old owner gets what is left."
+    },
+    {
+      "id": "leaseback",
+      "name": "Selling and staying",
+      "text": "A company sells its building to get cash and rents it back at once. The buyer gets a tenant who stays for years and pays all costs."
+    },
+    {
+      "id": "condition",
+      "name": "Condition",
+      "text": "How well a building was looked after. At 100% it is as good as when it was built. A worn building brings less rent, sells for less and can be repaired."
+    },
+    {
+      "id": "property_tax",
+      "name": "Property tax",
+      "text": "What the city charges for land and buildings, a little over 1% of their value a year. You pay it each month, also when a building stands empty."
+    },
+    {
+      "id": "job_stage",
+      "name": "Stages of a building job",
+      "text": "A building goes up in stages, such as the ground, the frame, the walls and the inside. Each stage needs its own materials and people. The client pays after each one."
     }
   ]
 }

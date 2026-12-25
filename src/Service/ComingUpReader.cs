@@ -116,7 +116,7 @@ namespace Tycoon.Service
             for (int i = 0; i < life.Living.Count; i++)
             {
                 LivingKind kind = life.Living[i];
-                LivingOption option = kind.Find(person.Living[i])!;
+                LivingOption option = world.Life.LivingChoice(person, i);
                 Money cost = world.Life.MonthlyCost(option);
                 if (kind.Weekly || cost <= Money.Zero) continue;
                 Money tax = kind.SalesTaxed ? cost * world.Taxes.Rules.Sales : Money.Zero;

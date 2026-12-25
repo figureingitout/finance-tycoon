@@ -1,0 +1,294 @@
+using System.Collections.Generic;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
+using Tycoon.Sim.Property;
+
+namespace Tycoon.Service
+{
+    /// <summary>How one kind of space is doing in a neighborhood.</summary>
+    public sealed class SpaceView
+    {
+        public string Id = "";
+        public string Name = "";
+
+        /// <summary>A year's rent and the price, for one square foot.</summary>
+        public Money Rent;
+        public Money Price;
+        public Fix Yield;
+
+        /// <summary>The part that stands empty, and what is usual.</summary>
+        public Fix Empty;
+        public Fix UsualEmpty;
+
+        /// <summary>How prices moved lately, before general inflation.</summary>
+        public Fix Trend;
+    }
+
+    public sealed class CityQuote
+    {
+        public int Index;
+        public string Name = "";
+        public string Region = "";
+        public string About = "";
+
+        /// <summary>Where it lies on the map of the country.</summary>
+        public int X, Y;
+
+        /// <summary>Its part of all buildings in the country.</summary>
+        public Fix Size;
+
+        /// <summary>The usual price of a square foot of home.</summary>
+        public Money HomePrice;
+        public Fix HomeYield;
+        public Fix HomeEmpty;
+        public Fix YearChange;
+
+        /// <summary>The player's lots there.</summary>
+        public int Mine;
+    }
+
+    public sealed class CountryView
+    {
+        public bool Exists;
+        public List<CityQuote> Cities { get; } = new List<CityQuote>();
+
+        /// <summary>The coast as corners x, y, x, y and so on.</summary>
+        public IReadOnlyList<int> Coast = new int[0];
+    }
+
+    public sealed class TownQuote
+    {
+        public int Index;
+        public string Name = "";
+        public string About = "";
+        public int City;
+        public string CityName = "";
+        public Money HomePrice;
+        public Fix HomeYield;
+        public Fix HomeEmpty;
+        public int Mine;
+
+        /// <summary>The lots of its four middle blocks, for the picture of the city.</summary>
+        public List<LotQuote> Middle { get; } = new List<LotQuote>();
+    }
+
+    public sealed class CityView
+    {
+        public CityQuote Quote = new CityQuote();
+        public List<TownQuote> Towns { get; } = new List<TownQuote>();
+        public GameDate Today;
+
+        /// <summary>Home prices and rents each quarter in percent of the first day, oldest first.</summary>
+        public List<double> Prices { get; } = new List<double>();
+        public List<double> Rents { get; } = new List<double>();
+    }
+
+    /// <summary>One lot the way the map and lists show it.</summary>
+    public sealed class LotQuote
+    {
+        public int Number;
+        public string Address = "";
+        public string Town = "";
+        public string City = "";
+
+        /// <summary>The place on the map: a block, its first quarter, and how many quarters.</summary>
+        public int Block, Corner, Size;
+
+        /// <summary>The ID of the building, or empty for land.</summary>
+        public string Building = "";
+        public string Kind = "";
+        public bool Mine;
+        public bool IsHome;
+        public Money Value;
+
+        /// <summary>A year's rent at market prices, against the value.</summary>
+        public Fix Yield;
+        public Fix Condition;
+
+        /// <summary>Value for each square foot of floor, or of ground for land.</summary>
+        public Money PerFoot;
+        public bool ForSale;
+        public Money Asking;
+        public bool HasAuction;
+        public GameDate AuctionDay;
+        public Money AuctionStart;
+
+        /// <summary>The listed company that would stay as the tenant, or empty.</summary>
+        public string Leaseback = "";
+
+        /// <summary>From 0 to 1 while a building goes up, or below zero.</summary>
+        public Fix Works = -Fix.One;
+
+        // Only for the player's own lots
+        public string Use = "";
+        public Money LastRent;
+        public Money LastCosts;
+        public Money Offer;
+        public Money Owed;
+    }
+
+    public sealed class TownView
+    {
+        public TownQuote Quote = new TownQuote();
+        public List<LotQuote> Lots { get; } = new List<LotQuote>();
+        public List<SpaceView> Spaces { get; } = new List<SpaceView>();
+        public GameDate Today;
+    }
+
+    /// <summary>What a bank says to a mortgage.</summary>
+    public sealed class MortgageView
+    {
+        public int Years;
+        public string Refusal = "";
+        public Money Most;
+        public Fix Rate;
+
+        /// <summary>The monthly payment on the amount asked for, and the bank's fee.</summary>
+        public Money Payment;
+        public Money Fee;
+    }
+
+    /// <summary>A building that could go up on a lot.</summary>
+    public sealed class PlanView
+    {
+        public int Building;
+        public string Id = "";
+        public string Name = "";
+        public int Area;
+        public int Units;
+        public int Days;
+        public Money Cost;
+
+        /// <summary>What the lot would be worth with it, and a full month's rent, at today's prices.</summary>
+        public Money Worth;
+        public Money Rent;
+    }
+
+    public sealed class BidView
+    {
+        public int Index;
+        public string Name = "";
+        public Money Price;
+        public int Days;
+        public Fix Standing;
+        public bool Mine;
+    }
+
+    /// <summary>A building job, for the client or for a builder.</summary>
+    public sealed class WorksView
+    {
+        public int Number;
+        public int Lot;
+        public string Name = "";
+        public JobState State;
+        public GameDate Next;
+        public int Area;
+        public Money UsualPrice;
+        public int UsualDays;
+        public List<BidView> Bids { get; } = new List<BidView>();
+        public string Builder = "";
+        public Money Price;
+        public Money Paid;
+        public GameDate Due;
+        public string Stage = "";
+        public Fix Done;
+        public bool Unpaid;
+
+        /// <summary>For a builder: its own price, or zero, and whether its money lasts until it is paid.</summary>
+        public Money MyBid;
+        public bool CanCarry;
+    }
+
+    public sealed class LotView
+    {
+        public LotQuote Quote = new LotQuote();
+        public GameDate Today;
+        public Money Cash;
+        public int TownIndex;
+        public string TownAbout = "";
+        public string Owner = "";
+        public int Ground;
+        public int Area;
+        public int Units;
+        public int Floors;
+        public int YearBuilt;
+        public Fix Quality;
+
+        /// <summary>A month's rent if everything is let, the usual part that stands empty, and a month's costs.</summary>
+        public Money FullRent;
+        public Fix Empty;
+        public Money Keep;
+        public Money Tax;
+
+        // ---- Buying ----
+
+        /// <summary>What the owner said yes to last, or the price asked.</summary>
+        public Money PriceNow;
+        public bool IsTalking;
+        public Fix BuyingFee;
+        public Fix LoanFee;
+        public Money MoveCost;
+        public bool CanLive;
+        public List<int> LoanYears { get; } = new List<int>();
+        public bool Forced;
+        public Money MyBid;
+        public Money LeaseRent;
+        public int LeaseYears;
+        public GameDate LeaseUntil;
+        public string TenantId = "";
+
+        // ---- Owning ----
+        public bool Letting;
+        public Fix RentLevel;
+        public Care Care;
+        public bool Managed;
+        public int Let;
+        public int CanLet;
+        public Money RentNow;
+        public Money AllRent;
+        public Money AllCosts;
+        public Money Paid;
+        public Money Payment;
+        public Fix Rate;
+        public int Loan;
+        public long DaysLate;
+        public GameDate OfferUntil;
+        public Money QuickPrice;
+        public Fix SellingFee;
+        public bool Repairing;
+        public GameDate RepairedOn;
+        public Money RepairCost;
+        public int UsedBy;
+        public bool CanStore;
+
+        /// <summary>The player's businesses that could work here.</summary>
+        public List<(int Number, string Name)> Users { get; } = new List<(int, string)>();
+        public List<PlanView> Plans { get; } = new List<PlanView>();
+        public Money TearDown;
+        public WorksView? Works;
+    }
+
+    /// <summary>Everything the player owns in land and buildings, and what the market offers.</summary>
+    public sealed class EstateView
+    {
+        public bool Exists;
+        public GameDate Today;
+        public Money Worth;
+        public Money Owed;
+        public Money LastRent;
+        public Money LastCosts;
+        public Money Payments;
+        public List<LotQuote> Mine { get; } = new List<LotQuote>();
+        public List<LotQuote> Auctions { get; } = new List<LotQuote>();
+        public List<LotQuote> Leasebacks { get; } = new List<LotQuote>();
+    }
+
+    /// <summary>The jobs of a building business.</summary>
+    public sealed class JobsView
+    {
+        public bool Builds;
+        public Fix Margin;
+        public List<WorksView> Open { get; } = new List<WorksView>();
+        public List<WorksView> Under { get; } = new List<WorksView>();
+    }
+}

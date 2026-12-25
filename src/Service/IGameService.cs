@@ -10,7 +10,7 @@ namespace Tycoon.Service
 {
     /// <summary>
     /// The only thing screens talk to. Every call is asynchronous because a future online version will answer
-    /// over the network. Later milestones add property here.
+    /// over the network.
     /// </summary>
     public interface IGameService
     {
@@ -52,6 +52,27 @@ namespace Tycoon.Service
 
         /// <summary>What some days of a material would cost from every other region, or null if the business is not the player's or does not use it.</summary>
         ValueTask<FirmOrderView?> GetFirmOrderAsync(int firm, string good, int days);
+
+        /// <summary>The map of the country, with how homes are doing in each city.</summary>
+        ValueTask<CountryView> GetCountryAsync();
+
+        /// <summary>One city and its neighborhoods, or null.</summary>
+        ValueTask<CityView?> GetCityAsync(int city);
+
+        /// <summary>One neighborhood with every lot in it, or null.</summary>
+        ValueTask<TownView?> GetTownAsync(int town);
+
+        /// <summary>One lot with everything that can be done with it, or null.</summary>
+        ValueTask<LotView?> GetLotAsync(int lot);
+
+        /// <summary>The player's lots, and those that are sold at auction or by companies that want to stay as tenants.</summary>
+        ValueTask<EstateView> GetEstateAsync();
+
+        /// <summary>What a bank would lend on a lot, for each length of loan.</summary>
+        ValueTask<IReadOnlyList<MortgageView>> GetMortgagesAsync(int lot, Money price, Money borrow, bool live);
+
+        /// <summary>Jobs that a building business of the player has or can bid for, or null if it is not the player's.</summary>
+        ValueTask<JobsView?> GetBuildingJobsAsync(int firm);
 
         /// <summary>The player's own businesses, and those for sale.</summary>
         ValueTask<FirmsView> GetFirmsAsync();

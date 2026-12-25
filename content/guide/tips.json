@@ -89,6 +89,24 @@
       "screen": "founding",
       "title": "Start small",
       "text": "Businesses that need little money are at the top. You can add more places of work once the first one is busy."
+    },
+    {
+      "id": "look_around",
+      "screen": "property",
+      "title": "Looking is free",
+      "text": "Tap a city, then a neighborhood, then any building. Nothing is bought until you make an offer."
+    },
+    {
+      "id": "map",
+      "screen": "town",
+      "title": "Find your way",
+      "text": "Drag with one finger and pinch to zoom. The button at the top right shows the same lots as a list."
+    },
+    {
+      "id": "first_buy",
+      "screen": "buylot",
+      "title": "Keep some back",
+      "text": "A repair or an empty month comes sooner than you think. Keep a few months of payments in your bank account."
     }
   ]
 }

@@ -76,7 +76,7 @@ namespace Tycoon.Content
                 var city = new City
                 {
                     Id = item.NewId("id", ids), Name = item.Text("name"), About = item.Text("about"), Region = goods.FindRegion(region), Size = item.Rate("size", 0.001m, 1m), Level = item.Rate("level", 0.10m, 10m),
-                    Growth = item.Rate("growth", -0.02m, 0.03m), Swing = item.Rate("swing", 0m, 3m), First = map.Neighborhoods.Count,
+                    Growth = item.Rate("growth", -0.02m, 0.03m), Swing = item.Rate("swing", 0m, 3m), X = item.WholeNumber("x", 0, 100), Y = item.WholeNumber("y", 0, 130), First = map.Neighborhoods.Count,
                 };
                 if (city.Region < 0) item.Problem("region", "names \"" + region + "\", which is not one of the regions");
                 sizes += city.Size.ToDecimal();
@@ -92,6 +92,12 @@ namespace Tycoon.Content
                 map.Cities.Add(city);
             }
             if (sizes < 0.99m || sizes > 1.01m) file.Problem("cities", "have sizes that add up to " + sizes + ", not 1");
+            foreach (FieldReader corner in file.Items("coast", 3, 200))
+            {
+                map.Coast.Add(corner.WholeNumber("x", 0, 100));
+                map.Coast.Add(corner.WholeNumber("y", 0, 130));
+                corner.RejectUnknownFields();
+            }
             map.Streets.AddRange(file.Texts("streets"));
             map.Owners.AddRange(file.Texts("owners"));
             if (map.Streets.Count < 10) file.Problem("streets", "needs at least 10 names");

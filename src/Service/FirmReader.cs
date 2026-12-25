@@ -42,7 +42,7 @@ namespace Tycoon.Service
             FirmKind kind = firm.Kind;
             var view = new FirmView
             {
-                Quote = Quote(world, firm), About = kind.About, Product = kind.Product, Good = kind.Good < 0 ? "" : world.Goods.Settings.Goods[kind.Good].Id, Today = world.Today, OwnedSince = firm.OwnedSince,
+                Quote = Quote(world, firm), About = kind.About, Product = kind.Product, Builds = kind.Builds, Good = kind.Good < 0 ? "" : world.Goods.Settings.Goods[kind.Good].Id, Today = world.Today, OwnedSince = firm.OwnedSince,
                 Quality = firm.Quality, Reputation = firm.Reputation, Morale = firm.Morale, StoppedUntil = firm.StoppedUntil, Plan = firm.Plan, NextPlan = firm.NextPlan, Automatic = firm.Automatic,
                 Manager = firm.Manager, Skill = FirmEngine.SkillNow(firm), OwnerHours = firm.OwnerHours, HoursNeeded = FirmEngine.HoursNeeded(firm), ManagerPay = firm.RunByOwner ? Money.Zero : firms.ManagerPay(firm, firm.Skill),
                 FreeHours = Math.Max(0, LifeEngine.MostWeeklyHours - world.Life.PlannedHours(person) - person.ShiftHours + firm.OwnerHours),

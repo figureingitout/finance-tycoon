@@ -125,7 +125,7 @@ namespace Tycoon.Screens.Layout
         {
             // A way back should never scroll out of reach.
             bool fixedTitle = page.Back != null || !fills;
-            bool chartFills = page.Items.Exists(item => item is ChartItem chart && chart.Fills);
+            bool chartFills = page.Items.Exists(item => (item is ChartItem chart && chart.Fills) || (item is MapItem map && map.Fills));
             // Sideways there is little height, so the choices move up beside the name.
             ChipsItem? besideName = chartFills && _options.Sideways ? page.Items.Find(item => item is ChipsItem) as ChipsItem : null;
             if (fixedTitle) place.Add(Title(page, besideName, money));
@@ -212,7 +212,10 @@ namespace Tycoon.Screens.Layout
                 PageItem? after = i + 1 < page.Items.Count ? page.Items[i + 1] : null;
                 View view = Build(item, after is RowItem || after is ToggleItem || after is StepperItem);
                 view.Key = item.Key;
-                view.Margin = new Edges(before == null ? 6 : SpaceBetween(before, item), Side, 0, Side);
+                float above = before == null ? 6 : SpaceBetween(before, item);
+
+                // Maps and what lies on them reach from edge to edge.
+                view.Margin = item is PanelItem ? default : item is MapItem ? new Edges(above, 0, 0, 0) : new Edges(above, Side, 0, Side);
                 body.Add(view);
                 before = item;
             }
@@ -246,6 +249,13 @@ namespace Tycoon.Screens.Layout
             row.Add(words);
             if (money != null) row.Add(Speak(new View { Padding = Edges.Of(0, 10) }.Add(Text(money.Amount + " to spend", Math.Min(Sized(13), 18), Ink.QuietText, 500)), money.Amount + " free to spend", Role.Text));
             if (choices != null) row.Add(Chips(choices));
+            if (page.Option != null)
+            {
+                View label = Text(page.Option.Label, Sized(14), Ink.Text, 500);
+                label.Margin = new Edges(0, 0, 0, 8);
+                row.Add(Tappable(new View { Row = true, MinHeight = Touch, MinWidth = Touch, Corner = Touch / 2, Fill = Ink.Raised, Padding = Edges.Of(6, 14), Across = Place.Center, Margin = new Edges(0, page.Help == null ? 0 : 2, 0, 0) }
+                    .Add(Icon("layers", 18, Ink.QuietText), label), page.Option));
+            }
             if (page.Help != null)
                 row.Add(Tappable(new View { Width = Touch, Height = Touch, Along = Place.Center, Across = Place.Center }
                     .Add(Icon(page.Help.Label == "Close" ? "close" : "help", 22, Ink.QuietText)), page.Help));
@@ -280,6 +290,9 @@ namespace Tycoon.Screens.Layout
                 case ButtonsItem buttons: return ButtonRow(buttons.All);
                 case FieldItem field: return Field(field);
                 case ChartItem chart: return Chart(chart);
+                case MapItem map: return Map(map);
+                case LegendItem legend: return Legend(legend);
+                case PanelItem panel: return Panel(panel);
                 case PictureItem picture: return Speak(new View { Kind = ViewKind.Picture, Name = picture.Name, Height = _options.Width * 0.62f }, picture.Shows, Role.Image);
                 case TextItem text: return Speak(Text(text.Text, Sized(14), InkOf(text.Tone)), text.Text, Role.Text);
                 case CardItem card: return Card(card);
@@ -532,6 +545,45 @@ namespace Tycoon.Screens.Layout
             if (item.Tap != null) Tappable(chart, item.Tap);
             chart.Spoken = "chart"; // The drawer asks the drawing for its words, because they change with the data.
             return chart;
+        }
+
+        private View Map(MapItem item)
+        {
+            MapScene scene = item.Scene;
+            var map = new View { Kind = ViewKind.Map, Map = scene, Moves = item.Fills };
+            if (item.Fills)
+            {
+                map.Grow = 1;
+                map.Shrink = 1;
+                map.MinHeight = 160;
+            }
+            else map.Height = _options.Width / scene.Width * scene.Height;
+            return Speak(map, scene.Words, Role.Image);
+        }
+
+        private View Legend(LegendItem item)
+        {
+            var row = new View { Row = true, Across = Place.Center }.Add(Text(item.Low, Sized(13), Ink.QuietText));
+            foreach (Ink ink in item.Inks) row.Add(new View { Grow = 1, Height = 6, Corner = 3, Fill = ink, Margin = new Edges(0, 0, 0, 7) });
+            row.Add(new View { Width = 7 }, Text(item.High, Sized(13), Ink.QuietText));
+            return Speak(row, "Colors go from " + item.Low + " to " + item.High, Role.Text);
+        }
+
+        /// <summary>A block that lies over the lower edge of a map. It scrolls when large text needs more room.</summary>
+        private View Panel(PanelItem item)
+        {
+            View inside = Body(item.About, false);
+            inside.Padding = new Edges(6, 0, 10, 0);
+            var panel = new View { Fill = Ink.Background, Corner = 20, TopCornersOnly = true, MaxHeight = _options.Height * 0.42f, MinHeight = 0, Shrink = 1 };
+            panel.Add(new View { Key = "panel " + item.About.Subject, Scrolls = true, Shrink = 1, MinHeight = 0 }.Add(inside));
+            if (item.Actions.Count > 0)
+            {
+                View buttons = ButtonRow(item.Actions);
+                buttons.Key = "panel-buttons";
+                buttons.Padding = new Edges(2, Side, 10, Side);
+                panel.Add(buttons);
+            }
+            return panel;
         }
 
         private View Card(CardItem item)

@@ -333,6 +333,9 @@ namespace Tycoon.Screens
 
         /// <summary>A small button at the top right, such as "?".</summary>
         public PageButton? Help;
+
+        /// <summary>A choice about the whole page that stands beside its name, such as what a map shows.</summary>
+        public PageButton? Option;
         public List<PageItem> Items { get; } = new List<PageItem>();
 
         /// <summary>Buttons that stay at the bottom while the page scrolls.</summary>
@@ -363,6 +366,7 @@ namespace Tycoon.Screens
         {
             if (Back != null) yield return Back;
             if (Help != null) yield return Help;
+            if (Option != null) yield return Option;
             foreach (PageItem item in Items)
             {
                 foreach (PageButton button in item.Buttons) yield return button;

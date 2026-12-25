@@ -74,6 +74,9 @@ namespace Tycoon.Service
         /// <summary>Two months of rent, held until moving out. Only asked for when the answer says so.</summary>
         public Money Deposit;
 
+        /// <summary>True for a home the player owns.</summary>
+        public bool IsOwn;
+
         /// <summary>The score that is enough without a deposit, or 0 if nobody asks.</summary>
         public int LowestScore;
     }
@@ -113,6 +116,9 @@ namespace Tycoon.Service
 
         /// <summary>What the player's own businesses would bring at a fair price.</summary>
         public Money Businesses;
+
+        /// <summary>What the player's land and buildings would bring, before mortgages.</summary>
+        public Money Property;
 
         /// <summary>What the player's stored goods and loads would bring today.</summary>
         public Money Goods;

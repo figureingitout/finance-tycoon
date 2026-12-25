@@ -41,6 +41,11 @@ namespace Tycoon.Charts
                 case Ink.LineA: return 0x5aa9f7;
                 case Ink.LineB: return 0xf08a45;
                 case Ink.Warning: return 0xf2c25c;
+                case Ink.EdgeLow: return 0x1d3452;
+                case Ink.EdgeMiddle: return 0x1f4f80;
+                case Ink.EdgeHigh: return 0x2f75b5;
+                case Ink.EdgeTop: return 0x5aa9f7;
+                case Ink.Land: return 0x22252c;
                 case Ink.Up: return Pick(choice, 0x5aa9f7, 0x4cc38a, 0xf4f4f5);
                 case Ink.Down: return Pick(choice, 0xf08a45, 0xff7a70, 0x9a9da6);
                 case Ink.UpCandle: return Pick(choice, 0x3d94f0, 0x35a873, 0xf4f4f5);

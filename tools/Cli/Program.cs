@@ -48,11 +48,19 @@ const string Help = """
         Play one game with scripted actions and save its replay.
     tycoon replay <pack folder> <file>
         Play a replay again and check it gives the same result.
+    tycoon cities <pack folder> [--seeds 200] [--years 10]
+        Play the property market and check prices, rents and empty space.
+    tycoon lots <pack folder> [--seeds 200]
+        Count the lots, buildings and values of a map.
+    tycoon landlords <pack folder> [--seeds 200] [--years 10]
+        Check that owning, letting and borrowing on buildings pays about what it should.
+    tycoon builders <pack folder> [--seeds 200] [--years 10]
+        Check that building businesses win jobs, finish them and stay alive.
     tycoon worlds <pack folder> [--seeds 200] [--years 10] [--seed 1]
         Play whole games, stock market included, and check that each reaches its last day.
     tycoon render <pack folder> <output folder> [--seed 1] [--years 10]
         Draw the charts as SVG files.
-    tycoon screens <pack folder> <output folder> [--seed 1] [--years 4]
+    tycoon screens <pack folder> <output folder> [--seed 1] [--years 4] [--only-estate 1]
         Play a sensible life, then write every screen as a web page. Run it from the repository folder.
     """;
 
@@ -75,7 +83,7 @@ static async Task<int> RunAsync(string[] args)
     }
 
     var places = new List<string>();
-    var options = new Dictionary<string, int> { ["--seeds"] = args[0] == "market" ? 8 : 200, ["--years"] = args[0] switch { "run" or "economy" => 30, "market" => 5, "screens" => 4, _ => 10 }, ["--seed"] = 1 };
+    var options = new Dictionary<string, int> { ["--seeds"] = args[0] == "market" ? 8 : 200, ["--years"] = args[0] switch { "run" or "economy" => 30, "market" => 5, "screens" => 4, _ => 10 }, ["--seed"] = 1, ["--only-estate"] = 0 };
     for (int i = 1; i < args.Length; i++)
     {
         if (!args[i].StartsWith("--", StringComparison.Ordinal))
@@ -161,7 +169,7 @@ static async Task<int> RunAsync(string[] args)
             return outcome.Matched ? 0 : 1;
         }
         case "screens":
-            await ScreenPictures.WriteAsync(pack, GuideBook.Load(new FolderPackFiles("content/guide")), ".", places[1], (ulong)options["--seed"], years);
+            await ScreenPictures.WriteAsync(pack, GuideBook.Load(new FolderPackFiles("content/guide")), ".", places[1], (ulong)options["--seed"], years, options["--only-estate"] == 1);
             return 0;
         default:
             await RenderAsync(pack, places[1], (ulong)options["--seed"], years);

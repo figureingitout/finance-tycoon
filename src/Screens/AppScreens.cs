@@ -75,6 +75,7 @@ namespace Tycoon.Screens
         private readonly LifeScreens _life;
         private readonly CreditScreens _credit;
         private readonly PlaceScreens _places;
+        private readonly EstateScreens _estate;
         private readonly HelpScreens _help;
         private readonly AwayScreens _away;
         private LocalGameService? _shown;
@@ -99,6 +100,7 @@ namespace Tycoon.Screens
             _life = new LifeScreens(_kit);
             _credit = new CreditScreens(_kit);
             _places = new PlaceScreens(_kit, _firms);
+            _estate = new EstateScreens(_kit);
             _help = new HelpScreens(_kit, tools);
             _away = new AwayScreens(_kit);
         }
@@ -134,6 +136,7 @@ namespace Tycoon.Screens
                 _market.Reset();
                 _firms.Reset();
                 _deals.Reset();
+                _estate.Reset();
                 _freight.Reset();
                 _newest = game == null ? null : Newest(await game.GetNewsAsync(NewsGroup.You));
             }
@@ -233,7 +236,26 @@ namespace Tycoon.Screens
                 case "money": await _portfolio.AddMoneyAsync(page); break;
                 case "journal": await _journal.AddJournalAsync(page); break;
                 case "trade": await _journal.AddTradeAsync(page, about); break;
-                case "property": await _places.AddPropertyAsync(page); break;
+                case "property": await _estate.AddPropertyAsync(page); break;
+                case "home": await _estate.AddHomeAsync(page); break;
+                case "lots": await _estate.AddOwnListAsync(page); break;
+                case "cities": await _estate.AddCitiesAsync(page); break;
+                case "city": await _estate.AddCityAsync(page, about); break;
+                case "town": await _estate.AddTownAsync(page, about); break;
+                case "layers": await _estate.AddLayersAsync(page, about); break;
+                case "townlist": await _estate.AddTownListAsync(page, about); break;
+                case "auctions": await _estate.AddAuctionsAsync(page); break;
+                case "leasebacks": await _estate.AddLeasebacksAsync(page); break;
+                case "lot": await _estate.AddLotAsync(page, about); break;
+                case "buylot": await _estate.AddBuyAsync(page, about); break;
+                case "bidlot": await _estate.AddBidAsync(page, about); break;
+                case "mortgage": await _estate.AddMortgageAsync(page, about); break;
+                case "rentout": await _estate.AddRentOutAsync(page, about); break;
+                case "uselot": await _estate.AddUseAsync(page, about); break;
+                case "selllot": await _estate.AddSellAsync(page, about); break;
+                case "build": await _estate.AddBuildAsync(page, about); break;
+                case "firmjobs": await _estate.AddJobsAsync(page, about); break;
+                case "bidjob": await _estate.AddBidJobAsync(page, about); break;
                 case "companies": await _places.AddCompaniesAsync(page); break;
                 case "good": await _goods.AddGoodAsync(page, about); break;
                 case "freight": await _freight.AddFreightAsync(page); break;

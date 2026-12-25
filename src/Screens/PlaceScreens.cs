@@ -6,11 +6,9 @@ using Tycoon.Sim.Core;
 
 namespace Tycoon.Screens
 {
-    /// <summary>The property, companies and news tabs.</summary>
+    /// <summary>The companies and news tabs.</summary>
     internal sealed class PlaceScreens
     {
-        private const string Housing = "housing";
-
         private readonly ScreenKit _kit;
         private readonly FirmScreens _firms;
         private NewsGroup _group;
@@ -19,34 +17,6 @@ namespace Tycoon.Screens
         {
             _kit = kit;
             _firms = firms;
-        }
-
-        /// <summary>The ID of where the player lives now.</summary>
-        public static async Task<string> HomeAsync(ScreenKit kit)
-        {
-            foreach (LivingView kind in await kit.Game.GetLivingAsync())
-            {
-                if (kind.Id == Housing) return kind.Options.Find(option => option.Chosen)!.Id;
-            }
-            return "room";
-        }
-
-        public async Task AddPropertyAsync(Page page)
-        {
-            page.Title = "Property";
-            foreach (LivingView kind in await _kit.Game.GetLivingAsync())
-            {
-                if (kind.Id != Housing) continue;
-                LivingOptionView home = kind.Options.Find(option => option.Chosen)!;
-                page.Add("home", new PictureItem { Name = "home-" + home.Id, Shows = "Your home: " + home.Name });
-                page.Heading(home.Name);
-                page.Add("home-figures", new FiguresItem().Add("Rent", home.MonthlyCost <= Money.Zero ? "Free" : Words.Money(home.MonthlyCost) + " a month")
-                    .Add("Comfort", Words.Whole(home.Comfort), _kit.Term("comfort")));
-                page.Heading("Other places to rent");
-                LifeScreens.AddOptions(page, _kit, kind, true);
-            }
-            page.Heading("Buying property");
-            page.Text("later", "Buying homes, shops, offices and land, and renting them out, comes in a later version. The map of the city will be here.");
         }
 
         public async Task AddCompaniesAsync(Page page)
