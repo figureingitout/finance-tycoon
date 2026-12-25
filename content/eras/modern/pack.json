@@ -12,6 +12,7 @@
     "credit": "credit.json",
     "tax": "tax.json",
     "companies": "companies.json",
+    "assets": "assets.json",
     "look": "look.json"
   }
 }

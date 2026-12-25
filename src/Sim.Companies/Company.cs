@@ -167,6 +167,10 @@ namespace Tycoon.Sim.Companies
 
         /// <summary>It could not pay its lenders in full and agreed on less with them.</summary>
         MissedPayment = 12,
+
+        /// <summary>The company was added to a fund that people follow. The size is the fund's place on the exchange.</summary>
+        JoinedFund = 13,
+        LeftFund = 14,
     }
 
     public readonly struct CompanyNews

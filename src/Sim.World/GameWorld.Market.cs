@@ -47,6 +47,8 @@ namespace Tycoon.Sim.World
             _broker = new Broker(_ledger, _exchange, _ledger.Open(lender, AccountKind.Outside));
             _index = new MarketIndex();
             PriceHistory.Fill(_exchange, _companies, _index, Rng.ForStream(Seed, "history"), Today);
+            _assets = null;
+            if (Settings.Assets != null) OpenAssets(Settings.Assets);
             SetMarketTime();
             if (_life.IsPerson(Player) && PlayerPerson.HasBrokerage) _broker.Open(Player, PlayerPerson.Brokerage);
         }
@@ -66,6 +68,7 @@ namespace Tycoon.Sim.World
             s.Group("broker", Broker.Sync);
             s.Group("traders", _crowd!.Sync);
             s.Group("index", _index.Sync);
+            s.Group("assets", SyncAssets);
         }
 
         private void SetMarketTime()
@@ -86,6 +89,7 @@ namespace Tycoon.Sim.World
             {
                 Companies.StepDay(Today, _companyNews);
                 if (weekday) CompanyMorning();
+                AssetMorning(weekday);
                 AnnounceCompanies();
             }
             else if (Hour == InterestHour)
@@ -101,9 +105,10 @@ namespace Tycoon.Sim.World
             }
             else if (weekday && Hour >= GameClock.MarketOpenHour && Hour < GameClock.MarketCloseHour)
             {
-                if (Hour == GameClock.MarketOpenHour) Exchange.Open();
+                if (Hour == GameClock.MarketOpenHour) OpenExchange();
                 Companies.StepHour(Today);
                 _crowd!.TradeHour(Hour);
+                TradeAssets();
                 Broker.StepHour();
                 _index.Update(Exchange.Listings, Today, Hour, 0);
             }
@@ -111,7 +116,8 @@ namespace Tycoon.Sim.World
             {
                 Exchange.Close();
                 Broker.EndDay();
-                _index.Rebase(Exchange.Listings);
+                _index.Rebase(Exchange.Listings, Companies.Companies.Count);
+                CloseAssets();
             }
             HandleBrokerEvents();
         }
@@ -126,6 +132,7 @@ namespace Tycoon.Sim.World
                 {
                     Money paid = company.Dividend > 0
                         ? Exchange.PayDividend(i, company.Account, company.Dividend, (trader, amount) => Broker.RecordDividend(trader, i, amount)) : Money.Zero;
+                    _assets?.RecordDividend(i, company.Dividend);
                     Companies.RecordDividend(i, paid, Today);
                 }
                 long price = Exchange.Listings[i].Last;
@@ -135,6 +142,7 @@ namespace Tycoon.Sim.World
                 Broker.RecordSplit(i, parts);
                 Companies.RecordSplit(i, parts);
                 _index.Split(i, parts);
+                _assets?.RecordCompanySplit(i, parts);
                 _companyNews.Add(new CompanyNews(i, CompanyNewsKind.Split, Fix.FromInt(parts)));
                 if (PlayerBroker != null && Broker.SharesOf(PlayerBroker, i) != 0)
                     Tell(Player, NoticeKind.Info, "Each of your " + NameOf(i) + " shares became " + parts + " shares, each worth that much less. Your total is the same.", NoticeTopic.Orders, Money.Zero, i);
@@ -148,7 +156,8 @@ namespace Tycoon.Sim.World
             _companyNews.Clear();
         }
 
-        private string NameOf(int listing) => Companies.Companies[listing].Settings.Name;
+        /// <summary>The name of a company, fund or bond by its place on the exchange.</summary>
+        public string NameOf(int listing) => listing < Companies.Companies.Count ? Companies.Companies[listing].Settings.Name : _assets!.NameOf(listing)!;
 
         /// <summary>Turns what the broker did into tax records, debts and messages.</summary>
         private void HandleBrokerEvents()
@@ -171,7 +180,13 @@ namespace Tycoon.Sim.World
                         if (item.Amount < Money.Zero)
                         {
                             year.ShortGains += item.Amount;
-                            Tell(actor, NoticeKind.Payment, "You paid " + -item.Amount + " because " + NameOf(item.Listing) + " paid a dividend while you were short.", NoticeTopic.Dividends, item.Amount, item.Listing);
+                            Tell(actor, NoticeKind.Payment, "You paid " + -item.Amount + " because " + NameOf(item.Listing) + (PaysInterest(item.Listing) ? " paid interest while" : " paid a dividend while") + " you were short.", NoticeTopic.Dividends, item.Amount, item.Listing);
+                            break;
+                        }
+                        if (PaysInterest(item.Listing))
+                        {
+                            year.Interest += item.Amount;
+                            Tell(actor, NoticeKind.Income, NameOf(item.Listing) + " paid you interest of " + item.Amount + ".", NoticeTopic.Interest, item.Amount, item.Listing);
                             break;
                         }
                         year.Dividends += item.Amount;
@@ -183,8 +198,12 @@ namespace Tycoon.Sim.World
                     case BrokerEventKind.OrderDropped:
                         PlayerOrder order = item.Order!;
                         Tell(actor, NoticeKind.Info, order.Filled > 0
-                            ? Describe(order, order.Filled) + ". The other " + Count(order.Remaining) + " did not trade, and the order has ended."
-                            : "Your order for " + Count(order.Shares) + " " + NameOf(order.Listing) + " ended without trading.", NoticeTopic.Orders, order.Value, item.Listing);
+                            ? Describe(order, order.Filled) + ". The other " + Count(order.Remaining, order.Listing) + " did not trade, and the order has ended."
+                            : "Your order for " + Count(order.Shares, order.Listing) + " " + NameOf(order.Listing) + " ended without trading.", NoticeTopic.Orders, order.Value, item.Listing);
+                        break;
+                    case BrokerEventKind.Repaid:
+                        if (item.Amount < Money.Zero) Tell(actor, NoticeKind.Payment, NameOf(item.Listing) + " ended while you were short. You paid back " + -item.Amount + ".", NoticeTopic.Orders, item.Amount, item.Listing);
+                        else Tell(actor, NoticeKind.Income, NameOf(item.Listing) + " ended. You were paid back " + item.Amount + ".", NoticeTopic.Orders, item.Amount, item.Listing);
                         break;
                     case BrokerEventKind.Warned:
                         Tell(actor, NoticeKind.Info, "Your broker loan is getting close to its limit. You have " + item.Amount + " of room before a margin call.", NoticeTopic.Margin);
@@ -213,12 +232,16 @@ namespace Tycoon.Sim.World
 
         private void Tell(ActorId actor, NoticeKind kind, string text, NoticeTopic topic, Money amount = default, int listing = -1) =>
             _notices.Add(new Notice(actor, kind, text, topic, amount, listing));
-        private static string Count(long shares) => shares == 1 ? "1 share" : shares.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " shares";
+        private string Count(long shares, int listing)
+        {
+            string one = _assets?.BondAt(listing) == null ? " share" : " bond";
+            return shares.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + one + (shares == 1 ? "" : "s");
+        }
 
         private string Describe(PlayerOrder order, long shares)
         {
             string did = order.Side == TradeSide.Buy ? "Bought " : order.Side == TradeSide.Sell ? "Sold " : order.Side == TradeSide.Short ? "Sold short " : "Bought back ";
-            return did + Count(shares) + " of " + NameOf(order.Listing) + " for " + order.Value;
+            return did + Count(shares, order.Listing) + " of " + NameOf(order.Listing) + " for " + order.Value;
         }
 
         // ---- What players can do ---------------------------------------------------------------------------
@@ -256,9 +279,10 @@ namespace Tycoon.Sim.World
             {
                 if (Companies.Companies[i].Settings.Id == command.Company) listing = i;
             }
+            if (listing < 0 && _assets != null) listing = _assets.Find(command.Company);
             if (listing < 0)
             {
-                message = "That company is not listed.";
+                message = "That is not listed.";
                 return CommandCode.NotAvailable;
             }
             if (command.Side < TradeSide.Buy || command.Side > TradeSide.Cover || command.Type < TradeType.Market || command.Type > TradeType.Stop)
@@ -271,7 +295,7 @@ namespace Tycoon.Sim.World
 
             if (order!.Remaining == 0) message = Describe(order, order.Filled) + ".";
             else if (order.IsAsleep) message = "Your stop order is set.";
-            else if (order.Filled > 0) message = Describe(order, order.Filled) + ". The other " + Count(order.Remaining) + " are waiting for a price.";
+            else if (order.Filled > 0) message = Describe(order, order.Filled) + ". The other " + Count(order.Remaining, order.Listing) + " are waiting for a price.";
             else message = Exchange.IsOpen ? "Your order is waiting for a price." : "Your order is in. It trades when the market opens at 9:00.";
 
             // The answer already says what happened, so there is no need to say it again.
@@ -286,7 +310,7 @@ namespace Tycoon.Sim.World
             switch (outcome)
             {
                 case TradeOutcome.BadAmount:
-                    message = "Enter a whole number of shares above zero.";
+                    message = "Enter a whole number above zero.";
                     return CommandCode.OutOfRange;
                 case TradeOutcome.BadPrice:
                     message = command.Type == TradeType.Stop
@@ -295,16 +319,16 @@ namespace Tycoon.Sim.World
                     return CommandCode.OutOfRange;
                 case TradeOutcome.NotEnoughMoney:
                     message = account.State == MarginState.Called ? "Settle your margin call before opening new positions."
-                        : "That is more than your buying power of " + Broker.BuyingPower(account) + ". A market order sets aside 3% extra in case the price moves.";
+                        : "That is more than your buying power of " + Broker.BuyingPower(account, listing) + ". A market order sets aside 3% extra in case the price moves.";
                     return CommandCode.NotEnoughMoney;
                 case TradeOutcome.NotEnoughShares:
-                    message = "You do not have that many shares free.";
+                    message = "You do not have that many free.";
                     return CommandCode.OutOfRange;
                 case TradeOutcome.NeedsMargin:
                     message = "Selling short needs a margin account. You can turn it on from the Portfolio page.";
                     return CommandCode.NotAvailable;
                 case TradeOutcome.NothingToBorrow:
-                    message = "Only " + Count(Broker.SharesToBorrow(listing)) + " can be borrowed right now.";
+                    message = "Only " + Count(Broker.SharesToBorrow(listing), listing) + " can be borrowed right now.";
                     return CommandCode.OutOfRange;
                 case TradeOutcome.WrongWay:
                     message = "Close or cancel what you have in " + NameOf(listing) + " before betting the other way.";

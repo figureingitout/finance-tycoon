@@ -25,16 +25,17 @@ namespace Tycoon.Sim.Markets
         public CandleSeries Candles { get; } = new CandleSeries();
 
         /// <summary>Remembers today's shares and prices as the base for the next moves.</summary>
-        public void Rebase(IReadOnlyList<Listing> listings)
+        /// <param name="companies">How many listings, from the first, are companies. Funds and bonds would count them twice.</param>
+        public void Rebase(IReadOnlyList<Listing> listings, int companies)
         {
             AtClose = Value;
             Highest = Math.Max(Highest, Value);
             _shares.Clear();
             _prices.Clear();
-            foreach (Listing listing in listings)
+            for (int i = 0; i < companies; i++)
             {
-                _shares.Add(listing.Shares);
-                _prices.Add(listing.Last);
+                _shares.Add(listings[i].Shares);
+                _prices.Add(listings[i].Last);
             }
         }
 

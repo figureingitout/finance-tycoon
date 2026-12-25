@@ -1,4 +1,5 @@
 using System;
+using Tycoon.Sim.Assets;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Life;
@@ -11,7 +12,7 @@ namespace Tycoon.Sim.World
     public sealed class WorldSettings
     {
         public WorldSettings(string eraId, string contentVersion, GameDate start, MacroSettings macro, LifeSettings life, TaxRules tax,
-            CompaniesSettings? companies = null)
+            CompaniesSettings? companies = null, AssetsSettings? assets = null)
         {
             EraId = eraId ?? throw new ArgumentNullException(nameof(eraId));
             ContentVersion = contentVersion ?? throw new ArgumentNullException(nameof(contentVersion));
@@ -20,6 +21,7 @@ namespace Tycoon.Sim.World
             Life = life ?? throw new ArgumentNullException(nameof(life));
             Tax = tax ?? throw new ArgumentNullException(nameof(tax));
             Companies = companies;
+            Assets = assets;
         }
 
         public string EraId { get; }
@@ -31,6 +33,9 @@ namespace Tycoon.Sim.World
 
         /// <summary>The listed companies, or null for a world without a stock market.</summary>
         public CompaniesSettings? Companies { get; }
+
+        /// <summary>The funds and bonds, or null for a market of shares only.</summary>
+        public AssetsSettings? Assets { get; }
 
         /// <summary>The same world without a stock market. Long tests of everything else run much faster on it.</summary>
         public WorldSettings WithoutMarket() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax);

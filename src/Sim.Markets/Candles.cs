@@ -141,6 +141,26 @@ namespace Tycoon.Sim.Markets
             }
         }
 
+        /// <summary>Restates all prices after several cheap units became one.</summary>
+        internal void Merge(int parts)
+        {
+            foreach (List<Candle> candles in new[] { _hourly, _daily, _weekly })
+            {
+                for (int i = 0; i < candles.Count; i++)
+                {
+                    Candle c = candles[i];
+                    candles[i] = new Candle(c.Date, c.Hour, checked(c.Open * parts), checked(c.High * parts), checked(c.Low * parts), checked(c.Close * parts), c.Volume / parts);
+                }
+            }
+        }
+
+        internal void Clear()
+        {
+            _hourly.Clear();
+            _daily.Clear();
+            _weekly.Clear();
+        }
+
         public void Sync(StateSync s)
         {
             Sync(s, "hourly", _hourly);

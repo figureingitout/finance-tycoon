@@ -7,7 +7,7 @@ using Tycoon.Sim.Ledger;
 
 namespace Tycoon.Sim.Markets
 {
-    /// <summary>One share traded on the exchange.</summary>
+    /// <summary>One thing traded on the exchange: a company's shares, a fund or a bond.</summary>
     public sealed class Listing
     {
         internal readonly BookSide Buys = new BookSide(true);
@@ -34,6 +34,9 @@ namespace Tycoon.Sim.Markets
 
         /// <summary>Shares borrowed and sold by people betting on a fall.</summary>
         public long Shorted { get; internal set; }
+
+        /// <summary>How many times harder than an ordinary share it swings by design. Loans against it are smaller to match.</summary>
+        public int Weight { get; internal set; } = 1;
         public CandleSeries Candles { get; } = new CandleSeries();
 
         public int BuyOrders => Buys.Count;
@@ -51,6 +54,7 @@ namespace Tycoon.Sim.Markets
             VolumeToday = s.Value("volume_today", VolumeToday);
             Shares = s.Value("shares", Shares);
             Shorted = s.Value("shorted", Shorted);
+            Weight = s.Value("weight", Weight);
             Buys.Sync(s, "buys");
             Sells.Sync(s, "sells");
             s.Group("candles", Candles.Sync);
@@ -138,10 +142,10 @@ namespace Tycoon.Sim.Markets
         public static Money Cost(long price, long shares) => Money.FromCents(checked(price / Tick * shares));
         public static long RoundPrice(long price) => Math.Max(Tick, (price + Tick / 2) / Tick * Tick);
 
-        public int AddListing(long price, long normalVolume)
+        public int AddListing(long price, long normalVolume, int weight = 1)
         {
             price = RoundPrice(price);
-            _listings.Add(new Listing { Last = price, PreviousClose = price, Steady = price, Average = price, NormalVolume = Math.Max(1, normalVolume) });
+            _listings.Add(new Listing { Last = price, PreviousClose = price, Steady = price, Average = price, NormalVolume = Math.Max(1, normalVolume), Weight = weight });
             foreach (Trader trader in _traders) Array.Resize(ref trader.Shares, _listings.Count);
             return _listings.Count - 1;
         }
@@ -173,6 +177,17 @@ namespace Tycoon.Sim.Markets
             if (shares <= 0 || shares > _traders[trader].Shares[listing]) throw new ArgumentOutOfRangeException(nameof(shares));
             _traders[trader].Shares[listing] -= shares;
             _listings[listing].Shares -= shares;
+        }
+
+        /// <summary>Makes new units of a fund for a trader, or takes units back if the number is below zero. The caller moves the money.</summary>
+        public void Create(int listing, int trader, long units)
+        {
+            Listing book = _listings[listing];
+            long[] held = _traders[trader].Shares;
+            if (book.Shares + units <= 0) throw new ArgumentOutOfRangeException(nameof(units));
+            book.Shorted += ShortChange(held[listing], units);
+            held[listing] += units;
+            book.Shares += units;
         }
 
         public Money CashOf(int trader) => _ledger.Get(_traders[trader].Cash).Balance;
@@ -327,9 +342,17 @@ namespace Tycoon.Sim.Markets
         /// </summary>
         public void Open()
         {
-            for (int i = 0; i < _listings.Count; i++) Auction(i, _listings[i]);
-            _open = true;
+            OpenPart(0, _listings.Count);
+            FinishOpening();
         }
+
+        /// <summary>Holds the auction for some listings, so that funds can open after the shares they are made of.</summary>
+        public void OpenPart(int first, int count)
+        {
+            for (int i = first; i < first + count; i++) Auction(i, _listings[i]);
+        }
+
+        public void FinishOpening() => _open = true;
 
         private void Auction(int index, Listing book)
         {
@@ -458,13 +481,86 @@ namespace Tycoon.Sim.Markets
             return total;
         }
 
+        /// <summary>
+        /// Pays a bond back. Every holder gets the money, everyone who is short pays it, and all positions and orders are
+        /// gone. The same listing can then be used for the next bond.
+        /// </summary>
+        /// <param name="settled">Tells the caller what each reported trader held and got, before the money moves.</param>
+        public void Redeem(int listing, AccountId issuer, long perUnit, Action<int, long, Money> settled)
+        {
+            Listing book = _listings[listing];
+            DropOrders(book);
+            for (int i = 0; i < _traders.Count; i++)
+            {
+                Trader trader = _traders[i];
+                long held = trader.Shares[listing];
+                if (held == 0) continue;
+                Money amount = Cost(perUnit, Math.Abs(held));
+                if (i >= ReportFrom) settled(i, held, amount);
+                if (held > 0) _ledger.Transfer(issuer, trader.Cash, amount);
+                else _ledger.Transfer(trader.Cash, issuer, amount);
+                trader.Shares[listing] = 0;
+            }
+            book.Shares = book.Shorted = book.VolumeToday = 0;
+        }
+
+        /// <summary>Puts a new bond on a listing that was paid back.</summary>
+        public void Reissue(int listing, long price)
+        {
+            Listing book = _listings[listing];
+            if (book.Shares != 0) throw new InvalidOperationException("The old bond is still held.");
+            book.Last = book.PreviousClose = book.Steady = book.Average = RoundPrice(price);
+            book.Candles.Clear();
+            book.Candles.Add(_today, _hour, book.Last, 0);
+        }
+
+        private static void DropOrders(Listing book)
+        {
+            while (book.Buys.Count > 0) book.Buys.RemoveFirst();
+            while (book.Sells.Count > 0) book.Sells.RemoveFirst();
+        }
+
+        /// <summary>
+        /// Turns several cheap units into one. Whatever does not make a whole new one is bought back at the last price.
+        /// </summary>
+        /// <param name="leftover">Tells the caller how many old units a reported trader is paid for, below zero if they were short.</param>
+        public void Merge(int listing, int parts, AccountId source, Action<int, long, Money> leftover)
+        {
+            Listing book = _listings[listing];
+            DropOrders(book);
+            long total = 0, shorted = 0;
+            for (int i = 0; i < _traders.Count; i++)
+            {
+                Trader trader = _traders[i];
+                long held = trader.Shares[listing], extra = held % parts;
+                if (extra != 0)
+                {
+                    Money amount = Cost(book.Last, Math.Abs(extra));
+                    if (i >= ReportFrom) leftover(i, extra, amount);
+                    if (extra > 0) _ledger.Transfer(source, trader.Cash, amount);
+                    else _ledger.Transfer(trader.Cash, source, amount);
+                }
+                trader.Shares[listing] = held / parts;
+                total += trader.Shares[listing];
+                shorted += Math.Max(0, -trader.Shares[listing]);
+            }
+            book.Shares = total;
+            book.Shorted = shorted;
+            book.NormalVolume = Math.Max(1, book.NormalVolume / parts);
+            book.VolumeToday /= parts;
+            book.Last *= parts;
+            book.PreviousClose *= parts;
+            book.Steady *= parts;
+            book.Average *= parts;
+            book.Candles.Merge(parts);
+        }
+
         /// <summary>Turns each share into several. Every holding keeps its value. Waiting orders are withdrawn.</summary>
         public void Split(int listing, int parts)
         {
             Listing book = _listings[listing];
             foreach (Trader trader in _traders) trader.Shares[listing] = checked(trader.Shares[listing] * parts);
-            while (book.Buys.Count > 0) book.Buys.RemoveFirst();
-            while (book.Sells.Count > 0) book.Sells.RemoveFirst();
+            DropOrders(book);
             book.Shares = checked(book.Shares * parts);
             book.Shorted *= parts;
             book.NormalVolume *= parts;

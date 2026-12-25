@@ -221,6 +221,9 @@ namespace Tycoon.Sim.Markets
 
         /// <summary>Everything was sold and this much is still owed to the broker.</summary>
         Shortfall = 11,
+
+        /// <summary>A bond ended and was paid back. Below zero when the player was short.</summary>
+        Repaid = 12,
     }
 
     /// <summary>Something the rest of the game must hear about, such as a gain to tax.</summary>

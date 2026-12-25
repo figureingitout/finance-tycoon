@@ -195,6 +195,25 @@ namespace Tycoon.Content
             return InRange(token, field, value.Value, low, high) ? (int)value.Value : low;
         }
 
+        /// <summary>A list of at least one text.</summary>
+        public List<string> Texts(string field)
+        {
+            var texts = new List<string>();
+            JToken? token = Take(field);
+            if (token == null) return texts;
+            if (!(token is JArray array) || array.Count == 0)
+            {
+                Report(token, field, "must be a list in [ ] with at least one text");
+                return texts;
+            }
+            foreach (JToken item in array)
+            {
+                if (item.Type == JTokenType.String) texts.Add(item.Value<string>()!);
+                else Report(item, field, "must hold only text in quotes");
+            }
+            return texts;
+        }
+
         /// <summary>A list of whole numbers, each larger than the one before.</summary>
         public List<int> WholeNumbers(string field, int fewest, int most, int low, int high)
         {

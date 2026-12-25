@@ -1,0 +1,41 @@
+{
+  "gold_swing": 0.14,
+  "funds": [
+    {"id": "whole_market_fund", "name": "Whole Market Fund", "ticker": "WHLMK", "about": "Owns a small part of every company on the exchange, larger companies more than smaller ones.", "kind": "shares", "fee": 0.0003, "price": 250, "units": 2000000000},
+    {"id": "big_30_fund", "name": "Big 30 Fund", "ticker": "BIGTH", "about": "Owns the 30 largest companies, larger ones more than smaller ones.", "kind": "shares", "largest": 30, "most_in_one": 0.25, "news": true, "fee": 0.0005, "price": 400, "units": 1250000000},
+    {"id": "growth_20_fund", "name": "Growth 20 Fund", "ticker": "GRWTY", "about": "Owns the 20 largest companies in technology, communication and shopping. It moves more than the whole market.", "kind": "shares", "sectors": ["technology", "communication", "consumer_discretionary"], "largest": 20, "most_in_one": 0.25, "news": true, "fee": 0.002, "price": 320, "units": 800000000},
+    {"id": "technology_fund", "name": "Technology Sector Fund", "ticker": "TECSF", "about": "Owns the technology companies on the exchange.", "kind": "shares", "sectors": ["technology"], "most_in_one": 0.25, "fee": 0.001, "price": 180, "units": 350000000},
+    {"id": "financials_fund", "name": "Financials Sector Fund", "ticker": "FINSF", "about": "Owns the banks, insurers and other money companies on the exchange.", "kind": "shares", "sectors": ["financials"], "most_in_one": 0.25, "fee": 0.001, "price": 60, "units": 700000000},
+    {"id": "health_care_fund", "name": "Health Care Sector Fund", "ticker": "HLTSF", "about": "Owns the health care companies on the exchange.", "kind": "shares", "sectors": ["health_care"], "most_in_one": 0.25, "fee": 0.001, "price": 140, "units": 250000000},
+    {"id": "industrials_fund", "name": "Industrials Sector Fund", "ticker": "INDSF", "about": "Owns the makers, builders and carriers on the exchange.", "kind": "shares", "sectors": ["industrials"], "most_in_one": 0.25, "fee": 0.001, "price": 110, "units": 250000000},
+    {"id": "everyday_goods_fund", "name": "Everyday Goods Sector Fund", "ticker": "EVDSF", "about": "Owns the companies that sell food and other things people buy every week.", "kind": "shares", "sectors": ["consumer_staples"], "most_in_one": 0.25, "fee": 0.001, "price": 80, "units": 250000000},
+    {"id": "government_bond_fund", "name": "Government Bond Fund", "ticker": "GVBDF", "about": "Owns many government bonds. It pays interest every quarter, and its price moves far less than shares.", "kind": "government_bonds", "reach": 6, "fee": 0.0003, "price": 100, "units": 2500000000},
+    {"id": "company_bond_fund", "name": "Company Bond Fund", "ticker": "CMBDF", "about": "Owns bonds of many companies. It pays more than government bonds, because some companies may not pay everything back.", "kind": "company_bonds", "reach": 6, "fee": 0.0005, "price": 100, "units": 1200000000},
+    {"id": "gold_fund", "name": "Gold Fund", "ticker": "GOLDF", "about": "Owns gold in a vault. Gold pays nothing, but it often does well when people worry or prices rise fast.", "kind": "gold", "fee": 0.0025, "price": 240, "units": 500000000},
+    {"id": "big_30_double", "name": "Big 30 Double Daily", "ticker": "BTHDD", "about": "Moves twice as far as the Big 30 each day, up or down. Over longer times it can lose money even when the Big 30 does not.", "kind": "shares", "largest": 30, "most_in_one": 0.25, "multiple": 2, "fee": 0.009, "price": 90, "units": 120000000},
+    {"id": "growth_20_triple", "name": "Growth 20 Triple Daily", "ticker": "GTWTD", "about": "Moves three times as far as the Growth 20 each day, up or down. A bad month can take most of your money.", "kind": "shares", "sectors": ["technology", "communication", "consumer_discretionary"], "largest": 20, "most_in_one": 0.25, "multiple": 3, "fee": 0.0095, "price": 75, "units": 250000000},
+    {"id": "big_30_inverse", "name": "Big 30 Inverse Daily", "ticker": "BTHID", "about": "Moves the opposite way from the Big 30 each day. It is meant for short bets that prices will fall.", "kind": "shares", "largest": 30, "most_in_one": 0.25, "multiple": -1, "fee": 0.009, "price": 30, "units": 80000000}
+  ],
+  "bonds": [
+    {"id": "government_2_a", "name": "2-year government bond A", "ticker": "GV2A", "years": 2, "months_old": 4, "amount": 260000000000},
+    {"id": "government_2_b", "name": "2-year government bond B", "ticker": "GV2B", "years": 2, "months_old": 16, "amount": 260000000000},
+    {"id": "government_5_a", "name": "5-year government bond A", "ticker": "GV5A", "years": 5, "months_old": 10, "amount": 240000000000},
+    {"id": "government_5_b", "name": "5-year government bond B", "ticker": "GV5B", "years": 5, "months_old": 40, "amount": 240000000000},
+    {"id": "government_10_a", "name": "10-year government bond A", "ticker": "GV10A", "years": 10, "months_old": 8, "amount": 220000000000},
+    {"id": "government_10_b", "name": "10-year government bond B", "ticker": "GV10B", "years": 10, "months_old": 66, "amount": 220000000000},
+    {"id": "government_30_a", "name": "30-year government bond A", "ticker": "GV30A", "years": 30, "months_old": 14, "amount": 180000000000},
+    {"id": "government_30_b", "name": "30-year government bond B", "ticker": "GV30B", "years": 30, "months_old": 130, "amount": 180000000000},
+    {"id": "peach_bond", "name": "Peach bond", "ticker": "PECHB", "issuer": "peach", "years": 7, "months_old": 15, "amount": 6000000000},
+    {"id": "wallaby_bond", "name": "Wallaby Mart bond", "ticker": "WLBYB", "issuer": "wallaby", "years": 10, "months_old": 30, "amount": 5000000000},
+    {"id": "hartwick_bond", "name": "Hartwick Morrow bond", "ticker": "HMBKB", "issuer": "hartwick", "years": 5, "months_old": 20, "amount": 6000000000},
+    {"id": "bellwire_bond", "name": "Bellwire bond", "ticker": "BLWRB", "issuer": "bellwire", "years": 10, "months_old": 45, "amount": 7000000000},
+    {"id": "halewright_bond", "name": "Halewright Pharma bond", "ticker": "HLWRB", "issuer": "halewright", "years": 7, "months_old": 40, "amount": 3000000000},
+    {"id": "sunspan_bond", "name": "Sunspan Energy bond", "ticker": "SNSPB", "issuer": "sunspan", "years": 20, "months_old": 50, "amount": 4000000000},
+    {"id": "fleetmark_bond", "name": "Fleetmark Athletics bond", "ticker": "FLMKB", "issuer": "fleetmark", "years": 5, "months_old": 33, "amount": 1500000000},
+    {"id": "stormgull_bond", "name": "Stormgull Aerospace bond", "ticker": "SGLLB", "issuer": "stormgull", "years": 7, "months_old": 26, "amount": 2000000000},
+    {"id": "zephyrline_bond", "name": "Zephyrline Airways bond", "ticker": "ZPHLB", "issuer": "zephyrline", "years": 5, "months_old": 14, "amount": 1200000000},
+    {"id": "tidewell_bond", "name": "Tidewell Shipping bond", "ticker": "TDWLB", "issuer": "tidewell", "years": 5, "months_old": 28, "amount": 800000000},
+    {"id": "vantree_bond", "name": "Vantree Hotels bond", "ticker": "VNTEB", "issuer": "vantree", "years": 7, "months_old": 38, "amount": 900000000},
+    {"id": "quillstone_bond", "name": "Quillstone Media bond", "ticker": "QLSTB", "issuer": "quillstone", "years": 5, "months_old": 9, "amount": 300000000}
+  ]
+}

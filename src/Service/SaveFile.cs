@@ -343,6 +343,10 @@ namespace Tycoon.Service
                 account["spread"] = Fix.Ratio(2, 100).Raw;
                 account["closes_all"] = 0;
             }
+
+            // Funds and bonds are listed when the game opens.
+            foreach (JToken listing in CommandLog.Need((JObject)state["market"]!["exchange"]!, "listings")) listing["weight"] = 1;
+            state["market"]!["assets"] = new JObject { ["open"] = 0 };
         }
 
         public static void Run(int from, JObject header, JObject body) => Run(Steps, from, header, body);
