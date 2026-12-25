@@ -371,6 +371,7 @@ namespace Tycoon.Screens.Layout
             View value = Text(item.Value, Sized(16), Ink.Text, 600);
             value.Align = Place.Center;
             value.MinWidth = Sized(54);
+            value.Margin = new Edges(0, 6, 0, 6);
             var control = new View { Row = true, Across = Place.Center }.Add(Round(item.Less, "\u2212"), value, Round(item.More, "+"));
             return new View { Row = !_stacked, Across = _stacked ? Place.Start : Place.Center, Padding = Edges.Of(9, 0), LineBottom = moreRows, Line = Ink.Grid }
                 .Add(_stacked ? Loosen(words) : words, control);

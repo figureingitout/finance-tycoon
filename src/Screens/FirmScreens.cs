@@ -462,14 +462,14 @@ namespace Tycoon.Screens
             }
             page.Subtitle = "Quarter " + q.Quarter + " of " + q.Year;
             page.Heading("Sales and profit");
-            page.Add("profit", new FiguresItem().Add("Sales", Words.Money(q.Sales), _kit.Term("sales")).Add("Costs", Words.Money(q.Costs)).Add("Interest", Words.Money(q.Interest)).Add("Tax", Words.Money(q.Tax)).Add("Profit", Words.Money(q.Profit), _kit.Term("profit"), Words.ToneOf(q.Profit)).Add("Busy", Words.Percent(q.Busy, "0"), _kit.Term("busy")));
+            page.Add("profit", new FiguresItem().Add("Sales", Words.Money(q.Sales), _kit.Term("sales")).Add("Costs", Words.Money(q.Costs)).Add("Interest", Words.Money(q.Interest)).Add("Tax", Words.Money(q.Tax)).Add(q.Profit < Money.Zero ? "Loss" : "Profit", Words.Money(Words.Size(q.Profit)), _kit.Term("profit"), Words.ToneOf(q.Profit)).Add("Busy", Words.Percent(q.Busy, "0"), _kit.Term("busy")));
             page.Heading("Where the sales went");
             var costs = page.Add("costs", new FiguresItem().Add("Materials", Words.Money(q.Goods)).Add("Other wares and parts", Words.Money(q.OtherMaterials)).Add("Wages", Words.Money(q.Wages)).Add("Manager", Words.Money(q.Manager)).Add("Rent and energy", Words.Money(q.Rent))
                 .Add("Marketing", Words.Money(q.Marketing)).Add("Improving the product", Words.Money(q.Research)).Add("Wear and tear", Words.Money(q.Wear), _kit.Term("wear")));
             if (q.OneTime != Money.Zero) costs.Add("One-time losses", Words.Money(q.OneTime));
             page.Heading("Cash");
             page.Add("cash", new FiguresItem().Add("Put into the store", Words.Money(q.AddedStock)).Add("Spent on sites and machines", Words.Money(q.Invested)).Add("Borrowed, less paid back", Words.Money(q.Borrowed))
-                .Add("Put in by you", Words.Money(q.PaidIn)).Add("Paid out to you", Words.Money(q.PaidOut)).Add("Change in cash", Words.Money(q.CashChange), null, Words.ToneOf(q.CashChange)));
+                .Add("Put in by you", Words.Money(q.PaidIn)).Add("Paid out to you", Words.Money(q.PaidOut)).Add("Change in cash", Words.Money(Words.Size(q.CashChange)), null, Words.ToneOf(q.CashChange)));
             page.Heading("What it has and owes");
             page.Add("balance", new FiguresItem().Add("Cash", Words.Money(q.Cash)).Add("Materials", Words.Money(q.Stock)).Add("Sites and machines", Words.Money(q.Property)).Add("Loan", Words.Money(q.Debt)).Add("Unpaid bills", Words.Money(q.Bills)).Add("Left for the owner", Words.Money(q.Equity)));
         }

@@ -39,3 +39,13 @@ All sixty companies are fictional, with made-up names. To give them believable p
 Everything else about them is a design choice: how costs split into materials, wages, research and selling, and their cash, debt, property, growth, risk and dividends. From the first day of a game each company goes its own way.
 
 `share_premium`, the extra yearly return people want for owning shares, is 4.2%. It was set so that shares cost a normal multiple of profit at the start.
+
+## Goods, in `goods.json`
+
+The forty goods, their recipes, four regions, starting prices, yearly sales, stores, price swings and freight costs are design choices. Prices and sales were chosen by judgment to look believable for a large modern economy, not copied from a price list. A good's group decides which trouble can hit it. Prices then move with supply, demand and the cost of the goods it is made from, and a foreign importer or buyer steps in when a region runs short or has too much.
+
+## Private businesses, in `businesses.json`
+
+The kinds of business, their costs, sizes, prices, name parts and limits are design choices. They were tuned with the mass-simulation runner (`tycoon firms`), so that a well-run business earns more than a neglected one and quick buying and selling does not beat running one. The names are made up from word lists.
+
+The choice between the business paying tax on its profit and the owner paying it as personal income copies the US idea of C and S corporations, much simplified. Money the owner put in comes back free of tax, and the rest is taxed as a dividend.
