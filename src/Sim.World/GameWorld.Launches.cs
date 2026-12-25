@@ -331,6 +331,7 @@ namespace Tycoon.Sim.World
             if (Today.DayNumber - firm.OwnedSince.DayNumber < DaysOwned) return "Investors want to see two years with the same owner. That is on " + firm.OwnedSince.AddDays(DaysOwned).Words + ".";
             if (firm.Reports.Count < 4 || firm.LastYear(q => q.Profit) <= Money.Zero) return "Investors want to see a profit over the last four quarters.";
             if (firm.Bills > Money.Zero) return "Pay the bills of the business first.";
+            if (firm.Emergency > Money.Zero) return "Repay the loan from the Central Bank first.";
             if (Today < firm.LaunchFrom) return "The last try is not long ago. The bank will help again from " + firm.LaunchFrom.Words + ".";
             return Broker.AccountOf(firm.Owner!.Value) == null ? "Open a brokerage account first. Your shares go there." : null;
         }

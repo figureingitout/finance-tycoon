@@ -36,17 +36,6 @@ namespace Tycoon.Sim.World
             SyncLaunches(s);
         }
 
-        /// <summary>A smaller company that cannot pay its lenders is bankrupt. Its shares trade for a last week.</summary>
-        private void BeginToFail(Company company)
-        {
-            GameDate ends = Today.AddDays(DaysToEnd).NextWorkday();
-            Companies.BeginToFail(company, ends);
-            _assets?.DropCompany(company.Listing);
-            _companyNews.Add(new CompanyNews(company.Listing, CompanyNewsKind.Failing, -Fix.One));
-            if (PlayerHolds(company.Listing))
-                Tell(Player, NoticeKind.Urgent, company.Settings.Name + " is bankrupt. Its shares can be sold until " + ends.Words + ". After that they are worth nothing.", NoticeTopic.Orders, Money.Zero, company.Listing);
-        }
-
         private bool PlayerHolds(int listing) => PlayerBroker != null && Broker.SharesOf(PlayerBroker, listing) != 0;
 
         /// <summary>Now and then a large company buys a small one in the same line of business, for clearly more than its price.</summary>
@@ -69,7 +58,7 @@ namespace Tycoon.Sim.World
         }
 
         private bool CanBeBought(Company company) =>
-            company.State == CompanyState.Listed && company.Boss < 0 && company.OfferPrice == 0 && Companies.IsSmall(company) && !company.IsHot && !(_assets?.HasBonds(company.Listing) ?? false);
+            company.State == CompanyState.Listed && !company.PaysNothingOut && company.Boss < 0 && company.OfferPrice == 0 && Companies.IsSmall(company) && !company.IsHot && !(_assets?.HasBonds(company.Listing) ?? false);
 
         /// <summary>A company at least eight times as large. One in the same sector if there is one, picked at random.</summary>
         private Company? BuyerFor(Company company)
@@ -96,13 +85,13 @@ namespace Tycoon.Sim.World
             {
                 Company company = Companies.Companies[i];
                 if (Today < company.Ends) continue;
-                if (company.State == CompanyState.Failing) EndShares(company, CompanyState.Failed, 0, OutsideAccount);
+                if (company.State == CompanyState.Failing) CloseCompany(company);
                 else if (company.State == CompanyState.BeingBought)
                 {
-                    Company buyer = Companies.At(company.Buyer)!;
-                    bool pays = buyer.State == CompanyState.Listed;
-                    if (pays) Companies.TakeIn(buyer, company, Markets.Exchange.Cost(company.PaidPerShare, company.Shares));
-                    EndShares(company, CompanyState.Bought, company.PaidPerShare, pays ? buyer.Account : OutsideAccount);
+                    Company? buyer = Companies.At(company.Buyer);
+                    bool pays = buyer != null && buyer.State == CompanyState.Listed;
+                    if (pays) Companies.TakeIn(buyer!, company, Markets.Exchange.Cost(company.PaidPerShare, company.Shares));
+                    EndShares(company, CompanyState.Bought, company.PaidPerShare, pays ? buyer!.Account : OutsideAccount);
                 }
             }
         }

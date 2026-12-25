@@ -100,6 +100,9 @@ namespace Tycoon.Sim.Life
         /// <summary>What a lender adds to the base rate. Good negotiators get a few percent off that part.</summary>
         private Fix SpreadFor(Person person, Fix spread) => spread * (Fix.One - person.Skills.Negotiation * SkillDiscount);
 
+        /// <summary>What lenders add for a person's credit score, after talking.</summary>
+        public Fix LoanSpreadOf(Person person, GameDate today) => SpreadFor(person, _settings.Credit.Of(ScoreOf(person, today).Band).LoanSpread);
+
         public CreditOffer OfferFor(Person person, LoanProduct product, int months, GameDate today)
         {
             CreditScore score = ScoreOf(person, today);

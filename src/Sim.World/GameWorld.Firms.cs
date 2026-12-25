@@ -126,6 +126,8 @@ namespace Tycoon.Sim.World
                 }
             }
             Firms.Events.Clear();
+            foreach ((int number, Money paid) in Firms.Settled) SettleWithReserve(BorrowerKind.Firm, number, OutsideAccount, paid);
+            Firms.Settled.Clear();
             foreach (Person person in _life.People) CountHours(person);
         }
 
@@ -215,6 +217,7 @@ namespace Tycoon.Sim.World
                         return FirmOutcome.NotAvailable;
                     }
                     return Firms.Borrow(firm, c.Amount, c.Guaranteed, out message);
+                case AskReserveForFirm c: return BorrowFromReserve(firm, c.Amount, out message);
                 case RepayFirmLoan c: return Firms.Repay(firm, c.Amount, out message);
                 case SignContract c: return Firms.Sign(firm, Goods.Settings.Find(c.Good), c.Months, c.Share, Today, out message);
                 case StockUp c: return Firms.StockUp(firm, Goods.Settings.Find(c.Good), c.Days, out message);

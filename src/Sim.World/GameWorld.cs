@@ -74,7 +74,7 @@ namespace Tycoon.Sim.World
     public sealed partial class GameWorld
     {
         /// <summary>Raise this whenever a change to the engine changes results. Replays only match within a version.</summary>
-        public const int EngineVersion = 9;
+        public const int EngineVersion = 10;
 
         private const int TaxHour = 5;
         private static readonly Fix LargestShock = Fix.Ratio(20, 100);
@@ -127,6 +127,7 @@ namespace Tycoon.Sim.World
             if (settings.Firms != null && settings.Goods != null) OpenFirms(settings.Firms);
             if (settings.Companies != null) OpenMarket(settings.Companies);
             if (settings.Map != null) OpenEstate(settings.Map);
+            OpenReserve();
         }
 
         /// <summary>Rebuilds a world from a save. The log is checked against its own chain of fingerprints.</summary>
@@ -160,6 +161,7 @@ namespace Tycoon.Sim.World
             s.Group("storage", SyncStorage);
             s.Group("market", SyncMarket);
             s.Group("estate", SyncEstate);
+            s.Group("reserve", SyncReserve);
         }
 
         public ulong Seed { get; }
@@ -205,6 +207,7 @@ namespace Tycoon.Sim.World
             // Tax first, so that a year is closed before anyone earns in the next one.
             if (_clock.Hour == TaxHour) _taxes.StepDay(_clock.Today, _macro.BaseRate, _macro.PriceLevel, _notices);
             _life.Step(_clock, _notices);
+            StepReserve();
             StepMarket();
             FinishBankruptcies();
             AnnounceNotices();
@@ -293,6 +296,7 @@ namespace Tycoon.Sim.World
                 HashOf("storage", h => SyncStorage(new HashSync(h))),
                 HashOf("market", h => SyncMarket(new HashSync(h))),
                 HashOf("estate", h => SyncEstate(new HashSync(h))),
+                HashOf("reserve", h => SyncReserve(new HashSync(h))),
                 HashOf("commands", h =>
                 {
                     h.Write((long)_log.Count);

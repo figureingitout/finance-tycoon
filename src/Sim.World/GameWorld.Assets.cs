@@ -98,9 +98,7 @@ namespace Tycoon.Sim.World
             if (!weekday) return;
             foreach (Company company in Companies.Companies)
             {
-                if (company.Rating != CreditRating.D || company.State != CompanyState.Listed) continue;
-                if (Companies.IsSmall(company) && !Assets.HasBonds(company.Listing)) BeginToFail(company);
-                else MissPayment(company);
+                if (company.Rating == CreditRating.D && company.State == CompanyState.Listed && !company.InCourt) CannotPay(company);
             }
             foreach (Fund fund in _assets.Funds)
             {
@@ -139,16 +137,15 @@ namespace Tycoon.Sim.World
             _assetTraders!.BuyNew(bond);
         }
 
-        /// <summary>A company cannot pay its lenders. They settle for part of the money, and the company carries on.</summary>
-        private void MissPayment(Company company)
+        /// <summary>A company's lenders get part of their money, and so does everyone who holds its bonds.</summary>
+        private void SettleBonds(Company company, Fix part)
         {
-            Companies.AgreeOnLess(company, Fix.One - AssetEngine.PaidInDefault);
-            Assets.RecordDefault();
-            foreach (Bond bond in Assets.Bonds)
+            if (_assets == null) return;
+            _assets.RecordDefault();
+            foreach (Bond bond in _assets.Bonds)
             {
-                if (bond.Issuer == company.Listing) PayBack(bond, WideMath.MulDiv(Bond.Face, AssetEngine.PaidInDefault.Raw, Fix.Scale));
+                if (bond.Issuer == company.Listing) PayBack(bond, WideMath.MulDiv(Bond.Face, part.Raw, Fix.Scale));
             }
-            _companyNews.Add(new CompanyNews(company.Listing, CompanyNewsKind.MissedPayment, AssetEngine.PaidInDefault - Fix.One));
         }
 
         /// <summary>Splits units that became dear and merges ones that became too cheap.</summary>

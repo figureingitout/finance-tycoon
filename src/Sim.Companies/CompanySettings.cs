@@ -89,6 +89,9 @@ namespace Tycoon.Sim.Companies
         /// <summary>The share of normal profit paid out as dividends.</summary>
         public Fix Payout;
 
+        /// <summary>One that can be given another name without changing the era pack.</summary>
+        internal CompanySettings Copy() => (CompanySettings)MemberwiseClone();
+
         /// <summary>The same with the ID, for a company that is not listed yet.</summary>
         public void SyncAll(StateSync s)
         {

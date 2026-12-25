@@ -157,7 +157,11 @@ namespace Tycoon.Sim.Firms
                 Firm firm = _firms[i];
                 if (today.Day == 1 && (today.Month - 1) % 3 == 0 && firm.CouldMake > 0) CloseQuarter(firm, today.AddDays(-1));
                 Work(firm, today, _macro.PublicGap);
-                if (today.Day == 1) PayLoan(firm, today);
+                if (today.Day == 1)
+                {
+                    PayEmergency(firm, today);
+                    PayLoan(firm, today);
+                }
                 PayBills(firm, today);
                 if (firm.Bills > Money.Zero && today.DayNumber - firm.BillsSince.DayNumber >= DaysUntilClosed) Fail(firm, today);
             }
@@ -237,7 +241,7 @@ namespace Tycoon.Sim.Firms
             Money manager = firm.RunByOwner ? Money.Zero : PerDay(ManagerPay(firm, firm.Skill));
             Money rent = PerDay(busySales * (kind.Rent * waste)) + ExtraRoom(firm);
             Money marketing = sales * plan.Marketing, research = sales * plan.Research;
-            Money interest = PerDay(firm.Debt * firm.DebtRate);
+            Money interest = PerDay(firm.Debt * firm.DebtRate + firm.Emergency * firm.EmergencyRate);
             Money wear = PerDay(firm.Property) * Fix.Ratio(1, kind.EquipmentYears);
             Money repairs = PerDay(SiteCostNow(kind) * Fix.FromInt(firm.Sites)) * Fix.Ratio(1, kind.EquipmentYears);
             q.Sales += sales;
@@ -437,7 +441,7 @@ namespace Tycoon.Sim.Firms
 
             Events.Add(new FirmEvent(firm, FirmEventKind.QuarterClosed, q.Profit));
             Money payout = Money.Min(q.Profit * firm.Plan.Payout, CashOf(firm) - DailyCosts(firm) * Fix.FromInt(15));
-            if (payout > Money.Zero && firm.Bills == Money.Zero) PayOwner(firm, payout);
+            if (payout > Money.Zero && firm.Bills == Money.Zero && firm.Emergency == Money.Zero) PayOwner(firm, payout);
             if (firm.Owner != null && !firm.Automatic && ++firm.QuietQuarters >= 4)
             {
                 firm.Automatic = true;
@@ -471,7 +475,7 @@ namespace Tycoon.Sim.Firms
             q.Cash = CashOf(firm);
             q.Stock = firm.StockValue;
             q.Property = firm.Property;
-            q.Debt = firm.Debt;
+            q.Debt = firm.Debt + firm.Emergency;
             q.Bills = firm.Bills;
         }
 
@@ -546,6 +550,7 @@ namespace Tycoon.Sim.Firms
         private void Close(Firm firm, GameDate today, Fix stockWorth, Fix propertyWorth, FirmEventKind why)
         {
             Receive(firm, firm.StockValue * stockWorth + firm.Property * propertyWorth);
+            SettleEmergency(firm);
             Money cash = CashOf(firm);
             Money bills = Money.Min(cash, firm.Bills);
             Money debt = Money.Min(cash - bills, firm.Debt);
@@ -554,6 +559,7 @@ namespace Tycoon.Sim.Firms
             if (left > Money.Zero) _ledger.Transfer(firm.Account, firm.Owner == null ? _outside : firm.OwnerAccount, left);
             Events.Add(new FirmEvent(firm, why, left - owed, left - Basis(firm)));
             _laidOff += Math.Max(0, firm.StaffCounted);
+            LeaveJobs(firm, true, today);
             Remove(firm);
         }
 
@@ -564,7 +570,7 @@ namespace Tycoon.Sim.Firms
             {
                 if (_goods.Sent[i].Firm == firm.Number) _goods.TakeOff(_goods.Sent[i]);
             }
-            LeaveJobs(firm);
+            LeaveJobs(firm, false, default);
             _firms.Remove(firm);
         }
 

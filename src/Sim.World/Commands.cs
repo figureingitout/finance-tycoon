@@ -95,6 +95,8 @@ namespace Tycoon.Sim.World
                 case "use_lot": return new UseLot(0, 0);
                 case "order_building": return new OrderBuilding(0, 0);
                 case "choose_builder": return new ChooseBuilder(0, 0);
+                case "ask_reserve_for_firm": return new AskReserveForFirm(0, default);
+                case "ask_reserve_for_lot": return new AskReserveForLot(0, default);
                 case "bid_for_job": return new BidForJob(0, 0, default);
                 case "set_job_margin": return new SetJobMargin(0, default);
                 default: return null;

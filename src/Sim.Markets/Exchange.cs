@@ -162,11 +162,15 @@ namespace Tycoon.Sim.Markets
         /// <summary>One trader acts for every company that buys back its own shares, each time with that company's money.</summary>
         public void SetCash(int trader, AccountId cash) => _traders[trader].Cash = cash;
 
+        /// <summary>A trader that only holds shares for a while and does not trade like the others, or -1.</summary>
+        public int Keeper = -1;
+
         /// <summary>Shares that players do not hold. AI traders share out these among themselves, and do not try to win back the rest.</summary>
         public long SharesAround(int listing)
         {
             long shares = _listings[listing].Shares;
             for (int i = ReportFrom; i < _traders.Count; i++) shares -= Math.Max(0, _traders[i].Shares[listing]);
+            if (Keeper >= 0 && Keeper < ReportFrom) shares -= _traders[Keeper].Shares[listing];
             return shares;
         }
 
@@ -191,13 +195,13 @@ namespace Tycoon.Sim.Markets
             for (int t = 0; t < ReportFrom && t < _traders.Count; t++)
             {
                 CancelAll(listing, t);
-                all += Math.Max(0, _traders[t].Shares[listing]);
+                if (t != Keeper) all += Math.Max(0, _traders[t].Shares[listing]);
             }
             if (shares <= 0 || shares > all) throw new ArgumentOutOfRangeException(nameof(shares));
             for (int t = 0; t < ReportFrom && t < _traders.Count; t++)
             {
                 long part = WideMath.MulDiv(Math.Max(0, _traders[t].Shares[listing]), shares, all);
-                if (part == 0) continue;
+                if (part == 0 || t == Keeper) continue;
                 if (_ledger.Transfer(_traders[buyer].Cash, _traders[t].Cash, Cost(price, part)) != TransferOutcome.Done) throw new InvalidOperationException("The shares could not be paid for.");
                 _traders[t].Shares[listing] -= part;
                 bought += part;

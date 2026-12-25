@@ -433,6 +433,7 @@ namespace Tycoon.Sim.Companies
         /// </summary>
         private long ValueNow(Company c, GameDate today)
         {
+            if (c.InCourt) return c.CourtValue;
             CompanySettings s = c.Settings;
             Fix wanted = _macro.Yield10Year + s.Beta * (_settings.SharePremium + _macro.CreditSpread - _macro.NormalCreditSpread);
             Fix spread = Fix.Clamp(wanted - _macro.PotentialGrowth - _macro.PublicInflation, NarrowestSpread, WidestSpread);
@@ -442,7 +443,7 @@ namespace Tycoon.Sim.Companies
             Fix passing = s.Cyclicality * _macro.PublicGap * lasting * Fix.FromInt(2);
             Fix goods = FromGoods(s, c.BuysAt, c.SellsAt, out _, out _) * (spread / (spread + GoodsFade)) * Fix.FromInt(2);
             Money profit = revenue * ((Fix.One + passing) * (s.NormalMargin + c.SeenGap * lasting + goods + PlanGap(c) * spread));
-            Money afterTax = (profit - c.Debt * c.DebtRate + SeenCash(c) * (_macro.BaseRate * CashYield)) * (Fix.One - _profitTax());
+            Money afterTax = (profit - c.Debt * c.DebtRate - c.Emergency * c.EmergencyRate + SeenCash(c) * (_macro.BaseRate * CashYield)) * (Fix.One - _profitTax());
             afterTax = Money.Max(afterTax, revenue * SmallestEarnings);
 
             Fix growth = FixMath.Exp(Fix.Clamp(c.SeenGrowth / GrowthFade, -Fix.One, Fix.FromInt(2)));
@@ -484,7 +485,7 @@ namespace Tycoon.Sim.Companies
                 Research = normal * s.Research,
                 Selling = Money.Max(Money.Zero, revenue * s.Selling + extra - extraMaterials - extraWages) + c.Leases * Quarter,
                 Depreciation = normal * s.Depreciation,
-                Interest = c.Debt * (c.DebtRate * Quarter) - _ledger.Get(c.Account).Balance * (_macro.BaseRate * CashYield * Quarter),
+                Interest = c.Debt * (c.DebtRate * Quarter) + c.Emergency * (c.EmergencyRate * Quarter) - _ledger.Get(c.Account).Balance * (_macro.BaseRate * CashYield * Quarter),
             };
             AddPlan(c, normal, result);
             Money before = result.BeforeTax;
@@ -521,11 +522,17 @@ namespace Tycoon.Sim.Companies
             Money cash = _ledger.Get(c.Account).Balance;
             Money borrow = (revenue * WantedDebt(c) - c.Debt) * Quarter;
             borrow = Money.Max(borrow, -c.Debt);
+
+            // Right after a bankruptcy nobody lends more than the business needs to go on.
+            if (c.LastCase.DayNumber != 0 && lastDay.DayNumber - c.LastCase.DayNumber < CautiousDays) borrow = Money.Min(borrow, Money.Zero);
             Money lowest = Money.Min(revenue * Fix.Ratio(3, 100), revenue * Share(s.Cash, s.Revenue) * Half);
-            Money after = cash + q.FreeCash + borrow;
+            Money back = PartDue(c, cash + q.FreeCash + borrow, revenue * Share(s.Cash, s.Revenue));
+            Money after = cash + q.FreeCash + borrow - back;
             if (after < lowest) borrow += lowest - after;
-            q.Borrowed = borrow;
             c.Debt += borrow;
+            c.Emergency -= back;
+            borrow -= back;
+            q.Borrowed = borrow;
             c.DebtRate += (RateFor(c) - c.DebtRate) * Fix.Ratio(5, 100);
 
             // Tax goes to the government. Everything else is with people and firms outside the listed companies.
@@ -540,7 +547,7 @@ namespace Tycoon.Sim.Companies
             q.Cash = _ledger.Get(c.Account).Balance;
             q.WorkingCapital = c.WorkingCapital;
             q.Property = c.Property;
-            q.Debt = c.Debt;
+            q.Debt = c.AllDebt;
             q.Shares = c.Shares;
             q.Equity = q.Assets - q.Debt;
             c.Waiting = q;
@@ -573,14 +580,6 @@ namespace Tycoon.Sim.Companies
             if (c.Rating != before) news.Add(new CompanyNews(c.Listing, CompanyNewsKind.Rating, Fix.FromInt(before - c.Rating)));
         }
 
-        /// <summary>Lenders give up part of what a large company that cannot pay owes them, and it carries on. Full bankruptcy of large companies comes later.</summary>
-        public void AgreeOnLess(Company c, Fix cleared)
-        {
-            c.Debt -= c.Debt * cleared;
-            c.Rating = CreditRating.CCC;
-            c.DebtRate = RateFor(c);
-        }
-
         /// <summary>Worth less than $2 billion, in the money of the first year. Smaller companies can go bankrupt or be bought.</summary>
         public bool IsSmall(Company c) => WideMath.MulDiv(c.Value, c.Shares, 10_000) < (long)SmallCompany * _macro.PriceLevel.Raw / Fix.Scale;
 
@@ -609,7 +608,8 @@ namespace Tycoon.Sim.Companies
             Fix larger = Fix.One + Share(bought.StartRevenue * bought.TrueTrend, buyer.StartRevenue * buyer.TrueTrend);
             buyer.TrueTrend *= larger;
             buyer.SeenTrend *= Fix.One + Share(bought.StartRevenue * bought.SeenTrend, buyer.StartRevenue * buyer.SeenTrend);
-            buyer.Debt += price + bought.Debt;
+            buyer.Debt += price + bought.Debt + bought.Emergency;
+            bought.Emergency = Money.Zero;
             buyer.Property += bought.Property;
             buyer.WorkingCapital += bought.WorkingCapital;
             buyer.Leases += bought.Leases;
@@ -643,12 +643,12 @@ namespace Tycoon.Sim.Companies
             c.SoldProperty = Money.Max(Money.Zero, c.SoldProperty - price * Fix.Ratio(85, 100));
         }
 
-        /// <summary>A company goes bankrupt. Its shares trade until the given day, and everyone knows that nothing will be left.</summary>
-        public void BeginToFail(Company c, GameDate ends)
+        /// <summary>A company goes bankrupt. Its shares trade until the given day, and everyone knows what will be left for each.</summary>
+        public void BeginToFail(Company c, GameDate ends, long perShare)
         {
             c.State = CompanyState.Failing;
             c.Ends = ends;
-            c.Value = 1;
+            c.Value = Math.Max(1, perShare);
             c.Dividend = 0;
             c.BuybackBudget = Money.Zero;
             c.Waiting = null;
@@ -662,7 +662,7 @@ namespace Tycoon.Sim.Companies
             c.State = state;
             c.Ends = today;
             c.Shares = 0;
-            c.Debt = c.Property = c.WorkingCapital = c.Leases = c.SoldProperty = Money.Zero;
+            c.Debt = c.Emergency = c.Property = c.WorkingCapital = c.Leases = c.SoldProperty = Money.Zero;
             Money cash = _ledger.Get(c.Account).Balance;
             if (cash > Money.Zero) _ledger.Transfer(c.Account, _outside, cash);
             else if (cash < Money.Zero) _ledger.Transfer(_outside, c.Account, -cash);
@@ -688,6 +688,8 @@ namespace Tycoon.Sim.Companies
             Fix surprise = Fix.Clamp(Share(q.Profit - q.ExpectedProfit, room), -Fix.FromInt(9), Fix.FromInt(9));
             news.Add(new CompanyNews(c.Listing, CompanyNewsKind.Results, surprise));
 
+            // While a court is at work, raters and shareholders wait.
+            if (c.InCourt) return;
             Rate(c, news);
 
             // Lenders do not wait forever for a small company. Each time it reports from a weak place, it may be the last.
@@ -695,7 +697,7 @@ namespace Tycoon.Sim.Companies
 
             // The dividend moves a quarter of the way to what profit supports. Small changes are not worth announcing.
             long before = c.Dividend;
-            long wanted = q.Cash > Money.Zero ? WantedDividend(c) : 0;
+            long wanted = q.Cash > Money.Zero && !c.PaysNothingOut ? WantedDividend(c) : 0;
             long moved = before + (wanted - before) / 4;
             if (Math.Abs(moved - before) * 50 >= Math.Max(1, before) || moved == 0) c.Dividend = moved;
             if (before > 0 && Math.Abs(c.Dividend - before) * 10 >= before)
@@ -706,7 +708,7 @@ namespace Tycoon.Sim.Companies
             Money revenue = c.StartRevenue * c.SeenTrend;
             Money needed = revenue * Share(c.Settings.Cash, c.Settings.Revenue) + DividendCost(c);
             Money spare = q.Cash - needed;
-            c.BuybackBudget = spare > Money.Zero && q.Profit > Money.Zero ? Money.Min(spare, revenue * Fix.Ratio(1, 5)) * (c.HasPlan ? c.Plan.Buybacks : Fix.One) : Money.Zero;
+            c.BuybackBudget = spare > Money.Zero && q.Profit > Money.Zero && !c.PaysNothingOut ? Money.Min(spare, revenue * Fix.Ratio(1, 5)) * (c.HasPlan ? c.Plan.Buybacks : Fix.One) : Money.Zero;
         }
 
         private long WantedDividend(Company c)

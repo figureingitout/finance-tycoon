@@ -23,7 +23,13 @@ namespace Tycoon.Sim.Firms
         private static readonly Fix HurryPart = Fix.Ratio(115, 100);
         private static readonly Fix LateFine = Fix.Ratio(1, 2_000);
         private static readonly Fix MostFine = Fix.Ratio(10, 100);
-        private const int LowStoreDays = 12;
+        private const int LowStoreDays = 12, DaysToResume = 7;
+
+        /// <summary>Finding out what somebody else did costs a little.</summary>
+        private static readonly Fix ResumedCosts = Fix.Ratio(106, 100);
+
+        /// <summary>How often a builder that the game does not follow goes bankrupt during a job.</summary>
+        private static readonly Fix OutsideFails = Fix.Ratio(2, 100);
         private readonly List<Job> _jobs = new List<Job>();
         private int _lastJob;
 
@@ -37,12 +43,20 @@ namespace Tycoon.Sim.Firms
         public static bool Suits(FirmKind kind, int area) => kind.Builds && area >= kind.SmallestJob && area <= kind.LargestJob;
 
         /// <summary>The usual price of a job today, with an ordinary builder's profit.</summary>
-        public Money UsualPrice(Job job) => UsualPriceOf(job.Value, job.Area, job.Region);
+        public Money UsualPrice(Job job) => UsualPriceOf(job.Value, job.Area, job.Region) * LeftFrom(job) * (job.IsResumed ? ResumedCosts : Fix.One);
 
         public Money UsualPriceOf(Money value, int area, int region)
         {
             FirmKind? kind = _settings.Kinds.Find(item => Suits(item, area));
             return kind == null ? value : value * (UsualPrice(kind, region) / CostPart);
+        }
+
+        /// <summary>The part of all work that the present price covers.</summary>
+        private Fix LeftFrom(Job job)
+        {
+            Fix left = Fix.One;
+            for (int i = 0; i < job.From; i++) left -= _settings.Stages[i].Share;
+            return left;
         }
 
         /// <summary>True if somebody in the game owns such a builder in this region.</summary>
@@ -114,7 +128,7 @@ namespace Tycoon.Sim.Firms
             {
                 if (other.Firm == firm.Number && other.State >= JobState.Permit) work += WideMath.MulDiv(WorkOf(firm.Kind, other), (Fix.One - DoneOf(other)).Raw, Fix.Scale);
             }
-            return PermitDays(job) + (int)Math.Min(4_000, Math.Max(job.UsualDays, work / perDay) * 11 / 10) + 10;
+            return DaysBefore(job) + (int)WideMath.MulDiv(Math.Min(4_000, Math.Max(job.UsualDays, work / perDay) * 11 / 10), LeftFrom(job).Raw, Fix.Scale) + 10;
         }
 
         /// <summary>The whole job in thousandths of what this kind of business sells.</summary>
@@ -128,6 +142,9 @@ namespace Tycoon.Sim.Firms
             return job.State != JobState.Building ? Fix.Zero : Fix.Min(Fix.One, total + _settings.Stages[Math.Min(job.Stage, _settings.Stages.Count - 1)].Share * job.Done);
         }
 
+        /// <summary>A second builder needs no new permit.</summary>
+        private static int DaysBefore(Job job) => job.IsResumed ? DaysToResume : PermitDays(job);
+
         public static int PermitDays(Job job) => 20 + Math.Min(100, job.UsualDays / 8);
 
         // ---- Every day -------------------------------------------------------------------------------------
@@ -140,7 +157,7 @@ namespace Tycoon.Sim.Firms
                 switch (job.State)
                 {
                     case JobState.Bidding when today >= job.Next: OpenBids(job, today); break;
-                    case JobState.Choosing when today >= job.Next: Drop(job); break;
+                    case JobState.Choosing when today >= job.Next: CallOff(job); break;
                     case JobState.Permit when today >= job.Next:
                         job.State = JobState.Building;
                         JobEvents.Add(new JobEvent(JobEventKind.PermitCame, job, job.Firm));
@@ -148,6 +165,7 @@ namespace Tycoon.Sim.Firms
                         break;
                     case JobState.Building:
                         if (job.Unpaid) AskAgain(job, today);
+                        else if (job.Firm == 0 && job.Client != null && _rng.Chance((_macro.InRecession ? OutsideFails * Fix.FromInt(3) : OutsideFails) * Fix.Ratio(1, Math.Max(1, job.UsualDays)))) LoseBuilder(job, today);
                         else if (job.Firm == 0) Advance(job, OutsideStep(job, today), null, today);
                         break;
                 }
@@ -174,13 +192,13 @@ namespace Tycoon.Sim.Firms
                 for (long left = 2 + _rng.NextBelow(3); left > 0; left--)
                 {
                     Fix standing = Between(85, 118), price = mood * Between(98, 116) * (Fix.One + (standing - Fix.One) * Fix.Ratio(3, 10));
-                    job.Bids.Add(new JobBid(0, NewName(kind), Rounded(UsualPrice(job) * price), PermitDays(job) + (int)(job.UsualDays * (100 + _rng.NextBelow(26)) / 100) + 10, standing));
+                    job.Bids.Add(new JobBid(0, NewName(kind), Rounded(UsualPrice(job) * price), DaysBefore(job) + (int)WideMath.MulDiv(job.UsualDays * (100 + _rng.NextBelow(26)) / 100, LeftFrom(job).Raw, Fix.Scale) + 10, standing));
                 }
             }
             if (job.Bids.Count == 0)
             {
                 JobEvents.Add(new JobEvent(JobEventKind.NoBids, job));
-                Drop(job);
+                CallOff(job);
                 return;
             }
             if (job.Client != null)
@@ -234,13 +252,36 @@ namespace Tycoon.Sim.Firms
             job.Started = today;
             job.Due = today.AddDays(bid.Days);
             job.State = JobState.Permit;
-            job.Next = today.AddDays(PermitDays(job));
+            job.Next = today.AddDays(DaysBefore(job));
             job.Bids.Clear();
             if (job.Firm != 0) JobEvents.Add(new JobEvent(JobEventKind.Won, job, job.Firm, job.Price));
+            if (!job.IsResumed) return;
+            job.State = JobState.Building;
+            job.Paid = Money.Zero;
         }
 
         /// <summary>A client changes their mind before the work begins.</summary>
-        public void CallOff(Job job) => Drop(job);
+        public void CallOff(Job job)
+        {
+            if (job.IsResumed) JobEvents.Add(new JobEvent(JobEventKind.Abandoned, job));
+            Drop(job);
+        }
+
+        /// <summary>The builder is gone. The finished stages and half of the open one stay, and new builders are asked for the rest.</summary>
+        private void LoseBuilder(Job job, GameDate today)
+        {
+            job.Firm = 0;
+            job.Unpaid = false;
+            if (job.State == JobState.Building || job.IsResumed)
+            {
+                job.IsResumed = true;
+                job.From = job.Stage;
+                job.Done *= Half;
+            }
+            job.State = JobState.Bidding;
+            job.Next = today.AddDays(BiddingDays);
+            JobEvents.Add(new JobEvent(JobEventKind.BuilderBroke, job));
+        }
 
         /// <summary>At the start of a stage its materials are ordered. When the region's stores are nearly empty they come late.</summary>
         private void AwaitMaterials(Job job, GameDate today)
@@ -331,7 +372,7 @@ namespace Tycoon.Sim.Firms
 
         private Money StagePay(Job job, GameDate today)
         {
-            if (job.Stage + 1 < _settings.Stages.Count) return job.Price * _settings.Stages[job.Stage].Share;
+            if (job.Stage + 1 < _settings.Stages.Count) return job.Price * (job.From == 0 ? _settings.Stages[job.Stage].Share : _settings.Stages[job.Stage].Share / LeftFrom(job));
             Fix fine = Fix.Min(MostFine, LateFine * Fix.FromInt(Math.Max(0, today.DayNumber - job.Due.DayNumber)));
             return Money.Max(Money.Zero, job.Price - job.Paid - job.Price * fine);
         }
@@ -376,8 +417,8 @@ namespace Tycoon.Sim.Firms
             Drop(job);
         }
 
-        /// <summary>When a builder closes or is sold, somebody outside the game finishes what it was paid for by people in it.</summary>
-        private void LeaveJobs(Firm firm)
+        /// <summary>When a builder is sold, somebody outside the game finishes its jobs. When it goes bankrupt, clients in the game must find another.</summary>
+        private void LeaveJobs(Firm firm, bool broke, GameDate today)
         {
             for (int i = _jobs.Count - 1; i >= 0; i--)
             {
@@ -385,6 +426,7 @@ namespace Tycoon.Sim.Firms
                 job.Bids.RemoveAll(bid => bid.Firm == firm.Number);
                 if (job.Firm != firm.Number) continue;
                 if (job.Client == null && job.State != JobState.Building) _jobs.RemoveAt(i);
+                else if (broke && job.Client != null) LoseBuilder(job, today);
                 else job.Firm = 0;
             }
         }

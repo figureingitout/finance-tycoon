@@ -104,6 +104,7 @@ namespace Tycoon.Sim.World
             else if (Hour == CompanyEngine.ResultsHour)
             {
                 Companies.StepDay(Today, _companyNews);
+                if (weekday) StepCourt();
                 if (weekday) CompanyMorning();
                 AssetMorning(weekday);
                 if (weekday) StepBuyouts();
@@ -200,7 +201,7 @@ namespace Tycoon.Sim.World
             foreach (CompanyNews item in _companyNews)
             {
                 string about = item.Text ?? NameOf(item.Listing);
-                if (item.Kind == CompanyNewsKind.BeingBought) about = NameOf(Companies.At(item.Listing)!.Buyer) + " is buying " + about;
+                if (item.Kind == CompanyNewsKind.BeingBought) about = (Companies.At(item.Listing)!.Buyer is int buyer && buyer >= 0 ? NameOf(buyer) : "A group of investors") + " is buying " + about;
                 if (item.Kind == CompanyNewsKind.JoinedFund || item.Kind == CompanyNewsKind.LeftFund)
                     about += (item.Kind == CompanyNewsKind.JoinedFund ? " joins the " : " leaves the ") + NameOf((int)(item.Size.Raw / Fix.Scale));
                 _events.Add(new GameEvent(_clock.Tick, Today, GameEventKind.CompanyNews, default, -1, about, default, item));
