@@ -5,11 +5,12 @@
     <RootNamespace>Tycoon.Content</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Sim.Companies/Sim.Companies.csproj" />
     <ProjectReference Include="../Sim.Core/Sim.Core.csproj" />
     <ProjectReference Include="../Sim.Life/Sim.Life.csproj" />
     <ProjectReference Include="../Sim.Macro/Sim.Macro.csproj" />
     <ProjectReference Include="../Sim.Tax/Sim.Tax.csproj" />
-    <ProjectReference Include="../Sim.World/Sim.World.csproj" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <ProjectReference Include="../Sim.World/Sim.World.csproj" />
   </ItemGroup>
 </Project>

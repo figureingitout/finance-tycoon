@@ -54,6 +54,55 @@ namespace Tycoon.Sim.Core
             }
             CloseList();
         }
+
+        /// <summary>Handles many whole numbers as one short piece of text, for price history and holdings.</summary>
+        public virtual void Packed(string name, List<long> values)
+        {
+            if (!Loading)
+            {
+                Value(name, PackedNumbers.Pack(values));
+                return;
+            }
+            values.Clear();
+            PackedNumbers.Unpack(Value(name, ""), values);
+        }
+    }
+
+    /// <summary>Whole numbers as text. Each is stored in as few bytes as it needs.</summary>
+    internal static class PackedNumbers
+    {
+        public static string Pack(List<long> values)
+        {
+            var bytes = new List<byte>(values.Count * 3);
+            foreach (long value in values)
+            {
+                ulong left = unchecked((ulong)((value << 1) ^ (value >> 63)));
+                while (left >= 0x80)
+                {
+                    bytes.Add((byte)(left | 0x80));
+                    left >>= 7;
+                }
+                bytes.Add((byte)left);
+            }
+            return Convert.ToBase64String(bytes.ToArray());
+        }
+
+        public static void Unpack(string text, List<long> values)
+        {
+            ulong value = 0;
+            int shift = 0;
+            foreach (byte part in Convert.FromBase64String(text))
+            {
+                if (shift > 63) throw new FormatException("A packed number is too long.");
+                value |= (ulong)(part & 0x7F) << shift;
+                shift += 7;
+                if ((part & 0x80) != 0) continue;
+                values.Add(unchecked((long)(value >> 1) ^ -(long)(value & 1)));
+                value = 0;
+                shift = 0;
+            }
+            if (shift != 0) throw new FormatException("A packed number is cut off.");
+        }
     }
 
     /// <summary>Feeds state into a fingerprint. Names are left out, so renaming a field changes nothing.</summary>
@@ -75,6 +124,12 @@ namespace Tycoon.Sim.Core
         {
             _hash.Write(value);
             return value;
+        }
+
+        public override void Packed(string name, List<long> values)
+        {
+            _hash.Write((long)values.Count);
+            foreach (long value in values) _hash.Write(value);
         }
 
         protected override void Open(string name) { }

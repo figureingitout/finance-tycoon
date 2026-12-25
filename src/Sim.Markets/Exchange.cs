@@ -1,0 +1,506 @@
+using System;
+using System.Collections.Generic;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Ledger;
+
+namespace Tycoon.Sim.Markets
+{
+    /// <summary>One share traded on the exchange.</summary>
+    public sealed class Listing
+    {
+        internal readonly BookSide Buys = new BookSide(true);
+        internal readonly BookSide Sells = new BookSide(false);
+
+        /// <summary>The price of the newest trade, in ten-thousandths of a dollar.</summary>
+        public long Last { get; internal set; }
+
+        /// <summary>The last price of the previous trading day.</summary>
+        public long PreviousClose { get; internal set; }
+
+        /// <summary>An average of recent trades weighted by size, so that a tiny trade cannot drag it along.</summary>
+        public long Steady { get; internal set; }
+
+        /// <summary>The average closing price over about 100 trading days.</summary>
+        public long Average { get; internal set; }
+
+        /// <summary>Shares traded in a normal day.</summary>
+        public long NormalVolume { get; internal set; }
+        public long VolumeToday { get; internal set; }
+
+        /// <summary>All positions added together, with shares sold short counted below zero.</summary>
+        public long Shares { get; internal set; }
+
+        /// <summary>Shares borrowed and sold by people betting on a fall.</summary>
+        public long Shorted { get; internal set; }
+        public CandleSeries Candles { get; } = new CandleSeries();
+
+        public int BuyOrders => Buys.Count;
+        public int SellOrders => Sells.Count;
+        public BookOrder BuyAt(int index) => Buys[index];
+        public BookOrder SellAt(int index) => Sells[index];
+
+        internal void Sync(StateSync s)
+        {
+            Last = s.Value("last", Last);
+            PreviousClose = s.Value("previous_close", PreviousClose);
+            Steady = s.Value("steady", Steady);
+            Average = s.Value("average", Average);
+            NormalVolume = s.Value("normal_volume", NormalVolume);
+            VolumeToday = s.Value("volume_today", VolumeToday);
+            Shares = s.Value("shares", Shares);
+            Shorted = s.Value("shorted", Shorted);
+            Buys.Sync(s, "buys");
+            Sells.Sync(s, "sells");
+            s.Group("candles", Candles.Sync);
+        }
+    }
+
+    /// <summary>Anyone who can own shares.</summary>
+    public sealed class Trader
+    {
+        public ActorId Actor { get; internal set; }
+
+        /// <summary>Where the money for shares comes from and goes to.</summary>
+        public AccountId Cash { get; internal set; }
+
+        /// <summary>True for market makers and margin accounts, which may sell shares they have borrowed.</summary>
+        public bool MayShort { get; internal set; }
+
+        /// <summary>Shares held by listing. Below zero means sold short.</summary>
+        internal long[] Shares = Array.Empty<long>();
+
+        public long SharesOf(int listing) => Shares[listing];
+    }
+
+    /// <summary>One match between two orders.</summary>
+    public readonly struct Fill
+    {
+        public readonly int Listing;
+        public readonly long BuyOrder;
+        public readonly long SellOrder;
+        public readonly int Buyer;
+        public readonly int Seller;
+        public readonly long Price;
+        public readonly long Shares;
+
+        public Fill(int listing, long buyOrder, long sellOrder, int buyer, int seller, long price, long shares)
+        {
+            Listing = listing;
+            BuyOrder = buyOrder;
+            SellOrder = sellOrder;
+            Buyer = buyer;
+            Seller = seller;
+            Price = price;
+            Shares = shares;
+        }
+
+        public Money Value => Exchange.Cost(Price, Shares);
+    }
+
+    /// <summary>
+    /// The stock exchange. It keeps one order book for each share, matches buyers with sellers, and moves money and
+    /// shares together. Prices exist only because trades happen here.
+    /// </summary>
+    public sealed class Exchange
+    {
+        /// <summary>Prices move in whole cents.</summary>
+        public const long Tick = 100;
+
+        /// <summary>The highest price an order can name, $10 million a share.</summary>
+        public const long HighestPrice = 100_000_000_000;
+        public const long MostShares = 1_000_000_000_000;
+
+        private readonly LedgerBook _ledger;
+        private readonly List<Listing> _listings = new List<Listing>();
+        private readonly List<Trader> _traders = new List<Trader>();
+        private long _lastOrder;
+        private GameDate _today;
+        private int _hour;
+        private bool _open;
+
+        public Exchange(LedgerBook ledger) { _ledger = ledger; }
+
+        public IReadOnlyList<Listing> Listings => _listings;
+        public IReadOnlyList<Trader> Traders => _traders;
+
+        /// <summary>True during trading hours, when orders match as soon as they arrive.</summary>
+        public bool IsOpen => _open;
+
+        /// <summary>Called for each fill of a trader who wants to know, before the money moves.</summary>
+        public Action<Fill>? BeforeFill;
+        public Action<Fill>? AfterFill;
+
+        /// <summary>The first trader whose fills are reported. AI traders come before it and look after themselves.</summary>
+        public int ReportFrom = int.MaxValue;
+
+        public static Money Cost(long price, long shares) => Money.FromCents(checked(price / Tick * shares));
+        public static long RoundPrice(long price) => Math.Max(Tick, (price + Tick / 2) / Tick * Tick);
+
+        public int AddListing(long price, long normalVolume)
+        {
+            price = RoundPrice(price);
+            _listings.Add(new Listing { Last = price, PreviousClose = price, Steady = price, Average = price, NormalVolume = Math.Max(1, normalVolume) });
+            foreach (Trader trader in _traders) Array.Resize(ref trader.Shares, _listings.Count);
+            return _listings.Count - 1;
+        }
+
+        public int AddTrader(ActorId actor, AccountId cash, bool mayShort)
+        {
+            _traders.Add(new Trader { Actor = actor, Cash = cash, MayShort = mayShort, Shares = new long[_listings.Count] });
+            return _traders.Count - 1;
+        }
+
+        public void SetMayShort(int trader, bool allowed) => _traders[trader].MayShort = allowed;
+        public void SetNormalVolume(int listing, long shares) => _listings[listing].NormalVolume = Math.Max(1, shares);
+
+
+        /// <summary>Sets the 100-day average when a market opens with a past.</summary>
+        public void SetAverage(int listing, long price) => _listings[listing].Average = Math.Max(Tick, price);
+
+        /// <summary>Hands out shares when a company first lists.</summary>
+        public void Issue(int listing, int trader, long shares)
+        {
+            if (shares <= 0) return;
+            _traders[trader].Shares[listing] += shares;
+            _listings[listing].Shares += shares;
+        }
+
+        /// <summary>Removes shares a company has bought back.</summary>
+        public void Retire(int listing, int trader, long shares)
+        {
+            if (shares <= 0 || shares > _traders[trader].Shares[listing]) throw new ArgumentOutOfRangeException(nameof(shares));
+            _traders[trader].Shares[listing] -= shares;
+            _listings[listing].Shares -= shares;
+        }
+
+        public Money CashOf(int trader) => _ledger.Get(_traders[trader].Cash).Balance;
+
+        // ---- Orders ----------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// Sends an order. While the market is open it trades at once with whoever offers a price at least as good, and
+        /// whatever is left waits in the book. Returns the order's number, or 0 if it could not be accepted.
+        /// </summary>
+        /// <param name="keep">False to drop whatever does not trade at once.</param>
+        public long Place(int listing, int trader, bool buy, long price, long shares, bool lasting = false, bool keep = true)
+        {
+            if (shares <= 0 || shares > MostShares || price < Tick || price > HighestPrice || price % Tick != 0) return 0;
+            Trader who = _traders[trader];
+            if (!buy && !who.MayShort)
+            {
+                shares = Math.Min(shares, who.Shares[listing]);
+                if (shares <= 0) return 0;
+            }
+            var order = new BookOrder { Id = ++_lastOrder, Trader = trader, Price = price, Shares = shares, Lasting = lasting };
+            Listing book = _listings[listing];
+            if (_open) Match(listing, book, ref order, buy);
+            if (order.Shares > 0 && (keep || !_open)) (buy ? book.Buys : book.Sells).Add(order);
+            return order.Id;
+        }
+
+        private void Match(int index, Listing book, ref BookOrder order, bool buy)
+        {
+            BookSide others = buy ? book.Sells : book.Buys;
+            while (order.Shares > 0 && others.Count > 0)
+            {
+                ref BookOrder best = ref others[0];
+                if (buy ? best.Price > order.Price : best.Price < order.Price) return;
+
+                // Nobody trades with themselves. The older order gives way.
+                if (best.Trader == order.Trader)
+                {
+                    others.RemoveFirst();
+                    continue;
+                }
+                long shares = Math.Min(order.Shares, best.Shares);
+                long price = best.Price;
+                shares = buy ? CanSettle(index, order.Trader, best.Trader, price, shares, out bool buyerShort)
+                    : CanSettle(index, best.Trader, order.Trader, price, shares, out buyerShort);
+                if (shares <= 0)
+                {
+                    // One of the two can no longer pay or deliver. That order is withdrawn.
+                    if (buyerShort == buy)
+                    {
+                        order.Shares = 0;
+                        return;
+                    }
+                    others.RemoveFirst();
+                    continue;
+                }
+                Settle(index, buy ? order.Id : best.Id, buy ? best.Id : order.Id, buy ? order.Trader : best.Trader, buy ? best.Trader : order.Trader, price, shares);
+                order.Shares -= shares;
+                best.Shares -= shares;
+                if (best.Shares == 0) others.RemoveFirst();
+            }
+        }
+
+        /// <summary>How many shares both sides can really pay for and deliver.</summary>
+        private long CanSettle(int listing, int buyer, int seller, long price, long shares, out bool buyerShort)
+        {
+            Trader from = _traders[seller];
+            buyerShort = false;
+            if (!from.MayShort) shares = Math.Min(shares, from.Shares[listing]);
+            if (shares <= 0 || buyer >= ReportFrom) return shares;
+            long affordable = CashOf(buyer).Cents / (price / Tick);
+            if (affordable >= shares) return shares;
+            buyerShort = affordable <= 0;
+            return Math.Max(0, affordable);
+        }
+
+        private void Settle(int listing, long buyOrder, long sellOrder, int buyer, int seller, long price, long shares)
+        {
+            Trader to = _traders[buyer], from = _traders[seller];
+            bool report = buyer >= ReportFrom || seller >= ReportFrom;
+            var fill = new Fill(listing, buyOrder, sellOrder, buyer, seller, price, shares);
+            if (report) BeforeFill?.Invoke(fill);
+
+            Money cost = Cost(price, shares);
+            TransferOutcome paid = _ledger.Transfer(to.Cash, from.Cash, cost);
+            if (paid != TransferOutcome.Done) throw new InvalidOperationException("A trade could not be paid: " + paid + ".");
+            Listing book = _listings[listing];
+            book.Shorted += ShortChange(from.Shares[listing], -shares) + ShortChange(to.Shares[listing], shares);
+            from.Shares[listing] -= shares;
+            to.Shares[listing] += shares;
+
+            book.Last = price;
+            book.VolumeToday += shares;
+            long hour = Math.Max(1, book.NormalVolume / 8);
+            book.Steady += WideMath.MulDiv(price - book.Steady, Math.Min(shares, hour), hour);
+            book.Candles.Add(_today, _hour, price, shares);
+            if (report) AfterFill?.Invoke(fill);
+        }
+
+        private static long ShortChange(long before, long change) => Math.Max(0, -(before + change)) - Math.Max(0, -before);
+
+        public bool Cancel(int listing, long order)
+        {
+            Listing book = _listings[listing];
+            foreach (BookSide side in new[] { book.Buys, book.Sells })
+            {
+                int at = side.Find(order);
+                if (at < 0) continue;
+                side.RemoveAt(at);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>Withdraws everything one trader has waiting for one share.</summary>
+        public void CancelAll(int listing, int trader)
+        {
+            Listing book = _listings[listing];
+            CancelAll(book.Buys, trader);
+            CancelAll(book.Sells, trader);
+        }
+
+        private static void CancelAll(BookSide side, int trader)
+        {
+            for (int i = side.Count - 1; i >= 0; i--)
+            {
+                if (side[i].Trader == trader) side.RemoveAt(i);
+            }
+        }
+
+        /// <summary>Shares still wanted by a waiting order, or 0 if it is gone.</summary>
+        public long Remaining(int listing, long order)
+        {
+            Listing book = _listings[listing];
+            int at = book.Buys.Find(order);
+            if (at >= 0) return book.Buys[at].Shares;
+            at = book.Sells.Find(order);
+            return at >= 0 ? book.Sells[at].Shares : 0;
+        }
+
+        // ---- The trading day -------------------------------------------------------------------------------
+
+        public void SetTime(GameDate today, int hour)
+        {
+            _today = today;
+            _hour = hour;
+        }
+
+        /// <summary>
+        /// Matches everything that gathered overnight at one price for each share: the price at which most shares
+        /// change hands. After that, orders match as they arrive.
+        /// </summary>
+        public void Open()
+        {
+            for (int i = 0; i < _listings.Count; i++) Auction(i, _listings[i]);
+            _open = true;
+        }
+
+        private void Auction(int index, Listing book)
+        {
+            long price = AuctionPrice(book);
+            if (price == 0) return;
+            while (book.Buys.Count > 0 && book.Sells.Count > 0)
+            {
+                ref BookOrder buy = ref book.Buys[0];
+                ref BookOrder sell = ref book.Sells[0];
+                if (buy.Price < price || sell.Price > price) return;
+                if (buy.Trader == sell.Trader)
+                {
+                    if (buy.Id < sell.Id) book.Buys.RemoveFirst();
+                    else book.Sells.RemoveFirst();
+                    continue;
+                }
+                long shares = CanSettle(index, buy.Trader, sell.Trader, price, Math.Min(buy.Shares, sell.Shares), out bool buyerShort);
+                if (shares <= 0)
+                {
+                    if (buyerShort) book.Buys.RemoveFirst();
+                    else book.Sells.RemoveFirst();
+                    continue;
+                }
+                Settle(index, buy.Id, sell.Id, buy.Trader, sell.Trader, price, shares);
+                buy.Shares -= shares;
+                sell.Shares -= shares;
+                if (buy.Shares == 0) book.Buys.RemoveFirst();
+                if (sell.Shares == 0) book.Sells.RemoveFirst();
+            }
+        }
+
+        /// <summary>
+        /// Walks both sides together until no buyer will pay what the next seller asks. Every price between the last
+        /// pair trades the same number of shares, and the side with more left over decides which end is used.
+        /// </summary>
+        private static long AuctionPrice(Listing book)
+        {
+            int buy = 0, sell = 0;
+            long buyLeft = book.Buys.Count > 0 ? book.Buys[0].Shares : 0, sellLeft = book.Sells.Count > 0 ? book.Sells[0].Shares : 0;
+            long high = 0, low = 0;
+            while (buy < book.Buys.Count && sell < book.Sells.Count && book.Buys[buy].Price >= book.Sells[sell].Price)
+            {
+                high = book.Buys[buy].Price;
+                low = book.Sells[sell].Price;
+                long shares = Math.Min(buyLeft, sellLeft);
+                buyLeft -= shares;
+                sellLeft -= shares;
+                if (buyLeft == 0 && ++buy < book.Buys.Count) buyLeft = book.Buys[buy].Shares;
+                if (sellLeft == 0 && ++sell < book.Sells.Count) sellLeft = book.Sells[sell].Shares;
+            }
+            if (high == 0) return 0;
+
+            // The next buyer or seller in line narrows the range.
+            if (buy < book.Buys.Count) low = Math.Max(low, Math.Min(high, book.Buys[buy].Price));
+            if (sell < book.Sells.Count) high = Math.Min(high, Math.Max(low, book.Sells[sell].Price));
+            return RoundPrice(low + (high - low) / 2);
+        }
+
+        /// <summary>Ends the trading day. Orders that were only for today are withdrawn.</summary>
+        public void Close()
+        {
+            _open = false;
+            foreach (Listing book in _listings)
+            {
+                DropToday(book.Buys);
+                DropToday(book.Sells);
+                book.Average += (book.Last - book.Average) / 50;
+            }
+        }
+
+        private static void DropToday(BookSide side)
+        {
+            for (int i = side.Count - 1; i >= 0; i--)
+            {
+                if (!side[i].Lasting) side.RemoveAt(i);
+            }
+        }
+
+        /// <summary>Called before the first trade of a day.</summary>
+        public void StartDay()
+        {
+            foreach (Listing book in _listings)
+            {
+                book.PreviousClose = book.Last;
+                book.VolumeToday = 0;
+            }
+        }
+
+        // ---- Things companies do ---------------------------------------------------------------------------
+
+        /// <summary>Pays a dividend to everyone who holds the share. People who are short pay it instead.</summary>
+        /// <param name="perShare">In ten-thousandths of a dollar.</param>
+        /// <param name="paidBy">Tells the caller what each reported trader got or owes.</param>
+        public Money PayDividend(int listing, AccountId company, long perShare, Action<int, Money> paidBy)
+        {
+            Money total = Money.Zero;
+            for (int i = 0; i < _traders.Count; i++)
+            {
+                Trader trader = _traders[i];
+                long held = trader.Shares[listing];
+                if (held == 0) continue;
+                Money amount = Money.FromCents(WideMath.MulDiv(Math.Abs(held), perShare, Tick));
+                if (amount <= Money.Zero) continue;
+                if (held < 0)
+                {
+                    if (i >= ReportFrom) paidBy(i, -amount);
+                    if (_ledger.Transfer(trader.Cash, company, amount) == TransferOutcome.Done) total -= amount;
+                    continue;
+                }
+                if (_ledger.Transfer(company, trader.Cash, amount) != TransferOutcome.Done) continue;
+                total += amount;
+                if (i >= ReportFrom) paidBy(i, amount);
+            }
+
+            // The share is worth that much less now, so orders and averages move down with it.
+            Listing book = _listings[listing];
+            book.Last = Math.Max(Tick, RoundPrice(book.Last - perShare));
+            book.PreviousClose = Math.Max(Tick, RoundPrice(book.PreviousClose - perShare));
+            book.Steady = Math.Max(Tick, book.Steady - perShare);
+            book.Average = Math.Max(Tick, book.Average - perShare);
+            return total;
+        }
+
+        /// <summary>Turns each share into several. Every holding keeps its value. Waiting orders are withdrawn.</summary>
+        public void Split(int listing, int parts)
+        {
+            Listing book = _listings[listing];
+            foreach (Trader trader in _traders) trader.Shares[listing] = checked(trader.Shares[listing] * parts);
+            while (book.Buys.Count > 0) book.Buys.RemoveFirst();
+            while (book.Sells.Count > 0) book.Sells.RemoveFirst();
+            book.Shares = checked(book.Shares * parts);
+            book.Shorted *= parts;
+            book.NormalVolume *= parts;
+            book.VolumeToday *= parts;
+            book.Last = RoundPrice(book.Last / parts);
+            book.PreviousClose = RoundPrice(book.PreviousClose / parts);
+            book.Steady = Math.Max(Tick, book.Steady / parts);
+            book.Average = Math.Max(Tick, book.Average / parts);
+            book.Candles.Split(parts);
+        }
+
+        /// <summary>All positions in one share. Always the same as the shares issued.</summary>
+        public long CountShares(int listing)
+        {
+            long total = 0;
+            foreach (Trader trader in _traders) total += trader.Shares[listing];
+            return total;
+        }
+
+        public void Sync(StateSync s)
+        {
+            _lastOrder = s.Value("last_order", _lastOrder);
+            _today = s.Value("today", _today);
+            _hour = s.Value("hour", _hour);
+            _open = s.Value("open", _open);
+            s.List("listings", _listings, (x, listing) =>
+            {
+                listing ??= new Listing();
+                listing.Sync(x);
+                return listing;
+            });
+            s.List("traders", _traders, (x, trader) =>
+            {
+                trader ??= new Trader();
+                trader.Actor = new ActorId(x.Value("actor", trader.Actor.Value));
+                trader.Cash = new AccountId(x.Value("cash", trader.Cash.Value));
+                trader.MayShort = x.Value("may_short", trader.MayShort);
+                var held = new List<long>(trader.Shares);
+                x.Packed("shares", held);
+                if (held.Count != _listings.Count) throw new ArgumentException("A trader's holdings do not match the listed shares.");
+                trader.Shares = held.ToArray();
+                return trader;
+            });
+        }
+    }
+}

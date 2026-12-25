@@ -118,6 +118,60 @@ namespace Tycoon.Sim.Markets
             candles.Add(new Candle(date, hour, price, price, price, price, volume));
         }
 
+        /// <summary>Restates all prices after each share became several.</summary>
+        internal void Split(int parts)
+        {
+            foreach (List<Candle> candles in new[] { _hourly, _daily, _weekly })
+            {
+                for (int i = 0; i < candles.Count; i++)
+                {
+                    Candle c = candles[i];
+                    candles[i] = new Candle(c.Date, c.Hour, Math.Max(1, c.Open / parts), Math.Max(1, c.High / parts), Math.Max(1, c.Low / parts),
+                        Math.Max(1, c.Close / parts), checked(c.Volume * parts));
+                }
+            }
+        }
+
+        public void Sync(StateSync s)
+        {
+            Sync(s, "hourly", _hourly);
+            Sync(s, "daily", _daily);
+            Sync(s, "weekly", _weekly);
+        }
+
+        /// <summary>Each candle is stored as differences from the one before, which keeps saves small.</summary>
+        private static void Sync(StateSync s, string name, List<Candle> candles)
+        {
+            const int Fields = 6;
+            var numbers = new List<long>(candles.Count * Fields);
+            long time = 0, price = 0;
+            foreach (Candle c in candles)
+            {
+                long now = c.Date.DayNumber * GameClock.TicksPerDay + c.Hour;
+                numbers.Add(now - time);
+                numbers.Add(c.Open - price);
+                numbers.Add(c.High - c.Open);
+                numbers.Add(c.Low - c.Open);
+                numbers.Add(c.Close - c.Open);
+                numbers.Add(c.Volume);
+                time = now;
+                price = c.Close;
+            }
+            s.Packed(name, numbers);
+            if (!s.Loading) return;
+            if (numbers.Count % Fields != 0) throw new ArgumentException("Price history is damaged.");
+            candles.Clear();
+            time = price = 0;
+            for (int i = 0; i < numbers.Count; i += Fields)
+            {
+                time = checked(time + numbers[i]);
+                long open = checked(price + numbers[i + 1]);
+                price = checked(open + numbers[i + 4]);
+                candles.Add(new Candle(GameDate.FromDayNumber(time / GameClock.TicksPerDay), (int)(time % GameClock.TicksPerDay), open,
+                    checked(open + numbers[i + 2]), checked(open + numbers[i + 3]), price, numbers[i + 5]));
+            }
+        }
+
         public void WriteTo(StateHasher hash)
         {
             foreach (List<Candle> candles in new[] { _hourly, _daily, _weekly })

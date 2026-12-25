@@ -1,0 +1,78 @@
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+using Tycoon.Sim.Companies;
+using Tycoon.Sim.Core;
+
+namespace Tycoon.Content
+{
+    /// <summary>Reads and checks an era's listed companies.</summary>
+    internal static class CompaniesPack
+    {
+        private const decimal Most = 20_000_000_000_000m;
+
+        private static readonly Dictionary<string, Sector> Sectors = new Dictionary<string, Sector>
+        {
+            ["technology"] = Sector.Technology,
+            ["communication"] = Sector.Communication,
+            ["consumer_discretionary"] = Sector.ConsumerDiscretionary,
+            ["consumer_staples"] = Sector.ConsumerStaples,
+            ["energy"] = Sector.Energy,
+            ["financials"] = Sector.Financials,
+            ["health_care"] = Sector.HealthCare,
+            ["industrials"] = Sector.Industrials,
+            ["materials"] = Sector.Materials,
+            ["real_estate"] = Sector.RealEstate,
+            ["utilities"] = Sector.Utilities,
+        };
+
+        public static CompaniesSettings? Read(IPackFiles files, string name, List<PackProblem> problems)
+        {
+            FieldReader? file = FieldReader.Open(files, name, problems);
+            if (file == null) return null;
+            var all = new CompaniesSettings { SharePremium = file.Rate("share_premium", 0.005m, 0.15m) };
+            var ids = new HashSet<string>();
+            var names = new HashSet<string>();
+            var tickers = new HashSet<string>();
+            foreach (FieldReader item in file.Items("companies", 1, 500))
+            {
+                var c = new CompanySettings { Id = item.NewId("id", ids), Name = item.Text("name"), Ticker = item.Text("ticker"), Business = item.Text("business") };
+                if (c.Name.Length > 0 && !names.Add(c.Name)) item.Problem("name", "is already used above");
+                if (c.Ticker.Length > 0 && !Regex.IsMatch(c.Ticker, "^[A-Z]{1,5}$")) item.Problem("ticker", "must be 1 to 5 capital letters");
+                else if (c.Ticker.Length > 0 && !tickers.Add(c.Ticker)) item.Problem("ticker", "is already used above");
+                string sector = item.Text("sector");
+                if (sector.Length > 0 && !Sectors.TryGetValue(sector, out c.Sector))
+                    item.Problem("sector", "must be one of: " + string.Join(", ", Sectors.Keys));
+
+                Money price = item.Amount("price", 0.01m, 100_000m);
+                c.Price = price.Cents * 100;
+                c.Shares = item.Amount("shares", 1_000_000m, 100_000_000_000m).Cents / 100;
+                c.Revenue = item.Amount("revenue", 1_000_000m, Most);
+                FieldReader? costs = item.Section("costs");
+                if (costs != null)
+                {
+                    c.Materials = costs.Rate("materials", 0m, 1m);
+                    c.Wages = costs.Rate("wages", 0.01m, 1m);
+                    c.Research = costs.Rate("research", 0m, 1m);
+                    c.Selling = costs.Rate("selling", 0m, 1m);
+                    c.Depreciation = costs.Rate("depreciation", 0m, 1m);
+                    if (c.NormalMargin < Fix.Ratio(1, 100)) costs.Problem("wages", "and the other costs must leave at least 0.01 of each dollar as normal profit");
+                    costs.RejectUnknownFields();
+                }
+                c.MarginGap = item.Rate("margin_gap", -5m, 1m);
+                c.ExtraGrowth = item.Rate("extra_growth", -0.20m, 0.40m);
+                c.Payout = item.Rate("payout", 0m, 1m);
+                c.Cash = item.Amount("cash", 0, Most);
+                c.Debt = item.Amount("debt", 0, Most);
+                c.Property = item.Amount("property", 0, Most);
+                c.WorkingCapital = item.Amount("working_capital", 0, Most);
+                c.Cyclicality = item.Rate("cyclicality", 0m, 4m);
+                c.Risk = item.Rate("risk", 0.1m, 4m);
+                c.Beta = item.Rate("beta", 0.1m, 4m);
+                item.RejectUnknownFields();
+                all.Companies.Add(c);
+            }
+            file.RejectUnknownFields();
+            return all;
+        }
+    }
+}

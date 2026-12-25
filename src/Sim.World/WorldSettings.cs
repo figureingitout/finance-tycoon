@@ -1,4 +1,5 @@
 using System;
+using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Macro;
@@ -9,7 +10,8 @@ namespace Tycoon.Sim.World
     /// <summary>Everything needed to start a world, apart from the seed and the player's choices. Built from an era pack.</summary>
     public sealed class WorldSettings
     {
-        public WorldSettings(string eraId, string contentVersion, GameDate start, MacroSettings macro, LifeSettings life, TaxRules tax)
+        public WorldSettings(string eraId, string contentVersion, GameDate start, MacroSettings macro, LifeSettings life, TaxRules tax,
+            CompaniesSettings? companies = null)
         {
             EraId = eraId ?? throw new ArgumentNullException(nameof(eraId));
             ContentVersion = contentVersion ?? throw new ArgumentNullException(nameof(contentVersion));
@@ -17,6 +19,7 @@ namespace Tycoon.Sim.World
             Macro = macro ?? throw new ArgumentNullException(nameof(macro));
             Life = life ?? throw new ArgumentNullException(nameof(life));
             Tax = tax ?? throw new ArgumentNullException(nameof(tax));
+            Companies = companies;
         }
 
         public string EraId { get; }
@@ -25,5 +28,11 @@ namespace Tycoon.Sim.World
         public MacroSettings Macro { get; }
         public LifeSettings Life { get; }
         public TaxRules Tax { get; }
+
+        /// <summary>The listed companies, or null for a world without a stock market.</summary>
+        public CompaniesSettings? Companies { get; }
+
+        /// <summary>The same world without a stock market. Long tests of everything else run much faster on it.</summary>
+        public WorldSettings WithoutMarket() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax);
     }
 }

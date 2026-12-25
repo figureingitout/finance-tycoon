@@ -1,0 +1,664 @@
+using System;
+using System.Collections.Generic;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Ledger;
+
+namespace Tycoon.Sim.Markets
+{
+    /// <summary>
+    /// The players' broker. It checks that an order can be paid for, keeps lots for tax, lends money and shares, and
+    /// closes positions when a loan is no longer safe. Its orders go into the same books as everyone else's.
+    /// </summary>
+    public sealed class Broker
+    {
+        public const int MostOrders = 50;
+        public const int HistoryKept = 500;
+
+        /// <summary>The share of a new position that must be the player's own money.</summary>
+        public static readonly Fix ToOpen = Fix.Ratio(50, 100);
+
+        /// <summary>The share that must stay the player's own money.</summary>
+        public static readonly Fix ToKeepLong = Fix.Ratio(25, 100);
+        public static readonly Fix ToKeepShort = Fix.Ratio(30, 100);
+
+        /// <summary>How far from the last price a market order may trade.</summary>
+        public static readonly Fix MarketReach = Fix.Ratio(3, 100);
+        private static readonly Fix StopReach = Fix.Ratio(10, 100);
+        private static readonly Fix ForcedReach = Fix.Ratio(15, 100);
+        private static readonly Fix WarnAt = Fix.Ratio(12, 10);
+        private static readonly Fix HopelessAt = Fix.Ratio(5, 100);
+
+        /// <summary>The most of a company's shares that can be sold short at once.</summary>
+        public static readonly Fix MostShorted = Fix.Ratio(20, 100);
+        private static readonly Fix LoanSpread = Fix.Ratio(2, 100);
+        private static readonly Fix LowestBorrowFee = Fix.Ratio(5, 1000);
+        private static readonly Fix HighestBorrowFee = Fix.Ratio(25, 100);
+
+        private readonly LedgerBook _ledger;
+        private readonly Exchange _exchange;
+        private readonly AccountId _lender;
+        private readonly List<BrokerAccount> _accounts = new List<BrokerAccount>();
+        private GameDate _today;
+        private int _hour;
+        private PlayerOrder? _placing;
+
+        /// <param name="lender">The account that loans come from. It may go below zero.</param>
+        public Broker(LedgerBook ledger, Exchange exchange, AccountId lender)
+        {
+            _ledger = ledger;
+            _exchange = exchange;
+            _lender = lender;
+            exchange.BeforeFill = BeforeFill;
+            exchange.AfterFill = AfterFill;
+        }
+
+        public IReadOnlyList<BrokerAccount> Accounts => _accounts;
+
+        /// <summary>What happened since the game world last looked. It clears this after reading.</summary>
+        public List<BrokerEvent> Events { get; } = new List<BrokerEvent>();
+
+        public BrokerAccount Open(ActorId actor, AccountId cash)
+        {
+            var account = new BrokerAccount { Actor = actor, Trader = _exchange.AddTrader(actor, cash, false) };
+            _accounts.Add(account);
+            _exchange.ReportFrom = _accounts[0].Trader;
+            return account;
+        }
+
+        public BrokerAccount? AccountOf(ActorId actor) => _accounts.Find(item => item.Actor == actor);
+
+        public void SetTime(GameDate today, int hour)
+        {
+            _today = today;
+            _hour = hour;
+        }
+
+        // ---- What an account is worth ----------------------------------------------------------------------
+
+        public long SharesOf(BrokerAccount account, int listing) => _exchange.Traders[account.Trader].SharesOf(listing);
+        public Money Cash(BrokerAccount account) => _exchange.CashOf(account.Trader);
+        private Money ValueOf(int listing, long shares) => Exchange.Cost(_exchange.Listings[listing].Last, shares);
+
+        private void Positions(BrokerAccount account, out Money held, out Money shorted)
+        {
+            held = shorted = Money.Zero;
+            Trader trader = _exchange.Traders[account.Trader];
+            for (int i = 0; i < _exchange.Listings.Count; i++)
+            {
+                long shares = trader.SharesOf(i);
+                if (shares > 0) held += ValueOf(i, shares);
+                else if (shares < 0) shorted += ValueOf(i, -shares);
+            }
+        }
+
+        public Money HeldValue(BrokerAccount account)
+        {
+            Positions(account, out Money held, out _);
+            return held;
+        }
+
+        /// <summary>What it would cost today to buy back everything sold short.</summary>
+        public Money ShortValue(BrokerAccount account)
+        {
+            Positions(account, out _, out Money shorted);
+            return shorted;
+        }
+
+        /// <summary>What would be left if every position closed at the last price and the loan was paid back.</summary>
+        public Money Equity(BrokerAccount account)
+        {
+            Positions(account, out Money held, out Money shorted);
+            return Cash(account) + held - shorted - account.Loan;
+        }
+
+        /// <summary>The least equity the broker accepts for the positions as they are now.</summary>
+        public Money MustKeep(BrokerAccount account)
+        {
+            Positions(account, out Money held, out Money shorted);
+            return held * ToKeepLong + shorted * ToKeepShort;
+        }
+
+        /// <summary>How much more can be bought or sold short right now, after everything already ordered.</summary>
+        public Money BuyingPower(BrokerAccount account)
+        {
+            Money ordered = Money.Zero;
+            foreach (PlayerOrder order in account.Orders)
+            {
+                if (order.IsOpening) ordered += Exchange.Cost(Math.Max(order.Limit, order.IsBuying ? 0 : _exchange.Listings[order.Listing].Last), order.Remaining);
+            }
+            if (!account.Margin) return Money.Max(Money.Zero, Cash(account) - ordered);
+            Positions(account, out Money held, out Money shorted);
+            Money equity = Cash(account) + held - shorted - account.Loan;
+            Money room = equity - (held + shorted + ordered) * ToOpen;
+            return Money.Max(Money.Zero, Money.FromCents(WideMath.MulDiv(room.Cents, Fix.Scale, ToOpen.Raw)));
+        }
+
+        /// <summary>Money that can be moved out without borrowing or leaving an order unpaid.</summary>
+        public Money FreeCash(BrokerAccount account)
+        {
+            if (account.Loan > Money.Zero || account.State >= MarginState.Called) return Money.Zero;
+            Money free = Cash(account) - ShortValue(account);
+            Money power = BuyingPower(account);
+            return Money.Max(Money.Zero, Money.Min(free, account.Margin ? power * ToOpen : power));
+        }
+
+        public Fix LoanRate(Fix baseRate) => baseRate + LoanSpread;
+
+        /// <summary>The yearly fee for borrowing a share. It climbs as the shares left to borrow run out.</summary>
+        public Fix BorrowFee(int listing)
+        {
+            Listing book = _exchange.Listings[listing];
+            Fix used = Fix.Min(Fix.One, Fix.Ratio(book.Shorted, Math.Max(1, book.Shares)) / MostShorted);
+            return LowestBorrowFee + (HighestBorrowFee - LowestBorrowFee) * used * used;
+        }
+
+        public long SharesToBorrow(int listing)
+        {
+            Listing book = _exchange.Listings[listing];
+            return Math.Max(0, WideMath.MulDiv(book.Shares, MostShorted.Raw, Fix.Scale) - book.Shorted);
+        }
+
+        // ---- Orders ----------------------------------------------------------------------------------------
+
+        /// <summary>Checks an order and sends it to the exchange.</summary>
+        /// <param name="price">The limit or stop price in ten-thousandths of a dollar. Not used for market orders.</param>
+        public TradeOutcome Place(BrokerAccount account, int listing, TradeSide side, TradeType type, long shares, long price, bool lasting, out PlayerOrder? order)
+        {
+            order = null;
+            if (shares <= 0 || shares > Exchange.MostShares) return TradeOutcome.BadAmount;
+            if (type != TradeType.Market && (price < Exchange.Tick || price > Exchange.HighestPrice || price % Exchange.Tick != 0)) return TradeOutcome.BadPrice;
+            if (account.State == MarginState.Selling) return TradeOutcome.BrokerIsSelling;
+            if (account.Orders.Count >= MostOrders) return TradeOutcome.TooManyOrders;
+
+            long last = _exchange.Listings[listing].Last;
+            bool buying = side == TradeSide.Buy || side == TradeSide.Cover;
+            if (type == TradeType.Stop && (buying ? price <= last : price >= last)) return TradeOutcome.BadPrice;
+            long limit = type == TradeType.Limit ? price : type == TradeType.Market ? Reach(last, buying, MarketReach) : Reach(price, buying, StopReach);
+            var wanted = new PlayerOrder
+            {
+                Listing = listing,
+                Side = side,
+                Type = type,
+                Shares = shares,
+                Limit = limit,
+                Stop = type == TradeType.Stop ? price : 0,
+                Lasting = lasting && type != TradeType.Market,
+                Placed = _today,
+            };
+
+            long held = SharesOf(account, listing);
+            long waiting = 0;
+            foreach (PlayerOrder other in account.Orders)
+            {
+                if (other.Listing != listing) continue;
+                if (other.Side == side) waiting += other.Remaining;
+                else if (IsLong(other.Side) != IsLong(side)) return TradeOutcome.WrongWay;
+            }
+            switch (side)
+            {
+                case TradeSide.Buy:
+                    if (held < 0) return TradeOutcome.WrongWay;
+                    break;
+                case TradeSide.Sell:
+                    if (shares > held - waiting) return TradeOutcome.NotEnoughShares;
+                    break;
+                case TradeSide.Short:
+                    if (!account.Margin) return TradeOutcome.NeedsMargin;
+                    if (held > 0) return TradeOutcome.WrongWay;
+                    if (shares > SharesToBorrow(listing) - waiting) return TradeOutcome.NothingToBorrow;
+                    break;
+                default:
+                    if (shares > -held - waiting) return TradeOutcome.NotEnoughShares;
+                    break;
+            }
+            if (wanted.IsOpening)
+            {
+                if (account.State == MarginState.Called) return TradeOutcome.NotEnoughMoney;
+                long worst = Math.Max(limit, buying ? 0 : last);
+                if (shares > long.MaxValue / (worst / Exchange.Tick)) return TradeOutcome.BadAmount;
+                if (Exchange.Cost(worst, shares) > BuyingPower(account)) return TradeOutcome.NotEnoughMoney;
+            }
+
+            wanted.Number = ++account.LastOrder;
+            account.Orders.Add(wanted);
+            order = wanted;
+            if (type != TradeType.Stop) Send(account, wanted);
+            return TradeOutcome.Done;
+        }
+
+        private static bool IsLong(TradeSide side) => side == TradeSide.Buy || side == TradeSide.Sell;
+
+        private static long Reach(long price, bool buying, Fix distance)
+        {
+            long moved = WideMath.MulDiv(price, (buying ? Fix.One + distance : Fix.One - distance).Raw, Fix.Scale);
+            return Math.Min(Exchange.HighestPrice, Exchange.RoundPrice(moved));
+        }
+
+        private void Send(BrokerAccount account, PlayerOrder order)
+        {
+            _placing = order;
+            order.BookId = _exchange.Place(order.Listing, account.Trader, order.IsBuying, order.Limit, order.Remaining, order.Lasting);
+            _placing = null;
+            FinishOrders(account);
+            TidyLoan(account);
+        }
+
+        public TradeOutcome Cancel(BrokerAccount account, long number)
+        {
+            PlayerOrder? order = account.Orders.Find(item => item.Number == number);
+            if (order == null) return TradeOutcome.NoSuchOrder;
+            if (order.BookId != 0) _exchange.Cancel(order.Listing, order.BookId);
+            account.Orders.Remove(order);
+            return TradeOutcome.Done;
+        }
+
+        public TradeOutcome SetMargin(BrokerAccount account, bool on)
+        {
+            if (!on)
+            {
+                if (account.Loan > Money.Zero || ShortValue(account) > Money.Zero || account.Orders.Exists(item => item.Side == TradeSide.Short)) return TradeOutcome.StillBorrowing;
+                account.Margin = false;
+
+                // Orders placed on borrowed money may now be too big.
+                DropUnpaidOrders(account);
+            }
+            account.Margin = on;
+            _exchange.SetMayShort(account.Trader, on);
+            return TradeOutcome.Done;
+        }
+
+        // ---- Fills -----------------------------------------------------------------------------------------
+
+        private void BeforeFill(Fill fill)
+        {
+            BrokerAccount? buyer = _accounts.Find(item => item.Trader == fill.Buyer);
+            if (buyer == null) return;
+            Money free = Cash(buyer);
+            if (buyer.Margin)
+            {
+                long covered = Math.Min(fill.Shares, Math.Max(0, -SharesOf(buyer, fill.Listing)));
+                free = Money.Max(Money.Zero, free - ShortValue(buyer) + ValueOf(fill.Listing, covered));
+            }
+            if (fill.Value > free) Lend(buyer, fill.Value - free);
+        }
+
+        private void AfterFill(Fill fill)
+        {
+            BrokerAccount? buyer = _accounts.Find(item => item.Trader == fill.Buyer);
+            BrokerAccount? seller = _accounts.Find(item => item.Trader == fill.Seller);
+            if (buyer != null) Record(buyer, fill, fill.BuyOrder, true);
+            if (seller != null) Record(seller, fill, fill.SellOrder, false);
+        }
+
+        private void Record(BrokerAccount account, Fill fill, long bookId, bool bought)
+        {
+            PlayerOrder? order = account.Orders.Find(item => item.BookId == bookId) ?? _placing;
+            Money gain = bought ? ChangeLots(account, fill.Listing, fill.Shares, fill.Value) : ChangeLots(account, fill.Listing, -fill.Shares, fill.Value);
+            long number = 0;
+            TradeSide side = bought ? TradeSide.Buy : TradeSide.Sell;
+            if (order != null)
+            {
+                order.Filled += fill.Shares;
+                order.Value += fill.Value;
+                number = order.Number;
+                side = order.Side;
+            }
+            account.GainsTaken += gain;
+
+            List<TradeRecord> history = account.History;
+            TradeRecord? last = history.Count == 0 ? null : history[history.Count - 1];
+            if (last == null || last.Order != number || last.Date != _today || last.Hour != _hour || last.Listing != fill.Listing)
+            {
+                last = new TradeRecord { Date = _today, Hour = _hour, Order = number, Listing = fill.Listing, Side = side };
+                history.Add(last);
+                if (history.Count > HistoryKept) history.RemoveAt(0);
+            }
+            last.Shares += fill.Shares;
+            last.Value += fill.Value;
+            last.Gain += gain;
+        }
+
+        /// <summary>Closes the oldest lots first, then opens a new one with whatever is left. Returns the profit on what closed.</summary>
+        private Money ChangeLots(BrokerAccount account, int listing, long change, Money value)
+        {
+            Money gain = Money.Zero;
+            long left = change;
+            Money valueLeft = value;
+            for (int i = 0; i < account.Lots.Count && left != 0;)
+            {
+                Lot lot = account.Lots[i];
+                if (lot.Listing != listing || lot.Shares > 0 == left > 0)
+                {
+                    i++;
+                    continue;
+                }
+                long closed = Math.Min(Math.Abs(lot.Shares), Math.Abs(left));
+                Money cost = closed == Math.Abs(lot.Shares) ? lot.Cost : Money.FromCents(WideMath.MulDiv(lot.Cost.Cents, closed, Math.Abs(lot.Shares)));
+                Money part = closed == Math.Abs(left) ? valueLeft : Money.FromCents(WideMath.MulDiv(valueLeft.Cents, closed, Math.Abs(left)));
+                bool wasShort = lot.Shares < 0;
+                Money profit = wasShort ? cost - part : part - cost;
+                gain += profit;
+                bool old = !wasShort && _today.DayNumber - lot.Opened.DayNumber > 365;
+                Events.Add(new BrokerEvent(account, old ? BrokerEventKind.LongTermGain : BrokerEventKind.ShortTermGain, listing, profit));
+                lot.Cost -= cost;
+                valueLeft -= part;
+                lot.Shares += wasShort ? closed : -closed;
+                left += left > 0 ? -closed : closed;
+                if (lot.Shares == 0) account.Lots.RemoveAt(i);
+            }
+            if (left == 0) return gain;
+
+            // Shares bought on the same day at the same broker count as one lot.
+            Lot? same = account.Lots.Find(item => item.Listing == listing && item.Opened == _today && item.Shares > 0 == left > 0);
+            if (same == null)
+            {
+                same = new Lot { Listing = listing, Opened = _today };
+                account.Lots.Add(same);
+            }
+            same.Shares += left;
+            same.Cost += valueLeft;
+            return gain;
+        }
+
+        private void FinishOrders(BrokerAccount account)
+        {
+            for (int i = 0; i < account.Orders.Count;)
+            {
+                PlayerOrder order = account.Orders[i];
+                if (order.Remaining > 0)
+                {
+                    // The exchange withdraws an order that meets the player's own order on the other side.
+                    if (order.BookId == 0 || _exchange.Remaining(order.Listing, order.BookId) > 0)
+                    {
+                        i++;
+                        continue;
+                    }
+                    account.Orders.RemoveAt(i);
+                    Events.Add(new BrokerEvent(account, BrokerEventKind.OrderDropped, order.Listing, order.Value, order));
+                    continue;
+                }
+                Events.Add(new BrokerEvent(account, BrokerEventKind.OrderFilled, order.Listing, order.Value, order));
+                account.Orders.RemoveAt(i);
+            }
+        }
+
+        // ---- Loans -----------------------------------------------------------------------------------------
+
+        private void Lend(BrokerAccount account, Money amount)
+        {
+            if (amount <= Money.Zero) return;
+            _ledger.Transfer(_lender, _exchange.Traders[account.Trader].Cash, amount);
+            account.Loan += amount;
+        }
+
+        /// <summary>Cash from selling short stays as security. Any other cash pays the loan down by itself.</summary>
+        private void TidyLoan(BrokerAccount account)
+        {
+            if (account.Loan <= Money.Zero && !account.Margin) return;
+            Money free = Cash(account) - ShortValue(account);
+            if (free < Money.Zero)
+            {
+                Lend(account, -free);
+                return;
+            }
+            Money pay = Money.Min(free, account.Loan);
+            if (pay > Money.Zero && _ledger.Transfer(_exchange.Traders[account.Trader].Cash, _lender, pay) == TransferOutcome.Done) account.Loan -= pay;
+        }
+
+        /// <summary>Called after money moves in or out by hand.</summary>
+        public void CashMoved(BrokerAccount account)
+        {
+            TidyLoan(account);
+            if (account.State != MarginState.Selling) CheckMargin(account);
+        }
+
+        /// <summary>One day of interest on loans and fees on borrowed shares, added to what is owed.</summary>
+        public void ChargeInterest(Fix baseRate)
+        {
+            foreach (BrokerAccount account in _accounts)
+            {
+                Money cost = account.Loan * (LoanRate(baseRate) * Fix.Ratio(1, 365));
+                for (int i = 0; i < _exchange.Listings.Count; i++)
+                {
+                    long shares = SharesOf(account, i);
+                    if (shares < 0) cost += ValueOf(i, -shares) * (BorrowFee(i) * Fix.Ratio(1, 365));
+                }
+                if (cost <= Money.Zero) continue;
+                account.Loan += cost;
+                account.CostsPaid += cost;
+                TidyLoan(account);
+            }
+        }
+
+        // ---- Each hour -------------------------------------------------------------------------------------
+
+        /// <summary>After each hour of trading: wakes stop orders, checks every loan and closes positions if it must.</summary>
+        public void StepHour()
+        {
+            foreach (BrokerAccount account in _accounts)
+            {
+                FinishOrders(account);
+                TidyLoan(account);
+                if (account.State != MarginState.Selling) WakeStops(account);
+                if (account.State != MarginState.Selling) CheckMargin(account);
+                if (account.State == MarginState.Selling) CloseSome(account);
+            }
+        }
+
+        private void WakeStops(BrokerAccount account)
+        {
+            foreach (PlayerOrder order in account.Orders.ToArray())
+            {
+                if (!order.IsAsleep || !account.Orders.Contains(order)) continue;
+                long last = _exchange.Listings[order.Listing].Last;
+                if (order.IsBuying ? last < order.Stop : last > order.Stop) continue;
+                Send(account, order);
+            }
+        }
+
+        private void CheckMargin(BrokerAccount account)
+        {
+            Positions(account, out Money held, out Money shorted);
+            Money gross = held + shorted;
+            if (account.Loan <= Money.Zero && shorted <= Money.Zero)
+            {
+                if (account.State == MarginState.Called) Events.Add(new BrokerEvent(account, BrokerEventKind.CallMet, -1, Money.Zero));
+                account.State = MarginState.Fine;
+                return;
+            }
+            Money equity = Equity(account), keep = MustKeep(account);
+            if (equity < gross * HopelessAt || (account.State == MarginState.Called && equity < keep && LastChance(account)))
+            {
+                StartSelling(account);
+                return;
+            }
+            if (equity < keep)
+            {
+                if (account.State == MarginState.Called) return;
+                account.State = MarginState.Called;
+                account.Deadline = _today.AddDays(1).NextWorkday();
+                Events.Add(new BrokerEvent(account, BrokerEventKind.Called, -1, keep - equity));
+                return;
+            }
+            if (account.State == MarginState.Called) Events.Add(new BrokerEvent(account, BrokerEventKind.CallMet, -1, Money.Zero));
+            if (equity >= keep * WarnAt) account.State = MarginState.Fine;
+            else
+            {
+                if (account.State == MarginState.Fine) Events.Add(new BrokerEvent(account, BrokerEventKind.Warned, -1, equity - keep));
+                account.State = MarginState.Warned;
+            }
+        }
+
+        private bool LastChance(BrokerAccount account) =>
+            _today > account.Deadline || (_today == account.Deadline && _hour >= GameClock.MarketCloseHour - 1);
+
+        private void StartSelling(BrokerAccount account)
+        {
+            foreach (PlayerOrder order in account.Orders.ToArray()) Cancel(account, order.Number);
+            account.State = MarginState.Selling;
+            Events.Add(new BrokerEvent(account, BrokerEventKind.SellingStarted, -1, Money.Zero));
+        }
+
+        /// <summary>Closes the largest positions first, no faster than the market can take them, until the loan is safe again.</summary>
+        private void CloseSome(BrokerAccount account)
+        {
+            if (!_exchange.IsOpen) return;
+            for (int i = 0; i < account.Orders.Count;)
+            {
+                if (account.Orders[i].BookId != 0) _exchange.Cancel(account.Orders[i].Listing, account.Orders[i].BookId);
+                account.Orders.RemoveAt(i);
+            }
+            for (int round = 0; round < _exchange.Listings.Count; round++)
+            {
+                Positions(account, out Money held, out Money shorted);
+                if (held + shorted <= Money.Zero || (Equity(account) >= MustKeep(account) * WarnAt && Equity(account) > Money.Zero))
+                {
+                    StopSelling(account, held + shorted <= Money.Zero);
+                    return;
+                }
+                int biggest = Biggest(account);
+                if (biggest < 0) return;
+                long shares = SharesOf(account, biggest);
+                Listing book = _exchange.Listings[biggest];
+                long most = Math.Max(1, book.NormalVolume / 4);
+                bool buying = shares < 0;
+                var order = new PlayerOrder
+                {
+                    Number = ++account.LastOrder,
+                    Listing = biggest,
+                    Side = buying ? TradeSide.Cover : TradeSide.Sell,
+                    Type = TradeType.Market,
+                    Shares = Math.Min(Math.Abs(shares), most),
+                    Limit = Reach(book.Last, buying, ForcedReach),
+                    Placed = _today,
+                };
+                account.Orders.Add(order);
+                Send(account, order);
+            }
+        }
+
+        /// <summary>The largest position without an order already waiting, or -1.</summary>
+        private int Biggest(BrokerAccount account)
+        {
+            var values = new List<KeyValuePair<long, int>>();
+            for (int i = 0; i < _exchange.Listings.Count; i++)
+            {
+                long shares = SharesOf(account, i);
+                bool ordered = account.Orders.Exists(item => item.Listing == i);
+                if (shares != 0 && !ordered) values.Add(new KeyValuePair<long, int>(ValueOf(i, Math.Abs(shares)).Cents, i));
+            }
+            if (values.Count == 0) return -1;
+            values.Sort((a, b) => a.Key != b.Key ? b.Key.CompareTo(a.Key) : a.Value.CompareTo(b.Value));
+            return values[0].Value;
+        }
+
+        private void StopSelling(BrokerAccount account, bool nothingLeft)
+        {
+            TidyLoan(account);
+            account.State = MarginState.Fine;
+            Events.Add(new BrokerEvent(account, BrokerEventKind.SellingDone, -1, Equity(account)));
+            if (!nothingLeft || account.Loan <= Money.Zero) return;
+
+            // The rest becomes an ordinary debt, which the player pays off over time.
+            Events.Add(new BrokerEvent(account, BrokerEventKind.Shortfall, -1, account.Loan));
+            account.Loan = Money.Zero;
+        }
+
+        /// <summary>After the close: orders for today only are over.</summary>
+        public void EndDay()
+        {
+            foreach (BrokerAccount account in _accounts)
+            {
+                FinishOrders(account);
+                for (int i = 0; i < account.Orders.Count;)
+                {
+                    PlayerOrder order = account.Orders[i];
+                    if (order.Lasting)
+                    {
+                        i++;
+                        continue;
+                    }
+                    account.Orders.RemoveAt(i);
+                    if (account.State != MarginState.Selling) Events.Add(new BrokerEvent(account, BrokerEventKind.OrderDropped, order.Listing, order.Value, order));
+                }
+                TidyLoan(account);
+            }
+        }
+
+        /// <summary>Before the open: withdraws the newest orders until the account can pay for what is left.</summary>
+        public void StartDay()
+        {
+            foreach (BrokerAccount account in _accounts) DropUnpaidOrders(account);
+        }
+
+        private void DropUnpaidOrders(BrokerAccount account)
+        {
+            for (int i = account.Orders.Count - 1; i >= 0 && Overcommitted(account); i--)
+            {
+                PlayerOrder order = account.Orders[i];
+                if (!order.IsOpening) continue;
+                Cancel(account, order.Number);
+                Events.Add(new BrokerEvent(account, BrokerEventKind.OrderDropped, order.Listing, order.Value, order));
+            }
+        }
+
+        private bool Overcommitted(BrokerAccount account)
+        {
+            Money ordered = Money.Zero;
+            foreach (PlayerOrder order in account.Orders)
+            {
+                if (order.IsOpening) ordered += Exchange.Cost(order.Limit, order.Remaining);
+            }
+            if (ordered <= Money.Zero) return false;
+            if (!account.Margin) return ordered > Cash(account);
+            Positions(account, out Money held, out Money shorted);
+            return Equity(account) < (held + shorted + ordered) * ToOpen;
+        }
+
+        // ---- What companies do -----------------------------------------------------------------------------
+
+        public void RecordDividend(int trader, int listing, Money amount)
+        {
+            BrokerAccount? account = _accounts.Find(item => item.Trader == trader);
+            if (account == null) return;
+            if (amount < Money.Zero && Cash(account) < -amount) Lend(account, -amount - Cash(account));
+            account.DividendsPaid += amount;
+            Events.Add(new BrokerEvent(account, BrokerEventKind.Dividend, listing, amount));
+        }
+
+        public void RecordSplit(int listing, int parts)
+        {
+            foreach (BrokerAccount account in _accounts)
+            {
+                foreach (Lot lot in account.Lots)
+                {
+                    if (lot.Listing == listing) lot.Shares *= parts;
+                }
+                foreach (TradeRecord trade in account.History)
+                {
+                    if (trade.Listing == listing) trade.Shares *= parts;
+                }
+                for (int i = account.Orders.Count - 1; i >= 0; i--)
+                {
+                    PlayerOrder order = account.Orders[i];
+                    if (order.Listing != listing) continue;
+                    account.Orders.RemoveAt(i);
+                    Events.Add(new BrokerEvent(account, BrokerEventKind.OrderDropped, listing, order.Value, order));
+                }
+            }
+        }
+
+        public void Sync(StateSync s)
+        {
+            _today = s.Value("today", _today);
+            _hour = s.Value("hour", _hour);
+            s.List("accounts", _accounts, (x, account) =>
+            {
+                account ??= new BrokerAccount();
+                account.Sync(x);
+                return account;
+            });
+            _exchange.ReportFrom = _accounts.Count == 0 ? int.MaxValue : _accounts[0].Trader;
+        }
+    }
+}

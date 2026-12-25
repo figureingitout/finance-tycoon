@@ -1,0 +1,256 @@
+using System.Collections.Generic;
+using Tycoon.Sim.Core;
+
+namespace Tycoon.Sim.Markets
+{
+    public enum TradeSide
+    {
+        Buy = 1,
+        Sell = 2,
+
+        /// <summary>Sell borrowed shares, hoping to buy them back for less.</summary>
+        Short = 3,
+
+        /// <summary>Buy back shares sold short.</summary>
+        Cover = 4,
+    }
+
+    public enum TradeType
+    {
+        /// <summary>Trade now at the best prices on offer, up to a small distance from the last price.</summary>
+        Market = 1,
+
+        /// <summary>Trade only at a named price or better.</summary>
+        Limit = 2,
+
+        /// <summary>Wait until the price reaches a named level, then trade at once.</summary>
+        Stop = 3,
+    }
+
+    /// <summary>A player's order until it is filled, cancelled or out of time.</summary>
+    public sealed class PlayerOrder
+    {
+        public long Number { get; internal set; }
+        public int Listing { get; internal set; }
+        public TradeSide Side { get; internal set; }
+        public TradeType Type { get; internal set; }
+        public long Shares { get; internal set; }
+        public long Filled { get; internal set; }
+
+        /// <summary>The worst price it can trade at.</summary>
+        public long Limit { get; internal set; }
+
+        /// <summary>The price that wakes a stop order, or 0.</summary>
+        public long Stop { get; internal set; }
+
+        /// <summary>True if it stays until cancelled.</summary>
+        public bool Lasting { get; internal set; }
+        public GameDate Placed { get; internal set; }
+
+        /// <summary>What the filled part cost or brought in.</summary>
+        public Money Value { get; internal set; }
+        internal long BookId;
+
+        public long Remaining => Shares - Filled;
+        public bool IsBuying => Side == TradeSide.Buy || Side == TradeSide.Cover;
+
+        /// <summary>True if filling it makes a position bigger.</summary>
+        public bool IsOpening => Side == TradeSide.Buy || Side == TradeSide.Short;
+        public bool IsAsleep => Type == TradeType.Stop && BookId == 0;
+
+        internal static PlayerOrder Sync(StateSync s, PlayerOrder o)
+        {
+            o ??= new PlayerOrder();
+            o.Number = s.Value("number", o.Number);
+            o.Listing = s.Value("listing", o.Listing);
+            o.Side = (TradeSide)s.Value("side", (int)o.Side);
+            o.Type = (TradeType)s.Value("type", (int)o.Type);
+            o.Shares = s.Value("shares", o.Shares);
+            o.Filled = s.Value("filled", o.Filled);
+            o.Limit = s.Value("limit", o.Limit);
+            o.Stop = s.Value("stop", o.Stop);
+            o.Lasting = s.Value("lasting", o.Lasting);
+            o.Placed = s.Value("placed", o.Placed);
+            o.Value = s.Value("value", o.Value);
+            o.BookId = s.Value("book_id", o.BookId);
+            return o;
+        }
+    }
+
+    /// <summary>Shares bought or sold short together, kept apart so that tax can tell old from new.</summary>
+    public sealed class Lot
+    {
+        public int Listing { get; internal set; }
+
+        /// <summary>Below zero for shares sold short.</summary>
+        public long Shares { get; internal set; }
+
+        /// <summary>What was paid for them, or what selling them short brought in.</summary>
+        public Money Cost { get; internal set; }
+        public GameDate Opened { get; internal set; }
+
+        internal static Lot Sync(StateSync s, Lot lot)
+        {
+            lot ??= new Lot();
+            lot.Listing = s.Value("listing", lot.Listing);
+            lot.Shares = s.Value("shares", lot.Shares);
+            lot.Cost = s.Value("cost", lot.Cost);
+            lot.Opened = s.Value("opened", lot.Opened);
+            return lot;
+        }
+    }
+
+    /// <summary>One order's trades within one hour, for the history screen.</summary>
+    public sealed class TradeRecord
+    {
+        public GameDate Date { get; internal set; }
+        public int Hour { get; internal set; }
+        public long Order { get; internal set; }
+        public int Listing { get; internal set; }
+        public TradeSide Side { get; internal set; }
+        public long Shares { get; internal set; }
+        public Money Value { get; internal set; }
+
+        /// <summary>Profit or loss on whatever this trade closed.</summary>
+        public Money Gain { get; internal set; }
+
+        /// <summary>The average price, in ten-thousandths of a dollar.</summary>
+        public long Price => WideMath.MulDiv(Value.Cents, Exchange.Tick, Shares);
+
+        internal static TradeRecord Sync(StateSync s, TradeRecord r)
+        {
+            r ??= new TradeRecord();
+            r.Date = s.Value("date", r.Date);
+            r.Hour = s.Value("hour", r.Hour);
+            r.Order = s.Value("order", r.Order);
+            r.Listing = s.Value("listing", r.Listing);
+            r.Side = (TradeSide)s.Value("side", (int)r.Side);
+            r.Shares = s.Value("shares", r.Shares);
+            r.Value = s.Value("value", r.Value);
+            r.Gain = s.Value("gain", r.Gain);
+            return r;
+        }
+    }
+
+    public enum MarginState
+    {
+        Fine = 0,
+
+        /// <summary>Close to a call. Nothing has to be done yet.</summary>
+        Warned = 1,
+
+        /// <summary>The player must add money or close positions before the deadline.</summary>
+        Called = 2,
+
+        /// <summary>The broker is closing positions.</summary>
+        Selling = 3,
+    }
+
+    /// <summary>One player's account with the broker.</summary>
+    public sealed class BrokerAccount
+    {
+        public ActorId Actor { get; internal set; }
+
+        /// <summary>The account's place among the exchange's traders.</summary>
+        public int Trader { get; internal set; }
+
+        /// <summary>True if the player may borrow from the broker.</summary>
+        public bool Margin { get; internal set; }
+        public Money Loan { get; internal set; }
+        public MarginState State { get; internal set; }
+
+        /// <summary>A margin call must be met before the close of this day.</summary>
+        public GameDate Deadline { get; internal set; }
+        public List<PlayerOrder> Orders { get; } = new List<PlayerOrder>();
+        public List<Lot> Lots { get; } = new List<Lot>();
+        public List<TradeRecord> History { get; } = new List<TradeRecord>();
+
+        /// <summary>Totals since the account opened.</summary>
+        public Money GainsTaken { get; internal set; }
+        public Money DividendsPaid { get; internal set; }
+        public Money CostsPaid { get; internal set; }
+        internal long LastOrder;
+
+        internal void Sync(StateSync s)
+        {
+            Actor = new ActorId(s.Value("actor", Actor.Value));
+            Trader = s.Value("trader", Trader);
+            Margin = s.Value("margin", Margin);
+            Loan = s.Value("loan", Loan);
+            State = (MarginState)s.Value("state", (int)State);
+            Deadline = s.Value("deadline", Deadline);
+            GainsTaken = s.Value("gains_taken", GainsTaken);
+            DividendsPaid = s.Value("dividends_paid", DividendsPaid);
+            CostsPaid = s.Value("costs_paid", CostsPaid);
+            LastOrder = s.Value("last_order", LastOrder);
+            s.List("orders", Orders, PlayerOrder.Sync);
+            s.List("lots", Lots, Lot.Sync);
+            s.List("history", History, TradeRecord.Sync);
+        }
+    }
+
+    public enum BrokerEventKind
+    {
+        /// <summary>An order finished. The amount is what it cost or brought in.</summary>
+        OrderFilled = 1,
+
+        /// <summary>An order ran out of time or could no longer be paid for.</summary>
+        OrderDropped = 2,
+
+        /// <summary>Profit or loss on something held a year or less.</summary>
+        ShortTermGain = 3,
+        LongTermGain = 4,
+
+        /// <summary>Below zero when the player was short and had to pay it.</summary>
+        Dividend = 5,
+        Warned = 6,
+        Called = 7,
+        CallMet = 8,
+        SellingStarted = 9,
+        SellingDone = 10,
+
+        /// <summary>Everything was sold and this much is still owed to the broker.</summary>
+        Shortfall = 11,
+    }
+
+    /// <summary>Something the rest of the game must hear about, such as a gain to tax.</summary>
+    public readonly struct BrokerEvent
+    {
+        public readonly BrokerAccount Account;
+        public readonly BrokerEventKind Kind;
+        public readonly int Listing;
+        public readonly Money Amount;
+        public readonly PlayerOrder? Order;
+
+        public BrokerEvent(BrokerAccount account, BrokerEventKind kind, int listing, Money amount, PlayerOrder? order = null)
+        {
+            Account = account;
+            Kind = kind;
+            Listing = listing;
+            Amount = amount;
+            Order = order;
+        }
+    }
+
+    public enum TradeOutcome
+    {
+        Done = 0,
+        BadAmount = 1,
+        BadPrice = 2,
+        NotEnoughMoney = 3,
+        NotEnoughShares = 4,
+
+        /// <summary>Shorting needs a margin account.</summary>
+        NeedsMargin = 5,
+
+        /// <summary>Nobody has more of these shares to lend.</summary>
+        NothingToBorrow = 6,
+
+        /// <summary>A share cannot be held and sold short at the same time.</summary>
+        WrongWay = 7,
+        BrokerIsSelling = 8,
+        TooManyOrders = 9,
+        NoSuchOrder = 10,
+        StillBorrowing = 11,
+    }
+}

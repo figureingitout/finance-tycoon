@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Ledger;
 using Tycoon.Sim.Life;
@@ -16,6 +17,9 @@ namespace Tycoon.Sim.World
 
         /// <summary>Something happened to the player. See <see cref="GameEvent.Notice"/>.</summary>
         Personal = 4,
+
+        /// <summary>A listed company did something. See <see cref="GameEvent.Company"/>.</summary>
+        CompanyNews = 5,
     }
 
     /// <summary>Something that happened, for screens and notifications. Never read back by the simulation.</summary>
@@ -26,10 +30,12 @@ namespace Tycoon.Sim.World
         public readonly GameEventKind Kind;
         public readonly MacroNews News;
         public readonly Notice Notice;
+        public readonly CompanyNews Company;
         public readonly long LogIndex;
         public readonly string Message;
 
-        public GameEvent(long tick, GameDate date, GameEventKind kind, MacroNews news, long logIndex, string message, Notice notice = default)
+        public GameEvent(long tick, GameDate date, GameEventKind kind, MacroNews news, long logIndex, string message, Notice notice = default,
+            CompanyNews company = default)
         {
             Tick = tick;
             Date = date;
@@ -38,6 +44,7 @@ namespace Tycoon.Sim.World
             LogIndex = logIndex;
             Message = message;
             Notice = notice;
+            Company = company;
         }
     }
 
@@ -58,10 +65,10 @@ namespace Tycoon.Sim.World
     /// The whole game world. It changes in exactly two ways: <see cref="Tick"/> and <see cref="Submit"/>.
     /// The same seed, settings, ticks and commands always give the same state on every device.
     /// </summary>
-    public sealed class GameWorld
+    public sealed partial class GameWorld
     {
         /// <summary>Raise this whenever a change to the engine changes results. Replays only match within a version.</summary>
-        public const int EngineVersion = 2;
+        public const int EngineVersion = 3;
 
         private const int TaxHour = 5;
         private static readonly Fix LargestShock = Fix.Ratio(20, 100);
@@ -107,6 +114,7 @@ namespace Tycoon.Sim.World
             _taxes.Register(Player, PlayerCash, taxSavings);
             Money cash = Rules.StartingCash >= Money.Zero ? Rules.StartingCash : start.Cash;
             if (cash > Money.Zero) _ledger.Transfer(MoneyIssuer, PlayerCash, cash);
+            if (settings.Companies != null) OpenMarket(settings.Companies);
         }
 
         /// <summary>Rebuilds a world from a save. The log is checked against its own chain of fingerprints.</summary>
@@ -135,6 +143,7 @@ namespace Tycoon.Sim.World
             s.Group("macro", _macro.Sync);
             s.Group("tax", _taxes.Sync);
             s.Group("life", _life.Sync);
+            s.Group("market", SyncMarket);
         }
 
         public ulong Seed { get; }
@@ -173,6 +182,7 @@ namespace Tycoon.Sim.World
             // Tax first, so that a year is closed before anyone earns in the next one.
             if (_clock.Hour == TaxHour) _taxes.StepDay(_clock.Today, _macro.BaseRate, _macro.PriceLevel, _notices);
             _life.Step(_clock, _notices);
+            StepMarket();
             AnnounceNotices();
         }
 
@@ -254,6 +264,7 @@ namespace Tycoon.Sim.World
                 HashOf("macro", h => _macro.Sync(new HashSync(h))),
                 HashOf("tax", h => _taxes.Sync(new HashSync(h))),
                 HashOf("life", h => _life.Sync(new HashSync(h))),
+                HashOf("market", h => SyncMarket(new HashSync(h))),
                 HashOf("commands", h =>
                 {
                     h.Write((long)_log.Count);
@@ -319,7 +330,11 @@ namespace Tycoon.Sim.World
                 case SetTaxSaving c: return CodeOf(_life.SetTaxSaving(person, c.On, out message));
                 case PayTaxes _: return CodeOf(_life.PayTaxes(person, out message));
                 case PayDebt c: return CodeOf(_life.PayDebt(person, c.Debt, c.Amount, out message));
-                case OpenBrokerage c: return CodeOf(_life.OpenBrokerage(person, c.Deposit, out message));
+                case OpenBrokerage c: return ApplyOpenBrokerage(person, c, out message);
+                case PlaceOrder c: return ApplyOrder(person, c, out message);
+                case CancelOrder c: return ApplyCancel(person, c, out message);
+                case MoveBrokerageCash c: return ApplyMoveCash(person, c, out message);
+                case SetMargin c: return ApplyMargin(person, c, out message);
                 default:
                     message = "This version of the game does not know that action.";
                     return CommandCode.UnknownCommand;
@@ -372,6 +387,11 @@ namespace Tycoon.Sim.World
             if (from.Kind == AccountKind.Retirement || _ledger.Get(transfer.To).Kind == AccountKind.Retirement)
             {
                 message = "Retirement money moves only through pay and withdrawals, because it changes your tax.";
+                return CommandCode.NotAllowed;
+            }
+            if (from.Kind == AccountKind.Brokerage || _ledger.Get(transfer.To).Kind == AccountKind.Brokerage)
+            {
+                message = "Move money in or out of a brokerage account from the Invest page.";
                 return CommandCode.NotAllowed;
             }
             switch (_ledger.Transfer(transfer.From, transfer.To, transfer.Amount))

@@ -1,0 +1,20 @@
+{
+  "name": "Tycoon.Sim.Actors",
+  "rootNamespace": "Tycoon.Sim.Actors",
+  "references": [
+    "Tycoon.Sim.Companies",
+    "Tycoon.Sim.Core",
+    "Tycoon.Sim.Ledger",
+    "Tycoon.Sim.Macro",
+    "Tycoon.Sim.Markets"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}
