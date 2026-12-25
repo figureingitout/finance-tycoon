@@ -5,6 +5,7 @@
     "Tycoon.Service",
     "Tycoon.Charts",
     "Tycoon.Sim.Markets",
+    "Tycoon.Sim.World",
     "Tycoon.Sim.Macro",
     "Tycoon.Sim.Core"
   ],

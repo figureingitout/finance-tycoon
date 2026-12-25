@@ -6,6 +6,8 @@
     <CheckForOverflowUnderflow>true</CheckForOverflowUnderflow>
     <InvariantGlobalization>true</InvariantGlobalization>
     <Deterministic>true</Deterministic>
+    <!-- Unity only sees the libraries a project names itself, so the normal build must be as strict. -->
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
     <!-- Keeps bin/obj out of src/, because Unity reads src/ directly. -->
     <UseArtifactsOutput>true</UseArtifactsOutput>
     <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>

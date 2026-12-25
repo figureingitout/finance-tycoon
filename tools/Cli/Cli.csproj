@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <DisableTransitiveProjectReferences>false</DisableTransitiveProjectReferences>
     <OutputType>Exe</OutputType>
     <!-- Unity never compiles this project, so it may use newer C#. -->
     <LangVersion>latest</LangVersion>
