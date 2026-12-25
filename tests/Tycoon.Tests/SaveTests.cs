@@ -251,6 +251,7 @@ public class SaveTests
             if (file.Contains("format-4")) Assert.True(world.PlayerPerson.Credit.Accounts.Count >= 3 && world.Broker.SharesOf(world.PlayerBroker!, world.Assets.Find("gold_fund")) > 0);
             if (file.Contains("format-5")) Assert.Contains(world.Firms.Firms, firm => firm.Owner == world.Player && firm.Debt > Money.Zero && firm.Contracts.Count > 0);
             if (file.Contains("format-6")) Assert.True(world.Storage.Rooms.Count > 0 && world.Goods.Sent.Count >= 2 && world.Goods.Sent.ToList().Exists(load => load.Firm > 0));
+            if (file.Contains("format-7")) Assert.True(world.Offers.Count > 0 && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(company => company.Boss == world.Player.Value));
             Assert.Equal(40, world.Goods.Goods.Count);
             Assert.True(world.Firms.Firms.Count >= 32);
             Assert.Equal(14, world.Assets.Funds.Count);

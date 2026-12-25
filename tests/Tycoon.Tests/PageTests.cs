@@ -8,6 +8,7 @@ using Tycoon.Content;
 using Tycoon.Screens;
 using Tycoon.Screens.Layout;
 using Tycoon.Service;
+using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.World;
@@ -105,6 +106,7 @@ public sealed class PageTests : IDisposable
         var layout = new PageLayout(new LayoutOptions { Width = width, Height = 812, TextScale = scale });
         var seen = new SortedSet<string>();
         var tapped = new SortedDictionary<string, int>();
+        Company? target = null;
         for (int step = 0; step < 6_000; step++)
         {
             AppFrame frame = await _app.BuildAsync();
@@ -140,11 +142,27 @@ public sealed class PageTests : IDisposable
                 await _session.Game.SubmitAsync(new BuyFirm(offers[0].Number, offers[0].Asking));
             }
             if (step % 40 == 25 && (await _session.Game!.GetFirmsAsync()).Mine is { Count: > 0 } mine)
-                _app.Show(new[] { "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell" }[choices.NextBelow(7)] + ":" + mine[0].Number);
+                _app.Show(new[] { "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "gopublic" }[choices.NextBelow(8)] + ":" + mine[0].Number);
+            if (step == 30)
+            {
+                // Enough to take over a company, so that running one is tried too.
+                GameWorld world = _session.Game!.World;
+                world.Submit(world.CentralBank, 1_000_000, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(20_000_000_000)));
+                await _session.Game.SubmitAsync(new MoveBrokerageCash(Money.FromUnits(20_000_000_000), true));
+                target = world.Companies.Companies.First(c => world.Companies.IsSmall(c) && c.State == CompanyState.Listed);
+                await _session.Game.SubmitAsync(new MakeOffer(target.Settings.Id, world.BoardPrice(target) * 2 / 100 * 100, Fix.Ratio(80, 100)));
+                _app.Show("launches");
+                Assert.StartsWith("Saved as", await Tap("Save an example file"));
+                File.WriteAllText(Path.Combine(_folder, "shared", "good.csv"), LaunchPack.Example);
+                File.WriteAllText(Path.Combine(_folder, "shared", "bad.csv"), LaunchPack.Example.Replace("EXRO", "?"));
+            }
+            if (step % 60 == 45 && target != null) _app.Show((target.Boss == _session.Game!.World.Player.Value && choices.NextBelow(4) > 0 ? "boss:" : "company:") + target.Settings.Id);
+            if (step % 150 == 75) _app.Show("offer:" + _session.Game!.World.Companies.Companies[(int)choices.NextBelow(_session.Game.World.Companies.Companies.Count)].Settings.Id);
+            if (step % 30 == 15 && _session.Game!.World.Launches is { Count: > 0 } launches) _app.Show("launch:" + launches[0].Number);
             if (step % 40 == 35) _app.Show(new[] { "freight", "keep:chips", "keep:paper", "keep:electricity", "kept:chips:north", "route:sea-east-west" }[choices.NextBelow(6)]);
             if (step % 120 == 36 && (await _session.Game!.GetFreightAsync()).Kept is { Count: > 0 } kept) _app.Show("kept:" + kept[0].Good + ":" + kept[0].RegionId);
             if (step % 200 == 30 && (await _session.Game!.GetCreditAsync()).Accounts.Find(account => account.IsCard) is { } card) _app.Show("card:" + card.Number);
-            if (step % 15 == 0) _app.Show(new[] { "work", "study", "living", "debts", "taxes", "settings", "help", "economy", "journal", "coming", "orders", "credit", "borrow", "bankruptcy", "firms", "companies", "good:coffee", "company:peach" }[choices.NextBelow(18)]);
+            if (step % 15 == 0) _app.Show(new[] { "work", "study", "living", "debts", "taxes", "settings", "help", "economy", "journal", "coming", "orders", "credit", "borrow", "bankruptcy", "firms", "companies", "good:coffee", "company:peach", "launches", "founding", "founding:coffee_shop", "launchpack:good.csv", "launchpack:bad.csv", "loan:personal_loan", "newcard:preferred_card" }[choices.NextBelow(25)]);
             if (step % 100 == 0 && (await _session.Game!.GetJournalAsync()).Entries is { Count: > 0 } trades) _app.ShowSheet("trade:" + trades[(int)choices.NextBelow(trades.Count)].Id);
         }
         string[] expected =
@@ -153,6 +171,7 @@ public sealed class PageTests : IDisposable
             "profile", "work", "study", "living", "debts", "taxes", "settings", "statistics", "help", "glossary", "explain", "term", "warning",
             "credit", "borrow", "loan", "newcard", "card", "bankruptcy",
             "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks", "freight", "route", "keep", "kept", "firmorder",
+            "launches", "launch", "launchpack", "founding", "gopublic", "offer", "boss",
         };
         Assert.Empty(expected.Except(seen));
         Assert.True(tapped.Count > 150, tapped.Count + " different buttons");
@@ -192,7 +211,7 @@ public sealed class PageTests : IDisposable
     public async Task Every_main_screen_has_an_explanation()
     {
         await Start();
-        foreach (string screen in new[] { "market", "economy", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper" })
+        foreach (string screen in new[] { "market", "economy", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper", "launches", "launch:1", "launchpack:x.csv", "founding", "founding:coffee_shop", "gopublic:1", "offer:peach", "boss:peach" })
         {
             _app.Show(screen);
             await Tap("?");

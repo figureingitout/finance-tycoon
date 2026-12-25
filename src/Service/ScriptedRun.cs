@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Credit;
 using Tycoon.Sim.Firms;
@@ -70,6 +71,10 @@ namespace Tycoon.Service
                     case 17:
                     case 18:
                         if (world.HasGoods) world.Submit(world.Player, ++playerNumber, StorageAction(world, choices));
+                        break;
+                    case 19:
+                    case 20:
+                        if (world.HasMarket && world.HasFirms) world.Submit(world.Player, ++playerNumber, DealAction(world, choices));
                         break;
                     default:
                         world.Submit(world.Player, ++playerNumber, LifeAction(settings.Life, choices));
@@ -169,6 +174,27 @@ namespace Tycoon.Service
                 case 16: return new OrderMaterials(number, good, Pick(world.Goods.Settings.Regions, choices).Id, Pick(world.Goods.Settings.Freight.Ways, choices).Id, 1 + (int)choices.NextBelow(60));
                 case 14: return new RenameFirm(number, "Business " + choices.NextBelow(1_000));
                 default: return choices.NextBelow(3) == 0 ? (Command)new CloseFirm(number) : new SellFirm(number);
+            }
+        }
+
+        /// <summary>Bids for new shares, starts a business, or tries for a small company.</summary>
+        private static Command DealAction(GameWorld world, Rng choices)
+        {
+            Company company = world.Companies.Companies[world.Companies.Companies.Count - 1 - (int)choices.NextBelow(10)];
+            string id = company.Settings.Id;
+            switch (choices.NextBelow(8))
+            {
+                case 0:
+                case 1:
+                case 2:
+                    if (world.Launches.Count == 0) return new BidForLaunch(1, 1, 100);
+                    Launch launch = world.Launches[(int)choices.NextBelow(world.Launches.Count)];
+                    return new BidForLaunch(launch.Number, choices.NextBelow(40), launch.High);
+                case 3: return new FoundFirm(Pick(world.Firms.Settings.Kinds, choices).Id, Pick(world.Goods.Settings.Regions, choices).Id, "Started " + choices.NextBelow(1_000), world.GetAccount(world.PlayerCash).Balance * Fix.Ratio(7, 10), 0);
+                case 4: return new MakeOffer(id, Exchange.RoundPrice(world.Exchange.Listings[company.Listing].Last * (100 + choices.NextBelow(40)) / 100), Fix.Ratio(51 + choices.NextBelow(50), 100));
+                case 5: return new WithdrawOffer(id);
+                case 6: return new IssueShares(id, Fix.Ratio(1 + choices.NextBelow(20), 100));
+                default: return new SetCompanyPlan(id, company.NextPlan, choices.NextBelow(2) == 0);
             }
         }
 

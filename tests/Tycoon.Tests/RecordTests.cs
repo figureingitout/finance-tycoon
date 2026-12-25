@@ -211,15 +211,16 @@ public class RecordTests
     public void The_next_results_day_is_never_in_the_past()
     {
         LocalGameService game = Rich();
-        var promised = new GameDate[80];
+        var promised = new GameDate[1_000];
         int kept = 0;
         for (int i = 0; i < 400 * GameClock.TicksPerDay; i++)
         {
             foreach (NewsItem item in game.Step())
             {
                 if (!item.Text.Contains(" earns ", StringComparison.Ordinal)) continue;
-                int at = Enumerable.Range(0, 80).First(c => Company(game, c) == item.Company);
-                Assert.Equal(promised[at], item.Date);
+                Company? about = game.World.Companies.Find(item.Company);
+                if (about == null) continue;
+                Assert.Equal(promised[about.Listing], item.Date);
                 kept++;
             }
             if (game.World.Hour != 12) continue;

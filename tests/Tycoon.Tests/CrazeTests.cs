@@ -52,7 +52,7 @@ public class CrazeTests
             }
             Assert.All(companies, c => Assert.InRange(c.Heat.ToDecimal(), -0.5m, 2.6m));
             Assert.All(companies.Where(c => c.Settings.Hype == Fix.Zero), c => Assert.True(c.Heat == Fix.Zero && !c.IsHot));
-            Assert.Equal(12, companies.Concat(world.Companies.Gone).Count(c => c.Settings.Hype > Fix.Zero));
+            Assert.InRange(companies.Concat(world.Companies.Gone).Count(c => c.Settings.Hype > Fix.Zero), 12, 30);
         }
         Assert.InRange(began, 70, 360);
         Assert.InRange(began - ended, 0, 36);

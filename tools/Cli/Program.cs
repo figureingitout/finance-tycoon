@@ -128,7 +128,7 @@ static async Task<int> RunAsync(string[] args)
         case "preview-launches":
             return LaunchFiles.Preview(pack, places[1], (ulong)options["--seed"]);
         case "sample-save":
-            File.WriteAllBytes(places[1], SampleSave.Make(pack));
+            File.WriteAllBytes(places[1], SampleSave.Make(pack, (ulong)options["--seed"], (ulong)options["--seeds"]));
             return 0;
         case "record":
         {

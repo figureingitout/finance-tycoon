@@ -33,6 +33,9 @@ namespace Tycoon.Sim.World
         public GameDate QuietUntil { get; internal set; }
         public bool IsOver { get; internal set; }
 
+        /// <summary>True when the board told people to sell. It does not change its mind before the end.</summary>
+        public bool IsBacked { get; internal set; }
+
         internal static TakeoverOffer Sync(StateSync s, TakeoverOffer offer)
         {
             offer ??= new TakeoverOffer();
@@ -48,6 +51,7 @@ namespace Tycoon.Sim.World
             offer.RivalDay = s.Value("rival_day", offer.RivalDay);
             offer.QuietUntil = s.Value("quiet_until", offer.QuietUntil);
             offer.IsOver = s.Value("is_over", offer.IsOver);
+            offer.IsBacked = s.Value("is_backed", offer.IsBacked);
             return offer;
         }
     }
@@ -146,13 +150,13 @@ namespace Tycoon.Sim.World
         // ---- Offers ----------------------------------------------------------------------------------------
 
         /// <summary>The part of everyone's shares that would be sold at a price.</summary>
-        private Fix Accepts(Company company, long price)
+        private Fix Accepts(Company company, long price, bool backed)
         {
             Fix extra = Fix.Ratio(price, Companies.WorthAlone(company, Today)) - Fix.One;
             Fix part = Fix.Clamp((extra - FirstSells) / (LastSells - FirstSells), Fix.Zero, Fix.One);
 
             // When the board tells people to sell, many more do.
-            return price >= BoardPrice(company) ? Fix.Min(Fix.One, part + Fix.Ratio(35, 100)) : part;
+            return backed ? Fix.Min(Fix.One, part + Fix.Ratio(45, 100)) : part;
         }
 
         /// <summary>The lowest price for which the board would tell people to sell. Each board wants something else.</summary>
@@ -166,7 +170,7 @@ namespace Tycoon.Sim.World
         public Fix ExpectedPart(Person person, Company company, long price, Fix wanted)
         {
             Fix held = PartOf(person.Actor, company);
-            return Fix.Min(Fix.Max(held, wanted), held + Accepts(company, price) * (Fix.One - held));
+            return Fix.Min(Fix.Max(held, wanted), held + Accepts(company, price, price >= BoardPrice(company)) * (Fix.One - held));
         }
 
         private void StepOffers()
@@ -238,7 +242,7 @@ namespace Tycoon.Sim.World
                 }
                 BrokerAccount account = Broker.AccountOf(offer.Actor)!;
                 long held = Exchange.Traders[account.Trader].SharesOf(company.Listing), others = Exchange.SharesAround(company.Listing);
-                long yes = WideMath.MulDiv(others, Accepts(company, offer.Price).Raw, Fix.Scale);
+                long yes = WideMath.MulDiv(others, Accepts(company, offer.Price, offer.IsBacked).Raw, Fix.Scale);
                 long wanted = Math.Max(0, WideMath.MulDiv(company.Shares, offer.Wanted.Raw, Fix.Scale) - held), shares = Math.Min(yes, wanted);
                 End(offer, company, "");
                 Money cost = Markets.Exchange.Cost(offer.Price, shares);
@@ -349,6 +353,7 @@ namespace Tycoon.Sim.World
             open.Price = command.Price;
             open.Wanted = command.Wanted;
             open.SetAside = cost;
+            open.IsBacked = friendly;
             Broker.SetAside(account, cost);
             Companies.SetOffer(company, open.Price, likely ? Fix.Min(Fix.Ratio(95, 100), command.Wanted) : Fix.Ratio(15, 100), Today);
             _companyNews.Add(new CompanyNews(listing, CompanyNewsKind.Offer, Fix.Ratio(1, 10), "An investor offers " + Dollars(open.Price) + " for each share of " + company.Settings.Name + (friendly ? ". Its board says yes" : "")));

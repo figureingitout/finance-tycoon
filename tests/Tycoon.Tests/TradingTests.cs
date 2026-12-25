@@ -111,7 +111,7 @@ public class TradingTests
         {
             string name = company.Settings.Name;
             Assert.Equal(company.Statements.Count, company.Statements.Select(s => (s.Year, s.Quarter)).Distinct().Count());
-            Assert.InRange(company.Statements.Count, 14, 16);
+            if (TestPack.Modern.Settings.Companies!.Companies.Exists(c => c.Id == company.Settings.Id)) Assert.InRange(company.Statements.Count, 14, 16);
             for (int i = 0; i < company.Statements.Count; i++)
             {
                 Statement now = company.Statements[i];

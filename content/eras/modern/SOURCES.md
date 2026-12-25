@@ -34,11 +34,19 @@ Experience, study time, course prices, side work, events and the odds of being h
 
 ## Companies, in `companies.json`
 
-All sixty companies are fictional, with made-up names. To give them believable proportions, the starting share price, number of shares, yearly sales and profit margin of 35 of them were set from rounded public figures for large companies in the same kind of business, collected in December 2026 from [Stock Analysis](https://stockanalysis.com), [ChartRow](https://chartrow.com/lists/biggest-companies-by-net-income) and [DataHub](https://datahub.io). A few of those were estimated where no recent figure was found. The other 25 were made up from nothing.
+All eighty companies are fictional, with made-up names. To give them believable proportions, the starting share price, number of shares, yearly sales and profit margin of 35 of them were set from rounded public figures for large companies in the same kind of business, collected in December 2026 from [Stock Analysis](https://stockanalysis.com), [ChartRow](https://chartrow.com/lists/biggest-companies-by-net-income) and [DataHub](https://datahub.io). A few of those were estimated where no recent figure was found. The rest, including the twenty small companies, were made up from nothing.
 
 Everything else about them is a design choice: how costs split into materials, wages, research and selling, and their cash, debt, property, growth, risk and dividends. From the first day of a game each company goes its own way.
 
 `share_premium`, the extra yearly return people want for owning shares, is 4.2%. It was set so that shares cost a normal multiple of profit at the start.
+
+## New listings, in `launches.json`
+
+The ten named companies are fictional, with made-up names. Their worth, sales and the part they sell were rounded from public figures for recent and expected share launches of the same kinds of business, collected in December 2026. Later listings are made up by the game from the word lists in the file, and their numbers are design choices.
+
+The rules are design choices that follow how launches and offers usually work, much simplified: two weeks of bids, a bank that keeps 7% of the money, and offers for a whole company that stay open for two to four weeks at a price above the market.
+
+`labor_force` in `macro.json` is the rounded number of people in the US who work or look for work, about 171 million. Hiring and layoffs by the companies in the game are measured against it.
 
 ## Freight and storage, in `freight.json`
 
