@@ -15,7 +15,7 @@ Copyright Justin Miller. All rights reserved. The code is public to read, but no
 | `src/Charts`, `src/Screens` | Every screen and chart, described without Unity, so the phone app and the tools show the same thing. |
 | `src/Content`, `content/` | Era packs, the help texts and first steps, and the checker that refuses broken ones. |
 | `art/` | Scripts that make the 3D pictures. |
-| `src/AdminTools` | Sandbox controls, left out of normal builds. |
+| `src/AdminTools` | The owner's menu: run the Central Bank, taxes, companies and events by hand, with a log. In test builds only. |
 | `app/Unity` | The iPhone app. Unity 6000.3.28f1. |
 | `tools/Cli` | Checks packs, plays thousands of games and simulated lives, tries to cheat the stock market, replays saved runs and draws charts. |
 

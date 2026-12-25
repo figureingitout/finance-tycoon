@@ -30,6 +30,7 @@ namespace Tycoon.App.Editor
                     locationPathName = output,
                     target = BuildTarget.iOS,
                     options = BuildOptions.StrictMode,
+                    extraScriptingDefines = Argument("-ownerMenu") == "true" ? new[] { "TYCOON_ADMIN_TOOLS" } : new string[0],
                 });
                 Debug.Log("Build " + report.summary.result + " with " + report.summary.totalErrors + " errors.");
                 EditorApplication.Exit(report.summary.result == BuildResult.Succeeded ? 0 : 1);

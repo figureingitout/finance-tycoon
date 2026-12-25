@@ -8,6 +8,10 @@ on:
         description: Ask Apple for iCloud syncing
         type: boolean
         default: true
+      owner_menu:
+        description: Include the owner's menu (never for the App Store)
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -66,8 +70,15 @@ jobs:
           targetPlatform: iOS
           buildMethod: Tycoon.App.Editor.PhoneBuild.Run
           versioning: Custom
-          version: 0.9.0
-          customParameters: -bundleId ${{ env.BUNDLE_ID }} -buildNumber ${{ github.run_number }}.${{ github.run_attempt }}
+          version: 0.10.0
+          customParameters: -bundleId ${{ env.BUNDLE_ID }} -buildNumber ${{ github.run_number }}.${{ github.run_attempt }} -ownerMenu ${{ inputs.owner_menu }}
+      - name: Check that the owner's menu is only in test builds
+        env:
+          WANTED: ${{ inputs.owner_menu }}
+        run: |
+          found=false
+          if grep -rlq "OwnerScreens" build/iOS/iOS --include='*.cpp' --include='*.h'; then found=true; fi
+          if [ "$found" != "$WANTED" ]; then echo "::error::Owner's menu wanted: $WANTED, found: $found."; exit 1; fi
       # An archive keeps the "may run" marks on Unity's scripts, which a plain upload loses.
       - run: tar -czf xcode-project.tar.gz -C build/iOS iOS
       - uses: actions/upload-artifact@v4

@@ -270,6 +270,7 @@ public class SaveTests
                 Assert.Contains(await game.GetNewsAsync(NewsGroup.You), item => item.Topic == NoticeTopic.Property && item.Company == mine.Find(lot => lot.Loan != 0)!.Lot.ToString());
                 Assert.True(mine.Exists(lot => world.JobOn(lot.Lot)?.State == JobState.Building) && mine.Exists(lot => world.Estate.AuctionOf(lot.Lot) != null));
             }
+            if (file.Contains("format-9")) Assert.True(world.Reserve.OwnerActed && world.Reserve.Stakes.Count > 0 && world.Companies.Companies.Any(company => company.InCourt) && world.Reserve.Loans.Any(loan => loan.Kind == BorrowerKind.Firm));
             Assert.Equal(40, world.Goods.Goods.Count);
             Assert.True(world.Firms.Firms.Count >= 32);
             Assert.Equal(14, world.Assets.Funds.Count);

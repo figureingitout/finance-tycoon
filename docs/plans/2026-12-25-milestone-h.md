@@ -2,7 +2,7 @@
 
 ## Goal
 
-The Central Bank becomes an institution in the world with its own books. It sets interest rates, buys bonds, lends when nobody else does, and sometimes rescues a company on hard terms. A large company that cannot pay goes through a real bankruptcy, in which everyone gets what is due in a fixed order. A test build has a menu that lets the owner of the game do all of this by hand.
+The Central Bank becomes an institution in the world with its own books. It sets interest rates, buys bonds, lends when nobody else does, and sometimes rescues a company on hard terms. Besides debt and bad years, a rare accident, fine or failed project can bring any large company to that point. A large company that cannot pay goes through a real bankruptcy, in which everyone gets what is due in a fixed order. A test build has a menu that lets the owner of the game do all of this by hand.
 
 ## Spec
 
@@ -20,7 +20,7 @@ Approved on 2026-12-25. From the first brief: an institution with its own balanc
 
 1. *Rescue.* Only for a company that is important (sales above 0.3% of yearly output) and healthy underneath, and more often in a recession. The bank lends what is missing and takes new shares, so the old owners keep about a fifth. No dividends or buybacks until it is paid back. Later the bank sells its shares in small parts.
 2. *Reorganization.* The business earns money but owes too much. A court cuts the debt to what it can carry. Lenders and bondholders get part in cash and part in new shares. Old shareholders keep a small part, or nothing.
-3. *Closing.* The business loses money before interest. Everything is sold over some weeks. The order is: costs of the court, wages, lenders with security, suppliers, bondholders, shareholders. Its workers lose their jobs, and its buildings stand empty until someone rents them.
+3. *Closing.* The business loses money before interest. Everything is sold over some weeks. The order is: costs of the court, wages, lenders with security, then suppliers together with bondholders and other lenders, then shareholders. Companies with bonds on the exchange are never closed, only reorganized. Its workers lose their jobs, and its buildings stand empty until someone rents them.
 
 Every case ends with a report that shows what each group was owed and got.
 

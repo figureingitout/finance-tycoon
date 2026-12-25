@@ -59,6 +59,16 @@ namespace Tycoon.App
 #endif
         }
 
+        /// <summary>The owner's menu, in test builds only. Without this symbol its code is not even in the app.</summary>
+        private static ExtraScreens? NewExtra()
+        {
+#if TYCOON_ADMIN_TOOLS
+            return new AdminTools.OwnerScreens(Path.Combine(PrivateFolder, "copies"));
+#else
+            return null;
+#endif
+        }
+
         private void Start()
         {
             Application.targetFrameRate = 60;
@@ -72,7 +82,7 @@ namespace Tycoon.App
                 Palette.Choice = _settings.Colors;
                 _session = new GameSession(pack, new SaveStore(Path.Combine(PrivateFolder, "saves")), DeviceName,
                     () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Application.persistentDataPath, NewCloud());
-                _screens = new AppScreens(_session, _settings, guide, new AppTools { NewSeed = () => (ulong)DateTime.UtcNow.Ticks, SelfTest = SelfTest, Version = Application.version });
+                _screens = new AppScreens(_session, _settings, guide, new AppTools { NewSeed = () => (ulong)DateTime.UtcNow.Ticks, SelfTest = SelfTest, Version = Application.version, Extra = NewExtra() });
                 _drawer = new ViewDrawer(Tapped, () => _stale = true);
                 _root.Add(_drawer.Root);
                 _phone = LookAtPhone();
