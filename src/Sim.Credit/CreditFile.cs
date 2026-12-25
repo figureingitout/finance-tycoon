@@ -17,6 +17,9 @@ namespace Tycoon.Sim.Credit
 
         /// <summary>What a broker loan left behind after everything was sold.</summary>
         BrokerDebt = 5,
+
+        /// <summary>A failed business's loan that the person had guaranteed.</summary>
+        BusinessDebt = 6,
     }
 
     /// <summary>What a card is used for without asking.</summary>

@@ -23,6 +23,9 @@ namespace Tycoon.Sim.Life
         /// <summary>The most work, travel, chores and study that fit in one week.</summary>
         public const int MostWeeklyHours = 84;
 
+        /// <summary>Points in each skill from 100 hours of running a business.</summary>
+        private static readonly SkillSet OwnerLearns = new SkillSet { Finance = Fix.Ratio(15, 100), Negotiation = Fix.Ratio(15, 100), Management = Fix.Ratio(5, 10) };
+
         /// <summary>An unpaid living cost this old means moving to the free option.</summary>
         public const int DaysUntilDowngrade = 60;
         public const int StepHour = 6;
@@ -312,7 +315,7 @@ namespace Tycoon.Sim.Life
         /// <summary>Hours a week already spoken for.</summary>
         public int PlannedHours(Person person)
         {
-            int hours = LivingHours(person) + person.StudyHours;
+            int hours = LivingHours(person) + person.StudyHours + person.BusinessHours;
             if (person.Job.Length > 0) hours += _settings.FindJob(person.Job)!.WeeklyHours;
             foreach (SideJob side in person.SideJobs) hours += side.WeeklyHours;
             return hours;
@@ -354,6 +357,12 @@ namespace Tycoon.Sim.Life
                 AddExperience(person, job.Track);
             }
 
+            if (person.BusinessHours > 0)
+            {
+                load += Fix.FromInt(person.BusinessHours);
+                Learn(person, OwnerLearns, Fix.FromInt(person.BusinessHours));
+            }
+
             Money earned = Money.Zero;
             for (int i = 0; i < person.SideJobs.Count; i++)
             {
@@ -371,7 +380,7 @@ namespace Tycoon.Sim.Life
             person.Energy += (rested - person.Energy) * EnergySpeed;
             person.ShiftHours = 0;
 
-            Fix standing = person.Overdue.Count > 0 ? Fix.Zero : person.Job.Length > 0 ? Fix.FromInt(85) : Fix.FromInt(50);
+            Fix standing = person.Overdue.Count > 0 ? Fix.Zero : person.Job.Length > 0 || person.BusinessHours >= 20 ? Fix.FromInt(85) : Fix.FromInt(50);
             person.Reputation += (standing - person.Reputation) * Fix.Ratio(1, 200);
 
             for (int i = 0; i < _settings.Living.Count; i++)

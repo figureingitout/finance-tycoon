@@ -1,0 +1,274 @@
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
+
+namespace Tycoon.Sim.World
+{
+    /// <summary>Anything an owner does with one private business.</summary>
+    public abstract class FirmCommand : Command
+    {
+        protected FirmCommand(int firm) { Firm = firm; }
+
+        /// <summary>The number of the business.</summary>
+        public int Firm { get; private set; }
+
+        public override void Sync(StateSync s) => Firm = s.Value("firm", Firm);
+    }
+
+    /// <summary>Offers a price for a private business that is for sale.</summary>
+    public sealed class BuyFirm : FirmCommand
+    {
+        public BuyFirm(int firm, Money offer) : base(firm)
+        {
+            Offer = offer;
+        }
+
+        public Money Offer { get; private set; }
+        public override string Kind => "buy_firm";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            Offer = s.Value("offer", Offer);
+        }
+    }
+
+    /// <summary>The plan for the next quarter, and whether the boss may change it every quarter.</summary>
+    public sealed class SetFirmPlan : FirmCommand
+    {
+        public SetFirmPlan(int firm, FirmPlan plan, bool automatic) : base(firm)
+        {
+            Plan = plan;
+            Automatic = automatic;
+        }
+
+        public FirmPlan Plan { get; private set; }
+        public bool Automatic { get; private set; }
+        public override string Kind => "set_firm_plan";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            s.Group("plan", x => Plan = FirmPlan.Sync(x, Plan));
+            Automatic = s.Value("automatic", Automatic);
+        }
+    }
+
+    /// <summary>Hires a manager of level 1 to 3, or takes over with level 0 and some hours a week.</summary>
+    public sealed class SetFirmBoss : FirmCommand
+    {
+        public SetFirmBoss(int firm, int level, int weeklyHours) : base(firm)
+        {
+            Level = level;
+            WeeklyHours = weeklyHours;
+        }
+
+        public int Level { get; private set; }
+        public int WeeklyHours { get; private set; }
+        public override string Kind => "set_firm_boss";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            Level = s.Value("level", Level);
+            WeeklyHours = s.Value("weekly_hours", WeeklyHours);
+        }
+    }
+
+    /// <summary>Moves money between the owner's bank account and the business.</summary>
+    public sealed class MoveFirmMoney : FirmCommand
+    {
+        public MoveFirmMoney(int firm, Money amount, bool intoFirm) : base(firm)
+        {
+            Amount = amount;
+            IntoFirm = intoFirm;
+        }
+
+        public Money Amount { get; private set; }
+        public bool IntoFirm { get; private set; }
+        public override string Kind => "move_firm_money";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            Amount = s.Value("cents", Amount);
+            IntoFirm = s.Value("into_firm", IntoFirm);
+        }
+    }
+
+    /// <summary>A loan to the business. With a guarantee the owner pays it if the business cannot.</summary>
+    public sealed class BorrowForFirm : FirmCommand
+    {
+        public BorrowForFirm(int firm, Money amount, bool guaranteed) : base(firm)
+        {
+            Amount = amount;
+            Guaranteed = guaranteed;
+        }
+
+        public Money Amount { get; private set; }
+        public bool Guaranteed { get; private set; }
+        public override string Kind => "borrow_for_firm";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            Amount = s.Value("cents", Amount);
+            Guaranteed = s.Value("guaranteed", Guaranteed);
+        }
+    }
+
+    /// <summary>Pays back part of the business's loan early.</summary>
+    public sealed class RepayFirmLoan : FirmCommand
+    {
+        public RepayFirmLoan(int firm, Money amount) : base(firm)
+        {
+            Amount = amount;
+        }
+
+        public Money Amount { get; private set; }
+        public override string Kind => "repay_firm_loan";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            Amount = s.Value("cents", Amount);
+        }
+    }
+
+    /// <summary>Fixes the price of a material for 6, 12 or 24 months.</summary>
+    public sealed class SignContract : FirmCommand
+    {
+        public SignContract(int firm, string good, int months, Fix share) : base(firm)
+        {
+            Good = good;
+            Months = months;
+            Share = share;
+        }
+
+        public string Good { get; private set; }
+        public int Months { get; private set; }
+        public Fix Share { get; private set; }
+        public override string Kind => "sign_contract";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            Good = s.Value("good", Good);
+            Months = s.Value("months", Months);
+            Share = s.Value("share", Share);
+        }
+    }
+
+    /// <summary>Buys some days of a material at today's price.</summary>
+    public sealed class StockUp : FirmCommand
+    {
+        public StockUp(int firm, string good, int days) : base(firm)
+        {
+            Good = good;
+            Days = days;
+        }
+
+        public string Good { get; private set; }
+        public int Days { get; private set; }
+        public override string Kind => "stock_up";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            Good = s.Value("good", Good);
+            Days = s.Value("days", Days);
+        }
+    }
+
+    /// <summary>Orders more places of work.</summary>
+    public sealed class OpenFirmSites : FirmCommand
+    {
+        public OpenFirmSites(int firm, int count) : base(firm)
+        {
+            Count = count;
+        }
+
+        public int Count { get; private set; }
+        public override string Kind => "open_firm_sites";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            Count = s.Value("count", Count);
+        }
+    }
+
+    /// <summary>Closes one place of work.</summary>
+    public sealed class CloseFirmSite : FirmCommand
+    {
+        public CloseFirmSite(int firm) : base(firm) { }
+        public override string Kind => "close_firm_site";
+    }
+
+    /// <summary>Puts a business up for sale at a lowest price, or takes it off the market with zero.</summary>
+    public sealed class OfferFirm : FirmCommand
+    {
+        public OfferFirm(int firm, Money lowest) : base(firm)
+        {
+            Lowest = lowest;
+        }
+
+        public Money Lowest { get; private set; }
+        public override string Kind => "offer_firm";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            Lowest = s.Value("cents", Lowest);
+        }
+    }
+
+    /// <summary>Sells a business today at a low price.</summary>
+    public sealed class SellFirm : FirmCommand
+    {
+        public SellFirm(int firm) : base(firm) { }
+        public override string Kind => "sell_firm";
+    }
+
+    /// <summary>Ends a business, sells its things and pays what it owes.</summary>
+    public sealed class CloseFirm : FirmCommand
+    {
+        public CloseFirm(int firm) : base(firm) { }
+        public override string Kind => "close_firm";
+    }
+
+    /// <summary>Gives a business a new name.</summary>
+    public sealed class RenameFirm : FirmCommand
+    {
+        public RenameFirm(int firm, string name) : base(firm)
+        {
+            Name = name;
+        }
+
+        public string Name { get; private set; }
+        public override string Kind => "rename_firm";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            Name = s.Value("name", Name);
+        }
+    }
+
+    /// <summary>Chooses how profit is taxed from January.</summary>
+    public sealed class SetFirmTax : FirmCommand
+    {
+        public SetFirmTax(int firm, bool passesThrough) : base(firm)
+        {
+            PassesThrough = passesThrough;
+        }
+
+        public bool PassesThrough { get; private set; }
+        public override string Kind => "set_firm_tax";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            PassesThrough = s.Value("passes_through", PassesThrough);
+        }
+    }
+}

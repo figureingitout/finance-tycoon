@@ -12,6 +12,7 @@
     "credit": "credit.json",
     "tax": "tax.json",
     "goods": "goods.json",
+    "businesses": "businesses.json",
     "companies": "companies.json",
     "assets": "assets.json",
     "look": "look.json"

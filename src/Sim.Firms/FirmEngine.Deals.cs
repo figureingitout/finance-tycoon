@@ -1,0 +1,667 @@
+using System;
+using System.Collections.Generic;
+using Tycoon.Sim.Companies;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Goods;
+using Tycoon.Sim.Ledger;
+
+namespace Tycoon.Sim.Firms
+{
+    public enum FirmOutcome
+    {
+        Done = 0,
+        NotEnoughMoney = 1,
+        OutOfRange = 2,
+        NotAvailable = 3,
+    }
+
+    /// <summary>Someone who could run a business for its owner.</summary>
+    public readonly struct ManagerOffer
+    {
+        public readonly int Level;
+        public readonly string Words;
+        public readonly Fix Skill;
+        public readonly Money YearlyPay;
+
+        public ManagerOffer(int level, string words, Fix skill, Money yearlyPay)
+        {
+            Level = level;
+            Words = words;
+            Skill = skill;
+            YearlyPay = yearlyPay;
+        }
+    }
+
+    /// <summary>What a lender would do for a business today.</summary>
+    public readonly struct FirmLoanOffer
+    {
+        public readonly Money Most;
+        public readonly Fix Rate;
+
+        public FirmLoanOffer(Money most, Fix rate)
+        {
+            Most = most;
+            Rate = rate;
+        }
+    }
+
+    /// <summary>Buying, selling, borrowing and everything else an owner can do at once, and the businesses that others put up for sale.</summary>
+    public sealed partial class FirmEngine
+    {
+        public const int MostOwned = 40;
+        public const int LoanMonths = 84;
+        private const int TalksPause = 5;
+        private static readonly Fix BuyersFee = Fix.Ratio(2, 100);
+        private static readonly Fix QuickSaleShare = Fix.Ratio(75, 100);
+        private static readonly string[] ManagerWords = { "New to the job", "Experienced", "Among the best" };
+        private static readonly int[] ManagerSkills = { 35, 60, 85 };
+
+        // ---- What a business is worth ----------------------------------------------------------------------
+
+        /// <summary>
+        /// What a careful buyer would pay: a few years of profit after paying a manager, or what its things would bring
+        /// if that is more. Bigger businesses are safer, so they sell for more years of profit.
+        /// </summary>
+        public Money ValueOf(Firm firm)
+        {
+            Money cash = CashOf(firm), things = firm.StockValue * Fix.Ratio(7, 10) + firm.Property * Fix.Ratio(6, 10);
+            Money profit = firm.LastYear(q => q.OperatingProfit);
+            if (firm.Reports.Count > 0 && firm.Reports.Count < 4) profit = profit * Fix.Ratio(4, firm.Reports.Count);
+            if (firm.RunByOwner) profit -= ManagerPay(firm, Half);
+            Money years = Money.Zero;
+            if (profit > Money.Zero)
+            {
+                // A growing name is worth a little more, and one that was squeezed for quick profit less.
+                Fix health = Fix.Clamp((firm.Quality + firm.Reputation) * Half, Fix.Ratio(7, 10), Fix.Ratio(12, 10));
+                Fix money = Fix.Clamp(Fix.One - (_macro.Yield10Year - Fix.Ratio(4, 100)) * Fix.FromInt(4), Fix.Ratio(6, 10), Fix.Ratio(12, 10));
+                years = profit * (YearsPaid(profit) * health * money);
+            }
+            return Money.Max(Money.Zero, Money.Max(things, years) + cash - firm.Debt - firm.Bills);
+        }
+
+        /// <summary>From 2.5 years of profit for a corner shop to 7 for a business earning tens of millions.</summary>
+        private Fix YearsPaid(Money profit)
+        {
+            Fix years = Fix.Ratio(25, 10);
+            Money step = Money.FromUnits(50_000) * _macro.PriceLevel;
+            for (int i = 0; i < 9 && profit > step; i++)
+            {
+                years += Half;
+                step += step;
+            }
+            return years;
+        }
+
+        // ---- Businesses that others own --------------------------------------------------------------------
+
+        private Firm Create(GameDate today, bool small = false)
+        {
+            FirmKind kind = PickKind(small);
+            int sites = 1;
+            if (!small)
+            {
+                // Small ones are far more common than large ones.
+                long roll = _rng.NextBelow(1_000);
+                sites = 1 + (int)((kind.MostSites - 1) * roll * roll * roll / 1_000_000_000);
+            }
+            var firm = new Firm
+            {
+                Number = ++_lastNumber, Kind = kind, Region = PickRegion(), Sites = sites, Rehearsing = true, OwnedSince = today, StoppedUntil = today, TalksFrom = today, ListedUntil = today, BillsSince = today,
+                Quality = Between(85, 118), Reputation = Between(85, 118), Morale = Between(90, 106), Skill = Between(35, 70), Manager = sites == 1 && kind.SiteSales < Money.FromUnits(700_000) ? "" : Pick(_settings.ManagerNames),
+                Property = SiteCostNow(kind) * Fix.FromInt(sites) * Between(45, 85), Automatic = true, Luck = _rng.NextNormal() * Fix.Ratio(7, 100),
+            };
+            firm.Name = NewName(kind);
+            for (int i = 0; i < kind.Inputs.Count; i++) firm.Stocks.Add(new FirmStock { Good = kind.Inputs[i].Good });
+            var plan = FirmPlan.Usual;
+            plan.Price = Between(95, 106);
+            plan.Research = Fix.Ratio(5 + _rng.NextBelow(12), 1_000);
+            plan.Marketing = Fix.Ratio(12 + _rng.NextBelow(16), 1_000);
+            firm.Plan = firm.NextPlan = plan;
+            Money yearly = kind.SiteSales * _macro.PriceLevel * Fix.FromInt(sites);
+            if (_rng.Chance(Fix.Ratio(4, 10))) SetDebt(firm, yearly * Between(3, 15), _macro.Yield10Year + Fix.Ratio(5, 100));
+
+            // It works through the last four quarters at today's prices, so that a buyer has a record to look at.
+            Money keeps = yearly * Fix.Ratio(8, 100);
+            firm.RehearsalCash = keeps;
+            var ends = new GameDate[4];
+            ends[3] = GameDate.Of(today.Year, (today.Quarter - 1) * 3 + 1, 1).AddDays(-1);
+            for (int i = 2; i >= 0; i--) ends[i] = GameDate.Of(ends[i + 1].Year, (ends[i + 1].Quarter - 1) * 3 + 1, 1).AddDays(-1);
+            foreach (GameDate end in ends)
+            {
+                for (int day = 90; day >= 0; day--) Work(firm, end.AddDays(-day), Fix.Zero);
+                firm.StoppedUntil = today;
+                firm.RehearsalKeeps = keeps;
+                CloseQuarter(firm, end);
+            }
+            firm.Rehearsing = false;
+            Events.RemoveAll(item => item.Firm == firm);
+            firm.Actor = _register(firm.Name);
+            firm.Account = _ledger.Open(firm.Actor, AccountKind.Cash);
+            _ledger.Transfer(_outside, firm.Account, firm.RehearsalCash);
+            _firms.Add(firm);
+            return firm;
+        }
+
+        private Fix Between(int low, int high) => Fix.Ratio(low + _rng.NextBelow(high - low + 1), 100);
+        private string Pick(List<string> list) => list[(int)_rng.NextBelow(list.Count)];
+
+        private FirmKind PickKind(bool small)
+        {
+            int total = 0;
+            foreach (FirmKind kind in _settings.Kinds) total += Counts(kind, small) ? kind.Weight : 0;
+            long roll = _rng.NextBelow(total);
+            foreach (FirmKind kind in _settings.Kinds)
+            {
+                if (!Counts(kind, small)) continue;
+                roll -= kind.Weight;
+                if (roll < 0) return kind;
+            }
+            return _settings.Kinds[0];
+        }
+
+        /// <summary>The kinds that someone with modest savings could buy.</summary>
+        private static bool Counts(FirmKind kind, bool small) => !small || kind.SiteCost <= Money.FromUnits(SmallSite);
+        public const int SmallSite = 60_000;
+
+        private int PickRegion()
+        {
+            long roll = _rng.NextBelow(Fix.Scale);
+            for (int r = 0; r < _goods.Settings.Regions.Count; r++)
+            {
+                roll -= _goods.Settings.Regions[r].Buyers.Raw;
+                if (roll < 0) return r;
+            }
+            return 0;
+        }
+
+        private string NewName(FirmKind kind)
+        {
+            string name = "";
+            for (int i = 0; i < 50; i++)
+            {
+                name = Pick(_settings.NameStarts) + " " + Pick(kind.NameEndings);
+                if (!_firms.Exists(firm => firm.Name == name)) return name;
+            }
+            return name + " " + _lastNumber;
+        }
+
+        private void PutUpForSale(Firm firm, GameDate today)
+        {
+            Money value = ValueOf(firm);
+            firm.Asking = Rounded(Money.Max(value * Between(98, 118), Money.FromUnits(2_000) * _macro.PriceLevel));
+            firm.Patience = Fix.Ratio(_rng.NextBelow(13), 100);
+            firm.ListedUntil = today.AddDays(90 + _rng.NextBelow(180));
+        }
+
+        /// <summary>Three leading digits, as people quote prices.</summary>
+        private static Money Rounded(Money amount)
+        {
+            long step = 100;
+            while (amount.Cents / step >= 1_000) step *= 10;
+            return Money.FromCents(amount.Cents / step * step);
+        }
+
+        /// <summary>New offers appear, old ones end, and buyers look at what players sell.</summary>
+        private void StepSales(GameDate today)
+        {
+            int others = 0, listed = 0, small = 0;
+            for (int i = _firms.Count - 1; i >= 0; i--)
+            {
+                Firm firm = _firms[i];
+                if (firm.Owner != null)
+                {
+                    if (firm.IsForSale && today.Weekday == 3) MeetBuyer(firm, today);
+                    continue;
+                }
+                if (firm.IsForSale && today >= firm.ListedUntil)
+                {
+                    // Someone else bought it, or the owner changed their mind.
+                    firm.Asking = Money.Zero;
+                    if (_rng.Chance(Fix.Ratio(6, 10)))
+                    {
+                        _ledger.Transfer(firm.Account, _outside, CashOf(firm));
+                        _firms.RemoveAt(i);
+                        continue;
+                    }
+                }
+                others++;
+                if (!firm.IsForSale) continue;
+                listed++;
+                if (Counts(firm.Kind, true) && firm.Sites == 1) small++;
+            }
+            if (small < 3) PutUpForSale(Create(today, true), today);
+            else if (listed < _settings.ForSale && (listed < _settings.ForSale / 2 || _rng.Chance(Fix.Ratio(1, 10))))
+            {
+                List<Firm> quiet = _firms.FindAll(firm => firm.Owner == null && !firm.IsForSale && firm.Bills == Money.Zero);
+                if (quiet.Count > 0) PutUpForSale(quiet[(int)_rng.NextBelow(quiet.Count)], today);
+            }
+            if (others < _settings.Others) Create(today);
+        }
+
+        private void MeetBuyer(Firm firm, GameDate today)
+        {
+            if (!_rng.Chance(Fix.Ratio(4, 10))) return;
+            Money offer = Rounded(ValueOf(firm) * Between(82, 104));
+            if (offer <= Money.Zero) return;
+            if (offer >= firm.Asking) HandOver(firm, offer);
+            else Events.Add(new FirmEvent(firm, FirmEventKind.OfferRefused, offer));
+        }
+
+        /// <summary>A player's business gets a new owner outside the game's own list.</summary>
+        private void HandOver(Firm firm, Money price)
+        {
+            _ledger.Transfer(_outside, firm.OwnerAccount, price);
+
+            // The new owner takes over the bank balance along with the loans.
+            Money cash = CashOf(firm);
+            if (cash > Money.Zero) _ledger.Transfer(firm.Account, _outside, cash);
+            Events.Add(new FirmEvent(firm, FirmEventKind.Sold, price, price - Basis(firm)));
+            _firms.Remove(firm);
+        }
+
+        // ---- What an owner can do --------------------------------------------------------------------------
+
+        public int OwnedBy(ActorId owner)
+        {
+            int count = 0;
+            foreach (Firm firm in _firms) count += firm.Owner == owner ? 1 : 0;
+            return count;
+        }
+
+        public static Money FeeOn(Money price) => price * BuyersFee;
+
+        /// <param name="talks">The buyer's negotiation skill, from 0 to 1.</param>
+        public FirmOutcome Buy(Firm firm, ActorId buyer, AccountId account, Money offer, Fix talks, GameDate today, out string message)
+        {
+            if (firm.Owner != null || !firm.IsForSale)
+            {
+                message = firm.Name + " is not for sale.";
+                return FirmOutcome.NotAvailable;
+            }
+            if (today < firm.TalksFrom)
+            {
+                message = "The owner turned down your last offer and will talk again on " + firm.TalksFrom.Words + ".";
+                return FirmOutcome.NotAvailable;
+            }
+            if (OwnedBy(buyer) >= MostOwned)
+            {
+                message = "You can own at most " + MostOwned + " businesses.";
+                return FirmOutcome.OutOfRange;
+            }
+            if (offer <= Money.Zero || offer > firm.Asking)
+            {
+                message = "Offer up to the asking price of " + firm.Asking + ".";
+                return FirmOutcome.OutOfRange;
+            }
+            Money total = offer + FeeOn(offer), cash = _ledger.Get(account).Balance;
+            if (cash < total)
+            {
+                message = "With the 2% fee you need " + (total - cash) + " more.";
+                return FirmOutcome.NotEnoughMoney;
+            }
+            Money lowest = firm.Asking * (Fix.One - firm.Patience - talks * Fix.Ratio(6, 100));
+            if (offer < lowest)
+            {
+                firm.TalksFrom = today.AddDays(TalksPause);
+                message = "The owner said no. They hinted that about " + Rounded(lowest * Fix.Ratio(102, 100)) + " would do, and will talk again in " + TalksPause + " days.";
+                return FirmOutcome.NotAvailable;
+            }
+            _ledger.Transfer(account, _outside, total);
+            firm.Owner = buyer;
+            firm.OwnerAccount = account;
+            firm.OwnedSince = today;
+            firm.Asking = Money.Zero;
+            firm.Bought = total;
+            firm.PutIn = firm.TaxedProfit = Money.Zero;
+            firm.OwnerHours = 0;
+            firm.QuietQuarters = 0;
+            bool leaves = firm.RunByOwner;
+            if (leaves)
+            {
+                firm.Manager = Pick(_settings.ManagerNames);
+                firm.Skill = Fix.Ratio(ManagerSkills[0], 100);
+            }
+            message = "You bought " + firm.Name + " for " + offer + ". " + (leaves ? "The old owner ran it alone, so " + firm.Manager + ", who is new to the job, looks after it for now." : firm.Manager + " keeps running it for now.");
+            return FirmOutcome.Done;
+        }
+
+        public FirmOutcome SetPlan(Firm firm, FirmPlan plan, bool automatic, out string message)
+        {
+            string? problem = plan.Problem();
+            if (problem != null)
+            {
+                message = problem;
+                return FirmOutcome.OutOfRange;
+            }
+            firm.NextPlan = plan;
+            firm.Automatic = automatic;
+            firm.QuietQuarters = 0;
+            message = automatic ? (firm.RunByOwner ? "Your staff now adjust" : firm.Manager + " now adjusts") + " the plan every quarter." : "The new plan starts next quarter.";
+            return FirmOutcome.Done;
+        }
+
+        public ManagerOffer[] Managers(Firm firm)
+        {
+            var offers = new ManagerOffer[ManagerSkills.Length];
+            for (int i = 0; i < offers.Length; i++)
+            {
+                Fix skill = Fix.Ratio(ManagerSkills[i], 100);
+                offers[i] = new ManagerOffer(i + 1, ManagerWords[i], skill, ManagerPay(firm, skill));
+            }
+            return offers;
+        }
+
+        /// <param name="level">1 to 3 for a manager, or 0 when the owner takes over.</param>
+        public FirmOutcome SetBoss(Firm firm, int level, int ownerHours, out string message)
+        {
+            if (level < 0 || level > ManagerSkills.Length || ownerHours < 0 || ownerHours > 60)
+            {
+                message = "Choose one of the managers, or from 0 to 60 hours a week of your own.";
+                return FirmOutcome.OutOfRange;
+            }
+            firm.QuietQuarters = 0;
+            if (level == 0)
+            {
+                firm.Manager = "";
+                firm.OwnerHours = ownerHours;
+                message = "You run " + firm.Name + " yourself, " + ownerHours + " hours a week.";
+                return FirmOutcome.Done;
+            }
+            firm.OwnerHours = 0;
+            firm.Skill = Fix.Ratio(ManagerSkills[level - 1], 100);
+            firm.Manager = Pick(_settings.ManagerNames);
+            message = firm.Manager + " now runs " + firm.Name + " for " + ManagerPay(firm, firm.Skill) + " a year.";
+            return FirmOutcome.Done;
+        }
+
+        /// <summary>The world keeps this in step with the owner's own management skill.</summary>
+        public void SetOwnerSkill(ActorId owner, Fix skill)
+        {
+            foreach (Firm firm in _firms)
+            {
+                if (firm.RunByOwner && firm.Owner == owner) firm.Skill = skill;
+            }
+        }
+
+        public FirmOutcome PutMoneyIn(Firm firm, Money amount, GameDate today, out string message)
+        {
+            Money cash = _ledger.Get(firm.OwnerAccount).Balance;
+            if (amount <= Money.Zero) return BadAmount(out message);
+            if (amount > cash)
+            {
+                message = "Needs " + (amount - cash) + " more.";
+                return FirmOutcome.NotEnoughMoney;
+            }
+            _ledger.Transfer(firm.OwnerAccount, firm.Account, amount);
+            firm.PutIn += amount;
+            firm.Current.PaidIn += amount;
+            PayBills(firm, today);
+            message = "Moved " + amount + " into " + firm.Name + ".";
+            return FirmOutcome.Done;
+        }
+
+        public FirmOutcome TakeMoneyOut(Firm firm, Money amount, out string message)
+        {
+            if (amount <= Money.Zero) return BadAmount(out message);
+            if (firm.Bills > Money.Zero)
+            {
+                message = "The business has unpaid bills. They come first.";
+                return FirmOutcome.NotAvailable;
+            }
+            if (amount > CashOf(firm))
+            {
+                message = "The business has " + CashOf(firm) + ".";
+                return FirmOutcome.NotEnoughMoney;
+            }
+            PayOwner(firm, amount);
+            message = "Took " + amount + " out of " + firm.Name + ".";
+            return FirmOutcome.Done;
+        }
+
+        private static FirmOutcome BadAmount(out string message)
+        {
+            message = "Enter an amount above $0.00.";
+            return FirmOutcome.OutOfRange;
+        }
+
+        // ---- Loans -----------------------------------------------------------------------------------------
+
+        public CreditRating RatingOf(Firm firm, Money extraDebt = default)
+        {
+            Money debt = firm.Debt + extraDebt;
+            return RatingMath.For(RatingMath.Points(firm.LastYear(q => q.OperatingProfit), firm.LastYear(q => q.Wear), firm.LastYear(q => q.Sales), debt, CashOf(firm) + extraDebt, _macro.Yield10Year + Fix.Ratio(5, 100)));
+        }
+
+        /// <summary>Lenders go by yearly profit before wear and by what could be sold. The owner's own promise adds to both.</summary>
+        public FirmLoanOffer LoanFor(Firm firm, bool guaranteed)
+        {
+            Money earns = Money.Max(Money.Zero, firm.LastYear(q => q.OperatingProfit) + firm.LastYear(q => q.Wear));
+            Money most = earns * Fix.Ratio(6, 10) + (firm.Property + firm.StockValue) * Fix.Ratio(25, 100);
+            if (guaranteed) most *= Fix.Ratio(13, 10);
+            most = Rounded(Money.Max(Money.Zero, most - firm.Debt - firm.Bills));
+            if (firm.Bills > Money.Zero) most = Money.Zero;
+            Fix rate = _macro.Yield10Year + RatingMath.SpreadOf(RatingOf(firm, most * Half)) * (_macro.CreditSpread / _macro.NormalCreditSpread) + Fix.Ratio(2, 100);
+            if (guaranteed) rate -= Fix.Ratio(15, 1_000);
+            return new FirmLoanOffer(most, rate.RoundTo(Fix.Ratio(1, 1_000)));
+        }
+
+        private static void SetDebt(Firm firm, Money debt, Fix rate)
+        {
+            firm.Debt = debt;
+            firm.DebtRate = rate;
+            firm.Payment = Money.FromCents(debt.Cents / LoanMonths + 1);
+        }
+
+        public FirmOutcome Borrow(Firm firm, Money amount, bool guaranteed, out string message)
+        {
+            FirmLoanOffer offer = LoanFor(firm, guaranteed);
+            if (amount <= Money.Zero) return BadAmount(out message);
+            if (amount > offer.Most)
+            {
+                message = offer.Most > Money.Zero ? "Lenders would give " + firm.Name + " up to " + offer.Most + "." : "No lender would give " + firm.Name + " a loan right now.";
+                return FirmOutcome.OutOfRange;
+            }
+            Fix rate = firm.DebtRate + (offer.Rate - firm.DebtRate) * Fix.Ratio(amount.Cents, (amount + firm.Debt).Cents);
+            SetDebt(firm, firm.Debt + amount, rate);
+            firm.Guaranteed |= guaranteed;
+            firm.Current.Borrowed += amount;
+            _ledger.Transfer(_outside, firm.Account, amount);
+            message = firm.Name + " borrowed " + amount + ". It pays back " + firm.Payment + " a month plus interest.";
+            return FirmOutcome.Done;
+        }
+
+        public FirmOutcome Repay(Firm firm, Money amount, out string message)
+        {
+            if (amount <= Money.Zero) return BadAmount(out message);
+            amount = Money.Min(amount, firm.Debt);
+            if (amount > CashOf(firm))
+            {
+                message = "The business has " + CashOf(firm) + ".";
+                return FirmOutcome.NotEnoughMoney;
+            }
+            if (amount == Money.Zero)
+            {
+                message = firm.Name + " has no loan.";
+                return FirmOutcome.NotAvailable;
+            }
+            _ledger.Transfer(firm.Account, _outside, amount);
+            firm.Debt -= amount;
+            firm.Current.Borrowed -= amount;
+            if (firm.Debt == Money.Zero) firm.Guaranteed = false;
+            message = "Paid back " + amount + (firm.Debt == Money.Zero ? ". The loan is gone." : ". " + firm.Debt + " is left.");
+            return FirmOutcome.Done;
+        }
+
+        // ---- Materials -------------------------------------------------------------------------------------
+
+        /// <summary>The fixed price a supplier asks for, a little above today's for each half year.</summary>
+        public Money ContractPrice(Firm firm, int good, int months) =>
+            _goods.PriceOf(good, firm.Region) * (Fix.One + Fix.Ratio(2, 100) + Fix.Ratio(months, 600));
+
+        private int InputOf(Firm firm, int good)
+        {
+            for (int i = 0; i < firm.Kind.Inputs.Count; i++)
+            {
+                if (firm.Kind.Inputs[i].Good == good) return i;
+            }
+            return -1;
+        }
+
+        public FirmOutcome Sign(Firm firm, int good, int months, Fix share, GameDate today, out string message)
+        {
+            int input = InputOf(firm, good);
+            if (input < 0)
+            {
+                message = firm.Name + " does not use that.";
+                return FirmOutcome.NotAvailable;
+            }
+            if ((months != 6 && months != 12 && months != 24) || share < Fix.Ratio(1, 10) || share > Fix.One)
+            {
+                message = "A contract lasts 6, 12 or 24 months and covers from 10% to 100% of the usual need.";
+                return FirmOutcome.OutOfRange;
+            }
+            if (firm.Contracts.Exists(item => item.Good == good))
+            {
+                message = "There is already a contract for that.";
+                return FirmOutcome.NotAvailable;
+            }
+            var contract = new FirmContract
+            {
+                Good = good, Daily = Math.Max(1, WideMath.MulDiv(DailyNeed(firm, input), share.Raw, Fix.Scale)), UnitPrice = ContractPrice(firm, good, months), Until = today.AddDays(months * 365 / 12),
+            };
+            firm.Contracts.Add(contract);
+            message = "Signed. " + firm.Name + " pays " + contract.UnitPrice + " a " + _goods.Settings.Goods[good].Unit + " until " + contract.Until.Words + ".";
+            return FirmOutcome.Done;
+        }
+
+        /// <summary>Fills the store now, for this many days on top of what is there.</summary>
+        public FirmOutcome StockUp(Firm firm, int good, int days, out string message)
+        {
+            int input = InputOf(firm, good);
+            if (input < 0 || days < 1 || days > 365)
+            {
+                message = "Choose something the business uses, for 1 to 365 days.";
+                return FirmOutcome.OutOfRange;
+            }
+            FirmStock stock = firm.Stocks[input];
+            long amount = checked(DailyNeed(firm, input) * days);
+            if (stock.Amount / 1_000 + amount > DailyNeed(firm, input) * 400)
+            {
+                message = "There is no room for more than about a year of materials.";
+                return FirmOutcome.OutOfRange;
+            }
+            Money cost = _goods.CostOf(good, firm.Region, amount);
+            if (cost > CashOf(firm))
+            {
+                message = "That costs " + cost + ", and the business has " + CashOf(firm) + ".";
+                return FirmOutcome.NotEnoughMoney;
+            }
+            TakeIn(firm, stock, amount, cost);
+            _ledger.Transfer(firm.Account, _outside, cost);
+            firm.Current.AddedStock += cost;
+            message = "Bought " + days + " days of " + _goods.Settings.Goods[good].Name.ToLowerInvariant() + " for " + cost + ".";
+            return FirmOutcome.Done;
+        }
+
+        // ---- Sites and endings -----------------------------------------------------------------------------
+
+        public FirmOutcome OpenSites(Firm firm, int count, GameDate today, out string message)
+        {
+            if (count < 1 || firm.Opening.Count + count > Math.Max(2, firm.Sites) || firm.Sites + firm.Opening.Count + count > MostSites)
+            {
+                message = "A business can have as many sites under way as it already runs, or two if that is more.";
+                return FirmOutcome.OutOfRange;
+            }
+            Money cost = SiteCostNow(firm.Kind) * Fix.FromInt(count), cash = CashOf(firm);
+            if (cost > cash)
+            {
+                message = "That costs " + cost + ", and the business has " + cash + ".";
+                return FirmOutcome.NotEnoughMoney;
+            }
+            for (int i = 0; i < count; i++) OrderSite(firm, today);
+            message = "Ordered for " + cost + ". Opens on " + today.AddDays(firm.Kind.DaysToOpen).Words + ".";
+            return FirmOutcome.Done;
+        }
+
+        public FirmOutcome CloseSite(Firm firm, out string message)
+        {
+            if (firm.Sites < 2)
+            {
+                message = "This is the last site. Sell or close the business instead.";
+                return FirmOutcome.NotAvailable;
+            }
+            Money book = firm.Property * Fix.Ratio(1, firm.Sites + firm.Opening.Count), back = book * Half;
+            firm.Sites--;
+            firm.Property -= book;
+            firm.Current.Invested -= back;
+            firm.Current.OneTime += book - back;
+            Receive(firm, back);
+            message = "Closed one site. Its machines brought " + back + ".";
+            return FirmOutcome.Done;
+        }
+
+        /// <param name="lowest">The lowest price the owner takes, or zero to stop selling.</param>
+        public FirmOutcome Offer(Firm firm, Money lowest, out string message)
+        {
+            if (lowest < Money.Zero) return BadAmount(out message);
+            firm.Asking = lowest;
+            message = lowest == Money.Zero ? firm.Name + " is no longer for sale." : firm.Name + " is for sale. The first buyer who offers at least " + lowest + " gets it.";
+            return FirmOutcome.Done;
+        }
+
+        public Money QuickPrice(Firm firm) => Rounded(ValueOf(firm) * QuickSaleShare);
+
+        public FirmOutcome SellNow(Firm firm, out string message)
+        {
+            Money price = QuickPrice(firm);
+            if (price <= Money.Zero)
+            {
+                message = "Nobody would pay anything for it right now.";
+                return FirmOutcome.NotAvailable;
+            }
+            HandOver(firm, price);
+            message = "Sold " + firm.Name + " for " + price + ".";
+            return FirmOutcome.Done;
+        }
+
+        /// <summary>Ends a business in good order. Its things bring more than in a forced sale.</summary>
+        public FirmOutcome CloseDown(Firm firm, GameDate today, out string message)
+        {
+            Close(firm, today, Fix.Ratio(70, 100), Fix.Ratio(50, 100), FirmEventKind.Failed);
+            message = firm.Name + " is closed.";
+            return FirmOutcome.Done;
+        }
+
+        public FirmOutcome Rename(Firm firm, string name, out string message)
+        {
+            name = name.Trim();
+            if (name.Length < 2 || name.Length > 32)
+            {
+                message = "A name has from 2 to 32 characters.";
+                return FirmOutcome.OutOfRange;
+            }
+            foreach (char letter in name)
+            {
+                if (char.IsLetterOrDigit(letter) || letter == ' ' || letter == '&' || letter == '\'' || letter == '-' || letter == '.') continue;
+                message = "Use letters, numbers, spaces and & ' - . only.";
+                return FirmOutcome.OutOfRange;
+            }
+            if (_firms.Exists(other => other != firm && other.Name == name))
+            {
+                message = "Another business already has that name.";
+                return FirmOutcome.NotAvailable;
+            }
+            firm.Name = name;
+            message = "It is now called " + name + ".";
+            return FirmOutcome.Done;
+        }
+
+        public FirmOutcome SetTax(Firm firm, bool passesThrough, out string message)
+        {
+            firm.PassesNextYear = passesThrough;
+            message = firm.PassesThrough == passesThrough ? "Nothing changes next year."
+                : passesThrough ? "From January its profit is taxed as your own income, and what you take out is not taxed again." : "From January it pays tax on its own profit, and you pay tax on what you take out.";
+            return FirmOutcome.Done;
+        }
+    }
+}

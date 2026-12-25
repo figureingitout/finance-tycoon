@@ -257,7 +257,7 @@ namespace Tycoon.Sim.World
         /// <summary>Everything one person owns less everything they owe, with shares at their last price.</summary>
         public Money NetWorthOf(Person person)
         {
-            Money total = _life.NetWorth(person, Today);
+            Money total = _life.NetWorth(person, Today) + BusinessWorth(person);
             BrokerAccount? account = _broker?.AccountOf(person.Actor);
             return account == null ? total : total + Broker.HeldValue(account) - Broker.ShortValue(account) - account.Loan;
         }

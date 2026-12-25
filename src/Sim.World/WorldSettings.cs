@@ -2,6 +2,7 @@ using System;
 using Tycoon.Sim.Assets;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.Goods;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Macro;
@@ -12,7 +13,7 @@ namespace Tycoon.Sim.World
     /// <summary>Everything needed to start a world, apart from the seed and the player's choices. Built from an era pack.</summary>
     public sealed class WorldSettings
     {
-        public WorldSettings(string eraId, string contentVersion, GameDate start, MacroSettings macro, LifeSettings life, TaxRules tax, GoodsPlan? goods = null,
+        public WorldSettings(string eraId, string contentVersion, GameDate start, MacroSettings macro, LifeSettings life, TaxRules tax, GoodsPlan? goods = null, FirmsSettings? firms = null,
             CompaniesSettings? companies = null, AssetsSettings? assets = null)
         {
             EraId = eraId ?? throw new ArgumentNullException(nameof(eraId));
@@ -22,6 +23,7 @@ namespace Tycoon.Sim.World
             Life = life ?? throw new ArgumentNullException(nameof(life));
             Tax = tax ?? throw new ArgumentNullException(nameof(tax));
             Goods = goods;
+            Firms = firms;
             Companies = companies;
             Assets = assets;
         }
@@ -36,6 +38,9 @@ namespace Tycoon.Sim.World
         /// <summary>The goods and their markets, or null for a world without them.</summary>
         public GoodsPlan? Goods { get; }
 
+        /// <summary>The kinds of private business, or null for a world without them. They need goods.</summary>
+        public FirmsSettings? Firms { get; }
+
         /// <summary>The listed companies, or null for a world without a stock market.</summary>
         public CompaniesSettings? Companies { get; }
 
@@ -43,6 +48,6 @@ namespace Tycoon.Sim.World
         public AssetsSettings? Assets { get; }
 
         /// <summary>The same world without a stock market. Long tests of everything else run much faster on it.</summary>
-        public WorldSettings WithoutMarket() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, Goods);
+        public WorldSettings WithoutMarket() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, Goods, Firms);
     }
 }

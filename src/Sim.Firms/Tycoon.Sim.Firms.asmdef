@@ -6,8 +6,7 @@
     "Tycoon.Sim.Companies",
     "Tycoon.Sim.Goods",
     "Tycoon.Sim.Ledger",
-    "Tycoon.Sim.Macro",
-    "Tycoon.Sim.Tax"
+    "Tycoon.Sim.Macro"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

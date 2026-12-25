@@ -123,6 +123,7 @@ namespace Tycoon.Sim.World
             Money cash = Rules.StartingCash >= Money.Zero ? Rules.StartingCash : start.Cash;
             if (cash > Money.Zero) _ledger.Transfer(MoneyIssuer, PlayerCash, cash);
             if (settings.Goods != null) OpenGoods(settings.Goods);
+            if (settings.Firms != null && settings.Goods != null) OpenFirms(settings.Firms);
             if (settings.Companies != null) OpenMarket(settings.Companies);
         }
 
@@ -153,6 +154,7 @@ namespace Tycoon.Sim.World
             s.Group("tax", _taxes.Sync);
             s.Group("life", _life.Sync);
             s.Group("goods", SyncGoods);
+            s.Group("firms", SyncFirms);
             s.Group("market", SyncMarket);
         }
 
@@ -190,6 +192,7 @@ namespace Tycoon.Sim.World
             AnnounceNews();
 
             StepGoods();
+            StepFirms();
 
             // Tax first, so that a year is closed before anyone earns in the next one.
             if (_clock.Hour == TaxHour) _taxes.StepDay(_clock.Today, _macro.BaseRate, _macro.PriceLevel, _notices);
@@ -278,6 +281,7 @@ namespace Tycoon.Sim.World
                 HashOf("tax", h => _taxes.Sync(new HashSync(h))),
                 HashOf("life", h => _life.Sync(new HashSync(h))),
                 HashOf("goods", h => SyncGoods(new HashSync(h))),
+                HashOf("firms", h => SyncFirms(new HashSync(h))),
                 HashOf("market", h => SyncMarket(new HashSync(h))),
                 HashOf("commands", h =>
                 {
@@ -360,6 +364,7 @@ namespace Tycoon.Sim.World
                 case CancelOrder c: return ApplyCancel(person, c, out message);
                 case MoveBrokerageCash c: return ApplyMoveCash(person, c, out message);
                 case SetMargin c: return ApplyMargin(person, c, out message);
+                case FirmCommand c: return ApplyToFirm(person, c, out message);
                 default:
                     message = "This version of the game does not know that action.";
                     return CommandCode.UnknownCommand;
