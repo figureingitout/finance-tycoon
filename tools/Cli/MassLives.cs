@@ -18,14 +18,18 @@ namespace Tycoon.Cli
     {
         private sealed record Life(PlayStyle Style, string Start, double[] Worth, double Pay, int BrokerageDays, int LongestBroke, int LongestJobless, int Score, int Bankruptcies, string Job, bool Conserved);
 
+        // Lives with businesses need the whole goods market and take much longer, so there are fewer of them.
+        private const int OwnerSeeds = 40;
+
         public static int Run(EraPack pack, int seeds, int years)
         {
             var timer = Stopwatch.StartNew();
             string[] starts = pack.Settings.Life.Starts.Select(s => s.Id).ToArray();
             PlayStyle[] styles = Enum.GetValues<PlayStyle>();
-            var lives = new Life[seeds * starts.Length * styles.Length];
-            Parallel.For(0, lives.Length, i =>
-                lives[i] = Play(pack, (ulong)(i / (starts.Length * styles.Length)) + 1, starts[i / styles.Length % starts.Length], styles[i % styles.Length], years));
+            var plans = (from seed in Enumerable.Range(1, seeds) from start in starts from style in styles
+                         where style != PlayStyle.Owner || seed <= OwnerSeeds select (Seed: (ulong)seed, Start: start, Style: style)).ToArray();
+            var lives = new Life[plans.Length];
+            Parallel.For(0, lives.Length, i => lives[i] = Play(pack, plans[i].Seed, plans[i].Start, plans[i].Style, years));
             Console.WriteLine($"{lives.Length} lives of {years} years in {timer.Elapsed.TotalSeconds:0.0} s");
             Console.WriteLine($"{"",-26}{"after 1 yr",12}{"5 yrs",12}{"low 5%",12}{"end",12}{"high 5%",12}{"end pay",12}{"brokerage",12}{"broke",8}{"score",8}{"failed",8}");
             foreach (string start in starts)
@@ -55,7 +59,8 @@ namespace Tycoon.Cli
                 ("Skilled players do so in 14 to 120 days", Within(Middle(Of(PlayStyle.Skilled), l => l.BrokerageDays), 14, 120)),
                 ("Skill pays: skilled ends above average, average above careless", End(PlayStyle.Skilled) > End(PlayStyle.Average) * 1.5 && End(PlayStyle.Average) > End(PlayStyle.Careless)),
                 ("Going bankrupt on purpose does not pay", End(PlayStyle.Defaulter) < End(PlayStyle.Saver)),
-                ("Nobody goes bankrupt who pays their bills", lives.Where(l => l.Style is PlayStyle.Average or PlayStyle.Skilled or PlayStyle.Saver or PlayStyle.Idle).All(l => l.Bankruptcies == 0)),
+                ("Nobody goes bankrupt who pays their bills", lives.Where(l => l.Style is PlayStyle.Average or PlayStyle.Skilled or PlayStyle.Saver or PlayStyle.Idle or PlayStyle.Owner).All(l => l.Bankruptcies == 0)),
+                ("Running a business beats skill alone, but at most doubles it", years < 5 || Within(End(PlayStyle.Owner) / End(PlayStyle.Skilled), 1, 2)),
                 ("Skilled players reach a very good score", years < 5 || Middle(Of(PlayStyle.Skilled), l => l.Score) >= 740),
                 ("Wages alone do not make a million in five years", years < 5 || Of(PlayStyle.Skilled).All(l => l.Worth[5] < 1_000_000)),
             };
@@ -65,7 +70,7 @@ namespace Tycoon.Cli
 
         private static Life Play(EraPack pack, ulong seed, string start, PlayStyle style, int years)
         {
-            var world = new GameWorld(seed, pack.Settings.WithoutMarket(), new RunRules { Start = start });
+            var world = new GameWorld(seed, style == PlayStyle.Owner ? pack.Settings.WithoutMarket() : pack.Settings.OnlyPeople(), new RunRules { Start = start });
             var player = new LifePlayer(world, style);
             GameDate first = world.Today;
             var worth = new List<double> { Worth(world) };
