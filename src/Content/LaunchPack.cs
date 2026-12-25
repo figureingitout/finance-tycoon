@@ -24,6 +24,13 @@ namespace Tycoon.Content
         private static readonly string[] Numbers = { "valuation", "sold", "revenue", "net_margin", "growth", "cash", "debt", "price", "risk", "beta", "hype" };
         private static readonly string[] Words = { "id", "name", "ticker", "sector", "business", "list_date" };
 
+        /// <summary>A small file that works, for players to start from.</summary>
+        public const string Example =
+            "# One company on each line. sold, net_margin and growth are shares: 0.25 means 25%. The last five columns may stay empty.\n" +
+            "id,name,ticker,sector,business,list_date,valuation,sold,revenue,net_margin,growth,cash,debt,price,risk,beta,hype,uses\n" +
+            "example_robots,Example Robots,EXRO,industrials,Robots for warehouses,2027-06-01,900000000,0.20,150000000,0.05,0.12,60000000,20000000,18,2,1.4,,chips 0.2; motors 0.1\n" +
+            "example_snacks,Example Snacks,EXSN,consumer_staples,Snack bars,2027-09-01,300000000,0.25,200000000,0.06,0.04,20000000,30000000,,,,,\n";
+
         private LaunchPack(string name, List<LaunchEntry> entries)
         {
             Name = name;
@@ -196,7 +203,7 @@ namespace Tycoon.Content
             return true;
         }
 
-        /// <summary>Such as "semiconductors 0.2; motors 0.1".</summary>
+        /// <summary>Such as "chips 0.2; motors 0.1".</summary>
         private static void AddUses(StringBuilder json, string cell)
         {
             json.Append('{');

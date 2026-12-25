@@ -540,6 +540,9 @@ namespace Tycoon.Sim.Markets
             book.Shares = book.Shorted = book.VolumeToday = 0;
         }
 
+        /// <summary>Most of an ended share's old prices are dropped, so that saves stay small.</summary>
+        public void ShortenHistory(int listing) => _listings[listing].Candles.Shorten();
+
         /// <summary>Puts a new bond on a listing that was paid back.</summary>
         public void Reissue(int listing, long price)
         {

@@ -58,6 +58,20 @@ namespace Tycoon.Service
 
         /// <summary>A business that the player owns or could buy, or null if there is none with that number.</summary>
         ValueTask<FirmView?> GetFirmAsync(int number);
+
+        /// <summary>Companies that take bids for their first shares, and those that will.</summary>
+        ValueTask<LaunchesView> GetLaunchesAsync();
+
+        /// <summary>The kinds of business the player can start, and what each takes.</summary>
+        ValueTask<StartFirmView> GetStartsAsync();
+
+        /// <summary>What selling a part of a business on the stock market would bring, or null if it is not the player's.</summary>
+        ValueTask<GoPublicView?> GetGoPublicAsync(int firm, Fix sold);
+
+        /// <summary>What an offer for every share of a company would cost and bring, or null if it cannot be bought.</summary>
+        /// <param name="price">For each share, in ten-thousandths of a dollar.</param>
+        /// <param name="wanted">The part of the company to own in the end.</param>
+        ValueTask<OfferPlanView?> GetOfferPlanAsync(string company, long price, Fix wanted);
         ValueTask<WorthView> GetWorthAsync();
 
         /// <summary>One kind of news, newest first.</summary>

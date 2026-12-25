@@ -434,6 +434,51 @@
       "id": "wear",
       "name": "Wear and tear",
       "text": "Machines and fittings lose value as they age. It counts as a cost even though no money leaves the bank that day."
+    },
+    {
+      "id": "share_launch",
+      "name": "Share launch",
+      "text": "A company sells shares to the public for the first time. It names a price range and takes bids for two weeks. Then one price is set, and everyone with a high enough bid pays that price.\nFrom the next workday the shares trade like any others. The first day can bring a jump or a fall. Popular launches give each bidder only a part of what they asked for. If too few people bid, the launch is called off.\nPeople also call it an IPO."
+    },
+    {
+      "id": "bids_so_far",
+      "name": "Bids so far",
+      "text": "How many shares people have asked for, for each share on offer. Above 1, there is not enough for everyone. Large investors wait until the last days, so it rises late, and the bank only guesses."
+    },
+    {
+      "id": "majority",
+      "name": "More than half",
+      "text": "Each share is one vote. Whoever owns more than half of the shares decides how the company is run."
+    },
+    {
+      "id": "takeover",
+      "name": "Takeover",
+      "text": "Buying more than half of a company. You can buy shares in the market bit by bit, but the price climbs as you buy, and above 5% everyone knows.\nOr you make an offer to all owners at once. They sell if you pay enough above the usual price. If fewer than half of all shares come together, nothing is bought."
+    },
+    {
+      "id": "board_backing",
+      "name": "The board's price",
+      "text": "The people who run the company tell owners whether an offer is fair. When you pay about this much, they say yes, and many more owners sell. The figure moves a little with the company's worth."
+    },
+    {
+      "id": "new_shares",
+      "name": "New shares",
+      "text": "The company prints and sells more shares. It gets the money, but every old share is then a smaller part of the company. If you do not buy any, you own less of it."
+    },
+    {
+      "id": "advisers",
+      "name": "Advisers",
+      "text": "People you pay to suggest a plan. Each quarter they have a new guess about each decision. With little management skill you cannot tell good advice from bad. The skill grows when you run businesses or take a course."
+    },
+    {
+      "id": "bankrupt_company",
+      "name": "Bankrupt company",
+      "text": "It cannot pay its lenders. The lenders get what is left, and the owners get nothing. Its shares trade for a last week and then end at zero. Small companies with a weak credit rating are most at risk."
+    },
+    {
+      "id": "reserve",
+      "name": "Money for the first months",
+      "text": "A new business has wages and rent from the first day, but few customers. This is about what it needs until sales cover its costs. If it runs out, it cannot pay its bills and has to close."
     }
   ]
 }

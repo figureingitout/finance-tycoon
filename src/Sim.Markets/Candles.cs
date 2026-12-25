@@ -127,6 +127,13 @@ namespace Tycoon.Sim.Markets
             candles.Add(new Candle(date, hour, price, price, price, price, volume));
         }
 
+        /// <summary>For shares that ended: keeps the last year in little room.</summary>
+        internal void Shorten()
+        {
+            foreach ((List<Candle> candles, int kept) in new[] { (_hourly, 10), (_daily, 31), (_weekly, 53) })
+                if (candles.Count > kept) candles.RemoveRange(0, candles.Count - kept);
+        }
+
         /// <summary>Restates all prices after each share became several.</summary>
         internal void Split(int parts)
         {

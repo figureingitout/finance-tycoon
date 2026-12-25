@@ -114,6 +114,7 @@ namespace Tycoon.Sim.World
             HandleBrokerEvents();
             Exchange.Redeem(listing, payer, perShare, (trader, held, amount) => Broker.RecordClosing(trader, listing, held, amount, true));
             Broker.DropOrders(listing);
+            Exchange.ShortenHistory(listing);
             HandleBrokerEvents();
             Companies.Leave(company, why, Today);
             _assets?.DropCompany(listing);

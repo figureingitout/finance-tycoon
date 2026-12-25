@@ -95,6 +95,30 @@
       "title": "Close this business for good?",
       "text": "Its things are sold for part of their worth, and debts are paid first. This cannot be undone.",
       "confirm": "Close it"
+    },
+    {
+      "id": "found_firm",
+      "title": "Start from nothing?",
+      "text": "Most new businesses lose money at first, and some never earn any. If its money runs out, it closes and you get back only part of what you put in. Keep some savings of your own.",
+      "confirm": "Start it"
+    },
+    {
+      "id": "go_public",
+      "title": "Go public?",
+      "text": "This cannot be undone. Others will own part of the business and share in its profit. If you end up with half or less, they can choose a new boss after a year of losses.",
+      "confirm": "Go public"
+    },
+    {
+      "id": "make_offer",
+      "title": "Make this offer?",
+      "text": "The money is set aside until the offer ends, and the fee is gone even if it fails. You pay more than the shares cost today, so you only gain if the company does better under you.",
+      "confirm": "Make the offer"
+    },
+    {
+      "id": "new_shares",
+      "title": "Sell new shares?",
+      "text": "Your part of the company gets smaller. With half or less, you no longer run it unless you founded it. The company can do this once a year.",
+      "confirm": "Sell new shares"
     }
   ]
 }

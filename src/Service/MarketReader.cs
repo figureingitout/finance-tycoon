@@ -39,7 +39,7 @@ namespace Tycoon.Service
                 Id = company.Id, Name = company.Name, Ticker = company.Ticker, Sector = company.Sector, Price = listing.Last,
                 PreviousClose = listing.PreviousClose, Worth = Exchange.Cost(listing.Last, listing.Shares),
                 IsHot = issuer.IsHot, IsWild = company.Hype > Fix.Zero, MonthChange = MonthChange(listing),
-                Held = Held(world, index),
+                Held = Held(world, index), IsSmall = world.Companies.IsSmall(issuer), State = issuer.State,
             };
         }
 
@@ -122,6 +122,7 @@ namespace Tycoon.Service
                 GoodsReader.SortByShare(view.Uses);
                 GoodsReader.SortByShare(view.Makes);
             }
+            DealReader.AddOwners(world, company, view);
             AddTrading(world, index, listing, view);
             for (int i = company.Statements.Count - 1; i >= 0; i--) view.Statements.Add(company.Statements[i]);
             return view;
@@ -236,6 +237,7 @@ namespace Tycoon.Service
             view.Equity = broker.Equity(account);
             view.BuyingPower = broker.BuyingPower(account);
             view.FreeCash = broker.FreeCash(account);
+            view.SetAside = account.SetAside;
             view.Margin = account.Margin;
             view.LoanRate = Broker.LoanRate(account, world.Macro.BaseRate);
             view.MustKeep = broker.MustKeep(account);

@@ -252,6 +252,9 @@ namespace Tycoon.Sim.World
             }
         }
 
+        /// <summary>The most shares that one bidder can ask for.</summary>
+        public static long MostToBid(Launch launch) => Math.Max(1, WideMath.MulDiv(launch.Offered, MostOfLaunch.Raw, Fix.Scale));
+
         // ---- What players can do ---------------------------------------------------------------------------
 
         private CommandCode ApplyBid(Person person, BidForLaunch command, out string message)
@@ -272,7 +275,7 @@ namespace Tycoon.Sim.World
                 launch.Bids.Remove(old);
                 return CommandCode.Accepted;
             }
-            long most = Math.Max(1, WideMath.MulDiv(launch.Offered, MostOfLaunch.Raw, Fix.Scale));
+            long most = MostToBid(launch);
             if (command.Shares < 0 || command.Shares > most)
             {
                 message = "Ask for 1 to " + most.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " shares. Nobody can bid for more than a quarter of a launch.";

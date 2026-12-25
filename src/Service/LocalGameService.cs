@@ -212,6 +212,11 @@ namespace Tycoon.Service
         public ValueTask<ClockView> GetClockAsync() =>
             new ValueTask<ClockView>(new ClockView(World.Today, World.Hour, World.CurrentTick, World.IsStockMarketOpen));
 
+        public ValueTask<LaunchesView> GetLaunchesAsync() => new ValueTask<LaunchesView>(DealReader.Launches(World));
+        public ValueTask<StartFirmView> GetStartsAsync() => new ValueTask<StartFirmView>(DealReader.Starts(World));
+        public ValueTask<GoPublicView?> GetGoPublicAsync(int firm, Fix sold) => new ValueTask<GoPublicView?>(DealReader.GoPublic(World, firm, sold));
+        public ValueTask<OfferPlanView?> GetOfferPlanAsync(string company, long price, Fix wanted) => new ValueTask<OfferPlanView?>(DealReader.Offer(World, company, price, wanted));
+
         public ValueTask<PlayerView> GetPlayerAsync() => new ValueTask<PlayerView>(new PlayerView(
             World.Actors.NameOf(World.Player), World.PlayerCash, World.GetAccount(World.PlayerCash).Balance));
 

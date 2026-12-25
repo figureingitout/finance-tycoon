@@ -57,6 +57,7 @@ namespace Tycoon.Screens
         private readonly GoodsScreens _goods;
         private readonly FirmScreens _firms;
         private readonly FreightScreens _freight;
+        private readonly DealScreens _deals;
         private readonly OrderScreens _orders;
         private readonly PortfolioScreens _portfolio;
         private readonly JournalScreens _journal;
@@ -78,7 +79,8 @@ namespace Tycoon.Screens
             _goods = new GoodsScreens(_kit);
             _firms = new FirmScreens(_kit);
             _freight = new FreightScreens(_kit);
-            _market = new MarketScreens(_kit, _goods);
+            _deals = new DealScreens(_kit);
+            _market = new MarketScreens(_kit, _goods, _deals);
             _orders = new OrderScreens(_kit);
             _portfolio = new PortfolioScreens(_kit);
             _journal = new JournalScreens(_kit);
@@ -118,6 +120,7 @@ namespace Tycoon.Screens
                 _credit.Reset();
                 _market.Reset();
                 _firms.Reset();
+                _deals.Reset();
                 _freight.Reset();
                 _newest = game == null ? null : Newest(await game.GetNewsAsync(NewsGroup.You));
             }
@@ -221,6 +224,13 @@ namespace Tycoon.Screens
                 case "keep": await _freight.AddKeepAsync(page, about); break;
                 case "kept": await _freight.AddKeptAsync(page, about); break;
                 case "firmorder": await _freight.AddOrderAsync(page, about); break;
+                case "launches": await _deals.AddLaunchesAsync(page); break;
+                case "launch": await _deals.AddLaunchAsync(page, about); break;
+                case "launchpack": _deals.AddPack(page, about); break;
+                case "founding": await (about.Length == 0 ? _deals.AddStartsAsync(page) : _deals.AddStartAsync(page, about)); break;
+                case "gopublic": await _deals.AddGoPublicAsync(page, about); break;
+                case "offer": await _deals.AddOfferAsync(page, about); break;
+                case "boss": await _deals.AddBossAsync(page, about); break;
                 case "firms": await _firms.AddForSaleAsync(page); break;
                 case "firm": await _firms.AddFirmAsync(page, about); break;
                 case "firmplan": await _firms.AddPlanAsync(page, about); break;

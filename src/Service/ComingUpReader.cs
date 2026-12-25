@@ -37,6 +37,7 @@ namespace Tycoon.Service
                 found.Add(new ComingUpView { Date = day >= today ? day : GameDate.Of(today.Year + 1, 2, TaxOffice.DueDay), Topic = NoticeTopic.Taxes, Text = "Tax refund", Amount = refund });
             }
             if (world.HasFirms) AddFirms(world, found);
+            if (world.HasMarket) AddDeals(world, found);
             if (world.HasGoods) AddGoods(world, found);
             BrokerAccount? account = world.PlayerBroker;
             if (account != null) AddShares(world, account, found);
@@ -44,6 +45,18 @@ namespace Tycoon.Service
             found.RemoveAll(item => item.Date.DayNumber - today.DayNumber > DaysAhead);
             Sort(found);
             return found;
+        }
+
+        private static void AddDeals(GameWorld world, List<ComingUpView> found)
+        {
+            foreach (Launch launch in world.Launches)
+            {
+                if (launch.Bids.Exists(bid => bid.Actor == world.Player)) found.Add(new ComingUpView { Date = launch.Closes, Topic = NoticeTopic.Orders, Text = "Answer to your bid for " + launch.Settings.Name });
+            }
+            foreach (TakeoverOffer offer in world.Offers)
+            {
+                if (offer.Actor == world.Player && !offer.IsOver) found.Add(new ComingUpView { Date = offer.Closes, Topic = NoticeTopic.Orders, Company = world.IdOf(offer.Listing), Text = "Your offer for " + world.NameOf(offer.Listing) + " ends" });
+            }
         }
 
         private static void AddFirms(GameWorld world, List<ComingUpView> found)

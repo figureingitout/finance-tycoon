@@ -1,0 +1,163 @@
+using System.Collections.Generic;
+using Tycoon.Sim.Companies;
+using Tycoon.Sim.Core;
+
+namespace Tycoon.Service
+{
+    /// <summary>A company that takes bids for its first shares. Prices are in ten-thousandths of a dollar.</summary>
+    public sealed class LaunchView
+    {
+        public int Number;
+        public string Name = "";
+        public string Ticker = "";
+        public Sector Sector;
+        public string Business = "";
+
+        /// <summary>True for a business that the player takes public.</summary>
+        public bool Mine;
+        public long Offered;
+
+        /// <summary>The part of the company that is sold.</summary>
+        public Fix Sold;
+        public long Low;
+        public long High;
+
+        /// <summary>The highest price that can be bid.</summary>
+        public long MostPrice;
+
+        /// <summary>The most shares that one bidder can ask for.</summary>
+        public long MostShares;
+        public GameDate Closes;
+
+        /// <summary>The whole company at the lowest and at the highest price of the range.</summary>
+        public Money WorthLow;
+        public Money WorthHigh;
+        public Money Sales;
+        public Money Profit;
+        public Money Cash;
+        public Money Debt;
+
+        /// <summary>Bids so far, as a multiple of the shares on offer. The bank's guess.</summary>
+        public Fix Bids;
+
+        /// <summary>The player's own bid, or 0.</summary>
+        public long MyShares;
+        public long MyLimit;
+        public Money MySetAside;
+    }
+
+    /// <summary>A company that will name its price later.</summary>
+    public sealed class ComingLaunchView
+    {
+        public string Name = "";
+        public string Business = "";
+        public Sector Sector;
+        public GameDate Date;
+        public Money Worth;
+    }
+
+    public sealed class LaunchesView
+    {
+        public bool Exists;
+        public bool HasAccount;
+
+        /// <summary>Money at the broker that is not promised to anything.</summary>
+        public Money FreeCash;
+        public List<LaunchView> Open { get; } = new List<LaunchView>();
+        public List<ComingLaunchView> Coming { get; } = new List<ComingLaunchView>();
+    }
+
+    /// <summary>One kind of business that can be started.</summary>
+    public sealed class StartKindView
+    {
+        public string Id = "";
+        public string Name = "";
+        public string About = "";
+        public string Site = "";
+        public Money SiteCost;
+        public Money Papers;
+
+        /// <summary>Money for the first months, while customers are few.</summary>
+        public Money Reserve;
+        public Money SiteSales;
+        public int DaysToOpen;
+        public int HoursNeeded;
+        public int Staff;
+        public Money Needed => SiteCost + Papers + Reserve;
+    }
+
+    public sealed class StartFirmView
+    {
+        public Money Cash;
+        public int FreeHours;
+
+        /// <summary>Cheapest first.</summary>
+        public List<StartKindView> Kinds { get; } = new List<StartKindView>();
+        public List<(string Id, string Name)> Regions { get; } = new List<(string, string)>();
+    }
+
+    /// <summary>What taking a business public would bring.</summary>
+    public sealed class GoPublicView
+    {
+        public string Name = "";
+
+        /// <summary>What stops it, or empty.</summary>
+        public string Problem = "";
+
+        /// <summary>The number of its open launch, or 0.</summary>
+        public int Launch;
+        public Money Worth;
+        public Money Raised;
+        public Money Fee;
+        public int Days;
+    }
+
+    /// <summary>How a listed company is run, for the player who runs it.</summary>
+    public sealed class ControlView
+    {
+        public CompanyPlan Plan;
+        public CompanyPlan NextPlan;
+        public CompanyPlan Usual;
+        public bool Automatic;
+
+        /// <summary>What advisers suggest for each lever, in order.</summary>
+        public List<Fix> Advice { get; } = new List<Fix>();
+        public Fix MostDebt;
+        public long Staff;
+        public GameDate NextQuarter;
+
+        /// <summary>New shares can be sold from this day, at this price.</summary>
+        public GameDate MayIssueFrom;
+        public long IssuePrice;
+
+        /// <summary>True while the player only runs it as its founder, without more than half of the shares.</summary>
+        public bool OnlyAsFounder;
+        public int LossQuarters;
+    }
+
+    public sealed class OfferView
+    {
+        public long Price;
+        public Fix Wanted;
+        public GameDate Closes;
+        public Money SetAside;
+
+        /// <summary>The company that offers more, or empty.</summary>
+        public string Rival = "";
+        public long RivalPrice;
+    }
+
+    /// <summary>What an offer for a company would cost and bring.</summary>
+    public sealed class OfferPlanView
+    {
+        /// <summary>The board would tell people to accept about this price.</summary>
+        public long BoardPrice;
+        public long LowestPrice;
+        public Money Cost;
+        public Money Fee;
+        public Money FreeCash;
+
+        /// <summary>The part of the company that the player would own after it.</summary>
+        public Fix Expected;
+    }
+}

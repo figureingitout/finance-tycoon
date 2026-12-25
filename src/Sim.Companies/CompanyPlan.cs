@@ -78,6 +78,8 @@ namespace Tycoon.Sim.Companies
             }
         }
 
+        public static Fix MostDebt(CompanySettings company) => Fix.Max(Fix.One, Usual(company).Debt * Fix.FromInt(2));
+
         /// <summary>Says what is wrong with a plan, or returns null.</summary>
         public string? Problem(CompanySettings company)
         {
@@ -89,7 +91,7 @@ namespace Tycoon.Sim.Companies
             }
             if (Payout < Fix.Zero || Payout > Fix.One) return "Dividends can be from 0% to 100% of profit.";
             if (Buybacks < Fix.Zero || Buybacks > Fix.One) return "Buybacks can use from 0% to 100% of spare cash.";
-            Fix most = Fix.Max(Fix.One, Usual(company).Debt * Fix.FromInt(2));
+            Fix most = MostDebt(company);
             if (Debt < Fix.Zero || Debt > most) return "Debt can be at most " + (most * Fix.FromInt(100)).RoundTo(Fix.One) + "% of yearly sales.";
             return null;
         }

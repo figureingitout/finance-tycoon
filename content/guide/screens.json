@@ -3,7 +3,7 @@
     {
       "id": "market",
       "title": "The market",
-      "text": "Companies, funds and bonds on the exchange, and the goods that companies buy and make. Tap one to see its price and what you own of it.\nThe number at the top is the index: all companies together. Prices move from 9:00 to 17:00 on weekdays.\nUse the buttons above the list to sort it, or type part of a name. Wild shares can multiply or collapse within weeks.",
+      "text": "Companies, funds and bonds on the exchange, and the goods that companies buy and make. Tap one to see its price and what you own of it.\nThe number at the top is the index: all companies together. Prices move from 9:00 to 17:00 on weekdays.\nUse the buttons above the list to sort it, or type part of a name. Wild shares can multiply or collapse within weeks. Small companies swing more than large ones, and some fail or are bought.",
       "terms": [
         {
           "id": "index"
@@ -215,7 +215,7 @@
     {
       "id": "companies",
       "title": "Your companies",
-      "text": "At the top are businesses you own and run yourself. Below is your part of listed companies, whose shares you bought on the market, and your side work.\nTap a business to see its results and make decisions. A warning sign means it needs you.",
+      "text": "At the top are businesses you own and run yourself. You can start one from nothing or buy one. Below is your part of listed companies, whose shares you bought on the market, and your side work.\nTap a business to see its results and make decisions. A warning sign means it needs you.",
       "terms": [
         {
           "id": "share"
@@ -652,6 +652,109 @@
         },
         {
           "id": "long_term"
+        }
+      ]
+    },
+    {
+      "id": "launches",
+      "title": "New on the market",
+      "text": "Companies that sell their first shares. Open one that takes bids to see its figures and place your own bid.\nYou can also add companies of your own from a file. Save the example, change it in any spreadsheet app, and put it back into the game's folder in the Files app.",
+      "terms": [
+        {
+          "id": "share_launch"
+        },
+        {
+          "id": "bids_so_far"
+        }
+      ]
+    },
+    {
+      "id": "launch",
+      "title": "A share launch",
+      "text": "The price range is at the top. Compare what the company would be worth with its sales and profit. Then say how many shares you want and the most you would pay.\nYou pay the launch price, not your highest price. If it ends above yours, you get nothing and your money is free again.",
+      "terms": [
+        {
+          "id": "share_launch"
+        },
+        {
+          "id": "bids_so_far"
+        },
+        {
+          "id": "company_worth"
+        }
+      ]
+    },
+    {
+      "id": "launchpack",
+      "title": "A file with companies",
+      "text": "The game checks every line before anything is added. If something is wrong, it names the line and what to change.\nAdded companies stay in this run only.",
+      "terms": [
+        {
+          "id": "share_launch"
+        }
+      ]
+    },
+    {
+      "id": "founding",
+      "title": "Start a business",
+      "text": "Pick what the business does. The price shown covers the first place of work, the papers and the first months.\nIt opens after some weeks and starts with few customers. Good quality, fair prices and some marketing make it known during the first year.",
+      "terms": [
+        {
+          "id": "reserve"
+        },
+        {
+          "id": "firm_reputation"
+        },
+        {
+          "id": "busy"
+        }
+      ]
+    },
+    {
+      "id": "gopublic",
+      "title": "Go public",
+      "text": "Selling part of a business on the stock market brings in money to grow, and turns your own part into shares you can sell. Choose how much to sell and how much to ask.\nA business needs to be worth enough, to have made a profit over the last year, and to have been yours for two years.",
+      "terms": [
+        {
+          "id": "share_launch"
+        },
+        {
+          "id": "majority"
+        }
+      ]
+    },
+    {
+      "id": "offer",
+      "title": "Offer for a company",
+      "text": "You name one price for everyone. The more you pay above the last price, the more owners sell. About how much you would end up with is shown before you decide.\nIf another company offers more, you can raise your offer.",
+      "terms": [
+        {
+          "id": "takeover"
+        },
+        {
+          "id": "board_backing"
+        },
+        {
+          "id": "majority"
+        }
+      ]
+    },
+    {
+      "id": "boss",
+      "title": "Running a listed company",
+      "text": "You decide how the company is run from the next quarter. Results show it in small steps, over years more than months.\nThe money the company earns belongs to all its owners. You get your part through dividends and through the price of your shares.",
+      "terms": [
+        {
+          "id": "advisers"
+        },
+        {
+          "id": "new_shares"
+        },
+        {
+          "id": "majority"
+        },
+        {
+          "id": "dividend"
         }
       ]
     }

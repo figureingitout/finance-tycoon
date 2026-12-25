@@ -36,6 +36,10 @@ const string Help = """
         Follow every share launch with a few simple bidders and check that none of them is a money machine.
     tycoon bosses <pack folder> [--seeds 20] [--years 5]
         Take over listed companies, run them in different ways, and check that only skill pays.
+    tycoon check-launches <pack folder> <file.json or file.csv>
+        Check a list of new companies. Every problem names the file, the line and the fix.
+    tycoon preview-launches <pack folder> <file.json or file.csv> [--seed 1]
+        Show what each company would look like, then list them all in a throwaway game.
     tycoon sample-save <pack folder> <file>
         Write the fixed sample save that every later version must still open.
     tycoon record <pack folder> <file> [--seed 1] [--years 10]
@@ -81,7 +85,7 @@ static async Task<int> RunAsync(string[] args)
         options[args[i++]] = value;
     }
     int wanted = args[0] is "validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "traders" or "companies" or "launches" or "bosses" ? 1 : 2;
-    if (args[0] is not ("validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "traders" or "companies" or "launches" or "bosses" or "sample-save" or "record" or "replay" or "render" or "screens") || places.Count != wanted)
+    if (args[0] is not ("validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "traders" or "companies" or "launches" or "bosses" or "check-launches" or "preview-launches" or "sample-save" or "record" or "replay" or "render" or "screens") || places.Count != wanted)
         throw new ArgumentException(Help);
 
     var files = new FolderPackFiles(places[0]);
@@ -119,6 +123,10 @@ static async Task<int> RunAsync(string[] args)
             return MassLaunches.Run(pack, options["--seeds"], years);
         case "bosses":
             return MassBosses.Run(pack, options["--seeds"], years);
+        case "check-launches":
+            return LaunchFiles.Check(pack, places[1]) == null ? 1 : 0;
+        case "preview-launches":
+            return LaunchFiles.Preview(pack, places[1], (ulong)options["--seed"]);
         case "sample-save":
             File.WriteAllBytes(places[1], SampleSave.Make(pack));
             return 0;
