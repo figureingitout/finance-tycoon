@@ -90,13 +90,13 @@ namespace Tycoon.App
 
         /// <summary>True if an element made for one view can show the other.</summary>
         private static bool Fits(View old, View next) =>
-            old.Kind == next.Kind && old.Key == next.Key && old.Scrolls == next.Scrolls && (old.Tap == null) == (next.Tap == null) && old.Field?.Numeric == next.Field?.Numeric;
+            old.Kind == next.Kind && old.Key == next.Key && old.Scrolls == next.Scrolls && (old.Tap == null) == (next.Tap == null) && old.Field?.Numeric == next.Field?.Numeric && old.Moves == next.Moves;
 
         private Node Make(View view)
         {
             var node = new Node { View = view };
             node.Element = view.Kind == ViewKind.Text ? new Label { enableRichText = false } : view.Kind == ViewKind.Icon ? new IconView() : view.Kind == ViewKind.Chart ? new ChartView()
-                : view.Kind == ViewKind.Field ? MakeField(node) : view.Scrolls ? MakeScroller(view) : new VisualElement();
+                : view.Kind == ViewKind.Map ? new MapView(view.Moves, Picture, _tapped) : view.Kind == ViewKind.Field ? MakeField(node) : view.Scrolls ? MakeScroller(view) : new VisualElement();
             Style(node, null, view);
             if (view.Tap != null) Press(node);
             foreach (View child in view.Children)
@@ -249,7 +249,7 @@ namespace Tycoon.App
             else if (old?.Line != null) style.borderTopWidth = style.borderBottomWidth = style.borderLeftWidth = style.borderRightWidth = 0;
 
             // Touches fall through to whatever scrolls, except on buttons, boxes and solid panels.
-            element.pickingMode = view.Tap != null || view.Scrolls || view.Kind == ViewKind.Field || (view.Fill != null && view.Key.Length > 0) ? PickingMode.Position : PickingMode.Ignore;
+            element.pickingMode = view.Tap != null || view.Scrolls || view.Kind == ViewKind.Field || view.Kind == ViewKind.Map || (view.Fill != null && view.Key.Length > 0) ? PickingMode.Position : PickingMode.Ignore;
 
             switch (view.Kind)
             {
@@ -267,6 +267,9 @@ namespace Tycoon.App
                     break;
                 case ViewKind.Chart:
                     ((ChartView)element).Show(view.Draw!);
+                    break;
+                case ViewKind.Map:
+                    ((MapView)element).Show(view.Map!);
                     break;
                 case ViewKind.Picture:
                     if (old == null || old.Name != view.Name)

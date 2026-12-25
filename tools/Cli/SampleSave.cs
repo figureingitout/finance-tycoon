@@ -7,6 +7,7 @@ using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
 using Tycoon.Sim.Goods;
 using Tycoon.Sim.Markets;
+using Tycoon.Sim.Property;
 using Tycoon.Sim.World;
 
 namespace Tycoon.Cli
@@ -27,9 +28,9 @@ namespace Tycoon.Cli
                     && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("gold_fund")) > 0 && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("peach_bond")) > 0
                     && FirmOf(world) is Firm firm && firm.Contracts.Count > 0 && firm.Debt > Money.Zero && firm.Reports.Count > 4
                     && world.Storage.Rooms.Count > 0 && world.Goods.Sent.Any(load => load.Firm == 0) && world.Goods.Sent.Any(load => load.Firm == firm.Number)
-                    && world.Offers.Any(offer => offer.SetAside > Money.Zero) && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(c => c.Boss == world.Player.Value)) return Pack(pack, game);
+                    && world.Offers.Any(offer => offer.SetAside > Money.Zero) && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(c => c.Boss == world.Player.Value) && HasEveryKindOfLot(world)) return Pack(pack, game);
                 System.Console.WriteLine($"seed {seed}: {world.PlayerPerson.Job}, {world.PlayerBroker?.Lots.Count} lots, {world.PlayerBroker?.Orders.Count} orders, {world.PlayerPerson.Credit.Accounts.Count} accounts, " +
-                    $"{world.Offers.Count} offers, {world.Launches.Count} launches, {world.Companies.Companies.Count(c => c.Boss == world.Player.Value)} companies, {FirmOf(world)?.Contracts.Count} contracts, {world.Goods.Sent.Count} loads");
+                    $"{world.Offers.Count} offers, {world.Launches.Count} launches, {world.Companies.Companies.Count(c => c.Boss == world.Player.Value)} companies, {FirmOf(world)?.Contracts.Count} contracts, {world.Goods.Sent.Count} loads, {(HasEveryKindOfLot(world) ? "all" : "not all")} kinds of lots: {Lots(world)}; builders {world.Firms.Firms.Count(firm => firm.Owner == world.Player && firm.Kind.Builds)}, {world.Estate.Auctions.Count} auctions, {world.GetAccount(world.PlayerCash).Balance}");
             }
         }
 
@@ -77,6 +78,8 @@ namespace Tycoon.Cli
                 Do(world, new AddLaunches(more.Name, more.Entries));
             }
             if (world.Today.Year == 2028 && world.Launches.Count > 0 && world.Launches[0].Bids.Count == 0) Do(world, new BidForLaunch(world.Launches[0].Number, 5, world.Launches[0].High));
+            if (world.Today == GameDate.Of(2028, 6, 8)) BuyLots(world);
+            if (world.Today > GameDate.Of(2028, 6, 8)) MindLots(world);
             if (world.Today.Day != 5) return;
             if (world.PlayerPerson.Job != "office_clerk" && world.PlayerPerson.Applications.Count == 0) Do(world, new ApplyForJob("office_clerk"));
             Do(world, new WorkShift("delivery"));
@@ -148,6 +151,64 @@ namespace Tycoon.Cli
                 for (int region = 0; region < world.Goods.Settings.Regions.Count; region++)
                     Do(world, new OrderMaterials(mine.Number, world.Goods.Settings.Goods[input.Good].Id, world.Goods.Settings.Regions[region].Id, "sea", 5));
             }
+        }
+
+        private static string Lots(GameWorld world) => string.Join(", ", world.Estate.Holdings.Where(lot => lot.Owner == world.Player).Select(lot =>
+            $"{world.Estate.KindOf(lot)?.Id} home {lot.IsHome} loan {lot.Loan} let {lot.Let} tenant {lot.Tenant} use {lot.UsedBy} job {world.JobOn(lot.Lot)?.State}"));
+
+        private static bool HasEveryKindOfLot(GameWorld world)
+        {
+            List<Holding> mine = world.Estate.Holdings.Where(lot => lot.Owner == world.Player).ToList();
+            return mine.Exists(lot => lot.IsHome) && mine.Exists(lot => lot.Loan != 0 && lot.Let > 0) && mine.Exists(lot => lot.Tenant >= 0) && mine.Exists(lot => lot.UsedBy == Estate.ForStorage)
+                && mine.Exists(lot => world.JobOn(lot.Lot)?.State == JobState.Building) && mine.Exists(lot => world.Estate.AuctionOf(lot.Lot) != null)
+                && world.Firms.Firms.Any(firm => firm.Owner == world.Player && firm.Kind.Builds);
+        }
+
+        /// <summary>A home, a house to let with a mortgage, a warehouse for goods, land to build on, something for sale, and a building business.</summary>
+        private static void BuyLots(GameWorld world)
+        {
+            Holding? Buy(System.Func<Holding, bool> wanted, bool borrow, bool live)
+            {
+                for (int town = 0; town < world.Estate.Map.Neighborhoods.Count; town++)
+                {
+                    foreach (var lot in world.Estate.Lots.In(town))
+                    {
+                        Holding holding = world.Estate.Of(lot);
+                        var listing = world.Estate.ListingOf(holding);
+                        if (!listing.ForSale || holding.Owner != null || !wanted(holding) || world.Estate.LeasebackOf(lot.Number) != null || world.JobOn(lot.Number) != null) continue;
+                        Money price = world.Estate.PriceNow(listing);
+                        Do(world, new BuyLot(lot.Number, price, borrow ? price * Fix.Ratio(2, 10) : Money.Zero, 30, live));
+                        if (world.Estate.Find(lot.Number)?.Owner == world.Player) return world.Estate.Find(lot.Number);
+                    }
+                }
+                return null;
+            }
+            bool Is(Holding lot, string id) => world.Estate.KindOf(lot)?.Id == id;
+            Buy(lot => Is(lot, "house"), false, true);
+            if (Buy(lot => Is(lot, "townhouse"), true, false) is Holding let) Do(world, new SetLetting(let.Lot, true, Fix.Ratio(95, 100), Care.Basic, true));
+            if (Buy(lot => Is(lot, "warehouse"), false, false) is Holding hall) Do(world, new UseLot(hall.Lot, Estate.ForStorage));
+            if (Buy(lot => Is(lot, "shop"), false, false) is Holding shop) Do(world, new SellLot(shop.Lot, world.Estate.ValueOf(shop) * Fix.Ratio(3, 2)));
+            if (Buy(lot => lot.Building < 0, false, false) is Holding land)
+            {
+                var ground = world.Estate.GroundOf(land);
+                for (int kind = 0; kind < world.Estate.Map.Buildings.Count && world.JobOn(land.Lot) == null; kind++)
+                {
+                    if (world.Estate.MayBuild(ground, kind)) Do(world, new OrderBuilding(land.Lot, kind));
+                }
+            }
+            Do(world, new FoundFirm(world.Firms.Settings.Kinds.First(kind => kind.Builds).Id, "north", "Riley Homes", Money.FromUnits(3_000_000), 0));
+        }
+
+        private static void MindLots(GameWorld world)
+        {
+            foreach (Holding lot in world.Estate.Holdings.ToList())
+            {
+                if (lot.Owner == world.Player && world.JobOn(lot.Lot) is Job { State: JobState.Choosing } job && job.Bids.Count > 0) Do(world, new ChooseBuilder(lot.Lot, 0));
+            }
+            if (!world.Estate.Holdings.Any(lot => lot.Owner == world.Player && lot.Tenant >= 0) && world.Estate.Leasebacks.Count > 0)
+                Do(world, new BuyLot(world.Estate.Leasebacks[0].Lot, world.Estate.Leasebacks[0].Price, Money.Zero, 0, false));
+            Holding? sold = world.Estate.Holdings.FirstOrDefault(lot => lot.Owner == world.Player && lot.Asking > Money.Zero);
+            if (world.Today == GameDate.Of(2028, 12, 20) && sold != null) Do(world, new CloseSale(sold.Lot, QuickSale.Auction));
         }
 
         private static string Company(GameWorld world, int index) => world.Companies.At(index)!.Settings.Id;

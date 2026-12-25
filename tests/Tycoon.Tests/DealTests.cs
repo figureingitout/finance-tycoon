@@ -225,8 +225,9 @@ public class DealTests
     /// <summary>Buys the largest business and adds money until a bank would take it public.</summary>
     private static Firm Ready(GameWorld world)
     {
-        Until(world, () => world.Firms.Firms.Any(f => f.IsForSale && f.Asking > Money.FromUnits(3_000_000) && f.LastYear(q => q.Profit) > f.Asking * Fix.Ratio(12, 100)), 900);
-        Firm firm = world.Firms.Firms.Where(f => f.IsForSale && f.Asking > Money.FromUnits(3_000_000) && f.LastYear(q => q.Profit) > f.Asking * Fix.Ratio(12, 100)).OrderByDescending(f => f.Asking).First();
+        bool Large(Firm f) => f.IsForSale && f.LastYear(q => q.Profit) > f.Asking * Fix.Ratio(12, 100) && f.Asking + f.LastYear(q => q.Sales) > world.WorthNeededToLaunch * Fix.Ratio(5, 4);
+        Until(world, () => world.Firms.Firms.Any(Large), 900);
+        Firm firm = world.Firms.Firms.Where(Large).OrderByDescending(f => f.Asking).First();
         Ok(world, new BuyFirm(firm.Number, firm.Asking));
         Ok(world, new SetFirmBoss(firm.Number, 3, 0));
         Ok(world, new MoveFirmMoney(firm.Number, firm.LastYear(q => q.Sales) * Fix.FromInt(3), true));

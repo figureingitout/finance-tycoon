@@ -81,18 +81,18 @@ namespace Tycoon.Screens
         {
             float middle = LotMaker.Side * Pitch;
             const float top = 230, margin = 24;
-            var scene = new MapScene { Width = 2 * middle * Across * TownScale + 2 * margin, Height = 2 * middle * Down * TownScale + top + 2 * margin, Place = town.Quote.Index + ":" + picked };
+            var scene = new MapScene { Width = 2 * middle * Across * TownScale + 2 * margin, Height = 2 * middle * Down * TownScale + top + 2 * margin, Area = "town:" + town.Quote.Index };
             var draw = new Drawer(scene, TownScale, margin + Street * Across * TownScale, top + margin + middle * Down * TownScale);
             (Fix least, Fix most) = Range(town.Lots, layer, out low, out high);
             scene.LookX = scene.Width / 2;
-            scene.LookY = top + (scene.Height - top) / 2;
+            scene.LookY = scene.MiddleY = top + (scene.Height - top) / 2;
 
             var blocks = new List<LotQuote>[LotMaker.Blocks];
             for (int i = 0; i < blocks.Length; i++) blocks[i] = new List<LotQuote>();
             foreach (LotQuote lot in town.Lots) blocks[lot.Block].Add(lot);
             foreach (int block in BackToFront()) draw.Put(CitySprites.Pick("street", block * 7 + town.Quote.Index), Column(block), Row(block));
             var pins = new List<MapPin>();
-            var key = new StringBuilder(scene.Place).Append((int)layer);
+            var key = new StringBuilder(scene.Area).Append(':').Append(picked).Append(':').Append((int)layer);
             int signs = 0;
             foreach (int block in BackToFront())
             {
@@ -113,6 +113,7 @@ namespace Tycoon.Screens
                     if (lot.ForSale || lot.HasAuction) signs++;
                     if (isPicked)
                     {
+                        scene.Place = Words.Number(picked);
                         scene.LookX = pinX;
                         scene.LookY = pinY + 40;
                     }
@@ -172,12 +173,12 @@ namespace Tycoon.Screens
         {
             const float gap = 24, side = 2 * Pitch + gap, scale = 0.112f, top = 44, margin = 8;
             float middle = 3 * side - gap;
-            var scene = new MapScene { Width = (2 * middle - side) * Across * scale + 2 * margin, Height = 2 * middle * Down * scale + top + 2 * margin, Place = "city:" + city.Quote.Index };
+            var scene = new MapScene { Width = (2 * middle - side) * Across * scale + 2 * margin, Height = 2 * middle * Down * scale + top + 2 * margin, Area = "city:" + city.Quote.Index };
             var draw = new Drawer(scene, scale, margin + (Street - side) * Across * scale, top + margin + middle * Down * scale);
             var order = new List<int>();
             for (int i = 0; i < city.Towns.Count && i < Cells.Length; i++) order.Add(i);
             order.Sort((a, b) => Cells[a].Column + Cells[a].Row != Cells[b].Column + Cells[b].Row ? (Cells[a].Column + Cells[a].Row).CompareTo(Cells[b].Column + Cells[b].Row) : a.CompareTo(b));
-            var key = new StringBuilder(scene.Place);
+            var key = new StringBuilder(scene.Area);
             foreach (int i in order)
             {
                 TownQuote town = city.Towns[i];
@@ -222,9 +223,9 @@ namespace Tycoon.Screens
 
         public static MapScene Country(CountryView country, Func<CityQuote, PageButton> tap)
         {
-            var scene = new MapScene { Width = 100 * CountryScale + 10, Height = 127 * CountryScale, Place = "country", Words = "Map of the country with its " + country.Cities.Count + " cities. The list below shows each of them." };
+            var scene = new MapScene { Width = 100 * CountryScale + 10, Height = 127 * CountryScale, Area = "country", Words = "Map of the country with its " + country.Cities.Count + " cities. The list below shows each of them." };
             AddCoast(scene, country.Coast);
-            var key = new StringBuilder(scene.Place);
+            var key = new StringBuilder(scene.Area);
             foreach (CityQuote city in country.Cities)
             {
                 float x = city.X * CountryScale + 5, y = city.Y * CountryScale;

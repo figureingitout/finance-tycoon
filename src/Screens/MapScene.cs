@@ -92,7 +92,13 @@ namespace Tycoon.Screens
         public string Key = "";
         public float Width, Height;
 
-        /// <summary>What to show in the middle at first. A new place moves the map there.</summary>
+        /// <summary>The height of the middle of the land, which can be below the middle of the drawing.</summary>
+        public float MiddleY;
+
+        /// <summary>What the map is of. Another area starts afresh.</summary>
+        public string Area = "";
+
+        /// <summary>What to show in the middle at first. A new place in the same area moves the map there, an empty one leaves it where it is.</summary>
         public string Place = "";
         public float LookX, LookY;
 
