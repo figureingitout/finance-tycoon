@@ -52,6 +52,22 @@ namespace Tycoon.Service
             return aAhead && bAhead ? SaveOrder.Diverged : aAhead ? SaveOrder.FirstIsNewer : bAhead ? SaveOrder.SecondIsNewer : SaveOrder.Same;
         }
 
+        /// <summary>
+        /// Makes this copy newer than another copy of the same run, once the player has chosen to keep this one.
+        /// </summary>
+        internal void Outrank(SaveHeader other, string device)
+        {
+            foreach (KeyValuePair<string, long> item in other.Devices)
+            {
+                if (!Devices.TryGetValue(item.Key, out long mine) || mine < item.Value) Devices[item.Key] = item.Value;
+            }
+            Devices.TryGetValue(device, out long count);
+            Devices[device] = count + 1;
+        }
+
+        /// <summary>Turns this copy into a run of its own, so that it can sit beside the original.</summary>
+        internal void BecomeSeparateRun() => RunId = Guid.NewGuid().ToString("N");
+
         private static bool HasMore(SaveHeader a, SaveHeader b)
         {
             foreach (KeyValuePair<string, long> item in a.Devices)
@@ -199,6 +215,13 @@ namespace Tycoon.Service
 
         /// <summary>Checks the whole file but reads only the line about the run.</summary>
         public static SaveHeader ReadHeader(byte[] bytes) => Guard(() => Open(bytes, out _, out _, out _));
+
+        internal static bool IsFromNewerVersion(byte[] bytes)
+        {
+            int end = Array.IndexOf(bytes, (byte)'\n');
+            string[] first = end < 0 || end > 200 ? Array.Empty<string>() : Encoding.ASCII.GetString(bytes, 0, end).Split(' ');
+            return first.Length == 3 && first[0] == Mark && int.TryParse(first[1], out int format) && format > Format;
+        }
 
         private static SaveHeader Open(byte[] bytes, out int format, out JObject headerJson, out int bodyStart)
         {

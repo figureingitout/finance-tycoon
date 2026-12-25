@@ -187,6 +187,11 @@ namespace Tycoon.Service
         {
             SaveFile file = SaveFile.FromBytes(bytes);
             if (Look(slot).State != SlotState.Empty) throw new InvalidDataException("That slot is already in use.");
+            foreach (SlotInfo other in List())
+            {
+                // Two slots must never claim to be the same run, or syncing could not tell them apart.
+                if (other.Header != null && other.Header.RunId == file.Header.RunId) file.Header.BecomeSeparateRun();
+            }
             Save(slot, file);
             return file.Header;
         }
