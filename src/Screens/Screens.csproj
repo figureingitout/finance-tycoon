@@ -14,6 +14,7 @@
     <ProjectReference Include="../Sim.Credit/Sim.Credit.csproj" />
     <ProjectReference Include="../Sim.Firms/Sim.Firms.csproj" />
     <ProjectReference Include="../Sim.Goods/Sim.Goods.csproj" />
+    <ProjectReference Include="../Sim.Property/Sim.Property.csproj" />
     <ProjectReference Include="../Sim.Life/Sim.Life.csproj" />
     <ProjectReference Include="../Sim.Macro/Sim.Macro.csproj" />
     <ProjectReference Include="../Sim.Markets/Sim.Markets.csproj" />

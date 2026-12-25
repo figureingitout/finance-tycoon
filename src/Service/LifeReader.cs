@@ -28,7 +28,7 @@ namespace Tycoon.Service
                     : world.PlayerBroker == null ? world.GetAccount(person.Brokerage).Balance : world.Broker.Equity(world.PlayerBroker),
                 BrokerageMinimum = life.Settings.BrokerageMinimum,
                 NetWorth = world.NetWorthOf(person),
-                Businesses = world.BusinessWorth(person),
+                Businesses = world.BusinessWorth(person), Property = world.EstateWorth(person),
                 Goods = world.GoodsWorth(person),
                 MonthlySpending = life.MonthlySpending(person),
                 RetirementShare = person.RetirementShare,
@@ -157,12 +157,15 @@ namespace Tycoon.Service
             {
                 LivingKind kind = world.Life.Settings.Living[i];
                 var view = new LivingView { Id = kind.Id, Name = kind.Name };
+                LivingOption now = world.Life.LivingChoice(person, i);
+                bool owns = kind.Options.IndexOf(now) < 0;
+                if (owns) view.Options.Add(new LivingOptionView { Id = now.Id, Name = now.Name, WeeklyHours = now.WeeklyHours, Comfort = now.Comfort, Chosen = true, IsOwn = true });
                 foreach (LivingOption option in kind.Options)
                 {
                     view.Options.Add(new LivingOptionView
                     {
                         Id = option.Id, Name = option.Name, MonthlyCost = world.Life.MonthlyCost(option), MoveCost = option.MoveCost * world.Macro.PriceLevel,
-                        WeeklyHours = option.WeeklyHours, Comfort = option.Comfort, Chosen = person.Living[i] == option.Id,
+                        WeeklyHours = option.WeeklyHours, Comfort = option.Comfort, Chosen = option == now,
                         Landlord = world.Life.AskLandlord(person, option, world.Today), LowestScore = option.LowestScore, Deposit = world.Life.DepositFor(option),
                     });
                 }

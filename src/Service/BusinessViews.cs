@@ -176,6 +176,8 @@ namespace Tycoon.Service
     /// <summary>Everything about one private business.</summary>
     public sealed class FirmView
     {
+        /// <summary>True if it puts up buildings for clients.</summary>
+        public bool Builds;
         public FirmQuote Quote = new FirmQuote();
         public string About = "";
         public string Product = "";

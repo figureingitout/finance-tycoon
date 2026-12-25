@@ -40,7 +40,7 @@ namespace Tycoon.Screens
             page.Add("worth", new HeroItem
             {
                 Label = "Net worth", Value = Words.Money(worth.Now), Change = change == Money.Zero ? "No change this month" : Words.Money(Words.Size(change)) + " this month",
-                ChangeTone = Words.ToneOf(change), Picture = "home-" + await PlaceScreens.HomeAsync(_kit), Line = line, LineWords = "Line of your net worth over the past year",
+                ChangeTone = Words.ToneOf(change), Picture = await EstateScreens.HomePictureAsync(_kit), Line = line, LineWords = "Line of your net worth over the past year",
                 Tap = _kit.Go("Details", "Open net worth", "worth"),
             });
 
@@ -175,7 +175,7 @@ namespace Tycoon.Screens
         {
             var parts = new List<(string Label, Money Amount)>
             {
-                ("Shares", HeldIn(mine, AssetKind.Share)), ("Funds", HeldIn(mine, AssetKind.Fund)), ("Bonds", HeldIn(mine, AssetKind.Bond)), ("Your businesses", life.Businesses), ("Goods", life.Goods), ("Cash", Money.Max(Money.Zero, mine.HasAccount ? mine.BankCash + mine.Cash : life.Cash)), ("Set aside for tax", life.TaxSavings), ("Retirement", life.Retirement),
+                ("Shares", HeldIn(mine, AssetKind.Share)), ("Funds", HeldIn(mine, AssetKind.Fund)), ("Bonds", HeldIn(mine, AssetKind.Bond)), ("Your businesses", life.Businesses), ("Property", life.Property), ("Goods", life.Goods), ("Cash", Money.Max(Money.Zero, mine.HasAccount ? mine.BankCash + mine.Cash : life.Cash)), ("Set aside for tax", life.TaxSavings), ("Retirement", life.Retirement),
             };
             AddSplit(page, "split", "", parts);
         }
@@ -317,6 +317,16 @@ namespace Tycoon.Screens
 
         // ---- Moving money -----------------------------------------------------------------------------------
 
+        /// <summary>What the figure at the top of every screen is made of.</summary>
+        public async Task AddFreeAsync(Page page)
+        {
+            PortfolioView mine = await _kit.Game.GetPortfolioAsync();
+            page.Title = "Free to spend";
+            page.Add("free", new HeroItem { Label = "In your bank account", Value = Words.Money(mine.FreeToSpend) });
+            page.Add("not", new TextItem { Text = "You can spend this on anything. Money in your brokerage account is not counted, because it only buys shares, funds and bonds until you move it to the bank. Money inside your businesses and what cards or loans would lend you are not counted either." });
+            page.Actions("move", _kit.Go(mine.HasAccount ? "Move money" : "Open a brokerage account", mine.HasAccount ? "Move money between bank and brokerage" : "Open a brokerage account", "money", ButtonStyle.Main));
+        }
+
         public async Task AddMoneyAsync(Page page)
         {
             page.Title = "Move money";
@@ -368,6 +378,7 @@ namespace Tycoon.Screens
             if (topic == NoticeTopic.Goods) return "good:" + company;
             if (topic == NoticeTopic.Freight) return "route:" + company;
             if (topic == NoticeTopic.Storage) return "freight";
+            if (topic == NoticeTopic.Property) return company.Length > 0 ? "lot:" + company : "property";
             if (topic == NoticeTopic.OwnBusiness) return company.Length > 0 ? "firm:" + company : "companies";
             if (company.Length > 0) return "company:" + company;
             switch (topic)
@@ -402,6 +413,7 @@ namespace Tycoon.Screens
                 case NoticeTopic.Dividends: return "portfolio";
                 case NoticeTopic.Interest: return "portfolio";
                 case NoticeTopic.Margin: return "alert";
+                case NoticeTopic.Property: return "property";
                 default: return "info";
             }
         }

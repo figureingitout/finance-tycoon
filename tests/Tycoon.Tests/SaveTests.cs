@@ -7,6 +7,8 @@ using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using Tycoon.Service;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
+using Tycoon.Sim.Property;
 using Tycoon.Sim.World;
 using Xunit;
 
@@ -236,13 +238,14 @@ public class SaveTests
 
     /// <summary>One file from every released save format stays here for good. It must always open and keep playing.</summary>
     [Fact]
-    public void Saves_from_every_released_version_still_open()
+    public async Task Saves_from_every_released_version_still_open()
     {
         string[] files = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "golden", "saves"));
         Assert.True(files.Length == SaveFile.Format, "Every format needs its own sample file.");
         foreach (string file in files)
         {
-            GameWorld world = LocalGameService.Open(SaveFile.FromBytes(File.ReadAllBytes(file)), TestPack.Modern).World;
+            LocalGameService game = LocalGameService.Open(SaveFile.FromBytes(File.ReadAllBytes(file)), TestPack.Modern);
+            GameWorld world = game.World;
             Assert.Equal("Riley", world.Actors.NameOf(world.Player));
             Assert.Equal("office_clerk", world.PlayerPerson.Job);
             Assert.Equal(GameDate.Of(2029, 1, 1), world.Today);
@@ -252,6 +255,14 @@ public class SaveTests
             if (file.Contains("format-5")) Assert.Contains(world.Firms.Firms, firm => firm.Owner == world.Player && firm.Debt > Money.Zero && firm.Contracts.Count > 0);
             if (file.Contains("format-6")) Assert.True(world.Storage.Rooms.Count > 0 && world.Goods.Sent.Count >= 2 && world.Goods.Sent.ToList().Exists(load => load.Firm > 0));
             if (file.Contains("format-7")) Assert.True(world.Offers.Count > 0 && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(company => company.Boss == world.Player.Value));
+            Assert.True(world.HasEstate && world.Estate.Map.Cities.Count == 24);
+            if (file.Contains("format-8"))
+            {
+                List<Holding> mine = world.Estate.Holdings.Where(lot => lot.Owner == world.Player).ToList();
+                Assert.True(mine.Exists(lot => lot.IsHome) && mine.Exists(lot => lot.Loan != 0 && lot.Let > 0) && mine.Exists(lot => lot.Tenant >= 0) && mine.Exists(lot => lot.UsedBy == Estate.ForStorage));
+                Assert.Contains(await game.GetNewsAsync(NewsGroup.You), item => item.Topic == NoticeTopic.Property && item.Company == mine.Find(lot => lot.Loan != 0)!.Lot.ToString());
+                Assert.True(mine.Exists(lot => world.JobOn(lot.Lot)?.State == JobState.Building) && mine.Exists(lot => world.Estate.AuctionOf(lot.Lot) != null));
+            }
             Assert.Equal(40, world.Goods.Goods.Count);
             Assert.True(world.Firms.Firms.Count >= 32);
             Assert.Equal(14, world.Assets.Funds.Count);

@@ -119,6 +119,42 @@
       "title": "Sell new shares?",
       "text": "Your part of the company gets smaller. With half or less, you no longer run it unless you founded it. The company can do this once a year.",
       "confirm": "Sell new shares"
+    },
+    {
+      "id": "buy_lot",
+      "title": "Make this offer?",
+      "text": "If the owner says yes, the money leaves your bank account today. Property tax, insurance and upkeep come every month, also when nobody rents it. Selling again can take months.",
+      "confirm": "Make the offer"
+    },
+    {
+      "id": "mortgage",
+      "title": "Take this mortgage?",
+      "text": "You pay it back every month, whether or not rent comes in. If you stop for about four months, the bank sells the property.",
+      "confirm": "Take the mortgage"
+    },
+    {
+      "id": "sell_lot",
+      "title": "Sell it?",
+      "text": "The money comes at once, less the fees and what you still owe on it. Tax on a gain is billed later. This cannot be undone.",
+      "confirm": "Sell it"
+    },
+    {
+      "id": "repair_lot",
+      "title": "Repair it now?",
+      "text": "The cost leaves your bank account today. The work takes 45 days.",
+      "confirm": "Start the repairs"
+    },
+    {
+      "id": "order_building",
+      "title": "Ask builders for prices?",
+      "text": "Asking is free, and you can call it off until you choose a builder. If a building stands here, it is torn down once the work starts. That cannot be undone.",
+      "confirm": "Ask for prices"
+    },
+    {
+      "id": "choose_builder",
+      "title": "Give this builder the job?",
+      "text": "From here on you cannot call it off. You pay after each stage. If the money is not there, the work stands still.",
+      "confirm": "Give them the job"
     }
   ]
 }

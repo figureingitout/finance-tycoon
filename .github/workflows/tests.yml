@@ -17,7 +17,7 @@ jobs:
         # Linux and Windows are Intel, macOS is Apple silicon like the iPhone. All must agree to the last digit.
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 35
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -38,3 +38,17 @@ jobs:
       - run: dotnet run --project tools/Cli -c Release -- bosses content/eras/modern --seeds 6 --years 4
       - run: dotnet run --project tools/Cli -c Release -- founders content/eras/modern --seeds 4 --years 6
       - run: dotnet run --project tools/Cli -c Release -- worlds content/eras/modern --seeds 4 --years 50
+
+  property:
+    # Months of the largest map take a while, and the tests above already prove that every system agrees.
+    name: property
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet run --project tools/Cli -c Release -- cities content/eras/modern --seeds 24 --years 50
+      - run: dotnet run --project tools/Cli -c Release -- landlords content/eras/modern --seeds 64 --years 10
+      - run: dotnet run --project tools/Cli -c Release -- builders content/eras/modern --seeds 8 --years 10

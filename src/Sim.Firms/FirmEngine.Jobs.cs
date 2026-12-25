@@ -1,0 +1,398 @@
+using System;
+using System.Collections.Generic;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Ledger;
+
+namespace Tycoon.Sim.Firms
+{
+    /// <summary>
+    /// Building jobs. A client names a lot and a building, builders name a price, and the one who gets the job buys
+    /// materials, sends crews and is paid after each stage.
+    /// </summary>
+    public sealed partial class FirmEngine
+    {
+        public const int BiddingDays = 12;
+        public const int ChoosingDays = 45;
+        public const int DaysUntilStopped = 60;
+
+        /// <summary>A building firm in a player's hands gets this part of its work from small repairs. The rest must come from jobs.</summary>
+        private static readonly Fix SmallWork = Fix.Ratio(65, 100);
+
+        /// <summary>The part of a price that covers costs when a job is run the usual way.</summary>
+        private static readonly Fix CostPart = Fix.Ratio(93, 100);
+        private static readonly Fix HurryPart = Fix.Ratio(115, 100);
+        private static readonly Fix LateFine = Fix.Ratio(1, 2_000);
+        private static readonly Fix MostFine = Fix.Ratio(10, 100);
+        private const int LowStoreDays = 12;
+        private readonly List<Job> _jobs = new List<Job>();
+        private int _lastJob;
+
+        public IReadOnlyList<Job> Jobs => _jobs;
+        public List<JobEvent> JobEvents { get; } = new List<JobEvent>();
+
+        public Job? FindJob(int number) => _jobs.Find(job => job.Number == number);
+        public Job? JobOn(int lot) => _jobs.Find(job => job.Lot == lot);
+
+        /// <summary>True if this kind of business takes on buildings of this size.</summary>
+        public static bool Suits(FirmKind kind, int area) => kind.Builds && area >= kind.SmallestJob && area <= kind.LargestJob;
+
+        /// <summary>The usual price of a job today, with an ordinary builder's profit.</summary>
+        public Money UsualPrice(Job job) => UsualPriceOf(job.Value, job.Area, job.Region);
+
+        public Money UsualPriceOf(Money value, int area, int region)
+        {
+            FirmKind? kind = _settings.Kinds.Find(item => Suits(item, area));
+            return kind == null ? value : value * (UsualPrice(kind, region) / CostPart);
+        }
+
+        /// <summary>True if somebody in the game owns such a builder in this region.</summary>
+        public bool IsWatched(FirmKind kind, int region) => _firms.Exists(firm => firm.Kind == kind && firm.Region == region && firm.Owner != null);
+
+        /// <summary>Asks builders for prices.</summary>
+        /// <param name="value">What it costs in the prices of the era's first year.</param>
+        public Job Ask(int lot, int building, int area, string name, int region, Money value, int days, ActorId? client, AccountId account, GameDate today)
+        {
+            var job = new Job
+            {
+                Number = ++_lastJob, Lot = lot, Building = building, Area = area, Name = name, Region = region, Value = value, UsualDays = days, Client = client, ClientAccount = client == null ? _outside : account,
+                Next = today.AddDays(client == null ? BiddingDays * 2 : BiddingDays), Started = today, Due = today, UnpaidSince = today,
+            };
+            _jobs.Add(job);
+            return job;
+        }
+
+        /// <summary>Names a price for a job that is still open. A second price replaces the first; zero takes it back.</summary>
+        public FirmOutcome Bid(Firm firm, int number, Money price, out string message)
+        {
+            Job? job = FindJob(number);
+            if (job == null || job.State != JobState.Bidding)
+            {
+                message = "Bids for this job are closed.";
+                return FirmOutcome.NotAvailable;
+            }
+            if (!Suits(firm.Kind, job.Area) || firm.Region != job.Region)
+            {
+                message = firm.Region != job.Region ? firm.Name + " does not work in that region." : firm.Name + " does not take on buildings of that size.";
+                return FirmOutcome.NotAvailable;
+            }
+            job.Bids.RemoveAll(bid => bid.Firm == firm.Number);
+            if (price <= Money.Zero)
+            {
+                message = firm.Name + " took back its bid.";
+                return FirmOutcome.Done;
+            }
+            job.Bids.Add(new JobBid(firm.Number, firm.Name, price, DaysFor(firm, job), StandingOf(firm)));
+            message = firm.Name + " offers to build it for " + price + ". The bids are opened on " + job.Next.Words + "." + (CanCarry(firm, job, price) ? "" : " Careful: it may run out of money before the first payments come in.");
+            return FirmOutcome.Done;
+        }
+
+        /// <summary>How much of its jobs a manager's bid adds to the costs, or below zero when the owner bids.</summary>
+        public FirmOutcome SetJobMargin(Firm firm, Fix margin, out string message)
+        {
+            if (!firm.Kind.Builds)
+            {
+                message = firm.Name + " does not build.";
+                return FirmOutcome.NotAvailable;
+            }
+            if (margin > Fix.Ratio(60, 100))
+            {
+                message = "Choose at most 60% above costs.";
+                return FirmOutcome.OutOfRange;
+            }
+            firm.JobMargin = Fix.Max(margin, -Fix.One);
+            message = margin < Fix.Zero ? firm.Name + " only bids when you tell it to." : firm.Name + " now bids by itself, at " + margin * Fix.FromInt(100) + "% above its costs.";
+            return FirmOutcome.Done;
+        }
+
+        private static Fix StandingOf(Firm firm) => (firm.Quality + firm.Reputation) * Half;
+
+        /// <summary>The most work a firm can do on one job in a day is limited by the job, and on all jobs by its crews.</summary>
+        private int DaysFor(Firm firm, Job job)
+        {
+            long perDay = Math.Max(1, SiteMakes(firm.Kind) * Math.Max(1, firm.Sites)), work = WorkOf(firm.Kind, job);
+            foreach (Job other in _jobs)
+            {
+                if (other.Firm == firm.Number && other.State >= JobState.Permit) work += WideMath.MulDiv(WorkOf(firm.Kind, other), (Fix.One - DoneOf(other)).Raw, Fix.Scale);
+            }
+            return PermitDays(job) + (int)Math.Min(4_000, Math.Max(job.UsualDays, work / perDay) * 11 / 10) + 10;
+        }
+
+        /// <summary>The whole job in thousandths of what this kind of business sells.</summary>
+        private static long WorkOf(FirmKind kind, Job job) => Math.Max(1, WideMath.MulDiv(job.Value.Cents, 1_170, kind.Price.Cents));
+
+        /// <summary>The part of all work that is finished.</summary>
+        public Fix DoneOf(Job job)
+        {
+            Fix total = Fix.Zero;
+            for (int i = 0; i < job.Stage && i < _settings.Stages.Count; i++) total += _settings.Stages[i].Share;
+            return job.State != JobState.Building ? Fix.Zero : Fix.Min(Fix.One, total + _settings.Stages[Math.Min(job.Stage, _settings.Stages.Count - 1)].Share * job.Done);
+        }
+
+        public static int PermitDays(Job job) => 20 + Math.Min(100, job.UsualDays / 8);
+
+        // ---- Every day -------------------------------------------------------------------------------------
+
+        private void StepJobs(GameDate today)
+        {
+            for (int i = 0; i < _jobs.Count; i++)
+            {
+                Job job = _jobs[i];
+                switch (job.State)
+                {
+                    case JobState.Bidding when today >= job.Next: OpenBids(job, today); break;
+                    case JobState.Choosing when today >= job.Next: Drop(job); break;
+                    case JobState.Permit when today >= job.Next:
+                        job.State = JobState.Building;
+                        JobEvents.Add(new JobEvent(JobEventKind.PermitCame, job, job.Firm));
+                        AwaitMaterials(job, today);
+                        break;
+                    case JobState.Building:
+                        if (job.Unpaid) AskAgain(job, today);
+                        else if (job.Firm == 0) Advance(job, OutsideStep(job, today), null, today);
+                        break;
+                }
+                if (i < _jobs.Count && _jobs[i] != job) i--;
+            }
+        }
+
+        private void Drop(Job job) => _jobs.Remove(job);
+
+        private void OpenBids(Job job, GameDate today)
+        {
+            foreach (Firm firm in _firms)
+            {
+                // Managers bid by themselves when crews have time.
+                if (firm.Owner == null || firm.JobMargin < Fix.Zero || firm.Region != job.Region || !Suits(firm.Kind, job.Area) || firm.Sites == 0 || firm.Bills > Money.Zero || job.Bids.Exists(bid => bid.Firm == firm.Number)) continue;
+                if (IsBusy(firm, job) || !CanCarry(firm, job, UsualPrice(job))) continue;
+                job.Bids.Add(new JobBid(firm.Number, firm.Name, Rounded(UsualPrice(job) * CostPart * (Fix.One + firm.JobMargin)), DaysFor(firm, job), StandingOf(firm)));
+            }
+            FirmKind? kind = _settings.Kinds.Find(item => Suits(item, job.Area));
+            if (kind != null)
+            {
+                // In good times builders are busy and ask more.
+                Fix mood = Fix.One + Fix.Clamp(_macro.PublicGap * Fix.FromInt(2), Fix.Ratio(-8, 100), Fix.Ratio(8, 100));
+                for (long left = 2 + _rng.NextBelow(3); left > 0; left--)
+                {
+                    Fix standing = Between(85, 118), price = mood * Between(98, 116) * (Fix.One + (standing - Fix.One) * Fix.Ratio(3, 10));
+                    job.Bids.Add(new JobBid(0, NewName(kind), Rounded(UsualPrice(job) * price), PermitDays(job) + (int)(job.UsualDays * (100 + _rng.NextBelow(26)) / 100) + 10, standing));
+                }
+            }
+            if (job.Bids.Count == 0)
+            {
+                JobEvents.Add(new JobEvent(JobEventKind.NoBids, job));
+                Drop(job);
+                return;
+            }
+            if (job.Client != null)
+            {
+                job.State = JobState.Choosing;
+                job.Next = today.AddDays(ChoosingDays);
+                JobEvents.Add(new JobEvent(JobEventKind.BidsIn, job));
+                return;
+            }
+
+            // Other clients take the best price for what they get.
+            int best = 0;
+            for (int i = 1; i < job.Bids.Count; i++)
+            {
+                if (Weighed(job.Bids[i]) < Weighed(job.Bids[best])) best = i;
+            }
+            for (int i = 0; i < job.Bids.Count; i++)
+            {
+                if (i != best && job.Bids[i].Firm != 0) JobEvents.Add(new JobEvent(JobEventKind.Lost, job, job.Bids[i].Firm, job.Bids[best].Price));
+            }
+            if (job.Bids[best].Firm == 0) Drop(job);
+            else Give(job, best, today);
+        }
+
+        private static Money Weighed(JobBid bid) => bid.Price * (Fix.One + (Fix.One - bid.Standing) * Fix.Ratio(3, 10));
+
+        /// <summary>True if open jobs already fill its crews for the time this one takes.</summary>
+        private bool IsBusy(Firm firm, Job job) => DaysFor(firm, job) > PermitDays(job) + job.UsualDays * 13 / 10 + 10;
+
+        /// <summary>Wages and materials are paid long before a stage is. A firm should have the money for the largest stage of each of its jobs.</summary>
+        public bool CanCarry(Firm firm, Job job, Money price)
+        {
+            Fix largest = Fix.Zero;
+            foreach (BuildStage stage in _settings.Stages) largest = Fix.Max(largest, stage.Share);
+            Money ahead = price;
+            foreach (Job other in _jobs)
+            {
+                if (other != job && other.Firm == firm.Number) ahead += other.Price - other.Paid;
+            }
+            return ahead * largest <= CashOf(firm) * Fix.Ratio(75, 100);
+        }
+
+        /// <summary>The client gives the job to one of the bidders.</summary>
+        public void Give(Job job, int index, GameDate today)
+        {
+            JobBid bid = job.Bids[index];
+            job.Firm = bid.Firm;
+            job.Builder = bid.Name;
+            job.Standing = bid.Standing;
+            job.Price = bid.Price;
+            job.Started = today;
+            job.Due = today.AddDays(bid.Days);
+            job.State = JobState.Permit;
+            job.Next = today.AddDays(PermitDays(job));
+            job.Bids.Clear();
+            if (job.Firm != 0) JobEvents.Add(new JobEvent(JobEventKind.Won, job, job.Firm, job.Price));
+        }
+
+        /// <summary>A client changes their mind before the work begins.</summary>
+        public void CallOff(Job job) => Drop(job);
+
+        /// <summary>At the start of a stage its materials are ordered. When the region's stores are nearly empty they come late.</summary>
+        private void AwaitMaterials(Job job, GameDate today)
+        {
+            BuildStage stage = _settings.Stages[job.Stage];
+            int days = stage.Uses.Count == 0 ? 0 : 3;
+            foreach (int good in stage.Uses)
+            {
+                if (_goods.DaysInStore(good) < Fix.FromInt(LowStoreDays)) days = Math.Max(days, 10 + (int)_rng.NextBelow(25));
+            }
+            job.Next = today.AddDays(days);
+            if (days > 3) JobEvents.Add(new JobEvent(JobEventKind.Waiting, job, job.Firm));
+        }
+
+        /// <summary>What a builder outside the game gets done in a day, as a part of the whole job.</summary>
+        private Fix OutsideStep(Job job, GameDate today)
+        {
+            if (today < job.Next) return Fix.Zero;
+            Fix step = Fix.Ratio(1, Math.Max(1, job.UsualDays)) * Between(85, 112) * (Half + job.Standing * Half);
+            FirmKind? kind = _settings.Kinds.Find(item => Suits(item, job.Area));
+            if (kind == null) return step;
+            long made = WideMath.MulDiv(WorkOf(kind, job), step.Raw, Fix.Scale);
+            int k = _settings.Kinds.IndexOf(kind);
+            for (int i = 0; i < kind.Inputs.Count; i++)
+            {
+                long need = Thousandths(WideMath.MulDiv(WideMath.MulDiv(made, _perUnit[k][i].Raw, Fix.Scale / 1_000), UseNow(job, kind.Inputs[i].Good).Raw, Fix.Scale));
+                if (need > 0) _goods.Buy(kind.Inputs[i].Good, job.Region, need);
+            }
+            return step;
+        }
+
+        /// <summary>How much of a good this stage takes, against its average over the whole job.</summary>
+        private Fix UseNow(Job job, int good)
+        {
+            bool isStaged = false;
+            Fix share = Fix.Zero;
+            for (int i = 0; i < _settings.Stages.Count; i++)
+            {
+                if (!_settings.Stages[i].Uses.Contains(good)) continue;
+                isStaged = true;
+                share += _settings.Stages[i].Share;
+            }
+            if (!isStaged) return Fix.One;
+            return _settings.Stages[job.Stage].Uses.Contains(good) ? Fix.One / share : Fix.Zero;
+        }
+
+        /// <summary>The most of its own jobs a firm can do today, in thousandths of a unit.</summary>
+        private long JobsToday(Firm firm, GameDate today)
+        {
+            long total = 0;
+            foreach (Job job in _jobs)
+            {
+                if (job.Firm == firm.Number && IsMoving(job, today)) total += MostToday(firm, job);
+            }
+            return total;
+        }
+
+        private static bool IsMoving(Job job, GameDate today) => job.State == JobState.Building && !job.Unpaid && today >= job.Next;
+
+        private long MostToday(Firm firm, Job job) => Math.Max(1, WideMath.MulDiv(WorkOf(firm.Kind, job), HurryPart.Raw, Fix.Scale) / Math.Max(1, job.UsualDays));
+
+        /// <summary>Shares the day's work among a firm's jobs, oldest first, and notes what each takes from the store.</summary>
+        private void WorkOnJobs(Firm firm, long made, long[] needs, GameDate today)
+        {
+            int k = _settings.Kinds.IndexOf(firm.Kind);
+            for (int j = 0; j < _jobs.Count && made > 0; j++)
+            {
+                Job job = _jobs[j];
+                if (job.Firm != firm.Number || !IsMoving(job, today)) continue;
+                long part = Math.Min(made, MostToday(firm, job));
+                made -= part;
+                for (int i = 0; i < needs.Length; i++)
+                    needs[i] += WideMath.MulDiv(WideMath.MulDiv(part, _perUnit[k][i].Raw, Fix.Scale / 1_000), UseNow(job, firm.Kind.Inputs[i].Good).Raw, Fix.Scale);
+                Advance(job, Fix.Ratio(part, WorkOf(firm.Kind, job)), firm, today);
+                if (j < _jobs.Count && _jobs[j] != job) j--;
+            }
+        }
+
+        private void Advance(Job job, Fix step, Firm? firm, GameDate today)
+        {
+            if (step <= Fix.Zero) return;
+            job.Done += step / _settings.Stages[job.Stage].Share;
+            if (job.Done < Fix.One) return;
+            job.Done = Fix.One;
+            job.UnpaidSince = today;
+            FinishStage(job, firm, today);
+        }
+
+        private Money StagePay(Job job, GameDate today)
+        {
+            if (job.Stage + 1 < _settings.Stages.Count) return job.Price * _settings.Stages[job.Stage].Share;
+            Fix fine = Fix.Min(MostFine, LateFine * Fix.FromInt(Math.Max(0, today.DayNumber - job.Due.DayNumber)));
+            return Money.Max(Money.Zero, job.Price - job.Paid - job.Price * fine);
+        }
+
+        private void FinishStage(Job job, Firm? firm, GameDate today)
+        {
+            Money pay = StagePay(job, today);
+            if (job.Client != null && _ledger.Get(job.ClientAccount).Balance < pay)
+            {
+                if (!job.Unpaid) JobEvents.Add(new JobEvent(JobEventKind.ClientCannotPay, job, job.Firm, pay));
+                job.Unpaid = true;
+                return;
+            }
+            job.Unpaid = false;
+            if (job.Client != null) _ledger.Transfer(job.ClientAccount, _outside, pay);
+            if (firm != null)
+            {
+                firm.Current.Sales += pay;
+                Receive(firm, pay);
+            }
+            job.Paid += pay;
+            job.Stage++;
+            job.Done = Fix.Zero;
+            if (job.Stage < _settings.Stages.Count)
+            {
+                JobEvents.Add(new JobEvent(JobEventKind.StageDone, job, job.Firm, pay));
+                AwaitMaterials(job, today);
+                return;
+            }
+            JobEvents.Add(new JobEvent(JobEventKind.Finished, job, job.Firm, pay));
+            Drop(job);
+
+            // Word gets around: builders who finish on time become better known.
+            if (firm != null) firm.Reputation = Fix.Clamp(firm.Reputation + Fix.Ratio(today <= job.Due ? 3 : -4, 100), Fix.Ratio(4, 10), Fix.Ratio(2, 1));
+        }
+
+        private void AskAgain(Job job, GameDate today)
+        {
+            FinishStage(job, job.Firm == 0 ? null : Find(job.Firm), today);
+            if (!job.Unpaid || today.DayNumber - job.UnpaidSince.DayNumber < DaysUntilStopped) return;
+            JobEvents.Add(new JobEvent(JobEventKind.Stopped, job, job.Firm));
+            Drop(job);
+        }
+
+        /// <summary>When a builder closes or is sold, somebody outside the game finishes what it was paid for by people in it.</summary>
+        private void LeaveJobs(Firm firm)
+        {
+            for (int i = _jobs.Count - 1; i >= 0; i--)
+            {
+                Job job = _jobs[i];
+                job.Bids.RemoveAll(bid => bid.Firm == firm.Number);
+                if (job.Firm != firm.Number) continue;
+                if (job.Client == null && job.State != JobState.Building) _jobs.RemoveAt(i);
+                else job.Firm = 0;
+            }
+        }
+
+        private void SyncJobs(StateSync s)
+        {
+            _lastJob = s.Value("last_job", _lastJob);
+            s.List("jobs", _jobs, Job.Sync);
+        }
+    }
+}

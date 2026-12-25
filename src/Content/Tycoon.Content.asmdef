@@ -8,6 +8,7 @@
     "Tycoon.Sim.Credit",
     "Tycoon.Sim.Firms",
     "Tycoon.Sim.Goods",
+    "Tycoon.Sim.Property",
     "Tycoon.Sim.Life",
     "Tycoon.Sim.Macro",
     "Tycoon.Sim.Tax",

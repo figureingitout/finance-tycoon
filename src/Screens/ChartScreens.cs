@@ -79,6 +79,22 @@ namespace Tycoon.Screens
             return ChartBuilder.Percentages("Price of freight", labels, new[] { new ChartLine("Against the usual price", Ink.LineA, line) }, width, height, textSize);
         }
 
+        /// <summary>Home prices and rents of a city each quarter, against the first day of the run.</summary>
+        public static Drawing Homes(IReadOnlyList<double> prices, IReadOnlyList<double> rents, GameDate today, float width, float height, float textSize)
+        {
+            var labels = new List<string>(prices.Count);
+            var price = new List<double>(prices.Count);
+            var rent = new List<double>(prices.Count);
+            int first = System.Math.Max(0, prices.Count - 80);
+            for (int i = first; i < prices.Count; i++)
+            {
+                labels.Add(Label(today.AddDays((i + 1 - prices.Count) * 91), true));
+                price.Add(prices[i] / 100);
+                rent.Add(rents[i] / 100);
+            }
+            return ChartBuilder.Percentages("Home prices and rents against the first day", labels, new[] { new ChartLine("Prices", Ink.LineA, price), new ChartLine("Rents", Ink.LineB, rent) }, width, height, textSize);
+        }
+
         /// <summary>Inflation, unemployment and the base rate at the start of each month, as the public knew them.</summary>
         public static Drawing Economy(GameDate today, IReadOnlyList<PublishedFigure> rates, IReadOnlyList<PublishedFigure> inflation, IReadOnlyList<PublishedFigure> jobs,
             float width, float height, float textSize)

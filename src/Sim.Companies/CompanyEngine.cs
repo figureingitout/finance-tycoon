@@ -44,6 +44,10 @@ namespace Tycoon.Sim.Companies
         private static readonly Fix WidestSpread = Fix.Ratio(20, 100);
         private static readonly Fix SmallestTrend = Fix.Ratio(1, 1000);
         private static readonly Fix LargestTrend = Fix.FromInt(100_000);
+
+        /// <summary>A company that sells more than this share of the economy's yearly output runs out of new customers. The largest real ones sell about 2.5%.</summary>
+        private static readonly Fix CrowdedShare = Fix.Ratio(3, 100);
+        private static readonly Fix WorstCrowding = Fix.Ratio(10, 100);
         private static readonly Fix SmallestEarnings = Fix.Ratio(5, 1000);
         private static readonly Fix Half = Fix.Ratio(1, 2);
         private static readonly Fix ShareOfRunAtNight = Fix.Ratio(4, 10);
@@ -325,16 +329,20 @@ namespace Tycoon.Sim.Companies
         private void MoveCompany(Company c)
         {
             Fix risk = c.Settings.Risk, planned = PlanGrowth(c);
-            c.TrueTrend = MoveTrend(c.TrueTrend, _macro.PotentialGrowth + _macro.Inflation + c.TrueGrowth + planned, Daily(HiddenTrendSwing * risk));
+            c.TrueTrend = MoveTrend(c.TrueTrend, _macro.PotentialGrowth + _macro.Inflation + c.TrueGrowth + planned - Crowding(c.StartRevenue * c.TrueTrend), Daily(HiddenTrendSwing * risk));
             c.TrueGap += Daily(HiddenMarginSwing * risk) - PerDay(c.TrueGap * MarginFade);
             c.TrueGrowth += Daily(GrowthSwing * risk) - PerDay(c.TrueGrowth * GrowthFade);
 
-            c.SeenTrend = MoveTrend(c.SeenTrend, _macro.PotentialGrowth + _macro.LastPublished(MacroNewsKind.Inflation) + c.SeenGrowth + planned, Fix.Zero);
+            c.SeenTrend = MoveTrend(c.SeenTrend, _macro.PotentialGrowth + _macro.LastPublished(MacroNewsKind.Inflation) + c.SeenGrowth + planned - Crowding(c.StartRevenue * c.SeenTrend), Fix.Zero);
             c.SeenGap -= PerDay(c.SeenGap * MarginFade);
             c.SeenGrowth -= PerDay(c.SeenGrowth * GrowthFade);
             c.Outlook -= PerDay(c.Outlook * OutlookFade);
             c.Mood -= PerDay(c.Mood * MoodFade);
         }
+
+        /// <summary>How much slower a giant grows each year. Without it, one lucky company in many decades outgrows the whole economy.</summary>
+        private Fix Crowding(Money yearlySales) =>
+            Fix.Clamp((Share(yearlySales, _macro.AnnualGdp) - CrowdedShare) * Fix.FromInt(3), Fix.Zero, WorstCrowding);
 
         /// <summary>
         /// Crazes come and go in a few shares. A climb can end any morning, and the higher it is the further it falls. The
@@ -474,7 +482,7 @@ namespace Tycoon.Sim.Companies
                 Materials = Money.Max(Money.Zero, revenue * (s.Materials + dearerMaterials) + extraMaterials),
                 Wages = Money.Max(Money.Zero, normal * s.Wages + extraWages),
                 Research = normal * s.Research,
-                Selling = Money.Max(Money.Zero, revenue * s.Selling + extra - extraMaterials - extraWages),
+                Selling = Money.Max(Money.Zero, revenue * s.Selling + extra - extraMaterials - extraWages) + c.Leases * Quarter,
                 Depreciation = normal * s.Depreciation,
                 Interest = c.Debt * (c.DebtRate * Quarter) - _ledger.Get(c.Account).Balance * (_macro.BaseRate * CashYield * Quarter),
             };
@@ -504,7 +512,7 @@ namespace Tycoon.Sim.Companies
             Money revenue = c.StartRevenue * c.TrueTrend;
             Money wantedCapital = revenue * Share(s.WorkingCapital, s.Revenue);
             q.AddedWorkingCapital = (wantedCapital - c.WorkingCapital) * Quarter;
-            Money wantedProperty = revenue * Share(s.Property, s.Revenue);
+            Money wantedProperty = Money.Max(Money.Zero, revenue * Share(s.Property, s.Revenue) - c.SoldProperty);
             q.Invested = Money.Max(q.Depreciation * Half, q.Depreciation + (wantedProperty - c.Property) * Quarter);
             c.WorkingCapital += q.AddedWorkingCapital;
             c.Property += q.Invested - q.Depreciation;
@@ -604,9 +612,35 @@ namespace Tycoon.Sim.Companies
             buyer.Debt += price + bought.Debt;
             buyer.Property += bought.Property;
             buyer.WorkingCapital += bought.WorkingCapital;
+            buyer.Leases += bought.Leases;
+            buyer.SoldProperty += bought.SoldProperty;
             _ledger.Transfer(_outside, buyer.Account, price);
             Money cash = _ledger.Get(bought.Account).Balance;
             if (cash > Money.Zero) _ledger.Transfer(bought.Account, buyer.Account, cash);
+        }
+
+        /// <summary>A company sells a building and rents it from the new owner. The price becomes cash, and rent becomes a cost.</summary>
+        public void SellAndLeaseBack(Company c, Money price, Money yearlyRent)
+        {
+            Money worth = Money.Min(price * Fix.Ratio(85, 100), c.Property);
+            _ledger.Transfer(_outside, c.Account, price);
+            c.NewCash += price;
+            c.Property -= worth;
+            c.SoldProperty += worth;
+            c.Leases += yearlyRent;
+        }
+
+        /// <summary>Every January all leases get dearer.</summary>
+        public void RaiseLeases(Fix step)
+        {
+            foreach (Company c in _companies) c.Leases += c.Leases * step;
+        }
+
+        /// <summary>A lease ran out. The company moves to a building of its own again.</summary>
+        public void EndLease(Company c, Money price, Money yearlyRent)
+        {
+            c.Leases = Money.Max(Money.Zero, c.Leases - yearlyRent);
+            c.SoldProperty = Money.Max(Money.Zero, c.SoldProperty - price * Fix.Ratio(85, 100));
         }
 
         /// <summary>A company goes bankrupt. Its shares trade until the given day, and everyone knows that nothing will be left.</summary>
@@ -628,7 +662,7 @@ namespace Tycoon.Sim.Companies
             c.State = state;
             c.Ends = today;
             c.Shares = 0;
-            c.Debt = c.Property = c.WorkingCapital = Money.Zero;
+            c.Debt = c.Property = c.WorkingCapital = c.Leases = c.SoldProperty = Money.Zero;
             Money cash = _ledger.Get(c.Account).Balance;
             if (cash > Money.Zero) _ledger.Transfer(c.Account, _outside, cash);
             else if (cash < Money.Zero) _ledger.Transfer(_outside, c.Account, -cash);

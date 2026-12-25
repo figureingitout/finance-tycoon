@@ -63,13 +63,45 @@
       "id": "sheet",
       "title": "The profit and loss sheet",
       "text": "Every line of the books, newest first. Costs and debts have a minus, so you can add up a column yourself. Choose quarters or years at the top, and use Older to go back up to five years.\nProfit and loss shows what came in and what it cost. Cash flow shows why the cash changed, which is not the same as profit. Other money in or out is money that came or went another way, such as with a company it took over. For the quarters before your game began, it is what was paid to the owners.\nThe balance sheet shows what the company has and owes on the last day.",
-      "terms": [{"id": "sales"}, {"id": "profit"}, {"id": "profit_per_share"}, {"id": "wear"}, {"id": "rating"}]
+      "terms": [
+        {
+          "id": "sales"
+        },
+        {
+          "id": "profit"
+        },
+        {
+          "id": "profit_per_share"
+        },
+        {
+          "id": "wear"
+        },
+        {
+          "id": "rating"
+        }
+      ]
     },
     {
       "id": "firmsheet",
       "title": "The profit and loss sheet",
       "text": "Every line of the books of this business, newest first. Costs and debts have a minus, so you can add up a column yourself. Choose quarters or years at the top, and use Older to go back up to five years.\nA business can make a profit and still run out of cash, for example when it fills its store or buys machines. Cash flow shows where the money went.",
-      "terms": [{"id": "sales"}, {"id": "profit"}, {"id": "wear"}, {"id": "business_loan"}, {"id": "business_tax"}]
+      "terms": [
+        {
+          "id": "sales"
+        },
+        {
+          "id": "profit"
+        },
+        {
+          "id": "wear"
+        },
+        {
+          "id": "business_loan"
+        },
+        {
+          "id": "business_tax"
+        }
+      ]
     },
     {
       "id": "chart",
@@ -213,14 +245,251 @@
     },
     {
       "id": "property",
+      "title": "Property",
+      "text": "At the top is what your land and buildings are worth and what they left over last month. The map shows every city. Tap one to see its neighborhoods and prices.\nYou can live in what you buy, rent it out, use it for a business, build on it or sell it. Everything can be bought at any time. If a lot is not for sale, asking costs more.",
+      "terms": [
+        {
+          "id": "rent_yield"
+        },
+        {
+          "id": "mortgage"
+        },
+        {
+          "id": "vacancy"
+        }
+      ]
+    },
+    {
+      "id": "lots",
+      "title": "Your property",
+      "text": "Everything you own, with what each one is worth and what it left over last month. Tap one to decide about it.",
+      "terms": [
+        {
+          "id": "rent_yield"
+        },
+        {
+          "id": "property_tax"
+        }
+      ]
+    },
+    {
+      "id": "home",
       "title": "Where you live",
-      "text": "Your home now and the others you could rent. A nicer home costs more each month and helps your energy recover.\nBuying property to live in or rent out comes in a later version.",
+      "text": "Your home now and the others you could rent. A nicer home costs more each month and helps your energy recover.\nIf you own a home you pay no rent, but you pay its tax, insurance and upkeep.",
       "terms": [
         {
           "id": "comfort"
         },
         {
           "id": "energy"
+        }
+      ]
+    },
+    {
+      "id": "cities",
+      "title": "All cities",
+      "text": "Prices, rents and how fast prices moved in each city. Cheap cities usually have a higher rent yield. Dear ones have more people and more work.",
+      "terms": [
+        {
+          "id": "rent_yield"
+        }
+      ]
+    },
+    {
+      "id": "city",
+      "title": "One city",
+      "text": "The map shows its eight neighborhoods. Tap one to walk around in it. Below are prices and rents, and how they moved over the years.\nWhen little stands empty, rents tend to rise, and new buildings follow a year or two later.",
+      "terms": [
+        {
+          "id": "rent_yield"
+        },
+        {
+          "id": "vacancy"
+        }
+      ]
+    },
+    {
+      "id": "town",
+      "title": "A neighborhood",
+      "text": "Drag the map to move and pinch to zoom. Tap a building to see its price and rent. The color of the lot edges shows the rent yield, and the button at the top right changes that to price or condition, or shows a list.\nWhite edges are yours or the one you tapped.",
+      "terms": [
+        {
+          "id": "rent_yield"
+        },
+        {
+          "id": "condition"
+        },
+        {
+          "id": "vacancy"
+        }
+      ]
+    },
+    {
+      "id": "townlist",
+      "title": "The lots as a list",
+      "text": "The same lots as on the map. For sale shows the ones with a sign outside, those at auction, and buildings whose company wants to sell and stay.",
+      "terms": [
+        {
+          "id": "rent_yield"
+        },
+        {
+          "id": "leaseback"
+        }
+      ]
+    },
+    {
+      "id": "lot",
+      "title": "One lot",
+      "text": "The price, what it would bring each month and what the building is like. Rent is counted for a full building, then the usual empty part and all costs come off.\nOnce it is yours, you decide here who uses it, what it costs, how it is looked after, what is built on it and when to sell.",
+      "terms": [
+        {
+          "id": "rent_yield"
+        },
+        {
+          "id": "vacancy"
+        },
+        {
+          "id": "condition"
+        },
+        {
+          "id": "property_tax"
+        }
+      ]
+    },
+    {
+      "id": "buylot",
+      "title": "Making an offer",
+      "text": "Type what you want to pay. Owners often take a little less than they ask. If you go too low, they name their last price and will not talk about less for a month.\nThen choose how much a bank lends you. You need the rest and the fees in your bank account.",
+      "terms": [
+        {
+          "id": "mortgage"
+        },
+        {
+          "id": "interest_rate"
+        }
+      ]
+    },
+    {
+      "id": "bidlot",
+      "title": "Bidding at an auction",
+      "text": "Type the most you would pay. If you win, you pay a little more than the second highest bidder, never more than you typed.",
+      "terms": [
+        {
+          "id": "foreclosure"
+        }
+      ]
+    },
+    {
+      "id": "mortgage",
+      "title": "A mortgage",
+      "text": "Borrow on a lot you own, or replace an old mortgage with a cheaper one. The rate depends on the base rate and on your credit score.\nMore debt means a bigger payment each month, whether or not there is rent.",
+      "terms": [
+        {
+          "id": "mortgage"
+        },
+        {
+          "id": "base_rate"
+        },
+        {
+          "id": "credit_score"
+        }
+      ]
+    },
+    {
+      "id": "rentout",
+      "title": "Renting it out",
+      "text": "Choose the rent, who looks after tenants and how much is spent on upkeep. A lower rent fills units sooner. A higher one earns more from each, but more stand empty.",
+      "terms": [
+        {
+          "id": "vacancy"
+        },
+        {
+          "id": "condition"
+        }
+      ]
+    },
+    {
+      "id": "uselot",
+      "title": "Using it yourself",
+      "text": "Live in it, keep goods in it or let one of your businesses work there. A business pays you the rent it paid to somebody else before.\nThe building must be empty first.",
+      "terms": [
+        {
+          "id": "storage"
+        },
+        {
+          "id": "comfort"
+        }
+      ]
+    },
+    {
+      "id": "selllot",
+      "title": "Selling",
+      "text": "Put it up at a price and wait for offers, sell it at once for less, or send it to an auction. Prices close to its value bring buyers sooner.\nA gain is taxed. Most of the gain on a home you lived in for two years is free of tax.",
+      "terms": [
+        {
+          "id": "gain"
+        },
+        {
+          "id": "long_term"
+        }
+      ]
+    },
+    {
+      "id": "build",
+      "title": "Building on a lot",
+      "text": "Each row shows what the city allows here, what it costs and what the lot would be worth when it is done.\nPrices of materials and wages move, and some builders are late. Leave some money for that.",
+      "terms": [
+        {
+          "id": "job_stage"
+        }
+      ]
+    },
+    {
+      "id": "auctions",
+      "title": "Auctions",
+      "text": "Every month some buildings are sold to the highest bidder, often because the owner stopped paying a mortgage. Look at the condition before you bid.",
+      "terms": [
+        {
+          "id": "foreclosure"
+        },
+        {
+          "id": "condition"
+        }
+      ]
+    },
+    {
+      "id": "leasebacks",
+      "title": "Companies that sell and stay",
+      "text": "Each row is a building a listed company works in and would sell to you. It would then rent all of it from you for years.\nThe rent is as safe as the company, so look at its results first.",
+      "terms": [
+        {
+          "id": "leaseback"
+        },
+        {
+          "id": "rating"
+        }
+      ]
+    },
+    {
+      "id": "firmjobs",
+      "title": "Building jobs",
+      "text": "What the business is building, and clients who look for a builder. It can bid by itself, or you can name the price for each job.\nA low price wins more work and earns less. The business buys the materials before the client pays, so keep money in its account.",
+      "terms": [
+        {
+          "id": "job_stage"
+        }
+      ]
+    },
+    {
+      "id": "bidjob",
+      "title": "Naming your price",
+      "text": "The usual price covers wages, materials and some profit. Clients compare prices and how good the name of each builder is.",
+      "terms": [
+        {
+          "id": "job_stage"
+        },
+        {
+          "id": "firm_reputation"
         }
       ]
     },

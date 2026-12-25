@@ -136,6 +136,7 @@ namespace Tycoon.Screens
             page.Heading("Decide");
             Row(page, "firmplan", about, "Prices, pay and spending", firm.Automatic ? (firm.Manager.Length == 0 ? "Your staff adjust it" : firm.Manager + " adjusts it") + " every quarter" : "You decide");
             Row(page, "firmboss", about, "Who runs it", firm.Manager.Length > 0 ? firm.Manager + ", " + Words.Money(firm.ManagerPay) + " a year" : "You, " + firm.OwnerHours + " hours a week");
+            if (firm.Builds) Row(page, "firmjobs", about, "Building jobs", "Bid for work and see what is going up");
             Row(page, "firmgoods", about, "Materials", firm.Materials.Count == 0 ? "It needs none that are followed" : Words.Count(firm.Materials.Count, "material") + " and what they cost");
             Row(page, "firmsites", about, "Places of work", Places(quote) + (firm.Opening.Count > 0 ? ", " + firm.Opening.Count + " more on the way" : ""));
             Row(page, "firmmoney", about, "Money, loans and tax", "Put in, take out, borrow");

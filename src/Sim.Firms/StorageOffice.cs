@@ -112,6 +112,12 @@ namespace Tycoon.Sim.Firms
             _outside = outside;
         }
 
+        /// <summary>Kilograms that fit in a person's own halls in a region.</summary>
+        public Func<ActorId, int, long> OwnHalls { get; set; } = (owner, region) => 0;
+
+        /// <summary>Kilograms that lie in rented room, because the owner's own halls are full.</summary>
+        public long RentedKilograms(StorageRoom room) => Math.Max(0, Kilograms(room) - OwnHalls(room.Owner, room.Region));
+
         public IReadOnlyList<StorageRoom> Rooms => _rooms;
         public List<StorageEvent> Events { get; } = new List<StorageEvent>();
 
@@ -128,7 +134,7 @@ namespace Tycoon.Sim.Firms
         public long FreeKilograms(int region)
         {
             long free = _goods.StorageRoom * 1_000;
-            foreach (StorageRoom room in _rooms) free -= room.Region == region ? Kilograms(room) : 0;
+            foreach (StorageRoom room in _rooms) free -= room.Region == region ? RentedKilograms(room) : 0;
             return Math.Max(0, free);
         }
 
@@ -139,12 +145,14 @@ namespace Tycoon.Sim.Firms
         public Money SaleOf(int good, int region, long amount) => _goods.SaleOf(good, region, amount) * (Fix.One - DealersFee);
 
         /// <summary>The most that someone could buy in one region today.</summary>
-        public long MostToBuy(int good, int region)
+        public long MostToBuy(ActorId owner, int good, int region)
         {
             Good item = _goods.Goods[good];
             if (item.Settings.Moves != GoodMoves.Loads) return 0;
+            StorageRoom? room = RoomOf(owner, region);
+            long ownRoom = Math.Max(0, OwnHalls(owner, region) - (room == null ? 0 : Kilograms(room)));
             long most = Math.Min(item.Markets[region].Stock / 2, _goods.LeftToBuy(good, region));
-            return Math.Max(0, Math.Min(most, WideMath.MulDiv(FreeKilograms(region), Fix.Scale, item.Settings.Weight.Raw)));
+            return Math.Max(0, Math.Min(most, WideMath.MulDiv(FreeKilograms(region) + ownRoom, Fix.Scale, item.Settings.Weight.Raw)));
         }
 
         /// <summary>What one person's stored goods and loads would bring today.</summary>
@@ -175,7 +183,7 @@ namespace Tycoon.Sim.Firms
                 message = item.Name + " cannot be kept.";
                 return FirmOutcome.NotAvailable;
             }
-            long most = MostToBuy(good, region);
+            long most = MostToBuy(owner, good, region);
             if (amount > most)
             {
                 message = most == 0 ? "Sellers and halls in " + _goods.Settings.Regions[region].Name + " can do no more today." : "Sellers and halls in " + _goods.Settings.Regions[region].Name + " can do at most " + Units(good, most) + " today.";
@@ -303,7 +311,7 @@ namespace Tycoon.Sim.Firms
                         item.Amount -= lost;
                     }
                 }
-                room.Rent += RentPerDay(room.Region, Kilograms(room));
+                room.Rent += RentPerDay(room.Region, RentedKilograms(room));
             }
             Tidy();
         }

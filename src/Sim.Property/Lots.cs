@@ -1,0 +1,188 @@
+using System.Collections.Generic;
+using Tycoon.Sim.Core;
+
+namespace Tycoon.Sim.Property
+{
+    /// <summary>One piece of ground and what stood on it on the first day. It never changes; what happens to it later is in <see cref="Holding"/>.</summary>
+    public sealed class Lot
+    {
+        public int Number;
+        public int Neighborhood;
+
+        /// <summary>Its block, counted row by row, and the first quarter of the block that it covers.</summary>
+        public int Block;
+        public int Corner;
+
+        /// <summary>How many quarters of the block it covers: 1, 2 or 4.</summary>
+        public int Size;
+
+        /// <summary>The kind of building, or -1 for empty land.</summary>
+        public int Building;
+
+        /// <summary>For empty land: what others will build here, once the neighborhood has grown this much.</summary>
+        public int Grows = -1;
+        public Fix GrowsAt;
+
+        /// <summary>Square feet of floor of the building that stands or will stand here.</summary>
+        public int Area;
+
+        /// <summary>How well it is built and placed, around 1.</summary>
+        public Fix Quality;
+        public Fix Condition;
+        public int YearBuilt;
+        public string Owner = "";
+        public string Address = "";
+    }
+
+    /// <summary>
+    /// Works out every lot of a neighborhood from the run's seed. The same seed always gives the same lots, so
+    /// they take no room in a save.
+    /// </summary>
+    public sealed class LotMaker
+    {
+        /// <summary>A neighborhood is a square of this many blocks on each side.</summary>
+        public const int Side = 7;
+        public const int Blocks = Side * Side;
+
+        /// <summary>Lot numbers of the next neighborhood start this much higher.</summary>
+        public const int NumbersPerPlace = 256;
+        private const int Tries = 12;
+        private static readonly string[] CompanyWords = { " Properties", " and Sons", " Holdings", " Land Company", " Estates", " Partners" };
+
+        private readonly MapSettings _map;
+        private readonly ulong _seed;
+        private readonly int _year;
+        private readonly Lot[]?[] _made;
+
+        public LotMaker(MapSettings map, ulong seed, int year)
+        {
+            _map = map;
+            _seed = seed;
+            _year = year;
+            _made = new Lot[map.Neighborhoods.Count][];
+        }
+
+        public static int PlaceOf(int number) => number / NumbersPerPlace;
+
+        /// <summary>All lots of a neighborhood, by block and corner.</summary>
+        public IReadOnlyList<Lot> In(int neighborhood) => _made[neighborhood] ??= Make(_map.Neighborhoods[neighborhood]);
+
+        public Lot? Find(int number)
+        {
+            int place = PlaceOf(number);
+            if (number < 0 || place >= _map.Neighborhoods.Count) return null;
+            foreach (Lot lot in In(place))
+            {
+                if (lot.Number == number) return lot;
+            }
+            return null;
+        }
+
+        /// <summary>True if the block is a park.</summary>
+        public bool IsPark(int neighborhood, int block)
+        {
+            foreach (Lot lot in In(neighborhood))
+            {
+                if (lot.Block == block) return false;
+            }
+            return true;
+        }
+
+        private Lot[] Make(Neighborhood place)
+        {
+            Rng rng = Rng.ForStream(_seed, "lots:" + place.Index);
+            Character character = _map.Characters[place.Character];
+            int land = _map.Buildings.Count, total = 0;
+            foreach (int weight in character.Mix) total += weight;
+
+            var streets = new string[Side + 1];
+            int street = (int)rng.NextBelow(_map.Streets.Count);
+            for (int i = 0; i < streets.Length; i++)
+            {
+                streets[i] = _map.Streets[street];
+                street = (street + 1 + (int)rng.NextBelow(5)) % _map.Streets.Count;
+            }
+
+            var parks = new List<int>();
+            for (int i = 1 + (int)rng.NextBelow(3); i > 0; i--) parks.Add((int)rng.NextBelow(Blocks));
+            var lots = new List<Lot>();
+            for (int block = 0; block < Blocks; block++)
+            {
+                if (parks.Contains(block)) continue;
+                for (int corner = 0; corner < 4;)
+                {
+                    int kind = Pick(rng, character, total, corner);
+                    int size = kind == land ? LandSize(rng, corner) : _map.Buildings[kind].Size;
+                    lots.Add(Describe(rng, place, character, kind, block, corner, size, streets));
+                    corner += size;
+                }
+            }
+            return lots.ToArray();
+        }
+
+        private static bool Fits(int size, int corner) => corner % size == 0;
+
+        private int Pick(Rng rng, Character character, int total, int corner)
+        {
+            for (int i = 0; i < Tries; i++)
+            {
+                long at = rng.NextBelow(total);
+                int kind = 0;
+                while (at >= character.Mix[kind]) at -= character.Mix[kind++];
+                if (kind == _map.Buildings.Count || Fits(_map.Buildings[kind].Size, corner)) return kind;
+            }
+            return _map.Buildings.Count;
+        }
+
+        private static int LandSize(Rng rng, int corner)
+        {
+            long draw = rng.NextBelow(10);
+            return draw < 2 && Fits(4, corner) ? 4 : draw < 5 && Fits(2, corner) ? 2 : 1;
+        }
+
+        private Lot Describe(Rng rng, Neighborhood place, Character character, int kind, int block, int corner, int size, string[] streets)
+        {
+            bool isLand = kind == _map.Buildings.Count;
+            int age = (int)(rng.NextBelow(60) + rng.NextBelow(40));
+            var lot = new Lot
+            {
+                Number = place.Index * NumbersPerPlace + block * 4 + corner, Neighborhood = place.Index, Block = block, Corner = corner, Size = size, Building = isLand ? -1 : kind,
+                Quality = Fix.Clamp(Fix.One + rng.NextNormal() * Fix.Ratio(1, 10), Fix.Ratio(75, 100), Fix.Ratio(130, 100)),
+                Condition = Fix.Clamp(Fix.Ratio(95, 100) - Fix.Ratio(age, 250) + rng.NextNormal() * Fix.Ratio(1, 10), Fix.Ratio(35, 100), Fix.One), YearBuilt = _year - 1 - age,
+            };
+            if (isLand)
+            {
+                lot.Grows = KindFor(rng, character, size);
+                lot.GrowsAt = Fix.Ratio(103 + rng.NextBelow(150), 100);
+                kind = lot.Grows;
+            }
+            if (kind >= 0) lot.Area = (int)(_map.Buildings[kind].Area * (85 + rng.NextBelow(31)) / 100);
+
+            // Front lots stand on the street above the block and back lots on the one below, on the other side of it.
+            int row = block / Side, column = block % Side;
+            bool front = corner < 2;
+            long number = (column + 1) * 100 + corner % 2 * 50 + rng.NextBelow(20) * 2 + (front ? 2 : 1);
+            lot.Address = number + " " + streets[front ? row : row + 1];
+            string name = _map.Owners[(int)rng.NextBelow(_map.Owners.Count)];
+            bool family = !isLand && _map.Buildings[lot.Building].Units == 1 && _map.Buildings[lot.Building].Area < 5_000;
+            lot.Owner = family ? "The " + name + " family" : name + CompanyWords[(int)rng.NextBelow(CompanyWords.Length)];
+            return lot;
+        }
+
+        /// <summary>A building of exactly this size that belongs in the neighborhood, or -1.</summary>
+        private int KindFor(Rng rng, Character character, int size)
+        {
+            int total = 0;
+            for (int i = 0; i < _map.Buildings.Count; i++) total += _map.Buildings[i].Size == size ? character.Mix[i] : 0;
+            if (total == 0) return -1;
+            long at = rng.NextBelow(total);
+            for (int i = 0; i < _map.Buildings.Count; i++)
+            {
+                if (_map.Buildings[i].Size != size) continue;
+                if (at < character.Mix[i]) return i;
+                at -= character.Mix[i];
+            }
+            return -1;
+        }
+    }
+}

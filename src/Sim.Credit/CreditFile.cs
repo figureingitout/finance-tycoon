@@ -20,6 +20,12 @@ namespace Tycoon.Sim.Credit
 
         /// <summary>A failed business's loan that the person had guaranteed.</summary>
         BusinessDebt = 6,
+
+        /// <summary>A loan with a building or land behind it.</summary>
+        Mortgage = 7,
+
+        /// <summary>What a mortgage left behind after the lot was sold.</summary>
+        PropertyDebt = 8,
     }
 
     /// <summary>What a card is used for without asking.</summary>

@@ -1,0 +1,400 @@
+using System;
+using System.Collections.Generic;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Macro;
+
+namespace Tycoon.Sim.Property
+{
+    /// <summary>
+    /// Single lots: what they are worth, who holds them, and how they are let, sold and auctioned. It never moves
+    /// money itself. The world reads <see cref="Events"/> and does that.
+    /// </summary>
+    public sealed partial class Estate
+    {
+        /// <summary>Square feet of ground in a quarter of a block.</summary>
+        public const int GroundPerQuarter = 12_500;
+        public const int RepairDays = 45;
+        private const int Months = 12;
+        private const int DrawOneByOne = 12;
+
+        /// <summary>An agent's part of the rent.</summary>
+        public static readonly Fix AgentFee = Fix.Ratio(8, 100);
+        public static readonly Fix LowestRentLevel = Fix.Ratio(50, 100);
+        public static readonly Fix HighestRentLevel = Fix.Ratio(150, 100);
+        private static readonly Fix Twelfth = Fix.Ratio(1, Months);
+        private static readonly Fix Half = Fix.Ratio(1, 2);
+        private static readonly Fix WornShare = Fix.Ratio(30, 100);
+        private static readonly Fix RepairShare = Fix.Ratio(35, 100);
+        private static readonly Fix AfterRepair = Fix.Ratio(97, 100);
+
+        private readonly MapSettings _map;
+        private readonly MacroEngine _macro;
+        private readonly Rng _rng;
+        private readonly ulong _seed;
+        private readonly List<Holding> _holdings = new List<Holding>();
+        private readonly List<Auction> _auctions = new List<Auction>();
+        private readonly List<Refusal> _refusals = new List<Refusal>();
+        private GameDate _today;
+
+        public Estate(MapSettings map, MacroEngine macro, ulong seed, GameDate start, GameDate today)
+        {
+            _map = map;
+            _macro = macro;
+            _seed = seed;
+            _today = today;
+            _rng = Rng.ForStream(seed, "estate");
+            Market = new CityMarket(map, macro, Rng.ForStream(seed, "cities"));
+            Lots = new LotMaker(map, seed, start.Year);
+            DrawAuctions();
+        }
+
+        public CityMarket Market { get; }
+        public LotMaker Lots { get; }
+        public MapSettings Map => _map;
+
+        /// <summary>Lots that somebody in the game owns or once owned, in the order of their numbers.</summary>
+        public IReadOnlyList<Holding> Holdings => _holdings;
+        public IReadOnlyList<Auction> Auctions => _auctions;
+        public List<EstateEvent> Events { get; } = new List<EstateEvent>();
+
+        // ---- Looking ---------------------------------------------------------------------------------------
+
+        private int IndexOf(int lot)
+        {
+            int low = 0, high = _holdings.Count - 1;
+            while (low <= high)
+            {
+                int middle = (low + high) / 2;
+                if (_holdings[middle].Lot == lot) return middle;
+                if (_holdings[middle].Lot < lot) low = middle + 1;
+                else high = middle - 1;
+            }
+            return ~low;
+        }
+
+        /// <summary>A lot as it is today. Looking changes nothing.</summary>
+        public Holding? Find(int lot)
+        {
+            int index = IndexOf(lot);
+            if (index >= 0) return _holdings[index];
+            Lot? made = Lots.Find(lot);
+            return made == null ? null : Fresh(made);
+        }
+
+        public Holding Of(Lot lot)
+        {
+            int index = IndexOf(lot.Number);
+            return index >= 0 ? _holdings[index] : Fresh(lot);
+        }
+
+        private Holding Fresh(Lot lot)
+        {
+            var holding = new Holding { Lot = lot.Number, OwnerName = lot.Owner, Building = lot.Building, Area = lot.Building < 0 ? 0 : lot.Area, Quality = lot.Quality, Condition = lot.Condition, YearBuilt = lot.YearBuilt };
+            if (lot.Building >= 0 || lot.Grows < 0) return holding;
+            Space space = Market.Of(lot.Neighborhood, _map.Buildings[lot.Grows].Use);
+            if (space.Peak < lot.GrowsAt) return holding;
+
+            // Somebody built here since the game began.
+            holding.Building = lot.Grows;
+            holding.Area = lot.Area;
+            holding.Condition = Fix.Ratio(95, 100);
+            holding.YearBuilt = 0;
+            return holding;
+        }
+
+        /// <summary>Puts a lot on the list of those that are saved.</summary>
+        private Holding Keep(Holding holding)
+        {
+            int index = IndexOf(holding.Lot);
+            if (index >= 0) return _holdings[index];
+            _holdings.Insert(~index, holding);
+            return holding;
+        }
+
+        public BuildingKind? KindOf(Holding holding) => holding.Building < 0 ? null : _map.Buildings[holding.Building];
+        public Lot GroundOf(Holding holding) => Lots.Find(holding.Lot)!;
+
+        /// <summary>How much more than an ordinary building of its kind it is worth and brings.</summary>
+        public static Fix GradeOf(Holding holding) => holding.Quality * (Fix.One - WornShare + holding.Condition * WornShare);
+
+        /// <summary>A price for one square foot, times many square feet.</summary>
+        private static Money Total(Fix perFoot, long area) => Money.FromCents(WideMath.MulDiv(perFoot.Raw, area * 100, Fix.Scale));
+
+        /// <summary>What the lot would fetch from a willing buyer today.</summary>
+        public Money ValueOf(Holding holding)
+        {
+            Lot ground = GroundOf(holding);
+            Money land = LandValue(ground.Neighborhood, ground.Size);
+            BuildingKind? kind = KindOf(holding);
+            if (kind == null) return land + holding.Works * Fix.Ratio(9, 10);
+            Space space = Market.Of(ground.Neighborhood, kind.Use);
+            Money value = Total(space.Price, holding.Area) * GradeOf(holding);
+
+            if (holding.Tenant >= 0) return LeasedValue(holding, value, kind);
+
+            // Buyers of a building that is let pay less when it stands emptier than its neighbors.
+            if (holding.Owner != null && kind.Units > 1)
+            {
+                Fix missing = Fix.One - space.Empty - Fix.Ratio(holding.Let, kind.Units);
+                if (missing > Fix.Zero) value -= value * (missing * Fix.Ratio(1, 4));
+            }
+            return Money.Max(value, land * Fix.Ratio(9, 10));
+        }
+
+        /// <summary>What empty ground is worth: most of what is left after building the best thing that may stand there.</summary>
+        public Money LandValue(int neighborhood, int size)
+        {
+            Character character = _map.Characters[_map.Neighborhoods[neighborhood].Character];
+            Money best = Money.Zero;
+            for (int i = 0; i < _map.Buildings.Count; i++)
+            {
+                BuildingKind kind = _map.Buildings[i];
+                if (character.Mix[i] == 0 || kind.Size > size) continue;
+                Fix price = Market.Of(neighborhood, kind.Use).Price, left = price - Market.BuildCostOf(kind) * Fix.Ratio(119, 100);
+                Fix part = left / price;
+                Fix share = left <= Fix.Zero ? Fix.Zero : Fix.Min(Fix.Ratio(75, 100), Fix.Ratio(35, 100) + part * Fix.Ratio(4, 10));
+                Money worth = Total(Fix.Max(price * Fix.Ratio(6, 100), left * share), kind.Area);
+                best = Money.Max(best, worth);
+            }
+            return best;
+        }
+
+        /// <summary>True if the plan of the neighborhood allows this kind of building on this lot.</summary>
+        public bool MayBuild(Lot lot, int kind) =>
+            kind >= 0 && kind < _map.Buildings.Count && _map.Characters[_map.Neighborhoods[lot.Neighborhood].Character].Mix[kind] > 0 && _map.Buildings[kind].Size <= lot.Size;
+
+        /// <summary>A year's rent for one square foot of this building in today's market, before the owner's own choice.</summary>
+        public Fix MarketRent(Holding holding) =>
+            KindOf(holding) is BuildingKind kind ? Market.Of(LotMaker.PlaceOf(holding.Lot), kind.Use).Rent * GradeOf(holding) : Fix.Zero;
+
+        /// <summary>A month's rent if every unit were let at the market's rent.</summary>
+        public Money FullRent(Holding holding) => Total(MarketRent(holding) * Twelfth, holding.Area);
+
+        /// <summary>Units that may be let. A person who lives there needs one.</summary>
+        public int UnitsOf(Holding holding) => KindOf(holding) is BuildingKind kind ? kind.Units - (holding.IsHome ? 1 : 0) : 0;
+
+        /// <summary>A month's rent from the tenants there are.</summary>
+        public Money RentNow(Holding holding)
+        {
+            if (holding.Tenant >= 0) return holding.LeaseRent * Twelfth;
+            if (holding.UsedBy != 0) return Money.Zero;
+            BuildingKind? kind = KindOf(holding);
+            return kind == null || holding.Let == 0 ? Money.Zero : Total(holding.LetRent * Twelfth, holding.Area) * Fix.Ratio(holding.Let, kind.Units);
+        }
+
+        public Money MonthlyTax(Holding holding) => ValueOf(holding) * (_map.PropertyTax * Twelfth);
+
+        /// <summary>A month of upkeep and insurance at the owner's chosen level of care.</summary>
+        public Money MonthlyKeep(Holding holding)
+        {
+            BuildingKind? kind = KindOf(holding);
+            if (kind == null) return Money.Zero;
+            Fix part = holding.Care == Care.Full ? Fix.One : holding.Care == Care.Basic ? Fix.Ratio(55, 100) : Fix.Ratio(10, 100);
+            return Total(Market.UpkeepOf(LotMaker.PlaceOf(holding.Lot), kind.Use) * part * Twelfth, holding.Area) + ValueOf(holding) * (_map.Insurance * Twelfth);
+        }
+
+        /// <summary>What bringing the building back in shape costs.</summary>
+        public Money RepairCost(Holding holding)
+        {
+            BuildingKind? kind = KindOf(holding);
+            if (kind == null || holding.Condition >= AfterRepair) return Money.Zero;
+            return Total(Market.BuildCostOf(kind) * ((AfterRepair - holding.Condition) * RepairShare), holding.Area);
+        }
+
+        /// <summary>Hours a week the owner spends on tenants without an agent.</summary>
+        public int HoursOf(ActorId owner)
+        {
+            int units = 0;
+            foreach (Holding holding in _holdings)
+            {
+                if (holding.Owner == owner && !holding.Managed && holding.Letting && holding.Tenant < 0 && holding.UsedBy == 0) units += Math.Max(1, holding.Let);
+            }
+            return (units + 1) / 2;
+        }
+
+        // ---- Every day -------------------------------------------------------------------------------------
+
+        public void StepDay(GameDate today)
+        {
+            _today = today;
+            if (today.Day == 1)
+            {
+                Market.StepMonth(today);
+                _refusals.RemoveAll(item => item.Until <= today);
+                foreach (Holding holding in _holdings)
+                {
+                    if (holding.Owner is ActorId owner) StepMonth(holding, owner);
+                }
+                DrawAuctions();
+            }
+            foreach (Holding holding in _holdings)
+            {
+                if (!(holding.Owner is ActorId owner)) continue;
+                if (holding.IsHome) holding.DaysLived++;
+                if (holding.Repairing && today >= holding.RepairedOn)
+                {
+                    holding.Repairing = false;
+                    holding.Condition = Fix.Max(holding.Condition, AfterRepair);
+                    Events.Add(new EstateEvent(EstateEventKind.Repaired, holding, owner, Money.Zero));
+                }
+                if (today.Weekday == 1 && holding.Asking > Money.Zero) LookForBuyer(holding, owner);
+            }
+            HoldAuctions();
+        }
+
+        private void StepMonth(Holding holding, ActorId owner)
+        {
+            BuildingKind? kind = KindOf(holding);
+            Money rent = Money.Zero, keep = MonthlyKeep(holding), tax = MonthlyTax(holding);
+            if (kind != null)
+            {
+                // Tenants pay for the month that ended, and then come and go.
+                rent = holding.UsedBy > 0 ? RentFromOwn(holding) : RentNow(holding);
+                if (holding.Tenant >= 0) keep = tax = Money.Zero;
+                else if (holding.UsedBy == 0)
+                {
+                    if (holding.Managed) keep += rent * AgentFee;
+                    StepTenants(holding, owner, kind);
+                }
+                Fix wear = holding.Care == Care.Full || holding.Tenant >= 0 ? Fix.Zero : holding.Care == Care.Basic ? Fix.Ratio(3, 100) : Fix.Ratio(7, 100);
+                holding.Condition = Fix.Max(Fix.Ratio(20, 100), holding.Condition - wear * Twelfth);
+            }
+            holding.LastRent = rent;
+            holding.LastCosts = keep + tax;
+            holding.AllRent += rent;
+            holding.AllCosts += keep + tax;
+            Events.Add(new EstateEvent(EstateEventKind.MonthClosed, holding, owner, rent, keep, tax));
+            if (holding.Tenant >= 0) StepLease(holding, owner);
+        }
+
+        /// <summary>How many months a tenant stays.</summary>
+        private int MonthsOfStay(int use) => _map.Uses[use].Stay;
+
+        /// <summary>The part of units that would stand empty in the long run at the rent asked.</summary>
+        public Fix EmptyAt(Holding holding, Fix rentLevel)
+        {
+            BuildingKind? kind = KindOf(holding);
+            if (kind == null) return Fix.One;
+            Fix usual = Market.Of(LotMaker.PlaceOf(holding.Lot), kind.Use).Empty;
+            Fix dear = FixMath.Exp((rentLevel - Fix.One) * Fix.FromInt(10));
+            return Fix.Clamp(usual * dear, Fix.Ratio(1, 100), Fix.Ratio(95, 100));
+        }
+
+        private void StepTenants(Holding holding, ActorId owner, BuildingKind kind)
+        {
+            int units = UnitsOf(holding), before = holding.Let;
+            Fix leave = Fix.Ratio(1, MonthsOfStay(kind.Use)), ask = MarketRent(holding) * holding.RentLevel;
+            int left = Count(before, leave), stay = before - left, came = 0;
+            if (holding.Letting && !holding.Repairing)
+            {
+                Fix empty = EmptyAt(holding, holding.RentLevel);
+                came = Count(Math.Max(0, units - stay), Fix.Min(Fix.Ratio(9, 10), leave * (Fix.One - empty) / empty));
+            }
+
+            // Tenants who stay get part of the way to the new rent each month, as their leases are renewed.
+            if (stay > 0) holding.LetRent += (ask - holding.LetRent) * Fix.Min(Fix.One, leave * Fix.FromInt(2));
+            if (stay + came > 0) holding.LetRent = (holding.LetRent * Fix.FromInt(stay) + ask * Fix.FromInt(came)) * Fix.Ratio(1, stay + came);
+            holding.Let = stay + came;
+            if (left > came) Events.Add(new EstateEvent(EstateEventKind.TenantLeft, holding, owner, Money.FromCents(holding.Let)));
+            else if (came > left) Events.Add(new EstateEvent(EstateEventKind.TenantCame, holding, owner, RentNow(holding)));
+        }
+
+        /// <summary>How many of a number of units something happens to this month.</summary>
+        private int Count(int units, Fix chance)
+        {
+            if (units == 0) return 0;
+            int count = 0;
+            if (units <= DrawOneByOne)
+            {
+                for (int i = 0; i < units; i++) count += _rng.Chance(chance) ? 1 : 0;
+                return count;
+            }
+            Fix expected = chance * Fix.FromInt(units);
+            Fix drawn = expected + FixMath.Sqrt(expected * (Fix.One - chance)) * _rng.NextNormal() + Half;
+            return (int)Math.Max(0, Math.Min(units, drawn.Raw / Fix.Scale));
+        }
+
+        // ---- What an owner does ----------------------------------------------------------------------------
+
+        /// <summary>Gives the lot to a new owner. The world has already moved the money.</summary>
+        public Holding HandOver(Holding holding, ActorId? to, Money paid)
+        {
+            holding = Keep(holding);
+            bool wasAnybodys = holding.Owner == null;
+            BuildingKind? kind = KindOf(holding);
+            if (wasAnybodys && to != null && kind != null)
+            {
+                // A building that was let comes with its tenants. A single home or hall comes empty.
+                Space space = Market.Of(LotMaker.PlaceOf(holding.Lot), kind.Use);
+                holding.Let = kind.Units == 1 ? 0 : Math.Min(kind.Units, Count(kind.Units, Fix.One - space.Empty));
+                holding.LetRent = MarketRent(holding);
+            }
+            holding.Owner = to;
+            holding.Since = _today;
+            holding.Letting = kind != null && kind.Units > 1;
+            holding.RentLevel = Fix.One;
+            holding.Care = Care.Full;
+            holding.Managed = true;
+            holding.LastRent = holding.LastCosts = holding.AllRent = holding.AllCosts = Money.Zero;
+            holding.Paid = paid;
+            holding.Works = holding.WrittenOff = holding.LossKept = holding.Asking = holding.Offer = Money.Zero;
+            holding.Loan = 0;
+            holding.IsHome = holding.Repairing = false;
+            ClearUse(holding);
+            holding.DaysLived = 0;
+            if (to == null)
+            {
+                holding.OwnerName = _map.Owners[(int)_rng.NextBelow(_map.Owners.Count)] + " Partners";
+                holding.Let = 0;
+            }
+            _auctions.RemoveAll(item => item.Lot == holding.Lot);
+            return holding;
+        }
+
+        public void StartRepairs(Holding holding, Money cost)
+        {
+            holding.Repairing = true;
+            holding.RepairedOn = _today.AddDays(RepairDays);
+            holding.Paid += cost;
+        }
+
+        public void Sync(StateSync s)
+        {
+            s.Group("random", _rng.Sync);
+            _today = s.Value("today", _today);
+            s.Group("market", Market.Sync);
+            s.List("holdings", _holdings, Holding.Sync);
+            s.List("auctions", _auctions, Auction.Sync);
+            s.List("leasebacks", _leasebacks, Leaseback.Sync);
+            s.List("refusals", _refusals, (x, item) => new Refusal(x.Value("lot", item.Lot), x.Value("until", item.Until), x.Value("wants", item.Wants)));
+            if (!s.Loading) return;
+            int last = -1;
+            foreach (Holding holding in _holdings)
+            {
+                if (holding.Lot <= last || Lots.Find(holding.Lot) == null || holding.Building < -1 || holding.Building >= _map.Buildings.Count || holding.Area < 0) throw new ArgumentException("This save has a lot that is not on the map.");
+                last = holding.Lot;
+            }
+            foreach (Auction auction in _auctions)
+            {
+                if (Lots.Find(auction.Lot) == null) throw new ArgumentException("This save has an auction for a lot that is not on the map.");
+            }
+        }
+    }
+
+    /// <summary>An owner who turned an offer down and will not talk for a while.</summary>
+    internal readonly struct Refusal
+    {
+        public readonly int Lot;
+        public readonly GameDate Until;
+
+        /// <summary>The price that would still do.</summary>
+        public readonly Money Wants;
+
+        public Refusal(int lot, GameDate until, Money wants)
+        {
+            Wants = wants;
+            Lot = lot;
+            Until = until;
+        }
+    }
+}

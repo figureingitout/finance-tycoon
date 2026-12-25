@@ -328,7 +328,8 @@ namespace Tycoon.Sim.Life
             return hours;
         }
 
-        private LivingOption LivingChoice(Person person, int index) => _settings.Living[index].Find(person.Living[index])!;
+        /// <summary>How this person lives. For someone in their own home the first one is that home.</summary>
+        public LivingOption LivingChoice(Person person, int index) => index == HousingIndex && person.OwnsHome ? OwnHome(person) : _settings.Living[index].Find(person.Living[index])!;
 
         /// <summary>A new job or longer trip can leave too little time. Study and side work give way.</summary>
         private void ShrinkPlans(Person person)
@@ -590,7 +591,7 @@ namespace Tycoon.Sim.Life
                 if (person.Course.Length > 0 && _settings.FindCourse(person.Course) == null) return person.Course;
                 foreach (CreditAccount account in person.Credit.Accounts)
                 {
-                    if (account.Product.Length > 0 && _settings.Credit.FindCard(account.Product) == null && _settings.Credit.FindLoan(account.Product) == null) return account.Product;
+                    if (account.Kind != CreditKind.Mortgage && account.Product.Length > 0 && _settings.Credit.FindCard(account.Product) == null && _settings.Credit.FindLoan(account.Product) == null) return account.Product;
                 }
                 foreach (Application item in person.Applications)
                 {

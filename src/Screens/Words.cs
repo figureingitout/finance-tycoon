@@ -32,6 +32,13 @@ namespace Tycoon.Screens
             return (amount.Cents < 0 ? "-$" : "$") + (dollars >= 1_000_000m ? Big(dollars) : dollars.ToString("N0", Plain));
         }
 
+        /// <summary>Like <see cref="Short"/>, with thousands as K from ten thousand up.</summary>
+        public static string Tight(Money amount)
+        {
+            decimal dollars = Math.Abs(amount.Cents / 100m);
+            return dollars < 10_000m || dollars >= 999_950m ? Short(amount) : (amount.Cents < 0 ? "-$" : "$") + (dollars / 1_000m).ToString("0.0", Plain) + "K";
+        }
+
         private static string Big(decimal dollars) =>
             dollars >= 1_000_000_000_000m ? (dollars / 1_000_000_000_000m).ToString("N2", Plain) + "T"
             : dollars >= 1_000_000_000m ? (dollars / 1_000_000_000m).ToString("0.00", Plain) + "B" : (dollars / 1_000_000m).ToString("0.0", Plain) + "M";

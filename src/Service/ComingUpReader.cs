@@ -8,6 +8,7 @@ using Tycoon.Sim.Firms;
 using Tycoon.Sim.Goods;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Markets;
+using Tycoon.Sim.Property;
 using Tycoon.Sim.Tax;
 using Tycoon.Sim.World;
 
@@ -37,6 +38,7 @@ namespace Tycoon.Service
                 found.Add(new ComingUpView { Date = day >= today ? day : GameDate.Of(today.Year + 1, 2, TaxOffice.DueDay), Topic = NoticeTopic.Taxes, Text = "Tax refund", Amount = refund });
             }
             if (world.HasFirms) AddFirms(world, found);
+            if (world.HasEstate) AddEstate(world, found);
             if (world.HasMarket) AddDeals(world, found);
             if (world.HasGoods) AddGoods(world, found);
             BrokerAccount? account = world.PlayerBroker;
@@ -57,6 +59,34 @@ namespace Tycoon.Service
             {
                 if (offer.Actor == world.Player && !offer.IsOver) found.Add(new ComingUpView { Date = offer.Closes, Topic = NoticeTopic.Orders, Company = world.IdOf(offer.Listing), Text = "Your offer for " + world.NameOf(offer.Listing) + " ends" });
             }
+        }
+
+        private static void AddEstate(GameWorld world, List<ComingUpView> found)
+        {
+            Estate estate = world.Estate;
+            Money rent = Money.Zero, costs = Money.Zero;
+            foreach (Holding lot in estate.Holdings)
+            {
+                Auction? auction = estate.AuctionOf(lot.Lot);
+                string number = lot.Lot.ToString(CultureInfo.InvariantCulture);
+                void Add(GameDate day, string text) => found.Add(new ComingUpView { Date = day, Topic = NoticeTopic.Property, Company = number, Text = text });
+                if (lot.Owner != world.Player)
+                {
+                    if (auction != null && auction.Bids.Exists(bid => bid.Person == world.Player)) Add(auction.Day, "Auction of " + world.AddressOf(lot));
+                    continue;
+                }
+                rent += lot.UsedBy > 0 ? estate.RentFromOwn(lot) : estate.RentNow(lot);
+                if (lot.Tenant < 0) costs += estate.MonthlyKeep(lot) + estate.MonthlyTax(lot);
+                if (auction != null) Add(auction.Day, (auction.Forced ? "The bank sells " : "Auction of ") + world.AddressOf(lot));
+                if (lot.Offer > Money.Zero) Add(lot.OfferUntil, "The offer for " + world.AddressOf(lot) + " ends");
+                if (lot.Repairing) Add(lot.RepairedOn, "Repairs done at " + world.AddressOf(lot));
+                if (lot.Tenant >= 0) Add(lot.LeaseUntil, lot.TenantName + "'s lease ends");
+                if (world.JobOn(lot.Lot) is Job { State: JobState.Choosing } job) Add(job.Next, "Last day to choose a builder");
+            }
+            GameDate month = world.Today.AddDays(1);
+            while (month.Day != 1) month = month.AddDays(1);
+            if (rent > Money.Zero) found.Add(new ComingUpView { Date = month, Topic = NoticeTopic.Property, Text = "Rent from your property", Amount = rent });
+            if (costs > Money.Zero) found.Add(new ComingUpView { Date = month, Topic = NoticeTopic.Property, Text = "Property tax and upkeep", Amount = costs, IsPayment = true });
         }
 
         private static void AddFirms(GameWorld world, List<ComingUpView> found)
@@ -116,7 +146,7 @@ namespace Tycoon.Service
             for (int i = 0; i < life.Living.Count; i++)
             {
                 LivingKind kind = life.Living[i];
-                LivingOption option = kind.Find(person.Living[i])!;
+                LivingOption option = world.Life.LivingChoice(person, i);
                 Money cost = world.Life.MonthlyCost(option);
                 if (kind.Weekly || cost <= Money.Zero) continue;
                 Money tax = kind.SalesTaxed ? cost * world.Taxes.Rules.Sales : Money.Zero;

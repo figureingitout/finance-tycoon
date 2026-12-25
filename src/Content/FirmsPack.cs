@@ -45,6 +45,13 @@ namespace Tycoon.Content
                     kind.Price = item.Amount("price", 0.10m, 1_000_000m);
                     kind.Market = item.Amount("market", 1_000_000_000m, 10_000_000_000_000m);
                 }
+                if (item.Has("space")) kind.Space = item.Text("space");
+                if (item.Has("smallest_job"))
+                {
+                    kind.Builds = true;
+                    kind.SmallestJob = item.WholeNumber("smallest_job", 1, 10_000_000);
+                    kind.LargestJob = item.WholeNumber("largest_job", kind.SmallestJob, 10_000_000);
+                }
                 kind.SiteSales = item.Amount("site_sales", 1_000m, 1_000_000_000m);
                 kind.SiteCost = item.Amount("site_cost", 1_000m, 1_000_000_000m);
                 kind.DaysToOpen = item.WholeNumber("days_to_open", 1, 2_000);
@@ -67,6 +74,21 @@ namespace Tycoon.Content
                 item.RejectUnknownFields();
                 all.Kinds.Add(kind);
             }
+            Fix shares = Fix.Zero;
+            foreach (FieldReader item in file.Items("build_stages", 1, 12))
+            {
+                var stage = new BuildStage { Name = item.Text("name"), Share = item.Rate("share", 0.01m, 1m) };
+                foreach (string good in item.Has("uses") ? item.Texts("uses") : new List<string>())
+                {
+                    int index = goods.Find(good);
+                    if (index < 0) item.Problem("uses", "names \"" + good + "\", which is not one of the goods");
+                    else stage.Uses.Add(index);
+                }
+                shares += stage.Share;
+                item.RejectUnknownFields();
+                all.Stages.Add(stage);
+            }
+            if (shares != Fix.One) file.Problem("build_stages", "have shares that add up to " + shares + ", not 1");
             if (!cheap) file.Problem("kinds", "needs at least one with a site_cost of " + FirmEngine.SmallSite + " or less, so that beginners can own something");
             file.RejectUnknownFields();
             return all;

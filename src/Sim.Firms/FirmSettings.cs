@@ -29,6 +29,14 @@ namespace Tycoon.Sim.Firms
         /// <summary>True when it keeps goods for others.</summary>
         public bool Stores;
 
+        /// <summary>The use of space that it works in, as the map names it, or empty when it needs no building.</summary>
+        public string Space = "";
+
+        /// <summary>True when it puts up buildings, and the square feet it takes on.</summary>
+        public bool Builds;
+        public int SmallestJob;
+        public int LargestJob;
+
         /// <summary>The normal price of one unit. For a good it is the good's own price.</summary>
         public Money Price;
 
@@ -84,6 +92,9 @@ namespace Tycoon.Sim.Firms
         /// <summary>A good manager's yearly pay for one site.</summary>
         public Money ManagerPay;
         public List<FirmKind> Kinds { get; } = new List<FirmKind>();
+
+        /// <summary>The steps of every building job, in order.</summary>
+        public List<BuildStage> Stages { get; } = new List<BuildStage>();
         public List<string> NameStarts { get; } = new List<string>();
         public List<string> ManagerNames { get; } = new List<string>();
 

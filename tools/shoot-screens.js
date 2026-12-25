@@ -7,7 +7,7 @@ const path = require('path');
   const folder = path.resolve(process.argv[2]);
   const names = process.argv.slice(3);
   const files = fs.readdirSync(folder).filter(f => f.endsWith('.html') && (names.length === 0 || names.includes(f.slice(0, -5))));
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ['--allow-file-access-from-files'] });
   const page = await browser.newPage({ deviceScaleFactor: 2 });
   for (const file of files) {
     await page.goto('file://' + path.join(folder, file));

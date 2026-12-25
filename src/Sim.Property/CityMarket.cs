@@ -1,0 +1,263 @@
+using System;
+using System.Collections.Generic;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Macro;
+
+namespace Tycoon.Sim.Property
+{
+    /// <summary>One use of space in one neighborhood. Space is measured against what there was when the map opened.</summary>
+    public sealed class Space
+    {
+        /// <summary>A year's rent for one square foot.</summary>
+        public Fix Rent { get; internal set; }
+
+        /// <summary>What one square foot sells for.</summary>
+        public Fix Price { get; internal set; }
+        public Fix Built { get; internal set; }
+
+        /// <summary>The most there ever was. Empty land that was built on stays built on.</summary>
+        public Fix Peak { get; internal set; }
+
+        /// <summary>Space that builders are working on.</summary>
+        public Fix Underway { get; internal set; }
+        public Fix Taken { get; internal set; }
+
+        /// <summary>How far prices moved over about the last year, before inflation.</summary>
+        public Fix Trend { get; internal set; }
+
+        /// <summary>The part that stands empty.</summary>
+        public Fix Empty => Fix.Max(Fix.Zero, Fix.One - Taken / Built);
+
+        /// <summary>Yearly rent of a full building as a part of its price.</summary>
+        public Fix RentYield => Rent / Price;
+    }
+
+    /// <summary>How a city is doing apart from the country.</summary>
+    public sealed class CityState
+    {
+        /// <summary>Jobs above (+) or below (-) the city's long run, as a part.</summary>
+        public Fix Wave { get; internal set; }
+        public Fix Push { get; internal set; }
+
+        /// <summary>Growth beyond the country's since the map opened, as a power of e.</summary>
+        public Fix Grown { get; internal set; }
+
+        /// <summary>The price and rent of homes against the first day, one for each quarter, in ten-thousandths.</summary>
+        public List<long> HomePrices { get; } = new List<long>();
+        public List<long> HomeRents { get; } = new List<long>();
+
+        internal static CityState Sync(StateSync s, CityState item)
+        {
+            item ??= new CityState();
+            item.Wave = s.Value("wave", item.Wave);
+            item.Push = s.Value("push", item.Push);
+            item.Grown = s.Value("grown", item.Grown);
+            s.Packed("home_prices", item.HomePrices);
+            s.Packed("home_rents", item.HomeRents);
+            return item;
+        }
+    }
+
+    /// <summary>
+    /// Rents, prices and empty space in every neighborhood, once a month. Demand follows the city's jobs, rent
+    /// follows how much is empty, the price follows what the rent is worth at today's interest rates, and builders
+    /// add space where it sells for more than it costs.
+    /// </summary>
+    public sealed class CityMarket
+    {
+        private const int Months = 12;
+        private static readonly Fix Twelfth = Fix.Ratio(1, Months);
+        private static readonly Fix Half = Fix.Ratio(1, 2);
+
+        // How far each moves toward where it is headed, in a month.
+        private static readonly Fix TakenSpeed = Fix.Ratio(9, 100);
+        private static readonly Fix PriceSpeed = Fix.Ratio(9, 100);
+        private static readonly Fix FinishSpeed = Fix.Ratio(1, 20);
+
+        private static readonly Fix RentPull = Fix.Ratio(12, 10);
+        private static readonly Fix MostRentMove = Fix.Ratio(12, 100);
+        private static readonly Fix RentScares = Fix.Ratio(6, 10);
+        private static readonly Fix TornDown = Fix.Ratio(5, 1_000);
+        private static readonly Fix UsualBuilding = Fix.Ratio(13, 1_000);
+        private static readonly Fix MostBuilding = Fix.Ratio(8, 100);
+        private static readonly Fix GrowthShare = Fix.Ratio(55, 100);
+        private static readonly Fix MostMood = Fix.Ratio(12, 100);
+
+        private readonly MapSettings _map;
+        private readonly MacroEngine _macro;
+        private readonly Rng _rng;
+        private readonly List<Space> _spaces = new List<Space>();
+        private readonly List<CityState> _cities = new List<CityState>();
+        private readonly Fix[] _firstPrice;
+        private Fix _firstSize, _firstLevel, _firstYield;
+
+        public CityMarket(MapSettings map, MacroEngine macro, Rng rng)
+        {
+            _map = map;
+            _macro = macro;
+            _rng = rng;
+            _firstSize = macro.Size / macro.PriceLevel;
+            _firstLevel = macro.PriceLevel;
+            _firstYield = macro.Yield10Year;
+            _firstPrice = new Fix[map.Neighborhoods.Count * map.Uses.Count];
+            foreach (City city in map.Cities)
+            {
+                // Cities are at different points of their cycles on the first day.
+                var state = new CityState { Wave = rng.NextNormal() * Fix.Ratio(3, 100) * city.Swing, Push = rng.NextNormal() * Fix.Ratio(3, 1_000) * city.Swing };
+                _cities.Add(state);
+            }
+            foreach (Neighborhood place in map.Neighborhoods)
+            {
+                for (int u = 0; u < map.Uses.Count; u++)
+                {
+                    SpaceUse use = map.Uses[u];
+                    Fix rent = Dollars(use.Rent) * map.LevelOf(place, u) * macro.PriceLevel, wave = _cities[place.City].Wave * use.FollowsJobs;
+                    var space = new Space { Rent = rent, Built = Fix.One, Peak = Fix.One, Underway = UsualBuilding / FinishSpeed * Twelfth, Taken = (Fix.One - use.Empty) * (Fix.One + wave * Half) };
+                    space.Price = Worth(space, place, u);
+                    _firstPrice[_spaces.Count] = space.Price;
+                    _spaces.Add(space);
+                }
+            }
+            Remember();
+        }
+
+        public MapSettings Map => _map;
+        public IReadOnlyList<CityState> Cities => _cities;
+        public Space Of(int neighborhood, int use) => _spaces[neighborhood * _map.Uses.Count + use];
+
+        private static Fix Dollars(Money amount) => Fix.Ratio(amount.Cents, 100);
+
+        /// <summary>What keeping one square foot in shape costs in a year here, at today's prices.</summary>
+        public Fix UpkeepOf(int neighborhood, int use) =>
+            Dollars(_map.Uses[use].Upkeep) * (Half + _map.LevelOf(_map.Neighborhoods[neighborhood], use) * Half) * _macro.PriceLevel;
+
+        /// <summary>What building one square foot costs today, before a builder's own margin.</summary>
+        public Fix BuildCostOf(BuildingKind kind) => Dollars(kind.BuildCost) * _macro.PriceLevel;
+
+        /// <summary>The yearly return that buyers of this use want today, before growth.</summary>
+        public Fix WantedYield(int use)
+        {
+            // Buyers look through part of a rate change, because they own for many years.
+            Fix yield = _macro.Yield10Year * Half + _firstYield * Half;
+            Fix worry = Fix.Max(Fix.Zero, _macro.CreditSpread - _macro.NormalCreditSpread) * Half;
+            return Fix.Max(Fix.Ratio(25, 1_000), yield + _map.Uses[use].ExtraYield + worry);
+        }
+
+        /// <summary>What a square foot is worth for the rent it brings.</summary>
+        private Fix Worth(Space space, Neighborhood place, int use)
+        {
+            Fix empty = space.Empty * Half + _map.Uses[use].Empty * Half;
+            Fix left = space.Rent * (Fix.One - empty) - UpkeepOf(place.Index, use);
+            return Fix.Max(space.Rent * Fix.FromInt(3), left / (WantedYield(use) + _map.PropertyTax + _map.Insurance));
+        }
+
+        /// <summary>Runs on the first of every month.</summary>
+        public void StepMonth(GameDate today)
+        {
+            Fix gap = _macro.PublicGap, size = _macro.Size / _macro.PriceLevel / _firstSize;
+            Fix country = Fix.One + (size - Fix.One) * GrowthShare, inflation = _macro.Inflation * Twelfth;
+            for (int c = 0; c < _cities.Count; c++)
+            {
+                City city = _map.Cities[c];
+                CityState state = _cities[c];
+                state.Push += -state.Push * Fix.Ratio(6, 100) - state.Wave * Fix.Ratio(4, 1_000) + _rng.NextNormal() * Fix.Ratio(12, 10_000) * city.Swing;
+                state.Wave = Fix.Clamp(state.Wave + state.Push, Fix.Ratio(-30, 100), Fix.Ratio(35, 100));
+
+                // Nothing grows faster than the country for ever.
+                state.Grown += (city.Growth - state.Grown * Fix.Ratio(2, 100)) * Twelfth;
+                Fix jobs = state.Wave + gap * Fix.Ratio(6, 10) * city.Swing, grown = country * (Fix.One + state.Grown);
+                for (int n = city.First; n < city.First + MapSettings.PerCity; n++)
+                {
+                    for (int u = 0; u < _map.Uses.Count; u++) Step(_map.Neighborhoods[n], u, jobs, grown, inflation);
+                }
+            }
+            if (today.Month % 3 == 1) Remember();
+        }
+
+        private void Step(Neighborhood place, int u, Fix jobs, Fix grown, Fix inflation)
+        {
+            SpaceUse use = _map.Uses[u];
+            Space space = Of(place.Index, u);
+            Fix real = _macro.PriceLevel / _firstLevel;
+
+            // How much space people and businesses want at this rent.
+            Fix rentRise = space.Rent / (Dollars(use.Rent) * _map.LevelOf(place, u) * _macro.PriceLevel);
+            Fix scared = FixMath.Exp(-(FixMath.Ln(rentRise) * RentScares));
+            Fix wanted = (Fix.One - use.Empty) * grown * scared * Fix.Max(Fix.Ratio(4, 10), Fix.One + jobs * use.FollowsJobs);
+            space.Taken = Fix.Min(space.Built * Fix.Ratio(995, 1_000), space.Taken + (wanted - space.Taken) * TakenSpeed);
+
+            // Rent.
+            Fix move = Fix.Clamp((use.Empty - space.Empty) * RentPull, -MostRentMove, MostRentMove) * Twelfth;
+            space.Rent = Fix.Max(Fix.Ratio(1, 100), space.Rent * (Fix.One + inflation + move));
+
+            // Price. Buyers expect some of last year's move to go on.
+            Fix mood = Fix.Clamp(space.Trend * Fix.Ratio(6, 10), -MostMood, MostMood);
+            Fix before = space.Price, target = Worth(space, place, u) * (Fix.One + mood);
+            space.Price = Fix.Max(Fix.Ratio(1, 10), space.Price + (target - space.Price) * PriceSpeed);
+            space.Trend += (space.Price / before - Fix.One - inflation) - space.Trend * Twelfth;
+
+            // Builders.
+            Fix dear = space.Price / (_firstPrice[place.Index * _map.Uses.Count + u] * real);
+            Fix starts = space.Built * Fix.Clamp((UsualBuilding + (dear - Fix.One) * Fix.Ratio(7, 100)) * _map.Characters[place.Character].RoomToBuild, Fix.Zero, MostBuilding) * Twelfth;
+            Fix done = space.Underway * FinishSpeed;
+            space.Underway += starts - done;
+            space.Built = Fix.Max(Fix.Ratio(1, 10), space.Built + done - space.Built * TornDown * Twelfth);
+            space.Peak = Fix.Max(space.Peak, space.Built);
+        }
+
+        /// <summary>The average of a city's neighborhoods for one use, against the first day.</summary>
+        public Fix Index(int city, int use, bool rent)
+        {
+            Fix sum = Fix.Zero;
+            for (int n = _map.Cities[city].First; n < _map.Cities[city].First + MapSettings.PerCity; n++)
+            {
+                Fix first = rent ? Dollars(_map.Uses[use].Rent) * _map.LevelOf(_map.Neighborhoods[n], use) * _firstLevel : _firstPrice[n * _map.Uses.Count + use];
+                sum += (rent ? Of(n, use).Rent : Of(n, use).Price) / first;
+            }
+            return sum * Fix.Ratio(1, MapSettings.PerCity);
+        }
+
+        private void Remember()
+        {
+            for (int c = 0; c < _cities.Count; c++)
+            {
+                _cities[c].HomePrices.Add((Index(c, 0, false) * Fix.FromInt(10_000)).Raw / Fix.Scale);
+                _cities[c].HomeRents.Add((Index(c, 0, true) * Fix.FromInt(10_000)).Raw / Fix.Scale);
+            }
+        }
+
+        public void Sync(StateSync s)
+        {
+            s.Group("random", _rng.Sync);
+            _firstSize = s.Value("first_size", _firstSize);
+            _firstLevel = s.Value("first_level", _firstLevel);
+            _firstYield = s.Value("first_yield", _firstYield);
+            s.List("cities", _cities, CityState.Sync);
+            Column(s, "rent", space => space.Rent, (space, value) => space.Rent = value);
+            Column(s, "price", space => space.Price, (space, value) => space.Price = value);
+            Column(s, "built", space => space.Built, (space, value) => space.Built = value);
+            Column(s, "peak", space => space.Peak, (space, value) => space.Peak = value);
+            Column(s, "underway", space => space.Underway, (space, value) => space.Underway = value);
+            Column(s, "taken", space => space.Taken, (space, value) => space.Taken = value);
+            Column(s, "trend", space => space.Trend, (space, value) => space.Trend = value);
+            var first = new List<long>();
+            foreach (Fix price in _firstPrice) first.Add(price.Raw);
+            s.Packed("first_price", first);
+            if (first.Count != _firstPrice.Length) throw new ArgumentException(OtherMap);
+            for (int i = 0; i < first.Count; i++) _firstPrice[i] = Fix.FromRaw(first[i]);
+            if (_cities.Count != _map.Cities.Count) throw new ArgumentException(OtherMap);
+        }
+
+        private const string OtherMap = "This save has another map than this version of the game.";
+
+        /// <summary>One number of every neighborhood and use, written together to keep saves small.</summary>
+        private void Column(StateSync s, string name, Func<Space, Fix> get, Action<Space, Fix> set)
+        {
+            var values = new List<long>();
+            foreach (Space space in _spaces) values.Add(get(space).Raw);
+            s.Packed(name, values);
+            if (values.Count != _spaces.Count) throw new ArgumentException(OtherMap);
+            for (int i = 0; i < values.Count; i++) set(_spaces[i], Fix.FromRaw(values[i]));
+        }
+    }
+}

@@ -225,8 +225,9 @@ public class DealTests
     /// <summary>Buys the largest business and adds money until a bank would take it public.</summary>
     private static Firm Ready(GameWorld world)
     {
-        Until(world, () => world.Firms.Firms.Any(f => f.IsForSale && f.Asking > Money.FromUnits(3_000_000) && f.LastYear(q => q.Profit) > f.Asking * Fix.Ratio(12, 100)), 900);
-        Firm firm = world.Firms.Firms.Where(f => f.IsForSale && f.Asking > Money.FromUnits(3_000_000) && f.LastYear(q => q.Profit) > f.Asking * Fix.Ratio(12, 100)).OrderByDescending(f => f.Asking).First();
+        bool Large(Firm f) => f.IsForSale && f.LastYear(q => q.Profit) > f.Asking * Fix.Ratio(12, 100) && f.Asking + f.LastYear(q => q.Sales) > world.WorthNeededToLaunch * Fix.Ratio(5, 4);
+        Until(world, () => world.Firms.Firms.Any(Large), 900);
+        Firm firm = world.Firms.Firms.Where(Large).OrderByDescending(f => f.Asking).First();
         Ok(world, new BuyFirm(firm.Number, firm.Asking));
         Ok(world, new SetFirmBoss(firm.Number, 3, 0));
         Ok(world, new MoveFirmMoney(firm.Number, firm.LastYear(q => q.Sales) * Fix.FromInt(3), true));
@@ -247,7 +248,12 @@ public class DealTests
         for (int tries = 0; tries < 6 && company == null; tries++)
         {
             Until(world, () => world.WhyNotPublic(firm) == null, 400);
+            Ok(world, new MoveFirmMoney(firm.Number, firm.LastYear(q => q.Sales), true));
+            Money spare = world.SpareForLaunch(firm), before = world.GetAccount(world.PlayerCash).Balance, cash = world.Firms.CashOf(firm);
             Ok(world, new GoPublic(firm.Number, "MINE", Fix.Ratio(30, 100), -1));
+            Assert.Equal(before + spare, world.GetAccount(world.PlayerCash).Balance);
+            Assert.Equal(cash - spare, world.Firms.CashOf(firm));
+            Assert.True(spare > Money.Zero, "The money that was put in should be spare.");
             Refused(world, new BidForLaunch(world.LaunchOf(firm)!.Number, 1_000_000_000, world.LaunchOf(firm)!.Low), "");
             Until(world, () => world.LaunchOf(firm) == null, 40);
             company = world.Companies.Find("own_" + firm.Number);

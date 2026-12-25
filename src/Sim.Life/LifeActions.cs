@@ -126,7 +126,7 @@ namespace Tycoon.Sim.Life
             int index = _settings.Living.FindIndex(kind => kind.Id == kindId);
             LivingOption? option = index < 0 ? null : _settings.Living[index].Find(optionId);
             if (option == null) return Refuse("That choice does not exist.", out message);
-            if (person.Living[index] == optionId) return Refuse("You already have this.", out message);
+            if (person.Living[index] == optionId && !(index == HousingIndex && person.OwnsHome)) return Refuse("You already have this.", out message);
             LivingKind kind = _settings.Living[index];
             int hours = option.WeeklyHours - LivingChoice(person, index).WeeklyHours;
             if (hours > 0 && PlannedHours(person) + person.ShiftHours + hours > MostWeeklyHours && option != kind.Options[0]) return TooBusy(person, out message);
@@ -157,6 +157,7 @@ namespace Tycoon.Sim.Life
             _ledger.Transfer(person.Cash, _outside, deposit);
             if (index == HousingIndex) person.RentDeposit = deposit;
             person.Living[index] = optionId;
+            if (index == HousingIndex) person.HomeLot = -1;
             ShrinkPlans(person);
             return Accept(kind.Name + ": " + option.Name + (cost > Money.Zero ? ". You paid " + (cost + tax) + " now" + (deposit > Money.Zero ? ", and a deposit of " + deposit + " that you get back when you move out." : ".") : "."), out message);
         }

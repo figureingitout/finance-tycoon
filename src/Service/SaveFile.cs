@@ -125,7 +125,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 7;
+        public const int Format = 8;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -354,6 +354,29 @@ namespace Tycoon.Service
                 market["hired"] = 0;
                 market["gone"] = new JArray();
                 state["market"]!["deals"] = new JObject { ["open"] = 0 };
+            },
+
+            // Format 7 had no map, so everybody rented, and nobody built anything. The map opens when the save is loaded.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                if (CommandLog.Need(state, "firms")["firms"] is JArray firms)
+                {
+                    state["firms"]!["last_job"] = 0;
+                    state["firms"]!["jobs"] = new JArray();
+                    foreach (JToken firm in firms) firm["job_margin"] = Fix.Ratio(8, 100).Raw;
+                }
+                state["estate"] = new JObject { ["open"] = 0 };
+                if (CommandLog.Need(state, "market")["companies"] is JObject market)
+                {
+                    foreach (string list in new[] { "companies", "gone" })
+                        foreach (JToken company in CommandLog.Need(market, list)) company["leases"] = company["sold_property"] = 0;
+                }
+                foreach (JToken person in CommandLog.Need((JObject)CommandLog.Need(state, "life"), "people"))
+                {
+                    person["home_lot"] = -1;
+                    person["home_comfort"] = 0;
+                }
             },
         };
 

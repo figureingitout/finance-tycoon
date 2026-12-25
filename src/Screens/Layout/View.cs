@@ -12,6 +12,7 @@ namespace Tycoon.Screens.Layout
         Chart = 3,
         Picture = 4,
         Icon = 5,
+        Map = 6,
     }
 
     public enum Place
@@ -111,6 +112,10 @@ namespace Tycoon.Screens.Layout
         public Func<float, float, Drawing>? Draw;
         public string Name = "";
         public FieldItem? Field;
+        public MapScene? Map;
+
+        /// <summary>True for a map that moves and zooms under the fingers. Another one is shown whole.</summary>
+        public bool Moves;
 
         // ---- Use ----
         public PageButton? Tap;

@@ -8,6 +8,7 @@ using Tycoon.Sim.Firms;
 using Tycoon.Sim.Goods;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Macro;
+using Tycoon.Sim.Property;
 using Tycoon.Sim.Tax;
 using Tycoon.Sim.World;
 
@@ -95,6 +96,7 @@ namespace Tycoon.Content
             EraLook? look = null;
             GoodsPlan? plan = null;
             FirmsSettings? firms = null;
+            MapSettings? map = null;
             FieldReader? list = pack.Section("files");
             if (list != null)
             {
@@ -110,6 +112,8 @@ namespace Tycoon.Content
                 file = PlainName(list, "goods");
                 string? freight = PlainName(list, "freight");
                 GoodsSettings? goods = file == null || freight == null ? null : GoodsPack.Read(files, file, freight, problems);
+                file = PlainName(list, "map");
+                if (file != null && goods != null) map = MapPack.Read(files, file, goods, problems);
                 file = PlainName(list, "businesses");
                 if (file != null && goods != null) firms = FirmsPack.Read(files, file, goods, problems);
                 file = PlainName(list, "companies");
@@ -124,8 +128,8 @@ namespace Tycoon.Content
                 list.RejectUnknownFields();
             }
             pack.RejectUnknownFields();
-            return macro == null || life == null || tax == null || companies == null || assets == null || launches == null || look == null || plan == null || firms == null ? null
-                : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax, plan, firms, companies, assets, launches), look);
+            return macro == null || life == null || tax == null || companies == null || assets == null || launches == null || look == null || plan == null || firms == null || map == null ? null
+                : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax, plan, firms, companies, assets, launches, map), look);
         }
 
         private static string? PlainName(FieldReader list, string field)

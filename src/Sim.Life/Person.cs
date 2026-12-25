@@ -125,6 +125,12 @@ namespace Tycoon.Sim.Life
         /// <summary>Held by the landlord until the person moves out.</summary>
         public Money RentDeposit;
 
+        /// <summary>The lot of the person's own home, or -1 for someone who rents.</summary>
+        public int HomeLot = -1;
+
+        /// <summary>How pleasant that home is. The world keeps this up to date.</summary>
+        public Fix HomeComfort;
+        public bool OwnsHome => HomeLot >= 0;
         public bool HasBrokerage => Brokerage.Value >= 0;
 
         public int WeeksIn(string track)
@@ -178,6 +184,8 @@ namespace Tycoon.Sim.Life
                 new SideJob(x.Value("id", j.Id ?? ""), x.Value("weekly_hours", j.WeeklyHours), x.Value("hours_worked", j.HoursWorked)));
             s.List("living", Living, SyncId);
             RentDeposit = s.Value("rent_deposit", RentDeposit);
+            HomeLot = s.Value("home_lot", HomeLot);
+            HomeComfort = s.Value("home_comfort", HomeComfort);
             s.Group("credit", Credit.Sync);
             s.List("overdue", Overdue, (x, b) =>
             {

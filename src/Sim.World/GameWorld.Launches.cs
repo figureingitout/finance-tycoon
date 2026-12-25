@@ -315,8 +315,11 @@ namespace Tycoon.Sim.World
 
         public Money WorthNeededToLaunch => SmallestLaunch * _macro.PriceLevel;
 
-        /// <summary>What a bank counts. Cash beyond a year of sales is only money that was put in, so it does not make a business big enough.</summary>
-        public Money WorthForLaunch(Firm firm) => Money.Max(Money.Zero, Firms.ValueOf(firm) - Money.Max(Money.Zero, Firms.CashOf(firm) - firm.LastYear(q => q.Sales)));
+        /// <summary>Cash beyond a year of sales. The owner gets it back before a launch, or money just put in would rise with the shares.</summary>
+        public Money SpareForLaunch(Firm firm) => Money.Max(Money.Zero, Firms.CashOf(firm) - firm.LastYear(q => q.Sales));
+
+        /// <summary>What a bank counts, which is the business without its spare cash.</summary>
+        public Money WorthForLaunch(Firm firm) => Money.Max(Money.Zero, Firms.ValueOf(firm) - SpareForLaunch(firm));
         public Launch? LaunchOf(Firm firm) => _launches.Find(item => item.Firm == firm.Number);
 
         /// <summary>What stops a business from going public now, or null.</summary>
@@ -335,7 +338,7 @@ namespace Tycoon.Sim.World
         /// <summary>What the whole company would be worth on the exchange with the new money in it.</summary>
         public Money WorthAsPublic(Firm firm, Fix sold)
         {
-            Money value = Firms.ValueOf(firm), business = Money.Max(Money.Zero, value - Firms.CashOf(firm));
+            Money value = WorthForLaunch(firm), business = Money.Max(Money.Zero, value - (Firms.CashOf(firm) - SpareForLaunch(firm)));
             return (value + business * (ListedWorth - Fix.One)) * (Fix.One / (Fix.One - sold * (Fix.One - LaunchFee)));
         }
 
@@ -369,14 +372,16 @@ namespace Tycoon.Sim.World
                 message = "Another company already uses the ticker " + command.Ticker + ".";
                 return CommandCode.NotAvailable;
             }
-            Money worth = WorthAsPublic(firm, command.Sold);
+            Money worth = WorthAsPublic(firm, command.Sold), spare = SpareForLaunch(firm);
+            if (spare > Money.Zero) Firms.TakeMoneyOut(firm, spare, out _);
             const long price = 160_000;
             var settings = new CompanySettings { Id = id, Name = firm.Name, Ticker = command.Ticker, Sector = firm.Kind.Sector, Business = firm.Kind.Name };
             Launch launch = Begin(settings, Math.Max(1_000_000, WideMath.MulDiv(worth.Cents, 100, price)), command.Sold, price, Fix.One + Fix.Ratio(12 * command.Asking, 100), firm.Number);
             firm.LaunchFrom = Today.AddDays(DaysBetweenTries);
             Firms.Offer(firm, Money.Zero, out _);
             AnnounceCompanies();
-            message = firm.Name + " takes bids until " + launch.Closes.Words + ", for " + Dollars(launch.Low) + " to " + Dollars(launch.High) + " a share. You keep " + Percent(Fix.One - command.Sold) + ".";
+            message = firm.Name + " takes bids until " + launch.Closes.Words + ", for " + Dollars(launch.Low) + " to " + Dollars(launch.High) + " a share. You keep " + Percent(Fix.One - command.Sold) + "."
+                + (spare > Money.Zero ? " " + spare + " of spare cash went back to your bank account." : "");
             return CommandCode.Accepted;
         }
 

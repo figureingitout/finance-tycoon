@@ -137,7 +137,7 @@ namespace Tycoon.Screens
                 if (kind.Id == Housing)
                 {
                     LivingOptionView home = kind.Options.Find(option => option.Chosen)!;
-                    page.Add("home", new RowItem { Icon = "property", Title = home.Name, Detail = "Change it on the Property tab", Value = Cost(home), Tap = _kit.Go("Open", "Open property", "property") });
+                    page.Add("home", new RowItem { Icon = "property", Title = home.Name, Detail = "Rent another one, or buy your own", Value = home.IsOwn ? "Yours" : Cost(home), Tap = _kit.Go("Open", "Open where you live", "home") });
                 }
                 else AddOptions(page, _kit, kind, false);
             }

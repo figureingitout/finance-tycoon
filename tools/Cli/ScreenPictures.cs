@@ -20,7 +20,7 @@ namespace Tycoon.Cli
     /// <summary>Plays a sensible life for a few years, then writes every screen of the app as a web page.</summary>
     internal static class ScreenPictures
     {
-        public static async Task WriteAsync(EraPack pack, GuideBook guide, string repository, string folder, ulong seed, int years)
+        public static async Task WriteAsync(EraPack pack, GuideBook guide, string repository, string folder, ulong seed, int years, bool onlyEstate)
         {
             Directory.CreateDirectory(folder);
             string saves = Path.Combine(Path.GetTempPath(), "tycoon-screens-" + Guid.NewGuid().ToString("N"));
@@ -30,7 +30,7 @@ namespace Tycoon.Cli
             {
                 var session = new GameSession(pack, new SaveStore(Path.Combine(saves, "saves")), "pictures", () => 1_798_200_000_000, shared);
                 var settings = new DeviceSettings();
-                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.8.1", SelfTest = () => "" });
+                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.9.0", SelfTest = () => "" });
                 var options = new LayoutOptions { Width = 440, Height = 956, Safe = new Edges(59, 0, 34, 0) };
                 string art = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Art"))).AbsoluteUri;
                 string fonts = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Fonts"))).AbsoluteUri;
@@ -49,6 +49,11 @@ namespace Tycoon.Cli
                 app.Show("portfolio");
                 await Shoot("new-portfolio");
                 settings.Tips = false;
+                if (onlyEstate)
+                {
+                    await EstatePictures.ShootAsync(app, game, name => Shoot(name));
+                    return;
+                }
                 await PlayAsync(game, years);
 
                 foreach (string path in new[] { "market", "economy", "portfolio", "portfolio worth", "portfolio coming", "portfolio orders", "portfolio money", "portfolio journal", "property", "companies", "news", "profile", "profile work", "profile study", "profile living", "profile debts", "profile credit", "profile credit borrow", "profile credit bankruptcy", "profile taxes", "profile settings", "profile help" })
@@ -78,6 +83,8 @@ namespace Tycoon.Cli
                 }
                 app.ShowSheet("order:peach_bond:buy");
                 await Shoot("order-bond");
+                app.ShowSheet("free");
+                await Shoot("free");
                 await (await app.BuildAsync()).Sheet!.Help!.Run();
                 app.Show("market");
                 await (await app.BuildAsync()).Page.AllButtons().First(button => button.Label == "Goods").Run();

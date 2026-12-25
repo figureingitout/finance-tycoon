@@ -17,11 +17,21 @@ namespace Tycoon.Screens
         public List<PageButton> Buttons { get; } = new List<PageButton>();
     }
 
+    /// <summary>What the player could spend right now, which is on every screen of a run.</summary>
+    public sealed class MoneyTag
+    {
+        public string Amount = "";
+        public PageButton Tap = null!;
+    }
+
     /// <summary>Everything on the screen at one moment.</summary>
     public sealed class AppFrame
     {
         /// <summary>Null on the start screen.</summary>
         public ClockBar? Clock;
+
+        /// <summary>Null on the start screen.</summary>
+        public MoneyTag? Money;
         public Page Page = new Page();
         public Page? Sheet;
 
@@ -65,6 +75,7 @@ namespace Tycoon.Screens
         private readonly LifeScreens _life;
         private readonly CreditScreens _credit;
         private readonly PlaceScreens _places;
+        private readonly EstateScreens _estate;
         private readonly HelpScreens _help;
         private readonly AwayScreens _away;
         private LocalGameService? _shown;
@@ -89,6 +100,7 @@ namespace Tycoon.Screens
             _life = new LifeScreens(_kit);
             _credit = new CreditScreens(_kit);
             _places = new PlaceScreens(_kit, _firms);
+            _estate = new EstateScreens(_kit);
             _help = new HelpScreens(_kit, tools);
             _away = new AwayScreens(_kit);
         }
@@ -124,6 +136,7 @@ namespace Tycoon.Screens
                 _market.Reset();
                 _firms.Reset();
                 _deals.Reset();
+                _estate.Reset();
                 _freight.Reset();
                 _newest = game == null ? null : Newest(await game.GetNewsAsync(NewsGroup.You));
             }
@@ -137,6 +150,7 @@ namespace Tycoon.Screens
                 string place = _kit.Nav.Here;
                 frame.Page = await BuildPageAsync(place);
                 frame.Clock = await ClockAsync(game);
+                frame.Money = Tag(await game.GetPortfolioAsync());
                 foreach (AppTab tab in Enum.GetValues(typeof(AppTab)))
                 {
                     AppTab target = tab;
@@ -218,10 +232,30 @@ namespace Tycoon.Screens
                 case "worth": await _portfolio.AddWorthAsync(page); break;
                 case "coming": await _portfolio.AddComingAsync(page); break;
                 case "orders": await _portfolio.AddOrdersAsync(page); break;
+                case "free": await _portfolio.AddFreeAsync(page); break;
                 case "money": await _portfolio.AddMoneyAsync(page); break;
                 case "journal": await _journal.AddJournalAsync(page); break;
                 case "trade": await _journal.AddTradeAsync(page, about); break;
-                case "property": await _places.AddPropertyAsync(page); break;
+                case "property": await _estate.AddPropertyAsync(page); break;
+                case "home": await _estate.AddHomeAsync(page); break;
+                case "lots": await _estate.AddOwnListAsync(page); break;
+                case "cities": await _estate.AddCitiesAsync(page); break;
+                case "city": await _estate.AddCityAsync(page, about); break;
+                case "town": await _estate.AddTownAsync(page, about); break;
+                case "layers": await _estate.AddLayersAsync(page, about); break;
+                case "townlist": await _estate.AddTownListAsync(page, about); break;
+                case "auctions": await _estate.AddAuctionsAsync(page); break;
+                case "leasebacks": await _estate.AddLeasebacksAsync(page); break;
+                case "lot": await _estate.AddLotAsync(page, about); break;
+                case "buylot": await _estate.AddBuyAsync(page, about); break;
+                case "bidlot": await _estate.AddBidAsync(page, about); break;
+                case "mortgage": await _estate.AddMortgageAsync(page, about); break;
+                case "rentout": await _estate.AddRentOutAsync(page, about); break;
+                case "uselot": await _estate.AddUseAsync(page, about); break;
+                case "selllot": await _estate.AddSellAsync(page, about); break;
+                case "build": await _estate.AddBuildAsync(page, about); break;
+                case "firmjobs": await _estate.AddJobsAsync(page, about); break;
+                case "bidjob": await _estate.AddBidJobAsync(page, about); break;
                 case "companies": await _places.AddCompaniesAsync(page); break;
                 case "good": await _goods.AddGoodAsync(page, about); break;
                 case "freight": await _freight.AddFreightAsync(page); break;
@@ -296,6 +330,13 @@ namespace Tycoon.Screens
             var card = page.Add("tip " + tip.Id, new CardItem { Title = tip.Title, Detail = tip.Text });
             card.Actions.Add(PageButton.Do("Got it", "Got it", () => { _kit.Settings.SeeTip(tip.Id); return ""; }));
             card.Actions.Add(PageButton.Do("No more tips", "Turn off all tips", () => { _kit.Settings.Tips = false; return "Tips are off. You can turn them on again in Settings."; }, ButtonStyle.Quiet));
+        }
+
+        /// <summary>Tapping it says where the money is. Tapping it again changes nothing.</summary>
+        private MoneyTag Tag(PortfolioView mine)
+        {
+            string amount = Words.Money(mine.FreeToSpend);
+            return new MoneyTag { Amount = amount, Tap = _kit.Sheet(amount, amount + " free to spend. Shows where it is", "free") };
         }
 
         private async Task<ClockBar> ClockAsync(LocalGameService game)

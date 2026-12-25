@@ -20,6 +20,7 @@
     <None Include="../../content/**" LinkBase="content" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../src/**/*.csproj;../../src/**/*.asmdef;../../src/**/csc.rsp" LinkBase="projects" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../app/Unity/Assets/Resources/Art/*.png" LinkBase="art" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../app/Unity/Assets/Resources/Art/city/*.png" LinkBase="art/city" CopyToOutputDirectory="PreserveNewest" />
     <None Include="golden/**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

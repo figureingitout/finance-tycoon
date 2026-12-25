@@ -1,0 +1,132 @@
+using System.Collections.Generic;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Goods;
+using Tycoon.Sim.Property;
+
+namespace Tycoon.Content
+{
+    /// <summary>Reads and checks the map: cities, neighborhoods, what stands there, and what it costs.</summary>
+    internal static class MapPack
+    {
+        private const string Land = "land";
+        private const int CreditBands = 5;
+
+        public static MapSettings? Read(IPackFiles files, string name, GoodsSettings goods, List<PackProblem> problems)
+        {
+            FieldReader? file = FieldReader.Open(files, name, problems);
+            if (file == null) return null;
+            var map = new MapSettings
+            {
+                PropertyTax = file.Rate("property_tax", 0m, 0.05m), Insurance = file.Rate("insurance", 0m, 0.03m),
+                BuyingFee = file.Rate("buying_fee", 0m, 0.10m), SellingFee = file.Rate("selling_fee", 0m, 0.10m),
+            };
+            ReadMortgages(file, map.Mortgages);
+            var ids = new HashSet<string>();
+            foreach (FieldReader item in file.Items("uses", 1, 10))
+            {
+                var use = new SpaceUse
+                {
+                    Id = item.NewId("id", ids), Name = item.Text("name"), Rent = item.Amount("rent", 0.10m, 10_000m), Upkeep = item.Amount("upkeep", 0m, 5_000m), Empty = item.Rate("empty", 0.01m, 0.40m),
+                    ExtraYield = item.Rate("extra_yield", 0m, 0.20m), FollowsJobs = item.Rate("follows_jobs", 0m, 4m), Stay = item.WholeNumber("stay_months", 1, 240),
+                };
+                if (use.Upkeep.Cents * 2 > use.Rent.Cents) item.Problem("upkeep", "takes more than half of the rent");
+                item.RejectUnknownFields();
+                map.Uses.Add(use);
+            }
+            ids.Clear();
+            foreach (FieldReader item in file.Items("buildings", 1, 60))
+            {
+                string use = item.Text("use");
+                var kind = new BuildingKind
+                {
+                    Id = item.NewId("id", ids), Name = item.Text("name"), Use = map.Uses.FindIndex(each => each.Id == use), Size = item.WholeNumber("size", 1, 4), Area = item.WholeNumber("area", 100, 5_000_000),
+                    Units = item.WholeNumber("units", 1, 2_000), Floors = item.WholeNumber("floors", 1, 120), BuildCost = item.Amount("build_cost", 1m, 10_000m), BuildDays = item.WholeNumber("build_days", 30, 3_000),
+                };
+                if (kind.Use < 0) item.Problem("use", "names \"" + use + "\", which is not one of the uses");
+                if (kind.Size == 3) item.Problem("size", "must be 1, 2 or 4 quarters of a block");
+                item.RejectUnknownFields();
+                map.Buildings.Add(kind);
+            }
+            ids.Clear();
+            foreach (FieldReader item in file.Items("characters", 1, 60))
+            {
+                var character = new Character { Id = item.NewId("id", ids), About = item.Text("about"), RoomToBuild = item.Rate("room_to_build", 0.05m, 5m) };
+                FieldReader? levels = item.Section("levels"), mix = item.Section("mix");
+                if (levels != null)
+                {
+                    foreach (SpaceUse use in map.Uses) character.Levels.Add(levels.Rate(use.Id, 0.10m, 10m));
+                    levels.RejectUnknownFields();
+                }
+                if (mix != null)
+                {
+                    int total = 0;
+                    foreach (BuildingKind kind in map.Buildings) total += Add(mix, kind.Id, character);
+                    Add(mix, Land, character);
+                    if (total == 0) item.Problem("mix", "has no buildings");
+                    mix.RejectUnknownFields();
+                }
+                item.RejectUnknownFields();
+                map.Characters.Add(character);
+            }
+            ids.Clear();
+            decimal sizes = 0;
+            foreach (FieldReader item in file.Items("cities", 1, 200))
+            {
+                string region = item.Text("region");
+                var city = new City
+                {
+                    Id = item.NewId("id", ids), Name = item.Text("name"), About = item.Text("about"), Region = goods.FindRegion(region), Size = item.Rate("size", 0.001m, 1m), Level = item.Rate("level", 0.10m, 10m),
+                    Growth = item.Rate("growth", -0.02m, 0.03m), Swing = item.Rate("swing", 0m, 3m), X = item.WholeNumber("x", 0, 100), Y = item.WholeNumber("y", 0, 130), First = map.Neighborhoods.Count,
+                };
+                if (city.Region < 0) item.Problem("region", "names \"" + region + "\", which is not one of the regions");
+                sizes += city.Size.ToDecimal();
+                foreach (FieldReader part in item.Items("neighborhoods", MapSettings.PerCity, MapSettings.PerCity))
+                {
+                    string character = part.Text("character");
+                    var place = new Neighborhood { Index = map.Neighborhoods.Count, Name = part.Text("name"), City = map.Cities.Count, Character = map.Characters.FindIndex(each => each.Id == character) };
+                    if (place.Character < 0) part.Problem("character", "names \"" + character + "\", which is not one of the characters");
+                    part.RejectUnknownFields();
+                    map.Neighborhoods.Add(place);
+                }
+                item.RejectUnknownFields();
+                map.Cities.Add(city);
+            }
+            if (sizes < 0.99m || sizes > 1.01m) file.Problem("cities", "have sizes that add up to " + sizes + ", not 1");
+            foreach (FieldReader corner in file.Items("coast", 3, 200))
+            {
+                map.Coast.Add(corner.WholeNumber("x", 0, 100));
+                map.Coast.Add(corner.WholeNumber("y", 0, 130));
+                corner.RejectUnknownFields();
+            }
+            map.Streets.AddRange(file.Texts("streets"));
+            map.Owners.AddRange(file.Texts("owners"));
+            if (map.Streets.Count < 10) file.Problem("streets", "needs at least 10 names");
+            if (map.Owners.Count < 10) file.Problem("owners", "needs at least 10 names");
+            file.RejectUnknownFields();
+            return map;
+        }
+
+        private static void ReadMortgages(FieldReader file, MortgageTerms terms)
+        {
+            FieldReader? item = file.Section("mortgages");
+            if (item == null) return;
+            terms.Spread = item.Rate("spread", 0m, 0.10m);
+            terms.LetExtra = item.Rate("let_extra", 0m, 0.05m);
+            terms.ScoreShare = item.Rate("score_share", 0m, 1m);
+            terms.Fee = item.Rate("fee", 0m, 0.05m);
+            terms.MostOfIncome = item.Rate("most_of_income", 0.10m, 0.80m);
+            terms.RentCover = item.Rate("rent_cover", 1m, 3m);
+            terms.Years.AddRange(item.WholeNumbers("years", 1, 6, 5, 40));
+            foreach (int share in item.WholeNumbers("home_share_percent", CreditBands, CreditBands, 0, 97)) terms.HomeShare.Add(Fix.Ratio(share, 100));
+            foreach (int share in item.WholeNumbers("let_share_percent", CreditBands, CreditBands, 0, 90)) terms.LetShare.Add(Fix.Ratio(share, 100));
+            item.RejectUnknownFields();
+        }
+
+        private static int Add(FieldReader mix, string id, Character character)
+        {
+            int weight = mix.Has(id) ? mix.WholeNumber(id, 0, 1_000) : 0;
+            character.Mix.Add(weight);
+            return weight;
+        }
+    }
+}

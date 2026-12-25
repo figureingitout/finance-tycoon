@@ -1,0 +1,111 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Tycoon.Screens;
+using Tycoon.Service;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
+using Tycoon.Sim.World;
+
+namespace Tycoon.Cli
+{
+    /// <summary>Pictures of the map and of everything one can do with land and buildings.</summary>
+    internal static class EstatePictures
+    {
+        public static async Task ShootAsync(AppScreens app, LocalGameService game, Func<string, Task> shoot)
+        {
+            async Task Show(string place, string name)
+            {
+                app.Show(place);
+                await shoot(name);
+            }
+            async Task Sheet(string place, string name, params string[] presses)
+            {
+                app.ShowSheet(place);
+                foreach (string label in presses) await (await app.BuildAsync()).Sheet!.AllButtons().First(button => button.Label.StartsWith(label, StringComparison.Ordinal)).Run();
+                await shoot(name);
+                await (await app.BuildAsync()).Sheet!.Help!.Run();
+            }
+            async Task Must(Command command)
+            {
+                CommandResult result = await game.SubmitAsync(command);
+                if (!result.Accepted) throw new InvalidOperationException(command.Kind + ": " + result.Message);
+            }
+            void Days(int days)
+            {
+                game.Speed = GameSpeed.Normal;
+                for (int hours = days * 24; hours > 0;) hours -= game.Update(100);
+            }
+
+            GameWorld world = game.World;
+            world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(400_000_000)));
+            await Show("property", "property-first");
+            await Show("cities", "cities");
+            await Show("city:0", "city");
+            CityView city = (await game.GetCityAsync(0))!;
+            var towns = new List<TownView>();
+            foreach (TownQuote quote in city.Towns) towns.Add((await game.GetTownAsync(quote.Index))!);
+            LotQuote Find(Func<LotQuote, bool> wanted) => towns.SelectMany(town => town.Lots).Where(lot => !lot.Mine && !lot.HasAuction && lot.Leaseback.Length == 0 && lot.Works < Fix.Zero && wanted(lot)).OrderByDescending(lot => lot.ForSale).ThenByDescending(lot => lot.Size).First();
+            LotQuote rental = Find(lot => lot.Building == "apartments"), house = Find(lot => lot.Building == "townhouse" || lot.Building == "house"), land = Find(lot => lot.Building.Length == 0), office = Find(lot => lot.Building == "office_small");
+            app.Show("city:0");
+            async Task Pick(LotQuote lot, string name)
+            {
+                app.Show("lot:" + lot.Number);
+                await shoot(name + "-lot");
+                await (await app.BuildAsync()).Page.AllButtons().First(button => button.Label == "Show it on the map").Run();
+                await shoot(name + "-map");
+            }
+            foreach (TownView town in towns) await Show("town:" + town.Quote.Index, "town-" + towns.IndexOf(town));
+            await Pick(rental, "rental");
+            await Sheet("layers:" + towns.First(town => town.Quote.Name == rental.Town).Quote.Index, "layers");
+            await Show("townlist:" + towns.First(town => town.Quote.Name == rental.Town).Quote.Index, "townlist");
+            await Sheet("buylot:" + rental.Number, "buylot", "The most");
+            await Sheet("buylot:" + house.Number, "buylot-live", "Half");
+
+            async Task Buy(LotQuote lot, bool live)
+            {
+                LotView view = (await game.GetLotAsync(lot.Number))!;
+                await Must(new BuyLot(lot.Number, view.PriceNow, view.PriceNow * Fix.Ratio(1, 2), 30, live));
+            }
+            await Buy(house, true);
+            await Must(new BuyLot(rental.Number, (await game.GetLotAsync(rental.Number))!.PriceNow, Money.Zero, 0, false));
+            await Must(new BuyLot(land.Number, (await game.GetLotAsync(land.Number))!.PriceNow, Money.Zero, 0, false));
+            await Must(new BuyLot(office.Number, (await game.GetLotAsync(office.Number))!.PriceNow, Money.Zero, 0, false));
+            await Must(new SetLetting(rental.Number, true, Fix.One, Tycoon.Sim.Property.Care.Full, true));
+            await Sheet("build:" + land.Number, "build");
+            LotView ground = (await game.GetLotAsync(land.Number))!;
+            await Must(new OrderBuilding(land.Number, ground.Plans[0].Building));
+            for (int day = 0; day < 40 && (await game.GetLotAsync(land.Number))!.Works?.State == JobState.Bidding; day++) Days(1);
+            await Show("lot:" + land.Number, "choose-builder");
+            if ((await game.GetLotAsync(land.Number))!.Works is { State: JobState.Choosing }) await Must(new ChooseBuilder(land.Number, 0));
+            Days(150);
+            await Pick(land, "building");
+            await Must(new SellLot(office.Number, office.Value));
+            for (int day = 0; day < 200 && (await game.GetLotAsync(office.Number)) is { Quote: { Mine: true, Offer: { Cents: 0 } } }; day++) Days(1);
+            await Show("lot:" + office.Number, "offer-lot");
+            await Show("property", "property");
+            await Show("lots", "lots");
+            await Show("home", "home-own");
+            await Show("lot:" + rental.Number, "lot-own");
+            foreach (string sheet in new[] { "rentout", "uselot", "mortgage", "selllot" }) await Sheet(sheet + ":" + rental.Number, sheet);
+            for (int day = 0; day < 400 && ((await game.GetEstateAsync()).Auctions.Count == 0 || (await game.GetEstateAsync()).Leasebacks.Count == 0); day++) Days(1);
+            await Show("auctions", "auctions");
+            await Show("leasebacks", "leasebacks");
+            EstateView estate = await game.GetEstateAsync();
+            await Show("lot:" + estate.Leasebacks[0].Number, "leaseback");
+            await Show("lot:" + estate.Auctions[0].Number, "auction");
+            await Sheet("bidlot:" + estate.Auctions[0].Number, "bidlot");
+            await Show("portfolio", "portfolio-estate");
+
+            FirmKind kind = world.Firms.Settings.Kinds.First(item => item.Builds && item.SmallestJob < 3_000);
+            await Must(new FoundFirm(kind.Id, "north", "Reed Homes", Money.FromUnits(3_000_000), 0));
+            int builder = world.Firms.Firms[world.Firms.Firms.Count - 1].Number;
+            Days(200);
+            await Show("firm:" + builder, "firm-builder");
+            await Show("firmjobs:" + builder, "firmjobs");
+            JobsView jobs = (await game.GetBuildingJobsAsync(builder))!;
+            if (jobs.Open.Count > 0) await Sheet("bidjob:" + builder + "-" + jobs.Open[0].Number, "bidjob");
+        }
+    }
+}

@@ -39,6 +39,15 @@ namespace Tycoon.Charts
 
         /// <summary>The panel that slides over a page.</summary>
         Sheet,
+
+        /// <summary>The edge of a lot on the city map, from the lowest quarter of the values to the highest.</summary>
+        EdgeLow,
+        EdgeMiddle,
+        EdgeHigh,
+        EdgeTop,
+
+        /// <summary>The country on its map.</summary>
+        Land,
     }
 
     public enum TextAlign
