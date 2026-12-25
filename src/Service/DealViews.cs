@@ -109,6 +109,9 @@ namespace Tycoon.Service
         public Money Worth;
         public Money Raised;
         public Money Fee;
+
+        /// <summary>Cash beyond a year of sales, which goes back to the owner first.</summary>
+        public Money Spare;
         public int Days;
     }
 

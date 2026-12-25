@@ -248,7 +248,12 @@ public class DealTests
         for (int tries = 0; tries < 6 && company == null; tries++)
         {
             Until(world, () => world.WhyNotPublic(firm) == null, 400);
+            Ok(world, new MoveFirmMoney(firm.Number, firm.LastYear(q => q.Sales), true));
+            Money spare = world.SpareForLaunch(firm), before = world.GetAccount(world.PlayerCash).Balance, cash = world.Firms.CashOf(firm);
             Ok(world, new GoPublic(firm.Number, "MINE", Fix.Ratio(30, 100), -1));
+            Assert.Equal(before + spare, world.GetAccount(world.PlayerCash).Balance);
+            Assert.Equal(cash - spare, world.Firms.CashOf(firm));
+            Assert.True(spare > Money.Zero, "The money that was put in should be spare.");
             Refused(world, new BidForLaunch(world.LaunchOf(firm)!.Number, 1_000_000_000, world.LaunchOf(firm)!.Low), "");
             Until(world, () => world.LaunchOf(firm) == null, 40);
             company = world.Companies.Find("own_" + firm.Number);

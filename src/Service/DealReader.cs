@@ -67,7 +67,7 @@ namespace Tycoon.Service
             Money worth = world.WorthAsPublic(firm, part), raised = worth * part;
             return new GoPublicView
             {
-                Name = firm.Name, Problem = world.WhyNotPublic(firm) ?? "", Launch = world.LaunchOf(firm)?.Number ?? 0, Worth = worth, Raised = raised, Fee = raised * GameWorld.LaunchFee, Days = GameWorld.BidDays,
+                Name = firm.Name, Problem = world.WhyNotPublic(firm) ?? "", Launch = world.LaunchOf(firm)?.Number ?? 0, Worth = worth, Raised = raised, Fee = raised * GameWorld.LaunchFee, Spare = world.SpareForLaunch(firm), Days = GameWorld.BidDays,
             };
         }
 

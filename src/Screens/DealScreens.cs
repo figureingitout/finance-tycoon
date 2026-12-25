@@ -280,6 +280,7 @@ namespace Tycoon.Screens
             }
             page.Text("asking-means", _asking < 0 ? "The launch nearly always works, but you get less for the shares." : _asking > 0 ? "You get more if it works. Investors may also turn it down, and then you wait three months." : "The bank thinks this is about what the business is worth.");
             page.Add("figures", new FiguresItem().Add("Whole business afterwards", "About " + Words.Short(view.Worth), _kit.Term("company_worth")).Add("Raised", "About " + Words.Short(view.Raised)).Add("The bank keeps", "About " + Words.Short(view.Fee)).Add("You keep", Words.Percent(Fix.One - _part, "0"), _kit.Term("majority")));
+            if (view.Spare > Money.Zero) page.Text("spare", Words.Short(view.Spare) + " of cash goes back to your bank account first. The business keeps a year of sales, and investors do not pay extra for more.");
             page.Add("ticker", new FieldItem { Label = "Ticker", Value = _ticker, Hint = "1 to 5 letters", MostLetters = 5, Typed = text => _ticker = text.Trim().ToUpperInvariant() });
             page.Text("for-good", "This cannot be undone. A listed company publishes its results every quarter, and it is run with other decisions than a private business.");
             page.Footer.Add(new PageButton("Go public", "Take " + view.Name + " public", () => _kit.AskAsync("go_public", async () => (await _kit.SubmitAsync(new GoPublic(number, _ticker, _part, _asking))).Message), ButtonStyle.Main));
