@@ -2,7 +2,7 @@
   "warnings": [
     {
       "id": "margin",
-      "title": "Borrow to buy shares?",
+      "title": "Borrow from your broker?",
       "text": "Your gains grow, and so do your losses. You can lose more than you put in. If your shares fall too far, your broker sells them for you, often at a bad price. The loan costs interest every day.",
       "confirm": "Turn on borrowing"
     },
@@ -35,6 +35,36 @@
       "title": "Take out your retirement savings?",
       "text": "The money counts as income, so you pay tax on it this year. Part of it is held back for that right away.",
       "confirm": "Take it out"
+    },
+    {
+      "id": "daily_fund",
+      "title": "This fund is made for one day",
+      "text": "It multiplies or turns around the market's move every day. When prices swing back and forth it loses value, even if the market ends where it began. Over years it often falls far behind.",
+      "confirm": "Trade it anyway"
+    },
+    {
+      "id": "risky_bond",
+      "title": "Lend to a shaky company?",
+      "text": "Lenders see a real chance that this company cannot pay. If it fails, you get back less than half of your money, and the interest stops.",
+      "confirm": "Buy it anyway"
+    },
+    {
+      "id": "loan",
+      "title": "Take this loan?",
+      "text": "You pay it back every month with interest, whether or not your plans work out. A late payment costs a fee and hurts your score for years.",
+      "confirm": "Take the loan"
+    },
+    {
+      "id": "minimum",
+      "title": "Pay only the smallest amount?",
+      "text": "The rest stays on the card and costs interest every month. Paying this way can take many years and cost more than what you bought.",
+      "confirm": "Pay the smallest amount"
+    },
+    {
+      "id": "bankruptcy",
+      "title": "File for bankruptcy?",
+      "text": "This cannot be undone. Your investments and most of your cash go to the people you owe, your cards close and your score drops. In exchange every debt is gone.",
+      "confirm": "File for bankruptcy"
     }
   ]
 }

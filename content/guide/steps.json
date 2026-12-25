@@ -39,8 +39,15 @@
       "id": "spread",
       "check": "holds_five",
       "opens": "market",
-      "title": "Own five companies",
-      "text": "With several companies, one bad result hurts less."
+      "title": "Spread your money",
+      "text": "Own five companies, or one index fund that holds them all. Then one bad result hurts less."
+    },
+    {
+      "id": "score",
+      "check": "has_seen_score",
+      "opens": "credit",
+      "title": "Look at your credit score",
+      "text": "It decides what a loan costs you. Looking is free and never lowers it."
     },
     {
       "id": "sale",

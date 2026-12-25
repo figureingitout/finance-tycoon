@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Life;
 using Tycoon.Sim.Tax;
 
 namespace Tycoon.Service
@@ -66,6 +67,15 @@ namespace Tycoon.Service
         public int WeeklyHours;
         public Fix Comfort;
         public bool Chosen;
+
+        /// <summary>For homes: what the landlord says to this credit score.</summary>
+        public LandlordAnswer Landlord;
+
+        /// <summary>Two months of rent, held until moving out. Only asked for when the answer says so.</summary>
+        public Money Deposit;
+
+        /// <summary>The score that is enough without a deposit, or 0 if nobody asks.</summary>
+        public int LowestScore;
     }
 
     public sealed class LivingView

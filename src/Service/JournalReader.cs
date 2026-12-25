@@ -32,8 +32,8 @@ namespace Tycoon.Service
                 long now = world.Exchange.Listings[trade.Listing].Last;
                 var entry = new JournalEntry
                 {
-                    Id = IdOf(trade), Date = trade.Date, CompanyId = world.Companies.Companies[trade.Listing].Settings.Id,
-                    Company = world.Companies.Companies[trade.Listing].Settings.Name, Side = trade.Side, Shares = trade.Shares, Price = trade.Price, Value = trade.Value, Gain = trade.Gain,
+                    Id = IdOf(trade), Date = trade.Date, CompanyId = world.IdOf(trade.Listing),
+                    Company = world.NameOf(trade.Listing), Kind = MarketReader.KindOf(world, trade.Listing), Side = trade.Side, Shares = trade.Shares, Price = trade.Price, Value = trade.Value, Gain = trade.Gain,
                     Reason = note?.Reason ?? TradeReason.None, Note = note?.Text ?? "", PriceSince = Change(trade.Price, now),
                 };
                 if (entry.IsClosing) Match(entry, trade, note, open);

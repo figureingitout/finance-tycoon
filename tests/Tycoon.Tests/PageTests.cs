@@ -130,15 +130,17 @@ public sealed class PageTests : IDisposable
             if (step == 20)
             {
                 await _session.Game!.SubmitAsync(new OpenBrokerage(Money.FromUnits(20_000)));
+                await _session.Game.SubmitAsync(new MoveBrokerageCash(Money.FromUnits(10_000), true));
                 await _session.Game.SubmitAsync(new PlaceOrder("peach", TradeSide.Buy, TradeType.Market, 5, 0, false));
             }
-            if (step % 15 == 0) _app.Show(new[] { "work", "study", "living", "debts", "taxes", "settings", "help", "economy", "journal", "coming", "orders" }[choices.NextBelow(11)]);
+            if (step % 15 == 0) _app.Show(new[] { "work", "study", "living", "debts", "taxes", "settings", "help", "economy", "journal", "coming", "orders", "credit", "borrow", "bankruptcy" }[choices.NextBelow(14)]);
             if (step % 100 == 0 && (await _session.Game!.GetJournalAsync()).Entries is { Count: > 0 } trades) _app.ShowSheet("trade:" + trades[(int)choices.NextBelow(trades.Count)].Id);
         }
         string[] expected =
         {
             "market", "company", "chart", "statement", "book", "economy", "order", "portfolio", "worth", "coming", "orders", "money", "journal", "trade", "property", "companies", "news",
             "profile", "work", "study", "living", "debts", "taxes", "settings", "statistics", "help", "glossary", "explain", "term", "warning",
+            "credit", "borrow", "loan", "newcard", "card", "bankruptcy",
         };
         Assert.Empty(expected.Except(seen));
         Assert.True(tapped.Count > 150, tapped.Count + " different buttons");
@@ -178,7 +180,7 @@ public sealed class PageTests : IDisposable
     public async Task Every_main_screen_has_an_explanation()
     {
         await Start();
-        foreach (string screen in new[] { "market", "economy", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes" })
+        foreach (string screen in new[] { "market", "economy", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund" })
         {
             _app.Show(screen);
             await Tap("?");
@@ -206,7 +208,7 @@ public sealed class PageTests : IDisposable
         string cheap = (await game.GetMarketAsync()).Quotes.OrderBy(q => q.Price).First().Id;
         _app.Show("company:" + cheap);
         await Tap("Buy");
-        Assert.Equal("Enter a whole number of shares above zero.", await Tap("Buy"));
+        Assert.Equal("Enter a whole number above zero.", await Tap("Buy"));
         (await Item<FieldItem>("shares")).Typed("2");
         await Tap("Trying it out", "reasons");
         await Tap("Buy 2 shares");

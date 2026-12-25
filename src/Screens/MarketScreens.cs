@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Tycoon.Charts;
 using Tycoon.Service;
+using Tycoon.Sim.Assets;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Macro;
@@ -23,11 +24,27 @@ namespace Tycoon.Screens
             Month = 3,
             Wild = 4,
             Mine = 5,
+            Yield = 6,
+            Ending = 7,
         }
+
+        /// <summary>One way to sort or narrow the list, and the kinds of things it makes sense for.</summary>
+        private static readonly (Order Order, string Label, string Spoken, AssetKind[] For)[] Orders =
+        {
+            (Order.Largest, "Largest", "Largest first", new[] { AssetKind.Share, AssetKind.Fund, AssetKind.Bond }),
+            (Order.Rising, "Up today", "Biggest rise today first", new[] { AssetKind.Share, AssetKind.Fund }),
+            (Order.Falling, "Down today", "Biggest fall today first", new[] { AssetKind.Share, AssetKind.Fund }),
+            (Order.Month, "Up this month", "Biggest rise this month first", new[] { AssetKind.Share, AssetKind.Fund }),
+            (Order.Wild, "Wild", "Only shares that crazes form around", new[] { AssetKind.Share }),
+            (Order.Yield, "Earns most", "Highest yearly return first", new[] { AssetKind.Bond }),
+            (Order.Ending, "Ends first", "The ones paid back soonest first", new[] { AssetKind.Bond }),
+            (Order.Mine, "Mine", "Only what you own", new[] { AssetKind.Share, AssetKind.Fund, AssetKind.Bond }),
+        };
 
         private readonly ScreenKit _kit;
         private ChartRange _range = ChartRange.Year;
         private Order _order;
+        private AssetKind _kind;
         private string _search = "";
 
         public MarketScreens(ScreenKit kit) { _kit = kit; }
@@ -35,6 +52,7 @@ namespace Tycoon.Screens
         public void Reset()
         {
             _order = Order.Largest;
+            _kind = AssetKind.Share;
             _search = "";
         }
 
@@ -58,15 +76,27 @@ namespace Tycoon.Screens
             });
             page.Add("economy", new RowItem { Icon = "economy", Title = "The economy", Detail = "Rates, prices, jobs and growth", Tap = _kit.Go("Open", "Open the economy", "economy") });
 
-            page.Heading("Companies");
-            page.Add("search", new FieldItem { Hint = "Find a company", Value = _search, Typed = text => _search = text, Refreshes = true });
+            page.Heading("On the exchange");
+            var kinds = page.Add("kinds", new ChipsItem());
+            foreach ((AssetKind kind, string label) in new[] { (AssetKind.Share, "Companies"), (AssetKind.Fund, "Funds"), (AssetKind.Bond, "Bonds") })
+            {
+                AssetKind target = kind;
+                PageButton chip = PageButton.Do(label, "Show " + label.ToLowerInvariant(), () => { _kind = target; _order = Order.Largest; _search = ""; return ""; });
+                chip.Selected = _kind == kind;
+                kinds.Choices.Add(chip);
+            }
+            if (_kind != AssetKind.Share)
+            {
+                bool funds = _kind == AssetKind.Fund;
+                page.Text("kind-means", funds ? "One share of a fund holds a little of many things at once, for a small yearly fee."
+                    : "A bond is a loan you make. You get interest twice a year and $100 back at the end.");
+                page.Actions("kind-more", _kit.Sheet(funds ? "How funds work" : "How bonds work", funds ? "How funds work" : "How bonds work", funds ? "term:fund" : "term:bond", ButtonStyle.Quiet));
+            }
+            page.Add("search", new FieldItem { Hint = _kind == AssetKind.Share ? "Find a company" : _kind == AssetKind.Fund ? "Find a fund" : "Find a bond", Value = _search, Typed = text => _search = text, Refreshes = true });
             var sort = page.Add("order", new ChipsItem());
-            foreach ((Order order, string label, string spoken) in new[]
+            foreach ((Order order, string label, string spoken, AssetKind[] kindsFor) in Orders)
             {
-                (Order.Largest, "Largest", "Largest first"), (Order.Rising, "Up today", "Biggest rise today first"), (Order.Falling, "Down today", "Biggest fall today first"),
-                (Order.Month, "Up this month", "Biggest rise this month first"), (Order.Wild, "Wild", "Only shares that crazes form around"), (Order.Mine, "Mine", "Only companies you own"),
-            })
-            {
+                if (Array.IndexOf(kindsFor, _kind) < 0) continue;
                 Order target = order;
                 PageButton chip = PageButton.Do(label, spoken, () => { _order = target; return ""; });
                 chip.Selected = _order == order;
@@ -76,19 +106,20 @@ namespace Tycoon.Screens
                 page.Text("wild", "Now and then everyone wants one of these. They can multiply in weeks, and lose half in one morning.");
             List<QuoteView> found = Find(market.Quotes);
             foreach (QuoteView quote in found) AddQuote(page, _kit, quote, _order == Order.Month || _order == Order.Wild);
-            if (found.Count == 0) page.Text("none", _search.Length > 0 ? "No company matches that." : "You do not own any shares yet.");
+            if (found.Count == 0) page.Text("none", _search.Length > 0 ? "Nothing matches that." : _kind == AssetKind.Share ? "You do not own any shares yet." : _kind == AssetKind.Fund ? "You do not own any funds yet." : "You do not own any bonds yet.");
             page.Text("note", Words.Disclaimer);
         }
 
         private List<QuoteView> Find(List<QuoteView> quotes)
         {
             string wanted = _search.Trim();
-            List<QuoteView> found = quotes.FindAll(quote => (_order != Order.Wild || quote.IsWild) && (_order != Order.Mine || quote.Held != 0)
-                && (wanted.Length == 0 || Has(quote.Name, wanted) || Has(quote.Ticker, wanted) || Has(Words.SectorName(quote.Sector), wanted)));
+            List<QuoteView> found = quotes.FindAll(quote => quote.Kind == _kind && (_order != Order.Wild || quote.IsWild) && (_order != Order.Mine || quote.Held != 0)
+                && (wanted.Length == 0 || Has(quote.Name, wanted) || Has(quote.Ticker, wanted) || Has(Words.KindName(quote), wanted)));
             found.Sort((a, b) =>
             {
                 int order = _order == Order.Rising ? b.Change.CompareTo(a.Change) : _order == Order.Falling ? a.Change.CompareTo(b.Change)
-                    : _order == Order.Month || _order == Order.Wild ? b.MonthChange.CompareTo(a.MonthChange) : b.Worth.CompareTo(a.Worth);
+                    : _order == Order.Month || _order == Order.Wild ? b.MonthChange.CompareTo(a.MonthChange)
+                    : _order == Order.Yield ? b.Yield.CompareTo(a.Yield) : _order == Order.Ending ? a.Ends.CompareTo(b.Ends) : b.Worth.CompareTo(a.Worth);
                 return order != 0 ? order : string.CompareOrdinal(a.Name, b.Name);
             });
             return found;
@@ -96,14 +127,24 @@ namespace Tycoon.Screens
 
         private static bool Has(string text, string wanted) => text.IndexOf(wanted, StringComparison.OrdinalIgnoreCase) >= 0;
 
-        private static void AddQuote(Page page, ScreenKit kit, QuoteView quote, bool month) => page.Add("quote " + quote.Id, new RowItem
+        private static void AddQuote(Page page, ScreenKit kit, QuoteView quote, bool month)
         {
-            Title = quote.Name,
-            Detail = quote.Ticker + " \u00B7 " + (quote.IsHot ? "Craze" : Words.SectorName(quote.Sector))
-                + (quote.Held == 0 ? "" : quote.Held > 0 ? " \u00B7 You own " + Words.Number(quote.Held) : " \u00B7 Short " + Words.Number(-quote.Held)),
-            Value = Words.Price(quote.Price), Note = Words.Move(month ? quote.MonthChange : quote.Change) + (month ? " in a month" : ""),
-            NoteTone = Words.ToneOf(month ? quote.MonthChange : quote.Change), Tap = kit.Go("Open", "Open " + quote.Name, "company:" + quote.Id),
-        });
+            string held = quote.Held == 0 ? "" : quote.Held > 0 ? " \u00B7 You own " + Words.Number(quote.Held) : " \u00B7 Short " + Words.Number(-quote.Held);
+            var row = page.Add("quote " + quote.Id, new RowItem
+            {
+                Title = quote.Name, Detail = quote.Ticker + " \u00B7 " + (quote.IsHot ? "Craze" : Words.KindName(quote)) + held,
+                Value = Words.Price(quote.Price), Tap = kit.Go("Open", "Open " + quote.Name, "company:" + quote.Id),
+            });
+            if (quote.Kind == AssetKind.Bond)
+            {
+                row.Detail = Words.KindName(quote) + " \u00B7 Ends " + quote.Ends.Words + held;
+                row.Note = Words.Percent(quote.Yield) + " a year";
+                row.NoteTone = Tone.Quiet;
+                return;
+            }
+            row.Note = Words.Move(month ? quote.MonthChange : quote.Change) + (month ? " in a month" : "");
+            row.NoteTone = Words.ToneOf(month ? quote.MonthChange : quote.Change);
+        }
 
         // ---- Charts -----------------------------------------------------------------------------------------
 
@@ -156,16 +197,22 @@ namespace Tycoon.Screens
             PortfolioView mine = await _kit.Game.GetPortfolioAsync();
             QuoteView quote = company.Quote;
             page.Title = quote.Name;
-            page.Subtitle = quote.Ticker + " \u00B7 " + company.Business;
+            page.Subtitle = company.Business.Length == 0 ? quote.Ticker : quote.Ticker + " \u00B7 " + company.Business;
             page.Add("price", new HeroItem
             {
-                Label = "Price", Value = Words.Price(quote.Price), Change = Words.Move(quote.Change) + " today", ChangeTone = Words.ToneOf(quote.Change), Picture = _kit.Look.Building(id),
-                Note = quote.IsWild ? "Wild: crazes form around it" : Words.SectorName(quote.Sector),
+                Label = "Price", Value = Words.Price(quote.Price), Change = Words.Move(quote.Change) + " today", ChangeTone = Words.ToneOf(quote.Change), Picture = quote.Kind == AssetKind.Share ? _kit.Look.Building(id) : "",
+                Note = quote.IsWild ? "Wild: crazes form around it" : Words.KindName(quote),
             });
             if (quote.IsHot)
             {
                 var hot = page.Add("craze", new CardItem { Kind = CardKind.Alert, Title = "There is a craze around this share", Detail = "It can climb for weeks. It can also lose half its value in one morning, with no warning." });
                 hot.Actions.Add(_kit.Term("craze"));
+            }
+            if (quote.Multiple != 1)
+            {
+                var daily = page.Add("daily", new CardItem { Kind = CardKind.Alert, Title = "Made for a single day", Detail = quote.Multiple < 0 ? "It gains when prices fall and loses when they rise. Prices rise more often than they fall, so it tends to lose over the years."
+                    : "It moves " + quote.Multiple + " times as far each day, both ways. When prices swing up and down, it loses value even if they end where they began." });
+                daily.Actions.Add(_kit.Term("daily_fund"));
             }
             ChartRange range = _range;
             page.Add("chart", new ChartItem
@@ -177,7 +224,7 @@ namespace Tycoon.Screens
             PositionView? position = mine.Positions.Find(item => item.Quote.Id == id);
             if (position != null)
             {
-                page.Heading(position.Shares > 0 ? "You own " + Words.Shares(position.Shares) : "You are short " + Words.Shares(position.Shares), _kit.Go("Journal", "Open the trade journal", "journal"));
+                page.Heading(position.Shares > 0 ? "You own " + Words.Units(position.Shares, quote.Kind) : "You are short " + Words.Units(position.Shares, quote.Kind), _kit.Go("Journal", "Open the trade journal", "journal"));
                 page.Add("position", new FiguresItem()
                     .Add(position.Shares > 0 ? "Worth now" : "To buy back", Words.Money(position.Value))
                     .Add(position.Shares > 0 ? "You paid" : "You got", Words.Money(position.Cost), _kit.Term("cost_basis"))
@@ -189,9 +236,23 @@ namespace Tycoon.Screens
                 if (order.CompanyId == id) PortfolioScreens.AddOrder(page, _kit, order);
             }
 
+            if (company.Fund != null) AddFund(page, company, company.Fund);
+            else if (company.Bond != null) AddBond(page, company, company.Bond);
+            else AddBusiness(page, id, company);
+            page.Text("note", Words.Disclaimer);
+            if (quote.Held >= 0 && quote.Held == 0 && mine.HasAccount && mine.Margin) page.Footer.Add(Trade(quote, TradeSide.Short, ButtonStyle.Second));
+            if (quote.Held > 0) page.Footer.Add(Trade(quote, TradeSide.Sell, ButtonStyle.Second));
+            page.Footer.Add(quote.Held < 0 ? Trade(quote, TradeSide.Cover, ButtonStyle.Main) : Trade(quote, TradeSide.Buy, ButtonStyle.Main));
+        }
+
+        private void AddBookRow(Page page, string id) =>
+            page.Add("book", new RowItem { Title = "Buyers and sellers", Detail = "Orders waiting for a price", Tap = _kit.Sheet("Open", "Show waiting orders of other traders", "book:" + id) });
+
+        private void AddBusiness(Page page, string id, CompanyView company)
+        {
             page.Heading("Key figures");
             page.Add("figures", new FiguresItem()
-                .Add("Company worth", Words.Short(quote.Worth), _kit.Term("company_worth"))
+                .Add("Company worth", Words.Short(company.Quote.Worth), _kit.Term("company_worth"))
                 .Add("Price to profit", company.PriceToProfit <= Fix.Zero ? "No profit" : Words.Times(company.PriceToProfit), _kit.Term("price_to_profit"))
                 .Add("Dividend yield", company.Dividend == 0 ? "None" : Words.Percent(company.DividendYield, "0.0#") + " a year", _kit.Term("dividend_yield"))
                 .Add("Dividend", company.Dividend == 0 ? "None" : Words.Price(company.Dividend, true) + " a quarter", _kit.Term("dividend"))
@@ -200,8 +261,10 @@ namespace Tycoon.Screens
                 .Add("Traded today", Words.Number(company.VolumeToday), _kit.Term("volume"))
                 .Add("On a normal day", Words.Number(company.NormalVolume), _kit.Term("volume"))
                 .Add("Next results", company.NextReport.Words, _kit.Term("results"))
-                .Add("Next dividend", company.Dividend == 0 ? "None" : company.NextDividend.Words, _kit.Term("dividend")));
-            page.Add("book", new RowItem { Title = "Buyers and sellers", Detail = "Orders waiting for a price", Tap = _kit.Sheet("Open", "Show waiting orders of other traders", "book:" + id) });
+                .Add("Next dividend", company.Dividend == 0 ? "None" : company.NextDividend.Words, _kit.Term("dividend"))
+                .Add("Credit rating", Words.RatingName(company.Rating), _kit.Term("rating")));
+            if (company.BondId.Length > 0) page.Add("bond", new RowItem { Title = "Lend to this company", Detail = "It has a bond on the exchange", Tap = _kit.Go("Open", "Open the bond", "company:" + company.BondId) });
+            AddBookRow(page, id);
 
             page.Heading("Results");
             for (int i = 0; i < Math.Min(StatementsShown, company.Statements.Count); i++)
@@ -215,10 +278,58 @@ namespace Tycoon.Screens
                     Tap = _kit.Sheet("Open", "Open these results", "statement:" + id + ":" + q.Year + "-" + q.Quarter),
                 });
             }
-            page.Text("note", Words.Disclaimer);
-            if (quote.Held >= 0 && quote.Held == 0 && mine.HasAccount && mine.Margin) page.Footer.Add(Trade(quote, TradeSide.Short, ButtonStyle.Second));
-            if (quote.Held > 0) page.Footer.Add(Trade(quote, TradeSide.Sell, ButtonStyle.Second));
-            page.Footer.Add(quote.Held < 0 ? Trade(quote, TradeSide.Cover, ButtonStyle.Main) : Trade(quote, TradeSide.Buy, ButtonStyle.Main));
+        }
+
+        private void AddFund(Page page, CompanyView company, FundView fund)
+        {
+            page.Heading("Key figures");
+            var figures = page.Add("figures", new FiguresItem()
+                .Add("Yearly fee", Words.Percent(fund.Fee, "0.0##"), _kit.Term("fund_fee"))
+                .Add("Worth of what is inside", Words.Price(fund.Value), _kit.Term("fund_value")));
+            if (fund.PaysOut)
+            {
+                bool interest = fund.Kind != FundKind.Shares;
+                figures.Add("Pays out", "About " + Words.Percent(fund.Income) + " a year", _kit.Term(interest ? "bond_yield" : "dividend_yield")).Add("Next payout", fund.NextPayout.Words)
+                    .Add("Built up for it", Words.Price(fund.Collected) + " a share", _kit.Term("dividend"));
+            }
+            figures.Add("Fund size", Words.Short(company.Quote.Worth))
+                .Add("Lowest this year", Words.Price(company.YearLow), _kit.Term("year_range")).Add("Highest this year", Words.Price(company.YearHigh), _kit.Term("year_range"))
+                .Add("Traded today", Words.Number(company.VolumeToday), _kit.Term("volume")).Add("On a normal day", Words.Number(company.NormalVolume), _kit.Term("volume"));
+            AddBookRow(page, company.Quote.Id);
+
+            page.Heading("What is inside");
+            if (fund.Kind == FundKind.Gold) page.Text("inside", "Gold bars in a vault. A little is sold each day to pay the fee.");
+            else if (fund.Kind == FundKind.GovernmentBonds) page.Text("inside", "Hundreds of government bonds that end at different times. New ones are bought as old ones end.");
+            else if (fund.Kind == FundKind.CompanyBonds) page.Text("inside", "Bonds of hundreds of companies. If one cannot pay, the fund loses a little, not everything.");
+            if (fund.Companies == 0) return;
+            foreach (FundPart part in fund.Largest)
+            {
+                page.Add("inside " + part.Id, new RowItem
+                {
+                    Title = part.Name, Value = Words.Percent(part.Share), Meter = Math.Min(1, (double)part.Share.ToDecimal()), Tap = _kit.Go("Open", "Open " + part.Name, "company:" + part.Id),
+                });
+            }
+            page.Text("inside-count", (fund.Companies > fund.Largest.Count ? "And " + Words.Count(fund.Companies - fund.Largest.Count, "smaller company").Replace("companys", "companies") + ". " : "") + "The list is checked again every quarter.");
+        }
+
+        private void AddBond(Page page, CompanyView company, BondView bond)
+        {
+            QuoteView quote = company.Quote;
+            page.Heading("What you get");
+            page.Text("example", "One bond costs " + Words.Price(quote.Price) + ". " + bond.Issuer + (bond.PaymentsLeft > 1 ? " pays you " + Words.Price(bond.Payment, true) + " every six months, and $100 at the end." : " pays you a last " + Words.Price(bond.Payment, true) + " and $100 at the end."), Tone.Normal);
+            page.Add("figures", new FiguresItem()
+                .Add("Yearly return", Words.Percent(quote.Yield, "0.00"), _kit.Term("bond_yield")).Add("Interest", Words.Percent(bond.Interest, "0.00#"), _kit.Term("coupon"))
+                .Add("Next interest", bond.NextPayment.Words, _kit.Term("coupon")).Add("Ends", bond.Ends.Words, _kit.Term("maturity"))
+                .Add("Payments left", Words.Number(bond.PaymentsLeft)).Add("Interest built up", Words.Price(bond.BuiltUp), _kit.Term("built_up_interest"))
+                .Add("Rating", bond.IssuerId.Length == 0 ? "Government" : Words.RatingName(bond.Rating), _kit.Term("rating"))
+                .Add("Lowest this year", Words.Price(company.YearLow), _kit.Term("year_range")).Add("Highest this year", Words.Price(company.YearHigh), _kit.Term("year_range"))
+                .Add("Traded today", Words.Number(company.VolumeToday), _kit.Term("volume")));
+            page.Text("moves", bond.IssuerId.Length == 0 ? "If you keep it to the end, you know exactly what you get. If you sell early, the price depends on interest rates: it falls when they rise."
+                : bond.Rating >= CreditRating.BB ? "Lenders see a real chance that this company cannot pay everything back. That is why it earns more."
+                : "It earns more than a government bond, because a company can fail. If that happens, you get back only part of your money.");
+            if (bond.IssuerId.Length > 0)
+                page.Add("issuer", new RowItem { Title = bond.Issuer, Detail = "The company that owes you", Tap = _kit.Go("Open", "Open " + bond.Issuer, "company:" + bond.IssuerId) });
+            AddBookRow(page, quote.Id);
         }
 
         private PageButton Trade(QuoteView quote, TradeSide side, ButtonStyle style) =>
@@ -264,14 +375,14 @@ namespace Tycoon.Screens
             page.Title = "Buyers and sellers";
             page.Subtitle = company.Quote.Name;
             page.Text("about", "Orders of other traders that wait for a price. The best ones come first. A market order trades with these.");
-            AddLevels(page, "Selling", company.Sells);
-            AddLevels(page, "Buying", company.Buys);
+            AddLevels(page, "Selling", company.Sells, company.Quote.Kind);
+            AddLevels(page, "Buying", company.Buys, company.Quote.Kind);
         }
 
-        private static void AddLevels(Page page, string who, List<BookLevel> levels)
+        private static void AddLevels(Page page, string who, List<BookLevel> levels, AssetKind kind)
         {
             page.Heading(who);
-            for (int i = 0; i < levels.Count; i++) page.Row(who + " " + i, Words.Shares(levels[i].Shares), "", Words.Price(levels[i].Price));
+            for (int i = 0; i < levels.Count; i++) page.Row(who + " " + i, Words.Units(levels[i].Shares, kind), "", Words.Price(levels[i].Price));
             if (levels.Count == 0) page.Text(who + " none", "Nobody right now.");
         }
 

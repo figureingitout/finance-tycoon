@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Tycoon.Service;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Life;
 using Tycoon.Sim.Tax;
 using Tycoon.Sim.World;
 
@@ -33,6 +34,8 @@ namespace Tycoon.Screens
             Link(page, "study", "Study", life.Course.Length == 0 ? "Courses that open better jobs" : life.Course + ", " + Words.Percent(life.CourseProgress, "0") + " done");
             Link(page, "living", "Daily life", "Spending about " + Words.Money(life.MonthlySpending) + " a month");
             Link(page, "savings", "Savings and debts", life.Debts.Count == 0 ? "No debts" : Words.Count(life.Debts.Count, "debt"), "debts");
+            CreditView credit = await _kit.Game.GetCreditAsync();
+            Link(page, "score", "Credit report", "Your score is " + credit.Score + ", " + Words.BandName(credit.Band).ToLowerInvariant(), "credit");
             Link(page, "taxes", "Taxes", tax.Bills.Count == 0 ? "Nothing to pay now" : Words.Count(tax.Bills.Count, "bill") + " to pay");
 
             page.Heading("The app");
@@ -150,11 +153,16 @@ namespace Tycoon.Screens
                 {
                     Title = option.Name, Value = Cost(option), Chosen = option.Chosen,
                     Detail = "Comfort " + Words.Whole(option.Comfort) + (option.WeeklyHours > 0 ? ", takes " + option.WeeklyHours + " hours a week" : "")
-                        + (option.MoveCost > Money.Zero && !option.Chosen ? ", " + Words.Money(option.MoveCost) + " to switch" : ""),
-                    Tap = option.Chosen ? null : kit.Act("Choose", "Choose " + option.Name, new ChooseLiving(kind.Id, option.Id)),
+                        + (option.MoveCost > Money.Zero && !option.Chosen ? ", " + Words.Money(option.MoveCost) + " to switch" : "") + Landlord(option),
+                    Tap = option.Chosen || option.Landlord == LandlordAnswer.No ? null : kit.Act("Choose", "Choose " + option.Name, new ChooseLiving(kind.Id, option.Id)),
                 });
             }
         }
+
+        /// <summary>What the landlord says to the player's credit score.</summary>
+        private static string Landlord(LivingOptionView option) => option.Chosen || option.Landlord == LandlordAnswer.Yes ? ""
+            : option.Landlord == LandlordAnswer.Deposit ? "\nAsks for a deposit of " + Words.Money(option.Deposit) + ", which you get back. No deposit from a score of " + option.LowestScore + "."
+            : "\nThis landlord wants a higher credit score. No deposit from a score of " + option.LowestScore + ".";
 
         private static string Cost(LivingOptionView option) => option.MonthlyCost <= Money.Zero ? "Free" : Words.Money(option.MonthlyCost) + " a month";
 
@@ -176,7 +184,8 @@ namespace Tycoon.Screens
             if (life.Retirement > Money.Zero)
                 page.Actions("take-out", _kit.Risky("retirement", "Take out all", "Take out all retirement savings", new WithdrawRetirement(life.Retirement)));
 
-            page.Heading("Debts");
+            CreditView credit = await _kit.Game.GetCreditAsync();
+            page.Heading("Debts", _kit.Go("Borrow", "See loans and cards", "borrow"));
             for (int i = 0; i < life.Debts.Count; i++)
             {
                 DebtView debt = life.Debts[i];
@@ -186,10 +195,11 @@ namespace Tycoon.Screens
                 });
                 Money some = Money.FromUnits(500);
                 if (debt.Balance > some) card.Actions.Add(_kit.Act("Pay $500 extra", "Pay $500 extra on " + debt.Name, new PayDebt(debt.Number, some)));
+                if (credit.Accounts.Exists(account => account.Number == debt.Number && account.IsCard)) card.Actions.Add(_kit.Go("Card", "Open " + debt.Name, "card:" + debt.Number));
                 card.Actions.Add(_kit.Act("Pay it off", "Pay off " + debt.Name, new PayDebt(debt.Number, debt.Balance)));
             }
             if (life.Debts.Count == 0) page.Text("no-debts", "You owe nothing.");
-            page.Text("later", "Loans, credit cards and your credit score come in a later version.");
+            page.Add("credit", new RowItem { Icon = "score", Title = "Credit report", Detail = "Your score is " + credit.Score + ", " + Words.BandName(credit.Band).ToLowerInvariant(), Tap = _kit.Go("Open", "Open your credit report", "credit") });
         }
 
         // ---- Taxes ------------------------------------------------------------------------------------------

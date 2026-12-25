@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Tycoon.Sim.Assets;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Markets;
@@ -25,15 +26,43 @@ namespace Tycoon.Service
 
         private static QuoteView Quote(GameWorld world, int index)
         {
-            CompanySettings company = world.Companies.Companies[index].Settings;
             Listing listing = world.Exchange.Listings[index];
+            if (index >= world.Companies.Companies.Count) return AssetQuote(world, index, listing);
+            CompanySettings company = world.Companies.Companies[index].Settings;
             return new QuoteView
             {
                 Id = company.Id, Name = company.Name, Ticker = company.Ticker, Sector = company.Sector, Price = listing.Last,
                 PreviousClose = listing.PreviousClose, Worth = Exchange.Cost(listing.Last, listing.Shares),
                 IsHot = world.Companies.Companies[index].IsHot, IsWild = company.Hype > Fix.Zero, MonthChange = MonthChange(listing),
-                Held = world.PlayerBroker == null ? 0 : world.Broker.SharesOf(world.PlayerBroker, index),
+                Held = Held(world, index),
             };
+        }
+
+        public static AssetKind KindOf(GameWorld world, int listing) => listing < world.Companies.Companies.Count ? AssetKind.Share : world.Assets.FundAt(listing) != null ? AssetKind.Fund : AssetKind.Bond;
+
+        private static long Held(GameWorld world, int index) => world.PlayerBroker == null ? 0 : world.Broker.SharesOf(world.PlayerBroker, index);
+
+        private static QuoteView AssetQuote(GameWorld world, int index, Listing listing)
+        {
+            Fund? fund = world.Assets.FundAt(index);
+            Bond? bond = world.Assets.BondAt(index);
+            var quote = new QuoteView
+            {
+                Id = world.IdOf(index), Name = world.NameOf(index), Ticker = fund == null ? bond!.Settings.Ticker : fund.Settings.Ticker, Kind = fund == null ? AssetKind.Bond : AssetKind.Fund,
+                Price = listing.Last, PreviousClose = listing.PreviousClose, Worth = Exchange.Cost(listing.Last, listing.Shares), MonthChange = MonthChange(listing), Held = Held(world, index),
+                Yield = fund == null ? BondMath.YieldAt(listing.Last, bond!.Coupon, bond.PaymentsLeft, world.Assets.ToNext(bond)) : world.Assets.YieldOf(fund),
+            };
+            if (fund != null)
+            {
+                quote.Fund = fund.Settings.Kind;
+                quote.Multiple = fund.Settings.Multiple;
+                quote.IsBroad = fund.Settings.Kind == FundKind.Shares && fund.Settings.Multiple == 1 && fund.Settings.Sectors.Count == 0;
+                return quote;
+            }
+            quote.Ends = bond!.Matures.NextWorkday();
+            quote.Interest = bond.Coupon;
+            if (!bond.IsGovernment) quote.Rating = world.Companies.Companies[bond.Issuer].Rating;
+            return quote;
         }
 
         private static Fix MonthChange(Listing listing)
@@ -53,7 +82,8 @@ namespace Tycoon.Service
             {
                 if (world.Companies.Companies[i].Settings.Id == id) return Company(world, i);
             }
-            return null;
+            int index = world.HasAssets ? world.Assets.Find(id) : -1;
+            return index < 0 ? null : Asset(world, index);
         }
 
         private static CompanyView Company(GameWorld world, int index)
@@ -71,28 +101,105 @@ namespace Tycoon.Service
                 Shares = company.Shares,
                 YearProfit = profit,
                 PriceToProfit = profit <= Money.Zero ? Fix.Zero : Fix.Min(Fix.FromInt(9_999), Fix.Ratio(quote.Worth.Cents, Math.Max(profit.Cents, quote.Worth.Cents / 9_999))),
+                Rating = company.Rating,
+                BondId = BondOf(world, index),
                 Dividend = company.Dividend,
                 DividendYield = Fix.Ratio(company.Dividend * 4, listing.Last),
                 NextDividend = company.NextDividend,
                 DividendDeclared = company.NextDividend < world.Companies.NextResultsDay(index, world.Today),
                 NextReport = world.Companies.NextResultsDay(index, world.Today),
-                SharesToBorrow = world.Broker.SharesToBorrow(index),
-                BorrowFee = world.Broker.BorrowFee(index),
-                Candles = listing.Candles,
-                YearHigh = listing.Last,
-                YearLow = listing.Last,
             };
+            AddTrading(world, index, listing, view);
+            for (int i = company.Statements.Count - 1; i >= 0; i--) view.Statements.Add(company.Statements[i]);
+            return view;
+        }
+
+        private static string BondOf(GameWorld world, int company)
+        {
+            if (!world.HasAssets) return "";
+            foreach (Bond bond in world.Assets.Bonds)
+            {
+                if (bond.Issuer == company) return bond.Settings.Id;
+            }
+            return "";
+        }
+
+        private static CompanyView Asset(GameWorld world, int index)
+        {
+            Listing listing = world.Exchange.Listings[index];
+            var view = new CompanyView { Quote = Quote(world, index), VolumeToday = listing.VolumeToday, NormalVolume = listing.NormalVolume, Shares = listing.Shares };
+            Fund? fund = world.Assets.FundAt(index);
+            if (fund != null)
+            {
+                view.Business = fund.Settings.About;
+                view.Fund = Fund(world, fund, listing.Last);
+            }
+            else view.Bond = Bond(world, world.Assets.BondAt(index)!);
+            AddTrading(world, index, listing, view);
+            return view;
+        }
+
+        private static FundView Fund(GameWorld world, Fund fund, long price)
+        {
+            const int Shown = 10;
+            var view = new FundView
+            {
+                Kind = fund.Settings.Kind, Multiple = fund.Settings.Multiple, Fee = fund.Settings.Fee, Value = fund.Value, PaysOut = fund.PaysOut, Collected = fund.Collected,
+                NextPayout = fund.NextPayout, Companies = fund.Companies.Count,
+            };
+            if (fund.Settings.Kind != FundKind.Shares)
+            {
+                view.Income = world.Assets.YieldOf(fund);
+                return view;
+            }
+            for (int i = 0; i < fund.Companies.Count; i++)
+            {
+                int at = (int)fund.Companies[i];
+                Company company = world.Companies.Companies[at];
+                Fix share = world.Assets.ShareOf(fund, i);
+                if (fund.PaysOut) view.Income += share * Fix.Ratio(company.Dividend * 4, world.Exchange.Listings[at].Last);
+                int place = view.Largest.Count;
+                while (place > 0 && view.Largest[place - 1].Share < share) place--;
+                if (place < Shown) view.Largest.Insert(place, new FundPart(company.Settings.Id, company.Settings.Name, share));
+                if (view.Largest.Count > Shown) view.Largest.RemoveAt(Shown);
+            }
+            return view;
+        }
+
+        private static BondView Bond(GameWorld world, Bond bond)
+        {
+            Fix passed = Fix.One - world.Assets.ToNext(bond);
+            var view = new BondView
+            {
+                Issuer = "The government", Interest = bond.Coupon, Payment = bond.Payment, NextPayment = bond.NextPayment.NextWorkday(), PaymentsLeft = bond.PaymentsLeft,
+                Ends = bond.Matures.NextWorkday(), BuiltUp = WideMath.MulDiv(bond.Payment, passed.Raw, Fix.Scale),
+            };
+            if (bond.IsGovernment) return view;
+            Company company = world.Companies.Companies[bond.Issuer];
+            view.IssuerId = company.Settings.Id;
+            view.Issuer = company.Settings.Name;
+            view.Rating = company.Rating;
+            return view;
+        }
+
+        /// <summary>What everything on the exchange has in common.</summary>
+        private static void AddTrading(GameWorld world, int index, Listing listing, CompanyView view)
+        {
+            view.SharesToBorrow = world.Broker.SharesToBorrow(index);
+            view.BorrowFee = world.Broker.BorrowFee(index);
+            view.OwnMoney = world.Broker.OwnMoneyFor(index);
+            if (world.PlayerBroker != null) view.BuyingPower = world.Broker.BuyingPower(world.PlayerBroker, index);
+            view.Candles = listing.Candles;
+            view.YearHigh = view.YearLow = listing.Last;
             foreach (Candle candle in listing.Candles.For(ChartRange.Year))
             {
                 view.YearHigh = Math.Max(view.YearHigh, candle.High);
                 view.YearLow = Math.Min(view.YearLow, candle.Low);
             }
-            for (int i = company.Statements.Count - 1; i >= 0; i--) view.Statements.Add(company.Statements[i]);
             for (int i = 0; i < listing.BuyOrders && view.Buys.Count <= LevelsShown; i++) AddLevel(view.Buys, listing.BuyAt(i));
             for (int i = 0; i < listing.SellOrders && view.Sells.Count <= LevelsShown; i++) AddLevel(view.Sells, listing.SellAt(i));
             if (view.Buys.Count > LevelsShown) view.Buys.RemoveAt(LevelsShown);
             if (view.Sells.Count > LevelsShown) view.Sells.RemoveAt(LevelsShown);
-            return view;
         }
 
         private static void AddLevel(List<BookLevel> levels, BookOrder order)
@@ -144,7 +251,7 @@ namespace Tycoon.Service
             {
                 view.Orders.Add(new OrderView
                 {
-                    Number = order.Number, CompanyId = world.Companies.Companies[order.Listing].Settings.Id, Company = world.Companies.Companies[order.Listing].Settings.Name, Side = order.Side, Type = order.Type, Shares = order.Shares,
+                    Number = order.Number, CompanyId = world.IdOf(order.Listing), Company = world.NameOf(order.Listing), Kind = KindOf(world, order.Listing), Side = order.Side, Type = order.Type, Shares = order.Shares,
                     Filled = order.Filled, Price = order.Type == TradeType.Stop ? order.Stop : order.Limit, Lasting = order.Lasting,
                 });
             }

@@ -47,6 +47,18 @@
       "screen": "taxes",
       "title": "No surprises",
       "text": "With setting aside switched on, tax money is put away each week."
+    },
+    {
+      "id": "funds",
+      "screen": "market",
+      "title": "Not sure what to pick?",
+      "text": "Tap Funds. An index fund owns every company at once, so you do not have to choose."
+    },
+    {
+      "id": "build",
+      "screen": "credit",
+      "title": "The simple way up",
+      "text": "Get a card, let it pay your everyday bills and pay it in full. That costs nothing and raises your score month by month."
     }
   ]
 }

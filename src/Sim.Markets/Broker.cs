@@ -78,6 +78,9 @@ namespace Tycoon.Sim.Markets
         public Money Cash(BrokerAccount account) => _exchange.CashOf(account.Trader);
         private Money ValueOf(int listing, long shares) => Exchange.Cost(_exchange.Listings[listing].Last, shares);
 
+        /// <summary>The share of a new position that must be the player's own money in a margin account.</summary>
+        public Fix OwnMoneyFor(int listing) => Needs(listing, ToOpen);
+
         /// <summary>The share of a position that must be the player's own money. Funds that swing harder need more.</summary>
         private Fix Needs(int listing, Fix ordinary) => Fix.Min(Fix.One, ordinary * Fix.FromInt(_exchange.Listings[listing].Weight));
 

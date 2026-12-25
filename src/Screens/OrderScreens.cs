@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Threading.Tasks;
 using Tycoon.Service;
+using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.World;
@@ -42,9 +43,9 @@ namespace Tycoon.Screens
             }
             if (_about != about) Clear(about);
 
-            long most = Most(mine, quote, side);
-            page.Add("shares", new FieldItem { Label = "How many shares", Value = _shares, Hint = "0", Numeric = true, MostLetters = 15, Typed = text => _shares = text, Refreshes = true });
-            AddAmounts(page, side, most);
+            long most = Most(company, side);
+            page.Add("shares", new FieldItem { Label = quote.Kind == AssetKind.Bond ? "How many bonds" : "How many shares", Value = _shares, Hint = "0", Numeric = true, MostLetters = 15, Typed = text => _shares = text, Refreshes = true });
+            AddAmounts(page, side, most, quote.Kind);
 
             var kinds = page.Add("kind", new ChipsItem());
             AddKind(kinds, "Now", "Market order, trades right away", TradeType.Market, quote.Price);
@@ -69,10 +70,12 @@ namespace Tycoon.Screens
             page.Add("cost", new FiguresItem()
                 .Add(spends ? "Costs about" : "Brings in about", counted ? Words.Money(value) : "-")
                 .Add(side == TradeSide.Buy || side == TradeSide.Short ? "Buying power" : side == TradeSide.Cover ? "You are short" : "You own",
-                    side == TradeSide.Buy || side == TradeSide.Short ? Words.Money(mine.BuyingPower) : Words.Number(Math.Abs(quote.Held)),
+                    side == TradeSide.Buy || side == TradeSide.Short ? Words.Money(company.BuyingPower) : Words.Number(Math.Abs(quote.Held)),
                     side == TradeSide.Buy || side == TradeSide.Short ? _kit.Term("buying_power") : null));
             if (side == TradeSide.Short)
-                page.Text("borrow", Words.Shares(company.SharesToBorrow) + " can be borrowed, for " + Words.Percent(company.BorrowFee) + " a year. Losses have no limit if the price climbs.", Tone.Warning);
+                page.Text("borrow", Words.Units(company.SharesToBorrow, quote.Kind) + " can be borrowed, for " + Words.Percent(company.BorrowFee) + " a year. Losses have no limit if the price climbs.", Tone.Warning);
+            if (mine.Margin && quote.Multiple != 1 && side == TradeSide.Buy)
+                page.Text("own-money", Words.Percent(company.OwnMoney, "0") + " of the price must be your own money, because this fund swings so far.");
             if (!(await _kit.Game.GetClockAsync()).StockMarketOpen) page.Text("closed", "The market is closed. Your order trades when it opens at 9:00 on the next weekday.");
 
             page.Heading("Why? Only if you like");
@@ -86,7 +89,7 @@ namespace Tycoon.Screens
             }
             page.Add("note", new FieldItem { Hint = "A note to yourself", Value = _note, MostLetters = 300, Typed = text => _note = text });
             page.Text("disclaimer", Words.Disclaimer);
-            page.Footer.Add(new PageButton(Words.SideName(side) + (counted ? " " + Words.Shares(shares) : ""), Words.SideName(side) + (counted ? " " + Words.Shares(shares) : "") + " of " + quote.Name,
+            page.Footer.Add(new PageButton(Words.SideName(side) + (counted ? " " + Words.Units(shares, quote.Kind) : ""), Words.SideName(side) + (counted ? " " + Words.Units(shares, quote.Kind) : "") + " of " + quote.Name,
                 () => SendAsync(quote, side, mine), ButtonStyle.Main));
         }
 
@@ -102,14 +105,15 @@ namespace Tycoon.Screens
         }
 
         /// <summary>The most that would go through as a market order now, which sets 3% aside.</summary>
-        private static long Most(PortfolioView mine, QuoteView quote, TradeSide side)
+        private static long Most(CompanyView company, TradeSide side)
         {
+            QuoteView quote = company.Quote;
             if (side == TradeSide.Sell || side == TradeSide.Cover) return Math.Abs(quote.Held);
-            Money spend = Money.Max(Money.Zero, mine.BuyingPower) * Fix.Ratio(96, 100);
+            Money spend = Money.Max(Money.Zero, company.BuyingPower) * Fix.Ratio(96, 100);
             return Math.Min(Exchange.MostShares, WideMath.MulDiv(spend.Cents, 100, Math.Max(1, quote.Price)));
         }
 
-        private void AddAmounts(Page page, TradeSide side, long most)
+        private void AddAmounts(Page page, TradeSide side, long most, AssetKind kind)
         {
             var amounts = page.Add("amounts", new ChipsItem());
             void Offer(string label, string spoken, long shares)
@@ -122,12 +126,12 @@ namespace Tycoon.Screens
             }
             if (side == TradeSide.Buy || side == TradeSide.Short)
             {
-                Offer("1", "One share", Math.Min(1, most));
-                if (most > 10) Offer("10", "Ten shares", 10);
-                if (most > 100) Offer("100", "One hundred shares", 100);
+                Offer("1", "One " + (kind == AssetKind.Bond ? "bond" : "share"), Math.Min(1, most));
+                if (most > 10) Offer("10", Words.Units(10, kind), 10);
+                if (most > 100) Offer("100", Words.Units(100, kind), 100);
             }
-            if (most > 3) Offer("Half", "Half of what is possible, " + Words.Shares(most / 2), most / 2);
-            Offer(side == TradeSide.Buy || side == TradeSide.Short ? "The most" : "All", "All that is possible, " + Words.Shares(most), most);
+            if (most > 3) Offer("Half", "Half of what is possible, " + Words.Units(most / 2, kind), most / 2);
+            Offer(side == TradeSide.Buy || side == TradeSide.Short ? "The most" : "All", "All that is possible, " + Words.Units(most, kind), most);
             if (amounts.Choices.Count == 0) page.Items.Remove(amounts);
         }
 
@@ -157,7 +161,7 @@ namespace Tycoon.Screens
 
         private async Task<string> SendAsync(QuoteView quote, TradeSide side, PortfolioView mine)
         {
-            if (!TryShares(out long shares)) return "Enter a whole number of shares above zero.";
+            if (!TryShares(out long shares)) return "Enter a whole number above zero.";
             long price = 0;
             if (_type != TradeType.Market && !TryPrice(out price)) return "Enter a price such as 12.50.";
             var order = new PlaceOrder(quote.Id, side, _type, shares, price, _lasting);
@@ -166,6 +170,11 @@ namespace Tycoon.Screens
 
             Money value = Exchange.Cost(quote.Price, shares), all = mine.BankCash + mine.Equity;
             if (quote.IsHot) return await _kit.AskAsync("craze", () => PlaceAsync(order));
+            if (quote.Multiple != 1) return await _kit.AskAsync("daily_fund", () => PlaceAsync(order));
+            if (quote.Kind == AssetKind.Bond && quote.Rating >= CreditRating.BB) return await _kit.AskAsync("risky_bond", () => PlaceAsync(order));
+
+            // A fund or a government bond is not one company, so a lot in it is no worry.
+            if (quote.Kind == AssetKind.Fund || (quote.Kind == AssetKind.Bond && quote.Rating == 0)) return await PlaceAsync(order);
             if (value > SmallOrder && value > all * Fix.Ratio(1, 2)) return await _kit.AskAsync("large_order", () => PlaceAsync(order));
             return await PlaceAsync(order);
         }

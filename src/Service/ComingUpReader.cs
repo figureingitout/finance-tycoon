@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Tycoon.Sim.Assets;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Credit;
@@ -94,6 +95,41 @@ namespace Tycoon.Service
                 {
                     Date = company.NextDividend, Topic = NoticeTopic.Dividends, Company = company.Settings.Id, Amount = amount, IsPayment = shares < 0,
                     Text = company.Settings.Name + (shares < 0 ? " dividend you owe" : " dividend"),
+                });
+            }
+            if (world.HasAssets) AddAssets(world, account, found);
+        }
+
+        private static void AddAssets(GameWorld world, BrokerAccount account, List<ComingUpView> found)
+        {
+            foreach (Fund fund in world.Assets.Funds)
+            {
+                long units = world.Broker.SharesOf(account, fund.Listing);
+                if (units == 0 || !fund.PaysOut) continue;
+                bool interest = fund.Settings.Kind != FundKind.Shares;
+                found.Add(new ComingUpView
+                {
+                    Date = fund.NextPayout, Topic = interest ? NoticeTopic.Interest : NoticeTopic.Dividends, Company = fund.Settings.Id, IsPayment = units < 0,
+                    Amount = Money.FromCents(WideMath.MulDiv(System.Math.Abs(units), fund.Collected, Exchange.Tick)),
+                    Text = fund.Settings.Name + (interest ? " interest" : " dividend") + (units < 0 ? " you owe" : "") + ", built up so far",
+                });
+            }
+            foreach (Bond bond in world.Assets.Bonds)
+            {
+                long units = world.Broker.SharesOf(account, bond.Listing);
+                if (units == 0) continue;
+                GameDate day = bond.NextPayment.NextWorkday();
+                found.Add(new ComingUpView
+                {
+                    Date = day, Topic = NoticeTopic.Interest, Company = bond.Settings.Id, IsPayment = units < 0,
+                    Amount = Money.FromCents(WideMath.MulDiv(System.Math.Abs(units), bond.Payment, Exchange.Tick)),
+                    Text = bond.Settings.Name + (units < 0 ? " interest you owe" : " interest"),
+                });
+                if (bond.PaymentsLeft > 1) continue;
+                found.Add(new ComingUpView
+                {
+                    Date = day, Topic = NoticeTopic.Orders, Company = bond.Settings.Id, IsPayment = units < 0, Amount = Exchange.Cost(Bond.Face, System.Math.Abs(units)),
+                    Text = bond.Settings.Name + (units < 0 ? " ends and you pay it back" : " ends and pays you back"),
                 });
             }
         }

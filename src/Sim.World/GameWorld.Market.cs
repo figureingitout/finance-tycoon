@@ -152,12 +152,20 @@ namespace Tycoon.Sim.World
         private void AnnounceCompanies()
         {
             foreach (CompanyNews item in _companyNews)
-                _events.Add(new GameEvent(_clock.Tick, Today, GameEventKind.CompanyNews, default, -1, NameOf(item.Company), default, item));
+            {
+                string about = NameOf(item.Company);
+                if (item.Kind == CompanyNewsKind.JoinedFund || item.Kind == CompanyNewsKind.LeftFund)
+                    about += (item.Kind == CompanyNewsKind.JoinedFund ? " joins the " : " leaves the ") + NameOf((int)(item.Size.Raw / Fix.Scale));
+                _events.Add(new GameEvent(_clock.Tick, Today, GameEventKind.CompanyNews, default, -1, about, default, item));
+            }
             _companyNews.Clear();
         }
 
         /// <summary>The name of a company, fund or bond by its place on the exchange.</summary>
         public string NameOf(int listing) => listing < Companies.Companies.Count ? Companies.Companies[listing].Settings.Name : _assets!.NameOf(listing)!;
+
+        /// <summary>The ID that orders use for a company, fund or bond.</summary>
+        public string IdOf(int listing) => listing < Companies.Companies.Count ? Companies.Companies[listing].Settings.Id : _assets!.IdOf(listing)!;
 
         /// <summary>Turns what the broker did into tax records, debts and messages.</summary>
         private void HandleBrokerEvents()

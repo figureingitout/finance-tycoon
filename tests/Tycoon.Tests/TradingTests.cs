@@ -44,8 +44,8 @@ public class TradingTests
         Assert.Equal(Money.Zero, world.LedgerSum());
         for (int i = 0; i < world.Exchange.Listings.Count; i++)
         {
-            Assert.Equal(world.Companies.Companies[i].Shares, world.Exchange.CountShares(i));
-            Assert.Equal(world.Companies.Companies[i].Shares, world.Exchange.Listings[i].Shares);
+            Assert.Equal(world.Exchange.Listings[i].Shares, world.Exchange.CountShares(i));
+            if (i < world.Companies.Companies.Count) Assert.Equal(world.Companies.Companies[i].Shares, world.Exchange.Listings[i].Shares);
         }
     }
 
@@ -54,7 +54,7 @@ public class TradingTests
     {
         Assert.Equal("Open a brokerage account first.", Trade(TradeSide.Buy, 0, 1).Message);
         Fund(10_000);
-        Assert.Equal("That company is not listed.", Do(new PlaceOrder("nobody", TradeSide.Buy, TradeType.Market, 1, 0, false)).Message);
+        Assert.Equal("That is not listed.", Do(new PlaceOrder("nobody", TradeSide.Buy, TradeType.Market, 1, 0, false)).Message);
         Assert.Equal(CommandCode.OutOfRange, Do(new PlaceOrder(Id(0), (TradeSide)9, TradeType.Market, 1, 0, false)).Code);
         Assert.StartsWith("That is more than your buying power of $10,000.00.", Trade(TradeSide.Buy, 0, 1_000).Message);
         Assert.StartsWith("Selling short needs a margin account.", Trade(TradeSide.Short, 0, 1).Message);

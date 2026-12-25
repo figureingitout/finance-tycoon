@@ -112,8 +112,9 @@ namespace Tycoon.Service
                 default:
                     // Few companies, so that positions are closed as well as opened.
                     int listing = (int)choices.NextBelow(8);
+                    if (listing >= 5 && world.HasAssets) listing = world.Assets.Find(listing == 5 ? "growth_20_triple" : listing == 6 ? "big_30_fund" : "government_2_a");
                     long price = world.Exchange.Listings[listing].Last / Exchange.Tick * (90 + choices.NextBelow(21)) / 100 * Exchange.Tick;
-                    return new PlaceOrder(world.Companies.Companies[listing].Settings.Id, (TradeSide)(1 + choices.NextBelow(4)), (TradeType)(1 + choices.NextBelow(3)),
+                    return new PlaceOrder(world.IdOf(listing), (TradeSide)(1 + choices.NextBelow(4)), (TradeType)(1 + choices.NextBelow(3)),
                         1 + choices.NextBelow(40), price, choices.NextBelow(2) == 0);
             }
         }

@@ -52,7 +52,7 @@ namespace Tycoon.Screens
             bool any = false;
             foreach (PositionView position in mine.Positions)
             {
-                if (position.Shares <= 0) continue;
+                if (position.Shares <= 0 || position.Quote.Kind != AssetKind.Share) continue;
                 CompanyView company = (await _kit.Game.GetCompanyAsync(position.Quote.Id))!;
                 any = true;
                 page.Add("part " + position.Quote.Id, new RowItem

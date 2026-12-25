@@ -161,6 +161,7 @@ namespace Tycoon.Service
                     {
                         Id = option.Id, Name = option.Name, MonthlyCost = world.Life.MonthlyCost(option), MoveCost = option.MoveCost * world.Macro.PriceLevel,
                         WeeklyHours = option.WeeklyHours, Comfort = option.Comfort, Chosen = person.Living[i] == option.Id,
+                        Landlord = world.Life.AskLandlord(person, option, world.Today), LowestScore = option.LowestScore, Deposit = world.Life.DepositFor(option),
                     });
                 }
                 views.Add(view);

@@ -37,6 +37,7 @@ namespace Tycoon.Screens
             var income = new FiguresItem();
             Sum(income, away, "Pay", NoticeTopic.Work, true);
             Sum(income, away, "Dividends", NoticeTopic.Dividends, true);
+            Sum(income, away, "Interest", NoticeTopic.Interest, true);
             Sum(income, away, "Living costs", NoticeTopic.Living, false);
             Sum(income, away, "Debt payments", NoticeTopic.Debts, false);
             Sum(income, away, "Tax", NoticeTopic.Taxes, false);
@@ -47,7 +48,7 @@ namespace Tycoon.Screens
                 income.Key = "money";
             }
 
-            List<NewsItem> yours = away.Yours.FindAll(item => item.Kind != NoticeKind.Quiet && item.Topic != NoticeTopic.Dividends && !(item.Topic == NoticeTopic.Work && item.Kind == NoticeKind.Income));
+            List<NewsItem> yours = away.Yours.FindAll(item => item.Kind != NoticeKind.Quiet && item.Topic != NoticeTopic.Dividends && item.Topic != NoticeTopic.Interest && !(item.Topic == NoticeTopic.Work && item.Kind == NoticeKind.Income));
             AddLines(page, "What happened to you", "you", yours);
             AddLines(page, "Companies you own", "companies", away.News.FindAll(item => item.Group == NewsGroup.Companies));
             AddLines(page, "The economy", "economy", away.News.FindAll(item => item.Group == NewsGroup.Economy));
@@ -64,7 +65,7 @@ namespace Tycoon.Screens
             Money total = Money.Zero;
             foreach (NewsItem item in away.Yours)
             {
-                if (item.Topic == topic && (topic != NoticeTopic.Work || item.Kind == NoticeKind.Income)) total += Words.Size(item.Amount);
+                if (item.Topic == topic && (topic == NoticeTopic.Work || !income ? income == (item.Kind == NoticeKind.Income) : true)) total += Words.Size(item.Amount);
             }
             if (total > Money.Zero) figures.Add(label, (income ? "+" : "-") + Words.Money(total));
         }

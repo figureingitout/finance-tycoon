@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Credit;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.World;
 
@@ -51,8 +52,14 @@ namespace Tycoon.Service
             if (!me.HasBrokerage && Cash > _world.Life.Settings.BrokerageMinimum + _world.Life.MonthlySpending(me) * Fix.Ratio(1, 2)
                 && Submit(new OpenBrokerage(_world.Life.Settings.BrokerageMinimum)))
                 BrokerageOpened = _world.Today;
-            if (_style == PlayStyle.Careless) LiveLarge(me);
-            else Plan(me);
+            if (_style == PlayStyle.Careless)
+            {
+                LiveLarge(me);
+                BorrowFreely(me);
+                return;
+            }
+            Plan(me);
+            if (_style == PlayStyle.Skilled) BuildCredit(me);
         }
 
         private Money Cash => _world.GetAccount(_world.PlayerCash).Balance;
@@ -83,6 +90,45 @@ namespace Tycoon.Service
             {
                 int now = living[i].Options.FindIndex(x => x.Id == me.Living[i]);
                 if (now + 1 < living[i].Options.Count) Submit(new ChooseLiving(living[i].Id, living[i].Options[now + 1].Id));
+            }
+        }
+
+        /// <summary>Takes every loan and card on offer, pays the least it can, and goes bankrupt when that ends badly.</summary>
+        private void BorrowFreely(Person me)
+        {
+            if (_world.CanFile(me) && me.Overdue.Count > 0)
+            {
+                Submit(new FileBankruptcy());
+                return;
+            }
+            if (_world.Today.Day > 7) return;
+            CreditSettings credit = _world.Life.Settings.Credit;
+            foreach (CardProduct card in credit.Cards)
+            {
+                CreditOffer offer = _world.Life.OfferFor(me, card, _world.Today);
+                if (!offer.Approved || !Submit(new OpenCard(card.Id, card.Secured ? _world.Life.LowestDeposit(card) : Money.Zero))) continue;
+                Submit(new SetCard(me.Credit.Accounts[me.Credit.Accounts.Count - 1].Number, CardUse.EverydayBills, false));
+            }
+            foreach (LoanProduct loan in credit.Loans)
+            {
+                int months = loan.Months[loan.Months.Count - 1];
+                CreditOffer offer = _world.Life.OfferFor(me, loan, months, _world.Today);
+                if (offer.Approved) Submit(new TakeLoan(loan.Id, offer.Most, months));
+            }
+        }
+
+        /// <summary>One card, paid in full. It starts with a deposit and moves to a better card when the score allows.</summary>
+        private void BuildCredit(Person me)
+        {
+            if (_world.Today.Day > 7 || me.Credit.Accounts.Exists(account => account.IsCard && !account.IsClosed && account.Kind == CreditKind.Card)) return;
+            bool any = me.Credit.Accounts.Exists(account => account.IsCard && !account.IsClosed);
+            List<CardProduct> cards = _world.Life.Settings.Credit.Cards;
+            for (int i = cards.Count - 1; i >= 0; i--)
+            {
+                CardProduct card = cards[i];
+                if ((card.Secured && any) || !_world.Life.OfferFor(me, card, _world.Today).Approved) continue;
+                Money deposit = card.Secured ? _world.Life.LowestDeposit(card) : Money.Zero;
+                if (Cash > deposit * Fix.FromInt(4) + _world.Life.MonthlySpending(me) * Fix.Ratio(1, 2) && Submit(new OpenCard(card.Id, deposit))) return;
             }
         }
 

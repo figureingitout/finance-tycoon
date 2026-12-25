@@ -66,6 +66,7 @@ namespace Tycoon.Screens
                 Icon = "orders", Title = "Waiting orders", Detail = mine.Orders.Count == 0 ? "None" : Words.Count(mine.Orders.Count, "order") + " not finished", Tap = _kit.Go("Open", "Open waiting orders", "orders"),
             });
             page.Add("debts", new RowItem { Icon = "savings", Title = "Savings and debts", Detail = "Retirement, loans and paying extra", Tap = _kit.Go("Open", "Open savings and debts", "debts") });
+            page.Add("credit", new RowItem { Icon = "score", Title = "Credit report", Detail = "Your score, loans and cards", Tap = _kit.Go("Open", "Open your credit report", "credit") });
             page.Text("note", Words.Disclaimer);
         }
 
@@ -127,7 +128,8 @@ namespace Tycoon.Screens
                 case "has_traded": return (await _kit.Game.GetJournalAsync()).Entries.Count > 0;
                 case "has_note": return (await _kit.Game.GetJournalAsync()).Entries.Exists(entry => entry.Reason != TradeReason.None || entry.Note.Length > 0);
                 case "has_cushion": return life.Cash >= life.MonthlySpending * Fix.FromInt(3) && life.MonthlySpending > Money.Zero;
-                case "holds_five": return mine.Positions.Count >= 5;
+                case "holds_five": return mine.Positions.FindAll(position => position.Quote.Kind == AssetKind.Share).Count >= 5 || mine.Positions.Exists(position => position.Shares > 0 && position.Quote.IsBroad);
+                case "has_seen_score": return _kit.Settings.CountOf("screen credit") > 0;
                 case "has_review": return _kit.Settings.CountOf("help review") > 0;
                 default: throw new ArgumentOutOfRangeException(nameof(check), check);
             }
@@ -165,9 +167,19 @@ namespace Tycoon.Screens
         {
             var parts = new List<(string Label, Money Amount)>
             {
-                ("Shares", mine.HeldValue), ("Cash", Money.Max(Money.Zero, mine.HasAccount ? mine.BankCash + mine.Cash : life.Cash)), ("Set aside for tax", life.TaxSavings), ("Retirement", life.Retirement),
+                ("Shares", HeldIn(mine, AssetKind.Share)), ("Funds", HeldIn(mine, AssetKind.Fund)), ("Bonds", HeldIn(mine, AssetKind.Bond)), ("Cash", Money.Max(Money.Zero, mine.HasAccount ? mine.BankCash + mine.Cash : life.Cash)), ("Set aside for tax", life.TaxSavings), ("Retirement", life.Retirement),
             };
             AddSplit(page, "split", "", parts);
+        }
+
+        private static Money HeldIn(PortfolioView mine, AssetKind kind)
+        {
+            Money total = Money.Zero;
+            foreach (PositionView position in mine.Positions)
+            {
+                if (position.Shares > 0 && position.Quote.Kind == kind) total += position.Value;
+            }
+            return total;
         }
 
         private static void AddSplit(Page page, string key, string title, List<(string Label, Money Amount)> parts)
@@ -193,20 +205,20 @@ namespace Tycoon.Screens
                 .Add("Buying power", Words.Money(mine.BuyingPower), _kit.Term("buying_power"))
                 .Add("Gain on what you own", Words.Money(Words.Size(open)), _kit.Term("gain"), Words.ToneOf(open))
                 .Add("Gain already taken", Words.Money(Words.Size(mine.GainsTaken)), _kit.Term("gain"), Words.ToneOf(mine.GainsTaken))
-                .Add("Dividends so far", Words.Money(mine.Dividends), _kit.Term("dividend"))
+                .Add("Dividends and interest", Words.Money(mine.Dividends), _kit.Term("dividend"))
                 .Add("Interest and fees", Words.Money(mine.CostsPaid)));
             if (mine.Loan > Money.Zero) figures.Add("Broker loan", Words.Money(mine.Loan) + " at " + Words.Percent(mine.LoanRate), _kit.Term("margin"));
             if (mine.ShortValue > Money.Zero) figures.Add("To buy back", Words.Money(mine.ShortValue), _kit.Term("short_selling"));
 
-            page.Heading("Your shares", _kit.Go("Find more", "Open the market", "market"));
-            if (mine.Positions.Count == 0) page.Text("no-positions", "Nothing yet. Pick a company on the Market tab.");
+            page.Heading("Your investments", _kit.Go("Find more", "Open the market", "market"));
+            if (mine.Positions.Count == 0) page.Text("no-positions", "Nothing yet. Pick a company, fund or bond on the Market tab.");
             foreach (PositionView position in mine.Positions)
             {
                 QuoteView quote = position.Quote;
                 Fix gain = position.Cost <= Money.Zero ? Fix.Zero : Ratio(position.Gain, position.Cost);
                 page.Add("position " + quote.Id, new RowItem
                 {
-                    Title = quote.Name, Detail = (position.Shares < 0 ? "Short " : "") + Words.Shares(position.Shares) + " at " + Words.Price(quote.Price),
+                    Title = quote.Name, Detail = (position.Shares < 0 ? "Short " : "") + Words.Units(position.Shares, quote.Kind) + " at " + Words.Price(quote.Price),
                     Value = Words.Money(position.Value), Note = Words.Money(Words.Size(position.Gain)) + " (" + Words.Move(gain) + ")", NoteTone = Words.ToneOf(position.Gain),
                     Tap = _kit.Go("Open", "Open " + quote.Name, "company:" + quote.Id),
                 });
@@ -222,7 +234,7 @@ namespace Tycoon.Screens
             var bySector = new SortedDictionary<Sector, Money>();
             foreach (PositionView position in mine.Positions)
             {
-                if (position.Shares <= 0) continue;
+                if (position.Shares <= 0 || position.Quote.Kind != AssetKind.Share) continue;
                 bySector.TryGetValue(position.Quote.Sector, out Money before);
                 bySector[position.Quote.Sector] = before + position.Value;
             }
@@ -256,7 +268,11 @@ namespace Tycoon.Screens
             page.Row("bank", "Bank account", "", Words.Money(life.Cash), _kit.Go("Open", "Move money", "money"));
             if (mine.HasAccount)
             {
-                page.Row("shares", "Shares", "", Words.Money(mine.HeldValue), _kit.Go("Open", "Open your portfolio", "portfolio"));
+                foreach ((AssetKind kind, string label) in new[] { (AssetKind.Share, "Shares"), (AssetKind.Fund, "Funds"), (AssetKind.Bond, "Bonds") })
+                {
+                    Money held = HeldIn(mine, kind);
+                    if (held > Money.Zero || kind == AssetKind.Share) page.Row("held " + kind, label, "", Words.Money(held), _kit.Go("Open", "Open your portfolio", "portfolio"));
+                }
                 page.Row("broker-cash", "Cash in the brokerage account", "", Words.Money(mine.Cash));
             }
             if (life.TaxSavings > Money.Zero) page.Row("tax", "Set aside for tax", "", Words.Money(life.TaxSavings), _kit.Go("Open", "Open taxes", "taxes"));
@@ -265,7 +281,7 @@ namespace Tycoon.Screens
             page.Heading("You owe");
             for (int i = 0; i < life.Debts.Count; i++) page.Row("debt " + i, life.Debts[i].Name, "", Words.Money(life.Debts[i].Balance), _kit.Go("Open", "Open savings and debts", "debts"));
             if (mine.Loan > Money.Zero) page.Row("loan", "Broker loan", "", Words.Money(mine.Loan));
-            if (mine.ShortValue > Money.Zero) page.Row("short", "Shares to buy back", "", Words.Money(mine.ShortValue));
+            if (mine.ShortValue > Money.Zero) page.Row("short", "Sold short, to buy back", "", Words.Money(mine.ShortValue));
             if (life.OverdueBills > Money.Zero) page.Row("overdue", "Unpaid bills", "", Words.Money(life.OverdueBills));
         }
 
@@ -283,7 +299,7 @@ namespace Tycoon.Screens
         {
             var card = page.Add("waiting " + order.Number, new CardItem
             {
-                Kind = CardKind.Step, Title = Words.SideName(order.Side) + " " + Words.Shares(order.Shares) + " of " + order.Company,
+                Kind = CardKind.Step, Title = Words.SideName(order.Side) + " " + Words.Units(order.Shares, order.Kind) + " of " + order.Company,
                 Detail = (order.Type == TradeType.Stop ? "When the price reaches " : "At ") + Words.Price(order.Price) + (order.Type == TradeType.Stop ? "" : " or better")
                     + (order.Filled > 0 ? ". " + Words.Number(order.Filled) + " done" : "") + (order.Lasting ? ". Waits until you cancel it." : ". Ends at the next close."),
             });
@@ -310,8 +326,7 @@ namespace Tycoon.Screens
                 ("All in bank", "Everything in the bank account", mine.BankCash), ("All free", "Everything free in the brokerage account", mine.FreeCash),
             })
             {
-                string typed = (amount.Cents / 100m).ToString("0.00", CultureInfo.InvariantCulture);
-                if (typed.EndsWith(".00", StringComparison.Ordinal)) typed = typed.Substring(0, typed.Length - 3);
+                string typed = Words.Typed(amount);
                 chips.Choices.Add(PageButton.Do(label, spoken, () => { _amount = typed; return ""; }));
             }
             page.Actions("move", new PageButton("To brokerage", "Move it to your brokerage account", () => MoveAsync(true), ButtonStyle.Main), new PageButton("To bank", "Move it to your bank account", () => MoveAsync(false)));
@@ -331,9 +346,7 @@ namespace Tycoon.Screens
 
         private async Task<string> MoveAsync(bool toBroker)
         {
-            if (!decimal.TryParse(_amount.Replace("$", "").Replace(",", "").Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal typed) || typed <= 0 || typed > 90_000_000_000_000_000m)
-                return "Enter an amount such as 500.";
-            return (await _kit.SubmitAsync(new MoveBrokerageCash(Money.FromCents((long)(typed * 100)), toBroker))).Message;
+            return Words.TryMoney(_amount, out Money amount) ? (await _kit.SubmitAsync(new MoveBrokerageCash(amount, toBroker))).Message : Words.BadMoney;
         }
     }
 
@@ -353,6 +366,7 @@ namespace Tycoon.Screens
                 case NoticeTopic.Taxes: return "taxes";
                 case NoticeTopic.Orders: return "journal";
                 case NoticeTopic.Dividends: return "portfolio";
+                case NoticeTopic.Interest: return "portfolio";
                 case NoticeTopic.Margin: return "money";
                 default: return "";
             }
@@ -370,6 +384,7 @@ namespace Tycoon.Screens
                 case NoticeTopic.Taxes: return "taxes";
                 case NoticeTopic.Orders: return "orders";
                 case NoticeTopic.Dividends: return "portfolio";
+                case NoticeTopic.Interest: return "portfolio";
                 case NoticeTopic.Margin: return "alert";
                 default: return "info";
             }

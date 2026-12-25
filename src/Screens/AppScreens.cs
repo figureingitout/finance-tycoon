@@ -58,6 +58,7 @@ namespace Tycoon.Screens
         private readonly PortfolioScreens _portfolio;
         private readonly JournalScreens _journal;
         private readonly LifeScreens _life;
+        private readonly CreditScreens _credit;
         private readonly PlaceScreens _places;
         private readonly HelpScreens _help;
         private readonly AwayScreens _away;
@@ -76,6 +77,7 @@ namespace Tycoon.Screens
             _portfolio = new PortfolioScreens(_kit);
             _journal = new JournalScreens(_kit);
             _life = new LifeScreens(_kit);
+            _credit = new CreditScreens(_kit);
             _places = new PlaceScreens(_kit);
             _help = new HelpScreens(_kit, tools);
             _away = new AwayScreens(_kit);
@@ -107,6 +109,7 @@ namespace Tycoon.Screens
                 _shown = game;
                 _kit.Nav.Reset();
                 _orders.Reset();
+                _credit.Reset();
                 _market.Reset();
                 _newest = game == null ? null : Newest(await game.GetNewsAsync(NewsGroup.You));
             }
@@ -210,6 +213,12 @@ namespace Tycoon.Screens
                 case "study": await _life.AddStudyAsync(page); break;
                 case "living": await _life.AddLivingAsync(page); break;
                 case "debts": await _life.AddDebtsAsync(page); break;
+                case "credit": await _credit.AddReportAsync(page); break;
+                case "borrow": await _credit.AddBorrowAsync(page); break;
+                case "loan": await _credit.AddLoanAsync(page, about); break;
+                case "newcard": await _credit.AddNewCardAsync(page, about); break;
+                case "card": await _credit.AddCardAsync(page, about); break;
+                case "bankruptcy": await _credit.AddBankruptcyAsync(page); break;
                 case "taxes": await _life.AddTaxesAsync(page); break;
                 case "settings": await _help.AddSettingsAsync(page); break;
                 case "statistics": _help.AddStatistics(page); break;
