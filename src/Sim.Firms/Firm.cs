@@ -65,12 +65,16 @@ namespace Tycoon.Sim.Firms
         /// <summary>What it cost.</summary>
         public Money Value { get; internal set; }
 
+        /// <summary>What is on the way from other regions, in millionths of a unit.</summary>
+        public long Coming { get; internal set; }
+
         internal static FirmStock Sync(StateSync s, FirmStock stock)
         {
             stock ??= new FirmStock();
             stock.Good = s.Value("good", stock.Good);
             stock.Amount = s.Value("amount", stock.Amount);
             stock.Value = s.Value("value", stock.Value);
+            stock.Coming = s.Value("coming", stock.Coming);
             return stock;
         }
     }
@@ -153,6 +157,12 @@ namespace Tycoon.Sim.Firms
         public List<FirmStock> Stocks { get; } = new List<FirmStock>();
         public List<FirmContract> Contracts { get; } = new List<FirmContract>();
 
+        /// <summary>What was paid for materials that are still on the way.</summary>
+        public Money OnTheWay { get; internal set; }
+
+        /// <summary>Work for loads that the owner sends, in thousandths of a unit. It is done before other orders.</summary>
+        public long Booked { get; internal set; }
+
         /// <summary>What sites and machines are worth on the books.</summary>
         public Money Property { get; internal set; }
         public Money Debt { get; internal set; }
@@ -221,7 +231,7 @@ namespace Tycoon.Sim.Firms
         {
             get
             {
-                Money total = Money.Zero;
+                Money total = OnTheWay;
                 foreach (FirmStock stock in Stocks) total += stock.Value;
                 return total;
             }
@@ -254,6 +264,8 @@ namespace Tycoon.Sim.Firms
             OwnerHours = s.Value("owner_hours", OwnerHours);
             s.List("stocks", Stocks, FirmStock.Sync);
             s.List("contracts", Contracts, FirmContract.Sync);
+            OnTheWay = s.Value("on_the_way", OnTheWay);
+            Booked = s.Value("booked", Booked);
             Property = s.Value("property", Property);
             Debt = s.Value("debt", Debt);
             DebtRate = s.Value("debt_rate", DebtRate);
@@ -302,6 +314,9 @@ namespace Tycoon.Sim.Firms
 
         /// <summary>Nobody decided anything for a year, so the boss now does.</summary>
         WentAutomatic = 11,
+
+        /// <summary>Materials from another region arrived.</summary>
+        LoadArrived = 12,
     }
 
     /// <summary>Something that the owner needs to hear about or pay tax on.</summary>
@@ -314,8 +329,12 @@ namespace Tycoon.Sim.Firms
         /// <summary>The part that is taxed: a dividend, or the gain on a sale.</summary>
         public readonly Money Taxed;
 
-        public FirmEvent(Firm firm, FirmEventKind kind, Money amount = default, Money taxed = default)
+        /// <summary>The material that arrived, or -1.</summary>
+        public readonly int Good;
+
+        public FirmEvent(Firm firm, FirmEventKind kind, Money amount = default, Money taxed = default, int good = -1)
         {
+            Good = good;
             Firm = firm;
             Kind = kind;
             Amount = amount;

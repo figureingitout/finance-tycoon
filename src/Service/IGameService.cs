@@ -40,6 +40,19 @@ namespace Tycoon.Service
         /// <summary>One good, or null if there is none with that ID.</summary>
         ValueTask<GoodView?> GetGoodAsync(string id);
 
+        /// <summary>Routes, storage, and what the player keeps and has on the way.</summary>
+        ValueTask<FreightView> GetFreightAsync();
+
+        /// <summary>One route, or null if there is none with that ID.</summary>
+        ValueTask<RouteView?> GetRouteAsync(string id);
+
+        /// <summary>What it would cost to buy, sell or send this much of a good that the player keeps in a region, or null for a good or region that does not exist.</summary>
+        /// <param name="amount">Thousandths of a unit.</param>
+        ValueTask<KeepView?> GetKeepAsync(string good, string region, long amount);
+
+        /// <summary>What some days of a material would cost from every other region, or null if the business is not the player's or does not use it.</summary>
+        ValueTask<FirmOrderView?> GetFirmOrderAsync(int firm, string good, int days);
+
         /// <summary>The player's own businesses, and those for sale.</summary>
         ValueTask<FirmsView> GetFirmsAsync();
 

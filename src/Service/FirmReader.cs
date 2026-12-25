@@ -55,6 +55,21 @@ namespace Tycoon.Service
             view.Managers.AddRange(firms.Managers(firm));
             view.Opening.AddRange(firm.Opening);
             for (int i = 0; i < kind.Inputs.Count; i++) view.Materials.Add(Material(world, firm, i));
+            view.OnTheWay = firm.OnTheWay;
+            view.ExtraRoom = firms.ExtraRoom(firm) * Fix.FromInt(30);
+            FreightReader.AddLoads(world, view.Loads, load => load.Firm == firm.Number);
+            GoodsEngine goods = world.Goods;
+            if (kind.Way >= 0)
+            {
+                view.Carries = goods.Settings.Freight.Ways[kind.Way].Name + " freight";
+                view.CarryRate = goods.RateOf(kind.Way, firm.Region);
+                view.CarryTraffic = goods.TrafficOf(kind.Way, firm.Region);
+            }
+            else if (kind.Stores)
+            {
+                view.Carries = "Storage";
+                view.CarryRate = goods.StorageRate(firm.Region);
+            }
             for (int i = firm.Reports.Count - 1; i >= 0; i--) view.Reports.Add(firm.Reports[i]);
             return view;
         }
@@ -68,7 +83,7 @@ namespace Tycoon.Service
             var view = new MaterialView
             {
                 Good = settings.Id, Name = settings.Name, Unit = settings.Unit, Price = world.Goods.PriceOf(good, firm.Region), MonthChange = GoodsReader.Change(world.Goods.Goods[good].Days, 30), Share = firm.Kind.Inputs[input].Share,
-                InStore = stock.Value, Days = (int)Math.Min(9_999, stock.Amount / 1_000 / daily), MonthCost = world.Goods.CostOf(good, firm.Region, daily * 30),
+                DaysComing = (int)Math.Min(9_999, stock.Coming / 1_000 / daily), CanOrder = settings.Moves == GoodMoves.Loads, InStore = stock.Value, Days = (int)Math.Min(9_999, stock.Amount / 1_000 / daily), MonthCost = world.Goods.CostOf(good, firm.Region, daily * 30),
             };
             FirmContract? contract = firm.Contracts.Find(item => item.Good == good);
             if (contract != null)

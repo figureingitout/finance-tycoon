@@ -26,6 +26,9 @@ namespace Tycoon.Sim.Goods
         internal readonly Fix[] Normal;
         internal readonly List<GoodsMarket>[] Settled;
 
+        /// <summary>Kilograms that each route carries on a calm day.</summary>
+        internal readonly long[] Traffic;
+
         public GoodsPlan(GoodsSettings settings)
         {
             Settings = settings;
@@ -35,6 +38,7 @@ namespace Tycoon.Sim.Goods
             PerUnit = new Fix[goods][];
             Normal = new Fix[goods];
             Settled = new List<GoodsMarket>[goods];
+            Traffic = new long[settings.Freight.Routes.Count];
             Money[] sales = SalesOf(settings);
             for (int g = 0; g < goods; g++)
             {
@@ -59,6 +63,7 @@ namespace Tycoon.Sim.Goods
             }
             var calm = new GoodsEngine(this);
             for (int day = 0; day < SettlingDays; day++) calm.Settle();
+            for (int i = 0; i < Traffic.Length; i++) Traffic[i] = calm.Routes[i].Traffic;
             for (int g = 0; g < goods; g++)
             {
                 Normal[g] = calm.AverageLevel(g);

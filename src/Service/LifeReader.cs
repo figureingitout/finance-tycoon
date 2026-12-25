@@ -29,6 +29,7 @@ namespace Tycoon.Service
                 BrokerageMinimum = life.Settings.BrokerageMinimum,
                 NetWorth = world.NetWorthOf(person),
                 Businesses = world.BusinessWorth(person),
+                Goods = world.GoodsWorth(person),
                 MonthlySpending = life.MonthlySpending(person),
                 RetirementShare = person.RetirementShare,
                 Energy = person.Energy,

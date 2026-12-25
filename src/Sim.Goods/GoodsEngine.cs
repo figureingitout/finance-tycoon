@@ -9,7 +9,7 @@ namespace Tycoon.Sim.Goods
     /// Every good in every region, once a day. Makers follow today's price and costs, buyers take what they need,
     /// and the price moves with what is left in store. Traders and a foreign importer keep prices within reach.
     /// </summary>
-    public sealed class GoodsEngine
+    public sealed partial class GoodsEngine
     {
         /// <summary>The share of capacity that is used in normal times.</summary>
         internal static readonly Fix NormalRun = Fix.Ratio(85, 100);
@@ -39,6 +39,7 @@ namespace Tycoon.Sim.Goods
         private static readonly Fix Hundredth = Fix.Ratio(1, 100);
         private const int OpeningDays = 364;
         private const int QuietDays = 150;
+        private const int MostDays = 20;
 
         private readonly GoodsPlan _plan;
         private readonly GoodsSettings _settings;
@@ -66,6 +67,7 @@ namespace Tycoon.Sim.Goods
                 _goods.Add(new Good(g, _settings.Goods[g], markets));
                 _pulls[g] = FlowPull / FixMath.Sqrt(Fix.FromInt(_settings.Goods[g].StockDays));
             }
+            OpenRoutes();
         }
 
         /// <summary>Opens the markets after a year of trading, so that there is a past to look at.</summary>
@@ -92,8 +94,9 @@ namespace Tycoon.Sim.Goods
                     market.Capacity = Part(market.Capacity, growth);
                     market.Stock = Part(market.Stock, growth);
                 }
-                good.Opening = good.Stock;
             }
+            GrowLoads(growth);
+            foreach (Good good in _goods) good.Opening = good.Stock + good.OnTheWay;
             _indexBefore = Index();
         }
 
@@ -119,10 +122,14 @@ namespace Tycoon.Sim.Goods
         {
             if (amount <= 0) return Money.Zero;
             Money plain = Worth(good, region, amount);
-            long daily = Math.Max(1, DailyUse(_goods[good], region));
-            Fix days = Fix.Min(Fix.FromInt(20), Fix.FromRaw(WideMath.MulDiv(amount, Fix.Scale, daily)));
-            return plain + plain * (days * Fix.Ratio(2, 100));
+            return plain + plain * Pressure(good, region, amount, _goods[good].Markets[region].BoughtToday);
         }
+
+        /// <summary>How far a deal moves its own price: 2% for each day of the region's use, on top of what was dealt earlier today.</summary>
+        private static Fix PressureOf(long daily, long amount, long before) =>
+            Fix.FromRaw(Math.Min(MostDays * 2 * Fix.Scale, WideMath.MulDiv(amount + Math.Min(before, daily * MostDays) * 2, Fix.Scale, daily))) * Fix.Ratio(2, 100);
+
+        private Fix Pressure(int good, int region, long amount, long before) => PressureOf(DailyUse(_goods[good], region), amount, before);
 
         /// <summary>This much at today's price, without moving the price.</summary>
         public Money Worth(int good, int region, long amount) =>
@@ -214,6 +221,7 @@ namespace Tycoon.Sim.Goods
         private void Work(Fix spending, GameDate today, List<GoodsNews>? news)
         {
             int regions = _settings.Regions.Count;
+            StepRoutes(today, news);
             foreach (Good good in _goods)
             {
                 if (_rng != null) Surprise(good, today, news);
@@ -237,7 +245,10 @@ namespace Tycoon.Sim.Goods
                     good.TotalMade += market.Made;
                 }
             }
-            foreach (Good good in _goods) Trade(good);
+
+            // Another good goes first each day, so that none is always left without room on a busy route.
+            for (int i = 0; i < _goods.Count; i++) Trade(_goods[(int)((today.DayNumber + i) % _goods.Count)], today);
+            FinishRoutes(today);
         }
 
         private long FinalNeed(Good good, int region, Fix spending)
@@ -251,10 +262,9 @@ namespace Tycoon.Sim.Goods
         /// <summary>The usual pace of use in a region, at least a thousandth of a unit.</summary>
         private static long DailyUse(Good good, int region) => Math.Max(1, good.Markets[region].Used);
 
-        private void Trade(Good good)
+        private void Trade(Good good, GameDate today)
         {
             Fix ceiling = Ceiling(good), floor = Floor(good);
-            GoodsMarket cheapest = good.Markets[0], dearest = good.Markets[0];
             foreach (GoodsMarket market in good.Markets)
             {
                 market.Used = market.Need;
@@ -269,22 +279,8 @@ namespace Tycoon.Sim.Goods
                 good.TotalUsed += market.Used;
                 good.TotalImported += market.Imported;
                 good.TotalExported += market.Exported;
-                if (market.Log < cheapest.Log) cheapest = market;
-                if (market.Log > dearest.Log) dearest = market;
             }
-
-            // Every dearer region is served from the cheapest one, as long as the gap pays for the trip.
-            foreach (GoodsMarket market in good.Markets)
-            {
-                if (market == cheapest) continue;
-                Fix gain = market.Log - cheapest.Log - good.Settings.Freight;
-                if (gain <= Fix.Zero) continue;
-                long moved = Math.Min(cheapest.Stock / 6, Part(market.Need, Fix.Min(Fix.One, gain * TraderSpeed * Fix.FromInt(2))));
-                cheapest.Stock -= moved;
-                cheapest.MovedIn -= moved;
-                market.Stock += moved;
-                market.MovedIn += moved;
-            }
+            Move(good, today);
         }
 
         /// <summary>Moves every price with the day's shortage or surplus and with what is left in store.</summary>
@@ -296,7 +292,7 @@ namespace Tycoon.Sim.Goods
                 {
                     long need = Math.Max(1, market.Used + market.BoughtToday);
                     long came = market.Made + market.SoldToday + market.Imported + market.MovedIn - market.Exported;
-                    Fix cover = Share(market.Stock, need * good.Settings.StockDays), flow = Share(came, need);
+                    Fix cover = Share(market.Stock + market.OnTheWay, need * good.Settings.StockDays), flow = Share(came, need);
                     Fix move = StockPull * (Fix.One - cover) + _pulls[good.Index] * (Fix.One - flow);
                     if (_rng != null) move += LocalNoise * _rng.NextNormal() * good.Settings.Swing * Fix.FromInt(5);
                     market.Log += Fix.Clamp(move, -MostDailyMove, MostDailyMove);
@@ -363,6 +359,7 @@ namespace Tycoon.Sim.Goods
             _rng!.Sync(s);
             _growth = s.Value("growth", _growth);
             _indexBefore = s.Value("index_before", _indexBefore);
+            s.Group("freight", SyncFreight);
             int count = _goods.Count, at = 0;
             s.List("goods", _goods, (sync, good) =>
             {
@@ -378,6 +375,7 @@ namespace Tycoon.Sim.Goods
                 return good;
             });
             if (_goods.Count != count) throw new ArgumentException("This save has a different list of goods.");
+            if (s.Loading) CountLoads();
         }
     }
 }

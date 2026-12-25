@@ -21,13 +21,13 @@ namespace Tycoon.Service
             return view;
         }
 
-        private static GoodQuote Quote(GameWorld world, int index)
+        internal static GoodQuote Quote(GameWorld world, int index)
         {
             GoodsEngine goods = world.Goods;
             Good good = goods.Goods[index];
             var quote = new GoodQuote
             {
-                Id = good.Settings.Id, Name = good.Settings.Name, Group = goods.Settings.Groups[good.Settings.Group].Name, Unit = good.Settings.Unit, Price = goods.AveragePrice(index), MonthChange = Change(good.Days, DaysInMonth),
+                Id = good.Settings.Id, Name = good.Settings.Name, Group = goods.Settings.Groups[good.Settings.Group].Name, Unit = good.Settings.Unit, Price = goods.AveragePrice(index), MonthChange = Change(good.Days, DaysInMonth), CanKeep = good.Settings.Moves == GoodMoves.Loads,
             };
             foreach (GoodsMarket market in good.Markets) quote.InTrouble |= market.Trouble > Fix.Zero;
             if (!world.HasFirms) return quote;
@@ -60,7 +60,7 @@ namespace Tycoon.Service
                 GoodsMarket market = good.Markets[r];
                 view.Regions.Add(new RegionPrice
                 {
-                    Region = goods.Settings.Regions[r].Name, Price = goods.PriceOf(index, r), Made = made == 0 ? good.Settings.MadeIn[r] : Fix.Ratio(market.Made, made), Trouble = market.Trouble, TroubleUntil = market.TroubleUntil,
+                    Id = goods.Settings.Regions[r].Id, Region = goods.Settings.Regions[r].Name, Price = goods.PriceOf(index, r), Made = made == 0 ? good.Settings.MadeIn[r] : Fix.Ratio(market.Made, made), Trouble = market.Trouble, TroubleUntil = market.TroubleUntil,
                 });
             }
             foreach (GoodShare input in good.Settings.Inputs) view.MadeFrom.Add(new GoodLink(goods.Settings.Goods[input.Good].Id, goods.Settings.Goods[input.Good].Name, input.Share));

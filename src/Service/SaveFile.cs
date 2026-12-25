@@ -125,7 +125,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 5;
+        public const int Format = 6;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -313,6 +313,24 @@ namespace Tycoon.Service
                 if (!(CommandLog.Need(state, "market")["companies"] is JObject market)) return;
                 foreach (JToken company in CommandLog.Need(market, "companies"))
                     company["buys_at"] = company["sells_at"] = company["buys_sum"] = company["sells_sum"] = company["price_days"] = 0;
+            },
+
+            // Format 5 moved goods between regions at once, and nobody could keep any. Routes start out empty.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["storage"] = new JObject { ["open"] = 0 };
+                if (CommandLog.Need(state, "goods") is JObject goods && goods["goods"] is JArray list)
+                {
+                    goods["freight"] = new JObject { ["open"] = 0 };
+                    foreach (JToken good in list) good["kept"] = 0;
+                }
+                if (!(CommandLog.Need(state, "firms")["firms"] is JArray firms)) return;
+                foreach (JToken firm in firms)
+                {
+                    firm["on_the_way"] = firm["booked"] = 0;
+                    foreach (JToken stock in CommandLog.Need((JObject)firm, "stocks")) stock["coming"] = 0;
+                }
             },
         };
 

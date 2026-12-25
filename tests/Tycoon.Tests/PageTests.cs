@@ -141,8 +141,10 @@ public sealed class PageTests : IDisposable
             }
             if (step % 40 == 25 && (await _session.Game!.GetFirmsAsync()).Mine is { Count: > 0 } mine)
                 _app.Show(new[] { "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell" }[choices.NextBelow(7)] + ":" + mine[0].Number);
+            if (step % 40 == 35) _app.Show(new[] { "freight", "keep:chips", "keep:paper", "keep:electricity", "kept:chips:north", "route:sea-east-west" }[choices.NextBelow(6)]);
+            if (step % 120 == 36 && (await _session.Game!.GetFreightAsync()).Kept is { Count: > 0 } kept) _app.Show("kept:" + kept[0].Good + ":" + kept[0].RegionId);
             if (step % 200 == 30 && (await _session.Game!.GetCreditAsync()).Accounts.Find(account => account.IsCard) is { } card) _app.Show("card:" + card.Number);
-            if (step % 15 == 0) _app.Show(new[] { "work", "study", "living", "debts", "taxes", "settings", "help", "economy", "journal", "coming", "orders", "credit", "borrow", "bankruptcy", "firms", "companies", "good:coffee" }[choices.NextBelow(17)]);
+            if (step % 15 == 0) _app.Show(new[] { "work", "study", "living", "debts", "taxes", "settings", "help", "economy", "journal", "coming", "orders", "credit", "borrow", "bankruptcy", "firms", "companies", "good:coffee", "company:peach" }[choices.NextBelow(18)]);
             if (step % 100 == 0 && (await _session.Game!.GetJournalAsync()).Entries is { Count: > 0 } trades) _app.ShowSheet("trade:" + trades[(int)choices.NextBelow(trades.Count)].Id);
         }
         string[] expected =
@@ -150,7 +152,7 @@ public sealed class PageTests : IDisposable
             "market", "company", "chart", "statement", "book", "economy", "order", "portfolio", "worth", "coming", "orders", "money", "journal", "trade", "property", "companies", "news",
             "profile", "work", "study", "living", "debts", "taxes", "settings", "statistics", "help", "glossary", "explain", "term", "warning",
             "credit", "borrow", "loan", "newcard", "card", "bankruptcy",
-            "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks",
+            "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks", "freight", "route", "keep", "kept", "firmorder",
         };
         Assert.Empty(expected.Except(seen));
         Assert.True(tapped.Count > 150, tapped.Count + " different buttons");
@@ -190,7 +192,7 @@ public sealed class PageTests : IDisposable
     public async Task Every_main_screen_has_an_explanation()
     {
         await Start();
-        foreach (string screen in new[] { "market", "economy", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "good:paper", "firms" })
+        foreach (string screen in new[] { "market", "economy", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper" })
         {
             _app.Show(screen);
             await Tap("?");

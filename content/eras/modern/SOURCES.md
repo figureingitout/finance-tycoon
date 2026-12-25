@@ -40,6 +40,10 @@ Everything else about them is a design choice: how costs split into materials, w
 
 `share_premium`, the extra yearly return people want for owning shares, is 4.2%. It was set so that shares cost a normal multiple of profit at the start.
 
+## Freight and storage, in `freight.json`
+
+Routes between the made-up regions, their days and prices, how often they are blocked, and what storage costs are design choices. They follow what is widely known about freight: road is fast and dear, sea is slow and cheap, rail lies in between, and fuel is about a third of the price. Weights in `goods.json` are rounded from common physical figures, such as about 2.2 kilograms for a brick or 136 kilograms for a barrel of crude oil. How much of a good spoils in a year, and which goods only move through pipes and wires, are design choices too.
+
 ## Goods, in `goods.json`
 
 The forty goods, their recipes, four regions, starting prices, yearly sales, stores, price swings and freight costs are design choices. Prices and sales were chosen by judgment to look believable for a large modern economy, not copied from a price list. A good's group decides which trouble can hit it. Prices then move with supply, demand and the cost of the goods it is made from, and a foreign importer or buyer steps in when a region runs short or has too much.

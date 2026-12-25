@@ -30,7 +30,7 @@ namespace Tycoon.Cli
             {
                 var session = new GameSession(pack, new SaveStore(Path.Combine(saves, "saves")), "pictures", () => 1_798_200_000_000, shared);
                 var settings = new DeviceSettings();
-                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.6.0", SelfTest = () => "" });
+                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.7.0", SelfTest = () => "" });
                 var options = new LayoutOptions { Width = 440, Height = 956, Safe = new Edges(59, 0, 34, 0) };
                 string art = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Art"))).AbsoluteUri;
                 string fonts = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Fonts"))).AbsoluteUri;
@@ -84,18 +84,38 @@ namespace Tycoon.Cli
                 await Shoot("market-goods");
                 app.Show("good:framing_lumber");
                 await Shoot("good");
+                app.Show("freight");
+                await Shoot("freight");
+                RouteView route = (await game.GetFreightAsync()).Routes.OrderByDescending(item => item.Blocked).First();
+                app.Show("route:" + route.Id);
+                await Shoot("route");
+                app.Show("keep:copper_wire");
+                await (await app.BuildAsync()).Page.AllButtons().First(button => button.Label == "$10,000").Run();
+                await Shoot("keep");
+                app.Show("kept:framing_lumber:south");
+                await Shoot("kept");
+                await (await app.BuildAsync()).Page.AllButtons().First(button => button.Label == "Send to another region").Run();
+                await Shoot("kept-send");
                 app.Show("companies");
                 app.Show("firms");
                 await Shoot("firms");
                 FirmsView firms = await game.GetFirmsAsync();
                 app.Show("firm:" + firms.ForSale.OrderByDescending(firm => firm.Asking).First().Number);
                 await Shoot("firm-for-sale");
+                FirmQuote? carrier = firms.ForSale.Find(firm => game.GetFirmAsync(firm.Number).AsTask().Result!.Carries.Length > 0);
+                if (carrier != null)
+                {
+                    app.Show("firm:" + carrier.Number);
+                    await Shoot("firm-carrier");
+                }
                 int mine = firms.Mine[0].Number;
                 foreach (string page in new[] { "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell" })
                 {
                     app.Show(page + ":" + mine);
                     await Shoot(page);
                 }
+                app.Show("firmorder:" + mine + ":" + (await game.GetFirmAsync(mine))!.Materials.First(item => item.CanOrder).Good);
+                await Shoot("firmorder");
                 FirmReport books = (await game.GetFirmAsync(mine))!.Reports[0];
                 app.ShowSheet("firmbooks:" + mine + ":" + books.Year + "-" + books.Quarter);
                 await Shoot("firmbooks");
@@ -150,9 +170,9 @@ namespace Tycoon.Cli
         private static async Task BuyFirmAsync(LocalGameService game)
         {
             GameWorld world = game.World;
-            foreach (FirmQuote offer in (await game.GetFirmsAsync()).ForSale.OrderBy(firm => firm.Asking))
+            foreach (FirmQuote offer in (await game.GetFirmsAsync()).ForSale.OrderBy(firm => firm.Profit * Fix.FromInt(5) < firm.Asking).ThenBy(firm => firm.Asking))
             {
-                if ((await game.GetFirmAsync(offer.Number))!.Materials.Count < 2 || offer.Profit * Fix.FromInt(5) < offer.Asking) continue;
+                if ((await game.GetFirmAsync(offer.Number))!.Materials.Count < 2) continue;
                 world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, offer.Asking));
                 if (!(await game.SubmitAsync(new BuyFirm(offer.Number, offer.Asking))).Accepted) continue;
                 FirmView firm = (await game.GetFirmAsync(offer.Number))!;
@@ -161,6 +181,23 @@ namespace Tycoon.Cli
                 return;
             }
             throw new InvalidOperationException("No business to buy. Try another seed.");
+        }
+
+        /// <summary>Lumber in store, some of it on the way, and materials for the business from another region.</summary>
+        private static async Task KeepGoodsAsync(LocalGameService game)
+        {
+            GameWorld world = game.World;
+            world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(60_000)));
+            await game.SubmitAsync(new BuyGoods("framing_lumber", "south", 60_000));
+            await game.SubmitAsync(new BuyGoods("coffee", "east", 4_000));
+            await game.SubmitAsync(new SendGoods("framing_lumber", "south", "west", "rail", 20_000));
+            FirmView firm = (await game.GetFirmAsync((await game.GetFirmsAsync()).Mine[0].Number))!;
+            string good = firm.Materials.First(item => item.CanOrder).Good;
+            await game.SubmitAsync(new MoveFirmMoney(firm.Quote.Number, Money.FromUnits(20_000), true));
+            FirmOrderView order = (await game.GetFirmOrderAsync(firm.Quote.Number, good, 30))!;
+            OrderOffer offer = order.Offers.First(item => item.Days > 4);
+            await game.SubmitAsync(new OrderMaterials(firm.Quote.Number, good, offer.FromId, offer.WayId, 30));
+            Hours(game, 60);
         }
 
         private static void Hours(LocalGameService game, int hours)
@@ -213,6 +250,7 @@ namespace Tycoon.Cli
                 }
                 Hours(game, 2);
             }
+            await KeepGoodsAsync(game);
             QuoteView waiting = (await game.GetMarketAsync()).Quotes.OrderBy(quote => quote.Price).First();
             await game.SubmitAsync(new PlaceOrder(waiting.Id, TradeSide.Buy, TradeType.Limit, 1, waiting.Price * 8 / 10 / 100 * 100, true));
         }

@@ -31,6 +31,9 @@ namespace Tycoon.Sim.Goods
         /// <summary>More came in from other regions than went out, if above zero.</summary>
         public long MovedIn { get; internal set; }
 
+        /// <summary>What traders have on the way here, apart from late loads. Worked out from the loads.</summary>
+        public long OnTheWay { get; internal set; }
+
         /// <summary>What single companies bought or sold here since the last daily step.</summary>
         internal long BoughtToday, SoldToday;
 

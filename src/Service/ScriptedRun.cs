@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Credit;
 using Tycoon.Sim.Firms;
+using Tycoon.Sim.Goods;
 using Tycoon.Sim.Ledger;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Macro;
@@ -28,7 +29,7 @@ namespace Tycoon.Service
                 world.Tick();
                 drift?.Observe(world);
                 if (choices.NextBelow(60) != 0) continue;
-                switch (choices.NextBelow(27))
+                switch (choices.NextBelow(30))
                 {
                     case 0:
                         world.Submit(world.Player, ++playerNumber, new TransferMoney(world.PlayerCash, world.MoneyIssuer, Money.FromCents(choices.NextBelow(5_000))));
@@ -64,6 +65,11 @@ namespace Tycoon.Service
                     case 14:
                     case 15:
                         if (world.HasFirms) world.Submit(world.Player, ++playerNumber, FirmAction(world, choices));
+                        break;
+                    case 16:
+                    case 17:
+                    case 18:
+                        if (world.HasGoods) world.Submit(world.Player, ++playerNumber, StorageAction(world, choices));
                         break;
                     default:
                         world.Submit(world.Player, ++playerNumber, LifeAction(settings.Life, choices));
@@ -137,7 +143,7 @@ namespace Tycoon.Service
             if (mine == null) return new BuyFirm(cheapest == null ? 0 : cheapest.Number, cheapest == null ? Money.Zero : cheapest.Asking * Fix.Ratio(85 + choices.NextBelow(16), 100));
             int number = mine.Number;
             string good = mine.Kind.Inputs.Count == 0 ? "grain" : world.Goods.Settings.Goods[mine.Kind.Inputs[(int)choices.NextBelow(mine.Kind.Inputs.Count)].Good].Id;
-            switch (choices.NextBelow(16))
+            switch (choices.NextBelow(18))
             {
                 case 0:
                 case 1:
@@ -159,9 +165,28 @@ namespace Tycoon.Service
                 case 11: return choices.NextBelow(3) == 0 ? (Command)new CloseFirmSite(number) : new OpenFirmSites(number, 1);
                 case 12: return new OfferFirm(number, choices.NextBelow(2) == 0 ? Money.Zero : world.Firms.ValueOf(mine));
                 case 13: return new SetFirmTax(number, choices.NextBelow(2) == 0);
+                case 15:
+                case 16: return new OrderMaterials(number, good, Pick(world.Goods.Settings.Regions, choices).Id, Pick(world.Goods.Settings.Freight.Ways, choices).Id, 1 + (int)choices.NextBelow(60));
                 case 14: return new RenameFirm(number, "Business " + choices.NextBelow(1_000));
                 default: return choices.NextBelow(3) == 0 ? (Command)new CloseFirm(number) : new SellFirm(number);
             }
+        }
+
+        /// <summary>Buys something to keep, or sells or sends what there is.</summary>
+        private static Command StorageAction(GameWorld world, Rng choices)
+        {
+            GoodsSettings goods = world.Goods.Settings;
+            StorageRoom? room = null;
+            foreach (StorageRoom item in world.Storage.Rooms) if (item.Owner == world.Player && item.Goods.Count > 0) room = item;
+            if (room == null || choices.NextBelow(3) == 0)
+            {
+                GoodSettings good = Pick(goods.Goods, choices);
+                return new BuyGoods(good.Id, Pick(goods.Regions, choices).Id, WideMath.MulDiv(choices.NextBelow(300_000), 1_000, System.Math.Max(1, good.Price.Cents)));
+            }
+            KeptGood kept = Pick(room.Goods, choices);
+            string id = goods.Goods[kept.Good].Id, region = goods.Regions[room.Region].Id;
+            long amount = choices.NextBelow(2) == 0 ? kept.Amount : choices.NextBelow(kept.Amount + 10);
+            return choices.NextBelow(2) == 0 ? (Command)new SellGoods(id, region, amount) : new SendGoods(id, region, Pick(goods.Regions, choices).Id, Pick(goods.Freight.Ways, choices).Id, amount);
         }
 
         private static T Pick<T>(List<T> from, Rng choices) => from[(int)choices.NextBelow(from.Count)];

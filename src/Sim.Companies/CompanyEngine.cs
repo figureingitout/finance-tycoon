@@ -101,12 +101,12 @@ namespace Tycoon.Sim.Companies
         // ---- Goods -----------------------------------------------------------------------------------------
 
         /// <summary>Tells every company today's goods prices, where 1 is normal. Call once a day.</summary>
-        public void SetGoodsPrices(Func<int, Fix> priceOf)
+        public void SetGoodsPrices(Func<int, Fix> priceOf, Func<int, Fix> rateOf)
         {
             foreach (Company c in _companies)
             {
                 c.BuysAt = Away(c.Settings.Uses, priceOf);
-                c.SellsAt = Away(c.Settings.Makes, priceOf);
+                c.SellsAt = Away(c.Settings.Makes, priceOf) + Away(c.Settings.Carries, rateOf);
                 c.BuysSum += c.BuysAt;
                 c.SellsSum += c.SellsAt;
                 c.PriceDays++;

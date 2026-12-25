@@ -34,6 +34,13 @@ namespace Tycoon.Content
                 }
                 else
                 {
+                    if (item.Has("carries_by"))
+                    {
+                        string way = item.Text("carries_by");
+                        kind.Way = goods.Freight.Find(way);
+                        kind.Stores = way == "storage";
+                        if (kind.Way < 0 && !kind.Stores) item.Problem("carries_by", "names \"" + way + "\", which is not one of the ways to carry goods, or storage");
+                    }
                     kind.Price = item.Amount("price", 0.10m, 1_000_000m);
                     kind.Market = item.Amount("market", 1_000_000_000m, 10_000_000_000_000m);
                 }

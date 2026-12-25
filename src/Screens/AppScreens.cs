@@ -56,6 +56,7 @@ namespace Tycoon.Screens
         private readonly MarketScreens _market;
         private readonly GoodsScreens _goods;
         private readonly FirmScreens _firms;
+        private readonly FreightScreens _freight;
         private readonly OrderScreens _orders;
         private readonly PortfolioScreens _portfolio;
         private readonly JournalScreens _journal;
@@ -76,6 +77,7 @@ namespace Tycoon.Screens
             _start = new StartScreens(_kit, tools);
             _goods = new GoodsScreens(_kit);
             _firms = new FirmScreens(_kit);
+            _freight = new FreightScreens(_kit);
             _market = new MarketScreens(_kit, _goods);
             _orders = new OrderScreens(_kit);
             _portfolio = new PortfolioScreens(_kit);
@@ -116,6 +118,7 @@ namespace Tycoon.Screens
                 _credit.Reset();
                 _market.Reset();
                 _firms.Reset();
+                _freight.Reset();
                 _newest = game == null ? null : Newest(await game.GetNewsAsync(NewsGroup.You));
             }
             var frame = new AppFrame();
@@ -213,6 +216,11 @@ namespace Tycoon.Screens
                 case "property": await _places.AddPropertyAsync(page); break;
                 case "companies": await _places.AddCompaniesAsync(page); break;
                 case "good": await _goods.AddGoodAsync(page, about); break;
+                case "freight": await _freight.AddFreightAsync(page); break;
+                case "route": await _freight.AddRouteAsync(page, about); break;
+                case "keep": await _freight.AddKeepAsync(page, about); break;
+                case "kept": await _freight.AddKeptAsync(page, about); break;
+                case "firmorder": await _freight.AddOrderAsync(page, about); break;
                 case "firms": await _firms.AddForSaleAsync(page); break;
                 case "firm": await _firms.AddFirmAsync(page, about); break;
                 case "firmplan": await _firms.AddPlanAsync(page, about); break;

@@ -17,9 +17,12 @@ namespace Tycoon.Sim.World
         public bool HasFirms => _firms != null;
         public FirmEngine Firms => _firms ?? throw new InvalidOperationException("This world has no private businesses.");
 
-        private void OpenFirms(FirmsSettings settings) =>
+        private void OpenFirms(FirmsSettings settings)
+        {
             _firms = new FirmEngine(settings, Rng.ForStream(Seed, "firms"), Goods, _macro, _ledger, OutsideAccount, GovernmentCash, () => _taxes.Rules.Corporate,
                 name => _actors.Add(name, Role.Ai), Today);
+            OpenStorage();
+        }
 
         private void SyncFirms(StateSync s)
         {
@@ -102,6 +105,9 @@ namespace Tycoon.Sim.World
                     case FirmEventKind.ContractEnded:
                         TellOwner(firm, NoticeKind.Info, "A supply contract of " + firm.Name + " has ended. It buys at market prices again.");
                         break;
+                    case FirmEventKind.LoadArrived:
+                        TellOwner(firm, NoticeKind.Info, firm.Name + " received its " + Goods.Settings.Goods[item.Good].Name.ToLowerInvariant() + ".");
+                        break;
                     case FirmEventKind.QuarterClosed:
                         TellOwner(firm, NoticeKind.Info, firm.Name + (item.Amount < Money.Zero ? " lost " + -item.Amount : " made a profit of " + item.Amount) + " last quarter.", item.Amount);
                         break;
@@ -139,9 +145,14 @@ namespace Tycoon.Sim.World
         private void TellOwner(Firm firm, NoticeKind kind, string text, Money amount = default) =>
             Tell(firm.Owner!.Value, kind, text, NoticeTopic.OwnBusiness, amount, firm.Number);
 
-        /// <summary>In a bankruptcy every business is sold or closed at once.</summary>
+        /// <summary>In a bankruptcy stored goods and every business is sold or closed at once.</summary>
         private void GiveUpBusinesses(Person person)
         {
+            if (_storage != null)
+            {
+                _storage.SellEverything(person.Actor);
+                HandleStorageEvents();
+            }
             if (_firms == null) return;
             for (int i = _firms.Firms.Count - 1; i >= 0; i--)
             {
@@ -196,6 +207,7 @@ namespace Tycoon.Sim.World
                 case RepayFirmLoan c: return Firms.Repay(firm, c.Amount, out message);
                 case SignContract c: return Firms.Sign(firm, Goods.Settings.Find(c.Good), c.Months, c.Share, Today, out message);
                 case StockUp c: return Firms.StockUp(firm, Goods.Settings.Find(c.Good), c.Days, out message);
+                case OrderMaterials c: return Firms.Order(firm, Goods.Settings.Find(c.Good), Goods.Settings.FindRegion(c.From), Goods.Settings.Freight.Find(c.Way), c.Days, Today, out message);
                 case OpenFirmSites c: return Firms.OpenSites(firm, c.Count, Today, out message);
                 case CloseFirmSite _: return Firms.CloseSite(firm, out message);
                 case OfferFirm c: return Firms.Offer(firm, c.Lowest, out message);

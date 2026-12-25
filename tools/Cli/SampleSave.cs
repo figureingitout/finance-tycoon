@@ -1,7 +1,9 @@
+using System.Linq;
 using Tycoon.Content;
 using Tycoon.Service;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
+using Tycoon.Sim.Goods;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.World;
 
@@ -21,7 +23,8 @@ namespace Tycoon.Cli
                 GameWorld world = game.World;
                 if (world.PlayerPerson.Job == "office_clerk" && world.PlayerBroker?.Lots.Count >= 4 && world.PlayerBroker.Orders.Count > 0 && world.PlayerPerson.Credit.Accounts.Count >= 3
                     && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("gold_fund")) > 0 && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("peach_bond")) > 0
-                    && FirmOf(world) is Firm firm && firm.Contracts.Count > 0 && firm.Debt > Money.Zero && firm.Reports.Count > 4) return Pack(pack, game);
+                    && FirmOf(world) is Firm firm && firm.Contracts.Count > 0 && firm.Debt > Money.Zero && firm.Reports.Count > 4
+                    && world.Storage.Rooms.Count > 0 && world.Goods.Sent.Any(load => load.Firm == 0) && world.Goods.Sent.Any(load => load.Firm == firm.Number)) return Pack(pack, game);
             }
         }
 
@@ -54,7 +57,9 @@ namespace Tycoon.Cli
         // Touches every part of a life, so that the save has something in every field.
         private static void Act(GameWorld world)
         {
-            if (world.Hour != 12 || world.Today.Day != 5) return;
+            if (world.Hour != 12) return;
+            if (world.Today.Year == 2028 && world.Today.Month == 12 && world.Today.Day == 30) KeepGoods(world);
+            if (world.Today.Day != 5) return;
             if (world.PlayerPerson.Job != "office_clerk" && world.PlayerPerson.Applications.Count == 0) Do(world, new ApplyForJob("office_clerk"));
             Do(world, new WorkShift("delivery"));
             Do(world, new PlanSideWork("delivery", 8));
@@ -98,6 +103,20 @@ namespace Tycoon.Cli
             if (mine.Contracts.Count == 0 && mine.Kind.Inputs.Count > 0) Do(world, new SignContract(mine.Number, world.Goods.Settings.Goods[mine.Kind.Inputs[0].Good].Id, 24, Fix.Ratio(1, 2)));
             if (mine.Debt == Money.Zero) Do(world, new BorrowForFirm(mine.Number, Money.FromUnits(10_000), true));
             Do(world, new SetFirmPlan(mine.Number, mine.NextPlan, true));
+        }
+
+        /// <summary>Something in store, something on the way, and materials on the way for the business.</summary>
+        private static void KeepGoods(GameWorld world)
+        {
+            Do(world, new BuyGoods("copper_wire", "south", 2_000));
+            Do(world, new SendGoods("copper_wire", "south", "west", "sea", 1_000));
+            if (!(FirmOf(world) is Firm mine)) return;
+            Do(world, new MoveFirmMoney(mine.Number, Money.FromUnits(5_000), true));
+            foreach (GoodShare input in mine.Kind.Inputs)
+            {
+                for (int region = 0; region < world.Goods.Settings.Regions.Count; region++)
+                    Do(world, new OrderMaterials(mine.Number, world.Goods.Settings.Goods[input.Good].Id, world.Goods.Settings.Regions[region].Id, "sea", 5));
+            }
         }
 
         private static string Company(GameWorld world, int index) => world.Companies.Companies[index].Settings.Id;

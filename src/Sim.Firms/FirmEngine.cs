@@ -18,6 +18,7 @@ namespace Tycoon.Sim.Firms
         internal static readonly Fix UsualRun = Fix.Ratio(80, 100);
         public const int DaysUntilClosed = 60;
         public const int MostSites = 5_000;
+        public const int OwnStoreDays = 60;
         private static readonly Money BigSite = Money.FromUnits(1_500_000);
         private const int DaysInYear = 365;
         private static readonly Fix Hundredth = Fix.Ratio(1, 100);
@@ -86,6 +87,8 @@ namespace Tycoon.Sim.Firms
         public Fix UsualPrice(FirmKind kind, int region)
         {
             if (kind.Good >= 0) return _goods.PriceIndex(kind.Good, region);
+            if (kind.Way >= 0) return _goods.RateOf(kind.Way, region) * _macro.PriceLevel;
+            if (kind.Stores) return _goods.StorageRate(region) * _macro.PriceLevel;
 
             // Everyone's costs rise together, and half of a rise reaches customers.
             Fix dearer = Fix.Zero;
@@ -178,7 +181,8 @@ namespace Tycoon.Sim.Firms
             long couldMake = WideMath.MulDiv(SiteMakes(kind) * firm.Sites, Fix.Min(crew, Fix.Ratio(125, 100)).Raw, Fix.Scale);
             firm.Luck += _rng.NextNormal() * LuckSwing / RootDays - firm.Luck * LuckSpeed;
             long orders = OrdersFor(firm, gap);
-            long made = today < firm.StoppedUntil ? 0 : Math.Min(couldMake, orders);
+            long made = today < firm.StoppedUntil ? 0 : Math.Min(couldMake, orders + firm.Booked);
+            firm.Booked -= Math.Min(firm.Booked, made);
             firm.Made += made;
             firm.CouldMake += couldMake;
             Fix usual = UsualPrice(kind, firm.Region), level = _macro.PriceLevel, waste = Waste(firm);
@@ -200,7 +204,10 @@ namespace Tycoon.Sim.Firms
                 long target = GoodsPerDay(firm, i, WideMath.MulDiv(SiteMakes(kind) * firm.Sites, UsualRun.Raw, Fix.Scale)) * plan.StockDays;
 
                 // Unpaid suppliers only deliver what is needed today.
-                long wanted = firm.Bills > Money.Zero ? need - stock.Amount : target + need - stock.Amount;
+                long wanted = firm.Bills > Money.Zero ? need - stock.Amount : target + need - stock.Amount - stock.Coming;
+
+                // What is still on the way does not help today.
+                if (stock.Amount < need) wanted = Math.Max(wanted, need - stock.Amount);
                 if (wanted > 0 && (firm.Bills > Money.Zero || stock.Amount < need || wanted > target / 10))
                     bought += BuyNow(firm, stock, Thousandths(wanted));
                 Money used = need >= stock.Amount ? stock.Value : Money.FromCents(WideMath.MulDiv(stock.Value.Cents, need, stock.Amount));
@@ -216,7 +223,7 @@ namespace Tycoon.Sim.Firms
             Money other = Money.FromCents(WideMath.MulDiv(WideMath.MulDiv(made, kind.Price.Cents, 1_000), (level * kind.OtherMaterials * waste).Raw, Fix.Scale));
             Money wages = PerDay(kind.YearlyPay * Fix.FromInt(kind.Staff) * Fix.FromInt(firm.Sites) * (plan.Staff * plan.Pay * level * waste));
             Money manager = firm.RunByOwner ? Money.Zero : PerDay(ManagerPay(firm, firm.Skill));
-            Money rent = PerDay(busySales * (kind.Rent * waste));
+            Money rent = PerDay(busySales * (kind.Rent * waste)) + ExtraRoom(firm);
             Money marketing = sales * plan.Marketing, research = sales * plan.Research;
             Money interest = PerDay(firm.Debt * firm.DebtRate);
             Money wear = PerDay(firm.Property) * Fix.Ratio(1, kind.EquipmentYears);
@@ -268,6 +275,20 @@ namespace Tycoon.Sim.Firms
             return true;
         }
 
+        /// <summary>Its own store holds 60 days of each material. More than that lies in rented room.</summary>
+        public Money ExtraRoom(Firm firm)
+        {
+            Money rent = Money.Zero;
+            if (firm.Rehearsing) return rent;
+            for (int i = 0; i < firm.Stocks.Count; i++)
+            {
+                FirmStock stock = firm.Stocks[i];
+                long extra = stock.Amount / 1_000 - DailyNeed(firm, i) * OwnStoreDays;
+                if (extra > 0) rent += Money.FromCents(WideMath.MulDiv(_goods.Kilograms(stock.Good, extra), (_goods.StoragePrice(firm.Region) * Fix.FromInt(100)).Cents, 100_000));
+            }
+            return rent;
+        }
+
         private static Money PerDay(Money yearly) => Money.FromCents(yearly.Cents / DaysInYear);
 
         /// <summary>How much customers order in a day, in thousandths of a unit. They split between it and everyone else by price, quality and name.</summary>
@@ -284,6 +305,7 @@ namespace Tycoon.Sim.Firms
             }
             Fix pull = firm.Quality * firm.Reputation * firm.PullOfPrice * (Fix.One + firm.Luck) * Fix.Max(Half, Fix.One - Doublings(firm.Sites) * Fix.Ratio(3, 100));
             long usual = WideMath.MulDiv(SiteMakes(kind) * firm.Sites, UsualRun.Raw, Fix.Scale);
+            if (kind.Way >= 0) pull *= Half + _goods.TrafficOf(kind.Way, firm.Region) * Half;
             long wanted = WideMath.MulDiv(usual, (pull * Fix.Max(Fix.Ratio(3, 10), Fix.One + gap * kind.Cyclicality)).Raw, Fix.Scale);
 
             // A small business takes customers from many others. A giant one runs out of others to take them from.
@@ -519,6 +541,16 @@ namespace Tycoon.Sim.Firms
             Money left = cash - bills - debt, owed = firm.Guaranteed ? firm.Debt - debt : Money.Zero;
             if (left > Money.Zero) _ledger.Transfer(firm.Account, firm.Owner == null ? _outside : firm.OwnerAccount, left);
             Events.Add(new FirmEvent(firm, why, left - owed, left - Basis(firm)));
+            Remove(firm);
+        }
+
+        /// <summary>Loads on the way to it go to whoever has it now, or were sold with the rest.</summary>
+        private void Remove(Firm firm)
+        {
+            for (int i = _goods.Sent.Count - 1; i >= 0; i--)
+            {
+                if (_goods.Sent[i].Firm == firm.Number) _goods.TakeOff(_goods.Sent[i]);
+            }
             _firms.Remove(firm);
         }
 

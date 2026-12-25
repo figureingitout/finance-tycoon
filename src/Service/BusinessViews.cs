@@ -23,6 +23,9 @@ namespace Tycoon.Service
 
         /// <summary>True if one of the player's businesses buys or makes it.</summary>
         public bool Mine;
+
+        /// <summary>False for what only goes through wires and pipes, or does not last.</summary>
+        public bool CanKeep;
     }
 
     public sealed class GoodsView
@@ -37,6 +40,7 @@ namespace Tycoon.Service
     /// <summary>A good in one region.</summary>
     public sealed class RegionPrice
     {
+        public string Id = "";
         public string Region = "";
         public Money Price;
 
@@ -152,8 +156,12 @@ namespace Tycoon.Service
         public Fix Share;
         public Money InStore;
 
-        /// <summary>How long the store lasts at the usual pace.</summary>
+        /// <summary>How long the store lasts at the usual pace, and how many days' worth are on the way.</summary>
         public int Days;
+        public int DaysComing;
+
+        /// <summary>True if it can be ordered from another region.</summary>
+        public bool CanOrder;
 
         /// <summary>What one more month would cost today.</summary>
         public Money MonthCost;
@@ -231,6 +239,24 @@ namespace Tycoon.Service
         public GameDate TalksFrom;
 
         public List<MaterialView> Materials { get; } = new List<MaterialView>();
+
+        /// <summary>Loads on their way to it, soonest first.</summary>
+        public List<LoadView> Loads { get; } = new List<LoadView>();
+
+        /// <summary>Paid for, but not here yet.</summary>
+        public Money OnTheWay;
+
+        /// <summary>What rented room for large stores costs a month.</summary>
+        public Money ExtraRoom;
+
+        // For businesses that carry or keep goods for others
+
+        /// <summary>What it earns from, such as "Road freight", or empty for every other business.</summary>
+        public string Carries = "";
+
+        /// <summary>The going price where it is and how much there is to carry, against a usual day.</summary>
+        public Fix CarryRate;
+        public Fix CarryTraffic;
 
         /// <summary>The quarter so far, and finished ones with the newest first.</summary>
         public FirmReport Current = new FirmReport();

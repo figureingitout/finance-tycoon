@@ -17,7 +17,11 @@ namespace Tycoon.Sim.World
         public bool HasGoods => _goods != null;
         public GoodsEngine Goods => _goods ?? throw new InvalidOperationException("This world has no goods.");
 
-        private void OpenGoods(GoodsPlan plan) => _goods = new GoodsEngine(plan, Rng.ForStream(Seed, "goods"), _macro, Today);
+        private void OpenGoods(GoodsPlan plan)
+        {
+            _goods = new GoodsEngine(plan, Rng.ForStream(Seed, "goods"), _macro, Today);
+            OpenStorage();
+        }
 
         private void SyncGoods(StateSync s)
         {
@@ -45,9 +49,12 @@ namespace Tycoon.Sim.World
                 }
             }
             _goods.StepDay(Today, _goodsNews);
-            _companies?.SetGoodsPrices(good => _goods.Goods[good].RealPrice);
+            _companies?.SetGoodsPrices(good => _goods.Goods[good].RealPrice, way => way < _goods.Settings.Freight.Ways.Count ? _goods.RateOf(way) : _goods.StorageRate());
             foreach (GoodsNews item in _goodsNews)
+            {
+                if (item.Kind == GoodsNewsKind.RouteTrouble) TellAboutDelay(_goods.Routes[item.Region]);
                 _events.Add(new GameEvent(_clock.Tick, Today, GameEventKind.GoodsNews, default, -1, "", default, default, item));
+            }
             _goodsNews.Clear();
         }
     }

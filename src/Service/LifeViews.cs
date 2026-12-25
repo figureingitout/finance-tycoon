@@ -114,6 +114,9 @@ namespace Tycoon.Service
         /// <summary>What the player's own businesses would bring at a fair price.</summary>
         public Money Businesses;
 
+        /// <summary>What the player's stored goods and loads would bring today.</summary>
+        public Money Goods;
+
         /// <summary>The first goal: what it takes to open a brokerage account.</summary>
         public Money BrokerageMinimum;
         public Money NetWorth;

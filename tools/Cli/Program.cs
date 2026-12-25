@@ -22,6 +22,8 @@ const string Help = """
         The same without goods and businesses, which is 20 times faster.
     tycoon goods <pack folder> [--seeds 40] [--years 50]
         Trade all goods for many years and check that prices stay believable and nothing is lost.
+    tycoon traders <pack folder> [--seeds 40] [--years 8]
+        Buy, keep, send and sell goods in different ways and check that none is a money machine.
     tycoon firms <pack folder> [--seeds 100] [--years 10]
         Buy and run private businesses in several ways and check that accounts balance and skill pays.
     tycoon lives <pack folder> [--seeds 200] [--years 10]
@@ -72,8 +74,8 @@ static async Task<int> RunAsync(string[] args)
             throw new ArgumentException(args[i] + " needs a whole number from 1 to 1000000.");
         options[args[i++]] = value;
     }
-    int wanted = args[0] is "validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" ? 1 : 2;
-    if (args[0] is not ("validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "sample-save" or "record" or "replay" or "render" or "screens") || places.Count != wanted)
+    int wanted = args[0] is "validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "traders" ? 1 : 2;
+    if (args[0] is not ("validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "traders" or "sample-save" or "record" or "replay" or "render" or "screens") || places.Count != wanted)
         throw new ArgumentException(Help);
 
     var files = new FolderPackFiles(places[0]);
@@ -97,6 +99,8 @@ static async Task<int> RunAsync(string[] args)
             return MassRun.Run(pack, options["--seeds"], years, false, options["--seed"]);
         case "goods":
             return MassGoods.Run(pack, options["--seeds"], years);
+        case "traders":
+            return MassTraders.Run(pack, options["--seeds"], years);
         case "firms":
             return MassFirms.Run(pack, options["--seeds"], years);
         case "lives":

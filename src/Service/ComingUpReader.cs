@@ -5,6 +5,7 @@ using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Credit;
 using Tycoon.Sim.Firms;
+using Tycoon.Sim.Goods;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.Tax;
@@ -36,6 +37,7 @@ namespace Tycoon.Service
                 found.Add(new ComingUpView { Date = day >= today ? day : GameDate.Of(today.Year + 1, 2, TaxOffice.DueDay), Topic = NoticeTopic.Taxes, Text = "Tax refund", Amount = refund });
             }
             if (world.HasFirms) AddFirms(world, found);
+            if (world.HasGoods) AddGoods(world, found);
             BrokerAccount? account = world.PlayerBroker;
             if (account != null) AddShares(world, account, found);
 
@@ -56,6 +58,30 @@ namespace Tycoon.Service
                 foreach (FirmContract contract in firm.Contracts)
                     found.Add(new ComingUpView { Date = contract.Until, Topic = NoticeTopic.OwnBusiness, Company = number, Text = firm.Name + "'s fixed price for " + world.Goods.Settings.Goods[contract.Good].Name.ToLowerInvariant() + " ends" });
             }
+        }
+
+        private static void AddGoods(GameWorld world, List<ComingUpView> found)
+        {
+            GoodsSettings all = world.Goods.Settings;
+            foreach (Shipment load in world.Goods.Sent)
+            {
+                if (load.Owner != world.Player) continue;
+                string good = all.Goods[load.Good].Name;
+                Firm? firm = load.Firm == 0 ? null : world.Firms.Find(load.Firm);
+                found.Add(new ComingUpView
+                {
+                    Date = load.Arrives, Topic = firm == null ? NoticeTopic.Storage : NoticeTopic.OwnBusiness, Company = firm == null ? "" : firm.Number.ToString(CultureInfo.InvariantCulture),
+                    Text = firm == null ? good + " arrives in " + all.Regions[world.Goods.HeadedFor(load)].Name : good + " arrives for " + firm.Name,
+                });
+            }
+            Money rent = Money.Zero;
+            GameDate day = world.Today.AddDays(1);
+            while (day.Day != 1) day = day.AddDays(1);
+            foreach (StorageRoom room in world.Storage.Rooms)
+            {
+                if (room.Owner == world.Player) rent += room.Rent + world.Storage.RentPerDay(room.Region, world.Storage.Kilograms(room)) * Fix.FromInt(day.DayNumber - world.Today.DayNumber - 1);
+            }
+            if (rent > Money.Zero) found.Add(new ComingUpView { Date = day, Topic = NoticeTopic.Storage, Text = "Storage", Amount = rent, IsPayment = true });
         }
 
         private static void AddWork(GameWorld world, Person person, List<ComingUpView> found)

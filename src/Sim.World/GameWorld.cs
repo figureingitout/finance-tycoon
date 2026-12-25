@@ -74,7 +74,7 @@ namespace Tycoon.Sim.World
     public sealed partial class GameWorld
     {
         /// <summary>Raise this whenever a change to the engine changes results. Replays only match within a version.</summary>
-        public const int EngineVersion = 6;
+        public const int EngineVersion = 7;
 
         private const int TaxHour = 5;
         private static readonly Fix LargestShock = Fix.Ratio(20, 100);
@@ -155,6 +155,7 @@ namespace Tycoon.Sim.World
             s.Group("life", _life.Sync);
             s.Group("goods", SyncGoods);
             s.Group("firms", SyncFirms);
+            s.Group("storage", SyncStorage);
             s.Group("market", SyncMarket);
         }
 
@@ -192,6 +193,7 @@ namespace Tycoon.Sim.World
             AnnounceNews();
 
             StepGoods();
+            StepStorage();
             StepFirms();
 
             // Tax first, so that a year is closed before anyone earns in the next one.
@@ -282,6 +284,7 @@ namespace Tycoon.Sim.World
                 HashOf("life", h => _life.Sync(new HashSync(h))),
                 HashOf("goods", h => SyncGoods(new HashSync(h))),
                 HashOf("firms", h => SyncFirms(new HashSync(h))),
+                HashOf("storage", h => SyncStorage(new HashSync(h))),
                 HashOf("market", h => SyncMarket(new HashSync(h))),
                 HashOf("commands", h =>
                 {
@@ -365,6 +368,7 @@ namespace Tycoon.Sim.World
                 case MoveBrokerageCash c: return ApplyMoveCash(person, c, out message);
                 case SetMargin c: return ApplyMargin(person, c, out message);
                 case FirmCommand c: return ApplyToFirm(person, c, out message);
+                case StorageCommand c: return ApplyToStorage(person, c, out message);
                 default:
                     message = "This version of the game does not know that action.";
                     return CommandCode.UnknownCommand;

@@ -55,6 +55,10 @@ namespace Tycoon.Sim.World
                 case "cancel_order": return new CancelOrder(0);
                 case "move_brokerage_cash": return new MoveBrokerageCash(default, false);
                 case "set_margin": return new SetMargin(false);
+                case "buy_goods": return new BuyGoods("", "", 0);
+                case "sell_goods": return new SellGoods("", "", 0);
+                case "send_goods": return new SendGoods("", "", "", "", 0);
+                case "order_materials": return new OrderMaterials(0, "", "", "", 0);
                 case "buy_firm": return new BuyFirm(0, default);
                 case "set_firm_plan": return new SetFirmPlan(0, FirmPlan.Usual, false);
                 case "set_firm_boss": return new SetFirmBoss(0, 0, 0);

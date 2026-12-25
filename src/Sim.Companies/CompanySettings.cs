@@ -50,6 +50,9 @@ namespace Tycoon.Sim.Companies
 
         /// <summary>The goods it makes, as shares of its sales.</summary>
         public List<GoodUse> Makes { get; } = new List<GoodUse>();
+
+        /// <summary>The ways it carries goods at the going price, as shares of its sales. The number after the last way is storage.</summary>
+        public List<GoodUse> Carries { get; } = new List<GoodUse>();
         public Fix Wages;
         public Fix Research;
         public Fix Selling;
