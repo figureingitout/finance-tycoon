@@ -86,6 +86,7 @@ namespace Tycoon.Content
             foreach (RegionSettings region in goods.Regions)
             {
                 banks.Regions.Add(region.Name);
+                banks.RegionIds.Add(region.Id);
                 banks.RegionShares.Add(region.Buyers);
             }
             banks.Fronts.AddRange(launches.Fronts);

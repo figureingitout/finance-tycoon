@@ -15,8 +15,8 @@ namespace Tycoon.Sim.Banks
         public Fix TrustTarget(Bank bank)
         {
             Money capital = CountedCapital(bank);
-            Fix trust = Fix.One, needed = Rules.Lowest + Rules.Buffer, seen = Ratio(capital + Money.Min(Money.Zero, BondGain(bank)), RiskAssets(bank));
-            if (seen < needed) trust -= (needed - Fix.Max(Fix.Zero, seen)) / needed * Fix.Ratio(9, 10);
+            Fix trust = Fix.One, needed = Rules.Lowest + Rules.Buffer, seen = Ratio(capital + Money.Min(Money.Zero, BondGain(bank)) * Fix.Ratio(40, 100), RiskAssets(bank));
+            if (seen < needed) trust -= (needed - Fix.Max(Fix.Zero, seen)) / needed * Fix.Ratio(75, 100);
             Money lost = -bank.LastYear(report => report.Profit) - bank.Current.BeforeTax;
             if (lost > Money.Zero && capital > Money.Zero) trust -= Fix.Min(Fix.Ratio(25, 100), Ratio(lost, capital));
             if (bank.Uninsured > Money.Zero)
@@ -28,7 +28,7 @@ namespace Tycoon.Sim.Banks
             // Worry about banks in general hits the weaker ones harder.
             trust -= Worry * (Fix.Ratio(25, 100) + (Fix.One - Fix.Max(Fix.Zero, trust)));
             trust -= bank.Stage == BankStage.Sound ? Fix.Zero : Fix.Ratio(3 + 4 * (int)bank.Stage, 100);
-            trust -= Fix.Min(Fix.Ratio(30, 100), bank.Leaving * Fix.FromInt(2));
+            trust -= Fix.Min(Fix.Ratio(20, 100), bank.Leaving);
             return Fix.Clamp(trust, Fix.Zero, Fix.One);
         }
 
@@ -63,7 +63,7 @@ namespace Tycoon.Sim.Banks
             if (bank.Trust < RunBelow)
             {
                 Fix fear = (RunBelow - bank.Trust) / RunBelow, speed = fear * fear * MostADay;
-                insured = Money.Min(insured, -(bank.Insured * (speed * Fix.Ratio(1, 10))));
+                insured = Money.Min(insured, -(bank.Insured * (speed * Fix.Ratio(1, 30))));
                 uninsured = Money.Min(uninsured, -(bank.Uninsured * speed));
             }
             bank.Insured += insured;

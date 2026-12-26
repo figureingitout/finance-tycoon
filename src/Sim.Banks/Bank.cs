@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Ledger;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tycoon.Tests")]
+
 namespace Tycoon.Sim.Banks
 {
     /// <summary>What the Central Bank has done about a bank, from nothing to taking it over.</summary>

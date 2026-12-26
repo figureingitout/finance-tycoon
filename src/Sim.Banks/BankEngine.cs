@@ -145,14 +145,22 @@ namespace Tycoon.Sim.Banks
         public Money CountedCapital(Bank bank) => CapitalOf(bank) - NotCounted(bank);
 
         /// <summary>Assets, each counted by how risky it is.</summary>
-        public Money RiskAssets(Bank bank)
+        public Money RiskAssets(Bank bank) => Money.Max(Weighted(bank), AssetsOf(bank) * LeastWeight);
+
+        /// <summary>The same without the floor under a bank that holds mostly safe things.</summary>
+        private Money Weighted(Bank bank)
         {
             Money total = bank.OwnerLoans * _settings.OwnerWeight + bank.Property + LentToBanks(bank) * BankWeight;
             foreach (LoanTerms terms in _settings.Loans) total += bank.Of(terms.Kind).Balance * terms.Weight;
-            return Money.Max(total, AssetsOf(bank) * LeastWeight);
+            return total;
         }
 
-        private static Fix Ratio(Money part, Money whole) => whole <= Money.Zero ? NoRisk : Fix.Clamp(Fix.Ratio(part.Cents, whole.Cents), -NoRisk, NoRisk);
+        /// <summary>A part of a whole, from -10 to 10. Without a whole it is 10.</summary>
+        private static Fix Ratio(Money part, Money whole)
+        {
+            if (whole <= Money.Zero || part.Cents / whole.Cents >= 10) return NoRisk;
+            return part.Cents / whole.Cents <= -10 ? -NoRisk : Fix.Ratio(part.Cents, whole.Cents);
+        }
 
         /// <summary>Capital against risk-weighted assets. The number that the Central Bank looks at.</summary>
         public Fix RatioOf(Bank bank) => Ratio(CountedCapital(bank), RiskAssets(bank));

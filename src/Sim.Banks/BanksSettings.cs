@@ -119,6 +119,7 @@ namespace Tycoon.Sim.Banks
         public List<string> Fronts { get; } = new List<string>();
         public List<string> Backs { get; } = new List<string>();
         public List<string> Regions { get; } = new List<string>();
+        public List<string> RegionIds { get; } = new List<string>();
         public List<Fix> RegionShares { get; } = new List<Fix>();
         public List<string> People { get; } = new List<string>();
 

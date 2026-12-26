@@ -161,7 +161,11 @@ namespace Tycoon.Sim.Banks
         }
 
         /// <summary>How many more risk-weighted assets the capital could carry.</summary>
-        private Money LoanRoom(Bank bank) => Money.Max(Money.Zero, CountedCapital(bank) * (Fix.One / (NeededBy(bank) + Room)) - RiskAssets(bank));
+        private Money LoanRoom(Bank bank)
+        {
+            Money carries = CountedCapital(bank) * (Fix.One / (NeededBy(bank) + Room));
+            return carries < RiskAssets(bank) ? Money.Zero : carries - Weighted(bank);
+        }
 
         // ---- Every quarter ---------------------------------------------------------------------------------------
 

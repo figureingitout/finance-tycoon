@@ -75,7 +75,7 @@ namespace Tycoon.Sim.Banks
             else if (stage < was && ratio < (stage == BankStage.Sound ? needed : Rules.Lowest) + Fix.Ratio(2, 1000)) stage = was; // So that it does not go back and forth every day.
             if (stage != was) Move(bank, stage, today);
             if (bank.Stage == BankStage.Managed && !bank.HeldByHand && today >= bank.RaiseBy) Resolve(bank, today, "nobody put new money in");
-            else if (bank.Stage >= BankStage.Limited && bank.Owner == null) MaybeRaise(bank, today);
+            else if ((bank.Stage != BankStage.Sound || bank.WasRunning) && bank.Owner == null) MaybeRaise(bank, today);
         }
 
         private void Move(Bank bank, BankStage stage, GameDate today)
@@ -129,8 +129,9 @@ namespace Tycoon.Sim.Banks
         /// <summary>Families look for investors when their bank is in trouble. The worse it looks, the harder that is.</summary>
         private void MaybeRaise(Bank bank, GameDate today)
         {
-            if (!_rng.Chance(Fix.Ratio(2, 100) * bank.Trust)) return;
+            if (!_rng.Chance(Fix.Ratio(3, 100) * bank.Trust)) return;
             Money missing = MissingFor(bank, NeededBy(bank) + Fix.Ratio(15, 1000));
+            if (missing <= Money.Zero) return;
             Take(bank, missing);
             bank.Current.PaidIn += missing;
             bank.Note(today, "Investors put in " + missing + ".");

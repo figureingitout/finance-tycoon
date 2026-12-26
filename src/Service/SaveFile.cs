@@ -166,16 +166,21 @@ namespace Tycoon.Service
         internal GameWorld Restore(EraPack pack)
         {
             if (pack.Id != Header.EraId) throw new InvalidDataException("This save needs the era " + Header.EraName + ".");
+            return Restore(pack.Settings);
+        }
+
+        internal GameWorld Restore(WorldSettings settings)
+        {
             return Guard(() =>
             {
                 var rules = new RunRules();
                 rules.Sync(new JsonStateReader((JObject)CommandLog.Need(_body, "rules")));
-                GameWorld world = GameWorld.Load(CommandLog.FromHex(CommandLog.Need(_body, "seed")), pack.Settings, rules,
+                GameWorld world = GameWorld.Load(CommandLog.FromHex(CommandLog.Need(_body, "seed")), settings, rules,
                     new JsonStateReader((JObject)CommandLog.Need(_body, "state")), CommandLog.Read((JArray)CommandLog.Need(_body, "log")));
 
                 // The fingerprint only compares within one version, because it covers the version numbers too.
                 bool sameVersion = (int)CommandLog.Need(_body, "engine_version") == GameWorld.EngineVersion
-                    && (string)CommandLog.Need(_body, "content_version")! == pack.Version;
+                    && (string)CommandLog.Need(_body, "content_version")! == settings.ContentVersion;
                 if (sameVersion && world.StateHash() != CommandLog.FromHex(CommandLog.Need(_body, "state_hash")))
                     throw new InvalidDataException("the loaded game does not match its fingerprint.");
                 if (world.LedgerSum() != Money.Zero) throw new InvalidDataException("the money in it does not add up.");

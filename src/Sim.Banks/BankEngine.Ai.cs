@@ -105,7 +105,7 @@ namespace Tycoon.Sim.Banks
         }
 
         /// <summary>Capital that this bank likes to have above what it needs.</summary>
-        private static Fix Cushion(Bank bank) => Fix.Ratio(38, 1000) - bank.Appetite * Fix.Ratio(20, 1000);
+        private static Fix Cushion(Bank bank) => Fix.Ratio(38, 1000) - bank.Appetite * Fix.Ratio(29, 1000);
 
         /// <summary>The plan that suits the people who run it. Bold ones lend more, to weaker borrowers, and keep less in cash.</summary>
         private BankPlan Temper(Bank bank)
@@ -192,13 +192,14 @@ namespace Tycoon.Sim.Banks
                 foreach (Bank bank in _banks) if (bank.Owner == null && !bank.IsListed && bank.Size == size) there++;
                 if (there >= size.Count || !_rng.Chance(Fix.Ratio(1, 10))) continue;
                 Bank made = NewFamilyBank(size, today);
-                Money capital = size.Capital * (_macro.PriceLevel * Between(130, 260));
+                Money capital = size.Capital * (Scale * Between(150, 300));
                 Take(made, capital);
                 made.Current.PaidIn = capital;
                 made.Plan = Temper(made);
                 made.Automatic = true;
-                int branches = Math.Max(1, size.FewestBranches / 2);
-                Money price = Money.Min(BranchPriceFor(size) * Fix.FromInt(branches), capital * Fix.Ratio(30, 100));
+                int branches = size.FewestBranches;
+                Money price = Money.Min(BranchPriceFor(size) * Fix.FromInt(branches), capital * Fix.Ratio(50, 100));
+                made.Known = Half; // Its founders come from other banks and bring customers along.
                 Give(made, price);
                 made.Property = price;
                 made.Branches = branches;

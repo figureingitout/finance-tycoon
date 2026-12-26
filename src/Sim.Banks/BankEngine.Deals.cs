@@ -84,10 +84,10 @@ namespace Tycoon.Sim.Banks
         /// <summary>How much more capital than usual someone must show. A past with fines, failed banks or unpaid debts can be made up for with money.</summary>
         public static Fix FitFactor(int points) => Fix.One + Fix.Ratio(Math.Min(points, 8), 4);
 
-        public Money CapitalFor(BankSize size, int points) => size.Capital * (_macro.PriceLevel * FitFactor(points));
-        public Money SetupFor(BankSize size) => size.Setup * _macro.PriceLevel;
-        public Money FeeFor(BankSize size) => size.Fee * _macro.PriceLevel;
-        public Money BranchPriceFor(BankSize size) => size.BranchPrice * _macro.PriceLevel;
+        public Money CapitalFor(BankSize size, int points) => size.Capital * (Scale * FitFactor(points));
+        public Money SetupFor(BankSize size) => size.Setup * Scale;
+        public Money FeeFor(BankSize size) => size.Fee * Scale;
+        public Money BranchPriceFor(BankSize size) => size.BranchPrice * Scale;
 
         /// <summary>What a buyer must still have after paying, if their past calls for it.</summary>
         public Money CushionFor(Bank bank, int points) => Money.Max(Money.Zero, CapitalOf(bank)) * (FitFactor(points) - Fix.One) + (bank.Stage == BankStage.Sound ? Money.Zero : MissingFor(bank, NeededBy(bank)));
@@ -346,11 +346,11 @@ namespace Tycoon.Sim.Banks
         public List<BankManagerOffer> ManagersFor(Bank bank)
         {
             var offers = new List<BankManagerOffer>();
-            for (int i = 0; i < ManagerWords.Length; i++) offers.Add(new BankManagerOffer(i + 1, ManagerWords[i], Fix.Ratio(ManagerSkills[i], 100), bank.Size.ManagerPay * (_macro.PriceLevel * Fix.Ratio(ManagerPrices[i], 100))));
+            for (int i = 0; i < ManagerWords.Length; i++) offers.Add(new BankManagerOffer(i + 1, ManagerWords[i], Fix.Ratio(ManagerSkills[i], 100), bank.Size.ManagerPay * (Scale * Fix.Ratio(ManagerPrices[i], 100))));
             return offers;
         }
 
-        public Money ManagerPay(Bank bank) => bank.RunByOwner ? Money.Zero : bank.Size.ManagerPay * (_macro.PriceLevel * Fix.Ratio(ManagerPrices[Math.Max(1, bank.ManagerLevel) - 1], 100));
+        public Money ManagerPay(Bank bank) => bank.RunByOwner ? Money.Zero : bank.Size.ManagerPay * (Scale * Fix.Ratio(ManagerPrices[Math.Max(1, bank.ManagerLevel) - 1], 100));
 
         private void SetManager(Bank bank, int level)
         {
@@ -506,8 +506,13 @@ namespace Tycoon.Sim.Banks
         public Money MostToOwner(Bank bank)
         {
             if (bank.Stage != BankStage.Sound || bank.Emergency > Money.Zero || OwedToBanks(bank) > Money.Zero) return Money.Zero;
-            Money carries = CountedCapital(bank) * (Fix.One / NeededBy(bank)) - RiskAssets(bank);
-            return Money.Max(Money.Zero, Money.Min(carries * (Fix.One / _settings.OwnerWeight), Liquid(bank) - ReservesNeeded(bank)));
+            if (RatioOf(bank) < NeededBy(bank)) return Money.Zero;
+            Fix behind = Fix.One / NeededBy(bank), price = BondPrice(bank), cost = price < Fix.One ? Fix.One / price - Fix.One : Fix.Zero;
+            Money spare = CashOf(bank) - ReservesNeeded(bank), room = CountedCapital(bank) * behind - Weighted(bank);
+            Money most = room * (Fix.One / _settings.OwnerWeight);
+            // Past the cash that is there, bonds must be sold. Below what the books say, each sale costs capital too.
+            if (most > spare) most = Money.Max(spare, (room + spare * (cost * behind)) * (Fix.One / (_settings.OwnerWeight + cost * behind)));
+            return Money.Max(Money.Zero, Money.Min(most, Liquid(bank) - ReservesNeeded(bank)));
         }
 
         /// <summary>Capital that must stand behind a loan to the owner.</summary>

@@ -267,7 +267,7 @@ namespace Tycoon.Sim.World
             }
             BankOutcome outcome;
             if (command is ApplyForBank open)
-                outcome = _banks.ApplyToOpen(person.Actor, person.Cash, open.Size, HasGoods ? Goods.Settings.FindRegion(open.Region) : -1, open.Name, open.Capital, BankPointsOf(person), Today, out message);
+                outcome = _banks.ApplyToOpen(person.Actor, person.Cash, open.Size, _banks.Settings.RegionIds.IndexOf(open.Region), open.Name, open.Capital, BankPointsOf(person), Today, out message);
             else if (command is WithdrawBankApplication) outcome = _banks.TakeBack(person.Actor, out message);
             else
             {

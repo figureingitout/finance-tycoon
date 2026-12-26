@@ -64,6 +64,9 @@ namespace Tycoon.Sim.World
         /// <summary>Only the economy and people, for tests of a hundred years of life.</summary>
         public WorldSettings OnlyPeople() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax);
 
+        /// <summary>The economy, people and banks, for long tests of banks.</summary>
+        public WorldSettings OnlyBanks() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, banks: Banks);
+
         /// <summary>The same world without a stock market. Long tests of everything else run much faster on it.</summary>
         public WorldSettings WithoutMarket() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, Goods, Firms, map: Map, banks: Banks);
     }
