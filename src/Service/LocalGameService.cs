@@ -23,8 +23,8 @@ namespace Tycoon.Service
     /// </summary>
     public sealed class LocalGameService : IGameService, ITimeControl
     {
-        /// <summary>At normal speed a game day takes ten real seconds, so a game year takes about an hour.</summary>
-        public const int MillisecondsPerDay = 10_000;
+        /// <summary>At normal speed a game day takes fifteen real seconds, so a game year takes about an hour and a half. This only sets how fast time passes: prices move just as much in a game day at any speed.</summary>
+        public const int MillisecondsPerDay = 15_000;
 
         public const int LongestCatchUpDays = 7;
 

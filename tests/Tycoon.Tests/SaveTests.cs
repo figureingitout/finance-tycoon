@@ -331,7 +331,7 @@ public class SaveTests
         Assert.True(saver.Update(AutoSaver.ShortestGap));
         game.Speed = GameSpeed.Normal;
         int saves = 0;
-        for (int second = 0; second < 142; second++)
+        for (int second = 0; second < 213; second++)
         {
             game.Update(1_000);
             if (saver.Update(1_000)) saves++;
