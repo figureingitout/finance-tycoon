@@ -149,6 +149,9 @@ namespace Tycoon.Sim.Companies
     {
         /// <summary>The extra yearly return people want for owning shares instead of safe bonds.</summary>
         public Fix SharePremium;
+
+        /// <summary>What can happen to them over weeks, or null for nothing.</summary>
+        public StoriesSettings? Stories;
         public List<CompanySettings> Companies { get; } = new List<CompanySettings>();
     }
 }

@@ -87,6 +87,7 @@ namespace Tycoon.Screens
             string place = Routes.For(item.Topic, item.Company);
             if (item.Group == NewsGroup.Economy && item.Topic != NoticeTopic.Goods && item.Topic != NoticeTopic.Freight && item.Topic != NoticeTopic.Bank && item.Topic != NoticeTopic.Abroad) place = "economy";
             if (item.Group == NewsGroup.Companies && place.Length == 0) place = "launches";
+            if (item.Company == NewsItem.WholeMarket) place = "chart:";
             page.Add(key, new RowItem
             {
                 Icon = item.Kind == NoticeKind.Urgent ? "alert" : Routes.Icon(item.Topic, item.Group), Title = item.Text, Detail = item.Date.Words,

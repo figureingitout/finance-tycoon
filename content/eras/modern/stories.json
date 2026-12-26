@@ -1,0 +1,785 @@
+{
+  "stories_per_year": 1.25,
+  "takeovers_per_year": 0.055,
+  "talk_is_right": 0.53,
+  "crowd_trusts_talk": 0.61,
+  "report_is_right": 0.83,
+  "crowd_trusts_report": 0.75,
+  "strong_ends_well": 0.1,
+  "crowd_sees_strong": 0.08,
+  "weak_ends_badly": 0.12,
+  "crowd_sees_weak": 0.03,
+  "stories": [
+    {
+      "id": "court",
+      "title": "Court case",
+      "weight": 1.0,
+      "first": -0.025,
+      "swing": 0.15,
+      "good_chance": 0.5,
+      "effect": "outlook",
+      "beats": [
+        2,
+        3
+      ],
+      "days": [
+        6,
+        16
+      ],
+      "next": "The judge rules",
+      "start": [
+        "A former partner takes {0} to court and wants a large part of its profit",
+        "Thousands of customers take {0} to court together",
+        "A competitor takes {0} to court over an invention it says is its own"
+      ],
+      "good_talk": [
+        "People outside the courtroom say the case against {0} is falling apart",
+        "A lawyer who is not part of the case expects {0} to win",
+        "A rumor says the other side wants to settle with {0} for very little"
+      ],
+      "good_report": [
+        "The judge throws out the main claim against {0}",
+        "A witness against {0} takes back what they said under oath",
+        "Court papers show that the other side knew {0} had done nothing wrong"
+      ],
+      "bad_talk": [
+        "A rumor says {0}'s own lawyers are worried",
+        "People in the courtroom say {0}'s boss made a poor witness",
+        "An unnamed source says {0} is setting money aside for a defeat"
+      ],
+      "bad_report": [
+        "The judge allows letters that look bad for {0}",
+        "{0}'s own records support the other side, court papers show",
+        "Two former managers testify against {0}"
+      ],
+      "good_end": [
+        "{0} wins its court case. The judge finds it did nothing wrong",
+        "The case against {0} is thrown out"
+      ],
+      "bad_end": [
+        "{0} loses its court case and must change how it does business",
+        "The judge rules against {0} on every point"
+      ]
+    },
+    {
+      "id": "books",
+      "title": "Doubts about the books",
+      "weight": 0.8,
+      "first": -0.06,
+      "swing": 0.22,
+      "good_chance": 0.5,
+      "effect": "outlook",
+      "beats": [
+        2,
+        3
+      ],
+      "days": [
+        6,
+        16
+      ],
+      "next": "Outside accountants report",
+      "start": [
+        "A research firm that bets on falling prices says {0} makes its profit look better than it is",
+        "A former bookkeeper says {0} hides costs. The company calls it nonsense",
+        "{0} puts off a filing and does not say why. Outside accountants are called in"
+      ],
+      "good_talk": [
+        "People who know {0} well say the claims come from an angry former employee",
+        "A popular investor posts that the doubts about {0} are overblown",
+        "A rumor says the accountants at {0} have found nothing so far"
+      ],
+      "good_report": [
+        "{0}'s largest customers confirm every sale the accountants asked about",
+        "The bank confirms that all of {0}'s cash is really there",
+        "{0}'s boss buys a large number of its shares with their own money, a filing shows"
+      ],
+      "bad_talk": [
+        "Somebody online says {0} is shredding papers at night",
+        "A rumor says {0}'s head of finance has not been seen for days",
+        "Traders whisper that a large fund is getting out of {0}"
+      ],
+      "bad_report": [
+        "{0}'s head of finance resigns in the middle of the investigation",
+        "The accountants ask for more time and more of {0}'s records",
+        "A filing shows that {0} sold goods to a company it owns itself"
+      ],
+      "good_end": [
+        "Outside accountants clear {0}. The books were right all along",
+        "The investigation of {0} ends without finding anything wrong"
+      ],
+      "bad_end": [
+        "Accountants find that {0} earned less than it said for years",
+        "{0} admits that its books were wrong and changes past results"
+      ]
+    },
+    {
+      "id": "product",
+      "title": "A new product",
+      "weight": 1.3,
+      "first": 0.03,
+      "swing": 0.16,
+      "good_chance": 0.5,
+      "effect": "growth",
+      "beats": [
+        2,
+        3
+      ],
+      "days": [
+        6,
+        16
+      ],
+      "sectors": [
+        "technology",
+        "communication",
+        "consumer_discretionary",
+        "consumer_staples",
+        "health_care",
+        "industrials"
+      ],
+      "min_research": 0.01,
+      "next": "The product goes on sale",
+      "start": [
+        "{0} says it will show something completely new soon",
+        "Pictures of an unannounced product from {0} leak",
+        "{0} promises its most important new product in ten years"
+      ],
+      "good_talk": [
+        "People who say they tried it call {0}'s new product amazing",
+        "A rumor says shops are fighting over {0}'s new product",
+        "Fans are already lining up for {0}'s new product, posts say"
+      ],
+      "good_report": [
+        "Orders for {0}'s new product are twice what it planned, a filing shows",
+        "{0} hires a second factory to make enough of its new product",
+        "Independent testers give {0}'s new product top marks"
+      ],
+      "bad_talk": [
+        "A blurry video seems to show {0}'s new product breaking",
+        "Somebody who says they work there calls {0}'s new product a mess",
+        "A rumor says {0} will put off its new product"
+      ],
+      "bad_report": [
+        "{0} confirms that its new product will come later and cost more",
+        "Independent testers find serious faults in {0}'s new product",
+        "Two large store chains cancel their orders of {0}'s new product"
+      ],
+      "good_end": [
+        "{0}'s new product sells out on its first day",
+        "{0}'s new product is a hit, and stores ask for more"
+      ],
+      "bad_end": [
+        "{0}'s new product stays on the shelves",
+        "Hardly anybody wants {0}'s new product, and prices are cut within days"
+      ]
+    },
+    {
+      "id": "trial",
+      "title": "A test of a new medicine",
+      "weight": 2.5,
+      "first": 0.02,
+      "swing": 0.28,
+      "good_chance": 0.5,
+      "effect": "growth",
+      "beats": [
+        2,
+        3
+      ],
+      "days": [
+        8,
+        20
+      ],
+      "sectors": [
+        "health_care"
+      ],
+      "min_research": 0.15,
+      "next": "The results of the test come out",
+      "start": [
+        "{0} starts the last test of a new medicine on thousands of patients",
+        "{0} asks for permission to sell a new medicine. One large test must still show that it works",
+        "{0} begins the test that decides about its most important medicine"
+      ],
+      "good_talk": [
+        "A patient in {0}'s test posts about feeling much better",
+        "Doctors at a dinner are said to like what they see in {0}'s test",
+        "A rumor says {0} is already hiring people to sell its new medicine"
+      ],
+      "good_report": [
+        "Independent doctors look at the first numbers and tell {0} to go on without changes",
+        "The first group of patients in {0}'s test does clearly better, a medical journal reports",
+        "{0} may end its test early, because the medicine works so well"
+      ],
+      "bad_talk": [
+        "Somebody in {0}'s test complains online about side effects",
+        "A rumor says {0} is having trouble finding enough patients",
+        "A well-known trader bets against {0}'s new medicine and says so loudly"
+      ],
+      "bad_report": [
+        "{0} stops giving its new medicine to one group of patients for safety",
+        "A medical journal finds no difference between {0}'s medicine and an empty pill so far",
+        "Independent doctors ask {0} to change its test halfway"
+      ],
+      "good_end": [
+        "The new medicine from {0} works. Doctors can soon use it",
+        "{0}'s medicine passes its last test"
+      ],
+      "bad_end": [
+        "The new medicine from {0} does not work better than an empty pill",
+        "{0} gives up on its new medicine after a failed test"
+      ]
+    },
+    {
+      "id": "contest",
+      "title": "Two rivals, one contract",
+      "weight": 0.9,
+      "first": 0,
+      "swing": 0.13,
+      "good_chance": 0.5,
+      "effect": "sales",
+      "beats": [
+        2,
+        3
+      ],
+      "days": [
+        6,
+        16
+      ],
+      "rival": true,
+      "next": "The customer picks a winner",
+      "start": [
+        "{0} and {1} are the last two in the race for a huge contract",
+        "A huge order will go to either {0} or {1}",
+        "{0} and {1} both want the same very large customer"
+      ],
+      "good_talk": [
+        "A rumor says the customer liked {0}'s offer better than {1}'s",
+        "People close to the talks give {0} a small lead over {1}",
+        "Somebody saw the customer's boss having dinner with {0}"
+      ],
+      "good_report": [
+        "The customer asks {0} for a final contract to read, papers show",
+        "{1} admits that its offer is higher than {0}'s",
+        "The customer's own engineers recommend {0} over {1}, a report shows"
+      ],
+      "bad_talk": [
+        "A rumor says the customer liked {1}'s offer better than {0}'s",
+        "People close to the talks give {1} a small lead over {0}",
+        "The customer's boss had dinner with {1}, and not with {0}, somebody says"
+      ],
+      "bad_report": [
+        "The customer asks {1}, not {0}, for a final contract to read, papers show",
+        "{0} admits that its offer is higher than {1}'s",
+        "The customer's own engineers recommend {1} over {0}, a report shows"
+      ],
+      "good_end": [
+        "{0} beats {1} and wins the huge contract",
+        "The huge contract goes to {0}. {1} leaves with nothing"
+      ],
+      "bad_end": [
+        "{1} beats {0} and wins the huge contract",
+        "The huge contract goes to {1}. {0} leaves with nothing"
+      ]
+    },
+    {
+      "id": "boss",
+      "title": "The boss under fire",
+      "weight": 0.8,
+      "first": -0.02,
+      "swing": 0.13,
+      "good_chance": 0.5,
+      "effect": "outlook",
+      "beats": [
+        2,
+        3
+      ],
+      "days": [
+        6,
+        16
+      ],
+      "needs_board": true,
+      "next": "The board decides",
+      "start": [
+        "Large shareholders of {0} want its boss to go",
+        "{0}'s boss and its board disagree in public",
+        "Managers of {0} write a letter against their own boss"
+      ],
+      "good_talk": [
+        "A rumor says {0} already has a much-liked successor in mind",
+        "Workers at {0} say the mood is getting better",
+        "People close to {0} say the two sides are talking again"
+      ],
+      "good_report": [
+        "{0}'s three largest shareholders agree on a plan with the board, a filing shows",
+        "{0}'s board publishes a clear plan, and lenders welcome it",
+        "A widely respected manager joins {0}'s board"
+      ],
+      "bad_talk": [
+        "A rumor says {0}'s best people are looking for other jobs",
+        "Shouting is heard from {0}'s boardroom, a visitor says",
+        "People close to {0} say nobody wants the top job"
+      ],
+      "bad_report": [
+        "Two members of {0}'s board resign in protest",
+        "{0}'s head of finance leaves for a competitor",
+        "{0}'s largest shareholder sells a fifth of its shares, a filing shows"
+      ],
+      "good_end": [
+        "{0} ends the fight at the top with a popular new boss",
+        "{0}'s board and boss make peace, and the company moves on"
+      ],
+      "bad_end": [
+        "{0}'s boss quits, and there is nobody to take over",
+        "The fight at the top of {0} ends with half the board gone"
+      ]
+    },
+    {
+      "id": "strike",
+      "title": "Workers against managers",
+      "weight": 0.8,
+      "first": -0.025,
+      "swing": 0.12,
+      "good_chance": 0.5,
+      "effect": "outlook",
+      "beats": [
+        2,
+        3
+      ],
+      "days": [
+        6,
+        16
+      ],
+      "sectors": [
+        "consumer_discretionary",
+        "consumer_staples",
+        "health_care",
+        "industrials",
+        "materials",
+        "energy",
+        "utilities"
+      ],
+      "next": "The workers vote",
+      "start": [
+        "Workers at {0} want higher pay and threaten to stop work",
+        "{0} and its workers cannot agree on a new contract",
+        "Workers at {0} vote on a strike"
+      ],
+      "good_talk": [
+        "A rumor says {0} and its workers are close to a deal",
+        "People leaving the talks at {0} are smiling, a reporter says",
+        "Some workers at {0} say they would rather not strike"
+      ],
+      "good_report": [
+        "{0} and its workers agree on pay. Only the hours are still open",
+        "{0} makes a better offer, and the workers' leaders recommend it",
+        "Both sides at {0} ask the same trusted judge to settle the rest"
+      ],
+      "bad_talk": [
+        "Workers at {0} are said to be collecting money for a long strike",
+        "Somebody at {0} says the talks are going nowhere",
+        "A rumor says {0} is looking for people to replace its workers"
+      ],
+      "bad_report": [
+        "The talks at {0} break down, both sides confirm",
+        "Workers at two of {0}'s sites stop work for a day",
+        "Nine in ten workers at {0} vote to be ready for a strike"
+      ],
+      "good_end": [
+        "{0} and its workers sign a contract. Nobody will strike",
+        "The strike at {0} is off after a deal at the last minute"
+      ],
+      "bad_end": [
+        "Workers at {0} stop work for weeks. Orders go to competitors",
+        "{0} gives in after a long strike that cost it many customers"
+      ]
+    },
+    {
+      "id": "safety",
+      "title": "Is it safe?",
+      "weight": 0.8,
+      "first": -0.05,
+      "swing": 0.18,
+      "good_chance": 0.5,
+      "effect": "outlook",
+      "beats": [
+        2,
+        3
+      ],
+      "days": [
+        6,
+        16
+      ],
+      "sectors": [
+        "consumer_discretionary",
+        "consumer_staples",
+        "health_care",
+        "industrials",
+        "energy",
+        "utilities"
+      ],
+      "next": "The safety report comes out",
+      "start": [
+        "Several people got hurt with something {0} makes. Inspectors look into it",
+        "Customers complain that something from {0} is not safe",
+        "Inspectors visit {0} after a worrying accident"
+      ],
+      "good_talk": [
+        "A rumor says the accident had nothing to do with {0}",
+        "Regular customers defend {0} online",
+        "Somebody close to the inspectors says {0} has little to fear"
+      ],
+      "good_report": [
+        "Inspectors find that a part from another company was to blame, not {0}",
+        "An independent laboratory finds nothing wrong at {0}",
+        "Inspectors let {0} go on selling while they finish their work"
+      ],
+      "bad_talk": [
+        "More people post that they had the same trouble with {0}",
+        "A rumor says {0} knew about the problem",
+        "Somebody who used to work at {0} says corners were cut"
+      ],
+      "bad_report": [
+        "{0} was warned a year ago, its own letters show",
+        "Inspectors close one of {0}'s sites until further notice",
+        "A large customer stops buying from {0} until this is cleared up"
+      ],
+      "good_end": [
+        "Inspectors clear {0}. Its products are safe",
+        "The safety report finds no fault at {0}"
+      ],
+      "bad_end": [
+        "Inspectors blame {0}, which must take its products back",
+        "The safety report on {0} is damning, and customers stay away"
+      ]
+    },
+    {
+      "id": "breach",
+      "title": "Stolen data",
+      "weight": 0.8,
+      "first": -0.04,
+      "swing": 0.16,
+      "good_chance": 0.5,
+      "effect": "outlook",
+      "beats": [
+        2,
+        3
+      ],
+      "days": [
+        6,
+        16
+      ],
+      "sectors": [
+        "technology",
+        "communication",
+        "financials"
+      ],
+      "next": "The investigation ends",
+      "start": [
+        "Hackers say they broke into {0}",
+        "{0} shuts down some of its systems and gives no reason",
+        "Customer lists that seem to come from {0} are for sale online"
+      ],
+      "good_talk": [
+        "A rumor says the hackers at {0} only got old files",
+        "Somebody who looked at the stolen files doubts they are from {0}",
+        "{0}'s customers do not seem worried, a small survey says"
+      ],
+      "good_report": [
+        "Outside experts find that {0} stopped the attack in time",
+        "Police arrest the hackers who attacked {0} before they sold anything",
+        "{0} shows that no passwords or bank details were taken"
+      ],
+      "bad_talk": [
+        "Hackers post what they say are more files from {0}",
+        "A rumor says {0} did not lock its systems properly",
+        "Customers of {0} say they are getting strange messages"
+      ],
+      "bad_report": [
+        "Outside experts find that the hackers were inside {0} for months",
+        "A large customer leaves {0} over the stolen data",
+        "{0} admits that bank details of customers were taken"
+      ],
+      "good_end": [
+        "The investigation finds that almost nothing was stolen from {0}",
+        "{0} comes out of the hacking attack clean, and customers stay"
+      ],
+      "bad_end": [
+        "Millions of customers of {0} had their data stolen, the investigation finds",
+        "{0} failed to protect its customers' data, investigators say"
+      ]
+    },
+    {
+      "id": "investor",
+      "title": "A large investor wants change",
+      "weight": 0.9,
+      "first": 0.04,
+      "swing": 0.15,
+      "good_chance": 0.5,
+      "effect": "outlook",
+      "beats": [
+        2,
+        3
+      ],
+      "days": [
+        6,
+        16
+      ],
+      "needs_board": true,
+      "next": "Shareholders vote",
+      "start": [
+        "A large investor quietly bought a big part of {0} and wants to change it",
+        "An investor known for shaking up companies now owns part of {0}",
+        "A well-known fund buys into {0} and asks for two seats on its board"
+      ],
+      "good_talk": [
+        "A rumor says {0}'s board likes the investor's plan",
+        "Small shareholders of {0} cheer for the investor online",
+        "People close to {0} expect the board to give in"
+      ],
+      "good_report": [
+        "Two of {0}'s largest shareholders back the investor's plan, filings show",
+        "{0} offers the investor a seat on its board",
+        "{0} agrees to sell its weakest business, as the investor asked"
+      ],
+      "bad_talk": [
+        "A rumor says the investor is losing patience with {0}",
+        "People close to {0} say the board will fight to the end",
+        "Somebody says the investor in {0} is short of money"
+      ],
+      "bad_report": [
+        "{0}'s largest shareholder rejects the investor's plan, a filing shows",
+        "The investor sells a third of its shares in {0}, a filing shows",
+        "{0} changes its rules to keep the investor out"
+      ],
+      "good_end": [
+        "Shareholders of {0} vote for the investor's plan",
+        "{0} gives in and follows the investor's plan"
+      ],
+      "bad_end": [
+        "Shareholders of {0} vote against change, and the investor sells everything",
+        "The large investor gives up on {0} and leaves"
+      ]
+    },
+    {
+      "id": "abroad",
+      "title": "A big step abroad",
+      "weight": 1.0,
+      "first": 0.02,
+      "swing": 0.13,
+      "good_chance": 0.5,
+      "effect": "growth",
+      "beats": [
+        2,
+        3
+      ],
+      "days": [
+        6,
+        16
+      ],
+      "next": "The first numbers come in",
+      "start": [
+        "{0} opens in several new countries at once",
+        "{0} spends heavily to win customers abroad",
+        "{0} announces its biggest step abroad so far"
+      ],
+      "good_talk": [
+        "Travelers post pictures of long lines at {0} abroad",
+        "A rumor says {0} is ahead of its plan abroad",
+        "People in the trade say competitors abroad fear {0}"
+      ],
+      "good_report": [
+        "{0} signs up the largest customer in one of its new countries",
+        "{0} opens twice as many places abroad as planned, a filing shows",
+        "Official figures show {0} among the most popular newcomers abroad"
+      ],
+      "bad_talk": [
+        "Travelers say it is very quiet at {0} abroad",
+        "A rumor says {0} is spending far more abroad than planned",
+        "Somebody says {0} does not understand its new customers"
+      ],
+      "bad_report": [
+        "{0} closes a third of its new places abroad",
+        "{0} replaces the manager of its business abroad after a few weeks",
+        "A filing shows that {0} pays far more than planned for its step abroad"
+      ],
+      "good_end": [
+        "{0} is a success abroad and plans to go further",
+        "The step abroad pays off for {0} sooner than expected"
+      ],
+      "bad_end": [
+        "{0} leaves its new countries after heavy losses",
+        "The step abroad fails, and {0} comes home"
+      ]
+    },
+    {
+      "id": "cash",
+      "title": "Running low on money",
+      "weight": 1.6,
+      "first": -0.06,
+      "swing": 0.24,
+      "good_chance": 0.5,
+      "effect": "outlook",
+      "beats": [
+        2,
+        3
+      ],
+      "days": [
+        6,
+        16
+      ],
+      "only_weak": true,
+      "next": "The lenders decide",
+      "start": [
+        "{0} needs new loans soon, and lenders hesitate",
+        "{0} asks its lenders for more time",
+        "{0} hires advisers to help with its debts"
+      ],
+      "good_talk": [
+        "A rumor says a rich investor wants to help {0}",
+        "People close to {0} say the lenders are in a good mood",
+        "Suppliers say {0} still pays on time"
+      ],
+      "good_report": [
+        "{0}'s largest lender agrees to wait, a filing shows",
+        "{0} sells a building for more than expected and pays back part of its debt",
+        "A large bank says in writing that it will lend to {0}"
+      ],
+      "bad_talk": [
+        "A rumor says suppliers want {0} to pay in cash",
+        "Somebody at {0} says wages may come late",
+        "Traders whisper that a lender wants its money back from {0}"
+      ],
+      "bad_report": [
+        "One of {0}'s lenders goes to court to get its money",
+        "{0} admits that it has cash for only a few more months",
+        "Two suppliers stop sending goods to {0} until it pays"
+      ],
+      "good_end": [
+        "{0} gets its new loans and can breathe again",
+        "Lenders give {0} five more years"
+      ],
+      "bad_end": [
+        "Lenders help {0} only at a very high price",
+        "{0} must sell its best business to pay its lenders"
+      ]
+    },
+    {
+      "id": "find",
+      "title": "A big find",
+      "weight": 3.0,
+      "first": 0.04,
+      "swing": 0.18,
+      "good_chance": 0.5,
+      "effect": "growth",
+      "beats": [
+        2,
+        3
+      ],
+      "days": [
+        6,
+        16
+      ],
+      "sectors": [
+        "energy",
+        "materials"
+      ],
+      "next": "The drilling report comes out",
+      "start": [
+        "{0} may have found something large underground",
+        "{0} starts to drill at a promising place",
+        "Early samples from {0} look unusually rich"
+      ],
+      "good_talk": [
+        "A rumor says the workers at {0}'s site are celebrating",
+        "Somebody near {0}'s site saw more equipment arrive",
+        "People in the trade call {0}'s site the best in years"
+      ],
+      "good_report": [
+        "A laboratory confirms rich samples from {0}'s second hole",
+        "A large competitor offers to buy half of {0}'s site",
+        "{0} orders equipment for a full site, a filing shows"
+      ],
+      "bad_talk": [
+        "A rumor says {0}'s drill hit nothing but rock",
+        "Somebody says {0}'s best samples were picked by hand",
+        "Workers are said to be leaving {0}'s site"
+      ],
+      "bad_report": [
+        "A laboratory finds little of value in {0}'s second hole",
+        "{0}'s partner pulls out of the site, a filing shows",
+        "Water floods {0}'s site and stops the drilling"
+      ],
+      "good_end": [
+        "{0}'s find is real, and it is a large one",
+        "The drilling report confirms years of new supply for {0}"
+      ],
+      "bad_end": [
+        "{0}'s find turns out to be worthless",
+        "There is far too little underground to pay for {0}'s site"
+      ]
+    },
+    {
+      "id": "takeover",
+      "title": "A takeover fight",
+      "weight": 0.0,
+      "first": 0.12,
+      "swing": 0.36,
+      "good_chance": 0.45,
+      "effect": "deal",
+      "beats": [
+        2,
+        3
+      ],
+      "days": [
+        6,
+        16
+      ],
+      "rival": true,
+      "next": "The talks end",
+      "start": [
+        "A rumor says somebody wants to buy all of {0}",
+        "{0} is said to be for sale",
+        "{1} is said to be looking closely at {0}"
+      ],
+      "good_talk": [
+        "A rumor says {1} is not the only one who wants {0}",
+        "Cars of {1}'s managers are seen at {0}'s head office",
+        "People close to {0} say the price is going up"
+      ],
+      "good_report": [
+        "{0} confirms that it is talking with {1}",
+        "A second buyer makes an offer for {0}, and {1} says it will pay more",
+        "{1} arranges a large loan to pay for {0}, a filing shows"
+      ],
+      "bad_talk": [
+        "A rumor says {0}'s founders do not want to sell",
+        "People close to {1} say {0} costs too much",
+        "The talks about {0} are said to be going slowly"
+      ],
+      "bad_report": [
+        "{0}'s board turns down {1}'s first offer",
+        "{1}'s largest shareholder is against buying {0}, a filing shows",
+        "A second buyer for {0} looks at the books and walks away"
+      ],
+      "good_end": [
+        "{0} says yes to {1}"
+      ],
+      "bad_end": [
+        "{1} walks away, and {0} stays on its own",
+        "The talks about {0} end without a deal"
+      ]
+    }
+  ],
+  "craze_begins": [
+    "A video about {0} goes around the world. The price jumps",
+    "Small investors rush into {0}. The price jumps",
+    "Everyone is talking about {0}. The price jumps",
+    "A celebrity praises {0} by mistake, and the price jumps anyway",
+    "Online forums dare each other to buy {0}. The price jumps",
+    "People who bet against {0} must buy its shares back in a hurry. The price jumps"
+  ],
+  "craze_ends": [
+    "The craze around {0} is over. The price dives",
+    "The crowd leaves {0} for the next big thing. The price dives",
+    "Early buyers of {0} take their money and run. The price dives",
+    "Somebody sells a huge number of {0} shares, and everyone follows. The price dives"
+  ]
+}

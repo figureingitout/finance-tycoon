@@ -105,6 +105,15 @@ namespace Tycoon.Sim.Companies
         /// <summary>True while a craze is climbing.</summary>
         public bool IsHot => HeatSpeed > Fix.Zero;
 
+        /// <summary>The craze, and what people think of the company, as they stood at the last close.</summary>
+        internal Fix CloseHeat, CloseFeeling;
+
+        /// <summary>What has been going on around the company over the last weeks, or null. An old one stays until the next begins.</summary>
+        public Story? Story { get; internal set; }
+
+        /// <summary>The last day it was in the news.</summary>
+        public GameDate LastNews { get; set; }
+
         /// <summary>Makes the worked-out value match the price on the first day. Never changes after that.</summary>
         internal Fix StartFactor = Fix.One;
 
@@ -232,6 +241,13 @@ namespace Tycoon.Sim.Companies
             PriceDays = s.Value("price_days", PriceDays);
             Heat = s.Value("heat", Heat);
             HeatSpeed = s.Value("heat_speed", HeatSpeed);
+            CloseHeat = s.Value("close_heat", CloseHeat);
+            CloseFeeling = s.Value("close_feeling", CloseFeeling);
+            LastNews = s.Value("last_news", LastNews);
+            var story = new List<Story>();
+            if (Story != null) story.Add(Story);
+            s.List("story", story, Story.Sync);
+            Story = story.Count == 0 ? null : story[0];
             StartFactor = s.Value("start_factor", StartFactor);
             StartRevenue = s.Value("start_revenue", StartRevenue);
             WorkingCapital = s.Value("working_capital", WorkingCapital);
@@ -287,11 +303,8 @@ namespace Tycoon.Sim.Companies
     {
         /// <summary>Quarterly results. The size is profit compared with what analysts expected.</summary>
         Results = 1,
-        NewProduct = 2,
-        BigCustomer = 3,
-        CostsChange = 4,
-        CourtCase = 5,
-        NewBoss = 6,
+
+        // 2 to 6 were short news without a story, up to version 0.12.
 
         /// <summary>Each share became several. The size is how many.</summary>
         Split = 7,
@@ -356,6 +369,12 @@ namespace Tycoon.Sim.Companies
 
         /// <summary>Something went very wrong and costs a lot at once. The text says what. The size is what it takes off a share's worth.</summary>
         Disaster = 28,
+
+        /// <summary>A story begins, goes on or ends. The text says it. The size is what it does to a share's worth.</summary>
+        Story = 29,
+
+        /// <summary>A share moved far on a day without news about it. The text says why. The size is the move.</summary>
+        Moved = 30,
     }
 
     public readonly struct CompanyNews

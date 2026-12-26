@@ -91,15 +91,31 @@ namespace Tycoon.Cli
 
             /// <summary>Buys the shares of every company in bankruptcy court or under rescue, and holds them for four months.</summary>
             Court = 23,
+
+            /// <summary>Trades in the direction of every headline of a story, for two weeks.</summary>
+            Headlines = 24,
+
+            /// <summary>Does the opposite of every headline, for two weeks.</summary>
+            AgainstHeadlines = 25,
+
+            /// <summary>Buys every company that somebody may want to buy, and keeps it until the talks end.</summary>
+            Takeovers = 26,
+
+            /// <summary>Believes what is on paper and bets against loose talk, until the story ends. The careful reader.</summary>
+            Reader = 27,
+
+            /// <summary>Buys each share that has a story and keeps it to the end, whatever the story is.</summary>
+            EveryStory = 28,
         }
 
         private sealed record Game(Trick Trick, double YearlyReturn, double Index, double IndexSwing, double WorstFall, double StockSwing, double Gap,
             double Volume, double Echo, double PriceToProfit, int Splits, bool Sound);
 
-        public static int Run(EraPack pack, int seeds, int years)
+        public static int Run(EraPack pack, int seeds, int years, int from = 0)
         {
             var timer = Stopwatch.StartNew();
             Trick[] tricks = Enum.GetValues<Trick>();
+            if (from > 0) tricks = tricks.Where(t => t is Trick.None or Trick.Hold || (int)t >= from).ToArray();
             var games = new Game[seeds * tricks.Length];
             Parallel.For(0, games.Length, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
                 i => games[i] = Play(pack, (ulong)(i / tricks.Length) + 1, tricks[i % tricks.Length], years));
@@ -140,7 +156,8 @@ namespace Tycoon.Cli
                 // Buying slumps is known to win by 6% to 9% a year, as patient bargain hunting should. It must not grow into more.
                 // Owning all the wild shares wins by about 10%, for six times the swings of the market.
                 // The triple fund won by 1.7% a year over 24 worlds, anywhere from -14% to +47%, so a few worlds can look much better.
-                double most = trick is Trick.Slumps or Trick.TripleTrend ? 0.12 : trick == Trick.WildMix ? 0.16 : 0.05;
+                // A careful reader of the news should do a little better than somebody who only waits.
+                double most = trick == Trick.Reader ? 0.10 : trick is Trick.Slumps or Trick.TripleTrend ? 0.12 : trick == Trick.WildMix ? 0.16 : 0.05;
                 checks.Add(($"{trick} does not beat holding by more than {most:P0} a year", Mean(games, trick) < hold + most));
             }
             foreach ((string name, bool passed) in checks) Console.WriteLine((passed ? "PASS  " : "FAIL  ") + name);
@@ -223,7 +240,7 @@ namespace Tycoon.Cli
                 if (trick == Trick.None) return;
                 world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, _start));
                 Do(new OpenBrokerage(_start));
-                if (trick is Trick.HoldBorrowed or Trick.Results or Trick.RateNews or Trick.Joins or Trick.ShortDaily or Trick.ShortWeakest) Do(new SetMargin(true));
+                if (trick is Trick.HoldBorrowed or Trick.Results or Trick.RateNews or Trick.Joins or Trick.ShortDaily or Trick.ShortWeakest or Trick.Headlines or Trick.AgainstHeadlines or Trick.Reader) Do(new SetMargin(true));
             }
 
             private BrokerAccount Mine => _world.PlayerBroker!;
@@ -268,6 +285,7 @@ namespace Tycoon.Cli
                     }
                     if (_trick == Trick.Joins && item.Kind == GameEventKind.CompanyNews && item.Company.Kind is CompanyNewsKind.JoinedFund or CompanyNewsKind.LeftFund)
                         _moves[item.Company.Listing] = item.Company.Kind == CompanyNewsKind.JoinedFund ? TradeSide.Buy : TradeSide.Short;
+                    if (_trick >= Trick.Headlines && item.Kind == GameEventKind.CompanyNews && item.Company.Kind is CompanyNewsKind.Story or CompanyNewsKind.BeingBought) Read(item.Company);
                     if (_trick != Trick.Results || item.Kind != GameEventKind.CompanyNews || item.Company.Kind != CompanyNewsKind.Results) continue;
                     double size = (double)item.Company.Size.ToDecimal();
                     if (Math.Abs(size) < 0.03) continue;
@@ -292,6 +310,20 @@ namespace Tycoon.Cli
                             if (Trade(hot, TradeSide.Buy, SharesFor(hot, Equity / 4))) _until[hot] = _world.Today.DayNumber + 14;
                         }
                         _wanted.Clear();
+                        break;
+                    case Trick.Headlines:
+                    case Trick.AgainstHeadlines:
+                    case Trick.Takeovers:
+                    case Trick.Reader:
+                    case Trick.EveryStory:
+                        if (hour != 9) break;
+                        CloseDue();
+                        foreach ((int company, TradeSide side) in _moves)
+                        {
+                            if (_world.Broker.SharesOf(Mine, company) != 0) Close(company);
+                            if (_world.IsListed(company) && Trade(company, side, SharesFor(company, Equity / 8))) _until[company] = _world.Today.DayNumber + (_trick is Trick.Headlines or Trick.AgainstHeadlines ? 14 : 150);
+                        }
+                        _moves.Clear();
                         break;
                     case Trick.WildMix:
                         if (hour == 11 && _world.Today.Month != _month) BalanceWild();
@@ -411,6 +443,34 @@ namespace Tycoon.Cli
                         bool buying = _world.Today.DayNumber / 7 % 3 == 0;
                         if (buying) Trade(Target, TradeSide.Buy, Math.Min(Listings[Target].NormalVolume, SharesFor(Target, _world.Broker.BuyingPower(Mine).Cents / 104.0)));
                         else Trade(Target, TradeSide.Sell, Math.Min(Listings[Target].NormalVolume / 2, _world.Broker.SharesOf(Mine, Target)));
+                        break;
+                }
+            }
+
+            /// <summary>Decides what to do about one headline of a story. Orders go out at nine.</summary>
+            private void Read(CompanyNews news)
+            {
+                int at = news.Listing;
+                Story? story = _world.Companies.At(at)?.Story;
+                if (story == null) return;
+                StorySettings kind = _world.Companies.StoryKind(story.Kind)!;
+                if (story.IsOver)
+                {
+                    _moves.Remove(at);
+                    if (_until.ContainsKey(at) && _trick is Trick.Takeovers or Trick.Reader or Trick.EveryStory) _until[at] = 0;
+                    if (news.Kind == CompanyNewsKind.BeingBought || _trick is Trick.Takeovers or Trick.Reader or Trick.EveryStory) return;
+                }
+                bool good = news.Size > Fix.Zero;
+                switch (_trick)
+                {
+                    case Trick.Headlines: _moves[at] = good ? TradeSide.Buy : TradeSide.Short; break;
+                    case Trick.AgainstHeadlines: _moves[at] = good ? TradeSide.Short : TradeSide.Buy; break;
+                    case Trick.Takeovers when kind.Effect == StoryEffect.Deal && story.Lines.Count == 1: _moves[at] = TradeSide.Buy; break;
+                    case Trick.EveryStory when story.Lines.Count == 1: _moves[at] = TradeSide.Buy; break;
+                    case Trick.Reader when story.Lines.Count > 1:
+                        string other = story.Rival < 0 ? "" : _world.NameOf(story.Rival), name = _world.NameOf(at);
+                        bool report = kind.GoodReport.Concat(kind.BadReport).Any(text => text.Replace("{0}", name).Replace("{1}", other).Replace("s's ", "s' ") == news.Text);
+                        _moves[at] = good == report ? TradeSide.Buy : TradeSide.Short;
                         break;
                 }
             }

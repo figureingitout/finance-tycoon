@@ -12,9 +12,6 @@ namespace Tycoon.Sim.World
     {
         private const int DaysToEnd = 7, DaysToPay = 28;
 
-        /// <summary>How often a small company is bought in a year.</summary>
-        private static readonly Fix BuyoutsPerYear = Fix.Ratio(25, 1000);
-
         private Rng _deals = null!;
 
         private void OpenDeals()
@@ -38,27 +35,24 @@ namespace Tycoon.Sim.World
 
         private bool PlayerHolds(int listing) => PlayerBroker != null && Broker.SharesOf(PlayerBroker, listing) != 0;
 
-        /// <summary>Now and then a large company buys a small one in the same line of business, for clearly more than its price.</summary>
+        /// <summary>A small company said yes to a larger one this morning. The price is what the story led to.</summary>
         private void StepBuyouts()
         {
-            Fix chance = BuyoutsPerYear * Fix.Ratio(1, 252);
-            foreach (Company company in Companies.Companies)
+            foreach (Company company in Companies.Agreed)
             {
-                if (!_deals.Chance(chance) || !CanBeBought(company)) continue;
-                Company? buyer = BuyerFor(company);
-                if (buyer == null) continue;
-                Fix extra = Fix.Ratio(20 + _deals.NextBelow(31), 100);
-                long price = Markets.Exchange.RoundPrice(WideMath.MulDiv(Exchange.Listings[company.Listing].Last, (Fix.One + extra).Raw, Fix.Scale));
+                Company buyer = Companies.At(company.Story!.Rival)!;
+                long last = Exchange.Listings[company.Listing].Last, price = Markets.Exchange.RoundPrice(company.Value);
                 GameDate ends = Today.AddDays(DaysToPay).NextWorkday();
                 Companies.BeginToBeBought(company, buyer, price, ends, Today);
-                _companyNews.Add(new CompanyNews(company.Listing, CompanyNewsKind.BeingBought, extra));
+                _companyNews.Add(new CompanyNews(company.Listing, CompanyNewsKind.BeingBought, Fix.Ratio(price - last, last)));
                 if (PlayerHolds(company.Listing))
                     Tell(Player, NoticeKind.Info, buyer.Settings.Name + " is buying " + company.Settings.Name + ". Everyone who owns its shares gets " + Money.FromCents(price / 100) + " for each one on " + ends.Words + ".", NoticeTopic.Orders, Money.Zero, company.Listing);
             }
+            Companies.Agreed.Clear();
         }
 
-        private bool CanBeBought(Company company) =>
-            company.State == CompanyState.Listed && !company.PaysNothingOut && company.Boss < 0 && company.OfferPrice == 0 && Companies.IsSmall(company) && !company.IsHot && !(_assets?.HasBonds(company.Listing) ?? false);
+        private bool CanBeBought(Company company, bool first) =>
+            company.State == CompanyState.Listed && !company.PaysNothingOut && company.Boss < 0 && company.OfferPrice == 0 && (!first || (Companies.IsSmall(company) && !company.IsHot)) && !(_assets?.HasBonds(company.Listing) ?? false);
 
         /// <summary>A company at least eight times as large. One in the same sector if there is one, picked at random.</summary>
         private Company? BuyerFor(Company company)

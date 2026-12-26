@@ -125,7 +125,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 11;
+        public const int Format = 12;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -422,6 +422,24 @@ namespace Tycoon.Service
                 if (!(CommandLog.Need(state, "market")["companies"] is JObject)) return;
                 state["market"]!["contracts"] = new JObject { ["open"] = 0 };
                 foreach (JToken account in CommandLog.Need((JObject)state["market"]!["broker"]!, "accounts")) account["contracts"] = new JArray();
+            },
+
+            // Format 11 had no stories. The first ones begin in the days after loading.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                if (!(CommandLog.Need(state, "market")["companies"] is JObject market)) return;
+                market["tells_stories"] = 0;
+                market["close_market"] = market["market_mood"];
+                for (int i = 0; i < 12; i++) market["close_sector_" + i] = market["sector_mood_" + i];
+                foreach (string list in new[] { "companies", "gone" })
+                    foreach (JToken company in CommandLog.Need(market, list))
+                    {
+                        company["close_heat"] = company["heat"];
+                        company["close_feeling"] = (long)company["outlook"]! + (long)company["mood"]!;
+                        company["last_news"] = 0;
+                        company["story"] = new JArray();
+                    }
             },
         };
 
