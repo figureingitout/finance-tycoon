@@ -34,6 +34,8 @@ namespace Tycoon.Content
             return Sector.Technology;
         }
 
+        internal static Sector? SectorNamed(string name) => Sectors.TryGetValue(name, out Sector sector) ? sector : (Sector?)null;
+
         public static CompaniesSettings? Read(IPackFiles files, string name, GoodsSettings? goods, List<PackProblem> problems)
         {
             FieldReader? file = FieldReader.Open(files, name, problems);

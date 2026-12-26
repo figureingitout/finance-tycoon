@@ -126,6 +126,11 @@
       "text": "Now and then everyone wants the same share, and the price climbs for days without better results behind it. It can double or more, and it can lose half its value in one morning.\nMost crazes fizzle within days. Nobody can see the end coming, so decide what you can afford to lose before you join, and when you will take your profit."
     },
     {
+      "id": "story",
+      "name": "Company stories",
+      "text": "Something that goes on around a company for weeks, such as a court case or a takeover fight. It ends well or badly, and headlines give hints on the way.\nThe price moves the same morning a headline comes out, so it is too late to buy on good news that everyone has read. Traders guess how likely a good end is. You earn only if you judge it better than they do.\nHints on paper, such as reports, court papers and published figures, point the right way about 8 times in 10. Traders make a little too little of them. Rumors and unnamed sources are right only a little more often than not, and traders make too much of them.\nCompanies with a weak credit rating come out badly more often than traders think. Even a good judge is often wrong, so never put everything on one story."
+    },
+    {
       "id": "brokerage",
       "name": "Brokerage account",
       "text": "An account for buying and holding shares, funds and bonds. It is separate from your bank account, so you move money in before you buy."

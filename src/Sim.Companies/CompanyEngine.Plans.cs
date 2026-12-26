@@ -79,8 +79,32 @@ namespace Tycoon.Sim.Companies
             c.QuietQuarters = 0;
         }
 
-        /// <summary>What advisers think the best setting is. They are often wrong, and less so for a boss with more management skill.</summary>
-        public Fix Advice(Company c, PlanLever lever, Fix skill, ulong seed, GameDate today)
+        /// <summary>
+        /// What advisers think the best setting is. They are often wrong, and less so for a boss with more management skill.
+        /// If the company can't pay for all of it together, they advise less of everything that costs money.
+        /// </summary>
+        public Fix Advice(Company c, PlanLever lever, Fix skill, ulong seed, GameDate today) => AdvisedPlan(c, skill, seed, today)[lever];
+
+        public CompanyPlan AdvisedPlan(Company c, Fix skill, ulong seed, GameDate today)
+        {
+            var wished = CompanyPlan.Usual(c.Settings);
+            for (int i = 0; i < CompanyPlan.Levers; i++) wished[(PlanLever)i] = Wished(c, (PlanLever)i, skill, seed, today);
+            Fix affordable = Affordable(c);
+            CompanyPlan plan = wished;
+            for (int part = 95; part >= 0 && PlanGap(c.Settings, plan) < -affordable; part -= 5)
+            {
+                for (int i = 0; i < CompanyPlan.Levers; i++)
+                {
+                    var lever = (PlanLever)i;
+                    Fix off = wished[lever] - Fix.One;
+                    bool costs = lever == PlanLever.Price ? off < Fix.Zero : off > Fix.Zero;
+                    if (costs) plan[lever] = Fix.One + (off * Fix.Ratio(part, 100)).RoundTo(Fix.Ratio(1, 100));
+                }
+            }
+            return plan;
+        }
+
+        private static Fix Wished(Company c, PlanLever lever, Fix skill, ulong seed, GameDate today)
         {
             Fix off = Fix.Ratio(45, 100) * (Fix.One - Fix.Clamp(skill, Fix.Zero, Fix.One)) + Fix.Ratio(5, 100);
             Fix noise = Rng.ForStream(seed, "advice for " + c.Settings.Id + " " + today.Year + " " + today.Quarter + " " + (int)lever).NextNormal() * off;
@@ -88,14 +112,21 @@ namespace Tycoon.Sim.Companies
             return Fix.One + (Fix.Clamp(best + noise, -Fix.One, Fix.One) * CompanyPlan.Reach(lever)).RoundTo(Fix.Ratio(1, 100));
         }
 
+        /// <summary>How much profit on each dollar of sales a careful boss gives up for growth: half of what is left after interest, going by the published books.</summary>
+        private static Fix Affordable(Company c)
+        {
+            Money sales = c.StartRevenue * c.SeenTrend;
+            Fix interest = sales > Money.Zero ? Fix.Ratio((c.AllDebt * c.DebtRate).Cents, sales.Cents) : Fix.Zero;
+            return Fix.Max(Fix.Zero, c.Settings.NormalMargin + Fix.Min(Fix.Zero, c.SeenGap) - interest) * Half;
+        }
+
         // ---- What it does ----------------------------------------------------------------------------------
 
         /// <summary>Profit on each dollar of sales that the plan adds or takes away.</summary>
-        private static Fix PlanGap(Company c)
+        private static Fix PlanGap(Company c) => c.HasPlan ? PlanGap(c.Settings, c.Plan) : Fix.Zero;
+
+        private static Fix PlanGap(CompanySettings s, CompanyPlan p)
         {
-            if (!c.HasPlan) return Fix.Zero;
-            CompanySettings s = c.Settings;
-            CompanyPlan p = c.Plan;
             return p.Price - Fix.One - s.Wages * (p.Pay * p.Staff - Fix.One) - s.Research * (p.Research - Fix.One) - s.Selling * (p.Marketing - Fix.One) - UsualExpansion * (p.Expansion - Fix.One);
         }
 

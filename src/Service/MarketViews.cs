@@ -173,8 +173,34 @@ namespace Tycoon.Service
     }
 
     /// <summary>Everything about one listed company, fund or bond.</summary>
+    public sealed class StoryView
+    {
+        /// <summary>The company it is about.</summary>
+        public QuoteView Quote = new QuoteView();
+
+        /// <summary>What kind of story it is, such as "Court case".</summary>
+        public string Title = "";
+
+        /// <summary>The other company in it, or empty.</summary>
+        public string OtherId = "", Other = "";
+
+        /// <summary>Every headline so far, newest first.</summary>
+        public List<StoryLine> Lines { get; } = new List<StoryLine>();
+        public bool IsOver;
+
+        /// <summary>What everyone waits for, such as "The judge rules", and the day it has happened by at the latest.</summary>
+        public string Next = "";
+        public GameDate NoLaterThan;
+
+        /// <summary>How likely other traders think a good end is, and what each end would do to today's price.</summary>
+        public Fix Chance, IfGood, IfBad;
+    }
+
     public sealed class CompanyView
     {
+        /// <summary>What has been going on around it in the past weeks, or null.</summary>
+        public StoryView? Story;
+
         /// <summary>The goods it buys, as shares of its materials, and the goods it makes, as shares of its sales.</summary>
         public List<GoodLink> Uses { get; } = new List<GoodLink>();
         public List<GoodLink> Makes { get; } = new List<GoodLink>();

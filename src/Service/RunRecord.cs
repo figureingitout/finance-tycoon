@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
+using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.World;
@@ -16,7 +17,7 @@ namespace Tycoon.Service
         private const int MonthsKept = 1_200;
         private const int YoursKept = 80;
         private const int EconomyKept = 80;
-        private const int CompaniesKept = 160;
+        private const int CompaniesKept = 300;
         private const int OrdersKept = 100;
 
         private readonly List<long> _days = new List<long>();
@@ -118,7 +119,7 @@ namespace Tycoon.Service
         {
             if (item.Kind == GameEventKind.GoodsNews) return item.Goods.Good < 0 ? world.Goods.Settings.Freight.Routes[item.Goods.Region].Id : world.Goods.Settings.Goods[item.Goods.Good].Id;
             int number = item.Kind == GameEventKind.Personal ? item.Notice.Listing : item.Kind == GameEventKind.CompanyNews || item.Kind == GameEventKind.ForeignNews ? item.Company.Listing : -1;
-            if (number < 0) return "";
+            if (number < 0) return item.Kind == GameEventKind.CompanyNews && item.Company.Kind == CompanyNewsKind.Moved ? NewsItem.WholeMarket : "";
             return item.Kind == GameEventKind.Personal && (item.Notice.Topic == NoticeTopic.OwnBusiness || item.Notice.Topic == NoticeTopic.Bank || item.Notice.Topic == NoticeTopic.Property) ? number.ToString(CultureInfo.InvariantCulture) : world.IdOf(number);
         }
 

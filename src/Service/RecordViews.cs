@@ -21,6 +21,9 @@ namespace Tycoon.Service
 
         /// <summary>The ID of the company it is about, a good's ID for news about goods, the number of one of the player's businesses or lots, or empty.</summary>
         public string Company = "";
+
+        /// <summary>Stands in the place of a company when the news is about all shares together.</summary>
+        public const string WholeMarket = "*";
         public string Text = "";
 
         /// <summary>Money that came in or went out, or zero.</summary>

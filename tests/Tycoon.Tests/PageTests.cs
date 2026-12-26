@@ -222,6 +222,12 @@ public sealed class PageTests : IDisposable
             }
             if (step % 40 == 25 && (await _session.Game!.GetFirmsAsync()).Mine is { Count: > 0 } mine)
                 _app.Show(new[] { "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "gopublic", "firmsheet" }[choices.NextBelow(9)] + ":" + mine[0].Number);
+            if (step % 200 == 130 && (await _session.Game!.GetFirmsAsync()).Mine is { Count: > 0 } buyers && (await _session.Game.GetFirmAsync(buyers[0].Number))!.Materials.Find(m => m.CanOrder) is { } wanted)
+                _app.Show("firmorder:" + buyers[0].Number + ":" + wanted.Good);
+            if (step % 200 == 110) _app.ShowSheet("statistics");
+            if (step % 200 == 190 && _session.Game!.World.Banks.Failures is { Count: > 0 } failures) _app.ShowSheet("bankfailure:" + failures[^1].Bank + ":" + failures[^1].Date.DayNumber);
+            if (step % 200 == 170 && _session.Game!.World.Firms.Firms.FirstOrDefault(f => f.Owner == _session.Game.World.Player && f.Reports.Count > 0) is { } reporting)
+                _app.ShowSheet("firmbooks:" + reporting.Number + ":" + reporting.Reports[^1].Year + "-" + reporting.Reports[^1].Quarter);
             if (step == 30)
             {
                 // Enough to take over a company, so that running one is tried too.
@@ -269,6 +275,7 @@ public sealed class PageTests : IDisposable
             }
             if (step % 20 == 5 && (await _session.Game!.GetBanksAsync()).Mine is { Count: > 0 } myBanks)
                 _app.Show(new[] { "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell" }[choices.NextBelow(8)] + ":" + myBanks[0].Number);
+            if (step % 40 == 21) _app.Show("stories");
             if (step % 60 == 33) _app.Show(new[] { "banks", "openbank", "openbank:community", "openbank:regional" }[choices.NextBelow(4)]);
             if (step % 180 == 93 && (await _session.Game!.GetBanksAsync()).Others is { Count: > 0 } theirs) _app.Show("bank:" + theirs[(int)choices.NextBelow(theirs.Count)].Number);
             if (step % 100 == 0 && (await _session.Game!.GetJournalAsync()).Entries is { Count: > 0 } trades) _app.ShowSheet("trade:" + trades[(int)choices.NextBelow(trades.Count)].Id);
@@ -279,7 +286,7 @@ public sealed class PageTests : IDisposable
             "profile", "work", "study", "living", "debts", "taxes", "settings", "statistics", "help", "glossary", "explain", "term", "warning",
             "credit", "borrow", "loan", "newcard", "card", "bankruptcy",
             "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks", "freight", "route", "keep", "kept", "firmorder",
-            "launches", "launch", "launchpack", "founding", "gopublic", "offer", "boss", "reserve", "cases", "case", "askreserve",
+            "stories", "launches", "launch", "launchpack", "founding", "gopublic", "offer", "boss", "reserve", "cases", "case", "askreserve",
             "banks", "openbank", "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell", "bankbooks", "bankfailure",
         };
         Assert.Empty(expected.Except(seen));
@@ -332,6 +339,7 @@ public sealed class PageTests : IDisposable
             {
                 Statement before = company.Statements[i - 1], now = company.Statements[i];
                 if (now.Year < began.Year || (now.Year == began.Year && now.Quarter < began.Quarter)) continue; // Made up when the run began, with the same cash all along.
+                if (TestPack.TookOver(world, company, now)) continue; // Shown on its own line, "Other money in or out".
                 quarters++;
                 Assert.Equal(now.Cash - before.Cash, now.FreeCash + now.Borrowed - now.Dividends - now.Buybacks);
             }
@@ -368,7 +376,7 @@ public sealed class PageTests : IDisposable
     public async Task Every_main_screen_has_an_explanation()
     {
         await Start();
-        foreach (string screen in new[] { "market", "economy", "reserve", "cases", "case:1", "askreserve:lot:1", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "sheet:peach", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper", "launches", "launch:1", "launchpack:x.csv", "founding", "founding:coffee_shop", "gopublic:1", "offer:peach", "boss:peach", "banks", "openbank", "openbank:national", "bank:1", "bankplan:1", "bankboss:1", "bankmoney:1", "bankloan:1", "bankbranches:1", "bankrules:1", "banksell:1" })
+        foreach (string screen in new[] { "market", "economy", "reserve", "cases", "case:1", "askreserve:lot:1", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "sheet:peach", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper", "stories", "launches", "launch:1", "launchpack:x.csv", "founding", "founding:coffee_shop", "gopublic:1", "offer:peach", "boss:peach", "banks", "openbank", "openbank:national", "bank:1", "bankplan:1", "bankboss:1", "bankmoney:1", "bankloan:1", "bankbranches:1", "bankrules:1", "banksell:1" })
         {
             _app.Show(screen);
             await Tap("?");

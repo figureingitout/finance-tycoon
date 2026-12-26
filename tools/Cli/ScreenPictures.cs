@@ -31,7 +31,7 @@ namespace Tycoon.Cli
             {
                 var session = new GameSession(pack, new SaveStore(Path.Combine(saves, "saves")), "pictures", () => 1_798_200_000_000, shared);
                 var settings = new DeviceSettings();
-                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.12.1", SelfTest = () => "", Extra = onlyBank || onlyBanks ? new OwnerScreens(Path.Combine(saves, "copies")) : null });
+                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.13.1", SelfTest = () => "", Extra = onlyBank || onlyBanks ? new OwnerScreens(Path.Combine(saves, "copies")) : null });
                 var options = new LayoutOptions { Width = 440, Height = 956, Safe = new Edges(59, 0, 34, 0) };
                 string art = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Art"))).AbsoluteUri;
                 string fonts = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Fonts"))).AbsoluteUri;
@@ -182,6 +182,14 @@ namespace Tycoon.Cli
                 }
                 await Sheet("order:" + own + ":buy", "order");
                 await Sheet("term:dividend", "term");
+                StoryView? told = (await game.GetStoriesAsync()).FirstOrDefault(story => !story.IsOver && story.Lines.Count >= 3);
+                if (told != null)
+                {
+                    app.Show("company:" + told.Quote.Id);
+                    await Shoot("story-whole", new LayoutOptions { Width = 440, Height = 2200, Safe = new Edges(59, 0, 34, 0) });
+                    await Sheet("term:story", "story-term");
+                    app.Show("company:" + own);
+                }
                 app.ShowSheet("order:" + own + ":buy");
                 await Shoot("order-message", null, Message);
                 await Shoot("order-message-large-text", new LayoutOptions { Width = 375, Height = 812, TextScale = 1.9f, Safe = new Edges(50, 0, 34, 0) }, Message);
@@ -247,6 +255,10 @@ namespace Tycoon.Cli
             app.Show("market");
             await show("market", "market-launch");
             await show("launches", "launches");
+            while ((await game.GetStoriesAsync()).Count(story => !story.IsOver) < 6 || !(await game.GetStoriesAsync()).Any(story => !story.IsOver && story.Lines.Count >= 3)) Hours(game, 24);
+            await show("stories", "stories");
+            StoryView newest = (await game.GetStoriesAsync()).First(story => !story.IsOver && story.Lines.Count >= 3);
+            await show("company:" + newest.Quote.Id, "story-company");
             await show("launchpack:my companies.csv", "launchpack");
             Launch launch = world.Launches[0];
             await show("launch:" + launch.Number, "launch");

@@ -21,7 +21,7 @@ namespace Tycoon.Sim.Companies
         private static readonly Fix HiddenTrendSwing = Fix.Ratio(35, 1000);
         private static readonly Fix HiddenMarginSwing = Fix.Ratio(12, 1000);
         private static readonly Fix GrowthSwing = Fix.Ratio(8, 1000);
-        private static readonly Fix OutlookSwing = Fix.Ratio(13, 100);
+        private static readonly Fix OutlookSwing = Fix.Ratio(10, 100);
         private static readonly Fix MoodSwing = Fix.Ratio(9, 100);
         private static readonly Fix SectorSwing = Fix.Ratio(7, 100);
         private static readonly Fix MarketSwing = Fix.Ratio(12, 100);
@@ -39,7 +39,6 @@ namespace Tycoon.Sim.Companies
         // Squared, one night and eight trading hours add up to one whole day.
         private static readonly Fix Overnight = Fix.Ratio(6, 10);
         private static readonly Fix EachHour = Fix.Ratio(282_843, 1_000_000);
-        private static readonly Fix StoryChance = Fix.Ratio(14, 10 * DaysInYear);
         private static readonly Fix NarrowestSpread = Fix.Ratio(2, 100);
         private static readonly Fix WidestSpread = Fix.Ratio(20, 100);
         private static readonly Fix SmallestTrend = Fix.Ratio(1, 1000);
@@ -104,12 +103,13 @@ namespace Tycoon.Sim.Companies
         /// <param name="profitTax">Today's tax rate on company profit.</param>
         /// <param name="register">Adds someone to the list of everyone who can act.</param>
         /// <summary>Creates every company at today's size of the economy, so a market can also open in an older game.</summary>
-        public CompanyEngine(CompaniesSettings settings, Rng rng, LedgerBook ledger, MacroEngine macro, AccountId outside, AccountId government,
+        public CompanyEngine(CompaniesSettings settings, Rng rng, Rng stories, LedgerBook ledger, MacroEngine macro, AccountId outside, AccountId government,
             Func<Fix> profitTax, Func<string, ActorId> register, GameDate today)
         {
             _profitTax = profitTax;
             _settings = settings;
             _rng = rng;
+            _stories = stories;
             _ledger = ledger;
             _macro = macro;
             _outside = outside;
@@ -298,6 +298,7 @@ namespace Tycoon.Sim.Companies
         public void StepDay(GameDate today, List<CompanyNews> news)
         {
             MoveMoods(Overnight);
+            StepStories(today, news);
             bool newQuarter = today.Day == 1 && (today.Month - 1) % 3 == 0;
             foreach (Company c in _companies)
             {
@@ -306,7 +307,6 @@ namespace Tycoon.Sim.Companies
                 if (newQuarter && !IsClosed(c, today.AddDays(-1))) CloseQuarter(c, today.AddDays(-1));
                 MoveCompany(c);
                 MoveFeelings(c, Overnight);
-                if (_rng.Chance(StoryChance)) TellStory(c, news);
                 if (!today.IsWeekend && _rng.Chance(DisasterChance)) Suffer(c, today, news);
                 if (c.Settings.Hype > Fix.Zero && !today.IsWeekend) MoveCraze(c, news);
                 if (c.Waiting != null && today >= c.NextReport) Publish(c, today, news);
@@ -407,7 +407,7 @@ namespace Tycoon.Sim.Companies
                 Fix jump = Fix.Ratio(10 + _rng.NextBelow(21), 100);
                 c.Heat += jump;
                 c.HeatSpeed = Fix.Ratio(15 + _rng.NextBelow(46), 1000);
-                news.Add(new CompanyNews(c.Listing, CompanyNewsKind.CrazeBegan, FixMath.Exp(jump) - Fix.One));
+                news.Add(new CompanyNews(c.Listing, CompanyNewsKind.CrazeBegan, FixMath.Exp(jump) - Fix.One, CrazeText(c, true)));
                 return;
             }
             Fix climb = FixMath.Exp(c.HeatSpeed) - Fix.One;
@@ -420,7 +420,7 @@ namespace Tycoon.Sim.Companies
             Fix lost = (c.Heat - ColdestHeat) * Fix.Ratio(45 + _rng.NextBelow(31), 100);
             c.Heat -= lost;
             c.HeatSpeed = Fix.Zero;
-            news.Add(new CompanyNews(c.Listing, CompanyNewsKind.CrazeEnded, FixMath.Exp(-lost) - Fix.One));
+            news.Add(new CompanyNews(c.Listing, CompanyNewsKind.CrazeEnded, FixMath.Exp(-lost) - Fix.One, CrazeText(c, false)));
         }
 
         private void MoveFeelings(Company c, Fix part)
@@ -447,34 +447,6 @@ namespace Tycoon.Sim.Companies
         private static Fix MoveTrend(Fix trend, Fix yearlyGrowth, Fix swing) =>
             Fix.Clamp(trend * (Fix.One + PerDay(yearlyGrowth) + swing), SmallestTrend, LargestTrend);
 
-        private void TellStory(Company c, List<CompanyNews> news)
-        {
-            // Everyone hears it at once, so it moves what is true and what is known by the same amount.
-            Fix size = _rng.NextNormal() * Fix.Ratio(45, 1000) * c.Settings.Risk;
-            if (size > -Fix.Ratio(1, 100) && size < Fix.Ratio(1, 100)) return;
-            var kind = (CompanyNewsKind)(2 + _rng.NextBelow(5));
-            switch (kind)
-            {
-                case CompanyNewsKind.NewProduct:
-                    c.TrueGrowth += size * Fix.Ratio(1, 7);
-                    c.SeenGrowth += size * Fix.Ratio(1, 7);
-                    break;
-                case CompanyNewsKind.BigCustomer:
-                    c.TrueTrend *= Fix.One + size;
-                    c.SeenTrend *= Fix.One + size;
-                    break;
-                case CompanyNewsKind.CostsChange:
-                    c.TrueGap += size * Half * c.Settings.NormalMargin;
-                    c.SeenGap += size * Half * c.Settings.NormalMargin;
-                    c.Outlook += size * Half;
-                    break;
-                default:
-                    c.Outlook += size;
-                    break;
-            }
-            news.Add(new CompanyNews(c.Listing, kind, size));
-        }
-
         // ---- What a share looks worth ----------------------------------------------------------------------
 
         /// <summary>
@@ -499,6 +471,7 @@ namespace Tycoon.Sim.Companies
             Fix growth = FixMath.Exp(Fix.Clamp(c.SeenGrowth / GrowthFade, -Fix.One, Fix.FromInt(2)));
             Fix feeling = FixMath.Exp(Fix.Clamp(c.Outlook + c.Mood + _sectorMoods[(int)s.Sector] + s.Beta * _marketMood, -Fix.FromInt(2), Fix.FromInt(2)));
             feeling *= FixMath.Exp(c.Heat);
+            if (c.Story != null) feeling *= c.Story.Factor;
             if (c.HasPlan) growth *= FixMath.Exp(PlanGrowth(c));
             if (c.Rating >= CreditRating.CCC) feeling *= Weakened[c.Rating - CreditRating.CCC];
             long perShare = Statement.PerShare(afterTax, c.Shares);
@@ -647,6 +620,7 @@ namespace Tycoon.Sim.Companies
             c.BuybackBudget = Money.Zero;
             c.Waiting = null;
             c.Heat = c.HeatSpeed = Fix.Zero;
+            Drop(c);
             c.Value = WorthUntilPaid(c, today);
         }
 
@@ -705,6 +679,7 @@ namespace Tycoon.Sim.Companies
             c.BuybackBudget = Money.Zero;
             c.Waiting = null;
             c.Heat = c.HeatSpeed = Fix.Zero;
+            Drop(c);
         }
 
         /// <summary>The company leaves the exchange for good. Whoever ran it or lent to it settles what is left.</summary>
@@ -818,6 +793,7 @@ namespace Tycoon.Sim.Companies
             for (int i = 0; i < _sectorMoods.Length; i++) _sectorMoods[i] = s.Value("sector_mood_" + i, _sectorMoods[i]);
             _joined = s.Value("joined", _joined);
             _hired = s.Value("hired", _hired);
+            SyncStories(s);
             s.List("companies", _companies, Sync);
             s.List("gone", _gone, Sync);
             if (!s.Loading) return;

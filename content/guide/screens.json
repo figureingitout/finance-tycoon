@@ -37,7 +37,7 @@
     {
       "id": "company",
       "title": "One investment",
-      "text": "The price is at the top, with how far it has moved since the last close. The chart shows how it got there. The buttons under it go from one day to all time. Tap the chart to see it large, with more lines.\nBelow are key figures and what you own. A company also shows its results every quarter, a fund shows what is inside, and a bond shows what it pays and when. A future or currency shows what one contract covers and the deposit it takes. Tap a figure to read what it means.\nBuy and Sell stay at the bottom. Nothing is bought until you confirm.",
+      "text": "The price is at the top, with how far it has moved since the last close. The chart shows how it got there. The buttons under it go from one day to all time. Tap the chart to see it large, with more lines.\nBelow are key figures and what you own. A company also shows its results every quarter and any story that is going on around it, a fund shows what is inside, and a bond shows what it pays and when. A future or currency shows what one contract covers and the deposit it takes. Tap a figure to read what it means.\nBuy and Sell stay at the bottom. Nothing is bought until you confirm.",
       "terms": [
         {
           "id": "candle"
@@ -1152,6 +1152,16 @@
         },
         {
           "id": "long_term"
+        }
+      ]
+    },
+    {
+      "id": "stories",
+      "title": "Stories to watch",
+      "text": "What is going on around companies: court cases, takeover fights, tests of new medicines and more. Each goes on for some weeks and then ends well or badly.\nOpen one to read every headline so far, what everyone waits for, and what other traders expect.",
+      "terms": [
+        {
+          "id": "story"
         }
       ]
     },
