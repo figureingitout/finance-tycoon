@@ -35,6 +35,15 @@ namespace Tycoon.Sim.World
         public Broker Broker => _broker ?? throw NoMarket();
         public MarketIndex Index => _index;
 
+        // Everybody wants to bet against a company that may fail, so its shares are dear to borrow: ratings CCC, CC and C.
+        private static readonly Fix[] WeakFees = { Fix.Ratio(65, 100), Fix.Ratio(170, 100), Fix.Ratio(300, 100) };
+
+        private Fix FeeForWeakness(int listing)
+        {
+            Company? company = _companies!.At(listing);
+            return company == null || company.Rating < CreditRating.CCC ? Fix.Zero : WeakFees[Math.Min((int)(company.Rating - CreditRating.CCC), WeakFees.Length - 1)];
+        }
+
         private static InvalidOperationException NoMarket() => new InvalidOperationException("This world has no stock market.");
 
         private void OpenMarket(CompaniesSettings settings)
@@ -45,7 +54,7 @@ namespace Tycoon.Sim.World
             _exchange = new Exchange(_ledger);
             _crowd = new TraderCrowd(_exchange, _companies, _ledger, OutsideAccount, Rng.ForStream(Seed, "traders"), register);
             ActorId lender = register("Brokerage firm");
-            _broker = new Broker(_ledger, _exchange, _ledger.Open(lender, AccountKind.Outside));
+            _broker = new Broker(_ledger, _exchange, _ledger.Open(lender, AccountKind.Outside)) { ExtraBorrowFee = FeeForWeakness };
             _index = new MarketIndex();
             PriceHistory.Fill(_exchange, _companies, _index, Rng.ForStream(Seed, "history"), Today);
             _assets = null;
@@ -104,6 +113,7 @@ namespace Tycoon.Sim.World
             else if (Hour == CompanyEngine.ResultsHour)
             {
                 Companies.StepDay(Today, _companyNews);
+                if (weekday) StepCourt();
                 if (weekday) CompanyMorning();
                 AssetMorning(weekday);
                 if (weekday) StepBuyouts();
@@ -161,6 +171,8 @@ namespace Tycoon.Sim.World
                     _assets?.RecordDividend(i, company.Dividend);
                     Companies.RecordDividend(company, paid, Today);
                 }
+                // In court it is already settled what one share will be worth, so their number must not change.
+                if (company.InCourt) continue;
                 long price = Exchange.Listings[i].Last;
                 if (price < MergeSharesBelow) MergeShares(company);
                 if (price < SplitFrom) continue;
@@ -200,7 +212,7 @@ namespace Tycoon.Sim.World
             foreach (CompanyNews item in _companyNews)
             {
                 string about = item.Text ?? NameOf(item.Listing);
-                if (item.Kind == CompanyNewsKind.BeingBought) about = NameOf(Companies.At(item.Listing)!.Buyer) + " is buying " + about;
+                if (item.Kind == CompanyNewsKind.BeingBought) about = (Companies.At(item.Listing)!.Buyer is int buyer && buyer >= 0 ? NameOf(buyer) : "A group of investors") + " is buying " + about;
                 if (item.Kind == CompanyNewsKind.JoinedFund || item.Kind == CompanyNewsKind.LeftFund)
                     about += (item.Kind == CompanyNewsKind.JoinedFund ? " joins the " : " leaves the ") + NameOf((int)(item.Size.Raw / Fix.Scale));
                 _events.Add(new GameEvent(_clock.Tick, Today, GameEventKind.CompanyNews, default, -1, about, default, item));

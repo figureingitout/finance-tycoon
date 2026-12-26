@@ -136,6 +136,19 @@ public class ChartTests
     }
 
     [Fact]
+    public void An_average_from_before_a_crash_does_not_press_the_candles_flat()
+    {
+        List<ChartCandle> candles = Enumerable.Range(0, 80).Select(i => i < 40 ? new ChartCandle("x", 400, 405, 395, 400, 10) : new ChartCandle("x", 45, 50, 40, 45, 10)).ToList();
+        Drawing simple = ChartBuilder.Simple("A", "past year", candles, 40, 390, 300, 12);
+        Drawing full = ChartBuilder.Candles("A", "past year", candles, 40, 390, 500, 12);
+        foreach (Drawing drawing in new[] { simple, full })
+        {
+            Assert.DoesNotContain(drawing.Labels, l => l.Text.Contains("$100") || l.Text.Contains("$200"));
+            Assert.Contains(drawing.Lines, l => l.Ink == Ink.FastAverage);
+        }
+    }
+
+    [Fact]
     public void A_flat_market_still_draws()
     {
         ChartCandle[] flat = Enumerable.Range(0, 30).Select(i => new ChartCandle("d" + i, 5, 5, 5, 5, 0)).ToArray();

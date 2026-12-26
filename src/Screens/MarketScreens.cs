@@ -389,8 +389,10 @@ namespace Tycoon.Screens
                 .Add("Profit", Words.Short(q.Profit), _kit.Term("profit")).Add("Expected", Words.Short(q.ExpectedProfit), _kit.Term("expected"))
                 .Add("Profit per share", Words.Price(q.ProfitPerShare), _kit.Term("profit_per_share")).Add("Expected", Words.Price(q.ExpectedPerShare), _kit.Term("expected")));
             page.Heading("Where the sales went");
-            page.Add("costs", new FiguresItem().Add("Materials", Words.Short(q.Materials)).Add("Wages", Words.Short(q.Wages)).Add("Research", Words.Short(q.Research))
-                .Add("Selling and other", Words.Short(q.Selling)).Add("Wear and tear", Words.Short(q.Depreciation)).Add("Interest", Words.Short(q.Interest)).Add("Tax", Words.Short(q.Tax)));
+            FiguresItem costs = new FiguresItem().Add("Materials", Words.Short(q.Materials)).Add("Wages", Words.Short(q.Wages)).Add("Research", Words.Short(q.Research))
+                .Add("Selling and other", Words.Short(q.Selling)).Add("Wear and tear", Words.Short(q.Depreciation)).Add("Interest", Words.Short(q.Interest)).Add("Tax", Words.Short(q.Tax));
+            if (q.OneTime != Money.Zero) costs.Add("One-time costs", Words.Short(q.OneTime));
+            page.Add("costs", costs);
             page.Heading("Cash");
             page.Add("cash", new FiguresItem().Add("From the business", Words.Short(q.OperatingCash)).Add("Invested", Words.Short(q.Invested))
                 .Add("Dividends paid", Words.Short(q.Dividends)).Add(q.Buybacks < Money.Zero ? "New shares sold" : "Own shares bought", Words.Short(Words.Size(q.Buybacks))));
@@ -426,6 +428,7 @@ namespace Tycoon.Screens
                 .Add("Base rate", Words.Percent(macro.BaseRate, "0.00"), _kit.Term("base_rate")).Add("Inflation", Words.Percent(macro.Inflation), _kit.Term("inflation"))
                 .Add("Unemployment", Words.Percent(macro.Unemployment), _kit.Term("unemployment")).Add("Growth", Words.Percent(macro.RealGrowth), _kit.Term("growth"))
                 .Add("2-year interest", Words.Percent(macro.Yield2Year, "0.00")).Add("10-year interest", Words.Percent(macro.Yield10Year, "0.00")));
+            page.Add("reserve", new RowItem { Title = "The Central Bank", Detail = "Its books, its loans, and companies it rescued", Tap = _kit.Go("Open", "Open the Central Bank", "reserve") });
             IReadOnlyList<PublishedFigure>[] lines =
             {
                 await _kit.Game.GetPublishedAsync(MacroNewsKind.RateDecision), await _kit.Game.GetPublishedAsync(MacroNewsKind.Inflation), await _kit.Game.GetPublishedAsync(MacroNewsKind.Jobs),

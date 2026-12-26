@@ -288,6 +288,11 @@ namespace Tycoon.Sim.World
                 message = "That company cannot be bought.";
                 return CommandCode.NotAvailable;
             }
+            if (company.InCourt)
+            {
+                message = "Its debts are being settled until " + company.CourtUntil.Words + ". Nobody can make an offer before then.";
+                return CommandCode.NotAvailable;
+            }
             int listing = company.Listing;
             TakeoverOffer? open = _offers.Find(item => item.Listing == listing);
             if (open != null && (open.IsOver || open.Actor != person.Actor))
@@ -411,6 +416,11 @@ namespace Tycoon.Sim.World
             {
                 message = "New shares can be from 1% to 20% of the ones there are.";
                 return CommandCode.OutOfRange;
+            }
+            if (company.InCourt)
+            {
+                message = "Its debts are being settled until " + company.CourtUntil.Words + ". It cannot sell shares before then.";
+                return CommandCode.NotAvailable;
             }
             if (Today < MayIssueFrom(company) || OfferFor(company.Listing) != null)
             {

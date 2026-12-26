@@ -450,6 +450,7 @@ namespace Tycoon.Sim.World
                     MoveIn(person, holding);
                     message = "You now live at " + address + ".";
                     return LifeOutcome.Done;
+                case AskReserveForLot loan: return BorrowFromReserve(person, holding, loan.Amount, address, out message);
                 case TakeMortgage loan: return Remortgage(person, holding, loan, address, out message);
                 default: return No("This version of the game does not know that action.", out message);
             }

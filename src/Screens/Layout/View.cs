@@ -85,9 +85,6 @@ namespace Tycoon.Screens.Layout
         /// <summary>For something that scrolls: true if the player came back to it, so it opens where it was left.</summary>
         public bool Returned;
 
-        /// <summary>Touches go to what is underneath.</summary>
-        public bool PassesTouches;
-
         // ---- Look ----
         public Ink? Fill;
         public float FillStrength = 1;

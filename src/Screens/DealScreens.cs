@@ -91,6 +91,7 @@ namespace Tycoon.Screens
                 .Add("Yearly sales", Words.Short(launch.Sales), _kit.Term("sales")).Add(launch.Profit < Money.Zero ? "Yearly loss" : "Yearly profit", Words.Short(Words.Size(launch.Profit)), _kit.Term("profit"))
                 .Add("Cash", Words.Short(launch.Cash)).Add("Debt", Words.Short(launch.Debt))
                 .Add("Bids so far", BidWords(launch.Bids), _kit.Term("bids_so_far")).Add("Shares on offer", Words.Number(launch.Offered)));
+            if (launch.Waits) page.Text("waits", "It may only start to trade once the Central Bank says yes. Until then it keeps taking bids.", Tone.Warning);
             page.Text("bids-mean", "Large investors bid in the last days, so this number starts low. It is the bank's guess.");
             if (launch.Mine)
             {
@@ -294,12 +295,33 @@ namespace Tycoon.Screens
         public void AddControl(Page page, string id, CompanyView company, bool hasAccount)
         {
             string name = company.Quote.Name;
-            if (company.State == CompanyState.Failing) page.Add("failing", new CardItem { Kind = CardKind.Alert, Title = "This company is bankrupt", Detail = "Its shares end on " + company.Ends.Words + " and will then be worth nothing." }).Actions.Add(_kit.Term("bankrupt_company"));
+            CourtCase? c = company.Case;
+            PageButton? report = c == null ? null : _kit.Go("Read the report", "Read who gets what from " + name, "case:" + c.Number);
+            long left = c == null || c.IsOver ? 0 : c.PerShare;
+            if (company.State == CompanyState.Failing)
+                AddWith(page.Add("failing", new CardItem { Kind = CardKind.Alert, Title = "This company is bankrupt", Detail = "Its shares end on " + company.Ends.Words + (left <= 0 ? " and will then be worth nothing." : " and then pay about " + Words.Price(left) + " each.") }), _kit.Term("bankrupt_company"), report);
             else if (company.State == CompanyState.BeingBought)
                 page.Add("bought", new CardItem { Kind = CardKind.Alert, Title = company.Buyer + " is buying this company", Detail = "On " + company.Ends.Words + " every share turns into " + Words.Price(company.PaidPerShare) + ". The price barely moves until then." }).Actions.Add(_kit.Go("Open the buyer", "Open " + company.Buyer, "company:" + company.BuyerId));
-            else if (company.State == CompanyState.Failed) page.Add("failed", new CardItem { Kind = CardKind.Alert, Title = "This company is gone", Detail = "It went bankrupt, and its shares ended on " + company.Ends.Words + "." });
+            else if (company.State == CompanyState.Failed) AddWith(page.Add("failed", new CardItem { Kind = CardKind.Alert, Title = "This company is gone", Detail = "It went bankrupt, and its shares ended on " + company.Ends.Words + "." }), report);
             else if (company.State == CompanyState.Bought) page.Add("over", new CardItem { Kind = CardKind.Alert, Title = "This company was bought", Detail = "Its shares ended on " + company.Ends.Words + (company.PaidPerShare > 0 ? " and paid " + Words.Price(company.PaidPerShare) + " each." : ".") });
             if (company.State != CompanyState.Listed) return;
+            if (company.CourtUntil.DayNumber != 0 && c != null)
+            {
+                bool rescue = c.Kind == CaseKind.Rescue;
+                AddWith(page.Add("court", new CardItem
+                {
+                    Kind = CardKind.Alert, Title = rescue ? "The Central Bank rescues this company" : "This company is in bankruptcy court",
+                    Detail = "On " + company.CourtUntil.Words + (rescue ? " the Central Bank" : " its lenders") + " will get most of the company, and its debt goes down. Until then a share follows what it will be worth: about " + Words.Price(left) + ".",
+                }), _kit.Term(rescue ? "rescue" : "bankrupt_company"), report);
+            }
+            else if (c != null && c.IsOver) page.Add("case", new RowItem { Title = c.Kind == CaseKind.Rescue ? "It was rescued" : "It went through bankruptcy", Detail = "Its debt was cut on " + c.Ends.Words, Tap = report });
+            if (company.Emergency > Money.Zero || company.ReservePart > Fix.Zero)
+                page.Add("reserve", new RowItem
+                {
+                    Title = company.Emergency > Money.Zero ? "It owes the Central Bank " + Words.Short(company.Emergency) : "The Central Bank owns " + Words.Percent(company.ReservePart) + " of it",
+                    Detail = company.Emergency > Money.Zero ? "At " + Words.Percent(company.EmergencyRate) + " a year. No dividends until it is repaid" + (company.ReservePart > Fix.Zero ? ". The Central Bank also owns " + Words.Percent(company.ReservePart) + " of it" : "") : "It sells these shares bit by bit",
+                    Tap = _kit.Go("Open", "Open the Central Bank", "reserve"),
+                });
 
             OfferView? offer = company.Offer;
             if (offer != null)
@@ -317,6 +339,11 @@ namespace Tycoon.Screens
                 page.Add("boss", new RowItem { Icon = "companies", Title = "You run this company", Detail = company.Control!.Automatic ? "Its managers follow the usual plan" : "Prices, pay, spending and new shares", Note = "You own " + Words.Percent(company.MyPart), NoteTone = Tone.Accent, Tap = _kit.Go("Decide", "Decide how " + name + " is run", "boss:" + id) });
             else if (hasAccount && offer == null)
                 page.Add("take-over", new RowItem { Title = "Buy the whole company", Detail = "Offer a price to everyone who owns shares", Note = company.MyPart > Fix.Zero ? "You own " + Words.Percent(company.MyPart, company.MyPart < Fix.Ratio(1, 1000) ? "0.####" : "0.0#") : "", NoteTone = Tone.Quiet, Tap = _kit.Go("Open", "Make an offer for " + name, "offer:" + id) });
+        }
+
+        private static void AddWith(CardItem card, params PageButton?[] buttons)
+        {
+            foreach (PageButton? button in buttons) if (button != null) card.Actions.Add(button);
         }
 
         public async Task AddOfferAsync(Page page, string id)

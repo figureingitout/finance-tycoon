@@ -59,6 +59,16 @@ namespace Tycoon.App
 #endif
         }
 
+        /// <summary>The owner's menu, in test builds only. Without this symbol its code is not even in the app.</summary>
+        private static ExtraScreens? NewExtra()
+        {
+#if TYCOON_ADMIN_TOOLS
+            return new AdminTools.OwnerScreens(Path.Combine(PrivateFolder, "copies"));
+#else
+            return null;
+#endif
+        }
+
         private void Start()
         {
             Application.targetFrameRate = 60;
@@ -72,7 +82,7 @@ namespace Tycoon.App
                 Palette.Choice = _settings.Colors;
                 _session = new GameSession(pack, new SaveStore(Path.Combine(PrivateFolder, "saves")), DeviceName,
                     () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Application.persistentDataPath, NewCloud());
-                _screens = new AppScreens(_session, _settings, guide, new AppTools { NewSeed = () => (ulong)DateTime.UtcNow.Ticks, SelfTest = SelfTest, Version = Application.version });
+                _screens = new AppScreens(_session, _settings, guide, new AppTools { NewSeed = () => (ulong)DateTime.UtcNow.Ticks, SelfTest = SelfTest, Version = Application.version, Extra = NewExtra() });
                 _drawer = new ViewDrawer(Tapped, () => _stale = true);
                 _root.Add(_drawer.Root);
                 _phone = LookAtPhone();
@@ -237,6 +247,12 @@ namespace Tycoon.App
             if (AssistiveSupport.isScreenReaderEnabled) AssistiveSupport.notificationDispatcher.SendAnnouncement(message);
         }
 
+        private string PutToastAway()
+        {
+            _toast = "";
+            return "";
+        }
+
         // ---- Drawing ----------------------------------------------------------------------------------------
 
         // On this device every answer is ready at once, so this never waits. Another service might, so it never overlaps.
@@ -254,7 +270,7 @@ namespace Tycoon.App
                 _panel.scale = Scale;
                 _root.style.paddingBottom = _phone.Keyboard / Scale;
                 _root.style.backgroundColor = (Color)Palette.Of(Ink.Background);
-                bool changed = _drawer.Show(new PageLayout(Options()).Screen(_frame, _toast));
+                bool changed = _drawer.Show(new PageLayout(Options()).Screen(_frame, _toast.Length == 0 ? null : PageButton.Do(_toast, _toast, PutToastAway)));
                 DescribeForVoiceOver(changed);
             }
             catch (Exception error)

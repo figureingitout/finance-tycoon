@@ -226,6 +226,11 @@ namespace Tycoon.Service
         public FirmLoanOffer Loan;
         public FirmLoanOffer GuaranteedLoan;
 
+        /// <summary>What it owes the Central Bank and pays back each month.</summary>
+        public Money Emergency;
+        public Fix EmergencyRate;
+        public Money EmergencyPayment;
+
         /// <summary>The day it closes if its bills are still unpaid.</summary>
         public GameDate ClosesOn;
 

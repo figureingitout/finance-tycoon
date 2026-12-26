@@ -149,6 +149,20 @@ namespace Tycoon.Sim.World
         }
     }
 
+    /// <summary>Asks the Central Bank for a loan that ordinary lenders do not give.</summary>
+    public sealed class AskReserveForFirm : FirmCommand
+    {
+        public AskReserveForFirm(int firm, Money amount) : base(firm) { Amount = amount; }
+        public Money Amount { get; private set; }
+        public override string Kind => "ask_reserve_for_firm";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            Amount = s.Value("cents", Amount);
+        }
+    }
+
     /// <summary>Pays back part of the business's loan early.</summary>
     public sealed class RepayFirmLoan : FirmCommand
     {

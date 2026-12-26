@@ -139,6 +139,20 @@ namespace Tycoon.Sim.World
         public override string Kind => "move_into";
     }
 
+    /// <summary>Asks the Central Bank for a loan on a lot that ordinary banks do not lend on.</summary>
+    public sealed class AskReserveForLot : EstateCommand
+    {
+        public AskReserveForLot(int lot, Money amount) : base(lot) { Amount = amount; }
+        public Money Amount { get; private set; }
+        public override string Kind => "ask_reserve_for_lot";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            Amount = s.Value("amount", Amount);
+        }
+    }
+
     /// <summary>Borrows on a lot the person already owns. It pays off the mortgage there was.</summary>
     public sealed class TakeMortgage : EstateCommand
     {

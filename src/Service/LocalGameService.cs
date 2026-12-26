@@ -23,8 +23,8 @@ namespace Tycoon.Service
     /// </summary>
     public sealed class LocalGameService : IGameService, ITimeControl
     {
-        /// <summary>At normal speed a game day takes ten real seconds, so a game year takes about an hour.</summary>
-        public const int MillisecondsPerDay = 10_000;
+        /// <summary>At normal speed a game day takes fifteen real seconds, so a game year takes about an hour and a half. This only sets how fast time passes: prices move just as much in a game day at any speed.</summary>
+        public const int MillisecondsPerDay = 15_000;
 
         public const int LongestCatchUpDays = 7;
 
@@ -58,6 +58,7 @@ namespace Tycoon.Service
 
         internal GameWorld World { get; }
         internal RunRecord Record { get; }
+        internal string RunId => _header.RunId;
 
         public ITimeControl? Time => this;
         public GameSpeed Speed { get; set; } = GameSpeed.Paused;
@@ -287,6 +288,10 @@ namespace Tycoon.Service
         public ValueTask<JobsView?> GetBuildingJobsAsync(int firm) => new ValueTask<JobsView?>(EstateReader.Jobs(World, firm));
         public ValueTask<FirmsView> GetFirmsAsync() => new ValueTask<FirmsView>(FirmReader.All(World));
         public ValueTask<FirmView?> GetFirmAsync(int number) => new ValueTask<FirmView?>(FirmReader.One(World, number));
+        public ValueTask<ReserveView> GetReserveAsync() => new ValueTask<ReserveView>(ReserveReader.All(World));
+        public ValueTask<CaseView?> GetCaseAsync(int number) => new ValueTask<CaseView?>(ReserveReader.Case(World, number));
+        public ValueTask<ReserveOfferView?> GetReserveOfferForFirmAsync(int firm) => new ValueTask<ReserveOfferView?>(ReserveReader.ForFirm(World, firm));
+        public ValueTask<ReserveOfferView?> GetReserveOfferForLotAsync(int lot) => new ValueTask<ReserveOfferView?>(ReserveReader.ForLot(World, lot));
         public ValueTask<WorthView> GetWorthAsync() => new ValueTask<WorthView>(Record.Worth(World.Today, World.NetWorthOf(World.PlayerPerson)));
         public ValueTask<IReadOnlyList<NewsItem>> GetNewsAsync(NewsGroup group) => new ValueTask<IReadOnlyList<NewsItem>>(Record.News(group));
         public ValueTask<IReadOnlyList<ComingUpView>> GetComingUpAsync() => new ValueTask<IReadOnlyList<ComingUpView>>(ComingUpReader.Read(World));

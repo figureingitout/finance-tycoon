@@ -18,17 +18,17 @@ namespace Tycoon.Tests;
 public class ServiceTests
 {
     [Fact]
-    public async Task Normal_speed_is_ten_seconds_per_day_and_fast_is_two()
+    public async Task Normal_speed_is_fifteen_seconds_per_day_and_fast_is_three()
     {
         var game = new LocalGameService(1, TestPack.Modern);
         Assert.Equal(0, game.Update(1_000));
         game.Speed = GameSpeed.Normal;
-        for (int i = 0; i < 100; i++) game.Update(100);
+        for (int i = 0; i < 150; i++) game.Update(100);
         Assert.Equal(24, (await game.GetClockAsync()).Tick);
         game.Speed = GameSpeed.Fast;
-        for (int i = 0; i < 20; i++) game.Update(100);
+        for (int i = 0; i < 30; i++) game.Update(100);
         Assert.Equal(48, (await game.GetClockAsync()).Tick);
-        Assert.Equal(12, game.Update(int.MaxValue));
+        Assert.Equal(8, game.Update(int.MaxValue));
         Assert.Equal(0, game.Update(-5));
     }
 
@@ -107,7 +107,7 @@ public class ServiceTests
         Assert.True(admin.SetBaseRate(Fix.BasisPoints(900)).Accepted);
         Assert.True(admin.TriggerShock(MacroShockKind.Demand, Fix.Ratio(-5, 100)).Accepted);
         Assert.Equal(Fix.BasisPoints(900), (await game.GetMacroAsync()).BaseRate);
-        Assert.Equal(new[] { "set_base_rate", "trigger_macro_shock" }, game.World.Log.Select(l => l.Command.Kind));
+        Assert.Equal(new[] { "set_base_rate", "trigger_macro_shock" }, game.World.Log.Select(l => ((OwnerAction)l.Command).Action!.Kind));
         Assert.True(Replay.Record(game.World).Run(TestPack.Modern.Settings).Matched);
     }
 

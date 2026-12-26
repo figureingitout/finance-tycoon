@@ -45,6 +45,7 @@ namespace Tycoon.Service
 
         /// <summary>Null when no run is open.</summary>
         public LocalGameService? Game { get; private set; }
+        internal string RunId => Game?.RunId ?? "";
         public int Slot => _saver == null ? 0 : _saver.Slot;
 
         /// <summary>What went wrong with the latest save, or empty if it worked.</summary>
@@ -268,6 +269,20 @@ namespace Tycoon.Service
         {
             Game = game;
             _saver = new AutoSaver(game, _store, slot, _device, _clock);
+        }
+
+        /// <summary>The run as it is now, for a copy that is kept outside the save slots.</summary>
+        internal SaveFile Copy() => Game!.Save(_device, _clock());
+
+        /// <summary>Carries on with an earlier copy of the open run, in the same slot. Every device then takes this one for the newest.</summary>
+        internal LocalGameService GoBackTo(SaveFile earlier)
+        {
+            earlier.Header.Outrank(Copy().Header, _device);
+            LocalGameService game = LocalGameService.Open(earlier, _pack);
+            int slot = Slot;
+            Leave();
+            Use(game, slot);
+            return game;
         }
 
         private void Guarded(Action save)

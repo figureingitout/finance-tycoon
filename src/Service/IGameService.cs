@@ -95,6 +95,18 @@ namespace Tycoon.Service
         ValueTask<OfferPlanView?> GetOfferPlanAsync(string company, long price, Fix wanted);
         ValueTask<WorthView> GetWorthAsync();
 
+        /// <summary>The Central Bank's rates, books and announcements, and the companies that could not pay.</summary>
+        ValueTask<ReserveView> GetReserveAsync();
+
+        /// <summary>The report on one bankruptcy or rescue, or null if it is too old to be kept.</summary>
+        ValueTask<CaseView?> GetCaseAsync(int number);
+
+        /// <summary>What the Central Bank would lend one of the player's businesses, or null if it is not the player's.</summary>
+        ValueTask<ReserveOfferView?> GetReserveOfferForFirmAsync(int firm);
+
+        /// <summary>What the Central Bank would lend on one of the player's lots, or null if it is not the player's.</summary>
+        ValueTask<ReserveOfferView?> GetReserveOfferForLotAsync(int lot);
+
         /// <summary>One kind of news, newest first.</summary>
         ValueTask<IReadOnlyList<NewsItem>> GetNewsAsync(NewsGroup group);
 

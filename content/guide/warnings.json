@@ -155,6 +155,12 @@
       "title": "Give this builder the job?",
       "text": "From here on you cannot call it off. You pay after each stage. If the money is not there, the work stands still.",
       "confirm": "Give them the job"
+    },
+    {
+      "id": "reserve_loan",
+      "title": "Take this loan?",
+      "text": "It must be paid back month by month, whether business is good or not. If you fall behind for long, what stands behind the loan can be lost.",
+      "confirm": "Take the loan"
     }
   ]
 }

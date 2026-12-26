@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Tycoon.Sim.Core;
 
@@ -49,12 +50,12 @@ namespace Tycoon.Sim.Credit
 
         private readonly Fix[] _factors;
 
-        private CreditScore(Fix[] factors)
+        private CreditScore(Fix[] factors, int correction)
         {
             _factors = factors;
             Fix total = Fix.Zero;
             for (int i = 0; i < factors.Length; i++) total += factors[i] * Weights[i];
-            Value = Lowest + (int)WideMath.MulDiv(total.Raw, Highest - Lowest, Fix.Scale);
+            Value = Math.Max(Lowest, Math.Min(Highest, Lowest + (int)WideMath.MulDiv(total.Raw, Highest - Lowest, Fix.Scale) + correction));
         }
 
         public int Value { get; }
@@ -69,7 +70,7 @@ namespace Tycoon.Sim.Credit
 
         /// <param name="overdue">True if a bill or payment is unpaid right now.</param>
         public static CreditScore Of(CreditFile file, GameDate today, bool overdue) =>
-            new CreditScore(new[] { Payments(file, today), Owed(file, overdue), Length(file, today), NewCredit(file, today), Mix(file) });
+            new CreditScore(new[] { Payments(file, today), Owed(file, overdue), Length(file, today), NewCredit(file, today), Mix(file) }, file.Correction);
 
         private static Fix Payments(CreditFile file, GameDate today)
         {

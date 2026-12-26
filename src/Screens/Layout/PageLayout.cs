@@ -71,14 +71,14 @@ namespace Tycoon.Screens.Layout
 
         private const float TallestSheet = 0.93f;
 
-        /// <param name="toast">A sentence about what just happened, or empty.</param>
-        public View Screen(AppFrame frame, string toast = "")
+        /// <param name="toast">A sentence about what just happened, or null. Tapping it does what it says there, which is to put it away.</param>
+        public View Screen(AppFrame frame, PageButton? toast = null)
         {
             Edges safe = _options.Safe;
             bool onlyChart = _options.Sideways && frame.CanTurn;
             var under = new View { Key = "under", Grow = 1, Shrink = 1, MinHeight = 0, Padding = new Edges(safe.Top, safe.Right, frame.Tabs.Count == 0 || onlyChart ? safe.Bottom : 0, safe.Left) };
             if (frame.Clock != null && !onlyChart) under.Add(Clock(frame.Clock, frame.Money));
-            AddPage(under, frame.Page, true, onlyChart ? frame.Money : null);
+            AddPage(under, frame.Page, true, onlyChart ? frame.Money : null, frame.Sheet == null ? toast : null);
 
             var screen = new View { Key = "screen", Fill = Ink.Background, Grow = 1, Shrink = 1, MinHeight = 0 }.Add(under);
             if (frame.Tabs.Count > 0 && !onlyChart)
@@ -88,16 +88,11 @@ namespace Tycoon.Screens.Layout
                 under.Shrink = 1;
                 screen.Add(tabs);
             }
-            if (frame.Sheet != null) screen.Add(Sheet(frame.Sheet, frame.Money));
-            if (toast.Length > 0)
-            {
-                var over = new View { Key = "over", Covers = true, PassesTouches = true, Along = Place.Start, Padding = new Edges(safe.Top + 44, safe.Right, 0, safe.Left) };
-                screen.Add(over.Add(Toast(toast)));
-            }
+            if (frame.Sheet != null) screen.Add(Sheet(frame.Sheet, frame.Money, toast));
             return screen;
         }
 
-        private View Sheet(Page page, MoneyTag? money)
+        private View Sheet(Page page, MoneyTag? money, PageButton? toast)
         {
             Edges safe = _options.Safe;
             View scrim = Tappable(new View { Key = "scrim", Covers = true, Fill = Ink.Scrim, FillStrength = 0.72f }, page.Help!);
@@ -114,14 +109,15 @@ namespace Tycoon.Screens.Layout
                 line.Margin = new Edges(6, Side, 0, Side);
                 sheet.Add(Speak(line, money.Amount + " free to spend", Role.Text));
             }
-            AddPage(sheet, page, false);
+            AddPage(sheet, page, false, null, toast);
             return new View { Key = "sheet-place", Covers = true, Along = Place.End }.Add(scrim, sheet);
         }
 
         /// <summary>The name, everything that scrolls, and the buttons that do not.</summary>
         /// <param name="fills">True to take all the room there is, even with little on the page.</param>
         /// <param name="money">What to show beside the name, where there is no clock.</param>
-        private void AddPage(View place, Page page, bool fills, MoneyTag? money = null)
+        /// <param name="toast">A sentence about what just happened. It never covers the way back or the buttons at the bottom.</param>
+        private void AddPage(View place, Page page, bool fills, MoneyTag? money, PageButton? toast)
         {
             // A way back should never scroll out of reach.
             bool fixedTitle = page.Back != null || !fills;
@@ -130,18 +126,24 @@ namespace Tycoon.Screens.Layout
             ChipsItem? besideName = chartFills && _options.Sideways ? page.Items.Find(item => item is ChipsItem) as ChipsItem : null;
             if (fixedTitle) place.Add(Title(page, besideName, money));
             View body = Body(page, !fixedTitle, besideName);
+
+            // On a page it lies over the top of what scrolls. A sheet can be shorter than the message, so there it makes room for itself.
+            View middle = place;
+            if (fills) place.Add(middle = new View { Key = "middle", Grow = 1, Shrink = 1, MinHeight = 0 });
+            else if (toast != null) place.Add(Toast(toast));
             if (chartFills)
             {
                 body.Grow = 1;
                 body.Shrink = 1;
                 body.MinHeight = 0;
                 body.Padding = default;
-                place.Add(body);
+                middle.Add(body);
             }
             else
             {
-                place.Add(new View { Key = "scroll " + page.Subject, Scrolls = true, Returned = page.Returned, Grow = fills ? 1 : 0, Shrink = 1, MinHeight = 0 }.Add(body));
+                middle.Add(new View { Key = "scroll " + page.Subject, Scrolls = true, Returned = page.Returned, Grow = fills ? 1 : 0, Shrink = 1, MinHeight = 0 }.Add(body));
             }
+            if (fills && toast != null) middle.Add(new View { Key = "over", Covers = true, Along = Place.Start }.Add(Toast(toast)));
             place.Add(Footer(page));
         }
 
@@ -232,10 +234,10 @@ namespace Tycoon.Screens.Layout
             return buttons;
         }
 
-        public View Toast(string text) => Speak(new View
+        private View Toast(PageButton toast) => Tappable(new View
         {
-            Key = "toast", Fill = Ink.MainButton, Corner = Corner, Padding = Edges.Of(12, 16), Margin = Edges.Of(8, Side),
-        }.Add(Text(text, Sized(14), Ink.MainButtonText, 500)), text, Role.Text);
+            Key = "toast", Fill = Ink.MainButton, Corner = Corner, Shrink = 0, MinHeight = Touch, Along = Place.Center, Padding = Edges.Of(12, 16), Margin = Edges.Of(8, Side),
+        }.Add(Text(toast.Label, Sized(14), Ink.MainButtonText, 500)), toast);
 
         /// <summary>The top of a page: back, name, and help.</summary>
         private View? Title(Page page, ChipsItem? choices = null, MoneyTag? money = null)

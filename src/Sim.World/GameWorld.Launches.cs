@@ -150,14 +150,23 @@ namespace Tycoon.Sim.World
             for (int i = 0; i < _launches.Count;)
             {
                 Launch launch = _launches[i];
-                if (Today < launch.Closes)
+                if (Today < launch.Closes || (Reserve.ApprovesLaunches && !Reserve.Approved.Contains(launch.Number)))
                 {
                     i++;
                     continue;
                 }
                 _launches.RemoveAt(i);
+                Reserve.Approved.Remove(launch.Number);
                 Finish(launch);
             }
+        }
+
+        private void CallOff(Launch launch, string why)
+        {
+            string name = launch.Settings.Name;
+            foreach (LaunchBid bid in launch.Bids) Release(bid);
+            _companyNews.Add(new CompanyNews(-1, CompanyNewsKind.LaunchCalledOff, Fix.Zero, name + " calls off its share launch" + why));
+            foreach (LaunchBid bid in launch.Bids) Tell(bid.Actor, NoticeKind.Info, name + " called off its launch, so the money for your bid is free again.", NoticeTopic.Orders);
         }
 
         private void Finish(Launch launch)
@@ -167,9 +176,7 @@ namespace Tycoon.Sim.World
             bool gone = launch.Firm != 0 && (firm == null || firm.Owner == null);
             if (gone || launch.Wanted < WideMath.MulDiv(launch.Low, 92, 100))
             {
-                foreach (LaunchBid bid in launch.Bids) Release(bid);
-                _companyNews.Add(new CompanyNews(-1, CompanyNewsKind.LaunchCalledOff, Fix.Zero, name + (gone ? " calls off its share launch" : " calls off its share launch. Too few people wanted the shares")));
-                foreach (LaunchBid bid in launch.Bids) Tell(bid.Actor, NoticeKind.Info, name + " called off its launch, so the money for your bid is free again.", NoticeTopic.Orders);
+                CallOff(launch, gone ? "" : ". Too few people wanted the shares");
                 if (!gone && firm != null) TellOwner(firm, NoticeKind.Urgent, "Investors did not want " + name + " at this price, so it stays private. You can try again in three months.");
                 return;
             }
@@ -331,6 +338,7 @@ namespace Tycoon.Sim.World
             if (Today.DayNumber - firm.OwnedSince.DayNumber < DaysOwned) return "Investors want to see two years with the same owner. That is on " + firm.OwnedSince.AddDays(DaysOwned).Words + ".";
             if (firm.Reports.Count < 4 || firm.LastYear(q => q.Profit) <= Money.Zero) return "Investors want to see a profit over the last four quarters.";
             if (firm.Bills > Money.Zero) return "Pay the bills of the business first.";
+            if (firm.Emergency > Money.Zero) return "Repay the loan from the Central Bank first.";
             if (Today < firm.LaunchFrom) return "The last try is not long ago. The bank will help again from " + firm.LaunchFrom.Words + ".";
             return Broker.AccountOf(firm.Owner!.Value) == null ? "Open a brokerage account first. Your shares go there." : null;
         }

@@ -69,14 +69,9 @@ namespace Tycoon.Charts
             {
                 low = Math.Min(low, lows[i]);
                 high = Math.Max(high, highs[i]);
-                foreach (double? average in new[] { slow[i], fast[i] })
-                {
-                    if (average == null) continue;
-                    low = Math.Min(low, average.Value);
-                    high = Math.Max(high, average.Value);
-                }
                 busiest = Math.Max(busiest, candles[i].Volume);
             }
+            KeepNear(ref low, ref high, first, slow, fast);
 
             var drawing = new Drawing(width, height, Describe(title, period, candles, first, rsi[rsi.Length - 1], support, resistance));
             float gap = textSize;
@@ -140,10 +135,11 @@ namespace Tycoon.Charts
             double?[] average = Indicators.Sma(closes, 20);
             for (int i = first; i < candles.Count; i++)
             {
-                low = Math.Min(low, Math.Min(candles[i].Low, average[i] ?? candles[i].Low));
-                high = Math.Max(high, Math.Max(candles[i].High, average[i] ?? candles[i].High));
+                low = Math.Min(low, candles[i].Low);
+                high = Math.Max(high, candles[i].High);
                 busiest = Math.Max(busiest, candles[i].Volume);
             }
+            KeepNear(ref low, ref high, first, average);
 
             var drawing = new Drawing(width, height, Describe(title, period, candles, first, null, null, null));
             double last = closes[closes.Length - 1];
@@ -324,6 +320,29 @@ namespace Tycoon.Charts
             {
                 drawing.Lines.Add(new LineShape(left, scale.Y(mark), right, scale.Y(mark), 1, Ink.Grid));
                 drawing.Labels.Add(new LabelShape(right + textSize * 0.5f, scale.Y(mark), textSize * 0.85f, Short(mark), Ink.QuietText, TextAlign.Left));
+            }
+        }
+
+        /// <summary>
+        /// Makes room for averages close to the candles and leaves out the rest. After a crash an average starts far
+        /// above, and showing all of it would press the candles flat.
+        /// </summary>
+        private static void KeepNear(ref double low, ref double high, int first, params double?[][] averages)
+        {
+            double room = (high - low) / 4, lowest = low - room, highest = high + room;
+            foreach (double?[] average in averages)
+            {
+                for (int i = first; i < average.Length; i++)
+                {
+                    if (!(average[i] is double value)) continue;
+                    if (value < lowest || value > highest)
+                    {
+                        average[i] = null;
+                        continue;
+                    }
+                    low = Math.Min(low, value);
+                    high = Math.Max(high, value);
+                }
             }
         }
 

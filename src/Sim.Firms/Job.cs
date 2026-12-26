@@ -74,6 +74,10 @@ namespace Tycoon.Sim.Firms
         public GameDate Next { get; internal set; }
         public List<JobBid> Bids { get; } = new List<JobBid>();
 
+        /// <summary>True when an earlier builder went bankrupt. The price then covers the stages from this one on.</summary>
+        public bool IsResumed { get; internal set; }
+        public int From { get; internal set; }
+
         /// <summary>What the job would cost with usual builders in the prices of the era's first year.</summary>
         public Money Value { get; internal set; }
 
@@ -125,6 +129,8 @@ namespace Tycoon.Sim.Firms
             j.Done = s.Value("done", j.Done);
             j.UnpaidSince = s.Value("unpaid_since", j.UnpaidSince);
             j.Unpaid = s.Value("unpaid", j.Unpaid);
+            j.IsResumed = s.Value("is_resumed", j.IsResumed);
+            j.From = s.Value("from", j.From);
             return j;
         }
     }
@@ -150,6 +156,12 @@ namespace Tycoon.Sim.Firms
         /// <summary>The client did not pay for too long. The builder left.</summary>
         Stopped = 9,
         Finished = 10,
+
+        /// <summary>The builder is bankrupt. Others are asked to finish what a client in the game began.</summary>
+        BuilderBroke = 11,
+
+        /// <summary>The client let the time to choose a new builder pass, or gave up.</summary>
+        Abandoned = 12,
     }
 
     public readonly struct JobEvent

@@ -210,11 +210,18 @@ public class SaveTests
             Assert.Throws<InvalidDataException>(() => SaveFile.FromBytes(good[..length]));
     }
 
+    /// <summary>The same file with a format number that no game has yet.</summary>
+    internal static byte[] Newer(byte[] save)
+    {
+        int end = Array.IndexOf(save, (byte)' ', 12);
+        return save[..12].Concat("9999"u8.ToArray()).Concat(save[end..]).ToArray();
+    }
+
     [Fact]
     public void A_save_from_a_newer_version_asks_for_an_update()
     {
         byte[] bytes = NewGame().Save("phone", 1).ToBytes();
-        bytes[12] = (byte)'9';
+        bytes = Newer(bytes);
         Assert.Contains("newer version", Assert.Throws<InvalidDataException>(() => SaveFile.FromBytes(bytes)).Message);
     }
 
@@ -263,6 +270,7 @@ public class SaveTests
                 Assert.Contains(await game.GetNewsAsync(NewsGroup.You), item => item.Topic == NoticeTopic.Property && item.Company == mine.Find(lot => lot.Loan != 0)!.Lot.ToString());
                 Assert.True(mine.Exists(lot => world.JobOn(lot.Lot)?.State == JobState.Building) && mine.Exists(lot => world.Estate.AuctionOf(lot.Lot) != null));
             }
+            if (file.Contains("format-9")) Assert.True(world.Reserve.OwnerActed && world.Reserve.Stakes.Count > 0 && world.Companies.Companies.Any(company => company.InCourt) && world.Reserve.Loans.Any(loan => loan.Kind == BorrowerKind.Firm));
             Assert.Equal(40, world.Goods.Goods.Count);
             Assert.True(world.Firms.Firms.Count >= 32);
             Assert.Equal(14, world.Assets.Funds.Count);
@@ -323,7 +331,7 @@ public class SaveTests
         Assert.True(saver.Update(AutoSaver.ShortestGap));
         game.Speed = GameSpeed.Normal;
         int saves = 0;
-        for (int second = 0; second < 142; second++)
+        for (int second = 0; second < 213; second++)
         {
             game.Update(1_000);
             if (saver.Update(1_000)) saves++;

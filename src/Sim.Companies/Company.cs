@@ -119,6 +119,29 @@ namespace Tycoon.Sim.Companies
         public Money Leases { get; internal set; }
         internal Money SoldProperty;
 
+        /// <summary>What it still owes the Central Bank, at which rate, and how much it pays back each quarter.</summary>
+        public Money Emergency { get; internal set; }
+        public Fix EmergencyRate { get; internal set; }
+        internal Money EmergencyPart;
+
+        /// <summary>Everything it owes to anyone.</summary>
+        public Money AllDebt => Debt + Emergency;
+
+        /// <summary>What it must pay for something that went very wrong. It is booked when the quarter ends.</summary>
+        public Money Damage { get; internal set; }
+
+        /// <summary>While a court or the Central Bank settles its debts: the day it is done, and what a share will be worth then.</summary>
+        public GameDate CourtUntil { get; internal set; }
+        internal long CourtValue;
+        public bool InCourt => CourtUntil.DayNumber != 0;
+
+        /// <summary>The last day it could not pay its debts, and the last day it was rescued. Day 0 means never.</summary>
+        public GameDate LastCase { get; internal set; }
+        public GameDate LastRescue { get; internal set; }
+
+        /// <summary>Nobody who owns the shares gets money out while others wait for theirs.</summary>
+        public bool PaysNothingOut => InCourt || Emergency > Money.Zero;
+
         /// <summary>The yearly interest rate on its debt. Old debt is replaced a little at a time.</summary>
         public Fix DebtRate { get; internal set; }
 
@@ -217,6 +240,14 @@ namespace Tycoon.Sim.Companies
             Leases = s.Value("leases", Leases);
             SoldProperty = s.Value("sold_property", SoldProperty);
             DebtRate = s.Value("debt_rate", DebtRate);
+            Emergency = s.Value("emergency", Emergency);
+            EmergencyRate = s.Value("emergency_rate", EmergencyRate);
+            EmergencyPart = s.Value("emergency_part", EmergencyPart);
+            Damage = s.Value("damage", Damage);
+            CourtUntil = s.Value("court_until", CourtUntil);
+            CourtValue = s.Value("court_value", CourtValue);
+            LastCase = s.Value("last_case", LastCase);
+            LastRescue = s.Value("last_rescue", LastRescue);
             Rating = (CreditRating)s.Value("rating", (int)Rating);
             TaxLosses = s.Value("tax_losses", TaxLosses);
             DividendsThisQuarter = s.Value("dividends_this_quarter", DividendsThisQuarter);
@@ -307,6 +338,24 @@ namespace Tycoon.Sim.Companies
 
         /// <summary>Somebody offers to buy the whole company, or gave up trying. The text says who.</summary>
         Offer = 22,
+
+        /// <summary>It cannot pay and asks a court to cut its debt. It goes on in the meantime.</summary>
+        InCourt = 23,
+
+        /// <summary>The court is done. Lenders own most of the company now.</summary>
+        OutOfCourt = 24,
+
+        /// <summary>The Central Bank keeps it alive with a loan and new shares.</summary>
+        Rescued = 25,
+
+        /// <summary>The company paid back everything it owed the Central Bank.</summary>
+        RescueRepaid = 26,
+
+        /// <summary>The owner of the game took it off the exchange or changed its name. The text says it.</summary>
+        Decision = 27,
+
+        /// <summary>Something went very wrong and costs a lot at once. The text says what. The size is what it takes off a share's worth.</summary>
+        Disaster = 28,
     }
 
     public readonly struct CompanyNews

@@ -102,6 +102,13 @@ namespace Tycoon.Sim.World
                         Estate.LoseWorks(site);
                         TellClient(job, NoticeKind.Urgent, job.Builder + " was not paid and left the " + job.Name + " unfinished. Half of what was built is lost.");
                         break;
+                    case JobEventKind.BuilderBroke:
+                        TellClient(job, NoticeKind.Urgent, job.Builder + " is bankrupt and left the " + job.Name + " unfinished. What is built stays yours. Other builders name their prices for the rest by " + job.Next.Words + ".");
+                        break;
+                    case JobEventKind.Abandoned:
+                        Estate.LoseWorks(site);
+                        TellClient(job, NoticeKind.Urgent, "Nobody was chosen to finish the " + job.Name + ". Half of what was built is lost.");
+                        break;
                     case JobEventKind.Finished:
                         if (job.Client != null) Estate.AddWorks(site, item.Amount);
                         Estate.Raise(site, job.Building, job.Area, job.Standing);
@@ -155,6 +162,7 @@ namespace Tycoon.Sim.World
             {
                 if (job.State >= JobState.Permit) return No("You already gave the job to " + job.Builder + ".", out message);
                 Firms.CallOff(job);
+                HandleJobEvents();
                 message = "You called off the " + job.Name + ".";
                 return LifeOutcome.Done;
             }

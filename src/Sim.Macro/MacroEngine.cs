@@ -33,6 +33,11 @@ namespace Tycoon.Sim.Macro
         private static readonly Fix RecessionStartGap = Fix.Ratio(-2, 100);
         private static readonly Fix RecoveryGrowth = Fix.Ratio(1005, 1000);
 
+        // Bonds the Central Bank holds beyond the usual, as a part of yearly output. Ten points more work about like a base rate 0.6 points lower.
+        private static readonly Fix EasePerBonds = Fix.Ratio(6, 100);
+        private static readonly Fix LongRatePerBonds = Fix.Ratio(4, 100);
+        private static readonly Fix LowestLongRate = Fix.Ratio(4, 1000);
+
         // Hard limits, so extreme policy can hurt the economy but never break the math.
         private static readonly Fix LowestGap = Fix.Ratio(-20, 100);
         private static readonly Fix HighestGap = Fix.Ratio(12, 100);
@@ -62,6 +67,7 @@ namespace Tycoon.Sim.Macro
 
         /// <summary>People that businesses hired beyond the usual, as a share of everyone who can work. Fades as others adjust.</summary>
         private Fix _hired;
+        private Fix _extraBonds, _bondGoal;
 
         public MacroEngine(MacroSettings settings, Rng rng, GameDate start)
         {
@@ -117,8 +123,10 @@ namespace Tycoon.Sim.Macro
         public Fix Yield2Year => (BaseRate + PublicPolicyTarget()) * Half + _settings.TermPremium * Fix.Ratio(1, 4);
 
         /// <summary>Mostly long-run expectations, plus extra pay for lending longer.</summary>
-        public Fix Yield10Year => BaseRate * Fix.Ratio(3, 10) + (_settings.NeutralRealRate + _publicExpectation) * Fix.Ratio(7, 10)
-            + _settings.TermPremium;
+        public Fix Yield10Year => Fix.Max(LowestLongRate, LongRate);
+
+        private Fix LongRate => BaseRate * Fix.Ratio(3, 10) + (_settings.NeutralRealRate + _publicExpectation) * Fix.Ratio(7, 10)
+            + _settings.TermPremium - Fix.Max(_extraBonds, _bondGoal) * LongRatePerBonds;
 
         /// <summary>The yearly price rise that people have come to expect, from published figures only.</summary>
         public Fix PublicInflation => _publicExpectation;
@@ -149,6 +157,18 @@ namespace Tycoon.Sim.Macro
             else if (clock.Hour == MacroCalendar.ReleaseHour) Publish(today, news);
             else if (clock.Hour == MacroCalendar.RateDecisionHour) DecideRate(today, news);
         }
+
+        /// <summary>Tells the economy how many bonds the Central Bank holds beyond the usual, as a part of yearly output, and how many it said it will hold.</summary>
+        public void SetExtraBonds(Fix part, Fix goal)
+        {
+            _extraBonds = part;
+            _bondGoal = goal;
+        }
+
+        public Fix ExtraBonds => _extraBonds;
+
+        /// <summary>Where the Central Bank would put the rate if it could go below its floor.</summary>
+        public Fix WantedRate => Wanted(Inflation, OutputGap);
 
         public void SetPolicyMode(bool automatic) => AutomaticPolicy = automatic;
 
@@ -222,7 +242,7 @@ namespace Tycoon.Sim.Macro
 
         private Fix NextGap(Fix demand)
         {
-            Fix tooTight = BaseRate - ExpectedInflation - _settings.NeutralRealRate;
+            Fix tooTight = BaseRate - ExpectedInflation - _settings.NeutralRealRate - _extraBonds * EasePerBonds;
             return Fix.Clamp(OutputGap * GapPersistence - tooTight * RateDrag + demand, LowestGap, HighestGap);
         }
 
@@ -299,8 +319,9 @@ namespace Tycoon.Sim.Macro
             (_settings.NaturalUnemployment - LastPublished(MacroNewsKind.Jobs)) / JobsPerGap);
 
         private Fix PolicyTarget(Fix inflation, Fix gap) =>
-            Fix.Clamp(_settings.NeutralRealRate + inflation + (inflation - _settings.InflationTarget) * Half + gap * Half,
-                _settings.MinBaseRate, _settings.MaxBaseRate);
+            Fix.Clamp(Wanted(inflation, gap), _settings.MinBaseRate, _settings.MaxBaseRate);
+
+        private Fix Wanted(Fix inflation, Fix gap) => _settings.NeutralRealRate + inflation + (inflation - _settings.InflationTarget) * Half + gap * Half;
 
         /// <summary>Moves part of the way in quarter-point steps, at most 0.75 points per meeting.</summary>
         private Fix PolicyMove(Fix target)
@@ -329,6 +350,8 @@ namespace Tycoon.Sim.Macro
             _demand = s.Value("demand", _demand);
             _supply = s.Value("supply", _supply);
             _hired = s.Value("hired", _hired);
+            _extraBonds = s.Value("extra_bonds", _extraBonds);
+            _bondGoal = s.Value("bond_goal", _bondGoal);
             _potentialLevel = s.Value("potential_level", _potentialLevel);
             _inflationForecast = s.Value("inflation_forecast", _inflationForecast);
             _unemploymentForecast = s.Value("unemployment_forecast", _unemploymentForecast);

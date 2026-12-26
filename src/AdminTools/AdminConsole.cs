@@ -22,10 +22,13 @@ namespace Tycoon.AdminTools
 
         public CommandResult SetTaxRate(TaxRateKind tax, int bracket, Fix rate) => Submit(new SetTaxRate(tax, bracket, rate));
 
-        private CommandResult Submit(Command command)
+        private CommandResult Submit(Command command) => Do(OwnerReason.Test, command);
+
+        /// <summary>Does something as the game's owner, with the reason that goes into the log.</summary>
+        public CommandResult Do(OwnerReason reason, Command command)
         {
             GameWorld world = _service.World;
-            CommandResult result = world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, command);
+            CommandResult result = world.Submit(world.GameOwner, world.Actors.LastNumber(world.GameOwner) + 1, new OwnerAction(reason, command));
             _service.Deliver();
             return result;
         }

@@ -96,7 +96,7 @@ namespace Tycoon.Sim.Firms
                 Fix money = Fix.Clamp(Fix.One - (_macro.Yield10Year - Fix.Ratio(4, 100)) * Fix.FromInt(4), Fix.Ratio(6, 10), Fix.Ratio(12, 10));
                 years = profit * (YearsPaid(profit) * health * money);
             }
-            return Money.Max(Money.Zero, Money.Max(things, years) + cash - firm.Debt - firm.Bills);
+            return Money.Max(Money.Zero, Money.Max(things, years) + cash - firm.Debt - firm.Emergency - firm.Bills);
         }
 
         /// <summary>From 2.5 years of profit for a corner shop to 7 for a business earning tens of millions.</summary>
@@ -491,6 +491,11 @@ namespace Tycoon.Sim.Firms
                 message = "The business has unpaid bills. They come first.";
                 return FirmOutcome.NotAvailable;
             }
+            if (firm.Emergency > Money.Zero)
+            {
+                message = "Nothing can be taken out until the loan from the Central Bank is repaid. " + firm.Emergency + " is left.";
+                return FirmOutcome.NotAvailable;
+            }
             if (amount > CashOf(firm))
             {
                 message = "The business has " + CashOf(firm) + ".";
@@ -511,7 +516,7 @@ namespace Tycoon.Sim.Firms
 
         public CreditRating RatingOf(Firm firm, Money extraDebt = default)
         {
-            Money debt = firm.Debt + extraDebt;
+            Money debt = firm.Debt + firm.Emergency + extraDebt;
             return RatingMath.For(RatingMath.Points(firm.LastYear(q => q.OperatingProfit), firm.LastYear(q => q.Wear), firm.LastYear(q => q.Sales), debt, CashOf(firm) + extraDebt, _macro.Yield10Year + Fix.Ratio(5, 100)));
         }
 
@@ -521,7 +526,7 @@ namespace Tycoon.Sim.Firms
             Money earns = Money.Max(Money.Zero, firm.LastYear(q => q.OperatingProfit) + firm.LastYear(q => q.Wear));
             Money most = earns * Fix.Ratio(6, 10) + (firm.Property + firm.StockValue) * Fix.Ratio(25, 100);
             if (guaranteed) most *= Fix.Ratio(13, 10);
-            most = Rounded(Money.Max(Money.Zero, most - firm.Debt - firm.Bills));
+            most = Rounded(Money.Max(Money.Zero, most - firm.Debt - firm.Emergency - firm.Bills));
             if (firm.Bills > Money.Zero) most = Money.Zero;
             Fix rate = _macro.Yield10Year + RatingMath.SpreadOf(RatingOf(firm, most * Half)) * (_macro.CreditSpread / _macro.NormalCreditSpread) + Fix.Ratio(2, 100);
             if (guaranteed) rate -= Fix.Ratio(15, 1_000);
@@ -556,6 +561,7 @@ namespace Tycoon.Sim.Firms
         public FirmOutcome Repay(Firm firm, Money amount, out string message)
         {
             if (amount <= Money.Zero) return BadAmount(out message);
+            if (firm.Emergency > Money.Zero) return RepayEmergency(firm, amount, out message);
             amount = Money.Min(amount, firm.Debt);
             if (amount > CashOf(firm))
             {

@@ -93,6 +93,12 @@ namespace Tycoon.Sim.Actors
             _exchange.SetNormalVolume(listing, TurnoverOf(company, company.Shares));
             while (_opinions.Count < listing * ValueFunds) _opinions.Add(Fix.Zero);
             for (int i = 0; i < ValueFunds; i++) _opinions.Add(_rng.NextNormal() * Fix.Ratio(12, 1000));
+            HandOut(listing, shares);
+        }
+
+        /// <summary>New shares of a company go to the AI traders, each its usual part.</summary>
+        public void HandOut(int listing, long shares)
+        {
             long left = shares;
             for (int t = 0; t < SmallInvestors; t++)
             {

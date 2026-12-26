@@ -44,6 +44,9 @@ namespace Tycoon.Service
         public long MyShares;
         public long MyLimit;
         public Money MySetAside;
+
+        /// <summary>True if it needs a yes from the Central Bank before its shares may trade.</summary>
+        public bool Waits;
     }
 
     /// <summary>A company that will name its price later.</summary>

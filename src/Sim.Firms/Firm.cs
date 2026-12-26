@@ -187,6 +187,11 @@ namespace Tycoon.Sim.Firms
         /// <summary>The owner pays the loan if the business cannot.</summary>
         public bool Guaranteed { get; internal set; }
 
+        /// <summary>What it owes the Central Bank, at which rate, and what it pays back each month.</summary>
+        public Money Emergency { get; internal set; }
+        public Fix EmergencyRate { get; internal set; }
+        public Money EmergencyPayment { get; internal set; }
+
         /// <summary>Costs that could not be paid.</summary>
         public Money Bills { get; internal set; }
         public GameDate BillsSince { get; internal set; }
@@ -288,6 +293,9 @@ namespace Tycoon.Sim.Firms
             DebtRate = s.Value("debt_rate", DebtRate);
             Payment = s.Value("payment", Payment);
             Guaranteed = s.Value("guaranteed", Guaranteed);
+            Emergency = s.Value("emergency", Emergency);
+            EmergencyRate = s.Value("emergency_rate", EmergencyRate);
+            EmergencyPayment = s.Value("emergency_payment", EmergencyPayment);
             Bills = s.Value("bills", Bills);
             BillsSince = s.Value("bills_since", BillsSince);
             TaxLosses = s.Value("tax_losses", TaxLosses);

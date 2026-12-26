@@ -69,7 +69,7 @@ namespace Tycoon.Cli
                     {
                         app.Show(kind + ":" + i);
                         timer.Restart();
-                        layout.Screen(await app.BuildAsync(), "");
+                        layout.Screen(await app.BuildAsync());
                         times.Add(timer.Elapsed.TotalSeconds * 1000);
                     }
                     times.Sort();

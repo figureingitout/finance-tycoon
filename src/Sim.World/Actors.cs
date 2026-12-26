@@ -38,6 +38,8 @@ namespace Tycoon.Sim.World
         /// <summary>The highest command number accepted from this actor so far.</summary>
         public long LastNumber(ActorId id) => _lastNumber[Index(id)];
 
+        internal void SetRole(ActorId id, Role role) => _roles[Index(id)] = role;
+
         internal void SetLastNumber(ActorId id, long number) => _lastNumber[Index(id)] = number;
 
         private int Index(ActorId id)

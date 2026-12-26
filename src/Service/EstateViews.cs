@@ -194,6 +194,9 @@ namespace Tycoon.Service
         public Fix Done;
         public bool Unpaid;
 
+        /// <summary>True if another builder began it and went bankrupt.</summary>
+        public bool Resumed;
+
         /// <summary>For a builder: its own price, or zero, and whether its money lasts until it is paid.</summary>
         public Money MyBid;
         public bool CanCarry;

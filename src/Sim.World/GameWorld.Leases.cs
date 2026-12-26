@@ -26,7 +26,7 @@ namespace Tycoon.Sim.World
             for (int left = 12; left > 0; left--)
             {
                 Company company = _companies.Companies[(int)rng.NextBelow(_companies.Companies.Count)];
-                if (company.State != CompanyState.Listed || company.Rating >= CreditRating.CC || company.Leases * Fix.FromInt(40) > company.Property) continue;
+                if (company.State != CompanyState.Listed || company.InCourt || company.Rating >= CreditRating.CC || company.Leases * Fix.FromInt(40) > company.Property) continue;
                 pick = company;
                 if (company.Rating >= CreditRating.BB) break;
             }

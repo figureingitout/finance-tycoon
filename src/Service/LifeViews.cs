@@ -186,5 +186,8 @@ namespace Tycoon.Service
         public string Goal = "";
         public string EraName = "";
         public long PlayMilliseconds;
+
+        /// <summary>True once anyone used the owner's tools in it.</summary>
+        public bool OwnerActed;
     }
 }

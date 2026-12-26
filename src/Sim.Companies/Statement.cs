@@ -18,6 +18,9 @@ namespace Tycoon.Sim.Companies
         public Money Research;
         public Money Selling;
         public Money Depreciation;
+
+        /// <summary>What an accident, a court ruling or a fraud cost. Nearly always zero.</summary>
+        public Money OneTime;
         public Money Interest;
         public Money Tax;
 
@@ -40,7 +43,10 @@ namespace Tycoon.Sim.Companies
         public Money ExpectedRevenue;
         public Money ExpectedProfit;
 
-        public Money OperatingProfit => Revenue - Materials - Wages - Research - Selling - Depreciation;
+        public Money OperatingProfit => Revenue - Materials - Wages - Research - Selling - Depreciation - OneTime;
+
+        /// <summary>What the business itself earned, without what will not happen again.</summary>
+        public Money UsualProfit => OperatingProfit + OneTime;
         public Money BeforeTax => OperatingProfit - Interest;
         public Money Profit => BeforeTax - Tax;
         public Money OperatingCash => Profit + Depreciation - AddedWorkingCapital;
@@ -65,6 +71,7 @@ namespace Tycoon.Sim.Companies
             r.Research = s.Value("research", r.Research);
             r.Selling = s.Value("selling", r.Selling);
             r.Depreciation = s.Value("depreciation", r.Depreciation);
+            r.OneTime = s.Value("one_time", r.OneTime);
             r.Interest = s.Value("interest", r.Interest);
             r.Tax = s.Value("tax", r.Tax);
             r.AddedWorkingCapital = s.Value("added_working_capital", r.AddedWorkingCapital);

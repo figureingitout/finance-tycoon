@@ -79,6 +79,10 @@ namespace Tycoon.Service
 
                 // The name already says who buys whom.
                 case CompanyNewsKind.BeingBought: return name + " for " + (news.Size.ToDecimal() * 100).ToString("0", CultureInfo.InvariantCulture) + "% more than its last price";
+                case CompanyNewsKind.InCourt: return name + " cannot pay its lenders and goes to bankruptcy court";
+                case CompanyNewsKind.OutOfCourt: return name + " leaves bankruptcy court with less debt. Its lenders now own most of it";
+                case CompanyNewsKind.Rescued: return "The Central Bank rescues " + name + " with a loan and buys most of its shares";
+                case CompanyNewsKind.RescueRepaid: return name + " has paid back the Central Bank";
                 default: return name + " is in the news";
             }
         }

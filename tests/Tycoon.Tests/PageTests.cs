@@ -97,6 +97,36 @@ public sealed class PageTests : IDisposable
     }
 
     [Fact]
+    public async Task A_message_never_covers_the_way_back_and_goes_away_when_tapped()
+    {
+        await Start();
+        GameWorld world = _session.Game!.World;
+        world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(50_000)));
+        Assert.Equal("", (await _session.Game.SubmitAsync(new OpenBrokerage(Money.FromUnits(20_000)))) is { Accepted: false } no ? no.Message : "");
+        foreach (string place in new[] { "company:peach", "chart:peach", "settings", "city:0", "order:peach:buy" })
+        {
+            foreach (bool sideways in new[] { false, true })
+            {
+                if (place.StartsWith("order")) _app.ShowSheet(place);
+                else _app.Show(place);
+                AppFrame frame = await _app.BuildAsync();
+                string answer = "";
+                View screen = new PageLayout(new LayoutOptions { Width = sideways ? 844 : 390, Height = sideways ? 390 : 844 }).Screen(frame, PageButton.Do("Done.", "Done.", () => answer = "away"));
+                View toast = Assert.Single(screen.All(), view => view.Key == "toast");
+                await toast.Tap!.Run();
+                Assert.Equal("away", answer);
+
+                // What it lies over holds only what scrolls. The way back and the buttons at the bottom are outside.
+                PageButton back = frame.Sheet?.Help ?? frame.Page.Back!;
+                View parent = screen.All().Single(view => view.Children.Contains(toast));
+                View around = parent.Covers ? screen.All().Single(view => view.Children.Contains(parent)) : toast;
+                Assert.DoesNotContain(around.All(), view => view.Tap == back || view.Key == "footer" || view.Key == "title");
+                Assert.Contains(screen.All(), view => view.Tap == back);
+            }
+        }
+    }
+
+    [Fact]
     public async Task A_run_can_be_named_started_left_opened_copied_and_deleted()
     {
         (await Item<FieldItem>("name")).Typed("  Ana/Lu: ");
@@ -196,7 +226,21 @@ public sealed class PageTests : IDisposable
             if (step % 40 == 35) _app.Show(new[] { "freight", "keep:chips", "keep:paper", "keep:electricity", "kept:chips:north", "route:sea-east-west" }[choices.NextBelow(6)]);
             if (step % 120 == 36 && (await _session.Game!.GetFreightAsync()).Kept is { Count: > 0 } kept) _app.Show("kept:" + kept[0].Good + ":" + kept[0].RegionId);
             if (step % 200 == 30 && (await _session.Game!.GetCreditAsync()).Accounts.Find(account => account.IsCard) is { } card) _app.Show("card:" + card.Number);
-            if (step % 15 == 0) _app.Show(new[] { "work", "study", "living", "debts", "taxes", "settings", "help", "economy", "journal", "coming", "orders", "credit", "borrow", "bankruptcy", "firms", "companies", "good:coffee", "company:peach", "sheet:peach", "launches", "founding", "founding:coffee_shop", "launchpack:good.csv", "launchpack:bad.csv", "loan:personal_loan", "newcard:preferred_card", "book:peach" }[choices.NextBelow(27)]);
+            if (step % 15 == 0) _app.Show(new[] { "work", "study", "living", "debts", "taxes", "settings", "help", "economy", "journal", "coming", "orders", "credit", "borrow", "bankruptcy", "firms", "companies", "good:coffee", "company:peach", "sheet:peach", "launches", "founding", "founding:coffee_shop", "launchpack:good.csv", "launchpack:bad.csv", "loan:personal_loan", "newcard:preferred_card", "book:peach", "reserve", "cases" }[choices.NextBelow(29)]);
+            if (step == 60)
+            {
+                foreach ((string company, CompanyStep what) in new[] { ("vantree", CompanyStep.Reorganize), ("quernhollow", CompanyStep.Close) })
+                    _session.Game!.World.Submit(_session.Game.World.GameOwner, step + (int)what, new OwnerAction(OwnerReason.Test, new DecideCompany(company, what)));
+            }
+            if (step % 90 == 62 && (await _session.Game!.GetReserveAsync()).Cases is { Count: > 0 } cases) _app.Show("case:" + cases[(int)choices.NextBelow(cases.Count)].Case.Number);
+            if (step % 50 == 47)
+            {
+                GameWorld world = _session.Game!.World;
+                var own = world.Estate.Holdings.FirstOrDefault(h => h.Owner == world.Player);
+                var firm = world.Firms.Firms.FirstOrDefault(f => f.Owner == world.Player);
+                if (own != null && step % 100 == 47) _app.ShowSheet("askreserve:lot:" + own.Lot);
+                else if (firm != null) _app.ShowSheet("askreserve:firm:" + firm.Number);
+            }
             if (step % 100 == 0 && (await _session.Game!.GetJournalAsync()).Entries is { Count: > 0 } trades) _app.ShowSheet("trade:" + trades[(int)choices.NextBelow(trades.Count)].Id);
         }
         string[] expected =
@@ -205,7 +249,7 @@ public sealed class PageTests : IDisposable
             "profile", "work", "study", "living", "debts", "taxes", "settings", "statistics", "help", "glossary", "explain", "term", "warning",
             "credit", "borrow", "loan", "newcard", "card", "bankruptcy",
             "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks", "freight", "route", "keep", "kept", "firmorder",
-            "launches", "launch", "launchpack", "founding", "gopublic", "offer", "boss",
+            "launches", "launch", "launchpack", "founding", "gopublic", "offer", "boss", "reserve", "cases", "case", "askreserve",
         };
         Assert.Empty(expected.Except(seen));
         Assert.True(tapped.Count > 150, tapped.Count + " different buttons");
@@ -227,7 +271,7 @@ public sealed class PageTests : IDisposable
             Assert.True(page.Title.Length > 0, page.Screen);
             foreach (PageButton button in page.AllButtons()) Assert.True(button.Label.Length > 0 && button.Spoken.Length > 0, page.Screen + " " + button.Label);
         }
-        View screen = layout.Screen(frame, "Done.");
+        View screen = layout.Screen(frame, PageButton.Do("Done.", "Done.", () => ""));
         foreach (View view in screen.All())
         {
             string where = frame.Page.Screen + " " + frame.Sheet?.Screen + ": " + view.Words + view.Spoken;
@@ -293,7 +337,7 @@ public sealed class PageTests : IDisposable
     public async Task Every_main_screen_has_an_explanation()
     {
         await Start();
-        foreach (string screen in new[] { "market", "economy", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "sheet:peach", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper", "launches", "launch:1", "launchpack:x.csv", "founding", "founding:coffee_shop", "gopublic:1", "offer:peach", "boss:peach" })
+        foreach (string screen in new[] { "market", "economy", "reserve", "cases", "case:1", "askreserve:lot:1", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "sheet:peach", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper", "launches", "launch:1", "launchpack:x.csv", "founding", "founding:coffee_shop", "gopublic:1", "offer:peach", "boss:peach" })
         {
             _app.Show(screen);
             await Tap("?");

@@ -36,7 +36,7 @@ namespace Tycoon.Service
                 WorthLow = Exchange.Cost(launch.Low, launch.Shares), WorthHigh = Exchange.Cost(launch.High, launch.Shares),
                 Sales = firm != null ? firm.LastYear(q => q.Sales) : s.Revenue * size, Profit = firm != null ? firm.LastYear(q => q.Profit) : s.Revenue * size * (s.NormalMargin + s.MarginGap),
                 Cash = firm != null ? world.Firms.CashOf(firm) : s.Cash * size, Debt = firm != null ? firm.Debt : s.Debt * size,
-                Bids = world.BidsSoFar(launch), MyShares = bid?.Shares ?? 0, MyLimit = bid?.Limit ?? 0, MySetAside = bid?.SetAside ?? Money.Zero,
+                Bids = world.BidsSoFar(launch), MyShares = bid?.Shares ?? 0, MyLimit = bid?.Limit ?? 0, MySetAside = bid?.SetAside ?? Money.Zero, Waits = world.Reserve.ApprovesLaunches && !world.Reserve.HasApproved(launch.Number),
             };
         }
 
@@ -77,6 +77,11 @@ namespace Tycoon.Service
             view.State = company.State;
             view.Ends = company.Ends;
             view.PaidPerShare = company.PaidPerShare;
+            view.CourtUntil = company.CourtUntil;
+            view.Case = world.CaseOf(company.Listing);
+            view.Emergency = company.Emergency;
+            view.EmergencyRate = company.EmergencyRate;
+            view.ReservePart = world.ReservePartOf(company);
             if (company.Buyer >= 0)
             {
                 Company buyer = world.Companies.At(company.Buyer)!;

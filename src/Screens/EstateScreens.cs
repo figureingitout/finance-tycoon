@@ -515,6 +515,7 @@ namespace Tycoon.Screens
             page.Heading(works.Name);
             if (works.State == JobState.Bidding)
             {
+                if (works.Resumed) page.Add("works-broke", new CardItem { Kind = CardKind.Alert, Title = "The first builder went bankrupt", Detail = "What it built stays yours. Choose somebody to finish the rest, or half of it is lost.", Meter = (double)works.Done.ToDecimal() }).Actions.Add(_kit.Term("bankrupt_builder"));
                 page.Text("works-wait", "Builders name their prices until " + works.Next.Words + ". Expect about " + Words.Money(works.UsualPrice) + ".", Tone.Normal);
                 page.Actions("works-stop", _kit.Act("Call it off", "Call off the building", new ChooseBuilder(lot, -1), ButtonStyle.Quiet));
                 return;
@@ -688,6 +689,7 @@ namespace Tycoon.Screens
                 page.Heading("Replace it with a new one", _kit.Term("mortgage"));
             }
             else page.Text("about", "Borrow against what the lot is worth. If you stop paying, the bank sells it.", Tone.Normal);
+            if (lot.Loan == 0) page.Add("reserve", new RowItem { Title = "Ask the Central Bank", Detail = "A last resort when banks lend too little", Tap = _kit.Sheet("Ask", "Ask the Central Bank for a loan on this lot", "askreserve:lot:" + lot.Quote.Number) });
             if (loan.Refusal.Length > 0)
             {
                 page.Text("refused", loan.Refusal, Tone.Normal);

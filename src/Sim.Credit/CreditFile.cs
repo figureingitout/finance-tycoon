@@ -217,6 +217,9 @@ namespace Tycoon.Sim.Credit
 
         /// <summary>True from asking for bankruptcy until everything is sold.</summary>
         public bool Filing;
+
+        /// <summary>Points added to the score by hand, or taken off. Zero unless the game's owner put something right.</summary>
+        public int Correction;
         private int _lastNumber;
 
         public CreditAccount Add(CreditAccount account)
@@ -282,6 +285,7 @@ namespace Tycoon.Sim.Credit
             MonthsOnTime = s.Value("months_on_time", MonthsOnTime);
             PaidThisMonth = s.Value("paid_this_month", PaidThisMonth);
             Filing = s.Value("filing", Filing);
+            Correction = s.Value("correction", Correction);
             s.List("accounts", Accounts, CreditAccount.Sync);
             s.List("marks", Marks, CreditMark.Sync);
             s.List("inquiries", Inquiries, CreditInquiry.Sync);
