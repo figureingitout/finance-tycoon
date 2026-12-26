@@ -1,5 +1,6 @@
 using System;
 using Tycoon.Sim.Assets;
+using Tycoon.Sim.Banks;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
@@ -15,7 +16,7 @@ namespace Tycoon.Sim.World
     public sealed class WorldSettings
     {
         public WorldSettings(string eraId, string contentVersion, GameDate start, MacroSettings macro, LifeSettings life, TaxRules tax, GoodsPlan? goods = null, FirmsSettings? firms = null,
-            CompaniesSettings? companies = null, AssetsSettings? assets = null, LaunchesSettings? launches = null, MapSettings? map = null)
+            CompaniesSettings? companies = null, AssetsSettings? assets = null, LaunchesSettings? launches = null, MapSettings? map = null, BanksSettings? banks = null)
         {
             EraId = eraId ?? throw new ArgumentNullException(nameof(eraId));
             ContentVersion = contentVersion ?? throw new ArgumentNullException(nameof(contentVersion));
@@ -29,6 +30,7 @@ namespace Tycoon.Sim.World
             Assets = assets;
             Launches = launches;
             Map = map;
+            Banks = banks;
         }
 
         public string EraId { get; }
@@ -56,10 +58,13 @@ namespace Tycoon.Sim.World
         /// <summary>Cities and what stands in them, or null for a world without property.</summary>
         public MapSettings? Map { get; }
 
+        /// <summary>Banks and the rules for them, or null for a world where only "everyone else" lends.</summary>
+        public BanksSettings? Banks { get; }
+
         /// <summary>Only the economy and people, for tests of a hundred years of life.</summary>
         public WorldSettings OnlyPeople() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax);
 
         /// <summary>The same world without a stock market. Long tests of everything else run much faster on it.</summary>
-        public WorldSettings WithoutMarket() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, Goods, Firms, map: Map);
+        public WorldSettings WithoutMarket() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, Goods, Firms, map: Map, banks: Banks);
     }
 }

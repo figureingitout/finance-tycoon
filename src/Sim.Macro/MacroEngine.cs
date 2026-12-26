@@ -134,6 +134,9 @@ namespace Tycoon.Sim.Macro
         /// <summary>How far the published jobs figure says the economy is above or below normal.</summary>
         public Fix PublicGap => (_settings.NaturalUnemployment - LastPublished(MacroNewsKind.Jobs)) * Fix.FromInt(2);
 
+        /// <summary>The jobless rate the economy goes back to when nothing pushes it.</summary>
+        public Fix NaturalUnemployment => _settings.NaturalUnemployment;
+
         public Fix PotentialGrowth => _settings.PotentialGrowth;
         public Fix NormalCreditSpread => _settings.NormalCreditSpread;
 

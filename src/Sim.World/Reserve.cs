@@ -14,6 +14,9 @@ namespace Tycoon.Sim.World
 
         /// <summary>The borrower is a person, and the lot is what stands behind the loan.</summary>
         Person = 3,
+
+        /// <summary>The borrower is the number of a bank.</summary>
+        Bank = 4,
     }
 
     /// <summary>One loan from the Central Bank.</summary>
@@ -64,6 +67,9 @@ namespace Tycoon.Sim.World
     {
         public int Listing { get; internal set; }
 
+        /// <summary>For a part of a bank that is not on the exchange: the bank's number. Otherwise 0.</summary>
+        public int Bank { get; internal set; }
+
         /// <summary>What it paid for the shares it still has.</summary>
         public Money Cost { get; internal set; }
         public GameDate Since { get; internal set; }
@@ -75,6 +81,7 @@ namespace Tycoon.Sim.World
         {
             stake ??= new ReserveStake();
             stake.Listing = s.Value("listing", stake.Listing);
+            stake.Bank = s.Value("bank", stake.Bank);
             stake.Cost = s.Value("cost", stake.Cost);
             stake.Since = s.Value("since", stake.Since);
             stake.NextSale = s.Value("next_sale", stake.NextSale);

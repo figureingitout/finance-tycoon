@@ -125,7 +125,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 9;
+        public const int Format = 10;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -400,6 +400,14 @@ namespace Tycoon.Service
                         foreach (JToken statement in CommandLog.Need((JObject)company, "waiting")) statement["one_time"] = 0;
                         foreach (string added in new[] { "emergency", "emergency_rate", "emergency_part", "damage", "court_until", "court_value", "last_case", "last_rescue" }) company[added] = 0;
                     }
+            },
+
+            // Format 9 had no banks. They open when the save is loaded.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["banks"] = new JObject { ["open"] = 0 };
+                if (CommandLog.Need(state, "reserve")["stakes"] is JArray stakes) foreach (JToken stake in stakes) stake["bank"] = 0;
             },
         };
 

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using Tycoon.Sim.Assets;
+using Tycoon.Sim.Banks;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Credit;
@@ -97,6 +98,7 @@ namespace Tycoon.Content
             GoodsPlan? plan = null;
             FirmsSettings? firms = null;
             MapSettings? map = null;
+            BanksSettings? banks = null;
             FieldReader? list = pack.Section("files");
             if (list != null)
             {
@@ -121,6 +123,8 @@ namespace Tycoon.Content
                 if (goods != null && companies != null) plan = GoodsPack.Plan(list, goods, problems);
                 file = PlainName(list, "launches");
                 if (file != null && goods != null) launches = LaunchPack.ReadEra(files, file, goods, companies, problems);
+                file = PlainName(list, "banks");
+                if (file != null) banks = BanksPack.Read(files, file, goods, firms, launches, companies, problems);
                 file = PlainName(list, "assets");
                 if (file != null) assets = AssetsPack.Read(files, file, companies, problems);
                 file = PlainName(list, "look");
@@ -128,8 +132,8 @@ namespace Tycoon.Content
                 list.RejectUnknownFields();
             }
             pack.RejectUnknownFields();
-            return macro == null || life == null || tax == null || companies == null || assets == null || launches == null || look == null || plan == null || firms == null || map == null ? null
-                : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax, plan, firms, companies, assets, launches, map), look);
+            return macro == null || life == null || tax == null || companies == null || assets == null || launches == null || look == null || plan == null || firms == null || map == null || banks == null ? null
+                : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax, plan, firms, companies, assets, launches, map, banks), look);
         }
 
         private static string? PlainName(FieldReader list, string field)

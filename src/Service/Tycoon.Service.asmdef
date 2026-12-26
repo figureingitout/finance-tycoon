@@ -5,6 +5,7 @@
     "Tycoon.Content",
     "Tycoon.Sim.Assets",
     "Tycoon.Sim.Companies",
+    "Tycoon.Sim.Banks",
     "Tycoon.Sim.Core",
     "Tycoon.Sim.Credit",
     "Tycoon.Sim.Ledger",

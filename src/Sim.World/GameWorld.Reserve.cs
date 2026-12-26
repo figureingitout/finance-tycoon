@@ -157,6 +157,7 @@ namespace Tycoon.Sim.World
             {
                 case BorrowerKind.Company: return Companies.At((int)loan.Borrower)?.Emergency ?? Money.Zero;
                 case BorrowerKind.Firm: return _firms?.Find((int)loan.Borrower)?.Emergency ?? Money.Zero;
+                case BorrowerKind.Bank: return _banks?.Find((int)loan.Borrower)?.Emergency ?? Money.Zero;
                 default: return LifeEngine.OwedOn(_life.PersonOf(new ActorId(loan.Borrower)), loan.Account);
             }
         }
@@ -323,6 +324,7 @@ namespace Tycoon.Sim.World
             for (int i = Reserve.Stakes.Count - 1; i >= 0; i--)
             {
                 ReserveStake stake = Reserve.Stakes[i];
+                if (stake.Bank != 0) continue; // The banks decide when a part of one can be sold.
                 Company? company = Companies.At(stake.Listing);
                 long held = Exchange.Traders[Reserve.Trader].SharesOf(stake.Listing);
                 if (held > 0 && company != null)

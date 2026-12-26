@@ -26,6 +26,9 @@ namespace Tycoon.Sim.Credit
 
         /// <summary>What a mortgage left behind after the lot was sold.</summary>
         PropertyDebt = 8,
+
+        /// <summary>A loan from a bank that belonged to the person when it was made.</summary>
+        BankLoan = 9,
     }
 
     /// <summary>What a card is used for without asking.</summary>

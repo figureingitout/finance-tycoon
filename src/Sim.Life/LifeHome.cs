@@ -102,7 +102,22 @@ namespace Tycoon.Sim.Life
             return account.Number;
         }
 
-        /// <summary>What is still owed on a mortgage, with the payments that were missed.</summary>
+        /// <summary>A loan from the person's own bank. The caller has checked everything and taken the money out of that bank.</summary>
+        public int OpenBankLoan(Person person, string name, Money amount, Fix rate, int months, GameDate today)
+        {
+            CreditAccount account = person.Credit.Add(new CreditAccount { Kind = CreditKind.BankLoan, Name = name, Opened = today, Balance = amount, Borrowed = amount, Rate = rate, Payment = PaymentFor(amount, rate, months) });
+            _ledger.Transfer(_outside, person.Cash, amount);
+            return account.Number;
+        }
+
+        /// <summary>The interest that will be added to a loan if this is its payment day.</summary>
+        public static Money InterestDue(Person person, int number, GameDate today)
+        {
+            CreditAccount? loan = person.Credit.Find(number);
+            return loan == null || loan.IsClosed || person.Credit.Filing || today.Day != DebtDay || today.DayNumber - loan.Opened.DayNumber < DaysBeforeFirstPayment ? Money.Zero : loan.Balance * (loan.Rate * Twelfth);
+        }
+
+        /// <summary>What is still owed on a loan, with the payments that were missed.</summary>
         public static Money OwedOn(Person person, int number)
         {
             CreditAccount? account = person.Credit.Find(number);

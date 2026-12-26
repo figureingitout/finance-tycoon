@@ -10,6 +10,7 @@
     <ProjectReference Include="../Service/Service.csproj" />
     <ProjectReference Include="../Sim.Assets/Sim.Assets.csproj" />
     <ProjectReference Include="../Sim.Companies/Sim.Companies.csproj" />
+    <ProjectReference Include="../Sim.Banks/Sim.Banks.csproj" />
     <ProjectReference Include="../Sim.Core/Sim.Core.csproj" />
     <ProjectReference Include="../Sim.Credit/Sim.Credit.csproj" />
     <ProjectReference Include="../Sim.Firms/Sim.Firms.csproj" />

@@ -1,0 +1,28 @@
+{
+  "rules": {
+    "lowest_capital": 0.08,
+    "buffer": 0.025,
+    "reserves": 0.05,
+    "insured_limit": 250000,
+    "owner_weight": 4,
+    "premium": 0.0006,
+    "window_spread": 0.02,
+    "deposit_share": 0.5,
+    "market": 0.56
+  },
+  "loans": [
+    { "kind": "mortgage", "name": "Home loans", "about": "Long loans with a house behind them. Few losses, but the rate stays fixed for years.", "spreads": [0.05, 0.032, 0.021, 0.017, 0.015], "losses": [0.012, 0.007, 0.003, 0.0012, 0.0006], "weight": 0.5, "months": 90, "care": 0.0025, "fee": 0.01, "cyclicality": 60, "demand": 0.45, "fixed": true, "long": true },
+    { "kind": "personal", "name": "Personal loans", "about": "Loans with nothing behind them. High rates and many defaults.", "spreads": [0.2, 0.13, 0.085, 0.06, 0.045], "losses": [0.14, 0.085, 0.045, 0.024, 0.013], "weight": 1, "months": 30, "care": 0.022, "fee": 0.01, "cyclicality": 35, "demand": 0.16, "fixed": true, "long": false },
+    { "kind": "business", "name": "Business loans", "about": "Loans to companies that are not on the stock market. Their rate follows the base rate.", "spreads": [0.09, 0.062, 0.04, 0.028, 0.022], "losses": [0.06, 0.032, 0.014, 0.006, 0.003], "weight": 1, "months": 40, "care": 0.009, "fee": 0.005, "cyclicality": 55, "demand": 0.42, "fixed": false, "long": false },
+    { "kind": "margin", "name": "Margin loans", "about": "Loans to people who invest with borrowed money. They end quickly when prices fall.", "spreads": [0.045, 0.036, 0.027, 0.022, 0.018], "losses": [0.012, 0.007, 0.004, 0.0025, 0.0015], "weight": 1, "months": 12, "care": 0.006, "fee": 0, "cyclicality": 90, "demand": 0.05, "fixed": false, "long": false }
+  ],
+  "sizes": [
+    { "id": "community", "name": "Community bank", "about": "A few branches in one region.", "capital": 20000000, "fee": 250000, "review_days": 90, "setup": 3000000, "head_office": 900000, "branch_price": 2500000, "branch_cost": 950000, "branch_deposits": 48000000, "most_branches": 40, "one_region": true, "uninsured": 0.2, "manager_pay": 260000, "count": 12, "start_branches": [3, 24] },
+    { "id": "regional", "name": "Regional bank", "about": "Up to 600 branches anywhere in the country.", "capital": 200000000, "fee": 1500000, "review_days": 120, "setup": 25000000, "head_office": 14000000, "branch_price": 4500000, "branch_cost": 2100000, "branch_deposits": 105000000, "most_branches": 600, "one_region": false, "uninsured": 0.32, "manager_pay": 1400000, "count": 6, "start_branches": [45, 420] },
+    { "id": "national", "name": "National bank", "about": "Thousands of branches, and large customers.", "capital": 2000000000, "fee": 10000000, "review_days": 180, "setup": 250000000, "head_office": 300000000, "branch_price": 9000000, "branch_cost": 5600000, "branch_deposits": 290000000, "most_branches": 9000, "one_region": false, "uninsured": 0.42, "manager_pay": 6000000, "count": 3, "start_branches": [700, 2600] }
+  ],
+  "listed": [
+    { "company": "hartwick", "size": "national", "branches": 6500 },
+    { "company": "wychbarrow", "size": "regional", "branches": 75 }
+  ]
+}
