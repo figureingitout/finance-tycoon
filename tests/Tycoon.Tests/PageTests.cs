@@ -97,6 +97,36 @@ public sealed class PageTests : IDisposable
     }
 
     [Fact]
+    public async Task A_message_never_covers_the_way_back_and_goes_away_when_tapped()
+    {
+        await Start();
+        GameWorld world = _session.Game!.World;
+        world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(50_000)));
+        Assert.Equal("", (await _session.Game.SubmitAsync(new OpenBrokerage(Money.FromUnits(20_000)))) is { Accepted: false } no ? no.Message : "");
+        foreach (string place in new[] { "company:peach", "chart:peach", "settings", "city:0", "order:peach:buy" })
+        {
+            foreach (bool sideways in new[] { false, true })
+            {
+                if (place.StartsWith("order")) _app.ShowSheet(place);
+                else _app.Show(place);
+                AppFrame frame = await _app.BuildAsync();
+                string answer = "";
+                View screen = new PageLayout(new LayoutOptions { Width = sideways ? 844 : 390, Height = sideways ? 390 : 844 }).Screen(frame, PageButton.Do("Done.", "Done.", () => answer = "away"));
+                View toast = Assert.Single(screen.All(), view => view.Key == "toast");
+                await toast.Tap!.Run();
+                Assert.Equal("away", answer);
+
+                // What it lies over holds only what scrolls. The way back and the buttons at the bottom are outside.
+                PageButton back = frame.Sheet?.Help ?? frame.Page.Back!;
+                View parent = screen.All().Single(view => view.Children.Contains(toast));
+                View around = parent.Covers ? screen.All().Single(view => view.Children.Contains(parent)) : toast;
+                Assert.DoesNotContain(around.All(), view => view.Tap == back || view.Key == "footer" || view.Key == "title");
+                Assert.Contains(screen.All(), view => view.Tap == back);
+            }
+        }
+    }
+
+    [Fact]
     public async Task A_run_can_be_named_started_left_opened_copied_and_deleted()
     {
         (await Item<FieldItem>("name")).Typed("  Ana/Lu: ");
@@ -241,7 +271,7 @@ public sealed class PageTests : IDisposable
             Assert.True(page.Title.Length > 0, page.Screen);
             foreach (PageButton button in page.AllButtons()) Assert.True(button.Label.Length > 0 && button.Spoken.Length > 0, page.Screen + " " + button.Label);
         }
-        View screen = layout.Screen(frame, "Done.");
+        View screen = layout.Screen(frame, PageButton.Do("Done.", "Done.", () => ""));
         foreach (View view in screen.All())
         {
             string where = frame.Page.Screen + " " + frame.Sheet?.Screen + ": " + view.Words + view.Spoken;

@@ -247,6 +247,12 @@ namespace Tycoon.App
             if (AssistiveSupport.isScreenReaderEnabled) AssistiveSupport.notificationDispatcher.SendAnnouncement(message);
         }
 
+        private string PutToastAway()
+        {
+            _toast = "";
+            return "";
+        }
+
         // ---- Drawing ----------------------------------------------------------------------------------------
 
         // On this device every answer is ready at once, so this never waits. Another service might, so it never overlaps.
@@ -264,7 +270,7 @@ namespace Tycoon.App
                 _panel.scale = Scale;
                 _root.style.paddingBottom = _phone.Keyboard / Scale;
                 _root.style.backgroundColor = (Color)Palette.Of(Ink.Background);
-                bool changed = _drawer.Show(new PageLayout(Options()).Screen(_frame, _toast));
+                bool changed = _drawer.Show(new PageLayout(Options()).Screen(_frame, _toast.Length == 0 ? null : PageButton.Do(_toast, _toast, PutToastAway)));
                 DescribeForVoiceOver(changed);
             }
             catch (Exception error)

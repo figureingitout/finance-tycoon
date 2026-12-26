@@ -31,7 +31,7 @@ namespace Tycoon.Cli
             {
                 var session = new GameSession(pack, new SaveStore(Path.Combine(saves, "saves")), "pictures", () => 1_798_200_000_000, shared);
                 var settings = new DeviceSettings();
-                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.10.0", SelfTest = () => "", Extra = onlyBank ? new OwnerScreens(Path.Combine(saves, "copies")) : null });
+                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.10.1", SelfTest = () => "", Extra = onlyBank ? new OwnerScreens(Path.Combine(saves, "copies")) : null });
                 var options = new LayoutOptions { Width = 440, Height = 956, Safe = new Edges(59, 0, 34, 0) };
                 string art = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Art"))).AbsoluteUri;
                 string fonts = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Fonts"))).AbsoluteUri;
@@ -39,7 +39,7 @@ namespace Tycoon.Cli
                 async Task Shoot(string name, LayoutOptions? other = null, string toast = "")
                 {
                     LayoutOptions used = other ?? options;
-                    View view = new PageLayout(used).Screen(await app.BuildAsync(), toast);
+                    View view = new PageLayout(used).Screen(await app.BuildAsync(), toast.Length == 0 ? null : PageButton.Do(toast, toast, () => ""));
                     File.WriteAllText(Path.Combine(folder, name + ".html"), HtmlWriter.Write(view, used, settings.Colors, art, fonts));
                 }
 
@@ -139,6 +139,8 @@ namespace Tycoon.Cli
                 app.Show("market");
                 app.Show("company:" + own);
                 await Shoot("company");
+                const string Message = "Bought 12 shares at $184.20. The order is done, and the money has left your brokerage account.";
+                await Shoot("company-message", null, Message);
                 app.Show("company:" + wild);
                 await Shoot("company-wild");
                 app.Show("chart:" + own);
@@ -170,6 +172,10 @@ namespace Tycoon.Cli
                 }
                 await Sheet("order:" + own + ":buy", "order");
                 await Sheet("term:dividend", "term");
+                app.ShowSheet("order:" + own + ":buy");
+                await Shoot("order-message", null, Message);
+                await Shoot("order-message-large-text", new LayoutOptions { Width = 375, Height = 812, TextScale = 1.9f, Safe = new Edges(50, 0, 34, 0) }, Message);
+                await (await app.BuildAsync()).Sheet!.Help!.Run();
                 await Sheet("explain:company", "explain");
                 Statement results = (await game.GetCompanyAsync(own))!.Statements[0];
                 await Sheet("statement:" + own + ":" + results.Year + "-" + results.Quarter, "statement");
