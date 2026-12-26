@@ -10,7 +10,7 @@ Approved by Justin on 2026-12-25: rumors, scandals and takeover fights that unfo
 
 **The edge** is small and has to be read:
 - Hints on paper are right 83% of the time, and the crowd counts on 75%. Loose talk is right 53% of the time, and the crowd counts on 61%. The words of a headline are the only sign of which one it is.
-- Companies with a weak credit rating come out badly 12 points more often, and the crowd counts on 3. For strong ones the crowd is almost right, because most companies are strong and buying every story would otherwise win.
+- Companies with a weak credit rating come out badly 12 points more often, and the crowd counts on 3. For strong ones the crowd is exactly right: most companies are strong, so even a gap of 2 points made buying every story beat holding by 8% a year.
 
 **Takeovers** all begin as stories now. The number a year is the same as before.
 

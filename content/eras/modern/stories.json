@@ -6,7 +6,7 @@
   "report_is_right": 0.83,
   "crowd_trusts_report": 0.75,
   "strong_ends_well": 0.1,
-  "crowd_sees_strong": 0.08,
+  "crowd_sees_strong": 0.1,
   "weak_ends_badly": 0.12,
   "crowd_sees_weak": 0.03,
   "stories": [
