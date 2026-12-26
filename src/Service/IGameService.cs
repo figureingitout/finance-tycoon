@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Tycoon.Sim.Banks;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Ledger;
 using Tycoon.Sim.Macro;
@@ -106,6 +107,21 @@ namespace Tycoon.Service
 
         /// <summary>What the Central Bank would lend on one of the player's lots, or null if it is not the player's.</summary>
         ValueTask<ReserveOfferView?> GetReserveOfferForLotAsync(int lot);
+
+        /// <summary>All banks, and the rules they live by.</summary>
+        ValueTask<BanksView> GetBanksAsync();
+
+        /// <summary>One bank, or null if there is none with that number.</summary>
+        ValueTask<BankView?> GetBankAsync(int number);
+
+        /// <summary>What it takes to open a bank.</summary>
+        ValueTask<OpenBankView> GetOpenBankAsync();
+
+        /// <summary>What a plan would lead to, or null if the bank is not the player's.</summary>
+        ValueTask<BankPlanView?> GetBankPlanAsync(int bank, BankPlan plan);
+
+        /// <summary>What the player's own bank would lend them, or null if it is not the player's.</summary>
+        ValueTask<OwnerLoanView?> GetOwnerLoanAsync(int bank);
 
         /// <summary>One kind of news, newest first.</summary>
         ValueTask<IReadOnlyList<NewsItem>> GetNewsAsync(NewsGroup group);

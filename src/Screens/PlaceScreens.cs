@@ -11,12 +11,14 @@ namespace Tycoon.Screens
     {
         private readonly ScreenKit _kit;
         private readonly FirmScreens _firms;
+        private readonly BankScreens _banks;
         private NewsGroup _group;
 
-        public PlaceScreens(ScreenKit kit, FirmScreens firms)
+        public PlaceScreens(ScreenKit kit, FirmScreens firms, BankScreens banks)
         {
             _kit = kit;
             _firms = firms;
+            _banks = banks;
         }
 
         public async Task AddCompaniesAsync(Page page)
@@ -24,6 +26,7 @@ namespace Tycoon.Screens
             page.Title = "My companies";
             PortfolioView mine = await _kit.Game.GetPortfolioAsync();
             await _firms.AddOwnAsync(page);
+            await _banks.AddOwnAsync(page);
             page.Add("freight", new RowItem { Icon = "freight", Title = "Freight and storage", Detail = "Routes, loads on the way and goods you keep", Tap = _kit.Go("Open", "Open freight and storage", "freight") });
             page.Add("launches", new RowItem { Icon = "companies", Title = "New on the market", Detail = "Bid for shares before trading starts", Tap = _kit.Go("Open", "Open new companies", "launches") });
             page.Heading("Your part of listed companies", _kit.Go("Market", "Open the market", "market"));
@@ -82,7 +85,7 @@ namespace Tycoon.Screens
         public static void AddItem(Page page, ScreenKit kit, string key, NewsItem item)
         {
             string place = Routes.For(item.Topic, item.Company);
-            if (item.Group == NewsGroup.Economy && item.Topic != NoticeTopic.Goods && item.Topic != NoticeTopic.Freight) place = "economy";
+            if (item.Group == NewsGroup.Economy && item.Topic != NoticeTopic.Goods && item.Topic != NoticeTopic.Freight && item.Topic != NoticeTopic.Bank) place = "economy";
             if (item.Group == NewsGroup.Companies && place.Length == 0) place = "launches";
             page.Add(key, new RowItem
             {

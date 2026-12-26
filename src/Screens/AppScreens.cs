@@ -80,6 +80,7 @@ namespace Tycoon.Screens
         private readonly PlaceScreens _places;
         private readonly EstateScreens _estate;
         private readonly ReserveScreens _reserve;
+        private readonly BankScreens _banks;
         private readonly HelpScreens _help;
         private readonly AwayScreens _away;
         private LocalGameService? _shown;
@@ -103,7 +104,8 @@ namespace Tycoon.Screens
             _journal = new JournalScreens(_kit);
             _life = new LifeScreens(_kit);
             _credit = new CreditScreens(_kit);
-            _places = new PlaceScreens(_kit, _firms);
+            _banks = new BankScreens(_kit);
+            _places = new PlaceScreens(_kit, _firms, _banks);
             _estate = new EstateScreens(_kit);
             _reserve = new ReserveScreens(_kit);
             _help = new HelpScreens(_kit, tools);
@@ -144,6 +146,7 @@ namespace Tycoon.Screens
                 _estate.Reset();
                 _freight.Reset();
                 _reserve.Reset();
+                _banks.Reset();
                 _tools.Extra?.Reset();
                 _newest = game == null ? null : Newest(await game.GetNewsAsync(NewsGroup.You));
             }
@@ -238,6 +241,18 @@ namespace Tycoon.Screens
                 case "cases": await _reserve.AddCasesAsync(page); break;
                 case "case": await _reserve.AddCaseAsync(page, about); break;
                 case "askreserve": await _reserve.AddAskAsync(page, about); break;
+                case "banks": await _banks.AddBanksAsync(page); break;
+                case "openbank": await _banks.AddOpenAsync(page, about); break;
+                case "bank": await _banks.AddBankAsync(page, about); break;
+                case "bankplan": await _banks.AddPlanAsync(page, about); break;
+                case "bankboss": await _banks.AddBossAsync(page, about); break;
+                case "bankmoney": await _banks.AddMoneyAsync(page, about); break;
+                case "bankloan": await _banks.AddOwnerLoanAsync(page, about); break;
+                case "bankbranches": await _banks.AddBranchesAsync(page, about); break;
+                case "bankrules": await _banks.AddRulesAsync(page, about); break;
+                case "banksell": await _banks.AddSellAsync(page, about); break;
+                case "bankbooks": await _banks.AddReportAsync(page, about); break;
+                case "bankfailure": await _banks.AddFailureAsync(page, about); break;
                 case "order": await _orders.AddAsync(page, about); break;
                 case "portfolio": await _portfolio.AddPortfolioAsync(page); break;
                 case "worth": await _portfolio.AddWorthAsync(page); break;

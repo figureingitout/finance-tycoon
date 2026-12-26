@@ -116,10 +116,13 @@ namespace Tycoon.Sim.Banks
             return Reach(bank) * (_settings.Of(kind).Demand * price * Fix.Ratio(Access[plan.LowestBand - 1], 100)) * (mood * (Fix.Ratio(3, 10) + bank.Known * Fix.Ratio(7, 10)));
         }
 
+        /// <summary>What the plan would have out in loans.</summary>
+        public Money MoneyToLend(Bank bank, BankPlan plan) => Money.Max(Money.Zero, (bank.Deposits + CountedCapital(bank) - bank.Property - bank.OwnerLoans) * plan.Lend);
+
         private void Lend(Bank bank, BankPlan plan, GameDate today)
         {
             Money least = Money.Max(ReservesNeeded(bank) * Fix.Ratio(11, 10), bank.Deposits * plan.Cash);
-            Money capital = CountedCapital(bank), money = Money.Max(Money.Zero, (bank.Deposits + capital - bank.Property - bank.OwnerLoans) * plan.Lend), room = LoanRoom(bank);
+            Money money = MoneyToLend(bank, plan), room = LoanRoom(bank);
             bool stopped = bank.Stage >= BankStage.Limited || today < bank.StoppedUntil;
             var wanted = new Money[_settings.Loans.Count];
             Money total = Money.Zero, weighted = Money.Zero;

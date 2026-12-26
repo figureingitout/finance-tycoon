@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Threading.Tasks;
 using Tycoon.Screens;
 using Tycoon.Service;
+using Tycoon.Sim.Banks;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
@@ -76,6 +77,9 @@ namespace Tycoon.AdminTools
                 case "ownercompanies": AddCompanies(); break;
                 case "ownercompany": AddCompany(about); break;
                 case "ownerlaunch": AddLaunch(about); break;
+                case "ownerbanks": AddBanks(); break;
+                case "owneronebank": AddOneBank(about); break;
+                case "ownercharter": AddCharter(about); break;
                 case "ownerpeople": AddPeople(); break;
                 case "ownerperson": AddPerson(about); break;
                 case "ownerlend": AddLend(about); break;
@@ -186,6 +190,7 @@ namespace Tycoon.AdminTools
             Open("events", "Events", "Booms, slumps, cost shocks and trouble at makers", "ownerevents");
             Open("taxes", "Taxes", "Every tax rate", "ownertaxes");
             if (World.HasMarket) Open("companies", "Companies", "Rescue, court, close, delist, rename, launches", "ownercompanies");
+            if (World.HasBanks) Open("banks", "Banks", "Rules, charters, exams, rescues", "ownerbanks");
             Open("people", "People and accounts", "Freeze, suspend, credit scores, loans, rights", "ownerpeople");
             Open("back", "Go back in time", "Copies of the world", "ownerback");
             Open("log", "Log", "Everything done in this menu", "ownerlog", Words.Number(OwnerLog.Read(World).Count));
@@ -386,6 +391,73 @@ namespace Tycoon.AdminTools
             Field("name", "Name", company.Settings.Name, false, RenameCompany.LongestName);
             Field("ticker", "Ticker", company.Settings.Ticker, false, 5);
             _page.Actions("rename", Ask("Rename", "Rename " + company.Settings.Name, () => (new RenameCompany(id, _typed["name"], _typed["ticker"]), "")));
+        }
+
+        // ---- Banks ------------------------------------------------------------------------------------------
+
+        private void AddBanks()
+        {
+            _page.Title = "Banks";
+            BankRules rules = World.Banks.Rules;
+            foreach (BankApplication item in World.Banks.Applications)
+                _page.Row("charter " + item.Number, item.Name, World.Actors.NameOf(item.Person) + (item.Ask == BankAsk.Open ? " wants to open it" : item.Ask == BankAsk.Buy ? " wants to buy it" : " wants it to be larger"), item.WaitsForMoney ? "Waits for money" : "Until " + item.Answer.Words, _kit.Sheet("Decide", "Decide about " + item.Name, "ownercharter:" + item.Number));
+            _page.Heading("Rules");
+            Field("lowest", "Lowest capital, in percent", Number(rules.Lowest));
+            Field("buffer", "Buffer on top, in percent", Number(rules.Buffer));
+            Field("reserves", "Cash for savings, in percent", Number(rules.Reserves));
+            Field("insured", "Savings insured up to, in dollars", (rules.InsuredLimit.Cents / 100).ToString(Plain));
+            (Command?, string) Rules(bool automatic) => TryPercent("lowest", out Fix lowest) && TryPercent("buffer", out Fix buffer) && TryPercent("reserves", out Fix reserves) && Words.TryMoney(_typed["insured"], out Money insured) ? (new SetBankRules(lowest, buffer, reserves, insured, automatic), "") : ((Command?)null, NoNumber);
+            _page.Actions("rules-do", Ask("Set the rules", "Set the rules for banks", () => Rules(false), ButtonStyle.Main), Ask("Set, buffer moves", "Set the rules, and let the game move the buffer", () => Rules(true)));
+            _page.Text("rules-mean", rules.Automatic ? "The game moves the buffer: higher in good years, lower in a recession." : "The buffer stays where you set it.");
+            _page.Heading("All banks, the weakest first");
+            var banks = new List<Bank>(World.Banks.Banks);
+            banks.Sort((a, b) => World.Banks.RatioOf(a) != World.Banks.RatioOf(b) ? World.Banks.RatioOf(a).CompareTo(World.Banks.RatioOf(b)) : a.Number.CompareTo(b.Number));
+            foreach (Bank bank in banks) Open("bank " + bank.Number, bank.Name, BankScreens.StageName(bank.Stage) + ", trust " + Words.Percent(bank.Trust, "0") + ", " + Words.Short(bank.Deposits) + " in savings", "owneronebank:" + bank.Number, Words.Percent(World.Banks.RatioOf(bank)));
+        }
+
+        private void AddCharter(string about)
+        {
+            BankApplication? item = World.Banks.Applications.Find(other => other.Number.ToString(Plain) == about);
+            _page.Title = item == null ? "Application" : item.Name;
+            if (item == null)
+            {
+                _page.Text("gone", "This application has ended.");
+                return;
+            }
+            Person person = World.Life.PersonOf(item.Person);
+            _page.Add("figures", new FiguresItem().Add("Who", World.Actors.NameOf(item.Person)).Add("Money offered", Words.Short(item.Money)).Add("In the bank", Words.Short(World.GetAccount(person.Cash).Balance)).Add("Credit score", Words.Number(World.Life.ScoreOf(person, World.Today).Value)).Add("Points against", Words.Number(World.BankPointsOf(person))));
+            _page.Footer.Add(Ask("Refuse", "Refuse the application for " + item.Name, new DecideBankApplication(item.Number, false)));
+            _page.Footer.Add(Ask("Say yes", "Say yes to the application for " + item.Name, new DecideBankApplication(item.Number, true), ButtonStyle.Main));
+        }
+
+        private void AddOneBank(string about)
+        {
+            Bank? bank = int.TryParse(about, NumberStyles.None, Plain, out int number) ? World.Banks.Find(number) : null;
+            _page.Title = bank == null ? "Bank" : bank.Name;
+            if (bank == null)
+            {
+                _page.Text("gone", "This bank does not exist any more.");
+                return;
+            }
+            _page.Add("figures", new FiguresItem().Add("Capital", Words.Percent(World.Banks.RatioOf(bank)) + " of " + Words.Percent(World.Banks.NeededBy(bank))).Add("State", BankScreens.StageName(bank.Stage)).Add("Trust", Words.Percent(bank.Trust, "0")).Add("Savings", Words.Short(bank.Deposits)).Add("Controls", Words.Percent(bank.ControlScore * Fix.Ratio(1, 100), "0")).Add("Owed to the Central Bank", Words.Short(bank.Emergency)));
+            _page.Actions("see", _kit.Go("See its page", "Open " + bank.Name, "bank:" + number, ButtonStyle.Quiet));
+            _page.Heading("What happens to it");
+            var steps = new List<(BankStep Step, string Title, string Means)> { (BankStep.Examine, "Examine it today", "A stress test, a look at its controls, and a fine if they are weak.") };
+            if (bank.IsListed) _page.Text("listed", "It belongs to a listed company. To rescue or close it, use the tools for companies.");
+            else
+            {
+                steps.Add(bank.HeldByHand ? (BankStep.GiveBack, "Give it back", "Its managers run it again once capital is high enough.") : (BankStep.TakeOver, "Take it over", "The Central Bank's people run it until you give it back."));
+                steps.Add((BankStep.Rescue, "Rescue it", "New money from the Central Bank, which then owns most of it."));
+                steps.Add((BankStep.Close, "Take away its charter", "Another bank takes it over, or it is sold off."));
+            }
+            foreach ((BankStep step, string title, string means) in steps) _page.Row("step " + (int)step, title, means, "", Ask("Choose", title + ": " + bank.Name, new DecideBank(number, step)));
+            _page.Heading("Lending");
+            if (bank.StoppedUntil > World.Today) _page.Text("stopped", "It may not lend more until " + bank.StoppedUntil.Words + ".", Tone.Normal);
+            Field("days", "Stop it from lending more, for how many days (0 to allow it)", "90");
+            _page.Actions("stop-do", Ask("Stop lending", "Stop this bank from lending more", () => int.TryParse(_typed["days"].Trim(), NumberStyles.None, Plain, out int days) ? (new DecideBank(number, BankStep.StopLending, days), "") : ((Command?)null, NoNumber)));
+            _page.Heading("Loan from the Central Bank");
+            AddLoanFields(BorrowerKind.Bank, number, -1, World.Banks.WindowRoom(bank), World.Macro.BaseRate + World.Banks.Settings.WindowSpread);
+            AddCreditStop(BorrowerKind.Bank, number);
         }
 
         private void AddLoanFields(BorrowerKind kind, long borrower, int lot, Money most, Fix rate)

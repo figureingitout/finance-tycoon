@@ -113,6 +113,8 @@ namespace Tycoon.Sim.Banks
             return _banks.Exists(bank => bank != own && bank.Name == wanted) || _world.IsNameTaken(wanted) ? "That name is taken." : "";
         }
 
+        public bool IsNameFree(string name) => CheckName(ref name).Length == 0;
+
         /// <param name="points">What in the person's past counts against them.</param>
         public BankOutcome ApplyToOpen(ActorId person, AccountId account, string sizeId, int region, string name, Money capital, int points, GameDate today, out string message)
         {

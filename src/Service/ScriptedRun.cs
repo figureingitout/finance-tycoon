@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Tycoon.Sim.Banks;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Credit;
@@ -75,6 +76,13 @@ namespace Tycoon.Service
                     case 19:
                     case 20:
                         if (world.HasMarket && world.HasFirms) world.Submit(world.Player, ++playerNumber, DealAction(world, choices));
+                        break;
+                    case 21:
+                    case 22:
+                        if (!world.HasBanks) break;
+                        Bank? mine = OwnBank(world), cheapest = mine == null && world.Banks.Applications.Count == 0 ? CheapestBank(world) : null;
+                        if (cheapest != null) world.Submit(world.CentralBank, ++bankNumber, new TransferMoney(world.MoneyIssuer, world.PlayerCash, world.Banks.WantedFor(cheapest) * Fix.Ratio(3, 2)));
+                        world.Submit(world.Player, ++playerNumber, mine != null ? BankAction(world, mine, choices) : cheapest != null ? new ApplyToBuyBank(cheapest.Number, world.Banks.WantedFor(cheapest)) : (Command)new WithdrawBankApplication());
                         break;
                     default:
                         world.Submit(world.Player, ++playerNumber, LifeAction(settings.Life, choices));
@@ -174,6 +182,54 @@ namespace Tycoon.Service
                 case 16: return new OrderMaterials(number, good, Pick(world.Goods.Settings.Regions, choices).Id, Pick(world.Goods.Settings.Freight.Ways, choices).Id, 1 + (int)choices.NextBelow(60));
                 case 14: return new RenameFirm(number, "Business " + choices.NextBelow(1_000));
                 default: return choices.NextBelow(3) == 0 ? (Command)new CloseFirm(number) : new SellFirm(number);
+            }
+        }
+
+        private static Bank? OwnBank(GameWorld world)
+        {
+            foreach (Bank bank in world.Banks.Banks) if (bank.Owner == world.Player) return bank;
+            return null;
+        }
+
+        private static Bank? CheapestBank(GameWorld world)
+        {
+            Bank? best = null;
+            foreach (Bank bank in world.Banks.Banks)
+            {
+                Money wanted = world.Banks.WantedFor(bank);
+                if (wanted > Money.Zero && bank.TalksFrom <= world.Today && (best == null || wanted < world.Banks.WantedFor(best))) best = bank;
+            }
+            return best;
+        }
+
+        private static Command BankAction(GameWorld world, Bank bank, Rng choices)
+        {
+            int number = bank.Number;
+            switch (choices.NextBelow(16))
+            {
+                case 0:
+                case 1:
+                case 2:
+                case 3:
+                    BankPlan plan = bank.Plan;
+                    plan.DepositExtra = Fix.BasisPoints(choices.NextBelow(200) - 100);
+                    plan.BusinessExtra = Fix.BasisPoints(choices.NextBelow(300) - 100);
+                    plan.LowestBand = 1 + (int)choices.NextBelow(5);
+                    plan.Lend = Fix.Ratio(50 + choices.NextBelow(45), 100);
+                    plan.Payout = Fix.Ratio(choices.NextBelow(101), 100);
+                    return new SetBankPlan(number, plan, choices.NextBelow(3) == 0);
+                case 4: return new SetBankBoss(number, (int)choices.NextBelow(4));
+                case 5:
+                case 6: return new MoveBankMoney(number, world.Banks.MostOut(bank) * Fix.Ratio(choices.NextBelow(110), 100), false);
+                case 7: return new MoveBankMoney(number, world.GetAccount(world.PlayerCash).Balance * Fix.Ratio(choices.NextBelow(50), 100), true);
+                case 8: return new ChangeBranches(number, (int)choices.NextBelow(6) - 2);
+                case 9: return new SellBankBonds(number, bank.Bonds * Fix.Ratio(choices.NextBelow(60), 100));
+                case 10:
+                case 11: return new BorrowFromBank(number, world.Banks.MostToOwner(bank) * Fix.Ratio(choices.NextBelow(105), 100), 6 + (int)choices.NextBelow(60));
+                case 12: return new AskReserveForBank(number, world.Banks.WindowRoom(bank) * Fix.Ratio(choices.NextBelow(40), 100));
+                case 13: return new ApplyForBankSize(number);
+                case 14: return new OfferBank(number, choices.NextBelow(2) == 0 ? Money.Zero : world.Banks.ValueOf(bank));
+                default: return choices.NextBelow(4) == 0 ? (Command)new SellBank(number) : new RenameBank(number, "Bank " + choices.NextBelow(1_000));
             }
         }
 

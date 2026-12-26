@@ -98,12 +98,12 @@ namespace Tycoon.Service
             bool quiet = item.Kind == GameEventKind.Personal && item.Notice.Kind == NoticeKind.Quiet;
             string? text = quiet ? item.Message : NewsText.Headline(item, world);
             if (text == null) return null;
-            NewsGroup group = item.Kind == GameEventKind.Personal ? NewsGroup.You : item.Kind == GameEventKind.MacroNews || item.Kind == GameEventKind.GoodsNews ? NewsGroup.Economy : NewsGroup.Companies;
+            NewsGroup group = item.Kind == GameEventKind.Personal ? NewsGroup.You : item.Kind == GameEventKind.MacroNews || item.Kind == GameEventKind.GoodsNews || item.Kind == GameEventKind.BankNews ? NewsGroup.Economy : NewsGroup.Companies;
             var news = new NewsItem
             {
                 Date = item.Date,
                 Group = group,
-                Topic = item.Kind == GameEventKind.Personal ? item.Notice.Topic : item.Kind == GameEventKind.GoodsNews ? item.Goods.Good < 0 ? NoticeTopic.Freight : NoticeTopic.Goods : NoticeTopic.Other,
+                Topic = item.Kind == GameEventKind.Personal ? item.Notice.Topic : item.Kind == GameEventKind.GoodsNews ? item.Goods.Good < 0 ? NoticeTopic.Freight : NoticeTopic.Goods : item.Kind == GameEventKind.BankNews ? NoticeTopic.Bank : NoticeTopic.Other,
                 Kind = item.Kind == GameEventKind.Personal ? item.Notice.Kind : NoticeKind.Info,
                 Company = About(world, item),
                 Text = text,
@@ -119,7 +119,7 @@ namespace Tycoon.Service
             if (item.Kind == GameEventKind.GoodsNews) return item.Goods.Good < 0 ? world.Goods.Settings.Freight.Routes[item.Goods.Region].Id : world.Goods.Settings.Goods[item.Goods.Good].Id;
             int number = item.Kind == GameEventKind.Personal ? item.Notice.Listing : item.Kind == GameEventKind.CompanyNews ? item.Company.Listing : -1;
             if (number < 0) return "";
-            return item.Kind == GameEventKind.Personal && (item.Notice.Topic == NoticeTopic.OwnBusiness || item.Notice.Topic == NoticeTopic.Property) ? number.ToString(CultureInfo.InvariantCulture) : world.IdOf(number);
+            return item.Kind == GameEventKind.Personal && (item.Notice.Topic == NoticeTopic.OwnBusiness || item.Notice.Topic == NoticeTopic.Bank || item.Notice.Topic == NoticeTopic.Property) ? number.ToString(CultureInfo.InvariantCulture) : world.IdOf(number);
         }
 
         // ---- Looking back -----------------------------------------------------------------------------------

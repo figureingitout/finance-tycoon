@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Tycoon.Sim.Assets;
 using Tycoon.Sim.Companies;
+using Tycoon.Sim.Banks;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Credit;
 using Tycoon.Sim.Firms;
@@ -38,6 +39,7 @@ namespace Tycoon.Service
                 found.Add(new ComingUpView { Date = day >= today ? day : GameDate.Of(today.Year + 1, 2, TaxOffice.DueDay), Topic = NoticeTopic.Taxes, Text = "Tax refund", Amount = refund });
             }
             if (world.HasFirms) AddFirms(world, found);
+            if (world.HasBanks) AddBanks(world, found);
             if (world.HasEstate) AddEstate(world, found);
             if (world.HasMarket) AddDeals(world, found);
             if (world.HasGoods) AddGoods(world, found);
@@ -87,6 +89,22 @@ namespace Tycoon.Service
             while (month.Day != 1) month = month.AddDays(1);
             if (rent > Money.Zero) found.Add(new ComingUpView { Date = month, Topic = NoticeTopic.Property, Text = "Rent from your property", Amount = rent });
             if (costs > Money.Zero) found.Add(new ComingUpView { Date = month, Topic = NoticeTopic.Property, Text = "Property tax and upkeep", Amount = costs, IsPayment = true });
+        }
+
+        private static void AddBanks(GameWorld world, List<ComingUpView> found)
+        {
+            foreach (BankApplication item in world.Banks.Applications)
+            {
+                if (item.Person != world.Player) continue;
+                found.Add(new ComingUpView { Date = item.Answer, Topic = NoticeTopic.Bank, Company = item.Ask == BankAsk.Grow ? item.Bank.ToString(CultureInfo.InvariantCulture) : "", Text = item.WaitsForMoney ? "The money for " + item.Name + " must be in your account" : "The Central Bank answers about " + item.Name, Amount = item.Money, IsPayment = true });
+            }
+            foreach (Bank bank in world.Banks.Banks)
+            {
+                if (bank.Owner != world.Player) continue;
+                string number = bank.Number.ToString(CultureInfo.InvariantCulture);
+                if (bank.Stage == BankStage.MustRaise) found.Add(new ComingUpView { Date = bank.RaiseBy, Topic = NoticeTopic.Bank, Company = number, Text = bank.Name + " must have new capital", Amount = world.Banks.MissingFor(bank, world.Banks.NeededBy(bank)), IsPayment = true });
+                found.Add(new ComingUpView { Date = bank.NextExam, Topic = NoticeTopic.Bank, Company = number, Text = "Yearly exam of " + bank.Name });
+            }
         }
 
         private static void AddFirms(GameWorld world, List<ComingUpView> found)

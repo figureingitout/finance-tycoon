@@ -61,20 +61,21 @@ namespace Tycoon.Screens
                 page.Add("loan " + loan.Number, new RowItem
                 {
                     Title = loan.Mine && loan.Kind == BorrowerKind.Person ? "You" : loan.Name, Detail = (loan.IsRescue ? "Part of a rescue. Since " : "Since ") + loan.Began.Words + ", at " + Words.Percent(loan.Rate), Value = Words.Short(loan.Left), Note = "of " + Words.Short(loan.Lent), NoteTone = Tone.Quiet,
-                    Tap = loan.CompanyId.Length > 0 ? _kit.Go("Open", "Open " + loan.Name, "company:" + loan.CompanyId) : !loan.Mine ? null
+                    Tap = loan.Kind == BorrowerKind.Bank ? _kit.Go("Open", "Open " + loan.Name, "bank:" + loan.Borrower) : loan.CompanyId.Length > 0 ? _kit.Go("Open", "Open " + loan.Name, "company:" + loan.CompanyId) : !loan.Mine ? null
                         : loan.Kind == BorrowerKind.Firm ? _kit.Go("Open", "Open " + loan.Name, "firmmoney:" + loan.Borrower) : _kit.Go("Open", "Open the lot behind this loan", "lot:" + loan.Lot),
                 });
             }
             if (bank.Loans.Count == 0) page.Text("no-loans", "Nobody owes it money right now.");
             foreach (ReserveStakeView stake in bank.Stakes)
             {
-                page.Add("stake " + stake.CompanyId, new RowItem
+                page.Add("stake " + (stake.Bank > 0 ? "bank " + stake.Bank : stake.CompanyId), new RowItem
                 {
-                    Title = "Owns " + Words.Percent(stake.Part) + " of " + stake.Name, Detail = "From a rescue on " + stake.Since.Words + ". It sells these shares bit by bit.", Value = Words.Short(stake.Worth), Note = "cost " + Words.Short(stake.Cost), NoteTone = Tone.Quiet,
-                    Tap = _kit.Go("Open", "Open " + stake.Name, "company:" + stake.CompanyId),
+                    Title = "Owns " + Words.Percent(stake.Part) + " of " + stake.Name, Detail = "From a rescue on " + stake.Since.Words + ". " + (stake.Bank > 0 ? "It sells this part once the bank is sound." : "It sells these shares bit by bit."), Value = Words.Short(stake.Worth), Note = "cost " + Words.Short(stake.Cost), NoteTone = Tone.Quiet,
+                    Tap = _kit.Go("Open", "Open " + stake.Name, stake.Bank > 0 ? "bank:" + stake.Bank : "company:" + stake.CompanyId),
                 });
             }
 
+            page.Add("banks", new RowItem { Icon = "companies", Title = "Banks", Detail = "The rules for them, and how they are doing", Tap = _kit.Go("Open", "Open the page about banks", "banks") });
             page.Heading("Companies that could not pay", bank.Cases.Count > CasesShown ? _kit.Go("See all", "See every bankruptcy and rescue", "cases") : null);
             for (int i = 0; i < Math.Min(CasesShown, bank.Cases.Count); i++) AddCaseRow(page, bank.Cases[i]);
             if (bank.Cases.Count == 0) page.Text("no-cases", "None so far.");

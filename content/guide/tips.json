@@ -107,6 +107,12 @@
       "screen": "buylot",
       "title": "Keep some back",
       "text": "A repair or an empty month comes sooner than you think. Keep a few months of payments in your bank account."
+    },
+    {
+      "id": "banks",
+      "screen": "banks",
+      "title": "Before you open a bank",
+      "text": "Buying a small one that already runs is often easier than starting from nothing. Look at its capital first, then at its losses."
     }
   ]
 }

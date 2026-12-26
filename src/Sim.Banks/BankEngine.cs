@@ -239,6 +239,7 @@ namespace Tycoon.Sim.Banks
         private Fix Scale => _macro.Size;
 
         /// <summary>What people near the branches would keep in a bank that everybody knows and trusts.</summary>
+        public Money ReachOf(BankSize size) => size.BranchDeposits * Scale;
         public Money Reach(Bank bank) => bank.Size.BranchDeposits * Scale * Fix.FromInt(bank.Branches);
 
         /// <summary>All deposits where the bank has its branches.</summary>

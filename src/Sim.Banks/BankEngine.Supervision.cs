@@ -9,9 +9,10 @@ namespace Tycoon.Sim.Banks
     {
         public const int DaysToRaise = 60, YearsManaged = 2, YearsRemembered = 10, DaysShort = 10;
         private const int FailuresKept = 60;
-        private const int LowControls = 58;
+        public const int LowControls = 58;
         private static readonly Fix Hundredth = Fix.Ratio(1, 100);
-        private static readonly Fix StressPass = Fix.Ratio(45, 1000), StressJobs = Fix.Ratio(5, 100), StressRates = Fix.Ratio(2, 100);
+        public static readonly Fix StressPass = Fix.Ratio(45, 1000);
+        private static readonly Fix StressJobs = Fix.Ratio(5, 100), StressRates = Fix.Ratio(2, 100);
 
         /// <summary>A bank this large, against a year's output, matters to everybody.</summary>
         private static readonly Fix Important = Fix.Ratio(8, 1000);
