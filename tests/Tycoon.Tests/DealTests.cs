@@ -368,6 +368,28 @@ public class DealTests
     }
 
     [Fact]
+    public void Advice_taken_all_together_never_costs_more_than_half_the_profit()
+    {
+        GameWorld world = NewWorld();
+        int spends = 0;
+        foreach (Company company in world.Companies.Companies.Where(c => c.State == CompanyState.Listed))
+        {
+            for (ulong seed = 1; seed <= 20; seed++)
+            {
+                CompanySettings s = company.Settings;
+                CompanyPlan plan = CompanyPlan.Usual(s);
+                for (int i = 0; i < CompanyPlan.Levers; i++) plan[(PlanLever)i] = world.Companies.Advice(company, (PlanLever)i, Fix.Zero, seed, world.Today);
+                Assert.Null(plan.Problem(s));
+                Fix gain = plan.Price - Fix.One, wages = s.Wages * (plan.Pay * plan.Staff - Fix.One), rest = s.Research * (plan.Research - Fix.One) + s.Selling * (plan.Marketing - Fix.One) + Fix.Ratio(5, 100) * (plan.Expansion - Fix.One);
+                Fix cost = wages + rest - gain;
+                Assert.True(cost <= Fix.Max(Fix.Zero, s.NormalMargin) * Fix.Ratio(1, 2), $"{s.Id} {seed}: advice costs {cost} of sales, and the company earns {s.NormalMargin}");
+                if (cost > Fix.Ratio(1, 100)) spends++;
+            }
+        }
+        Assert.True(spends > 100, "Advisers should still tell many companies to spend on growth");
+    }
+
+    [Fact]
     public void Hiring_lowers_unemployment_and_layoffs_raise_it()
     {
         Fix After(long hired)

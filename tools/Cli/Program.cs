@@ -34,7 +34,7 @@ const string Help = """
         Follow every listed company with nobody at the controls and check who fails, who is bought and who joins.
     tycoon launches <pack folder> [--seeds 20] [--years 5]
         Follow every share launch with a few simple bidders and check that none of them is a money machine.
-    tycoon bosses <pack folder> [--seeds 20] [--years 5]
+    tycoon bosses <pack folder> [--seeds 80] [--years 4]
         Take over listed companies, run them in different ways, and check that only skill pays.
     tycoon founders <pack folder> [--seeds 8] [--years 6]
         Buy a private business, make it large enough, take it public, and check that idle money is no way to profit.

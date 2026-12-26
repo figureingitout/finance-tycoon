@@ -31,7 +31,7 @@ namespace Tycoon.Cli
             {
                 var session = new GameSession(pack, new SaveStore(Path.Combine(saves, "saves")), "pictures", () => 1_798_200_000_000, shared);
                 var settings = new DeviceSettings();
-                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.13.0", SelfTest = () => "", Extra = onlyBank || onlyBanks ? new OwnerScreens(Path.Combine(saves, "copies")) : null });
+                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.13.1", SelfTest = () => "", Extra = onlyBank || onlyBanks ? new OwnerScreens(Path.Combine(saves, "copies")) : null });
                 var options = new LayoutOptions { Width = 440, Height = 956, Safe = new Edges(59, 0, 34, 0) };
                 string art = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Art"))).AbsoluteUri;
                 string fonts = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Fonts"))).AbsoluteUri;

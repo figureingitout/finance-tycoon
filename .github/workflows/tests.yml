@@ -36,7 +36,6 @@ jobs:
       - run: dotnet run --project tools/Cli -c Release -- futures content/eras/modern --seeds 6 --years 3
       - run: dotnet run --project tools/Cli -c Release -- companies content/eras/modern --seeds 12 --years 8
       - run: dotnet run --project tools/Cli -c Release -- launches content/eras/modern --seeds 6 --years 4
-      - run: dotnet run --project tools/Cli -c Release -- bosses content/eras/modern --seeds 6 --years 4
       - run: dotnet run --project tools/Cli -c Release -- founders content/eras/modern --seeds 16 --years 4
       - run: dotnet run --project tools/Cli -c Release -- worlds content/eras/modern --seeds 4 --years 50
 
@@ -65,3 +64,15 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet run --project tools/Cli -c Release -- banks content/eras/modern --seeds 60 --years 60
       - run: dotnet run --project tools/Cli -c Release -- bankers content/eras/modern --seeds 48 --years 10
+
+  bosses:
+    # What a skilled boss adds is small next to luck, so this needs many games.
+    name: bosses
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet run --project tools/Cli -c Release -- bosses content/eras/modern --seeds 80 --years 4

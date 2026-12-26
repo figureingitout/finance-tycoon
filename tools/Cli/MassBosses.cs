@@ -47,10 +47,14 @@ namespace Tycoon.Cli
         {
             var timer = Stopwatch.StartNew();
             Style[] styles = Enum.GetValues<Style>();
-            var games = new Game[seeds * styles.Length];
-            Parallel.For(0, games.Length, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, i => games[i] = Play(pack, (ulong)(i / styles.Length) + 1, styles[i % styles.Length], years));
+
+            // What skill adds is small next to what luck does, so it takes many more games to see it than the other styles need.
+            int few = Math.Max(1, seeds / 4);
+            (ulong Seed, Style Style)[] wanted = Enumerable.Range(1, seeds).SelectMany(seed => styles.Where(style => seed <= few || style is Style.Owner or Style.Skilled).Select(style => ((ulong)seed, style))).ToArray();
+            var games = new Game[wanted.Length];
+            Parallel.For(0, games.Length, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, i => games[i] = Play(pack, wanted[i].Seed, wanted[i].Style, years));
             Console.WriteLine($"{games.Length} games of {years} years in {timer.Elapsed.TotalSeconds:0.0} s");
-            double Mean(Style style) => games.Where(g => g.Style == style && (g.Won || style == Style.Raider)).Select(g => g.Growth).DefaultIfEmpty(1).Average();
+            double Mean(Style style, int first = int.MaxValue) => games.Where((g, i) => g.Style == style && wanted[i].Seed <= (ulong)first && (g.Won || style == Style.Raider)).Select(g => g.Growth).DefaultIfEmpty(1).Average();
             foreach (Style style in styles)
             {
                 Game[] mine = games.Where(g => g.Style == style).ToArray();
@@ -60,13 +64,14 @@ namespace Tycoon.Cli
             var checks = new List<(string Name, bool Passed)>
             {
                 ("Money, shares and company books add up in every game", games.All(g => g.Sound)),
-                ("Most offers that the board backs work", games.Count(g => g.Won) > (games.Length - seeds) * 6 / 10),
-                ("Following advice blindly does not beat leaving it alone by much", Mean(Style.Novice) < Mean(Style.Owner) * 1.1),
+                ("Most offers that the board backs work", games.Count(g => g.Won) > (games.Length - few) * 6 / 10),
+                ("Following advice blindly does not beat leaving it alone by much", Mean(Style.Novice) < Mean(Style.Owner, few) * 1.1),
+                ("Good advice ruins hardly anyone", games.Count(g => g.Style == Style.Skilled && g.Won && g.Growth < 0.05) <= Math.Max(1, seeds / 20)),
                 ("Skill beats leaving it alone", Mean(Style.Skilled) > Mean(Style.Owner) * 1.03),
-                ("Squeezing a company dry does not pay", Mean(Style.Milker) < Mean(Style.Owner) * 1.05),
-                ("Spending on everything does not pay", Mean(Style.Spender) < Mean(Style.Owner) * 1.05),
-                ("Debt and buybacks are no free money", Mean(Style.Borrower) < Mean(Style.Owner) * 1.12),
-                ("Selling new shares is no free money", Mean(Style.Issuer) < Mean(Style.Owner) * 1.05),
+                ("Squeezing a company dry does not pay", Mean(Style.Milker) < Mean(Style.Owner, few) * 1.05),
+                ("Spending on everything does not pay", Mean(Style.Spender) < Mean(Style.Owner, few) * 1.05),
+                ("Debt and buybacks are no free money", Mean(Style.Borrower) < Mean(Style.Owner, few) * 1.12),
+                ("Selling new shares is no free money", Mean(Style.Issuer) < Mean(Style.Owner, few) * 1.05),
                 ("Offers that are taken back lose money", Mean(Style.Raider) < 1.0),
             };
             foreach ((string name, bool passed) in checks) Console.WriteLine((passed ? "PASS  " : "FAIL  ") + name);
