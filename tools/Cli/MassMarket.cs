@@ -223,7 +223,7 @@ namespace Tycoon.Cli
                 if (trick == Trick.None) return;
                 world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, _start));
                 Do(new OpenBrokerage(_start));
-                if (trick is Trick.HoldBorrowed or Trick.Results or Trick.RateNews or Trick.Joins or Trick.ShortDaily) Do(new SetMargin(true));
+                if (trick is Trick.HoldBorrowed or Trick.Results or Trick.RateNews or Trick.Joins or Trick.ShortDaily or Trick.ShortWeakest) Do(new SetMargin(true));
             }
 
             private BrokerAccount Mine => _world.PlayerBroker!;
