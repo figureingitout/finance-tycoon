@@ -2,9 +2,9 @@
   "format": 1,
   "id": "modern",
   "name": "Modern",
-  "version": "0.11.0",
-  "min_engine_version": 11,
-  "max_engine_version": 11,
+  "version": "0.12.0",
+  "min_engine_version": 12,
+  "max_engine_version": 12,
   "start_date": "2027-01-01",
   "files": {
     "macro": "macro.json",
@@ -19,6 +19,8 @@
     "launches": "launches.json",
     "banks": "banks.json",
     "assets": "assets.json",
+    "contracts": "contracts.json",
+    "forecasts": "forecasts.json",
     "look": "look.json"
   }
 }

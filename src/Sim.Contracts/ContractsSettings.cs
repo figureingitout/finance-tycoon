@@ -1,0 +1,140 @@
+using System.Collections.Generic;
+using Tycoon.Sim.Core;
+
+namespace Tycoon.Sim.Contracts
+{
+    public enum ContractKind
+    {
+        /// <summary>A country's money, priced in dollars. It never ends and pays or costs interest every day.</summary>
+        Currency = 1,
+        Good = 2,
+
+        /// <summary>All listed companies together.</summary>
+        Market = 3,
+
+        /// <summary>The companies in one fund.</summary>
+        Fund = 4,
+
+        /// <summary>100 less the Central Bank's base rate.</summary>
+        BaseRate = 5,
+
+        /// <summary>100 less what the government pays for ten years.</summary>
+        LongRate = 6,
+    }
+
+    /// <summary>One made-up country, from the era pack. Rates are yearly fractions.</summary>
+    public sealed class CountrySettings
+    {
+        public string Id = "";
+        public string Name = "";
+        public string About = "";
+        public Fix BaseRate;
+        public Fix Inflation;
+        public Fix InflationTarget;
+        public Fix NeutralRealRate;
+
+        /// <summary>Exports less imports, as a part of everything the country makes in a year.</summary>
+        public Fix TradeBalance;
+
+        /// <summary>How far the currency moves in a normal year.</summary>
+        public Fix Swing;
+
+        /// <summary>From -1 to 1. Above zero the currency falls when the world gets worried, below zero it rises.</summary>
+        public Fix Worry;
+
+        /// <summary>How unsteady spending and prices are at home, where 1 is like the player's country.</summary>
+        public Fix Unrest;
+
+        /// <summary>The chance of a crash in a calm year.</summary>
+        public Fix CrashChance;
+
+        /// <summary>Goods the country lives from. A share of 0.2 moves the currency by 2% when that price moves by 10%.</summary>
+        public readonly List<GoodLink> Goods = new List<GoodLink>();
+    }
+
+    public readonly struct GoodLink
+    {
+        public readonly int Good;
+        public readonly Fix Share;
+
+        public GoodLink(int good, Fix share)
+        {
+            Good = good;
+            Share = share;
+        }
+    }
+
+    /// <summary>What one contract stands for and how much of its value must be put down.</summary>
+    public sealed class ContractSettings
+    {
+        public string Id = "";
+        public string Name = "";
+        public string Ticker = "";
+        public string About = "";
+
+        /// <summary>What the price is for, such as "10 barrels" or "100 florins".</summary>
+        public string PricedPer = "";
+
+        /// <summary>What one contract covers in all, such as "100 barrels".</summary>
+        public string Covers = "";
+        public ContractKind Kind;
+
+        /// <summary>The good or the country, by its place in the era pack.</summary>
+        public int Of = -1;
+
+        /// <summary>The fund whose companies count.</summary>
+        public string FundId = "";
+
+        /// <summary>For goods: how many units the price is for. Not used by others.</summary>
+        public Fix Quote = Fix.One;
+
+        /// <summary>The first price of a currency or a fund index, in ten-thousandths of a dollar.</summary>
+        public long Price;
+
+        /// <summary>How many times the price one contract is worth.</summary>
+        public int Size = 1;
+
+        /// <summary>How many end dates trade at once. 0 for something that never ends.</summary>
+        public int Months;
+
+        /// <summary>How far the price moves in a normal year.</summary>
+        public Fix Swing;
+
+        /// <summary>The part of its full value that a new position needs, and what must stay.</summary>
+        public Fix ToOpen;
+        public Fix ToKeep;
+
+        /// <summary>What changes hands on a normal day at the start of the era.</summary>
+        public Money Daily;
+    }
+
+    /// <summary>Weights for what the public would forecast. Made with "tycoon forecasts", never by hand.</summary>
+    public sealed class ForecastTables
+    {
+        /// <summary>Facts about a good, in this order: 1, price, 5-day and 20-day change, store and its 5-day and 20-day change, price abroad, stopped makers, economy, price of inputs and its 20-day change.</summary>
+        public const int GoodFacts = 12;
+        public static readonly int[] GoodDays = { 15, 45, 90, 180 };
+
+        /// <summary>Facts about interest rates: 1, base rate, the move expected next, where the rate is heading, expected inflation, economy.</summary>
+        public const int RateFacts = 6;
+        public const int MostMeetings = 9;
+        public static readonly int[] LongRateDays = { 30, 90, 180 };
+
+        /// <summary>By good, then days ahead, then fact.</summary>
+        public readonly List<List<List<Fix>>> Goods = new List<List<List<Fix>>>();
+
+        /// <summary>By the number of rate decisions ahead, from 1, then fact.</summary>
+        public readonly List<List<Fix>> BaseRate = new List<List<Fix>>();
+        public readonly List<List<Fix>> LongRate = new List<List<Fix>>();
+    }
+
+    public sealed class ContractsSettings
+    {
+        public readonly List<CountrySettings> Countries = new List<CountrySettings>();
+        public readonly List<ContractSettings> Contracts = new List<ContractSettings>();
+        public ForecastTables Forecasts = new ForecastTables();
+
+        /// <summary>What the broker keeps of the interest on a currency, a year.</summary>
+        public Fix CurrencyFee;
+    }
+}

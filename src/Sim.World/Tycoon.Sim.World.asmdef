@@ -4,6 +4,7 @@
   "references": [
     "Tycoon.Sim.Actors",
     "Tycoon.Sim.Assets",
+    "Tycoon.Sim.Contracts",
     "Tycoon.Sim.Companies",
     "Tycoon.Sim.Banks",
     "Tycoon.Sim.Core",

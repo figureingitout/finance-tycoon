@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Tycoon.Sim.Assets;
 using Tycoon.Sim.Banks;
 using Tycoon.Sim.Companies;
+using Tycoon.Sim.Contracts;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Credit;
 using Tycoon.Sim.Firms;
@@ -99,6 +100,7 @@ namespace Tycoon.Content
             FirmsSettings? firms = null;
             MapSettings? map = null;
             BanksSettings? banks = null;
+            ContractsSettings? contracts = null;
             FieldReader? list = pack.Section("files");
             if (list != null)
             {
@@ -127,13 +129,16 @@ namespace Tycoon.Content
                 if (file != null) banks = BanksPack.Read(files, file, goods, firms, launches, companies, problems);
                 file = PlainName(list, "assets");
                 if (file != null) assets = AssetsPack.Read(files, file, companies, problems);
+                file = PlainName(list, "contracts");
+                string? forecasts = PlainName(list, "forecasts");
+                if (file != null && forecasts != null) contracts = ContractsPack.Read(files, file, forecasts, goods, companies, assets, problems);
                 file = PlainName(list, "look");
                 if (file != null) look = EraLook.Read(files, file, companies, problems);
                 list.RejectUnknownFields();
             }
             pack.RejectUnknownFields();
-            return macro == null || life == null || tax == null || companies == null || assets == null || launches == null || look == null || plan == null || firms == null || map == null || banks == null ? null
-                : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax, plan, firms, companies, assets, launches, map, banks), look);
+            return macro == null || life == null || tax == null || companies == null || assets == null || launches == null || look == null || plan == null || firms == null || map == null || banks == null || contracts == null ? null
+                : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax, plan, firms, companies, assets, launches, map, banks, contracts), look);
         }
 
         private static string? PlainName(FieldReader list, string field)

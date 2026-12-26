@@ -66,9 +66,10 @@ namespace Tycoon.Sim.World
                 _assetTraders!.Trade(Hour);
                 for (int i = 0; i < Exchange.Listings.Count; i++)
                 {
-                    if (!IsShare(i)) Exchange.OpenPart(i, 1);
+                    if (!IsShare(i) && !IsContract(i)) Exchange.OpenPart(i, 1);
                 }
             }
+            OpenContractBooks();
             Exchange.FinishOpening();
         }
 

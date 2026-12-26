@@ -156,6 +156,9 @@ namespace Tycoon.Sim.Assets
             return Fix.Max(BondMath.LowestYield, result + _level * near + _slope * far);
         }
 
+        /// <summary>The part of a yield that is only a mood of the market. It fades over about a year.</summary>
+        public Fix YieldMood(Fix years) => _level * Fix.Min(Fix.One, years / Fix.FromInt(2)) + _slope * Fix.Min(Fix.One, years / Fix.FromInt(10));
+
         private Fix YearsLeft(Bond bond) => Fix.Ratio(Math.Max(1, bond.Matures.DayNumber - _today.DayNumber), DaysInYear);
 
         /// <summary>What buyers want each year for holding this bond.</summary>
@@ -356,7 +359,7 @@ namespace Tycoon.Sim.Assets
         }
 
         /// <summary>How far the holdings have moved since the last close, before the fund's own multiple.</summary>
-        private Fix MoveOf(Fund fund)
+        public Fix MoveOf(Fund fund)
         {
             if (fund.Settings.Kind == FundKind.GovernmentBonds || fund.Settings.Kind == FundKind.CompanyBonds)
             {

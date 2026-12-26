@@ -170,6 +170,10 @@ namespace Tycoon.Sim.Macro
 
         public Fix ExtraBonds => _extraBonds;
 
+        /// <summary>Where the published figures say the base rate is heading, and the move that the next decision should bring.</summary>
+        public Fix PublicTarget => PublicPolicyTarget();
+        public Fix ExpectedMove => Fix.Clamp(BaseRate + PolicyMove(PublicPolicyTarget()), _settings.MinBaseRate, _settings.MaxBaseRate) - BaseRate;
+
         /// <summary>Where the Central Bank would put the rate if it could go below its floor.</summary>
         public Fix WantedRate => Wanted(Inflation, OutputGap);
 

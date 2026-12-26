@@ -10,6 +10,7 @@
     <Project Path="src/Sim.Core/Sim.Core.csproj" />
     <Project Path="src/Sim.Ledger/Sim.Ledger.csproj" />
     <Project Path="src/Sim.Assets/Sim.Assets.csproj" />
+    <Project Path="src/Sim.Contracts/Sim.Contracts.csproj" />
     <Project Path="src/Sim.Credit/Sim.Credit.csproj" />
     <Project Path="src/Sim.Banks/Sim.Banks.csproj" />
     <Project Path="src/Sim.Goods/Sim.Goods.csproj" />

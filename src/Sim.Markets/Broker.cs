@@ -27,6 +27,7 @@ namespace Tycoon.Sim.Markets
         private static readonly Fix ForcedReach = Fix.Ratio(15, 100);
         private static readonly Fix WarnAt = Fix.Ratio(12, 10);
         private static readonly Fix HopelessAt = Fix.Ratio(5, 100);
+        private static readonly Fix HopelessContracts = Fix.Ratio(20, 100);
 
         /// <summary>The most of a company's shares that can be sold short at once.</summary>
         public static readonly Fix MostShorted = Fix.Ratio(20, 100);
@@ -41,7 +42,10 @@ namespace Tycoon.Sim.Markets
         private int _hour;
         private PlayerOrder? _placing;
 
-        /// <param name="lender">The account that loans come from. It may go below zero.</param>
+        /// <summary>Nobody may hold more of one contract than trades in this many normal days.</summary>
+        public const int MostDaysOfTrade = 20;
+
+        /// <param name="lender">The account that loans come from, and that contracts are settled with. It may go below zero.</param>
         public Broker(LedgerBook ledger, Exchange exchange, AccountId lender)
         {
             _ledger = ledger;
@@ -76,13 +80,69 @@ namespace Tycoon.Sim.Markets
 
         public long SharesOf(BrokerAccount account, int listing) => _exchange.Traders[account.Trader].SharesOf(listing);
         public Money Cash(BrokerAccount account) => _exchange.CashOf(account.Trader);
-        private Money ValueOf(int listing, long shares) => Exchange.Cost(_exchange.Listings[listing].Last, shares);
+
+        private ContractTerms? TermsOf(int listing) => _exchange.Listings[listing].Terms;
+        public bool IsContract(int listing) => TermsOf(listing) != null;
+
+        /// <summary>What a number of shares or contracts is worth. For contracts it is the full value, not the deposit.</summary>
+        public Money ValueOf(int listing, long shares) => CostOf(listing, TermsOf(listing)?.Mark ?? _exchange.Listings[listing].Last, shares);
+        private Money CostOf(int listing, long price, long shares) => Exchange.Cost(price, checked(shares * (TermsOf(listing)?.Size ?? 1)));
+
+        /// <summary>The average price of a finished order or trade, in ten-thousandths of a dollar.</summary>
+        public long PriceOf(int listing, Money value, long shares) => shares == 0 ? 0 : WideMath.MulDiv(value.Cents, Exchange.Tick, shares * (TermsOf(listing)?.Size ?? 1));
+        public long PriceOf(TradeRecord trade) => PriceOf(trade.Listing, trade.Value, trade.Shares);
+        public ContractPosition? ContractOf(BrokerAccount account, int listing) => account.Contracts.Find(item => item.Listing == listing);
+
+        /// <summary>The most of one contract that one player may hold.</summary>
+        public long MostOf(int listing) => _exchange.Listings[listing].NormalVolume * MostDaysOfTrade;
+
+        /// <summary>Gains and losses on contracts since they were last settled in cash.</summary>
+        public Money Unsettled(BrokerAccount account)
+        {
+            Money total = Money.Zero;
+            foreach (ContractPosition item in account.Contracts) total += UnsettledOf(account, item);
+            return total;
+        }
+
+        private Money UnsettledOf(BrokerAccount account, ContractPosition item) => ValueOf(item.Listing, SharesOf(account, item.Listing)) - item.Carried;
+
+        /// <summary>The full value of everything traded on a deposit, whichever way the bet goes.</summary>
+        public Money ContractValue(BrokerAccount account)
+        {
+            Money total = Money.Zero;
+            foreach (ContractPosition item in account.Contracts) total += ValueOf(item.Listing, Math.Abs(SharesOf(account, item.Listing)));
+            return total;
+        }
+
+        /// <summary>The deposit for contracts held now: what opening them takes, or what must stay.</summary>
+        public Money ContractDeposit(BrokerAccount account, bool opening)
+        {
+            Money total = Money.Zero;
+            foreach (ContractPosition item in account.Contracts)
+            {
+                ContractTerms terms = TermsOf(item.Listing)!;
+                total += ValueOf(item.Listing, Math.Abs(SharesOf(account, item.Listing))) * (opening ? terms.ToOpen : terms.ToKeep);
+            }
+            return total;
+        }
+
+        /// <summary>
+        /// What stands behind loans and contracts. In a margin account that is everything. Without one, shares are paid
+        /// for in full and stay out of it, so only cash counts.
+        /// </summary>
+        public Money Backing(BrokerAccount account) => account.Margin ? Equity(account) : Cash(account) + Unsettled(account) - account.Loan;
+
+        /// <summary>The least <see cref="Backing"/> the broker accepts.</summary>
+        public Money MustBack(BrokerAccount account) => account.Margin ? MustKeep(account) : ContractDeposit(account, false);
 
         /// <summary>The share of a new position that must be the player's own money in a margin account.</summary>
-        public Fix OwnMoneyFor(int listing) => Needs(listing, ToOpen);
+        public Fix OwnMoneyFor(int listing) => ToOpenFor(listing);
+        public Fix OwnMoneyToKeep(int listing, bool shorted) => ToKeepFor(listing, shorted);
 
         /// <summary>The share of a position that must be the player's own money. Funds that swing harder need more.</summary>
         private Fix Needs(int listing, Fix ordinary) => Fix.Min(Fix.One, ordinary * Fix.FromInt(_exchange.Listings[listing].Weight));
+        private Fix ToOpenFor(int listing) => TermsOf(listing)?.ToOpen ?? Needs(listing, ToOpen);
+        private Fix ToKeepFor(int listing, bool shorted) => TermsOf(listing)?.ToKeep ?? Needs(listing, shorted ? ToKeepShort : ToKeepLong);
 
         /// <summary>The player's own money that opening everything held now would take.</summary>
         private Money MustOpen(BrokerAccount account)
@@ -92,11 +152,12 @@ namespace Tycoon.Sim.Markets
             for (int i = 0; i < _exchange.Listings.Count; i++)
             {
                 long shares = trader.SharesOf(i);
-                if (shares != 0) total += ValueOf(i, Math.Abs(shares)) * Needs(i, ToOpen);
+                if (shares != 0) total += ValueOf(i, Math.Abs(shares)) * ToOpenFor(i);
             }
             return total;
         }
 
+        /// <summary>Shares, funds and bonds only. Contracts are not owned and nothing was borrowed for them.</summary>
         private void Positions(BrokerAccount account, out Money held, out Money shorted)
         {
             held = shorted = Money.Zero;
@@ -104,8 +165,9 @@ namespace Tycoon.Sim.Markets
             for (int i = 0; i < _exchange.Listings.Count; i++)
             {
                 long shares = trader.SharesOf(i);
+                if (shares == 0 || IsContract(i)) continue;
                 if (shares > 0) held += ValueOf(i, shares);
-                else if (shares < 0) shorted += ValueOf(i, -shares);
+                else shorted += ValueOf(i, -shares);
             }
         }
 
@@ -126,7 +188,7 @@ namespace Tycoon.Sim.Markets
         public Money Equity(BrokerAccount account)
         {
             Positions(account, out Money held, out Money shorted);
-            return Cash(account) + held - shorted - account.Loan;
+            return Cash(account) + held - shorted - account.Loan + Unsettled(account);
         }
 
         /// <summary>The least equity the broker accepts for the positions as they are now.</summary>
@@ -137,7 +199,7 @@ namespace Tycoon.Sim.Markets
             for (int i = 0; i < _exchange.Listings.Count; i++)
             {
                 long shares = trader.SharesOf(i);
-                if (shares != 0) total += ValueOf(i, Math.Abs(shares)) * Needs(i, shares > 0 ? ToKeepLong : ToKeepShort);
+                if (shares != 0) total += ValueOf(i, Math.Abs(shares)) * ToKeepFor(i, shares < 0);
             }
             return total;
         }
@@ -146,17 +208,33 @@ namespace Tycoon.Sim.Markets
         /// <param name="listing">What to buy. Below zero for an ordinary share.</param>
         public Money BuyingPower(BrokerAccount account, int listing = -1)
         {
+            Money ordered = Ordered(account, true);
+            if (!account.Margin && (listing < 0 || !IsContract(listing))) return Money.Max(Money.Zero, RoomForShares(account) - ordered);
+            Money room = RoomToOpen(account) - ordered;
+            Fix part = listing < 0 ? ToOpen : ToOpenFor(listing);
+            return Money.Max(Money.Zero, Money.Min(MostPower, Money.FromCents(WideMath.MulDiv(Money.Min(room, MostPower).Cents, Fix.Scale, part.Raw))));
+        }
+
+        /// <summary>Far more than all the money in the world, so that sums stay inside a number.</summary>
+        private static readonly Money MostPower = Money.FromUnits(500_000_000_000_000);
+
+        /// <summary>Money that waiting orders need.</summary>
+        private Money Ordered(BrokerAccount account, bool atLast)
+        {
             Money ordered = account.SetAside;
             foreach (PlayerOrder order in account.Orders)
             {
                 if (!order.IsOpening) continue;
-                Money cost = Exchange.Cost(Math.Max(order.Limit, order.IsBuying ? 0 : _exchange.Listings[order.Listing].Last), order.Remaining);
-                ordered += account.Margin ? cost * Needs(order.Listing, ToOpen) : cost;
+                Money cost = CostOf(order.Listing, Math.Max(order.Limit, order.IsBuying || !atLast ? 0 : _exchange.Listings[order.Listing].Last), order.Remaining);
+                ordered += account.Margin || IsContract(order.Listing) ? cost * ToOpenFor(order.Listing) : cost;
             }
-            if (!account.Margin) return Money.Max(Money.Zero, Cash(account) - ordered);
-            Money room = Equity(account) - MustOpen(account) - ordered;
-            return Money.Max(Money.Zero, Money.FromCents(WideMath.MulDiv(room.Cents, Fix.Scale, (listing < 0 ? ToOpen : Needs(listing, ToOpen)).Raw)));
+            return ordered;
         }
+
+        private Money RoomToOpen(BrokerAccount account) => Backing(account) - (account.Margin ? MustOpen(account) : ContractDeposit(account, true));
+
+        /// <summary>Without a margin account shares are paid for with cash that no contract needs. Gains count once they are paid.</summary>
+        private Money RoomForShares(BrokerAccount account) => Money.Min(Cash(account), RoomToOpen(account));
 
         /// <summary>Money that can be moved out without borrowing or leaving an order unpaid.</summary>
         public Money FreeCash(BrokerAccount account)
@@ -234,9 +312,9 @@ namespace Tycoon.Sim.Markets
                     if (shares > held - waiting) return TradeOutcome.NotEnoughShares;
                     break;
                 case TradeSide.Short:
-                    if (!account.Margin) return TradeOutcome.NeedsMargin;
+                    if (!account.Margin && !IsContract(listing)) return TradeOutcome.NeedsMargin;
                     if (held > 0) return TradeOutcome.WrongWay;
-                    if (shares > SharesToBorrow(listing) - waiting) return TradeOutcome.NothingToBorrow;
+                    if (!IsContract(listing) && shares > SharesToBorrow(listing) - waiting) return TradeOutcome.NothingToBorrow;
                     break;
                 default:
                     if (shares > -held - waiting) return TradeOutcome.NotEnoughShares;
@@ -246,8 +324,9 @@ namespace Tycoon.Sim.Markets
             {
                 if (account.State == MarginState.Called) return TradeOutcome.NotEnoughMoney;
                 long worst = Math.Max(limit, buying ? 0 : last);
-                if (shares > long.MaxValue / (worst / Exchange.Tick)) return TradeOutcome.BadAmount;
-                if (Exchange.Cost(worst, shares) > BuyingPower(account, listing)) return TradeOutcome.NotEnoughMoney;
+                if (IsContract(listing) && shares > MostOf(listing) - Math.Abs(held) - waiting) return TradeOutcome.TooLarge;
+                if (shares > long.MaxValue / (worst / Exchange.Tick) / (TermsOf(listing)?.Size ?? 1)) return TradeOutcome.BadAmount;
+                if (CostOf(listing, worst, shares) > BuyingPower(account, listing)) return TradeOutcome.NotEnoughMoney;
             }
 
             wanted.Number = ++account.LastOrder;
@@ -287,8 +366,13 @@ namespace Tycoon.Sim.Markets
         {
             if (!on)
             {
-                if (account.Loan > Money.Zero || ShortValue(account) > Money.Zero || account.Orders.Exists(item => item.Side == TradeSide.Short)) return TradeOutcome.StillBorrowing;
+                if (account.Loan > Money.Zero || ShortValue(account) > Money.Zero || account.Orders.Exists(item => item.Side == TradeSide.Short && !IsContract(item.Listing))) return TradeOutcome.StillBorrowing;
                 account.Margin = false;
+                if (account.Contracts.Count > 0 && RoomToOpen(account) < Money.Zero)
+                {
+                    account.Margin = true;
+                    return TradeOutcome.StillBorrowing;
+                }
 
                 // Orders placed on borrowed money may now be too big.
                 DropUnpaidOrders(account);
@@ -303,7 +387,7 @@ namespace Tycoon.Sim.Markets
         private void BeforeFill(Fill fill)
         {
             BrokerAccount? buyer = _accounts.Find(item => item.Trader == fill.Buyer);
-            if (buyer == null) return;
+            if (buyer == null || IsContract(fill.Listing)) return;
             Money free = Cash(buyer);
             if (buyer.Margin)
             {
@@ -324,7 +408,7 @@ namespace Tycoon.Sim.Markets
         private void Record(BrokerAccount account, Fill fill, long bookId, bool bought)
         {
             PlayerOrder? order = account.Orders.Find(item => item.BookId == bookId) ?? _placing;
-            Money gain = bought ? ChangeLots(account, fill.Listing, fill.Shares, fill.Value) : ChangeLots(account, fill.Listing, -fill.Shares, fill.Value);
+            Money gain = IsContract(fill.Listing) ? ChangeContract(account, fill.Listing, bought ? fill.Shares : -fill.Shares, fill.Value) : bought ? ChangeLots(account, fill.Listing, fill.Shares, fill.Value) : ChangeLots(account, fill.Listing, -fill.Shares, fill.Value);
             long number = 0;
             TradeSide side = bought ? TradeSide.Buy : TradeSide.Sell;
             if (order != null)
@@ -334,7 +418,7 @@ namespace Tycoon.Sim.Markets
                 number = order.Number;
                 side = order.Side;
             }
-            account.GainsTaken += gain;
+            if (!IsContract(fill.Listing)) account.GainsTaken += gain;
 
             List<TradeRecord> history = account.History;
             TradeRecord? last = history.Count == 0 ? null : history[history.Count - 1];
@@ -389,6 +473,107 @@ namespace Tycoon.Sim.Markets
             same.Shares += left;
             same.Cost += valueLeft;
             return gain;
+        }
+
+        // ---- Contracts -------------------------------------------------------------------------------------
+
+        /// <summary>Counts a trade in a contract. The exchange has already changed the position. Returns the gain on what was closed.</summary>
+        private Money ChangeContract(BrokerAccount account, int listing, long change, Money value)
+        {
+            ContractPosition? item = ContractOf(account, listing);
+            if (item == null)
+            {
+                item = new ContractPosition { Listing = listing, Opened = _today };
+                account.Contracts.Add(item);
+            }
+            Money signed = change > 0 ? value : -value, gain = Money.Zero;
+            item.Carried += signed;
+            long now = SharesOf(account, listing), before = now - change;
+            if (before == 0 || before > 0 == change > 0) item.Entry += signed;
+            else
+            {
+                // Orders to close never close more than is there.
+                Money part = Money.FromCents(WideMath.MulDiv(item.Entry.Cents, Math.Abs(change), Math.Abs(before)));
+                gain = -signed - part;
+                item.Entry -= part;
+            }
+            if (now == 0)
+            {
+                Settle(account, item);
+                account.Contracts.Remove(item);
+            }
+            return gain;
+        }
+
+        /// <summary>Pays out what a position gained or lost since the last time.</summary>
+        private void Settle(BrokerAccount account, ContractPosition item)
+        {
+            Money gain = UnsettledOf(account, item);
+            if (gain == Money.Zero) return;
+            item.Carried += gain;
+            Pay(account, gain);
+            Events.Add(new BrokerEvent(account, BrokerEventKind.ContractGain, item.Listing, gain));
+        }
+
+        /// <summary>Money from or to the clearing house. What the player cannot pay becomes a broker loan.</summary>
+        private void Pay(BrokerAccount account, Money gain)
+        {
+            AccountId cash = _exchange.Traders[account.Trader].Cash;
+            account.GainsTaken += gain;
+            if (gain > Money.Zero)
+            {
+                _ledger.Transfer(_lender, cash, gain);
+                return;
+            }
+            if (Cash(account) < -gain) Lend(account, -gain - Cash(account));
+            _ledger.Transfer(cash, _lender, -gain);
+        }
+
+        /// <summary>After every close, at the marks the game world has just set.</summary>
+        public void SettleContracts()
+        {
+            foreach (BrokerAccount account in _accounts)
+            {
+                foreach (ContractPosition item in account.Contracts) Settle(account, item);
+                TidyLoan(account);
+            }
+        }
+
+        /// <summary>One day of interest on a currency, as parts of its value. Below zero for a cost.</summary>
+        public void PayCurrencyInterest(int listing, Fix toHolders, Fix toShorts)
+        {
+            foreach (BrokerAccount account in _accounts)
+            {
+                ContractPosition? item = ContractOf(account, listing);
+                if (item == null) continue;
+                long shares = SharesOf(account, listing);
+                Money amount = ValueOf(listing, Math.Abs(shares)) * (shares > 0 ? toHolders : toShorts);
+                if (amount == Money.Zero) continue;
+                item.Interest += amount;
+                Pay(account, amount);
+                TidyLoan(account);
+                Events.Add(new BrokerEvent(account, BrokerEventKind.CurrencyInterest, listing, amount));
+            }
+        }
+
+        /// <summary>A future's last day: everything is settled at its last mark and all positions are gone.</summary>
+        public void EndContract(int listing)
+        {
+            foreach (BrokerAccount account in _accounts)
+            {
+                DropOrders(account, listing);
+                ContractPosition? item = ContractOf(account, listing);
+                if (item == null) continue;
+                long shares = SharesOf(account, listing);
+                Money value = ValueOf(listing, shares), gain = value - item.Entry;
+                Settle(account, item);
+                account.Contracts.Remove(item);
+                account.History.Add(new TradeRecord { Date = _today, Hour = _hour, Listing = listing, Side = shares > 0 ? TradeSide.Sell : TradeSide.Cover, Shares = Math.Abs(shares), Value = shares > 0 ? value : -value, Gain = gain });
+                if (account.History.Count > HistoryKept) account.History.RemoveAt(0);
+                Events.Add(new BrokerEvent(account, BrokerEventKind.ContractEnded, listing, gain));
+                TidyLoan(account);
+            }
+            _exchange.EndContract(listing);
         }
 
         private void FinishOrders(BrokerAccount account)
@@ -452,7 +637,7 @@ namespace Tycoon.Sim.Markets
                 for (int i = 0; i < _exchange.Listings.Count; i++)
                 {
                     long shares = SharesOf(account, i);
-                    if (shares < 0) cost += ValueOf(i, -shares) * (BorrowFee(i) * Fix.Ratio(1, 365));
+                    if (shares < 0 && !IsContract(i)) cost += ValueOf(i, -shares) * (BorrowFee(i) * Fix.Ratio(1, 365));
                 }
                 if (cost <= Money.Zero) continue;
                 account.Loan += cost;
@@ -490,15 +675,15 @@ namespace Tycoon.Sim.Markets
         private void CheckMargin(BrokerAccount account)
         {
             Positions(account, out Money held, out Money shorted);
-            Money gross = held + shorted;
-            if (account.Loan <= Money.Zero && shorted <= Money.Zero)
+            Money hopeless = (account.Margin ? (held + shorted) * HopelessAt : Money.Zero) + ContractDeposit(account, false) * HopelessContracts;
+            if (account.Loan <= Money.Zero && shorted <= Money.Zero && account.Contracts.Count == 0)
             {
                 if (account.State == MarginState.Called) Events.Add(new BrokerEvent(account, BrokerEventKind.CallMet, -1, Money.Zero));
                 account.State = MarginState.Fine;
                 return;
             }
-            Money equity = Equity(account), keep = MustKeep(account);
-            if (equity < gross * HopelessAt || (account.State == MarginState.Called && equity < keep && LastChance(account)))
+            Money equity = Backing(account), keep = MustBack(account);
+            if (equity < hopeless || (account.State == MarginState.Called && equity < keep && LastChance(account)))
             {
                 StartSelling(account);
                 return;
@@ -544,7 +729,7 @@ namespace Tycoon.Sim.Markets
         public bool IsEmpty(BrokerAccount account)
         {
             Positions(account, out Money held, out Money shorted);
-            return held + shorted <= Money.Zero && account.Loan <= Money.Zero;
+            return held + shorted <= Money.Zero && account.Contracts.Count == 0 && account.Loan <= Money.Zero;
         }
 
         /// <summary>Closes the largest positions first, no faster than the market can take them, until the loan is safe again.</summary>
@@ -560,10 +745,11 @@ namespace Tycoon.Sim.Markets
             for (int round = 0; round < done.Length; round++)
             {
                 Positions(account, out Money held, out Money shorted);
-                Money equity = Equity(account), wanted = MustKeep(account) * WarnAt;
-                if (held + shorted <= Money.Zero || (!account.ClosesAll && equity >= wanted && equity > Money.Zero))
+                Money equity = Backing(account), wanted = MustBack(account) * WarnAt;
+                bool nothingLeft = held + shorted <= Money.Zero && account.Contracts.Count == 0;
+                if (nothingLeft || (!account.ClosesAll && equity >= wanted && equity > Money.Zero))
                 {
-                    StopSelling(account, held + shorted <= Money.Zero);
+                    StopSelling(account, nothingLeft);
                     return;
                 }
                 int biggest = Biggest(account, done);
@@ -574,10 +760,10 @@ namespace Tycoon.Sim.Markets
                 bool buying = shares < 0;
 
                 // Closing this much frees what is missing, with a little extra because the price will move against it.
-                Fix freed = Needs(biggest, buying ? ToKeepShort : ToKeepLong) * WarnAt;
+                Fix freed = !account.Margin && !IsContract(biggest) ? Fix.One : ToKeepFor(biggest, buying) * WarnAt;
                 long needed = WideMath.MulDiv((wanted - equity).Cents, Fix.Scale, freed.Raw);
                 long most = Math.Max(1, book.NormalVolume / 4);
-                if (!account.ClosesAll) most = Math.Min(most, needed / (book.Last / Exchange.Tick) * 11 / 10 + 1);
+                if (!account.ClosesAll) most = Math.Min(most, needed / Math.Max(1, ValueOf(biggest, 1).Cents) * 11 / 10 + 1);
                 var order = new PlayerOrder
                 {
                     Number = ++account.LastOrder,
@@ -593,14 +779,15 @@ namespace Tycoon.Sim.Markets
             }
         }
 
-        /// <summary>The largest position not yet dealt with this hour, or -1.</summary>
+        /// <summary>The largest position not yet dealt with this hour, or -1. Contracts go first, because they can lose the most.</summary>
         private int Biggest(BrokerAccount account, bool[] done)
         {
             var values = new List<KeyValuePair<long, int>>();
+            bool contracts = account.Contracts.Exists(item => !done[item.Listing]);
             for (int i = 0; i < _exchange.Listings.Count; i++)
             {
                 long shares = SharesOf(account, i);
-                if (shares != 0 && !done[i]) values.Add(new KeyValuePair<long, int>(ValueOf(i, Math.Abs(shares)).Cents, i));
+                if (shares != 0 && !done[i] && IsContract(i) == contracts) values.Add(new KeyValuePair<long, int>(ValueOf(i, Math.Abs(shares)).Cents, i));
             }
             if (values.Count == 0) return -1;
             values.Sort((a, b) => a.Key != b.Key ? b.Key.CompareTo(a.Key) : a.Value.CompareTo(b.Value));
@@ -660,15 +847,9 @@ namespace Tycoon.Sim.Markets
 
         private bool Overcommitted(BrokerAccount account)
         {
-            Money ordered = account.SetAside;
-            foreach (PlayerOrder order in account.Orders)
-            {
-                if (!order.IsOpening) continue;
-                Money cost = Exchange.Cost(order.Limit, order.Remaining);
-                ordered += account.Margin ? cost * Needs(order.Listing, ToOpen) : cost;
-            }
+            Money ordered = Ordered(account, false);
             if (ordered <= Money.Zero) return false;
-            return account.Margin ? Equity(account) < MustOpen(account) + ordered : ordered > Cash(account);
+            return ordered > (account.Margin ? RoomToOpen(account) : RoomForShares(account));
         }
 
         // ---- What companies do -----------------------------------------------------------------------------

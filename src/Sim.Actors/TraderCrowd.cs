@@ -140,6 +140,8 @@ namespace Tycoon.Sim.Actors
                 Money holdings = Money.Zero;
                 for (int i = 0; i < _exchange.Listings.Count; i++)
                 {
+                    if (_exchange.IsContract(i)) continue;
+
                     // Makers hold close to nothing, so their money follows how much they are meant to handle.
                     long shares = t < Makers ? Part(_exchange.Listings[i].Shares, Owns[t]) : Math.Max(0, _exchange.Traders[t].SharesOf(i));
                     holdings += Exchange.Cost(_exchange.Listings[i].Last, shares);

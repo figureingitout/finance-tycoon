@@ -2,6 +2,7 @@ using System;
 using Tycoon.Sim.Assets;
 using Tycoon.Sim.Banks;
 using Tycoon.Sim.Companies;
+using Tycoon.Sim.Contracts;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
 using Tycoon.Sim.Goods;
@@ -16,7 +17,7 @@ namespace Tycoon.Sim.World
     public sealed class WorldSettings
     {
         public WorldSettings(string eraId, string contentVersion, GameDate start, MacroSettings macro, LifeSettings life, TaxRules tax, GoodsPlan? goods = null, FirmsSettings? firms = null,
-            CompaniesSettings? companies = null, AssetsSettings? assets = null, LaunchesSettings? launches = null, MapSettings? map = null, BanksSettings? banks = null)
+            CompaniesSettings? companies = null, AssetsSettings? assets = null, LaunchesSettings? launches = null, MapSettings? map = null, BanksSettings? banks = null, ContractsSettings? contracts = null)
         {
             EraId = eraId ?? throw new ArgumentNullException(nameof(eraId));
             ContentVersion = contentVersion ?? throw new ArgumentNullException(nameof(contentVersion));
@@ -31,6 +32,7 @@ namespace Tycoon.Sim.World
             Launches = launches;
             Map = map;
             Banks = banks;
+            Contracts = contracts;
         }
 
         public string EraId { get; }
@@ -60,6 +62,9 @@ namespace Tycoon.Sim.World
 
         /// <summary>Banks and the rules for them, or null for a world where only "everyone else" lends.</summary>
         public BanksSettings? Banks { get; }
+
+        /// <summary>Futures and currencies, or null for a market without them. They need goods, companies and funds.</summary>
+        public ContractsSettings? Contracts { get; }
 
         /// <summary>Only the economy and people, for tests of a hundred years of life.</summary>
         public WorldSettings OnlyPeople() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax);

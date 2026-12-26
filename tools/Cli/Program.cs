@@ -42,6 +42,8 @@ const string Help = """
         Check a list of new companies. Every problem names the file, the line and the fix.
     tycoon preview-launches <pack folder> <file.json or file.csv> [--seed 1]
         Show what each company would look like, then list them all in a throwaway game.
+    tycoon forecasts <pack folder> <file> [--seeds 40] [--years 20]
+        Work out what public facts say about goods and interest rates to come. Futures are priced with the result.
     tycoon sample-save <pack folder> <file>
         Write the fixed sample save that every later version must still open.
     tycoon record <pack folder> <file> [--seed 1] [--years 10]
@@ -103,7 +105,7 @@ static async Task<int> RunAsync(string[] args)
         options[args[i++]] = value;
     }
     int wanted = args[0] is "validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" ? 1 : 2;
-    if (args[0] is not ("validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "check-launches" or "preview-launches" or "sample-save" or "record" or "replay" or "render" or "screens") || places.Count != wanted)
+    if (args[0] is not ("validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "check-launches" or "preview-launches" or "forecasts" or "sample-save" or "record" or "replay" or "render" or "screens") || places.Count != wanted)
         throw new ArgumentException(Help);
 
     var files = new FolderPackFiles(places[0]);
@@ -163,6 +165,8 @@ static async Task<int> RunAsync(string[] args)
             return LaunchFiles.Check(pack, places[1]) == null ? 1 : 0;
         case "preview-launches":
             return LaunchFiles.Preview(pack, places[1], (ulong)options["--seed"]);
+        case "forecasts":
+            return MakeForecasts.Run(pack, places[1], options["--seeds"], years);
         case "sample-save":
             File.WriteAllBytes(places[1], SampleSave.Make(pack, (ulong)options["--seed"], (ulong)options["--seeds"]));
             return 0;

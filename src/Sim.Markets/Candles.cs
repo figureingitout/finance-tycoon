@@ -69,6 +69,10 @@ namespace Tycoon.Sim.Markets
         public const int DailyKept = 504;
         public const int WeeklyKept = 2600;
 
+        /// <summary>How much of a future's chart is kept when the next month takes its place.</summary>
+        public const int RolledDaysKept = 130;
+        private const int RolledWeeksKept = 104;
+
         private readonly List<Candle> _hourly = new List<Candle>();
         private readonly List<Candle> _daily = new List<Candle>();
         private readonly List<Candle> _weekly = new List<Candle>();
@@ -187,6 +191,25 @@ namespace Tycoon.Sim.Markets
                 }
             }
         }
+
+        /// <summary>
+        /// One future ended and the next takes over its chart. The old prices are moved by the difference, so that the
+        /// change of contract does not look like a gain or a loss.
+        /// </summary>
+        internal void Roll(long before, long now)
+        {
+            foreach ((List<Candle> candles, int kept) in new[] { (_hourly, HourlyKept), (_daily, RolledDaysKept), (_weekly, RolledWeeksKept) })
+            {
+                if (candles.Count > kept) candles.RemoveRange(0, candles.Count - kept);
+                for (int i = 0; i < candles.Count; i++)
+                {
+                    Candle c = candles[i];
+                    candles[i] = new Candle(c.Date, c.Hour, Rolled(c.Open, before, now), Rolled(c.High, before, now), Rolled(c.Low, before, now), Rolled(c.Close, before, now), c.Volume);
+                }
+            }
+        }
+
+        private static long Rolled(long price, long before, long now) => Exchange.RoundPrice(WideMath.MulDiv(price, now, before));
 
         internal void Clear()
         {
