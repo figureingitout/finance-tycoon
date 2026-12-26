@@ -39,7 +39,14 @@ namespace Tycoon.Sim.Companies
                     StorySettings? kind = StoryKind(story.Kind);
                     if (kind == null || c.InCourt || (kind.NeedsBoard && c.Boss >= 0)) Settle(c, story, story.Factor, StoryEffect.Outlook, today);
                     else if (story.Follows) Follow(c, story, today);
-                    else if (today >= story.Next) Continue(c, story, kind, all, today, news);
+                    else if (today >= story.Next)
+                    {
+                        Continue(c, story, kind, all, today, news);
+
+                        // Both prices move the same morning, or the second one would be a sure thing.
+                        Company? other = At(story.Rival);
+                        if (kind.HasRival && kind.Effect != StoryEffect.Deal && other?.Story != null && other.Story.Follows && !other.Story.IsOver && other.Story.Rival == c.Listing) Follow(other, other.Story, today);
+                    }
                     continue;
                 }
                 bool begins = _stories.Chance(each), bid = _stories.Chance(bids);
@@ -121,6 +128,7 @@ namespace Tycoon.Sim.Companies
             }
             Tell(c, story, kind.Start, Fix.One, today, news);
             story.Next = NextBeat(kind, today);
+            if (contest) Follow(other!, other!.Story!, today);
         }
 
         /// <summary>How much more or less often than usual things end well for a company, going by what lenders think of it.</summary>

@@ -50,6 +50,10 @@ namespace Tycoon.Sim.Companies
         /// <summary>What the story does to the worth of a share today.</summary>
         internal Fix Factor => IsOver ? Fix.One : Chance * Good + (Fix.One - Chance) * Bad;
 
+        /// <summary>How far analysts think a good and a bad end would move today's price.</summary>
+        public Fix MoveIfGood => Good / Factor - Fix.One;
+        public Fix MoveIfBad => Bad / Factor - Fix.One;
+
         internal static Story Sync(StateSync s, Story story)
         {
             story ??= new Story();

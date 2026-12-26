@@ -273,6 +273,7 @@ public class SaveTests
             if (file.Contains("format-9")) Assert.True(world.Reserve.OwnerActed && world.Reserve.Stakes.Count > 0 && world.Companies.Companies.Any(company => company.InCourt) && world.Reserve.Loans.Any(loan => loan.Kind == BorrowerKind.Firm));
             if (file.Contains("format-10")) Assert.True(world.Banks.OwnerLoans.Count > 0 && world.Banks.Failures.Count > 0 && world.Banks.Applications.Count > 0 && world.Banks.Banks.Any(bank => bank.Owner == world.Player));
             if (file.Contains("format-11")) Assert.True(world.PlayerBroker!.Contracts.Count >= 3 && world.PlayerBroker.Contracts.Exists(item => item.Interest != Money.Zero));
+            if (file.Contains("format-12")) Assert.Contains(world.Companies.Companies, company => company.Story is { IsOver: false } story && story.Lines.Count > 1);
             Assert.Equal(44, world.Contracts.Contracts.Count);
             Assert.True(world.Banks.Banks.Count >= 15);
             Assert.Equal(40, world.Goods.Goods.Count);

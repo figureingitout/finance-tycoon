@@ -79,7 +79,7 @@
       ],
       "next": "Outside accountants report",
       "start": [
-        "A research firm that bets on falling prices says {0} makes its profit look better than it is",
+        "A research firm says {0} makes its profit look better than it is",
         "A former bookkeeper says {0} hides costs. The company calls it nonsense",
         "{0} puts off a filing and does not say why. Outside accountants are called in"
       ],
@@ -91,7 +91,7 @@
       "good_report": [
         "{0}'s largest customers confirm every sale the accountants asked about",
         "The bank confirms that all of {0}'s cash is really there",
-        "{0}'s boss buys a large number of its shares with their own money, a filing shows"
+        "{0}'s boss bought many of its shares with their own money, a filing shows"
       ],
       "bad_talk": [
         "Somebody online says {0} is shredding papers at night",
@@ -195,7 +195,7 @@
       "next": "The results of the test come out",
       "start": [
         "{0} starts the last test of a new medicine on thousands of patients",
-        "{0} asks for permission to sell a new medicine. One large test must still show that it works",
+        "{0} has a new medicine. One large test must still show that it works",
         "{0} begins the test that decides about its most important medicine"
       ],
       "good_talk": [
@@ -204,8 +204,8 @@
         "A rumor says {0} is already hiring people to sell its new medicine"
       ],
       "good_report": [
-        "Independent doctors look at the first numbers and tell {0} to go on without changes",
-        "The first group of patients in {0}'s test does clearly better, a medical journal reports",
+        "Doctors check the first numbers and tell {0} to go on without changes",
+        "The first patients in {0}'s test do better, a medical journal reports",
         "{0} may end its test early, because the medicine works so well"
       ],
       "bad_talk": [
@@ -215,7 +215,7 @@
       ],
       "bad_report": [
         "{0} stops giving its new medicine to one group of patients for safety",
-        "A medical journal finds no difference between {0}'s medicine and an empty pill so far",
+        "A medical journal finds {0}'s medicine no better than an empty pill",
         "Independent doctors ask {0} to change its test halfway"
       ],
       "good_end": [
@@ -246,29 +246,29 @@
       "rival": true,
       "next": "The customer picks a winner",
       "start": [
-        "{0} and {1} are the last two in the race for a huge contract",
+        "{0} and {1} are the last two in line for a huge order",
         "A huge order will go to either {0} or {1}",
         "{0} and {1} both want the same very large customer"
       ],
       "good_talk": [
-        "A rumor says the customer liked {0}'s offer better than {1}'s",
-        "People close to the talks give {0} a small lead over {1}",
+        "A rumor says {0}'s offer beat the one from {1}",
+        "Insiders give {0} a small lead over {1}",
         "Somebody saw the customer's boss having dinner with {0}"
       ],
       "good_report": [
         "The customer asks {0} for a final contract to read, papers show",
         "{1} admits that its offer is higher than {0}'s",
-        "The customer's own engineers recommend {0} over {1}, a report shows"
+        "The customer's report ranks {0} above {1}"
       ],
       "bad_talk": [
-        "A rumor says the customer liked {1}'s offer better than {0}'s",
-        "People close to the talks give {1} a small lead over {0}",
-        "The customer's boss had dinner with {1}, and not with {0}, somebody says"
+        "A rumor says {1}'s offer beat the one from {0}",
+        "Insiders give {1} a small lead over {0}",
+        "Somebody saw the customer at dinner with {1}, not {0}"
       ],
       "bad_report": [
-        "The customer asks {1}, not {0}, for a final contract to read, papers show",
+        "Papers show a draft order for {1}, none for {0}",
         "{0} admits that its offer is higher than {1}'s",
-        "The customer's own engineers recommend {1} over {0}, a report shows"
+        "The customer's report ranks {1} above {0}"
       ],
       "good_end": [
         "{0} beats {1} and wins the huge contract",
@@ -308,7 +308,7 @@
         "People close to {0} say the two sides are talking again"
       ],
       "good_report": [
-        "{0}'s three largest shareholders agree on a plan with the board, a filing shows",
+        "{0}'s largest shareholders agree on a plan with the board, a filing shows",
         "{0}'s board publishes a clear plan, and lenders welcome it",
         "A widely respected manager joins {0}'s board"
       ],
@@ -746,8 +746,8 @@
       ],
       "good_report": [
         "{0} confirms that it is talking with {1}",
-        "A second buyer makes an offer for {0}, and {1} says it will pay more",
-        "{1} arranges a large loan to pay for {0}, a filing shows"
+        "{1} raises its offer for {0} in a filing",
+        "{1} arranges a loan to pay for {0}, papers show"
       ],
       "bad_talk": [
         "A rumor says {0}'s founders do not want to sell",
@@ -756,7 +756,7 @@
       ],
       "bad_report": [
         "{0}'s board turns down {1}'s first offer",
-        "{1}'s largest shareholder is against buying {0}, a filing shows",
+        "{1}'s largest owner opposes buying {0} in a filing",
         "A second buyer for {0} looks at the books and walks away"
       ],
       "good_end": [

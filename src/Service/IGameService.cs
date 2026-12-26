@@ -36,6 +36,9 @@ namespace Tycoon.Service
 
         /// <summary>Anything on the exchange, or null if there is none with that ID.</summary>
         ValueTask<CompanyView?> GetCompanyAsync(string id);
+
+        /// <summary>What is going on around companies: stories under way first, then those that just ended.</summary>
+        ValueTask<IReadOnlyList<StoryView>> GetStoriesAsync();
         ValueTask<PortfolioView> GetPortfolioAsync();
 
         /// <summary>What an order would change if all of it traded at a price. Null without a brokerage account.</summary>
