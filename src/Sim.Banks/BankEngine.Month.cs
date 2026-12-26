@@ -197,7 +197,7 @@ namespace Tycoon.Sim.Banks
             now.Ratio = RatioOf(bank);
             now.Trust = bank.Trust;
             bank.Reports.Add(now);
-            if (bank.Reports.Count > Bank.ReportsKept) bank.Reports.RemoveAt(0);
+            while (bank.Reports.Count > Bank.ReportsKept) bank.Reports.RemoveAt(0); // Saves of 0.11.0 can hold more.
             bank.Current = new BankReport();
             bank.Luck = FixMath.Exp(_rng.NextNormal() * (_settings.PlaceOf(bank.Size) == 0 ? Fix.Ratio(35, 100) : Fix.Ratio(20, 100)));
             if (now.Profit != Money.Zero) Tell(bank, bank.Name + (now.Profit < Money.Zero ? " lost " + -now.Profit : " made a profit of " + now.Profit) + " last quarter.", now.Profit);

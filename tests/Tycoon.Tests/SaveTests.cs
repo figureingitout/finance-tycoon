@@ -418,8 +418,8 @@ public class SaveTests
         GameWorld world = ScriptedRun.Play(8, TestPack.Modern.Settings, 20);
         byte[] bytes = SaveFile.Create(new SaveHeader { EraId = "modern" }, world, new RunRecord(), false).ToBytes();
         Assert.True(world.Log.Count > 2_000);
-        // About 4.8 MB of text for some 90 companies, most of it price history. It was 3.8 MB with sixty companies.
-        // The compression library of each system gets it down to between 2.5 and 3.2 MB.
-        Assert.True(bytes.Length < 3_500_000, bytes.Length + " bytes");
+        // About 5.4 MB of text for some 90 companies and 30 banks, most of it price history. It was 4.8 MB without banks.
+        // The compression library of each system gets it down to between 2.7 and 3.5 MB.
+        Assert.True(bytes.Length < 3_800_000, bytes.Length + " bytes");
     }
 }

@@ -215,7 +215,7 @@ namespace Tycoon.Sim.Banks
     /// <summary>A bank with all it owns and owes. Its capital is never stored: it is what is left when debts are taken from assets.</summary>
     public sealed class Bank
     {
-        public const int ReportsKept = 40, NotesKept = 24;
+        public const int ReportsKept = 12, NotesKept = 24;
 
         public int Number { get; internal set; }
         public string Name { get; internal set; } = "";
