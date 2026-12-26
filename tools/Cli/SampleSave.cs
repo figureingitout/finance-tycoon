@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Tycoon.Content;
 using Tycoon.Service;
+using Tycoon.Sim.Banks;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
@@ -28,9 +29,9 @@ namespace Tycoon.Cli
                     && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("gold_fund")) > 0 && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("peach_bond")) > 0
                     && FirmOf(world) is Firm firm && firm.Contracts.Count > 0 && firm.Debt > Money.Zero && firm.Reports.Count > 4
                     && world.Storage.Rooms.Count > 0 && world.Goods.Sent.Any(load => load.Firm == 0) && world.Goods.Sent.Any(load => load.Firm == firm.Number)
-                    && world.Offers.Any(offer => offer.SetAside > Money.Zero) && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(c => c.Boss == world.Player.Value) && HasEveryKindOfLot(world) && HasBankWork(world)) return Pack(pack, game);
+                    && world.Offers.Any(offer => offer.SetAside > Money.Zero) && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(c => c.Boss == world.Player.Value) && HasEveryKindOfLot(world) && HasBankWork(world) && HasBanks(world)) return Pack(pack, game);
                 System.Console.WriteLine($"seed {seed}: {world.PlayerPerson.Job}, {world.PlayerBroker?.Lots.Count} lots, {world.PlayerBroker?.Orders.Count} orders, {world.PlayerPerson.Credit.Accounts.Count} accounts, " +
-                    $"{world.Offers.Count} offers, {world.Launches.Count} launches, {world.Companies.Companies.Count(c => c.Boss == world.Player.Value)} companies, {FirmOf(world)?.Contracts.Count} contracts, {world.Goods.Sent.Count} loads, {(HasEveryKindOfLot(world) ? "all" : "not all")} kinds of lots: {Lots(world)}; builders {world.Firms.Firms.Count(firm => firm.Owner == world.Player && firm.Kind.Builds)}, {world.Estate.Auctions.Count} auctions, {world.GetAccount(world.PlayerCash).Balance}, bank work {HasBankWork(world)}: {world.Reserve.Stakes.Count} stakes, {world.Reserve.Loans.Count} loans, {world.Companies.Companies.Count(c => c.InCourt)} in court");
+                    $"{world.Offers.Count} offers, {world.Launches.Count} launches, {world.Companies.Companies.Count(c => c.Boss == world.Player.Value)} companies, {FirmOf(world)?.Contracts.Count} contracts, {world.Goods.Sent.Count} loads, {(HasEveryKindOfLot(world) ? "all" : "not all")} kinds of lots: {Lots(world)}; builders {world.Firms.Firms.Count(firm => firm.Owner == world.Player && firm.Kind.Builds)}, {world.Estate.Auctions.Count} auctions, {world.GetAccount(world.PlayerCash).Balance}, bank work {HasBankWork(world)}: {world.Reserve.Stakes.Count} stakes, {world.Reserve.Loans.Count} loans, {world.Companies.Companies.Count(c => c.InCourt)} in court, banks {HasBanks(world)}: {string.Join(", ", world.Banks.Banks.Where(bank => bank.Owner == world.Player).Select(bank => bank.Name + " " + bank.OwnerLoans))}");
             }
         }
 
@@ -81,6 +82,7 @@ namespace Tycoon.Cli
             if (world.Today == GameDate.Of(2028, 6, 8)) BuyLots(world);
             if (world.Today > GameDate.Of(2028, 6, 8)) MindLots(world);
             if (world.Today.Year == 2028 && world.Today.Month == 12) RunTheBank(world);
+            if (world.Today.Year == 2028 && world.Today.Month >= 7) RunBanks(world);
             if (world.Today.Day != 5) return;
             if (world.PlayerPerson.Job != "office_clerk" && world.PlayerPerson.Applications.Count == 0) Do(world, new ApplyForJob("office_clerk"));
             Do(world, new WorkShift("delivery"));
@@ -238,6 +240,33 @@ namespace Tycoon.Cli
 
         private static bool HasBankWork(GameWorld world) =>
             world.Reserve.OwnerActed && world.Reserve.Stakes.Count > 0 && world.Companies.Companies.Any(company => company.InCourt) && world.Reserve.Loans.Any(loan => loan.Kind == BorrowerKind.Firm);
+
+        /// <summary>Buys a bank in the summer, borrows from it, waits for a charter, and sees another one fail.</summary>
+        private static void RunBanks(GameWorld world)
+        {
+            void Give(Money amount) => world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, amount));
+            void Owner(Command command) => world.Submit(world.GameOwner, world.Actors.LastNumber(world.GameOwner) + 1, new OwnerAction(OwnerReason.Test, command));
+            Bank? mine = world.Banks.Banks.FirstOrDefault(bank => bank.Owner == world.Player);
+            if (mine == null && world.Banks.Applications.Count == 0 && world.Today.Month < 10)
+            {
+                Bank? small = world.Banks.Banks.Where(bank => world.Banks.WantedFor(bank) > Money.Zero && bank.TalksFrom <= world.Today).OrderBy(bank => world.Banks.WantedFor(bank)).FirstOrDefault();
+                if (small == null) return;
+                Give(world.Banks.WantedFor(small) * Fix.FromInt(2));
+                Do(world, new ApplyToBuyBank(small.Number, world.Banks.WantedFor(small)));
+            }
+            if (mine == null) return;
+            if (mine.ManagerLevel != 3) Do(world, new SetBankBoss(mine.Number, 3));
+            if (mine.OwnerLoans == Money.Zero && world.Today.Month >= 11) Do(world, new BorrowFromBank(mine.Number, world.Banks.MostToOwner(mine) * Fix.Ratio(1, 4), 60));
+            if (world.Today == GameDate.Of(2028, 12, 15))
+            {
+                BankSize size = world.Banks.Settings.Sizes[0];
+                Give((world.Banks.CapitalFor(size, 8) + world.Banks.SetupFor(size) + world.Banks.FeeFor(size)) * Fix.FromInt(2));
+                Do(world, new ApplyForBank(size.Id, world.Banks.Settings.RegionIds[0], "Riley Bank", world.Banks.CapitalFor(size, 8)));
+            }
+            if (world.Today == GameDate.Of(2028, 12, 27)) Owner(new DecideBank(world.Banks.Banks.Last(bank => bank.Owner == null && !bank.IsListed).Number, BankStep.Close));
+        }
+
+        private static bool HasBanks(GameWorld world) => world.Banks.OwnerLoans.Count > 0 && world.Banks.Failures.Count > 0 && world.Banks.Applications.Any(item => item.Person == world.Player) && world.Banks.Banks.Any(bank => bank.Owner == world.Player && bank.Reports.Count > 4);
 
         private static string Company(GameWorld world, int index) => world.Companies.At(index)!.Settings.Id;
 

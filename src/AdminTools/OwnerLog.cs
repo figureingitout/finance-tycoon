@@ -98,8 +98,11 @@ namespace Tycoon.AdminTools
         {
             if (kind == BorrowerKind.Person) return Person(world, new ActorId(number));
             if (kind == BorrowerKind.Firm) return world.Firms.Find((int)number)?.Name ?? "business " + number;
+            if (kind == BorrowerKind.Bank) return BankName(world, (int)number);
             return world.Companies.At((int)number)?.Settings.Name ?? "company " + number;
         }
+
+        private static string BankName(GameWorld world, int number) => (world.HasBanks ? world.Banks.Find(number)?.Name : null) ?? "bank " + number;
 
         /// <summary>What an action does, as an order.</summary>
         public static string Describe(GameWorld world, Command? action)
@@ -129,6 +132,20 @@ namespace Tycoon.AdminTools
                     int good = world.Goods.Settings.Find(c.Good);
                     string where = world.Goods.Settings.Regions.Find(region => region.Id == c.Region)?.Name ?? c.Region, what = good < 0 ? c.Good : world.Goods.Settings.Goods[good].Name;
                     return c.Share > Fix.Zero ? "Stop " + Percent(c.Share) + " of the makers of " + what.ToLowerInvariant() + " in " + where + " for " + c.Days + " days." : "Let the makers of " + what.ToLowerInvariant() + " in " + where + " work again.";
+                case SetBankRules c:
+                    return "Make banks keep capital of at least " + Percent(c.Lowest) + " plus a buffer of " + Percent(c.Buffer) + ", and " + Percent(c.Reserves) + " of savings in cash. Insure savings up to " + c.InsuredLimit + "." + (c.Automatic ? " The game may move the buffer." : "");
+                case DecideBank c:
+                    string bank = BankName(world, c.Bank);
+                    switch (c.Step)
+                    {
+                        case BankStep.Examine: return "Examine " + bank + " today.";
+                        case BankStep.StopLending: return c.Days == 0 ? "Let " + bank + " lend more again." : "Stop " + bank + " from lending more for " + c.Days + " days.";
+                        case BankStep.TakeOver: return "Take over the management of " + bank + ".";
+                        case BankStep.GiveBack: return "Give " + bank + " back to its managers.";
+                        case BankStep.Rescue: return "Rescue " + bank + " with new money. Its owners lose most of it.";
+                        default: return "Take away the charter of " + bank + ". Another bank takes it over, or it is sold off.";
+                    }
+                case DecideBankApplication c: return (c.Approved ? "Say yes to" : "Refuse") + " the application for " + (world.HasBanks ? world.Banks.Applications.Find(item => item.Number == c.Application)?.Name : null ?? "a bank") + ".";
                 case GrantRole c: return "Make " + Person(world, c.Person) + " " + RoleName(c.Role) + ".";
                 case NoteRollback c: return "Went to another copy of the world. It had reached " + c.From.Words + ". Actions undone: " + c.Actions + "." + (c.Undone.Length == 0 ? "" : " Undone by this: " + c.Undone);
                 default: return "Unknown action.";

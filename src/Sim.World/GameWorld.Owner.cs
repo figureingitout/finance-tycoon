@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Tycoon.Sim.Banks;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
@@ -85,7 +86,7 @@ namespace Tycoon.Sim.World
         {
             for (int i = _log.Count - 1; i >= 0 && _clock.Tick - _log[i].Tick < GameClock.TicksPerDay; i--)
             {
-                if (_log[i].Code == CommandCode.Accepted && _log[i].Command is OwnerAction last && last.Action!.Kind == kind) return true;
+                if (_log[i].Code == CommandCode.Accepted && _log[i].Command is OwnerAction last && last.Action!.Kind == kind && IsHeavy(last.Action)) return true;
             }
             return false;
         }
@@ -101,6 +102,9 @@ namespace Tycoon.Sim.World
                 case SetBondGoal c: return ApplyBondGoal(c, out message);
                 case LendByHand c: return ApplyLoan(c, out message);
                 case CallLoan c: return ApplyCall(c, out message);
+                case SetBankRules c: return ApplyBankRules(c, out message);
+                case DecideBank c: return ApplyBankDecision(c, out message);
+                case DecideBankApplication c: return ApplyBankAnswer(c, out message);
                 case SetCreditStop c: return ApplyCreditStop(c, out message);
                 case DecideCompany c: return ApplyDecision(c, out message);
                 case RenameCompany c: return ApplyRename(c, out message);
@@ -223,6 +227,19 @@ namespace Tycoon.Sim.World
                     TellAbout(holding, NoticeKind.Income, message);
                     return CommandCode.Accepted;
 
+                case BorrowerKind.Bank:
+                    if (!FindBank(command.Borrower, out Bank bank, out message)) return CommandCode.NotAvailable;
+                    most = Banks.WindowRoom(bank);
+                    if (most <= Money.Zero) return Deny("It has nothing left that could stand behind a loan.", out message);
+                    if (command.Amount <= Money.Zero || command.Amount > most) return Most(most, out message);
+                    _ledger.Transfer(MoneyIssuer, OutsideAccount, command.Amount);
+                    AddLoan(BorrowerKind.Bank, bank.Number, bank.Name, command.Amount, command.Rate, WindowMonths, false);
+                    Banks.TakeWindowLoan(bank, command.Amount, command.Rate);
+                    message = "The Central Bank lent " + bank.Name + " " + command.Amount.Said + " at " + Percent(command.Rate) + ".";
+                    Reserve.Say(Today, message);
+                    TellBank(bank, NoticeKind.Info, message, command.Amount);
+                    return CommandCode.Accepted;
+
                 default: return Deny("Choose who gets the loan.", out message);
             }
         }
@@ -257,6 +274,13 @@ namespace Tycoon.Sim.World
                     HandleFirmEvents();
                     return CommandCode.Accepted;
 
+                case BorrowerKind.Bank:
+                    if (!FindBank(loan.Borrower, out Bank bank, out message)) return CommandCode.NotAvailable;
+                    Money got = Banks.CallWindow(bank);
+                    message = loan.Name + " paid back " + got.Said + (bank.Emergency > Money.Zero ? " and still owes " + bank.Emergency.Said + ", because it has no more cash or bonds to spare." : ".");
+                    TellBank(bank, NoticeKind.Urgent, "The Central Bank wanted its money back. " + message);
+                    return CommandCode.Accepted;
+
                 default:
                     Person person = _life.PersonOf(new ActorId(loan.Borrower));
                     Credit.CreditAccount? account = person.Credit.Find(loan.Account);
@@ -288,6 +312,7 @@ namespace Tycoon.Sim.World
             {
                 case BorrowerKind.Company: return HasMarket ? Companies.At((int)borrower)?.Settings.Name : null;
                 case BorrowerKind.Firm: return _firms?.Find((int)borrower)?.Name;
+                case BorrowerKind.Bank: return _banks?.Find((int)borrower)?.Name;
                 case BorrowerKind.Person: return FindPerson(new ActorId(borrower), out _, out _) ? _actors.NameOf(new ActorId(borrower)) : null;
                 default: return null;
             }

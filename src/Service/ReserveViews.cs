@@ -51,6 +51,8 @@ namespace Tycoon.Service
 
     public sealed class ReserveStakeView
     {
+        /// <summary>The number of a rescued bank, or 0 for a listed company.</summary>
+        public int Bank;
         public string CompanyId = "";
         public string Name = "";
         public Fix Part;

@@ -125,7 +125,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 9;
+        public const int Format = 10;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -166,16 +166,21 @@ namespace Tycoon.Service
         internal GameWorld Restore(EraPack pack)
         {
             if (pack.Id != Header.EraId) throw new InvalidDataException("This save needs the era " + Header.EraName + ".");
+            return Restore(pack.Settings);
+        }
+
+        internal GameWorld Restore(WorldSettings settings)
+        {
             return Guard(() =>
             {
                 var rules = new RunRules();
                 rules.Sync(new JsonStateReader((JObject)CommandLog.Need(_body, "rules")));
-                GameWorld world = GameWorld.Load(CommandLog.FromHex(CommandLog.Need(_body, "seed")), pack.Settings, rules,
+                GameWorld world = GameWorld.Load(CommandLog.FromHex(CommandLog.Need(_body, "seed")), settings, rules,
                     new JsonStateReader((JObject)CommandLog.Need(_body, "state")), CommandLog.Read((JArray)CommandLog.Need(_body, "log")));
 
                 // The fingerprint only compares within one version, because it covers the version numbers too.
                 bool sameVersion = (int)CommandLog.Need(_body, "engine_version") == GameWorld.EngineVersion
-                    && (string)CommandLog.Need(_body, "content_version")! == pack.Version;
+                    && (string)CommandLog.Need(_body, "content_version")! == settings.ContentVersion;
                 if (sameVersion && world.StateHash() != CommandLog.FromHex(CommandLog.Need(_body, "state_hash")))
                     throw new InvalidDataException("the loaded game does not match its fingerprint.");
                 if (world.LedgerSum() != Money.Zero) throw new InvalidDataException("the money in it does not add up.");
@@ -400,6 +405,14 @@ namespace Tycoon.Service
                         foreach (JToken statement in CommandLog.Need((JObject)company, "waiting")) statement["one_time"] = 0;
                         foreach (string added in new[] { "emergency", "emergency_rate", "emergency_part", "damage", "court_until", "court_value", "last_case", "last_rescue" }) company[added] = 0;
                     }
+            },
+
+            // Format 9 had no banks. They open when the save is loaded.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["banks"] = new JObject { ["open"] = 0 };
+                if (CommandLog.Need(state, "reserve")["stakes"] is JArray stakes) foreach (JToken stake in stakes) stake["bank"] = 0;
             },
         };
 

@@ -257,6 +257,27 @@ namespace Tycoon.Content
             return Fix.Zero;
         }
 
+        /// <summary>A list of exactly this many numbers.</summary>
+        public List<Fix> Rates(string field, int count, decimal low, decimal high)
+        {
+            var rates = new List<Fix>();
+            JToken? token = Take(field);
+            if (token == null) return rates;
+            if (!(token is JArray array) || array.Count != count)
+            {
+                Report(token, field, "must be a list in [ ] with " + count + " numbers");
+                return rates;
+            }
+            foreach (JToken item in array)
+            {
+                decimal? value = Number(item, field);
+                Fix result = Fix.Zero;
+                if (value != null && InRange(item, field, value.Value, low, high) && !Fix.TryFromDecimal(value.Value, out result)) Report(item, field, "has more than nine decimals");
+                rates.Add(result);
+            }
+            return rates;
+        }
+
         public Money Amount(string field, decimal low, decimal high)
         {
             JToken? token = Take(field);

@@ -386,4 +386,96 @@ namespace Tycoon.Sim.World
             Undone = s.Value("undone", Undone);
         }
     }
+
+    /// <summary>What every bank must have in capital and cash, and up to what savings are insured. By itself the buffer moves with the economy.</summary>
+    public sealed class SetBankRules : OwnerCommand
+    {
+        public SetBankRules(Fix lowest, Fix buffer, Fix reserves, Money insuredLimit, bool automatic)
+        {
+            Lowest = lowest;
+            Buffer = buffer;
+            Reserves = reserves;
+            InsuredLimit = insuredLimit;
+            Automatic = automatic;
+        }
+
+        public Fix Lowest { get; private set; }
+        public Fix Buffer { get; private set; }
+        public Fix Reserves { get; private set; }
+        public Money InsuredLimit { get; private set; }
+        public bool Automatic { get; private set; }
+        public override string Kind => "set_bank_rules";
+        public override bool IsHeavy => true;
+
+        public override void Sync(StateSync s)
+        {
+            Lowest = s.Value("lowest", Lowest);
+            Buffer = s.Value("buffer", Buffer);
+            Reserves = s.Value("reserves", Reserves);
+            InsuredLimit = s.Value("insured_limit", InsuredLimit);
+            Automatic = s.Value("automatic", Automatic);
+        }
+    }
+
+    public enum BankStep
+    {
+        Examine = 1,
+
+        /// <summary>Its lending may not grow for some days. With 0 days it may again.</summary>
+        StopLending = 2,
+
+        /// <summary>The Central Bank's people run it until it is given back.</summary>
+        TakeOver = 3,
+        GiveBack = 4,
+
+        /// <summary>New money for nine tenths of the bank.</summary>
+        Rescue = 5,
+
+        /// <summary>It loses its charter. A sound bank takes it over, or everything is sold.</summary>
+        Close = 6,
+    }
+
+    /// <summary>Does something about one bank.</summary>
+    public sealed class DecideBank : OwnerCommand
+    {
+        public DecideBank(int bank, BankStep step, int days = 0)
+        {
+            Bank = bank;
+            Step = step;
+            Days = days;
+        }
+
+        public int Bank { get; private set; }
+        public BankStep Step { get; private set; }
+        public int Days { get; private set; }
+        public override string Kind => "decide_bank";
+        public override bool IsHeavy => Step == BankStep.TakeOver || Step == BankStep.Rescue || Step == BankStep.Close;
+
+        public override void Sync(StateSync s)
+        {
+            Bank = s.Value("bank", Bank);
+            Step = (BankStep)s.Value("step", (int)Step);
+            Days = s.Value("days", Days);
+        }
+    }
+
+    /// <summary>Answers someone who wants a bank, before the usual day.</summary>
+    public sealed class DecideBankApplication : OwnerCommand
+    {
+        public DecideBankApplication(int application, bool approved)
+        {
+            Application = application;
+            Approved = approved;
+        }
+
+        public int Application { get; private set; }
+        public bool Approved { get; private set; }
+        public override string Kind => "decide_bank_application";
+
+        public override void Sync(StateSync s)
+        {
+            Application = s.Value("application", Application);
+            Approved = s.Value("approved", Approved);
+        }
+    }
 }

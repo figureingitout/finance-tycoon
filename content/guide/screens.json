@@ -308,6 +308,140 @@
       ]
     },
     {
+      "id": "banks",
+      "title": "Banks",
+      "text": "Every bank in the country, yours first. Some belong to families and can be bought, some belong to listed companies.\nBelow are the rules that all banks follow, how much people trust banks right now, and the banks that could not go on.",
+      "terms": [
+        {
+          "id": "bank_spread"
+        },
+        {
+          "id": "bank_capital"
+        },
+        {
+          "id": "bank_run"
+        },
+        {
+          "id": "deposit_insurance"
+        }
+      ]
+    },
+    {
+      "id": "openbank",
+      "title": "Opening a bank",
+      "text": "A new bank needs three things: a fee to apply, offices and systems, and its own capital. The Central Bank answers after a while. If the money is still there on that day, the bank opens with one branch.\nIt takes a few years until people around a new branch know it, so expect losses at first.",
+      "terms": [
+        {
+          "id": "bank_charter"
+        },
+        {
+          "id": "bank_capital"
+        }
+      ]
+    },
+    {
+      "id": "bank",
+      "title": "A bank",
+      "text": "The capital line matters most. If it falls too low, the Central Bank steps in, and people start taking their money out.\nWhat the bank has and what it owes are listed below. The difference between the two is its capital.",
+      "terms": [
+        {
+          "id": "bank_capital"
+        },
+        {
+          "id": "bank_spread"
+        },
+        {
+          "id": "bank_run"
+        },
+        {
+          "id": "bank_reserves"
+        }
+      ]
+    },
+    {
+      "id": "bankplan",
+      "title": "Rates and lending",
+      "text": "A higher rate for savers brings in more money but costs more. Higher loan rates earn more on each loan, but fewer people take one, and those who do are more often in trouble.\nEach line shows what people would borrow and what you plan to lend. The bank lends the smaller of the two.\nRates change today. The books follow month by month.",
+      "terms": [
+        {
+          "id": "bank_spread"
+        },
+        {
+          "id": "lending_standards"
+        },
+        {
+          "id": "rate_risk"
+        }
+      ]
+    },
+    {
+      "id": "bankboss",
+      "title": "Who runs the bank",
+      "text": "Running it yourself is free, but it takes 30 hours a week and depends on your management skill. A manager is paid by the bank. Better ones cost more and make fewer mistakes.",
+      "terms": []
+    },
+    {
+      "id": "bankmoney",
+      "title": "Money and capital",
+      "text": "Putting money in raises the bank's capital, which lets it lend more and brings trust back. You can only take out what the bank does not need.\nBonds can be sold for cash at any time, but not always for what was paid. The emergency window is the last way to get cash.",
+      "terms": [
+        {
+          "id": "bank_capital"
+        },
+        {
+          "id": "bank_window"
+        },
+        {
+          "id": "rate_risk"
+        }
+      ]
+    },
+    {
+      "id": "bankloan",
+      "title": "Borrowing from your own bank",
+      "text": "Your bank can lend you as much as its capital and cash allow. You pay the same rate as anyone with your credit score, month by month.\nThe loan makes the bank weaker, because so much capital must stand behind it. If you stop paying, both your credit score and the bank suffer.",
+      "terms": [
+        {
+          "id": "owner_loan"
+        },
+        {
+          "id": "bank_capital"
+        },
+        {
+          "id": "interest_rate"
+        }
+      ]
+    },
+    {
+      "id": "bankbranches",
+      "title": "Branches",
+      "text": "Savings and loans come from the people around each branch. Opening one costs money today and pays off over years. When a branch closes, its customers leave.",
+      "terms": []
+    },
+    {
+      "id": "bankrules",
+      "title": "Exams and rules",
+      "text": "Once a year the Central Bank looks at the bank. It runs a stress test and checks the controls. The steps show what happens if capital falls.\nIts notes about the bank are at the bottom.",
+      "terms": [
+        {
+          "id": "stress_test"
+        },
+        {
+          "id": "bank_capital"
+        }
+      ]
+    },
+    {
+      "id": "banksell",
+      "title": "Sell, rename or grow",
+      "text": "You can offer the bank and wait for a good price, or sell it today for less. You must first pay back what you owe the bank.\nA larger kind of bank may have more branches, and needs more capital.",
+      "terms": [
+        {
+          "id": "bank_charter"
+        }
+      ]
+    },
+    {
       "id": "property",
       "title": "Property",
       "text": "At the top is what your land and buildings are worth and what they left over last month. The map shows every city. Tap one to see its neighborhoods and prices.\nYou can live in what you buy, rent it out, use it for a business, build on it or sell it. Everything can be bought at any time. If a lot is not for sale, asking costs more.",

@@ -549,6 +549,61 @@
       "id": "bankrupt_builder",
       "name": "A builder that goes bankrupt",
       "text": "What it built stays yours, and you do not pay for work that was not done. Other builders name a price for the rest. Taking over somebody else's work costs a bit more. If nobody is chosen, the site falls apart and half of what was built is lost."
+    },
+    {
+      "id": "bank_capital",
+      "name": "Bank capital",
+      "text": "What a bank has left when everything it owes is taken from everything it owns. It is the owner's money, and it takes the first loss.\nThe Central Bank compares it with the bank's assets. Risky ones such as business loans count in full, safe ones such as government bonds much less. The result is the capital ratio, and it must stay above a set limit."
+    },
+    {
+      "id": "bank_reserves",
+      "name": "Bank reserves",
+      "text": "The part of savings that a bank must keep in cash, so that people can take money out at any time. The rest may be lent out or put into bonds."
+    },
+    {
+      "id": "deposit_insurance",
+      "name": "Deposit insurance",
+      "text": "If a bank fails, savings up to a set amount are paid back in full. Banks pay for this together. Larger sums are not covered, so their owners leave first when a bank looks weak."
+    },
+    {
+      "id": "bank_run",
+      "name": "Bank run",
+      "text": "When people stop trusting a bank, they take their money out, and that makes others do the same. A bank has lent most of the money out, so it cannot pay everyone at once.\nEnough capital, enough cash and small losses keep trust high. A failed bank makes people worry about the others too."
+    },
+    {
+      "id": "bank_charter",
+      "name": "Bank charter",
+      "text": "The Central Bank's permission to run a bank. It looks at the capital, and at your past: your credit score, bankruptcies, fines and banks that failed. A bad past does not rule you out, but it asks for more capital."
+    },
+    {
+      "id": "bank_spread",
+      "name": "How a bank earns",
+      "text": "It pays savers a low rate and lends their money at a higher one. The difference has to cover loans that are never paid back, offices, staff and insurance. What is left is profit. Fees and bonds add to it."
+    },
+    {
+      "id": "lending_standards",
+      "name": "Who gets a loan",
+      "text": "A bank chooses how good a credit score must be. Lending to more people brings in more interest. It also means more loans that are not paid back, most of all in a recession."
+    },
+    {
+      "id": "bank_window",
+      "name": "Emergency window",
+      "text": "The Central Bank lends cash to a bank that runs short, against the bank's own loans. It costs more than any other money, so a bank only uses it when nothing else is left."
+    },
+    {
+      "id": "stress_test",
+      "name": "Stress test",
+      "text": "Once a year the Central Bank works out what a deep crisis would do to a bank: many people out of work, higher interest rates and savers who leave. If too little capital would be left, the bank must keep more until the next test."
+    },
+    {
+      "id": "rate_risk",
+      "name": "Interest rate risk",
+      "text": "A bond pays the same rate until it ends. When interest rates rise, new bonds pay more, so an old one sells for less. The longer it runs, the more it loses.\nNothing is lost if the bank can wait. But if savers leave and it has to sell, the loss is real."
+    },
+    {
+      "id": "owner_loan",
+      "name": "Loan to the owner",
+      "text": "A bank may lend to the person who owns it, with no limit on the amount. In return it must keep about four times as much capital behind it as behind a business loan.\nMoney you put into your banks while you owe them does not count as capital, up to what you owe. When you sell the bank, another lender takes over the loan. You still have to pay it."
     }
   ]
 }

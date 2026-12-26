@@ -8,6 +8,7 @@
     <ProjectReference Include="../Sim.Actors/Sim.Actors.csproj" />
     <ProjectReference Include="../Sim.Assets/Sim.Assets.csproj" />
     <ProjectReference Include="../Sim.Companies/Sim.Companies.csproj" />
+    <ProjectReference Include="../Sim.Banks/Sim.Banks.csproj" />
     <ProjectReference Include="../Sim.Core/Sim.Core.csproj" />
     <ProjectReference Include="../Sim.Credit/Sim.Credit.csproj" />
     <ProjectReference Include="../Sim.Ledger/Sim.Ledger.csproj" />

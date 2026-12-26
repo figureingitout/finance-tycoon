@@ -544,6 +544,10 @@ namespace Tycoon.Sim.World
             {
                 foreach (Firms.Firm firm in _firms.Firms) hours += firm.Owner == person.Actor ? firm.OwnerHours : 0;
             }
+            if (_banks != null)
+            {
+                foreach (Banks.Bank bank in _banks.Banks) hours += bank.Owner == person.Actor ? bank.OwnerHours : 0;
+            }
             person.BusinessHours = hours;
         }
     }

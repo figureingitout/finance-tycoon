@@ -1,3 +1,4 @@
+using Tycoon.Sim.Banks;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
@@ -25,12 +26,18 @@ namespace Tycoon.Service
                 view.Loans.Add(new ReserveLoanView
                 {
                     Number = loan.Number, Kind = loan.Kind, Borrower = loan.Borrower, Name = loan.Name, Began = loan.Began, Lent = loan.Lent, Left = loan.Left, Rate = loan.Rate, IsRescue = loan.IsRescue, Lot = loan.Lot,
-                    Mine = firm != null ? firm.Owner == world.Player : loan.Kind == BorrowerKind.Person && loan.Borrower == world.Player.Value,
+                    Mine = loan.Kind == BorrowerKind.Bank ? world.Banks.Find((int)loan.Borrower)?.Owner == world.Player : firm != null ? firm.Owner == world.Player : loan.Kind == BorrowerKind.Person && loan.Borrower == world.Player.Value,
                     CompanyId = loan.Kind == BorrowerKind.Company ? world.IdOf((int)loan.Borrower) : "",
                 });
             }
             foreach (ReserveStake stake in bank.Stakes)
             {
+                if (stake.Bank != 0)
+                {
+                    Bank? saved = world.Banks.Find(stake.Bank);
+                    if (saved != null) view.Stakes.Add(new ReserveStakeView { Bank = saved.Number, Name = saved.Name, Part = Fix.One - saved.OwnerPart, Cost = stake.Cost, Worth = world.Banks.BuyBackPrice(saved), Since = stake.Since });
+                    continue;
+                }
                 Company? company = world.Companies.At(stake.Listing);
                 if (company == null) continue;
                 long held = world.Exchange.Traders[bank.Trader].SharesOf(stake.Listing);

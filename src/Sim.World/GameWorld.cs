@@ -24,6 +24,9 @@ namespace Tycoon.Sim.World
 
         /// <summary>Something happened to a good. See <see cref="GameEvent.Goods"/>.</summary>
         GoodsNews = 6,
+
+        /// <summary>Something happened to a bank. The message says it all.</summary>
+        BankNews = 7,
     }
 
     /// <summary>Something that happened, for screens and notifications. Never read back by the simulation.</summary>
@@ -74,7 +77,7 @@ namespace Tycoon.Sim.World
     public sealed partial class GameWorld
     {
         /// <summary>Raise this whenever a change to the engine changes results. Replays only match within a version.</summary>
-        public const int EngineVersion = 10;
+        public const int EngineVersion = 11;
 
         private const int TaxHour = 5;
         private static readonly Fix LargestShock = Fix.Ratio(20, 100);
@@ -128,6 +131,7 @@ namespace Tycoon.Sim.World
             if (settings.Companies != null) OpenMarket(settings.Companies);
             if (settings.Map != null) OpenEstate(settings.Map);
             OpenReserve();
+            if (settings.Banks != null) OpenBanks(settings.Banks);
         }
 
         /// <summary>Rebuilds a world from a save. The log is checked against its own chain of fingerprints.</summary>
@@ -162,6 +166,7 @@ namespace Tycoon.Sim.World
             s.Group("market", SyncMarket);
             s.Group("estate", SyncEstate);
             s.Group("reserve", SyncReserve);
+            s.Group("banks", SyncBanks);
         }
 
         public ulong Seed { get; }
@@ -197,6 +202,7 @@ namespace Tycoon.Sim.World
             _macro.Step(_clock, _news);
             AnnounceNews();
 
+            StepBanks();
             StepGoods();
             StepStorage();
             StepFirms();
@@ -206,7 +212,9 @@ namespace Tycoon.Sim.World
 
             // Tax first, so that a year is closed before anyone earns in the next one.
             if (_clock.Hour == TaxHour) _taxes.StepDay(_clock.Today, _macro.BaseRate, _macro.PriceLevel, _notices);
+            NoteOwnerLoans();
             _life.Step(_clock, _notices);
+            FollowOwnerLoans();
             StepReserve();
             StepMarket();
             FinishBankruptcies();
@@ -297,6 +305,7 @@ namespace Tycoon.Sim.World
                 HashOf("market", h => SyncMarket(new HashSync(h))),
                 HashOf("estate", h => SyncEstate(new HashSync(h))),
                 HashOf("reserve", h => SyncReserve(new HashSync(h))),
+                HashOf("banks", h => SyncBanks(new HashSync(h))),
                 HashOf("commands", h =>
                 {
                     h.Write((long)_log.Count);
@@ -389,6 +398,7 @@ namespace Tycoon.Sim.World
                 case GoPublic c: return ApplyGoPublic(person, c, out message);
                 case FirmCommand c: return ApplyToFirm(person, c, out message);
                 case StorageCommand c: return ApplyToStorage(person, c, out message);
+                case BankCommand c: return ApplyToBank(person, c, out message);
                 case EstateCommand c: return ApplyToEstate(person, c, out message);
                 default:
                     message = "This version of the game does not know that action.";
@@ -458,6 +468,11 @@ namespace Tycoon.Sim.World
             if (IsFirmAccount(transfer.From) || IsFirmAccount(transfer.To))
             {
                 message = "Move money in or out of a business from its own page, because it changes your tax.";
+                return CommandCode.NotAllowed;
+            }
+            if (IsBankAccount(transfer.From) || IsBankAccount(transfer.To))
+            {
+                message = "Move money in or out of a bank from its own page, because it changes your tax.";
                 return CommandCode.NotAllowed;
             }
             switch (_ledger.Transfer(transfer.From, transfer.To, transfer.Amount))

@@ -116,6 +116,7 @@ namespace Tycoon.Service
 
         /// <summary>What the player's own businesses would bring at a fair price.</summary>
         public Money Businesses;
+        public Money Banks;
 
         /// <summary>What the player's land and buildings would bring, before mortgages.</summary>
         public Money Property;

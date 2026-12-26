@@ -161,6 +161,36 @@
       "title": "Take this loan?",
       "text": "It must be paid back month by month, whether business is good or not. If you fall behind for long, what stands behind the loan can be lost.",
       "confirm": "Take the loan"
+    },
+    {
+      "id": "open_bank",
+      "title": "Apply for this bank?",
+      "text": "The fee is paid today and never comes back. When the Central Bank says yes, the capital and the setup leave your bank account. A new bank usually loses money at first, and if it fails you lose what you put in.",
+      "confirm": "Apply"
+    },
+    {
+      "id": "buy_bank",
+      "title": "Buy this bank?",
+      "text": "The costs are paid today and never come back. When the Central Bank says yes, the price leaves your account, and the bank's bad loans come with it. If the bank fails, you lose all of it.",
+      "confirm": "Make the offer"
+    },
+    {
+      "id": "owner_loan",
+      "title": "Borrow from your own bank?",
+      "text": "You have to pay it back month by month like any other loan. Your bank gets weaker, because much of its capital must stand behind the loan. If losses come on top, people may take their money out.",
+      "confirm": "Take the loan"
+    },
+    {
+      "id": "close_branches",
+      "title": "Close these branches?",
+      "text": "The buildings bring less than they cost, and the customers there leave with their savings.",
+      "confirm": "Close them"
+    },
+    {
+      "id": "sell_bank",
+      "title": "Sell the bank today?",
+      "text": "A quick sale brings less than waiting for a buyer. You cannot undo it.",
+      "confirm": "Sell it"
     }
   ]
 }

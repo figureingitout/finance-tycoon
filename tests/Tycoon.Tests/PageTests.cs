@@ -9,6 +9,7 @@ using Tycoon.Screens;
 using Tycoon.Screens.Layout;
 using Tycoon.Service;
 using Tycoon.Sim.Companies;
+using Tycoon.Sim.Banks;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.World;
@@ -241,6 +242,21 @@ public sealed class PageTests : IDisposable
                 if (own != null && step % 100 == 47) _app.ShowSheet("askreserve:lot:" + own.Lot);
                 else if (firm != null) _app.ShowSheet("askreserve:firm:" + firm.Number);
             }
+            if (step % 200 == 65 && (await _session.Game!.GetBanksAsync()) is { Mine: { Count: 0 }, Waiting: null } banks)
+            {
+                // The Central Bank answers at once, so that running a bank is tried for long.
+                GameWorld world = _session.Game!.World;
+                BankQuote cheap = banks.Others.Where(b => b.Wanted > Money.Zero).MinBy(b => b.Wanted.Cents)!;
+                world.Submit(world.CentralBank, 2_000_000 + step, new TransferMoney(world.MoneyIssuer, world.PlayerCash, cheap.Wanted * Fix.FromInt(3)));
+                CommandResult asked = await _session.Game.SubmitAsync(new ApplyToBuyBank(cheap.Number, cheap.Wanted));
+                if (asked.Accepted) world.Submit(world.GameOwner, 3_000_000 + step, new OwnerAction(OwnerReason.Test, new DecideBankApplication(world.Banks.Applications[^1].Number, true)));
+                BankQuote other = banks.Others.Where(b => b.CompanyId.Length == 0 && b != cheap).MaxBy(b => b.Deposits.Cents)!;
+                world.Submit(world.GameOwner, 4_000_000 + step, new OwnerAction(OwnerReason.Test, new DecideBank(other.Number, BankStep.Close)));
+            }
+            if (step % 20 == 5 && (await _session.Game!.GetBanksAsync()).Mine is { Count: > 0 } myBanks)
+                _app.Show(new[] { "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell" }[choices.NextBelow(8)] + ":" + myBanks[0].Number);
+            if (step % 60 == 33) _app.Show(new[] { "banks", "openbank", "openbank:community", "openbank:regional" }[choices.NextBelow(4)]);
+            if (step % 180 == 93 && (await _session.Game!.GetBanksAsync()).Others is { Count: > 0 } theirs) _app.Show("bank:" + theirs[(int)choices.NextBelow(theirs.Count)].Number);
             if (step % 100 == 0 && (await _session.Game!.GetJournalAsync()).Entries is { Count: > 0 } trades) _app.ShowSheet("trade:" + trades[(int)choices.NextBelow(trades.Count)].Id);
         }
         string[] expected =
@@ -250,6 +266,7 @@ public sealed class PageTests : IDisposable
             "credit", "borrow", "loan", "newcard", "card", "bankruptcy",
             "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks", "freight", "route", "keep", "kept", "firmorder",
             "launches", "launch", "launchpack", "founding", "gopublic", "offer", "boss", "reserve", "cases", "case", "askreserve",
+            "banks", "openbank", "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell", "bankbooks", "bankfailure",
         };
         Assert.Empty(expected.Except(seen));
         Assert.True(tapped.Count > 150, tapped.Count + " different buttons");
@@ -337,7 +354,7 @@ public sealed class PageTests : IDisposable
     public async Task Every_main_screen_has_an_explanation()
     {
         await Start();
-        foreach (string screen in new[] { "market", "economy", "reserve", "cases", "case:1", "askreserve:lot:1", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "sheet:peach", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper", "launches", "launch:1", "launchpack:x.csv", "founding", "founding:coffee_shop", "gopublic:1", "offer:peach", "boss:peach" })
+        foreach (string screen in new[] { "market", "economy", "reserve", "cases", "case:1", "askreserve:lot:1", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "sheet:peach", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper", "launches", "launch:1", "launchpack:x.csv", "founding", "founding:coffee_shop", "gopublic:1", "offer:peach", "boss:peach", "banks", "openbank", "openbank:national", "bank:1", "bankplan:1", "bankboss:1", "bankmoney:1", "bankloan:1", "bankbranches:1", "bankrules:1", "banksell:1" })
         {
             _app.Show(screen);
             await Tap("?");

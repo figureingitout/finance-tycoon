@@ -52,3 +52,15 @@ jobs:
       - run: dotnet run --project tools/Cli -c Release -- cities content/eras/modern --seeds 24 --years 50
       - run: dotnet run --project tools/Cli -c Release -- landlords content/eras/modern --seeds 64 --years 10
       - run: dotnet run --project tools/Cli -c Release -- builders content/eras/modern --seeds 8 --years 10
+
+  banks:
+    name: banks
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet run --project tools/Cli -c Release -- banks content/eras/modern --seeds 60 --years 60
+      - run: dotnet run --project tools/Cli -c Release -- bankers content/eras/modern --seeds 48 --years 10

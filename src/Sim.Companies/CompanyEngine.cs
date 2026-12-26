@@ -385,6 +385,15 @@ namespace Tycoon.Sim.Companies
             news.Add(new CompanyNews(c.Listing, CompanyNewsKind.Disaster, Fix.Ratio(c.Value, before) - Fix.One, c.Settings.Name + " " + string.Format(System.Globalization.CultureInfo.InvariantCulture, what, c.Damage.Said)));
         }
 
+        /// <summary>The company had to pay for something that is not part of its usual business. It shows in the next results.</summary>
+        public void Hurt(Company c, Money cost, string what, GameDate today, List<CompanyNews> news)
+        {
+            long before = ValueNow(c, today);
+            c.Damage += cost;
+            c.Value = ValueNow(c, today);
+            news.Add(new CompanyNews(c.Listing, CompanyNewsKind.Disaster, before <= 0 ? Fix.Zero : Fix.Ratio(c.Value, before) - Fix.One, c.Settings.Name + " " + what));
+        }
+
         /// <summary>
         /// Crazes come and go in a few shares. A climb can end any morning, and the higher it is the further it falls. The
         /// odds are set so that joining in is close to a fair bet: most crazes fizzle, and a few multiply the price.

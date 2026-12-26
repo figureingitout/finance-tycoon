@@ -11,6 +11,7 @@
     "com.tycoon.sim-ledger": "file:../../../src/Sim.Ledger",
     "com.tycoon.sim-assets": "file:../../../src/Sim.Assets",
     "com.tycoon.sim-credit": "file:../../../src/Sim.Credit",
+    "com.tycoon.sim-banks": "file:../../../src/Sim.Banks",
     "com.tycoon.sim-goods": "file:../../../src/Sim.Goods",
     "com.tycoon.sim-property": "file:../../../src/Sim.Property",
     "com.tycoon.sim-firms": "file:../../../src/Sim.Firms",
