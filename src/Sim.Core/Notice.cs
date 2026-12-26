@@ -51,6 +51,9 @@ namespace Tycoon.Sim.Core
 
         /// <summary>A bank the person owns. The notice's listing is the number of the bank.</summary>
         Bank = 15,
+
+        /// <summary>News from another country. Nobody gets a notice of it; it only sorts the news.</summary>
+        Abroad = 16,
     }
 
     /// <summary>Something that happened to one person, in words ready to show. The simulation never reads these back.</summary>

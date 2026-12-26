@@ -149,7 +149,7 @@ namespace Tycoon.Screens.Layout
 
         // ---- The parts of the screen ------------------------------------------------------------------------
 
-        /// <summary>The money free to spend, the date, and the pause, speed and skip buttons.</summary>
+        /// <summary>The money free to spend, the date, the end of the quarter, and the pause, speed and skip buttons.</summary>
         public View Clock(ClockBar bar, MoneyTag? money = null)
         {
             var buttons = new View { Row = true, Across = Place.Center };
@@ -172,13 +172,14 @@ namespace Tycoon.Screens.Layout
                     Text(money.Amount, Math.Min(Sized(18), 24), Ink.Text, 600), new View { Width = 5 }, Text("to spend", Math.Min(Sized(12), 16), Ink.QuietText)));
             }
             string open = bar.Note.Length == 0 ? "" : ", " + bar.Note.ToLowerInvariant();
-            words.Add(Text(bar.Date + open, Math.Min(Sized(12), 16), Ink.QuietText));
+            words.Add(Text(bar.Date + open, Math.Min(Sized(12), 16), Ink.QuietText), Text(bar.Countdown, Math.Min(Sized(12), 16), Ink.QuietText));
+            string spoken = bar.Date + open + ". " + bar.Countdown;
             if (money != null)
             {
                 words.MinHeight = Touch;
-                Tappable(words, money.Tap).Spoken = bar.Date + open + ". " + money.Tap.Spoken;
+                Tappable(words, money.Tap).Spoken = spoken + ". " + money.Tap.Spoken;
             }
-            else Speak(words, bar.Date + open, Role.Text);
+            else Speak(words, spoken, Role.Text);
             return new View { Key = "clock", Row = true, Across = Place.Center, Padding = new Edges(2, Side - 4, 2, Side), Shrink = 0 }.Add(words, buttons);
         }
 

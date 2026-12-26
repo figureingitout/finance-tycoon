@@ -12,6 +12,9 @@ namespace Tycoon.Screens
     {
         public string Date = "";
         public string Note = "";
+
+        /// <summary>How long until the quarter ends.</summary>
+        public string Countdown = "";
         public PageButton Pause = null!;
         public PageButton Skip = null!;
         public List<PageButton> Buttons { get; } = new List<PageButton>();
@@ -68,6 +71,7 @@ namespace Tycoon.Screens
         private readonly StartScreens _start;
         private readonly MarketScreens _market;
         private readonly GoodsScreens _goods;
+        private readonly ContractScreens _contracts;
         private readonly FirmScreens _firms;
         private readonly FreightScreens _freight;
         private readonly DealScreens _deals;
@@ -97,7 +101,8 @@ namespace Tycoon.Screens
             _firms = new FirmScreens(_kit);
             _freight = new FreightScreens(_kit);
             _deals = new DealScreens(_kit);
-            _market = new MarketScreens(_kit, _goods, _deals);
+            _contracts = new ContractScreens(_kit);
+            _market = new MarketScreens(_kit, _goods, _deals, _contracts);
             _sheets = new SheetScreens(_kit);
             _orders = new OrderScreens(_kit);
             _portfolio = new PortfolioScreens(_kit);
@@ -237,6 +242,7 @@ namespace Tycoon.Screens
                 case "firmsheet": await _firms.AddSheetAsync(page, about, _sheets); break;
                 case "book": await _market.AddBookAsync(page, about); break;
                 case "economy": await _market.AddEconomyAsync(page); break;
+                case "countries": await _contracts.AddCountriesAsync(page); break;
                 case "reserve": await _reserve.AddReserveAsync(page); break;
                 case "cases": await _reserve.AddCasesAsync(page); break;
                 case "case": await _reserve.AddCaseAsync(page, about); break;
@@ -370,7 +376,7 @@ namespace Tycoon.Screens
         private async Task<ClockBar> ClockAsync(LocalGameService game)
         {
             ClockView clock = await game.GetClockAsync();
-            var bar = new ClockBar { Date = clock.Date.Words, Note = clock.StockMarketOpen ? "Market open" : "Market closed" };
+            var bar = new ClockBar { Date = clock.Date.Words, Note = clock.StockMarketOpen ? "Market open" : "Market closed", Countdown = QuarterEnd(clock.Date) };
             bar.Pause = Speed(game, "Pause", "Pause time", GameSpeed.Paused);
             bar.Buttons.Add(bar.Pause);
             bar.Buttons.Add(Speed(game, "1x", "Normal speed", GameSpeed.Normal));
@@ -378,6 +384,14 @@ namespace Tycoon.Screens
             bar.Skip = PageButton.Do("Skip", "Skip to the next quarter", () => _away.Skip());
             bar.Buttons.Add(bar.Skip);
             return bar;
+        }
+
+        /// <summary>Such as "Q4 ends in 12 days". The last day of a quarter still belongs to it.</summary>
+        public static string QuarterEnd(GameDate today)
+        {
+            int quarter = (today.Month + 2) / 3, lastMonth = quarter * 3;
+            long days = GameDate.Of(today.Year, lastMonth, GameDate.DaysInMonth(today.Year, lastMonth)).DayNumber - today.DayNumber;
+            return "Q" + quarter + " ends " + (days == 0 ? "today" : days == 1 ? "tomorrow" : "in " + days + " days");
         }
 
         private static PageButton Speed(LocalGameService game, string label, string spoken, GameSpeed speed)

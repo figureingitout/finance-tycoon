@@ -30,8 +30,8 @@ namespace Tycoon.Sim.Assets
         internal GameDate LastClose;
 
         /// <summary>Companies held, by their place on the exchange, and how much of each.</summary>
-        internal readonly List<long> Members = new List<long>();
-        internal readonly List<long> Amounts = new List<long>();
+        public readonly List<long> Members = new List<long>();
+        public readonly List<long> Amounts = new List<long>();
 
         /// <summary>When interest or dividends collected so far are paid out.</summary>
         public GameDate NextPayout { get; internal set; }

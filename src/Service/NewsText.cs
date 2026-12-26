@@ -15,7 +15,7 @@ namespace Tycoon.Service
         public static string? Headline(GameEvent item, GameWorld world)
         {
             if (item.Kind == GameEventKind.Personal) return item.Notice.Kind == NoticeKind.Quiet ? null : item.Message;
-            if (item.Kind == GameEventKind.BankNews) return item.Message;
+            if (item.Kind == GameEventKind.BankNews || item.Kind == GameEventKind.ForeignNews) return item.Message;
             if (item.Kind == GameEventKind.CompanyNews) return About(item.Message, item.Company);
             if (item.Kind == GameEventKind.GoodsNews) return About(world.Goods.Settings, item.Goods);
             if (item.Kind != GameEventKind.MacroNews) return null;

@@ -3,6 +3,7 @@
   "rootNamespace": "Tycoon.Sim.Actors",
   "references": [
     "Tycoon.Sim.Assets",
+    "Tycoon.Sim.Contracts",
     "Tycoon.Sim.Companies",
     "Tycoon.Sim.Core",
     "Tycoon.Sim.Ledger",

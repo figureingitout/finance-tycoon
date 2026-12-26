@@ -170,6 +170,10 @@ namespace Tycoon.Sim.Macro
 
         public Fix ExtraBonds => _extraBonds;
 
+        /// <summary>Where the published figures say the base rate is heading, and the move that the next decision should bring.</summary>
+        public Fix PublicTarget => PublicPolicyTarget();
+        public Fix ExpectedMove => Fix.Clamp(BaseRate + PolicyMove(PublicPolicyTarget()), _settings.MinBaseRate, _settings.MaxBaseRate) - BaseRate;
+
         /// <summary>Where the Central Bank would put the rate if it could go below its floor.</summary>
         public Fix WantedRate => Wanted(Inflation, OutputGap);
 
@@ -302,6 +306,19 @@ namespace Tycoon.Sim.Macro
         {
             news.Add(new MacroNews(kind, actual, forecast, LastPublished(kind)));
             _published.Add(new PublishedFigure(kind, today, actual));
+        }
+
+        /// <summary>A figure that was published some releases before the newest one, or the first one there was.</summary>
+        public Fix PublishedBefore(MacroNewsKind kind, int releases)
+        {
+            Fix found = Fix.Zero;
+            for (int i = _published.Count - 1; i >= 0; i--)
+            {
+                if (_published[i].Kind != kind) continue;
+                found = _published[i].Value;
+                if (releases-- == 0) break;
+            }
+            return found;
         }
 
         /// <summary>The newest figure the public has seen. Screens and AI traders use this, never the hidden live value.</summary>

@@ -29,7 +29,7 @@ namespace Tycoon.Cli
                     && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("gold_fund")) > 0 && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("peach_bond")) > 0
                     && FirmOf(world) is Firm firm && firm.Contracts.Count > 0 && firm.Debt > Money.Zero && firm.Reports.Count > 4
                     && world.Storage.Rooms.Count > 0 && world.Goods.Sent.Any(load => load.Firm == 0) && world.Goods.Sent.Any(load => load.Firm == firm.Number)
-                    && world.Offers.Any(offer => offer.SetAside > Money.Zero) && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(c => c.Boss == world.Player.Value) && HasEveryKindOfLot(world) && HasBankWork(world) && HasBanks(world)) return Pack(pack, game);
+                    && world.Offers.Any(offer => offer.SetAside > Money.Zero) && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(c => c.Boss == world.Player.Value) && HasEveryKindOfLot(world) && HasBankWork(world) && HasBanks(world) && HasContracts(world)) return Pack(pack, game);
                 System.Console.WriteLine($"seed {seed}: {world.PlayerPerson.Job}, {world.PlayerBroker?.Lots.Count} lots, {world.PlayerBroker?.Orders.Count} orders, {world.PlayerPerson.Credit.Accounts.Count} accounts, " +
                     $"{world.Offers.Count} offers, {world.Launches.Count} launches, {world.Companies.Companies.Count(c => c.Boss == world.Player.Value)} companies, {FirmOf(world)?.Contracts.Count} contracts, {world.Goods.Sent.Count} loads, {(HasEveryKindOfLot(world) ? "all" : "not all")} kinds of lots: {Lots(world)}; builders {world.Firms.Firms.Count(firm => firm.Owner == world.Player && firm.Kind.Builds)}, {world.Estate.Auctions.Count} auctions, {world.GetAccount(world.PlayerCash).Balance}, bank work {HasBankWork(world)}: {world.Reserve.Stakes.Count} stakes, {world.Reserve.Loans.Count} loans, {world.Companies.Companies.Count(c => c.InCourt)} in court, banks {HasBanks(world)}: {string.Join(", ", world.Banks.Banks.Where(bank => bank.Owner == world.Player).Select(bank => bank.Name + " " + bank.OwnerLoans))}");
             }
@@ -82,6 +82,7 @@ namespace Tycoon.Cli
             if (world.Today == GameDate.Of(2028, 6, 8)) BuyLots(world);
             if (world.Today > GameDate.Of(2028, 6, 8)) MindLots(world);
             if (world.Today.Year == 2028 && world.Today.Month == 12) RunTheBank(world);
+            if (world.Today.Year == 2028 && world.Today.Month == 12) TradeContracts(world);
             if (world.Today.Year == 2028 && world.Today.Month >= 7) RunBanks(world);
             if (world.Today.Day != 5) return;
             if (world.PlayerPerson.Job != "office_clerk" && world.PlayerPerson.Applications.Count == 0) Do(world, new ApplyForJob("office_clerk"));
@@ -104,6 +105,17 @@ namespace Tycoon.Cli
             Do(world, new PlaceOrder(Company(world, 6), TradeSide.Short, TradeType.Market, 1, 0, false));
             Do(world, new PlaceOrder(Company(world, 7), TradeSide.Buy, TradeType.Limit, 1, 10_000, true));
         }
+
+        private static void TradeContracts(GameWorld world)
+        {
+            if (world.PlayerBroker == null) return;
+            foreach ((string id, TradeSide side) in new[] { ("ryn", TradeSide.Buy), ("mirra", TradeSide.Short), ("crude_oil_future_2", TradeSide.Buy), ("base_rate_future_3", TradeSide.Short) })
+            {
+                if (world.Broker.SharesOf(world.PlayerBroker, world.FindListing(id)) == 0) Do(world, new PlaceOrder(id, side, TradeType.Market, 1, 0, false));
+            }
+        }
+
+        private static bool HasContracts(GameWorld world) => world.PlayerBroker!.Contracts.Count >= 3 && world.PlayerBroker.Contracts.Exists(item => item.Interest != Money.Zero);
 
         private static Firm? FirmOf(GameWorld world)
         {

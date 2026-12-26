@@ -29,12 +29,13 @@ namespace Tycoon.Service
             foreach (TradeRecord trade in account.History)
             {
                 TradeNote? note = record.Find(trade);
-                long now = world.Exchange.Listings[trade.Listing].Last;
+                bool same = ContractReader.IsSameNow(world, trade.Listing, trade.Date);
+                long price = world.Broker.PriceOf(trade), now = same ? world.Exchange.Listings[trade.Listing].Last : price;
                 var entry = new JournalEntry
                 {
                     Id = IdOf(trade), Date = trade.Date, CompanyId = world.IdOf(trade.Listing),
-                    Company = world.NameOf(trade.Listing), Kind = MarketReader.KindOf(world, trade.Listing), Side = trade.Side, Shares = trade.Shares, Price = trade.Price, Value = trade.Value, Gain = trade.Gain,
-                    Reason = note?.Reason ?? TradeReason.None, Note = note?.Text ?? "", PriceSince = Change(trade.Price, now),
+                    Company = ContractReader.NameOn(world, trade.Listing, trade.Date), HasEnded = !same, Kind = MarketReader.KindOf(world, trade.Listing), Side = trade.Side, Shares = trade.Shares, Price = price, Value = trade.Value, Gain = trade.Gain,
+                    Reason = note?.Reason ?? TradeReason.None, Note = note?.Text ?? "", PriceSince = Change(price, now),
                 };
                 if (entry.IsClosing) Match(entry, trade, note, open);
                 else open.Add(new Opening { Trade = trade, Note = note, Left = trade.Shares });

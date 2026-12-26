@@ -125,7 +125,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 10;
+        public const int Format = 11;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -413,6 +413,15 @@ namespace Tycoon.Service
                 var state = (JObject)CommandLog.Need(body, "state");
                 state["banks"] = new JObject { ["open"] = 0 };
                 if (CommandLog.Need(state, "reserve")["stakes"] is JArray stakes) foreach (JToken stake in stakes) stake["bank"] = 0;
+            },
+
+            // Format 10 had no futures or currencies. They are listed when the save is loaded.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                if (!(CommandLog.Need(state, "market")["companies"] is JObject)) return;
+                state["market"]!["contracts"] = new JObject { ["open"] = 0 };
+                foreach (JToken account in CommandLog.Need((JObject)state["market"]!["broker"]!, "accounts")) account["contracts"] = new JArray();
             },
         };
 

@@ -27,6 +27,9 @@ namespace Tycoon.Sim.World
 
         /// <summary>Something happened to a bank. The message says it all.</summary>
         BankNews = 7,
+
+        /// <summary>Another country's Central Bank or currency did something. The message says it all.</summary>
+        ForeignNews = 8,
     }
 
     /// <summary>Something that happened, for screens and notifications. Never read back by the simulation.</summary>
@@ -77,7 +80,7 @@ namespace Tycoon.Sim.World
     public sealed partial class GameWorld
     {
         /// <summary>Raise this whenever a change to the engine changes results. Replays only match within a version.</summary>
-        public const int EngineVersion = 11;
+        public const int EngineVersion = 12;
 
         private const int TaxHour = 5;
         private static readonly Fix LargestShock = Fix.Ratio(20, 100);
@@ -223,6 +226,7 @@ namespace Tycoon.Sim.World
 
         private void AnnounceNews()
         {
+            HearNews(_news);
             foreach (MacroNews item in _news)
             {
                 _events.Add(new GameEvent(_clock.Tick, _clock.Today, GameEventKind.MacroNews, item, -1, ""));

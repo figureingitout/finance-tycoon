@@ -5,6 +5,7 @@ using Tycoon.Sim.Banks;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Ledger;
 using Tycoon.Sim.Macro;
+using Tycoon.Sim.Markets;
 using Tycoon.Sim.World;
 
 namespace Tycoon.Service
@@ -33,9 +34,15 @@ namespace Tycoon.Service
         /// <summary>The player's credit report, and what lenders offer today.</summary>
         ValueTask<CreditView> GetCreditAsync();
 
-        /// <summary>One listed company, fund or bond, or null if there is none with that ID.</summary>
+        /// <summary>Anything on the exchange, or null if there is none with that ID.</summary>
         ValueTask<CompanyView?> GetCompanyAsync(string id);
         ValueTask<PortfolioView> GetPortfolioAsync();
+
+        /// <summary>What an order would change if all of it traded at a price. Null without a brokerage account.</summary>
+        ValueTask<TradePreview?> GetTradePreviewAsync(string id, TradeSide side, long shares, long price);
+
+        /// <summary>The other countries, or an empty list in runs without currencies.</summary>
+        ValueTask<IReadOnlyList<ForeignCountryView>> GetCountriesAsync();
         ValueTask<GoodsView> GetGoodsAsync();
 
         /// <summary>One good, or null if there is none with that ID.</summary>

@@ -84,6 +84,7 @@ namespace Tycoon.Screens
                 page.Footer.Add(_kit.Go("Buy to keep", "Buy " + quote.Name.ToLowerInvariant() + " to keep", "keep:" + id, ButtonStyle.Main));
             }
 
+            ContractScreens.AddExpected(page, _kit, await _kit.Game.GetMarketAsync(), item => item.Subject == id);
             AddGoods(page, "Made from", "from", good.MadeFrom, "of its price", "It comes straight from the ground, forest or field.");
             AddGoods(page, "Needed for", "into", good.UsedIn, "of their price", "No other good on this list needs it.");
             AddCompanies(page, "Listed companies that make it", "maker", good.Makers, "of its sales");

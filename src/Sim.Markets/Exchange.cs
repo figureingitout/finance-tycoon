@@ -39,6 +39,9 @@ namespace Tycoon.Sim.Markets
         public int Weight { get; internal set; } = 1;
         public CandleSeries Candles { get; } = new CandleSeries();
 
+        /// <summary>Set for futures and currencies, and null for things that are paid for in full. Not saved: whoever lists contracts sets it again after loading.</summary>
+        public ContractTerms? Terms { get; internal set; }
+
         public int BuyOrders => Buys.Count;
         public int SellOrders => Sells.Count;
         public BookOrder BuyAt(int index) => Buys[index];
@@ -59,6 +62,31 @@ namespace Tycoon.Sim.Markets
             Sells.Sync(s, "sells");
             s.Group("candles", Candles.Sync);
         }
+    }
+
+    /// <summary>
+    /// The terms of something traded on a deposit. No money changes hands when it trades. Gains and losses are paid in
+    /// cash later, measured from the mark.
+    /// </summary>
+    public sealed class ContractTerms
+    {
+        public ContractTerms(int size, Fix toOpen, Fix toKeep, long mark)
+        {
+            Size = size;
+            ToOpen = toOpen;
+            ToKeep = toKeep;
+            Mark = mark;
+        }
+
+        /// <summary>One contract is worth this many times its price.</summary>
+        public int Size { get; }
+
+        /// <summary>The part of its value that a new position needs, and what must stay.</summary>
+        public Fix ToOpen { get; }
+        public Fix ToKeep { get; }
+
+        /// <summary>The price that gains and losses are counted at. One odd trade cannot move it.</summary>
+        public long Mark { get; internal set; }
     }
 
     /// <summary>Anyone who can own shares.</summary>
@@ -88,9 +116,11 @@ namespace Tycoon.Sim.Markets
         public readonly int Seller;
         public readonly long Price;
         public readonly long Shares;
+        public readonly int Size;
 
-        public Fill(int listing, long buyOrder, long sellOrder, int buyer, int seller, long price, long shares)
+        public Fill(int listing, long buyOrder, long sellOrder, int buyer, int seller, long price, long shares, int size = 1)
         {
+            Size = size;
             Listing = listing;
             BuyOrder = buyOrder;
             SellOrder = sellOrder;
@@ -100,7 +130,7 @@ namespace Tycoon.Sim.Markets
             Shares = shares;
         }
 
-        public Money Value => Exchange.Cost(Price, Shares);
+        public Money Value => Exchange.Cost(Price, Shares) * Fix.FromInt(Size);
     }
 
     /// <summary>
@@ -148,6 +178,46 @@ namespace Tycoon.Sim.Markets
             _listings.Add(new Listing { Last = price, PreviousClose = price, Steady = price, Average = price, NormalVolume = Math.Max(1, normalVolume), Weight = weight });
             foreach (Trader trader in _traders) Array.Resize(ref trader.Shares, _listings.Count);
             return _listings.Count - 1;
+        }
+
+        /// <summary>Lists something that trades on a deposit. Nobody is given any, because every buyer is matched by a seller.</summary>
+        public int AddContract(long price, long normalVolume, ContractTerms terms)
+        {
+            int listing = AddListing(price, normalVolume);
+            _listings[listing].Terms = terms;
+            return listing;
+        }
+
+        /// <summary>After loading a save.</summary>
+        public void SetTerms(int listing, ContractTerms terms) => _listings[listing].Terms = terms;
+        public void SetMark(int listing, long price) => _listings[listing].Terms!.Mark = RoundPrice(price);
+        public bool IsContract(int listing) => _listings[listing].Terms != null;
+
+        /// <summary>What players hold together, with contracts sold short counted below zero.</summary>
+        public long HeldByPlayers(int listing)
+        {
+            long held = 0;
+            for (int i = ReportFrom; i < _traders.Count; i++) held += _traders[i].Shares[listing];
+            return held;
+        }
+
+        /// <summary>A contract's last day is over. The caller has already paid out every gain and loss.</summary>
+        public void EndContract(int listing)
+        {
+            Listing book = _listings[listing];
+            DropOrders(book);
+            foreach (Trader trader in _traders) trader.Shares[listing] = 0;
+            book.Shares = book.Shorted = book.VolumeToday = 0;
+        }
+
+        /// <summary>The next future takes the place of one that ended, and keeps its chart.</summary>
+        public void RollContract(int listing, long price)
+        {
+            Listing book = _listings[listing];
+            price = RoundPrice(price);
+            book.Candles.Roll(book.Last, price);
+            book.Average = Math.Max(Tick, WideMath.MulDiv(book.Average, price, book.Last));
+            book.Last = book.PreviousClose = book.Steady = price;
         }
 
         public int AddTrader(ActorId actor, AccountId cash, bool mayShort)
@@ -252,7 +322,7 @@ namespace Tycoon.Sim.Markets
         {
             if (shares <= 0 || shares > MostShares || price < Tick || price > HighestPrice || price % Tick != 0) return 0;
             Trader who = _traders[trader];
-            if (!buy && !who.MayShort)
+            if (!buy && !who.MayShort && _listings[listing].Terms == null)
             {
                 shares = Math.Min(shares, who.Shares[listing]);
                 if (shares <= 0) return 0;
@@ -305,6 +375,7 @@ namespace Tycoon.Sim.Markets
         {
             Trader from = _traders[seller];
             buyerShort = false;
+            if (_listings[listing].Terms != null) return shares;
             if (!from.MayShort) shares = Math.Min(shares, from.Shares[listing]);
             if (shares <= 0 || buyer >= ReportFrom) return shares;
             long affordable = CashOf(buyer).Cents / (price / Tick);
@@ -317,11 +388,11 @@ namespace Tycoon.Sim.Markets
         {
             Trader to = _traders[buyer], from = _traders[seller];
             bool report = buyer >= ReportFrom || seller >= ReportFrom;
-            var fill = new Fill(listing, buyOrder, sellOrder, buyer, seller, price, shares);
+            ContractTerms? terms = _listings[listing].Terms;
+            var fill = new Fill(listing, buyOrder, sellOrder, buyer, seller, price, shares, terms?.Size ?? 1);
             if (report) BeforeFill?.Invoke(fill);
 
-            Money cost = Cost(price, shares);
-            TransferOutcome paid = _ledger.Transfer(to.Cash, from.Cash, cost);
+            TransferOutcome paid = terms != null ? TransferOutcome.Done : _ledger.Transfer(to.Cash, from.Cash, Cost(price, shares));
             if (paid != TransferOutcome.Done) throw new InvalidOperationException("A trade could not be paid: " + paid + ".");
             Listing book = _listings[listing];
             book.Shorted += ShortChange(from.Shares[listing], -shares) + ShortChange(to.Shares[listing], shares);

@@ -33,6 +33,7 @@ jobs:
       - run: dotnet run --project tools/Cli -c Release -- firms content/eras/modern --seeds 16 --years 8
       - run: dotnet run --project tools/Cli -c Release -- traders content/eras/modern --seeds 40 --years 5
       - run: dotnet run --project tools/Cli -c Release -- market content/eras/modern --seeds 8 --years 4
+      - run: dotnet run --project tools/Cli -c Release -- futures content/eras/modern --seeds 6 --years 3
       - run: dotnet run --project tools/Cli -c Release -- companies content/eras/modern --seeds 12 --years 8
       - run: dotnet run --project tools/Cli -c Release -- launches content/eras/modern --seeds 6 --years 4
       - run: dotnet run --project tools/Cli -c Release -- bosses content/eras/modern --seeds 6 --years 4

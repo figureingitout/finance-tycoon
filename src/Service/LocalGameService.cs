@@ -122,7 +122,7 @@ namespace Tycoon.Service
                 foreach (NewsItem item in Step())
                 {
                     if (item.Group == NewsGroup.You) report.Yours.Add(item);
-                    else if (item.Topic == NoticeTopic.Goods ? UsesGood(item.Company) : item.Topic == NoticeTopic.Freight ? UsesRoute(item.Company) : item.Group == NewsGroup.Economy || HoldsShares(item.Company)) report.News.Add(item);
+                    else if (item.Topic == NoticeTopic.Goods ? UsesGood(item.Company) : item.Topic == NoticeTopic.Freight ? UsesRoute(item.Company) : (item.Group == NewsGroup.Economy && item.Topic != NoticeTopic.Abroad) || HoldsShares(item.Company)) report.News.Add(item);
                     report.StoppedEarly |= stopWhenNeeded && item.Kind == NoticeKind.Urgent;
                 }
                 if (World.Hour == 0) report.Days++;
@@ -140,7 +140,7 @@ namespace Tycoon.Service
             {
                 if (World.IdOf(lot.Listing) == company) return true;
             }
-            return false;
+            return account.Contracts.Exists(item => World.IdOf(item.Listing) == company);
         }
 
         /// <summary>True if one of the player's businesses buys or makes it.</summary>
@@ -274,6 +274,8 @@ namespace Tycoon.Service
         public ValueTask<MarketView> GetMarketAsync() => new ValueTask<MarketView>(MarketReader.Market(World));
         public ValueTask<CompanyView?> GetCompanyAsync(string id) => new ValueTask<CompanyView?>(MarketReader.Company(World, id));
         public ValueTask<PortfolioView> GetPortfolioAsync() => new ValueTask<PortfolioView>(MarketReader.Portfolio(World));
+        public ValueTask<TradePreview?> GetTradePreviewAsync(string id, TradeSide side, long shares, long price) => new ValueTask<TradePreview?>(ContractReader.Preview(World, id, side, shares, price));
+        public ValueTask<IReadOnlyList<ForeignCountryView>> GetCountriesAsync() => new ValueTask<IReadOnlyList<ForeignCountryView>>(ContractReader.Countries(World));
         public ValueTask<GoodsView> GetGoodsAsync() => new ValueTask<GoodsView>(GoodsReader.All(World));
         public ValueTask<GoodView?> GetGoodAsync(string id) => new ValueTask<GoodView?>(GoodsReader.One(World, id));
         public ValueTask<FreightView> GetFreightAsync() => new ValueTask<FreightView>(FreightReader.All(World));

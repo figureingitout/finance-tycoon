@@ -191,6 +191,12 @@
       "title": "Sell the bank today?",
       "text": "A quick sale brings less than waiting for a buyer. You cannot undo it.",
       "confirm": "Sell it"
+    },
+    {
+      "id": "contract",
+      "title": "Trade on a deposit?",
+      "text": "You put down a small part, but you gain and lose on the full value. Losses are taken from your cash every evening. If too little is left, the broker closes positions for you, and you can end up owing more than you put in.",
+      "confirm": "Place the order"
     }
   ]
 }

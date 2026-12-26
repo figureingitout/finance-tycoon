@@ -114,8 +114,8 @@ namespace Tycoon.Sim.Markets
         /// <summary>Profit or loss on whatever this trade closed.</summary>
         public Money Gain { get; internal set; }
 
-        /// <summary>The average price, in ten-thousandths of a dollar.</summary>
-        public long Price => WideMath.MulDiv(Value.Cents, Exchange.Tick, Shares);
+        /// <summary>The average price, in ten-thousandths of a dollar. For contracts it still has to be divided by their size.</summary>
+        internal long Price => WideMath.MulDiv(Value.Cents, Exchange.Tick, Shares);
 
         internal static TradeRecord Sync(StateSync s, TradeRecord r)
         {
@@ -129,6 +129,33 @@ namespace Tycoon.Sim.Markets
             r.Value = s.Value("value", r.Value);
             r.Gain = s.Value("gain", r.Gain);
             return r;
+        }
+    }
+
+    /// <summary>A bet on one contract, and what has not been paid out of it yet.</summary>
+    public sealed class ContractPosition
+    {
+        public int Listing { get; internal set; }
+
+        /// <summary>What the position was worth when it was last settled, plus what was bought and less what was sold since. Below zero when short.</summary>
+        internal Money Carried;
+
+        /// <summary>What the position was worth at the prices it was opened at. Below zero when short.</summary>
+        public Money Entry { get; internal set; }
+        public GameDate Opened { get; internal set; }
+
+        /// <summary>Interest earned or paid while holding a currency.</summary>
+        public Money Interest { get; internal set; }
+
+        internal static ContractPosition Sync(StateSync s, ContractPosition p)
+        {
+            p ??= new ContractPosition();
+            p.Listing = s.Value("listing", p.Listing);
+            p.Carried = s.Value("carried", p.Carried);
+            p.Entry = s.Value("entry", p.Entry);
+            p.Opened = s.Value("opened", p.Opened);
+            p.Interest = s.Value("interest", p.Interest);
+            return p;
         }
     }
 
@@ -172,6 +199,7 @@ namespace Tycoon.Sim.Markets
         public GameDate Deadline { get; internal set; }
         public List<PlayerOrder> Orders { get; } = new List<PlayerOrder>();
         public List<Lot> Lots { get; } = new List<Lot>();
+        public List<ContractPosition> Contracts { get; } = new List<ContractPosition>();
         public List<TradeRecord> History { get; } = new List<TradeRecord>();
 
         /// <summary>Totals since the account opened.</summary>
@@ -199,6 +227,7 @@ namespace Tycoon.Sim.Markets
             LastOrder = s.Value("last_order", LastOrder);
             s.List("orders", Orders, PlayerOrder.Sync);
             s.List("lots", Lots, Lot.Sync);
+            s.List("contracts", Contracts, ContractPosition.Sync);
             s.List("history", History, TradeRecord.Sync);
         }
     }
@@ -228,6 +257,15 @@ namespace Tycoon.Sim.Markets
 
         /// <summary>A bond ended and was paid back. Below zero when the player was short.</summary>
         Repaid = 12,
+
+        /// <summary>The day's gain or loss on a future or a currency, paid in cash.</summary>
+        ContractGain = 13,
+
+        /// <summary>A day of interest on a currency. Below zero for a cost.</summary>
+        CurrencyInterest = 14,
+
+        /// <summary>A future reached its last day. The amount is the whole gain or loss since it was opened.</summary>
+        ContractEnded = 15,
     }
 
     /// <summary>Something the rest of the game must hear about, such as a gain to tax.</summary>
@@ -269,5 +307,8 @@ namespace Tycoon.Sim.Markets
         TooManyOrders = 9,
         NoSuchOrder = 10,
         StillBorrowing = 11,
+
+        /// <summary>More of one contract than anyone may hold.</summary>
+        TooLarge = 12,
     }
 }

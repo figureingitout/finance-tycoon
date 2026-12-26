@@ -89,12 +89,26 @@ public sealed class PageTests : IDisposable
                 Assert.True(Says(screen, amount) || Says(screen, amount + " to spend"), place);
             }
         }
+        _app.Show("market");
+        AppFrame upright = await _app.BuildAsync();
+        Assert.True(Says(new PageLayout(new LayoutOptions { Width = 390, Height = 844 }).Screen(upright), upright.Clock!.Countdown));
         _app.ShowSheet("order:peach:buy");
         AppFrame open = await _app.BuildAsync();
         Assert.True(Says(new PageLayout(new LayoutOptions { Width = 390, Height = 844 }).Screen(open), open.Money!.Amount + " free to spend"));
         _app.Show("market");
         await (await _app.BuildAsync()).Money!.Tap.Run();
         Assert.Equal("free", (await Front()).Screen);
+    }
+
+    [Fact]
+    public void The_countdown_reaches_zero_on_the_last_day_of_each_quarter()
+    {
+        Assert.Equal("Q1 ends in 89 days", AppScreens.QuarterEnd(GameDate.Of(2027, 1, 1)));
+        Assert.Equal("Q1 ends in 90 days", AppScreens.QuarterEnd(GameDate.Of(2028, 1, 1)));
+        Assert.Equal("Q2 ends tomorrow", AppScreens.QuarterEnd(GameDate.Of(2027, 6, 29)));
+        Assert.Equal("Q3 ends today", AppScreens.QuarterEnd(GameDate.Of(2027, 9, 30)));
+        Assert.Equal("Q4 ends in 91 days", AppScreens.QuarterEnd(GameDate.Of(2027, 10, 1)));
+        Assert.Equal("Q4 ends today", AppScreens.QuarterEnd(GameDate.Of(2027, 12, 31)));
     }
 
     [Fact]

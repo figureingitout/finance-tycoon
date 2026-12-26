@@ -33,14 +33,16 @@ namespace Tycoon.Screens
         private static readonly (Order Order, string Label, string Spoken, AssetKind[] For)[] Orders =
         {
             (Order.Largest, "Largest", "Largest first", new[] { AssetKind.Share, AssetKind.Fund, AssetKind.Bond }),
-            (Order.Rising, "Up today", "Biggest rise today first", new[] { AssetKind.Share, AssetKind.Fund }),
-            (Order.Falling, "Down today", "Biggest fall today first", new[] { AssetKind.Share, AssetKind.Fund }),
-            (Order.Month, "Up this month", "Biggest rise this month first", new[] { AssetKind.Share, AssetKind.Fund }),
+            (Order.Largest, "All", "Everything, by kind", new[] { AssetKind.Future }),
+            (Order.Largest, "All", "Most traded first", new[] { AssetKind.Currency }),
+            (Order.Rising, "Up today", "Biggest rise today first", new[] { AssetKind.Share, AssetKind.Fund, AssetKind.Future, AssetKind.Currency }),
+            (Order.Falling, "Down today", "Biggest fall today first", new[] { AssetKind.Share, AssetKind.Fund, AssetKind.Future, AssetKind.Currency }),
+            (Order.Month, "Up this month", "Biggest rise this month first", new[] { AssetKind.Share, AssetKind.Fund, AssetKind.Future, AssetKind.Currency }),
             (Order.Small, "Small", "Only small companies, which swing more and can fail", new[] { AssetKind.Share }),
             (Order.Wild, "Wild", "Only shares that crazes form around", new[] { AssetKind.Share }),
-            (Order.Yield, "Earns most", "Highest yearly return first", new[] { AssetKind.Bond }),
+            (Order.Yield, "Earns most", "Highest yearly return first", new[] { AssetKind.Bond, AssetKind.Currency }),
             (Order.Ending, "Ends first", "The ones paid back soonest first", new[] { AssetKind.Bond }),
-            (Order.Mine, "Mine", "Only what you own", new[] { AssetKind.Share, AssetKind.Fund, AssetKind.Bond }),
+            (Order.Mine, "Mine", "Only what you own", new[] { AssetKind.Share, AssetKind.Fund, AssetKind.Bond, AssetKind.Future, AssetKind.Currency }),
         };
 
         private readonly ScreenKit _kit;
@@ -50,10 +52,12 @@ namespace Tycoon.Screens
         private bool _goods;
         private readonly GoodsScreens _goodsList;
         private readonly DealScreens _deals;
+        private readonly ContractScreens _contracts;
         private string _search = "";
 
-        public MarketScreens(ScreenKit kit, GoodsScreens goods, DealScreens deals)
+        public MarketScreens(ScreenKit kit, GoodsScreens goods, DealScreens deals, ContractScreens contracts)
         {
+            _contracts = contracts;
             _deals = deals;
             _kit = kit;
             _goodsList = goods;
@@ -92,9 +96,10 @@ namespace Tycoon.Screens
 
             page.Heading("What to look at");
             var kinds = page.Add("kinds", new ChipsItem());
-            foreach ((AssetKind kind, string label) in new[] { (AssetKind.Share, "Companies"), (AssetKind.Fund, "Funds"), (AssetKind.Bond, "Bonds") })
+            foreach ((AssetKind kind, string label) in new[] { (AssetKind.Share, "Companies"), (AssetKind.Fund, "Funds"), (AssetKind.Bond, "Bonds"), (AssetKind.Future, "Futures"), (AssetKind.Currency, "Currencies") })
             {
                 AssetKind target = kind;
+                if (kind >= AssetKind.Future && !market.Quotes.Exists(quote => quote.Kind == kind)) continue;
                 PageButton chip = PageButton.Do(label, "Show " + label.ToLowerInvariant(), () => { _kind = target; _goods = false; _order = Order.Largest; _search = ""; return ""; });
                 chip.Selected = !_goods && _kind == kind;
                 kinds.Choices.Add(chip);
@@ -110,12 +115,11 @@ namespace Tycoon.Screens
             }
             if (_kind != AssetKind.Share)
             {
-                bool funds = _kind == AssetKind.Fund;
-                page.Text("kind-means", funds ? "One share of a fund holds a little of many things at once, for a small yearly fee."
-                    : "A bond is a loan you make. You get interest twice a year and $100 back at the end.");
-                page.Actions("kind-more", _kit.Sheet(funds ? "How funds work" : "How bonds work", funds ? "How funds work" : "How bonds work", funds ? "term:fund" : "term:bond", ButtonStyle.Quiet));
+                (string means, string how, string term) = About(_kind);
+                page.Text("kind-means", means);
+                page.Actions("kind-more", _kit.Sheet(how, how, "term:" + term, ButtonStyle.Quiet));
             }
-            page.Add("search", new FieldItem { Hint = _kind == AssetKind.Share ? "Find a company" : _kind == AssetKind.Fund ? "Find a fund" : "Find a bond", Value = _search, Typed = text => _search = text, Refreshes = true });
+            page.Add("search", new FieldItem { Hint = _kind == AssetKind.Share ? "Find a company" : "Find a " + OneOf(_kind), Value = _search, Typed = text => _search = text, Refreshes = true });
             var sort = page.Add("order", new ChipsItem());
             foreach ((Order order, string label, string spoken, AssetKind[] kindsFor) in Orders)
             {
@@ -129,19 +133,44 @@ namespace Tycoon.Screens
                 page.Text("wild", "Now and then everyone wants one of these. They can multiply in weeks, and lose half in one morning.");
             if (_order == Order.Small) page.Text("small", "Small companies swing more than large ones. Some grow many times over, some are bought, and some go bankrupt.");
             List<QuoteView> found = Find(market.Quotes);
-            foreach (QuoteView quote in found) AddQuote(page, _kit, quote, _order == Order.Month || _order == Order.Wild);
-            if (found.Count == 0) page.Text("none", _search.Length > 0 ? "Nothing matches that." : _kind == AssetKind.Share ? "You do not own any shares yet." : _kind == AssetKind.Fund ? "You do not own any funds yet." : "You do not own any bonds yet.");
+            string group = "";
+            foreach (QuoteView quote in found)
+            {
+                if (_kind == AssetKind.Future && _order == Order.Largest)
+                {
+                    string now = ContractScreens.GroupOf(quote.Contract);
+                    if (now != group) page.Heading(now);
+                    group = now;
+                }
+                AddQuote(page, _kit, quote, _order == Order.Month || _order == Order.Wild);
+            }
+            if (found.Count == 0) page.Text("none", _search.Length > 0 ? "Nothing matches that." : "You do not " + (_kind >= AssetKind.Future ? "hold" : "own") + " any " + (_kind == AssetKind.Share ? "shares" : _kind == AssetKind.Currency ? "currencies" : OneOf(_kind) + "s") + " yet.");
             page.Text("note", Words.Disclaimer);
+        }
+
+        private static string OneOf(AssetKind kind) => kind == AssetKind.Fund ? "fund" : kind == AssetKind.Bond ? "bond" : kind == AssetKind.Future ? "future" : "currency";
+
+        private static (string Means, string How, string Term) About(AssetKind kind)
+        {
+            switch (kind)
+            {
+                case AssetKind.Fund: return ("One share of a fund holds a little of many things at once, for a small yearly fee.", "How funds work", "fund");
+                case AssetKind.Bond: return ("A bond is a loan you make. You get interest twice a year and $100 back at the end.", "How bonds work", "bond");
+                case AssetKind.Future: return ("A future is a bet on what something costs on a later day. You put down a small deposit, and you can lose more than that. The list shows the next last day of each.", "How futures work", "future");
+                default: return ("The money of other countries, in dollars. You trade it on a small deposit, and you can lose more than that. Each day you earn or pay the difference in interest.", "How currencies work", "currency");
+            }
         }
 
         private List<QuoteView> Find(List<QuoteView> quotes)
         {
             string wanted = _search.Trim();
             List<QuoteView> found = quotes.FindAll(quote => quote.Kind == _kind && (_order != Order.Wild || quote.IsWild) && (_order != Order.Small || quote.IsSmall) && (_order != Order.Mine || quote.Held != 0)
-                && (wanted.Length == 0 || Has(quote.Name, wanted) || Has(quote.Ticker, wanted) || Has(Words.KindName(quote), wanted)));
+                && (wanted.Length == 0 || Has(quote.Name, wanted) || Has(quote.Ticker, wanted) || Has(Words.KindName(quote), wanted))
+                && (quote.Kind != AssetKind.Future || quote.Held != 0 || !quotes.Exists(other => other.Contract == quote.Contract && other.Ticker.Split(' ')[0] == quote.Ticker.Split(' ')[0] && other.Kind == AssetKind.Future && other.Ends < quote.Ends)));
+            bool grouped = _kind == AssetKind.Future && _order == Order.Largest;
             found.Sort((a, b) =>
             {
-                int order = _order == Order.Rising ? b.Change.CompareTo(a.Change) : _order == Order.Falling ? a.Change.CompareTo(b.Change)
+                int order = grouped ? a.Contract != b.Contract ? a.Contract.CompareTo(b.Contract) : a.Ends != b.Ends && a.Subject == b.Subject ? a.Ends.CompareTo(b.Ends) : 0 : _order == Order.Rising ? b.Change.CompareTo(a.Change) : _order == Order.Falling ? a.Change.CompareTo(b.Change)
                     : _order == Order.Month || _order == Order.Wild ? b.MonthChange.CompareTo(a.MonthChange)
                     : _order == Order.Yield ? b.Yield.CompareTo(a.Yield) : _order == Order.Ending ? a.Ends.CompareTo(b.Ends) : b.Worth.CompareTo(a.Worth);
                 return order != 0 ? order : string.CompareOrdinal(a.Name, b.Name);
@@ -153,7 +182,7 @@ namespace Tycoon.Screens
 
         private static void AddQuote(Page page, ScreenKit kit, QuoteView quote, bool month)
         {
-            string held = quote.Held == 0 ? "" : quote.Held > 0 ? " \u00B7 You own " + Words.Number(quote.Held) : " \u00B7 Short " + Words.Number(-quote.Held);
+            string held = quote.Held == 0 ? "" : quote.Held > 0 ? (quote.IsContract ? " \u00B7 You hold " : " \u00B7 You own ") + Words.Number(quote.Held) : " \u00B7 Short " + Words.Number(-quote.Held);
             var row = page.Add("quote " + quote.Id, new RowItem
             {
                 Title = quote.Name, Detail = quote.Ticker + " \u00B7 " + (quote.IsHot ? "Craze" : Words.KindName(quote)) + held,
@@ -166,6 +195,8 @@ namespace Tycoon.Screens
                 row.NoteTone = Tone.Quiet;
                 return;
             }
+            if (quote.Kind == AssetKind.Future) row.Detail = "Until " + quote.Ends.Words + held;
+            if (quote.Kind == AssetKind.Currency) row.Detail = quote.PricedPer + " \u00B7 Interest " + Words.Signed(quote.Yield) + held;
             row.Note = Words.Move(month ? quote.MonthChange : quote.Change) + (month ? " in a month" : "");
             row.NoteTone = Words.ToneOf(month ? quote.MonthChange : quote.Change);
         }
@@ -250,8 +281,9 @@ namespace Tycoon.Screens
             PositionView? position = mine.Positions.Find(item => item.Quote.Id == id);
             if (position != null)
             {
-                page.Heading(position.Shares > 0 ? "You own " + Words.Units(position.Shares, quote.Kind) : "You are short " + Words.Units(position.Shares, quote.Kind), _kit.Go("Journal", "Open the trade journal", "journal"));
-                page.Add("position", new FiguresItem()
+                page.Heading(position.Shares > 0 ? (quote.IsContract ? "You hold " : "You own ") + Words.Units(position.Shares, quote.Kind) : "You are short " + Words.Units(position.Shares, quote.Kind), _kit.Go("Journal", "Open the trade journal", "journal"));
+                if (quote.IsContract) _contracts.AddPosition(page, position);
+                else page.Add("position", new FiguresItem()
                     .Add(position.Shares > 0 ? "Worth now" : "To buy back", Words.Money(position.Value))
                     .Add(position.Shares > 0 ? "You paid" : "You got", Words.Money(position.Cost), _kit.Term("cost_basis"))
                     .Add("Gain or loss", Words.Money(Words.Size(position.Gain)), _kit.Term("gain"), Words.ToneOf(position.Gain))
@@ -264,10 +296,11 @@ namespace Tycoon.Screens
 
             if (company.Fund != null) AddFund(page, company, company.Fund);
             else if (company.Bond != null) AddBond(page, company, company.Bond);
+            else if (company.Contract != null) _contracts.Add(page, company, company.Contract);
             else AddBusiness(page, id, company);
             page.Text("note", Words.Disclaimer);
             if (company.State == CompanyState.Failed || company.State == CompanyState.Bought) return;
-            if (quote.Held >= 0 && quote.Held == 0 && mine.HasAccount && mine.Margin) page.Footer.Add(Trade(quote, TradeSide.Short, ButtonStyle.Second));
+            if (quote.Held == 0 && mine.HasAccount && (mine.Margin || quote.IsContract)) page.Footer.Add(Trade(quote, TradeSide.Short, ButtonStyle.Second));
             if (quote.Held > 0) page.Footer.Add(Trade(quote, TradeSide.Sell, ButtonStyle.Second));
             page.Footer.Add(quote.Held < 0 ? Trade(quote, TradeSide.Cover, ButtonStyle.Main) : Trade(quote, TradeSide.Buy, ButtonStyle.Main));
         }
@@ -429,18 +462,20 @@ namespace Tycoon.Screens
                 .Add("Unemployment", Words.Percent(macro.Unemployment), _kit.Term("unemployment")).Add("Growth", Words.Percent(macro.RealGrowth), _kit.Term("growth"))
                 .Add("2-year interest", Words.Percent(macro.Yield2Year, "0.00")).Add("10-year interest", Words.Percent(macro.Yield10Year, "0.00")));
             page.Add("reserve", new RowItem { Title = "The Central Bank", Detail = "Its books, its loans, and companies it rescued", Tap = _kit.Go("Open", "Open the Central Bank", "reserve") });
+            if ((await _kit.Game.GetCountriesAsync()).Count > 0) page.Add("countries", new RowItem { Title = "Other countries", Detail = "Their interest rates, prices and money", Tap = _kit.Go("Open", "Open other countries", "countries") });
             IReadOnlyList<PublishedFigure>[] lines =
             {
                 await _kit.Game.GetPublishedAsync(MacroNewsKind.RateDecision), await _kit.Game.GetPublishedAsync(MacroNewsKind.Inflation), await _kit.Game.GetPublishedAsync(MacroNewsKind.Jobs),
             };
             GameDate today = (await _kit.Game.GetClockAsync()).Date;
             page.Add("chart", new ChartItem { Height = 300, Draw = (width, height, text) => ChartScreens.Economy(today, lines[0], lines[1], lines[2], width, height, text) });
+            ContractScreens.AddExpected(page, _kit, await _kit.Game.GetMarketAsync(), quote => quote.Contract == Sim.Contracts.ContractKind.BaseRate);
             page.Heading("Latest");
             IReadOnlyList<NewsItem> news = await _kit.Game.GetNewsAsync(NewsGroup.Economy);
             int shown = 0;
             for (int i = 0; i < news.Count && shown < 8; i++)
             {
-                if (news[i].Topic != NoticeTopic.Goods) page.Row("news " + shown++, news[i].Text, news[i].Date.Words);
+                if (news[i].Topic != NoticeTopic.Goods && news[i].Topic != NoticeTopic.Abroad) page.Row("news " + shown++, news[i].Text, news[i].Date.Words);
             }
             if (shown == 0) page.Text("no-news", "Nothing has been published yet.");
         }

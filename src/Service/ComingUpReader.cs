@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Tycoon.Sim.Assets;
 using Tycoon.Sim.Companies;
+using Tycoon.Sim.Contracts;
 using Tycoon.Sim.Banks;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Credit;
@@ -207,6 +208,17 @@ namespace Tycoon.Service
                 });
             }
             if (world.HasAssets) AddAssets(world, account, found);
+            foreach (ContractPosition item in account.Contracts)
+            {
+                Contract contract = world.Contracts.At(item.Listing)!;
+                if (contract.HasEnd)
+                    found.Add(new ComingUpView { Date = contract.Ends, Topic = NoticeTopic.Orders, Company = contract.Id, Text = "Last day of " + world.NameOf(item.Listing) });
+                else
+                {
+                    ForeignCountryView country = ContractReader.Countries(world)[contract.Settings.Of];
+                    found.Add(new ComingUpView { Date = country.NextDecision, Topic = NoticeTopic.Other, Company = contract.Id, Text = country.Name + " decides on its interest rate" });
+                }
+            }
         }
 
         private static void AddAssets(GameWorld world, BrokerAccount account, List<ComingUpView> found)

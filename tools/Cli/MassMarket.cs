@@ -422,7 +422,7 @@ namespace Tycoon.Cli
             private readonly Dictionary<int, TradeSide> _moves = new();
 
             /// <summary>Every fund and bond.</summary>
-            private IEnumerable<int> Others => Enumerable.Range(_yesterday.Length, Listings.Count - _yesterday.Length).Where(i => _world.Companies.At(i) == null);
+            private IEnumerable<int> Others => Enumerable.Range(_yesterday.Length, Listings.Count - _yesterday.Length).Where(i => _world.Companies.At(i) == null && !_world.IsContract(i));
             private int Id(string id) => _world.Assets.Find(id);
 
             /// <summary>Moves to these parts of what the player has, selling first. A part below zero is a short.</summary>

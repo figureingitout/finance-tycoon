@@ -70,7 +70,7 @@ jobs:
           targetPlatform: iOS
           buildMethod: Tycoon.App.Editor.PhoneBuild.Run
           versioning: Custom
-          version: 0.11.0
+          version: 0.12.1
           customParameters: -bundleId ${{ env.BUNDLE_ID }} -buildNumber ${{ github.run_number }}.${{ github.run_attempt }} -ownerMenu ${{ inputs.owner_menu }}
       - name: Check that the owner's menu is only in test builds
         env:
@@ -91,7 +91,8 @@ jobs:
   testflight:
     name: Sign and send to TestFlight
     needs: unity
-    runs-on: macos-26
+    # From April 2027 Apple only takes apps made with Xcode 27 or later.
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -102,6 +103,11 @@ jobs:
         run: |
           xcodebuild -version
           tar -xzf xcode-project.tar.gz
+          # Apps made with Xcode 27 that lack this do not open at all, so such a build must not reach a phone.
+          if ! plutil -extract UIApplicationSceneManifest xml1 -o - iOS/Info.plist; then
+            echo "::error::Unity left out the scene settings that iOS 27 needs. Update Unity first."
+            exit 1
+          fi
           icons=iOS/Unity-iPhone/Images.xcassets/AppIcon.appiconset
           rm -rf "$icons" && mkdir -p "$icons"
           cp app/ios/icon.png app/ios/Contents.json "$icons/"

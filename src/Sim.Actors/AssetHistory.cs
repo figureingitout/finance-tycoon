@@ -60,7 +60,7 @@ namespace Tycoon.Sim.Actors
             return closes;
         }
 
-        private static void Draw(Exchange exchange, int index, IReadOnlyList<Candle> days, int first, long[] closes, Rng rng)
+        internal static void Draw(Exchange exchange, int index, IReadOnlyList<Candle> days, int first, long[] closes, Rng rng)
         {
             Listing listing = exchange.Listings[index];
             long total = 0;
