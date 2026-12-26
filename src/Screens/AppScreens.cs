@@ -12,6 +12,9 @@ namespace Tycoon.Screens
     {
         public string Date = "";
         public string Note = "";
+
+        /// <summary>How long until the quarter ends.</summary>
+        public string Countdown = "";
         public PageButton Pause = null!;
         public PageButton Skip = null!;
         public List<PageButton> Buttons { get; } = new List<PageButton>();
@@ -373,7 +376,7 @@ namespace Tycoon.Screens
         private async Task<ClockBar> ClockAsync(LocalGameService game)
         {
             ClockView clock = await game.GetClockAsync();
-            var bar = new ClockBar { Date = clock.Date.Words, Note = clock.StockMarketOpen ? "Market open" : "Market closed" };
+            var bar = new ClockBar { Date = clock.Date.Words, Note = clock.StockMarketOpen ? "Market open" : "Market closed", Countdown = QuarterEnd(clock.Date) };
             bar.Pause = Speed(game, "Pause", "Pause time", GameSpeed.Paused);
             bar.Buttons.Add(bar.Pause);
             bar.Buttons.Add(Speed(game, "1x", "Normal speed", GameSpeed.Normal));
@@ -381,6 +384,14 @@ namespace Tycoon.Screens
             bar.Skip = PageButton.Do("Skip", "Skip to the next quarter", () => _away.Skip());
             bar.Buttons.Add(bar.Skip);
             return bar;
+        }
+
+        /// <summary>Such as "Q4 ends in 12 days". The last day of a quarter still belongs to it.</summary>
+        public static string QuarterEnd(GameDate today)
+        {
+            int quarter = (today.Month + 2) / 3, lastMonth = quarter * 3;
+            long days = GameDate.Of(today.Year, lastMonth, GameDate.DaysInMonth(today.Year, lastMonth)).DayNumber - today.DayNumber;
+            return "Q" + quarter + " ends " + (days == 0 ? "today" : days == 1 ? "tomorrow" : "in " + days + " days");
         }
 
         private static PageButton Speed(LocalGameService game, string label, string spoken, GameSpeed speed)
