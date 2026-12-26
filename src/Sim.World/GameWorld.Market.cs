@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Tycoon.Sim.Actors;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Contracts;
@@ -20,6 +21,8 @@ namespace Tycoon.Sim.World
         /// <summary>A share dearer than $1,500 is split, so that ordinary people can buy one.</summary>
         private const long SplitFrom = 15_000_000;
         private const long PriceAfterSplit = 2_000_000;
+        private const int MovesExplained = 2, NewShareDays = 5;
+        private static readonly Fix BigMove = Fix.Ratio(5, 100), BigDay = Fix.Ratio(25, 1000);
         private const long MergeSharesBelow = 10_000;
 
         private CompanyEngine? _companies;
@@ -50,8 +53,8 @@ namespace Tycoon.Sim.World
         private void OpenMarket(CompaniesSettings settings)
         {
             Func<string, ActorId> register = name => _actors.Add(name, Role.Ai);
-            _companies = new CompanyEngine(settings, Rng.ForStream(Seed, "companies"), _ledger, _macro, OutsideAccount, GovernmentCash,
-                () => _taxes.Rules.Corporate, register, Today);
+            _companies = new CompanyEngine(settings, Rng.ForStream(Seed, "companies"), Rng.ForStream(Seed, "stories"), _ledger, _macro, OutsideAccount, GovernmentCash,
+                () => _taxes.Rules.Corporate, register, Today) { CanBeBought = CanBeBought, BuyerFor = BuyerFor };
             _exchange = new Exchange(_ledger);
             _crowd = new TraderCrowd(_exchange, _companies, _ledger, OutsideAccount, Rng.ForStream(Seed, "traders"), register);
             ActorId lender = register("Brokerage firm");
@@ -154,6 +157,7 @@ namespace Tycoon.Sim.World
             {
                 Exchange.Close();
                 _index.Refresh(Exchange.Listings);
+                ExplainMoves();
                 Broker.EndDay();
                 CloseContracts();
                 CloseAssets();
@@ -165,6 +169,37 @@ namespace Tycoon.Sim.World
             }
             HandleBrokerEvents();
         }
+
+        /// <summary>After the close: a big day for the whole market, and the two shares that moved furthest without any news of their own.</summary>
+        private void ExplainMoves()
+        {
+            Fix whole = Fix.Ratio(_index.Value - _index.AtClose, _index.AtClose);
+            if (whole >= BigDay || whole <= -BigDay)
+            {
+                string size = Math.Abs(whole.ToDecimal()).ToString("0.0%", CultureInfo.InvariantCulture).Replace(" ", "");
+                _companyNews.Add(new CompanyNews(-1, CompanyNewsKind.Moved, whole, whole > Fix.Zero ? "Shares rise " + size + " in one day as investors feel braver" : "Shares fall " + size + " in one day as investors get nervous"));
+            }
+            for (int pick = 0, last = -1; pick < MovesExplained; pick++)
+            {
+                Company? furthest = null;
+                Fix most = Fix.Zero;
+                foreach (Company company in Companies.Companies)
+                {
+                    if (company.State != CompanyState.Listed || company.LastNews == Today || company.Listing == last) continue;
+                    Fix move = MoveToday(company.Listing), distance = Fix.Max(move, -move);
+                    if (distance < BigMove || distance <= most) continue;
+                    most = distance;
+                    furthest = company;
+                }
+                if (furthest == null) break;
+                last = furthest.Listing;
+                Fix moved = MoveToday(last);
+                _companyNews.Add(new CompanyNews(last, CompanyNewsKind.Moved, moved, Companies.WhyMoved(furthest, moved, Exchange.Listings[last].Candles.Daily.Count <= NewShareDays)));
+            }
+            Companies.RememberClose();
+        }
+
+        private Fix MoveToday(int listing) => Fix.Ratio(Exchange.Listings[listing].Last - Exchange.Listings[listing].PreviousClose, Exchange.Listings[listing].PreviousClose);
 
         /// <summary>Dividends and splits happen before trading starts.</summary>
         private void CompanyMorning()
@@ -220,6 +255,7 @@ namespace Tycoon.Sim.World
         {
             foreach (CompanyNews item in _companyNews)
             {
+                if (item.Listing >= 0 && item.Kind != CompanyNewsKind.Moved && Companies.At(item.Listing) is Company named) named.LastNews = Today;
                 string about = item.Text ?? NameOf(item.Listing);
                 if (item.Kind == CompanyNewsKind.BeingBought) about = (Companies.At(item.Listing)!.Buyer is int buyer && buyer >= 0 ? NameOf(buyer) : "A group of investors") + " is buying " + about;
                 if (item.Kind == CompanyNewsKind.JoinedFund || item.Kind == CompanyNewsKind.LeftFund)

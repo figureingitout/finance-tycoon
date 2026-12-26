@@ -121,6 +121,7 @@ namespace Tycoon.Service
                 NextDividend = company.NextDividend,
                 DividendDeclared = company.NextDividend < world.Companies.NextResultsDay(company, world.Today),
                 NextReport = world.Companies.NextResultsDay(company, world.Today),
+                Story = StoryReader.Of(world, company),
             };
             if (world.HasGoods)
             {

@@ -272,6 +272,7 @@ namespace Tycoon.Service
         public ValueTask<TaxView> GetTaxSummaryAsync() => new ValueTask<TaxView>(LifeReader.Taxes(World));
         public ValueTask<CreditView> GetCreditAsync() => new ValueTask<CreditView>(CreditReader.Read(World));
         public ValueTask<MarketView> GetMarketAsync() => new ValueTask<MarketView>(MarketReader.Market(World));
+        public ValueTask<IReadOnlyList<StoryView>> GetStoriesAsync() => new ValueTask<IReadOnlyList<StoryView>>(StoryReader.All(World));
         public ValueTask<CompanyView?> GetCompanyAsync(string id) => new ValueTask<CompanyView?>(MarketReader.Company(World, id));
         public ValueTask<PortfolioView> GetPortfolioAsync() => new ValueTask<PortfolioView>(MarketReader.Portfolio(World));
         public ValueTask<TradePreview?> GetTradePreviewAsync(string id, TradeSide side, long shares, long price) => new ValueTask<TradePreview?>(ContractReader.Preview(World, id, side, shares, price));

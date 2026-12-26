@@ -121,7 +121,7 @@ public class TradingTests
                 Statement before = company.Statements[i - 1];
                 Assert.Equal((before.Year * 4 + before.Quarter) + 1, now.Year * 4 + now.Quarter);
                 Money cash = before.Cash + now.OperatingCash - now.Invested + now.Borrowed - now.Dividends - now.Buybacks;
-                Assert.True(now.Cash == cash, name + " " + now.Year + " " + now.Quarter + ": " + now.Cash + " and " + cash);
+                Assert.True(now.Cash == cash || TestPack.TookOver(_world, company, now), name + " " + now.Year + " " + now.Quarter + ": " + now.Cash + " and " + cash);
                 Assert.True(now.Published > before.Published && now.Published.DayNumber - GameDate.Of(now.Year, now.Quarter * 3, 1).DayNumber is > 30 and < 80);
             }
         }

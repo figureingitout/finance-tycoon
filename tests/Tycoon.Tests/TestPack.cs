@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Tycoon.Content;
+using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.World;
 
@@ -30,6 +32,7 @@ internal sealed class TestPack : IPackFiles
         ["map.json"] = File.ReadAllText(Path.Combine(Folder, "map.json")),
         ["contracts.json"] = File.ReadAllText(Path.Combine(Folder, "contracts.json")),
         ["forecasts.json"] = File.ReadAllText(Path.Combine(Folder, "forecasts.json")),
+        ["stories.json"] = File.ReadAllText(Path.Combine(Folder, "stories.json")),
         ["businesses.json"] = File.ReadAllText(Path.Combine(Folder, "businesses.json")),
     };
 
@@ -56,6 +59,10 @@ internal sealed class TestPack : IPackFiles
 
     /// <summary>A world with goods and private businesses but no stock market.</summary>
     public static GameWorld NewBusinessWorld(ulong seed = 1, RunRules? rules = null) => new(seed, Modern.Settings.WithoutMarket(), rules);
+
+    /// <summary>Whether this company paid for another one in that quarter. That money is not in its own statement.</summary>
+    public static bool TookOver(GameWorld world, Company company, Statement quarter) =>
+        world.Companies.Gone.Any(gone => gone.Buyer == company.Listing && gone.Ends.Year == quarter.Year && (gone.Ends.Month + 2) / 3 == quarter.Quarter);
 
     public static void Run(GameWorld world, int days)
     {

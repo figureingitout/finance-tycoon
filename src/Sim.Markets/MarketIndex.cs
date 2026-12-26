@@ -6,12 +6,15 @@ namespace Tycoon.Sim.Markets
 {
     /// <summary>
     /// The value of all listed companies together, starting at 1,000. New shares, buybacks and splits do not move it,
-    /// only prices do.
+    /// only prices do. A company counts for at most 15% of it, as in many real ones, so one runaway share cannot be the whole market.
     /// </summary>
     public sealed class MarketIndex
     {
         /// <summary>1,000 points, in the same ten-thousandths as prices.</summary>
         public const long StartValue = 10_000_000;
+
+        private const decimal LargestPart = 0.15m;
+        private const int Rounds = 12;
 
         private readonly List<long> _shares = new List<long>();
         private readonly List<long> _prices = new List<long>();
@@ -36,6 +39,31 @@ namespace Tycoon.Sim.Markets
             {
                 _shares.Add(counts(i) ? listings[i].Shares : 0);
                 _prices.Add(listings[i].Last);
+            }
+            Limit();
+        }
+
+        /// <summary>Counts fewer shares of any company that would be more than its part. Each cut makes the whole smaller, so it takes a few rounds.</summary>
+        private void Limit()
+        {
+            for (int round = 0; round < Rounds; round++)
+            {
+                decimal all = 0;
+                for (int i = 0; i < _shares.Count; i++) all += (decimal)_shares[i] * _prices[i];
+                decimal most = all * LargestPart;
+                bool cut = false;
+                int companies = 0;
+                for (int i = 0; i < _shares.Count; i++)
+                {
+                    if (_shares[i] <= 0) continue;
+                    companies++;
+                    if ((decimal)_shares[i] * _prices[i] > most) cut = true;
+                }
+                if (!cut || companies * LargestPart <= 1) return; // With only a few companies there is no way to share it out.
+                for (int i = 0; i < _shares.Count; i++)
+                {
+                    if (_shares[i] > 0 && (decimal)_shares[i] * _prices[i] > most) _shares[i] = Math.Max(1, (long)(most / _prices[i]));
+                }
             }
         }
 

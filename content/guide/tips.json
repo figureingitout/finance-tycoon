@@ -119,6 +119,12 @@
       "screen": "countries",
       "title": "High interest is not free",
       "text": "A country that pays 15% does so because its money keeps losing value. Look at its prices too."
+    },
+    {
+      "id": "stories",
+      "screen": "stories",
+      "title": "Paper beats rumor",
+      "text": "Court papers and published figures are right far more often than unnamed sources. The price has already moved by the time you read either."
     }
   ]
 }

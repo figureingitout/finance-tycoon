@@ -122,6 +122,8 @@ namespace Tycoon.Content
                 if (file != null && goods != null) firms = FirmsPack.Read(files, file, goods, problems);
                 file = PlainName(list, "companies");
                 if (file != null) companies = CompaniesPack.Read(files, file, goods, problems);
+                file = PlainName(list, "stories");
+                if (file != null && companies != null) companies.Stories = StoriesPack.Read(files, file, problems);
                 if (goods != null && companies != null) plan = GoodsPack.Plan(list, goods, problems);
                 file = PlainName(list, "launches");
                 if (file != null && goods != null) launches = LaunchPack.ReadEra(files, file, goods, companies, problems);
@@ -137,7 +139,7 @@ namespace Tycoon.Content
                 list.RejectUnknownFields();
             }
             pack.RejectUnknownFields();
-            return macro == null || life == null || tax == null || companies == null || assets == null || launches == null || look == null || plan == null || firms == null || map == null || banks == null || contracts == null ? null
+            return macro == null || life == null || tax == null || companies == null || companies.Stories == null || assets == null || launches == null || look == null || plan == null || firms == null || map == null || banks == null || contracts == null ? null
                 : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax, plan, firms, companies, assets, launches, map, banks, contracts), look);
         }
 

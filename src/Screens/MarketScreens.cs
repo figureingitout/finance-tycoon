@@ -53,10 +53,12 @@ namespace Tycoon.Screens
         private readonly GoodsScreens _goodsList;
         private readonly DealScreens _deals;
         private readonly ContractScreens _contracts;
+        private readonly StoryScreens _stories;
         private string _search = "";
 
-        public MarketScreens(ScreenKit kit, GoodsScreens goods, DealScreens deals, ContractScreens contracts)
+        public MarketScreens(ScreenKit kit, GoodsScreens goods, DealScreens deals, ContractScreens contracts, StoryScreens stories)
         {
+            _stories = stories;
             _contracts = contracts;
             _deals = deals;
             _kit = kit;
@@ -91,6 +93,7 @@ namespace Tycoon.Screens
             });
             page.Add("economy", new RowItem { Icon = "economy", Title = "The economy", Detail = "Rates, prices, jobs and growth", Tap = _kit.Go("Open", "Open the economy", "economy") });
 
+            await _stories.AddRowAsync(page);
             LaunchesView launches = await _kit.Game.GetLaunchesAsync();
             page.Add("launches", new RowItem { Icon = "companies", Title = "New on the market", Detail = launches.Open.Count == 0 ? "Companies that will sell their first shares" : Words.Count(launches.Open.Count, "company").Replace("companys", "companies") + (launches.Open.Count == 1 ? " takes" : " take") + " bids now", Tap = _kit.Go("Open", "Open new companies", "launches") });
 
@@ -294,6 +297,7 @@ namespace Tycoon.Screens
                 if (order.CompanyId == id) PortfolioScreens.AddOrder(page, _kit, order);
             }
 
+            if (company.Story != null) _stories.Add(page, company.Story);
             if (company.Fund != null) AddFund(page, company, company.Fund);
             else if (company.Bond != null) AddBond(page, company, company.Bond);
             else if (company.Contract != null) _contracts.Add(page, company, company.Contract);

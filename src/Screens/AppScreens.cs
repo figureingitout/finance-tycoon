@@ -82,6 +82,7 @@ namespace Tycoon.Screens
         private readonly LifeScreens _life;
         private readonly CreditScreens _credit;
         private readonly PlaceScreens _places;
+        private readonly StoryScreens _stories;
         private readonly EstateScreens _estate;
         private readonly ReserveScreens _reserve;
         private readonly BankScreens _banks;
@@ -102,7 +103,8 @@ namespace Tycoon.Screens
             _freight = new FreightScreens(_kit);
             _deals = new DealScreens(_kit);
             _contracts = new ContractScreens(_kit);
-            _market = new MarketScreens(_kit, _goods, _deals, _contracts);
+            _stories = new StoryScreens(_kit);
+            _market = new MarketScreens(_kit, _goods, _deals, _contracts, _stories);
             _sheets = new SheetScreens(_kit);
             _orders = new OrderScreens(_kit);
             _portfolio = new PortfolioScreens(_kit);
@@ -235,6 +237,7 @@ namespace Tycoon.Screens
             switch (name)
             {
                 case "market": await _market.AddMarketAsync(page); break;
+                case "stories": await _stories.AddListAsync(page); break;
                 case "company": await _market.AddCompanyAsync(page, about); break;
                 case "chart": await _market.AddChartAsync(page, about); break;
                 case "statement": await _market.AddStatementAsync(page, about); break;

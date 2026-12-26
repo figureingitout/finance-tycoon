@@ -59,11 +59,6 @@ namespace Tycoon.Service
                 case CompanyNewsKind.Results:
                     if (news.Size > -Fix.Ratio(2, 100) && news.Size < Fix.Ratio(2, 100)) return name + " earns what analysts expected";
                     return name + " earns " + (Math.Abs(news.Size.ToDecimal()) * 100).ToString("0", CultureInfo.InvariantCulture) + "% " + (good ? "more" : "less") + " than expected";
-                case CompanyNewsKind.NewProduct: return name + (good ? " shows a promising product" : " drops a failed product");
-                case CompanyNewsKind.BigCustomer: return name + (good ? " wins a large customer" : " loses a large customer");
-                case CompanyNewsKind.CostsChange: return name + (good ? " finds ways to cut costs" : " warns of rising costs");
-                case CompanyNewsKind.CourtCase: return name + (good ? " wins an important court case" : " loses an important court case");
-                case CompanyNewsKind.NewBoss: return name + (good ? " names a popular new boss" : "'s boss quits without warning");
                 case CompanyNewsKind.Split: return name + " splits each share into " + news.Size.ToDecimal().ToString("0", CultureInfo.InvariantCulture);
                 case CompanyNewsKind.Dividend: return name + (good ? " raises" : " cuts") + " its dividend by " + (Math.Abs(news.Size.ToDecimal()) * 100).ToString("0", CultureInfo.InvariantCulture) + "%";
                 case CompanyNewsKind.CrazeBegan: return "Everyone is talking about " + name + ". The price jumps";
