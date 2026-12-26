@@ -153,6 +153,7 @@ namespace Tycoon.Sim.World
             else if (weekday && Hour == GameClock.MarketCloseHour)
             {
                 Exchange.Close();
+                _index.Refresh(Exchange.Listings);
                 Broker.EndDay();
                 CloseContracts();
                 CloseAssets();

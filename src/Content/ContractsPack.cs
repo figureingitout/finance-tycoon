@@ -86,7 +86,7 @@ namespace Tycoon.Content
                     file.Problem("countries", "hold a country that lives from a good without a future: " + country.Name);
             }
             file.RejectUnknownFields();
-            ReadForecasts(files, forecasts, all, goods, problems);
+            ReadForecasts(files, forecasts, all, goods, assets, problems);
             return all;
         }
 
@@ -130,7 +130,7 @@ namespace Tycoon.Content
         private static int IndexOf(GoodsSettings? goods, string id) => goods == null ? -1 : goods.Goods.FindIndex(good => good.Id == id);
 
         /// <summary>The weights that "tycoon forecasts" writes.</summary>
-        private static void ReadForecasts(IPackFiles files, string name, ContractsSettings all, GoodsSettings? goods, List<PackProblem> problems)
+        private static void ReadForecasts(IPackFiles files, string name, ContractsSettings all, GoodsSettings? goods, AssetsSettings? assets, List<PackProblem> problems)
         {
             FieldReader? file = FieldReader.Open(files, name, problems);
             if (file == null) return;
@@ -146,6 +146,21 @@ namespace Tycoon.Content
                     if (good == null) continue;
                     foreach (int days in ForecastTables.GoodDays) tables.Goods[contract.Of].Add(good.Rates("days_" + days, ForecastTables.GoodFacts, -100m, 100m));
                     good.RejectUnknownFields();
+                }
+                section.RejectUnknownFields();
+            }
+            section = file.Section("shares");
+            if (section != null)
+            {
+                foreach (ContractSettings contract in all.Contracts)
+                {
+                    var hours = new List<List<Fix>>();
+                    tables.Shares.Add(hours);
+                    if (contract.Kind != ContractKind.Market && !(contract.Kind == ContractKind.Fund && assets != null && assets.Funds.Exists(fund => fund.Id == contract.FundId && fund.Kind == FundKind.Shares))) continue;
+                    FieldReader? shares = section.Section(contract.Id);
+                    if (shares == null) continue;
+                    for (int hour = GameClock.MarketOpenHour; hour <= GameClock.MarketCloseHour; hour++) hours.Add(shares.Rates("hour_" + hour, ForecastTables.ShareFacts, -100m, 100m));
+                    shares.RejectUnknownFields();
                 }
                 section.RejectUnknownFields();
             }

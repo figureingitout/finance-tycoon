@@ -176,19 +176,22 @@ public class ContractTests
         long most = Broker.BuyingPower(Mine, At("mirra")).Cents * 95 / 100 / Broker.ValueOf(At("mirra"), 1).Cents;
         Assert.True(Trade(TradeSide.Buy, "mirra", most).Accepted);
         var seen = new HashSet<MarginState>();
-        for (int day = 0; day < 1_500 && Mine.Contracts.Count > 0; day++)
+        bool forced = false;
+        for (int hour = 0; hour < 24 * 365 * 3 && !forced; hour++)
         {
+            long before = Held("mirra");
             _world.Tick();
             seen.Add(Mine.State);
+            forced = Held("mirra") < before;
             if (Mine.State == MarginState.Fine && _world.Exchange.IsOpen && _world.Hour == 12)
             {
                 // Always as much as the broker allows, so that some fall comes too soon.
                 long more = Broker.BuyingPower(Mine, At("mirra")).Cents * 95 / 100 / Broker.ValueOf(At("mirra"), 1).Cents;
                 if (more > 0) Trade(TradeSide.Buy, "mirra", more);
             }
-            if (seen.Contains(MarginState.Selling) && Mine.State == MarginState.Fine) break;
         }
-        Assert.Contains(MarginState.Selling, seen);
+        Assert.True(forced);
+        Assert.Contains(MarginState.Called, seen);
         Assert.Equal(Money.Zero, _world.LedgerSum());
         Assert.True(Broker.Backing(Mine) >= Broker.MustBack(Mine));
     }
@@ -251,8 +254,8 @@ public class ContractTests
     [Fact]
     public void A_pack_with_mistakes_says_where()
     {
-        Says(new TestPack().Replace("contracts.json", "\"country\": \"merovane\"", "\"country\": \"nowhere\""), "nowhere");
-        Says(new TestPack().Replace("contracts.json", "\"good\": \"crude_oil\"", "\"good\": \"moon_dust\""), "moon_dust");
+        Says(new TestPack().Replace("contracts.json", "\"country\": \"merovane\"", "\"country\": \"nowhere\""), "is not one of the countries");
+        Says(new TestPack().Replace("contracts.json", "\"good\": \"crude_oil\"", "\"good\": \"moon_dust\""), "is not one of the goods");
         static void Says(TestPack files, string word) => Assert.Contains(word, Assert.ThrowsAny<Exception>(() => EraPack.Load(files)).Message);
     }
 }

@@ -191,7 +191,8 @@ public class TradingTests
             world.Submit(world.CentralBank, i + 1, command);
         }
         CheckEverything(world);
-        Assert.All(world.Exchange.Listings, l => Assert.InRange(l.Last, Exchange.Tick, 15_000_000 * 2));
+        // Dear shares split. Futures and currencies never do.
+        Assert.All(world.Exchange.Listings, l => Assert.InRange(l.Last, Exchange.Tick, l.Terms == null ? 15_000_000 * 2 : Exchange.HighestPrice / 2));
         Assert.True(world.Index.Value > 0);
     }
 

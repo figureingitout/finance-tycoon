@@ -52,6 +52,12 @@ The rules are design choices that follow how launches and offers usually work, m
 
 Routes between the made-up regions, their days and prices, how often they are blocked, and what storage costs are design choices. They follow what is widely known about freight: road is fast and dear, sea is slow and cheap, rail lies in between, and fuel is about a third of the price. Weights in `goods.json` are rounded from common physical figures, such as about 2.2 kilograms for a brick or 136 kilograms for a barrel of crude oil. How much of a good spoils in a year, and which goods only move through pipes and wires, are design choices too.
 
+## Futures and currencies, in `contracts.json` and `forecasts.json`
+
+The eight countries and their currencies are made up. Their interest rates, inflation, trade and price swings are design choices that cover the usual kinds: large and steady, low interest, living from goods, and high interest with crashes. Contract sizes are small, so that a new player can trade one. Deposits, end dates in the third month of each quarter, daily settling in cash, the limit on one player's position and the 60/40 tax split follow how US futures usually work, much simplified. The starting price of gold is a round number.
+
+`forecasts.json` is never edited by hand. `tycoon forecasts` plays 800 years of games and works out what public facts say about later prices and interest rates, so that futures cost what an informed trader would pay. Run it again after changes to goods, freight, shares or the economy, and then `tycoon futures`, which checks that simple trading tricks are not free money. The `swing` values in `contracts.json` were measured in the same games.
+
 ## Goods, in `goods.json`
 
 The forty goods, their recipes, four regions, starting prices, yearly sales, stores, price swings and freight costs are design choices. Prices and sales were chosen by judgment to look believable for a large modern economy, not copied from a price list. A good's group decides which trouble can hit it. Prices then move with supply, demand and the cost of the goods it is made from, and a foreign importer or buyer steps in when a region runs short or has too much.

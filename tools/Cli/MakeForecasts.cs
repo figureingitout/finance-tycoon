@@ -20,6 +20,7 @@ namespace Tycoon.Cli
     internal static class MakeForecasts
     {
         private const int Every = 3;
+        private const int Hours = GameClock.MarketCloseHour - GameClock.MarketOpenHour + 1;
 
         private sealed class Game
         {
@@ -27,6 +28,9 @@ namespace Tycoon.Cli
             public readonly List<double> BaseRates = new(), LongRates = new();
             public readonly List<int> Decisions = new();
             public readonly Dictionary<int, (List<double[]> Facts, List<double> Prices)> Goods = new();
+
+            /// <summary>By place among the contracts: facts and levels for every hour of trading, and the levels at the close.</summary>
+            public readonly SortedDictionary<int, (List<double[]> Facts, List<double> Levels, List<double> Closes)> Shares = new();
         }
 
         private sealed class Sums
@@ -117,6 +121,29 @@ namespace Tycoon.Cli
                 }
                 parts.Add("    \"" + id + "\": {\n  " + string.Join(",\n  ", lines) + "\n    }");
             }
+            text.Append(string.Join(",\n", parts)).Append("\n  },\n  \"shares\": {\n");
+            parts.Clear();
+            foreach (int c in games[0].Shares.Keys)
+            {
+                // How much the index rises on a normal day is what holders earn. Only the rest is a passing gap.
+                double rise = games.Average(game => (game.Shares[c].Closes[^1] - game.Shares[c].Closes[0]) / (game.Shares[c].Closes.Count - 1));
+                var lines = new List<string>();
+                for (int hour = 0; hour < Hours; hour++)
+                {
+                    int now = hour;
+                    double[] w = Fit(settings.Contracts[c].Id + " " + (GameClock.MarketOpenHour + hour), games, ForecastTables.ShareFacts, (game, add) =>
+                    {
+                        (List<double[]> facts, List<double> levels, List<double> closes) = game.Shares[c];
+                        for (int d = 0; d + 1 < closes.Count; d++)
+                        {
+                            double change = closes[d + 1] - levels[d * Hours + now] - rise;
+                            if (Math.Abs(change) < 0.1) add(facts[d * Hours + now], change);
+                        }
+                    }, out _);
+                    lines.Add(Line("hour_" + (GameClock.MarketOpenHour + hour), w));
+                }
+                parts.Add("    \"" + settings.Contracts[c].Id + "\": {\n  " + string.Join(",\n  ", lines) + "\n    }");
+            }
             text.Append(string.Join(",\n", parts)).Append("\n  },\n  \"base_rate\": {\n");
             parts.Clear();
             for (int n = 1; n <= ForecastTables.MostMeetings; n++)
@@ -175,9 +202,26 @@ namespace Tycoon.Cli
             var game = new Game();
             int[] goods = pack.Settings.Contracts!.Contracts.Where(c => c.Kind == ContractKind.Good).Select(c => c.Of).ToArray();
             foreach (int good in goods) game.Goods[good] = (new List<double[]>(), new List<double>());
+            List<ContractSettings> contracts = pack.Settings.Contracts.Contracts;
+            for (int c = 0; c < contracts.Count; c++)
+            {
+                if (pack.Settings.Contracts.Forecasts.Shares[c].Count > 0) game.Shares[c] = (new List<double[]>(), new List<double>(), new List<double>());
+            }
             for (int day = 0; day < years * 365; day++)
             {
-                for (int hour = 0; hour < 24; hour++) world.Tick();
+                for (int hour = 0; hour < 24; hour++)
+                {
+                    world.Tick();
+                    if (world.Today.IsWeekend || world.Hour < GameClock.MarketOpenHour || world.Hour > GameClock.MarketCloseHour) continue;
+                    foreach (int c in game.Shares.Keys)
+                    {
+                        (Fix value, Fix lately) = world.Contracts.ShareFacts!(contracts[c].FundId);
+                        double level = Math.Log(world.Contracts.Spot(contracts[c]));
+                        game.Shares[c].Facts.Add(new[] { 1, (double)value.ToDecimal(), (double)lately.ToDecimal() });
+                        game.Shares[c].Levels.Add(level);
+                        if (world.Hour == GameClock.MarketCloseHour) game.Shares[c].Closes.Add(level);
+                    }
+                }
                 foreach (GameEvent item in world.TakeEvents())
                 {
                     // Facts are written down before the next day's news, so a decision counts from the day it was made.

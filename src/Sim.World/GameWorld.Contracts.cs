@@ -31,9 +31,10 @@ namespace Tycoon.Sim.World
             var foreign = new ForeignEngine(settings, _macro, Rng.ForStream(Seed, "other countries"));
             _contracts = new ContractEngine(settings, _macro, Goods, Exchange, foreign, Rng.ForStream(Seed, "contracts"), Today)
             {
-                MarketLevel = () => _index.Value,
+                MarketLevel = () => _index.ValueNow(Exchange.Listings),
                 MoveOfFund = id => Assets.MoveOf(FundOf(id)),
                 PaidOutBy = PaidOutBy,
+                ShareFacts = ShareFacts,
                 LongRate = () => Assets.GovernmentYield(TenYears),
                 LongRateMood = () => Assets.YieldMood(TenYears),
             };
@@ -84,6 +85,26 @@ namespace Tycoon.Sim.World
             return worth <= 0 ? Fix.Zero : Fix.FromRaw((long)(paid / worth * Fix.Scale));
         }
 
+        /// <summary>What analysts think companies are worth, and what they traded at lately, compared with their last prices.</summary>
+        private (Fix Value, Fix Lately) ShareFacts(string fundId)
+        {
+            Fund? fund = fundId.Length == 0 ? null : FundOf(fundId);
+            decimal last = 0, value = 0, lately = 0;
+            for (int i = 0; i < (fund == null ? Companies.Companies.Count : fund.Members.Count); i++)
+            {
+                Company company = fund == null ? Companies.Companies[i] : Companies.At((int)fund.Members[i])!;
+                if (company.State != CompanyState.Listed) continue;
+                Listing listing = Exchange.Listings[company.Listing];
+                decimal shares = fund == null ? listing.Shares : fund.Amounts[i];
+                last += shares * listing.Last;
+                value += shares * company.Value;
+                lately += shares * listing.Steady;
+            }
+            return last <= 0 ? (Fix.Zero, Fix.Zero) : (Compared(value, last), Compared(lately, last));
+        }
+
+        private static Fix Compared(decimal one, decimal other) => FixMath.Ln(Fix.Max(Fix.Ratio(1, 10), Fix.FromRaw((long)(one / other * Fix.Scale))));
+
         // ---- The daily timetable ---------------------------------------------------------------------------
 
         private void ContractMorning()
@@ -105,7 +126,7 @@ namespace Tycoon.Sim.World
         private void OpenContractBooks()
         {
             if (_contracts == null) return;
-            _contracts.Update();
+            _contracts.Update(Hour);
             _contractTraders!.Trade(Hour);
             foreach (Contract contract in _contracts.Contracts) Exchange.OpenPart(contract.Listing, 1);
         }
@@ -113,7 +134,7 @@ namespace Tycoon.Sim.World
         private void TradeContracts()
         {
             if (_contracts == null) return;
-            _contracts.StepHour();
+            _contracts.StepHour(Hour);
             _contractTraders!.Trade(Hour);
         }
 
@@ -121,7 +142,7 @@ namespace Tycoon.Sim.World
         private void CloseContracts()
         {
             if (_contracts == null) return;
-            _contracts.Update();
+            _contracts.Update(Hour);
             foreach (Contract contract in _contracts.Contracts)
             {
                 if (!contract.HasEnd || contract.Ends > Today) continue;

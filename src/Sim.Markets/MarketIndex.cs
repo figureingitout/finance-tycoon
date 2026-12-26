@@ -56,14 +56,23 @@ namespace Tycoon.Sim.Markets
         /// <summary>A dividend left the price. The index counts prices only, as real ones do.</summary>
         public void Update(IReadOnlyList<Listing> listings, GameDate today, int hour, long volume)
         {
+            Value = ValueNow(listings);
+            Candles.Add(today, hour, Value, volume);
+        }
+
+        /// <summary>Counts trades made since the last update.</summary>
+        public void Refresh(IReadOnlyList<Listing> listings) => Value = ValueNow(listings);
+
+        /// <summary>The value at the very last trades, which may be newer than the last update.</summary>
+        public long ValueNow(IReadOnlyList<Listing> listings)
+        {
             decimal before = 0, now = 0;
             for (int i = 0; i < _shares.Count; i++)
             {
                 before += (decimal)_shares[i] * _prices[i];
                 now += (decimal)_shares[i] * listings[i].Last;
             }
-            if (before > 0) Value = Math.Max(1, (long)(AtClose * (now / before)));
-            Candles.Add(today, hour, Value, volume);
+            return before > 0 ? Math.Max(1, (long)(AtClose * (now / before))) : Value;
         }
 
         public void Sync(StateSync s)

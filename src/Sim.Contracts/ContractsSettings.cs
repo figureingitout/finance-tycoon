@@ -111,14 +111,22 @@ namespace Tycoon.Sim.Contracts
     /// <summary>Weights for what the public would forecast. Made with "tycoon forecasts", never by hand.</summary>
     public sealed class ForecastTables
     {
-        /// <summary>Facts about a good, in this order: 1, price, 5-day and 20-day change, store and its 5-day and 20-day change, price abroad, stopped makers, economy, price of inputs and its 20-day change.</summary>
-        public const int GoodFacts = 12;
+        /// <summary>Facts about a good, in this order: 1, price, store, price abroad, stopped makers, economy, price of inputs, and then how far the
+        /// price, the store and the inputs moved in each of these numbers of days. Deliveries come in turns, so one number of days is not enough.</summary>
+        public static readonly int[] PriceDays = { 2, 4, 7, 14, 20 }, StoreDays = { 1, 2, 7, 14 }, InputDays = { 2, 7, 20 };
+        public const int GoodFacts = 19;
         public static readonly int[] GoodDays = { 15, 45, 90, 180 };
 
-        /// <summary>Facts about interest rates: 1, base rate, the move expected next, where the rate is heading, expected inflation, economy.</summary>
-        public const int RateFacts = 6;
+        /// <summary>Facts about interest rates: 1, base rate, the move expected next, where the rate is heading, expected inflation, economy, growth, then how far the base rate, inflation and joblessness moved since the last figure and since three figures ago.</summary>
+        public const int RateFacts = 13;
         public const int MostMeetings = 9;
         public static readonly int[] LongRateDays = { 30, 90, 180 };
+
+        /// <summary>Facts about shares: 1, what analysts think they are worth and what they traded at lately, both compared with the last trades.</summary>
+        public const int ShareFacts = 3;
+
+        /// <summary>By contract, then hour of trading, then fact. Empty for contracts that are not about shares.</summary>
+        public readonly List<List<List<Fix>>> Shares = new List<List<List<Fix>>>();
 
         /// <summary>By good, then days ahead, then fact.</summary>
         public readonly List<List<List<Fix>>> Goods = new List<List<List<Fix>>>();

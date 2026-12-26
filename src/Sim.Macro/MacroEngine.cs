@@ -308,6 +308,19 @@ namespace Tycoon.Sim.Macro
             _published.Add(new PublishedFigure(kind, today, actual));
         }
 
+        /// <summary>A figure that was published some releases before the newest one, or the first one there was.</summary>
+        public Fix PublishedBefore(MacroNewsKind kind, int releases)
+        {
+            Fix found = Fix.Zero;
+            for (int i = _published.Count - 1; i >= 0; i--)
+            {
+                if (_published[i].Kind != kind) continue;
+                found = _published[i].Value;
+                if (releases-- == 0) break;
+            }
+            return found;
+        }
+
         /// <summary>The newest figure the public has seen. Screens and AI traders use this, never the hidden live value.</summary>
         public Fix LastPublished(MacroNewsKind kind)
         {

@@ -27,7 +27,8 @@ namespace Tycoon.Sim.Contracts
 
         private static readonly Fix RootWorkdays = Fix.FromRaw(16_124_515_497);
 
-        // Traders' moods: about a third of a normal day's move, half gone after two weeks.
+        // Traders' moods: about a third of a normal day's move, half gone after two weeks. All dates share one, or trading
+        // one date against another would be free money. Futures on shares and gold have none, as anyone can hold the real thing.
         private static readonly Fix MoodStays = Fix.Ratio(93, 100);
         private static readonly Fix MoodPerHour = Fix.Ratio(12, 100);
         private const int CalmDays = 20;
@@ -52,6 +53,9 @@ namespace Tycoon.Sim.Contracts
 
         /// <summary>The part of its price that a fund's companies, or all of them if the name is empty, will pay out in dividends until a day.</summary>
         public Func<string, GameDate, Fix>? PaidOutBy;
+
+        /// <summary>For a fund, or all companies if the name is empty: what analysts think its companies are worth and what they traded at lately, as natural logarithms of the part of their last prices.</summary>
+        public Func<string, (Fix Value, Fix Lately)>? ShareFacts;
 
         /// <summary>What the government pays to borrow for ten years, and how much of that is a mood that passes in a year.</summary>
         public Func<Fix>? LongRate;
@@ -82,6 +86,7 @@ namespace Tycoon.Sim.Contracts
         /// <summary>Lists everything. Call once the outside world is connected.</summary>
         public void List()
         {
+            _hour = GameClock.MarketCloseHour;
             foreach (Contract contract in _contracts)
             {
                 CountPayouts(contract);
@@ -173,18 +178,30 @@ namespace Tycoon.Sim.Contracts
         {
             Good good = _goods.Goods[index];
             GoodPast past = _past[index];
-            Fix price = Fix.FromRaw(past.Prices[past.Prices.Count - 1]), store = Fix.FromRaw(past.Stores[past.Stores.Count - 1]), stopped = Fix.Zero, inputs = Fix.Zero, inputsMoved = Fix.Zero;
+            Fix stopped = Fix.Zero, inputs = Fix.Zero;
             for (int r = 0; r < good.Markets.Count; r++) stopped += good.Markets[r].Trouble * good.Settings.MadeIn[r];
-            foreach (GoodShare input in good.Settings.Inputs)
-            {
-                List<long> prices = _past[input.Good].Prices;
-                inputs += input.Share * Fix.FromRaw(prices[prices.Count - 1]);
-                inputsMoved += input.Share * Change(prices, 20);
-            }
+            foreach (GoodShare input in good.Settings.Inputs) inputs += input.Share * Newest(_past[input.Good].Prices);
             Fix abroad = FixMath.Ln(Fix.Max(Fix.Ratio(1, 1000), Fix.Ratio(_goods.ImportPrice(index).Cents, good.Settings.Price.Cents) / _macro.PriceLevel));
-            return new[] { Fix.One, price, Change(past.Prices, 5), Change(past.Prices, 20), store, Change(past.Stores, 5), Change(past.Stores, 20), abroad, stopped, _macro.PublicGap, inputs, inputsMoved };
+            var facts = new Fix[ForecastTables.GoodFacts];
+            int at = 0;
+            facts[at++] = Fix.One;
+            facts[at++] = Newest(past.Prices);
+            facts[at++] = Newest(past.Stores);
+            facts[at++] = abroad;
+            facts[at++] = stopped;
+            facts[at++] = _macro.PublicGap;
+            facts[at++] = inputs;
+            foreach (int days in ForecastTables.PriceDays) facts[at++] = Change(past.Prices, days);
+            foreach (int days in ForecastTables.StoreDays) facts[at++] = Change(past.Stores, days);
+            foreach (int days in ForecastTables.InputDays)
+            {
+                foreach (GoodShare input in good.Settings.Inputs) facts[at] += input.Share * Change(_past[input.Good].Prices, days);
+                at++;
+            }
+            return facts;
         }
 
+        private static Fix Newest(List<long> past) => Fix.FromRaw(past[past.Count - 1]);
         private static Fix Change(List<long> past, int days) => Fix.FromRaw(past[past.Count - 1] - past[Math.Max(0, past.Count - 1 - days)]);
 
         private bool HasForecast(int index) => _settings.Forecasts.Goods[index].Count > 0;
@@ -195,7 +212,28 @@ namespace Tycoon.Sim.Contracts
             return Along(ForecastTables.GoodDays, days, i => Sum(tables[i], facts));
         }
 
-        public Fix[] RateFacts() => new[] { Fix.One, _macro.BaseRate, _macro.ExpectedMove, _macro.PublicTarget, _macro.PublicInflation, _macro.PublicGap };
+        public Fix[] RateFacts() => new[]
+        {
+            Fix.One, _macro.BaseRate, _macro.ExpectedMove, _macro.PublicTarget, _macro.PublicInflation, _macro.PublicGap, _macro.LastPublished(MacroNewsKind.Gdp),
+            Since(MacroNewsKind.RateDecision, 1), Since(MacroNewsKind.RateDecision, 3), Since(MacroNewsKind.Inflation, 1), Since(MacroNewsKind.Inflation, 3),
+            Since(MacroNewsKind.Jobs, 1), Since(MacroNewsKind.Jobs, 3),
+        };
+
+        private Fix Since(MacroNewsKind kind, int releases) => _macro.LastPublished(kind) - _macro.PublishedBefore(kind, releases);
+
+        /// <summary>
+        /// Shares drift a little above their worth during the day and fall back at the next opening. Everyone knows, so
+        /// the futures look through it. On the last day only the index itself counts.
+        /// </summary>
+        private Fix PassingGap(ContractSettings item, long days)
+        {
+            if (days <= 0) return Fix.Zero;
+            List<List<Fix>> hours = _settings.Forecasts.Shares[_settings.Contracts.IndexOf(item)];
+            if (hours.Count == 0) return Fix.Zero;
+            (Fix value, Fix lately) = ShareFacts!(item.FundId);
+            List<Fix> weights = hours[Math.Max(0, Math.Min(hours.Count - 1, _hour - GameClock.MarketOpenHour))];
+            return weights[0] + weights[1] * value + weights[2] * lately;
+        }
 
         /// <summary>Rate decisions still to come, up to and including the last day.</summary>
         private int DecisionsBefore(GameDate end)
@@ -211,6 +249,7 @@ namespace Tycoon.Sim.Contracts
         }
 
         private bool _decided;
+        private int _hour;
 
         /// <summary>What the contract should be worth on its last day, by everything the public knows.</summary>
         private long Worth(Contract contract)
@@ -237,7 +276,7 @@ namespace Tycoon.Sim.Contracts
                     Fix change = Along(ForecastTables.LongRateDays, days, i => Sum(_settings.Forecasts.LongRate[i], facts));
                     return FromRate(LongRate!() + change - LongRateMood!() * (Fix.One - FixMath.Exp(-Fix.Ratio(days, DaysInYear))));
                 default:
-                    return WideMath.MulDiv(spot, (Fix.One + _macro.BaseRate * Fix.Ratio(days, DaysInYear) - contract.PaidOut).Raw, Fix.Scale);
+                    return WideMath.MulDiv(spot, (Fix.One + PassingGap(item, days) + _macro.BaseRate * Fix.Ratio(days, DaysInYear) - contract.PaidOut).Raw, Fix.Scale);
             }
         }
 
@@ -335,18 +374,21 @@ namespace Tycoon.Sim.Contracts
         }
 
         /// <summary>One hour of trading. Currencies move by themselves, and traders' moods move the rest a little.</summary>
-        public void StepHour()
+        public void StepHour(int hour)
         {
             Foreign.StepHour();
             foreach (Contract contract in _contracts)
             {
-                if (contract.HasEnd) contract.Mood += _rng.NextNormal() * contract.Settings.Swing / RootWorkdays * MoodPerHour;
+                if (!contract.HasEnd || contract.Settings.Kind == ContractKind.Market || contract.Settings.Kind == ContractKind.Fund) continue;
+                if (contract.Slot == 0) contract.Mood += _rng.NextNormal() * contract.Settings.Swing / RootWorkdays * MoodPerHour;
+                else contract.Mood = _contracts[_contracts.IndexOf(contract) - 1].Mood;
             }
-            Update();
+            Update(hour);
         }
 
-        public void Update()
+        public void Update(int hour)
         {
+            _hour = hour;
             foreach (Contract contract in _contracts)
             {
                 contract.Value = Value(contract);
@@ -386,7 +428,6 @@ namespace Tycoon.Sim.Contracts
         public void Renew(Contract contract)
         {
             contract.Ends = EndOf(contract.Slot, contract.Settings.Months, contract.Ends.AddDays(1));
-            contract.Mood = Fix.Zero;
             CountPayouts(contract);
             contract.Value = Value(contract);
             contract.Quoted = Move(contract.Value, Pressure(contract));
@@ -410,6 +451,7 @@ namespace Tycoon.Sim.Contracts
             s.Group("random", _rng.Sync);
             _today = s.Value("today", _today);
             _decided = s.Value("decided", _decided);
+            _hour = s.Value("hour", _hour);
             s.Group("foreign", Foreign.Sync);
             int kinds = _atClose.Count;
             s.Packed("at_close", _atClose);
