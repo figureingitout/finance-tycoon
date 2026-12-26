@@ -83,7 +83,8 @@ namespace Tycoon.Screens
         public static string Whole(Fix value) => decimal.Truncate(value.ToDecimal()).ToString(Plain);
         public static string Number(long value) => value.ToString("N0", Plain);
         public static string Count(long number, string thing) => Number(number) + " " + thing + (number == 1 ? "" : "s");
-        public static string Units(long number, AssetKind kind) => Count(Math.Abs(number), kind == AssetKind.Bond ? "bond" : "share");
+        public static string Units(long number, AssetKind kind) => Count(Math.Abs(number), UnitName(kind));
+        public static string UnitName(AssetKind kind) => kind == AssetKind.Bond ? "bond" : kind == AssetKind.Future || kind == AssetKind.Currency ? "contract" : "share";
         public static string Chance(Fix share) => share < Fix.Ratio(1, 100) ? "Under 1%" : decimal.Truncate(share.ToDecimal() * 100).ToString(Plain) + "%";
 
         public static Tone ToneOf(Fix change) => change > Fix.Zero ? Tone.Up : change < Fix.Zero ? Tone.Down : Tone.Quiet;
@@ -115,11 +116,13 @@ namespace Tycoon.Screens
             }
         }
 
-        /// <summary>What a share, fund or bond is, in a few words.</summary>
+        /// <summary>What something on the exchange is, in a few words.</summary>
         public static string KindName(QuoteView quote)
         {
             if (quote.Kind == AssetKind.Share) return quote.State == CompanyState.Failing ? "Bankrupt" : quote.State == CompanyState.BeingBought ? "Being bought" : SectorName(quote.Sector);
             if (quote.Kind == AssetKind.Bond) return quote.Rating == 0 ? "Government" : "Rated " + RatingName(quote.Rating);
+            if (quote.Kind == AssetKind.Future) return "Until " + quote.Ends.Words;
+            if (quote.Kind == AssetKind.Currency) return "Per " + quote.PricedPer;
             if (quote.Multiple < 0) return "Daily, the other way";
             if (quote.Multiple > 1) return "Daily, " + quote.Multiple + " times the move";
             return quote.Fund == FundKind.Gold ? "Gold" : quote.Fund == FundKind.Shares ? quote.IsBroad ? "Index fund" : "Fund of shares" : "Fund of bonds";
@@ -148,12 +151,17 @@ namespace Tycoon.Screens
                 case TradeReason.NeedMoney: return "Needed the money";
                 case TradeReason.TryingItOut: return "Trying it out";
                 case TradeReason.FallingPrice: return "Price was falling";
+                case TradeReason.Interest: return "Interest";
+                case TradeReason.Protects: return "As protection";
                 default: return "No reason noted";
             }
         }
 
-        public static IReadOnlyList<TradeReason> ReasonsFor(TradeSide side)
+        public static IReadOnlyList<TradeReason> ReasonsFor(TradeSide side, AssetKind kind)
         {
+            bool contract = kind == AssetKind.Future || kind == AssetKind.Currency;
+            if (contract && side == TradeSide.Buy) return new[] { TradeReason.LooksCheap, TradeReason.PriceTrend, TradeReason.News, TradeReason.Interest, TradeReason.Protects, TradeReason.TryingItOut };
+            if (contract && side == TradeSide.Short) return new[] { TradeReason.FallingPrice, TradeReason.News, TradeReason.Interest, TradeReason.Protects, TradeReason.TryingItOut };
             switch (side)
             {
                 case TradeSide.Buy:

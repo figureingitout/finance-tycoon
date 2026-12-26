@@ -604,6 +604,81 @@
       "id": "owner_loan",
       "name": "Loan to the owner",
       "text": "A bank may lend to the person who owns it, with no limit on the amount. In return it must keep about four times as much capital behind it as behind a business loan.\nMoney you put into your banks while you owe them does not count as capital, up to what you owe. When you sell the bank, another lender takes over the loan. You still have to pay it."
+    },
+    {
+      "id": "future",
+      "name": "Future",
+      "text": "A deal about a later day. You agree on a price now, and on the last day the two are compared: if it costs more by then, whoever bought gains the difference, and whoever sold short pays it.\nNobody delivers anything here. Everything is settled in cash. Makers and buyers of goods use futures to be sure of a price, and others bet on where it goes.\nYou only put down a small deposit, so gains and losses are many times larger than with shares. You can lose more than you put in."
+    },
+    {
+      "id": "contract",
+      "name": "Contract",
+      "text": "The smallest amount of a future or a currency that you can trade. It covers a fixed amount, such as 100 barrels of oil."
+    },
+    {
+      "id": "deposit",
+      "name": "Deposit",
+      "text": "The part of the full value that must be your own money when you open a position. It is not a cost: it stays in your account, as a guarantee that you can pay your losses.\nThings that swing hard need a larger deposit. Also called initial margin."
+    },
+    {
+      "id": "must_keep",
+      "name": "What must stay",
+      "text": "The least of your own money that the broker accepts behind what you hold. If losses bring you below it, you get a margin call: add money, or the broker closes positions for you. Also called maintenance margin."
+    },
+    {
+      "id": "own_money",
+      "name": "Your own money",
+      "text": "What would be left for you if everything were closed now and every loan paid back. Without borrowing switched on, only the cash in your brokerage account stands behind futures and currencies, because your shares are paid for in full."
+    },
+    {
+      "id": "full_value",
+      "name": "Full value",
+      "text": "The price times everything the contracts cover. You gain and lose on this amount, not on your deposit. If you hold twenty times your own money, a move of 5% can take all of it."
+    },
+    {
+      "id": "liquidation_price",
+      "name": "Where the broker steps in",
+      "text": "The price at which too little of your own money is left, if nothing else you hold moves. You then get a margin call until the close of the next weekday. If the price goes much further, the broker closes positions at once.\nPrices can jump overnight, so it can end worse than the price shown. Also called the liquidation price."
+    },
+    {
+      "id": "daily_settling",
+      "name": "Paid every evening",
+      "text": "After every close the day's gain is paid into your cash, or the day's loss is taken out. That is why the gain on a future can already be in your account while you still hold it. Also called marking to market."
+    },
+    {
+      "id": "last_day",
+      "name": "Last day",
+      "text": "The day a future ends. It closes by itself at 17:00, at what the good, index or rate really costs then. For goods that is the average of the last five days.\nIf you want to go on, open the next one. Also called the expiry date."
+    },
+    {
+      "id": "spot_price",
+      "name": "Price today",
+      "text": "What it costs right now. The future's own price is what traders expect for its last day, so the two can differ. They meet on the last day."
+    },
+    {
+      "id": "rate_future",
+      "name": "Interest rate futures",
+      "text": "The price is 100 less the interest rate. At 96.25 traders expect 3.75%. If you think rates will fall further than that, buy. If you think they will rise, sell short.\nThe rate counts as it stands on the last day."
+    },
+    {
+      "id": "currency",
+      "name": "Currency",
+      "text": "The money of another country. The price is what it costs in dollars, so it rises when that money gets stronger.\nInterest rates, prices, trade and rate decisions move it. You trade it on a small deposit, and each day you earn or pay the difference in interest."
+    },
+    {
+      "id": "carry",
+      "name": "Interest on currencies",
+      "text": "If you own a currency, you earn the interest of that country and pay the interest of your own, less half a percent a year for the broker. Selling short turns it around.\nOwning money with high interest looks like easy income. It usually loses value over time, and in bad times it can fall very fast. Also called carry."
+    },
+    {
+      "id": "trade_balance",
+      "name": "Trade balance",
+      "text": "What a country sells abroad less what it buys, compared with everything it makes in a year. A country that sells more than it buys tends to have a stronger currency."
+    },
+    {
+      "id": "dearness",
+      "name": "Against the start",
+      "text": "How prices in that country, turned into dollars, have changed against prices at home since the game began. Money that became very dear tends to come down over the years, and the other way around. It can take a long time."
     }
   ]
 }

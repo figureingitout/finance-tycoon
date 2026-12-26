@@ -136,8 +136,9 @@ namespace Tycoon.Service
                 case 4: return new MoveBrokerageCash(Money.FromCents(choices.NextBelow(1_000_000)), true);
                 default:
                     // Few companies, so that positions are closed as well as opened.
-                    int listing = (int)choices.NextBelow(8);
-                    if (listing >= 5 && world.HasAssets) listing = world.Assets.Find(listing == 5 ? "growth_20_triple" : listing == 6 ? "big_30_fund" : "government_2_a");
+                    int listing = (int)choices.NextBelow(11);
+                    if (listing >= 8 && world.HasContracts) listing = world.Contracts.Find(listing == 8 ? "ryn" : listing == 9 ? "copper_ore_future_1" : "base_rate_future_2");
+                    else if (listing >= 5 && listing < 8 && world.HasAssets) listing = world.Assets.Find(listing == 5 ? "growth_20_triple" : listing == 6 ? "big_30_fund" : "government_2_a");
                     long price = world.Exchange.Listings[listing].Last / Exchange.Tick * (90 + choices.NextBelow(21)) / 100 * Exchange.Tick;
                     return new PlaceOrder(world.IdOf(listing), (TradeSide)(1 + choices.NextBelow(4)), (TradeType)(1 + choices.NextBelow(3)),
                         1 + choices.NextBelow(40), price, choices.NextBelow(2) == 0);

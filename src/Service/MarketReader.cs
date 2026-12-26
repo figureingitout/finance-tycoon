@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Tycoon.Sim.Assets;
 using Tycoon.Sim.Companies;
+using Tycoon.Sim.Contracts;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Goods;
 using Tycoon.Sim.Markets;
@@ -28,10 +29,11 @@ namespace Tycoon.Service
             return view;
         }
 
-        private static QuoteView Quote(GameWorld world, int index)
+        internal static QuoteView Quote(GameWorld world, int index)
         {
             Listing listing = world.Exchange.Listings[index];
             Company? issuer = world.Companies.At(index);
+            if (world.IsContract(index)) return ContractReader.Quote(world, world.Contracts.At(index)!);
             if (issuer == null) return AssetQuote(world, index, listing);
             CompanySettings company = issuer.Settings;
             return new QuoteView
@@ -43,9 +45,10 @@ namespace Tycoon.Service
             };
         }
 
-        public static AssetKind KindOf(GameWorld world, int listing) => world.Companies.At(listing) != null ? AssetKind.Share : world.Assets.FundAt(listing) != null ? AssetKind.Fund : AssetKind.Bond;
+        public static AssetKind KindOf(GameWorld world, int listing) => world.Companies.At(listing) != null ? AssetKind.Share : world.IsContract(listing) ? ContractReader.KindOf(world.Contracts.At(listing)!)
+            : world.Assets.FundAt(listing) != null ? AssetKind.Fund : AssetKind.Bond;
 
-        private static long Held(GameWorld world, int index) => world.PlayerBroker == null ? 0 : world.Broker.SharesOf(world.PlayerBroker, index);
+        internal static long Held(GameWorld world, int index) => world.PlayerBroker == null ? 0 : world.Broker.SharesOf(world.PlayerBroker, index);
 
         private static QuoteView AssetQuote(GameWorld world, int index, Listing listing)
         {
@@ -70,7 +73,7 @@ namespace Tycoon.Service
             return quote;
         }
 
-        private static Fix MonthChange(Listing listing)
+        internal static Fix MonthChange(Listing listing)
         {
             const int TradingDays = 21;
             System.Collections.Generic.IReadOnlyList<Candle> days = listing.Candles.Daily;
@@ -86,7 +89,14 @@ namespace Tycoon.Service
             Company? company = world.Companies.Find(id) ?? world.Companies.FindGone(id);
             if (company != null) return Company(world, company);
             int index = world.HasAssets ? world.Assets.Find(id) : -1;
-            return index < 0 ? null : Asset(world, index);
+            if (index >= 0) return Asset(world, index);
+            index = world.HasContracts ? world.Contracts.Find(id) : -1;
+            if (index < 0) return null;
+            Listing listing = world.Exchange.Listings[index];
+            Contract contract = world.Contracts.At(index)!;
+            var view = new CompanyView { Quote = Quote(world, index), Business = contract.Settings.About, VolumeToday = listing.VolumeToday, NormalVolume = listing.NormalVolume, Contract = ContractReader.Read(world, contract) };
+            AddTrading(world, index, listing, view);
+            return view;
         }
 
         private static CompanyView Company(GameWorld world, Company company)
@@ -199,8 +209,11 @@ namespace Tycoon.Service
         /// <summary>What everything on the exchange has in common.</summary>
         private static void AddTrading(GameWorld world, int index, Listing listing, CompanyView view)
         {
-            view.SharesToBorrow = world.Broker.SharesToBorrow(index);
-            view.BorrowFee = world.Broker.BorrowFee(index);
+            if (!world.IsContract(index))
+            {
+                view.SharesToBorrow = world.Broker.SharesToBorrow(index);
+                view.BorrowFee = world.Broker.BorrowFee(index);
+            }
             view.OwnMoney = world.Broker.OwnMoneyFor(index);
             if (world.PlayerBroker != null) view.BuyingPower = world.Broker.BuyingPower(world.PlayerBroker, index);
             view.Candles = listing.Candles;
@@ -240,7 +253,11 @@ namespace Tycoon.Service
             view.SetAside = account.SetAside;
             view.Margin = account.Margin;
             view.LoanRate = Broker.LoanRate(account, world.Macro.BaseRate);
-            view.MustKeep = broker.MustKeep(account);
+            view.Backing = broker.Backing(account);
+            view.MustKeep = broker.MustBack(account);
+            view.ContractValue = broker.ContractValue(account);
+            view.ContractDeposit = broker.ContractDeposit(account, false);
+            view.Unsettled = broker.Unsettled(account);
             view.State = account.State;
             view.Deadline = account.Deadline;
             view.GainsTaken = account.GainsTaken;
@@ -251,6 +268,11 @@ namespace Tycoon.Service
             {
                 long shares = broker.SharesOf(account, i);
                 if (shares == 0) continue;
+                if (world.IsContract(i))
+                {
+                    view.Positions.Add(ContractReader.Position(world, account, i, shares));
+                    continue;
+                }
                 long price = world.Exchange.Listings[i].Last;
                 var position = new PositionView { Quote = Quote(world, i), Shares = shares, Value = Exchange.Cost(price, Math.Abs(shares)) };
                 foreach (Lot lot in account.Lots)

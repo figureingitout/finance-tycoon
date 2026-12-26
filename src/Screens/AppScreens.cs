@@ -68,6 +68,7 @@ namespace Tycoon.Screens
         private readonly StartScreens _start;
         private readonly MarketScreens _market;
         private readonly GoodsScreens _goods;
+        private readonly ContractScreens _contracts;
         private readonly FirmScreens _firms;
         private readonly FreightScreens _freight;
         private readonly DealScreens _deals;
@@ -97,7 +98,8 @@ namespace Tycoon.Screens
             _firms = new FirmScreens(_kit);
             _freight = new FreightScreens(_kit);
             _deals = new DealScreens(_kit);
-            _market = new MarketScreens(_kit, _goods, _deals);
+            _contracts = new ContractScreens(_kit);
+            _market = new MarketScreens(_kit, _goods, _deals, _contracts);
             _sheets = new SheetScreens(_kit);
             _orders = new OrderScreens(_kit);
             _portfolio = new PortfolioScreens(_kit);
@@ -237,6 +239,7 @@ namespace Tycoon.Screens
                 case "firmsheet": await _firms.AddSheetAsync(page, about, _sheets); break;
                 case "book": await _market.AddBookAsync(page, about); break;
                 case "economy": await _market.AddEconomyAsync(page); break;
+                case "countries": await _contracts.AddCountriesAsync(page); break;
                 case "reserve": await _reserve.AddReserveAsync(page); break;
                 case "cases": await _reserve.AddCasesAsync(page); break;
                 case "case": await _reserve.AddCaseAsync(page, about); break;

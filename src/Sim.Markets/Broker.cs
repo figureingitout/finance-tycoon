@@ -14,6 +14,18 @@ namespace Tycoon.Sim.Markets
         public const int MostOrders = 50;
         public const int HistoryKept = 500;
 
+        /// <summary>With less <see cref="Backing"/> than this the broker closes positions at once, without a call.</summary>
+        public Money ClosesBelow(BrokerAccount account)
+        {
+            Money total = ContractDeposit(account, false) * HopelessContracts;
+            if (!account.Margin) return total;
+            Positions(account, out Money held, out Money shorted);
+            return total + (held + shorted) * HopelessAt;
+        }
+
+        /// <summary>What one position adds to <see cref="ClosesBelow"/>, as a part of its value.</summary>
+        public Fix CloseAtFor(int listing) => TermsOf(listing) is ContractTerms terms ? terms.ToKeep * HopelessContracts : HopelessAt;
+
         /// <summary>The share of a new position that must be the player's own money.</summary>
         public static readonly Fix ToOpen = Fix.Ratio(50, 100);
 
@@ -104,7 +116,7 @@ namespace Tycoon.Sim.Markets
             return total;
         }
 
-        private Money UnsettledOf(BrokerAccount account, ContractPosition item) => ValueOf(item.Listing, SharesOf(account, item.Listing)) - item.Carried;
+        public Money UnsettledOf(BrokerAccount account, ContractPosition item) => ValueOf(item.Listing, SharesOf(account, item.Listing)) - item.Carried;
 
         /// <summary>The full value of everything traded on a deposit, whichever way the bet goes.</summary>
         public Money ContractValue(BrokerAccount account)
@@ -674,8 +686,8 @@ namespace Tycoon.Sim.Markets
 
         private void CheckMargin(BrokerAccount account)
         {
-            Positions(account, out Money held, out Money shorted);
-            Money hopeless = (account.Margin ? (held + shorted) * HopelessAt : Money.Zero) + ContractDeposit(account, false) * HopelessContracts;
+            Positions(account, out _, out Money shorted);
+            Money hopeless = ClosesBelow(account);
             if (account.Loan <= Money.Zero && shorted <= Money.Zero && account.Contracts.Count == 0)
             {
                 if (account.State == MarginState.Called) Events.Add(new BrokerEvent(account, BrokerEventKind.CallMet, -1, Money.Zero));

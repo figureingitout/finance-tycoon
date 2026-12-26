@@ -109,8 +109,8 @@ namespace Tycoon.Screens
             }
             page.Title = Words.Did(entry.Side) + " " + entry.Company;
             page.Subtitle = entry.Date.Words;
-            page.Add("facts", new FiguresItem().Add(entry.Kind == AssetKind.Bond ? "Bonds" : "Shares", Words.Number(entry.Shares)).Add("Price", Words.Price(entry.Price)).Add("Total", Words.Money(entry.Value))
-                .Add("Price since then", Words.Move(entry.PriceSince), null, Words.ToneOf(entry.PriceSince)));
+            page.Add("facts", new FiguresItem().Add(entry.Kind == AssetKind.Bond ? "Bonds" : entry.Kind == AssetKind.Share || entry.Kind == AssetKind.Fund ? "Shares" : "Contracts", Words.Number(entry.Shares)).Add("Price", Words.Price(entry.Price)).Add("Total", Words.Money(entry.Value))
+                .Add("Price since then", entry.HasEnded ? "It has ended" : Words.Move(entry.PriceSince), null, Words.ToneOf(entry.PriceSince)));
             if (entry.HasResult)
             {
                 if (_kit.Settings.CountOf("help review") == 0) _kit.Settings.Count("help review");
@@ -120,7 +120,7 @@ namespace Tycoon.Screens
 
             page.Heading("Why did you do it?");
             var reasons = page.Add("reasons", new ChipsItem());
-            foreach (TradeReason reason in Words.ReasonsFor(entry.Side))
+            foreach (TradeReason reason in Words.ReasonsFor(entry.Side, entry.Kind))
             {
                 TradeReason target = entry.Reason == reason ? TradeReason.None : reason;
                 var chip = new PageButton(Words.ReasonName(reason), "Reason: " + Words.ReasonName(reason), () => SaveAsync(id, target, "")) { Selected = entry.Reason == reason };
@@ -128,7 +128,7 @@ namespace Tycoon.Screens
             }
             page.Add("note", new FieldItem { Hint = "A note to yourself", Value = _note, MostLetters = 300, Typed = text => _note = text });
             page.Actions("save", new PageButton("Save note", "Save the note", () => SaveAsync(id, entry.Reason, _note.Trim().Length > 0 ? "Your note is saved." : "The note is empty."), ButtonStyle.Main),
-                _kit.Go("Open company", "Open " + entry.Company, "company:" + entry.CompanyId));
+                _kit.Go(entry.Kind == AssetKind.Share ? "Open company" : "Open it", "Open " + entry.Company, "company:" + entry.CompanyId));
         }
 
         private async Task<string> SaveAsync(string id, TradeReason reason, string done)
@@ -146,6 +146,7 @@ namespace Tycoon.Screens
             if (entry.HasMarket) figures.Add("All companies", Words.Move(entry.Market), _kit.Term("index"), Words.ToneOf(entry.Market));
             figures.Add("Held for", entry.DaysHeld == 0 ? "Under a day" : Words.Count(entry.DaysHeld, "day"));
             page.Text("review-words", Review(entry), Tone.Normal);
+            if (entry.Kind == AssetKind.Future || entry.Kind == AssetKind.Currency) page.Text("full", "The result is compared with the full value. Compared with the deposit it was many times larger.");
             if (entry.OpenedFor != TradeReason.None || entry.OpenedNote.Length > 0)
                 page.Text("opened", "When you opened it you noted: " + (entry.OpenedFor == TradeReason.None ? "" : Words.ReasonName(entry.OpenedFor) + ". ") + entry.OpenedNote);
         }

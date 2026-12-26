@@ -150,14 +150,24 @@ namespace Tycoon.Sim.World
         private void AnnounceForeign()
         {
             foreach (ForeignNews item in _foreignNews)
-                _events.Add(new GameEvent(_clock.Tick, Today, GameEventKind.ForeignNews, default, -1, ForeignText(item)));
+                _events.Add(new GameEvent(_clock.Tick, Today, GameEventKind.ForeignNews, default, -1, ForeignText(item), default,
+                    new CompanyNews(Contracts.Contracts[CurrencyOf(item.Country)].Listing, default, item.Size)));
             _foreignNews.Clear();
+        }
+
+        private int CurrencyOf(int country)
+        {
+            for (int i = 0; ; i++)
+            {
+                Contract contract = Contracts.Contracts[i];
+                if (contract.Settings.Kind == ContractKind.Currency && contract.Settings.Of == country) return i;
+            }
         }
 
         private string ForeignText(ForeignNews item)
         {
             CountrySettings country = Contracts.Foreign.Countries[item.Country].Settings;
-            ContractSettings money = Contracts.Settings.Contracts.Find(other => other.Kind == ContractKind.Currency && other.Of == item.Country)!;
+            ContractSettings money = Contracts.Contracts[CurrencyOf(item.Country)].Settings;
             switch (item.Kind)
             {
                 case ForeignNewsKind.RateUp: return country.Name + "'s Central Bank raises its rate to " + Percent(item.Size);

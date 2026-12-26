@@ -228,10 +228,18 @@ namespace Tycoon.Sim.World
             _companyNews.Clear();
         }
 
-        /// <summary>The name of a company, fund or bond by its place on the exchange.</summary>
+        /// <summary>The name of anything by its place on the exchange.</summary>
         public string NameOf(int listing) => Companies.At(listing)?.Settings.Name ?? (_contracts?.At(listing) is Contract contract ? _contracts.NameOf(contract) : _assets!.NameOf(listing)!);
 
-        /// <summary>The ID that orders use for a company, fund or bond.</summary>
+        /// <summary>The place on the exchange of anything that can be ordered, or -1.</summary>
+        public int FindListing(string id)
+        {
+            int listing = Companies.Find(id)?.Listing ?? -1;
+            if (listing < 0 && _assets != null) listing = _assets.Find(id);
+            return listing < 0 && _contracts != null ? _contracts.Find(id) : listing;
+        }
+
+        /// <summary>The ID that orders use for anything on the exchange.</summary>
         public string IdOf(int listing) => Companies.At(listing)?.Settings.Id ?? _contracts?.At(listing)?.Id ?? _assets!.IdOf(listing)!;
 
         /// <summary>Turns what the broker did into tax records, debts and messages.</summary>
@@ -364,9 +372,7 @@ namespace Tycoon.Sim.World
         private CommandCode ApplyOrder(Person person, PlaceOrder command, out string message)
         {
             if (!FindAccount(person, out BrokerAccount account, out message)) return CommandCode.NotAvailable;
-            int listing = Companies.Find(command.Company)?.Listing ?? -1;
-            if (listing < 0 && _assets != null) listing = _assets.Find(command.Company);
-            if (listing < 0 && _contracts != null) listing = _contracts.Find(command.Company);
+            int listing = FindListing(command.Company);
             if (listing < 0)
             {
                 message = "That is not listed.";

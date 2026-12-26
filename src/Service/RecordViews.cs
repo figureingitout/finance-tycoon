@@ -121,6 +121,10 @@ namespace Tycoon.Service
         NeedMoney = 9,
         TryingItOut = 10,
         FallingPrice = 11,
+
+        /// <summary>To own a currency for its high interest, and to make up for a loss somewhere else.</summary>
+        Interest = 12,
+        Protects = 13,
     }
 
     /// <summary>One trade with its note. Trades that closed something also have a result.</summary>
@@ -144,6 +148,9 @@ namespace Tycoon.Service
 
         /// <summary>What the price has done from this trade until now.</summary>
         public Fix PriceSince;
+
+        /// <summary>True for a future that has reached its last day since.</summary>
+        public bool HasEnded;
 
         /// <summary>True if it closed shares whose purchase is still on record. The fields below are only set then.</summary>
         public bool HasResult;

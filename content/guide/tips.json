@@ -113,6 +113,12 @@
       "screen": "banks",
       "title": "Before you open a bank",
       "text": "Buying a small one that already runs is often easier than starting from nothing. Look at its capital first, then at its losses."
+    },
+    {
+      "id": "expected",
+      "screen": "countries",
+      "title": "High interest is not free",
+      "text": "A country that pays 15% does so because its money keeps losing value. Look at its prices too."
     }
   ]
 }

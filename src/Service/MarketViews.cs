@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Tycoon.Sim.Assets;
 using Tycoon.Sim.Companies;
+using Tycoon.Sim.Contracts;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.World;
@@ -12,9 +13,13 @@ namespace Tycoon.Service
         Share = 0,
         Fund = 1,
         Bond = 2,
+
+        /// <summary>A bet on what something costs on a day to come, on a deposit.</summary>
+        Future = 3,
+        Currency = 4,
     }
 
-    /// <summary>One line in the list of shares, funds and bonds. Prices are in ten-thousandths of a dollar.</summary>
+    /// <summary>One line in the list of everything on the exchange. Prices are in ten-thousandths of a dollar.</summary>
     public sealed class QuoteView
     {
         public string Id = "";
@@ -32,12 +37,23 @@ namespace Tycoon.Service
         /// <summary>True for a fund of every company or of the largest ones, whatever they do.</summary>
         public bool IsBroad;
 
-        /// <summary>Only for bonds. The rating is of the company that owes the money, or 0 for the government.</summary>
+        /// <summary>Only for futures and currencies: what it is about, and how many times the price one contract is worth. Everything else counts once.</summary>
+        public ContractKind Contract;
+        public int Size = 1;
+
+        /// <summary>What the price is for, such as "barrel" or "100 florins".</summary>
+        public string PricedPer = "";
+
+        /// <summary>The good, share fund or country it is about, or empty.</summary>
+        public string Subject = "";
+        public bool IsContract => Kind == AssetKind.Future || Kind == AssetKind.Currency;
+
+        /// <summary>For bonds and futures: the last day. For bonds the rating is of the company that owes the money, or 0 for the government.</summary>
         public GameDate Ends;
         public Fix Interest;
         public CreditRating Rating;
 
-        /// <summary>For bonds and bond funds: what a buyer earns a year. Zero for everything else.</summary>
+        /// <summary>For bonds and bond funds: what a buyer earns a year. For currencies: the interest there less the interest here. Zero for everything else.</summary>
         public Fix Yield;
         public long Price;
         public long PreviousClose;
@@ -57,11 +73,14 @@ namespace Tycoon.Service
         /// <summary>For companies: whether the shares trade as usual.</summary>
         public CompanyState State;
 
-        /// <summary>The price of the whole company, or of all units of a fund or bond.</summary>
+        /// <summary>The price of the whole company, or of all units of a fund or bond. For contracts: what changes hands on a normal day.</summary>
         public Money Worth;
 
         /// <summary>The player's shares, below zero if sold short.</summary>
         public long Held;
+
+        /// <summary>What a number of these is worth at a price.</summary>
+        public Money Cost(long price, long number) => Exchange.Cost(price, checked(number * Size));
 
         public Fix Change => PreviousClose <= 0 ? Fix.Zero : Fix.Ratio(Price - PreviousClose, PreviousClose);
     }
@@ -171,6 +190,9 @@ namespace Tycoon.Service
         /// <summary>Only for bonds.</summary>
         public BondView? Bond;
 
+        /// <summary>Only for futures and currencies.</summary>
+        public ContractView? Contract;
+
         /// <summary>For companies: how safe lenders think it is.</summary>
         public CreditRating Rating;
 
@@ -257,6 +279,11 @@ namespace Tycoon.Service
 
         /// <summary>The part of the gain that is on shares held for more than a year.</summary>
         public Money LongTermGain;
+
+        /// <summary>For futures and currencies: the deposit that must stay, interest so far, and the part of the gain not yet paid out in cash.</summary>
+        public Money Deposit;
+        public Money Interest;
+        public Money Unsettled;
     }
 
     public sealed class OrderView
@@ -297,8 +324,14 @@ namespace Tycoon.Service
         public bool Margin;
         public Fix LoanRate;
 
-        /// <summary>The least equity the broker accepts.</summary>
+        /// <summary>What stands behind loans, short sales and contracts, and the least of it the broker accepts.</summary>
+        public Money Backing;
         public Money MustKeep;
+
+        /// <summary>Futures and currencies: their full value, the deposits that must stay, and today's gain or loss until it is paid after the close.</summary>
+        public Money ContractValue;
+        public Money ContractDeposit;
+        public Money Unsettled;
         public MarginState State;
         public GameDate Deadline;
         public Money GainsTaken;
