@@ -137,6 +137,9 @@ namespace Tycoon.Sim.Banks
                 if (bank.Appetite < Fix.Ratio(70, 100)) plan.LowestBand = Math.Min(5, plan.LowestBand + 1);
             }
 
+            // The best managers buy no long bonds while rates are low, as those lose most when rates rise again.
+            if (bank.Skill > Fix.Ratio(70, 100) && _macro.Yield10Year < Fix.Ratio(35, 1000)) plan.BondYears = Math.Min(plan.BondYears, 2);
+
             // Too little to lend: pay savers more. Far more than people want to borrow: pay less.
             Fix step = Fix.Ratio(5, 10_000), bonds = Ratio(bank.Bonds, bank.Deposits);
             Fix extra = was.DepositExtra + (bonds < Fix.Ratio(12, 100) ? step : bonds > Fix.Ratio(35, 100) ? -step : Fix.Zero);
@@ -149,8 +152,11 @@ namespace Tycoon.Sim.Banks
             // Grow while there is capital for it and people know the bank.
             int more = Math.Min(Math.Max(1, bank.Branches * 2 / 100), bank.Size.MostBranches - bank.Branches);
             Money price = BranchPriceFor(bank.Size) * Fix.FromInt(more), start = price * Fix.Ratio(1, 5);
-            if (more > 0 && bank.Stage == BankStage.Sound && spare > goal * Fix.Ratio(12, 10) && bank.Known > Fix.Ratio(80, 100) && !_macro.InRecession && CashOf(bank) - ReservesNeeded(bank) > (price + start) * Fix.FromInt(2) && today >= bank.StoppedUntil)
+            if (more > 0 && bank.Stage == BankStage.Sound && spare > goal * Fix.Ratio(12, 10) && bank.Known > Fix.Ratio(80, 100) && !_macro.InRecession && (spare > goal * Fix.FromInt(4) ? Liquid(bank) : CashOf(bank)) - ReservesNeeded(bank) > (price + start) * Fix.FromInt(2) && today >= bank.StoppedUntil)
+            {
+                GetCash(bank, price + start);
                 Grow(bank, more, price, start);
+            }
             if (bank.Owner == null && !bank.IsListed) LendToFamily(bank, spare);
         }
 
@@ -180,6 +186,7 @@ namespace Tycoon.Sim.Banks
             Money interest = bank.OwnerLoans * (bank.OwnerRate * Twelfth), back = Money.FromCents(bank.OwnerLoans.Cents / 60);
             bank.OwnerLoans -= back;
             bank.Current.Interest += interest;
+            bank.Current.Aside += AboveUsual(interest, bank.OwnerRate);
             cashIn += interest + back;
         }
 

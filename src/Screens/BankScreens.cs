@@ -412,6 +412,7 @@ namespace Tycoon.Screens
             if (!sale) return;
 
             page.Heading("Your offer");
+            page.Text("worth", "A careful buyer would say it is worth about " + Words.Money(Round(quote.Worth)) + ". The family asks for more, as it does not have to sell.", Tone.Normal);
             if (bank.TalksFrom > bank.Today)
             {
                 page.Text("talks", "The owners will talk again on " + bank.TalksFrom.Words + ".", Tone.Normal);

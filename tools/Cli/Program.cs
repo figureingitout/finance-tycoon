@@ -60,6 +60,8 @@ const string Help = """
         Play whole games, stock market included, and check that each reaches its last day.
     tycoon banks <pack folder> [--seeds 200] [--years 50] [--seed 1]
         Follow every bank with nobody at the controls and check that few fail and money is never lost.
+    tycoon bankers <pack folder> [--seeds 200] [--years 10] [--seed 1]
+        Check that owning a bank pays for care, and that lending to yourself is no free money.
     tycoon speed <pack folder> [--seed 1] [--years 10]
         Time what a player waits for: a skipped quarter, saving, opening and the maps. Run it from the repository folder.
     tycoon render <pack folder> <output folder> [--seed 1] [--years 10]
@@ -100,8 +102,8 @@ static async Task<int> RunAsync(string[] args)
             throw new ArgumentException(args[i] + " needs a whole number from 1 to 1000000.");
         options[args[i++]] = value;
     }
-    int wanted = args[0] is "validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" ? 1 : 2;
-    if (args[0] is not ("validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "check-launches" or "preview-launches" or "sample-save" or "record" or "replay" or "render" or "screens") || places.Count != wanted)
+    int wanted = args[0] is "validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" ? 1 : 2;
+    if (args[0] is not ("validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "check-launches" or "preview-launches" or "sample-save" or "record" or "replay" or "render" or "screens") || places.Count != wanted)
         throw new ArgumentException(Help);
 
     var files = new FolderPackFiles(places[0]);
@@ -151,6 +153,8 @@ static async Task<int> RunAsync(string[] args)
             return MassWorlds.Run(pack, options["--seeds"], years, options["--seed"]);
         case "banks":
             return MassBanks.Run(pack, options["--seeds"], years, options["--seed"]);
+        case "bankers":
+            return MassBankers.Run(pack, options["--seeds"], years, options["--seed"]);
         case "speed":
             return await SpeedCheck.RunAsync(pack, GuideBook.Load(new FolderPackFiles("content/guide")), (ulong)options["--seed"], years);
         case "bosses":

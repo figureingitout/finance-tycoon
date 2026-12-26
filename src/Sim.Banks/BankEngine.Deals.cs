@@ -43,7 +43,8 @@ namespace Tycoon.Sim.Banks
 
         /// <summary>
         /// What a careful buyer would pay: half for what is left after all debts, with bonds at today's price, and half
-        /// for what the bank usually earns.
+        /// for what the bank usually earns. What its own owner pays above the base rate does not count: that is money going round in a circle.
+        /// Capital far beyond what the bank needs is worth little less than itself, as a buyer could take it out.
         /// </summary>
         public Money ValueOf(Bank bank)
         {
@@ -52,10 +53,19 @@ namespace Tycoon.Sim.Banks
             int count = Math.Min(8, bank.Reports.Count);
             if (count == 0) return own * Fix.Ratio(95, 100);
             Money earned = Money.Zero;
-            for (int i = bank.Reports.Count - count; i < bank.Reports.Count; i++) earned += bank.Reports[i].Profit;
+            for (int i = bank.Reports.Count - count; i < bank.Reports.Count; i++) earned += bank.Reports[i].Profit - bank.Reports[i].Aside * (Fix.One - _world.ProfitTax());
             earned = earned * Fix.Ratio(4, count);
             Fix years = Fix.FromInt(11) * Fix.Clamp(Fix.One - (_macro.Yield10Year - Fix.Ratio(4, 100)) * Fix.FromInt(4), Fix.Ratio(6, 10), Fix.Ratio(12, 10));
-            return Money.Min(Money.Max(own * Half + earned * (years * Half), own * Fix.Ratio(40, 100)), own * Fix.Ratio(5, 2));
+            Money spare = SpareOf(bank);
+            own -= spare;
+            return spare * Fix.Ratio(95, 100) + Money.Min(Money.Max(own * Half + earned * (years * Half), own * Fix.Ratio(40, 100)), own * Fix.Ratio(5, 2));
+        }
+
+        /// <summary>Capital that the bank would not need if its owner paid back what they borrowed from it.</summary>
+        private Money SpareOf(Bank bank)
+        {
+            Money risk = Money.Max(Weighted(bank) - bank.OwnerLoans * _settings.OwnerWeight, AssetsOf(bank) * LeastWeight);
+            return Money.Max(Money.Zero, CapitalOf(bank) - risk * (NeededBy(bank) + Fix.Ratio(4, 100)));
         }
 
         /// <summary>What the owner would get for a sale today.</summary>
@@ -421,8 +431,9 @@ namespace Tycoon.Sim.Banks
         {
             if (count < 1 || bank.Branches + count > bank.Size.MostBranches) return No("A " + bank.Size.Name.ToLowerInvariant() + " can have up to " + bank.Size.MostBranches + " branches.", out message, BankOutcome.OutOfRange);
             if (bank.Stage != BankStage.Sound) return No("The Central Bank does not allow new branches until there is enough capital.", out message);
-            Money price = BranchPriceFor(bank.Size) * Fix.FromInt(count), start = price * Fix.Ratio(1, 5), cash = CashOf(bank) - ReservesNeeded(bank);
+            Money price = BranchPriceFor(bank.Size) * Fix.FromInt(count), start = price * Fix.Ratio(1, 5), cash = Liquid(bank) - ReservesNeeded(bank);
             if (cash < price + start) return No(bank.Name + " needs " + (price + start - cash) + " more cash for that.", out message, BankOutcome.NotEnoughMoney);
+            GetCash(bank, price + start);
             Grow(bank, count, price, start);
             return No(bank.Name + " opened " + (count == 1 ? "a new branch" : count + " new branches") + ". People there must get to know it first.", out message, BankOutcome.Done);
         }
@@ -523,10 +534,17 @@ namespace Tycoon.Sim.Banks
         public string? WhyNoOwnerLoan(Bank bank) =>
             bank.Stage != BankStage.Sound ? "A bank with too little capital may not lend to its owner." : bank.Emergency > Money.Zero || OwedToBanks(bank) > Money.Zero ? "First the bank must pay back what it borrowed in a pinch." : null;
 
+        /// <summary>Sells bonds until there is this much cash above the reserves, if there are enough.</summary>
+        private void GetCash(Bank bank, Money amount)
+        {
+            Money spare = CashOf(bank) - ReservesNeeded(bank);
+            if (spare < amount) SellBonds(bank, amount - spare);
+        }
+
         /// <summary>The money leaves the bank. The caller has checked the amount and gives it to the person.</summary>
         public void LendToOwner(Bank bank, int account, Money amount, Fix rate, GameDate today)
         {
-            if (CashOf(bank) - ReservesNeeded(bank) < amount) SellBonds(bank, amount - (CashOf(bank) - ReservesNeeded(bank)));
+            GetCash(bank, amount);
             Give(bank, amount);
             bank.OwnerLoans += amount;
             OwnerLoans.Add(new OwnerLoan { Lender = bank.Number, Person = bank.Owner!.Value, Account = account, Left = amount, Booked = amount, Rate = rate, Began = today });
@@ -544,7 +562,11 @@ namespace Tycoon.Sim.Banks
             if (longOverdue) booked = booked * Fix.Ratio(9, 10);
             Take(bank, paid);
             Money gain = paid + booked - loan.Booked;
-            if (gain >= Money.Zero) bank.Current.Interest += gain;
+            if (gain >= Money.Zero)
+            {
+                bank.Current.Interest += gain;
+                bank.Current.Aside += AboveUsual(gain, loan.Rate);
+            }
             else bank.Current.Losses -= gain;
             bank.OwnerLoans += booked - loan.Booked;
             loan.Booked = booked;
@@ -569,6 +591,9 @@ namespace Tycoon.Sim.Banks
             foreach (OwnerLoan loan in OwnerLoans) if (loan.Lender == bank.Number) total += loan.Left;
             return total;
         }
+
+        /// <summary>The part of an owner's interest that the money would not earn if it were lent at the base rate.</summary>
+        private Money AboveUsual(Money interest, Fix rate) => rate <= _macro.BaseRate ? Money.Zero : interest * (Fix.One - _macro.BaseRate / rate);
 
         public BankOutcome Offer(Bank bank, Money lowest, out string message)
         {

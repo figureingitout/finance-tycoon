@@ -186,6 +186,7 @@ namespace Tycoon.Sim.Banks
                 _ledger.Transfer(bank.Account, _world.Government, now.Tax);
             }
             if (bank.Stage == BankStage.Sound && now.Profit > Money.Zero) PayOut(bank, now.Profit * PlanOf(bank).Payout, now);
+            now.Aside += SpareOf(bank) * (_macro.BaseRate * Fix.Ratio(1, 4));
             now.Year = end.Year;
             now.Quarter = end.Quarter;
             now.Cash = CashOf(bank);

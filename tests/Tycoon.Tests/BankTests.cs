@@ -305,6 +305,51 @@ public class BankTests
     }
 
     [Fact]
+    public void Borrowing_from_an_own_bank_does_not_make_it_worth_more_than_the_interest_paid()
+    {
+        Money[] After(bool borrow)
+        {
+            GameWorld world = World();
+            Bank bank = Bought(world);
+            Ok(world, new MoveBankMoney(bank.Number, Money.FromUnits(60_000_000), true));
+            Days(world, 1);
+            if (borrow) Ok(world, new BorrowFromBank(bank.Number, world.Banks.MostToOwner(bank) * Fix.Ratio(9, 10), 120));
+            Days(world, 700);
+            Money during = world.NetWorthOf(world.PlayerPerson);
+            if (borrow) Ok(world, new PayDebt(world.Banks.OwnerLoans.Single().Account, Money.FromUnits(2_000_000_000)));
+            Days(world, 1);
+            Assert.Empty(world.Banks.OwnerLoans);
+            return new[] { during, world.NetWorthOf(world.PlayerPerson), world.Banks.ValueOf(bank) };
+        }
+        Money[] quiet = After(false), circle = After(true);
+        Money little = quiet[2] * Fix.Ratio(5, 100);
+        Assert.True(circle[0] <= quiet[0] + little, circle[0] + " with the loan, " + quiet[0] + " without");
+        Assert.True(circle[1] <= quiet[1] + little, circle[1] + " after the loan, " + quiet[1] + " without");
+    }
+
+    [Fact]
+    public void Capital_that_a_bank_does_not_need_is_worth_nearly_what_it_is_and_no_more()
+    {
+        GameWorld world = World();
+        Bank bank = Bought(world);
+        Money before = world.Banks.ValueOf(bank), more = Money.FromUnits(300_000_000);
+        Ok(world, new MoveBankMoney(bank.Number, more, true));
+        Between(world.Banks.ValueOf(bank) - before, more * Fix.Ratio(85, 100), more * Fix.Ratio(95, 100));
+    }
+
+    [Fact]
+    public void New_branches_are_paid_with_bonds_when_there_is_too_little_cash()
+    {
+        GameWorld world = World();
+        Bank bank = Own(world);
+        Days(world, 40);
+        Money price = world.Banks.BranchPriceFor(bank.Size) * Fix.FromInt(5);
+        Assert.True(world.Banks.CashOf(bank) < price && bank.Bonds > price);
+        Ok(world, new ChangeBranches(bank.Number, 5));
+        Assert.Equal(6, bank.Branches);
+    }
+
+    [Fact]
     public void The_owner_pays_interest_to_the_bank_and_missed_payments_cost_it()
     {
         GameWorld world = World();

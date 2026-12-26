@@ -150,6 +150,9 @@ namespace Tycoon.Sim.Banks
     {
         public int Year, Quarter;
         public Money Interest, BondIncome, Fees;
+
+        /// <summary>Income that is no reason to pay more for the bank: what its own owner paid above the base rate, and what money beyond its needs earned.</summary>
+        public Money Aside;
         public Money PaidToSavers, OtherInterest, Losses, Costs, Insurance;
 
         /// <summary>Won or lost by selling bonds before they ended.</summary>
@@ -170,6 +173,7 @@ namespace Tycoon.Sim.Banks
             r.Year = s.Value("year", r.Year);
             r.Quarter = s.Value("quarter", r.Quarter);
             r.Interest = s.Value("interest", r.Interest);
+            r.Aside = s.Value("aside", r.Aside);
             r.BondIncome = s.Value("bond_income", r.BondIncome);
             r.Fees = s.Value("fees", r.Fees);
             r.PaidToSavers = s.Value("paid_to_savers", r.PaidToSavers);
