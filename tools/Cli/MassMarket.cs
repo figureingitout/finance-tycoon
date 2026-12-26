@@ -82,6 +82,15 @@ namespace Tycoon.Cli
 
             /// <summary>Has $20 billion, holds the triple fund, pushes up the shares inside it for a week, then sells all of it.</summary>
             PumpFund = 20,
+
+            /// <summary>Each month moves into the four companies that are closest to failing.</summary>
+            Weakest = 21,
+
+            /// <summary>Each month sells the four companies that are closest to failing short, with a third of its money.</summary>
+            ShortWeakest = 22,
+
+            /// <summary>Buys the shares of every company in bankruptcy court or under rescue, and holds them for four months.</summary>
+            Court = 23,
         }
 
         private sealed record Game(Trick Trick, double YearlyReturn, double Index, double IndexSwing, double WorstFall, double StockSwing, double Gap,
@@ -335,6 +344,24 @@ namespace Tycoon.Cli
                         {
                             GameDate pays = _world.Assets.FundAt(i) is { PaysOut: true } fund ? fund.NextPayout : _world.Assets.BondAt(i)?.NextPayment.NextWorkday() ?? default;
                             if (pays == tomorrow) Trade(i, TradeSide.Buy, SharesFor(i, Equity / 4.2));
+                        }
+                        break;
+                    case Trick.Weakest:
+                    case Trick.ShortWeakest:
+                        if (hour != 11 || _world.Today.Month == _month) break;
+                        _month = _world.Today.Month;
+                        CloseAll();
+                        Company[] weakest = _world.Companies.Companies.Where(c => c.State == CompanyState.Listed && !c.InCourt && c.Rating >= CreditRating.B)
+                            .OrderByDescending(c => c.Rating).ThenBy(c => c.Listing).Take(4).ToArray();
+                        foreach (Company c in weakest) Trade(c.Listing, _trick == Trick.Weakest ? TradeSide.Buy : TradeSide.Short, SharesFor(c.Listing, Equity * (_trick == Trick.Weakest ? 0.24 : 0.08)));
+                        break;
+                    case Trick.Court:
+                        if (hour != 11) break;
+                        CloseDue();
+                        foreach (Company c in _world.Companies.Companies)
+                        {
+                            if (c.State != CompanyState.Listed || !c.InCourt || !_world.IsListed(c.Listing) || _until.ContainsKey(c.Listing)) continue;
+                            if (Trade(c.Listing, TradeSide.Buy, SharesFor(c.Listing, Equity / 5))) _until[c.Listing] = _world.Today.DayNumber + 120;
                         }
                         break;
                     case Trick.BestYield:
