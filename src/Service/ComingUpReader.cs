@@ -85,7 +85,7 @@ namespace Tycoon.Service
         {
             foreach (Launch launch in world.Launches)
             {
-                if (launch.Bids.Exists(bid => bid.Actor == world.Player)) found.Add(new ComingUpView { Date = launch.Closes, Topic = NoticeTopic.Orders, Text = "Answer to your bid for " + launch.Settings.Name });
+                if (launch.Bids.Exists(bid => bid.Actor == world.Player)) found.Add(new ComingUpView { Date = launch.Closes, Topic = NoticeTopic.Orders, Text = "Answer to your order for " + launch.Settings.Name });
             }
             foreach (TakeoverOffer offer in world.Offers)
             {

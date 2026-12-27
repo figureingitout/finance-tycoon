@@ -21,6 +21,14 @@ namespace Tycoon.Sim.World
         Hard = 3,
     }
 
+    /// <summary>Unknown is only for people in games saved before the game kept this.</summary>
+    public enum Gender
+    {
+        Unknown = 0,
+        Man = 1,
+        Woman = 2,
+    }
+
     /// <summary>
     /// The choices made when a run begins. They are saved with the run and never change.
     /// </summary>
@@ -40,6 +48,9 @@ namespace Tycoon.Sim.World
         public int HoldDays;
 
         public string PlayerName = "Player";
+
+        /// <summary>Men date and marry women, and women men.</summary>
+        public Gender Gender = Gender.Man;
 
         /// <summary>Which background from the era pack. Empty means the first.</summary>
         public string Start = "";
@@ -65,6 +76,7 @@ namespace Tycoon.Sim.World
         /// <summary>Returns what is wrong with these choices, or null if they are fine.</summary>
         public string? Problem()
         {
+            if (Gender < Gender.Unknown || Gender > Gender.Woman) return "Choose man or woman.";
             if (PlayerName.Trim().Length == 0 || PlayerName.Length > LongestName) return "Choose a name of 1 to " + LongestName + " letters.";
             switch (Mode)
             {
@@ -95,6 +107,7 @@ namespace Tycoon.Sim.World
             Target = s.Value("target", Target);
             HoldDays = s.Value("hold_days", HoldDays);
             PlayerName = s.Value("player_name", PlayerName);
+            Gender = (Gender)s.Value("gender", (int)Gender);
             Start = s.Value("start", Start);
             StartingCash = s.Value("starting_cash", StartingCash);
             Surprises = s.Value("surprises", Surprises);

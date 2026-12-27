@@ -210,6 +210,9 @@ namespace Tycoon.Service
 
         public QuoteView Quote = new QuoteView();
 
+        /// <summary>The player's businesses that hold some of it, and how much.</summary>
+        public List<(int Firm, string Name, long Shares)> HeldByFirms { get; } = new List<(int Firm, string Name, long Shares)>();
+
         /// <summary>Only for funds.</summary>
         public FundView? Fund;
 

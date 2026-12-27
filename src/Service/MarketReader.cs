@@ -4,6 +4,7 @@ using Tycoon.Sim.Assets;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Contracts;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.Goods;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.World;
@@ -83,7 +84,25 @@ namespace Tycoon.Service
         }
 
         /// <summary>Returns null if no such company is listed.</summary>
-        public static CompanyView? Company(GameWorld world, string id)
+        public static CompanyView? Company(GameWorld world, string id, int firm)
+        {
+            CompanyView? view = Company(world, id);
+            if (view == null || !world.HasFirms) return view;
+            int listing = world.FindListing(id);
+            foreach (Firm mine in world.Firms.Firms)
+            {
+                if (mine.Owner != world.Player) continue;
+                BrokerAccount? account = world.Broker.AccountOf(mine.Actor);
+                long shares = account == null || listing < 0 ? 0 : world.Broker.SharesOf(account, listing);
+                if (shares > 0) view.HeldByFirms.Add((mine.Number, mine.Name, shares));
+                if (mine.Number != firm) continue;
+                view.Quote.Held = shares;
+                view.BuyingPower = world.Firms.CashOf(mine) + (account == null ? Money.Zero : world.Broker.FreeCash(account));
+            }
+            return view;
+        }
+
+        private static CompanyView? Company(GameWorld world, string id)
         {
             if (!world.HasMarket) return null;
             Company? company = world.Companies.Find(id) ?? world.Companies.FindGone(id);
@@ -237,10 +256,14 @@ namespace Tycoon.Service
             else levels.Add(new BookLevel(order.Price, order.Shares));
         }
 
-        public static PortfolioView Portfolio(GameWorld world)
+        /// <param name="number">One of the player's businesses, or 0 for the player.</param>
+        public static PortfolioView Portfolio(GameWorld world, int number = 0)
         {
-            var view = new PortfolioView { BankCash = world.GetAccount(world.PlayerCash).Balance };
-            BrokerAccount? account = world.PlayerBroker;
+            Firm? firm = number == 0 || !world.HasFirms ? null : world.Firms.Find(number);
+            if (firm != null && firm.Owner != world.Player) firm = null;
+            var view = new PortfolioView { BankCash = firm == null ? world.GetAccount(world.PlayerCash).Balance : world.Firms.CashOf(firm), HasAccount = firm != null && world.HasMarket };
+            if (number != 0 && firm == null) return new PortfolioView();
+            BrokerAccount? account = firm == null ? world.PlayerBroker : world.HasMarket ? world.Broker.AccountOf(firm.Actor) : null;
             if (account == null) return view;
             Broker broker = world.Broker;
             view.HasAccount = true;
@@ -275,7 +298,9 @@ namespace Tycoon.Service
                     continue;
                 }
                 long price = world.Exchange.Listings[i].Last;
-                var position = new PositionView { Quote = Quote(world, i), Shares = shares, Value = Exchange.Cost(price, Math.Abs(shares)) };
+                QuoteView quote = Quote(world, i);
+                quote.Held = shares;
+                var position = new PositionView { Quote = quote, Shares = shares, Value = Exchange.Cost(price, Math.Abs(shares)) };
                 foreach (Lot lot in account.Lots)
                 {
                     if (lot.Listing != i) continue;

@@ -1,5 +1,6 @@
 using System;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.Ledger;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Markets;
@@ -34,6 +35,14 @@ namespace Tycoon.Sim.World
         /// <summary>Everything in a trust at today's prices, less the tax it owes.</summary>
         public Money TrustWorth(Trust trust)
         {
+            Money total = TrustMoney(trust);
+            if (_firms != null) foreach (Firm firm in _firms.Firms) if (firm.Trust == trust.Actor.Value) total += _firms.ValueOf(firm);
+            return total;
+        }
+
+        /// <summary>The same without its businesses: what the trustee can invest or pay out.</summary>
+        public Money TrustMoney(Trust trust)
+        {
             Money total = _ledger.Get(trust.Cash).Balance + _ledger.Get(trust.TaxSavings).Balance;
             BrokerAccount? account = _broker?.AccountOf(trust.Actor);
             if (account != null) total += Broker.Equity(account);
@@ -53,7 +62,7 @@ namespace Tycoon.Sim.World
             foreach (Trust trust in family.Trusts)
             {
                 BrokerAccount? account = _broker?.AccountOf(trust.Actor);
-                Money worth = TrustWorth(trust);
+                Money worth = TrustMoney(trust);
                 trust.Promised = Money.Min(trust.Promised, worth);
                 Money keep = worth * TrustCash + Money.Max(Money.Zero, TrustTax(trust)) + trust.Promised;
                 if (account != null) MoveTrustCash(trust, account, keep);
@@ -195,13 +204,19 @@ namespace Tycoon.Sim.World
 
         private void Pass(Family family, Person person, Trust trust, Money amount, Money tax)
         {
+            _ledger.Transfer(person.Cash, trust.Cash, amount);
+            CountGift(family, person, trust, amount, tax);
+        }
+
+        /// <summary>Uses up the yearly amount and the exemption, and pays the gift tax.</summary>
+        private void CountGift(Family family, Person person, Trust trust, Money amount, Money tax)
+        {
             Money free = Money.Min(amount, AllowanceLeft(family)), exemption = _taxes.Rules.EstateExemption;
             Money used = Money.Min(amount - free, ExemptionLeft(family));
             if (used > Money.Zero && exemption > Money.Zero) family.ExemptionUsed = Fix.Min(Fix.FromInt(2), family.ExemptionUsed + Fix.Ratio(used.Cents, exemption.Cents));
             if (family.GiftYear != Today.Year) family.Gifts = Money.Zero;
             family.GiftYear = Today.Year;
             family.Gifts += amount;
-            _ledger.Transfer(person.Cash, trust.Cash, amount);
             if (tax > Money.Zero) _ledger.Transfer(person.Cash, GovernmentCash, tax);
             trust.Given += amount;
         }
@@ -243,7 +258,7 @@ namespace Tycoon.Sim.World
             if (!FindTrust(family, command.Trust, out Trust trust, out message)) return CommandCode.NotAvailable;
             if (!MayTake(family, trust)) return Deny("What you gave to this trust is no longer yours. It is there for your children.", out message);
             if (person.IsMinor) return Deny("You can take money out when you are 18.", out message);
-            Money most = TrustWorth(trust) - trust.Promised;
+            Money most = TrustMoney(trust) - trust.Promised;
             if (command.Amount < SmallestTrustAmount || command.Amount > most) return Deny("Enter an amount from " + SmallestTrustAmount + " to " + most + ".", out message, CommandCode.OutOfRange);
             trust.Promised += command.Amount;
             message = "The trustee pays you " + command.Amount + ". If something has to be sold first, that can take a few trading days.";

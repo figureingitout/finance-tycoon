@@ -105,7 +105,11 @@ namespace Tycoon.Sim.World
     /// <summary>Partners, children, growing old and passing on, from an era pack.</summary>
     public sealed class FamilySettings
     {
-        public List<string> FirstNames { get; } = new List<string>();
+        public List<string> MenNames { get; } = new List<string>();
+        public List<string> WomenNames { get; } = new List<string>();
+        public List<string> NamesOf(Gender gender) => gender == Gender.Man ? MenNames : WomenNames;
+        public Gender GenderOf(string name) => MenNames.Contains(name) ? Gender.Man : WomenNames.Contains(name) ? Gender.Woman : Gender.Unknown;
+        public static Gender Other(Gender gender) => gender == Gender.Man ? Gender.Woman : gender == Gender.Woman ? Gender.Man : Gender.Unknown;
         public List<string> Likes { get; } = new List<string>();
         public List<FamilyEvent> Outings { get; } = new List<FamilyEvent>();
         public List<FamilyEvent> Weddings { get; } = new List<FamilyEvent>();

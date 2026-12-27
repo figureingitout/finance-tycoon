@@ -15,6 +15,10 @@ namespace Tycoon.Screens
         private string _search = "";
         private bool _neverAgain;
 
+        // A note that is being written. It stays while the player looks something up.
+        private string _note = "", _noteFrom = "", _noteScreen = "";
+        private FeedbackKind _noteKind;
+
         public HelpScreens(ScreenKit kit, AppTools tools)
         {
             _kit = kit;
@@ -72,9 +76,9 @@ namespace Tycoon.Screens
             GuideScreen screen = _kit.Guide.Screen(id)!;
             page.Title = screen.Title;
             AddParagraphs(page, screen.Text);
-            if (screen.Terms.Count == 0) return;
-            page.Heading("Words on this screen");
+            if (screen.Terms.Count > 0) page.Heading("Words on this screen");
             foreach (string term in screen.Terms) page.Row("term " + term, _kit.Guide.Term(term)!.Name, "", "", _kit.Term(term));
+            if (_tools.Feedback != null && id != "feedback") page.Actions("feedback", _kit.Go("Suggest or report something", "Send an idea or a problem about this screen", "feedback:" + id, ButtonStyle.Quiet));
         }
 
         private static void AddParagraphs(Page page, string text)
@@ -150,6 +154,13 @@ namespace Tycoon.Screens
 
             if (_tools.Extra != null) page.Row("extra", _tools.Extra.Title, _tools.Extra.Detail, "", _kit.Go("Open", "Open " + _tools.Extra.Title, _tools.Extra.Name));
 
+            if (_tools.Feedback != null)
+            {
+                page.Heading("Your ideas");
+                int waiting = _tools.Feedback.Waiting.Count;
+                page.Row("feedback", "Suggestions and problems", waiting == 0 ? "Tell the maker of the game what you think" : Words.Count(waiting, "note") + " waiting for the internet", "", _kit.Go("Open", "Send a suggestion or report a problem", "feedback"));
+            }
+
             page.Heading("About");
             page.Row("versions", "What's new", _tools.Version.Length == 0 ? "What changed in each version" : "You have version " + _tools.Version, "", _kit.Go("Open", "Open the list of versions and what changed", "versions"));
             page.Row("statistics", "Play statistics", "Kept on this iPhone only", "", _kit.Sheet("Open", "Open play statistics", "statistics"));
@@ -162,6 +173,50 @@ namespace Tycoon.Screens
         {
             Title = title, Detail = detail, On = on, Tap = PageButton.Do(title, title, () => { set(!on); return ""; }),
         });
+
+        // ---- Notes to the maker -----------------------------------------------------------------------------
+
+        /// <param name="about">The screen the player came from, or empty.</param>
+        public void AddFeedback(Page page, string about)
+        {
+            page.Title = "Suggestions and problems";
+            FeedbackBox? box = _tools.Feedback;
+            if (box == null)
+            {
+                page.Text("none", "Notes cannot be sent from here.");
+                return;
+            }
+            if (about != _noteFrom)
+            {
+                _noteFrom = about;
+                _noteScreen = about.Length == 0 ? "" : _kit.Guide.Screen(about)?.Title ?? "";
+            }
+            page.Text("about", "What would make the game better? What went wrong? Your note goes straight to the maker of the game.", Tone.Normal);
+            var kinds = page.Add("kind", new ChipsItem());
+            foreach ((FeedbackKind kind, string label) in new[] { (FeedbackKind.Idea, "An idea"), (FeedbackKind.Problem, "A problem") })
+            {
+                PageButton chip = PageButton.Do(label, "This note is: " + label, () => { _noteKind = kind; return ""; });
+                chip.Selected = _noteKind == kind;
+                kinds.Choices.Add(chip);
+            }
+            page.Add("note", new FieldItem { Label = "Your note", Value = _note, Hint = _noteKind == FeedbackKind.Idea ? "I would like to..." : "What did you do, and what happened?", Long = true, MostLetters = FeedbackBox.MostLetters, Typed = text => _note = text });
+            if (_noteScreen.Length > 0)
+                page.Add("screen", new RowItem { Title = "About: " + _noteScreen, Detail = "The screen you came from", Tap = PageButton.Do("Leave out", "Do not name the screen", () => { _noteScreen = ""; return ""; }) });
+            page.Text("sent", "Sent with it: the game's version and the kind of phone (" + box.Device + "). Nothing from your game, no name and no email address. So nobody can write back to you. Please leave private details out.");
+            page.Footer.Add(PageButton.Do("Send", "Send this note", () =>
+            {
+                if (box.Add(_noteKind, _note, _noteScreen, out string message)) _note = "";
+                return message;
+            }, ButtonStyle.Main));
+            if (box.Waiting.Count == 0) return;
+            page.Heading("Not sent yet");
+            page.Text("waiting", "They wait on this iPhone and go out by themselves once there is internet.");
+            foreach (FeedbackNote note in box.Waiting)
+            {
+                string id = note.Id;
+                page.Add("waiting " + id, new RowItem { Title = note.Kind == FeedbackKind.Idea ? "Idea" : "Problem", Detail = note.Text.Length > 120 ? note.Text.Substring(0, 120) + "..." : note.Text, Tap = PageButton.Do("Delete", "Delete this note without sending it", () => { box.Delete(id); return "The note is deleted."; }) });
+            }
+        }
 
         /// <summary>What changed in every version, the newest first.</summary>
         public void AddVersions(Page page)

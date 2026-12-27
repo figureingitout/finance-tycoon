@@ -29,9 +29,9 @@ namespace Tycoon.Cli
                     && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("gold_fund")) > 0 && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("peach_bond")) > 0
                     && FirmOf(world) is Firm firm && firm.Contracts.Count > 0 && firm.Debt > Money.Zero && firm.Reports.Count > 4
                     && world.Storage.Rooms.Count > 0 && world.Goods.Sent.Any(load => load.Firm == 0) && world.Goods.Sent.Any(load => load.Firm == firm.Number)
-                    && world.Offers.Any(offer => offer.SetAside > Money.Zero) && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(c => c.Boss == world.Player.Value) && HasEveryKindOfLot(world) && HasBankWork(world) && HasBanks(world) && HasContracts(world) && HasStory(world) && HasFamily(world) && world.Firms.Firms.Any(item => item.HasIdea) && world.Goal.IsDone && game.Record.Marks.Earned.Count >= 10) return Pack(pack, game);
+                    && world.Offers.Any(offer => offer.SetAside > Money.Zero) && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(c => c.Boss == world.Player.Value) && HasEveryKindOfLot(world) && HasBankWork(world) && HasBanks(world) && HasContracts(world) && HasStory(world) && HasFamily(world) && HasGroup(world) && world.Firms.Firms.Any(item => item.HasIdea) && world.Goal.IsDone && game.Record.Marks.Earned.Count >= 10) return Pack(pack, game);
                 System.Console.WriteLine($"seed {seed}: {world.PlayerPerson.Job}, {world.PlayerBroker?.Lots.Count} lots, {world.PlayerBroker?.Orders.Count} orders, {world.PlayerPerson.Credit.Accounts.Count} accounts, " +
-                    $"{world.Offers.Count} offers, {world.Launches.Count} launches, {world.Companies.Companies.Count(c => c.Boss == world.Player.Value)} companies, {FirmOf(world)?.Contracts.Count} contracts, {world.Goods.Sent.Count} loads, {(HasEveryKindOfLot(world) ? "all" : "not all")} kinds of lots: {Lots(world)}; builders {world.Firms.Firms.Count(firm => firm.Owner == world.Player && firm.Kind.Builds)}, {world.Estate.Auctions.Count} auctions, {world.GetAccount(world.PlayerCash).Balance}, bank work {HasBankWork(world)}: {world.Reserve.Stakes.Count} stakes, {world.Reserve.Loans.Count} loans, {world.Companies.Companies.Count(c => c.InCourt)} in court, banks {HasBanks(world)}: {string.Join(", ", world.Banks.Banks.Where(bank => bank.Owner == world.Player).Select(bank => bank.Name + " " + bank.OwnerLoans))}");
+                    $"{world.Offers.Count} offers, {world.Launches.Count} launches, {world.Companies.Companies.Count(c => c.Boss == world.Player.Value)} companies, {FirmOf(world)?.Contracts.Count} contracts, {world.Goods.Sent.Count} loads, {(HasEveryKindOfLot(world) ? "all" : "not all")} kinds of lots: {Lots(world)}; builders {world.Firms.Firms.Count(firm => firm.Owner == world.Player && firm.Kind.Builds)}, {world.Estate.Auctions.Count} auctions, {world.GetAccount(world.PlayerCash).Balance}, bank work {HasBankWork(world)}: {world.Reserve.Stakes.Count} stakes, {world.Reserve.Loans.Count} loans, {world.Companies.Companies.Count(c => c.InCourt)} in court, group {HasGroup(world)}, family {HasFamily(world)}, banks {HasBanks(world)}: {string.Join(", ", world.Banks.Banks.Where(bank => bank.Owner == world.Player).Select(bank => bank.Name + " " + bank.OwnerLoans))}");
             }
         }
 
@@ -104,6 +104,7 @@ namespace Tycoon.Cli
             if (world.Today.Year == 2028 && world.Launches.Count > 0 && world.Launches[0].Bids.Count == 0) Do(world, new BidForLaunch(world.Launches[0].Number, 5, world.Launches[0].High));
             if (world.Today == GameDate.Of(2028, 6, 8)) BuyLots(world);
             if (world.Today > GameDate.Of(2028, 6, 8)) MindLots(world);
+            if (world.Today.Year == 2028 && world.Today.Month == 10 && !world.Today.IsWeekend) BuildGroup(world);
             if (world.Today.Year == 2028 && world.Today.Month == 12) RunTheBank(world);
             if (world.Today.Year == 2028 && world.Today.Month == 12) TradeContracts(world);
             if (world.Today.Year == 2028 && world.Today.Month >= 7) RunBanks(world);
@@ -144,8 +145,33 @@ namespace Tycoon.Cli
 
         private static Firm? FirmOf(GameWorld world)
         {
-            foreach (Firm firm in world.Firms.Firms) if (firm.Owner == world.Player) return firm;
+            foreach (Firm firm in world.Firms.Firms) if (firm.Owner == world.Player && firm.IsHeldDirectly && !firm.Kind.Builds) return firm;
             return null;
+        }
+
+        private static bool HasGroup(GameWorld world)
+        {
+            List<Firm> mine = world.Firms.OwnersFirms(world.Player);
+            return mine.Exists(world.Firms.HasShares) && mine.Exists(firm => firm.Parent != 0) && mine.Exists(firm => firm.Trust >= 0);
+        }
+
+        /// <summary>A business that owns shares and another business, and one that belongs to the children's trust.</summary>
+        private static void BuildGroup(GameWorld world)
+        {
+            if (!(FirmOf(world) is Firm mine)) return;
+            Firm? Cheapest() => world.Firms.Firms.Where(firm => firm.IsForSale && firm.LastYear(q => q.Profit) > Money.Zero && firm.TalksFrom <= world.Today).OrderBy(firm => firm.Asking).FirstOrDefault();
+            List<Firm> owned = world.Firms.OwnersFirms(world.Player);
+            if (!world.Firms.HasShares(mine))
+            {
+                Do(world, new MoveFirmMoney(mine.Number, Money.FromUnits(3_000_000), true));
+                Do(world, new PlaceOrder("gold_fund", TradeSide.Buy, TradeType.Market, 100, 0, false, mine.Number));
+                Do(world, new PlaceOrder(Company(world, 5), TradeSide.Buy, TradeType.Market, 50, 0, false, mine.Number));
+            }
+            if (!owned.Exists(firm => firm.Parent != 0) && Cheapest() is Firm child) Do(world, new BuyFirm(child.Number, child.Asking, mine.Number));
+            List<Trust> trusts = world.FamilyOf(world.Player).Trusts;
+            if (trusts.Count == 0 || owned.Exists(firm => firm.Trust >= 0) || !(Cheapest() is Firm gift)) return;
+            Do(world, new BuyFirm(gift.Number, gift.Asking));
+            Do(world, new MoveFirm(gift.Number, -trusts[0].Number));
         }
 
         private static void RunFirm(GameWorld world)

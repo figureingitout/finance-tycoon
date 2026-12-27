@@ -72,6 +72,9 @@ namespace Tycoon.Sim.World
             return added;
         }
 
+        /// <summary>The day a company of the list starts to take bids.</summary>
+        public static GameDate OpensOn(LaunchEntry entry) => entry.Date.AddDays(-BidDays - 1);
+
         private bool IsNameTaken(string word)
         {
             foreach (Company company in Companies.Companies) if (IsTaken(word, company.Settings)) return true;
@@ -166,7 +169,7 @@ namespace Tycoon.Sim.World
             string name = launch.Settings.Name;
             foreach (LaunchBid bid in launch.Bids) Release(bid);
             _companyNews.Add(new CompanyNews(-1, CompanyNewsKind.LaunchCalledOff, Fix.Zero, name + " calls off its share launch" + why));
-            foreach (LaunchBid bid in launch.Bids) Tell(bid.Actor, NoticeKind.Info, name + " called off its launch, so the money for your bid is free again.", NoticeTopic.Orders);
+            foreach (LaunchBid bid in launch.Bids) Tell(bid.Actor, NoticeKind.Info, name + " called off its launch, so the money for your order is free again.", NoticeTopic.Orders);
         }
 
         private void Finish(Launch launch)
@@ -221,8 +224,8 @@ namespace Tycoon.Sim.World
                     Exchange.Issue(company.Listing, account.Trader, shares);
                     Broker.Receive(account, company.Listing, shares, cost, Today);
                 }
-                string text = broke ? "The money for your bid for " + name + " was gone, so you got no shares."
-                    : shares == 0 ? bid.Limit < price ? name + " set its price at " + Dollars(price) + ", above your limit. The money for your bid is free again." : name + " had far more bids than shares, and you got none. Your money is free again."
+                string text = broke ? "The money for your order for " + name + " was gone, so you got no shares."
+                    : shares == 0 ? bid.Limit < price ? name + " set its price at " + Dollars(price) + ", above your limit. The money for your order is free again." : name + " had far more orders than shares, and you got none. Your money is free again."
                     : shares == bid.Shares ? "You got all " + Count(shares, company.Listing) + " of " + name + " at " + Dollars(price) + " each. They trade from the next workday."
                     : "You got " + Count(shares, company.Listing) + " of " + name + " at " + Dollars(price) + " each, out of " + bid.Shares.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " you asked for. They trade from the next workday.";
                 Tell(bid.Actor, NoticeKind.Info, text, NoticeTopic.Orders, -cost, company.Listing);
@@ -270,14 +273,14 @@ namespace Tycoon.Sim.World
             Launch? launch = _launches.Find(item => item.Number == command.Launch);
             if (launch == null)
             {
-                message = "That company takes no more bids.";
+                message = "That company takes no more orders.";
                 return CommandCode.NotAvailable;
             }
             if (!FindAccount(person, out BrokerAccount account, out message)) return CommandCode.NotAvailable;
             LaunchBid? old = launch.Bids.Find(item => item.Actor == person.Actor);
             if (command.Shares == 0)
             {
-                message = old == null ? "You have no bid there." : "Your bid is taken back.";
+                message = old == null ? "You have no order there." : "Your order is taken back.";
                 if (old == null) return CommandCode.NotAvailable;
                 Release(old);
                 launch.Bids.Remove(old);
@@ -286,7 +289,7 @@ namespace Tycoon.Sim.World
             long most = MostToBid(launch);
             if (command.Shares < 0 || command.Shares > most)
             {
-                message = "Ask for 1 to " + most.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " shares. Nobody can bid for more than a quarter of a launch.";
+                message = "Ask for 1 to " + most.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " shares. Nobody can order more than a quarter of a launch.";
                 return CommandCode.OutOfRange;
             }
             if (command.Limit < launch.Low || command.Limit > launch.High * 11 / 10 || command.Limit % 100 != 0)
@@ -307,7 +310,7 @@ namespace Tycoon.Sim.World
             }
             Broker.SetAside(account, cost);
             launch.Bids.Add(new LaunchBid { Actor = person.Actor, Shares = command.Shares, Limit = command.Limit, SetAside = cost });
-            message = "Your bid is in. " + cost + " is set aside until " + launch.Closes.Words + ".";
+            message = "Your order is in. " + cost + " is set aside until " + launch.Closes.Words + ".";
             return CommandCode.Accepted;
         }
 
@@ -334,7 +337,9 @@ namespace Tycoon.Sim.World
         public string? WhyNotPublic(Firm firm)
         {
             if (!HasMarket) return "This world has no stock market.";
-            if (LaunchOf(firm) != null) return firm.Name + " is taking bids for its shares already.";
+            if (!firm.IsHeldDirectly) return "Only a business that you hold yourself can join the stock market. This one belongs to " + HolderOf(firm) + ".";
+            if (Firms.GroupHasShares(firm) || Firms.OwnedBy(firm).Count > 0) return "Investors want the business alone. Sell its shares, and take the businesses that it owns out of it first.";
+            if (LaunchOf(firm) != null) return firm.Name + " is taking orders for its shares already.";
             if (WorthForLaunch(firm) < WorthNeededToLaunch) return "Banks help with a launch once a business is worth " + WorthNeededToLaunch + ". They count " + WorthForLaunch(firm) + " for this one, because cash beyond a year of sales does not count.";
             if (Today.DayNumber - firm.OwnedSince.DayNumber < DaysOwned) return "Investors want to see two years with the same owner. That is on " + firm.OwnedSince.AddDays(DaysOwned).Words + ".";
             if (firm.Reports.Count < 4 || firm.LastYear(q => q.Profit) <= Money.Zero) return "Investors want to see a profit over the last four quarters.";
@@ -389,7 +394,7 @@ namespace Tycoon.Sim.World
             firm.LaunchFrom = Today.AddDays(DaysBetweenTries);
             Firms.Offer(firm, Money.Zero, out _);
             AnnounceCompanies();
-            message = firm.Name + " takes bids until " + launch.Closes.Words + ", for " + Dollars(launch.Low) + " to " + Dollars(launch.High) + " a share. You keep " + Percent(Fix.One - command.Sold) + "."
+            message = firm.Name + " takes orders until " + launch.Closes.Words + ", for " + Dollars(launch.Low) + " to " + Dollars(launch.High) + " a share. You keep " + Percent(Fix.One - command.Sold) + "."
                 + (spare > Money.Zero ? " " + spare + " of spare cash went back to your bank account." : "");
             return CommandCode.Accepted;
         }
@@ -413,8 +418,7 @@ namespace Tycoon.Sim.World
             c.Materials = Part(firm.LastYear(q => q.Goods + q.OtherMaterials));
 
             // The company goes on under a paid manager, also when the owner did that work before.
-            Money manager = firm.LastYear(q => q.Manager);
-            if (firm.RunByOwner) manager += Firms.ManagerPay(firm, Fix.Ratio(1, 2));
+            Money manager = firm.LastYear(q => q.Manager) + Firms.UnpaidManager(firm);
             c.Wages = Part(firm.LastYear(q => q.Wages) + manager);
             c.Research = Part(firm.LastYear(q => q.Research));
             c.Selling = Part(firm.LastYear(q => q.Marketing + q.Rent));

@@ -22,6 +22,7 @@ namespace Tycoon.Screens
         private const int HoldForRichest = 90;
 
         private string _name = "";
+        private Gender _gender = Gender.Man;
         private int _deleting;
         private GameMode _mode = GameMode.WealthTarget;
         private int _years = 10;
@@ -60,6 +61,9 @@ namespace Tycoon.Screens
 
             page.Heading("New run");
             page.Add("name", new FieldItem { Label = "Your name", Hint = "Player", Value = _name, MostLetters = RunRules.LongestName, Typed = text => _name = text });
+            var genders = page.Add("gender", new ChipsItem { Title = "You are a" });
+            Choice(genders, "Man", "Play as a man", _gender == Gender.Man, () => _gender = Gender.Man);
+            Choice(genders, "Woman", "Play as a woman", _gender == Gender.Woman, () => _gender = Gender.Woman);
             AddRules(page);
             page.Heading("Who you are at the start");
             foreach (StartInfo start in session.Pack.Settings.Life.Starts)
@@ -171,7 +175,7 @@ namespace Tycoon.Screens
         private string Start(string start)
         {
             string name = _name.Trim();
-            var rules = new RunRules { Mode = _mode, Start = start, PlayerName = name.Length == 0 ? "Player" : name, Aging = _aging };
+            var rules = new RunRules { Mode = _mode, Start = start, PlayerName = name.Length == 0 ? "Player" : name, Gender = _gender, Aging = _aging };
             if (_mode == GameMode.TimeBased) rules.Years = _years;
             else if (_mode == GameMode.WealthTarget)
             {

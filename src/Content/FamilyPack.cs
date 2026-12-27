@@ -23,13 +23,8 @@ namespace Tycoon.Content
                 CollegeCredential = file.Text("college_credential"), LivingTrustCost = file.Amount("living_trust_cost", 0m, Most), FamilyTrustCost = file.Amount("family_trust_cost", 0m, Most),
             };
             if (life != null && !life.Courses.Exists(course => course.Credential == family.CollegeCredential)) file.Problem("college_credential", "is not given by any course");
-            foreach (string text in file.Texts("first_names"))
-            {
-                if (text.Trim().Length == 0 || text.Length > Family.LongestName) file.Problem("first_names", "must hold names of 1 to " + Family.LongestName + " letters");
-                else if (family.FirstNames.Contains(text)) file.Problem("first_names", "has \"" + text + "\" twice");
-                else family.FirstNames.Add(text);
-            }
-            if (family.FirstNames.Count < 10) file.Problem("first_names", "needs at least 10 names");
+            Names(file, "men_names", family, family.MenNames);
+            Names(file, "women_names", family, family.WomenNames);
             family.Likes.AddRange(file.Texts("likes"));
             if (family.Likes.Count == 0) file.Problem("likes", "needs at least one line");
             Events(file, "outings", family.Outings);
@@ -72,6 +67,17 @@ namespace Tycoon.Content
             foreach (FieldReader item in file.Items("trust_plans", 1, 10)) ReadPlan(item, family, assets);
             file.RejectUnknownFields();
             return family;
+        }
+
+        private static void Names(FieldReader file, string field, FamilySettings family, List<string> into)
+        {
+            foreach (string text in file.Texts(field))
+            {
+                if (text.Trim().Length == 0 || text.Length > Family.LongestName) file.Problem(field, "must hold names of 1 to " + Family.LongestName + " letters");
+                else if (family.GenderOf(text) != Gender.Unknown) file.Problem(field, "has \"" + text + "\", which is in the lists already");
+                else into.Add(text);
+            }
+            if (into.Count < 10) file.Problem(field, "needs at least 10 names");
         }
 
         private static void ReadPlan(FieldReader item, FamilySettings family, AssetsSettings? assets)

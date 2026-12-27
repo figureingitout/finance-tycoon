@@ -1,5 +1,16 @@
 {
   "versions": [
+    {"number": "0.16.0", "date": "2026-12-27", "changes": [
+      "Your businesses can buy shares, funds, bonds and other businesses with their own cash.",
+      "A business can belong to another business, or to a family trust for your children.",
+      "The order page shows the money at your broker and in the bank, and one button moves what is missing.",
+      "News and lists of new companies lead straight to the page where you order their first shares.",
+      "The time of day in the game at the top of every screen, also while you place an order.",
+      "A page in Settings for your suggestions and problems.",
+      "You say if you are a man or a woman. Men date and marry women, and women men, in every generation.",
+      "Fixed: businesses for sale showed a year without sales, so many were far too cheap.",
+      "Fixed: money that a business needs to pay its lenders can no longer be taken out."
+    ]},
     {"number": "0.15.0", "date": "2026-12-27", "changes": [
       "Family life: meet somebody, marry, have or adopt children, and choose their schools.",
       "Growing old, with a switch when you start a run. After a quiet goodbye you play on as a child you pick.",

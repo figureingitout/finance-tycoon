@@ -78,25 +78,61 @@ namespace Tycoon.Sim.Firms
 
         // ---- What a business is worth ----------------------------------------------------------------------
 
+        /// <summary>What it would bring at a fair price, with everything it owns and owes.</summary>
+        public Money ValueOf(Firm firm) => PriceOf(firm, Fix.One);
+
         /// <summary>
-        /// What a careful buyer would pay: a few years of profit after paying a manager, or what its things would bring
-        /// if that is more. Bigger businesses are safer, so they sell for more years of profit.
+        /// A price for it if a buyer pays this part of what the business itself is worth. Cash, shares and debts always count
+        /// in full, so that nobody gains by parking money in a business that is for sale.
         /// </summary>
-        public Money ValueOf(Firm firm)
+        private Money PriceOf(Firm firm, Fix part) => Money.Max(Money.Zero, NetOf(firm, part));
+
+        /// <summary>
+        /// The most that the owner can take out now. What a business needs for its debts belongs to its lenders: without this
+        /// limit an owner could borrow, take the money and leave an empty business behind.
+        /// </summary>
+        public Money MostOut(Firm firm) => firm.Bills > Money.Zero || firm.Emergency > Money.Zero ? Money.Zero : Money.Max(Money.Zero, Money.Min(CashOf(firm), NetOf(firm, Fix.One)));
+
+        /// <summary>Below zero if it owes more than it has and is worth.</summary>
+        private Money NetOf(Firm firm, Fix part)
         {
-            Money cash = CashOf(firm), things = firm.StockValue * Fix.Ratio(7, 10) + firm.Property * Fix.Ratio(6, 10);
+            Money total = Rounded(Going(firm) * part) + CashOf(firm) + SharesOf(firm).Worth - firm.Debt - firm.Emergency - firm.Bills;
+            if (firm.Owner != null)
+            {
+                if (!firm.PassesThrough) total -= TaxOn(firm, Taxable(firm, firm.Current).Income);
+                foreach (Firm other in _firms) if (other.Parent == firm.Number) total += PriceOf(other, part);
+            }
+            return total;
+        }
+
+        /// <summary>
+        /// What a careful buyer would pay for the business itself: a few years of profit after paying a manager, or what its
+        /// things would bring if that is more. Bigger businesses are safer, so they sell for more years of profit.
+        /// </summary>
+        private Money Going(Firm firm)
+        {
+            Money things = firm.StockValue * Fix.Ratio(7, 10) + firm.Property * Fix.Ratio(6, 10);
             Money profit = firm.LastYear(q => q.OperatingProfit);
             if (firm.Reports.Count > 0 && firm.Reports.Count < 4) profit = profit * Fix.Ratio(4, firm.Reports.Count);
-            if (firm.RunByOwner) profit -= ManagerPay(firm, Half);
-            Money years = Money.Zero;
-            if (profit > Money.Zero)
-            {
-                // A growing name is worth a little more, and one that was squeezed for quick profit less.
-                Fix health = Fix.Clamp((firm.Quality + firm.Reputation) * Half, Fix.Ratio(7, 10), Fix.Ratio(12, 10));
-                Fix money = Fix.Clamp(Fix.One - (_macro.Yield10Year - Fix.Ratio(4, 100)) * Fix.FromInt(4), Fix.Ratio(6, 10), Fix.Ratio(12, 10));
-                years = profit * (YearsPaid(profit) * health * money);
-            }
-            return Money.Max(Money.Zero, Money.Max(things, years) + cash - firm.Debt - firm.Emergency - firm.Bills);
+            profit -= UnpaidManager(firm);
+            if (profit <= Money.Zero) return things;
+
+            // A growing name is worth a little more, and one that was squeezed for quick profit less.
+            Fix health = Fix.Clamp((firm.Quality + firm.Reputation) * Half, Fix.Ratio(7, 10), Fix.Ratio(12, 10));
+            Fix money = Fix.Clamp(Fix.One - (_macro.Yield10Year - Fix.Ratio(4, 100)) * Fix.FromInt(4), Fix.Ratio(6, 10), Fix.Ratio(12, 10));
+            return Money.Max(things, profit * (YearsPaid(profit) * health * money));
+        }
+
+        /// <summary>
+        /// What a manager would have cost a year for the time in which the owner did that work for nothing. Whoever buys the
+        /// business, or already has a manager in place, must count with it.
+        /// </summary>
+        public Money UnpaidManager(Firm firm)
+        {
+            int count = Math.Min(4, firm.Reports.Count);
+            if (count == 0) return firm.RunByOwner ? ManagerPay(firm, Half) : Money.Zero;
+            Money least = ManagerPay(firm, Fix.Ratio(ManagerSkills[0], 100)) * Fix.Ratio(count, 4), paid = firm.LastYear(q => q.Manager);
+            return paid >= least ? Money.Zero : ManagerPay(firm, Half) * (Fix.One - Fix.Ratio(paid.Cents, least.Cents));
         }
 
         /// <summary>From 2.5 years of profit for a corner shop to 7 for a business earning tens of millions.</summary>
@@ -146,14 +182,18 @@ namespace Tycoon.Sim.Firms
             var ends = new GameDate[4];
             ends[3] = GameDate.Of(today.Year, (today.Quarter - 1) * 3 + 1, 1).AddDays(-1);
             for (int i = 2; i >= 0; i--) ends[i] = GameDate.Of(ends[i + 1].Year, (ends[i + 1].Quarter - 1) * 3 + 1, 1).AddDays(-1);
+
+            // Nothing is made while a strike lasts, so in the past there must be none that ends today.
+            firm.StoppedUntil = ends[0].AddDays(-DaysInYear);
             foreach (GameDate end in ends)
             {
                 for (int day = 90; day >= 0; day--) Work(firm, end.AddDays(-day), Fix.Zero);
-                firm.StoppedUntil = today;
+                firm.StoppedUntil = end;
                 firm.RehearsalKeeps = keeps;
                 CloseQuarter(firm, end);
             }
             firm.Rehearsing = false;
+            firm.StoppedUntil = today;
             Events.RemoveAll(item => item.Firm == firm);
             firm.Actor = _register(firm.Name);
             firm.Account = _ledger.Open(firm.Actor, AccountKind.Cash);
@@ -225,12 +265,13 @@ namespace Tycoon.Sim.Firms
         private void StepSales(GameDate today)
         {
             int others = 0, listed = 0, small = 0;
+            var meeting = new List<Firm>();
             for (int i = _firms.Count - 1; i >= 0; i--)
             {
                 Firm firm = _firms[i];
                 if (firm.Owner != null)
                 {
-                    if (firm.IsForSale && today.Weekday == 3) MeetBuyer(firm, today);
+                    if (firm.IsForSale && today.Weekday == 3 && !GroupHasShares(firm)) meeting.Add(firm);
                     continue;
                 }
                 if (firm.IsForSale && today >= firm.ListedUntil)
@@ -253,6 +294,7 @@ namespace Tycoon.Sim.Firms
             else if (listed < _settings.ForSale && (listed < _settings.ForSale / 2 || _rng.Chance(Fix.Ratio(1, 10))))
                 OfferAnother(today);
             if (others < _settings.Others) Create(today);
+            foreach (Firm firm in meeting) if (_firms.Contains(firm)) MeetBuyer(firm, today);
         }
 
         private void OfferAnother(GameDate today)
@@ -264,20 +306,18 @@ namespace Tycoon.Sim.Firms
         private void MeetBuyer(Firm firm, GameDate today)
         {
             if (!_rng.Chance(Fix.Ratio(4, 10))) return;
-            Money offer = Rounded(ValueOf(firm) * Between(82, 104));
+            Money offer = Rounded(PriceOf(firm, Between(82, 104)));
             if (offer <= Money.Zero) return;
-            if (offer >= firm.Asking) HandOver(firm, offer);
+            if (offer >= firm.Asking) HandOver(firm, offer, today);
             else Events.Add(new FirmEvent(firm, FirmEventKind.OfferRefused, offer));
         }
 
         /// <summary>A player's business gets a new owner outside the game's own list.</summary>
-        private void HandOver(Firm firm, Money price)
+        private void HandOver(Firm firm, Money price, GameDate today)
         {
+            GoAlong(firm, today);
             _ledger.Transfer(_outside, firm.OwnerAccount, price);
-
-            // The new owner takes over the bank balance along with the loans.
-            Money cash = CashOf(firm);
-            if (cash > Money.Zero) _ledger.Transfer(firm.Account, _outside, cash);
+            if (ParentOf(firm) is Firm parent) CountSale(firm, parent, price);
             Events.Add(new FirmEvent(firm, FirmEventKind.Sold, price, price - Basis(firm)));
             Remove(firm);
         }
@@ -294,8 +334,9 @@ namespace Tycoon.Sim.Firms
         public static Money FeeOn(Money price) => price * BuyersFee;
 
         /// <param name="talks">The buyer's negotiation skill, from 0 to 1.</param>
-        public FirmOutcome Buy(Firm firm, ActorId buyer, AccountId account, Money offer, Fix talks, GameDate today, out string message)
+        public FirmOutcome Buy(Firm firm, ActorId buyer, AccountId account, Money offer, Fix talks, GameDate today, out string message, Firm? parent = null)
         {
+            if (parent != null && !MayInvest(parent, 1, out message)) return FirmOutcome.NotAvailable;
             if (firm.Owner != null || !firm.IsForSale)
             {
                 message = firm.Name + " is not for sale.";
@@ -331,7 +372,8 @@ namespace Tycoon.Sim.Firms
             }
             _ledger.Transfer(account, _outside, total);
             firm.Owner = buyer;
-            firm.OwnerAccount = account;
+            Hold(firm, account, parent);
+            if (parent != null) parent.Current.AddedInvestments += total;
             firm.OwnedSince = today;
             firm.Asking = Money.Zero;
             firm.Bought = total;
@@ -359,8 +401,9 @@ namespace Tycoon.Sim.Firms
         }
 
         /// <summary>Starts a new business with one place of work, which opens after the kind's usual time. Nobody knows it yet.</summary>
-        public FirmOutcome Found(FirmKind kind, int region, string name, Money money, int hours, ActorId owner, AccountId account, Fix skill, GameDate today, out string message)
+        public FirmOutcome Found(FirmKind kind, int region, string name, Money money, int hours, ActorId owner, AccountId account, Fix skill, GameDate today, out string message, Firm? parent = null)
         {
+            if (parent != null && !MayInvest(parent, 1, out message)) return FirmOutcome.NotAvailable;
             if (OwnedBy(owner) >= MostOwned)
             {
                 message = "You can own at most " + MostOwned + " businesses.";
@@ -398,6 +441,8 @@ namespace Tycoon.Sim.Firms
             _ledger.Transfer(account, _outside, papers);
             _ledger.Transfer(account, firm.Account, money);
             firm.Current.PaidIn += money;
+            Hold(firm, account, parent);
+            if (parent != null) parent.Current.AddedInvestments += money + papers;
             _firms.Add(firm);
             OrderSite(firm, today);
             firm.NewUntil = firm.Opening[0].AddDays(365);
@@ -512,6 +557,7 @@ namespace Tycoon.Sim.Firms
             _ledger.Transfer(firm.OwnerAccount, firm.Account, amount);
             firm.PutIn += amount;
             firm.Current.PaidIn += amount;
+            if (ParentOf(firm) is Firm parent) parent.Current.AddedInvestments += amount;
             PayBills(firm, today);
             message = "Moved " + amount + " into " + firm.Name + ".";
             return FirmOutcome.Done;
@@ -534,6 +580,12 @@ namespace Tycoon.Sim.Firms
             {
                 message = "The business has " + CashOf(firm) + ".";
                 return FirmOutcome.NotEnoughMoney;
+            }
+            if (amount > MostOut(firm))
+            {
+                Money most = MostOut(firm);
+                message = "What " + firm.Name + " owes must stay covered. " + (most > Money.Zero ? "You can take out up to " + most + "." : "It owes more than it is worth, so nothing can be taken out.");
+                return FirmOutcome.NotAvailable;
             }
             PayOwner(firm, amount);
             message = "Took " + amount + " out of " + firm.Name + ".";
@@ -797,6 +849,7 @@ namespace Tycoon.Sim.Firms
         public FirmOutcome Offer(Firm firm, Money lowest, out string message)
         {
             if (lowest < Money.Zero) return BadAmount(out message);
+            if (lowest > Money.Zero && GroupHasShares(firm)) return SharesFirst(firm, out message);
             firm.Asking = lowest;
             message = lowest == Money.Zero ? firm.Name + " is no longer for sale." : firm.Name + " is for sale. The first buyer who offers at least " + lowest + " gets it.";
             return FirmOutcome.Done;
@@ -810,17 +863,18 @@ namespace Tycoon.Sim.Firms
             Remove(firm);
         }
 
-        public Money QuickPrice(Firm firm) => Rounded(ValueOf(firm) * QuickSaleShare);
+        public Money QuickPrice(Firm firm) => PriceOf(firm, QuickSaleShare);
 
-        public FirmOutcome SellNow(Firm firm, out string message)
+        public FirmOutcome SellNow(Firm firm, GameDate today, out string message)
         {
+            if (GroupHasShares(firm)) return SharesFirst(firm, out message);
             Money price = QuickPrice(firm);
             if (price <= Money.Zero)
             {
                 message = "Nobody would pay anything for it right now.";
                 return FirmOutcome.NotAvailable;
             }
-            HandOver(firm, price);
+            HandOver(firm, price, today);
             message = "Sold " + firm.Name + " for " + price + ".";
             return FirmOutcome.Done;
         }
@@ -828,6 +882,7 @@ namespace Tycoon.Sim.Firms
         /// <summary>Ends a business in good order. Its things bring more than in a forced sale.</summary>
         public FirmOutcome CloseDown(Firm firm, GameDate today, out string message)
         {
+            if (GroupHasShares(firm)) return SharesFirst(firm, out message);
             Close(firm, today, Fix.Ratio(70, 100), Fix.Ratio(50, 100), FirmEventKind.Failed);
             message = firm.Name + " is closed.";
             return FirmOutcome.Done;
@@ -859,6 +914,11 @@ namespace Tycoon.Sim.Firms
 
         public FirmOutcome SetTax(Firm firm, bool passesThrough, out string message)
         {
+            if (!firm.IsHeldDirectly)
+            {
+                message = "A business that belongs to " + (firm.Trust >= 0 ? "a trust" : "another business") + " always pays its own tax.";
+                return FirmOutcome.NotAvailable;
+            }
             firm.PassesNextYear = passesThrough;
             message = firm.PassesThrough == passesThrough ? "Nothing changes next year."
                 : passesThrough ? "From January its profit is taxed as your own income, and what you take out is not taxed again." : "From January it pays tax on its own profit, and you pay tax on what you take out.";

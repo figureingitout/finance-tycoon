@@ -226,7 +226,7 @@ namespace Tycoon.Service
         public ValueTask<LaunchesView> GetLaunchesAsync() => new ValueTask<LaunchesView>(DealReader.Launches(World));
         public ValueTask<StartFirmView> GetStartsAsync() => new ValueTask<StartFirmView>(DealReader.Starts(World));
         public ValueTask<GoPublicView?> GetGoPublicAsync(int firm, Fix sold) => new ValueTask<GoPublicView?>(DealReader.GoPublic(World, firm, sold));
-        public ValueTask<OfferPlanView?> GetOfferPlanAsync(string company, long price, Fix wanted) => new ValueTask<OfferPlanView?>(DealReader.Offer(World, company, price, wanted));
+        public ValueTask<OfferPlanView?> GetOfferPlanAsync(string company, long price, Fix wanted, int firm = 0) => new ValueTask<OfferPlanView?>(DealReader.Offer(World, company, price, wanted, firm));
 
         public ValueTask<PlayerView> GetPlayerAsync() => new ValueTask<PlayerView>(new PlayerView(
             World.Actors.NameOf(World.Player), World.PlayerCash, World.GetAccount(World.PlayerCash).Balance));
@@ -298,8 +298,8 @@ namespace Tycoon.Service
         public ValueTask<CreditView> GetCreditAsync() => new ValueTask<CreditView>(CreditReader.Read(World));
         public ValueTask<MarketView> GetMarketAsync() => new ValueTask<MarketView>(MarketReader.Market(World));
         public ValueTask<IReadOnlyList<StoryView>> GetStoriesAsync() => new ValueTask<IReadOnlyList<StoryView>>(StoryReader.All(World));
-        public ValueTask<CompanyView?> GetCompanyAsync(string id) => new ValueTask<CompanyView?>(MarketReader.Company(World, id));
-        public ValueTask<PortfolioView> GetPortfolioAsync() => new ValueTask<PortfolioView>(MarketReader.Portfolio(World));
+        public ValueTask<CompanyView?> GetCompanyAsync(string id, int firm = 0) => new ValueTask<CompanyView?>(MarketReader.Company(World, id, firm));
+        public ValueTask<PortfolioView> GetPortfolioAsync(int firm = 0) => new ValueTask<PortfolioView>(MarketReader.Portfolio(World, firm));
         public ValueTask<TradePreview?> GetTradePreviewAsync(string id, TradeSide side, long shares, long price) => new ValueTask<TradePreview?>(ContractReader.Preview(World, id, side, shares, price));
         public ValueTask<IReadOnlyList<ForeignCountryView>> GetCountriesAsync() => new ValueTask<IReadOnlyList<ForeignCountryView>>(ContractReader.Countries(World));
         public ValueTask<GoodsView> GetGoodsAsync() => new ValueTask<GoodsView>(GoodsReader.All(World));
@@ -327,7 +327,7 @@ namespace Tycoon.Service
         public ValueTask<ReserveOfferView?> GetReserveOfferForFirmAsync(int firm) => new ValueTask<ReserveOfferView?>(ReserveReader.ForFirm(World, firm));
         public ValueTask<ReserveOfferView?> GetReserveOfferForLotAsync(int lot) => new ValueTask<ReserveOfferView?>(ReserveReader.ForLot(World, lot));
         public ValueTask<WorthView> GetWorthAsync() => new ValueTask<WorthView>(Record.Worth(World.Today, World.NetWorthOf(World.PlayerPerson)));
-        public ValueTask<IReadOnlyList<NewsItem>> GetNewsAsync(NewsGroup group) => new ValueTask<IReadOnlyList<NewsItem>>(Record.News(group));
+        public ValueTask<IReadOnlyList<NewsItem>> GetNewsAsync(NewsGroup group) => new ValueTask<IReadOnlyList<NewsItem>>(DealReader.Linked(World, Record.News(group)));
         public ValueTask<IReadOnlyList<ComingUpView>> GetComingUpAsync() => new ValueTask<IReadOnlyList<ComingUpView>>(ComingUpReader.Read(World));
         public ValueTask<JournalView> GetJournalAsync() => new ValueTask<JournalView>(JournalReader.Read(World, Record));
 

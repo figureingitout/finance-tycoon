@@ -132,12 +132,12 @@ public class DealTests
         GameWorld world = NewWorld();
         Until(world, () => world.Launches.Count > 0, 900);
         Launch launch = world.Launches[0];
-        Refused(world, new BidForLaunch(launch.Number, 0, 0), "no bid");
+        Refused(world, new BidForLaunch(launch.Number, 0, 0), "no order");
         Ok(world, new BidForLaunch(launch.Number, 100, launch.High));
         Ok(world, new BidForLaunch(launch.Number, 0, 0));
         Assert.Empty(launch.Bids);
         Assert.Equal(Money.Zero, world.PlayerBroker!.SetAside);
-        Refused(world, new BidForLaunch(9_999, 1, 100), "no more bids");
+        Refused(world, new BidForLaunch(9_999, 1, 100), "no more orders");
     }
 
     // ---- Packs ---------------------------------------------------------------------------------------------

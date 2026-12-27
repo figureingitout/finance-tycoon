@@ -83,8 +83,9 @@ namespace Tycoon.Sim.World
     /// <summary>Offers a price to everyone who owns shares of a company. The same command again raises the price.</summary>
     public sealed class MakeOffer : Command
     {
-        public MakeOffer(string company, long price, Fix wanted)
+        public MakeOffer(string company, long price, Fix wanted, int firm = 0)
         {
+            Firm = firm;
             Company = company;
             Price = price;
             Wanted = wanted;
@@ -97,6 +98,9 @@ namespace Tycoon.Sim.World
 
         /// <summary>The part of the company to own in the end.</summary>
         public Fix Wanted { get; private set; }
+
+        /// <summary>The business that pays, or 0 for the player's own account.</summary>
+        public int Firm { get; private set; }
         public override string Kind => "make_offer";
 
         public override void Sync(StateSync s)
@@ -104,6 +108,7 @@ namespace Tycoon.Sim.World
             Company = s.Value("company", Company);
             Price = s.Value("price", Price);
             Wanted = s.Value("wanted", Wanted);
+            Firm = s.Value("firm", Firm);
         }
     }
 

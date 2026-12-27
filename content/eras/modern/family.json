@@ -1,5 +1,6 @@
 {
-  "first_names": ["Adela", "Ambrose", "Anneke", "Bastian", "Beatrix", "Cormac", "Daria", "Desmond", "Elena", "Emeka", "Farida", "Gideon", "Harriet", "Henrik", "Ines", "Jonas", "Kenji", "Leona", "Lucian", "Marguerite", "Mateo", "Nadia", "Oksana", "Priya", "Rafael", "Rosalind", "Silas", "Tomoko", "Victor", "Winifred"],
+  "men_names": ["Ambrose", "Bastian", "Cormac", "Desmond", "Emeka", "Gideon", "Henrik", "Jonas", "Kenji", "Lucian", "Mateo", "Rafael", "Silas", "Victor"],
+  "women_names": ["Adela", "Anneke", "Beatrix", "Daria", "Elena", "Farida", "Harriet", "Ines", "Leona", "Marguerite", "Nadia", "Oksana", "Priya", "Rosalind", "Tomoko", "Winifred"],
   "likes": [
     "Loves old films and long walks.",
     "Cooks for friends every Sunday.",

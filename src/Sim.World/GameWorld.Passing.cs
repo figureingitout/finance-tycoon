@@ -143,7 +143,7 @@ namespace Tycoon.Sim.World
 
             // For tax on gains, the family counts as having bought everything today.
             if (_broker?.AccountOf(person.Actor) is BrokerAccount account) Broker.StepUp(account);
-            if (_firms != null) foreach (Firm firm in _firms.Firms) if (firm.Owner == person.Actor) _firms.StepUp(firm);
+            if (_firms != null) foreach (Firm firm in _firms.Firms) if (firm.Owner == person.Actor && firm.IsHeldDirectly) _firms.StepUp(firm);
             if (_banks != null) foreach (Bank bank in _banks.Banks) if (bank.Owner == person.Actor) _banks.StepUp(bank);
             if (_estate == null) return;
             foreach (Holding holding in _estate.Holdings)
@@ -228,9 +228,12 @@ namespace Tycoon.Sim.World
             }
             family.Relatives.Clear();
             family.Relatives.AddRange(kept);
+            family.Gender = child.Gender;
             family.WasMarried = child.PartnerName.Length > 0;
             if (!family.WasMarried) return;
-            Relative partner = NewAdult(family, child.AgeOn(Today));
+            Gender gender = FamilyRules.GenderOf(child.PartnerName);
+            if (gender == Gender.Unknown) gender = child.Gender == Gender.Unknown ? AnyGender() : FamilySettings.Other(child.Gender);
+            Relative partner = NewAdult(family, child.AgeOn(Today), gender);
             partner.Name = child.PartnerName;
             partner.Tie = FamilyTie.Married;
             partner.Since = Today;

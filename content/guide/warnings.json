@@ -215,6 +215,30 @@
       "title": "Give this money away?",
       "text": "It belongs to the trust from now on. You cannot take it back, even if you need it later.",
       "confirm": "Give it"
+    },
+    {
+      "id": "move_firm",
+      "title": "Put it under this business?",
+      "text": "What it pays out goes there from now on. If one of the two gets into trouble, the other one is at risk too. Taking it out again later counts as a sale and is taxed.",
+      "confirm": "Put it there"
+    },
+    {
+      "id": "move_firm_up",
+      "title": "Take it out of this business?",
+      "text": "For tax, this counts as a sale at today's value, and as money paid out. That can cost a lot of tax, and no cash comes in to pay it.",
+      "confirm": "Take it out"
+    },
+    {
+      "id": "give_firm",
+      "title": "Give this business away?",
+      "text": "It belongs to the trust from now on, and so does everything it pays out. You go on running it, but you cannot take it back.",
+      "confirm": "Give it"
+    },
+    {
+      "id": "guarantee_group",
+      "title": "Let its owner stand behind this loan?",
+      "text": "If this business cannot pay, the business that owns it has to. That can pull both of them down.",
+      "confirm": "Borrow"
     }
   ]
 }

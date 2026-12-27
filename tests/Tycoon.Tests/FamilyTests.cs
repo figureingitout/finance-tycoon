@@ -73,6 +73,43 @@ public class FamilyTests
         Ok(new Marry(wedding));
     }
 
+    [Theory]
+    [InlineData(Gender.Man)]
+    [InlineData(Gender.Woman)]
+    public void Couples_are_a_man_and_a_woman_in_every_generation(Gender gender)
+    {
+        _world = TestPack.NewQuietWorld(3, new RunRules { Aging = true, Surprises = false, Gender = gender, PlayerName = "Ada Quill" });
+        Gender other = FamilySettings.Other(gender);
+        for (int month = 0; month < 12; month++)
+        {
+            Assert.Equal(3, Mine.Candidates.Count);
+            Assert.All(Mine.Candidates, item => Assert.True(item.Gender == other && Rules.NamesOf(other).Contains(item.Name)));
+            TestPack.Run(_world, 31);
+        }
+        Assert.Contains("known already", No(new SayGender(0, other)));
+        _world.Submit(_world.CentralBank, _world.Actors.LastNumber(_world.CentralBank) + 1, new TransferMoney(_world.MoneyIssuer, _world.PlayerCash, Money.FromUnits(2_000_000)));
+        GetMarried();
+        Assert.Equal(other, Mine.Partner!.Gender);
+        for (int i = 0; i < 6; i++)
+        {
+            Ok(new PlanChild(true, "Boy " + i, "Girl " + i));
+            TestPack.Run(_world, Rules.AdoptionDays + 1);
+        }
+        Assert.All(Mine.Children(), child => Assert.StartsWith(child.Gender == Gender.Man ? "Boy" : "Girl", child.Name));
+        Assert.Equal(2, Mine.Children().Select(child => child.Gender).Distinct().Count());
+        Age(40);
+        List<Relative> married = Mine.Relatives.Where(item => item.PartnerName.Length > 0).ToList();
+        Assert.True(married.Count > 1);
+        Assert.All(married, item => Assert.Equal(FamilySettings.Other(item.Gender), Rules.GenderOf(item.PartnerName)));
+        Relative heir = Mine.Children().First(child => child.PartnerName.Length > 0);
+        Gender mine = heir.Gender;
+        string partner = heir.PartnerName;
+        Die();
+        Ok(new ContinueAs(heir.Number));
+        Assert.Equal(mine, Mine.Gender);
+        Assert.True(Mine.Partner!.Name == partner && Mine.Partner.Gender == FamilySettings.Other(mine));
+    }
+
     private Relative HaveBaby(string name = "")
     {
         int before = Mine.Children().Count;

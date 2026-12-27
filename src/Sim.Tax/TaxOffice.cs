@@ -150,6 +150,8 @@ namespace Tycoon.Sim.Tax
             return file;
         }
 
+        public bool Has(ActorId actor) => _files.Exists(file => file.Actor == actor);
+
         public TaxFile FileOf(ActorId actor)
         {
             foreach (TaxFile file in _files)

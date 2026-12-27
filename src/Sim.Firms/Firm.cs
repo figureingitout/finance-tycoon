@@ -116,8 +116,22 @@ namespace Tycoon.Sim.Firms
         public ActorId Actor { get; internal set; }
         public AccountId Account { get; internal set; }
 
-        /// <summary>Null for businesses that belong to people the game does not follow one by one.</summary>
+        /// <summary>Who decides. Null for businesses that belong to people the game does not follow one by one.</summary>
         public ActorId? Owner { get; internal set; }
+
+        /// <summary>The number of the business that holds this one, or 0.</summary>
+        public int Parent { get; internal set; }
+
+        /// <summary>The family trust that holds this one, or -1.</summary>
+        public long Trust { get; internal set; } = -1;
+
+        /// <summary>True when its money is the owner's own, with no business or trust in between.</summary>
+        public bool IsHeldDirectly => Parent == 0 && Trust < 0;
+
+        /// <summary>Its account at the broker, or -1 before it first buys shares.</summary>
+        public AccountId Brokerage { get; set; } = new AccountId(-1);
+
+        /// <summary>Where payouts go: the bank account of whoever holds it.</summary>
         public AccountId OwnerAccount { get; internal set; }
         public GameDate OwnedSince { get; internal set; }
 
@@ -203,6 +217,9 @@ namespace Tycoon.Sim.Firms
         public GameDate BillsSince { get; internal set; }
         internal Money TaxLosses;
 
+        /// <summary>Losses on shares and sold businesses. They only count against such gains.</summary>
+        internal Money GainLosses;
+
         /// <summary>True when profit is taxed as the owner's own income. Changes at the start of a year.</summary>
         public bool PassesThrough { get; internal set; }
         public bool PassesNextYear { get; internal set; }
@@ -270,6 +287,9 @@ namespace Tycoon.Sim.Firms
             Account = new AccountId(s.Value("account", Account.Value));
             long owner = s.Value("owner", Owner?.Value ?? -1);
             Owner = owner < 0 ? (ActorId?)null : new ActorId(owner);
+            Parent = s.Value("parent", Parent);
+            Trust = s.Value("trust", Trust);
+            Brokerage = new AccountId(s.Value("brokerage", Brokerage.Value));
             OwnerAccount = new AccountId(s.Value("owner_account", OwnerAccount.Value));
             OwnedSince = s.Value("owned_since", OwnedSince);
             NewUntil = s.Value("new_until", NewUntil);
@@ -307,6 +327,7 @@ namespace Tycoon.Sim.Firms
             Bills = s.Value("bills", Bills);
             BillsSince = s.Value("bills_since", BillsSince);
             TaxLosses = s.Value("tax_losses", TaxLosses);
+            GainLosses = s.Value("gain_losses", GainLosses);
             PassesThrough = s.Value("passes_through", PassesThrough);
             PassesNextYear = s.Value("passes_next_year", PassesNextYear);
             Bought = s.Value("bought", Bought);
@@ -350,6 +371,9 @@ namespace Tycoon.Sim.Firms
 
         /// <summary>Materials from another region arrived.</summary>
         LoadArrived = 12,
+
+        /// <summary>It handed one of the businesses it owns to whoever holds it, which counts as a payout of its value.</summary>
+        HandedOver = 13,
     }
 
     /// <summary>Something that the owner needs to hear about or pay tax on.</summary>

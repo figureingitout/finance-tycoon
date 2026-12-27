@@ -51,11 +51,11 @@ namespace Tycoon.Service
         ValueTask<CreditView> GetCreditAsync();
 
         /// <summary>Anything on the exchange, or null if there is none with that ID.</summary>
-        ValueTask<CompanyView?> GetCompanyAsync(string id);
+        ValueTask<CompanyView?> GetCompanyAsync(string id, int firm = 0);
 
         /// <summary>What is going on around companies: stories under way first, then those that just ended.</summary>
         ValueTask<IReadOnlyList<StoryView>> GetStoriesAsync();
-        ValueTask<PortfolioView> GetPortfolioAsync();
+        ValueTask<PortfolioView> GetPortfolioAsync(int firm = 0);
 
         /// <summary>What an order would change if all of it traded at a price. Null without a brokerage account.</summary>
         ValueTask<TradePreview?> GetTradePreviewAsync(string id, TradeSide side, long shares, long price);
@@ -119,7 +119,7 @@ namespace Tycoon.Service
         /// <summary>What an offer for every share of a company would cost and bring, or null if it cannot be bought.</summary>
         /// <param name="price">For each share, in ten-thousandths of a dollar.</param>
         /// <param name="wanted">The part of the company to own in the end.</param>
-        ValueTask<OfferPlanView?> GetOfferPlanAsync(string company, long price, Fix wanted);
+        ValueTask<OfferPlanView?> GetOfferPlanAsync(string company, long price, Fix wanted, int firm = 0);
         ValueTask<WorthView> GetWorthAsync();
 
         /// <summary>The Central Bank's rates, books and announcements, and the companies that could not pay.</summary>

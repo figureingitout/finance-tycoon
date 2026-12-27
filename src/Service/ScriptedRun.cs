@@ -148,17 +148,21 @@ namespace Tycoon.Service
         /// <summary>Buys the cheapest business when there is none, and then does something with it.</summary>
         private static Command FirmAction(GameWorld world, Rng choices)
         {
-            Firm? mine = null, cheapest = null;
+            Firm? mine = null, other = null, cheapest = null;
             foreach (Firm firm in world.Firms.Firms)
             {
-                if (firm.Owner == world.Player) mine = firm;
+                if (firm.Owner == world.Player)
+                {
+                    other = mine;
+                    mine = firm;
+                }
                 else if (firm.Owner == null && firm.IsForSale && (cheapest == null || firm.Asking < cheapest.Asking)) cheapest = firm;
             }
             if (mine == null) return new BuyFirm(cheapest == null ? 0 : cheapest.Number, cheapest == null ? Money.Zero : cheapest.Asking * Fix.Ratio(85 + choices.NextBelow(16), 100));
             int number = mine.Number;
             string good = mine.Kind.Inputs.Count == 0 ? "grain" : world.Goods.Settings.Goods[mine.Kind.Inputs[(int)choices.NextBelow(mine.Kind.Inputs.Count)].Good].Id;
             if (mine.HasIdea && choices.NextBelow(4) == 0) return new AnswerFirmIdea(number, choices.NextBelow(3) > 0);
-            switch (choices.NextBelow(19))
+            switch (choices.NextBelow(25))
             {
                 case 0:
                 case 1:
@@ -183,6 +187,11 @@ namespace Tycoon.Service
                 case 15:
                 case 16: return new OrderMaterials(number, good, Pick(world.Goods.Settings.Regions, choices).Id, Pick(world.Goods.Settings.Freight.Ways, choices).Id, 1 + (int)choices.NextBelow(60));
                 case 17: return new SetFirmControl(number, (PlanControl)(1 + (int)choices.NextBelow(3)));
+                case 19:
+                case 20: return new PlaceOrder(choices.NextBelow(3) == 0 ? "gold_fund" : "peach", choices.NextBelow(3) == 0 ? TradeSide.Sell : TradeSide.Buy, TradeType.Market, 1 + choices.NextBelow(20), 0, false, number);
+                case 21: return new BuyFirm(cheapest == null ? 0 : cheapest.Number, cheapest == null ? Money.Zero : cheapest.Asking, number);
+                case 22:
+                case 23: return new MoveFirm(number, other == null || choices.NextBelow(2) == 0 ? 0 : other.Number);
                 case 14: return new RenameFirm(number, "Business " + choices.NextBelow(1_000));
                 default: return choices.NextBelow(3) == 0 ? (Command)new CloseFirm(number) : new SellFirm(number);
             }

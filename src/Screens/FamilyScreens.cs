@@ -14,7 +14,7 @@ namespace Tycoon.Screens
         private readonly ScreenKit _kit;
 
         // What is typed on the page that is open now.
-        private string _about = "", _name = "", _amount = "", _plan = "";
+        private string _about = "", _name = "", _girl = "", _amount = "", _plan = "";
 
         public FamilyScreens(ScreenKit kit) { _kit = kit; }
 
@@ -25,6 +25,7 @@ namespace Tycoon.Screens
             if (_about == about) return;
             _about = about;
             _name = name;
+            _girl = "";
             _amount = amount;
             _plan = plan;
         }
@@ -58,16 +59,17 @@ namespace Tycoon.Screens
             if (family.IsExpecting)
                 page.Add("expecting", new CardItem { Kind = CardKind.Step, Title = family.ExpectsAdopted ? "A child is coming home" : "You are expecting a baby", Detail = "Around " + family.ArrivesOn.Words + "." });
 
+            if (family.Gender == Gender.Unknown) AddGender(page, 0, "Are you a man or a woman?", family.Partner == null ? "Then you meet people to date." : "Nothing changes between you and " + family.Partner.Name + ".", "Man", "Woman");
             if (family.Partner is RelativeView partner)
             {
-                page.Heading(partner.Tie == FamilyTie.Married ? "Your partner" : "You are dating");
+                page.Heading(partner.Tie == FamilyTie.Married ? Tie(partner) : "You are dating");
                 page.Add("partner", new RowItem
                 {
                     Icon = "family", Title = partner.Name + ", " + partner.Age, Detail = partner.Doing + "\nCloseness", Value = Words.Whole(partner.Closeness), Meter = Part(partner.Closeness), Tap = _kit.Go("Open", "Open " + partner.Name, "partner"),
                 });
             }
             else if (family.IsMinor) page.Text("minor", "You can date when you are 18. Until then a guardian looks after everyday life and pays for it.");
-            else
+            else if (family.Gender != Gender.Unknown)
             {
                 page.Heading("People you met this month");
                 foreach (RelativeView item in family.Candidates)
@@ -99,6 +101,14 @@ namespace Tycoon.Screens
                 AncestorView item = family.Ancestors[i];
                 page.Add("ancestor " + i, new RowItem { Title = item.Name, Detail = item.Born.Year + " to " + item.Died.Year + ", " + item.Age + " years old. You played this life", Value = Words.Money(item.Worth) });
             }
+        }
+
+        /// <summary>Asked once, in games saved before the game kept it.</summary>
+        private void AddGender(Page page, int number, string question, string detail, string man, string woman)
+        {
+            var card = page.Add("gender", new CardItem { Kind = CardKind.Step, Title = question, Detail = detail });
+            card.Actions.Add(_kit.Act(man, man, new SayGender(number, Gender.Man)));
+            card.Actions.Add(_kit.Act(woman, woman, new SayGender(number, Gender.Woman)));
         }
 
         private void AddChild(Page page, RelativeView child) => page.Add("child " + Number(child), new RowItem
@@ -145,13 +155,16 @@ namespace Tycoon.Screens
         {
             switch (item.Tie)
             {
-                case FamilyTie.Dating: case FamilyTie.Married: return "Your partner";
-                case FamilyTie.Child: return "Your child";
-                case FamilyTie.Grandchild: return "Your grandchild";
-                case FamilyTie.Parent: return "Your parent";
-                default: return "Your sibling";
+                case FamilyTie.Dating: return "Your " + By(item.Gender, "boyfriend", "girlfriend", "partner");
+                case FamilyTie.Married: return "Your " + By(item.Gender, "husband", "wife", "partner");
+                case FamilyTie.Child: return "Your " + By(item.Gender, "son", "daughter", "child");
+                case FamilyTie.Grandchild: return "Your " + By(item.Gender, "grandson", "granddaughter", "grandchild");
+                case FamilyTie.Parent: return "Your " + By(item.Gender, "father", "mother", "parent");
+                default: return "Your " + By(item.Gender, "brother", "sister", "sibling");
             }
         }
+
+        private static string By(Gender gender, string man, string woman, string unknown) => gender == Gender.Man ? man : gender == Gender.Woman ? woman : unknown;
 
         // ---- One person -------------------------------------------------------------------------------------
 
@@ -167,7 +180,7 @@ namespace Tycoon.Screens
                 return;
             }
             bool married = partner.Tie == FamilyTie.Married;
-            page.Subtitle = partner.Age + " years old, " + (married ? "married since " : "dating since ") + partner.Since.Words;
+            page.Subtitle = Tie(partner) + ", " + partner.Age + " years old, " + (married ? "married since " : "dating since ") + partner.Since.Words;
             page.Text("likes", partner.Likes, Tone.Normal);
             var figures = new FiguresItem().Add("Closeness", Words.Whole(partner.Closeness), _kit.Term("closeness")).Add("Work", partner.Doing).Add("Hopes for", partner.Hours + " hours a week");
             if (partner.YearlyPay > Money.Zero) figures.Add("Earns a year", Words.Money(partner.YearlyPay));
@@ -198,12 +211,13 @@ namespace Tycoon.Screens
                 page.Actions("family", _kit.Go("Family", "Open your family", "family"));
                 return;
             }
-            page.Subtitle = (child.Age == 0 ? "Not yet a year old" : Words.Count(child.Age, "year") + " old") + (child.Adopted ? ", adopted" : "") + ", " + LowerFirst(child.Doing) + Married(child);
+            page.Subtitle = Tie(child) + ", " + (child.Age == 0 ? "not yet a year old" : Words.Count(child.Age, "year") + " old") + (child.Adopted ? ", adopted" : "") + ", " + LowerFirst(child.Doing) + Married(child);
             var figures = new FiguresItem().Add("Closeness", Words.Whole(child.Closeness), _kit.Term("closeness")).Add("Finance", Words.Whole(child.Finance), _kit.Term("skills")).Add("Negotiation", Words.Whole(child.Negotiation), _kit.Term("skills"))
                 .Add("Management", Words.Whole(child.Management), _kit.Term("skills"));
             if (child.YearlyPay > Money.Zero) figures.Add("Earns a year", Words.Money(child.YearlyPay));
             if (child.LivingCost + child.SchoolCost > Money.Zero) figures.Add("Costs you a month", Words.Money(child.LivingCost + child.SchoolCost));
             page.Add("figures", figures);
+            if (child.Gender == Gender.Unknown) AddGender(page, child.Number, "A son or a daughter?", "", "Son", "Daughter");
 
             if (child.IsMinor)
             {
@@ -239,7 +253,8 @@ namespace Tycoon.Screens
             page.Title = "Have a child";
             Begin("newchild");
             page.Text("about", "A child costs money and time until they are grown, and more if you pay for a good school. They learn, find work and start a family of their own. " + (family.Aging ? "When you are gone, you can play on as one of them." : ""), Tone.Normal);
-            page.Add("name", new FieldItem { Label = "First name, if you have one in mind", Value = _name, Hint = "Chosen for you", MostLetters = Family.LongestName, Typed = text => _name = text });
+            page.Add("name", new FieldItem { Label = "Name if it is a boy", Value = _name, Hint = "Chosen for you", MostLetters = Family.LongestName, Typed = text => _name = text });
+            page.Add("girl", new FieldItem { Label = "Name if it is a girl", Value = _girl, Hint = "Chosen for you", MostLetters = Family.LongestName, Typed = text => _girl = text });
             Way(page, "baby", "Have a baby", family.WhyNoBaby.Length > 0 ? family.WhyNoBaby : "Born in about nine months.", family.BirthCost, family.WhyNoBaby.Length == 0, false);
             Way(page, "adopt", "Adopt a child", family.WhyNoAdoption.Length > 0 ? family.WhyNoAdoption : "Takes about ten months. The child is 8 or younger. You do not need a partner, and any age is fine.", family.AdoptionCost, family.WhyNoAdoption.Length == 0, true);
         }
@@ -247,7 +262,7 @@ namespace Tycoon.Screens
         private void Way(Page page, string key, string title, string detail, Money cost, bool can, bool adopt)
         {
             var card = page.Add(key, new CardItem { Kind = CardKind.Step, Title = title + ", " + Words.Money(cost), Detail = detail });
-            if (can) card.Actions.Add(new PageButton(title, title + " for " + Words.Money(cost), async () => await DoneAsync(new PlanChild(adopt, _name)), ButtonStyle.Main));
+            if (can) card.Actions.Add(new PageButton(title, title + " for " + Words.Money(cost), async () => await DoneAsync(new PlanChild(adopt, _name, _girl)), ButtonStyle.Main));
         }
 
         /// <summary>Closes the sheet if it worked, and forgets what was typed.</summary>
@@ -291,10 +306,10 @@ namespace Tycoon.Screens
         {
             FamilyView family = await _kit.Game.GetFamilyAsync();
             page.Title = "Trusts";
-            page.Text("about", "A family trust holds money for your children and theirs. What you give is no longer yours: it does not count as your net worth, lenders cannot take it, and it passes on without estate tax. You cannot take it back.", Tone.Normal);
+            page.Text("about", "A family trust holds money and businesses for your children and theirs. What you give is no longer yours: it does not count as your net worth, lenders cannot take it, and it passes on without estate tax. You cannot take it back.", Tone.Normal);
             page.Heading("Family trusts");
             foreach (TrustView trust in family.Trusts)
-                page.Add("trust " + trust.Number, new RowItem { Icon = "savings", Title = trust.Name, Detail = trust.PlanName + (trust.IsMine ? "" : ", set up before you") + (trust.PaysForChildren ? ", pays for the children" : ""), Value = Words.Money(trust.Worth), Tap = _kit.Go("Open", "Open " + trust.Name, "trust:" + trust.Number.ToString(CultureInfo.InvariantCulture)) });
+                page.Add("trust " + trust.Number, new RowItem { Icon = "savings", Title = trust.Name, Detail = trust.PlanName + (trust.IsMine ? "" : ", set up before you") + (trust.PaysForChildren ? ", pays for the children" : "") + (trust.Businesses.Count > 0 ? ", " + Words.Count(trust.Businesses.Count, "business").Replace("businesss", "businesses") : ""), Value = Words.Money(trust.Worth), Tap = _kit.Go("Open", "Open " + trust.Name, "trust:" + trust.Number.ToString(CultureInfo.InvariantCulture)) });
             if (family.Trusts.Count == 0) page.Text("none", "None yet.");
             page.Actions("new", _kit.Sheet("Set up a trust", "Set up a family trust", "newtrust", ButtonStyle.Main));
             page.Heading("What you can give without tax");
@@ -359,9 +374,13 @@ namespace Tycoon.Screens
             var figures = new FiguresItem().Add("Worth now", Words.Money(trust.Worth)).Add("Given", Words.Money(trust.Given));
             if (trust.TakenOut > Money.Zero) figures.Add("Taken out", Words.Money(trust.TakenOut));
             if (trust.Promised > Money.Zero) figures.Add("On its way to you", Words.Money(trust.Promised));
+            if (trust.InBusinesses > Money.Zero) figures.Add("Of it in businesses", Words.Money(trust.InBusinesses));
             page.Add("figures", figures);
+            page.Heading("Its businesses");
+            foreach (FirmQuote firm in trust.Businesses) GroupScreens.AddFirm(page, _kit, "firm " + firm.Number, firm);
+            page.Text("businesses", trust.Businesses.Count > 0 ? "What they pay out goes to the trust. You go on running them." : trust.IsMine ? "None. You can give it one of yours: open the business, then \"Who owns it\"." : "None.");
 
-            page.Heading(trust.IsMine ? "Give more" : "Take money out");
+            page.Heading(trust.IsMine ? "Give more money" : "Take money out");
             page.Add("amount", new FieldItem { Label = "Amount in dollars", Value = _amount, Hint = "0", Numeric = true, MostLetters = 16, Typed = text => _amount = text, Refreshes = true });
             if (trust.IsMine)
             {

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Markets;
 
@@ -82,11 +83,27 @@ namespace Tycoon.Sim.World
             return company != null && company.Boss == person.Actor.Value ? company : null;
         }
 
-        /// <summary>The part of a company that somebody owns.</summary>
+        /// <summary>The part of a company that somebody owns, with what their businesses hold.</summary>
         public Fix PartOf(ActorId actor, Company company)
         {
-            BrokerAccount? account = _broker?.AccountOf(actor);
-            return account == null || company.Shares <= 0 ? Fix.Zero : Fix.Max(Fix.Zero, Fix.Ratio(Exchange.Traders[account.Trader].SharesOf(company.Listing), company.Shares));
+            Fix total = Fix.Zero;
+            if (_broker != null) foreach (BrokerAccount account in _broker.Accounts) if (DeciderOf(account.Actor) == actor) total += PartOf(account, company);
+            return total;
+        }
+
+        private Fix PartOf(BrokerAccount account, Company company) =>
+            company.Shares <= 0 ? Fix.Zero : Fix.Max(Fix.Zero, Fix.Ratio(Exchange.Traders[account.Trader].SharesOf(company.Listing), company.Shares));
+
+        /// <summary>Everybody who decides about an account at the broker, once each.</summary>
+        private List<ActorId> Deciders()
+        {
+            var list = new List<ActorId>();
+            foreach (BrokerAccount account in Broker.Accounts)
+            {
+                ActorId who = DeciderOf(account.Actor);
+                if (!list.Contains(who)) list.Add(who);
+            }
+            return list;
         }
 
         // ---- Each day --------------------------------------------------------------------------------------
@@ -94,23 +111,24 @@ namespace Tycoon.Sim.World
         /// <summary>Looks who owns enough of each company to run it.</summary>
         private void StepControl()
         {
+            List<ActorId> deciders = Deciders();
             foreach (Company company in Companies.Companies)
             {
                 Fix largest = Fix.Zero, bought = Fix.Zero;
                 long boss = -1;
-                foreach (BrokerAccount account in Broker.Accounts)
+                foreach (ActorId who in deciders)
                 {
-                    Fix part = PartOf(account.Actor, company);
+                    Fix part = PartOf(who, company);
                     if (part == Fix.Zero) continue;
-                    if (account.Actor.Value != company.Founder) bought = Fix.Max(bought, part);
+                    if (who.Value != company.Founder) bought = Fix.Max(bought, part);
                     if (part <= largest) continue;
                     largest = part;
-                    if (part > Majority || (account.Actor.Value == company.Founder && part >= FoundersPart)) boss = account.Actor.Value;
+                    if (part > Majority || (who.Value == company.Founder && part >= FoundersPart)) boss = who.Value;
                 }
                 if (bought > PublicStake && company.Stake <= PublicStake && company.Boss < 0 && boss < 0)
                 {
-                    foreach (BrokerAccount account in Broker.Accounts)
-                        if (PartOf(account.Actor, company) == bought) Tell(account.Actor, NoticeKind.Info, "You own more than 5% of " + company.Settings.Name + ". That is public, so others now ask more for their shares.", NoticeTopic.Orders, Money.Zero, company.Listing);
+                    foreach (ActorId who in deciders)
+                        if (PartOf(who, company) == bought) Tell(who, NoticeKind.Info, "You own more than 5% of " + company.Settings.Name + ". That is public, so others now ask more for their shares.", NoticeTopic.Orders, Money.Zero, company.Listing);
                 }
                 if (bought != company.Stake) Companies.SetStake(company, bought);
                 if (company.State != CompanyState.Listed) boss = -1;
@@ -238,7 +256,7 @@ namespace Tycoon.Sim.World
                     continue;
                 }
                 BrokerAccount account = Broker.AccountOf(offer.Actor)!;
-                long held = Exchange.Traders[account.Trader].SharesOf(company.Listing), others = Exchange.SharesAround(company.Listing);
+                long held = SharesOfGroup(offer.Actor, company.Listing), others = Exchange.SharesAround(company.Listing);
                 long yes = WideMath.MulDiv(others, Accepts(company, offer.Price, offer.IsBacked).Raw, Fix.Scale);
                 long wanted = Math.Max(0, WideMath.MulDiv(company.Shares, offer.Wanted.Raw, Fix.Scale) - held), shares = Math.Min(yes, wanted);
                 End(offer, company, "");
@@ -253,7 +271,7 @@ namespace Tycoon.Sim.World
                 long got = Exchange.BuyFromAll(company.Listing, account.Trader, shares, offer.Price);
                 cost = Markets.Exchange.Cost(offer.Price, got);
                 Broker.Receive(account, company.Listing, got, cost, Today);
-                Fix part = PartOf(offer.Actor, company);
+                Fix part = PartOf(DeciderOf(offer.Actor), company);
                 _companyNews.Add(new CompanyNews(company.Listing, CompanyNewsKind.Offer, Fix.Ratio(1, 10), name + " has a new owner. The offer of " + Dollars(offer.Price) + " a share worked"));
                 Tell(offer.Actor, NoticeKind.Info, "Your offer worked. You bought " + Count(got, company.Listing) + " of " + name + " for " + cost + " and own " + Percent(part.RoundTo(Fix.Ratio(1, 1000))) + ".", NoticeTopic.Orders, -cost, company.Listing);
             }
@@ -269,7 +287,7 @@ namespace Tycoon.Sim.World
 
         private bool MayNotTrade(ActorId actor, int listing, out string message)
         {
-            TakeoverOffer? offer = _offers.Find(item => item.Actor == actor && item.Listing == listing);
+            TakeoverOffer? offer = _offers.Find(item => DeciderOf(item.Actor) == DeciderOf(actor) && item.Listing == listing);
             message = offer == null ? "" : offer.IsOver ? "After an offer you cannot trade these shares until " + offer.QuietUntil.Words + "." : "You cannot trade these shares while your offer is open.";
             return offer != null;
         }
@@ -278,7 +296,7 @@ namespace Tycoon.Sim.World
 
         private CommandCode ApplyOffer(Person person, MakeOffer command, out string message)
         {
-            if (!FindAccount(person, out BrokerAccount account, out message)) return CommandCode.NotAvailable;
+            if (!FindPayer(person, command.Firm, true, out BrokerAccount account, out Firm? payer, out message)) return CommandCode.NotAvailable;
             Company? company = Companies.Find(command.Company);
             if (company == null || company.State != CompanyState.Listed)
             {
@@ -292,13 +310,13 @@ namespace Tycoon.Sim.World
             }
             int listing = company.Listing;
             TakeoverOffer? open = _offers.Find(item => item.Listing == listing);
-            if (open != null && (open.IsOver || open.Actor != person.Actor))
+            if (open != null && (open.IsOver || open.Actor != account.Actor))
             {
-                message = open.IsOver ? "The last offer has only just ended. Wait until " + open.QuietUntil.Words + "." : "Somebody else has an offer open.";
+                message = open.IsOver ? "The last offer has only just ended. Wait until " + open.QuietUntil.Words + "." : DeciderOf(open.Actor) == person.Actor ? "An offer is open already. Raise it with the same money." : "Somebody else has an offer open.";
                 return CommandCode.NotAvailable;
             }
-            long held = Exchange.Traders[account.Trader].SharesOf(listing);
-            if (held < 0)
+            long held = SharesOfGroup(person.Actor, listing);
+            if (Exchange.Traders[account.Trader].SharesOf(listing) < 0)
             {
                 message = "Buy back the shares you sold short first.";
                 return CommandCode.NotAvailable;
@@ -320,20 +338,25 @@ namespace Tycoon.Sim.World
                 message = open == null ? "Offer at least the last price of " + Dollars(last) + ", in whole cents, and at most five times that." : "A new offer must be higher: at least " + Dollars(lowest) + ".";
                 return CommandCode.OutOfRange;
             }
-            Money cost = Markets.Exchange.Cost(command.Price, wanted), fee = open == null ? cost * OfferFee : Money.Zero, free = Broker.FreeCash(account) + (open?.SetAside ?? Money.Zero);
+            Money cost = Markets.Exchange.Cost(command.Price, wanted), fee = open == null ? cost * OfferFee : Money.Zero, free = Broker.FreeCash(account) + (open?.SetAside ?? Money.Zero) + (payer == null ? Money.Zero : Firms.CashOf(payer));
             if (cost + fee > free)
             {
-                message = "That needs " + (cost + fee) + " in cash at your broker" + (fee > Money.Zero ? ", with " + fee + " for advisers" : "") + ". You have " + free + " free.";
+                message = "That needs " + (cost + fee) + (payer == null ? " in cash at your broker" : " in cash") + (fee > Money.Zero ? ", with " + fee + " for advisers" : "") + ". " + (payer == null ? "You have " : payer.Name + " has ") + free + " free.";
                 return CommandCode.NotEnoughMoney;
             }
-            foreach (PlayerOrder order in account.Orders.ToArray()) if (order.Listing == listing) Broker.Cancel(account, order.Number);
+            foreach (BrokerAccount any in Broker.Accounts)
+            {
+                if (DeciderOf(any.Actor) == person.Actor) foreach (PlayerOrder order in any.Orders.ToArray()) if (order.Listing == listing) Broker.Cancel(any, order.Number);
+            }
+            if (payer != null) SendToBroker(payer, account, cost + fee - (open?.SetAside ?? Money.Zero));
             bool friendly = command.Price >= BoardPrice(company);
             GameDate closes = Today.AddDays(friendly ? FriendlyDays : OfferDays).NextWorkday();
             bool likely = ExpectedPart(person, company, command.Price, command.Wanted) > Majority;
             if (open == null)
             {
-                if (fee > Money.Zero) _ledger.Transfer(person.Brokerage, OutsideAccount, fee);
-                open = new TakeoverOffer { Actor = person.Actor, Listing = listing, Began = Today, Closes = closes };
+                if (fee > Money.Zero) _ledger.Transfer(Exchange.Traders[account.Trader].Cash, OutsideAccount, fee);
+                if (payer != null) Firms.CountGain(payer, -fee);
+                open = new TakeoverOffer { Actor = account.Actor, Listing = listing, Began = Today, Closes = closes };
                 open.RivalDay = likely && _deals.Chance(Fix.Ratio(25, 100)) ? Today.AddDays(5 + _deals.NextBelow(5)) : closes.AddDays(1);
                 _offers.Add(open);
             }
@@ -368,7 +391,7 @@ namespace Tycoon.Sim.World
         {
             Company? company = _companies?.Find(command.Company);
             TakeoverOffer? offer = company == null ? null : OfferFor(company.Listing);
-            if (offer == null || offer.Actor != person.Actor)
+            if (offer == null || DeciderOf(offer.Actor) != person.Actor)
             {
                 message = "You have no offer open there.";
                 return CommandCode.NotAvailable;

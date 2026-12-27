@@ -57,6 +57,9 @@ namespace Tycoon.Service
         public Sector Sector;
         public GameDate Date;
         public Money Worth;
+
+        /// <summary>The day from which everyone can order.</summary>
+        public GameDate Opens;
     }
 
     public sealed class LaunchesView
@@ -151,6 +154,10 @@ namespace Tycoon.Service
         /// <summary>The company that offers more, or empty.</summary>
         public string Rival = "";
         public long RivalPrice;
+
+        /// <summary>The business whose money it is, or 0 and empty for the player's own.</summary>
+        public int Firm;
+        public string Payer = "";
     }
 
     /// <summary>What an offer for a company would cost and bring.</summary>

@@ -25,7 +25,46 @@ namespace Tycoon.Service
             return view;
         }
 
-        private static FirmQuote Quote(GameWorld world, Firm firm) => new FirmQuote
+        internal static FirmQuote Quote(GameWorld world, Firm firm)
+        {
+            FirmQuote quote = Basics(world, firm);
+            if (!quote.Mine) return quote;
+            quote.Cash = world.Firms.CashOf(firm);
+            quote.Parent = firm.Parent;
+            quote.Trust = firm.Trust < 0 ? 0 : world.FamilyOf(world.Player).Trusts.Find(item => item.Actor.Value == firm.Trust)?.Number ?? 0;
+            quote.Holder = firm.IsHeldDirectly ? "" : world.HolderOf(firm);
+            world.MayBuyShares(firm, out quote.WhyNoShares);
+            world.Firms.MayInvest(firm, 1, out quote.WhyNoFirms);
+            return quote;
+        }
+
+        /// <summary>What it owns, who holds it, and who else could.</summary>
+        private static void AddGroup(GameWorld world, Firm firm, FirmView view)
+        {
+            FirmEngine firms = world.Firms;
+            view.Shares = firms.SharesOf(firm).Worth;
+            view.GroupHasShares = firms.GroupHasShares(firm);
+            view.GainInside = firms.GainInside(firm);
+            foreach (Firm other in firms.OwnedBy(firm)) view.Owned.Add(Quote(world, other));
+            if (!firm.IsHeldDirectly)
+            {
+                Firm? parent = firms.ParentOf(firm);
+                view.Above = parent == null ? "you" : world.HolderOf(parent);
+                view.WhyNotUp = world.WhyNotUp(world.PlayerPerson, firm) ?? "";
+            }
+            if (firm.Parent != 0) return;
+            foreach (Firm other in firms.OwnersFirms(world.Player))
+            {
+                if (other == firm) continue;
+                view.Holders.Add(new HolderChoice { Number = other.Number, Name = other.Name, Problem = world.WhyNotUnder(firm, other) ?? "" });
+            }
+            if (firm.Trust >= 0 || !world.HasFamilies) return;
+            Family family = world.FamilyOf(world.Player);
+            foreach (Trust trust in family.Trusts)
+                view.Holders.Add(new HolderChoice { Number = -trust.Number, Name = trust.Name, Problem = world.WhyNotGive(family, world.PlayerPerson, firm, trust) ?? "", GiftTax = world.GiftTaxOn(family, firms.ValueOf(firm)) });
+        }
+
+        private static FirmQuote Basics(GameWorld world, Firm firm) => new FirmQuote
         {
             Number = firm.Number, Name = firm.Name, Kind = firm.Kind.Name, Region = world.Goods.Settings.Regions[firm.Region].Name, Site = firm.Kind.Site, Sites = firm.Sites, Mine = firm.Owner == world.Player,
             Asking = firm.Asking, Sales = firm.LastYear(q => q.Sales), Profit = firm.LastYear(q => q.Profit), Worth = world.Firms.ValueOf(firm), Bills = firm.Bills, IsStopped = firm.StoppedUntil > world.Today, Asks = firm.HasIdea,
@@ -47,12 +86,13 @@ namespace Tycoon.Service
                 Manager = firm.Manager, Skill = FirmEngine.SkillNow(firm), OwnerHours = firm.OwnerHours, HoursNeeded = FirmEngine.HoursNeeded(firm), ManagerPay = firm.RunByOwner ? Money.Zero : firms.ManagerPay(firm, firm.Skill),
                 FreeHours = Math.Max(0, LifeEngine.MostWeeklyHours - world.Life.PlannedHours(person) - person.ShiftHours + firm.OwnerHours),
                 Staff = kind.Staff * firm.Sites, SiteCost = firms.SiteCostNow(kind), DaysToOpen = kind.DaysToOpen,
-                Cash = firms.CashOf(firm), DailyCosts = firms.DailyCosts(firm), Debt = firm.Debt, DebtRate = firm.DebtRate, Payment = Money.Min(firm.Payment, firm.Debt), Guaranteed = firm.Guaranteed, CanGuarantee = world.CanGuarantee(person),
+                Cash = firms.CashOf(firm), MostOut = firms.MostOut(firm), DailyCosts = firms.DailyCosts(firm), Debt = firm.Debt, DebtRate = firm.DebtRate, Payment = Money.Min(firm.Payment, firm.Debt), Guaranteed = firm.Guaranteed, CanGuarantee = firm.Parent != 0 || (firm.Trust < 0 && world.CanGuarantee(person)),
                 Loan = firms.LoanFor(firm, false), GuaranteedLoan = firms.LoanFor(firm, true), ClosesOn = firm.BillsSince.AddDays(FirmEngine.DaysUntilClosed),
                 Emergency = firm.Emergency, EmergencyRate = firm.EmergencyRate, EmergencyPayment = Money.Min(firm.Emergency, firm.EmergencyPayment),
                 FreeOfTax = Money.Max(Money.Zero, firm.PutIn + firm.TaxedProfit), Basis = FirmEngine.Basis(firm), PassesThrough = firm.PassesThrough, PassesNextYear = firm.PassesNextYear,
                 QuickPrice = firms.QuickPrice(firm), Fee = FirmEngine.FeeOn(firm.Asking), TalksFrom = firm.TalksFrom, Current = firm.Current,
             };
+            if (view.Quote.Mine) AddGroup(world, firm, view);
             view.Managers.AddRange(firms.Managers(firm));
             view.Opening.AddRange(firm.Opening);
             for (int i = 0; i < kind.Inputs.Count; i++) view.Materials.Add(Material(world, firm, i));
