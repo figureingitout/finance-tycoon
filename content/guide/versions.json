@@ -1,5 +1,12 @@
 {
   "versions": [
+    {"number": "0.17.0", "date": "2026-12-27", "changes": [
+      "Ten luxury homes and buildings: villas, mansions, grand estates, luxury residences and towers, grand hotels, resorts, luxury shops, grand malls and skyscrapers.",
+      "The best neighborhoods have a grand street with them, also in games you already play. You can build there too.",
+      "A page on the Property tab lists all of them that are for sale.",
+      "A luxury home that is well kept gives more comfort than any other home.",
+      "Every home shows how much comfort it gives before you buy it."
+    ]},
     {"number": "0.16.0", "date": "2026-12-27", "changes": [
       "Your businesses can buy shares, funds, bonds and other businesses with their own cash.",
       "A business can belong to another business, or to a family trust for your children.",

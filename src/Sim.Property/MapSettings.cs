@@ -47,6 +47,19 @@ namespace Tycoon.Sim.Property
         /// <summary>For one square foot.</summary>
         public Money BuildCost;
         public int BuildDays;
+
+        /// <summary>True for luxury and landmark buildings. They stand only on a neighborhood's grand street.</summary>
+        public bool IsGrand;
+
+        /// <summary>How much more a square foot is worth, brings and costs to keep than an ordinary one of the same use.</summary>
+        public Fix Luxury = Fix.One;
+
+        /// <summary>The most comfort it can give the people who live there.</summary>
+        public int MostComfort = OrdinaryComfort;
+        public const int OrdinaryComfort = 40;
+
+        /// <summary>The smallest city it is built in, as a part of all the space in the country.</summary>
+        public Fix LeastCity;
     }
 
     /// <summary>What a neighborhood is like.</summary>
@@ -63,6 +76,9 @@ namespace Tycoon.Sim.Property
 
         /// <summary>How common each kind of building is, in the order of the buildings. The last one is empty land.</summary>
         public List<int> Mix { get; } = new List<int>();
+
+        /// <summary>The same for its grand street, or empty if it has none.</summary>
+        public List<int> Grand { get; } = new List<int>();
     }
 
     public sealed class Neighborhood

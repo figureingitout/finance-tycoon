@@ -89,6 +89,9 @@ namespace Tycoon.Service
         /// <summary>One neighborhood with every lot in it, or null.</summary>
         ValueTask<TownView?> GetTownAsync(int town);
 
+        /// <summary>The luxury and landmark buildings of the whole country that are for sale now, the cheapest first.</summary>
+        ValueTask<IReadOnlyList<LotQuote>> GetGrandAsync();
+
         /// <summary>One lot with everything that can be done with it, or null.</summary>
         ValueTask<LotView?> GetLotAsync(int lot);
 

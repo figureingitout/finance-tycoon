@@ -39,6 +39,7 @@ namespace Tycoon.Screens
         private bool _managed;
         private string _filter = "sale";
         private string _sort = "";
+        private string _grand = "homes";
 
         public EstateScreens(ScreenKit kit) { _kit = kit; }
 
@@ -46,6 +47,7 @@ namespace Tycoon.Screens
         {
             _about = "";
             _filter = "sale";
+            _grand = "homes";
             _picked = -1;
             _town = null;
         }
@@ -94,6 +96,10 @@ namespace Tycoon.Screens
             if (estate.Mine.Count > 0) page.Heading("Look around", _kit.Go("All cities", "See all cities as a list", "cities"));
             page.Add("map", new MapItem { Scene = CityMap.Country(country, city => _kit.Go("Open", "Open " + city.Name, "city:" + city.Index)) });
             if (estate.Mine.Count == 0) page.Add("cities", new RowItem { Icon = "list", Title = "All cities", Detail = "Prices and rents side by side", Tap = _kit.Go("Open", "See all cities as a list", "cities") });
+            page.Add("grand", new RowItem
+            {
+                Icon = "property", Title = "Luxury homes and buildings", Detail = "Mansions, grand hotels and skyscrapers that are for sale", Tap = _kit.Go("Open", "Open luxury homes and buildings", "grand"),
+            });
             page.Add("auctions", new RowItem
             {
                 Icon = "orders", Title = "Auctions", Detail = "Banks sell buildings whose owners stopped paying", Value = Words.Number(estate.Auctions.Count), Tap = _kit.Go("Open", "Open auctions", "auctions"),
@@ -295,7 +301,7 @@ namespace Tycoon.Screens
             return panel;
         }
 
-        private static string UnitsOf(LotView lot, int count) => Words.Count(count, lot.CanLive ? "home" : lot.Quote.Building == "hotel" ? "room" : "unit");
+        private static string UnitsOf(LotView lot, int count) => Words.Count(count, lot.CanLive ? "home" : lot.Quote.Building == "hotel" || lot.Quote.Building == "grand_hotel" || lot.Quote.Building == "resort" ? "room" : "unit");
 
         public async Task AddLayersAsync(Page page, string about)
         {
@@ -331,14 +337,16 @@ namespace Tycoon.Screens
             page.Subtitle = town.Quote.CityName;
             page.Text("about", town.Quote.About + ".");
             var chips = page.Add("show", new ChipsItem());
-            foreach ((string id, string label) in new[] { ("sale", "For sale"), ("land", "Empty land"), ("all", "All") })
+            bool hasGrand = town.Lots.Exists(lot => lot.IsGrand);
+            foreach ((string id, string label) in new[] { ("sale", "For sale"), ("land", "Empty land"), ("grand", "Grand street"), ("all", "All") })
             {
+                if (id == "grand" && !hasGrand) continue;
                 string target = id;
                 PageButton chip = PageButton.Do(label, "Show " + label, () => { _filter = target; return ""; });
-                chip.Selected = _filter == id;
+                chip.Selected = _filter == id || (id == "sale" && _filter == "grand" && !hasGrand);
                 chips.Choices.Add(chip);
             }
-            var lots = town.Lots.FindAll(lot => _filter == "all" || (_filter == "land" ? lot.Building.Length == 0 && lot.Works < Fix.Zero : lot.ForSale || lot.HasAuction || lot.Leaseback.Length > 0));
+            var lots = town.Lots.FindAll(lot => _filter == "all" || (_filter == "grand" && hasGrand ? lot.IsGrand : _filter == "land" ? lot.Building.Length == 0 && lot.Works < Fix.Zero : lot.ForSale || lot.HasAuction || lot.Leaseback.Length > 0));
             foreach (LotQuote lot in lots) AddLotRow(page, lot, false);
             if (lots.Count == 0) page.Text("none", _filter == "land" ? "There is no empty land here." : "Nothing has a sign outside right now. You can still make an offer for any lot.");
         }
@@ -351,6 +359,36 @@ namespace Tycoon.Screens
                 Title = lot.Address, Detail = lot.Kind + (withTown ? "\n" + lot.Town + ", " + lot.City : "") + (lot.Yield > Fix.Zero ? "\nRent yield " + Words.Percent(lot.Yield) : ""), Value = Words.Money(lot.Mine ? lot.Value : lot.HasAuction ? lot.AuctionStart : lot.Asking),
                 Note = note, NoteTone = lot.Mine ? Tone.Accent : Tone.Quiet, Tap = Open(lot),
             });
+        }
+
+        private static readonly (string Id, string Label, Predicate<LotQuote> Shows)[] GrandKinds =
+        {
+            ("homes", "Homes", lot => lot.IsOneHome && lot.Building.Length > 0),
+            ("buildings", "Buildings", lot => !lot.IsOneHome && lot.Building.Length > 0),
+            ("land", "Empty land", lot => lot.Building.Length == 0),
+        };
+
+        /// <summary>The best buildings of all cities on one page, because each neighborhood has only a few.</summary>
+        public async Task AddGrandAsync(Page page)
+        {
+            page.Title = "Luxury homes and buildings";
+            page.Text("about", "They stand on the grand streets of the best neighborhoods, at the back of the map. They cost far more to buy and to keep. A luxury home that is well kept gives more comfort than any other home.", Tone.Normal);
+            var chips = page.Add("show", new ChipsItem());
+            foreach ((string id, string label, _) in GrandKinds)
+            {
+                string target = id;
+                PageButton chip = PageButton.Do(label, "Show " + label, () => { _grand = target; return ""; });
+                chip.Selected = _grand == id;
+                chips.Choices.Add(chip);
+            }
+            int shown = 0;
+            foreach (LotQuote lot in await _kit.Game.GetGrandAsync())
+            {
+                if (!Array.Find(GrandKinds, kind => kind.Id == _grand).Shows(lot)) continue;
+                AddLotRow(page, lot, true);
+                shown++;
+            }
+            page.Text("more", shown == 0 ? "None of them has a sign outside right now. You can still make an offer for any lot on the map." : "Owners of the others may sell too, for more. Tap a building on the map and make an offer.");
         }
 
         public async Task AddAuctionsAsync(Page page)
@@ -402,6 +440,7 @@ namespace Tycoon.Screens
             if (quote.Building.Length > 0)
             {
                 facts.Add("Floor space", Words.Number(lot.Area) + " sq ft").Add("Built", Lasts(lot)).Add("Condition", Words.Percent(quote.Condition, "0"), _kit.Term("condition")).Add(lot.CanLive ? "Homes" : "Units", Words.Number(lot.Units));
+                if (lot.CanLive) facts.Add("Comfort to live in", Words.Whole(lot.Comfort), _kit.Term("comfort"));
             }
             page.Text("town", lot.TownAbout + ".");
             page.Actions("map", PageButton.Do("Show it on the map", "Show " + quote.Address + " on the map", () => { _picked = quote.Number; _kit.Nav.Go("town:" + lot.TownIndex); return ""; }));

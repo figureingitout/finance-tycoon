@@ -15,10 +15,10 @@
     "difficulty": 2
   },
   "era": "modern",
-  "content_version": "0.16.0",
-  "engine_version": 16,
+  "content_version": "0.17.0",
+  "engine_version": 17,
   "end_tick": 43824,
-  "final_hash": "590c638abc9875a7",
+  "final_hash": "2286761cd742fe00",
   "commands": [
     {
       "tick": 81,

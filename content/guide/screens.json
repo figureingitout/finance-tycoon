@@ -677,6 +677,19 @@
       ]
     },
     {
+      "id": "grand",
+      "title": "Luxury homes and buildings",
+      "text": "Villas, mansions, luxury towers, grand hotels, resorts, malls and skyscrapers that you can buy now, the cheapest first.\nThey stand on the grand streets of the best neighborhoods. They bring more rent than others, and their upkeep and tax are higher too. Only a street like this may have them, and each lot keeps its purpose: an office stays an office.",
+      "terms": [
+        {
+          "id": "comfort"
+        },
+        {
+          "id": "rent_yield"
+        }
+      ]
+    },
+    {
       "id": "leasebacks",
       "title": "Companies that sell and stay",
       "text": "Each row is a building a listed company works in and would sell to you. It would then rent all of it from you for years.\nThe rent is as safe as the company, so look at its results first.",

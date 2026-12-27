@@ -311,6 +311,7 @@ namespace Tycoon.Service
         public ValueTask<CountryView> GetCountryAsync() => new ValueTask<CountryView>(EstateReader.Country(World));
         public ValueTask<CityView?> GetCityAsync(int city) => new ValueTask<CityView?>(EstateReader.City(World, city));
         public ValueTask<TownView?> GetTownAsync(int town) => new ValueTask<TownView?>(EstateReader.Town(World, town));
+        public ValueTask<IReadOnlyList<LotQuote>> GetGrandAsync() => new ValueTask<IReadOnlyList<LotQuote>>(EstateReader.Grand(World));
         public ValueTask<LotView?> GetLotAsync(int lot) => new ValueTask<LotView?>(EstateReader.One(World, lot));
         public ValueTask<EstateView> GetEstateAsync() => new ValueTask<EstateView>(EstateReader.All(World));
         public ValueTask<IReadOnlyList<MortgageView>> GetMortgagesAsync(int lot, Money price, Money borrow, bool live) => new ValueTask<IReadOnlyList<MortgageView>>(EstateReader.Mortgages(World, lot, price, borrow, live));

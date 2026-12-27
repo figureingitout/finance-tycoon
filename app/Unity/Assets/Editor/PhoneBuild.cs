@@ -95,6 +95,7 @@ namespace Tycoon.App.Editor
                 var picture = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(id));
                 picture.textureType = TextureImporterType.GUI;
                 picture.npotScale = TextureImporterNPOTScale.None;
+                picture.maxTextureSize = 4096; // The skyscrapers are a little higher than 2048.
                 picture.alphaIsTransparency = true;
                 picture.mipmapEnabled = true; // Shown at several sizes, all smaller than the picture.
                 picture.wrapMode = TextureWrapMode.Clamp;
