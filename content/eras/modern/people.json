@@ -1,0 +1,37 @@
+{
+  "listed": 50,
+  "entry": 12000000000,
+  "first_names": ["Adela", "Ambrose", "Anneke", "Bastian", "Beatrix", "Cormac", "Daria", "Desmond", "Elena", "Emeka", "Farida", "Gideon", "Harriet", "Henrik", "Ines", "Jonas", "Kenji", "Leona", "Lucian", "Marguerite", "Mateo", "Nadia", "Oksana", "Priya", "Rafael", "Rosalind", "Silas", "Tomoko", "Victor", "Winifred"],
+  "last_names": ["Averstane", "Bellanquist", "Corrowick", "Delmarrow", "Dunstaveley", "Eskelvarn", "Fairbarrow", "Galdenheim", "Ibarruela", "Jesperling", "Kasimundra", "Kestrelby", "Lindqvarn", "Marchetelli", "Morvanti", "Nakatsuro", "Novarenko", "Okonrewa", "Ostervalen", "Pellastrini", "Quintavelle", "Rosenquary", "Santivarez", "Selwinter", "Sorvanto", "Strathmorrow", "Tanivara", "Thackerell", "Ulverstrom", "Vasquerra"],
+  "private_sources": ["Private property", "A family bank", "Hotels", "Supermarkets", "Fashion", "Shipping", "Building materials", "Farmland", "Medical equipment", "Packaging", "Car dealers", "Private investments", "Food and drinks", "Trucking", "Television", "Mining", "Cosmetics", "Furniture"],
+  "private_families": 11,
+  "private_least": 25000000000,
+  "private_most": 160000000000,
+  "follows_market": 0.65,
+  "private_growth": 0.022,
+  "private_swing": 0.03,
+  "sells_per_year": 0.03,
+  "spends_per_year": 0.028,
+  "estate_tax": 0.25,
+  "newcomers_per_year": 0.7,
+  "families": [
+    {"company_worth": 1000000000000, "chance": 0.95, "least": 0.03, "most": 0.11},
+    {"company_worth": 100000000000, "chance": 0.7, "least": 0.06, "most": 0.35},
+    {"company_worth": 20000000000, "chance": 0.6, "least": 0.2, "most": 0.5}
+  ],
+  "founders": [
+    {"company_worth": 1000000000000, "chance": 1, "least": 0.12, "most": 0.3},
+    {"company_worth": 100000000000, "chance": 0.9, "least": 0.12, "most": 0.35},
+    {"company_worth": 20000000000, "chance": 0.9, "least": 0.2, "most": 0.45}
+  ],
+  "adults_in_millions": 5500,
+  "world": [
+    {"worth": 1000, "people": 4700000000},
+    {"worth": 10000, "people": 2800000000},
+    {"worth": 100000, "people": 700000000},
+    {"worth": 1000000, "people": 60000000},
+    {"worth": 10000000, "people": 3000000},
+    {"worth": 100000000, "people": 90000},
+    {"worth": 1000000000, "people": 3000}
+  ]
+}

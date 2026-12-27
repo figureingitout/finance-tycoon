@@ -135,9 +135,6 @@ namespace Tycoon.Sim.World
                 Companies.TakeCharge(company, boss);
                 Tell(new ActorId(boss), NoticeKind.Info, "You now run " + company.Settings.Name + ". You can set its plan on its page.", NoticeTopic.Orders, Money.Zero, company.Listing);
             }
-            foreach (Company company in Companies.WentAutomatic)
-                Tell(new ActorId(company.Boss), NoticeKind.Info, "You decided nothing at " + company.Settings.Name + " for a year, so its managers went back to the usual plan. You can take over at any time.", NoticeTopic.Orders, Money.Zero, company.Listing);
-            Companies.WentAutomatic.Clear();
         }
 
         /// <summary>Tells the economy how many people found or lost work at businesses that somebody runs, or that failed.</summary>

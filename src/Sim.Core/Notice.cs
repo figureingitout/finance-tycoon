@@ -54,6 +54,15 @@ namespace Tycoon.Sim.Core
 
         /// <summary>News from another country. Nobody gets a notice of it; it only sorts the news.</summary>
         Abroad = 16,
+
+        /// <summary>The list of the richest people in the world.</summary>
+        Rich = 17,
+
+        /// <summary>What the run was started for.</summary>
+        Goal = 18,
+
+        /// <summary>An achievement. Nobody gets a notice of it; it only sorts the news.</summary>
+        Achievement = 19,
     }
 
     /// <summary>Something that happened to one person, in words ready to show. The simulation never reads these back.</summary>

@@ -20,6 +20,9 @@ namespace Tycoon.Service
         private const int CompaniesKept = 300;
         private const int OrdersKept = 100;
 
+        /// <summary>More achievements than this on one day are only counted.</summary>
+        private const int MostNamed = 3;
+
         private readonly List<long> _days = new List<long>();
         private readonly List<long> _dayWorth = new List<long>();
         private readonly List<long> _months = new List<long>();
@@ -31,6 +34,11 @@ namespace Tycoon.Service
 
         /// <summary>Notes on orders that may still trade.</summary>
         private readonly List<OrderNote> _orders = new List<OrderNote>();
+
+        /// <summary>News that comes from looking back, not from the simulation, until it is handed out.</summary>
+        private readonly List<NewsItem> _fresh = new List<NewsItem>();
+
+        public RunMarks Marks { get; } = new RunMarks();
 
         // ---- Watching the game ------------------------------------------------------------------------------
 
@@ -47,9 +55,27 @@ namespace Tycoon.Service
             bool first = _days.Count == 0;
             Append(_days, day, DaysKept);
             Append(_dayWorth, worth, DaysKept);
+            Announce(world.Today, Marks.Look(world, Money.FromCents(worth)));
             if (!first && world.Today.Day != 1) return;
             Append(_months, day, MonthsKept);
             Append(_monthWorth, worth, MonthsKept);
+        }
+
+        private void Announce(GameDate today, List<Achievement> earned)
+        {
+            if (earned.Count == 0) return;
+            string text = earned.Count == 1 ? "New achievement: " + earned[0].Title : earned.Count > MostNamed ? earned.Count + " new achievements" : "New achievements: " + string.Join(", ", earned.ConvertAll(item => item.Title));
+            var news = new NewsItem { Date = today, Group = NewsGroup.You, Topic = NoticeTopic.Achievement, Text = text };
+            Append(_news[(int)NewsGroup.You], news, YoursKept);
+            _fresh.Add(news);
+        }
+
+        /// <summary>What <see cref="Watch"/> found since this was last called.</summary>
+        public List<NewsItem> TakeFresh()
+        {
+            var taken = new List<NewsItem>(_fresh);
+            _fresh.Clear();
+            return taken;
         }
 
         private static void Append<T>(List<T> list, T item, int most)
@@ -99,12 +125,12 @@ namespace Tycoon.Service
             bool quiet = item.Kind == GameEventKind.Personal && item.Notice.Kind == NoticeKind.Quiet;
             string? text = quiet ? item.Message : NewsText.Headline(item, world);
             if (text == null) return null;
-            NewsGroup group = item.Kind == GameEventKind.Personal ? NewsGroup.You : item.Kind == GameEventKind.MacroNews || item.Kind == GameEventKind.GoodsNews || item.Kind == GameEventKind.BankNews || item.Kind == GameEventKind.ForeignNews ? NewsGroup.Economy : NewsGroup.Companies;
+            NewsGroup group = item.Kind == GameEventKind.Personal ? NewsGroup.You : item.Kind == GameEventKind.MacroNews || item.Kind == GameEventKind.GoodsNews || item.Kind == GameEventKind.BankNews || item.Kind == GameEventKind.ForeignNews || item.Kind == GameEventKind.RichNews ? NewsGroup.Economy : NewsGroup.Companies;
             var news = new NewsItem
             {
                 Date = item.Date,
                 Group = group,
-                Topic = item.Kind == GameEventKind.Personal ? item.Notice.Topic : item.Kind == GameEventKind.GoodsNews ? item.Goods.Good < 0 ? NoticeTopic.Freight : NoticeTopic.Goods : item.Kind == GameEventKind.BankNews ? NoticeTopic.Bank : item.Kind == GameEventKind.ForeignNews ? NoticeTopic.Abroad : NoticeTopic.Other,
+                Topic = item.Kind == GameEventKind.Personal ? item.Notice.Topic : item.Kind == GameEventKind.GoodsNews ? item.Goods.Good < 0 ? NoticeTopic.Freight : NoticeTopic.Goods : item.Kind == GameEventKind.BankNews ? NoticeTopic.Bank : item.Kind == GameEventKind.ForeignNews ? NoticeTopic.Abroad : item.Kind == GameEventKind.RichNews ? NoticeTopic.Rich : NoticeTopic.Other,
                 Kind = item.Kind == GameEventKind.Personal ? item.Notice.Kind : NoticeKind.Info,
                 Company = About(world, item),
                 Text = text,
@@ -158,6 +184,7 @@ namespace Tycoon.Service
             s.List("companies", _news[2], NewsItem.Sync);
             s.List("notes", _notes, TradeNote.Sync);
             s.List("order_notes", _orders, OrderNote.Sync);
+            s.Group("marks", Marks.Sync);
         }
     }
 

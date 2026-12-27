@@ -63,6 +63,8 @@ namespace Tycoon.Sim.World
                 case "order_materials": return new OrderMaterials(0, "", "", "", 0);
                 case "buy_firm": return new BuyFirm(0, default);
                 case "set_firm_plan": return new SetFirmPlan(0, FirmPlan.Usual, false);
+                case "set_firm_control": return new SetFirmControl(0, default);
+                case "answer_firm_idea": return new AnswerFirmIdea(0, false);
                 case "set_firm_boss": return new SetFirmBoss(0, 0, 0);
                 case "move_firm_money": return new MoveFirmMoney(0, default, false);
                 case "borrow_for_firm": return new BorrowForFirm(0, default, false);
@@ -106,6 +108,8 @@ namespace Tycoon.Sim.World
                 case "apply_for_bank_size": return new ApplyForBankSize(0);
                 case "withdraw_bank_application": return new WithdrawBankApplication();
                 case "set_bank_plan": return new SetBankPlan(0, default, false);
+                case "set_bank_control": return new SetBankControl(0, default);
+                case "answer_bank_idea": return new AnswerBankIdea(0, false);
                 case "set_bank_boss": return new SetBankBoss(0, 0);
                 case "move_bank_money": return new MoveBankMoney(0, default, false);
                 case "change_branches": return new ChangeBranches(0, 0);
@@ -127,6 +131,7 @@ namespace Tycoon.Sim.World
                 case "decide_launch": return new DecideLaunch(0, false);
                 case "set_account_state": return new SetAccountState(default, default);
                 case "correct_score": return new CorrectScore(default, 0);
+                case "give_money": return new GiveMoney(default, default);
                 case "take_back": return new TakeBack(default, default);
                 case "stop_makers": return new StopMakers("", "", default, 0);
                 case "grant_role": return new GrantRole(default, default);

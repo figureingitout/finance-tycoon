@@ -157,7 +157,8 @@ namespace Tycoon.Service
             if (mine == null) return new BuyFirm(cheapest == null ? 0 : cheapest.Number, cheapest == null ? Money.Zero : cheapest.Asking * Fix.Ratio(85 + choices.NextBelow(16), 100));
             int number = mine.Number;
             string good = mine.Kind.Inputs.Count == 0 ? "grain" : world.Goods.Settings.Goods[mine.Kind.Inputs[(int)choices.NextBelow(mine.Kind.Inputs.Count)].Good].Id;
-            switch (choices.NextBelow(18))
+            if (mine.HasIdea && choices.NextBelow(4) == 0) return new AnswerFirmIdea(number, choices.NextBelow(3) > 0);
+            switch (choices.NextBelow(19))
             {
                 case 0:
                 case 1:
@@ -181,6 +182,7 @@ namespace Tycoon.Service
                 case 13: return new SetFirmTax(number, choices.NextBelow(2) == 0);
                 case 15:
                 case 16: return new OrderMaterials(number, good, Pick(world.Goods.Settings.Regions, choices).Id, Pick(world.Goods.Settings.Freight.Ways, choices).Id, 1 + (int)choices.NextBelow(60));
+                case 17: return new SetFirmControl(number, (PlanControl)(1 + (int)choices.NextBelow(3)));
                 case 14: return new RenameFirm(number, "Business " + choices.NextBelow(1_000));
                 default: return choices.NextBelow(3) == 0 ? (Command)new CloseFirm(number) : new SellFirm(number);
             }
@@ -206,12 +208,13 @@ namespace Tycoon.Service
         private static Command BankAction(GameWorld world, Bank bank, Rng choices)
         {
             int number = bank.Number;
+            if (bank.HasIdea && choices.NextBelow(4) == 0) return new AnswerBankIdea(number, choices.NextBelow(3) > 0);
             switch (choices.NextBelow(16))
             {
+                case 3: return new SetBankControl(number, (PlanControl)(1 + (int)choices.NextBelow(3)));
                 case 0:
                 case 1:
                 case 2:
-                case 3:
                     BankPlan plan = bank.Plan;
                     plan.DepositExtra = Fix.BasisPoints(choices.NextBelow(200) - 100);
                     plan.BusinessExtra = Fix.BasisPoints(choices.NextBelow(300) - 100);

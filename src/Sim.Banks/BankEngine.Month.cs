@@ -201,7 +201,8 @@ namespace Tycoon.Sim.Banks
             bank.Current = new BankReport();
             bank.Luck = FixMath.Exp(_rng.NextNormal() * (_settings.PlaceOf(bank.Size) == 0 ? Fix.Ratio(35, 100) : Fix.Ratio(20, 100)));
             if (now.Profit != Money.Zero) Tell(bank, bank.Name + (now.Profit < Money.Zero ? " lost " + -now.Profit : " made a profit of " + now.Profit) + " last quarter.", now.Profit);
-            if (bank.Automatic || bank.Owner == null) Adjust(bank, today);
+            if (bank.Control == PlanControl.Manager || bank.Owner == null) Adjust(bank, today);
+            else if (bank.Control == PlanControl.Asks && bank.Stage != BankStage.Managed) Suggest(bank, today);
         }
 
         /// <summary>The largest amount that could leave now without the capital or the cash getting too thin.</summary>

@@ -229,7 +229,7 @@ namespace Tycoon.Screens
             page.Add("hours", new StepperItem
             {
                 Title = "Your hours each week", Detail = "It needs about " + kind.HoursNeeded + ". You have " + starts.FreeHours + " free. You can hire a manager later.", Value = Words.Count(_hours, "hour"),
-                Less = PageButton.Do("Less", "Fewer hours", () => { _hours = Math.Max(0, _hours - 5); return ""; }), More = PageButton.Do("More", "More hours", () => { _hours = Math.Min(60, _hours + 5); return ""; }),
+                Less = PageButton.Do("Less", "Fewer hours", () => { _hours = Math.Max(0, _hours - 1); return ""; }), More = PageButton.Do("More", "More hours", () => { _hours = Math.Min(60, _hours + 1); return ""; }),
             });
             string here = "founding:" + id;
             page.Footer.Add(new PageButton("Start it", "Start this business", async () => !Words.TryMoney(_amount, out Money amount) ? Words.BadMoney : await _kit.AskAsync("found_firm", async () =>
@@ -270,7 +270,7 @@ namespace Tycoon.Screens
                 return;
             }
             if (view.Problem.Length > 0) page.Add("problem", new CardItem { Kind = CardKind.Step, Title = "Not yet", Detail = view.Problem });
-            Step(page, "part", "How much you sell", "From 10% to 49%. As long as you keep more than half, nobody can vote you out.", _part, 5, 10, 49, value => _part = value);
+            Step(page, "part", "How much you sell", "From 10% to 49%. As long as you keep more than half, nobody can vote you out.", _part, 10, 49, value => _part = value);
             page.Heading("What you ask");
             var asking = page.Add("asking", new ChipsItem());
             foreach ((string label, int level) in new[] { ("Less than fair", -1), ("A fair price", 0), ("More than fair", 1) })
@@ -287,7 +287,7 @@ namespace Tycoon.Screens
             page.Footer.Add(new PageButton("Go public", "Take " + view.Name + " public", () => _kit.AskAsync("go_public", async () => (await _kit.SubmitAsync(new GoPublic(number, _ticker, _part, _asking))).Message), ButtonStyle.Main));
         }
 
-        private static void Step(Page page, string key, string title, string detail, Fix value, int step, int low, int high, Action<Fix> set) => FirmScreens.Step(page, key, title, detail, value, step, low, high, set);
+        private static void Step(Page page, string key, string title, string detail, Fix value, int low, int high, Action<Fix> set) => FirmScreens.Step(page, key, title, detail, value, low, high, set);
 
         // ---- Buying a listed company ------------------------------------------------------------------------
 
@@ -411,14 +411,14 @@ namespace Tycoon.Screens
 
         // ---- Running a listed company -----------------------------------------------------------------------
 
-        private static readonly (PlanLever Lever, string Title, string Detail, int Step)[] Levers =
+        private static readonly (PlanLever Lever, string Title, string Detail)[] Levers =
         {
-            (PlanLever.Price, "Prices", "Higher prices earn more now and lose customers over the years.", 1),
-            (PlanLever.Pay, "Pay", "Better pay costs money now and keeps good people.", 5),
-            (PlanLever.Staff, "Staff", "More people can grow the company. Fewer save wages.", 5),
-            (PlanLever.Research, "Research", "New products bring growth in later years.", 10),
-            (PlanLever.Marketing, "Marketing", "Brings customers, up to a point.", 10),
-            (PlanLever.Expansion, "Growing bigger", "New places and machines, against the usual pace.", 10),
+            (PlanLever.Price, "Prices", "Higher prices earn more now and lose customers over the years."),
+            (PlanLever.Pay, "Pay", "Better pay costs money now and keeps good people."),
+            (PlanLever.Staff, "Staff", "More people can grow the company. Fewer save wages."),
+            (PlanLever.Research, "Research", "New products bring growth in later years."),
+            (PlanLever.Marketing, "Marketing", "Brings customers, up to a point."),
+            (PlanLever.Expansion, "Growing bigger", "New places and machines, against the usual pace."),
         };
 
         public async Task AddBossAsync(Page page, string id)
@@ -443,7 +443,7 @@ namespace Tycoon.Screens
                 page.Add("founder", new CardItem { Kind = control.LossQuarters > 0 ? CardKind.Alert : CardKind.Step, Title = "You run it as its founder", Detail = "You own half or less. After four quarters in a row with a loss, the other owners choose a new boss." + (control.LossQuarters > 0 ? " So far it is " + Words.Count(control.LossQuarters, "quarter") + "." : "") });
             page.Add("automatic", new ToggleItem
             {
-                Title = "Leave it to its managers", On = control.Automatic, Detail = control.Automatic ? "They follow the usual plan." : "You decide. If you change nothing for a year, they go back to the usual plan.",
+                Title = "Leave it to its managers", On = control.Automatic, Detail = control.Automatic ? "They follow the usual plan." : "You decide.",
                 Tap = new PageButton("Leave it to its managers", control.Automatic ? "Decide everything yourself" : "Leave it to its managers", async () =>
                 {
                     CommandResult result = await _kit.SubmitAsync(new SetCompanyPlan(id, control.Automatic ? _plan : control.NextPlan, !control.Automatic));
@@ -453,17 +453,17 @@ namespace Tycoon.Screens
             });
             page.Heading("From " + control.NextQuarter.Words, _kit.Term("advisers"));
             page.Text("usual", "100% is what this company usually does. Its best plan is a little different, and nobody knows it exactly. Advisers get closer the better your management skill is.");
-            foreach ((PlanLever lever, string title, string detail, int step) in Levers)
+            foreach ((PlanLever lever, string title, string detail) in Levers)
             {
                 int reach = (int)(CompanyPlan.Reach(lever).ToDecimal() * 100);
-                Step(page, "lever " + lever, title, detail + "\nAdvisers say " + Words.Percent(control.Advice[(int)lever], "0"), _plan[lever], step, 100 - reach, 100 + reach, value => _plan[lever] = value);
+                Step(page, "lever " + lever, title, detail + "\nAdvisers say " + Words.Percent(control.Advice[(int)lever], "0"), _plan[lever], 100 - reach, 100 + reach, value => _plan[lever] = value);
             }
             page.Actions("advice", PageButton.Do("Take all advice", "Set everything to what advisers say", () => { for (int i = 0; i < CompanyPlan.Levers; i++) _plan[(PlanLever)i] = control.Advice[i]; return ""; }),
                 PageButton.Do("Back to usual", "Set everything to the usual", () => { _plan = control.Usual; return ""; }));
             page.Heading("What happens with the money");
-            Step(page, "payout", "Dividends", "Share of normal profit that is paid to all owners.", _plan.Payout, 10, 0, 100, value => _plan.Payout = value);
-            Step(page, "buybacks", "Own shares bought back", "Share of spare cash. The rest stays in the company's bank.", _plan.Buybacks, 10, 0, 100, value => _plan.Buybacks = value);
-            Step(page, "debt", "Debt it aims for", "Against a year of sales. More debt means more risk and more interest.", _plan.Debt, 5, 0, (int)(control.MostDebt.ToDecimal() * 100), value => _plan.Debt = value);
+            Step(page, "payout", "Dividends", "Share of normal profit that is paid to all owners.", _plan.Payout, 0, 100, value => _plan.Payout = value);
+            Step(page, "buybacks", "Own shares bought back", "Share of spare cash. The rest stays in the company's bank.", _plan.Buybacks, 0, 100, value => _plan.Buybacks = value);
+            Step(page, "debt", "Debt it aims for", "Against a year of sales. More debt means more risk and more interest.", _plan.Debt, 0, (int)(control.MostDebt.ToDecimal() * 100), value => _plan.Debt = value);
 
             page.Heading("Sell new shares", _kit.Term("new_shares"));
             if (control.MayIssueFrom > (await _kit.Game.GetClockAsync()).Date) page.Text("issue-later", "The company can do this again from " + control.MayIssueFrom.Words + ".");

@@ -684,6 +684,46 @@
       "id": "dearness",
       "name": "Against the start",
       "text": "How prices in that country, turned into dollars, have changed against prices at home since the game began. Money that became very dear tends to come down over the years, and the other way around. It can take a long time."
+    },
+    {
+      "id": "rich_list",
+      "name": "Rich list",
+      "text": "The 50 richest people in the world, worked out every day. Many of them own parts of companies on the exchange, so their fortunes rise and fall with the same share prices you see. They do not know or care how you are doing."
+    },
+    {
+      "id": "world_place",
+      "name": "Place in the world",
+      "text": "How many people have more than you, plus one. On the rich list it is exact. Below it, it is an estimate from how wealth is spread over all adults."
+    },
+    {
+      "id": "title",
+      "name": "Title",
+      "text": "What someone with your net worth is called, from Newcomer to Trillionaire. It follows your net worth up and down, and unlocks nothing."
+    },
+    {
+      "id": "achievement",
+      "name": "Achievement",
+      "text": "Something worth remembering, such as your first share. You keep it for good, but it unlocks nothing and pays nothing."
+    },
+    {
+      "id": "best_year",
+      "name": "Best investing year",
+      "text": "What your brokerage account earned in one calendar year, against its average value that year. Money you moved in or out does not count as a gain. A year counts if the account was open for most of it and held $1,000 or more on average."
+    },
+    {
+      "id": "best_profit",
+      "name": "Best business year",
+      "text": "The most that all the businesses and companies you ran earned in four quarters, together. Businesses count from their first full year."
+    },
+    {
+      "id": "best_property",
+      "name": "Most property",
+      "text": "The most that your land and buildings were worth at once, before mortgages."
+    },
+    {
+      "id": "best_bank",
+      "name": "Healthiest bank",
+      "text": "The highest share of its own capital in a bank of yours. It counts after you have owned the bank for a year, and only if it lends at least half of its deposits."
     }
   ]
 }

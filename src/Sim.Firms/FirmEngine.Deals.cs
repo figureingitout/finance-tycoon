@@ -128,7 +128,7 @@ namespace Tycoon.Sim.Firms
             {
                 Number = ++_lastNumber, Kind = kind, Region = PickRegion(), Sites = sites, Rehearsing = true, OwnedSince = today, StoppedUntil = today, TalksFrom = today, ListedUntil = today, BillsSince = today,
                 Quality = Between(85, 118), Reputation = Between(85, 118), Morale = Between(90, 106), Skill = Between(35, 70), Manager = sites == 1 && kind.SiteSales < Money.FromUnits(700_000) ? "" : Pick(_settings.ManagerNames),
-                Property = SiteCostNow(kind) * Fix.FromInt(sites) * Between(45, 85), Automatic = true, Luck = _rng.NextNormal() * Fix.Ratio(7, 100),
+                Property = SiteCostNow(kind) * Fix.FromInt(sites) * Between(45, 85), Control = PlanControl.Manager, Luck = _rng.NextNormal() * Fix.Ratio(7, 100),
             };
             firm.Name = NewName(kind);
             for (int i = 0; i < kind.Inputs.Count; i++) firm.Stocks.Add(new FirmStock { Good = kind.Inputs[i].Good });
@@ -337,7 +337,7 @@ namespace Tycoon.Sim.Firms
             firm.Bought = total;
             firm.PutIn = firm.TaxedProfit = Money.Zero;
             firm.OwnerHours = 0;
-            firm.QuietQuarters = 0;
+            firm.Control = PlanControl.Asks;
             bool leaves = firm.RunByOwner;
             if (leaves)
             {
@@ -420,9 +420,43 @@ namespace Tycoon.Sim.Firms
                 return FirmOutcome.OutOfRange;
             }
             firm.NextPlan = plan;
-            firm.Automatic = automatic;
-            firm.QuietQuarters = 0;
+            firm.HasIdea = false;
+
+            // An owner who picks a plan of their own no longer wants it changed without a word.
+            if (automatic) firm.Control = PlanControl.Manager;
+            else if (firm.Control == PlanControl.Manager) firm.Control = PlanControl.Asks;
             message = automatic ? (firm.RunByOwner ? "Your staff now adjust" : firm.Manager + " now adjusts") + " the plan every quarter." : "The new plan starts next quarter.";
+            return FirmOutcome.Done;
+        }
+
+        public FirmOutcome SetControl(Firm firm, PlanControl control, out string message)
+        {
+            if (control != PlanControl.Owner && control != PlanControl.Asks && control != PlanControl.Manager)
+            {
+                message = "Choose who decides.";
+                return FirmOutcome.OutOfRange;
+            }
+            firm.Control = control;
+            if (control != PlanControl.Asks) firm.HasIdea = false;
+            string boss = firm.RunByOwner ? "Your staff" : firm.Manager;
+            message = control == PlanControl.Owner ? "From now on only you change the plan." : control == PlanControl.Asks ? boss + " will ask you before anything changes." : boss + (firm.RunByOwner ? " now adjust" : " now adjusts") + " the plan every quarter.";
+            return FirmOutcome.Done;
+        }
+
+        /// <summary>The owner answers a suggestion. With a yes it starts right away, as the manager wanted it for this quarter.</summary>
+        public FirmOutcome Answer(Firm firm, bool yes, GameDate today, out string message)
+        {
+            if (!firm.HasIdea)
+            {
+                message = "Nothing is waiting for your answer.";
+                return FirmOutcome.NotAvailable;
+            }
+            firm.HasIdea = false;
+            message = "Everything stays as it is.";
+            if (!yes) return FirmOutcome.Done;
+            firm.Plan = firm.NextPlan = firm.Idea;
+            message = "Done. The new plan starts today.";
+            if (firm.IdeaSite) message += OpenSites(firm, 1, today, out string about) == FirmOutcome.Done ? " A new " + firm.Kind.Site + " is ordered." : " But no new " + firm.Kind.Site + ": " + about;
             return FirmOutcome.Done;
         }
 
@@ -442,7 +476,7 @@ namespace Tycoon.Sim.Firms
         {
             if (level < 0 || level > ManagerSkills.Length || ownerHours < 0 || ownerHours > 60)
                 return SetBossProblem(out message);
-            firm.QuietQuarters = 0;
+            firm.HasIdea = false;
             if (level == 0)
             {
                 firm.Manager = "";

@@ -223,6 +223,9 @@ namespace Tycoon.Screens
         public string Value = "";
         public PageButton Less = null!;
         public PageButton More = null!;
+
+        /// <summary>True if holding a finger on a button keeps going. Not for steps that act in the game at once.</summary>
+        public bool Holds = true;
         public override IEnumerable<PageButton> Buttons => new[] { Less, More };
         public override string Words => Join(Title, Detail, Value);
     }

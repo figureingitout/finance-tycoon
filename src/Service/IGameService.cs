@@ -23,6 +23,19 @@ namespace Tycoon.Service
         ValueTask<PlayerView> GetPlayerAsync();
         ValueTask<MacroView> GetMacroAsync();
         ValueTask<RunView> GetRunAsync();
+
+        /// <summary>What the run was started for, and how far it is.</summary>
+        ValueTask<GoalView> GetGoalAsync();
+
+        /// <summary>The richest people in the world, with the player among them if rich enough.</summary>
+        ValueTask<RichListView> GetRichListAsync();
+
+        /// <summary>One of them, or null if nobody on the list has that number.</summary>
+        ValueTask<RichPersonView?> GetRichPersonAsync(int number);
+        ValueTask<IReadOnlyList<AchievementView>> GetAchievementsAsync();
+
+        /// <summary>Notes that the player has seen how the run ended, so that it is not shown again.</summary>
+        ValueTask SeeResultAsync();
         ValueTask<LifeView> GetLifeAsync();
         ValueTask<IReadOnlyList<JobView>> GetJobsAsync();
         ValueTask<IReadOnlyList<SideWorkView>> GetSideWorkAsync();

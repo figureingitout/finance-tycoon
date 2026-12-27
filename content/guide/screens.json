@@ -382,7 +382,7 @@
     {
       "id": "bankplan",
       "title": "Rates and lending",
-      "text": "A higher rate for savers brings in more money but costs more. Higher loan rates earn more on each loan, but fewer people take one, and those who do are more often in trouble.\nEach line shows what people would borrow and what you plan to lend. The bank lends the smaller of the two.\nRates change today. The books follow month by month.",
+      "text": "A higher rate for savers brings in more money but costs more. Higher loan rates earn more on each loan, but fewer people take one, and those who do are more often in trouble.\nEach line shows what people would borrow and what you plan to lend. The bank lends the smaller of the two.\nRates change today. The books follow month by month.\nChoose who decides: only you, whoever runs it after asking you, or whoever runs it alone.",
       "terms": [
         {
           "id": "bank_spread"
@@ -1058,7 +1058,7 @@
     {
       "id": "firmplan",
       "title": "The plan",
-      "text": "These choices start with the next quarter. Quality, reputation and mood move slowly, so give a change a few quarters to show.\nIf it is very busy, raise the price or open another place. If it is quiet, lower the price a little, or spend more on marketing.\nYou can also leave it to whoever runs it.",
+      "text": "These choices start with the next quarter. Quality, reputation and mood move slowly, so give a change a few quarters to show.\nIf it is very busy, raise the price or open another place. If it is quiet, lower the price a little, or spend more on marketing.\nChoose who decides: only you, whoever runs it after asking you, or whoever runs it alone.\nTap for steps of 1, or hold the button to go faster.",
       "terms": [
         {
           "id": "busy"
@@ -1284,6 +1284,83 @@
         },
         {
           "id": "inflation"
+        }
+      ]
+    },
+    {
+      "id": "goal",
+      "title": "Your goal",
+      "text": "What this run is for, and how far you are. A run is for a money goal, for a number of years, or has no goal at all. That was chosen at the start and cannot change.\nWhen you reach the goal or the time is up, the result is kept and you can play on.\nBelow are your title, your place in the world and the best of this run.",
+      "terms": [
+        {
+          "id": "title"
+        },
+        {
+          "id": "world_place"
+        },
+        {
+          "id": "net_worth"
+        },
+        {
+          "id": "achievement"
+        }
+      ]
+    },
+    {
+      "id": "richlist",
+      "title": "The rich list",
+      "text": "The 50 richest people in the world and what they have. Your own place is at the top, also while you are far below the list.\nMany of them own parts of companies you can buy too. If such a company does well, so do they. When someone dies, the heirs share what is left after tax.\nTap a name to see what a fortune is made of.",
+      "terms": [
+        {
+          "id": "rich_list"
+        },
+        {
+          "id": "world_place"
+        },
+        {
+          "id": "net_worth"
+        }
+      ]
+    },
+    {
+      "id": "rich",
+      "title": "One fortune",
+      "text": "What this person owns. Shares are counted at the last price, like yours. Private wealth is everything else: other businesses, property and cash.\nThe shares are among those that everyone else holds, so when you buy, you may be buying from them.",
+      "terms": [
+        {
+          "id": "rich_list"
+        },
+        {
+          "id": "share"
+        }
+      ]
+    },
+    {
+      "id": "achievements",
+      "title": "Achievements",
+      "text": "Things worth remembering in this run, with the day you did them. They are only for fun: none of them unlocks or pays anything.\nEach kind of run counts on its own, so a sandbox run does not fill in the others.",
+      "terms": [
+        {
+          "id": "achievement"
+        }
+      ]
+    },
+    {
+      "id": "records",
+      "title": "Best runs",
+      "text": "Your best runs on this iPhone, for each way to play. Runs are only compared with runs that were started for the same thing.\nUse the second row of buttons to compare investing, business, property or banks instead. A run stays here after you delete it.",
+      "terms": [
+        {
+          "id": "best_year"
+        },
+        {
+          "id": "best_profit"
+        },
+        {
+          "id": "best_property"
+        },
+        {
+          "id": "best_bank"
         }
       ]
     }

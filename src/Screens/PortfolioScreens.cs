@@ -45,6 +45,10 @@ namespace Tycoon.Screens
                 Tap = _kit.Go("Details", "Open net worth", "worth"),
             });
 
+            GoalView goal = await _kit.Game.GetGoalAsync();
+            RowItem? target = goal.IsDone ? null : GoalScreens.Row(_kit, goal);
+            if (target != null) page.Add("goal", target);
+
             AddAlerts(page, life, mine);
             foreach (FirmQuote firm in (await _kit.Game.GetFirmsAsync()).Mine)
             {
@@ -406,6 +410,9 @@ namespace Tycoon.Screens
             if (topic == NoticeTopic.Property) return company.Length > 0 ? "lot:" + company : "property";
             if (topic == NoticeTopic.OwnBusiness) return company.Length > 0 ? "firm:" + company : "companies";
             if (topic == NoticeTopic.Bank) return company.Length > 0 ? "bank:" + company : "banks";
+            if (topic == NoticeTopic.Rich) return "richlist";
+            if (topic == NoticeTopic.Goal) return "goal";
+            if (topic == NoticeTopic.Achievement) return "achievements";
             if (company.Length > 0) return "company:" + company;
             switch (topic)
             {
@@ -426,7 +433,9 @@ namespace Tycoon.Screens
         {
             if (topic == NoticeTopic.Goods) return "goods";
             if (topic == NoticeTopic.Freight || topic == NoticeTopic.Storage) return "freight";
-            if (topic == NoticeTopic.Abroad) return "economy";
+            if (topic == NoticeTopic.Abroad || topic == NoticeTopic.Rich) return "economy";
+            if (topic == NoticeTopic.Goal) return "goal";
+            if (topic == NoticeTopic.Achievement) return "medal";
             if (topic == NoticeTopic.OwnBusiness || topic == NoticeTopic.Bank) return "companies";
             if (group != NewsGroup.You) return group == NewsGroup.Economy ? "economy" : "companies";
             switch (topic)

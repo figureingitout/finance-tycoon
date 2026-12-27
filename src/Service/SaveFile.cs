@@ -40,6 +40,9 @@ namespace Tycoon.Service
         public Money NetWorth;
         public long PlayMilliseconds;
 
+        /// <summary>What the run is for in a few words, such as "10 years". Empty for runs without a goal.</summary>
+        public string Goal = "";
+
         /// <summary>From the device's clock, in milliseconds since 1970. Shown to the player, never used to decide which save is newer.</summary>
         public long SavedAt;
 
@@ -93,6 +96,7 @@ namespace Tycoon.Service
                 ["game_date"] = GameDate.DayNumber,
                 ["net_worth"] = NetWorth.Cents,
                 ["play_ms"] = PlayMilliseconds,
+                ["goal"] = Goal,
                 ["saved_at"] = SavedAt,
                 ["devices"] = devices,
             };
@@ -111,6 +115,7 @@ namespace Tycoon.Service
                 GameDate = GameDate.FromDayNumber((long)CommandLog.Need(json, "game_date")),
                 NetWorth = Money.FromCents((long)CommandLog.Need(json, "net_worth")),
                 PlayMilliseconds = (long)CommandLog.Need(json, "play_ms"),
+                Goal = (string?)json["goal"] ?? "", // Saves from before goals do not say.
                 SavedAt = (long)CommandLog.Need(json, "saved_at"),
             };
             foreach (JProperty item in ((JObject)CommandLog.Need(json, "devices")).Properties()) header.Devices[item.Name] = (long)item.Value;
@@ -125,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 12;
+        public const int Format = 13;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -440,6 +445,38 @@ namespace Tycoon.Service
                         company["last_news"] = 0;
                         company["story"] = new JArray();
                     }
+            },
+
+            // Format 12 had no rich list, and goals were never looked at. The list opens when the save is loaded.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["rich"] = new JObject { ["open"] = 0 };
+                state["goal"] = new JObject { ["held_days"] = 0, ["is_done"] = 0, ["done_on"] = 0, ["worth"] = 0, ["place"] = 0 };
+
+                // Managers either changed the plan by themselves or did nothing, and took over after a quiet year. Now they can ask.
+                foreach ((string place, string list) in new[] { ("firms", "firms"), ("banks", "banks") })
+                {
+                    if (!(CommandLog.Need(state, place)[list] is JArray all)) continue;
+                    foreach (JToken item in all)
+                    {
+                        // Managers used to take over by themselves, so every owner is asked from now on.
+                        bool owned = (long)item["owner"]! != (place == "firms" ? -1 : 0);
+                        item["control"] = (int)(!owned && (long)item["automatic"]! == 1 ? PlanControl.Manager : PlanControl.Asks);
+                        item["has_idea"] = 0;
+                        item["idea"] = item["plan"]!.DeepClone();
+                        item[place == "firms" ? "idea_site" : "idea_branches"] = 0;
+                        ((JObject)item).Remove("automatic");
+                        ((JObject)item).Remove("quiet_quarters");
+                    }
+                }
+                if (CommandLog.Need(state, "market")["companies"] is JObject market)
+                    foreach (string list in new[] { "companies", "gone" }) foreach (JToken company in CommandLog.Need(market, list)) ((JObject)company).Remove("quiet_quarters");
+                body["record"]!["marks"] = new JObject
+                {
+                    ["year"] = 0, ["days_in_year"] = 0, ["profit_before"] = 0, ["invested"] = 0, ["has_fallen"] = 0, ["in_recession"] = 0, ["worth_before"] = -1, ["worth"] = 0, ["best_worth"] = 0, ["best_worth_on"] = 0,
+                    ["best_year"] = 0, ["best_profit"] = 0, ["best_property"] = 0, ["best_bank"] = 0, ["owed_once"] = 0, ["beat_recession"] = 0, ["recovered"] = 0, ["result_seen"] = 0, ["earned"] = new JArray(),
+                };
             },
         };
 

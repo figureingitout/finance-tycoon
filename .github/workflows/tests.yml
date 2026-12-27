@@ -76,3 +76,15 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet run --project tools/Cli -c Release -- bosses content/eras/modern --seeds 80 --years 4
+
+  goals:
+    name: goals
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet run --project tools/Cli -c Release -- rich content/eras/modern --seeds 4 --years 40
+      - run: dotnet run --project tools/Cli -c Release -- goals content/eras/modern --seeds 5 --years 30

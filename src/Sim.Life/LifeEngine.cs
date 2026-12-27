@@ -54,12 +54,13 @@ namespace Tycoon.Sim.Life
         private readonly Fix _normalUnemployment;
         private readonly AccountId _outside;
         private readonly bool _surprises;
+        private readonly LifeEase _ease;
         private readonly List<Person> _people = new List<Person>();
 
         /// <param name="outside">The account of everyone not simulated yet: employers, shops and lenders.</param>
         /// <param name="surprises">False turns off life events and layoffs.</param>
         public LifeEngine(LifeSettings settings, Rng rng, LedgerBook ledger, TaxOffice taxes, MacroEngine macro, Fix normalUnemployment,
-            AccountId outside, bool surprises)
+            AccountId outside, bool surprises, LifeEase? ease = null)
         {
             _settings = settings;
             _rng = rng;
@@ -69,6 +70,7 @@ namespace Tycoon.Sim.Life
             _normalUnemployment = normalUnemployment;
             _outside = outside;
             _surprises = surprises;
+            _ease = ease ?? LifeEase.Normal;
         }
 
         /// <summary>Pay compared with the start of the run, which is 1.</summary>
@@ -169,7 +171,7 @@ namespace Tycoon.Sim.Life
             Fix market = Fix.Clamp(_normalUnemployment / _macro.LastPublished(MacroNewsKind.Jobs), Fix.Ratio(4, 10), Fix.Ratio(12, 10));
             Fix standing = Fix.Ratio(8, 10) + person.Reputation * Fix.Ratio(4, 1_000);
             Fix cubed = fit * fit * fit;
-            return Fix.Clamp(cubed * cubed * Fix.Ratio(9, 10) * market * standing, LowestChance, HighestChance);
+            return Fix.Clamp(cubed * cubed * Fix.Ratio(9, 10) * market * standing * _ease.Hiring, LowestChance, HighestChance);
         }
 
         /// <summary>How long to wait after being turned down. Senior jobs open up less often.</summary>
@@ -263,7 +265,7 @@ namespace Tycoon.Sim.Life
         {
             JobInfo job = _settings.FindJob(person.Job)!;
             if (job.AlwaysHires || today.DayNumber - person.JobStarted.DayNumber < SafeStartDays) return;
-            Fix risk = _settings.LayoffChance * (_macro.Unemployment / _normalUnemployment) * (Fix.One + (Fix.One - FitFor(person, job)) * Fix.FromInt(3));
+            Fix risk = _settings.LayoffChance * (_macro.Unemployment / _normalUnemployment) * (Fix.One + (Fix.One - FitFor(person, job)) * Fix.FromInt(3)) * _ease.Trouble;
             if (!_rng.Chance(Fix.Min(Fix.Ratio(1, 4), risk))) return;
             LeaveJob(person, today, person.YearlyPay * Fix.Ratio(1, PaysPerYear));
             notices.Add(new Notice(person.Actor, NoticeKind.Urgent, "You were laid off as " + job.Title + ". You got two weeks of extra pay. Other jobs are open now.", NoticeTopic.Work));
@@ -453,6 +455,7 @@ namespace Tycoon.Sim.Life
                 }
                 else
                 {
+                    amount *= _ease.Trouble;
                     notices.Add(new Notice(person.Actor, NoticeKind.Payment, item.Text + " It cost " + amount + ".", NoticeTopic.Living, amount));
                     Charge(person, SurpriseBill, "", amount, Money.Zero, today, notices);
                 }
@@ -463,7 +466,7 @@ namespace Tycoon.Sim.Life
         // ---- Bills ------------------------------------------------------------------------------------------
 
         /// <summary>What a living option costs a month at today's prices, before sales tax.</summary>
-        public Money MonthlyCost(LivingOption option) => option.MonthlyCost * _macro.PriceLevel;
+        public Money MonthlyCost(LivingOption option) => option.MonthlyCost * _macro.PriceLevel * _ease.Costs;
 
         private Money SalesTaxOn(LivingKind kind, Money cost) => kind.SalesTaxed ? cost * _taxes.Rules.Sales : Money.Zero;
 

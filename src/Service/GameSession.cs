@@ -45,7 +45,8 @@ namespace Tycoon.Service
 
         /// <summary>Null when no run is open.</summary>
         public LocalGameService? Game { get; private set; }
-        internal string RunId => Game?.RunId ?? "";
+        /// <summary>Stays the same for as long as a run exists. Empty when no run is open.</summary>
+        public string RunId => Game?.RunId ?? "";
         public int Slot => _saver == null ? 0 : _saver.Slot;
 
         /// <summary>What went wrong with the latest save, or empty if it worked.</summary>
@@ -121,7 +122,9 @@ namespace Tycoon.Service
             int hours = Game.Update(elapsedMilliseconds);
             Guarded(() =>
             {
-                if (_saver!.Update(elapsedMilliseconds)) SaveProblem = "";
+                if (!_saver!.Update(elapsedMilliseconds)) return;
+                SaveProblem = "";
+                NoteRun(false);
             });
             return hours;
         }
@@ -131,7 +134,25 @@ namespace Tycoon.Service
         {
             if (_saver == null) return;
             SaveProblem = "";
-            Guarded(_saver.SaveNow);
+            Guarded(() =>
+            {
+                _saver.SaveNow();
+                NoteRun(true);
+            });
+        }
+
+        /// <summary>Puts the open run in the tables of best runs. The file is only written now and then, because it is small news.</summary>
+        private void NoteRun(bool write)
+        {
+            _store.Records.Note(Game!.Result(_clock()));
+            if (write) _store.Records.Save();
+        }
+
+        /// <summary>The best runs on this device, with the open one as it is now.</summary>
+        public RecordBook Records()
+        {
+            if (Game != null) NoteRun(false);
+            return _store.Records;
         }
 
         /// <summary>Call when the app goes to the background: saves, then sends the run to the cloud.</summary>

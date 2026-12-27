@@ -30,6 +30,9 @@ namespace Tycoon.Sim.World
 
         /// <summary>Another country's Central Bank or currency did something. The message says it all.</summary>
         ForeignNews = 8,
+
+        /// <summary>Something happened to one of the richest people in the world. The message says it all.</summary>
+        RichNews = 9,
     }
 
     /// <summary>Something that happened, for screens and notifications. Never read back by the simulation.</summary>
@@ -80,7 +83,7 @@ namespace Tycoon.Sim.World
     public sealed partial class GameWorld
     {
         /// <summary>Raise this whenever a change to the engine changes results. Replays only match within a version.</summary>
-        public const int EngineVersion = 13;
+        public const int EngineVersion = 14;
 
         private const int TaxHour = 5;
         private static readonly Fix LargestShock = Fix.Ratio(20, 100);
@@ -117,7 +120,7 @@ namespace Tycoon.Sim.World
             OutsideAccount = _ledger.Open(Outside, AccountKind.Outside);
             _taxes = new TaxOffice(settings.Tax, _ledger, GovernmentCash, settings.Start.Year);
             _life = new LifeEngine(settings.Life, Rng.ForStream(seed, "life"), _ledger, _taxes, _macro, settings.Macro.NaturalUnemployment,
-                OutsideAccount, Rules.Surprises);
+                OutsideAccount, Rules.Surprises, Rules.Difficulty == Difficulty.Easy ? LifeEase.Easy : Rules.Difficulty == Difficulty.Hard ? LifeEase.Hard : LifeEase.Normal);
 
             _life.WealthOf = NetWorthOf;
             _life.RentOf = RentIncome;
@@ -135,6 +138,7 @@ namespace Tycoon.Sim.World
             if (settings.Map != null) OpenEstate(settings.Map);
             OpenReserve();
             if (settings.Banks != null) OpenBanks(settings.Banks);
+            if (settings.Rich != null && HasMarket) OpenRich(settings.Rich);
         }
 
         /// <summary>Rebuilds a world from a save. The log is checked against its own chain of fingerprints.</summary>
@@ -170,6 +174,8 @@ namespace Tycoon.Sim.World
             s.Group("estate", SyncEstate);
             s.Group("reserve", SyncReserve);
             s.Group("banks", SyncBanks);
+            s.Group("rich", SyncRich);
+            s.Group("goal", Goal.Sync);
         }
 
         public ulong Seed { get; }
@@ -221,6 +227,8 @@ namespace Tycoon.Sim.World
             StepReserve();
             StepMarket();
             FinishBankruptcies();
+            StepRich();
+            StepGoal();
             AnnounceNotices();
         }
 
@@ -310,6 +318,8 @@ namespace Tycoon.Sim.World
                 HashOf("estate", h => SyncEstate(new HashSync(h))),
                 HashOf("reserve", h => SyncReserve(new HashSync(h))),
                 HashOf("banks", h => SyncBanks(new HashSync(h))),
+                HashOf("rich", h => SyncRich(new HashSync(h))),
+                HashOf("goal", h => Goal.Sync(new HashSync(h))),
                 HashOf("commands", h =>
                 {
                     h.Write((long)_log.Count);

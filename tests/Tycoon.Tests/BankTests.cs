@@ -253,6 +253,28 @@ public class BankTests
     }
 
     [Fact]
+    public void A_bank_manager_asks_first()
+    {
+        GameWorld world = World();
+        Bank bank = Bought(world);
+        Assert.Equal(PlanControl.Asks, bank.Control);
+        BankPlan mine = bank.Plan;
+        int branches = bank.Branches;
+        for (int day = 0; day < 200 && !bank.HasIdea; day++) Days(world, 1);
+        Assert.True(bank.HasIdea);
+        Assert.True(bank.Plan.Same(mine));
+        Assert.Equal(branches, bank.Branches);
+        BankPlan idea = bank.Idea;
+        Ok(world, new AnswerBankIdea(bank.Number, true));
+        Assert.True(bank.Plan.Same(idea) && !bank.HasIdea);
+        Refused(Do(world, new AnswerBankIdea(bank.Number, false)), "Nothing is waiting");
+        Ok(world, new SetBankControl(bank.Number, PlanControl.Owner));
+        Days(world, 200);
+        Assert.True(bank.Plan.Same(idea) && !bank.HasIdea);
+        SaveAndGoOn(world);
+    }
+
+    [Fact]
     public void Money_in_is_capital_and_money_out_stops_at_the_buffer()
     {
         GameWorld world = World();

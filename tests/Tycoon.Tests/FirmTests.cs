@@ -118,6 +118,57 @@ public class FirmTests
     }
 
     [Fact]
+    public void A_manager_asks_first_and_changes_nothing_without_a_yes()
+    {
+        Firm firm = Buy();
+        Assert.Equal(PlanControl.Asks, firm.Control);
+        FirmPlan mine = firm.NextPlan;
+        List<string> told = new List<string>();
+        for (int day = 0; day < 400 && !firm.HasIdea; day++) told.AddRange(Run(1));
+        Assert.True(firm.HasIdea);
+        Assert.Contains(told, m => m.Contains("without your yes", StringComparison.Ordinal));
+        Assert.True(firm.NextPlan.Same(mine) && firm.Plan.Same(mine));
+        FirmPlan idea = firm.Idea;
+        Ok(new AnswerFirmIdea(firm.Number, false));
+        Assert.True(firm.NextPlan.Same(mine) && !firm.HasIdea);
+        Assert.False(Do(new AnswerFirmIdea(firm.Number, true)).Accepted);
+
+        for (int day = 0; day < 400 && !firm.HasIdea; day++) Run(1);
+        idea = firm.Idea;
+        Ok(new AnswerFirmIdea(firm.Number, true));
+        Assert.True(firm.NextPlan.Same(idea) && firm.Plan.Same(idea));
+
+        // Two years of silence change nothing.
+        int sites = firm.Sites + firm.Opening.Count;
+        Run(730);
+        Assert.True(firm.NextPlan.Same(idea));
+        Assert.Equal(sites, firm.Sites + firm.Opening.Count);
+        CheckBooks(firm);
+    }
+
+    [Fact]
+    public void The_owner_picks_who_decides()
+    {
+        Firm firm = Buy();
+        FirmPlan mine = firm.NextPlan;
+        Ok(new SetFirmControl(firm.Number, PlanControl.Owner));
+        for (int day = 0; day < 400; day++)
+        {
+            Run(1);
+            Assert.False(firm.HasIdea);
+        }
+        Assert.True(firm.NextPlan.Same(mine));
+        Ok(new SetFirmControl(firm.Number, PlanControl.Manager));
+        Run(400);
+        Assert.False(firm.HasIdea);
+        Assert.False(firm.NextPlan.Same(mine));
+        Assert.False(Do(new SetFirmControl(firm.Number, (PlanControl)9)).Accepted);
+        Ok(new SetFirmPlan(firm.Number, mine, false));
+        Assert.Equal(PlanControl.Asks, firm.Control);
+        Assert.False(Do(new SetFirmControl(Firms.Firms.First(f => f.Owner == null).Number, PlanControl.Owner)).Accepted);
+    }
+
+    [Fact]
     public void Running_it_yourself_takes_hours_and_saves_the_manager()
     {
         Firm firm = Buy();

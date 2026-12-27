@@ -127,6 +127,7 @@ namespace Tycoon.AdminTools
                 case DecideLaunch c: return (c.Approved ? "Allow" : "Refuse") + " the launch of " + (world.HasMarket && FindLaunch(world, c.Launch) is Launch launch ? launch.Settings.Name : "company " + c.Launch) + ".";
                 case SetAccountState c: return c.State == AccountState.Open ? "Open the account of " + Person(world, c.Person) + " again." : c.State == AccountState.Frozen ? "Freeze the account of " + Person(world, c.Person) + ", so no money can be moved." : "Suspend " + Person(world, c.Person) + ", who can then do nothing.";
                 case CorrectScore c: return "Correct the credit score of " + Person(world, c.Person) + " by " + (c.Points < 0 ? "-" : "+") + Math.Abs(c.Points) + " points.";
+                case GiveMoney c: return "Give " + c.Amount + " to " + Person(world, c.Person) + ".";
                 case TakeBack c: return "Take " + c.Amount + " from the bank account of " + Person(world, c.Person) + ".";
                 case StopMakers c:
                     int good = world.Goods.Settings.Find(c.Good);

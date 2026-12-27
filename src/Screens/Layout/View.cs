@@ -117,6 +117,9 @@ namespace Tycoon.Screens.Layout
         // ---- Use ----
         public PageButton? Tap;
 
+        /// <summary>True if the tap repeats while a finger stays on it.</summary>
+        public bool Repeats;
+
         /// <summary>One sentence for VoiceOver, or empty if a parent or child already says it.</summary>
         public string Spoken = "";
         public Role Role;

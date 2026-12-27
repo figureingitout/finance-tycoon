@@ -94,7 +94,11 @@ namespace Tycoon.Service
         {
             _folder = folder;
             _disk = disk ?? new SaveDisk();
+            Records = new RecordBook(Path.Combine(folder, "records.json"), _disk);
         }
+
+        /// <summary>The best runs on this device. Deleting a run does not take it out.</summary>
+        public RecordBook Records { get; }
 
         public IReadOnlyList<SlotInfo> List()
         {

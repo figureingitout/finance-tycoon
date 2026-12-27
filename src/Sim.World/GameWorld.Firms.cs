@@ -71,6 +71,8 @@ namespace Tycoon.Sim.World
         /// <summary>Turns what happened in private businesses into tax records, debts and messages for their owners.</summary>
         private void HandleFirmEvents()
         {
+            Firm? asks = null;
+            int asking = 0;
             foreach (FirmEvent item in Firms.Events)
             {
                 Firm firm = item.Firm;
@@ -104,8 +106,14 @@ namespace Tycoon.Sim.World
                     case FirmEventKind.QuarterClosed:
                         TellOwner(firm, NoticeKind.Info, firm.Name + (item.Amount < Money.Zero ? " lost " + -item.Amount : " made a profit of " + item.Amount) + " last quarter.", item.Amount);
                         break;
-                    case FirmEventKind.WentAutomatic:
-                        TellOwner(firm, NoticeKind.Info, "You have not changed the plan of " + firm.Name + " for a year, so " + (firm.RunByOwner ? "your staff now adjust" : firm.Manager + " now adjusts") + " it every quarter. You can take over at any time.");
+                    case FirmEventKind.Suggests:
+                        if (firm.Owner != Player)
+                        {
+                            TellOwner(firm, NoticeKind.Info, SuggestionOf(firm));
+                            break;
+                        }
+                        asks = firm;
+                        asking++;
                         break;
                     case FirmEventKind.OfferRefused:
                         TellOwner(firm, NoticeKind.Info, "A buyer offered " + item.Amount + " for " + firm.Name + ". That is below your lowest price of " + firm.Asking + ".", item.Amount);
@@ -126,10 +134,15 @@ namespace Tycoon.Sim.World
                 }
             }
             Firms.Events.Clear();
+
+            // Someone with twenty businesses gets one message, not twenty.
+            if (asks != null) TellOwner(asks, NoticeKind.Info, asking == 1 ? SuggestionOf(asks) : asking + " of your businesses want to change their plan. Nothing changes without your yes.");
             foreach ((int number, Money paid) in Firms.Settled) SettleWithReserve(BorrowerKind.Firm, number, OutsideAccount, paid);
             Firms.Settled.Clear();
             foreach (Person person in _life.People) CountHours(person);
         }
+
+        private static string SuggestionOf(Firm firm) => (firm.RunByOwner ? "Your staff want" : firm.Manager + " wants") + " to change the plan of " + firm.Name + ". Nothing changes without your yes.";
 
         private void CountGain(Firm firm, TaxYear year, Money gain)
         {
@@ -204,6 +217,8 @@ namespace Tycoon.Sim.World
             {
                 case BuyFirm c: return Firms.Buy(firm, person.Actor, person.Cash, c.Offer, person.Skills.Negotiation * Fix.Ratio(1, 100), Today, out message);
                 case SetFirmPlan c: return Firms.SetPlan(firm, c.Plan, c.Automatic, out message);
+                case SetFirmControl c: return Firms.SetControl(firm, c.Control, out message);
+                case AnswerFirmIdea c: return Firms.Answer(firm, c.Yes, Today, out message);
                 case SetFirmBoss c:
                     if (c.Level == 0 && c.WeeklyHours > firm.OwnerHours && !HasHoursFor(person, c.WeeklyHours, firm.OwnerHours, out message)) return FirmOutcome.OutOfRange;
                     FirmOutcome done = Firms.SetBoss(firm, c.Level, c.WeeklyHours, out message);

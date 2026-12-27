@@ -101,6 +101,7 @@ namespace Tycoon.Content
             MapSettings? map = null;
             BanksSettings? banks = null;
             ContractsSettings? contracts = null;
+            RichSettings? rich = null;
             FieldReader? list = pack.Section("files");
             if (list != null)
             {
@@ -134,13 +135,15 @@ namespace Tycoon.Content
                 file = PlainName(list, "contracts");
                 string? forecasts = PlainName(list, "forecasts");
                 if (file != null && forecasts != null) contracts = ContractsPack.Read(files, file, forecasts, goods, companies, assets, problems);
+                file = PlainName(list, "people");
+                if (file != null) rich = RichPack.Read(files, file, problems);
                 file = PlainName(list, "look");
                 if (file != null) look = EraLook.Read(files, file, companies, problems);
                 list.RejectUnknownFields();
             }
             pack.RejectUnknownFields();
-            return macro == null || life == null || tax == null || companies == null || companies.Stories == null || assets == null || launches == null || look == null || plan == null || firms == null || map == null || banks == null || contracts == null ? null
-                : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax, plan, firms, companies, assets, launches, map, banks, contracts), look);
+            return macro == null || life == null || tax == null || companies == null || companies.Stories == null || assets == null || launches == null || look == null || plan == null || firms == null || map == null || banks == null || contracts == null || rich == null ? null
+                : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax, plan, firms, companies, assets, launches, map, banks, contracts, rich), look);
         }
 
         private static string? PlainName(FieldReader list, string field)

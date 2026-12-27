@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Tycoon.Service;
+using Tycoon.Sim.Core;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.World;
 
@@ -12,8 +13,26 @@ namespace Tycoon.Screens
     {
         private readonly ScreenKit _kit;
         private readonly AppTools _tools;
+        private static readonly int[] YearChoices = { 10, 20, 30, 50 };
+        private static readonly long[] TargetChoices = { 1_000_000, 10_000_000, 100_000_000, 1_000_000_000, 100_000_000_000 };
+        private static readonly int[] HoldChoices = { 0, 30, 90, 365 };
+        private const int MostYears = 100;
+
+        /// <summary>Holding first place this long shows that it was no accident.</summary>
+        private const int HoldForRichest = 90;
+
         private string _name = "";
         private int _deleting;
+        private GameMode _mode = GameMode.WealthTarget;
+        private int _years = 10;
+
+        /// <summary>In dollars. Zero is first place on the rich list, and below zero is whatever is typed.</summary>
+        private long _target = 1_000_000;
+        private string _typedTarget = "5000000";
+        private int _holdDays;
+        private string _cash = "";
+        private bool _surprises = true;
+        private Difficulty _difficulty = Difficulty.Normal;
 
         public StartScreens(ScreenKit kit, AppTools tools)
         {
@@ -34,10 +53,14 @@ namespace Tycoon.Screens
                 any = true;
                 AddRun(page, slot);
             }
+            if (any || session.Records().Groups(GameMode.TimeBased).Count + session.Records().Groups(GameMode.WealthTarget).Count + session.Records().Groups(GameMode.Sandbox).Count > 0)
+                page.Add("records", new RowItem { Icon = "medal", Title = "Best runs", Detail = "Your records on this iPhone, for each way to play", Tap = _kit.Sheet("Open", "Open your best runs", "records") });
             if (!any) page.Text("welcome", "Start with a rented room and a few hundred dollars. Work, save, buy your first share, and see how far you get.", Tone.Normal);
 
             page.Heading("New run");
             page.Add("name", new FieldItem { Label = "Your name", Hint = "Player", Value = _name, MostLetters = RunRules.LongestName, Typed = text => _name = text });
+            AddRules(page);
+            page.Heading("Who you are at the start");
             foreach (StartInfo start in session.Pack.Settings.Life.Starts)
             {
                 string id = start.Id;
@@ -55,11 +78,119 @@ namespace Tycoon.Screens
             return page;
         }
 
+        // ---- Choosing how to play ---------------------------------------------------------------------------
+
+        private void AddRules(Page page)
+        {
+            page.Heading("How to play");
+            var modes = page.Add("mode", new ChipsItem());
+            Choice(modes, "Money goal", "Play for a money goal", _mode == GameMode.WealthTarget, () => _mode = GameMode.WealthTarget);
+            Choice(modes, "Years", "Play a number of years", _mode == GameMode.TimeBased, () => _mode = GameMode.TimeBased);
+            Choice(modes, "Sandbox", "Play without a goal", _mode == GameMode.Sandbox, () => _mode = GameMode.Sandbox);
+            if (_mode == GameMode.WealthTarget) AddTarget(page);
+            else if (_mode == GameMode.TimeBased) AddYears(page);
+            else AddSandbox(page);
+        }
+
+        private void AddTarget(Page page)
+        {
+            page.Text("mode-about", "Reach a fortune in as few days as you can. You can keep playing after you win.");
+            var targets = page.Add("target", new ChipsItem());
+            foreach (long dollars in TargetChoices)
+            {
+                long choice = dollars;
+                Choice(targets, Money.FromUnits(dollars).Said, "The goal is " + Money.FromUnits(dollars).Said, _target == dollars, () => _target = choice);
+            }
+            Choice(targets, "Richest in the world", "The goal is to be the richest person in the world", _target == 0, () => { _target = 0; _holdDays = HoldForRichest; });
+            Choice(targets, "Another amount", "Type an amount as the goal", _target < 0, () => _target = -1);
+            if (_target < 0) page.Add("target-field", new FieldItem { Label = "Net worth to reach", Value = _typedTarget, Hint = "5000000", Numeric = true, Typed = text => _typedTarget = text });
+            if (_target == 0) page.Text("target-note", "This means passing people who start with hundreds of billions, and whose fortunes move with the market. It can take many decades.");
+            page.Text("hold-about", "Hold the goal for");
+            var holds = page.Add("hold", new ChipsItem());
+            foreach (int days in HoldChoices)
+            {
+                int choice = days;
+                Choice(holds, days == 0 ? "Just reach it" : days == 365 ? "A year" : days + " days", days == 0 ? "Reaching the goal is enough" : "Hold the goal for " + days + " days", _holdDays == days, () => _holdDays = choice);
+            }
+        }
+
+        private void AddYears(Page page)
+        {
+            page.Text("mode-about", "Get as rich as you can before the time is up. Your score is your net worth and your place in the world on the last day. If you go bankrupt, you play on with what is left.");
+            var years = page.Add("years", new ChipsItem());
+            foreach (int count in YearChoices)
+            {
+                int choice = count;
+                Choice(years, count + " years", "Play " + count + " years", _years == count, () => _years = choice);
+            }
+            page.Add("years-exact", new StepperItem
+            {
+                Title = "Length", Value = Words.Count(_years, "year"), Detail = "About " + Hours(_years, 5) + " at 5x, " + Hours(_years, 1) + " at normal speed, and less with skipping",
+                Less = PageButton.Do("One year less", "One year less", () => { _years = Math.Max(1, _years - 1); return ""; }), More = PageButton.Do("One year more", "One year more", () => { _years = Math.Min(MostYears, _years + 1); return ""; }),
+            });
+        }
+
+        private static string Hours(int years, int speed)
+        {
+            long minutes = (long)years * 365 * LocalGameService.MillisecondsPerDay / speed / 60_000;
+            return minutes < 60 ? minutes + " minutes" : Words.Count((minutes + 30) / 60, "hour");
+        }
+
+        private void AddSandbox(Page page)
+        {
+            page.Text("mode-about", "No goal and no end. You can change how the run begins.");
+            page.Add("cash", new FieldItem { Label = "Cash at the start", Value = _cash, Hint = "As below", Numeric = true, Typed = text => _cash = text });
+            page.Add("surprises", new ToggleItem
+            {
+                Title = "Surprises", On = _surprises, Detail = _surprises ? "Surprise bills and layoffs can happen." : "No surprise bills and no layoffs.",
+                Tap = PageButton.Do("Surprises", _surprises ? "Turn surprises off" : "Turn surprises on", () => { _surprises = !_surprises; return ""; }),
+            });
+            page.Text("difficulty-about", _difficulty == Difficulty.Easy ? "Easy: living costs less, jobs are easier to get, and trouble is rarer. Markets are the same."
+                : _difficulty == Difficulty.Hard ? "Hard: living costs more, jobs are harder to get, and trouble is more common. Markets are the same." : "Normal: everyday life as in the other ways to play.");
+            var levels = page.Add("difficulty", new ChipsItem());
+            foreach (Difficulty level in new[] { Difficulty.Easy, Difficulty.Normal, Difficulty.Hard })
+            {
+                Difficulty choice = level;
+                Choice(levels, level.ToString(), "Everyday life is " + level.ToString().ToLowerInvariant(), _difficulty == level, () => _difficulty = choice);
+            }
+        }
+
+        private static void Choice(ChipsItem chips, string label, string spoken, bool selected, Action pick)
+        {
+            PageButton button = PageButton.Do(label, spoken, () => { pick(); return ""; });
+            button.Selected = selected;
+            chips.Choices.Add(button);
+        }
+
         private string Start(string start)
         {
             string name = _name.Trim();
+            var rules = new RunRules { Mode = _mode, Start = start, PlayerName = name.Length == 0 ? "Player" : name };
+            if (_mode == GameMode.TimeBased) rules.Years = _years;
+            else if (_mode == GameMode.WealthTarget)
+            {
+                Money typed = Money.Zero;
+                if (_target < 0 && !Words.TryMoney(_typedTarget, out typed)) return "Enter a goal such as 5000000.";
+                rules.Target = _target < 0 ? typed : Money.FromUnits(_target);
+                rules.HoldDays = _holdDays;
+            }
+            else
+            {
+                string cash = _cash.Trim();
+                if (cash == "0") rules.StartingCash = Money.Zero;
+                else if (cash.Length > 0)
+                {
+                    if (!Words.TryMoney(cash, out Money amount)) return "Enter the cash at the start, such as 5000, or leave it empty.";
+                    rules.StartingCash = amount;
+                }
+                rules.Surprises = _surprises;
+                rules.Difficulty = _difficulty;
+            }
+            string? problem = rules.Problem();
+            if (problem != null) return problem;
             _kit.Settings.Count("action start " + start);
-            return _kit.Session.Start(_tools.NewSeed(), new RunRules { Start = start, PlayerName = name.Length == 0 ? "Player" : name });
+            _kit.Settings.Count("mode " + _mode);
+            return _kit.Session.Start(_tools.NewSeed(), rules);
         }
 
         private void AddRun(Page page, SlotInfo slot)
@@ -74,7 +205,7 @@ namespace Tycoon.Screens
             SaveHeader header = slot.Header;
             var card = page.Add("slot " + number, new CardItem
             {
-                Kind = CardKind.Step, Title = header.PlayerName + ", " + Words.Money(header.NetWorth), Detail = header.GameDate.Words + ", " + ModeName(header.Mode) + ", " + header.EraName + "\n" + Words.PlayTime(header.PlayMilliseconds)
+                Kind = CardKind.Step, Title = header.PlayerName + ", " + Words.Money(header.NetWorth), Detail = header.GameDate.Words + ", " + (header.Goal.Length > 0 ? header.Goal : ModeName(header.Mode)) + ", " + header.EraName + "\n" + Words.PlayTime(header.PlayMilliseconds)
                     + ", seed " + header.Seed + (slot.State == SlotState.BackupOnly ? "\nThe newest save is damaged. The one before it is fine." : ""),
             });
             card.Actions.Add(PageButton.Do("Open", "Open " + header.PlayerName + "'s run", () => _kit.Session.Open(number), ButtonStyle.Main));

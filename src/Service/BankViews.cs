@@ -63,6 +63,9 @@ namespace Tycoon.Service
 
         /// <summary>True while depositors are taking their money out.</summary>
         public bool IsRun;
+
+        /// <summary>True while its manager waits for an answer.</summary>
+        public bool Asks;
         public Money LastProfit;
         public Money YearProfit;
     }
@@ -152,7 +155,12 @@ namespace Tycoon.Service
 
         // For the owner.
         public BankPlan Plan;
-        public bool Automatic;
+        public PlanControl Control;
+
+        /// <summary>A suggestion that waits for an answer.</summary>
+        public bool HasIdea;
+        public BankPlan Idea;
+        public int IdeaBranches;
         public string Manager = "";
         public int ManagerLevel;
         public Money ManagerPay;
