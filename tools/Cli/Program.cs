@@ -66,11 +66,15 @@ const string Help = """
         Follow every bank with nobody at the controls and check that few fail and money is never lost.
     tycoon bankers <pack folder> [--seeds 200] [--years 10] [--seed 1]
         Check that owning a bank pays for care, and that lending to yourself is no free money.
+    tycoon rich <pack folder> [--seeds 200] [--years 10] [--seed 1]
+        Follow the richest people in the world and check that fortunes stay believable.
+    tycoon goals <pack folder> [--seeds 200] [--years 10] [--seed 1]
+        Play whole runs with simple players and check how long the goals take.
     tycoon speed <pack folder> [--seed 1] [--years 10]
         Time what a player waits for: a skipped quarter, saving, opening and the maps. Run it from the repository folder.
     tycoon render <pack folder> <output folder> [--seed 1] [--years 10]
         Draw the charts as SVG files.
-    tycoon screens <pack folder> <output folder> [--seed 1] [--years 4] [--only-estate 1] [--only-bank 1] [--only-banks 1] [--only-contracts 1]
+    tycoon screens <pack folder> <output folder> [--seed 1] [--years 4] [--only-estate 1] [--only-bank 1] [--only-banks 1] [--only-contracts 1] [--only-goals 1]
         Play a sensible life, then write every screen as a web page. Run it from the repository folder.
     """;
 
@@ -93,7 +97,7 @@ static async Task<int> RunAsync(string[] args)
     }
 
     var places = new List<string>();
-    var options = new Dictionary<string, int> { ["--seeds"] = args[0] is "market" or "futures" ? 8 : 200, ["--years"] = args[0] switch { "run" or "economy" => 30, "market" => 5, "futures" => 6, "screens" => 4, _ => 10 }, ["--seed"] = 1, ["--only-estate"] = 0, ["--only-bank"] = 0, ["--only-banks"] = 0, ["--only-contracts"] = 0, ["--from-trick"] = 0 };
+    var options = new Dictionary<string, int> { ["--seeds"] = args[0] is "market" or "futures" ? 8 : 200, ["--years"] = args[0] switch { "run" or "economy" => 30, "market" => 5, "futures" => 6, "screens" => 4, _ => 10 }, ["--seed"] = 1, ["--only-estate"] = 0, ["--only-bank"] = 0, ["--only-banks"] = 0, ["--only-contracts"] = 0, ["--only-goals"] = 0, ["--from-trick"] = 0 };
     for (int i = 1; i < args.Length; i++)
     {
         if (!args[i].StartsWith("--", StringComparison.Ordinal))
@@ -106,8 +110,8 @@ static async Task<int> RunAsync(string[] args)
             throw new ArgumentException(args[i] + " needs a whole number from 1 to 1000000.");
         options[args[i++]] = value;
     }
-    int wanted = args[0] is "validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "futures" ? 1 : 2;
-    if (args[0] is not ("validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "check-launches" or "preview-launches" or "futures" or "forecasts" or "sample-save" or "record" or "replay" or "render" or "screens") || places.Count != wanted)
+    int wanted = args[0] is "validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "futures" or "rich" or "goals" ? 1 : 2;
+    if (args[0] is not ("validate" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "check-launches" or "preview-launches" or "futures" or "rich" or "goals" or "forecasts" or "sample-save" or "record" or "replay" or "render" or "screens") || places.Count != wanted)
         throw new ArgumentException(Help);
 
     var files = new FolderPackFiles(places[0]);
@@ -161,6 +165,10 @@ static async Task<int> RunAsync(string[] args)
             return MassBanks.Run(pack, options["--seeds"], years, options["--seed"]);
         case "bankers":
             return MassBankers.Run(pack, options["--seeds"], years, options["--seed"]);
+        case "rich":
+            return MassRich.Run(pack, options["--seeds"], years, options["--seed"]);
+        case "goals":
+            return MassGoals.Run(pack, options["--seeds"], years, options["--seed"]);
         case "speed":
             return await SpeedCheck.RunAsync(pack, GuideBook.Load(new FolderPackFiles("content/guide")), (ulong)options["--seed"], years);
         case "bosses":
@@ -189,7 +197,7 @@ static async Task<int> RunAsync(string[] args)
             return outcome.Matched ? 0 : 1;
         }
         case "screens":
-            await ScreenPictures.WriteAsync(pack, GuideBook.Load(new FolderPackFiles("content/guide")), ".", places[1], (ulong)options["--seed"], years, options["--only-estate"] == 1, options["--only-bank"] == 1, options["--only-banks"] == 1, options["--only-contracts"] == 1);
+            await ScreenPictures.WriteAsync(pack, GuideBook.Load(new FolderPackFiles("content/guide")), ".", places[1], (ulong)options["--seed"], years, options["--only-estate"] == 1, options["--only-bank"] == 1, options["--only-banks"] == 1, options["--only-contracts"] == 1, options["--only-goals"] == 1);
             return 0;
         default:
             await RenderAsync(pack, places[1], (ulong)options["--seed"], years);

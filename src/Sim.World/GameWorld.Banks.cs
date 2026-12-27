@@ -292,6 +292,8 @@ namespace Tycoon.Sim.World
                 case ApplyToBuyBank c: return Banks.ApplyToBuy(bank, person.Actor, person.Cash, c.Offer, person.Skills.Negotiation * Fix.Ratio(1, 100), BankPointsOf(person), Today, out message);
                 case ApplyForBankSize _: return Banks.ApplyToGrow(bank, BankPointsOf(person), Today, out message);
                 case SetBankPlan c: return Banks.SetPlan(bank, c.Plan, c.Automatic, out message);
+                case SetBankControl c: return Banks.SetControl(bank, c.Control, out message);
+                case AnswerBankIdea c: return Banks.Answer(bank, c.Yes, out message);
                 case SetBankBoss c:
                     if (c.Level == 0 && !bank.RunByOwner && !HasHoursFor(person, Bank.HoursNeeded, 0, out message)) return BankOutcome.OutOfRange;
                     BankOutcome done = Banks.SetBoss(bank, c.Level, out message);

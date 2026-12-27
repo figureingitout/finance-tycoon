@@ -66,6 +66,33 @@ public sealed class OwnerTests : IDisposable
     }
 
     [Fact]
+    public async Task The_owner_can_give_and_lend_money_to_the_player()
+    {
+        TestPack.Run(World, 3);
+        Money before = World.GetAccount(World.PlayerCash).Balance, sum = World.LedgerSum();
+        _app.Show("owner");
+        await Tap("Open", "money");
+        await Type("give", "2,500,000");
+        await Tap("Give it");
+        await Tap("Choose", "reason " + (int)OwnerReason.Test);
+        await Tap("Do it");
+        Assert.Equal(before + Money.FromUnits(2_500_000), World.GetAccount(World.PlayerCash).Balance);
+
+        await Tap("Lend");
+        await Tap("Choose", "reason " + (int)OwnerReason.Test);
+        await Tap("Do it");
+        Assert.Equal(before + Money.FromUnits(3_500_000), World.GetAccount(World.PlayerCash).Balance);
+        Assert.Contains(World.PlayerPerson.Credit.Accounts, account => account.Balance == Money.FromUnits(1_000_000));
+        Assert.Equal(sum, World.LedgerSum());
+        Assert.Contains(OwnerLog.Read(World), entry => entry.Text.StartsWith("Give $2,500,000", StringComparison.Ordinal));
+
+        // It is paid back like any other loan.
+        TestPack.Run(World, 95);
+        Assert.Contains(World.PlayerPerson.Credit.Accounts, account => account.Balance > Money.FromUnits(900_000) && account.Balance < Money.FromUnits(1_000_000));
+        Assert.True(World.Reserve.OwnerActed);
+    }
+
+    [Fact]
     public async Task An_action_needs_a_reason_is_logged_and_can_be_undone_by_going_back()
     {
         TestPack.Run(World, 3);

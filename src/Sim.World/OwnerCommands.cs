@@ -305,6 +305,27 @@ namespace Tycoon.Sim.World
         }
     }
 
+    /// <summary>New money from the Central Bank, as a gift. It never has to be paid back and is not taxed.</summary>
+    public sealed class GiveMoney : OwnerCommand
+    {
+        public GiveMoney(ActorId person, Money amount)
+        {
+            Person = person;
+            Amount = amount;
+        }
+
+        public ActorId Person { get; private set; }
+        public Money Amount { get; private set; }
+        public override string Kind => "give_money";
+        public override bool IsHeavy => true;
+
+        public override void Sync(StateSync s)
+        {
+            Person = new ActorId(s.Value("person", Person.Value));
+            Amount = s.Value("amount", Amount);
+        }
+    }
+
     /// <summary>Makers of one good stand partly still in one region, as after a storm or a fire.</summary>
     public sealed class StopMakers : OwnerCommand
     {

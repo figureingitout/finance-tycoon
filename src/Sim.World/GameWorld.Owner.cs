@@ -37,6 +37,10 @@ namespace Tycoon.Sim.World
             return AccountState.Open;
         }
 
+        /// <summary>The most that can be given or lent to a person at once.</summary>
+        public static readonly Money MostByHand = Money.FromUnits(1_000_000_000_000);
+        private const int MonthsOnTrust = 120;
+
         /// <summary>True for steps that change much at once. Each kind can be used once in a game day.</summary>
         public static bool IsHeavy(Command action) =>
             action is SetBaseRate || action is SetTaxRate || action is TriggerMacroShock || (action is OwnerCommand own && own.IsHeavy);
@@ -120,6 +124,7 @@ namespace Tycoon.Sim.World
                     return CommandCode.Accepted;
                 case SetAccountState c: return FindPerson(c.Person, out Person person, out message) ? ApplyState(person, c, out message) : CommandCode.UnknownActor;
                 case CorrectScore c: return FindPerson(c.Person, out person, out message) ? ApplyCorrection(person, c, out message) : CommandCode.UnknownActor;
+                case GiveMoney c: return FindPerson(c.Person, out person, out message) ? ApplyGift(person, c, out message) : CommandCode.UnknownActor;
                 case TakeBack c: return FindPerson(c.Person, out person, out message) ? ApplyTakeBack(person, c, out message) : CommandCode.UnknownActor;
                 case GrantRole c: return FindPerson(c.Person, out person, out message) ? ApplyRole(person, c, out message) : CommandCode.UnknownActor;
                 default:
@@ -218,6 +223,7 @@ namespace Tycoon.Sim.World
 
                 case BorrowerKind.Person:
                     if (!FindPerson(new ActorId(command.Borrower), out Person person, out message)) return CommandCode.UnknownActor;
+                    if (command.Lot < 0) return LendOnTrust(person, command.Amount, command.Rate, out message);
                     Holding? holding = HasEstate ? Estate.Find(command.Lot) : null;
                     if (holding == null || holding.Owner != person.Actor) return Deny("That person does not own that lot.", out message);
                     if (holding.Loan != 0 || Estate.AuctionOf(holding.Lot) != null || JobOn(holding.Lot) != null || person.Credit.Filing) return Deny("There is already a loan on that lot, or its future is being settled.", out message);
@@ -242,6 +248,28 @@ namespace Tycoon.Sim.World
 
                 default: return Deny("Choose who gets the loan.", out message);
             }
+        }
+
+        /// <summary>A loan to a person with nothing behind it. It is paid back each month like any other.</summary>
+        private CommandCode LendOnTrust(Person person, Money amount, Fix rate, out string message)
+        {
+            if (person.Credit.Filing) return Deny("A court is settling this person's debts.", out message);
+            if (amount < Money.FromUnits(1) || amount > MostByHand) return Most(MostByHand, out message);
+            _ledger.Transfer(MoneyIssuer, OutsideAccount, amount);
+            int account = _life.OpenBankLoan(person, "Loan from the Central Bank", amount, rate, MonthsOnTrust, Today);
+            AddLoan(BorrowerKind.Person, person.Actor.Value, _actors.NameOf(person.Actor), amount, rate, MonthsOnTrust, false, account);
+            message = "The Central Bank lent " + _actors.NameOf(person.Actor) + " " + amount.Said + " at " + Percent(rate) + ", paid back over " + MonthsOnTrust / 12 + " years.";
+            Tell(person.Actor, NoticeKind.Income, "The Central Bank lent you " + amount + " at " + Percent(rate) + ". You pay it back over " + MonthsOnTrust / 12 + " years.", NoticeTopic.Debts, amount);
+            return CommandCode.Accepted;
+        }
+
+        private CommandCode ApplyGift(Person person, GiveMoney command, out string message)
+        {
+            if (command.Amount < Money.FromUnits(1) || command.Amount > MostByHand) return Most(MostByHand, out message);
+            _ledger.Transfer(MoneyIssuer, person.Cash, command.Amount);
+            Tell(person.Actor, NoticeKind.Income, "The Central Bank gave you " + command.Amount + ".", NoticeTopic.Other, command.Amount);
+            message = "Gave " + command.Amount.Said + " to " + _actors.NameOf(person.Actor) + ".";
+            return CommandCode.Accepted;
         }
 
         private static CommandCode Deny(string why, out string message, CommandCode code = CommandCode.NotAvailable)

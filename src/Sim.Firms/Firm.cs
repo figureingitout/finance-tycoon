@@ -45,6 +45,8 @@ namespace Tycoon.Sim.Firms
             return null;
         }
 
+        public bool Same(FirmPlan other) => Price == other.Price && Pay == other.Pay && Staff == other.Staff && Marketing == other.Marketing && Research == other.Research && StockDays == other.StockDays && Payout == other.Payout;
+
         private static bool Outside(Fix value, int low, int high) => value < Fix.Ratio(low, 100) || value > Fix.Ratio(high, 100);
 
         public static FirmPlan Sync(StateSync s, FirmPlan p) => new FirmPlan
@@ -148,11 +150,15 @@ namespace Tycoon.Sim.Firms
         public FirmPlan Plan { get; internal set; } = FirmPlan.Usual;
         public FirmPlan NextPlan { get; internal set; } = FirmPlan.Usual;
 
-        /// <summary>The boss changes the plan every quarter.</summary>
-        public bool Automatic { get; internal set; }
+        /// <summary>Who changes the plan. Nobody takes over from an owner who does nothing.</summary>
+        public PlanControl Control { get; internal set; } = PlanControl.Asks;
 
-        /// <summary>Quarters since the owner last decided something.</summary>
-        public int QuietQuarters { get; internal set; }
+        /// <summary>True while a suggestion waits for the owner's answer. A new quarter brings a new one.</summary>
+        public bool HasIdea { get; internal set; }
+        public FirmPlan Idea { get; internal set; } = FirmPlan.Usual;
+
+        /// <summary>The suggestion includes one more place of work.</summary>
+        public bool IdeaSite { get; internal set; }
 
         /// <summary>Empty when an owner runs it.</summary>
         public string Manager { get; internal set; } = "";
@@ -278,8 +284,10 @@ namespace Tycoon.Sim.Firms
             StoppedUntil = s.Value("stopped_until", StoppedUntil);
             s.Group("plan", x => Plan = FirmPlan.Sync(x, Plan));
             s.Group("next_plan", x => NextPlan = FirmPlan.Sync(x, NextPlan));
-            Automatic = s.Value("automatic", Automatic);
-            QuietQuarters = s.Value("quiet_quarters", QuietQuarters);
+            Control = (PlanControl)s.Value("control", (int)Control);
+            HasIdea = s.Value("has_idea", HasIdea);
+            s.Group("idea", x => Idea = FirmPlan.Sync(x, Idea));
+            IdeaSite = s.Value("idea_site", IdeaSite);
             Manager = s.Value("manager", Manager);
             Skill = s.Value("skill", Skill);
             OwnerHours = s.Value("owner_hours", OwnerHours);
@@ -337,8 +345,8 @@ namespace Tycoon.Sim.Firms
         ContractEnded = 9,
         QuarterClosed = 10,
 
-        /// <summary>Nobody decided anything for a year, so the boss now does.</summary>
-        WentAutomatic = 11,
+        /// <summary>The boss suggests a new plan and waits for the owner's answer.</summary>
+        Suggests = 11,
 
         /// <summary>Materials from another region arrived.</summary>
         LoadArrived = 12,

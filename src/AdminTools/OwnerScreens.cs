@@ -187,6 +187,7 @@ namespace Tycoon.AdminTools
             _page.Subtitle = Detail;
             _page.Text("about", "Here you run the world by hand. Every step goes through the rules of the game, so money is never made up or lost, and every step is written down.", Tone.Normal);
             Open("bank", "Central Bank", World.Macro.AutomaticPolicy ? "The game sets the base rate" : "You set the base rate", "ownerbank", Words.Percent(World.Macro.BaseRate, "0.00"));
+            Open("money", "Give or lend money", "To yourself, from the Central Bank", "ownerperson:" + World.Player.Value.ToString(Plain));
             Open("events", "Events", "Booms, slumps, cost shocks and trouble at makers", "ownerevents");
             Open("taxes", "Taxes", "Every tax rate", "ownertaxes");
             if (World.HasMarket) Open("companies", "Companies", "Rescue, court, close, delist, rename, launches", "ownercompanies");
@@ -492,6 +493,15 @@ namespace Tycoon.AdminTools
             _page.Heading("Account");
             foreach ((AccountState state, string means) in new[] { (AccountState.Open, "Everything works."), (AccountState.Frozen, "No money can be moved. Everything else works."), (AccountState.Suspended, "Nothing can be done at all.") })
                 _page.Add("state " + (int)state, new RowItem { Title = StateName(state), Detail = means, Chosen = World.StateOf(id) == state, Tap = Ask("Choose", StateName(state), new SetAccountState(id, state)) });
+
+            _page.Heading("Give money");
+            _page.Text("give-means", "New money from the Central Bank. It never has to be paid back and is not taxed.");
+            Field("give", "Amount in dollars", "1000000");
+            _page.Actions("give-do", Ask("Give it", "Give this amount", () => Words.TryMoney(_typed["give"], out Money amount) ? (new GiveMoney(id, amount), "") : ((Command?)null, NoNumber)));
+
+            _page.Heading("Lend money");
+            _page.Text("lend-means", "Nothing stands behind this loan. It is paid back each month over ten years.");
+            AddLoanFields(BorrowerKind.Person, id.Value, -1, Money.FromUnits(1_000_000), World.CompanyLoanRate);
 
             _page.Heading("Credit score");
             _page.Row("score", "Score now", person.Credit.Correction == 0 ? "Not corrected" : "Corrected by " + person.Credit.Correction + " points", Words.Number(World.Life.ScoreOf(person, World.Today).Value));

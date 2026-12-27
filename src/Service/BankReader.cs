@@ -54,7 +54,7 @@ namespace Tycoon.Service
             return new BankQuote
             {
                 Number = bank.Number, Name = bank.Name, Size = bank.Size.Name, Region = RegionOf(world, bank), Mine = mine, CompanyId = bank.Company, Owner = mine ? "You" : bank.Owner is ActorId owner ? world.Actors.NameOf(owner) : bank.IsListed ? bank.Name : bank.Family,
-                Wanted = banks.WantedFor(bank), Worth = banks.ValueOf(bank) * bank.OwnerPart, Deposits = bank.Deposits, Branches = bank.Branches, Ratio = banks.RatioOf(bank), Needed = banks.NeededBy(bank), Stage = bank.Stage, Trust = bank.Trust, IsRun = bank.Trust < BankEngine.RunBelow,
+                Wanted = banks.WantedFor(bank), Worth = banks.ValueOf(bank) * bank.OwnerPart, Deposits = bank.Deposits, Branches = bank.Branches, Ratio = banks.RatioOf(bank), Needed = banks.NeededBy(bank), Stage = bank.Stage, Trust = bank.Trust, Asks = mine && bank.HasIdea && bank.Stage != BankStage.Managed, IsRun = bank.Trust < BankEngine.RunBelow,
                 LastProfit = bank.Reports.Count == 0 ? Money.Zero : bank.Reports[bank.Reports.Count - 1].Profit, YearProfit = bank.LastYear(report => report.Profit),
             };
         }
@@ -83,7 +83,7 @@ namespace Tycoon.Service
                 BondGain = banks.BondGain(bank), BondRate = bank.BondRate, BondYears = bank.BondYears, BondsIfRise = bonds, InterestIfRise = interest, ReservesNeeded = banks.ReservesNeeded(bank), Missing = banks.MissingFor(bank, banks.NeededBy(bank)),
                 RaiseBy = bank.RaiseBy, NextExam = bank.NextExam, StoppedUntil = bank.StoppedUntil, IsStopped = bank.StoppedUntil > world.Today, Controls = bank.ControlScore * Fix.Ratio(1, 100), LeastControls = Fix.Ratio(BankEngine.LowControls, 100), Known = bank.Known,
                 DepositRate = banks.DepositRateOf(bank), MarketRate = banks.MarketDepositRate,
-                Plan = banks.PlanOf(bank), Automatic = bank.Automatic, Manager = bank.Manager, ManagerLevel = bank.ManagerLevel, ManagerPay = banks.ManagerPay(bank), Skill = bank.Skill, HoursNeeded = Bank.HoursNeeded,
+                Plan = banks.PlanOf(bank), Control = bank.Control, HasIdea = bank.HasIdea && bank.Stage != BankStage.Managed, Idea = bank.Idea, IdeaBranches = bank.IdeaBranches, Manager = bank.Manager, ManagerLevel = bank.ManagerLevel, ManagerPay = banks.ManagerPay(bank), Skill = bank.Skill, HoursNeeded = Bank.HoursNeeded,
                 Basis = bank.Basis, Asking = bank.Asking, QuickPrice = banks.QuickPrice(bank), BuyBackPrice = banks.BuyBackPrice(bank), OwedByOwner = banks.OwedTo(bank), OwnerPart = bank.OwnerPart, MostOut = banks.MostOut(bank),
                 BranchPrice = banks.BranchPriceFor(bank.Size), MostBranches = bank.Size.MostBranches, WindowRoom = banks.WindowRoom(bank), WindowRate = world.Macro.BaseRate + banks.Settings.WindowSpread,
                 TalksFrom = bank.TalksFrom, Cushion = banks.CushionFor(bank, points), BuyFee = banks.FeeToBuy(wanted), Current = bank.Current,

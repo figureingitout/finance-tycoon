@@ -410,15 +410,15 @@ namespace Tycoon.Screens.Layout
             value.Align = Place.Center;
             value.MinWidth = Sized(54);
             value.Margin = new Edges(0, 6, 0, 6);
-            var control = new View { Row = true, Across = Place.Center }.Add(Round(item.Less, "\u2212"), value, Round(item.More, "+"));
+            var control = new View { Row = true, Across = Place.Center }.Add(Round(item.Less, "\u2212", item.Holds), value, Round(item.More, "+", item.Holds));
             return new View { Row = !_stacked, Across = _stacked ? Place.Start : Place.Center, Padding = Edges.Of(9, 0), LineBottom = moreRows, Line = Ink.Grid }
                 .Add(_stacked ? Loosen(words) : words, control);
         }
 
-        private View Round(PageButton button, string sign)
+        private View Round(PageButton button, string sign, bool repeats)
         {
             View text = Text(sign, 22, Ink.Text, 500);
-            return Tappable(new View { Width = Touch, Height = Touch, Corner = Touch / 2, Fill = Ink.Raised, Along = Place.Center, Across = Place.Center }.Add(text), button);
+            return Tappable(new View { Repeats = repeats, Width = Touch, Height = Touch, Corner = Touch / 2, Fill = Ink.Raised, Along = Place.Center, Across = Place.Center }.Add(text), button);
         }
 
         private View Figures(FiguresItem item)

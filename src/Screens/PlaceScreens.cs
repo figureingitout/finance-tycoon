@@ -85,7 +85,7 @@ namespace Tycoon.Screens
         public static void AddItem(Page page, ScreenKit kit, string key, NewsItem item)
         {
             string place = Routes.For(item.Topic, item.Company);
-            if (item.Group == NewsGroup.Economy && item.Topic != NoticeTopic.Goods && item.Topic != NoticeTopic.Freight && item.Topic != NoticeTopic.Bank && item.Topic != NoticeTopic.Abroad) place = "economy";
+            if (item.Group == NewsGroup.Economy && item.Topic != NoticeTopic.Goods && item.Topic != NoticeTopic.Freight && item.Topic != NoticeTopic.Bank && item.Topic != NoticeTopic.Abroad && item.Topic != NoticeTopic.Rich) place = "economy";
             if (item.Group == NewsGroup.Companies && place.Length == 0) place = "launches";
             if (item.Company == NewsItem.WholeMarket) place = "chart:";
             page.Add(key, new RowItem

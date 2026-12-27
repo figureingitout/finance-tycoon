@@ -91,6 +91,10 @@ namespace Tycoon.Sim.Banks
             return Payout < Fix.Zero || Payout > Fix.One ? "The payout can be from 0% to 100% of profit." : "";
         }
 
+        public readonly bool Same(BankPlan o) => DepositExtra == o.DepositExtra && MortgageExtra == o.MortgageExtra && PersonalExtra == o.PersonalExtra && BusinessExtra == o.BusinessExtra && MarginExtra == o.MarginExtra
+            && Mortgage == o.Mortgage && Personal == o.Personal && Business == o.Business && Margin == o.Margin && LowestBand == o.LowestBand && Lend == o.Lend && Cash == o.Cash && BondYears == o.BondYears
+            && Fees == o.Fees && Staff == o.Staff && Controls == o.Controls && Payout == o.Payout;
+
         internal static BankPlan Sync(StateSync s, BankPlan p)
         {
             p.DepositExtra = s.Value("deposit_extra", p.DepositExtra);
@@ -267,7 +271,15 @@ namespace Tycoon.Sim.Banks
 
         // How it is run.
         public BankPlan Plan { get; internal set; }
-        public bool Automatic { get; internal set; }
+        /// <summary>Who changes the plan.</summary>
+        public PlanControl Control { get; internal set; } = PlanControl.Asks;
+
+        /// <summary>True while a suggestion waits for the owner's answer. A new quarter brings a new one.</summary>
+        public bool HasIdea { get; internal set; }
+        public BankPlan Idea { get; internal set; }
+
+        /// <summary>How many new branches the suggestion includes.</summary>
+        public int IdeaBranches { get; internal set; }
         public string Manager { get; internal set; } = "";
         public int ManagerLevel { get; internal set; }
         public Fix Skill { get; internal set; }
@@ -376,7 +388,10 @@ namespace Tycoon.Sim.Banks
             EmergencyRate = s.Value("emergency_rate", EmergencyRate);
             PaidWhileOwing = s.Value("paid_while_owing", PaidWhileOwing);
             s.Group("plan", x => Plan = BankPlan.Sync(x, Plan));
-            Automatic = s.Value("automatic", Automatic);
+            Control = (PlanControl)s.Value("control", (int)Control);
+            HasIdea = s.Value("has_idea", HasIdea);
+            s.Group("idea", x => Idea = BankPlan.Sync(x, Idea));
+            IdeaBranches = s.Value("idea_branches", IdeaBranches);
             Manager = s.Value("manager", Manager);
             ManagerLevel = s.Value("manager_level", ManagerLevel);
             Skill = s.Value("skill", Skill);

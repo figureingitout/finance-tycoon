@@ -442,12 +442,8 @@ namespace Tycoon.Sim.Firms
             Events.Add(new FirmEvent(firm, FirmEventKind.QuarterClosed, q.Profit));
             Money payout = Money.Min(q.Profit * firm.Plan.Payout, CashOf(firm) - DailyCosts(firm) * Fix.FromInt(15));
             if (payout > Money.Zero && firm.Bills == Money.Zero && firm.Emergency == Money.Zero) PayOwner(firm, payout);
-            if (firm.Owner != null && !firm.Automatic && ++firm.QuietQuarters >= 4)
-            {
-                firm.Automatic = true;
-                Events.Add(new FirmEvent(firm, FirmEventKind.WentAutomatic));
-            }
-            if (firm.Automatic) Decide(firm, q, lastDay.AddDays(1));
+            if (firm.Control == PlanControl.Manager) Decide(firm, q, lastDay.AddDays(1));
+            else if (firm.Control == PlanControl.Asks && firm.Owner != null) Suggest(firm, q);
             firm.Plan = firm.NextPlan;
         }
 
@@ -511,6 +507,27 @@ namespace Tycoon.Sim.Firms
         /// <summary>A sensible boss: follows the order book, keeps staff content, and grows out of spare cash.</summary>
         private void Decide(Firm firm, FirmReport q, GameDate today)
         {
+            firm.NextPlan = Improve(firm, q);
+            if (WantsSite(firm, q)) OrderSite(firm, today);
+        }
+
+        /// <summary>The same as <see cref="Decide"/>, but only on paper.</summary>
+        private void Suggest(Firm firm, FirmReport q)
+        {
+            firm.Idea = Improve(firm, q);
+            firm.IdeaSite = WantsSite(firm, q);
+            firm.HasIdea = firm.IdeaSite || !firm.Idea.Same(firm.NextPlan);
+            if (firm.HasIdea) Events.Add(new FirmEvent(firm, FirmEventKind.Suggests));
+        }
+
+        private bool WantsSite(Firm firm, FirmReport q)
+        {
+            Money cash = CashOf(firm), reserve = DailyCosts(firm) * Fix.FromInt(45), site = SiteCostNow(firm.Kind);
+            return q.Busy > Fix.Ratio(84, 100) && q.Profit > Money.Zero && firm.Opening.Count == 0 && firm.Sites < MostSites && cash > site + reserve;
+        }
+
+        private FirmPlan Improve(Firm firm, FirmReport q)
+        {
             FirmPlan plan = firm.NextPlan;
             Fix step = Fix.Ratio(1, 100) + SkillNow(firm) * Fix.Ratio(3, 100);
             if (q.Busy > Fix.Ratio(92, 100)) plan.Price += step;
@@ -531,8 +548,7 @@ namespace Tycoon.Sim.Firms
                 plan.Marketing = Hundredth;
                 plan.Payout = Fix.Zero;
             }
-            firm.NextPlan = plan;
-            if (q.Busy > Fix.Ratio(84, 100) && q.Profit > Money.Zero && firm.Opening.Count == 0 && firm.Sites < MostSites && cash > site + reserve) OrderSite(firm, today);
+            return plan;
         }
 
         private void OrderSite(Firm firm, GameDate today)

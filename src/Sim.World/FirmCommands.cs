@@ -86,6 +86,34 @@ namespace Tycoon.Sim.World
         }
     }
 
+    /// <summary>Whether the plan is changed by the owner, by the manager, or by the manager after asking.</summary>
+    public sealed class SetFirmControl : FirmCommand
+    {
+        public SetFirmControl(int firm, PlanControl control) : base(firm) { Control = control; }
+        public PlanControl Control { get; private set; }
+        public override string Kind => "set_firm_control";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            Control = (PlanControl)s.Value("control", (int)Control);
+        }
+    }
+
+    /// <summary>The owner's yes or no to what the manager suggests.</summary>
+    public sealed class AnswerFirmIdea : FirmCommand
+    {
+        public AnswerFirmIdea(int firm, bool yes) : base(firm) { Yes = yes; }
+        public bool Yes { get; private set; }
+        public override string Kind => "answer_firm_idea";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            Yes = s.Value("yes", Yes);
+        }
+    }
+
     /// <summary>Hires a manager of level 1 to 3, or takes over with level 0 and some hours a week.</summary>
     public sealed class SetFirmBoss : FirmCommand
     {

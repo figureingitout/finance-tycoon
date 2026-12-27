@@ -92,10 +92,10 @@ namespace Tycoon.Screens
 
         private void AddQuote(Page page, BankQuote bank)
         {
-            string trouble = bank.IsRun ? "People are taking their money out" : bank.Stage != BankStage.Sound ? "Capital: " + StageName(bank.Stage).ToLowerInvariant() : "";
+            string trouble = bank.IsRun ? "People are taking their money out" : bank.Stage != BankStage.Sound ? "Capital: " + StageName(bank.Stage).ToLowerInvariant() : "", asks = trouble.Length == 0 && bank.Asks ? "\nWaits for your answer" : "";
             page.Add("bank " + bank.Number, new RowItem
             {
-                Icon = trouble.Length > 0 ? "alert" : "", Title = bank.Name, Detail = bank.Size + " in " + bank.Region + (trouble.Length > 0 ? "\n" + trouble : ""),
+                Icon = trouble.Length > 0 ? "alert" : asks.Length > 0 ? "help" : "", Title = bank.Name, Detail = bank.Size + " in " + bank.Region + (trouble.Length > 0 ? "\n" + trouble : asks),
                 Value = bank.Mine ? Words.Short(bank.Worth) : bank.Wanted > Money.Zero ? Words.Short(bank.Wanted) : "", Note = bank.Mine ? Words.Short(Words.Size(bank.LastProfit)) + (bank.LastProfit < Money.Zero ? " lost" : " profit") + " last quarter" : Words.Short(bank.Deposits) + " in savings",
                 NoteTone = bank.Mine ? Words.ToneOf(bank.LastProfit) : Tone.Quiet, Tap = _kit.Go("Open", "Open " + bank.Name, "bank:" + bank.Number),
             });
@@ -273,10 +273,11 @@ namespace Tycoon.Screens
                 Label = "What your part is worth", Value = Words.Money(quote.Worth), Change = Result(quote.LastProfit) + " last quarter", ChangeTone = Words.ToneOf(quote.LastProfit), Note = "You paid " + Words.Money(bank.Basis) + " so far",
             });
             AddAlerts(page, bank);
+            if (bank.HasIdea) AddIdea(page, bank, true);
             AddSafety(page, bank);
             page.Heading("Decide");
             string boss = bank.Manager.Length == 0 ? "Your staff" : bank.Manager;
-            Row(page, "bankplan", number, "Rates and lending", quote.Stage == BankStage.Managed ? "The Central Bank decides now" : bank.Automatic ? boss + " adjusts it every quarter" : "You decide");
+            Row(page, "bankplan", number, "Rates and lending", quote.Stage == BankStage.Managed ? "The Central Bank decides now" : bank.Control == PlanControl.Owner ? "Only you decide" : boss + (bank.Manager.Length == 0 ? (bank.Control == PlanControl.Asks ? " ask before a change" : " adjust it every quarter") : bank.Control == PlanControl.Asks ? " asks before a change" : " adjusts it every quarter"));
             Row(page, "bankboss", number, "Who runs it", bank.ManagerLevel > 0 ? bank.Manager + ", " + Words.Money(bank.ManagerPay) + " a year" : "You, " + bank.HoursNeeded + " hours a week");
             Row(page, "bankmoney", number, "Money and capital", "Put in, take out, bonds, emergency loans");
             Row(page, "bankloan", number, "Borrow from it", bank.OwedByOwner > Money.Zero ? "You owe it " + Words.Money(bank.OwedByOwner) : "A loan from your own bank");
@@ -308,6 +309,36 @@ namespace Tycoon.Screens
             if (bank.Emergency > Money.Zero) page.Add("window", new CardItem { Kind = CardKind.Alert, Title = "It owes the Central Bank " + Words.Money(bank.Emergency), Detail = "An emergency loan at a high rate. The bank pays it back as soon as it has cash to spare." });
             if (bank.OwnerPart < Fix.One) page.Add("part", new CardItem { Kind = CardKind.Step, Title = "The Central Bank owns " + Words.Percent(Fix.One - bank.OwnerPart, "0") + " of it", Detail = "It rescued the bank. Once the bank is sound you can buy that part back." });
         }
+
+        /// <summary>What the manager wants to change, with a yes and a no.</summary>
+        private void AddIdea(Page page, BankView bank, bool link)
+        {
+            int number = bank.Quote.Number;
+            BankPlan now = bank.Plan, idea = bank.Idea;
+            var lines = new List<string>();
+            void Line(string what, Fix from, Fix to, string format = "0.#") { if (from != to) lines.Add(what + ": " + Signed(from, format) + " to " + Signed(to, format)); }
+            Line("Rate for savers, against the market", now.DepositExtra, idea.DepositExtra, "0.00");
+            foreach ((LoanKind kind, string what) in new[] { (LoanKind.Mortgage, "Home loans"), (LoanKind.Business, "Business loans"), (LoanKind.Personal, "Personal loans"), (LoanKind.Margin, "Loans on shares") })
+            {
+                Line(what + ", rate against the market", now.ExtraOf(kind), idea.ExtraOf(kind), "0.00");
+                if (now.ShareOf(kind) != idea.ShareOf(kind)) lines.Add(what + ": " + now.ShareOf(kind) + "% to " + idea.ShareOf(kind) + "% of all loans");
+            }
+            if (now.LowestBand != idea.LowestBand) lines.Add("Who gets a loan: " + Bands[now.LowestBand - 1].ToLowerInvariant() + " to " + Bands[idea.LowestBand - 1].ToLowerInvariant());
+            Line("Fees", now.Fees, idea.Fees);
+            Line("Money lent out", now.Lend, idea.Lend);
+            Line("Kept in cash", now.Cash, idea.Cash);
+            if (now.BondYears != idea.BondYears) lines.Add("Length of bonds: " + Words.Count(now.BondYears, "year") + " to " + Words.Count(idea.BondYears, "year"));
+            Line("Staff", now.Staff, idea.Staff);
+            Line("Controls", now.Controls, idea.Controls);
+            Line("Paid out to you", now.Payout, idea.Payout);
+            if (bank.IdeaBranches > 0) lines.Add(bank.IdeaBranches == 1 ? "One more branch" : bank.IdeaBranches + " more branches");
+            var card = page.Add("idea", new CardItem { Kind = CardKind.Step, Title = (bank.Manager.Length == 0 ? "Your staff ask" : bank.Manager + " asks") + " for your yes", Detail = string.Join("\n", lines) });
+            card.Actions.Add(_kit.Act("Yes", "Say yes to the new plan", new AnswerBankIdea(number, true), ButtonStyle.Main));
+            card.Actions.Add(_kit.Act("No", "Say no. Everything stays as it is", new AnswerBankIdea(number, false)));
+            if (link) card.Actions.Add(_kit.Go("Change it", "Open the plan to set it yourself", "bankplan:" + number));
+        }
+
+        private static string Signed(Fix value, string format) => (value < Fix.Zero ? "-" : "") + Words.Percent(value < Fix.Zero ? -value : value, format);
 
         /// <summary>The figures that decide whether a bank lives.</summary>
         private void AddSafety(Page page, BankView bank)
@@ -452,20 +483,14 @@ namespace Tycoon.Screens
             }
             if (IsNew("bankplan:" + number)) _plan = bank.Plan;
             string boss = bank.Manager.Length == 0 ? "your staff" : bank.Manager;
-            page.Add("automatic", new ToggleItem
-            {
-                Title = "Let " + boss + " adjust it", On = bank.Automatic, Detail = bank.Automatic ? "Rates, loans and branches change a little every quarter." : "Nothing changes until you change it.",
-                Tap = new PageButton("Let " + boss + " adjust it", bank.Automatic ? "Decide everything yourself" : "Let " + boss + " adjust the plan", async () =>
-                {
-                    CommandResult result = await _kit.SubmitAsync(new SetBankPlan(bank.Quote.Number, bank.Plan, !bank.Automatic));
-                    return !bank.Automatic || !result.Accepted ? result.Message : "From now on you decide.";
-                }),
-            });
+            if (bank.HasIdea) AddIdea(page, bank, false);
+            FirmScreens.AddControl(_kit, page, bank.Control, boss, bank.Manager.Length == 0, control => new SetBankControl(bank.Quote.Number, control),
+                bank.Control == PlanControl.Manager ? "Rates, loans and branches change a little every quarter." : bank.Control == PlanControl.Asks ? "Every quarter you get a suggestion. Without your yes, everything stays as it is." : "Nothing changes until you change it, and nobody suggests anything.");
             BankPlanView view = (await _kit.Game.GetBankPlanAsync(bank.Quote.Number, _plan))!;
 
             page.Heading("Savings", _kit.Term("bank_spread"));
-            Points(page, "deposit", "Rate for savers", "Now " + Words.Percent(view.DepositRate, "0.00") + ". The usual is " + Words.Percent(bank.MarketRate, "0.00") + ". A higher rate brings more savings, but also people who leave first.", _plan.DepositExtra, 25, -300, 400, value => _plan.DepositExtra = value);
-            FirmScreens.Step(page, "fees", "Fees", "Against the usual. High fees earn more on each customer and drive some away.", _plan.Fees, 10, 0, 300, value => _plan.Fees = value);
+            Points(page, "deposit", "Rate for savers", "Now " + Words.Percent(view.DepositRate, "0.00") + ". The usual is " + Words.Percent(bank.MarketRate, "0.00") + ". A higher rate brings more savings, but also people who leave first.", _plan.DepositExtra, 5, -300, 400, value => _plan.DepositExtra = value);
+            FirmScreens.Step(page, "fees", "Fees", "Against the usual. High fees earn more on each customer and drive some away.", _plan.Fees, 0, 300, value => _plan.Fees = value);
             page.Text("deposits-mean", "People would keep about " + Words.Short(view.DepositsWanted) + " here after a while. Now it is " + Words.Short(view.Deposits) + ".", Tone.Normal);
 
             page.Heading("Who gets a loan", _kit.Term("lending_standards"));
@@ -481,7 +506,7 @@ namespace Tycoon.Screens
             foreach (BankPlanLoansView loans in view.Loans)
             {
                 LoanKind kind = loans.Kind;
-                Points(page, "rate " + (int)kind, loans.Name, "New loans at " + Words.Percent(loans.Rate) + ", of which " + Words.Percent(loans.Loss, "0.0#") + " is lost in a normal year.\nPeople would borrow " + Words.Short(loans.Wanted) + ". You plan for " + Words.Short(loans.Goal) + ".", _plan.ExtraOf(kind), 25, -300, 600, value => _plan.SetExtra(kind, value));
+                Points(page, "rate " + (int)kind, loans.Name, "New loans at " + Words.Percent(loans.Rate) + ", of which " + Words.Percent(loans.Loss, "0.0#") + " is lost in a normal year.\nPeople would borrow " + Words.Short(loans.Wanted) + ". You plan for " + Words.Short(loans.Goal) + ".", _plan.ExtraOf(kind), 5, -300, 600, value => _plan.SetExtra(kind, value));
             }
 
             page.Heading("What the loans are for");
@@ -490,10 +515,10 @@ namespace Tycoon.Screens
                 LoanKind kind = loans.Kind;
                 int share = _plan.ShareOf(kind);
                 PageButton To(string label, int step) => PageButton.Do(label, label + ": " + loans.Name, () => { Shift(kind, step); return ""; });
-                page.Add("share " + (int)kind, new StepperItem { Title = loans.Name, Detail = "Part of all loans", Value = share + "%", Less = To("Less", -5), More = To("More", 5) });
+                page.Add("share " + (int)kind, new StepperItem { Title = loans.Name, Detail = "Part of all loans", Value = share + "%", Less = To("Less", -1), More = To("More", 1) });
             }
-            FirmScreens.Step(page, "lend", "Money lent out", "Of all the bank has. More earns more, and leaves less to pay people out.", _plan.Lend, 2, 0, 95, value => _plan.Lend = value);
-            FirmScreens.Step(page, "cash", "Kept in cash", "Of savings. The rest goes into government bonds.", _plan.Cash, 1, 0, 60, value => _plan.Cash = value);
+            FirmScreens.Step(page, "lend", "Money lent out", "Of all the bank has. More earns more, and leaves less to pay people out.", _plan.Lend, 0, 95, value => _plan.Lend = value);
+            FirmScreens.Step(page, "cash", "Kept in cash", "Of savings. The rest goes into government bonds.", _plan.Cash, 0, 60, value => _plan.Cash = value);
             page.Add("years", new StepperItem
             {
                 Title = "Length of bonds", Detail = "Long bonds usually earn more. When interest rates rise, they lose more.", Value = Words.Count(_plan.BondYears, "year"),
@@ -501,9 +526,9 @@ namespace Tycoon.Screens
             });
 
             page.Heading("Running it");
-            FirmScreens.Step(page, "staff", "Staff", "Against the usual. More staff serve more people and make fewer mistakes.", _plan.Staff, 5, 50, 150, value => _plan.Staff = value);
-            FirmScreens.Step(page, "controls", "Controls", "Against the usual. Weak controls lead to fines at the yearly exam.", _plan.Controls, 10, 30, 200, value => _plan.Controls = value);
-            FirmScreens.Step(page, "payout", "Paid out to you", "Share of each quarter's profit. The rest stays in the bank and lets it grow.", _plan.Payout, 10, 0, 100, value => _plan.Payout = value);
+            FirmScreens.Step(page, "staff", "Staff", "Against the usual. More staff serve more people and make fewer mistakes.", _plan.Staff, 50, 150, value => _plan.Staff = value);
+            FirmScreens.Step(page, "controls", "Controls", "Against the usual. Weak controls lead to fines at the yearly exam.", _plan.Controls, 30, 200, value => _plan.Controls = value);
+            FirmScreens.Step(page, "payout", "Paid out to you", "Share of each quarter's profit. The rest stays in the bank and lets it grow.", _plan.Payout, 0, 100, value => _plan.Payout = value);
             page.Text("costs-mean", "Offices, staff and controls would cost about " + Words.Short(view.YearlyCosts) + " a year.", Tone.Normal);
             page.Footer.Add(new PageButton("Use this plan", "Use this plan from today", async () => (await _kit.SubmitAsync(new SetBankPlan(bank.Quote.Number, _plan, false))).Message, ButtonStyle.Main));
         }
@@ -609,7 +634,7 @@ namespace Tycoon.Screens
             page.Add("months", new StepperItem
             {
                 Title = "Paid back over", Value = Words.Count(_months, "month"),
-                Less = PageButton.Do("Less", "Fewer months", () => { _months = Math.Max(loan.Shortest, _months - 6); return ""; }), More = PageButton.Do("More", "More months", () => { _months = Math.Min(loan.Longest, _months + 6); return ""; }),
+                Less = PageButton.Do("Less", "Fewer months", () => { _months = Math.Max(loan.Shortest, _months - 1); return ""; }), More = PageButton.Do("More", "More months", () => { _months = Math.Min(loan.Longest, _months + 1); return ""; }),
             });
             bool good = Words.TryMoney(_amount, out Money amount);
             if (good && amount <= loan.Most) page.Text("payment", "You would pay about " + Words.Money(Round(LifeEngine.PaymentFor(amount, loan.Rate, _months))) + " a month. The bank must keep " + Words.Money(Round(amount * loan.Behind)) + " of its capital for this loan.", Tone.Normal);
@@ -630,7 +655,7 @@ namespace Tycoon.Screens
             page.Add("count", new StepperItem
             {
                 Title = "How many", Value = Words.Number(_count),
-                Less = PageButton.Do("Less", "Fewer branches", () => { _count = _count > 10 ? _count - 10 : Math.Max(1, _count - 1); return ""; }), More = PageButton.Do("More", "More branches", () => { _count = Math.Min(bank.MostBranches, _count >= 10 ? _count + 10 : _count + 1); return ""; }),
+                Less = PageButton.Do("Less", "Fewer branches", () => { _count = Math.Max(1, _count - 1); return ""; }), More = PageButton.Do("More", "More branches", () => { _count = Math.Min(bank.MostBranches, _count + 1); return ""; }),
             });
             string word = _count == 1 ? "branch" : "branches";
             page.Actions("do", _kit.Act("Open " + _count, "Open " + _count + " " + word, new ChangeBranches(bank.Quote.Number, _count), ButtonStyle.Main), _kit.Risky("close_branches", "Close " + _count, "Close " + _count + " " + word, new ChangeBranches(bank.Quote.Number, -_count)));

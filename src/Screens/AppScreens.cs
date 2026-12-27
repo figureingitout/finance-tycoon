@@ -88,10 +88,14 @@ namespace Tycoon.Screens
         private readonly BankScreens _banks;
         private readonly HelpScreens _help;
         private readonly AwayScreens _away;
+        private readonly GoalScreens _goals;
         private LocalGameService? _shown;
         private string _counted = "";
         private NewsItem? _newest;
         private long _millisecondsPlayed;
+
+        /// <summary>True while the run is over and the player has not seen how it ended.</summary>
+        private bool _resultWaits;
 
         public AppScreens(GameSession session, DeviceSettings settings, GuideBook guide, AppTools tools)
         {
@@ -117,10 +121,11 @@ namespace Tycoon.Screens
             _reserve = new ReserveScreens(_kit);
             _help = new HelpScreens(_kit, tools);
             _away = new AwayScreens(_kit);
+            _goals = new GoalScreens(_kit);
         }
 
         /// <summary>True while game time should wait, because the player is reading or deciding.</summary>
-        public bool HoldsTime => _kit.Session.Game != null && (_kit.Session.Away != null || (_kit.Settings.HoldTime && _kit.Nav.Sheet.Length > 0));
+        public bool HoldsTime => _kit.Session.Game != null && (_kit.Session.Away != null || _resultWaits || (_kit.Settings.HoldTime && _kit.Nav.Sheet.Length > 0));
 
         /// <summary>Call every frame, for the play statistics.</summary>
         public void Played(int milliseconds)
@@ -154,6 +159,7 @@ namespace Tycoon.Screens
                 _freight.Reset();
                 _reserve.Reset();
                 _banks.Reset();
+                await _goals.ResetAsync();
                 _tools.Extra?.Reset();
                 _newest = game == null ? null : Newest(await game.GetNewsAsync(NewsGroup.You));
             }
@@ -179,12 +185,18 @@ namespace Tycoon.Screens
                 frame.CanTurn = NameOf(place) == "chart" && _kit.Nav.Sheet.Length == 0;
             }
 
+            _resultWaits = game != null && await game.GetGoalAsync() is { IsDone: true, ResultSeen: false };
             string sheet = _kit.Nav.Sheet;
             if (_kit.Session.Away != null && sheet.Length == 0)
             {
                 frame.Sheet = await _away.BuildAsync(_kit.Session.Away);
                 frame.Sheet.Screen = "away";
                 frame.Sheet.Help = PageButton.Do("Close", "Close the summary", () => { _kit.Session.Away = null; return ""; });
+            }
+            else if (_resultWaits)
+            {
+                frame.Sheet = await BuildPageAsync("result");
+                frame.Sheet.Help = new PageButton("Close", "Close the result", _goals.LeaveAsync);
             }
             else if (sheet.Length > 0)
             {
@@ -316,6 +328,12 @@ namespace Tycoon.Screens
                 case "firmbooks": await _firms.AddBooksAsync(page, about); break;
                 case "news": await _places.AddNewsAsync(page); break;
                 case "profile": await _life.AddProfileAsync(page); break;
+                case "goal": await _goals.AddGoalAsync(page); break;
+                case "result": await _goals.AddResultAsync(page); break;
+                case "richlist": await _goals.AddRichListAsync(page); break;
+                case "rich": await _goals.AddRichPersonAsync(page, about); break;
+                case "achievements": await _goals.AddAchievementsAsync(page); break;
+                case "records": _goals.AddRecords(page); break;
                 case "work": await _life.AddWorkAsync(page); break;
                 case "study": await _life.AddStudyAsync(page); break;
                 case "living": await _life.AddLivingAsync(page); break;

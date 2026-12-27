@@ -10,8 +10,6 @@ namespace Tycoon.Sim.Companies
     /// </summary>
     public sealed partial class CompanyEngine
     {
-        public const int QuietQuartersAllowed = 4;
-
         /// <summary>What a usual amount of opening new places costs, as a share of sales. It is already part of normal costs.</summary>
         private static readonly Fix UsualExpansion = Fix.Ratio(5, 100);
 
@@ -24,9 +22,6 @@ namespace Tycoon.Sim.Companies
         private static readonly Fix FurthestBest = Fix.Ratio(6, 10);
         private static readonly Fix BestMoves = Fix.Ratio(4, 100);
         private static readonly Money UsualPay = Money.FromUnits(75_000);
-
-        /// <summary>Companies whose boss decided nothing for a year, so that the staff plan took over. The world reads and clears it.</summary>
-        public List<Company> WentAutomatic { get; } = new List<Company>();
 
         /// <summary>People hired less people let go since the world last asked.</summary>
         private long _hired;
@@ -50,7 +45,6 @@ namespace Tycoon.Sim.Companies
         public void TakeCharge(Company c, long boss)
         {
             c.Boss = boss;
-            c.QuietQuarters = 0;
             c.Automatic = false;
             c.LossQuarters = 0;
             if (!c.HasPlan)
@@ -76,7 +70,6 @@ namespace Tycoon.Sim.Companies
         {
             c.NextPlan = automatic ? CompanyPlan.Usual(c.Settings) : plan;
             c.Automatic = automatic;
-            c.QuietQuarters = 0;
         }
 
         /// <summary>
@@ -172,13 +165,7 @@ namespace Tycoon.Sim.Companies
             c.Plan = c.NextPlan;
             _hired += StaffOf(c) - before;
             if (c.Boss < 0)
-            {
                 c.HasPlan = false;
-                return;
-            }
-            if (c.Automatic || ++c.QuietQuarters < QuietQuartersAllowed) return;
-            SetPlan(c, c.Plan, true);
-            WentAutomatic.Add(c);
         }
 
         // ---- New shares and offers -------------------------------------------------------------------------

@@ -22,9 +22,7 @@ namespace Tycoon.Sim.World
     }
 
     /// <summary>
-    /// The choices made when a run begins. They are saved with the run and never change. Winning and scoring
-    /// arrive with the mode screens in a later milestone; the choices are recorded from the start so that no
-    /// save ever lacks them.
+    /// The choices made when a run begins. They are saved with the run and never change.
     /// </summary>
     public sealed class RunRules
     {
@@ -52,7 +50,7 @@ namespace Tycoon.Sim.World
         /// <summary>Sandbox only: false turns off life events and layoffs.</summary>
         public bool Surprises = true;
 
-        /// <summary>Sandbox only. Recorded now; the systems it changes arrive later.</summary>
+        /// <summary>Sandbox only: how kind everyday life is. Markets are the same at every level.</summary>
         public Difficulty Difficulty = Difficulty.Normal;
 
         public static RunRules TimeBased(int years) => new RunRules { Mode = GameMode.TimeBased, Years = years };

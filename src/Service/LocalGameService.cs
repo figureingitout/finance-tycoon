@@ -90,6 +90,7 @@ namespace Tycoon.Service
                 GameDate = World.Today,
                 NetWorth = World.NetWorthOf(World.PlayerPerson),
                 PlayMilliseconds = before.PlayMilliseconds,
+                Goal = GoalReader.Short(World),
                 SavedAt = now,
             };
             foreach (KeyValuePair<string, long> item in before.Devices) header.Devices[item.Key] = item.Value;
@@ -264,6 +265,21 @@ namespace Tycoon.Service
         }
 
         public ValueTask<RunView> GetRunAsync() => new ValueTask<RunView>(LifeReader.Run(World, _pack.Name, PlayMilliseconds));
+        public ValueTask<GoalView> GetGoalAsync() => new ValueTask<GoalView>(GoalReader.Goal(World, Record.Marks));
+        public ValueTask<RichListView> GetRichListAsync() => new ValueTask<RichListView>(GoalReader.List(World));
+        public ValueTask<RichPersonView?> GetRichPersonAsync(int number) => new ValueTask<RichPersonView?>(GoalReader.Person(World, number));
+        public ValueTask<IReadOnlyList<AchievementView>> GetAchievementsAsync() => new ValueTask<IReadOnlyList<AchievementView>>(GoalReader.Achievements(Record.Marks));
+
+        public ValueTask SeeResultAsync()
+        {
+            Record.Marks.ResultSeen = true;
+            ActionCount++; // So that it is saved.
+            return default;
+        }
+
+        /// <summary>What this run has reached so far, for the table of best runs.</summary>
+        internal RunResult Result(long now) => GoalReader.Result(World, Record.Marks, RunId, now);
+
         public ValueTask<LifeView> GetLifeAsync() => new ValueTask<LifeView>(LifeReader.Life(World));
         public ValueTask<IReadOnlyList<JobView>> GetJobsAsync() => new ValueTask<IReadOnlyList<JobView>>(LifeReader.Jobs(World));
         public ValueTask<IReadOnlyList<SideWorkView>> GetSideWorkAsync() => new ValueTask<IReadOnlyList<SideWorkView>>(LifeReader.SideWork(World));
@@ -326,7 +342,7 @@ namespace Tycoon.Service
         /// <summary>Hands new events to everyone listening and keeps the news among them.</summary>
         internal List<NewsItem> Deliver()
         {
-            var news = new List<NewsItem>();
+            List<NewsItem> news = Record.TakeFresh();
             List<GameEvent> events = World.TakeEvents();
             if (events.Count == 0) return news;
             foreach (GameEvent item in events)

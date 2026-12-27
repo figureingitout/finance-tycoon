@@ -29,7 +29,7 @@ namespace Tycoon.Cli
                     && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("gold_fund")) > 0 && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("peach_bond")) > 0
                     && FirmOf(world) is Firm firm && firm.Contracts.Count > 0 && firm.Debt > Money.Zero && firm.Reports.Count > 4
                     && world.Storage.Rooms.Count > 0 && world.Goods.Sent.Any(load => load.Firm == 0) && world.Goods.Sent.Any(load => load.Firm == firm.Number)
-                    && world.Offers.Any(offer => offer.SetAside > Money.Zero) && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(c => c.Boss == world.Player.Value) && HasEveryKindOfLot(world) && HasBankWork(world) && HasBanks(world) && HasContracts(world) && HasStory(world)) return Pack(pack, game);
+                    && world.Offers.Any(offer => offer.SetAside > Money.Zero) && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(c => c.Boss == world.Player.Value) && HasEveryKindOfLot(world) && HasBankWork(world) && HasBanks(world) && HasContracts(world) && HasStory(world) && world.Firms.Firms.Any(item => item.HasIdea) && world.Goal.IsDone && game.Record.Marks.Earned.Count >= 10) return Pack(pack, game);
                 System.Console.WriteLine($"seed {seed}: {world.PlayerPerson.Job}, {world.PlayerBroker?.Lots.Count} lots, {world.PlayerBroker?.Orders.Count} orders, {world.PlayerPerson.Credit.Accounts.Count} accounts, " +
                     $"{world.Offers.Count} offers, {world.Launches.Count} launches, {world.Companies.Companies.Count(c => c.Boss == world.Player.Value)} companies, {FirmOf(world)?.Contracts.Count} contracts, {world.Goods.Sent.Count} loads, {(HasEveryKindOfLot(world) ? "all" : "not all")} kinds of lots: {Lots(world)}; builders {world.Firms.Firms.Count(firm => firm.Owner == world.Player && firm.Kind.Builds)}, {world.Estate.Auctions.Count} auctions, {world.GetAccount(world.PlayerCash).Balance}, bank work {HasBankWork(world)}: {world.Reserve.Stakes.Count} stakes, {world.Reserve.Loans.Count} loans, {world.Companies.Companies.Count(c => c.InCourt)} in court, banks {HasBanks(world)}: {string.Join(", ", world.Banks.Banks.Where(bank => bank.Owner == world.Player).Select(bank => bank.Name + " " + bank.OwnerLoans))}");
             }
@@ -37,7 +37,7 @@ namespace Tycoon.Cli
 
         private static LocalGameService Play(EraPack pack, ulong seed)
         {
-            var game = new LocalGameService(seed, pack, new RunRules { Start = "graduate", PlayerName = "Riley" });
+            var game = new LocalGameService(seed, pack, new RunRules { Start = "graduate", PlayerName = "Riley", Mode = GameMode.WealthTarget, Target = Money.FromUnits(1_000_000_000), HoldDays = 20 });
             GameWorld world = game.World;
             GameDate end = GameDate.Of(2029, 1, 1);
             while (world.Today < end)
@@ -140,7 +140,7 @@ namespace Tycoon.Cli
             }
             if (mine.Contracts.Count == 0 && mine.Kind.Inputs.Count > 0) Do(world, new SignContract(mine.Number, world.Goods.Settings.Goods[mine.Kind.Inputs[0].Good].Id, 24, Fix.Ratio(1, 2)));
             if (mine.Debt == Money.Zero) Do(world, new BorrowForFirm(mine.Number, Money.FromUnits(10_000), true));
-            Do(world, new SetFirmPlan(mine.Number, mine.NextPlan, true));
+            if (mine.Control != PlanControl.Asks) Do(world, new SetFirmControl(mine.Number, PlanControl.Asks));
         }
 
         /// <summary>Takes over one small company in the summer, and has an offer for another open at the end.</summary>

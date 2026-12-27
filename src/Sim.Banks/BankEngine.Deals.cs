@@ -345,7 +345,7 @@ namespace Tycoon.Sim.Banks
             bank.Basis = item.Money;
             bank.Since = today;
             bank.PaidWhileOwing = Money.Zero;
-            bank.Automatic = true;
+            bank.Control = PlanControl.Asks;
             bank.Asking = Money.Zero;
             SetManager(bank, 2);
             bank.Note(today, "The bank has a new owner.");
@@ -390,8 +390,36 @@ namespace Tycoon.Sim.Banks
             if (problem.Length > 0) return No(problem, out message, BankOutcome.OutOfRange);
             if (bank.Stage == BankStage.Managed) return No("The Central Bank runs this bank now.", out message);
             bank.Plan = plan;
-            bank.Automatic = automatic;
+            bank.HasIdea = false;
+            if (automatic) bank.Control = PlanControl.Manager;
+            else if (bank.Control == PlanControl.Manager) bank.Control = PlanControl.Asks;
             return No(automatic ? "Your managers now adjust the plan every quarter." : "Done. Rates change today, and the books follow month by month.", out message, BankOutcome.Done);
+        }
+
+        public BankOutcome SetControl(Bank bank, PlanControl control, out string message)
+        {
+            if (control != PlanControl.Owner && control != PlanControl.Asks && control != PlanControl.Manager) return No("Choose who decides.", out message, BankOutcome.OutOfRange);
+            bank.Control = control;
+            if (control != PlanControl.Asks) bank.HasIdea = false;
+            string boss = bank.RunByOwner ? "Your staff" : bank.Manager;
+            return No(control == PlanControl.Owner ? "From now on only you change the plan." : control == PlanControl.Asks ? boss + " will ask you before anything changes." : boss + (bank.RunByOwner ? " now adjust" : " now adjusts") + " the plan every quarter.", out message, BankOutcome.Done);
+        }
+
+        /// <summary>The owner answers a suggestion.</summary>
+        public BankOutcome Answer(Bank bank, bool yes, out string message)
+        {
+            if (!bank.HasIdea) return No("Nothing is waiting for your answer.", out message);
+            if (bank.Stage == BankStage.Managed) return No("The Central Bank runs this bank now.", out message);
+            bank.HasIdea = false;
+            if (!yes) return No("Everything stays as it is.", out message, BankOutcome.Done);
+            bank.Plan = bank.Idea;
+            string done = "Done. The new plan starts today.";
+            if (bank.IdeaBranches > 0)
+            {
+                OpenBranches(bank, bank.IdeaBranches, out string about);
+                done += " " + about;
+            }
+            return No(done, out message, BankOutcome.Done);
         }
 
         /// <summary>Notes that the owner puts in money while owing one of their own banks.</summary>
@@ -646,7 +674,8 @@ namespace Tycoon.Sim.Banks
             bank.Since = today;
             SetManager(bank, 2);
             bank.Appetite = Fix.Ratio(20 + _rng.NextBelow(60), 100);
-            bank.Automatic = true;
+            bank.Control = PlanControl.Manager;
+            bank.HasIdea = false;
             bank.TalksFrom = today.AddDays(180);
             bank.Note(today, "The bank has a new owner.");
         }

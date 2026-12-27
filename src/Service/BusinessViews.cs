@@ -126,6 +126,9 @@ namespace Tycoon.Service
         public Money LastProfit;
         public Money Bills;
         public bool IsStopped;
+
+        /// <summary>True while its manager waits for an answer.</summary>
+        public bool Asks;
     }
 
     public sealed class FirmsView
@@ -196,7 +199,11 @@ namespace Tycoon.Service
         // Decisions
         public FirmPlan Plan;
         public FirmPlan NextPlan;
-        public bool Automatic;
+        public PlanControl Control;
+
+        /// <summary>A suggestion that waits for an answer.</summary>
+        public bool HasIdea, IdeaSite;
+        public FirmPlan Idea;
 
         // Who runs it
         public string Manager = "";

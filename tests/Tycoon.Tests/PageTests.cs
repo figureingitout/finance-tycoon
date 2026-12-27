@@ -11,6 +11,7 @@ using Tycoon.Service;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Banks;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.World;
 using Xunit;
@@ -62,6 +63,45 @@ public sealed class PageTests : IDisposable
         string message = await Tap("Start", "start " + start);
         await Front();
         return message;
+    }
+
+    [Fact]
+    public async Task A_business_plan_moves_in_steps_of_one_and_its_manager_waits_for_an_answer()
+    {
+        await Start();
+        LocalGameService game = _session.Game!;
+        GameWorld world = game.World;
+        TestPack.Run(world, 5);
+        world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(8_000_000)));
+        Firm[] mine = world.Firms.Firms.Where(f => f.IsForSale && f.Asking < Money.FromUnits(1_500_000)).Take(3).ToArray();
+        foreach (Firm firm in mine) Assert.True((await game.SubmitAsync(new BuyFirm(firm.Number, firm.Asking))).Accepted);
+        Assert.True((await game.SubmitAsync(new SetFirmPlan(mine[0].Number, FirmPlan.Usual, false))).Accepted);
+        _app.Show("firmplan:" + mine[0].Number);
+        Assert.Equal("100%", (await Item<StepperItem>("price")).Value);
+        await Tap("More", "price");
+        Assert.Equal("101%", (await Item<StepperItem>("price")).Value);
+        await Tap("Less", "price");
+        await Tap("Less", "price");
+        Assert.Equal("99%", (await Item<StepperItem>("price")).Value);
+        Assert.Equal(new[] { false, true, false }, (await Item<ChipsItem>("control")).Choices.Select(chip => chip.Selected));
+
+        for (int day = 0; day < 400 && mine.Count(f => f.HasIdea) < 2; day++) TestPack.Run(world, 1);
+        Firm asking = mine.First(f => f.HasIdea);
+        FirmPlan before = asking.NextPlan;
+        await Front(); // The goal is reached on the way, and its result comes first.
+        await Tap("Keep playing");
+        _app.Show("firm:" + asking.Number);
+        CardItem card = await Item<CardItem>("idea");
+        Assert.NotEmpty(card.Detail);
+        Assert.DoesNotContain(card.Detail.Split('\n'), line => line.Contains(" to ", StringComparison.Ordinal) && line.Split(": ")[1].Split(" to ") is var ends && ends[0] == ends[1]);
+        await Tap("No", "idea");
+        Assert.True(asking.NextPlan.Same(before));
+        Assert.DoesNotContain((await Front()).Items, item => item.Key == "idea");
+
+        for (int day = 0; day < 400 && mine.Count(f => f.HasIdea) < 2; day++) TestPack.Run(world, 1);
+        _app.Show("companies");
+        await Tap("Yes to all", "asking");
+        Assert.DoesNotContain(mine, f => f.HasIdea);
     }
 
     [Fact]
@@ -221,7 +261,7 @@ public sealed class PageTests : IDisposable
                 await _session.Game.SubmitAsync(new BuyFirm(offers[0].Number, offers[0].Asking));
             }
             if (step % 40 == 25 && (await _session.Game!.GetFirmsAsync()).Mine is { Count: > 0 } mine)
-                _app.Show(new[] { "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "gopublic", "firmsheet" }[choices.NextBelow(9)] + ":" + mine[0].Number);
+                _app.Show(new[] { "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "gopublic", "firmsheet" }[(step / 40 + step / 360) % 9] + ":" + mine[0].Number);
             if (step % 200 == 130 && (await _session.Game!.GetFirmsAsync()).Mine is { Count: > 0 } buyers && (await _session.Game.GetFirmAsync(buyers[0].Number))!.Materials.Find(m => m.CanOrder) is { } wanted)
                 _app.Show("firmorder:" + buyers[0].Number + ":" + wanted.Good);
             if (step % 200 == 110) _app.ShowSheet("statistics");
@@ -276,6 +316,8 @@ public sealed class PageTests : IDisposable
             if (step % 20 == 5 && (await _session.Game!.GetBanksAsync()).Mine is { Count: > 0 } myBanks)
                 _app.Show(new[] { "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell" }[choices.NextBelow(8)] + ":" + myBanks[0].Number);
             if (step % 40 == 21) _app.Show("stories");
+            if (step % 50 == 11) _app.Show(new[] { "goal", "richlist", "achievements", "records" }[choices.NextBelow(4)]);
+            if (step % 100 == 61 && (await _session.Game!.GetRichListAsync()).Rows.Find(row => row.Number > 0) is { } someone) _app.Show("rich:" + someone.Number);
             if (step % 60 == 33) _app.Show(new[] { "banks", "openbank", "openbank:community", "openbank:regional" }[choices.NextBelow(4)]);
             if (step % 180 == 93 && (await _session.Game!.GetBanksAsync()).Others is { Count: > 0 } theirs) _app.Show("bank:" + theirs[(int)choices.NextBelow(theirs.Count)].Number);
             if (step % 100 == 0 && (await _session.Game!.GetJournalAsync()).Entries is { Count: > 0 } trades) _app.ShowSheet("trade:" + trades[(int)choices.NextBelow(trades.Count)].Id);
@@ -287,7 +329,7 @@ public sealed class PageTests : IDisposable
             "credit", "borrow", "loan", "newcard", "card", "bankruptcy",
             "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks", "freight", "route", "keep", "kept", "firmorder",
             "stories", "launches", "launch", "launchpack", "founding", "gopublic", "offer", "boss", "reserve", "cases", "case", "askreserve",
-            "banks", "openbank", "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell", "bankbooks", "bankfailure",
+            "banks", "openbank", "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell", "bankbooks", "bankfailure", "goal", "result", "richlist", "rich", "achievements", "records",
         };
         Assert.Empty(expected.Except(seen));
         Assert.True(tapped.Count > 150, tapped.Count + " different buttons");

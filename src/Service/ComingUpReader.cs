@@ -39,6 +39,7 @@ namespace Tycoon.Service
                 GameDate day = GameDate.Of(today.Year, 2, TaxOffice.DueDay);
                 found.Add(new ComingUpView { Date = day >= today ? day : GameDate.Of(today.Year + 1, 2, TaxOffice.DueDay), Topic = NoticeTopic.Taxes, Text = "Tax refund", Amount = refund });
             }
+            AddGoal(world, found);
             if (world.HasFirms) AddFirms(world, found);
             if (world.HasBanks) AddBanks(world, found);
             if (world.HasEstate) AddEstate(world, found);
@@ -50,6 +51,14 @@ namespace Tycoon.Service
             found.RemoveAll(item => item.Date.DayNumber - today.DayNumber > DaysAhead);
             Sort(found);
             return found;
+        }
+
+        private static void AddGoal(GameWorld world, List<ComingUpView> found)
+        {
+            if (world.Goal.IsDone) return;
+            if (world.Rules.Mode == GameMode.TimeBased) found.Add(new ComingUpView { Date = world.GoalEnds, Topic = NoticeTopic.Goal, Text = world.Rules.Years == 1 ? "Your year ends" : "Your " + GoalReader.Short(world) + " end" });
+            if (world.Rules.Mode == GameMode.WealthTarget && world.Rules.HoldDays > 0 && world.Goal.HeldDays > 0)
+                found.Add(new ComingUpView { Date = world.Today.AddDays(world.Rules.HoldDays - world.Goal.HeldDays + 1), Topic = NoticeTopic.Goal, Text = "You win if you still have your goal" });
         }
 
         private static void AddDeals(GameWorld world, List<ComingUpView> found)

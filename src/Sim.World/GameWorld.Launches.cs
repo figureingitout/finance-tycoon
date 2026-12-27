@@ -228,6 +228,7 @@ namespace Tycoon.Sim.World
                 Tell(bid.Actor, NoticeKind.Info, text, NoticeTopic.Orders, -cost, company.Listing);
             }
             _companyNews.Add(new CompanyNews(company.Listing, CompanyNewsKind.Launched, Fix.Zero, name + " joins the stock market at " + Dollars(price) + " a share. Trading starts on the next workday"));
+            if (firm == null) AddFounder(company, launch.Shares - launch.Offered);
             if (firm != null && owner != null)
                 Tell(owner.Actor, NoticeKind.Info, name + " is now a listed company. It raised " + Markets.Exchange.Cost(price, launch.Offered) + " before the bank's fee, and you own " + Percent(Fix.Ratio(kept, launch.Shares).RoundTo(Fix.Ratio(1, 1000))) + " of it.", NoticeTopic.Orders, Money.Zero, company.Listing);
         }

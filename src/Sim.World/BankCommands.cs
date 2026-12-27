@@ -93,6 +93,34 @@ namespace Tycoon.Sim.World
         }
     }
 
+    /// <summary>Whether the plan is changed by the owner, by the manager, or by the manager after asking.</summary>
+    public sealed class SetBankControl : BankCommand
+    {
+        public SetBankControl(int bank, PlanControl control) : base(bank) { Control = control; }
+        public PlanControl Control { get; private set; }
+        public override string Kind => "set_bank_control";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            Control = (PlanControl)s.Value("control", (int)Control);
+        }
+    }
+
+    /// <summary>The owner's yes or no to what the manager suggests.</summary>
+    public sealed class AnswerBankIdea : BankCommand
+    {
+        public AnswerBankIdea(int bank, bool yes) : base(bank) { Yes = yes; }
+        public bool Yes { get; private set; }
+        public override string Kind => "answer_bank_idea";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            Yes = s.Value("yes", Yes);
+        }
+    }
+
     /// <summary>Hires a manager of level 1 to 3, or takes over with level 0.</summary>
     public sealed class SetBankBoss : BankCommand
     {

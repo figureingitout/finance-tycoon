@@ -734,7 +734,7 @@ namespace Tycoon.Screens
             }
             page.Add("letting", new ToggleItem { Title = "Look for tenants", Detail = _letting ? "Empty units are offered." : "Nobody new moves in. Tenants who are there may stay.", On = _letting, Tap = PageButton.Do("Look for tenants", _letting ? "Stop looking for tenants" : "Look for tenants", () => { _letting = !_letting; return ""; }) });
             Fix usual = lot.Empty, dear = FixMath.Exp((_rent - Fix.One) * Fix.FromInt(10)), empty = Fix.Clamp(usual * dear, Fix.Ratio(1, 100), Fix.Ratio(95, 100));
-            FirmScreens.Step(page, "rent", "Rent", "Against similar space nearby. Lower fills up sooner, higher earns more from each.", _rent, 2, 50, 150, value => _rent = value);
+            FirmScreens.Step(page, "rent", "Rent", "Against similar space nearby. Lower fills up sooner, higher earns more from each.", _rent, 50, 150, value => _rent = value);
             page.Add("figures", new FiguresItem().Add("A full month's rent", Words.Money(lot.FullRent * _rent)).Add("Expect empty", Words.Percent(empty), _kit.Term("vacancy")).Add("Let now", lot.Let + " of " + lot.CanLet).Add("Rent now", Words.Money(lot.RentNow) + " a month"));
             page.Add("managed", new ToggleItem { Title = "An agent does the work", Detail = "Costs 8% of the rent. Without one, tenants take about half an hour of your week for each unit.", On = _managed, Tap = PageButton.Do("An agent does the work", _managed ? "Do the work yourself" : "Let an agent do the work", () => { _managed = !_managed; return ""; }) });
             page.Heading("Upkeep", _kit.Term("condition"));
@@ -848,7 +848,7 @@ namespace Tycoon.Screens
             if (automatic)
             {
                 PageButton To(string label, int step) => _kit.Act(label, label + " profit on each job", new SetJobMargin(firm, Fix.Clamp(jobs.Margin + Fix.Ratio(step, 100), Fix.Zero, Fix.Ratio(60, 100))));
-                page.Add("margin", new StepperItem { Title = "Profit on each job", Detail = "Added to its costs. Lower wins more jobs.", Value = Words.Percent(jobs.Margin, "0"), Less = To("Less", -1), More = To("More", 1) });
+                page.Add("margin", new StepperItem { Holds = false, Title = "Profit on each job", Detail = "Added to its costs. Lower wins more jobs.", Value = Words.Percent(jobs.Margin, "0"), Less = To("Less", -1), More = To("More", 1) });
             }
             page.Heading("Clients looking for a builder");
             foreach (WorksView job in jobs.Open)

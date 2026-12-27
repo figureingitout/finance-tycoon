@@ -225,6 +225,7 @@ namespace Tycoon.Sim.World
                 Broker.RecordSplit(i, parts);
                 Companies.RecordSplit(company, parts);
                 _index.Split(i, parts);
+                SplitStakes(i, parts, false);
                 _assets?.RecordCompanySplit(i, parts);
                 _companyNews.Add(new CompanyNews(i, CompanyNewsKind.Split, Fix.FromInt(parts)));
                 if (PlayerBroker != null && Broker.SharesOf(PlayerBroker, i) != 0)
@@ -241,6 +242,7 @@ namespace Tycoon.Sim.World
             Broker.RecordMerge(listing, MergeParts);
             Companies.RecordMerge(company, MergeParts, Exchange.Listings[listing].Shares);
             _index.Merge(listing, MergeParts);
+            SplitStakes(listing, MergeParts, true);
             _assets?.RecordCompanyMerge(listing, MergeParts);
             _companyNews.Add(new CompanyNews(listing, CompanyNewsKind.Merged, Fix.FromInt(MergeParts)));
             if (holds) Tell(Player, NoticeKind.Info, "Every " + MergeParts + " of your " + NameOf(listing) + " shares became 1 share worth " + MergeParts + " times as much. Any left over were paid out.", NoticeTopic.Orders, Money.Zero, listing);

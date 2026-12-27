@@ -363,8 +363,9 @@ public class DealTests
         Days(world, 3);
         Assert.InRange(world.Companies.StaffOf(company) / (double)before, 0.75, 0.86);
         Assert.Equal(Fix.Ratio(80, 100), company.Plan.Staff);
-        List<string> told = Until(world, () => company.Automatic, 500);
-        Assert.Contains(told, m => m.Contains("decided nothing", StringComparison.Ordinal));
+        Days(world, 500);
+        Assert.False(company.Automatic); // Nobody takes over from an owner who does nothing.
+        Assert.Equal(Fix.Ratio(80, 100), company.Plan.Staff);
     }
 
     [Fact]

@@ -63,11 +63,22 @@ namespace Tycoon.Screens
             FirmsView firms = await _kit.Game.GetFirmsAsync();
             if (!firms.Exists) return;
             page.Heading("Your businesses");
+            List<FirmQuote> asking = firms.Mine.FindAll(firm => firm.Asks);
+            if (asking.Count > 1)
+            {
+                var card = page.Add("asking", new CardItem { Kind = CardKind.Step, Title = asking.Count + " businesses wait for your answer", Detail = "Their managers want to change the plan. Open one to see what." });
+                card.Actions.Add(new PageButton("Yes to all", "Say yes to every suggestion", async () =>
+                {
+                    int done = 0;
+                    foreach (FirmQuote firm in asking) if ((await _kit.SubmitAsync(new AnswerFirmIdea(firm.Number, true))).Accepted) done++;
+                    return "You said yes to " + Words.Count(done, "suggestion") + ".";
+                }));
+            }
             foreach (FirmQuote firm in firms.Mine)
             {
                 page.Add("firm " + firm.Number, new RowItem
                 {
-                    Icon = firm.Bills > Money.Zero || firm.IsStopped ? "alert" : "", Title = firm.Name, Detail = firm.Kind + " \u00B7 " + Places(firm) + (firm.Bills > Money.Zero ? "\nUnpaid bills: " + Words.Money(firm.Bills) : firm.IsStopped ? "\nOn strike" : ""),
+                    Icon = firm.Bills > Money.Zero || firm.IsStopped ? "alert" : firm.Asks ? "help" : "", Title = firm.Name, Detail = firm.Kind + " \u00B7 " + Places(firm) + (firm.Bills > Money.Zero ? "\nUnpaid bills: " + Words.Money(firm.Bills) : firm.IsStopped ? "\nOn strike" : firm.Asks ? "\nWaits for your answer" : ""),
                     Value = Words.Money(firm.Worth), Note = Words.Money(Words.Size(firm.LastProfit)) + (firm.LastProfit < Money.Zero ? " lost" : " profit") + " last quarter", NoteTone = Words.ToneOf(firm.LastProfit), Tap = _kit.Go("Open", "Open " + firm.Name, "firm:" + firm.Number),
                 });
             }
@@ -118,6 +129,7 @@ namespace Tycoon.Screens
                 var card = page.Add("bills", new CardItem { Kind = CardKind.Alert, Title = "Unpaid bills: " + Words.Money(quote.Bills), Detail = "If they are still unpaid on " + firm.ClosesOn.Words + ", the business is closed and its things are sold cheaply." + (firm.Guaranteed ? " You guaranteed its loan, so what is left of that becomes your own debt." : "") });
                 card.Actions.Add(_kit.Go("Add money", "Put money into the business", "firmmoney:" + about, ButtonStyle.Main));
             }
+            if (firm.HasIdea) AddIdea(page, firm, true);
             if (quote.IsStopped)
             {
                 var card = page.Add("strike", new CardItem { Kind = CardKind.Alert, Title = "Staff are on strike", Detail = "Nothing is made or sold until " + firm.StoppedUntil.Words + ". Better pay and enough staff keep people content." });
@@ -134,7 +146,7 @@ namespace Tycoon.Screens
 
             AddCarrying(page, firm);
             page.Heading("Decide");
-            Row(page, "firmplan", about, "Prices, pay and spending", firm.Automatic ? (firm.Manager.Length == 0 ? "Your staff adjust it" : firm.Manager + " adjusts it") + " every quarter" : "You decide");
+            Row(page, "firmplan", about, "Prices, pay and spending", firm.Control == PlanControl.Owner ? "Only you decide" : (firm.Manager.Length == 0 ? "Your staff " : firm.Manager + " ") + (firm.Control == PlanControl.Asks ? (firm.Manager.Length == 0 ? "ask" : "asks") + " before a change" : (firm.Manager.Length == 0 ? "adjust" : "adjusts") + " it every quarter"));
             Row(page, "firmboss", about, "Who runs it", firm.Manager.Length > 0 ? firm.Manager + ", " + Words.Money(firm.ManagerPay) + " a year" : "You, " + firm.OwnerHours + " hours a week");
             if (firm.Builds) Row(page, "firmjobs", about, "Building jobs", "Bid for work and see what is going up");
             Row(page, "firmgoods", about, "Materials", firm.Materials.Count == 0 ? "It needs none that are followed" : Words.Count(firm.Materials.Count, "material") + " and what they cost");
@@ -236,28 +248,22 @@ namespace Tycoon.Screens
             page.Subtitle = "Prices, pay and spending";
             if (IsNew("firmplan:" + number)) _plan = firm.NextPlan;
             string boss = firm.Manager.Length == 0 ? "your staff" : firm.Manager;
-            page.Add("automatic", new ToggleItem
-            {
-                Title = "Let " + boss + " adjust it", On = firm.Automatic, Detail = firm.Automatic ? "It changes a little every quarter, and spare cash goes into new places of work." : "Nothing changes until you change it. After a year without a decision, " + boss + " takes over.",
-                Tap = new PageButton("Let " + boss + " adjust it", firm.Automatic ? "Decide everything yourself" : "Let " + boss + " adjust the plan", async () =>
-                {
-                    CommandResult result = await _kit.SubmitAsync(new SetFirmPlan(firm.Quote.Number, firm.NextPlan, !firm.Automatic));
-                    return !firm.Automatic || !result.Accepted ? result.Message : "From now on you decide.";
-                }),
-            });
+            if (firm.HasIdea) AddIdea(page, firm, false);
+            AddControl(_kit, page, firm.Control, boss, firm.Manager.Length == 0, control => new SetFirmControl(firm.Quote.Number, control),
+                firm.Control == PlanControl.Manager ? "It changes a little every quarter, and spare cash goes into new places of work." : firm.Control == PlanControl.Asks ? "Every quarter you get a suggestion. Without your yes, everything stays as it is." : "Nothing changes until you change it, and nobody suggests anything.");
             page.Heading("Next quarter");
-            Step(page, "price", "Price", "Against what others charge. Lower brings more customers, higher earns more on each.", _plan.Price, 2, 50, 200, value => _plan.Price = value);
-            Step(page, "pay", "Pay", "Against the usual for this work. Content staff do better work and do not strike.", _plan.Pay, 5, 60, 200, value => _plan.Pay = value);
-            Step(page, "staff", "Staff", "Against the usual number. Too few cannot serve everyone, too many stand around.", _plan.Staff, 5, 40, 130, value => _plan.Staff = value);
-            Step(page, "marketing", "Marketing", "Share of sales. Makes the name known over the coming year.", _plan.Marketing, 1, 0, 25, value => _plan.Marketing = value);
-            Step(page, "research", "Improving the product", "Share of sales. Raises quality over the coming year.", _plan.Research, 1, 0, 25, value => _plan.Research = value);
+            Step(page, "price", "Price", "Against what others charge. Lower brings more customers, higher earns more on each.", _plan.Price, 50, 200, value => _plan.Price = value);
+            Step(page, "pay", "Pay", "Against the usual for this work. Content staff do better work and do not strike.", _plan.Pay, 60, 200, value => _plan.Pay = value);
+            Step(page, "staff", "Staff", "Against the usual number. Too few cannot serve everyone, too many stand around.", _plan.Staff, 40, 130, value => _plan.Staff = value);
+            Step(page, "marketing", "Marketing", "Share of sales. Makes the name known over the coming year.", _plan.Marketing, 0, 25, value => _plan.Marketing = value);
+            Step(page, "research", "Improving the product", "Share of sales. Raises quality over the coming year.", _plan.Research, 0, 25, value => _plan.Research = value);
             page.Add("stock", new StepperItem
             {
                 Title = "Materials in store", Detail = "How many days they should last. More protects against price jumps, but ties up money.", Value = Words.Count(_plan.StockDays, "day"),
-                Less = PageButton.Do("Less", "Less material in store", () => { _plan.StockDays = Math.Max(5, _plan.StockDays - 5); return ""; }),
-                More = PageButton.Do("More", "More material in store", () => { _plan.StockDays = Math.Min(180, _plan.StockDays + 5); return ""; }),
+                Less = PageButton.Do("Less", "Less material in store", () => { _plan.StockDays = Math.Max(5, _plan.StockDays - 1); return ""; }),
+                More = PageButton.Do("More", "More material in store", () => { _plan.StockDays = Math.Min(180, _plan.StockDays + 1); return ""; }),
             });
-            Step(page, "payout", "Paid out to you", "Share of each quarter's profit. The rest stays in the business.", _plan.Payout, 10, 0, 100, value => _plan.Payout = value);
+            Step(page, "payout", "Paid out to you", "Share of each quarter's profit. The rest stays in the business.", _plan.Payout, 0, 100, value => _plan.Payout = value);
             if (firm.Reports.Count > 0)
             {
                 FirmReport q = firm.Reports[0];
@@ -268,11 +274,49 @@ namespace Tycoon.Screens
             page.Footer.Add(new PageButton("Use this plan", "Use this plan from next quarter", async () => (await _kit.SubmitAsync(new SetFirmPlan(firm.Quote.Number, _plan, false))).Message, ButtonStyle.Main));
         }
 
-        internal static void Step(Page page, string key, string title, string detail, Fix value, int step, int low, int high, Action<Fix> set)
+        /// <summary>Who changes the plan: you, the manager after asking, or the manager alone.</summary>
+        internal static void AddControl(ScreenKit kit, Page page, PlanControl now, string boss, bool many, Func<PlanControl, Command> choose, string means)
         {
-            int percent = (int)(value.ToDecimal() * 100);
+            page.Heading("Who decides");
+            var chips = page.Add("control", new ChipsItem());
+            string capital = char.ToUpperInvariant(boss[0]) + boss.Substring(1);
+            foreach ((PlanControl control, string label) in new[] { (PlanControl.Owner, "Only me"), (PlanControl.Asks, capital + (many ? " ask me" : " asks me")), (PlanControl.Manager, capital + (many ? " decide" : " decides")) })
+            {
+                PageButton chip = kit.Act(label, "Who decides: " + label, choose(control));
+                chip.Selected = now == control;
+                chips.Choices.Add(chip);
+            }
+            page.Text("control-means", means);
+        }
+
+        /// <summary>What the manager wants to change, with a yes and a no.</summary>
+        private void AddIdea(Page page, FirmView firm, bool link)
+        {
+            int number = firm.Quote.Number;
+            FirmPlan now = firm.NextPlan, idea = firm.Idea;
+            var lines = new List<string>();
+            void Line(string what, Fix from, Fix to) { if (from != to) lines.Add(what + ": " + Words.Percent(from, "0.#") + " to " + Words.Percent(to, "0.#")); }
+            Line("Price", now.Price, idea.Price);
+            Line("Pay", now.Pay, idea.Pay);
+            Line("Staff", now.Staff, idea.Staff);
+            Line("Marketing", now.Marketing, idea.Marketing);
+            Line("Improving the product", now.Research, idea.Research);
+            Line("Paid out to you", now.Payout, idea.Payout);
+            if (firm.IdeaSite) lines.Add("One more " + firm.Quote.Site + " for " + Words.Money(firm.SiteCost));
+            var card = page.Add("idea", new CardItem { Kind = CardKind.Step, Title = (firm.Manager.Length == 0 ? "Your staff ask" : firm.Manager + " asks") + " for your yes", Detail = string.Join("\n", lines) });
+            card.Actions.Add(_kit.Act("Yes", "Say yes to the new plan", new AnswerFirmIdea(number, true), ButtonStyle.Main));
+            card.Actions.Add(_kit.Act("No", "Say no. Everything stays as it is", new AnswerFirmIdea(number, false)));
+            if (link) card.Actions.Add(_kit.Go("Change it", "Open the plan to set it yourself", "firmplan:" + number));
+        }
+
+        /// <summary>A share that goes up and down by 1%. Holding the button goes faster.</summary>
+        internal static void Step(Page page, string key, string title, string detail, Fix value, int low, int high, Action<Fix> set)
+        {
+            // A manager can leave a share between two steps. The first tap then goes to the nearest whole one.
+            decimal percent = value.ToDecimal() * 100;
+            int less = (int)Math.Ceiling(percent) - 1, more = (int)Math.Floor(percent) + 1;
             PageButton To(string label, int target) => PageButton.Do(label, label + ": " + title, () => { set(Fix.Ratio(Math.Min(high, Math.Max(low, target)), 100)); return ""; });
-            page.Add(key, new StepperItem { Title = title, Detail = detail, Value = Words.Percent(value, "0.#"), Less = To("Less", percent - step), More = To("More", percent + step) });
+            page.Add(key, new StepperItem { Title = title, Detail = detail, Value = Words.Percent(value, "0.#"), Less = To("Less", less), More = To("More", more) });
         }
 
         // ---- Who runs it ------------------------------------------------------------------------------------
@@ -289,7 +333,7 @@ namespace Tycoon.Screens
             page.Add("hours", new StepperItem
             {
                 Title = "Your hours each week", Detail = "It needs about " + firm.HoursNeeded + ". You have " + firm.FreeHours + " free.", Value = Words.Count(_hours, "hour"),
-                Less = PageButton.Do("Less", "Fewer hours", () => { _hours = Math.Max(0, _hours - 5); return ""; }), More = PageButton.Do("More", "More hours", () => { _hours = Math.Min(60, _hours + 5); return ""; }),
+                Less = PageButton.Do("Less", "Fewer hours", () => { _hours = Math.Max(0, _hours - 1); return ""; }), More = PageButton.Do("More", "More hours", () => { _hours = Math.Min(60, _hours + 1); return ""; }),
             });
             page.Actions("self", _kit.Act("Run it myself", "Run it yourself for " + _hours + " hours a week", new SetFirmBoss(firm.Quote.Number, 0, _hours), ButtonStyle.Main));
             page.Heading("Hire a manager");

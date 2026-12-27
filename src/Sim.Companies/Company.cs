@@ -34,7 +34,6 @@ namespace Tycoon.Sim.Companies
 
         /// <summary>The staff keep to the usual plan while the boss does nothing.</summary>
         public bool Automatic { get; internal set; }
-        public int QuietQuarters { get; internal set; }
 
         /// <summary>Quarters with a loss in a row, counted while a player has a say.</summary>
         public int LossQuarters { get; internal set; }
@@ -212,7 +211,6 @@ namespace Tycoon.Sim.Companies
                 s.Group("next_plan", x => NextPlan = CompanyPlan.Sync(x, NextPlan));
             }
             Automatic = s.Value("automatic", Automatic);
-            QuietQuarters = s.Value("quiet_quarters", QuietQuarters);
             LossQuarters = s.Value("loss_quarters", LossQuarters);
             s.List("best", Best, (x, best) => x.Value("at", best));
             NewCash = s.Value("new_cash", NewCash);

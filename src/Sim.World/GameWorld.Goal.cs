@@ -1,0 +1,84 @@
+using System;
+using Tycoon.Sim.Core;
+
+namespace Tycoon.Sim.World
+{
+    /// <summary>How far the run is toward what it was started for. A result never changes once it is there.</summary>
+    public sealed class GoalState
+    {
+        /// <summary>Days in a row that the goal has been held so far.</summary>
+        public int HeldDays { get; internal set; }
+
+        /// <summary>True once the time is up or the goal is reached.</summary>
+        public bool IsDone { get; internal set; }
+        public GameDate DoneOn { get; internal set; }
+
+        /// <summary>Net worth and place in the world at that moment.</summary>
+        public Money Worth { get; internal set; }
+        public long Place { get; internal set; }
+
+        internal void Sync(StateSync s)
+        {
+            HeldDays = s.Value("held_days", HeldDays);
+            IsDone = s.Value("is_done", IsDone);
+            DoneOn = s.Value("done_on", DoneOn);
+            Worth = s.Value("worth", Worth);
+            Place = s.Value("place", Place);
+        }
+    }
+
+    /// <summary>What the run was started for. Everything keeps working after it is reached or the time is up.</summary>
+    public sealed partial class GameWorld
+    {
+        public GoalState Goal { get; } = new GoalState();
+        public GameDate Started => _clock.Start;
+
+        /// <summary>The first day that no longer counts, for time-based runs.</summary>
+        public GameDate GoalEnds
+        {
+            get
+            {
+                int year = Started.Year + Rules.Years;
+                return GameDate.Of(year, Started.Month, Math.Min(Started.Day, GameDate.DaysInMonth(year, Started.Month)));
+            }
+        }
+
+        /// <summary>Looks once a day, as the day begins, so that a price that jumps for an hour changes nothing.</summary>
+        private void StepGoal()
+        {
+            if (_clock.Hour != 0 || Goal.IsDone) return;
+            if (Rules.Mode == GameMode.TimeBased)
+            {
+                if (Today >= GoalEnds) Finish("Your " + (Rules.Years == 1 ? "year is" : Rules.Years + " years are") + " over. ");
+            }
+            else if (Rules.Mode == GameMode.WealthTarget)
+            {
+                if (!IsAtGoal())
+                {
+                    if (Goal.HeldDays > 0 && Rules.HoldDays > 0) Tell(Player, NoticeKind.Info, "You are below your goal again, so the days you held it start over.", NoticeTopic.Goal);
+                    Goal.HeldDays = 0;
+                    return;
+                }
+                if (Goal.HeldDays == 0 && Rules.HoldDays > 0) Tell(Player, NoticeKind.Info, "You are at your goal. Hold it for " + Rules.HoldDays + " days to win.", NoticeTopic.Goal);
+                Goal.HeldDays++;
+                if (Goal.HeldDays > Rules.HoldDays) Finish("You reached your goal. ");
+            }
+        }
+
+        /// <summary>Whether the player has what a wealth-target run asks for right now.</summary>
+        public bool IsAtGoal()
+        {
+            Money worth = NetWorthOf(PlayerPerson);
+            return Rules.Target > Money.Zero ? worth >= Rules.Target : HasRichList && PlaceOf(worth) == 1;
+        }
+
+        private void Finish(string what)
+        {
+            Goal.IsDone = true;
+            Goal.DoneOn = Today;
+            Goal.Worth = NetWorthOf(PlayerPerson);
+            Goal.Place = PlaceOf(Goal.Worth);
+            Tell(Player, NoticeKind.Urgent, what + "You have " + Goal.Worth.Said + ".", NoticeTopic.Goal);
+        }
+    }
+}

@@ -22,8 +22,9 @@ namespace Tycoon.Screens
         {
             LifeView life = await _kit.Game.GetLifeAsync();
             TaxView tax = await _kit.Game.GetTaxSummaryAsync();
+            GoalView goal = await _kit.Game.GetGoalAsync();
             page.Title = life.Name;
-            page.Subtitle = life.Age + " years old, " + (life.JobTitle.Length == 0 ? "out of work" : life.JobTitle);
+            page.Subtitle = goal.Title + ", " + life.Age + " years old, " + (life.JobTitle.Length == 0 ? "out of work" : life.JobTitle);
             page.Add("body", new FiguresItem()
                 .Add("Energy", Words.Whole(life.Energy), _kit.Term("energy")).Add("Reputation", Words.Whole(life.Reputation), _kit.Term("reputation"))
                 .Add("Finance", Words.Whole(life.Finance), _kit.Term("skills")).Add("Negotiation", Words.Whole(life.Negotiation), _kit.Term("skills"))
@@ -37,6 +38,14 @@ namespace Tycoon.Screens
             CreditView credit = await _kit.Game.GetCreditAsync();
             Link(page, "score", "Credit report", "Your score is " + credit.Score + ", " + Words.BandName(credit.Band).ToLowerInvariant(), "credit");
             Link(page, "taxes", "Taxes", tax.Bills.Count == 0 ? "Nothing to pay now" : Words.Count(tax.Bills.Count, "bill") + " to pay");
+
+            page.Heading("Your run");
+            RowItem? target = GoalScreens.Row(_kit, goal);
+            if (target != null) page.Add("to goal", target);
+            else Link(page, "goal", "This run", "A sandbox run, without a goal");
+            Link(page, "economy", "Rich list", goal.Place <= 0 ? "The richest people in the world" : "You are number " + Words.Number(goal.Place) + " in the world", "richlist");
+            Link(page, "medal", "Achievements", goal.Earned + " of " + goal.AllAchievements, "achievements");
+            Link(page, "list", "Best runs", "Your records on this iPhone", "records");
 
             page.Heading("The app");
             Link(page, "help", "Help", "What everything means, and first steps");
@@ -74,7 +83,7 @@ namespace Tycoon.Screens
                 shifts.Choices.Add(_kit.Act(work.Name, "Work a 4 hour shift of " + work.Name, new WorkShift(work.Id)));
                 page.Add("side " + work.Id, new StepperItem
                 {
-                    Title = work.Name, Value = work.WeeklyHours + " h", Detail = "About " + Words.Money(work.HourlyProfit) + " an hour after costs" + (work.Started || work.StartCost <= Money.Zero ? "" : ". " + Words.Money(work.StartCost) + " to start"),
+                    Holds = false, Title = work.Name, Value = work.WeeklyHours + " h", Detail = "About " + Words.Money(work.HourlyProfit) + " an hour after costs" + (work.Started || work.StartCost <= Money.Zero ? "" : ". " + Words.Money(work.StartCost) + " to start"),
                     Less = _kit.Act("4 fewer hours", "4 fewer weekly hours of " + work.Name, new PlanSideWork(work.Id, Math.Max(0, work.WeeklyHours - 4))),
                     More = _kit.Act("4 more hours", "4 more weekly hours of " + work.Name, new PlanSideWork(work.Id, Math.Min(work.MostWeeklyHours, work.WeeklyHours + 4))),
                 });
@@ -108,7 +117,7 @@ namespace Tycoon.Screens
                 now.Actions.Add(_kit.Act("Drop course", "Drop this course", new DropCourse()));
                 page.Add("hours", new StepperItem
                 {
-                    Title = "Hours a week", Detail = life.MostHours - life.PlannedHours + " more are free", Value = life.StudyHours + " h",
+                    Holds = false, Title = "Hours a week", Detail = life.MostHours - life.PlannedHours + " more are free", Value = life.StudyHours + " h",
                     Less = _kit.Act("5 fewer hours", "Study 5 fewer hours a week", new SetStudyHours(life.StudyHours - 5)), More = _kit.Act("5 more hours", "Study 5 more hours a week", new SetStudyHours(life.StudyHours + 5)),
                 });
             }
@@ -178,7 +187,7 @@ namespace Tycoon.Screens
             page.Add("retirement", new FiguresItem().Add("Saved", Words.Money(life.Retirement), _kit.Term("retirement")));
             page.Add("share", new StepperItem
             {
-                Title = "From each paycheck", Value = Words.Percent(life.RetirementShare, "0"),
+                Holds = false, Title = "From each paycheck", Value = Words.Percent(life.RetirementShare, "0"),
                 Less = _kit.Act("5% less", "Save 5% less for retirement", new SetRetirementShare(life.RetirementShare - step)), More = _kit.Act("5% more", "Save 5% more for retirement", new SetRetirementShare(life.RetirementShare + step)),
             });
             if (life.Retirement > Money.Zero)

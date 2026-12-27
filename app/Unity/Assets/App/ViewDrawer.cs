@@ -16,6 +16,8 @@ namespace Tycoon.App
     {
         private const float Pressed = 0.6f;
 
+        /// <summary>How long a finger must stay before a tap repeats, and how often it then does, in milliseconds.</summary>
+        private const long HoldAfter = 450, HoldEvery = 60;
         private readonly Action<PageButton> _tapped;
         private readonly Action _typed;
         private readonly Dictionary<int, FontDefinition> _fonts = new Dictionary<int, FontDefinition>();
@@ -153,19 +155,35 @@ namespace Tycoon.App
         private void Press(Node node)
         {
             VisualElement element = node.Element;
+            IVisualElementScheduledItem? holding = null;
+            bool held = false;
             void Release()
             {
+                holding?.Pause();
                 element.style.opacity = 1;
                 IsPressed = false;
             }
             element.AddManipulator(new Clickable(() =>
             {
                 Release();
-                _tapped(node.View.Tap!);
+
+                // Letting go after holding is not one more tap.
+                if (!held) _tapped(node.View.Tap!);
+                held = false;
             }));
             element.RegisterCallback<PointerDownEvent>(_ =>
             {
                 IsPressed = true;
+                held = false;
+                if (node.View.Repeats)
+                {
+                    holding ??= element.schedule.Execute(() =>
+                    {
+                        held = true;
+                        _tapped(node.View.Tap!);
+                    }).Every(HoldEvery);
+                    holding.ExecuteLater(HoldAfter);
+                }
                 if (node.View.Key != "scrim") element.style.opacity = Pressed;
             }, TrickleDown.TrickleDown);
             element.RegisterCallback<PointerUpEvent>(_ => Release(), TrickleDown.TrickleDown);

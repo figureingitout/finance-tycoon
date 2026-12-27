@@ -68,7 +68,7 @@ namespace Tycoon.Sim.Banks
         /// <summary>Gives a bank the books of one that has been around for long.</summary>
         private void Fill(Bank bank, int branches, GameDate today)
         {
-            bank.Automatic = true;
+            bank.Control = PlanControl.Manager;
             bank.Branches = branches;
             bank.Known = Fix.Ratio(90, 100);
             bank.Property = BranchPriceFor(bank.Size) * Fix.FromInt(branches);
@@ -129,6 +129,39 @@ namespace Tycoon.Sim.Banks
         /// <summary>What a manager does at the start of a quarter.</summary>
         private void Adjust(Bank bank, GameDate today)
         {
+            bank.Plan = Improve(bank);
+            bank.Control = PlanControl.Manager;
+            Fix spare = RatioOf(bank) - NeededBy(bank);
+            int more = BranchesWanted(bank, spare, today);
+            if (more > 0)
+            {
+                Money price = BranchPriceFor(bank.Size) * Fix.FromInt(more), start = price * Fix.Ratio(1, 5);
+                GetCash(bank, price + start);
+                Grow(bank, more, price, start);
+            }
+            if (bank.Owner == null && !bank.IsListed) LendToFamily(bank, spare);
+        }
+
+        /// <summary>The same as <see cref="Adjust"/>, but only on paper.</summary>
+        private void Suggest(Bank bank, GameDate today)
+        {
+            bank.Idea = Improve(bank);
+            bank.IdeaBranches = BranchesWanted(bank, RatioOf(bank) - NeededBy(bank), today);
+            bank.HasIdea = bank.IdeaBranches > 0 || !bank.Idea.Same(bank.Plan);
+            if (bank.HasIdea) Tell(bank, (bank.RunByOwner ? "Your staff want" : bank.Manager + " wants") + " to change the plan of " + bank.Name + ". Nothing changes without your yes.");
+        }
+
+        /// <summary>How many branches to add: a few while there is capital for them and people know the bank.</summary>
+        private int BranchesWanted(Bank bank, Fix spare, GameDate today)
+        {
+            Fix goal = Cushion(bank);
+            int more = Math.Min(Math.Max(1, bank.Branches * 2 / 100), bank.Size.MostBranches - bank.Branches);
+            Money price = BranchPriceFor(bank.Size) * Fix.FromInt(more), start = price * Fix.Ratio(1, 5);
+            return more > 0 && bank.Stage == BankStage.Sound && spare > goal * Fix.Ratio(12, 10) && bank.Known > Fix.Ratio(80, 100) && !_macro.InRecession && (spare > goal * Fix.FromInt(4) ? Liquid(bank) : CashOf(bank)) - ReservesNeeded(bank) > (price + start) * Fix.FromInt(2) && today >= bank.StoppedUntil ? more : 0;
+        }
+
+        private BankPlan Improve(Bank bank)
+        {
             BankPlan was = bank.Plan, plan = Temper(bank);
             Fix spare = RatioOf(bank) - NeededBy(bank), goal = Cushion(bank);
             if (_macro.InRecession)
@@ -146,18 +179,7 @@ namespace Tycoon.Sim.Banks
             plan.DepositExtra = bank.Trust < Fix.Ratio(75, 100) ? Fix.Max(extra, Hundredth) : Fix.Clamp(extra, -Hundredth, plan.DepositExtra + Fix.Ratio(5, 1000));
             plan.Payout = spare < goal * Half ? Fix.Zero : spare < goal ? Fix.Ratio(30, 100) : spare < goal * Fix.FromInt(2) ? Fix.Ratio(60, 100) : Fix.One;
             if (spare < Fix.Zero) plan.Lend -= Fix.Ratio(10, 100);
-            bank.Plan = plan;
-            bank.Automatic = true;
-
-            // Grow while there is capital for it and people know the bank.
-            int more = Math.Min(Math.Max(1, bank.Branches * 2 / 100), bank.Size.MostBranches - bank.Branches);
-            Money price = BranchPriceFor(bank.Size) * Fix.FromInt(more), start = price * Fix.Ratio(1, 5);
-            if (more > 0 && bank.Stage == BankStage.Sound && spare > goal * Fix.Ratio(12, 10) && bank.Known > Fix.Ratio(80, 100) && !_macro.InRecession && (spare > goal * Fix.FromInt(4) ? Liquid(bank) : CashOf(bank)) - ReservesNeeded(bank) > (price + start) * Fix.FromInt(2) && today >= bank.StoppedUntil)
-            {
-                GetCash(bank, price + start);
-                Grow(bank, more, price, start);
-            }
-            if (bank.Owner == null && !bank.IsListed) LendToFamily(bank, spare);
+            return plan;
         }
 
         /// <summary>Some families also borrow from their own bank, under the same rules as everybody.</summary>
@@ -203,7 +225,7 @@ namespace Tycoon.Sim.Banks
                 Take(made, capital);
                 made.Current.PaidIn = capital;
                 made.Plan = Temper(made);
-                made.Automatic = true;
+                made.Control = PlanControl.Manager;
                 int branches = size.FewestBranches;
                 Money price = Money.Min(BranchPriceFor(size) * Fix.FromInt(branches), capital * Fix.Ratio(50, 100));
                 made.Known = Half; // Its founders come from other banks and bring customers along.
