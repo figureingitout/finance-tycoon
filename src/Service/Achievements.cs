@@ -46,7 +46,7 @@ namespace Tycoon.Service
     /// <summary>All achievements and titles. IDs are saved, so they never change.</summary>
     public static class Honors
     {
-        private const string Life = "Everyday life", Investing = "Investing", Business = "Business", Property = "Property and banking", Wealth = "Wealth";
+        private const string Life = "Everyday life", Home = "Family", Investing = "Investing", Business = "Business", Property = "Property and banking", Wealth = "Wealth";
         private const int YearDays = 365;
 
         /// <summary>Lowest first. Anyone below the first is in debt.</summary>
@@ -65,6 +65,15 @@ namespace Tycoon.Service
             new Achievement("good_score", Life, "Trusted", "Reach a credit score of 750.", (world, marks) => world.Life.ScoreOf(world.PlayerPerson, world.Today).Value >= 750),
             new Achievement("debt_free", Life, "Debt free", "Owe $1,000 or more, then pay all of it back.", (world, marks) => marks.OwedOnce && Owed(world) <= Money.Zero),
             new Achievement("bankrupt_back", Life, "Second chance", "Have $100,000 again after a bankruptcy.", (world, marks) => world.PlayerPerson.Credit.Bankruptcies.Count > 0 && !world.PlayerPerson.Credit.Filing && marks.Worth >= Money.FromUnits(100_000)),
+
+            new Achievement("married", Home, "Together", "Get married.", (world, marks) => InFamily(world, family => family.Partner?.Tie == FamilyTie.Married)),
+            new Achievement("first_child", Home, "Room for one more", "Welcome a child.", (world, marks) => InFamily(world, family => family.Relatives.Exists(item => item.Tie == FamilyTie.Child))),
+            new Achievement("close_family", Home, "Always there", "Be close to your partner and to every one of two children or more, at 85 or higher.", (world, marks) => InFamily(world, family => family.Partner?.Tie == FamilyTie.Married
+                && family.Partner.Closeness >= Fix.FromInt(85) && family.Children().Count >= 2 && family.Children().TrueForAll(item => item.Closeness >= Fix.FromInt(85)))),
+            new Achievement("grandparent", Home, "A bigger table", "Have a grandchild.", (world, marks) => InFamily(world, family => family.Relatives.Exists(item => item.Tie == FamilyTie.Grandchild))),
+            new Achievement("trust", Home, "For later", "Give $100,000 to a family trust.", (world, marks) => InFamily(world, family => family.Trusts.Exists(item => item.Given >= Money.FromUnits(100_000)))),
+            new Achievement("passed_on", Home, "Passed on", "Carry on as your child.", (world, marks) => InFamily(world, family => family.Generation >= 2)),
+            new Achievement("dynasty", Home, "A family name", "Reach the fourth generation.", (world, marks) => InFamily(world, family => family.Generation >= 4)),
 
             new Achievement("first_share", Investing, "Part owner", "Own a share of a company.", (world, marks) => Different(world) >= 1),
             new Achievement("five_shares", Investing, "Not all in one basket", "Own shares of five companies at once.", (world, marks) => Different(world) >= 5),
@@ -94,7 +103,7 @@ namespace Tycoon.Service
             new Achievement("listed", Wealth, "On the list", "Get onto the world's rich list.", (world, marks) => Place(world, marks, world.RichListLength)),
             new Achievement("top_ten", Wealth, "Top ten", "Be one of the ten richest people in the world.", (world, marks) => Place(world, marks, 10)),
             new Achievement("richest", Wealth, "Number one", "Be the richest person in the world.", (world, marks) => Place(world, marks, 1)),
-            new Achievement("goal", Wealth, "As planned", "Reach the money goal you chose at the start.", (world, marks) => world.Rules.Mode == GameMode.WealthTarget && world.Goal.IsDone),
+            new Achievement("goal", Wealth, "As planned", "Reach the money goal you chose at the start.", (world, marks) => world.Rules.Mode == GameMode.WealthTarget && world.Goal.IsDone && !world.Goal.EndedEarly),
         };
 
         public static Achievement? Find(string id)
@@ -126,6 +135,8 @@ namespace Tycoon.Service
         private static bool Place(GameWorld world, RunMarks marks, int place) => world.HasRichList && marks.Worth > world.Rules.StartingCash && world.PlaceOf(marks.Worth) <= place;
 
         internal static Money Owed(GameWorld world) => world.PlayerPerson.Credit.Owed() + (world.PlayerBroker?.Loan ?? Money.Zero);
+
+        private static bool InFamily(GameWorld world, Func<Family, bool> fits) => world.HasFamilies && fits(world.FamilyOf(world.Player));
 
         private static int Different(GameWorld world)
         {

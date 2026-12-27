@@ -61,6 +61,10 @@ namespace Tycoon.App.Editor
             PlayerSettings.iOS.targetOSVersionString = "15.0";
             PlayerSettings.iOS.appleEnableAutomaticSigning = false;
 
+            // The time, the signal and the battery stay visible, in white because the game is dark.
+            PlayerSettings.statusBarHidden = false;
+            PlayerSettings.iOS.statusBarStyle = iOSStatusBarStyle.LightContent;
+
             // The app itself keeps the phone upright, except for a full-screen chart.
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = true;

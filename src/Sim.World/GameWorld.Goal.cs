@@ -13,6 +13,9 @@ namespace Tycoon.Sim.World
         public bool IsDone { get; internal set; }
         public GameDate DoneOn { get; internal set; }
 
+        /// <summary>True if the last of the family died before the goal was reached or the time was up.</summary>
+        public bool EndedEarly { get; internal set; }
+
         /// <summary>Net worth and place in the world at that moment.</summary>
         public Money Worth { get; internal set; }
         public long Place { get; internal set; }
@@ -22,6 +25,7 @@ namespace Tycoon.Sim.World
             HeldDays = s.Value("held_days", HeldDays);
             IsDone = s.Value("is_done", IsDone);
             DoneOn = s.Value("done_on", DoneOn);
+            EndedEarly = s.Value("ended_early", EndedEarly);
             Worth = s.Value("worth", Worth);
             Place = s.Value("place", Place);
         }
@@ -72,13 +76,25 @@ namespace Tycoon.Sim.World
             return Rules.Target > Money.Zero ? worth >= Rules.Target : HasRichList && PlaceOf(worth) == 1;
         }
 
-        private void Finish(string what)
+        /// <summary>The last of the family died. A result that was already there stays.</summary>
+        private void EndRun(string what)
+        {
+            if (Goal.IsDone)
+            {
+                Tell(Player, NoticeKind.Urgent, what + "Your run is over.", NoticeTopic.Goal);
+                return;
+            }
+            Goal.EndedEarly = true;
+            Finish(what, "Your family's story ends with ");
+        }
+
+        private void Finish(string what, string with = "You have ")
         {
             Goal.IsDone = true;
             Goal.DoneOn = Today;
             Goal.Worth = NetWorthOf(PlayerPerson);
             Goal.Place = PlaceOf(Goal.Worth);
-            Tell(Player, NoticeKind.Urgent, what + "You have " + Goal.Worth.Said + ".", NoticeTopic.Goal);
+            Tell(Player, NoticeKind.Urgent, what + with + Goal.Worth.Said + ".", NoticeTopic.Goal);
         }
     }
 }

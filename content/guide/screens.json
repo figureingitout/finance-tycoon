@@ -741,7 +741,7 @@
     {
       "id": "profile",
       "title": "You",
-      "text": "Your work, studies, daily life, debts and taxes, plus help and settings.",
+      "text": "Your family, work, studies, daily life, debts and taxes, plus help and settings.",
       "terms": [
         {
           "id": "energy"
@@ -751,6 +751,112 @@
         },
         {
           "id": "skills"
+        }
+      ]
+    },
+    {
+      "id": "family",
+      "title": "Family",
+      "text": "Everybody close to you. Ask somebody out, get married, have or adopt children, and keep some hours of your week free for them. A partner who works helps to pay for the household. Children cost money and time, and one of them can carry on after you.",
+      "terms": [
+        {
+          "id": "closeness"
+        },
+        {
+          "id": "home_size"
+        }
+      ]
+    },
+    {
+      "id": "partner",
+      "title": "Your partner",
+      "text": "You can marry after half a year together, once you are close enough. A marriage lasts for life in this game. Every kind of wedding counts the same, only the party differs.",
+      "terms": [
+        {
+          "id": "closeness"
+        }
+      ]
+    },
+    {
+      "id": "relative",
+      "title": "Your child",
+      "text": "School, college and time with you build the same three skills that you have. A child who learned a lot finds better work, and starts further ahead if you play on as them.",
+      "terms": [
+        {
+          "id": "closeness"
+        },
+        {
+          "id": "skills"
+        }
+      ]
+    },
+    {
+      "id": "newchild",
+      "title": "Have a child",
+      "text": "A baby needs a married couple of whom at least one is 45 or younger. Anybody who is 18 or older can adopt. You can have up to eight children.",
+      "terms": []
+    },
+    {
+      "id": "passing",
+      "title": "Your estate",
+      "text": "What your child would get if it were today: everything you own, less debts, court costs and estate tax. Shares, businesses and buildings then count as bought at that day's value, so no tax is due on what they gained before.",
+      "terms": [
+        {
+          "id": "estate_tax"
+        },
+        {
+          "id": "court_costs"
+        },
+        {
+          "id": "living_trust"
+        },
+        {
+          "id": "family_trust"
+        }
+      ]
+    },
+    {
+      "id": "trusts",
+      "title": "Trusts",
+      "text": "A living trust saves court costs, and the money stays yours. A family trust takes money away from you for good, so that it is not taxed later and no lender can reach it.",
+      "terms": [
+        {
+          "id": "living_trust"
+        },
+        {
+          "id": "family_trust"
+        },
+        {
+          "id": "gift_allowance"
+        },
+        {
+          "id": "estate_tax"
+        }
+      ]
+    },
+    {
+      "id": "trust",
+      "title": "A trust",
+      "text": "The trustee invests what is in it the way you choose, and pays its taxes. It can also pay what your children cost. Whoever set it up can only give. The generations after them can take money out.",
+      "terms": [
+        {
+          "id": "family_trust"
+        },
+        {
+          "id": "gift_allowance"
+        }
+      ]
+    },
+    {
+      "id": "newtrust",
+      "title": "Set up a trust",
+      "text": "Choose a name, an amount and how it is invested. You can change how it is invested later, but you cannot take the money back.",
+      "terms": [
+        {
+          "id": "family_trust"
+        },
+        {
+          "id": "gift_allowance"
         }
       ]
     },
@@ -1348,7 +1454,7 @@
     {
       "id": "records",
       "title": "Best runs",
-      "text": "Your best runs on this iPhone, for each way to play. Runs are only compared with runs that were started for the same thing.\nUse the second row of buttons to compare investing, business, property or banks instead. A run stays here after you delete it.",
+      "text": "Your best runs on this iPhone, for each way to play. Runs are only compared with runs that were started for the same thing, and runs in which people grow old have their own list.\nUse the third row of buttons to compare investing, business, property or banks instead. A run stays here after you delete it.",
       "terms": [
         {
           "id": "best_year"

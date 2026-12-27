@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 13;
+        public const int Format = 14;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -477,6 +477,21 @@ namespace Tycoon.Service
                     ["year"] = 0, ["days_in_year"] = 0, ["profit_before"] = 0, ["invested"] = 0, ["has_fallen"] = 0, ["in_recession"] = 0, ["worth_before"] = -1, ["worth"] = 0, ["best_worth"] = 0, ["best_worth_on"] = 0,
                     ["best_year"] = 0, ["best_profit"] = 0, ["best_property"] = 0, ["best_bank"] = 0, ["owed_once"] = 0, ["beat_recession"] = 0, ["recovered"] = 0, ["result_seen"] = 0, ["earned"] = new JArray(),
                 };
+            },
+
+            // Format 13 had no families, and nobody grew old. Everybody starts out alone when the save is loaded, and aging stays off.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["family"] = new JObject { ["open"] = 0 };
+                CommandLog.Need(state, "goal")["ended_early"] = 0;
+                CommandLog.Need(body, "rules")["aging"] = 0;
+                foreach (JToken person in CommandLog.Need((JObject)CommandLog.Need(state, "life"), "people"))
+                    foreach (string added in new[] { "family_hours", "family_comfort", "family_costs", "is_minor", "is_gone" }) person[added] = 0;
+                JToken rules = CommandLog.Need((JObject)CommandLog.Need(state, "tax"), "rules");
+                rules["estate"] = Fix.Ratio(40, 100).Raw;
+                rules["estate_exemption"] = Money.FromUnits(15_480_000).Cents;
+                rules["gift_allowance"] = Money.FromUnits(20_000).Cents;
             },
         };
 

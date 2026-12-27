@@ -27,7 +27,7 @@ namespace Tycoon.Service
                 Mode = rules.Mode, Years = rules.Years, Started = world.Started, Target = rules.Target, HoldDays = rules.HoldDays, HeldDays = Math.Min(world.Goal.HeldDays, rules.HoldDays),
                 Worth = worth, Place = world.PlaceOf(worth), RichestWorth = richest, Title = Honors.TitleOf(worth), NextTitle = next?.Name ?? "", NextTitleAt = next?.From ?? Money.Zero,
                 Earned = marks.Earned.Count, AllAchievements = Honors.All.Count,
-                IsDone = world.Goal.IsDone, DoneOn = world.Goal.DoneOn, DoneWorth = world.Goal.Worth, DonePlace = world.Goal.Place, ResultSeen = marks.ResultSeen,
+                IsDone = world.Goal.IsDone, DoneOn = world.Goal.DoneOn, DoneWorth = world.Goal.Worth, DonePlace = world.Goal.Place, ResultSeen = marks.ResultSeen, EndedEarly = world.Goal.EndedEarly, IsOver = world.HasFamilies && world.FamilyOf(world.Player).IsOver, Aging = world.Rules.Aging,
                 BestWorth = Money.Max(worth, marks.BestWorth), BestWorthOn = marks.BestWorth >= worth ? marks.BestWorthOn : world.Today, BestYear = marks.BestYear, BestProfit = marks.BestProfit, BestProperty = marks.BestProperty, BestBank = marks.BestBank,
                 OwnerActed = world.Reserve.OwnerActed, Difficulty = rules.Difficulty,
             };
@@ -39,7 +39,7 @@ namespace Tycoon.Service
             else if (rules.Mode == GameMode.WealthTarget)
             {
                 Money target = rules.Target > Money.Zero ? rules.Target : richest;
-                view.Progress = view.IsDone ? Fix.One : target <= Money.Zero ? Fix.Zero : Fix.Clamp(Fix.Ratio(Money.Min(worth, target).Cents, target.Cents), Fix.Zero, Fix.One);
+                view.Progress = view.IsDone && !view.EndedEarly ? Fix.One : target <= Money.Zero ? Fix.Zero : Fix.Clamp(Fix.Ratio(Money.Min(worth, target).Cents, target.Cents), Fix.Zero, Fix.One);
             }
             return view;
         }
@@ -118,7 +118,7 @@ namespace Tycoon.Service
                 RunId = runId, Player = world.Actors.NameOf(world.Player), Mode = rules.Mode, Years = rules.Years, Target = rules.Target, HoldDays = rules.HoldDays, StartingCash = rules.StartingCash, Difficulty = rules.Difficulty, Surprises = rules.Surprises,
                 Seed = world.Seed, SavedAt = now, Today = world.Today, Worth = worth, BestWorth = Money.Max(worth, marks.BestWorth), BestYear = marks.BestYear, BestProfit = marks.BestProfit, BestProperty = marks.BestProperty, BestBank = marks.BestBank,
                 IsDone = world.Goal.IsDone, DoneOn = world.Goal.DoneOn, DoneWorth = world.Goal.Worth, DonePlace = world.Goal.Place, DaysToGoal = world.Goal.IsDone ? world.Goal.DoneOn.DayNumber - world.Started.DayNumber : 0,
-                IsFair = !world.Reserve.OwnerActed,
+                IsFair = !world.Reserve.OwnerActed, Aging = world.Rules.Aging, EndedEarly = world.Goal.EndedEarly, Generation = world.HasFamilies ? world.FamilyOf(world.Player).Generation : 1,
             };
             result.Earned.AddRange(marks.Earned);
             return result;

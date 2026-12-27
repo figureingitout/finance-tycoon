@@ -37,6 +37,9 @@ namespace Tycoon.Service
         /// <summary>Notes that the player has seen how the run ended, so that it is not shown again.</summary>
         ValueTask SeeResultAsync();
         ValueTask<LifeView> GetLifeAsync();
+
+        /// <summary>The player's family, what it needs, and what it would get.</summary>
+        ValueTask<FamilyView> GetFamilyAsync();
         ValueTask<IReadOnlyList<JobView>> GetJobsAsync();
         ValueTask<IReadOnlyList<SideWorkView>> GetSideWorkAsync();
         ValueTask<IReadOnlyList<CourseView>> GetCoursesAsync();

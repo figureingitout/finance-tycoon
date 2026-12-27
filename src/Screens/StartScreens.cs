@@ -32,6 +32,7 @@ namespace Tycoon.Screens
         private int _holdDays;
         private string _cash = "";
         private bool _surprises = true;
+        private bool _aging = true;
         private Difficulty _difficulty = Difficulty.Normal;
 
         public StartScreens(ScreenKit kit, AppTools tools)
@@ -53,7 +54,7 @@ namespace Tycoon.Screens
                 any = true;
                 AddRun(page, slot);
             }
-            if (any || session.Records().Groups(GameMode.TimeBased).Count + session.Records().Groups(GameMode.WealthTarget).Count + session.Records().Groups(GameMode.Sandbox).Count > 0)
+            if (any || session.Records().HasAny)
                 page.Add("records", new RowItem { Icon = "medal", Title = "Best runs", Detail = "Your records on this iPhone, for each way to play", Tap = _kit.Sheet("Open", "Open your best runs", "records") });
             if (!any) page.Text("welcome", "Start with a rented room and a few hundred dollars. Work, save, buy your first share, and see how far you get.", Tone.Normal);
 
@@ -90,6 +91,11 @@ namespace Tycoon.Screens
             if (_mode == GameMode.WealthTarget) AddTarget(page);
             else if (_mode == GameMode.TimeBased) AddYears(page);
             else AddSandbox(page);
+            page.Add("aging", new ToggleItem
+            {
+                Title = "Grow old", On = _aging, Detail = _aging ? "From 65 on, any month can be your last. Then you play on as one of your children." : "Nobody dies. You can still marry and have children.",
+                Tap = PageButton.Do("Grow old", _aging ? "Play without growing old" : "Play with growing old", () => { _aging = !_aging; return ""; }),
+            });
         }
 
         private void AddTarget(Page page)
@@ -165,7 +171,7 @@ namespace Tycoon.Screens
         private string Start(string start)
         {
             string name = _name.Trim();
-            var rules = new RunRules { Mode = _mode, Start = start, PlayerName = name.Length == 0 ? "Player" : name };
+            var rules = new RunRules { Mode = _mode, Start = start, PlayerName = name.Length == 0 ? "Player" : name, Aging = _aging };
             if (_mode == GameMode.TimeBased) rules.Years = _years;
             else if (_mode == GameMode.WealthTarget)
             {

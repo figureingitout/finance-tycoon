@@ -95,7 +95,9 @@ namespace Tycoon.Screens.Layout
         private View Sheet(Page page, MoneyTag? money, PageButton? toast)
         {
             Edges safe = _options.Safe;
-            View scrim = Tappable(new View { Key = "scrim", Covers = true, Fill = Ink.Scrim, FillStrength = 0.72f }, page.Help!);
+            // A page without a way to close it has to be answered first.
+            var scrim = new View { Key = "scrim", Covers = true, Fill = Ink.Scrim, FillStrength = 0.72f };
+            if (page.Help != null) scrim = Tappable(scrim, page.Help);
             var sheet = new View
             {
                 Key = "sheet", Fill = Ink.Sheet, Corner = 20, TopCornersOnly = true, Shrink = 1, MinHeight = 0, MaxHeight = _options.Height * TallestSheet - safe.Top / 2,

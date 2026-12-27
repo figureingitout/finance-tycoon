@@ -125,6 +125,12 @@
       "screen": "stories",
       "title": "Paper beats rumor",
       "text": "Court papers and published figures are right far more often than unnamed sources. The price has already moved by the time you read either."
+    },
+    {
+      "id": "family_time",
+      "screen": "family",
+      "title": "Time is worth more than money",
+      "text": "A few hours a week keep a family close. A free walk in the park every week does more than one expensive trip a year."
     }
   ]
 }

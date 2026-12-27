@@ -11,12 +11,13 @@ namespace Tycoon.Sim.World
 
         private void SetSpread(BrokerAccount account)
         {
+            if (!_life.IsPerson(account.Actor)) return;
             Person person = _life.PersonOf(account.Actor);
             Broker.SetSpread(account, _life.Settings.Credit.Of(_life.ScoreOf(person, Today).Band).BrokerSpread);
         }
 
         private static bool MovesMoney(Command command) =>
-            command is ChooseLiving || command is StartCourse || command is SetRetirementShare || command is WithdrawRetirement || command is PayDebt
+            (command is FamilyCommand family && family.MovesMoney) || command is ChooseLiving || command is StartCourse || command is SetRetirementShare || command is WithdrawRetirement || command is PayDebt
             || command is PayTaxes || command is TakeLoan || command is OpenCard || command is CloseCard || command is TakeCardCash || command is FileBankruptcy
             || command is OpenBrokerage || command is PlaceOrder || command is MoveBrokerageCash || command is SetMargin || command is FirmCommand || command is StorageCommand || command is BankCommand || command is EstateCommand;
 

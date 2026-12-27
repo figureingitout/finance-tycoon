@@ -46,6 +46,9 @@ namespace Tycoon.Sim.Life
         private static readonly Fix HighestRaise = Fix.Ratio(2, 100);
         private static readonly Fix HighestPayOverMarket = Fix.Ratio(120, 100);
 
+        /// <summary>Time with the family tires less than half as much as an hour of ordinary work.</summary>
+        private static readonly Fix FamilyStrain = Fix.Ratio(4, 10);
+
         private readonly LifeSettings _settings;
         private readonly Rng _rng;
         private readonly LedgerBook _ledger;
@@ -117,7 +120,10 @@ namespace Tycoon.Sim.Life
             if (clock.Hour != StepHour) return;
             GameDate today = clock.Today;
             if (today.Day == 1) WageLevel = Fix.Clamp(WageLevel * (Fix.One + _macro.WageGrowth * Twelfth), Fix.Ratio(1, 10_000), Fix.FromInt(10_000));
-            foreach (Person person in _people) StepPerson(person, today, notices);
+            foreach (Person person in _people)
+            {
+                if (!person.IsGone) StepPerson(person, today, notices);
+            }
         }
 
         private void StepPerson(Person person, GameDate today, List<Notice> notices)
@@ -310,14 +316,14 @@ namespace Tycoon.Sim.Life
         }
 
         /// <summary>The better you are, the slower you improve.</summary>
-        private static Fix Grow(Fix level, Fix points) => Fix.Clamp(level + points * (Fix.One - level / Hundred), Fix.Zero, Hundred);
+        public static Fix Grow(Fix level, Fix points) => Fix.Clamp(level + points * (Fix.One - level / Hundred), Fix.Zero, Hundred);
 
         // ---- Weeks and months -------------------------------------------------------------------------------
 
         /// <summary>Hours a week already spoken for.</summary>
         public int PlannedHours(Person person)
         {
-            int hours = LivingHours(person) + person.StudyHours + person.BusinessHours;
+            int hours = LivingHours(person) + person.StudyHours + person.BusinessHours + person.FamilyHours;
             if (person.Job.Length > 0) hours += _settings.FindJob(person.Job)!.WeeklyHours;
             foreach (SideJob side in person.SideJobs) hours += side.WeeklyHours;
             return hours;
@@ -344,12 +350,15 @@ namespace Tycoon.Sim.Life
                 person.SideJobs[i] = new SideJob(side.Id, side.WeeklyHours - cut, side.HoursWorked);
                 over -= cut;
             }
-            if (over > 0) person.StudyHours = Math.Max(0, person.StudyHours - over);
+            if (over <= 0) return;
+            int less = Math.Min(over, person.StudyHours);
+            person.StudyHours -= less;
+            person.FamilyHours = Math.Max(0, person.FamilyHours - (over - less));
         }
 
         private void StepWeek(Person person, GameDate today, List<Notice> notices)
         {
-            Fix load = Fix.FromInt(LivingHours(person) + person.StudyHours + person.ShiftHours), comfort = Fix.Zero;
+            Fix load = Fix.FromInt(LivingHours(person) + person.StudyHours + person.ShiftHours) + Fix.FromInt(person.FamilyHours) * FamilyStrain, comfort = person.FamilyComfort;
             for (int i = 0; i < person.Living.Count; i++) comfort += LivingChoice(person, i).Comfort;
 
             if (person.Job.Length > 0)
@@ -489,6 +498,7 @@ namespace Tycoon.Sim.Life
 
         private void ChargeLiving(Person person, int index, Fix share, GameDate today, List<Notice> notices)
         {
+            if (person.IsMinor) return;
             LivingKind kind = _settings.Living[index];
             Money cost = MonthlyCost(LivingChoice(person, index)) * share;
             if (cost > Money.Zero) Charge(person, kind.Name, kind.Id, cost, SalesTaxOn(kind, cost), today, notices);
@@ -571,8 +581,8 @@ namespace Tycoon.Sim.Life
         /// <summary>What this person's life costs in an average month, with sales tax and debt payments.</summary>
         public Money MonthlySpending(Person person)
         {
-            Money total = person.Accountant ? _settings.AccountantMonthlyCost * _macro.PriceLevel : Money.Zero;
-            for (int i = 0; i < _settings.Living.Count; i++)
+            Money total = (person.Accountant ? _settings.AccountantMonthlyCost * _macro.PriceLevel : Money.Zero) + person.FamilyCosts;
+            for (int i = 0; i < _settings.Living.Count && !person.IsMinor; i++)
             {
                 Money cost = MonthlyCost(LivingChoice(person, i));
                 total += cost + SalesTaxOn(_settings.Living[i], cost);

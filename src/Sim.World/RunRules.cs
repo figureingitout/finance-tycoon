@@ -53,6 +53,12 @@ namespace Tycoon.Sim.World
         /// <summary>Sandbox only: how kind everyday life is. Markets are the same at every level.</summary>
         public Difficulty Difficulty = Difficulty.Normal;
 
+        /// <summary>
+        /// Any mode: true if people grow old and die, and a child can carry on. The start screen turns it on. Runs from before
+        /// there were families have it off.
+        /// </summary>
+        public bool Aging;
+
         public static RunRules TimeBased(int years) => new RunRules { Mode = GameMode.TimeBased, Years = years };
         public static RunRules WealthTarget(Money target, int holdDays = 0) => new RunRules { Mode = GameMode.WealthTarget, Target = target, HoldDays = holdDays };
 
@@ -92,6 +98,7 @@ namespace Tycoon.Sim.World
             Start = s.Value("start", Start);
             StartingCash = s.Value("starting_cash", StartingCash);
             Surprises = s.Value("surprises", Surprises);
+            Aging = s.Value("aging", Aging);
             Difficulty = (Difficulty)s.Value("difficulty", (int)Difficulty);
         }
     }

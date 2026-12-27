@@ -27,6 +27,9 @@ namespace Tycoon.Content
             tax.Sales = file.Rate("sales", 0m, highest);
             tax.Corporate = file.Rate("corporate", 0m, highest);
             tax.Property = file.Rate("property", 0m, highest);
+            tax.Estate = file.Rate("estate", 0m, highest);
+            tax.EstateExemption = file.Amount("estate_exemption", 0, most);
+            tax.GiftAllowance = file.Amount("yearly_gift_allowance", 0, most);
             tax.RetirementLimit = file.Amount("retirement_limit", 0, most);
             tax.LossLimit = file.Amount("investment_loss_limit", 0, most);
             tax.QuarterlyFrom = file.Amount("quarterly_payments_from", 0, most);

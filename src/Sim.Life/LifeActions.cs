@@ -305,7 +305,7 @@ namespace Tycoon.Sim.Life
             return LifeOutcome.NotAvailable;
         }
 
-        private static string WithArticle(string title)
+        public static string WithArticle(string title)
         {
             string lower = title.ToLowerInvariant();
             return ("aeiou".IndexOf(lower[0]) >= 0 ? "an " : "a ") + lower;

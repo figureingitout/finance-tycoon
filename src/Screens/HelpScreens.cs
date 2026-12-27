@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Tycoon.Charts;
 using Tycoon.Content;
@@ -150,6 +151,7 @@ namespace Tycoon.Screens
             if (_tools.Extra != null) page.Row("extra", _tools.Extra.Title, _tools.Extra.Detail, "", _kit.Go("Open", "Open " + _tools.Extra.Title, _tools.Extra.Name));
 
             page.Heading("About");
+            page.Row("versions", "What's new", _tools.Version.Length == 0 ? "What changed in each version" : "You have version " + _tools.Version, "", _kit.Go("Open", "Open the list of versions and what changed", "versions"));
             page.Row("statistics", "Play statistics", "Kept on this iPhone only", "", _kit.Sheet("Open", "Open play statistics", "statistics"));
             if (_tools.SelfTest != null)
                 page.Row("self-test", "Check this iPhone", "Replays a recorded game and tests saving", "", PageButton.Do("Run", "Check that this iPhone calculates and saves correctly", _tools.SelfTest));
@@ -160,6 +162,20 @@ namespace Tycoon.Screens
         {
             Title = title, Detail = detail, On = on, Tap = PageButton.Do(title, title, () => { set(!on); return ""; }),
         });
+
+        /// <summary>What changed in every version, the newest first.</summary>
+        public void AddVersions(Page page)
+        {
+            page.Title = "What's new";
+            page.Subtitle = _tools.Version.Length == 0 ? "" : "You have version " + _tools.Version;
+            foreach (GuideVersion version in _kit.Guide.Versions)
+            {
+                var lines = new List<string>(version.Changes);
+                if (version.InTests.Length > 0 && _tools.Extra != null) lines.Add("Test builds only: " + version.InTests);
+                page.Heading("Version " + version.Number);
+                page.Text("version " + version.Number, version.Date.Words + "\n\u2022 " + string.Join("\n\u2022 ", lines), Tone.Normal);
+            }
+        }
 
         public void AddStatistics(Page page)
         {

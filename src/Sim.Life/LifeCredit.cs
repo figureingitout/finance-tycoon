@@ -43,7 +43,7 @@ namespace Tycoon.Sim.Life
         public const int DebtDay = 20;
         public const int CardStatementDay = 22;
         public const int CardDueDay = 12;
-        private const int HousingIndex = 0;
+        public const int HousingIndex = 0;
         private const int RefusedBelow = 80;
         private const int DaysBeforeFirstPayment = 15;
         private const int GraduationScore = 640;
@@ -86,6 +86,7 @@ namespace Tycoon.Sim.Life
         private string RefusalFor(Person person, GameDate today)
         {
             if (person.Credit.Filing) return "Your bankruptcy is being settled. Lenders wait until it is done.";
+            if (person.IsMinor) return "Nobody lends to people under 18.";
             long since = person.Credit.DaysSinceBankruptcy(today);
             long wait = _settings.Credit.YearsSecuredOnly * 365L;
             if (since >= 0 && since < wait)

@@ -17,13 +17,19 @@ namespace Tycoon.Screens
         private RecordKind _record;
         private bool _onlyMissing;
 
+        /// <summary>Best runs: those in which people grow old, or the others.</summary>
+        private bool _aging = true;
+
         public GoalScreens(ScreenKit kit) { _kit = kit; }
 
         public async Task ResetAsync()
         {
             _onlyMissing = false;
             _record = RecordKind.Result;
-            if (_kit.Session.Game != null) _mode = (await _kit.Game.GetGoalAsync()).Mode;
+            if (_kit.Session.Game == null) return;
+            GoalView goal = await _kit.Game.GetGoalAsync();
+            _mode = goal.Mode;
+            _aging = goal.Aging;
         }
 
         // ---- The goal ---------------------------------------------------------------------------------------
@@ -33,7 +39,7 @@ namespace Tycoon.Screens
         {
             if (goal.Mode == GameMode.Sandbox) return null;
             PageButton tap = kit.Go("Open", "Open your goal", "goal");
-            if (goal.IsDone) return new RowItem { Icon = "medal", Title = goal.Mode == GameMode.TimeBased ? "Your time is up" : "You reached your goal", Detail = goal.DoneOn.Words + ", with " + Words.Money(goal.DoneWorth), Tap = tap };
+            if (goal.IsDone) return new RowItem { Icon = "medal", Title = Ended(goal), Detail = goal.DoneOn.Words + ", with " + Words.Money(goal.DoneWorth), Tap = tap };
             bool years = goal.Mode == GameMode.TimeBased;
             return new RowItem
             {
@@ -41,6 +47,8 @@ namespace Tycoon.Screens
                 Detail = years ? "Get as rich as you can by then" : goal.HeldDays > 0 ? "Held for " + goal.HeldDays + " of " + goal.HoldDays + " days" : "", Value = Whole(goal.Progress),
             };
         }
+
+        private static string Ended(GoalView goal) => goal.EndedEarly ? "Your family's story" : goal.Mode == GameMode.TimeBased ? "Your time is up" : "You reached your goal";
 
         private static string TargetName(GoalView goal) => goal.Target > Money.Zero ? goal.Target.Said : "richest in the world";
 
@@ -53,7 +61,7 @@ namespace Tycoon.Screens
             page.Title = goal.Mode == GameMode.Sandbox ? "Your run" : "Your goal";
             if (goal.IsDone)
             {
-                page.Add("result", new CardItem { Kind = CardKind.Step, Title = goal.Mode == GameMode.TimeBased ? "Your time is up" : "You reached your goal", Detail = "On " + goal.DoneOn.Words + " you had " + Words.Money(goal.DoneWorth) + PlaceWords(goal.DonePlace) + ". That result stays, whatever happens now." })
+                page.Add("result", new CardItem { Kind = CardKind.Step, Title = Ended(goal), Detail = "On " + goal.DoneOn.Words + " you had " + Words.Money(goal.DoneWorth) + PlaceWords(goal.DonePlace) + (goal.IsOver ? ". This run is over." : ". That result stays, whatever happens now.") })
                     .Actions.Add(_kit.Sheet("See the result", "See how the run ended", "result"));
             }
             else if (goal.Mode == GameMode.TimeBased)
@@ -65,7 +73,7 @@ namespace Tycoon.Screens
                 string hold = goal.HoldDays == 0 ? "Reaching it is enough." : goal.HeldDays > 0 ? "Held for " + goal.HeldDays + " of " + goal.HoldDays + " days." : "Then hold it for " + goal.HoldDays + " days in a row.";
                 page.Add("goal", new CardItem { Kind = CardKind.Step, Title = goal.Target > Money.Zero ? "Reach a net worth of " + goal.Target.Said : "Become the richest person in the world", Detail = Whole(goal.Progress) + (goal.Target > Money.Zero ? " of the way there. " : " of what the richest has now, " + Words.Money(goal.RichestWorth) + ". ") + hold, Meter = (double)goal.Progress.ToDecimal() });
             }
-            else page.Text("goal", "This is a sandbox run. It has no goal and never ends." + (goal.Difficulty == Difficulty.Normal ? "" : " Everyday life is set to " + goal.Difficulty.ToString().ToLowerInvariant() + "."));
+            else page.Text("goal", (goal.Aging ? "This is a sandbox run. It has no goal, and goes on as long as your family does." : "This is a sandbox run. It has no goal and never ends.") + (goal.Difficulty == Difficulty.Normal ? "" : " Everyday life is set to " + goal.Difficulty.ToString().ToLowerInvariant() + "."));
 
             page.Heading("Your title");
             page.Add("title", new RowItem
@@ -100,7 +108,7 @@ namespace Tycoon.Screens
         public async Task AddResultAsync(Page page)
         {
             GoalView goal = await _kit.Game.GetGoalAsync();
-            page.Title = goal.Mode == GameMode.TimeBased ? "Your time is up" : "You reached your goal";
+            page.Title = Ended(goal);
             if (!goal.IsDone)
             {
                 page.Text("none", "This run is not over yet.");
@@ -113,23 +121,24 @@ namespace Tycoon.Screens
             foreach (WorthPoint point in worth.Months) if (point.Date <= goal.DoneOn) line.Add(point.Worth.Cents / 100.0);
             page.Add("worth", new HeroItem
             {
-                Label = goal.Mode == GameMode.TimeBased ? "After " + group : "Reached in " + Lasted(goal.DoneOn.DayNumber - goal.Started.DayNumber), Value = Words.Money(goal.DoneWorth), Note = Honors.TitleOf(goal.DoneWorth) + (goal.DonePlace > 0 ? ", number " + Words.Number(goal.DonePlace) + " in the world" : ""),
+                Label = goal.EndedEarly ? "After " + Lasted(goal.DoneOn.DayNumber - goal.Started.DayNumber) : goal.Mode == GameMode.TimeBased ? "After " + group : "Reached in " + Lasted(goal.DoneOn.DayNumber - goal.Started.DayNumber), Value = Words.Money(goal.DoneWorth), Note = Honors.TitleOf(goal.DoneWorth) + (goal.DonePlace > 0 ? ", number " + Words.Number(goal.DonePlace) + " in the world" : ""),
                 Line = line.Count > 2 ? line : new List<double>(), LineWords = "Line of your net worth over the whole run",
             });
             if (goal.OwnerActed) page.Text("owner-acted", "The owner's menu was used in this run, so it is left out of the best runs.");
             else
             {
                 RecordBook book = _kit.Session.Records();
-                string wanted = book.Groups(goal.Mode).Find(name => book.PlaceOf(_kit.Session.RunId, goal.Mode, name) > 0) ?? "";
-                int place = wanted.Length == 0 ? 0 : book.PlaceOf(_kit.Session.RunId, goal.Mode, wanted), runs = wanted.Length == 0 ? 0 : book.Best(goal.Mode, RecordKind.Result, wanted, int.MaxValue).Count;
+                string wanted = book.Groups(goal.Mode, goal.Aging).Find(name => book.PlaceOf(_kit.Session.RunId, goal.Mode, name, goal.Aging) > 0) ?? "";
+                int place = wanted.Length == 0 ? 0 : book.PlaceOf(_kit.Session.RunId, goal.Mode, wanted, goal.Aging), runs = wanted.Length == 0 ? 0 : book.Best(goal.Mode, RecordKind.Result, wanted, int.MaxValue, goal.Aging).Count;
                 if (runs > 1) page.Text("rank", place == 1 ? "This is your best run of this kind so far." : "This is number " + place + " of your " + runs + " runs of this kind.", Tone.Normal);
             }
             page.Heading("Best in this run");
             page.Add("best", Bests(goal.BestWorth, goal.BestYear, goal.BestProfit, goal.BestProperty, goal.BestBank));
             page.Row("achievements", "Achievements", goal.Earned + " of " + goal.AllAchievements);
-            page.Text("on", "You can keep playing. This result stays as it is.");
+            if (goal.EndedEarly && goal.Mode == GameMode.WealthTarget) page.Text("missed", "The goal was not reached, so this run is not among the best ones.");
+            page.Text("on", goal.IsOver ? "This run is over. You can still look around." : "You can keep playing. This result stays as it is.");
             page.Footer.Add(new PageButton("Best runs", "See your best runs", async () => { await LeaveAsync(); _kit.Nav.Go("records"); return ""; }));
-            page.Footer.Add(new PageButton("Keep playing", "Close the result and keep playing", LeaveAsync, ButtonStyle.Main));
+            page.Footer.Add(new PageButton(goal.IsOver ? "Look around" : "Keep playing", goal.IsOver ? "Close the result and look around" : "Close the result and keep playing", LeaveAsync, ButtonStyle.Main));
         }
 
         public async Task<string> LeaveAsync()
@@ -249,6 +258,9 @@ namespace Tycoon.Screens
                 GameMode choice = mode;
                 Pick(modes, label, "Runs with: " + label, _mode == mode, () => _mode = choice);
             }
+            var ages = page.Add("aging", new ChipsItem());
+            Pick(ages, "Growing old", "Runs in which people grow old", _aging, () => _aging = true);
+            Pick(ages, "Without growing old", "Runs in which nobody grows old", !_aging, () => _aging = false);
             var kinds = page.Add("kind", new ChipsItem());
             foreach (RecordKind kind in Enum.GetValues(typeof(RecordKind)))
             {
@@ -257,11 +269,11 @@ namespace Tycoon.Screens
             }
             page.Text("about", About());
 
-            var groups = _record != RecordKind.Result ? new List<string> { "" } : book.Groups(_mode);
+            var groups = _record != RecordKind.Result ? new List<string> { "" } : book.Groups(_mode, _aging);
             bool any = false;
             foreach (string group in groups)
             {
-                List<RunResult> best = book.Best(_mode, _record, group, BestShown);
+                List<RunResult> best = book.Best(_mode, _record, group, BestShown, _aging);
                 if (best.Count == 0) continue;
                 any = true;
                 if (group.Length > 0) page.Heading(group);
@@ -296,6 +308,8 @@ namespace Tycoon.Screens
             {
                 detail = "Until " + run.Today.Words + (run.StartingCash >= Money.Zero ? ", began with " + Words.Money(run.StartingCash) : "") + (run.Difficulty == Difficulty.Normal ? "" : ", " + run.Difficulty.ToString().ToLowerInvariant()) + (run.Surprises ? "" : ", no surprises");
             }
+            if (run.Generation > 1) detail += (detail.Length == 0 ? "Generation " : ", generation ") + run.Generation;
+            if (run.EndedEarly) detail += (detail.Length == 0 ? "" : ", ") + "ended " + run.DoneOn.Words;
             bool now = run.RunId == _kit.Session.RunId;
             page.Add("run " + key, new RowItem { Title = place + ". " + run.Player, Detail = detail, Value = value, Note = now ? "This run" : "", NoteTone = Tone.Accent, Chosen = now });
         }

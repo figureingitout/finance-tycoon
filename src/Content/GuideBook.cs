@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Tycoon.Sim.Core;
 
 namespace Tycoon.Content
 {
@@ -51,6 +52,17 @@ namespace Tycoon.Content
         public string Confirm = "";
     }
 
+    /// <summary>One version of the game and what it changed.</summary>
+    public sealed class GuideVersion
+    {
+        public string Number = "";
+        public GameDate Date;
+        public List<string> Changes { get; } = new List<string>();
+
+        /// <summary>What it changed in test builds only, or empty.</summary>
+        public string InTests = "";
+    }
+
     /// <summary>All help text, checked and ready to show. It lives in content/guide, so it can change without a new build.</summary>
     public sealed class GuideBook
     {
@@ -69,6 +81,9 @@ namespace Tycoon.Content
         public List<GuideTip> Tips { get; } = new List<GuideTip>();
         public List<GuideStep> Steps { get; } = new List<GuideStep>();
         public List<GuideWarning> Warnings { get; } = new List<GuideWarning>();
+
+        /// <summary>Every version, the newest first.</summary>
+        public List<GuideVersion> Versions { get; } = new List<GuideVersion>();
 
         public GuideTerm? Term(string id) => Terms.Find(item => item.Id == id);
         public GuideScreen? Screen(string id) => Screens.Find(item => item.Id == id);
@@ -136,6 +151,17 @@ namespace Tycoon.Content
             {
                 book.Warnings.Add(new GuideWarning { Id = item.NewId("id", warnings), Title = item.Text("title"), Text = item.Text("text"), Confirm = item.Text("confirm") });
                 item.RejectUnknownFields();
+            }
+            var versions = new HashSet<string>();
+            foreach (FieldReader item in Items(files, "versions.json", "versions", problems))
+            {
+                var version = new GuideVersion { Number = item.Text("number"), Date = item.Date("date"), InTests = item.Has("tests") ? item.Text("tests") : "" };
+                if (!versions.Add(version.Number)) item.Problem("number", "is there twice");
+                version.Changes.AddRange(item.Texts("changes"));
+                if (version.Changes.Count == 0) item.Problem("changes", "needs at least one line");
+                if (book.Versions.Count > 0 && version.Date > book.Versions[book.Versions.Count - 1].Date) item.Problem("date", "must not be later than the version above it");
+                item.RejectUnknownFields();
+                book.Versions.Add(version);
             }
             return book;
         }

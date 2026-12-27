@@ -1,0 +1,99 @@
+{
+  "versions": [
+    {"number": "0.15.0", "date": "2026-12-27", "changes": [
+      "Family life: meet somebody, marry, have or adopt children, and choose their schools.",
+      "Growing old, with a switch when you start a run. After a quiet goodbye you play on as a child you pick.",
+      "Estate tax, court costs, a living trust and family trusts.",
+      "Best runs with and without growing old are listed separately.",
+      "This list of versions in Settings.",
+      "The time, signal and battery stay visible at the top of the screen."
+    ]},
+    {"number": "0.14.0", "date": "2026-12-27", "changes": [
+      "Three ways to play: a money goal, a number of years, or a sandbox with your own rules.",
+      "A result page, best runs, titles and 37 achievements.",
+      "A rich list of 50 people whose fortunes are real parts of the game's companies.",
+      "Prices, pay and spending move in steps of 1. Hold the button to go faster.",
+      "Managers ask before they change a plan, or you decide everything yourself."
+    ], "tests": "The owner's menu can give and lend money."},
+    {"number": "0.13.1", "date": "2026-12-26", "changes": [
+      "Advisers at a company you control no longer suggest more spending than it can pay for."
+    ]},
+    {"number": "0.13.0", "date": "2026-12-26", "changes": [
+      "Company stories: court cases, takeover fights and other news that unfolds over weeks, to read, judge and bet on.",
+      "Big price moves now come with a reason.",
+      "One company counts for at most 15% of the market index."
+    ]},
+    {"number": "0.12.1", "date": "2026-12-25", "changes": [
+      "A countdown to the end of the quarter at the top of every screen."
+    ]},
+    {"number": "0.12.0", "date": "2026-12-25", "changes": [
+      "Futures on goods, gold, share indexes and interest rates.",
+      "Currencies of eight made-up countries."
+    ]},
+    {"number": "0.11.0", "date": "2026-12-25", "changes": [
+      "Banks you can open, buy and run, with savers, loans, branches and bank runs.",
+      "Central Bank rules for banks: exams, fines, rescues and closings."
+    ]},
+    {"number": "0.10.2", "date": "2026-12-25", "changes": [
+      "A game day lasts 15 seconds at normal speed. It was 10."
+    ]},
+    {"number": "0.10.1", "date": "2026-12-25", "changes": [
+      "Messages no longer cover the way back, and a tap puts them away."
+    ]},
+    {"number": "0.10.0", "date": "2026-12-25", "changes": [
+      "The Central Bank has its own page and its own books.",
+      "Large companies can go bankrupt, and a court decides who gets what.",
+      "A loan of last resort when other lenders say no."
+    ], "tests": "The owner's menu."},
+    {"number": "0.9.0", "date": "2026-12-25", "changes": [
+      "A 3D map of 24 cities with about 30,000 lots.",
+      "Buy, rent out, live in, bid for and sell property, with mortgages.",
+      "Construction companies that bid for jobs and buy their own materials."
+    ]},
+    {"number": "0.8.2", "date": "2026-12-25", "changes": [
+      "The money you are free to spend shows at the top of every screen."
+    ]},
+    {"number": "0.8.1", "date": "2026-12-25", "changes": [
+      "Company charts over all the years.",
+      "Full profit and loss sheets for every company and business.",
+      "Fixed: a game could stop after many years."
+    ]},
+    {"number": "0.8.0", "date": "2026-12-25", "changes": [
+      "Start a business from nothing and take it public.",
+      "Twenty small companies, and new ones that join the stock market.",
+      "Take over whole listed companies."
+    ]},
+    {"number": "0.7.0", "date": "2026-12-25", "changes": [
+      "Shipments by road, rail and sea that take time and can be late.",
+      "Storage for goods, and freight businesses to own."
+    ]},
+    {"number": "0.6.0", "date": "2026-12-25", "changes": [
+      "Forty goods with prices in four regions.",
+      "Businesses to buy and run: prices, pay, staff, suppliers and managers."
+    ]},
+    {"number": "0.5.0", "date": "2026-12-25", "changes": [
+      "A credit score, cards and loans.",
+      "Funds and bonds.",
+      "Bankruptcy, with a way back."
+    ]},
+    {"number": "0.4.0", "date": "2026-12-25", "changes": [
+      "The finished look, with six tabs.",
+      "A portfolio with trade notes, first steps and help on every screen.",
+      "Wild momentum stocks."
+    ]},
+    {"number": "0.3.0", "date": "2026-12-24", "changes": [
+      "Sixty companies on a stock market with real order books.",
+      "Your runs follow you between devices through iCloud."
+    ]},
+    {"number": "0.2.1", "date": "2026-12-24", "changes": [
+      "A speed test, to see how fast the game runs on an iPhone."
+    ]},
+    {"number": "0.2.0", "date": "2026-12-24", "changes": [
+      "Jobs, side work, courses, living costs and taxes.",
+      "Eight places to save, with a backup."
+    ]},
+    {"number": "0.1.0", "date": "2026-12-24", "changes": [
+      "The first test: the economy, charts, and a check that every iPhone calculates the same."
+    ]}
+  ]
+}

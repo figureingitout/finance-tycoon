@@ -45,6 +45,15 @@ namespace Tycoon.Service
         public long DonePlace;
         public bool ResultSeen;
 
+        /// <summary>True if the last of the family died first. A money goal was then not reached.</summary>
+        public bool EndedEarly;
+
+        /// <summary>True once nobody is left to play.</summary>
+        public bool IsOver;
+
+        /// <summary>True if people grow old in this run.</summary>
+        public bool Aging;
+
         public Money BestWorth;
         public GameDate BestWorthOn;
         public Fix BestYear;

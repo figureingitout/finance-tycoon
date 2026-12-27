@@ -29,6 +29,9 @@ namespace Tycoon.Sim.Credit
 
         /// <summary>A loan from a bank that belonged to the person when it was made.</summary>
         BankLoan = 9,
+
+        /// <summary>Estate tax and court costs that are paid off over years.</summary>
+        EstatePlan = 10,
     }
 
     /// <summary>What a card is used for without asking.</summary>
@@ -230,6 +233,23 @@ namespace Tycoon.Sim.Credit
             account.Number = ++_lastNumber;
             Accounts.Add(account);
             return account;
+        }
+
+        /// <summary>The same loans under a new name: everything lenders knew about the person before is gone.</summary>
+        public void PassOn(GameDate today)
+        {
+            Marks.Clear();
+            Inquiries.Clear();
+            Bankruptcies.Clear();
+            Scores.Clear();
+            MonthsOnTime = Correction = 0;
+            PaidThisMonth = false;
+            Accounts.RemoveAll(account => account.IsClosed);
+            foreach (CreditAccount account in Accounts)
+            {
+                account.Opened = today;
+                account.OnTime = 0;
+            }
         }
 
         /// <summary>A number for something on file that is not an account, such as an unpaid bill.</summary>

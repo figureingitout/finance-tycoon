@@ -197,6 +197,24 @@
       "title": "Trade on a deposit?",
       "text": "You put down a small part, but you gain and lose on the full value. Losses are taken from your cash every evening. If too little is left, the broker closes positions for you, and you can end up owing more than you put in.",
       "confirm": "Place the order"
+    },
+    {
+      "id": "marry",
+      "title": "Get married?",
+      "text": "A marriage is for life in this game. From then on you share a home, your partner pays part of what they earn into the household, and you can pass on twice as much without tax.",
+      "confirm": "Get married"
+    },
+    {
+      "id": "stop_dating",
+      "title": "Stop dating?",
+      "text": "You go separate ways, and you cannot undo it. You meet new people every month.",
+      "confirm": "Stop dating"
+    },
+    {
+      "id": "give_trust",
+      "title": "Give this money away?",
+      "text": "It belongs to the trust from now on. You cannot take it back, even if you need it later.",
+      "confirm": "Give it"
     }
   ]
 }

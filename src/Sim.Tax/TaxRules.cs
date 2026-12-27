@@ -27,6 +27,7 @@ namespace Tycoon.Sim.Tax
         Sales = 7,
         Corporate = 8,
         Property = 9,
+        Estate = 10,
     }
 
     /// <summary>
@@ -55,6 +56,12 @@ namespace Tycoon.Sim.Tax
         public Fix Sales;
         public Fix Corporate;
         public Fix Property;
+        /// <summary>What is taken from a fortune above <see cref="EstateExemption"/> when its owner dies, or gives it away.</summary>
+        public Fix Estate;
+        public Money EstateExemption;
+
+        /// <summary>What anyone can give to each child or grandchild in a year without using up the exemption.</summary>
+        public Money GiftAllowance;
         public Money RetirementLimit;
 
         /// <summary>The most investment loss that can reduce other income in a year. The rest carries forward.</summary>
@@ -80,7 +87,7 @@ namespace Tycoon.Sim.Tax
         {
             if (kind == TaxRateKind.Income) return bracket >= 0 && bracket < Income.Count;
             if (kind == TaxRateKind.LongTermGains) return bracket >= 0 && bracket < LongTermGains.Count;
-            return kind >= TaxRateKind.LocalIncome && kind <= TaxRateKind.Property && bracket == 0;
+            return kind >= TaxRateKind.LocalIncome && kind <= TaxRateKind.Estate && bracket == 0;
         }
 
         public Fix GetRate(TaxRateKind kind, int bracket)
@@ -95,6 +102,7 @@ namespace Tycoon.Sim.Tax
                 case TaxRateKind.ExtraMedicare: return ExtraMedicare;
                 case TaxRateKind.Sales: return Sales;
                 case TaxRateKind.Corporate: return Corporate;
+                case TaxRateKind.Estate: return Estate;
                 default: return Property;
             }
         }
@@ -113,6 +121,7 @@ namespace Tycoon.Sim.Tax
                 case TaxRateKind.Sales: Sales = rate; break;
                 case TaxRateKind.Corporate: Corporate = rate; break;
                 case TaxRateKind.Property: Property = rate; break;
+                case TaxRateKind.Estate: Estate = rate; break;
             }
         }
 
@@ -130,6 +139,8 @@ namespace Tycoon.Sim.Tax
             scaled.StandardDeduction = Scale(StandardDeduction, priceLevel);
             scaled.SocialSecurityLimit = Scale(SocialSecurityLimit, priceLevel);
             scaled.ExtraMedicareFrom = Scale(ExtraMedicareFrom, priceLevel);
+            scaled.EstateExemption = Scale(EstateExemption, priceLevel);
+            scaled.GiftAllowance = Scale(GiftAllowance, priceLevel);
             scaled.RetirementLimit = Scale(RetirementLimit, priceLevel);
             scaled.LossLimit = Scale(LossLimit, priceLevel);
             scaled.QuarterlyFrom = Scale(QuarterlyFrom, priceLevel);
@@ -163,6 +174,9 @@ namespace Tycoon.Sim.Tax
             Sales = from.Sales;
             Corporate = from.Corporate;
             Property = from.Property;
+            Estate = from.Estate;
+            EstateExemption = from.EstateExemption;
+            GiftAllowance = from.GiftAllowance;
             RetirementLimit = from.RetirementLimit;
             LossLimit = from.LossLimit;
             QuarterlyFrom = from.QuarterlyFrom;
@@ -184,6 +198,9 @@ namespace Tycoon.Sim.Tax
             Sales = s.Value("sales", Sales);
             Corporate = s.Value("corporate", Corporate);
             Property = s.Value("property", Property);
+            Estate = s.Value("estate", Estate);
+            EstateExemption = s.Value("estate_exemption", EstateExemption);
+            GiftAllowance = s.Value("gift_allowance", GiftAllowance);
             RetirementLimit = s.Value("retirement_limit", RetirementLimit);
             LossLimit = s.Value("loss_limit", LossLimit);
             QuarterlyFrom = s.Value("quarterly_from", QuarterlyFrom);

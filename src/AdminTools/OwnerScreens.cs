@@ -508,6 +508,14 @@ namespace Tycoon.AdminTools
             Field("points", "Points to add, or to take off with a minus sign", person.Credit.Correction.ToString(Plain));
             _page.Actions("correct", Ask("Correct it", "Correct the credit score", () => int.TryParse(_typed["points"].Trim(), NumberStyles.AllowLeadingSign, Plain, out int points) ? (new CorrectScore(id, points), "") : ((Command?)null, NoNumber)));
 
+            if (World.HasFamilies && !person.IsGone)
+            {
+                _page.Heading("Let years pass");
+                _page.Text("age-means", "Makes this person and their whole family older at once. The rest of the world stays where it is. " + World.Actors.NameOf(id) + " is " + person.AgeOn(World.Today) + " now.");
+                Field("age", "Years, from 1 to 20", "10");
+                _page.Actions("age-do", Ask("Let them pass", "Let these years pass", () => int.TryParse(_typed["age"].Trim(), NumberStyles.None, Plain, out int years) ? (new AgeFamily(id, years), "") : ((Command?)null, NoNumber)));
+            }
+
             _page.Heading("Money that should not be there");
             _page.Row("cash", "In the bank account", "", Words.Money(World.GetAccount(person.Cash).Balance));
             Field("take", "Amount in dollars", "");
