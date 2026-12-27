@@ -63,6 +63,9 @@ namespace Tycoon.Sim.Core
 
         /// <summary>An achievement. Nobody gets a notice of it; it only sorts the news.</summary>
         Achievement = 19,
+
+        /// <summary>A partner, a child, or anything the family decided.</summary>
+        Family = 20,
     }
 
     /// <summary>Something that happened to one person, in words ready to show. The simulation never reads these back.</summary>

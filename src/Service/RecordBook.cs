@@ -47,6 +47,15 @@ namespace Tycoon.Service
 
         /// <summary>False if the game's owner changed something in it by hand.</summary>
         public bool IsFair = true;
+
+        /// <summary>True if people grow old in it. Such runs are compared only with each other.</summary>
+        public bool Aging;
+
+        /// <summary>True if the last of the family died before the goal or the end.</summary>
+        public bool EndedEarly;
+
+        /// <summary>How many generations have played it.</summary>
+        public int Generation = 1;
         internal List<EarnedAchievement> Earned { get; } = new List<EarnedAchievement>();
 
         /// <summary>Runs are only compared with runs that were started for the same thing.</summary>
@@ -64,7 +73,7 @@ namespace Tycoon.Service
             }
         }
 
-        internal bool Counts(RecordKind kind) => kind == RecordKind.Result ? IsDone || Mode == GameMode.Sandbox : Score(kind) > 0;
+        internal bool Counts(RecordKind kind) => kind == RecordKind.Result ? Mode == GameMode.Sandbox || (IsDone && !(EndedEarly && Mode == GameMode.WealthTarget)) : Score(kind) > 0;
     }
 
     /// <summary>One achievement, and who earned it first on this phone.</summary>
@@ -107,11 +116,11 @@ namespace Tycoon.Service
             _disk = disk;
         }
 
-        /// <summary>Best first, at most this many. Two copies of one run with the same score count once.</summary>
-        public List<RunResult> Best(GameMode mode, RecordKind kind, string group, int most)
+        /// <summary>Best first, at most this many, only from runs in which people grow old or only from the others. Two copies of one run with the same score count once.</summary>
+        public List<RunResult> Best(GameMode mode, RecordKind kind, string group, int most, bool aging = false)
         {
             Load();
-            var found = _runs.FindAll(run => run.Mode == mode && run.Counts(kind) && (kind != RecordKind.Result || run.Group == group));
+            var found = _runs.FindAll(run => run.Mode == mode && run.Aging == aging && run.Counts(kind) && (kind != RecordKind.Result || run.Group == group));
             found.Sort((a, b) => a.Score(kind) != b.Score(kind) ? b.Score(kind).CompareTo(a.Score(kind)) : a.SavedAt != b.SavedAt ? a.SavedAt.CompareTo(b.SavedAt) : string.CompareOrdinal(a.RunId, b.RunId));
             for (int i = found.Count - 1; i > 0; i--)
             {
@@ -122,14 +131,24 @@ namespace Tycoon.Service
         }
 
         /// <summary>Everything finished runs of this kind were started for, such as "10 years" and "30 years".</summary>
-        public List<string> Groups(GameMode mode)
+        public List<string> Groups(GameMode mode, bool aging = false)
         {
             Load();
             var found = new List<RunResult>();
             foreach (RunResult run in _runs)
-                if (run.Mode == mode && run.Counts(RecordKind.Result) && !found.Exists(other => other.Group == run.Group)) found.Add(run);
+                if (run.Mode == mode && run.Aging == aging && run.Counts(RecordKind.Result) && !found.Exists(other => other.Group == run.Group)) found.Add(run);
             found.Sort((a, b) => a.Years != b.Years ? a.Years.CompareTo(b.Years) : a.Target != b.Target ? (a.Target > Money.Zero ? a.Target.Cents : long.MaxValue).CompareTo(b.Target > Money.Zero ? b.Target.Cents : long.MaxValue) : a.HoldDays.CompareTo(b.HoldDays));
             return found.ConvertAll(run => run.Group);
+        }
+
+        /// <summary>True if there is a result to compare with.</summary>
+        public bool HasAny
+        {
+            get
+            {
+                Load();
+                return _runs.Exists(run => run.Counts(RecordKind.Result));
+            }
         }
 
         /// <summary>Everything ever earned in this kind of run on this phone.</summary>
@@ -140,7 +159,7 @@ namespace Tycoon.Service
         }
 
         /// <summary>Where a run stands among those started for the same thing, starting at 1, or 0 if it is not in the table.</summary>
-        public int PlaceOf(string runId, GameMode mode, string group) => Best(mode, RecordKind.Result, group, int.MaxValue).FindIndex(run => run.RunId == runId) + 1;
+        public int PlaceOf(string runId, GameMode mode, string group, bool aging = false) => Best(mode, RecordKind.Result, group, int.MaxValue, aging).FindIndex(run => run.RunId == runId) + 1;
 
         /// <summary>Notes how far a run is. Runs the game's owner changed are left out.</summary>
         internal void Note(RunResult run)
@@ -203,7 +222,7 @@ namespace Tycoon.Service
                     ["run"] = run.RunId, ["player"] = run.Player, ["mode"] = (int)run.Mode, ["years"] = run.Years, ["target"] = run.Target.Cents, ["hold_days"] = run.HoldDays, ["starting_cash"] = run.StartingCash.Cents,
                     ["difficulty"] = (int)run.Difficulty, ["surprises"] = run.Surprises, ["seed"] = CommandLog.Hex(run.Seed), ["saved_at"] = run.SavedAt, ["today"] = run.Today.DayNumber, ["worth"] = run.Worth.Cents, ["best_worth"] = run.BestWorth.Cents,
                     ["best_profit"] = run.BestProfit.Cents, ["best_property"] = run.BestProperty.Cents, ["best_year"] = run.BestYear.Raw, ["best_bank"] = run.BestBank.Raw, ["done"] = run.IsDone, ["done_on"] = run.DoneOn.DayNumber,
-                    ["done_worth"] = run.DoneWorth.Cents, ["done_place"] = run.DonePlace, ["days_to_goal"] = run.DaysToGoal,
+                    ["done_worth"] = run.DoneWorth.Cents, ["done_place"] = run.DonePlace, ["days_to_goal"] = run.DaysToGoal, ["aging"] = run.Aging, ["ended_early"] = run.EndedEarly, ["generation"] = run.Generation,
                 });
             }
             var earned = new JObject();
@@ -229,6 +248,9 @@ namespace Tycoon.Service
                     Today = GameDate.FromDayNumber(Whole("today")), Worth = Money.FromCents(Whole("worth")), BestWorth = Money.FromCents(Whole("best_worth")), BestProfit = Money.FromCents(Whole("best_profit")), BestProperty = Money.FromCents(Whole("best_property")),
                     BestYear = Fix.FromRaw(Whole("best_year")), BestBank = Fix.FromRaw(Whole("best_bank")), IsDone = (bool)CommandLog.Need(item, "done"), DoneOn = GameDate.FromDayNumber(Whole("done_on")), DoneWorth = Money.FromCents(Whole("done_worth")),
                     DonePlace = Whole("done_place"), DaysToGoal = Whole("days_to_goal"),
+
+                    // Files from before there were families do not have these.
+                    Aging = (bool?)item["aging"] ?? false, EndedEarly = (bool?)item["ended_early"] ?? false, Generation = (int?)item["generation"] ?? 1,
                 });
             }
             foreach (JProperty mode in ((JObject)CommandLog.Need(json, "earned")).Properties())

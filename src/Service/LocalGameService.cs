@@ -70,6 +70,9 @@ namespace Tycoon.Service
         /// </summary>
         public bool CatchUpAllowed { get; set; }
 
+        /// <summary>True while time stands still because the player's character died and nobody has taken over.</summary>
+        public bool IsStopped => FamilyReader.StopsTime(World);
+
         /// <summary>Real time spent with the game open.</summary>
         public long PlayMilliseconds => _header.PlayMilliseconds;
 
@@ -118,7 +121,7 @@ namespace Tycoon.Service
         private AwayReport Run(long hours, bool stopWhenNeeded)
         {
             var report = new AwayReport { From = World.Today, NetWorthBefore = World.NetWorthOf(World.PlayerPerson) };
-            for (long hour = 0; hour < hours && !report.StoppedEarly; hour++)
+            for (long hour = 0; hour < hours && !report.StoppedEarly && !IsStopped; hour++)
             {
                 foreach (NewsItem item in Step())
                 {
@@ -127,6 +130,7 @@ namespace Tycoon.Service
                     report.StoppedEarly |= stopWhenNeeded && item.Kind == NoticeKind.Urgent;
                 }
                 if (World.Hour == 0) report.Days++;
+                report.StoppedEarly |= IsStopped;
             }
             report.To = World.Today;
             report.NetWorthAfter = World.NetWorthOf(World.PlayerPerson);
@@ -188,12 +192,13 @@ namespace Tycoon.Service
         public int Update(int elapsedMilliseconds)
         {
             if (elapsedMilliseconds > 0) _header.PlayMilliseconds += Math.Min(elapsedMilliseconds, LongestFrame);
-            if (elapsedMilliseconds <= 0 || Speed == GameSpeed.Paused) return 0;
+            if (elapsedMilliseconds <= 0 || Speed == GameSpeed.Paused || IsStopped) return 0;
             _progress += (long)Math.Min(elapsedMilliseconds, LongestFrame) * (int)Speed * GameClock.TicksPerDay;
             int ticks = (int)(_progress / MillisecondsPerDay);
             _progress -= (long)ticks * MillisecondsPerDay;
-            for (int i = 0; i < ticks; i++) Step();
-            return ticks;
+            int passed = 0;
+            for (; passed < ticks && !IsStopped; passed++) Step();
+            return passed;
         }
 
         public AwayReport SkipToNextQuarter(bool stopWhenNeeded = false)
@@ -280,6 +285,7 @@ namespace Tycoon.Service
         /// <summary>What this run has reached so far, for the table of best runs.</summary>
         internal RunResult Result(long now) => GoalReader.Result(World, Record.Marks, RunId, now);
 
+        public ValueTask<FamilyView> GetFamilyAsync() => new ValueTask<FamilyView>(FamilyReader.Read(World));
         public ValueTask<LifeView> GetLifeAsync() => new ValueTask<LifeView>(LifeReader.Life(World));
         public ValueTask<IReadOnlyList<JobView>> GetJobsAsync() => new ValueTask<IReadOnlyList<JobView>>(LifeReader.Jobs(World));
         public ValueTask<IReadOnlyList<SideWorkView>> GetSideWorkAsync() => new ValueTask<IReadOnlyList<SideWorkView>>(LifeReader.SideWork(World));

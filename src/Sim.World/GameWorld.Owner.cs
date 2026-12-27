@@ -126,6 +126,7 @@ namespace Tycoon.Sim.World
                 case CorrectScore c: return FindPerson(c.Person, out person, out message) ? ApplyCorrection(person, c, out message) : CommandCode.UnknownActor;
                 case GiveMoney c: return FindPerson(c.Person, out person, out message) ? ApplyGift(person, c, out message) : CommandCode.UnknownActor;
                 case TakeBack c: return FindPerson(c.Person, out person, out message) ? ApplyTakeBack(person, c, out message) : CommandCode.UnknownActor;
+                case AgeFamily c: return FindPerson(c.Person, out person, out message) ? ApplyAging(person, c, out message) : CommandCode.UnknownActor;
                 case GrantRole c: return FindPerson(c.Person, out person, out message) ? ApplyRole(person, c, out message) : CommandCode.UnknownActor;
                 default:
                     message = "That is not one of the owner's tools.";
@@ -151,6 +152,7 @@ namespace Tycoon.Sim.World
                 case Tax.TaxRateKind.ExtraMedicare: return "extra health insurance tax on high pay";
                 case Tax.TaxRateKind.Sales: return "sales tax";
                 case Tax.TaxRateKind.Corporate: return "tax on company profit";
+                case Tax.TaxRateKind.Estate: return "estate and gift tax";
                 default: return "property tax";
             }
         }

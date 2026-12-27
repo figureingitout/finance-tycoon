@@ -1,0 +1,90 @@
+{
+  "first_names": ["Adela", "Ambrose", "Anneke", "Bastian", "Beatrix", "Cormac", "Daria", "Desmond", "Elena", "Emeka", "Farida", "Gideon", "Harriet", "Henrik", "Ines", "Jonas", "Kenji", "Leona", "Lucian", "Marguerite", "Mateo", "Nadia", "Oksana", "Priya", "Rafael", "Rosalind", "Silas", "Tomoko", "Victor", "Winifred"],
+  "likes": [
+    "Loves old films and long walks.",
+    "Cooks for friends every Sunday.",
+    "Always has a book along.",
+    "Runs along the river before work.",
+    "Plays the piano, a little too loudly.",
+    "Knows every trail within an hour's drive.",
+    "Grows tomatoes on the balcony.",
+    "Never misses a home game.",
+    "Collects old maps.",
+    "Bakes bread and gives most of it away.",
+    "Sings in a choir.",
+    "Repairs old bicycles.",
+    "Paints on rainy days.",
+    "Tells very bad jokes very well.",
+    "Volunteers at the animal shelter.",
+    "Would rather be out on the water."
+  ],
+  "outings": [
+    {"id": "walk", "name": "A walk in the park", "cost": 0, "closeness": 1},
+    {"id": "dinner", "name": "Dinner out", "cost": 90, "closeness": 3},
+    {"id": "day_out", "name": "A day at the coast", "cost": 260, "closeness": 5},
+    {"id": "weekend", "name": "A weekend away", "cost": 950, "closeness": 8},
+    {"id": "holiday", "name": "A week abroad", "cost": 5200, "closeness": 14}
+  ],
+  "weddings": [
+    {"id": "town_hall", "name": "At the town hall", "cost": 300, "closeness": 5},
+    {"id": "friends", "name": "With family and friends", "cost": 9000, "closeness": 10},
+    {"id": "grand", "name": "A grand party", "cost": 60000, "closeness": 14}
+  ],
+  "homes": [
+    {"id": "couch", "fits": 1},
+    {"id": "room", "fits": 1},
+    {"id": "studio", "fits": 2},
+    {"id": "one_bedroom", "fits": 3},
+    {"id": "two_bedroom", "fits": 5},
+    {"id": "townhouse", "fits": 7}
+  ],
+  "own_home_fits": 8,
+  "partner_shares": 0.225,
+  "birth_cost": 3000,
+  "birth_days": 280,
+  "adoption_cost": 30000,
+  "adoption_days": 300,
+  "child_credit": 2300,
+  "child_costs": [
+    {"from_age": 0, "monthly": 800},
+    {"from_age": 5, "monthly": 600},
+    {"from_age": 13, "monthly": 750}
+  ],
+  "schools": [
+    {"id": "public", "name": "Public school", "about": "Free, and good enough for a fair start.", "monthly": 0, "teaches": {"finance": 0.9, "negotiation": 0.9, "management": 0.9}},
+    {"id": "tutor", "name": "Public school and a tutor", "about": "A few extra hours a week.", "monthly": 300, "teaches": {"finance": 1.6, "negotiation": 1.2, "management": 1.2}},
+    {"id": "private", "name": "Private school", "about": "Small classes and many clubs.", "monthly": 1600, "teaches": {"finance": 2.0, "negotiation": 2.0, "management": 2.0}}
+  ],
+  "colleges": [
+    {"id": "work", "name": "Start working", "about": "No costs. They work their way up.", "monthly": 0, "months": 0, "teaches": {"finance": 0, "negotiation": 0, "management": 0}},
+    {"id": "own_loan", "name": "College on their own loan", "about": "Costs you nothing. They work beside it, so it takes five years.", "monthly": 0, "months": 60, "teaches": {"finance": 20, "negotiation": 10, "management": 12}},
+    {"id": "state", "name": "State college", "about": "Four years, paid by you.", "monthly": 2100, "months": 48, "teaches": {"finance": 24, "negotiation": 12, "management": 14}},
+    {"id": "private", "name": "Private college", "about": "Four years with the best teachers, paid by you.", "monthly": 6200, "months": 48, "teaches": {"finance": 32, "negotiation": 22, "management": 24}}
+  ],
+  "college_credential": "degree",
+  "chance_to_die": [
+    {"age": 65, "yearly": 0.014},
+    {"age": 70, "yearly": 0.021},
+    {"age": 75, "yearly": 0.034},
+    {"age": 80, "yearly": 0.054},
+    {"age": 85, "yearly": 0.092},
+    {"age": 90, "yearly": 0.155},
+    {"age": 95, "yearly": 0.25},
+    {"age": 100, "yearly": 0.36},
+    {"age": 105, "yearly": 0.5},
+    {"age": 110, "yearly": 1}
+  ],
+  "living_trust_cost": 3000,
+  "family_trust_cost": 5000,
+  "court_costs": [
+    {"from": 0, "rate": 0.04},
+    {"from": 1000000, "rate": 0.01},
+    {"from": 25000000, "rate": 0.005}
+  ],
+  "trust_plans": [
+    {"id": "cash", "name": "Cash", "about": "Safe from falls, but prices rise faster.", "parts": []},
+    {"id": "bonds", "name": "Government bonds", "about": "Pays interest, with small swings.", "parts": [{"fund": "government_bond_fund", "share": 0.95}]},
+    {"id": "mix", "name": "A mix", "about": "Half shares, half bonds.", "parts": [{"fund": "whole_market_fund", "share": 0.5}, {"fund": "government_bond_fund", "share": 0.45}]},
+    {"id": "shares", "name": "Shares", "about": "The whole stock market. Large swings, most growth over decades.", "parts": [{"fund": "whole_market_fund", "share": 0.95}]}
+  ]
+}

@@ -487,6 +487,22 @@ namespace Tycoon.Sim.Markets
             return gain;
         }
 
+        /// <summary>
+        /// For tax, whoever inherits shares counts as having bought them at today's price, long ago. The account's own record of
+        /// gains stays the same.
+        /// </summary>
+        public void StepUp(BrokerAccount account)
+        {
+            foreach (Lot lot in account.Lots)
+            {
+                if (lot.Shares <= 0) continue;
+                Money worth = ValueOf(lot.Listing, lot.Shares);
+                account.GainsTaken += worth - lot.Cost;
+                lot.Cost = worth;
+                if (_today.DayNumber - lot.Opened.DayNumber <= 366) lot.Opened = _today.AddDays(-367);
+            }
+        }
+
         // ---- Contracts -------------------------------------------------------------------------------------
 
         /// <summary>Counts a trade in a contract. The exchange has already changed the position. Returns the gain on what was closed.</summary>

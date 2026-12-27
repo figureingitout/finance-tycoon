@@ -128,6 +128,7 @@ namespace Tycoon.AdminTools
                 case SetAccountState c: return c.State == AccountState.Open ? "Open the account of " + Person(world, c.Person) + " again." : c.State == AccountState.Frozen ? "Freeze the account of " + Person(world, c.Person) + ", so no money can be moved." : "Suspend " + Person(world, c.Person) + ", who can then do nothing.";
                 case CorrectScore c: return "Correct the credit score of " + Person(world, c.Person) + " by " + (c.Points < 0 ? "-" : "+") + Math.Abs(c.Points) + " points.";
                 case GiveMoney c: return "Give " + c.Amount + " to " + Person(world, c.Person) + ".";
+                case AgeFamily c: return "Let " + c.Years + (c.Years == 1 ? " year" : " years") + " pass for " + Person(world, c.Person) + " and their family.";
                 case TakeBack c: return "Take " + c.Amount + " from the bank account of " + Person(world, c.Person) + ".";
                 case StopMakers c:
                     int good = world.Goods.Settings.Find(c.Good);

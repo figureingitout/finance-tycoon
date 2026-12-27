@@ -724,6 +724,41 @@
       "id": "best_bank",
       "name": "Healthiest bank",
       "text": "The highest share of its own capital in a bank of yours. It counts after you have owned the bank for a year, and only if it lends at least half of its deposits."
+    },
+    {
+      "id": "closeness",
+      "name": "Closeness",
+      "text": "How close somebody in your family feels to you, from 0 to 100. It moves a little each week toward what your time allows. Going out together adds some at once.\nIt makes daily life more pleasant, and children learn more from a parent they are close to. Somebody you date leaves after three months below 20. Somebody you married and your children never do."
+    },
+    {
+      "id": "home_size",
+      "name": "Living at home",
+      "text": "You, a married partner and children under 18 live in your home. If it is too small for everybody, daily life is less pleasant."
+    },
+    {
+      "id": "estate_tax",
+      "name": "Estate tax",
+      "text": "A tax on what somebody leaves behind, but only on the part above a high limit. The limit rises with prices, and is twice as high for somebody who is or was married. Large gifts to trusts use it up early.\nTax and costs that the cash cannot carry are paid off over ten years."
+    },
+    {
+      "id": "court_costs",
+      "name": "Court costs",
+      "text": "Without a living trust, a court settles an estate, and that costs a part of it. The part gets smaller the larger the estate is."
+    },
+    {
+      "id": "living_trust",
+      "name": "Living trust",
+      "text": "It holds what you own while you live, and you stay in charge of all of it. After you, it goes straight to your child without court costs. It is taxed like everything else."
+    },
+    {
+      "id": "family_trust",
+      "name": "Family trust",
+      "text": "Money you give away for good, for your children and theirs. A trustee invests it. You cannot take it back, lenders cannot either, and no estate tax is due on it later. A child who carries on after you can take money out from 18."
+    },
+    {
+      "id": "gift_allowance",
+      "name": "Yearly gifts",
+      "text": "Each year you can give a fixed amount for every child and grandchild without any tax, and twice that while you are married. What you give above it uses up your lifetime limit. Beyond that, gift tax is due."
     }
   ]
 }

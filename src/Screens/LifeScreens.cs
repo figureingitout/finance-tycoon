@@ -31,6 +31,8 @@ namespace Tycoon.Screens
                 .Add("Management", Words.Whole(life.Management), _kit.Term("skills")).Add("Free hours a week", Words.Number(life.MostHours - life.PlannedHours)));
 
             page.Heading("Your life");
+            FamilyView family = await _kit.Game.GetFamilyAsync();
+            if (family.HasFamilies) Link(page, "family", "Family", FamilyScreens.Summary(family));
             Link(page, "work", "Work", life.JobTitle.Length == 0 ? "Find a job or do side work" : life.JobTitle + ", " + Words.Money(life.YearlyPay) + " a year");
             Link(page, "study", "Study", life.Course.Length == 0 ? "Courses that open better jobs" : life.Course + ", " + Words.Percent(life.CourseProgress, "0") + " done");
             Link(page, "living", "Daily life", "Spending about " + Words.Money(life.MonthlySpending) + " a month");

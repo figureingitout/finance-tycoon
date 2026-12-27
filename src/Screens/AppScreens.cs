@@ -81,6 +81,7 @@ namespace Tycoon.Screens
         private readonly JournalScreens _journal;
         private readonly LifeScreens _life;
         private readonly CreditScreens _credit;
+        private readonly FamilyScreens _family;
         private readonly PlaceScreens _places;
         private readonly StoryScreens _stories;
         private readonly EstateScreens _estate;
@@ -96,6 +97,9 @@ namespace Tycoon.Screens
 
         /// <summary>True while the run is over and the player has not seen how it ended.</summary>
         private bool _resultWaits;
+
+        /// <summary>True from a death until somebody carries on, or until the player has read it if nobody can.</summary>
+        private bool _farewellWaits, _saidGoodbye;
 
         public AppScreens(GameSession session, DeviceSettings settings, GuideBook guide, AppTools tools)
         {
@@ -115,6 +119,7 @@ namespace Tycoon.Screens
             _journal = new JournalScreens(_kit);
             _life = new LifeScreens(_kit);
             _credit = new CreditScreens(_kit);
+            _family = new FamilyScreens(_kit);
             _banks = new BankScreens(_kit);
             _places = new PlaceScreens(_kit, _firms, _banks);
             _estate = new EstateScreens(_kit);
@@ -125,7 +130,7 @@ namespace Tycoon.Screens
         }
 
         /// <summary>True while game time should wait, because the player is reading or deciding.</summary>
-        public bool HoldsTime => _kit.Session.Game != null && (_kit.Session.Away != null || _resultWaits || (_kit.Settings.HoldTime && _kit.Nav.Sheet.Length > 0));
+        public bool HoldsTime => _kit.Session.Game != null && (_kit.Session.Away != null || _resultWaits || _farewellWaits || (_kit.Settings.HoldTime && _kit.Nav.Sheet.Length > 0));
 
         /// <summary>Call every frame, for the play statistics.</summary>
         public void Played(int milliseconds)
@@ -152,6 +157,8 @@ namespace Tycoon.Screens
                 _orders.Reset();
                 _sheets.Reset();
                 _credit.Reset();
+                _family.Reset();
+                _saidGoodbye = false;
                 _market.Reset();
                 _firms.Reset();
                 _deals.Reset();
@@ -186,12 +193,20 @@ namespace Tycoon.Screens
             }
 
             _resultWaits = game != null && await game.GetGoalAsync() is { IsDone: true, ResultSeen: false };
+            FamilyView? family = game == null || !game.IsStopped ? null : await game.GetFamilyAsync();
+            _farewellWaits = family != null && (family.IsWaiting || !_saidGoodbye);
             string sheet = _kit.Nav.Sheet;
             if (_kit.Session.Away != null && sheet.Length == 0)
             {
                 frame.Sheet = await _away.BuildAsync(_kit.Session.Away);
                 frame.Sheet.Screen = "away";
                 frame.Sheet.Help = PageButton.Do("Close", "Close the summary", () => { _kit.Session.Away = null; return ""; });
+            }
+            else if (_farewellWaits)
+            {
+                frame.Sheet = await BuildPageAsync("farewell");
+                frame.Sheet.Help = null;
+                if (family!.IsOver) frame.Sheet.Footer.Add(PageButton.Do(_resultWaits ? "See the result" : "Look around", _resultWaits ? "See how the run ended" : "Close this and look around", () => { _saidGoodbye = true; return ""; }, ButtonStyle.Main));
             }
             else if (_resultWaits)
             {
@@ -244,7 +259,12 @@ namespace Tycoon.Screens
             var page = new Page { Screen = name, Subject = place, Returned = place == _kit.Nav.Here && _kit.Nav.Returned };
             if (_kit.Nav.CanGoBack && place == _kit.Nav.Here) page.Back = PageButton.Do("Back", "Back", () => { _kit.Nav.Back(); return ""; });
             if (_kit.Guide.Screen(name) != null) page.Help = _kit.Sheet("?", "Explain this screen", "explain:" + name);
-            if (place == _kit.Nav.Here) AddProblems(page);
+            if (place == _kit.Nav.Here)
+            {
+                AddProblems(page);
+                if (_kit.Session.Game is { IsStopped: true })
+                    page.Add("over", new CardItem { Kind = CardKind.Alert, Title = "This run is over", Detail = "The last of the family has died. You can look around, but time stands still." }).Actions.Add(PageButton.Do("All runs", "Save and go to the list of runs", () => { _kit.Session.Close(); return ""; }));
+            }
             AddTip(page, name);
             switch (name)
             {
@@ -334,6 +354,15 @@ namespace Tycoon.Screens
                 case "rich": await _goals.AddRichPersonAsync(page, about); break;
                 case "achievements": await _goals.AddAchievementsAsync(page); break;
                 case "records": _goals.AddRecords(page); break;
+                case "family": await _family.AddFamilyAsync(page); break;
+                case "partner": await _family.AddPartnerAsync(page); break;
+                case "relative": await _family.AddRelativeAsync(page, about); break;
+                case "newchild": await _family.AddNewChildAsync(page); break;
+                case "passing": await _family.AddEstateAsync(page); break;
+                case "trusts": await _family.AddTrustsAsync(page); break;
+                case "trust": await _family.AddTrustAsync(page, about); break;
+                case "newtrust": await _family.AddNewTrustAsync(page); break;
+                case "farewell": await _family.AddFarewellAsync(page); break;
                 case "work": await _life.AddWorkAsync(page); break;
                 case "study": await _life.AddStudyAsync(page); break;
                 case "living": await _life.AddLivingAsync(page); break;

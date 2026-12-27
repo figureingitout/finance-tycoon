@@ -424,6 +424,7 @@ namespace Tycoon.Screens
                 case NoticeTopic.Orders: return "journal";
                 case NoticeTopic.Dividends: return "portfolio";
                 case NoticeTopic.Interest: return "portfolio";
+                case NoticeTopic.Family: return "family";
                 case NoticeTopic.Margin: return "money";
                 default: return "";
             }
@@ -448,6 +449,7 @@ namespace Tycoon.Screens
                 case NoticeTopic.Orders: return "orders";
                 case NoticeTopic.Dividends: return "portfolio";
                 case NoticeTopic.Interest: return "portfolio";
+                case NoticeTopic.Family: return "family";
                 case NoticeTopic.Margin: return "alert";
                 case NoticeTopic.Property: return "property";
                 default: return "info";

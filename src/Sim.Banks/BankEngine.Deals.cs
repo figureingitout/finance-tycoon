@@ -41,6 +41,9 @@ namespace Tycoon.Sim.Banks
 
         // ---- What a bank is worth ------------------------------------------------------------------------------
 
+        /// <summary>Whoever inherits a bank counts as having paid what their part is worth today.</summary>
+        public void StepUp(Bank bank) => bank.Basis = Money.Max(bank.Basis, ValueOf(bank) * bank.OwnerPart);
+
         /// <summary>
         /// What a careful buyer would pay: half for what is left after all debts, with bonds at today's price, and half
         /// for what the bank usually earns. What its own owner pays above the base rate does not count: that is money going round in a circle.

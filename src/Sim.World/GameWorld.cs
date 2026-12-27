@@ -83,7 +83,7 @@ namespace Tycoon.Sim.World
     public sealed partial class GameWorld
     {
         /// <summary>Raise this whenever a change to the engine changes results. Replays only match within a version.</summary>
-        public const int EngineVersion = 14;
+        public const int EngineVersion = 15;
 
         private const int TaxHour = 5;
         private static readonly Fix LargestShock = Fix.Ratio(20, 100);
@@ -139,6 +139,7 @@ namespace Tycoon.Sim.World
             OpenReserve();
             if (settings.Banks != null) OpenBanks(settings.Banks);
             if (settings.Rich != null && HasMarket) OpenRich(settings.Rich);
+            if (settings.Family != null) OpenFamilies();
         }
 
         /// <summary>Rebuilds a world from a save. The log is checked against its own chain of fingerprints.</summary>
@@ -176,6 +177,7 @@ namespace Tycoon.Sim.World
             s.Group("banks", SyncBanks);
             s.Group("rich", SyncRich);
             s.Group("goal", Goal.Sync);
+            s.Group("family", SyncFamilies);
         }
 
         public ulong Seed { get; }
@@ -207,6 +209,7 @@ namespace Tycoon.Sim.World
         /// <summary>Runs one game hour.</summary>
         public void Tick()
         {
+            FinishWaiting();
             _clock.Advance();
             _macro.Step(_clock, _news);
             AnnounceNews();
@@ -224,10 +227,12 @@ namespace Tycoon.Sim.World
             NoteOwnerLoans();
             _life.Step(_clock, _notices);
             FollowOwnerLoans();
+            StepFamilies();
             StepReserve();
             StepMarket();
             FinishBankruptcies();
             StepRich();
+            StepDeaths();
             StepGoal();
             AnnounceNotices();
         }
@@ -320,6 +325,7 @@ namespace Tycoon.Sim.World
                 HashOf("banks", h => SyncBanks(new HashSync(h))),
                 HashOf("rich", h => SyncRich(new HashSync(h))),
                 HashOf("goal", h => Goal.Sync(new HashSync(h))),
+                HashOf("family", h => SyncFamilies(new HashSync(h))),
                 HashOf("commands", h =>
                 {
                     h.Write((long)_log.Count);
@@ -370,6 +376,7 @@ namespace Tycoon.Sim.World
                 return CommandCode.NotAllowed;
             }
             Person person = _life.PersonOf(actor);
+            if (MayNotAct(person, command, out message)) return CommandCode.NotAvailable;
             if (IsStopped(actor, MovesMoney(command), out message)) return CommandCode.NotAllowed;
             if (person.Credit.Filing && MovesMoney(command))
             {
@@ -413,6 +420,7 @@ namespace Tycoon.Sim.World
                 case FirmCommand c: return ApplyToFirm(person, c, out message);
                 case StorageCommand c: return ApplyToStorage(person, c, out message);
                 case BankCommand c: return ApplyToBank(person, c, out message);
+                case FamilyCommand c: return ApplyToFamily(person, c, out message);
                 case EstateCommand c: return ApplyToEstate(person, c, out message);
                 default:
                     message = "This version of the game does not know that action.";
@@ -464,6 +472,12 @@ namespace Tycoon.Sim.World
                 return CommandCode.NotYourAccount;
             }
             if (IsStopped(actor, true, out message)) return CommandCode.NotAllowed;
+            if (_life.IsPerson(actor) && MayNotAct(_life.PersonOf(actor), transfer, out message)) return CommandCode.NotAvailable;
+            if (IsTrustAccount(transfer.From) || IsTrustAccount(transfer.To))
+            {
+                message = "Give money to a trust from its own page, because it cannot come back.";
+                return CommandCode.NotAllowed;
+            }
             if (_life.IsPerson(actor) && _life.PersonOf(actor).Credit.Filing)
             {
                 message = StillFiling;

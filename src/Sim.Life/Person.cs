@@ -99,6 +99,19 @@ namespace Tycoon.Sim.Life
         /// <summary>Hours a week spent running their own businesses. The world keeps this up to date.</summary>
         public int BusinessHours;
 
+        /// <summary>Hours a week kept free for the family.</summary>
+        public int FamilyHours;
+
+        /// <summary>How much more or less pleasant the family makes home, and what it costs in an average month. The world keeps both up to date.</summary>
+        public Fix FamilyComfort;
+        public Money FamilyCosts;
+
+        /// <summary>Under 18, with a guardian who pays for everyday life.</summary>
+        public bool IsMinor;
+
+        /// <summary>True once this person died and nobody took over.</summary>
+        public bool IsGone;
+
         /// <summary>Empty when not studying.</summary>
         public string Course = "";
         public Fix CourseHoursDone;
@@ -143,10 +156,12 @@ namespace Tycoon.Sim.Life
         }
 
         /// <summary>Whole years, counted on each birthday.</summary>
-        public int AgeOn(GameDate today)
+        public int AgeOn(GameDate today) => YearsBetween(Birthday, today);
+
+        public static int YearsBetween(GameDate birthday, GameDate today)
         {
-            int years = today.Year - Birthday.Year;
-            bool before = today.Month < Birthday.Month || (today.Month == Birthday.Month && today.Day < Birthday.Day);
+            int years = today.Year - birthday.Year;
+            bool before = today.Month < birthday.Month || (today.Month == birthday.Month && today.Day < birthday.Day);
             return before ? years - 1 : years;
         }
 
@@ -170,6 +185,11 @@ namespace Tycoon.Sim.Life
             PaidThrough = s.Value("paid_through", PaidThrough);
             StudyHours = s.Value("study_hours", StudyHours);
             BusinessHours = s.Value("business_hours", BusinessHours);
+            FamilyHours = s.Value("family_hours", FamilyHours);
+            FamilyComfort = s.Value("family_comfort", FamilyComfort);
+            FamilyCosts = s.Value("family_costs", FamilyCosts);
+            IsMinor = s.Value("is_minor", IsMinor);
+            IsGone = s.Value("is_gone", IsGone);
             Course = s.Value("course", Course);
             CourseHoursDone = s.Value("course_hours_done", CourseHoursDone);
             ShiftHours = s.Value("shift_hours", ShiftHours);

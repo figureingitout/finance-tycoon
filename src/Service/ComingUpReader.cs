@@ -40,6 +40,7 @@ namespace Tycoon.Service
                 found.Add(new ComingUpView { Date = day >= today ? day : GameDate.Of(today.Year + 1, 2, TaxOffice.DueDay), Topic = NoticeTopic.Taxes, Text = "Tax refund", Amount = refund });
             }
             AddGoal(world, found);
+            if (world.HasFamilies) AddFamily(world, found);
             if (world.HasFirms) AddFirms(world, found);
             if (world.HasBanks) AddBanks(world, found);
             if (world.HasEstate) AddEstate(world, found);
@@ -59,6 +60,25 @@ namespace Tycoon.Service
             if (world.Rules.Mode == GameMode.TimeBased) found.Add(new ComingUpView { Date = world.GoalEnds, Topic = NoticeTopic.Goal, Text = world.Rules.Years == 1 ? "Your year ends" : "Your " + GoalReader.Short(world) + " end" });
             if (world.Rules.Mode == GameMode.WealthTarget && world.Rules.HoldDays > 0 && world.Goal.HeldDays > 0)
                 found.Add(new ComingUpView { Date = world.Today.AddDays(world.Rules.HoldDays - world.Goal.HeldDays + 1), Topic = NoticeTopic.Goal, Text = "You win if you still have your goal" });
+        }
+
+        private static void AddFamily(GameWorld world, List<ComingUpView> found)
+        {
+            Family family = world.FamilyOf(world.Player);
+            GameDate today = world.Today;
+            void Add(GameDate day, string text, Money amount = default) => found.Add(new ComingUpView { Date = day, Topic = NoticeTopic.Family, Text = text, Amount = amount, IsPayment = amount > Money.Zero });
+            if (family.IsExpecting) Add(family.ArrivesOn > today ? family.ArrivesOn : today, family.ExpectsAdopted ? "Your child comes home" : "Your baby is due");
+            Money costs = Money.Zero;
+            foreach (Relative child in family.Children())
+            {
+                costs += world.CostOf(child);
+                int next = child.AgeOn(today) + 1, year = child.Birthday.Year + next;
+                if (next == 5 || next == LifeEngine.GrownUp) Add(GameDate.Of(year, child.Birthday.Month, System.Math.Min(child.Birthday.Day, GameDate.DaysInMonth(year, child.Birthday.Month))), child.Name + (next == 5 ? " starts school" : " turns 18"));
+            }
+            if (costs <= Money.Zero || family.Trusts.Exists(trust => trust.PaysForChildren)) return;
+            GameDate bill = today.AddDays(1);
+            while (bill.Day != GameWorld.FamilyBillDay) bill = bill.AddDays(1);
+            Add(bill, "What the children need", costs);
         }
 
         private static void AddDeals(GameWorld world, List<ComingUpView> found)

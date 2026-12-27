@@ -593,6 +593,9 @@ namespace Tycoon.Sim.Firms
         /// <summary>What the owner has in it: the price paid, money put in, and taxed profit left inside.</summary>
         public static Money Basis(Firm firm) => firm.Bought + firm.PutIn + firm.TaxedProfit;
 
+        /// <summary>Whoever inherits a business counts as having paid what it is worth today.</summary>
+        public void StepUp(Firm firm) => firm.Bought += Money.Max(Money.Zero, ValueOf(firm) - Basis(firm));
+
         public void Sync(StateSync s)
         {
             s.Group("random", _rng.Sync);
