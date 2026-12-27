@@ -26,6 +26,7 @@ namespace Tycoon.App
         private GameSession _session = null!;
         private AppScreens _screens = null!;
         private DeviceSettings _settings = null!;
+        private FeedbackBox _feedback = null!;
         private ViewDrawer _drawer = null!;
         private PanelSettings _panel = null!;
         private VisualElement _root = null!;
@@ -82,7 +83,8 @@ namespace Tycoon.App
                 Palette.Choice = _settings.Colors;
                 _session = new GameSession(pack, new SaveStore(Path.Combine(PrivateFolder, "saves")), DeviceName,
                     () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Application.persistentDataPath, NewCloud());
-                _screens = new AppScreens(_session, _settings, guide, new AppTools { NewSeed = () => (ulong)DateTime.UtcNow.Ticks, SelfTest = SelfTest, Version = Application.version, Extra = NewExtra() });
+                _feedback = new FeedbackBox(Path.Combine(PrivateFolder, "feedback.json"), new PhoneMail(), () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Application.version, SystemInfo.deviceModel + ", " + SystemInfo.operatingSystem);
+                _screens = new AppScreens(_session, _settings, guide, new AppTools { NewSeed = () => (ulong)DateTime.UtcNow.Ticks, SelfTest = SelfTest, Version = Application.version, Extra = NewExtra(), Feedback = _feedback });
                 _drawer = new ViewDrawer(Tapped, () => _stale = true);
                 _root.Add(_drawer.Root);
                 _phone = LookAtPhone();
@@ -111,6 +113,7 @@ namespace Tycoon.App
             else
             {
                 _session.ComeBack();
+                _feedback.TrySoon();
                 _stale = true;
             }
         }
@@ -138,6 +141,7 @@ namespace Tycoon.App
             if (_session.Update(_screens.HoldsTime ? 0 : whole) > 0) _gameMoved = true;
             if (_session.SyncCount != synced) _stale = true;
 
+            Post();
             var phone = LookAtPhone();
             if (!phone.Equals(_phone))
             {
@@ -152,6 +156,21 @@ namespace Tycoon.App
 
             // New prices can wait until the finger is up, so a button never changes under it.
             if (_stale || (_gameMoved && !_drawer.IsPressed && Time.unscaledTime >= _drawAgainAt)) Draw();
+        }
+
+        /// <summary>Sends notes that wait, if it is time to try.</summary>
+        private async void Post()
+        {
+            try
+            {
+                int sent = _feedback.SentCount;
+                await _feedback.UpdateAsync();
+                if (_feedback.SentCount != sent) _stale = true;
+            }
+            catch (Exception error)
+            {
+                Debug.LogException(error);
+            }
         }
 
         // ---- The phone --------------------------------------------------------------------------------------

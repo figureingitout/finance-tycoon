@@ -117,28 +117,34 @@ namespace Tycoon.Screens
             Add(profit, shown, "Operating profit", q => q.OperatingProfit, RowKind.Total);
             Add(profit, shown, "Interest", q => -q.Interest);
             Add(profit, shown, "One-time losses", q => -q.OneTime);
+            Add(profit, shown, "Dividends and interest", q => q.Dividends);
+            Add(profit, shown, "Gains and losses on investments", q => q.Gains);
+            Add(profit, shown, "Paid by its businesses", q => q.FromOwned);
             Add(profit, shown, "Profit before tax", q => q.BeforeTax, RowKind.Total);
             Add(profit, shown, "Tax", q => -q.Tax);
             Add(profit, shown, "Profit", q => q.Profit, RowKind.Total);
             AddMargin(profit, shown, q => q.Profit, q => q.Sales);
 
+            string who = firm.Quote.Holder.Length > 0 || !firm.Quote.Mine ? "its owner" : "you";
             TableItem cash = Table(page, "Cash flow", shown);
             Add(cash, shown, "Profit", q => q.Profit, RowKind.Always);
             Add(cash, shown, "Wear and tear, not paid in cash", q => q.Wear);
             Add(cash, shown, "One-time losses, not paid in cash", q => q.OneTime);
+            Add(cash, shown, "Put into investments, less what came back", q => -q.AddedInvestments);
             Add(cash, shown, "Put into the store", q => -q.AddedStock);
             Add(cash, shown, "Bills not paid yet", q => q.AddedBills);
             Add(cash, shown, "Spent on sites and machines", q => -q.Invested);
             Add(cash, shown, "Borrowed, less paid back", q => q.Borrowed);
-            Add(cash, shown, "Put in by you", q => q.PaidIn);
-            Add(cash, shown, "Paid out to you", q => -q.PaidOut);
+            Add(cash, shown, "Put in by " + who, q => q.PaidIn);
+            Add(cash, shown, "Paid out to " + who, q => -q.PaidOut);
             AddCashChange(cash, shown, q => q.CashChange, q => q.Cash);
 
             TableItem balance = Table(page, "Balance sheet", shown);
             AddLast(balance, shown, "Cash", q => q.Cash, RowKind.Always);
             AddLast(balance, shown, "Materials", q => q.Stock);
             AddLast(balance, shown, "Sites and machines", q => q.Property);
-            AddLast(balance, shown, "Everything it has", q => q.Cash + q.Stock + q.Property, RowKind.Total);
+            AddLast(balance, shown, "Shares and businesses, at cost", q => q.Investments);
+            AddLast(balance, shown, "Everything it has", q => q.Cash + q.Stock + q.Property + q.Investments, RowKind.Total);
             AddLast(balance, shown, "Loan", q => -q.Debt);
             AddLast(balance, shown, "Unpaid bills", q => -q.Bills);
             AddLast(balance, shown, "Left for the owner", q => q.Equity, RowKind.Total);

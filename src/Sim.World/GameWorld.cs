@@ -83,7 +83,7 @@ namespace Tycoon.Sim.World
     public sealed partial class GameWorld
     {
         /// <summary>Raise this whenever a change to the engine changes results. Replays only match within a version.</summary>
-        public const int EngineVersion = 15;
+        public const int EngineVersion = 16;
 
         private const int TaxHour = 5;
         private static readonly Fix LargestShock = Fix.Ratio(20, 100);
@@ -341,10 +341,14 @@ namespace Tycoon.Sim.World
             return new ModuleHash(module, hash.Value);
         }
 
-        private ulong NextChain(long tick, ActorId actor, long number, Command command, CommandCode code)
+        private ulong NextChain(long tick, ActorId actor, long number, Command command, CommandCode code) =>
+            ChainAfter(_log.Count == 0 ? 0UL : _log[_log.Count - 1].Chain, tick, actor, number, command, code);
+
+        /// <summary>The fingerprint of one entry of the log. It covers the one before it, so no entry can change unseen.</summary>
+        public static ulong ChainAfter(ulong before, long tick, ActorId actor, long number, Command command, CommandCode code)
         {
             var hash = new StateHasher();
-            hash.Write(_log.Count == 0 ? 0UL : _log[_log.Count - 1].Chain);
+            hash.Write(before);
             hash.Write(tick);
             hash.Write(actor.Value);
             hash.Write(number);

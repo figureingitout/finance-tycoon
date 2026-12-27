@@ -152,6 +152,7 @@ namespace Tycoon.Sim.Firms
 
         public void StepDay(GameDate today)
         {
+            var failed = new List<Firm>();
             for (int i = _firms.Count - 1; i >= 0; i--)
             {
                 Firm firm = _firms[i];
@@ -163,8 +164,11 @@ namespace Tycoon.Sim.Firms
                     PayLoan(firm, today);
                 }
                 PayBills(firm, today);
-                if (firm.Bills > Money.Zero && today.DayNumber - firm.BillsSince.DayNumber >= DaysUntilClosed) Fail(firm, today);
+                if (firm.Bills > Money.Zero && today.DayNumber - firm.BillsSince.DayNumber >= DaysUntilClosed) failed.Add(firm);
             }
+
+            // One that closes can take others along.
+            foreach (Firm firm in failed) if (_firms.Contains(firm)) Fail(firm, today);
             StepJobs(today);
             StepSales(today);
         }
@@ -409,20 +413,7 @@ namespace Tycoon.Sim.Firms
             q.Year = lastDay.Year;
             q.Quarter = lastDay.Quarter;
             q.Busy = Fix.Ratio(firm.Made, Math.Max(1, firm.CouldMake));
-            Money before = q.BeforeTax;
-            if (firm.PassesThrough && firm.Owner != null)
-            {
-                firm.TaxedProfit += before;
-                Events.Add(new FirmEvent(firm, FirmEventKind.PassedOn, before, before));
-            }
-            else
-            {
-                Money used = Money.Max(Money.Zero, Money.Min(before, firm.TaxLosses));
-                firm.TaxLosses += Money.Max(Money.Zero, -before) - used;
-                Money tax = Money.Max(Money.Zero, before - used) * _profitTax();
-                q.Tax = tax;
-                PayTax(firm, tax, lastDay);
-            }
+            q.Tax = Assess(firm, q, lastDay);
             if (firm.Rehearsing)
             {
                 // The owner of a made-up past took out what was left over, or put in what was missing.
@@ -441,6 +432,7 @@ namespace Tycoon.Sim.Firms
 
             Events.Add(new FirmEvent(firm, FirmEventKind.QuarterClosed, q.Profit));
             Money payout = Money.Min(q.Profit * firm.Plan.Payout, CashOf(firm) - DailyCosts(firm) * Fix.FromInt(15));
+            if (firm.Owner != null) payout = Money.Min(payout, MostOut(firm));
             if (payout > Money.Zero && firm.Bills == Money.Zero && firm.Emergency == Money.Zero) PayOwner(firm, payout);
             if (firm.Control == PlanControl.Manager) Decide(firm, q, lastDay.AddDays(1));
             else if (firm.Control == PlanControl.Asks && firm.Owner != null) Suggest(firm, q);
@@ -471,6 +463,7 @@ namespace Tycoon.Sim.Firms
             q.Cash = CashOf(firm);
             q.Stock = firm.StockValue;
             q.Property = firm.Property;
+            q.Investments = InvestmentsAtCost(firm);
             q.Debt = firm.Debt + firm.Emergency;
             q.Bills = firm.Bills;
         }
@@ -487,8 +480,14 @@ namespace Tycoon.Sim.Firms
         private void PayOwner(Firm firm, Money amount)
         {
             _ledger.Transfer(firm.Account, firm.Owner == null ? _outside : firm.OwnerAccount, amount);
+            if (firm.Owner == null) firm.Current.PaidOut += amount;
+            else CountPayout(firm, amount, FirmEventKind.PaidOut);
+        }
+
+        /// <summary>Works out which part of a payout is taxed, and writes it in the books on both sides.</summary>
+        private void CountPayout(Firm firm, Money amount, FirmEventKind kind)
+        {
             firm.Current.PaidOut += amount;
-            if (firm.Owner == null) return;
             Money fromProfit = Money.Max(Money.Zero, Money.Min(amount, firm.TaxedProfit));
             firm.TaxedProfit -= fromProfit;
             Money fromPutIn = Money.Min(amount - fromProfit, firm.PutIn);
@@ -498,10 +497,17 @@ namespace Tycoon.Sim.Firms
             // This quarter's profit will be taxed as the owner's income, so taking it early is not taxed again.
             if (firm.PassesThrough)
             {
-                firm.TaxedProfit -= taxed;
-                taxed = Money.Zero;
+                Money early = Money.Min(taxed, Money.Max(Money.Zero, Taxable(firm, firm.Current).Income + Money.Min(Money.Zero, firm.TaxedProfit)));
+                firm.TaxedProfit -= early;
+                taxed -= early;
             }
-            Events.Add(new FirmEvent(firm, FirmEventKind.PaidOut, amount, taxed));
+            if (ParentOf(firm) is Firm parent)
+            {
+                parent.Current.FromOwned += taxed;
+                parent.Current.Untaxed += taxed;
+                parent.Current.AddedInvestments -= amount - taxed;
+            }
+            Events.Add(new FirmEvent(firm, kind, amount, taxed));
         }
 
         /// <summary>A sensible boss: follows the order book, keeps staff content, and grows out of spare cash.</summary>
@@ -523,7 +529,7 @@ namespace Tycoon.Sim.Firms
         private bool WantsSite(Firm firm, FirmReport q)
         {
             Money cash = CashOf(firm), reserve = DailyCosts(firm) * Fix.FromInt(45), site = SiteCostNow(firm.Kind);
-            return q.Busy > Fix.Ratio(84, 100) && q.Profit > Money.Zero && firm.Opening.Count == 0 && firm.Sites < MostSites && cash > site + reserve;
+            return q.Busy > Fix.Ratio(84, 100) && q.OwnProfit > Money.Zero && firm.Opening.Count == 0 && firm.Sites < MostSites && cash > site + reserve;
         }
 
         private FirmPlan Improve(Firm firm, FirmReport q)
@@ -541,7 +547,7 @@ namespace Tycoon.Sim.Firms
             plan.Research = Fix.Ratio(firm.Quality < Fix.One ? 15 : 10, 1_000);
             Money cash = CashOf(firm), reserve = DailyCosts(firm) * Fix.FromInt(45), site = SiteCostNow(firm.Kind);
             plan.Payout = cash < reserve ? Fix.Ratio(2, 10) : cash > reserve * Fix.FromInt(3) + site ? Fix.One : Half;
-            if (q.Profit < Money.Zero)
+            if (q.OwnProfit < Money.Zero)
             {
                 // Losing money: fewer hours, less advertising and nothing for the owner until it turns.
                 plan.Staff = Fix.Max(Fix.Ratio(75, 100), plan.Staff - Fix.Ratio(5, 100));
@@ -560,19 +566,38 @@ namespace Tycoon.Sim.Firms
             firm.Opening.Add(today.AddDays(firm.Kind.DaysToOpen));
         }
 
-        /// <summary>Sells what is left at a loss and pays everyone in turn. A guaranteed loan becomes the owner's own debt.</summary>
-        private void Fail(Firm firm, GameDate today) => Close(firm, today, Fix.Ratio(5, 10), Fix.Ratio(35, 100), FirmEventKind.Failed);
+        /// <summary>Sells what is left at a loss and pays everyone in turn. A guaranteed loan becomes the debt of whoever stands behind it.</summary>
+        private void Fail(Firm firm, GameDate today)
+        {
+            // Shares are being sold, which can take days. The money may still save it.
+            if (GroupHasShares(firm)) return;
+            SellOwned(firm, today);
+            PayBills(firm, today);
+            if (firm.Bills > Money.Zero) Close(firm, today, Fix.Ratio(5, 10), Fix.Ratio(35, 100), FirmEventKind.Failed);
+        }
 
         private void Close(Firm firm, GameDate today, Fix stockWorth, Fix propertyWorth, FirmEventKind why)
         {
+            SellOwned(firm, today);
             Receive(firm, firm.StockValue * stockWorth + firm.Property * propertyWorth);
             SettleEmergency(firm);
+            if (firm.Owner != null) firm.Current.Tax = Assess(firm, firm.Current, today);
             Money cash = CashOf(firm);
             Money bills = Money.Min(cash, firm.Bills);
             Money debt = Money.Min(cash - bills, firm.Debt);
             if (bills + debt > Money.Zero) _ledger.Transfer(firm.Account, _outside, bills + debt);
             Money left = cash - bills - debt, owed = firm.Guaranteed ? firm.Debt - debt : Money.Zero;
             if (left > Money.Zero) _ledger.Transfer(firm.Account, firm.Owner == null ? _outside : firm.OwnerAccount, left);
+            if (ParentOf(firm) is Firm parent)
+            {
+                CountSale(firm, parent, left);
+                if (owed > Money.Zero)
+                {
+                    Fix rate = parent.DebtRate + (firm.DebtRate - parent.DebtRate) * Fix.Ratio(owed.Cents, (owed + parent.Debt).Cents);
+                    SetDebt(parent, parent.Debt + owed, rate);
+                    parent.Current.OneTime += owed;
+                }
+            }
             Events.Add(new FirmEvent(firm, why, left - owed, left - Basis(firm)));
             _laidOff += Math.Max(0, firm.StaffCounted);
             LeaveJobs(firm, true, today);

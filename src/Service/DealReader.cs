@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
@@ -19,9 +20,27 @@ namespace Tycoon.Service
             if (world.PlayerBroker != null) view.FreeCash = world.Broker.FreeCash(world.PlayerBroker);
             foreach (Launch launch in world.Launches) view.Open.Add(One(world, launch));
             foreach (LaunchEntry entry in world.ComingLaunches)
-                view.Coming.Add(new ComingLaunchView { Name = entry.Name, Business = entry.Business, Sector = entry.Sector, Date = entry.Date, Worth = entry.Valuation * world.Macro.Size });
+                view.Coming.Add(new ComingLaunchView { Name = entry.Name, Business = entry.Business, Sector = entry.Sector, Date = entry.Date, Worth = entry.Valuation * world.Macro.Size, Opens = GameWorld.OpensOn(entry) });
             return view;
         }
+
+        /// <summary>News about launches names the company but not its page, because the company is not listed yet.</summary>
+        public static IReadOnlyList<NewsItem> Linked(GameWorld world, IReadOnlyList<NewsItem> news)
+        {
+            if (!world.HasMarket) return news;
+            foreach (NewsItem item in news)
+            {
+                item.Launch = 0;
+                item.Listed = "";
+                if (item.Group != NewsGroup.Companies || item.Company.Length > 0) continue;
+                foreach (Launch launch in world.Launches) if (IsAbout(item, launch.Settings.Name)) item.Launch = launch.Number;
+                if (item.Launch > 0) continue;
+                foreach (Company company in world.Companies.Companies) if (company.State != CompanyState.Bought && IsAbout(item, company.Settings.Name)) item.Listed = company.Settings.Id;
+            }
+            return news;
+        }
+
+        private static bool IsAbout(NewsItem item, string name) => item.Text.StartsWith(name + " ", StringComparison.Ordinal);
 
         private static LaunchView One(GameWorld world, Launch launch)
         {
@@ -92,13 +111,14 @@ namespace Tycoon.Service
             view.IsMine = company.Boss == world.Player.Value;
             if (company.State != CompanyState.Listed) return;
             TakeoverOffer? offer = world.OfferFor(company.Listing);
-            if (offer != null && offer.Actor == world.Player)
+            if (offer != null && world.DeciderOf(offer.Actor) == world.Player)
             {
                 view.Offer = new OfferView
                 {
                     Price = offer.Price, Wanted = offer.Wanted, Closes = offer.Closes, SetAside = offer.SetAside, RivalPrice = offer.RivalPrice,
                     Rival = offer.Rival < 0 ? "" : world.Companies.At(offer.Rival)!.Settings.Name,
                 };
+                if (offer.Actor != world.Player && world.FirmBehind(offer.Actor) is Firm payer) (view.Offer.Firm, view.Offer.Payer) = (payer.Number, payer.Name);
             }
             if (!view.IsMine) return;
             var control = new ControlView
@@ -112,16 +132,19 @@ namespace Tycoon.Service
         }
 
         /// <summary>Null for a company that cannot be bought.</summary>
-        public static OfferPlanView? Offer(GameWorld world, string id, long price, Fix wanted)
+        public static OfferPlanView? Offer(GameWorld world, string id, long price, Fix wanted, int number)
         {
             Company? company = world.HasMarket ? world.Companies.Find(id) : null;
             if (company == null || company.State != CompanyState.Listed) return null;
             TakeoverOffer? open = world.OfferFor(company.Listing);
             long last = world.Exchange.Listings[company.Listing].Last;
             var view = new OfferPlanView { BoardPrice = world.BoardPrice(company), LowestPrice = open == null ? last : Math.Max(open.Price, open.RivalPrice) + 100 };
-            if (world.PlayerBroker != null) view.FreeCash = world.Broker.FreeCash(world.PlayerBroker) + (open != null && open.Actor == world.Player ? open.SetAside : Money.Zero);
+            Firm? firm = number == 0 || !world.HasFirms ? null : world.Firms.Find(number);
+            BrokerAccount? account = firm == null ? world.PlayerBroker : world.Broker.AccountOf(firm.Actor);
+            if (account != null) view.FreeCash = world.Broker.FreeCash(account) + (open != null && open.Actor == account.Actor ? open.SetAside : Money.Zero);
+            if (firm != null) view.FreeCash += world.Firms.CashOf(firm);
             if (price <= 0) return view;
-            long shares = Math.Max(0, WideMath.MulDiv(company.Shares, wanted.Raw, Fix.Scale) - Math.Max(0, world.PlayerBroker == null ? 0 : world.Broker.SharesOf(world.PlayerBroker, company.Listing)));
+            long shares = Math.Max(0, WideMath.MulDiv(company.Shares, wanted.Raw, Fix.Scale) - Math.Max(0, world.SharesOfGroup(world.Player, company.Listing)));
             view.Cost = Exchange.Cost(price, shares);
             view.Fee = open == null ? view.Cost * GameWorld.OfferFee : Money.Zero;
             view.Expected = world.ExpectedPart(world.PlayerPerson, company, price, wanted);

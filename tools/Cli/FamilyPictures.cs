@@ -57,7 +57,7 @@ namespace Tycoon.Cli
                 app.Show("family");
                 app.ShowSheet("newchild");
                 if (name == "Wren") await shoot("newchild", null);
-                await game.SubmitAsync(new PlanChild(false, name));
+                await game.SubmitAsync(new PlanChild(false, name, name == "Wren" ? "Elena" : "Nadia"));
                 Days(300);
             }
             await Show("family", "family", tall);

@@ -68,6 +68,8 @@ The kinds of business, their costs, sizes, prices, name parts and limits are des
 
 The choice between the business paying tax on its profit and the owner paying it as personal income copies the US idea of C and S corporations, much simplified. Money the owner put in comes back free of tax, and the rest is taxed as a dividend.
 
+What a business may own, how trusts hold one, and which income is free of tax inside a group (all payouts between businesses that pay their own tax, half of the dividends of listed companies) follow the idea of the US corporate rules, much simplified.
+
 ## Family, in `family.json` and `tax.json`
 
 - The amount that passes on without estate tax ($15,480,000 a person in 2027), the yearly gift allowance ($20,000) and the child tax credit ($2,300) are from the US Internal Revenue Service, release IR-2026-133 of November 5, 2026: https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2027-taxpayers-continue-to-benefit-from-the-working-families-tax-cuts . The estate and gift tax rate above that is 40%.

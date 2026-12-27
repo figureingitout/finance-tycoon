@@ -69,7 +69,7 @@ public class TradingTests
     {
         Fund(100_000);
         CommandResult placed = Trade(TradeSide.Buy, 0, 10);
-        Assert.Equal("Your order is in. It trades when the market opens at 9:00.", placed.Message);
+        Assert.Equal("Your order is in. It trades when the market opens at 9 AM.", placed.Message);
         Assert.True(_world.Submit(_world.Player, 1_000, new CancelOrder(Mine.Orders[0].Number)).Accepted);
         Trade(TradeSide.Buy, 0, 10);
         Assert.Equal(0, _world.Broker.SharesOf(Mine, 0));

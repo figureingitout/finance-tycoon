@@ -9,6 +9,7 @@ namespace Tycoon.Service
     {
         public int Number;
         public string Name = "";
+        public Gender Gender;
         public int Age;
         public FamilyTie Tie;
 
@@ -93,6 +94,10 @@ namespace Tycoon.Service
 
         /// <summary>True if the player may take money out now.</summary>
         public bool MayTake;
+
+        /// <summary>What of its worth is in businesses. The rest is money that the trustee can invest or pay out.</summary>
+        public Money InBusinesses;
+        public List<FirmQuote> Businesses { get; } = new List<FirmQuote>();
     }
 
     public sealed class AncestorView
@@ -113,6 +118,9 @@ namespace Tycoon.Service
         /// <summary>True if people grow old and die in this run.</summary>
         public bool Aging;
         public string Player = "";
+
+        /// <summary>Unknown in a game saved before the game kept it, until the player says.</summary>
+        public Gender Gender;
         public int Age;
         public bool IsMinor;
 

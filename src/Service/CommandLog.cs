@@ -46,6 +46,17 @@ namespace Tycoon.Service
             return log;
         }
 
+        /// <summary>
+        /// Gives every entry a new fingerprint. An older save needs this once its actions gained fields. The checksum of the
+        /// file has already shown by then that nobody changed it.
+        /// </summary>
+        public static void Renew(JArray list)
+        {
+            ulong chain = 0;
+            int i = 0;
+            foreach (LoggedCommand entry in Read(list)) list[i++]["chain"] = Hex(chain = GameWorld.ChainAfter(chain, entry.Tick, entry.Actor, entry.Number, entry.Command, entry.Code));
+        }
+
         public static JToken Need(JObject source, string field) =>
             source[field] ?? throw new InvalidDataException("\"" + field + "\" is missing.");
 

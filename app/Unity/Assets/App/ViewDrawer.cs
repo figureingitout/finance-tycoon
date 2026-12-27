@@ -92,7 +92,7 @@ namespace Tycoon.App
 
         /// <summary>True if an element made for one view can show the other.</summary>
         private static bool Fits(View old, View next) =>
-            old.Kind == next.Kind && old.Key == next.Key && old.Scrolls == next.Scrolls && (old.Tap == null) == (next.Tap == null) && old.Field?.Numeric == next.Field?.Numeric && old.Moves == next.Moves;
+            old.Kind == next.Kind && old.Key == next.Key && old.Scrolls == next.Scrolls && (old.Tap == null) == (next.Tap == null) && old.Field?.Numeric == next.Field?.Numeric && old.Field?.Long == next.Field?.Long && old.Moves == next.Moves;
 
         private Node Make(View view)
         {
@@ -225,6 +225,7 @@ namespace Tycoon.App
             node.Typed = item.Value;
             box.keyboardType = item.Numeric ? TouchScreenKeyboardType.DecimalPad : TouchScreenKeyboardType.Default;
             box.hideMobileInput = true;
+            box.multiline = item.Long;
             box.selectAllOnFocus = item.Numeric;
             box.selectAllOnMouseUp = item.Numeric;
             box.textEdition.placeholder = item.Hint;
@@ -232,6 +233,12 @@ namespace Tycoon.App
             inside.style.backgroundColor = Color.clear;
             inside.style.borderTopWidth = inside.style.borderBottomWidth = inside.style.borderLeftWidth = inside.style.borderRightWidth = 0;
             inside.style.paddingTop = inside.style.paddingBottom = inside.style.paddingLeft = inside.style.paddingRight = 0;
+            if (item.Long)
+            {
+                box.style.whiteSpace = inside.style.whiteSpace = WhiteSpace.PreWrap;
+                inside.style.unityTextAlign = TextAnchor.UpperLeft;
+                box.verticalScrollerVisibility = ScrollerVisibility.Hidden;
+            }
             inside.style.color = (Color)Palette.Of(Ink.Text);
             box.RegisterValueChangedCallback(change =>
             {

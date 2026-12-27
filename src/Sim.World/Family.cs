@@ -27,6 +27,7 @@ namespace Tycoon.Sim.World
 
         /// <summary>First name only.</summary>
         public string Name { get; internal set; } = "";
+        public Gender Gender { get; internal set; }
         public GameDate Birthday { get; internal set; }
         public FamilyTie Tie { get; internal set; }
 
@@ -71,6 +72,7 @@ namespace Tycoon.Sim.World
             r ??= new Relative();
             r.Number = s.Value("number", r.Number);
             r.Name = s.Value("name", r.Name);
+            r.Gender = (Gender)s.Value("gender", (int)r.Gender);
             r.Birthday = s.Value("birthday", r.Birthday);
             r.Tie = (FamilyTie)s.Value("tie", (int)r.Tie);
             r.Since = s.Value("since", r.Since);
@@ -202,6 +204,9 @@ namespace Tycoon.Sim.World
         /// <summary>The family's name, or empty for a player who uses one name only.</summary>
         public string LastName { get; internal set; } = "";
 
+        /// <summary>Of the person who is played now.</summary>
+        public Gender Gender { get; internal set; }
+
         /// <summary>1 for whoever began the run.</summary>
         public int Generation { get; internal set; } = 1;
 
@@ -217,7 +222,9 @@ namespace Tycoon.Sim.World
         public bool IsExpecting { get; internal set; }
         public bool ExpectsAdopted { get; internal set; }
         public GameDate ArrivesOn { get; internal set; }
-        public string ExpectedName { get; internal set; } = "";
+        /// <summary>The names in mind for a boy and for a girl, or empty.</summary>
+        public string ExpectedBoy { get; internal set; } = "";
+        public string ExpectedGirl { get; internal set; } = "";
         public GameDate LastOuting { get; internal set; }
 
         /// <summary>Months in a row in which somebody they date hardly saw them.</summary>
@@ -263,6 +270,7 @@ namespace Tycoon.Sim.World
         {
             Actor = new ActorId(s.Value("actor", Actor.Value));
             LastName = s.Value("last_name", LastName);
+            Gender = (Gender)s.Value("gender", (int)Gender);
             Generation = s.Value("generation", Generation);
             s.List("relatives", Relatives, Relative.Sync);
             s.List("candidates", Candidates, Relative.Sync);
@@ -271,7 +279,8 @@ namespace Tycoon.Sim.World
             IsExpecting = s.Value("is_expecting", IsExpecting);
             ExpectsAdopted = s.Value("expects_adopted", ExpectsAdopted);
             ArrivesOn = s.Value("arrives_on", ArrivesOn);
-            ExpectedName = s.Value("expected_name", ExpectedName);
+            ExpectedBoy = s.Value("expected_boy", ExpectedBoy);
+            ExpectedGirl = s.Value("expected_girl", ExpectedGirl);
             LastOuting = s.Value("last_outing", LastOuting);
             ColdMonths = s.Value("cold_months", ColdMonths);
             Heir = s.Value("heir", Heir);

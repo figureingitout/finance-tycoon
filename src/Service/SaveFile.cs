@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 14;
+        public const int Format = 15;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -230,6 +230,7 @@ namespace Tycoon.Service
             if (format != Format)
             {
                 SaveMigrations.Run(format, headerJson, body);
+                CommandLog.Renew((JArray)CommandLog.Need(body, "log"));
                 header = SaveHeader.FromJson(headerJson);
             }
             return new SaveFile(header, body);
@@ -493,7 +494,62 @@ namespace Tycoon.Service
                 rules["estate_exemption"] = Money.FromUnits(15_480_000).Cents;
                 rules["gift_allowance"] = Money.FromUnits(20_000).Cents;
             },
+
+            // Format 14 had no businesses that own something. Every business belonged to a person, and every order was their own.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                var firms = (JObject)CommandLog.Need(state, "firms");
+                if (firms["firms"] is JArray list)
+                    foreach (JToken firm in list)
+                    {
+                        firm["parent"] = 0;
+                        firm["trust"] = -1;
+                        firm["brokerage"] = -1;
+                        firm["gain_losses"] = 0;
+                        AddInvestments(firm["current"]!);
+                        foreach (JToken report in CommandLog.Need((JObject)firm, "reports")) AddInvestments(report);
+                    }
+
+                // It did not know who is a man and who a woman either. Names the game had picked tell it, and the player is asked for the rest.
+                CommandLog.Need(body, "rules")["gender"] = (int)Gender.Unknown;
+                if (CommandLog.Need(state, "family")["families"] is JArray families)
+                    foreach (JToken family in families)
+                    {
+                        family["gender"] = (int)Gender.Unknown;
+                        family["expected_boy"] = family["expected_girl"] = family["expected_name"];
+                        foreach (string people in new[] { "relatives", "candidates" })
+                            foreach (JToken item in CommandLog.Need((JObject)family, people))
+                                item["gender"] = (int)(Array.IndexOf(MenIn14, (string)item["name"]!) >= 0 ? Gender.Man : Array.IndexOf(WomenIn14, (string)item["name"]!) >= 0 ? Gender.Woman : Gender.Unknown);
+                    }
+                foreach (JToken entry in CommandLog.Need(body, "log"))
+                {
+                    switch ((string)entry["kind"]!)
+                    {
+                        case "place_order":
+                        case "cancel_order":
+                        case "make_offer":
+                            entry["data"]!["firm"] = 0;
+                            break;
+                        case "buy_firm":
+                        case "found_firm":
+                            entry["data"]!["parent"] = 0;
+                            break;
+                        case "plan_child":
+                            entry["data"]!["boy_name"] = entry["data"]!["girl_name"] = entry["data"]!["name"];
+                            break;
+                    }
+                }
+            },
         };
+
+        private static readonly string[] MenIn14 = { "Ambrose", "Bastian", "Cormac", "Desmond", "Emeka", "Gideon", "Henrik", "Jonas", "Kenji", "Lucian", "Mateo", "Rafael", "Silas", "Victor" };
+        private static readonly string[] WomenIn14 = { "Adela", "Anneke", "Beatrix", "Daria", "Elena", "Farida", "Harriet", "Ines", "Leona", "Marguerite", "Nadia", "Oksana", "Priya", "Rosalind", "Tomoko", "Winifred" };
+
+        private static void AddInvestments(JToken report)
+        {
+            foreach (string added in new[] { "dividends", "gains", "from_owned", "untaxed", "added_investments", "investments" }) report[added] = 0;
+        }
 
         private static void AddCredit(JObject state)
         {

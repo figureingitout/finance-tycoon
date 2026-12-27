@@ -13,6 +13,9 @@ namespace Tycoon.Screens
         public string Date = "";
         public string Note = "";
 
+        /// <summary>The time of day in the game, such as "2 PM".</summary>
+        public string Time = "";
+
         /// <summary>How long until the quarter ends.</summary>
         public string Countdown = "";
         public PageButton Pause = null!;
@@ -58,6 +61,9 @@ namespace Tycoon.Screens
 
         /// <summary>Null in builds for players.</summary>
         public ExtraScreens? Extra;
+
+        /// <summary>Notes to the maker of the game, or null where they cannot be sent.</summary>
+        public FeedbackBox? Feedback;
     }
 
     /// <summary>
@@ -73,6 +79,7 @@ namespace Tycoon.Screens
         private readonly GoodsScreens _goods;
         private readonly ContractScreens _contracts;
         private readonly FirmScreens _firms;
+        private readonly GroupScreens _groups;
         private readonly FreightScreens _freight;
         private readonly DealScreens _deals;
         private readonly SheetScreens _sheets;
@@ -107,7 +114,8 @@ namespace Tycoon.Screens
             _tools = tools;
             _start = new StartScreens(_kit, tools);
             _goods = new GoodsScreens(_kit);
-            _firms = new FirmScreens(_kit);
+            _groups = new GroupScreens(_kit);
+            _firms = new FirmScreens(_kit, _groups);
             _freight = new FreightScreens(_kit);
             _deals = new DealScreens(_kit);
             _contracts = new ContractScreens(_kit);
@@ -331,6 +339,7 @@ namespace Tycoon.Screens
                 case "kept": await _freight.AddKeptAsync(page, about); break;
                 case "firmorder": await _freight.AddOrderAsync(page, about); break;
                 case "launches": await _deals.AddLaunchesAsync(page); break;
+                case "soon": await _deals.AddSoonAsync(page, about); break;
                 case "launch": await _deals.AddLaunchAsync(page, about); break;
                 case "launchpack": _deals.AddPack(page, about); break;
                 case "founding": await (about.Length == 0 ? _deals.AddStartsAsync(page) : _deals.AddStartAsync(page, about)); break;
@@ -344,6 +353,8 @@ namespace Tycoon.Screens
                 case "firmmoney": await _firms.AddMoneyAsync(page, about); break;
                 case "firmgoods": await _firms.AddMaterialsAsync(page, about); break;
                 case "firmsites": await _firms.AddSitesAsync(page, about); break;
+                case "firmshares": await _groups.AddSharesAsync(page, about); break;
+                case "firmowner": await _groups.AddOwnerAsync(page, about); break;
                 case "firmsell": await _firms.AddSellAsync(page, about); break;
                 case "firmbooks": await _firms.AddBooksAsync(page, about); break;
                 case "news": await _places.AddNewsAsync(page); break;
@@ -375,6 +386,7 @@ namespace Tycoon.Screens
                 case "bankruptcy": await _credit.AddBankruptcyAsync(page); break;
                 case "taxes": await _life.AddTaxesAsync(page); break;
                 case "settings": await _help.AddSettingsAsync(page); break;
+                case "feedback": _help.AddFeedback(page, about); break;
                 case "versions": _help.AddVersions(page); break;
                 case "statistics": _help.AddStatistics(page); break;
                 case "help": await _help.AddHelpAsync(page); break;
@@ -427,7 +439,7 @@ namespace Tycoon.Screens
         private async Task<ClockBar> ClockAsync(LocalGameService game)
         {
             ClockView clock = await game.GetClockAsync();
-            var bar = new ClockBar { Date = clock.Date.Words, Note = clock.StockMarketOpen ? "Market open" : "Market closed", Countdown = QuarterEnd(clock.Date) };
+            var bar = new ClockBar { Date = clock.Date.Words, Time = Words.Hour(clock.Hour), Note = clock.StockMarketOpen ? "Market open" : "Market closed", Countdown = QuarterEnd(clock.Date) };
             bar.Pause = Speed(game, "Pause", "Pause time", GameSpeed.Paused);
             bar.Buttons.Add(bar.Pause);
             bar.Buttons.Add(Speed(game, "1x", "Normal speed", GameSpeed.Normal));

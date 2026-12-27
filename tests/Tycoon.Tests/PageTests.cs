@@ -26,13 +26,14 @@ public sealed class PageTests : IDisposable
     private readonly GameSession _session;
     private readonly DeviceSettings _settings = new();
     private readonly AppScreens _app;
+    private readonly FeedbackTests.FakeMail _mail = new();
     private long _now = 1_000_000;
     private ulong _seed;
 
     public PageTests()
     {
         _session = NewSession();
-        _app = new AppScreens(_session, _settings, Guide, new AppTools { NewSeed = () => ++_seed });
+        _app = new AppScreens(_session, _settings, Guide, new AppTools { NewSeed = () => ++_seed, Feedback = new FeedbackBox(Path.Combine(_folder, "feedback.json"), _mail, () => _now, "1.0", "Test phone") });
     }
 
     public void Dispose()
@@ -127,14 +128,17 @@ public sealed class PageTests : IDisposable
                 string amount = frame.Money!.Amount;
                 View screen = new PageLayout(new LayoutOptions { Width = sideways ? 844 : 390, Height = sideways ? 390 : 844 }).Screen(frame);
                 Assert.True(Says(screen, amount) || Says(screen, amount + " to spend"), place);
+                Assert.EndsWith(game.World.Hour < 12 ? " AM" : " PM", frame.Clock!.Time);
+                Assert.True(Says(screen, frame.Clock.Time + ", " + frame.Clock.Date), place + " does not show the time");
             }
         }
         _app.Show("market");
         AppFrame upright = await _app.BuildAsync();
-        Assert.True(Says(new PageLayout(new LayoutOptions { Width = 390, Height = 844 }).Screen(upright), upright.Clock!.Countdown));
+        Assert.True(Says(new PageLayout(new LayoutOptions { Width = 390, Height = 844 }).Screen(upright), upright.Clock!.Note + ", " + upright.Clock.Countdown));
         _app.ShowSheet("order:peach:buy");
         AppFrame open = await _app.BuildAsync();
         Assert.True(Says(new PageLayout(new LayoutOptions { Width = 390, Height = 844 }).Screen(open), open.Money!.Amount + " free to spend"));
+        Assert.True(Says(new PageLayout(new LayoutOptions { Width = 390, Height = 844 }).Screen(open), open.Clock!.Time + ", " + open.Clock.Date + ". " + open.Clock.Note));
         _app.Show("market");
         await (await _app.BuildAsync()).Money!.Tap.Run();
         Assert.Equal("free", (await Front()).Screen);
@@ -225,6 +229,13 @@ public sealed class PageTests : IDisposable
         var seen = new SortedSet<string>();
         var tapped = new SortedDictionary<string, int>();
         Company? target = null;
+        // The buttons of the owner's menu send things for the same actors, so numbers cannot be made up here.
+        CommandResult Send(ActorId actor, Command command)
+        {
+            GameWorld world = _session.Game!.World;
+            return world.Submit(actor, world.Actors.LastNumber(actor) + 1, command);
+        }
+
         for (int step = 0; step < 6_000; step++)
         {
             AppFrame frame = await _app.BuildAsync();
@@ -261,9 +272,20 @@ public sealed class PageTests : IDisposable
                 await _session.Game.SubmitAsync(new BuyFirm(offers[0].Number, offers[0].Asking));
             }
             if (step % 40 == 25 && (await _session.Game!.GetFirmsAsync()).Mine is { Count: > 0 } mine)
-                _app.Show(new[] { "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "gopublic", "firmsheet" }[(step / 40 + step / 360) % 9] + ":" + mine[0].Number);
+                _app.Show(new[] { "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "gopublic", "firmsheet", "firmshares", "firmowner" }[(step / 40 + step / 440) % 11] + ":" + mine[step / 40 % mine.Count].Number);
             if (step % 200 == 130 && (await _session.Game!.GetFirmsAsync()).Mine is { Count: > 0 } buyers && (await _session.Game.GetFirmAsync(buyers[0].Number))!.Materials.Find(m => m.CanOrder) is { } wanted)
                 _app.Show("firmorder:" + buyers[0].Number + ":" + wanted.Good);
+            if (step % 400 == 210 && (await _session.Game!.GetFirmsAsync()) is { Mine: { Count: > 0 and < 4 } holders, ForSale: { Count: > 0 } targets })
+            {
+                // Money for a business, so that it can buy shares and another business.
+                _session.Game.World.Submit(_session.Game.World.CentralBank, 8_000_000 + step, new TransferMoney(_session.Game.World.MoneyIssuer, _session.Game.World.PlayerCash, Money.FromUnits(5_000_000)));
+                await _session.Game.SubmitAsync(new MoveFirmMoney(holders[0].Number, Money.FromUnits(5_000_000), true));
+                await _session.Game.SubmitAsync(new BuyFirm(targets[0].Number, targets[0].Asking, holders[0].Number));
+                await _session.Game.SubmitAsync(new PlaceOrder("peach", TradeSide.Buy, TradeType.Market, 100, 0, false, holders[0].Number));
+                _app.ShowSheet("order:peach:buy:" + holders[0].Number);
+            }
+            if (step % 150 == 95 && (await _session.Game!.GetLaunchesAsync()).Coming is { Count: > 0 } coming) _app.Show("soon:" + coming[0].Name);
+            if (step % 300 == 140) _app.Show("feedback");
             if (step % 200 == 110) _app.ShowSheet("statistics");
             if (step % 200 == 190 && _session.Game!.World.Banks.Failures is { Count: > 0 } failures) _app.ShowSheet("bankfailure:" + failures[^1].Bank + ":" + failures[^1].Date.DayNumber);
             if (step % 200 == 170 && _session.Game!.World.Firms.Firms.FirstOrDefault(f => f.Owner == _session.Game.World.Player && f.Reports.Count > 0) is { } reporting)
@@ -272,7 +294,7 @@ public sealed class PageTests : IDisposable
             {
                 // Enough to take over a company, so that running one is tried too.
                 GameWorld world = _session.Game!.World;
-                world.Submit(world.CentralBank, 1_000_000, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(20_000_000_000)));
+                Send(world.CentralBank, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(20_000_000_000)));
                 await _session.Game.SubmitAsync(new MoveBrokerageCash(Money.FromUnits(20_000_000_000), true));
                 target = world.Companies.Companies.First(c => world.Companies.IsSmall(c) && c.State == CompanyState.Listed);
                 await _session.Game.SubmitAsync(new MakeOffer(target.Settings.Id, world.BoardPrice(target) * 2 / 100 * 100, Fix.Ratio(80, 100)));
@@ -291,7 +313,7 @@ public sealed class PageTests : IDisposable
             if (step == 60)
             {
                 foreach ((string company, CompanyStep what) in new[] { ("vantree", CompanyStep.Reorganize), ("quernhollow", CompanyStep.Close) })
-                    _session.Game!.World.Submit(_session.Game.World.GameOwner, step + (int)what, new OwnerAction(OwnerReason.Test, new DecideCompany(company, what)));
+                    Send(_session.Game!.World.GameOwner, new OwnerAction(OwnerReason.Test, new DecideCompany(company, what)));
             }
             if (step % 90 == 62 && (await _session.Game!.GetReserveAsync()).Cases is { Count: > 0 } cases) _app.Show("case:" + cases[(int)choices.NextBelow(cases.Count)].Case.Number);
             if (step % 50 == 47)
@@ -307,11 +329,11 @@ public sealed class PageTests : IDisposable
                 // The Central Bank answers at once, so that running a bank is tried for long.
                 GameWorld world = _session.Game!.World;
                 BankQuote cheap = banks.Others.Where(b => b.Wanted > Money.Zero).MinBy(b => b.Wanted.Cents)!;
-                world.Submit(world.CentralBank, 2_000_000 + step, new TransferMoney(world.MoneyIssuer, world.PlayerCash, cheap.Wanted * Fix.FromInt(3)));
+                Send(world.CentralBank, new TransferMoney(world.MoneyIssuer, world.PlayerCash, cheap.Wanted * Fix.FromInt(3)));
                 CommandResult asked = await _session.Game.SubmitAsync(new ApplyToBuyBank(cheap.Number, cheap.Wanted));
-                if (asked.Accepted) world.Submit(world.GameOwner, 3_000_000 + step, new OwnerAction(OwnerReason.Test, new DecideBankApplication(world.Banks.Applications[^1].Number, true)));
+                if (asked.Accepted) Send(world.GameOwner, new OwnerAction(OwnerReason.Test, new DecideBankApplication(world.Banks.Applications[^1].Number, true)));
                 BankQuote other = banks.Others.Where(b => b.CompanyId.Length == 0 && b != cheap).MaxBy(b => b.Deposits.Cents)!;
-                world.Submit(world.GameOwner, 4_000_000 + step, new OwnerAction(OwnerReason.Test, new DecideBank(other.Number, BankStep.Close)));
+                Send(world.GameOwner, new OwnerAction(OwnerReason.Test, new DecideBank(other.Number, BankStep.Close)));
             }
             if (step % 20 == 8 && (await _session.Game!.GetBanksAsync()).Mine is { Count: > 0 } myBanks)
                 _app.Show(new[] { "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell" }[step / 20 % 8] + ":" + myBanks[0].Number);
@@ -324,12 +346,12 @@ public sealed class PageTests : IDisposable
                 var places = new List<string> { "family", "partner", "newchild", "passing", "trusts", "newtrust" };
                 places.AddRange(family.Children.Concat(family.Others).Take(3).Select(item => "relative:" + item.Number));
                 places.AddRange(family.Trusts.Take(2).Select(item => "trust:" + item.Number));
-                _app.Show(places[(int)choices.NextBelow(places.Count)]);
+                _app.Show(places.Find(place => !seen.Contains(place.Split(':')[0])) ?? places[(int)choices.NextBelow(places.Count)]);
             }
-            if (step > 1_000 && step % 200 == 27)
+            if (step > 1_000 && step % 60 == 27)
             {
                 GameWorld world = _session.Game!.World;
-                world.Submit(world.CentralBank, 7_000_000 + step, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(1_000_000)));
+                Send(world.CentralBank, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(1_000_000)));
                 if ((await _session.Game.GetFamilyAsync()).Children.Count == 0) await _session.Game.SubmitAsync(new PlanChild(true, ""));
                 else await _session.Game.SubmitAsync(new OpenTrust("For later", "mix", Money.FromUnits(50_000)));
             }
@@ -337,12 +359,13 @@ public sealed class PageTests : IDisposable
             {
                 // A long life goes by, a child comes at the very end, and then somebody new carries on.
                 GameWorld world = _session.Game!.World;
-                for (int i = 0; i < 5; i++) Assert.True(world.Submit(world.GameOwner, 5_000_000 + i, new OwnerAction(OwnerReason.Test, new AgeFamily(world.Player, 20))).Accepted);
+                for (int i = 0; i < 5; i++) Assert.True(Send(world.GameOwner, new OwnerAction(OwnerReason.Test, new AgeFamily(world.Player, 20))).Accepted);
+                Send(world.CentralBank, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(1_000_000)));
                 CommandResult asked = await _session.Game.SubmitAsync(new PlanChild(true, ""));
                 Assert.True(asked.Accepted || asked.Message.Contains("on the way"), asked.Message);
             }
             if (step > 1_000 && step % 50 == 13 && _session.Game!.World.PlayerPerson.IsMinor)
-                _session.Game.World.Submit(_session.Game.World.GameOwner, 6_000_000 + step, new OwnerAction(OwnerReason.Test, new AgeFamily(_session.Game.World.Player, 20)));
+                Send(_session.Game.World.GameOwner, new OwnerAction(OwnerReason.Test, new AgeFamily(_session.Game.World.Player, 20)));
             if (step % 60 == 33) _app.Show(new[] { "banks", "openbank", "openbank:community", "openbank:regional" }[choices.NextBelow(4)]);
             if (step % 180 == 93 && (await _session.Game!.GetBanksAsync()).Others is { Count: > 0 } theirs) _app.Show("bank:" + theirs[(int)choices.NextBelow(theirs.Count)].Number);
             if (step % 100 == 0 && (await _session.Game!.GetJournalAsync()).Entries is { Count: > 0 } trades) _app.ShowSheet("trade:" + trades[(int)choices.NextBelow(trades.Count)].Id);
@@ -352,7 +375,7 @@ public sealed class PageTests : IDisposable
             "market", "company", "chart", "statement", "sheet", "firmsheet", "book", "economy", "order", "portfolio", "worth", "coming", "orders", "free", "money", "journal", "trade", "property", "companies", "news",
             "profile", "work", "study", "living", "debts", "taxes", "settings", "statistics", "help", "glossary", "explain", "term", "warning",
             "credit", "borrow", "loan", "newcard", "card", "bankruptcy",
-            "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks", "freight", "route", "keep", "kept", "firmorder",
+            "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks", "firmshares", "firmowner", "soon", "feedback", "freight", "route", "keep", "kept", "firmorder",
             "stories", "launches", "launch", "launchpack", "founding", "gopublic", "offer", "boss", "reserve", "cases", "case", "askreserve",
             "banks", "openbank", "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell", "bankbooks", "bankfailure", "goal", "result", "richlist", "rich", "achievements", "records",
             "family", "partner", "relative", "newchild", "passing", "trusts", "trust", "newtrust", "farewell",
@@ -444,7 +467,7 @@ public sealed class PageTests : IDisposable
     public async Task Every_main_screen_has_an_explanation()
     {
         await Start();
-        foreach (string screen in new[] { "market", "economy", "reserve", "cases", "case:1", "askreserve:lot:1", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "sheet:peach", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper", "stories", "launches", "launch:1", "launchpack:x.csv", "founding", "founding:coffee_shop", "gopublic:1", "offer:peach", "boss:peach", "banks", "openbank", "openbank:national", "bank:1", "bankplan:1", "bankboss:1", "bankmoney:1", "bankloan:1", "bankbranches:1", "bankrules:1", "banksell:1", "family", "partner", "newchild", "passing", "trusts", "newtrust" })
+        foreach (string screen in new[] { "market", "economy", "reserve", "cases", "case:1", "askreserve:lot:1", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "sheet:peach", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper", "stories", "launches", "launch:1", "launchpack:x.csv", "founding", "founding:coffee_shop", "gopublic:1", "firmshares:1", "firmowner:1", "soon:Nobody", "feedback", "offer:peach", "boss:peach", "banks", "openbank", "openbank:national", "bank:1", "bankplan:1", "bankboss:1", "bankmoney:1", "bankloan:1", "bankbranches:1", "bankrules:1", "banksell:1", "family", "partner", "newchild", "passing", "trusts", "newtrust" })
         {
             _app.Show(screen);
             await Tap("?");

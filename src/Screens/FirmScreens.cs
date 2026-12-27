@@ -24,7 +24,15 @@ namespace Tycoon.Screens
         private int _count = 1;
         private Fix _share = Fix.Ratio(8, 10);
 
-        public FirmScreens(ScreenKit kit) { _kit = kit; }
+        /// <summary>The business that pays for another one, or 0 for the player.</summary>
+        private int _payer;
+        private readonly GroupScreens _groups;
+
+        public FirmScreens(ScreenKit kit, GroupScreens groups)
+        {
+            _kit = kit;
+            _groups = groups;
+        }
 
         public void Reset() => _about = "";
 
@@ -78,7 +86,7 @@ namespace Tycoon.Screens
             {
                 page.Add("firm " + firm.Number, new RowItem
                 {
-                    Icon = firm.Bills > Money.Zero || firm.IsStopped ? "alert" : firm.Asks ? "help" : "", Title = firm.Name, Detail = firm.Kind + " \u00B7 " + Places(firm) + (firm.Bills > Money.Zero ? "\nUnpaid bills: " + Words.Money(firm.Bills) : firm.IsStopped ? "\nOn strike" : firm.Asks ? "\nWaits for your answer" : ""),
+                    Icon = firm.Bills > Money.Zero || firm.IsStopped ? "alert" : firm.Asks ? "help" : "", Title = firm.Name, Detail = firm.Kind + " \u00B7 " + Places(firm) + (firm.Holder.Length > 0 ? "\nBelongs to " + firm.Holder : "") + (firm.Bills > Money.Zero ? "\nUnpaid bills: " + Words.Money(firm.Bills) : firm.IsStopped ? "\nOn strike" : firm.Asks ? "\nWaits for your answer" : ""),
                     Value = Words.Money(firm.Worth), Note = Words.Money(Words.Size(firm.LastProfit)) + (firm.LastProfit < Money.Zero ? " lost" : " profit") + " last quarter", NoteTone = Words.ToneOf(firm.LastProfit), Tap = _kit.Go("Open", "Open " + firm.Name, "firm:" + firm.Number),
                 });
             }
@@ -122,11 +130,11 @@ namespace Tycoon.Screens
             page.Add("worth", new HeroItem
             {
                 Label = "What it could sell for", Value = Words.Money(quote.Worth), Change = Words.Money(Words.Size(quote.LastProfit)) + (quote.LastProfit < Money.Zero ? " lost" : " profit") + " last quarter", ChangeTone = Words.ToneOf(quote.LastProfit),
-                Note = "You paid " + Words.Money(firm.Basis) + " so far",
+                Note = (quote.Holder.Length > 0 ? "It cost " + quote.Holder + " " : "You paid ") + Words.Money(firm.Basis) + " so far",
             });
             if (quote.Bills > Money.Zero)
             {
-                var card = page.Add("bills", new CardItem { Kind = CardKind.Alert, Title = "Unpaid bills: " + Words.Money(quote.Bills), Detail = "If they are still unpaid on " + firm.ClosesOn.Words + ", the business is closed and its things are sold cheaply." + (firm.Guaranteed ? " You guaranteed its loan, so what is left of that becomes your own debt." : "") });
+                var card = page.Add("bills", new CardItem { Kind = CardKind.Alert, Title = "Unpaid bills: " + Words.Money(quote.Bills), Detail = "If they are still unpaid on " + firm.ClosesOn.Words + ", the business is closed and its things are sold cheaply." + (firm.Guaranteed ? quote.Parent != 0 ? " " + quote.Holder + " guaranteed its loan, so it has to pay what is left of that." : " You guaranteed its loan, so what is left of that becomes your own debt." : "") });
                 card.Actions.Add(_kit.Go("Add money", "Put money into the business", "firmmoney:" + about, ButtonStyle.Main));
             }
             if (firm.HasIdea) AddIdea(page, firm, true);
@@ -151,9 +159,10 @@ namespace Tycoon.Screens
             if (firm.Builds) Row(page, "firmjobs", about, "Building jobs", "Bid for work and see what is going up");
             Row(page, "firmgoods", about, "Materials", firm.Materials.Count == 0 ? "It needs none that are followed" : Words.Count(firm.Materials.Count, "material") + " and what they cost");
             Row(page, "firmsites", about, "Places of work", Places(quote) + (firm.Opening.Count > 0 ? ", " + firm.Opening.Count + " more on the way" : ""));
-            Row(page, "firmmoney", about, "Money, loans and tax", "Put in, take out, borrow");
+            Row(page, "firmmoney", about, quote.Holder.Length > 0 ? "Money and loans" : "Money, loans and tax", "Put in, take out, borrow");
             Row(page, "gopublic", about, "Go public", "Sell shares of it on the stock market");
             Row(page, "firmsell", about, "Sell, rename or close", "About " + Words.Money(quote.Worth));
+            _groups.AddOwning(page, firm);
             AddReports(page, firm);
             page.Text("note", Words.Disclaimer);
         }
@@ -215,7 +224,12 @@ namespace Tycoon.Screens
                 page.Text("talks", "The owner turned down your last offer and will talk again on " + firm.TalksFrom.Words + ".", Tone.Normal);
                 return;
             }
-            if (IsNew("firm:" + quote.Number)) _amount = Words.Typed(quote.Asking);
+            if (IsNew("firm:" + quote.Number))
+            {
+                _amount = Words.Typed(quote.Asking);
+                _payer = 0;
+            }
+            FirmQuote? payer = await GroupScreens.AddPayersAsync(page, _kit, "Who buys it", _payer, chosen => _payer = chosen, other => other.WhyNoFirms.Length == 0, other => other.WhyNoFirms);
             page.Add("amount", new FieldItem { Label = "Amount in dollars", Value = _amount, Hint = "0", Numeric = true, MostLetters = 14, Typed = text => _amount = text, Refreshes = true });
             var chips = page.Add("amounts", new ChipsItem());
             foreach ((string label, int percent) in new[] { ("Asking price", 100), ("5% less", 95), ("10% less", 90), ("15% less", 85) })
@@ -227,9 +241,9 @@ namespace Tycoon.Screens
             }
             bool good = Words.TryMoney(_amount, out Money amount);
             Money cash = (await _kit.Game.GetPlayerAsync()).Cash;
-            page.Text("fee", "A lawyer and the paperwork cost 2% on top" + (good && amount <= quote.Asking ? ": " + Words.Money(amount + FirmEngine.FeeOn(amount)) + " in all" : "") + ". You have " + Words.Money(cash) + " in the bank. If you offer too little, the owner stops talking for a few days.");
+            page.Text("fee", "A lawyer and the paperwork cost 2% on top" + (good && amount <= quote.Asking ? ": " + Words.Money(amount + FirmEngine.FeeOn(amount)) + " in all" : "") + (payer == null ? ". You have " + Words.Money(cash) + " in the bank" : "") + ". If you offer too little, the owner stops talking for a few days.");
             page.Footer.Add(new PageButton("Make the offer", "Make the offer for " + quote.Name, async () =>
-                good ? await _kit.AskAsync("buy_firm", async () => (await _kit.SubmitAsync(new BuyFirm(quote.Number, amount))).Message) : Words.BadMoney, ButtonStyle.Main));
+                good ? await _kit.AskAsync("buy_firm", async () => (await _kit.SubmitAsync(new BuyFirm(quote.Number, amount, _payer))).Message) : Words.BadMoney, ButtonStyle.Main));
         }
 
         private void AddMaterialRow(Page page, MaterialView material) =>
@@ -263,7 +277,7 @@ namespace Tycoon.Screens
                 Less = PageButton.Do("Less", "Less material in store", () => { _plan.StockDays = Math.Max(5, _plan.StockDays - 1); return ""; }),
                 More = PageButton.Do("More", "More material in store", () => { _plan.StockDays = Math.Min(180, _plan.StockDays + 1); return ""; }),
             });
-            Step(page, "payout", "Paid out to you", "Share of each quarter's profit. The rest stays in the business.", _plan.Payout, 0, 100, value => _plan.Payout = value);
+            Step(page, "payout", firm.Quote.Holder.Length > 0 ? "Paid out to " + firm.Quote.Holder : "Paid out to you", "Share of each quarter's profit. The rest stays in the business.", _plan.Payout, 0, 100, value => _plan.Payout = value);
             if (firm.Reports.Count > 0)
             {
                 FirmReport q = firm.Reports[0];
@@ -301,7 +315,7 @@ namespace Tycoon.Screens
             Line("Staff", now.Staff, idea.Staff);
             Line("Marketing", now.Marketing, idea.Marketing);
             Line("Improving the product", now.Research, idea.Research);
-            Line("Paid out to you", now.Payout, idea.Payout);
+            Line(firm.Quote.Holder.Length > 0 ? "Paid out to " + firm.Quote.Holder : "Paid out to you", now.Payout, idea.Payout);
             if (firm.IdeaSite) lines.Add("One more " + firm.Quote.Site + " for " + Words.Money(firm.SiteCost));
             var card = page.Add("idea", new CardItem { Kind = CardKind.Step, Title = (firm.Manager.Length == 0 ? "Your staff ask" : firm.Manager + " asks") + " for your yes", Detail = string.Join("\n", lines) });
             card.Actions.Add(_kit.Act("Yes", "Say yes to the new plan", new AnswerFirmIdea(number, true), ButtonStyle.Main));
@@ -354,18 +368,20 @@ namespace Tycoon.Screens
             FirmView? firm = await FindAsync(page, number);
             if (firm == null) return;
             int id = firm.Quote.Number;
-            page.Subtitle = "Money, loans and tax";
+            string holder = firm.Quote.Holder;
+            page.Subtitle = holder.Length > 0 ? "Money and loans" : "Money, loans and tax";
             page.Add("cash", new HeroItem { Label = "In its bank account", Value = Words.Money(firm.Cash), Note = firm.DailyCosts <= Money.Zero ? "" : "It spends about " + Words.Money(firm.DailyCosts * Fix.FromInt(30)) + " a month" });
             if (IsNew("firmmoney:" + number)) _amount = "1000";
             page.Add("amount", new FieldItem { Label = "Amount in dollars", Value = _amount, Hint = "0", Numeric = true, MostLetters = 14, Typed = text => _amount = text });
             page.Actions("move", Typed("Put in", "Put this amount into the business", amount => new MoveFirmMoney(id, amount, true), ButtonStyle.Main), Typed("Take out", "Take this amount out of the business", amount => new MoveFirmMoney(id, amount, false)));
-            page.Text("free", firm.FreeOfTax > Money.Zero ? "You can take out " + Words.Money(firm.FreeOfTax) + " without tax, because you put it in or have already paid tax on it. The rest counts as a dividend." : "What you take out counts as a dividend, and you pay tax on it.");
+            if (firm.MostOut < firm.Cash) page.Text("most-out", firm.MostOut > Money.Zero ? "At most " + Words.Money(firm.MostOut) + " can be taken out now, so that its debts stay covered." : "Nothing can be taken out now, because its debts come first.");
+            page.Text("free", holder.Length > 0 ? "The money comes from " + holder + " and goes back there. Moving it is not taxed." : firm.FreeOfTax > Money.Zero ? "You can take out " + Words.Money(firm.FreeOfTax) + " without tax, because you put it in or have already paid tax on it. The rest counts as a dividend." : "What you take out counts as a dividend, and you pay tax on it.");
 
             page.Heading("Loan", _kit.Term("business_loan"));
             bool first = firm.Emergency == Money.Zero;
             if (firm.Debt > Money.Zero)
             {
-                page.Add("loan", new FiguresItem().Add("Still owed", Words.Money(firm.Debt)).Add("Interest", Words.Percent(firm.DebtRate) + " a year", _kit.Term("interest_rate")).Add("Paid back each month", Words.Money(firm.Payment)).Add("Your guarantee", firm.Guaranteed ? "Yes" : "No", _kit.Term("guarantee")));
+                page.Add("loan", new FiguresItem().Add("Still owed", Words.Money(firm.Debt)).Add("Interest", Words.Percent(firm.DebtRate) + " a year", _kit.Term("interest_rate")).Add("Paid back each month", Words.Money(firm.Payment)).Add(firm.Quote.Parent != 0 ? "Guarantee by its owner" : "Your guarantee", firm.Guaranteed ? "Yes" : "No", _kit.Term("guarantee")));
                 if (first) page.Actions("repay", Typed("Pay back", "Pay back this amount of the loan", amount => new RepayFirmLoan(id, amount)));
             }
             if (firm.Emergency > Money.Zero)
@@ -375,20 +391,25 @@ namespace Tycoon.Screens
                 page.Text("reserve-means", "Until this is repaid you cannot take money out. It is paid back before any other loan.");
             }
             page.Text("most", firm.GuaranteedLoan.Most <= Money.Zero ? "No lender would give it more right now. They look at its profit, its property and its unpaid bills."
-                : "Lenders would give it up to " + Words.Money(firm.Loan.Most) + " at " + Words.Percent(firm.Loan.Rate) + " a year" + (firm.CanGuarantee ? ", or up to " + Words.Money(firm.GuaranteedLoan.Most) + " at " + Words.Percent(firm.GuaranteedLoan.Rate) + " if you guarantee it" : "") + ". It is paid back over seven years.", Tone.Normal);
+                : "Lenders would give it up to " + Words.Money(firm.Loan.Most) + " at " + Words.Percent(firm.Loan.Rate) + " a year" + (firm.CanGuarantee ? ", or up to " + Words.Money(firm.GuaranteedLoan.Most) + " at " + Words.Percent(firm.GuaranteedLoan.Rate) + " if " + (firm.Quote.Parent != 0 ? holder + " guarantees" : "you guarantee") + " it" : "") + ". It is paid back over seven years.", Tone.Normal);
             if (firm.GuaranteedLoan.Most > Money.Zero)
             {
                 ButtonsItem borrow = page.Actions("borrow", Typed("Borrow", "Borrow this amount for the business", amount => new BorrowForFirm(id, amount, false)));
                 if (firm.CanGuarantee)
                 {
-                    borrow.All.Add(new PageButton("Borrow with my guarantee", "Borrow this amount and guarantee it yourself", () => Words.TryMoney(_amount, out Money amount)
-                        ? _kit.AskAsync("guarantee", async () => (await _kit.SubmitAsync(new BorrowForFirm(id, amount, true))).Message) : Task.FromResult(Words.BadMoney)));
+                    borrow.All.Add(new PageButton(firm.Quote.Parent != 0 ? "Borrow with its owner's guarantee" : "Borrow with my guarantee", firm.Quote.Parent != 0 ? "Borrow this amount, guaranteed by " + holder : "Borrow this amount and guarantee it yourself", () => Words.TryMoney(_amount, out Money amount)
+                        ? _kit.AskAsync(firm.Quote.Parent != 0 ? "guarantee_group" : "guarantee", async () => (await _kit.SubmitAsync(new BorrowForFirm(id, amount, true))).Message) : Task.FromResult(Words.BadMoney)));
                 }
             }
 
             page.Add("reserve", new RowItem { Title = "Ask the Central Bank", Detail = "A last resort when no lender helps", Tap = _kit.Sheet("Ask", "Ask the Central Bank for a loan", "askreserve:firm:" + number) });
 
             page.Heading("Tax on its profit", _kit.Term("business_tax"));
+            if (holder.Length > 0)
+            {
+                page.Text("tax-means", "It pays tax on its profit itself. " + (firm.Quote.Parent != 0 ? "What it pays out to " + holder + " is not taxed again on the way." : "What it pays out goes to the trust."));
+                return;
+            }
             var tax = page.Add("tax", new ChipsItem());
             foreach ((string label, bool passes) in new[] { ("The business pays", false), ("I pay", true) })
             {
@@ -489,7 +510,10 @@ namespace Tycoon.Screens
             int id = firm.Quote.Number;
             string here = "firmsell:" + number;
             page.Subtitle = "Sell, rename or close";
-            page.Add("worth", new HeroItem { Label = "What it could sell for", Value = Words.Money(firm.Quote.Worth), Note = "You paid " + Words.Money(firm.Basis) + " so far" });
+            page.Add("worth", new HeroItem { Label = "What it could sell for", Value = Words.Money(firm.Quote.Worth), Note = (firm.Quote.Holder.Length > 0 ? "It cost " + firm.Quote.Holder + " " : "You paid ") + Words.Money(firm.Basis) + " so far" });
+            if (firm.GroupHasShares) page.Text("has-shares", "It owns shares, funds or bonds, or a business of its own does. Sell those first. Then it can be sold or closed.", Tone.Warning);
+            if (firm.Owned.Count > 0) page.Text("has-firms", "The businesses it owns go with it. To keep one, take it out first.", Tone.Warning);
+            if (firm.Quote.Holder.Length > 0) page.Text("goes-to", "The money goes to " + firm.Quote.Holder + ".");
             if (IsNew(here))
             {
                 _amount = Words.Typed(firm.Quote.Asking > Money.Zero ? firm.Quote.Asking : Money.FromUnits(firm.Quote.Worth.Cents / 100));
@@ -510,7 +534,7 @@ namespace Tycoon.Screens
             page.Actions("rename", new PageButton("Rename", "Give it this name", async () => (await _kit.SubmitAsync(new RenameFirm(id, _name))).Message));
 
             page.Heading("Close it for good");
-            page.Text("close-means", "Everything is sold for part of its worth, debts are paid first, and you get the rest. Selling is nearly always better.");
+            page.Text("close-means", "Everything is sold for part of its worth, debts are paid first, and " + (firm.Quote.Holder.Length > 0 ? firm.Quote.Holder + " gets" : "you get") + " the rest. Selling is nearly always better.");
             page.Actions("close", Ending("close_firm", "Close the business", "Close the business for good", new CloseFirm(id), here, ButtonStyle.Quiet));
         }
 
@@ -550,11 +574,21 @@ namespace Tycoon.Screens
             var costs = page.Add("costs", new FiguresItem().Add("Materials", Words.Money(q.Goods)).Add("Other wares and parts", Words.Money(q.OtherMaterials)).Add("Wages", Words.Money(q.Wages)).Add("Manager", Words.Money(q.Manager)).Add("Rent and energy", Words.Money(q.Rent))
                 .Add("Marketing", Words.Money(q.Marketing)).Add("Improving the product", Words.Money(q.Research)).Add("Wear and tear", Words.Money(q.Wear), _kit.Term("wear")));
             if (q.OneTime != Money.Zero) costs.Add("One-time losses", Words.Money(q.OneTime));
+            if (q.FromInvestments != Money.Zero || q.Dividends != Money.Zero || q.FromOwned != Money.Zero)
+            {
+                page.Heading("From what it owns");
+                page.Add("from", new FiguresItem().Add("Dividends and interest", Words.Money(q.Dividends)).Add(q.Gains < Money.Zero ? "Lost on what it sold" : "Gained on what it sold", Words.Money(Words.Size(q.Gains)), null, Words.ToneOf(q.Gains)).Add("Paid by its businesses", Words.Money(q.FromOwned)));
+            }
             page.Heading("Cash");
-            page.Add("cash", new FiguresItem().Add("Put into the store", Words.Money(q.AddedStock)).Add("Spent on sites and machines", Words.Money(q.Invested)).Add("Borrowed, less paid back", Words.Money(q.Borrowed))
-                .Add("Put in by you", Words.Money(q.PaidIn)).Add("Paid out to you", Words.Money(q.PaidOut)).Add("Change in cash", Words.Money(Words.Size(q.CashChange)), null, Words.ToneOf(q.CashChange)));
+            string who = firm.Quote.Holder.Length > 0 || !firm.Quote.Mine ? "its owner" : "you";
+            var flows = page.Add("cash", new FiguresItem().Add("Put into the store", Words.Money(q.AddedStock)).Add("Spent on sites and machines", Words.Money(q.Invested)).Add("Borrowed, less paid back", Words.Money(q.Borrowed))
+                .Add("Put in by " + who, Words.Money(q.PaidIn)).Add("Paid out to " + who, Words.Money(q.PaidOut)));
+            if (q.AddedInvestments != Money.Zero) flows.Add(q.AddedInvestments < Money.Zero ? "Back from investments" : "Put into investments", Words.Money(Words.Size(q.AddedInvestments)));
+            flows.Add("Change in cash", Words.Money(Words.Size(q.CashChange)), null, Words.ToneOf(q.CashChange));
             page.Heading("What it has and owes");
-            page.Add("balance", new FiguresItem().Add("Cash", Words.Money(q.Cash)).Add("Materials", Words.Money(q.Stock)).Add("Sites and machines", Words.Money(q.Property)).Add("Loan", Words.Money(q.Debt)).Add("Unpaid bills", Words.Money(q.Bills)).Add("Left for the owner", Words.Money(q.Equity)));
+            var balance = page.Add("balance", new FiguresItem().Add("Cash", Words.Money(q.Cash)).Add("Materials", Words.Money(q.Stock)).Add("Sites and machines", Words.Money(q.Property)));
+            if (q.Investments != Money.Zero) balance.Add("Shares and businesses, at cost", Words.Money(q.Investments));
+            balance.Add("Loan", Words.Money(q.Debt)).Add("Unpaid bills", Words.Money(q.Bills)).Add("Left for the owner", Words.Money(q.Equity));
         }
     }
 }

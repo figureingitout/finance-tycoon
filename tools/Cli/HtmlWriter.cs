@@ -68,7 +68,7 @@ namespace Tycoon.Cli
                 Set("font-weight", N(view.Weight));
                 Set("color", SvgWriter.Color(hint ? Ink.QuietText : view.Ink, choice));
                 Set("text-align", view.Align == Place.Center ? "center" : view.Align == Place.End ? "right" : "left");
-                if (view.Kind == ViewKind.Field) Set("justify-content", "center");
+                if (view.Kind == ViewKind.Field) Set("justify-content", view.Field!.Long ? "flex-start" : "center");
                 if (view.OneLine) Set("white-space", "nowrap");
             }
             html.Append("<div class=\"v").Append(view.Kind == ViewKind.Text ? " t" : "").Append(view.Tap != null ? " b" : "").Append(view.Scrolls ? " s" : "").Append("\" style=\"").Append(css).Append("\">").Append(words);

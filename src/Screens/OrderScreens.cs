@@ -22,26 +22,33 @@ namespace Tycoon.Screens
         private TradeReason _reason;
         private bool _lasting;
 
+        /// <summary>The business that pays, or 0 for the player.</summary>
+        private int _firm;
+
         public OrderScreens(ScreenKit kit) { _kit = kit; }
 
         public void Reset() => _about = "";
 
-        /// <param name="about">Something on the exchange and a side, such as "peach:buy".</param>
+        /// <param name="about">Something on the exchange and a side, such as "peach:buy". A third part is the number of the business it starts with.</param>
         public async Task AddAsync(Page page, string about)
         {
             string[] parts = about.Split(':');
             var side = (TradeSide)Enum.Parse(typeof(TradeSide), parts[1], true);
-            CompanyView company = (await _kit.Game.GetCompanyAsync(parts[0]))!;
-            PortfolioView mine = await _kit.Game.GetPortfolioAsync();
+            if (_about != about) Clear(about, parts.Length > 2 ? int.Parse(parts[2], CultureInfo.InvariantCulture) : 0);
+            if (_firm != 0 && await _kit.Game.GetFirmAsync(_firm) == null) _firm = 0;
+            CompanyView company = (await _kit.Game.GetCompanyAsync(parts[0], _firm))!;
+            PortfolioView mine = await _kit.Game.GetPortfolioAsync(_firm);
             QuoteView quote = company.Quote;
             page.Title = Words.SideName(side) + " " + quote.Name;
             page.Subtitle = "Last price " + Words.Price(quote.Price);
+            bool buys = side == TradeSide.Buy;
+            FirmQuote? payer = quote.IsContract || !(buys || side == TradeSide.Sell) ? null : await GroupScreens.AddPayersAsync(page, _kit, buys ? "Who buys" : "Whose to sell", _firm, firm => { _firm = firm; _shares = ""; },
+                firm => buys ? firm.WhyNoShares.Length == 0 : company.HeldByFirms.Exists(item => item.Firm == firm.Number), firm => buys ? firm.WhyNoShares : "");
             if (!mine.HasAccount)
             {
                 await AddAccountAsync(page, _kit, true);
                 return;
             }
-            if (_about != about) Clear(about);
 
             long most = Most(company, side);
             page.Add("shares", new FieldItem { Label = "How many " + Words.UnitName(quote.Kind) + "s", Value = _shares, Hint = "0", Numeric = true, MostLetters = 15, Typed = text => _shares = text, Refreshes = true });
@@ -70,9 +77,16 @@ namespace Tycoon.Screens
             bool spends = side == TradeSide.Buy || side == TradeSide.Cover;
             page.Add("cost", new FiguresItem()
                 .Add(quote.IsContract ? "Full value" : spends ? "Costs about" : "Brings in about", counted ? Words.Money(value) : "-", quote.IsContract ? _kit.Term("full_value") : null)
-                .Add(side == TradeSide.Buy || side == TradeSide.Short ? "Buying power" : side == TradeSide.Cover ? "You are short" : "You own",
+                .Add(side == TradeSide.Buy || side == TradeSide.Short ? payer == null ? "Buying power" : "It can spend" : side == TradeSide.Cover ? "You are short" : payer == null ? "You own" : "It owns",
                     side == TradeSide.Buy || side == TradeSide.Short ? Words.Money(company.BuyingPower) : Words.Number(Math.Abs(quote.Held)),
-                    side == TradeSide.Buy || side == TradeSide.Short ? _kit.Term("buying_power") : null));
+                    (side == TradeSide.Buy || side == TradeSide.Short) && payer == null ? _kit.Term("buying_power") : null));
+            if (payer == null && (buys || side == TradeSide.Short))
+            {
+                // A market order sets 3% extra aside, and a future or currency only needs its deposit.
+                Money needed = _type == TradeType.Market ? value * Fix.Ratio(103, 100) + Money.FromUnits(counted ? 1 : 0) : value;
+                if (company.Contract != null) needed = needed * company.Contract.ToOpenPart;
+                GroupScreens.AddTopUp(page, _kit, needed, company.BuyingPower, mine.BankCash);
+            }
             if (company.Contract != null && (side == TradeSide.Buy || side == TradeSide.Short))
             {
                 page.Add("deposit", new FiguresItem().Add("Deposit needed", counted ? Words.Money(value * company.Contract.ToOpenPart) : "-", _kit.Term("deposit")).Add("One contract", Words.Money(company.Contract.ToOpen) + " down", _kit.Term("deposit")));
@@ -83,8 +97,16 @@ namespace Tycoon.Screens
                 page.Text("borrow", Words.Units(company.SharesToBorrow, quote.Kind) + " can be borrowed, for " + Words.Percent(company.BorrowFee) + " a year. Losses have no limit if the price climbs.", Tone.Warning);
             if (mine.Margin && quote.Multiple != 1 && side == TradeSide.Buy)
                 page.Text("own-money", Words.Percent(company.OwnMoney, "0") + " of the price must be your own money, because this fund swings so far.");
-            if (!(await _kit.Game.GetClockAsync()).StockMarketOpen) page.Text("closed", "The market is closed. Your order trades when it opens at 9:00 on the next weekday.");
+            if (!(await _kit.Game.GetClockAsync()).StockMarketOpen) page.Text("closed", "The market is closed. Your order trades when it opens at 9 AM on the next weekday.");
 
+            if (payer == null) AddReasons(page, side, quote);
+            page.Text("disclaimer", Words.Disclaimer);
+            page.Footer.Add(new PageButton(Words.SideName(side) + (counted ? " " + Words.Units(shares, quote.Kind) : ""), Words.SideName(side) + (counted ? " " + Words.Units(shares, quote.Kind) : "") + " of " + quote.Name,
+                () => SendAsync(quote, side, mine), ButtonStyle.Main));
+        }
+
+        private void AddReasons(Page page, TradeSide side, QuoteView quote)
+        {
             page.Heading("Why? Only if you like");
             var reasons = page.Add("reasons", new ChipsItem());
             foreach (TradeReason reason in Words.ReasonsFor(side, quote.Kind))
@@ -95,13 +117,11 @@ namespace Tycoon.Screens
                 reasons.Choices.Add(chip);
             }
             page.Add("note", new FieldItem { Hint = "A note to yourself", Value = _note, MostLetters = 300, Typed = text => _note = text });
-            page.Text("disclaimer", Words.Disclaimer);
-            page.Footer.Add(new PageButton(Words.SideName(side) + (counted ? " " + Words.Units(shares, quote.Kind) : ""), Words.SideName(side) + (counted ? " " + Words.Units(shares, quote.Kind) : "") + " of " + quote.Name,
-                () => SendAsync(quote, side, mine), ButtonStyle.Main));
         }
 
-        private void Clear(string about)
+        private void Clear(string about, int firm)
         {
+            _firm = firm;
             _about = about;
             _shares = "";
             _price = "";
@@ -172,7 +192,7 @@ namespace Tycoon.Screens
             if (!TryShares(out long shares)) return "Enter a whole number above zero.";
             long price = 0;
             if (_type != TradeType.Market && !TryPrice(out price)) return "Enter a price such as 12.50.";
-            var order = new PlaceOrder(quote.Id, side, _type, shares, price, _lasting);
+            var order = new PlaceOrder(quote.Id, side, _type, shares, price, _lasting, _firm);
             if (quote.IsContract && (side == TradeSide.Buy || side == TradeSide.Short)) return await _kit.AskAsync("contract", () => PlaceAsync(order));
             if (side == TradeSide.Short) return await _kit.AskAsync("short", () => PlaceAsync(order));
             if (side != TradeSide.Buy) return await PlaceAsync(order);
@@ -192,7 +212,7 @@ namespace Tycoon.Screens
         {
             CommandResult result = await _kit.SubmitAsync(order);
             if (!result.Accepted) return result.Message;
-            if (_reason != TradeReason.None || _note.Trim().Length > 0) await _kit.Game.NoteNewestOrderAsync(_reason, _note.Trim());
+            if (order.Firm == 0 && (_reason != TradeReason.None || _note.Trim().Length > 0)) await _kit.Game.NoteNewestOrderAsync(_reason, _note.Trim());
             Reset();
             _kit.Nav.CloseAllSheets();
             return result.Message;

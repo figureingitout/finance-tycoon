@@ -275,11 +275,28 @@ public class SaveTests
             if (file.Contains("format-11")) Assert.True(world.PlayerBroker!.Contracts.Count >= 3 && world.PlayerBroker.Contracts.Exists(item => item.Interest != Money.Zero));
             if (file.Contains("format-12")) Assert.Contains(world.Companies.Companies, company => company.Story is { IsOver: false } story && story.Lines.Count > 1);
             if (file.Contains("format-13")) Assert.True(world.Firms.Firms.Any(firm => firm.HasIdea) && world.Goal.IsDone && world.Rules.HoldDays == 20 && (await game.GetAchievementsAsync()).Count(item => item.IsEarned) >= 10);
-            else if (!file.Contains("format-14")) Assert.False((await game.GetGoalAsync()).IsDone);
-            Assert.Equal(file.Contains("format-14"), world.Rules.Aging);
+            else if (!file.Contains("format-14") && !file.Contains("format-15")) Assert.False((await game.GetGoalAsync()).IsDone);
+            Assert.Equal(file.Contains("format-14") || file.Contains("format-15"), world.Rules.Aging);
             Family family = world.FamilyOf(world.Player);
-            if (file.Contains("format-14")) Assert.True(family.Partner?.Tie == FamilyTie.Married && family.Children().Count > 0 && family.IsExpecting && family.Trusts.Any(trust => world.TrustWorth(trust) > Money.Zero));
+            if (!file.Contains("format-15"))
+            {
+                // Games from before this was kept ask for it. A marriage stays as it is, whatever the answer.
+                Relative? partner = family.Partner;
+                Assert.Equal(Gender.Unknown, family.Gender);
+                if (partner != null) Assert.NotEqual(Gender.Unknown, partner.Gender);
+                Assert.True((await game.SubmitAsync(new SayGender(0, partner?.Gender ?? Gender.Woman))).Accepted);
+                Assert.Same(partner, family.Partner);
+                if (partner == null) Assert.True(family.Candidates.Count == 3 && family.Candidates.TrueForAll(item => item.Gender == Gender.Man));
+            }
+            else Assert.NotEqual(Gender.Unknown, family.Gender);
+            if (world.Rules.Aging) Assert.True(family.Partner?.Tie == FamilyTie.Married && family.Children().Count > 0 && family.IsExpecting && family.Trusts.Any(trust => world.TrustWorth(trust) > Money.Zero));
             else Assert.True(family.Partner == null && family.Relatives.Count == 0 && family.Trusts.Count == 0);
+            if (file.Contains("format-15"))
+            {
+                List<Firm> mine = world.Firms.OwnersFirms(world.Player);
+                Assert.True(mine.Exists(world.Firms.HasShares) && mine.Exists(firm => firm.Parent != 0) && mine.Exists(firm => firm.Trust >= 0));
+            }
+            else Assert.DoesNotContain(world.Firms.Firms, firm => firm.Parent != 0 || firm.Trust >= 0 || world.Firms.HasShares(firm));
             Assert.Equal(50, world.RichList().Count);
             Assert.Equal(44, world.Contracts.Contracts.Count);
             Assert.True(world.Banks.Banks.Count >= 15);

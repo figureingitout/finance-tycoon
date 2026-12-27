@@ -19,6 +19,27 @@ namespace Tycoon.Sim.World
         public override void Sync(StateSync s) => Number = s.Value("number", Number);
     }
 
+    /// <summary>Says if the player, or a child, is a man or a woman, in a game saved before that was known.</summary>
+    public sealed class SayGender : FamilyCommand
+    {
+        /// <param name="number">The child, or 0 for the player.</param>
+        public SayGender(int number, Gender gender)
+        {
+            Number = number;
+            Gender = gender;
+        }
+
+        public int Number { get; private set; }
+        public Gender Gender { get; private set; }
+        public override string Kind => "say_gender";
+
+        public override void Sync(StateSync s)
+        {
+            Number = s.Value("number", Number);
+            Gender = (Gender)s.Value("gender", (int)Gender);
+        }
+    }
+
     /// <summary>Spends time with the family. Once a week.</summary>
     public sealed class GoOut : FamilyCommand
     {
@@ -48,21 +69,25 @@ namespace Tycoon.Sim.World
     /// <summary>A baby, or adoption.</summary>
     public sealed class PlanChild : FamilyCommand
     {
-        public PlanChild(bool adopt, string name)
+        /// <param name="girlName">Left out if the first name is meant for either.</param>
+        public PlanChild(bool adopt, string boyName, string? girlName = null)
         {
             Adopt = adopt;
-            Name = name;
+            BoyName = boyName;
+            GirlName = girlName ?? boyName;
         }
 
         public bool Adopt { get; private set; }
-        public string Name { get; private set; }
+        public string BoyName { get; private set; }
+        public string GirlName { get; private set; }
         public override bool MovesMoney => true;
         public override string Kind => "plan_child";
 
         public override void Sync(StateSync s)
         {
             Adopt = s.Value("adopt", Adopt);
-            Name = s.Value("name", Name);
+            BoyName = s.Value("boy_name", BoyName);
+            GirlName = s.Value("girl_name", GirlName);
         }
     }
 

@@ -291,7 +291,8 @@ public class FirmTests
         Assert.Equal(price - firm.Bought, Year.ShortGains);
         Assert.Null(FirmReader.One(_world, firm.Number));
 
-        Firm second = Buy();
+        Firm second = Firms.Firms.First(f => f.IsForSale && f.Asking < Money.FromUnits(500_000));
+        Ok(new BuyFirm(second.Number, second.Asking));
         Ok(new OfferFirm(second.Number, Money.FromUnits(1_000)));
         Assert.Contains(Run(60), text => text.StartsWith("You sold", StringComparison.Ordinal));
         Assert.Equal(0, Firms.OwnedBy(_world.Player));

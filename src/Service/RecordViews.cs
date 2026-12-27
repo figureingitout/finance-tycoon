@@ -29,6 +29,12 @@ namespace Tycoon.Service
         /// <summary>Money that came in or went out, or zero.</summary>
         public Money Amount;
 
+        /// <summary>The launch it is about, while the company takes orders for its first shares. Not kept in saves.</summary>
+        public int Launch;
+
+        /// <summary>The ID of the company if its launch is over and it is listed now. Not kept in saves.</summary>
+        public string Listed = "";
+
         internal static NewsItem Sync(StateSync s, NewsItem item)
         {
             item ??= new NewsItem();

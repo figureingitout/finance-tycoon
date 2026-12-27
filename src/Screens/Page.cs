@@ -186,9 +186,11 @@ namespace Tycoon.Screens
     /// <summary>A few choices of which one is on.</summary>
     public sealed class ChipsItem : PageItem
     {
+        /// <summary>A few words above the choices, or empty.</summary>
+        public string Title = "";
         public List<PageButton> Choices = new List<PageButton>();
         public override IEnumerable<PageButton> Buttons => Choices;
-        public override string Words => string.Join("\n", Choices.ConvertAll(choice => choice.Label));
+        public override string Words => Join(Title, string.Join("\n", Choices.ConvertAll(choice => choice.Label)));
     }
 
     public sealed class ButtonsItem : PageItem
@@ -206,6 +208,9 @@ namespace Tycoon.Screens
         public string Hint = "";
         public bool Numeric;
         public int MostLetters = 20;
+
+        /// <summary>True for a box with room for several lines.</summary>
+        public bool Long;
 
         /// <summary>Called with each change.</summary>
         public Action<string> Typed = _ => { };

@@ -46,7 +46,7 @@ namespace Tycoon.Sim.World
             _familyRng = Rng.ForStream(Seed, "family");
             foreach (Person person in _life.People)
             {
-                var family = new Family { Actor = person.Actor, LastName = LastNameIn(_actors.NameOf(person.Actor)) };
+                var family = new Family { Actor = person.Actor, LastName = LastNameIn(_actors.NameOf(person.Actor)), Gender = Rules.Gender };
                 _families.Add(family);
                 MeetPeople(family, person);
             }
@@ -252,13 +252,14 @@ namespace Tycoon.Sim.World
             if (item.PartnerName.Length == 0)
             {
                 if (!_familyRng!.Chance(MarriesPerYear)) return;
-                item.PartnerName = FreeName(family);
+                if (item.Gender == Gender.Unknown) item.Gender = AnyGender();
+                item.PartnerName = FreeName(family, FamilySettings.Other(item.Gender));
                 if (item.Tie == FamilyTie.Child) TellFamily(family.Actor, NoticeKind.Info, item.Name + " married " + item.PartnerName + ".");
                 return;
             }
             if (!_familyRng!.Chance(ChildPerYear) || family.Relatives.FindAll(other => other.Parent == item.Number).Count >= MostGrandchildrenEach) return;
             if (family.Relatives.FindAll(other => !other.IsGone).Count >= Family.MostRelatives) return;
-            Relative child = NewChild(family, FreeName(family), Today);
+            Relative child = NewChild(family, "", AnyGender(), Today);
             child.Tie = FamilyTie.Grandchild;
             child.Parent = item.Number;
             TellFamily(family.Actor, NoticeKind.Info, item.Name + " and " + item.PartnerName + " have a baby: " + child.Name + ".");
@@ -427,10 +428,12 @@ namespace Tycoon.Sim.World
 
         // ---- New people ------------------------------------------------------------------------------------
 
+        private Gender AnyGender() => _familyRng!.NextBelow(2) == 0 ? Gender.Man : Gender.Woman;
+
         /// <summary>A name nobody in the family has now.</summary>
-        private string FreeName(Family family)
+        private string FreeName(Family family, Gender gender)
         {
-            List<string> names = FamilyRules.FirstNames;
+            List<string> names = FamilyRules.NamesOf(gender);
             int from = (int)_familyRng!.NextBelow(names.Count), best = from, fewest = int.MaxValue;
             for (int i = 0; i < names.Count; i++)
             {
@@ -448,11 +451,18 @@ namespace Tycoon.Sim.World
         private void MeetPeople(Family family, Person person)
         {
             family.Candidates.Clear();
-            for (int i = 0; i < PeopleToMeet; i++) family.Candidates.Add(NewAdult(family, person.AgeOn(Today)));
+            MeetMore(family, person);
+        }
+
+        /// <summary>Men meet women and women meet men. Somebody who has not said which they are meets nobody yet.</summary>
+        private void MeetMore(Family family, Person person)
+        {
+            if (family.Gender == Gender.Unknown) return;
+            while (family.Candidates.Count < PeopleToMeet) family.Candidates.Add(NewAdult(family, person.AgeOn(Today), FamilySettings.Other(family.Gender)));
         }
 
         /// <summary>A grown-up with a past: school, perhaps college, and years of work.</summary>
-        private Relative NewAdult(Family family, int near)
+        private Relative NewAdult(Family family, int near, Gender gender)
         {
             Rng rng = _familyRng!;
             int age = Math.Max(LifeEngine.GrownUp, near - YearsApart + 1 + (int)rng.NextBelow(2 * YearsApart - 1));
@@ -460,7 +470,7 @@ namespace Tycoon.Sim.World
             int years = Math.Max(0, Math.Min(age, WorkUntil) - LifeEngine.GrownUp - (college ? 5 : 0));
             var item = new Relative
             {
-                Number = ++family.LastNumber, Name = FreeName(family), Birthday = Today.AddDays(-(365L * age + age / 4 + 1 + rng.NextBelow(360))), Hours = 3 + (int)rng.NextBelow(5),
+                Number = ++family.LastNumber, Name = FreeName(family, gender), Gender = gender, Birthday = Today.AddDays(-(365L * age + age / 4 + 1 + rng.NextBelow(360))), Hours = 3 + (int)rng.NextBelow(5),
                 Likes = FamilyRules.Likes[(int)rng.NextBelow(FamilyRules.Likes.Count)], Credential = college ? FamilyRules.CollegeCredential : "", MonthsWorked = years * 10,
             };
             SkillSet start = Taught(default, FamilyRules.Schools[0].Teaches, Fix.FromInt(13));
@@ -473,11 +483,12 @@ namespace Tycoon.Sim.World
 
         private Fix Practiced(Fix skill, int years) => LifeEngine.Grow(skill, Fix.FromInt(years) * Fix.Ratio(3 + _familyRng!.NextBelow(16), 10));
 
-        private Relative NewChild(Family family, string name, GameDate birthday)
+        /// <param name="name">Empty for one the game picks.</param>
+        private Relative NewChild(Family family, string name, Gender gender, GameDate birthday)
         {
             var child = new Relative
             {
-                Number = ++family.LastNumber, Name = name, Birthday = birthday, Tie = FamilyTie.Child, Since = Today, Closeness = Fix.FromInt(60),
+                Number = ++family.LastNumber, Name = name.Length > 0 ? name : FreeName(family, gender), Gender = gender, Birthday = birthday, Tie = FamilyTie.Child, Since = Today, Closeness = Fix.FromInt(60),
                 School = FamilyRules.Schools[0].Id, College = OwnLoan.Id,
             };
             family.Relatives.Add(child);
@@ -488,14 +499,15 @@ namespace Tycoon.Sim.World
         {
             family.IsExpecting = false;
             int age = family.ExpectsAdopted ? (int)_familyRng!.NextBelow(9) : 0;
-            string name = family.ExpectedName.Length > 0 && !IsTaken(family, family.ExpectedName) ? family.ExpectedName : FreeName(family);
-            Relative child = NewChild(family, name, family.ExpectsAdopted ? Today.AddDays(-365L * age - age / 4 - _familyRng!.NextBelow(300)) : Today);
+            Gender gender = AnyGender();
+            string name = gender == Gender.Man ? family.ExpectedBoy : family.ExpectedGirl;
+            Relative child = NewChild(family, IsTaken(family, name) ? "" : name, gender, family.ExpectsAdopted ? Today.AddDays(-365L * age - age / 4 - _familyRng!.NextBelow(300)) : Today);
             child.Adopted = family.ExpectsAdopted;
             for (int year = 5; year < age; year++) child.Skills = Taught(child.Skills, FamilyRules.Schools[0].Teaches, Fix.One);
-            family.ExpectedName = "";
+            family.ExpectedBoy = family.ExpectedGirl = "";
             MakeTime(family, person);
             int now = child.AgeOn(Today);
-            TellFamily(person.Actor, NoticeKind.Urgent, child.Adopted ? child.Name + ", " + (now == 0 ? "a few months old" : now == 1 ? "1 year old" : now + " years old") + ", is home. Welcome to the family." : "Your baby is here: " + child.Name + ". Everybody is well.");
+            TellFamily(person.Actor, NoticeKind.Urgent, child.Adopted ? child.Name + ", " + (now == 0 ? "a few months old" : now == 1 ? "1 year old" : now + " years old") + ", is home. Welcome to the family." : "It is a " + (gender == Gender.Man ? "boy" : "girl") + ": " + child.Name + ". Everybody is well.");
         }
 
         private static bool IsTaken(Family family, string name) => family.Relatives.Exists(item => !item.IsGone && item.Name == name && (item.Tie == FamilyTie.Child || item.Tie == FamilyTie.Married || item.Tie == FamilyTie.Dating));
@@ -521,6 +533,7 @@ namespace Tycoon.Sim.World
             switch (command)
             {
                 case AskOut c: code = Ask(family, person, c, out message); break;
+                case SayGender c: code = Say(family, person, c, out message); break;
                 case GoOut c: code = SpendTime(family, person, c, out message); break;
                 case StopDating _: code = Stop(family, person, out message); break;
                 case Marry c: code = Wed(family, person, c, out message); break;
@@ -548,10 +561,32 @@ namespace Tycoon.Sim.World
             Fix.Clamp(Fix.Ratio(45, 100) + person.Skills.Negotiation * Fix.Ratio(2, 1_000) + (person.Reputation - Fix.FromInt(50)) * Fix.Ratio(3, 1_000) + (person.Energy - Fix.FromInt(50)) * Fix.Ratio(2, 1_000)
                 - Fix.Ratio(Math.Abs(candidate.AgeOn(Today) - person.AgeOn(Today)), 100), Fix.Ratio(25, 100), Fix.Ratio(90, 100));
 
+        /// <summary>Only for games saved before this was known. What is there stays: nobody's marriage or dating ends by it.</summary>
+        private CommandCode Say(Family family, Person person, SayGender command, out string message)
+        {
+            if (command.Gender != Gender.Man && command.Gender != Gender.Woman) return Deny("Choose man or woman.", out message, CommandCode.OutOfRange);
+            string noun = command.Gender == Gender.Man ? "man" : "woman";
+            if (command.Number == 0)
+            {
+                if (family.Gender != Gender.Unknown) return Deny("That is known already.", out message);
+                family.Gender = command.Gender;
+                family.Candidates.RemoveAll(item => item.Gender == command.Gender);
+                if (family.Partner == null && !person.IsMinor) MeetMore(family, person);
+                message = "You are a " + noun + ".";
+                return CommandCode.Accepted;
+            }
+            if (!FindChild(family, command.Number, out Relative child, out message)) return CommandCode.NotAvailable;
+            if (child.Gender != Gender.Unknown) return Deny("That is known already.", out message);
+            child.Gender = command.Gender;
+            message = child.Name + " is your " + (command.Gender == Gender.Man ? "son" : "daughter") + ".";
+            return CommandCode.Accepted;
+        }
+
         private CommandCode Ask(Family family, Person person, AskOut command, out string message)
         {
             Relative? found = family.Candidates.Find(item => item.Number == command.Number);
             if (family.Partner is Relative now) return Deny("You are already with " + now.Name + ".", out message);
+            if (family.Gender == Gender.Unknown) return Deny("First say on the Family page if you are a man or a woman.", out message);
             if (found == null) return Deny("You have not met them this month.", out message);
             family.Candidates.Remove(found);
             if (!_familyRng!.Chance(ChanceOfYes(person, found)))
@@ -644,13 +679,15 @@ namespace Tycoon.Sim.World
         {
             message = WhyNoChild(family, person, command.Adopt);
             if (message.Length > 0) return CommandCode.NotAvailable;
-            string name = command.Name.Trim();
-            if (name.Length > 0 && !IsGoodName(family, name, out message)) return CommandCode.OutOfRange;
+            string boy = command.BoyName.Trim(), girl = command.GirlName.Trim();
+            if (boy.Length > 0 && !IsGoodName(family, boy, out message)) return CommandCode.OutOfRange;
+            if (girl.Length > 0 && !IsGoodName(family, girl, out message)) return CommandCode.OutOfRange;
             CommandCode code = CodeOf(_life.BuyForFamily(person, AtToday(command.Adopt ? FamilyRules.AdoptionCost : FamilyRules.BirthCost), out message));
             if (code != CommandCode.Accepted) return code;
             family.IsExpecting = true;
             family.ExpectsAdopted = command.Adopt;
-            family.ExpectedName = name;
+            family.ExpectedBoy = boy;
+            family.ExpectedGirl = girl;
             family.ArrivesOn = Today.AddDays(command.Adopt ? FamilyRules.AdoptionDays : FamilyRules.BirthDays);
             message = command.Adopt ? "The adoption is under way. Your child comes home around " + family.ArrivesOn.Words + "." : "You are expecting a baby around " + family.ArrivesOn.Words + ".";
             return CommandCode.Accepted;

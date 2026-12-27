@@ -88,14 +88,15 @@ namespace Tycoon.Screens
             page.Add("index", new HeroItem
             {
                 Label = "All companies together", Value = Words.Points(market.Index), Change = Words.Move(change) + " today", ChangeTone = Words.ToneOf(change),
-                Note = market.Open ? "Open until 17:00" : "Closed. Opens at 9:00 on weekdays", Tap = _kit.Go("Chart", "Open the large chart", "chart:"),
+                Note = market.Open ? "Open until 5 PM" : "Closed. Opens at 9 AM on weekdays", Tap = _kit.Go("Chart", "Open the large chart", "chart:"),
                 Line = Closes(market.IndexCandles, ChartRange.Year), LineWords = "Line of the index over the past year",
             });
             page.Add("economy", new RowItem { Icon = "economy", Title = "The economy", Detail = "Rates, prices, jobs and growth", Tap = _kit.Go("Open", "Open the economy", "economy") });
 
             await _stories.AddRowAsync(page);
             LaunchesView launches = await _kit.Game.GetLaunchesAsync();
-            page.Add("launches", new RowItem { Icon = "companies", Title = "New on the market", Detail = launches.Open.Count == 0 ? "Companies that will sell their first shares" : Words.Count(launches.Open.Count, "company").Replace("companys", "companies") + (launches.Open.Count == 1 ? " takes" : " take") + " bids now", Tap = _kit.Go("Open", "Open new companies", "launches") });
+            page.Add("launches", new RowItem { Icon = "companies", Title = "New on the market", Detail = launches.Open.Count == 0 ? "Companies that will sell their first shares" : Words.Count(launches.Open.Count, "company").Replace("companys", "companies") + (launches.Open.Count == 1 ? " takes" : " take") + " orders now", Tap = _kit.Go("Open", "Open new companies", "launches") });
+            foreach (LaunchView launch in launches.Open) DealScreens.AddLaunchRow(page, _kit, "launch " + launch.Number, launch);
 
             page.Heading("What to look at");
             var kinds = page.Add("kinds", new ChipsItem());
@@ -296,6 +297,8 @@ namespace Tycoon.Screens
             {
                 if (order.CompanyId == id) PortfolioScreens.AddOrder(page, _kit, order);
             }
+            foreach ((int firm, string name, long shares) in company.HeldByFirms)
+                page.Add("held " + firm, new RowItem { Icon = "companies", Title = name + " owns " + Words.Units(shares, quote.Kind), Detail = "One of your businesses", Value = Words.Money(quote.Cost(quote.Price, shares)), Tap = _kit.Sheet("Sell", "Sell what " + name + " owns", "order:" + id + ":sell:" + firm) });
 
             if (company.Story != null) _stories.Add(page, company.Story);
             if (company.Fund != null) AddFund(page, company, company.Fund);

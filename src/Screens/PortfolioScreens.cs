@@ -227,7 +227,7 @@ namespace Tycoon.Screens
                 .Add("Dividends and interest", Words.Money(mine.Dividends), _kit.Term("dividend"))
                 .Add("Interest and fees", Words.Money(mine.CostsPaid)));
             if (mine.Loan > Money.Zero) figures.Add("Broker loan", Words.Money(mine.Loan) + " at " + Words.Percent(mine.LoanRate), _kit.Term("margin"));
-            if (mine.SetAside > Money.Zero) figures.Add("Set aside for bids", Words.Money(mine.SetAside));
+            if (mine.SetAside > Money.Zero) figures.Add("Set aside for new shares", Words.Money(mine.SetAside));
             if (mine.ShortValue > Money.Zero) figures.Add("To buy back", Words.Money(mine.ShortValue), _kit.Term("short_selling"));
 
             if (mine.ContractValue > Money.Zero) figures.Add("Deposits that must stay", Words.Money(mine.ContractDeposit), _kit.Term("must_keep")).Add("Your own money behind them", Words.Money(mine.Backing), _kit.Term("own_money"));
@@ -333,7 +333,7 @@ namespace Tycoon.Screens
             if (mine.Orders.Count == 0) page.Text("none", "No orders are waiting. Finished trades are in the trade journal.");
         }
 
-        public static void AddOrder(Page page, ScreenKit kit, OrderView order)
+        public static void AddOrder(Page page, ScreenKit kit, OrderView order, int firm = 0)
         {
             var card = page.Add("waiting " + order.Number, new CardItem
             {
@@ -341,7 +341,7 @@ namespace Tycoon.Screens
                 Detail = (order.Type == TradeType.Stop ? "When the price reaches " : "At ") + Words.Price(order.Price) + (order.Type == TradeType.Stop ? "" : " or better")
                     + (order.Filled > 0 ? ". " + Words.Number(order.Filled) + " done" : "") + (order.Lasting ? ". Waits until you cancel it." : ". Ends at the next close."),
             });
-            card.Actions.Add(kit.Act("Cancel order", "Cancel the order for " + order.Company, new CancelOrder(order.Number)));
+            card.Actions.Add(kit.Act("Cancel order", "Cancel the order for " + order.Company, new CancelOrder(order.Number, firm)));
         }
 
         // ---- Moving money -----------------------------------------------------------------------------------

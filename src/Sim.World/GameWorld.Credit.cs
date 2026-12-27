@@ -67,7 +67,7 @@ namespace Tycoon.Sim.World
         {
             foreach (Person person in _life.People)
             {
-                if (!person.Credit.Filing) continue;
+                if (!person.Credit.Filing || GiveUpBusinesses(person)) continue;
                 BrokerAccount? account = _broker?.AccountOf(person.Actor);
                 if (account != null && (account.State == MarginState.Selling || !Broker.IsEmpty(account))) continue;
                 _life.SettleBankruptcy(person, Today, _notices);

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.World;
 
@@ -24,6 +25,7 @@ namespace Tycoon.Service
             Family family = world.FamilyOf(world.Player);
             FamilySettings rules = world.Settings.Family!;
             view.Generation = family.Generation;
+            view.Gender = family.Gender;
             view.Partner = family.Partner == null ? null : One(world, family, family.Partner);
             foreach (Relative item in family.Candidates)
             {
@@ -81,11 +83,14 @@ namespace Tycoon.Service
             view.ExemptionLeft = world.ExemptionLeft(family);
             foreach (Trust trust in family.Trusts)
             {
-                view.Trusts.Add(new TrustView
+                var item = new TrustView
                 {
                     Number = trust.Number, Name = trust.Name, Worth = world.TrustWorth(trust), Given = trust.Given, TakenOut = trust.TakenOut, Promised = trust.Promised, Plan = trust.Plan, PlanName = rules.FindPlan(trust.Plan)!.Name,
                     PaysForChildren = trust.PaysForChildren, IsMine = trust.Generation == family.Generation, MayTake = GameWorld.MayTake(family, trust) && !person.IsMinor,
-                });
+                };
+                item.InBusinesses = item.Worth - world.TrustMoney(trust);
+                if (world.HasFirms) foreach (Firm firm in world.Firms.Firms) if (firm.Trust == trust.Actor.Value) item.Businesses.Add(FirmReader.Quote(world, firm));
+                view.Trusts.Add(item);
             }
             foreach (Ancestor item in family.Ancestors) view.Ancestors.Add(new AncestorView { Name = item.Name, Born = item.Born, Died = item.Died, Age = Person.YearsBetween(item.Born, item.Died), Worth = item.Worth });
             view.IsWaiting = family.IsWaiting;
@@ -103,7 +108,7 @@ namespace Tycoon.Service
             int age = item.AgeOn(world.Today);
             var view = new RelativeView
             {
-                Number = item.Number, Name = item.Name, Age = age, Tie = item.Tie, Since = item.Since, IsGone = item.IsGone, Died = item.Died, Adopted = item.Adopted, Closeness = item.Closeness, Hours = item.Hours, Likes = item.Likes,
+                Number = item.Number, Name = item.Name, Gender = item.Gender, Age = age, Tie = item.Tie, Since = item.Since, IsGone = item.IsGone, Died = item.Died, Adopted = item.Adopted, Closeness = item.Closeness, Hours = item.Hours, Likes = item.Likes,
                 YearlyPay = item.YearlyPay, Pays = item.Tie == FamilyTie.Married && !item.IsGone ? world.PartnerPays(item) : Money.Zero, Finance = item.Skills.Finance, Negotiation = item.Skills.Negotiation, Management = item.Skills.Management,
                 LivingCost = world.LivingCostOf(item), SchoolCost = world.SchoolCostOf(item), School = item.School, College = item.College, StudyMonths = item.StudyMonths, PartnerName = item.PartnerName,
                 Children = family.Relatives.FindAll(other => other.Parent == item.Number && !other.IsGone).Count,

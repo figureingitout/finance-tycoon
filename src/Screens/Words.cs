@@ -96,6 +96,9 @@ namespace Tycoon.Screens
             return days <= 0 ? "Today" : days == 1 ? "Tomorrow" : days < 7 ? "In " + days + " days" : day.Words;
         }
 
+        /// <summary>Such as "9 AM". The game's clock moves in whole hours.</summary>
+        public static string Hour(int hour) => (hour % 12 == 0 ? 12 : hour % 12).ToString(CultureInfo.InvariantCulture) + (hour % 24 < 12 ? " AM" : " PM");
+
         public static string PlayTime(long milliseconds)
         {
             long minutes = milliseconds / 60_000;

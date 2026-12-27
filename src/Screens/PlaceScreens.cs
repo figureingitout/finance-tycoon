@@ -28,7 +28,7 @@ namespace Tycoon.Screens
             await _firms.AddOwnAsync(page);
             await _banks.AddOwnAsync(page);
             page.Add("freight", new RowItem { Icon = "freight", Title = "Freight and storage", Detail = "Routes, loads on the way and goods you keep", Tap = _kit.Go("Open", "Open freight and storage", "freight") });
-            page.Add("launches", new RowItem { Icon = "companies", Title = "New on the market", Detail = "Bid for shares before trading starts", Tap = _kit.Go("Open", "Open new companies", "launches") });
+            page.Add("launches", new RowItem { Icon = "companies", Title = "New on the market", Detail = "Order shares before trading starts", Tap = _kit.Go("Open", "Open new companies", "launches") });
             page.Heading("Your part of listed companies", _kit.Go("Market", "Open the market", "market"));
             bool any = false;
             foreach (PositionView position in mine.Positions)
@@ -86,7 +86,7 @@ namespace Tycoon.Screens
         {
             string place = Routes.For(item.Topic, item.Company);
             if (item.Group == NewsGroup.Economy && item.Topic != NoticeTopic.Goods && item.Topic != NoticeTopic.Freight && item.Topic != NoticeTopic.Bank && item.Topic != NoticeTopic.Abroad && item.Topic != NoticeTopic.Rich) place = "economy";
-            if (item.Group == NewsGroup.Companies && place.Length == 0) place = "launches";
+            if (item.Group == NewsGroup.Companies && place.Length == 0) place = item.Launch > 0 ? "launch:" + item.Launch : item.Listed.Length > 0 ? "company:" + item.Listed : "launches";
             if (item.Company == NewsItem.WholeMarket) place = "chart:";
             page.Add(key, new RowItem
             {

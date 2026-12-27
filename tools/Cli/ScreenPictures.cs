@@ -21,7 +21,7 @@ namespace Tycoon.Cli
     /// <summary>Plays a sensible life for a few years, then writes every screen of the app as a web page.</summary>
     internal static class ScreenPictures
     {
-        public static async Task WriteAsync(EraPack pack, GuideBook guide, string repository, string folder, ulong seed, int years, bool onlyEstate, bool onlyBank, bool onlyBanks, bool onlyContracts, bool onlyGoals, bool onlyFamily)
+        public static async Task WriteAsync(EraPack pack, GuideBook guide, string repository, string folder, ulong seed, int years, bool onlyEstate, bool onlyBank, bool onlyBanks, bool onlyContracts, bool onlyGoals, bool onlyFamily, bool onlyGroups)
         {
             Directory.CreateDirectory(folder);
             string saves = Path.Combine(Path.GetTempPath(), "tycoon-screens-" + Guid.NewGuid().ToString("N"));
@@ -31,7 +31,7 @@ namespace Tycoon.Cli
             {
                 var session = new GameSession(pack, new SaveStore(Path.Combine(saves, "saves")), "pictures", () => 1_798_200_000_000, shared);
                 var settings = new DeviceSettings();
-                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.15.0", SelfTest = () => "", Extra = onlyBank || onlyBanks || onlyGoals ? new OwnerScreens(Path.Combine(saves, "copies")) : null });
+                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.16.0", SelfTest = () => "", Feedback = onlyGroups ? new FeedbackBox(Path.Combine(saves, "notes.json"), new NoMail(), () => 1_798_200_000_000, "0.16.0", "Pictures") : null, Extra = onlyBank || onlyBanks || onlyGoals ? new OwnerScreens(Path.Combine(saves, "copies")) : null });
                 var options = new LayoutOptions { Width = 440, Height = 956, Safe = new Edges(59, 0, 34, 0) };
                 string art = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Art"))).AbsoluteUri;
                 string fonts = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Fonts"))).AbsoluteUri;
@@ -47,7 +47,7 @@ namespace Tycoon.Cli
                 if (onlyGoals) await GoalPictures.ShootStartAsync(app, (name, other) => Shoot(name, other));
                 RunRules rules = RunRules.WealthTarget(Money.FromUnits(1_000_000));
                 (rules.Start, rules.PlayerName) = ("graduate", "Alex Reed");
-                rules.Aging = onlyFamily;
+                rules.Aging = onlyFamily || onlyGroups;
                 session.Start(seed, rules);
                 LocalGameService game = session.Game!;
                 await app.BuildAsync();
@@ -68,6 +68,11 @@ namespace Tycoon.Cli
                 if (onlyFamily)
                 {
                     await FamilyPictures.ShootAsync(app, game, (name, other) => Shoot(name, other));
+                    return;
+                }
+                if (onlyGroups)
+                {
+                    await GroupPictures.ShootAsync(app, game, (name, other) => Shoot(name, other));
                     return;
                 }
                 if (onlyContracts)
@@ -304,9 +309,11 @@ namespace Tycoon.Cli
             GameWorld world = game.World;
             foreach (FirmQuote offer in (await game.GetFirmsAsync()).ForSale.OrderBy(firm => firm.Profit * Fix.FromInt(5) < firm.Asking).ThenBy(firm => firm.Asking))
             {
-                if ((await game.GetFirmAsync(offer.Number))!.Materials.Count < 2) continue;
-                world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, offer.Asking));
+                // The smallest ones only pay while their owner works in them, and this one has a job.
+                if (offer.Asking < Money.FromUnits(100_000) || (await game.GetFirmAsync(offer.Number))!.Materials.Count < 2) continue;
+                world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, offer.Asking + Money.FromUnits(40_000)));
                 if (!(await game.SubmitAsync(new BuyFirm(offer.Number, offer.Asking))).Accepted) continue;
+                await game.SubmitAsync(new MoveFirmMoney(offer.Number, Money.FromUnits(40_000), true));
                 FirmView firm = (await game.GetFirmAsync(offer.Number))!;
                 await game.SubmitAsync(new SetFirmPlan(offer.Number, firm.NextPlan, true));
                 await game.SubmitAsync(new SignContract(offer.Number, firm.Materials[0].Good, 24, Fix.Ratio(1, 2)));

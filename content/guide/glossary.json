@@ -428,7 +428,7 @@
     {
       "id": "business_tax",
       "name": "Tax on a business",
-      "text": "There are two ways. Either the business pays tax on its profit and you pay again on what it pays out to you. Or the profit counts as your own income right away, and taking it out is free.\nYou can change it once a year. The change starts in January."
+      "text": "There are two ways. Either the business pays tax on its profit and you pay again on what it pays out to you. Or the profit counts as your own income right away, and taking it out is free.\nYou can change it once a year. The change starts in January.\nA business that belongs to another business or to a trust always pays its own tax. What it pays out to a business above it is not taxed again there. Half of the dividends that a business gets from company shares is free of tax too."
     },
     {
       "id": "supply_contract",
@@ -443,11 +443,11 @@
     {
       "id": "share_launch",
       "name": "Share launch",
-      "text": "A company sells shares to the public for the first time. It names a price range and takes bids for two weeks. Then one price is set, and everyone with a high enough bid pays that price.\nFrom the next workday the shares trade like any others. The first day can bring a jump or a fall. Popular launches give each bidder only a part of what they asked for. If too few people bid, the launch is called off.\nPeople also call it an IPO."
+      "text": "A company sells shares to the public for the first time. It names a price range and takes orders for two weeks. Then one price is set, and everyone whose limit is high enough pays that price.\nFrom the next workday the shares trade like any others. The first day can bring a jump or a fall. Popular launches give everyone only a part of what they asked for. If too few people order, the launch is called off.\nPeople also call it an IPO."
     },
     {
       "id": "bids_so_far",
-      "name": "Bids so far",
+      "name": "Orders so far",
       "text": "How many shares people have asked for, for each share on offer. Above 1, there is not enough for everyone. Large investors wait until the last days, so it rises late, and the bank only guesses."
     },
     {
@@ -653,7 +653,7 @@
     {
       "id": "last_day",
       "name": "Last day",
-      "text": "The day a future ends. It closes by itself at 17:00, at what the good, index or rate really costs then. For goods that is the average of the last five days.\nIf you want to go on, open the next one. Also called the expiry date."
+      "text": "The day a future ends. It closes by itself at 5 PM, at what the good, index or rate really costs then. For goods that is the average of the last five days.\nIf you want to go on, open the next one. Also called the expiry date."
     },
     {
       "id": "spot_price",
@@ -753,7 +753,17 @@
     {
       "id": "family_trust",
       "name": "Family trust",
-      "text": "Money you give away for good, for your children and theirs. A trustee invests it. You cannot take it back, lenders cannot either, and no estate tax is due on it later. A child who carries on after you can take money out from 18."
+      "text": "Money or a business you give away for good, for your children and theirs. A trustee invests the money. You cannot take it back, lenders cannot either, and no estate tax is due on it later. A child who carries on after you can take money out from 18."
+    },
+    {
+      "id": "business_trust",
+      "name": "Business in a trust",
+      "text": "A business that belongs to a family trust. It no longer counts as yours: lenders cannot take it, and no estate tax is due on it. You go on running it, but what it pays out goes to the trust.\nGiving it away counts as a gift of what it is worth that day."
+    },
+    {
+      "id": "holding_business",
+      "name": "Business that owns others",
+      "text": "A business can own shares and other businesses. What they pay goes to it first, not to you. That money can grow without your own income tax, until you take it out.\nThe risk is the same money twice: if what it owns fails, it loses too."
     },
     {
       "id": "gift_allowance",

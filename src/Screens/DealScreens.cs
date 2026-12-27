@@ -23,6 +23,9 @@ namespace Tycoon.Screens
         private string _region = "";
         private int _hours, _asking;
         private Fix _part;
+
+        /// <summary>The business that pays, or 0 for the player.</summary>
+        private int _payer;
         private CompanyPlan _plan;
 
         public DealScreens(ScreenKit kit) { _kit = kit; }
@@ -44,23 +47,16 @@ namespace Tycoon.Screens
         {
             page.Title = "New on the market";
             LaunchesView launches = await _kit.Game.GetLaunchesAsync();
-            page.Text("about", "These companies sell shares for the first time. You bid before trading starts, and everyone who gets shares pays the same launch price.");
+            page.Text("about", "These companies sell shares for the first time. You place your order before trading starts, and everyone who gets shares pays the same launch price.");
             page.Actions("more", _kit.Sheet("How launches work", "How share launches work", "term:share_launch", ButtonStyle.Quiet));
-            page.Heading("Taking bids now");
-            foreach (LaunchView launch in launches.Open)
-            {
-                page.Add("launch " + launch.Number, new RowItem
-                {
-                    Title = launch.Name, Detail = launch.Business + "\nBids until " + launch.Closes.Words, Value = Range(launch), Note = launch.Mine ? "Yours" : launch.MyShares > 0 ? "You bid for " + Words.Number(launch.MyShares) : "", NoteTone = Tone.Accent,
-                    Tap = _kit.Go("Open", "Open the launch of " + launch.Name, "launch:" + launch.Number),
-                });
-            }
-            if (launches.Open.Count == 0) page.Text("none", "No company takes bids right now. A few come every year, more of them in good times.");
+            page.Heading("Taking orders now");
+            foreach (LaunchView launch in launches.Open) AddLaunchRow(page, _kit, "launch " + launch.Number, launch);
+            if (launches.Open.Count == 0) page.Text("none", "No company takes orders right now. A few come every year, more of them in good times.");
             if (launches.Coming.Count > 0) page.Heading("Coming later");
             for (int i = 0; i < Math.Min(6, launches.Coming.Count); i++)
             {
                 ComingLaunchView coming = launches.Coming[i];
-                page.Row("coming " + i, coming.Name, coming.Business + "\nPlanned for " + coming.Date.Words, Words.Short(coming.Worth));
+                page.Row("coming " + i, coming.Name, coming.Business + "\nOrders from " + coming.Opens.Words, Words.Short(coming.Worth), _kit.Go("Open", "Open " + coming.Name, "soon:" + coming.Name));
             }
             if (launches.Coming.Count > 6) page.Text("coming-more", "And " + (launches.Coming.Count - 6) + " more after those.");
 
@@ -72,6 +68,39 @@ namespace Tycoon.Screens
             page.Text("note", Words.Disclaimer);
         }
 
+        /// <summary>A company that takes orders for its first shares. Tapping it leads to the order.</summary>
+        public static void AddLaunchRow(Page page, ScreenKit kit, string key, LaunchView launch) => page.Add(key, new RowItem
+        {
+            Title = launch.Name, Detail = launch.Business + "\nOrders until " + launch.Closes.Words, Value = Range(launch), Note = launch.Mine ? "Yours" : launch.MyShares > 0 ? "You ordered " + Words.Number(launch.MyShares) : "Order now", NoteTone = Tone.Accent,
+            Tap = kit.Go("Open", "Open the launch of " + launch.Name, "launch:" + launch.Number),
+        });
+
+        /// <summary>A company that will come to the market but takes no orders yet.</summary>
+        public async Task AddSoonAsync(Page page, string name)
+        {
+            LaunchesView launches = await _kit.Game.GetLaunchesAsync();
+            page.Title = name;
+            LaunchView? open = launches.Open.Find(item => item.Name == name);
+            ComingLaunchView? coming = launches.Coming.Find(item => item.Name == name);
+            if (open != null)
+            {
+                page.Text("open", "It takes orders for its first shares now.", Tone.Normal);
+                page.Actions("order", _kit.Go("Place order", "Order shares of " + name, "launch:" + open.Number, ButtonStyle.Main));
+                return;
+            }
+            if (coming == null)
+            {
+                page.Text("gone", "This company is not waiting to come to the market any more. If the launch worked, you find it on the market.");
+                page.Actions("others", _kit.Go("See others", "See other new companies", "launches"));
+                return;
+            }
+            page.Subtitle = coming.Business;
+            page.Add("worth", new HeroItem { Label = "Could be worth", Value = Words.Short(coming.Worth), Note = "Not on the market yet", Picture = _kit.Look.Building("", coming.Sector) });
+            page.Add("dates", new FiguresItem().Add("Orders from", coming.Opens.Words, _kit.Term("share_launch")).Add("Trading from about", coming.Date.Words));
+            page.Text("wait", "On the day orders open, it sets a price range. From then on you can place your order here, on the Market tab and from the news.", Tone.Normal);
+            page.Actions("more", _kit.Sheet("How launches work", "How share launches work", "term:share_launch", ButtonStyle.Quiet));
+        }
+
         public async Task AddLaunchAsync(Page page, string number)
         {
             LaunchesView launches = await _kit.Game.GetLaunchesAsync();
@@ -79,23 +108,23 @@ namespace Tycoon.Screens
             if (launch == null)
             {
                 page.Title = "Share launch";
-                page.Text("gone", "This company takes no more bids. If the launch worked, you find it on the market.");
+                page.Text("gone", "This company takes no more orders. If the launch worked, you find it on the market.");
                 page.Actions("others", _kit.Go("See others", "See other new companies", "launches"));
                 return;
             }
             page.Title = launch.Name;
             page.Subtitle = launch.Ticker + " \u00B7 " + launch.Business;
-            page.Add("price", new HeroItem { Label = "Launch price", Value = Range(launch), Note = "Bids until the close of " + launch.Closes.Words, Picture = _kit.Look.Building("", launch.Sector) });
+            page.Add("price", new HeroItem { Label = "Launch price", Value = Range(launch), Note = "Orders until the close of " + launch.Closes.Words, Picture = _kit.Look.Building("", launch.Sector) });
             page.Add("figures", new FiguresItem()
                 .Add("Company worth", Words.Short(launch.WorthLow) + " to " + Words.Short(launch.WorthHigh), _kit.Term("company_worth")).Add("Part that is sold", Words.Percent(launch.Sold, "0"), _kit.Term("share_launch"))
                 .Add("Yearly sales", Words.Short(launch.Sales), _kit.Term("sales")).Add(launch.Profit < Money.Zero ? "Yearly loss" : "Yearly profit", Words.Short(Words.Size(launch.Profit)), _kit.Term("profit"))
                 .Add("Cash", Words.Short(launch.Cash)).Add("Debt", Words.Short(launch.Debt))
-                .Add("Bids so far", BidWords(launch.Bids), _kit.Term("bids_so_far")).Add("Shares on offer", Words.Number(launch.Offered)));
-            if (launch.Waits) page.Text("waits", "It may only start to trade once the Central Bank says yes. Until then it keeps taking bids.", Tone.Warning);
-            page.Text("bids-mean", "Large investors bid in the last days, so this number starts low. It is the bank's guess.");
+                .Add("Orders so far", BidWords(launch.Bids), _kit.Term("bids_so_far")).Add("Shares on offer", Words.Number(launch.Offered)));
+            if (launch.Waits) page.Text("waits", "It may only start to trade once the Central Bank says yes. Until then it keeps taking orders.", Tone.Warning);
+            page.Text("bids-mean", "Large investors order in the last days, so this number starts low. It is the bank's guess.");
             if (launch.Mine)
             {
-                page.Text("mine", "This is your own business. The price is set after the last day for bids. If too few people want the shares, it stays private.", Tone.Normal);
+                page.Text("mine", "This is your own business. The price is set after the last day for orders. If too few people want the shares, it stays private.", Tone.Normal);
                 return;
             }
             if (!launches.HasAccount)
@@ -103,8 +132,8 @@ namespace Tycoon.Screens
                 await OrderScreens.AddAccountAsync(page, _kit, true);
                 return;
             }
-            page.Heading("Your bid");
-            if (launch.MyShares > 0) page.Row("mine", Words.Units(launch.MyShares, AssetKind.Share) + " at up to " + Words.Price(launch.MyLimit), "Set aside until " + launch.Closes.Words, Words.Money(launch.MySetAside), _kit.Act("Take back", "Take back your bid", new BidForLaunch(launch.Number, 0, 0)));
+            page.Heading("Your order");
+            if (launch.MyShares > 0) page.Row("mine", Words.Units(launch.MyShares, AssetKind.Share) + " at up to " + Words.Price(launch.MyLimit), "Set aside until " + launch.Closes.Words, Words.Money(launch.MySetAside), _kit.Act("Take back", "Take back your order", new BidForLaunch(launch.Number, 0, 0)));
             if (IsNew("launch:" + number))
             {
                 _shares = "";
@@ -123,9 +152,10 @@ namespace Tycoon.Screens
             bool good = Words.TryCount(_shares, out long shares) & Words.TryPrice(_price, out long limit);
             Money free = launches.FreeCash + launch.MySetAside;
             page.Add("cost", new FiguresItem().Add("Costs at most", good && shares <= Exchange.MostShares ? Words.Money(Exchange.Cost(limit, shares)) : "-").Add("Cash at your broker", Words.Money(free), _kit.Term("brokerage")));
-            page.Text("rules", "The money is set aside until the price is set. If more shares are wanted than there are, small bids are filled first and large ones only in part. Borrowed money does not count here.");
+            GroupScreens.AddTopUp(page, _kit, good && shares <= Exchange.MostShares ? Exchange.Cost(limit, shares) : Money.Zero, free, (await _kit.Game.GetPlayerAsync()).Cash);
+            page.Text("rules", "The money is set aside until the price is set. If more shares are wanted than there are, small orders are filled first and large ones only in part. Borrowed money does not count here.");
             page.Text("note", Words.Disclaimer);
-            page.Footer.Add(new PageButton(launch.MyShares > 0 ? "Change the bid" : "Place the bid", "Bid for shares of " + launch.Name, async () =>
+            page.Footer.Add(new PageButton(launch.MyShares > 0 ? "Change the order" : "Place order", "Order shares of " + launch.Name, async () =>
             {
                 if (!good) return "Enter a whole number of shares and a price such as 18.50.";
                 Money cost = shares <= Exchange.MostShares ? Exchange.Cost(limit, shares) : Money.Zero;
@@ -212,6 +242,7 @@ namespace Tycoon.Screens
                 _region = starts.Regions.Count == 0 ? "" : starts.Regions[0].Id;
                 _hours = Math.Min(starts.FreeHours, kind.HoursNeeded);
                 _amount = Words.Typed(Money.FromUnits((kind.SiteCost + kind.Reserve).Cents / 100));
+                _payer = 0;
             }
             page.Heading("Your business");
             page.Add("name", new FieldItem { Label = "Name", Value = _name, Hint = "2 to 32 letters", MostLetters = 32, Typed = text => _name = text });
@@ -223,8 +254,9 @@ namespace Tycoon.Screens
                 chip.Selected = _region == region;
                 regions.Choices.Add(chip);
             }
-            page.Heading("Your money and time");
-            page.Add("amount", new FieldItem { Label = "Money you put in", Value = _amount, Hint = "0", Numeric = true, MostLetters = 14, Typed = text => _amount = text });
+            page.Heading("Money and time");
+            await GroupScreens.AddPayersAsync(page, _kit, "Who pays and owns it", _payer, firm => _payer = firm, firm => firm.WhyNoFirms.Length == 0, firm => firm.WhyNoFirms);
+            page.Add("amount", new FieldItem { Label = "Money to put in", Value = _amount, Hint = "0", Numeric = true, MostLetters = 14, Typed = text => _amount = text });
             page.Text("amount-means", "The first " + kind.Site + " is paid from it, and the rest stays in the bank account of the business. The papers cost extra.");
             page.Add("hours", new StepperItem
             {
@@ -234,7 +266,7 @@ namespace Tycoon.Screens
             string here = "founding:" + id;
             page.Footer.Add(new PageButton("Start it", "Start this business", async () => !Words.TryMoney(_amount, out Money amount) ? Words.BadMoney : await _kit.AskAsync("found_firm", async () =>
             {
-                CommandResult result = await _kit.SubmitAsync(new FoundFirm(id, _region, _name, amount, _hours));
+                CommandResult result = await _kit.SubmitAsync(new FoundFirm(id, _region, _name, amount, _hours, _payer));
                 if (result.Accepted && _kit.Nav.Here == here)
                 {
                     Reset();
@@ -355,11 +387,13 @@ namespace Tycoon.Screens
             {
                 OfferPlanView? first = await _kit.Game.GetOfferPlanAsync(id, 0, Fix.One);
                 _part = company?.Offer?.Wanted ?? Fix.Ratio(60, 100);
+                _payer = 0;
                 price = first == null ? 0 : Math.Max(first.BoardPrice, first.LowestPrice);
                 _price = Words.Typed(price);
                 typed = true;
             }
-            OfferPlanView? plan = await _kit.Game.GetOfferPlanAsync(id, typed ? price : 0, _part);
+            if (company?.Offer != null) _payer = company.Offer.Firm;
+            OfferPlanView? plan = await _kit.Game.GetOfferPlanAsync(id, typed ? price : 0, _part, _payer);
             PortfolioView mine = await _kit.Game.GetPortfolioAsync();
             if (company == null || plan == null)
             {
@@ -367,7 +401,7 @@ namespace Tycoon.Screens
                 return;
             }
             page.Subtitle = "Offer for the whole company";
-            if (!mine.HasAccount)
+            if (!mine.HasAccount && _payer == 0 && !(await _kit.Game.GetFirmsAsync()).Mine.Exists(firm => firm.WhyNoShares.Length == 0))
             {
                 await OrderScreens.AddAccountAsync(page, _kit, true);
                 return;
@@ -378,6 +412,8 @@ namespace Tycoon.Screens
             page.Actions("more", _kit.Sheet("How takeovers work", "How takeovers work", "term:takeover", ButtonStyle.Quiet));
             page.Add("figures", new FiguresItem().Add("Last price", Words.Price(company.Quote.Price), _kit.Term("price")).Add("The board would back", "About " + Words.Price(plan.BoardPrice), _kit.Term("board_backing")).Add("You own now", Words.Percent(company.MyPart, "0.0#")).Add("Company worth", Words.Short(company.Quote.Worth), _kit.Term("company_worth")));
             page.Heading("Your offer");
+            if (company.Offer == null) await GroupScreens.AddPayersAsync(page, _kit, "Who pays", _payer, firm => _payer = firm, firm => firm.WhyNoShares.Length == 0, firm => firm.WhyNoShares);
+            else if (_payer != 0) page.Text("payer", company.Offer.Payer + " pays for it.", Tone.Normal);
             page.Add("price", new FieldItem { Label = "Price for each share", Value = _price, Hint = Words.Typed(plan.BoardPrice), Numeric = true, MostLetters = 12, Typed = text => _price = text, Refreshes = true });
             var prices = page.Add("prices", new ChipsItem());
             foreach ((string label, long amount) in new[] { ("Lowest", plan.LowestPrice), ("With the board", Math.Max(plan.LowestPrice, plan.BoardPrice)), ("10% more", Exchange.RoundPrice(Math.Max(plan.LowestPrice, plan.BoardPrice) * 11 / 10)) })
@@ -395,15 +431,16 @@ namespace Tycoon.Screens
                 chip.Selected = _part == Fix.Ratio(percent, 100);
                 parts.Choices.Add(chip);
             }
-            page.Add("cost", new FiguresItem().Add("Costs at most", typed ? Words.Money(plan.Cost) : "-").Add("Advisers and lawyers", typed ? plan.Fee == Money.Zero ? "Paid already" : Words.Money(plan.Fee) : "-").Add("Cash at your broker", Words.Money(plan.FreeCash), _kit.Term("brokerage"))
+            page.Add("cost", new FiguresItem().Add("Costs at most", typed ? Words.Money(plan.Cost) : "-").Add("Advisers and lawyers", typed ? plan.Fee == Money.Zero ? "Paid already" : Words.Money(plan.Fee) : "-").Add(_payer == 0 ? "Cash at your broker" : "It can spend", Words.Money(plan.FreeCash), _payer == 0 ? _kit.Term("brokerage") : null)
                 .Add("You would end up with", !typed ? "-" : "About " + Words.Percent(plan.Expected.RoundTo(Fix.Ratio(5, 100)), "0"), _kit.Term("takeover"), plan.Expected > Fix.Ratio(1, 2) ? Tone.Accent : Tone.Warning));
+            if (_payer == 0 && mine.HasAccount) GroupScreens.AddTopUp(page, _kit, typed ? plan.Cost + plan.Fee : Money.Zero, plan.FreeCash, mine.BankCash);
             page.Text("chance", !typed ? "Enter a price such as 12.50." : plan.Expected > Fix.Ratio(1, 2) ? "At this price your advisers expect it to work. Another company may still offer more." : "At this price your advisers expect too few people to sell.", Tone.Normal);
             page.Text("rules", "The money is set aside while the offer is open, for two weeks if the board backs it and four if not. Until a week after it ends you cannot trade these shares.");
             page.Text("note", Words.Disclaimer);
             page.Footer.Add(new PageButton(company.Offer == null ? "Make the offer" : "Offer more", "Make this offer for " + company.Quote.Name, async () => !Words.TryPrice(_price, out long now) ? "Enter a price such as 12.50."
                 : await _kit.AskAsync("make_offer", async () =>
                 {
-                    CommandResult result = await _kit.SubmitAsync(new MakeOffer(id, now, _part));
+                    CommandResult result = await _kit.SubmitAsync(new MakeOffer(id, now, _part, _payer));
                     if (result.Accepted && _kit.Nav.Here == "offer:" + id) _kit.Nav.Go("company:" + id);
                     return result.Message;
                 }), ButtonStyle.Main));

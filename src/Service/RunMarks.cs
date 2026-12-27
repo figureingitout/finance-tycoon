@@ -132,7 +132,7 @@ namespace Tycoon.Service
             if (world.HasFirms)
             {
                 foreach (Firm firm in world.Firms.Firms)
-                    if (firm.Owner == world.Player && firm.Reports.Count >= 4) profit += firm.LastYear(report => report.Profit);
+                    if (firm.Owner == world.Player && firm.Reports.Count >= 4) profit += firm.LastYear(report => report.Profit - report.FromOwned);
             }
             if (world.HasMarket)
             {

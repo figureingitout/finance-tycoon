@@ -78,7 +78,7 @@ namespace Tycoon.Screens.Layout
             bool onlyChart = _options.Sideways && frame.CanTurn;
             var under = new View { Key = "under", Grow = 1, Shrink = 1, MinHeight = 0, Padding = new Edges(safe.Top, safe.Right, frame.Tabs.Count == 0 || onlyChart ? safe.Bottom : 0, safe.Left) };
             if (frame.Clock != null && !onlyChart) under.Add(Clock(frame.Clock, frame.Money));
-            AddPage(under, frame.Page, true, onlyChart ? frame.Money : null, frame.Sheet == null ? toast : null);
+            AddPage(under, frame.Page, true, onlyChart ? frame : null, frame.Sheet == null ? toast : null);
 
             var screen = new View { Key = "screen", Fill = Ink.Background, Grow = 1, Shrink = 1, MinHeight = 0 }.Add(under);
             if (frame.Tabs.Count > 0 && !onlyChart)
@@ -88,12 +88,13 @@ namespace Tycoon.Screens.Layout
                 under.Shrink = 1;
                 screen.Add(tabs);
             }
-            if (frame.Sheet != null) screen.Add(Sheet(frame.Sheet, frame.Money, toast));
+            if (frame.Sheet != null) screen.Add(Sheet(frame.Sheet, frame, toast));
             return screen;
         }
 
-        private View Sheet(Page page, MoneyTag? money, PageButton? toast)
+        private View Sheet(Page page, AppFrame frame, PageButton? toast)
         {
+            MoneyTag? money = frame.Money;
             Edges safe = _options.Safe;
             // A page without a way to close it has to be answered first.
             var scrim = new View { Key = "scrim", Covers = true, Fill = Ink.Scrim, FillStrength = 0.72f };
@@ -111,22 +112,30 @@ namespace Tycoon.Screens.Layout
                 line.Margin = new Edges(6, Side, 0, Side);
                 sheet.Add(Speak(line, money.Amount + " free to spend", Role.Text));
             }
+            if (frame.Clock != null)
+            {
+                string now = Now(frame.Clock);
+                View line = Text(now, Math.Min(Sized(12), 16), Ink.QuietText);
+                line.Key = "sheet-time";
+                line.Margin = new Edges(2, Side, 0, Side);
+                sheet.Add(Speak(line, now, Role.Text));
+            }
             AddPage(sheet, page, false, null, toast);
             return new View { Key = "sheet-place", Covers = true, Along = Place.End }.Add(scrim, sheet);
         }
 
         /// <summary>The name, everything that scrolls, and the buttons that do not.</summary>
         /// <param name="fills">True to take all the room there is, even with little on the page.</param>
-        /// <param name="money">What to show beside the name, where there is no clock.</param>
+        /// <param name="frame">Whose money and time to show beside the name, where there is no clock.</param>
         /// <param name="toast">A sentence about what just happened. It never covers the way back or the buttons at the bottom.</param>
-        private void AddPage(View place, Page page, bool fills, MoneyTag? money, PageButton? toast)
+        private void AddPage(View place, Page page, bool fills, AppFrame? frame, PageButton? toast)
         {
             // A way back should never scroll out of reach.
             bool fixedTitle = page.Back != null || !fills;
             bool chartFills = page.Items.Exists(item => (item is ChartItem chart && chart.Fills) || (item is MapItem map && map.Fills));
             // Sideways there is little height, so the choices move up beside the name.
             ChipsItem? besideName = chartFills && _options.Sideways ? page.Items.Find(item => item is ChipsItem) as ChipsItem : null;
-            if (fixedTitle) place.Add(Title(page, besideName, money));
+            if (fixedTitle) place.Add(Title(page, besideName, frame));
             View body = Body(page, !fixedTitle, besideName);
 
             // On a page it lies over the top of what scrolls. A sheet can be shorter than the message, so there it makes room for itself.
@@ -151,7 +160,7 @@ namespace Tycoon.Screens.Layout
 
         // ---- The parts of the screen ------------------------------------------------------------------------
 
-        /// <summary>The money free to spend, the date, the end of the quarter, and the pause, speed and skip buttons.</summary>
+        /// <summary>The money free to spend, the time and date, the market, the end of the quarter, and the pause, speed and skip buttons.</summary>
         public View Clock(ClockBar bar, MoneyTag? money = null)
         {
             var buttons = new View { Row = true, Across = Place.Center };
@@ -173,9 +182,9 @@ namespace Tycoon.Screens.Layout
                 words.Add(new View { Row = true, Across = Place.Center }.Add(
                     Text(money.Amount, Math.Min(Sized(18), 24), Ink.Text, 600), new View { Width = 5 }, Text("to spend", Math.Min(Sized(12), 16), Ink.QuietText)));
             }
-            string open = bar.Note.Length == 0 ? "" : ", " + bar.Note.ToLowerInvariant();
-            words.Add(Text(bar.Date + open, Math.Min(Sized(12), 16), Ink.QuietText), Text(bar.Countdown, Math.Min(Sized(12), 16), Ink.QuietText));
-            string spoken = bar.Date + open + ". " + bar.Countdown;
+            string second = bar.Note.Length == 0 ? bar.Countdown : bar.Note + ", " + bar.Countdown;
+            words.Add(Text(DateAndTime(bar), Math.Min(Sized(12), 16), Ink.QuietText), Text(second, Math.Min(Sized(12), 16), Ink.QuietText));
+            string spoken = DateAndTime(bar) + ". " + second;
             if (money != null)
             {
                 words.MinHeight = Touch;
@@ -184,6 +193,9 @@ namespace Tycoon.Screens.Layout
             else Speak(words, spoken, Role.Text);
             return new View { Key = "clock", Row = true, Across = Place.Center, Padding = new Edges(2, Side - 4, 2, Side), Shrink = 0 }.Add(words, buttons);
         }
+
+        private static string DateAndTime(ClockBar bar) => bar.Time.Length == 0 ? bar.Date : bar.Time + ", " + bar.Date;
+        private static string Now(ClockBar bar) => DateAndTime(bar) + (bar.Note.Length == 0 ? "" : ". " + bar.Note);
 
         public View Tabs(IReadOnlyList<PageButton> tabs)
         {
@@ -243,7 +255,7 @@ namespace Tycoon.Screens.Layout
         }.Add(Text(toast.Label, Sized(14), Ink.MainButtonText, 500)), toast);
 
         /// <summary>The top of a page: back, name, and help.</summary>
-        private View? Title(Page page, ChipsItem? choices = null, MoneyTag? money = null)
+        private View? Title(Page page, ChipsItem? choices = null, AppFrame? frame = null)
         {
             if (page.Title.Length == 0 && page.Back == null && page.Help == null) return null;
             var row = new View { Key = "title", Row = true, Across = Place.Center, Shrink = 0, Margin = new Edges(2, Side - 10, 4, page.Back == null ? Side : Side - 14), MinHeight = Touch };
@@ -252,7 +264,17 @@ namespace Tycoon.Screens.Layout
                 Text(page.Title, Sized(page.Back == null ? 24 : 19), Ink.Text, 600), page.Subtitle.Length == 0 || choices != null ? null : Text(page.Subtitle, Sized(13), Ink.QuietText));
             Speak(words, Sentence(page.Title, choices != null ? "" : page.Subtitle), Role.Heading);
             row.Add(words);
-            if (money != null) row.Add(Speak(new View { Padding = Edges.Of(0, 10) }.Add(Text(money.Amount + " to spend", Math.Min(Sized(13), 18), Ink.QuietText, 500)), money.Amount + " free to spend", Role.Text));
+            if (frame?.Money is MoneyTag money)
+            {
+                var side = new View { Padding = Edges.Of(0, 10) }.Add(Text(money.Amount + " to spend", Math.Min(Sized(13), 18), Ink.QuietText, 500));
+                string spoken = money.Amount + " free to spend";
+                if (frame.Clock != null)
+                {
+                    side.Add(Text(DateAndTime(frame.Clock), Math.Min(Sized(12), 16), Ink.QuietText));
+                    spoken += ". " + DateAndTime(frame.Clock);
+                }
+                row.Add(Speak(side, spoken, Role.Text));
+            }
             if (choices != null) row.Add(Chips(choices));
             if (page.Option != null)
             {
@@ -496,7 +518,7 @@ namespace Tycoon.Screens.Layout
                 View pill = new View { MinHeight = 34, Corner = 10, Padding = Edges.Of(6, 13), Along = Place.Center, Across = Place.Center, Fill = choice.Selected ? Ink.MainButton : Ink.Raised }.Add(text);
                 row.Add(Tappable(new View { MinHeight = Touch, MinWidth = Touch, Along = Place.Center, Margin = new Edges(0, 8, 0, 0) }.Add(pill), choice));
             }
-            return row;
+            return item.Title.Length == 0 ? row : new View().Add(Text(item.Title, Sized(13), Ink.QuietText), row);
         }
 
         private View ButtonRow(IReadOnlyList<PageButton> buttons)
@@ -533,7 +555,7 @@ namespace Tycoon.Screens.Layout
         {
             var box = new View
             {
-                Kind = ViewKind.Field, Field = item, MinHeight = 48, Fill = Ink.Raised, Corner = Corner, Padding = Edges.Of(10, 14), Size = Sized(17), Words = item.Value, Name = item.Hint,
+                Kind = ViewKind.Field, Field = item, MinHeight = item.Long ? 150 : 48, Fill = Ink.Raised, Corner = Corner, Padding = Edges.Of(10, 14), Size = Sized(17), Words = item.Value, Name = item.Hint,
                 Spoken = Sentence(item.Label, item.Value.Length == 0 ? "Empty" : item.Value), Role = Role.Field,
             };
             var all = new View();

@@ -84,6 +84,7 @@ namespace Tycoon.Sim.World
                 case "set_company_plan": return new SetCompanyPlan("", default, false);
                 case "issue_shares": return new IssueShares("", default);
                 case "go_public": return new GoPublic(0, "", default, 0);
+                case "move_firm": return new MoveFirm(0, 0);
                 case "rename_firm": return new RenameFirm(0, "");
                 case "set_firm_tax": return new SetFirmTax(0, false);
                 case "buy_lot": return new BuyLot(0, default, default, 0, false);
@@ -104,6 +105,7 @@ namespace Tycoon.Sim.World
                 case "lend_by_hand": return new LendByHand(default, 0, default, default);
                 case "call_loan": return new CallLoan(0);
                 case "ask_out": return new AskOut(0);
+                case "say_gender": return new SayGender(0, Gender.Unknown);
                 case "go_out": return new GoOut("");
                 case "stop_dating": return new StopDating();
                 case "marry": return new Marry("");
@@ -509,8 +511,9 @@ namespace Tycoon.Sim.World
     /// <summary>Buys, sells, sells short or covers a company's shares.</summary>
     public sealed class PlaceOrder : Command
     {
-        public PlaceOrder(string company, TradeSide side, TradeType type, long shares, long price, bool lasting)
+        public PlaceOrder(string company, TradeSide side, TradeType type, long shares, long price, bool lasting, int firm = 0)
         {
+            Firm = firm;
             Company = company;
             Side = side;
             Type = type;
@@ -519,6 +522,8 @@ namespace Tycoon.Sim.World
             Lasting = lasting;
         }
 
+        /// <summary>The business that pays, or 0 for the player's own account.</summary>
+        public int Firm { get; private set; }
         public string Company { get; private set; }
         public TradeSide Side { get; private set; }
         public TradeType Type { get; private set; }
@@ -534,6 +539,7 @@ namespace Tycoon.Sim.World
         public override void Sync(StateSync s)
         {
             Company = s.Value("company", Company);
+            Firm = s.Value("firm", Firm);
             Side = (TradeSide)s.Value("side", (int)Side);
             Type = (TradeType)s.Value("type", (int)Type);
             Shares = s.Value("shares", Shares);
@@ -544,10 +550,22 @@ namespace Tycoon.Sim.World
 
     public sealed class CancelOrder : Command
     {
-        public CancelOrder(long order) { Order = order; }
+        public CancelOrder(long order, int firm = 0)
+        {
+            Order = order;
+            Firm = firm;
+        }
+
+        /// <summary>The business whose order it is, or 0 for the player's own.</summary>
+        public int Firm { get; private set; }
         public long Order { get; private set; }
         public override string Kind => "cancel_order";
-        public override void Sync(StateSync s) => Order = s.Value("order", Order);
+
+        public override void Sync(StateSync s)
+        {
+            Order = s.Value("order", Order);
+            Firm = s.Value("firm", Firm);
+        }
     }
 
     /// <summary>Moves money between the player's bank and brokerage accounts.</summary>

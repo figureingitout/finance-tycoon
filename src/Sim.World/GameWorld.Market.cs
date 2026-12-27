@@ -5,6 +5,7 @@ using Tycoon.Sim.Actors;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Contracts;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.Ledger;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Markets;
@@ -135,6 +136,7 @@ namespace Tycoon.Sim.World
             {
                 foreach (BrokerAccount account in Broker.Accounts) SetSpread(account);
                 Broker.ChargeInterest(_macro.BaseRate);
+                BringMoneyBack();
                 PayCurrencyInterest();
             }
             else if (weekday && Hour == OvernightHour)
@@ -146,6 +148,7 @@ namespace Tycoon.Sim.World
             else if (weekday && Hour >= GameClock.MarketOpenHour && Hour < GameClock.MarketCloseHour)
             {
                 if (Hour == GameClock.MarketOpenHour) OpenExchange();
+                if (Hour == GameClock.MarketOpenHour + 1) SellForBills();
                 Companies.StepHour(Today);
                 _crowd!.TradeHour(Hour);
                 TradeAssets();
@@ -288,6 +291,8 @@ namespace Tycoon.Sim.World
             foreach (BrokerEvent item in Broker.Events)
             {
                 ActorId actor = item.Account.Actor;
+                if (FirmBehind(actor) is Firm firm && CountForFirm(firm, item)) continue;
+                if (!_taxes.Has(actor)) continue;
                 TaxYear year = _taxes.FileOf(actor).Year;
                 switch (item.Kind)
                 {
@@ -365,8 +370,13 @@ namespace Tycoon.Sim.World
             Broker.Events.Clear();
         }
 
-        private void Tell(ActorId actor, NoticeKind kind, string text, NoticeTopic topic, Money amount = default, int listing = -1) =>
-            _notices.Add(new Notice(actor, kind, text, topic, amount, listing));
+        private void Tell(ActorId actor, NoticeKind kind, string text, NoticeTopic topic, Money amount = default, int listing = -1)
+        {
+            // What a business did is told to whoever decides about it.
+            if (FirmBehind(actor) is Firm firm) _notices.Add(new Notice(firm.Owner!.Value, kind, firm.Name + ": " + LowerYou(text), topic, amount, listing));
+            else _notices.Add(new Notice(actor, kind, text, topic, amount, listing));
+        }
+
         private string Count(long shares, int listing)
         {
             string one = IsContract(listing) ? " contract" : _assets?.BondAt(listing) == null ? " share" : " bond";
@@ -410,7 +420,7 @@ namespace Tycoon.Sim.World
 
         private CommandCode ApplyOrder(Person person, PlaceOrder command, out string message)
         {
-            if (!FindAccount(person, out BrokerAccount account, out message)) return CommandCode.NotAvailable;
+            if (!FindPayer(person, command.Firm, command.Side == TradeSide.Buy, out BrokerAccount account, out Firm? payer, out message)) return CommandCode.NotAvailable;
             int listing = FindListing(command.Company);
             if (listing < 0)
             {
@@ -422,14 +432,21 @@ namespace Tycoon.Sim.World
                 message = "That kind of order does not exist.";
                 return CommandCode.OutOfRange;
             }
+            if (payer != null && (command.Side == TradeSide.Short || command.Side == TradeSide.Cover || IsContract(listing)))
+            {
+                message = "A business can buy and sell shares, funds and bonds. It cannot sell short or trade futures and currencies.";
+                return CommandCode.NotAvailable;
+            }
             if (MayNotTrade(person.Actor, listing, out message)) return CommandCode.NotAvailable;
+            if (payer != null && command.Side == TradeSide.Buy && command.Shares > 0 && command.Shares <= Markets.Exchange.MostShares) SendToBroker(payer, account, CostAtMost(listing, command));
             TradeOutcome outcome = Broker.Place(account, listing, command.Side, command.Type, command.Shares, command.Price, command.Lasting, out PlayerOrder? order);
-            if (outcome != TradeOutcome.Done) return Refuse(outcome, account, listing, command, out message);
+            if (payer != null) BringBack(payer);
+            if (outcome != TradeOutcome.Done) return Refuse(outcome, account, payer, listing, command, out message);
 
             if (order!.Remaining == 0) message = Describe(order, order.Filled) + ".";
             else if (order.IsAsleep) message = "Your stop order is set.";
             else if (order.Filled > 0) message = Describe(order, order.Filled) + ". The other " + Count(order.Remaining, order.Listing) + " are waiting for a price.";
-            else message = Exchange.IsOpen ? "Your order is waiting for a price." : "Your order is in. It trades when the market opens at 9:00.";
+            else message = Exchange.IsOpen ? "Your order is waiting for a price." : "Your order is in. It trades when the market opens at 9 AM.";
 
             // The answer already says what happened, so there is no need to say it again.
             Broker.Events.RemoveAll(item => item.Kind == BrokerEventKind.OrderFilled && item.Order == order);
@@ -438,7 +455,7 @@ namespace Tycoon.Sim.World
             return CommandCode.Accepted;
         }
 
-        private CommandCode Refuse(TradeOutcome outcome, BrokerAccount account, int listing, PlaceOrder command, out string message)
+        private CommandCode Refuse(TradeOutcome outcome, BrokerAccount account, Firm? payer, int listing, PlaceOrder command, out string message)
         {
             switch (outcome)
             {
@@ -452,6 +469,7 @@ namespace Tycoon.Sim.World
                     return CommandCode.OutOfRange;
                 case TradeOutcome.NotEnoughMoney:
                     message = account.State == MarginState.Called ? "Settle your margin call before opening new positions."
+                        : payer != null ? "That is more than " + payer.Name + " can pay. It has " + Firms.CashOf(payer) + " in the bank, and a market order sets aside 3% extra in case the price moves."
                         : "That is more than your buying power of " + Broker.BuyingPower(account, listing) + ". A market order sets aside 3% extra in case the price moves.";
                     return CommandCode.NotEnoughMoney;
                 case TradeOutcome.NotEnoughShares:
@@ -480,8 +498,9 @@ namespace Tycoon.Sim.World
 
         private CommandCode ApplyCancel(Person person, CancelOrder command, out string message)
         {
-            if (!FindAccount(person, out BrokerAccount account, out message)) return CommandCode.NotAvailable;
+            if (!FindPayer(person, command.Firm, false, out BrokerAccount account, out Firm? payer, out message)) return CommandCode.NotAvailable;
             bool done = Broker.Cancel(account, command.Order) == TradeOutcome.Done;
+            if (payer != null) BringBack(payer);
             message = done ? "The order is cancelled." : "That order is already finished.";
             return done ? CommandCode.Accepted : CommandCode.NotAvailable;
         }

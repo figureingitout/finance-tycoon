@@ -8,7 +8,7 @@ namespace Tycoon.Screens
 {
     /// <summary>
     /// Choices that belong to the phone and not to a run: help, warnings, colors and play statistics. Nothing here is
-    /// ever sent anywhere. It is kept as plain lines of text, and anything unreadable falls back to its default.
+    /// ever sent anywhere, not even with a note to the maker. It is kept as plain lines of text, and anything unreadable falls back to its default.
     /// </summary>
     public sealed class DeviceSettings
     {

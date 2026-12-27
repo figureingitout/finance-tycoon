@@ -3,7 +3,7 @@
     {
       "id": "market",
       "title": "The market",
-      "text": "Companies, funds, bonds, futures and currencies on the exchange, and the goods that companies buy and make. Tap one to see its price and what you own of it.\nThe number at the top is the index: all companies together. Prices move from 9:00 to 17:00 on weekdays.\nUse the buttons above the list to sort it, or type part of a name. Wild shares can multiply or collapse within weeks. Small companies swing more than large ones, and some fail or are bought.",
+      "text": "Companies, funds, bonds, futures and currencies on the exchange, and the goods that companies buy and make. Tap one to see its price and what you own of it.\nThe number at the top is the index: all companies together. Prices move from 9 AM to 5 PM on weekdays.\nUse the buttons above the list to sort it, or type part of a name. Wild shares can multiply or collapse within weeks. Small companies swing more than large ones, and some fail or are bought.",
       "terms": [
         {
           "id": "index"
@@ -143,7 +143,7 @@
     {
       "id": "order",
       "title": "Placing an order",
-      "text": "Choose how many, then check the cost before you confirm.\nIf you borrow or trade on a deposit, you also see what you must keep and the price at which the broker steps in.\nA market order trades right away. A limit order waits for your price. A stop order sleeps until the price reaches your level.\nYou can note why you are trading. After you sell, the journal compares that with what happened.",
+      "text": "Choose how many, then check the cost before you confirm. If your broker has too little money, one button moves what is missing from your bank.\nIf you own a business, you can choose it to pay instead of you.\nIf you borrow or trade on a deposit, you also see what you must keep and the price at which the broker steps in.\nA market order trades right away. A limit order waits for your price. A stop order sleeps until the price reaches your level.\nYou can note why you are trading. After you sell, the journal compares that with what happened.",
       "terms": [
         {
           "id": "market_order"
@@ -793,7 +793,7 @@
     {
       "id": "newchild",
       "title": "Have a child",
-      "text": "A baby needs a married couple of whom at least one is 45 or younger. Anybody who is 18 or older can adopt. You can have up to eight children.",
+      "text": "A baby needs a married couple of whom at least one is 45 or younger. Anybody who is 18 or older can adopt. You can have up to eight children.\nChoose a name for a boy and one for a girl. Which one it is, you learn on the day.",
       "terms": []
     },
     {
@@ -837,7 +837,7 @@
     {
       "id": "trust",
       "title": "A trust",
-      "text": "The trustee invests what is in it the way you choose, and pays its taxes. It can also pay what your children cost. Whoever set it up can only give. The generations after them can take money out.",
+      "text": "The trustee invests the money in it the way you choose, and pays its taxes. It can also pay what your children cost. Whoever set it up can only give. The generations after them can take money out.\nA trust can also hold businesses. You go on running them, and what they pay out goes to the trust.",
       "terms": [
         {
           "id": "family_trust"
@@ -1129,7 +1129,7 @@
     {
       "id": "firms",
       "title": "Businesses for sale",
-      "text": "Each row shows the asking price and last year's profit. Open one to see its books, what it needs and who runs it.\nCompare the price with the profit. A business that costs four times its yearly profit earns its price back in about four years, if nothing changes.",
+      "text": "Each row shows the asking price and last year's profit. Open one to see its books, what it needs and who runs it.\nCompare the price with the profit. A business that costs four times its yearly profit earns its price back in about four years, if nothing changes.\nYou can buy it yourself, or let one of your businesses buy it.",
       "terms": [
         {
           "id": "price_to_profit"
@@ -1142,7 +1142,7 @@
     {
       "id": "firm",
       "title": "One business",
-      "text": "Before you buy, look at its results, its loan and whether the old owner did the work without pay. Then make an offer. Sellers often take a little less than they ask.\nOnce it is yours, you see how it stands and can open every decision: prices and pay, who runs it, materials, places of work, money and selling.",
+      "text": "Before you buy, look at its results, its loan and whether the old owner did the work without pay. Then make an offer. Sellers often take a little less than they ask.\nOnce it is yours, you see how it stands and can open every decision: prices and pay, who runs it, materials, places of work, money and selling. It can also put its own cash into shares and other businesses, and you can choose who owns it.",
       "terms": [
         {
           "id": "busy"
@@ -1158,6 +1158,38 @@
         },
         {
           "id": "business_loan"
+        }
+      ]
+    },
+    {
+      "id": "firmshares",
+      "title": "Shares of a business",
+      "text": "What this business holds in shares, funds and bonds, bought with its own cash. Dividends and gains are part of its results, and so are losses.\nTo buy more, open an investment on the market, tap Buy and choose the business to pay. Money it does not use comes back to its bank account every evening.\nDo not invest what it needs for wages and rent. If bills stay unpaid, its shares are sold for them.",
+      "terms": [
+        {
+          "id": "holding_business"
+        },
+        {
+          "id": "business_tax"
+        },
+        {
+          "id": "brokerage"
+        }
+      ]
+    },
+    {
+      "id": "firmowner",
+      "title": "Who owns a business",
+      "text": "A business can belong to you, to another of your businesses, or to a family trust. You decide everything in each case. What changes is where its money goes.\nUnder another business, its profit can grow that business without passing through you. But one that fails can pull the other down.\nIn a trust, it passes on to your children without estate tax. You cannot take it back.",
+      "terms": [
+        {
+          "id": "holding_business"
+        },
+        {
+          "id": "business_trust"
+        },
+        {
+          "id": "estate_tax"
         }
       ]
     },
@@ -1196,7 +1228,7 @@
     {
       "id": "firmmoney",
       "title": "Money of a business",
-      "text": "The business has its own bank account. Keep enough there for a month or two of costs. If it cannot pay its bills for 60 days, it is closed.\nHere you move money in and out, borrow, and choose who pays the tax on its profit.",
+      "text": "The business has its own bank account. Keep enough there for a month or two of costs. If it cannot pay its bills for 60 days, it is closed.\nWhat it needs to pay back its debts cannot be taken out.\nHere you move money in and out, borrow, and choose who pays the tax on its profit.",
       "terms": [
         {
           "id": "business_loan"
@@ -1251,7 +1283,7 @@
     {
       "id": "firmsell",
       "title": "Selling",
-      "text": "Waiting for a buyer brings more than selling today. The worth depends mostly on the last four quarters of profit, so a few good quarters before you sell pay off.\nIf you owned it for more than a year, the gain is taxed at the lower long-term rate.",
+      "text": "Waiting for a buyer brings more than selling today. The worth depends mostly on the last four quarters of profit, so a few good quarters before you sell pay off.\nBusinesses it owns go along with it. Shares do not, so sell those first.\nIf you owned it for more than a year, the gain is taxed at the lower long-term rate.",
       "terms": [
         {
           "id": "gain"
@@ -1274,7 +1306,7 @@
     {
       "id": "launches",
       "title": "New on the market",
-      "text": "Companies that sell their first shares. Open one that takes bids to see its figures and place your own bid.\nYou can also add companies of your own from a file. Save the example, change it in any spreadsheet app, and put it back into the game's folder in the Files app.",
+      "text": "Companies that sell their first shares. Open one that takes orders to see its figures and place yours. For the others you see the day when orders open.\nYou can also add companies of your own from a file. Save the example, change it in any spreadsheet app, and put it back into the game's folder in the Files app.",
       "terms": [
         {
           "id": "share_launch"
@@ -1287,13 +1319,26 @@
     {
       "id": "launch",
       "title": "A share launch",
-      "text": "The price range is at the top. Compare what the company would be worth with its sales and profit. Then say how many shares you want and the most you would pay.\nYou pay the launch price, not your highest price. If it ends above yours, you get nothing and your money is free again.",
+      "text": "The price range is at the top. Compare what the company would be worth with its sales and profit. Then say how many shares you want and the most you would pay, and place your order.\nYou pay the launch price, not your highest price. If it ends above yours, you get nothing and your money is free again.",
       "terms": [
         {
           "id": "share_launch"
         },
         {
           "id": "bids_so_far"
+        },
+        {
+          "id": "company_worth"
+        }
+      ]
+    },
+    {
+      "id": "soon",
+      "title": "A launch that is coming",
+      "text": "This company plans to sell its first shares, but has not named a price yet. You see what it does, what it could be worth and the day orders open.\nFrom that day you can place your order here.",
+      "terms": [
+        {
+          "id": "share_launch"
         },
         {
           "id": "company_worth"
@@ -1469,6 +1514,12 @@
           "id": "best_bank"
         }
       ]
+    },
+    {
+      "id": "feedback",
+      "title": "Suggestions and problems",
+      "text": "Write down what you would like to see in the game, or what went wrong. The note goes to the maker of the game.\nIt works without internet too. Then the note waits on this iPhone and is sent later by itself.\nOnly your words, the screen you came from, the version of the game and the kind of phone are sent. Nobody can write back, because the game does not know who you are.",
+      "terms": []
     }
   ]
 }

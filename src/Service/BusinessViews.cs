@@ -129,6 +129,30 @@ namespace Tycoon.Service
 
         /// <summary>True while its manager waits for an answer.</summary>
         public bool Asks;
+
+        // For the player's own
+        public Money Cash;
+
+        /// <summary>Who gets what it pays out, if that is not the player: the number of another business, or of a trust, and its name.</summary>
+        public int Parent, Trust;
+        public string Holder = "";
+
+        /// <summary>Why it cannot buy shares or a business now, or empty.</summary>
+        public string WhyNoShares = "", WhyNoFirms = "";
+    }
+
+    /// <summary>Another holder that a business could get.</summary>
+    public sealed class HolderChoice
+    {
+        /// <summary>For the command: a business above zero, a trust below.</summary>
+        public int Number;
+        public string Name = "";
+
+        /// <summary>Why not now, or empty.</summary>
+        public string Problem = "";
+
+        /// <summary>Only for a trust.</summary>
+        public Money GiftTax;
     }
 
     public sealed class FirmsView
@@ -179,6 +203,9 @@ namespace Tycoon.Service
     /// <summary>Everything about one private business.</summary>
     public sealed class FirmView
     {
+        /// <summary>The most the owner can take out now, so that its debts stay covered.</summary>
+        public Money MostOut;
+
         /// <summary>True if it puts up buildings for clients.</summary>
         public bool Builds;
         public FirmQuote Quote = new FirmQuote();
@@ -271,6 +298,22 @@ namespace Tycoon.Service
         /// <summary>The going price where it is and how much there is to carry, against a usual day.</summary>
         public Fix CarryRate;
         public Fix CarryTraffic;
+
+        // What it owns, and who owns it
+
+        /// <summary>Its shares, funds and bonds at today's prices.</summary>
+        public Money Shares;
+
+        /// <summary>True if it or a business below it holds shares. They must be sold before it can change hands.</summary>
+        public bool GroupHasShares;
+        public List<FirmQuote> Owned { get; } = new List<FirmQuote>();
+        public List<HolderChoice> Holders { get; } = new List<HolderChoice>();
+
+        /// <summary>Whoever would hold it one step up, as the middle of a sentence, and why that is not possible now. Both empty if it is the player's own.</summary>
+        public string Above = "", WhyNotUp = "";
+
+        /// <summary>What the holder paid for it and put in, which is what a gain is counted from.</summary>
+        public Money GainInside;
 
         /// <summary>The quarter so far, and finished ones with the newest first.</summary>
         public FirmReport Current = new FirmReport();

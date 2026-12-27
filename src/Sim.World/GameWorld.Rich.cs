@@ -160,7 +160,7 @@ namespace Tycoon.Sim.World
             foreach (Company company in Companies.Companies)
             {
                 Fix bought = Fix.Zero;
-                foreach (BrokerAccount account in Broker.Accounts) bought += PartOf(account.Actor, company);
+                foreach (BrokerAccount account in Broker.Accounts) bought += PartOf(account, company);
                 if (bought == Fix.Zero) continue;
                 long families = 0;
                 foreach (RichPerson person in _rich)

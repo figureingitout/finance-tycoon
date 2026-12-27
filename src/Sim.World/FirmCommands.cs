@@ -17,8 +17,9 @@ namespace Tycoon.Sim.World
     /// <summary>Starts a new business with one place of work. Its number is given when it starts.</summary>
     public sealed class FoundFirm : FirmCommand
     {
-        public FoundFirm(string type, string region, string name, Money money, int weeklyHours) : base(0)
+        public FoundFirm(string type, string region, string name, Money money, int weeklyHours, int parent = 0) : base(0)
         {
+            Parent = parent;
             Type = type;
             Region = region;
             Name = name;
@@ -34,6 +35,9 @@ namespace Tycoon.Sim.World
         /// <summary>What the owner puts in. It pays for the first place of work, and the rest stays in the bank.</summary>
         public Money Money { get; private set; }
         public int WeeklyHours { get; private set; }
+
+        /// <summary>The business that pays for it and owns it, or 0 for the player.</summary>
+        public int Parent { get; private set; }
         public override string Kind => "found_firm";
 
         public override void Sync(StateSync s)
@@ -44,24 +48,47 @@ namespace Tycoon.Sim.World
             Name = s.Value("name", Name);
             Money = s.Value("cents", Money);
             WeeklyHours = s.Value("weekly_hours", WeeklyHours);
+            Parent = s.Value("parent", Parent);
         }
     }
 
     /// <summary>Offers a price for a private business that is for sale.</summary>
     public sealed class BuyFirm : FirmCommand
     {
-        public BuyFirm(int firm, Money offer) : base(firm)
+        public BuyFirm(int firm, Money offer, int parent = 0) : base(firm)
         {
+            Parent = parent;
             Offer = offer;
         }
 
         public Money Offer { get; private set; }
+
+        /// <summary>The business that pays for it and owns it, or 0 for the player.</summary>
+        public int Parent { get; private set; }
         public override string Kind => "buy_firm";
 
         public override void Sync(StateSync s)
         {
             base.Sync(s);
             Offer = s.Value("offer", Offer);
+            Parent = s.Value("parent", Parent);
+        }
+    }
+
+    /// <summary>
+    /// Gives a business another holder. Above zero is the number of another business of the player, below zero a family trust.
+    /// Zero hands it one step up: from a business to whoever holds that one, or from a trust to its heir.
+    /// </summary>
+    public sealed class MoveFirm : FirmCommand
+    {
+        public MoveFirm(int firm, int to) : base(firm) { To = to; }
+        public int To { get; private set; }
+        public override string Kind => "move_firm";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            To = s.Value("to", To);
         }
     }
 
