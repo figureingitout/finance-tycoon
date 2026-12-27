@@ -97,7 +97,7 @@ namespace Tycoon.Screens
             for (int i = family.Ancestors.Count - 1; i >= 0; i--)
             {
                 AncestorView item = family.Ancestors[i];
-                page.Add("ancestor " + i, new RowItem { Title = item.Name, Detail = item.Born.Year + " to " + item.Died.Year + ", " + item.Age + " years old. You played as them", Value = Words.Money(item.Worth) });
+                page.Add("ancestor " + i, new RowItem { Title = item.Name, Detail = item.Born.Year + " to " + item.Died.Year + ", " + item.Age + " years old. You played this life", Value = Words.Money(item.Worth) });
             }
         }
 

@@ -21,7 +21,7 @@ namespace Tycoon.Cli
     /// <summary>Plays a sensible life for a few years, then writes every screen of the app as a web page.</summary>
     internal static class ScreenPictures
     {
-        public static async Task WriteAsync(EraPack pack, GuideBook guide, string repository, string folder, ulong seed, int years, bool onlyEstate, bool onlyBank, bool onlyBanks, bool onlyContracts, bool onlyGoals)
+        public static async Task WriteAsync(EraPack pack, GuideBook guide, string repository, string folder, ulong seed, int years, bool onlyEstate, bool onlyBank, bool onlyBanks, bool onlyContracts, bool onlyGoals, bool onlyFamily)
         {
             Directory.CreateDirectory(folder);
             string saves = Path.Combine(Path.GetTempPath(), "tycoon-screens-" + Guid.NewGuid().ToString("N"));
@@ -47,6 +47,7 @@ namespace Tycoon.Cli
                 if (onlyGoals) await GoalPictures.ShootStartAsync(app, (name, other) => Shoot(name, other));
                 RunRules rules = RunRules.WealthTarget(Money.FromUnits(1_000_000));
                 (rules.Start, rules.PlayerName) = ("graduate", "Alex Reed");
+                rules.Aging = onlyFamily;
                 session.Start(seed, rules);
                 LocalGameService game = session.Game!;
                 await app.BuildAsync();
@@ -62,6 +63,11 @@ namespace Tycoon.Cli
                 if (onlyGoals)
                 {
                     await GoalPictures.ShootAsync(app, game, (name, other) => Shoot(name, other));
+                    return;
+                }
+                if (onlyFamily)
+                {
+                    await FamilyPictures.ShootAsync(app, game, (name, other) => Shoot(name, other));
                     return;
                 }
                 if (onlyContracts)
