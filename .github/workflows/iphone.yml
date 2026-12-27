@@ -108,6 +108,11 @@ jobs:
             echo "::error::Unity left out the scene settings that iOS 27 needs. Update Unity first."
             exit 1
           fi
+          # The player wants to see the time and the battery.
+          if [ "$(plutil -extract UIStatusBarHidden raw iOS/Info.plist)" != false ]; then
+            echo "::error::Unity would hide the time and the battery at the top of the screen."
+            exit 1
+          fi
           icons=iOS/Unity-iPhone/Images.xcassets/AppIcon.appiconset
           rm -rf "$icons" && mkdir -p "$icons"
           cp app/ios/icon.png app/ios/Contents.json "$icons/"

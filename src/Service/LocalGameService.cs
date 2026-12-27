@@ -73,6 +73,9 @@ namespace Tycoon.Service
         /// <summary>True while time stands still because the player's character died and nobody has taken over.</summary>
         public bool IsStopped => FamilyReader.StopsTime(World);
 
+        /// <summary>True once the last of the family has died.</summary>
+        public bool IsOver => World.HasFamilies && World.FamilyOf(World.Player).IsOver;
+
         /// <summary>Real time spent with the game open.</summary>
         public long PlayMilliseconds => _header.PlayMilliseconds;
 

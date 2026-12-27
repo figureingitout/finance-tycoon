@@ -29,7 +29,7 @@ namespace Tycoon.Cli
                     && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("gold_fund")) > 0 && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("peach_bond")) > 0
                     && FirmOf(world) is Firm firm && firm.Contracts.Count > 0 && firm.Debt > Money.Zero && firm.Reports.Count > 4
                     && world.Storage.Rooms.Count > 0 && world.Goods.Sent.Any(load => load.Firm == 0) && world.Goods.Sent.Any(load => load.Firm == firm.Number)
-                    && world.Offers.Any(offer => offer.SetAside > Money.Zero) && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(c => c.Boss == world.Player.Value) && HasEveryKindOfLot(world) && HasBankWork(world) && HasBanks(world) && HasContracts(world) && HasStory(world) && world.Firms.Firms.Any(item => item.HasIdea) && world.Goal.IsDone && game.Record.Marks.Earned.Count >= 10) return Pack(pack, game);
+                    && world.Offers.Any(offer => offer.SetAside > Money.Zero) && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(c => c.Boss == world.Player.Value) && HasEveryKindOfLot(world) && HasBankWork(world) && HasBanks(world) && HasContracts(world) && HasStory(world) && HasFamily(world) && world.Firms.Firms.Any(item => item.HasIdea) && world.Goal.IsDone && game.Record.Marks.Earned.Count >= 10) return Pack(pack, game);
                 System.Console.WriteLine($"seed {seed}: {world.PlayerPerson.Job}, {world.PlayerBroker?.Lots.Count} lots, {world.PlayerBroker?.Orders.Count} orders, {world.PlayerPerson.Credit.Accounts.Count} accounts, " +
                     $"{world.Offers.Count} offers, {world.Launches.Count} launches, {world.Companies.Companies.Count(c => c.Boss == world.Player.Value)} companies, {FirmOf(world)?.Contracts.Count} contracts, {world.Goods.Sent.Count} loads, {(HasEveryKindOfLot(world) ? "all" : "not all")} kinds of lots: {Lots(world)}; builders {world.Firms.Firms.Count(firm => firm.Owner == world.Player && firm.Kind.Builds)}, {world.Estate.Auctions.Count} auctions, {world.GetAccount(world.PlayerCash).Balance}, bank work {HasBankWork(world)}: {world.Reserve.Stakes.Count} stakes, {world.Reserve.Loans.Count} loans, {world.Companies.Companies.Count(c => c.InCourt)} in court, banks {HasBanks(world)}: {string.Join(", ", world.Banks.Banks.Where(bank => bank.Owner == world.Player).Select(bank => bank.Name + " " + bank.OwnerLoans))}");
             }
@@ -37,7 +37,7 @@ namespace Tycoon.Cli
 
         private static LocalGameService Play(EraPack pack, ulong seed)
         {
-            var game = new LocalGameService(seed, pack, new RunRules { Start = "graduate", PlayerName = "Riley", Mode = GameMode.WealthTarget, Target = Money.FromUnits(1_000_000_000), HoldDays = 20 });
+            var game = new LocalGameService(seed, pack, new RunRules { Start = "graduate", PlayerName = "Riley", Mode = GameMode.WealthTarget, Target = Money.FromUnits(1_000_000_000), HoldDays = 20, Aging = true });
             GameWorld world = game.World;
             GameDate end = GameDate.Of(2029, 1, 1);
             while (world.Today < end)
@@ -67,10 +67,33 @@ namespace Tycoon.Cli
             public string? Read(string name) => LaunchPack.Example.Replace("2027-06-01", "2029-01-05").Replace("2027-09-01", "2030-09-02");
         }
 
+        private static bool HasFamily(GameWorld world)
+        {
+            Family family = world.FamilyOf(world.Player);
+            return family.Partner?.Tie == FamilyTie.Married && family.Children().Count > 0 && family.IsExpecting && family.HasLivingTrust && family.Trusts.Any(trust => trust.PaysForChildren && world.TrustWorth(trust) > Money.Zero);
+        }
+
+        private static void StartFamily(GameWorld world)
+        {
+            Family family = world.FamilyOf(world.Player);
+            if (family.Partner == null && family.Candidates.Count > 0) Do(world, new AskOut(family.Candidates[0].Number));
+            if (family.Partner == null) return;
+            Do(world, new SetFamilyHours(world.HoursNeeded(family)));
+            Do(world, new GoOut("walk"));
+            if (world.WhyNotMarry(family).Length == 0) Do(world, new Marry("town_hall"));
+            if (!family.IsExpecting) Do(world, new PlanChild(family.Children().Count == 0, ""));
+            if (family.Children().Count == 0 || world.Today < GameDate.Of(2028, 6, 10)) return;
+            Do(world, new MakeLivingTrust());
+            if (family.Trusts.Count > 0) return;
+            Do(world, new OpenTrust("For later", "mix", Money.FromUnits(50_000)));
+            if (family.Trusts.Count > 0) Do(world, new SetTrust(family.Trusts[0].Number, "mix", true));
+        }
+
         // Touches every part of a life, so that the save has something in every field.
         private static void Act(GameWorld world)
         {
             if (world.Hour != 12) return;
+            if (world.Today.Day % 7 == 0) StartFamily(world);
             if (world.Today.Year == 2028 && world.Today.Month == 12 && world.Today.Day == 30) KeepGoods(world);
             if (world.Today == GameDate.Of(2028, 6, 6) || world.Today == GameDate.Of(2028, 12, 28)) MakeDeals(world);
             if (world.Today == GameDate.Of(2028, 11, 1))

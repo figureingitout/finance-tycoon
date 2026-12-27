@@ -262,7 +262,7 @@ namespace Tycoon.Screens
             if (place == _kit.Nav.Here)
             {
                 AddProblems(page);
-                if (_kit.Session.Game is { IsStopped: true })
+                if (_kit.Session.Game is { IsOver: true })
                     page.Add("over", new CardItem { Kind = CardKind.Alert, Title = "This run is over", Detail = "The last of the family has died. You can look around, but time stands still." }).Actions.Add(PageButton.Do("All runs", "Save and go to the list of runs", () => { _kit.Session.Close(); return ""; }));
             }
             AddTip(page, name);
@@ -375,6 +375,7 @@ namespace Tycoon.Screens
                 case "bankruptcy": await _credit.AddBankruptcyAsync(page); break;
                 case "taxes": await _life.AddTaxesAsync(page); break;
                 case "settings": await _help.AddSettingsAsync(page); break;
+                case "versions": _help.AddVersions(page); break;
                 case "statistics": _help.AddStatistics(page); break;
                 case "help": await _help.AddHelpAsync(page); break;
                 case "glossary": _help.AddGlossary(page); break;

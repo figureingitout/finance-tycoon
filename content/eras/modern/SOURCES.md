@@ -67,3 +67,9 @@ The forty goods, their recipes, four regions, starting prices, yearly sales, sto
 The kinds of business, their costs, sizes, prices, name parts and limits are design choices. They were tuned with the mass-simulation runner (`tycoon firms`), so that a well-run business earns more than a neglected one and quick buying and selling does not beat running one. The names are made up from word lists.
 
 The choice between the business paying tax on its profit and the owner paying it as personal income copies the US idea of C and S corporations, much simplified. Money the owner put in comes back free of tax, and the rest is taxed as a dividend.
+
+## Family, in `family.json` and `tax.json`
+
+- The amount that passes on without estate tax ($15,480,000 a person in 2027), the yearly gift allowance ($20,000) and the child tax credit ($2,300) are from the US Internal Revenue Service, release IR-2026-133 of November 5, 2026: https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2027-taxpayers-continue-to-benefit-from-the-working-families-tax-cuts . The estate and gift tax rate above that is 40%.
+- The chance to die at each age is rounded from the 2023 period life table of the US Social Security Administration, the average of men and women, up to age 90: https://www.ssa.gov/oact/STATS/table4c6.html . Below 65 nobody dies in the game, and the values above 90 are design choices.
+- What children, schools, weddings, adoption, trusts and court cases cost, how closeness grows and fades, the first names and the plans of the trusts are design choices. The rules for estates and trusts follow how US ones usually work, much simplified: gifts to a trust are final, a living trust avoids court, and shares count as bought on the day of death.

@@ -70,6 +70,8 @@ const string Help = """
         Follow the richest people in the world and check that fortunes stay believable.
     tycoon goals <pack folder> [--seeds 200] [--years 10] [--seed 1]
         Play whole runs with simple players and check how long the goals take.
+    tycoon families <pack folder> [--seeds 24] [--years 160]
+        Follow families over several lifetimes and check marriages, children, deaths and what is passed on.
     tycoon speed <pack folder> [--seed 1] [--years 10]
         Time what a player waits for: a skipped quarter, saving, opening and the maps. Run it from the repository folder.
     tycoon render <pack folder> <output folder> [--seed 1] [--years 10]

@@ -88,3 +88,4 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet run --project tools/Cli -c Release -- rich content/eras/modern --seeds 4 --years 40
       - run: dotnet run --project tools/Cli -c Release -- goals content/eras/modern --seeds 5 --years 30
+      - run: dotnet run --project tools/Cli -c Release -- families content/eras/modern --seeds 48 --years 160

@@ -10,13 +10,14 @@
     "start": "",
     "starting_cash": -1,
     "surprises": 1,
+    "aging": 0,
     "difficulty": 2
   },
   "era": "modern",
-  "content_version": "0.14.0",
-  "engine_version": 14,
+  "content_version": "0.15.0",
+  "engine_version": 15,
   "end_tick": 43824,
-  "final_hash": "37a624478d2cb1e9",
+  "final_hash": "2bfb818933e43323",
   "commands": [
     {
       "tick": 81,

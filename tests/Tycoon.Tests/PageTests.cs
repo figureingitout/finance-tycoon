@@ -313,11 +313,36 @@ public sealed class PageTests : IDisposable
                 BankQuote other = banks.Others.Where(b => b.CompanyId.Length == 0 && b != cheap).MaxBy(b => b.Deposits.Cents)!;
                 world.Submit(world.GameOwner, 4_000_000 + step, new OwnerAction(OwnerReason.Test, new DecideBank(other.Number, BankStep.Close)));
             }
-            if (step % 20 == 5 && (await _session.Game!.GetBanksAsync()).Mine is { Count: > 0 } myBanks)
-                _app.Show(new[] { "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell" }[choices.NextBelow(8)] + ":" + myBanks[0].Number);
+            if (step % 20 == 8 && (await _session.Game!.GetBanksAsync()).Mine is { Count: > 0 } myBanks)
+                _app.Show(new[] { "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell" }[step / 20 % 8] + ":" + myBanks[0].Number);
             if (step % 40 == 21) _app.Show("stories");
             if (step % 50 == 11) _app.Show(new[] { "goal", "richlist", "achievements", "records" }[choices.NextBelow(4)]);
             if (step % 100 == 61 && (await _session.Game!.GetRichListAsync()).Rows.Find(row => row.Number > 0) is { } someone) _app.Show("rich:" + someone.Number);
+            if (step % 30 == 27)
+            {
+                FamilyView family = await _session.Game!.GetFamilyAsync();
+                var places = new List<string> { "family", "partner", "newchild", "passing", "trusts", "newtrust" };
+                places.AddRange(family.Children.Concat(family.Others).Take(3).Select(item => "relative:" + item.Number));
+                places.AddRange(family.Trusts.Take(2).Select(item => "trust:" + item.Number));
+                _app.Show(places[(int)choices.NextBelow(places.Count)]);
+            }
+            if (step > 1_000 && step % 200 == 27)
+            {
+                GameWorld world = _session.Game!.World;
+                world.Submit(world.CentralBank, 7_000_000 + step, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(1_000_000)));
+                if ((await _session.Game.GetFamilyAsync()).Children.Count == 0) await _session.Game.SubmitAsync(new PlanChild(true, ""));
+                else await _session.Game.SubmitAsync(new OpenTrust("For later", "mix", Money.FromUnits(50_000)));
+            }
+            if (step == 1_000)
+            {
+                // A long life goes by, a child comes at the very end, and then somebody new carries on.
+                GameWorld world = _session.Game!.World;
+                for (int i = 0; i < 5; i++) Assert.True(world.Submit(world.GameOwner, 5_000_000 + i, new OwnerAction(OwnerReason.Test, new AgeFamily(world.Player, 20))).Accepted);
+                CommandResult asked = await _session.Game.SubmitAsync(new PlanChild(true, ""));
+                Assert.True(asked.Accepted || asked.Message.Contains("on the way"), asked.Message);
+            }
+            if (step > 1_000 && step % 50 == 13 && _session.Game!.World.PlayerPerson.IsMinor)
+                _session.Game.World.Submit(_session.Game.World.GameOwner, 6_000_000 + step, new OwnerAction(OwnerReason.Test, new AgeFamily(_session.Game.World.Player, 20)));
             if (step % 60 == 33) _app.Show(new[] { "banks", "openbank", "openbank:community", "openbank:regional" }[choices.NextBelow(4)]);
             if (step % 180 == 93 && (await _session.Game!.GetBanksAsync()).Others is { Count: > 0 } theirs) _app.Show("bank:" + theirs[(int)choices.NextBelow(theirs.Count)].Number);
             if (step % 100 == 0 && (await _session.Game!.GetJournalAsync()).Entries is { Count: > 0 } trades) _app.ShowSheet("trade:" + trades[(int)choices.NextBelow(trades.Count)].Id);
@@ -330,6 +355,7 @@ public sealed class PageTests : IDisposable
             "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks", "freight", "route", "keep", "kept", "firmorder",
             "stories", "launches", "launch", "launchpack", "founding", "gopublic", "offer", "boss", "reserve", "cases", "case", "askreserve",
             "banks", "openbank", "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell", "bankbooks", "bankfailure", "goal", "result", "richlist", "rich", "achievements", "records",
+            "family", "partner", "relative", "newchild", "passing", "trusts", "trust", "newtrust", "farewell",
         };
         Assert.Empty(expected.Except(seen));
         Assert.True(tapped.Count > 150, tapped.Count + " different buttons");
@@ -339,7 +365,7 @@ public sealed class PageTests : IDisposable
     private void Pass(int hours)
     {
         _session.Game!.Speed = GameSpeed.Fast;
-        while (hours > 0) hours -= _session.Game.Update(80);
+        while (hours > 0 && !_session.Game.IsStopped) hours -= _session.Game.Update(80);
     }
 
     private static void Check(PageLayout layout, AppFrame frame)
@@ -418,7 +444,7 @@ public sealed class PageTests : IDisposable
     public async Task Every_main_screen_has_an_explanation()
     {
         await Start();
-        foreach (string screen in new[] { "market", "economy", "reserve", "cases", "case:1", "askreserve:lot:1", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "sheet:peach", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper", "stories", "launches", "launch:1", "launchpack:x.csv", "founding", "founding:coffee_shop", "gopublic:1", "offer:peach", "boss:peach", "banks", "openbank", "openbank:national", "bank:1", "bankplan:1", "bankboss:1", "bankmoney:1", "bankloan:1", "bankbranches:1", "bankrules:1", "banksell:1" })
+        foreach (string screen in new[] { "market", "economy", "reserve", "cases", "case:1", "askreserve:lot:1", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "sheet:peach", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper", "stories", "launches", "launch:1", "launchpack:x.csv", "founding", "founding:coffee_shop", "gopublic:1", "offer:peach", "boss:peach", "banks", "openbank", "openbank:national", "bank:1", "bankplan:1", "bankboss:1", "bankmoney:1", "bankloan:1", "bankbranches:1", "bankrules:1", "banksell:1", "family", "partner", "newchild", "passing", "trusts", "newtrust" })
         {
             _app.Show(screen);
             await Tap("?");
@@ -427,6 +453,76 @@ public sealed class PageTests : IDisposable
             Assert.Contains(help.Items, item => item is TextItem);
             await Tap("Close");
         }
+    }
+
+    [Fact]
+    public async Task Settings_list_every_version_and_the_newest_is_the_one_being_built()
+    {
+        await Start();
+        _app.Show("settings");
+        await Tap("Open", "versions");
+        Page page = await Front();
+        Assert.Equal("versions", page.Screen);
+        Assert.Equal(Guide.Versions.Count, page.Items.OfType<TextItem>().Count());
+        Assert.DoesNotContain(page.Items.OfType<TextItem>(), item => item.Words.Contains("owner's menu"));
+        Assert.Equal(TestPack.Modern.Settings.ContentVersion, Guide.Versions[0].Number);
+    }
+
+    /// <summary>Ages the family until the player's character has died, and builds the screen that shows it.</summary>
+    private async Task EndLife()
+    {
+        LocalGameService game = _session.Game!;
+        GameWorld world = game.World;
+        for (int age; (age = world.PlayerPerson.AgeOn(world.Today)) < 110;)
+            Assert.True(world.Submit(world.GameOwner, age, new OwnerAction(OwnerReason.Test, new AgeFamily(world.Player, Math.Min(20, 110 - age)))).Accepted);
+        for (int day = 0; day < 33 && !game.IsStopped; day++) Pass(24);
+        Assert.True(game.IsStopped);
+        Assert.Equal("farewell", (await Front()).Screen);
+        Assert.True(_app.HoldsTime);
+    }
+
+    [Fact]
+    public async Task A_goodbye_waits_until_a_child_is_picked()
+    {
+        await Start();
+        LocalGameService game = _session.Game!;
+        GameWorld world = game.World;
+        Assert.True(world.Rules.Aging);
+        world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(300_000)));
+        await game.SubmitAsync(new PlanChild(true, "Robin"));
+        TestPack.Run(world, 400);
+        Assert.Single((await game.GetFamilyAsync()).Children);
+        await EndLife();
+        Page farewell = await Front();
+        Assert.Null(farewell.Help);
+        Assert.Empty(farewell.Footer);
+        _app.Show("market");
+        Assert.Equal("farewell", (await Front()).Screen);
+        await Tap("Carry on");
+        Assert.Equal("market", (await Front()).Screen);
+        Assert.False(_app.HoldsTime);
+        Assert.StartsWith("Robin", world.Actors.NameOf(world.Player));
+        long tick = world.CurrentTick;
+        Pass(24);
+        Assert.True(world.CurrentTick > tick);
+    }
+
+    [Fact]
+    public async Task Without_children_the_run_ends_and_is_listed_with_those_who_grew_old()
+    {
+        await Start();
+        string name = _session.Game!.World.Actors.NameOf(_session.Game.World.Player);
+        await EndLife();
+        await Tap("See the result");
+        Assert.Equal("result", (await Front()).Screen);
+        await Tap("Close");
+        Assert.Contains((await Front()).Items, item => item.Key == "over");
+        _app.Show("records");
+        (await Front()).AllButtons().Single(button => button.Spoken == "Runs in which people grow old" || button.Label == "Growing old");
+        Assert.DoesNotContain((await Front()).Items.OfType<RowItem>(), row => row.Title.Contains(name)); // A money goal that was not reached is no result.
+        _app.Show("market");
+        await Tap("All runs", "over");
+        Assert.Equal("start", (await Front()).Screen);
     }
 
     [Fact]
