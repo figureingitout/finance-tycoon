@@ -77,6 +77,26 @@ public class FirmTests
     }
 
     [Fact]
+    public void Sellers_keep_their_price_near_what_the_business_is_worth()
+    {
+        int seen = 0;
+        for (int day = 0; day < 270; day++)
+        {
+            Run(1);
+            // The day begins at midnight, so this is right after the look at the price on Monday.
+            if (_world.Today.Weekday != 2) continue;
+            foreach (Firm firm in Firms.Firms.Where(f => f.Owner == null && f.IsForSale))
+            {
+                double part = (double)firm.Asking.Cents / Math.Max(1, Firms.ValueOf(firm).Cents);
+                if (firm.Asking <= Money.FromUnits(2_000) * _world.Macro.PriceLevel * Fix.Ratio(101, 100)) continue;
+                Assert.InRange(part, 0.97, 1.19);
+                seen++;
+            }
+        }
+        Assert.True(seen > 300, "Only " + seen + " offers were seen.");
+    }
+
+    [Fact]
     public void Books_balance_for_everyone_and_money_is_never_made_up()
     {
         Buy();

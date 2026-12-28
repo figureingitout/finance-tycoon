@@ -164,6 +164,7 @@ namespace Tycoon.Sim.Firms
                     PayLoan(firm, today);
                 }
                 PayBills(firm, today);
+                if (today.Day == 1 || today.Weekday == 1) AskAnew(firm);
                 if (firm.Bills > Money.Zero && today.DayNumber - firm.BillsSince.DayNumber >= DaysUntilClosed) failed.Add(firm);
             }
 

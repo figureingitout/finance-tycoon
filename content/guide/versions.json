@@ -5,7 +5,8 @@
       "The best neighborhoods have a grand street with them, also in games you already play. You can build there too.",
       "A page on the Property tab lists all of them that are for sale.",
       "A luxury home that is well kept gives more comfort than any other home.",
-      "Every home shows how much comfort it gives before you buy it."
+      "Every home shows how much comfort it gives before you buy it.",
+      "Fixed: the price of a business for sale now follows its cash and its results. Tiny ones were often far too cheap."
     ]},
     {"number": "0.16.0", "date": "2026-12-27", "changes": [
       "Your businesses can buy shares, funds, bonds and other businesses with their own cash.",

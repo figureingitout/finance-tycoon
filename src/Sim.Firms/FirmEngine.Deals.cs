@@ -248,9 +248,22 @@ namespace Tycoon.Sim.Firms
         private void PutUpForSale(Firm firm, GameDate today)
         {
             Money value = ValueOf(firm);
-            firm.Asking = Rounded(Money.Max(value * Between(98, 118), Money.FromUnits(2_000) * _macro.PriceLevel));
+            firm.Asking = Rounded(Money.Max(value * Between(LeastAsked, MostAsked), Money.FromUnits(2_000) * _macro.PriceLevel));
             firm.Patience = Fix.Ratio(_rng.NextBelow(13), 100);
             firm.ListedUntil = today.AddDays(90 + _rng.NextBelow(180));
+        }
+
+        /// <summary>What an owner asks, in hundredths of what the business is worth.</summary>
+        private const int LeastAsked = 98, MostAsked = 118;
+
+        /// <summary>An owner who sells looks at the till and the accounts every week, and changes a price that no longer fits them.</summary>
+        private void AskAnew(Firm firm)
+        {
+            if (firm.Owner != null || !firm.IsForSale) return;
+            Money value = ValueOf(firm), least = Money.FromUnits(2_000) * _macro.PriceLevel;
+            Money low = Money.Max(value * Fix.Ratio(LeastAsked, 100), least), high = Money.Max(value * Fix.Ratio(MostAsked, 100), least);
+            if (firm.Asking < low) firm.Asking = Rounded(low);
+            else if (firm.Asking > high) firm.Asking = Rounded(high);
         }
 
         /// <summary>Three leading digits, as people quote prices.</summary>
