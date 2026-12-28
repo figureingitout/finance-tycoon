@@ -33,6 +33,7 @@ def more(m):
     m['metal']=mat('metal','#8f9aa5',.45,metal=.5,noise=.08);m['metalb']=mat('metalb','#4c6f93',.5,metal=.4,noise=.08);m['metalw']=mat('metalw','#c6c8c6',.5,metal=.3,noise=.06)
     m['dirt']=mat('dirt','#7a6148',.98,noise=.3,nscale=1.2);m['yellow']=mat('yellow','#d6a127',.5,metal=.2);m['net']=mat('net','#3f7a63',.9,alpha=.75);m['orange']=mat('orange','#c4622b',.6);m['water']=mat('water','#12384c',.08,noise=.1,nscale=.25,bump=.25,spec=.8)
     return m
+def grand_mats(m): import grand;grand.mats(m)
 def home(G,m,R,w,d,fl,wall,roof,garage=True,along='x',bw=8.8,bd=8.2):
     base(G,m,w,d,'grass');x,y=1.6,d-bd-1.6
     facade(G,m,R,(x,y,0),(1,0,0),(0,-1,0),bw,.2,fl,'punch',wall,'framew',.4);facade(G,m,R,(x+bw,y,0),(0,1,0),(1,0,0),bd,.2,fl,'punch',wall,'framew',.4)
@@ -45,8 +46,17 @@ def home(G,m,R,w,d,fl,wall,roof,garage=True,along='x',bw=8.8,bd=8.2):
     G.box(m['path'],a-.6,.4,.2,a+.6,y-1.6,.26)
     if garage:
         gx=x+bw;gy=y+1.2;G.box(m[wall],gx,gy,.2,w-1.2,gy+5.6,2.9);G.box(m[roof],gx,gy-.3,2.9,w-.9,gy+5.9,3.15);G.box(m['white'],gx+.3,gy-.05,.2,w-1.5,gy,2.4);G.box(m['walk'],gx+.2,.4,.2,w-1.3,gy,.25);car(G,m,(gx+w-1.2)/2,2.9,'y',R.randrange(6))
+    if 'wide' in ADDED:
+        # rooms over the garage, or beside a small house
+        l,z=(x+bw,3.15) if garage else (x+bw,.2);r,b,e=w-1.2,y+1.2,y+(6.8 if garage else 6.6)
+        facade(G,m,R,(l,b,0),(1,0,0),(0,-1,0),r-l,z,1,'punch',wall,'framew',.7);facade(G,m,R,(r,b,0),(0,1,0),(1,0,0),e-b,z,1,'punch',wall,'framew',.7)
+        gable(G,m,l,b,r,e,z+FH,1.5,roof,wall,along='x')
+    if 'pool' in ADDED:
+        grand_mats(m);p=(1.5,1.2,4.3,3.6) if garage else (8.6,1.2,13,3.6);G.box(m['deck'],p[0]-.7,p[1]-.7,.1,p[2]+.7,p[3]+.7,.32);G.box(m['marble'],p[0]-.2,p[1]-.2,.2,p[2]+.2,p[3]+.2,.38);G.flat(m['pool'],p[0],p[1],p[2],p[3],.4)
+    if garage and 'pool' in ADDED: return
     tree(m,R,1.9,2.6,.62)
-    if not garage: tree(m,R,w-2.2,d-3.2,.7);tree(m,R,w-2.4,2.8,.5)
+    if not garage and 'wide' not in ADDED: tree(m,R,w-2.2,d-3.2,.7)
+    if not garage and 'pool' not in ADDED: tree(m,R,w-2.4,2.8,.5)
 def hall(G,m,R,x,y,w,d,h,wall,docks=True,saw=False,roof='metalw'):
     M=m[wall];G.box(M,x,y,.2,x+w,y+d,h)
     for k in range(int(w/1.2)): G.box(M,x+k*1.2,y-.06,.2,x+k*1.2+.5,y,h)
@@ -98,7 +108,7 @@ def site(G,m,R,w,d,stage,big):
         z=.2+fl*FH;G.box(m['concrete'],i,i,z,w-i,d-i,z+.28)
         crane(G,m,3.6 if w<20 else w*.35,d-1.0,z+7,w*.55)
 def mall(G,m,R,wall):
-    base(G,m,BK,BK,'asphalt');bldg(G,m,R,1.4,8.4,BK-2.8,BK-9.8,2,'big',wall,shop='navy',roof='none',lit=.5);z=2*FH+.35
+    base(G,m,BK,BK,'asphalt');bldg(G,m,R,1.4,8.4,BK-2.8,BK-9.8,2,'big',wall,shop='navy',roof='none',lit=.5);z=(2+MORE[0])*FH+.35
     for k in range(3): G.box(m['steel'],4+k*8,13,z,9+k*8,24,z+.5);G.quad(m['gb'],(4+k*8,13,z+.5),(9+k*8,13,z+.5),(9+k*8,18.5,z+2),(4+k*8,18.5,z+2));G.quad(m['gb'],(9+k*8,24,z+.5),(4+k*8,24,z+.5),(4+k*8,18.5,z+2),(9+k*8,18.5,z+2))
     for k in range(9):
         G.box(m['paint'],1.6+k*3,.8,.22,1.7+k*3,6,.24)

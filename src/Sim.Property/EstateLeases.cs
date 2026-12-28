@@ -84,7 +84,7 @@ namespace Tycoon.Sim.Property
         {
             holding.UsedBy = use;
             holding.Letting = false;
-            holding.Let = use == 0 ? 0 : KindOf(holding)!.Units;
+            holding.Let = use == 0 ? 0 : UnitsIn(KindOf(holding)!, holding);
         }
 
         /// <summary>The company that sold the building stays as its tenant.</summary>
@@ -95,7 +95,7 @@ namespace Tycoon.Sim.Property
             holding.LeaseRent = deal.Rent;
             holding.LeaseUntil = _today.AddDays(deal.Years * 365 + deal.Years / 4);
             holding.Letting = false;
-            holding.Let = KindOf(holding)!.Units;
+            holding.Let = UnitsIn(KindOf(holding)!, holding);
             _leasebacks.Remove(deal);
         }
 

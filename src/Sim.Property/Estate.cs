@@ -129,16 +129,22 @@ namespace Tycoon.Sim.Property
             if (kind == null) return land + holding.Works * Fix.Ratio(9, 10);
             Space space = Market.Of(ground.Neighborhood, kind.Use);
             Money value = Total(space.Price * kind.Luxury, holding.Area) * GradeOf(holding);
+            if (holding.Extras != 0) value *= WorthOfExtras(holding);
 
             if (holding.Tenant >= 0) return LeasedValue(holding, value, kind);
 
             // Buyers of a building that is let pay less when it stands emptier than its neighbors.
             if (holding.Owner != null && kind.Units > 1)
             {
-                Fix missing = Fix.One - space.Empty - Fix.Ratio(holding.Let, kind.Units);
+                Fix missing = Fix.One - space.Empty - Fix.Ratio(holding.Let, UnitsIn(kind, holding));
                 if (missing > Fix.Zero) value -= value * (missing * Fix.Ratio(1, 4));
             }
-            return Money.Max(value, land * Fix.Ratio(9, 10));
+            Money least = land * Fix.Ratio(9, 10);
+            if (value >= least && holding.ExtraFloors == 0 && holding.Extras == 0) return value;
+
+            // Where the ground is worth more than an old house, buyers still pay for what was added to it.
+            Money plain = value * PlainPart(holding, kind);
+            return plain >= least ? value : least + value - plain;
         }
 
         /// <summary>What empty ground is worth: most of what is left after building the best thing that may stand there.</summary>
@@ -174,13 +180,13 @@ namespace Tycoon.Sim.Property
 
         /// <summary>A year's rent for one square foot of this building in today's market, before the owner's own choice.</summary>
         public Fix MarketRent(Holding holding) =>
-            KindOf(holding) is BuildingKind kind ? Market.Of(LotMaker.PlaceOf(holding.Lot), kind.Use).Rent * kind.Luxury * GradeOf(holding) : Fix.Zero;
+            KindOf(holding) is BuildingKind kind ? Market.Of(LotMaker.PlaceOf(holding.Lot), kind.Use).Rent * kind.Luxury * GradeOf(holding) * RentOfExtras(holding) : Fix.Zero;
 
         /// <summary>A month's rent if every unit were let at the market's rent.</summary>
         public Money FullRent(Holding holding) => Total(MarketRent(holding) * Twelfth, holding.Area);
 
         /// <summary>Units that may be let. A person who lives there needs one.</summary>
-        public int UnitsOf(Holding holding) => KindOf(holding) is BuildingKind kind ? kind.Units - (holding.IsHome ? 1 : 0) : 0;
+        public int UnitsOf(Holding holding) => KindOf(holding) is BuildingKind kind ? UnitsIn(kind, holding) - (holding.IsHome ? 1 : 0) : 0;
 
         /// <summary>A month's rent from the tenants there are.</summary>
         public Money RentNow(Holding holding)
@@ -188,7 +194,7 @@ namespace Tycoon.Sim.Property
             if (holding.Tenant >= 0) return holding.LeaseRent * Twelfth;
             if (holding.UsedBy != 0) return Money.Zero;
             BuildingKind? kind = KindOf(holding);
-            return kind == null || holding.Let == 0 ? Money.Zero : Total(holding.LetRent * Twelfth, holding.Area) * Fix.Ratio(holding.Let, kind.Units);
+            return kind == null || holding.Let == 0 ? Money.Zero : Total(holding.LetRent * Twelfth, holding.Area) * Fix.Ratio(holding.Let, UnitsIn(kind, holding));
         }
 
         public Money MonthlyTax(Holding holding) => ValueOf(holding) * (_map.PropertyTax * Twelfth);
@@ -199,7 +205,7 @@ namespace Tycoon.Sim.Property
             BuildingKind? kind = KindOf(holding);
             if (kind == null) return Money.Zero;
             Fix part = holding.Care == Care.Full ? Fix.One : holding.Care == Care.Basic ? Fix.Ratio(55, 100) : Fix.Ratio(10, 100);
-            return Total(Market.UpkeepOf(LotMaker.PlaceOf(holding.Lot), kind.Use) * kind.Luxury * part * Twelfth, holding.Area) + ValueOf(holding) * (_map.Insurance * Twelfth);
+            return Total(Market.UpkeepOf(LotMaker.PlaceOf(holding.Lot), kind.Use) * kind.Luxury * part * KeepOfExtras(holding) * Twelfth, holding.Area) + ValueOf(holding) * (_map.Insurance * Twelfth);
         }
 
         /// <summary>What bringing the building back in shape costs.</summary>
@@ -294,7 +300,7 @@ namespace Tycoon.Sim.Property
             int units = UnitsOf(holding), before = holding.Let;
             Fix leave = Fix.Ratio(1, MonthsOfStay(kind.Use)), ask = MarketRent(holding) * holding.RentLevel;
             int left = Count(before, leave), stay = before - left, came = 0;
-            if (holding.Letting && !holding.Repairing)
+            if (holding.Letting && !holding.Repairing && !holding.Renovating)
             {
                 Fix empty = EmptyAt(holding, holding.RentLevel);
                 came = Count(Math.Max(0, units - stay), Fix.Min(Fix.Ratio(9, 10), leave * (Fix.One - empty) / empty));
@@ -335,7 +341,8 @@ namespace Tycoon.Sim.Property
             {
                 // A building that was let comes with its tenants. A single home or hall comes empty.
                 Space space = Market.Of(LotMaker.PlaceOf(holding.Lot), kind.Use);
-                holding.Let = kind.Units == 1 ? 0 : Math.Min(kind.Units, Count(kind.Units, Fix.One - space.Empty));
+                int units = UnitsIn(kind, holding);
+                holding.Let = units == 1 ? 0 : Math.Min(units, Count(units, Fix.One - space.Empty));
                 holding.LetRent = MarketRent(holding);
             }
             holding.Owner = to;
@@ -348,7 +355,7 @@ namespace Tycoon.Sim.Property
             holding.Paid = paid;
             holding.Works = holding.WrittenOff = holding.LossKept = holding.Asking = holding.Offer = Money.Zero;
             holding.Loan = 0;
-            holding.IsHome = holding.Repairing = false;
+            holding.IsHome = holding.Repairing = holding.Renovating = false;
             ClearUse(holding);
             holding.DaysLived = 0;
             if (to == null)
@@ -380,7 +387,7 @@ namespace Tycoon.Sim.Property
             int last = -1;
             foreach (Holding holding in _holdings)
             {
-                if (holding.Lot <= last || Lots.Find(holding.Lot) == null || holding.Building < -1 || holding.Building >= _map.Buildings.Count || holding.Area < 0) throw new ArgumentException("This save has a lot that is not on the map.");
+                if (holding.Lot <= last || Lots.Find(holding.Lot) == null || holding.Building < -1 || holding.Building >= _map.Buildings.Count || holding.Area < 0 || holding.ExtraFloors < 0 || holding.Extras < 0 || holding.Extras >> _map.Extras.Count != 0) throw new ArgumentException("This save has a lot that is not on the map.");
                 last = holding.Lot;
             }
             foreach (Auction auction in _auctions)

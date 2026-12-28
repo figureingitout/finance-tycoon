@@ -55,6 +55,26 @@ namespace Tycoon.Content
                 map.Buildings.Add(kind);
             }
             ids.Clear();
+            foreach (FieldReader item in file.Items("extras", 0, 30))
+            {
+                var extra = new Extra
+                {
+                    Id = item.NewId("id", ids), Name = item.Text("name"), About = item.Text("about"), Outside = item.Flag("outside"), Area = item.Rate("area", 0m, 1m), Worth = item.Rate("worth", 0m, 0.5m), Rent = item.Rate("rent", 0m, 0.5m),
+                    Keep = item.Rate("keep", -0.5m, 0.5m), Comfort = item.WholeNumber("comfort", 0, 10), Cost = item.Rate("cost", 0.1m, 10m), Days = item.WholeNumber("days", 1, 1_000),
+                };
+
+                // Without a list it suits every building.
+                foreach (string id in item.Has("kinds") ? item.Texts("kinds") : new List<string>())
+                {
+                    int kind = map.FindBuilding(id);
+                    if (kind < 0) item.Problem("kinds", "names \"" + id + "\", which is not one of the buildings");
+                    extra.Kinds.Add(kind);
+                }
+                if (extra.Area == Fix.Zero && extra.Worth == Fix.Zero) item.Problem("worth", "and \"area\" are both 0, so it would add nothing");
+                item.RejectUnknownFields();
+                map.Extras.Add(extra);
+            }
+            ids.Clear();
             foreach (FieldReader item in file.Items("characters", 1, 60))
             {
                 var character = new Character { Id = item.NewId("id", ids), About = item.Text("about"), RoomToBuild = item.Rate("room_to_build", 0.05m, 5m) };

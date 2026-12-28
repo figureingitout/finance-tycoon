@@ -432,6 +432,7 @@ namespace Tycoon.Screens
                 case "rentout": await _estate.AddRentOutAsync(page, about); break;
                 case "uselot": await _estate.AddUseAsync(page, about); break;
                 case "selllot": await _estate.AddSellAsync(page, about); break;
+                case "upgrade": await _estate.AddUpgradeAsync(page, about); break;
                 case "build": await _estate.AddBuildAsync(page, about); break;
                 case "firmjobs": await _estate.AddJobsAsync(page, about); break;
                 case "bidjob": await _estate.AddBidJobAsync(page, about); break;

@@ -62,6 +62,37 @@ namespace Tycoon.Sim.Property
         public Fix LeastCity;
     }
 
+    /// <summary>Something that can be added to a building once: a side wing, a pool, solar panels.</summary>
+    public sealed class Extra
+    {
+        public string Id = "";
+        public string Name = "";
+        public string About = "";
+
+        /// <summary>The kinds of building that can have it, or none if all can.</summary>
+        public List<int> Kinds { get; } = new List<int>();
+
+        /// <summary>True if it needs a permit and a crew that digs and builds, false if it is only fitted.</summary>
+        public bool Outside;
+
+        /// <summary>New floor space, as a part of what there is.</summary>
+        public Fix Area;
+
+        /// <summary>What it adds to the value, the rent and the upkeep, as parts of them. Upkeep can fall.</summary>
+        public Fix Worth;
+        public Fix Rent;
+        public Fix Keep;
+
+        /// <summary>For the people who live there.</summary>
+        public int Comfort;
+
+        /// <summary>How dear it is for what it adds. 1 is usual.</summary>
+        public Fix Cost = Fix.One;
+        public int Days;
+
+        public bool Suits(int building) => building >= 0 && (Kinds.Count == 0 || Kinds.Contains(building));
+    }
+
     /// <summary>What a neighborhood is like.</summary>
     public sealed class Character
     {
@@ -158,6 +189,9 @@ namespace Tycoon.Sim.Property
         public MortgageTerms Mortgages { get; } = new MortgageTerms();
         public List<SpaceUse> Uses { get; } = new List<SpaceUse>();
         public List<BuildingKind> Buildings { get; } = new List<BuildingKind>();
+
+        /// <summary>Saves hold their places in this list, so new ones go at the end. There can be 30.</summary>
+        public List<Extra> Extras { get; } = new List<Extra>();
         public List<Character> Characters { get; } = new List<Character>();
         public List<City> Cities { get; } = new List<City>();
         public List<Neighborhood> Neighborhoods { get; } = new List<Neighborhood>();

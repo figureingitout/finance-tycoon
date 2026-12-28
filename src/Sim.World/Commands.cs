@@ -96,6 +96,7 @@ namespace Tycoon.Sim.World
                 case "move_into": return new MoveInto(0);
                 case "take_mortgage": return new TakeMortgage(0, default, 0);
                 case "use_lot": return new UseLot(0, 0);
+                case "upgrade_lot": return new UpgradeLot(0, default, 0);
                 case "order_building": return new OrderBuilding(0, 0);
                 case "choose_builder": return new ChooseBuilder(0, 0);
                 case "ask_reserve_for_firm": return new AskReserveForFirm(0, default);

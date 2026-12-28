@@ -562,6 +562,13 @@ namespace Tycoon.Service
                 Rename(CommandLog.Need(body, "state"));
                 var record = (JObject)CommandLog.Need(body, "record");
                 foreach (string part in new[] { "companies", "yours", "economy" }) Rename(CommandLog.Need(record, part));
+
+                // Buildings could not be upgraded.
+                var state = (JObject)CommandLog.Need(body, "state");
+                if (CommandLog.Need(state, "estate")["holdings"] is JArray lots)
+                    foreach (JToken lot in lots) lot["extra_floors"] = lot["extras"] = lot["renovating"] = 0;
+                if (CommandLog.Need(state, "firms")["jobs"] is JArray jobs)
+                    foreach (JToken job in jobs) job["work"] = job["goal"] = job["first"] = 0;
             },
         };
 

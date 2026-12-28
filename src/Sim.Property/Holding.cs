@@ -29,6 +29,12 @@ namespace Tycoon.Sim.Property
         public Fix Quality = Fix.One;
         public Fix Condition = Fix.One;
 
+        /// <summary>Floors that were added on top of what this kind of building has.</summary>
+        public int ExtraFloors;
+
+        /// <summary>One bit for each thing that was added, in the order of the map's list.</summary>
+        public int Extras;
+
         /// <summary>0 if it went up after the game began and nobody noted the year.</summary>
         public int YearBuilt;
 
@@ -97,6 +103,9 @@ namespace Tycoon.Sim.Property
         public GameDate RepairedOn;
         public bool Repairing;
 
+        /// <summary>True while builders make it nicer. Tenants stay, but no new ones move in.</summary>
+        public bool Renovating;
+
         internal static Holding Sync(StateSync s, Holding h)
         {
             h ??= new Holding();
@@ -109,6 +118,8 @@ namespace Tycoon.Sim.Property
             h.Area = s.Value("area", h.Area);
             h.Quality = s.Value("quality", h.Quality);
             h.Condition = s.Value("condition", h.Condition);
+            h.ExtraFloors = s.Value("extra_floors", h.ExtraFloors);
+            h.Extras = s.Value("extras", h.Extras);
             h.YearBuilt = s.Value("year_built", h.YearBuilt);
             h.Letting = s.Value("letting", h.Letting);
             h.RentLevel = s.Value("rent_level", h.RentLevel);
@@ -137,6 +148,7 @@ namespace Tycoon.Sim.Property
             h.OfferUntil = s.Value("offer_until", h.OfferUntil);
             h.Repairing = s.Value("repairing", h.Repairing);
             h.RepairedOn = s.Value("repaired_on", h.RepairedOn);
+            h.Renovating = s.Value("renovating", h.Renovating);
             return h;
         }
     }

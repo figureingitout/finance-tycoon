@@ -65,6 +65,8 @@ def P():
      navy=mat('navy','#22405e',.8),green=mat('green','#2c4a3a',.8),wine=mat('wine','#6b2a2c',.8),char=mat('char','#2a2c2f',.8))
     return g
 FH=3.3
+ADDED=set() # 'wide' for a side wing and 'pool' for a pool, set by tall.py
+MORE=[0] # floors that tall.py adds, for the parts that stand on a roof at a fixed height
 def facade(G,m,R,o,u,n,ln,z0,fl,st,wall,fr,lit=.28,skip0=False):
     """detailed wall. o corner at base, u along (to viewer's right), n outward."""
     o=V(o);u=V(u);n=V(n);Z=V((0,0,1))

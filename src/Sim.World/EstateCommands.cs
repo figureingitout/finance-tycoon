@@ -1,4 +1,5 @@
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.Property;
 
 namespace Tycoon.Sim.World
@@ -187,6 +188,29 @@ namespace Tycoon.Sim.World
         {
             base.Sync(s);
             Building = s.Value("building", Building);
+        }
+    }
+
+    /// <summary>Asks builders for prices to make a building nicer, taller or bigger. It stays standing.</summary>
+    public sealed class UpgradeLot : EstateCommand
+    {
+        public UpgradeLot(int lot, JobWork work, int goal) : base(lot)
+        {
+            Work = work;
+            Goal = goal;
+        }
+
+        public JobWork Work { get; private set; }
+
+        /// <summary>The finish that is wanted, the number of new floors, or the place of a thing to add in the map's list.</summary>
+        public int Goal { get; private set; }
+        public override string Kind => "upgrade_lot";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            Work = (JobWork)s.Value("work", (int)Work);
+            Goal = s.Value("goal", Goal);
         }
     }
 

@@ -145,6 +145,12 @@
       "confirm": "Start the repairs"
     },
     {
+      "id": "upgrade_lot",
+      "title": "Ask builders for prices?",
+      "text": "Asking is free, and you can call it off until you choose a builder. The building stays standing.",
+      "confirm": "Ask builders"
+    },
+    {
       "id": "order_building",
       "title": "Ask builders for prices?",
       "text": "Asking is free, and you can call it off until you choose a builder. If a building stands here, it is torn down once the work starts. That cannot be undone.",

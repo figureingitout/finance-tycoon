@@ -4,16 +4,17 @@ using System.Linq;
 using System.Threading.Tasks;
 using Tycoon.Content;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.Property;
 using Tycoon.Sim.World;
 
 namespace Tycoon.Cli
 {
-    /// <summary>Lets three kinds of landlord play for years, to see that care pays and that nothing is free money.</summary>
+    /// <summary>Lets five kinds of landlord play for years, to see that care pays and that nothing is free money.</summary>
     internal static class MassLandlords
     {
         private const long StartMoney = 1_000_000;
-        private static readonly string[] Styles = { "Careless", "Careful", "Flipper", "Auctions" };
+        private static readonly string[] Styles = { "Careless", "Careful", "Flipper", "Auctions", "Upgrader" };
 
         public static int Run(EraPack pack, int seeds, int years)
         {
@@ -30,8 +31,8 @@ namespace Tycoon.Cli
                 middle[s] = all[seeds / 2];
                 Console.WriteLine($"{Styles[s],-12}{all[seeds / 20],10:0.0%}{middle[s],10:0.0%}{all[seeds * 95 / 100],10:0.0%}{fall[seeds / 2],12:0%}{Enumerable.Range(0, seeds).Average(i => lots[s, i]),8:0.0}{all.Count(x => x < -0.15),8}");
             }
-            bool good = middle[1] > middle[0] && middle[1] > 0.02 && middle.Max() < 0.30;
-            Console.WriteLine(good ? "Property pays for care, and is no free money." : "PROBLEM: the styles do not come out as they should.");
+            bool good = middle[1] > middle[0] && middle[1] > 0.02 && middle[4] > middle[1] - 0.005 && middle.Max() < 0.30;
+            Console.WriteLine(good ? "Property pays for care and for upgrades in the right places, and is no free money." : "PROBLEM: the styles do not come out as they should.");
             return good ? 0 : 1;
         }
 
@@ -61,12 +62,25 @@ namespace Tycoon.Cli
                 lots[style, seed] = Math.Max(lots[style, seed], mine.Count);
                 foreach (Holding lot in mine)
                 {
+                    if (style == 4 && lot.Building >= 0)
+                    {
+                        // Looks after its buildings like the careful one, and makes them nicer where that pays.
+                        if (world.JobOn(lot.Lot) is Job job)
+                        {
+                            if (job.State == JobState.Choosing) Do(new ChooseBuilder(lot.Lot, Enumerable.Range(0, job.Bids.Count).OrderBy(i => job.Bids[i].Price.Cents).First()));
+                        }
+                        else if (BestUpgrade(world, lot, Cash() - Money.FromUnits(40_000)) is (JobWork work, int goal)) Do(new UpgradeLot(lot.Lot, work, goal));
+                    }
                     if (style is 2 or 3 && lot.Asking <= Money.Zero) Do(new SellLot(lot.Lot, Estate.Rounded(estate.ValueOf(lot) * Fix.Ratio(99, 100))));
                     else if (style is 2 or 3 && last.Month % 3 == 0) Do(new SellLot(lot.Lot, Estate.Rounded(estate.ValueOf(lot) * Fix.Ratio(97, 100))));
-                    if (style == 1 && !lot.Letting && lot.Building >= 0) Do(new SetLetting(lot.Lot, true, Fix.One, Care.Full, true));
+                    if (style is 1 or 4 && !lot.Letting && lot.Building >= 0) Do(new SetLetting(lot.Lot, true, Fix.One, Care.Full, true));
                     if (style == 0 && !lot.Letting && lot.Building >= 0) Do(new SetLetting(lot.Lot, true, Fix.Ratio(110, 100), Care.None, true));
                 }
                 Money cash = Cash(), kept = Money.FromUnits(60_000);
+                foreach (Holding lot in mine)
+                {
+                    if (world.JobOn(lot.Lot) is Job job) kept += Money.Max(job.Price, world.Firms.UsualPrice(job)) - job.Paid;
+                }
                 if (cash <= kept) continue;
                 if (style == 3)
                 {
@@ -92,7 +106,7 @@ namespace Tycoon.Cli
                         if (!sign.ForSale || sign.Asking * Fix.Ratio(30, 100) > cash - kept) continue;
                         double value = estate.ValueOf(lot).Cents, asked = sign.Asking.Cents;
                         double left = (estate.FullRent(lot) * (Fix.One - estate.EmptyAt(lot, Fix.One)) - estate.MonthlyKeep(lot) - estate.MonthlyTax(lot)).Cents * 12.0;
-                        double mark = style == 0 ? choices.NextDouble() + 0.01 : style == 1 ? left / asked + (value / asked - 1) * 0.3 : value / asked - 0.97;
+                        double mark = style == 0 ? choices.NextDouble() + 0.01 : style is 1 or 4 ? left / asked + (value / asked - 1) * 0.3 : value / asked - 0.97;
                         if (mark <= score) continue;
                         score = mark;
                         best = lot;
@@ -105,7 +119,7 @@ namespace Tycoon.Cli
                 {
                     Tycoon.Sim.Life.CreditOffer loan = world.MortgageFor(world.PlayerPerson, best, offer, 30, false);
                     Money borrow = loan.Approved ? Money.Min(loan.Most, offer) : Money.Zero;
-                    if (style == 1) borrow = Money.Min(borrow, offer * Fix.Ratio(60, 100));
+                    if (style is 1 or 4) borrow = Money.Min(borrow, offer * Fix.Ratio(60, 100));
                     if (offer * Fix.Ratio(104, 100) - borrow > cash - kept) break;
                     Do(new BuyLot(best.Lot, offer, borrow, 30, false));
                     if (estate.Find(best.Lot)!.Owner != null) break;
@@ -115,6 +129,36 @@ namespace Tycoon.Cli
             double end = Math.Max(1, world.NetWorthOf(world.PlayerPerson).Cents / 100.0 / (world.Macro.PriceLevel.Raw / first));
             ends[style, seed] = Math.Pow(end / StartMoney, 1.0 / years) - 1;
             if (world.LedgerSum() != Money.Zero) throw new InvalidOperationException("Money does not add up.");
+        }
+
+        /// <summary>The finish or the thing to add that brings the most above its cost and a good rent for it, or nothing.</summary>
+        private static (JobWork, int)? BestUpgrade(GameWorld world, Holding lot, Money free)
+        {
+            Estate estate = world.Estate;
+            (JobWork, int)? best = null;
+            Money most = Money.Zero;
+            Holding now = Estate.Plain(lot);
+            void Look(JobWork work, int goal, Money cost, Holding then)
+            {
+                Money above = estate.ValueOf(then) - estate.ValueOf(now) - cost, year = (estate.FullRent(then) - estate.FullRent(now) - estate.MonthlyKeep(then) + estate.MonthlyKeep(now)) * Fix.FromInt(12);
+                if (cost * Fix.Ratio(115, 100) > free || above <= most || year < cost * Fix.Ratio(7, 100)) return;
+                most = above;
+                best = (work, goal);
+            }
+            for (int finish = Estate.FinishOf(lot) + 1; finish < Estate.Finishes; finish++)
+            {
+                Holding then = Estate.Plain(lot);
+                estate.Improve(then, finish, Fix.One, Fix.One);
+                Look(JobWork.Renovation, finish, world.RenovationPrice(lot, finish), then);
+            }
+            for (int i = 0; i < estate.Map.Extras.Count; i++)
+            {
+                if (!estate.CanAdd(lot, i)) continue;
+                Holding then = Estate.Plain(lot);
+                estate.Attach(then, i);
+                Look(estate.Map.Extras[i].Outside ? JobWork.Addition : JobWork.Fitting, i, world.ExtraPrice(lot, i) + world.ExtraFee(lot, i), then);
+            }
+            return best;
         }
     }
 }

@@ -54,24 +54,29 @@ def around(G,m,w,d,cx,gap):
     wall(G,m,.5,.5,cx-gap/2-.4,.85);wall(G,m,cx+gap/2+.4,.5,w-.5,.85);wall(G,m,w-.85,.85,w-.5,d-.5);hedge(G,m,.6,1.0,cx-gap/2-.6,1.7,1.5);hedge(G,m,cx+gap/2+.6,1.0,w-1,1.7,1.5);hedge(G,m,w-1.7,1.7,w-1,d-.6,1.5);gate(G,m,cx,gap)
 def villa(G,m,R,k):
     mats(m);w,d=BK,L;base(G,m,w,d,'lawn');a='white' if k==0 else 'lime'
-    H=wing(G,m,R,3,5.6,15,7.4,1,'big',a,fr='frame');G.box(m['concrete'],2.4,4.4,H,18.6,13.4,H+.4,True)
+    H=wing(G,m,R,3,5.6,15,7.4,1+MORE[0],'big',a,fr='frame');G.box(m['concrete'],2.4,4.4,H,18.6,13.4,H+.4,True)
     J=wing(G,m,R,8,6.4,9.4,6.2,1,'big','dark' if k==0 else 'wood',z=H+.42,fr='frame',lit=.6);G.box(m['concrete'],7.2,5.2,J,18.3,13.1,J+.4,True);G.box(m['glassrail'],2.7,4.6,H+.4,7.8,4.65,H+1.4)
     for q in range(3): G.box(m['deck'],3.4+q*.01,4.9,H+.41,7.6,12.6,H+.46)
     loungers(G,m,3.8,6.4,2,'x',H+.46);G.box(m['dark'],18,8,.2,22.4,13,3);G.box(m['concrete'],17.8,7.4,3,22.8,13.2,3.3,True);G.box(m['wood'],18.5,7.92,.25,22,8,2.6);G.box(m['pave'],18.3,.4,.2,22.4,7.9,.26);car(G,m,20.3,4.6,'y',0)
-    pool(G,m,5,1.9,14,3.7,wood=True);loungers(G,m,14.9,2,2,'x');hedge(G,m,24,.7,24.6,d-.7,1.3)
-    for p in((26.6,3,.8),(26.9,8,.95),(26.4,12.6,.8),(1.9,12.2,.7)): tree(m,R,*p)
+    pool(G,m,5,1.9,14,3.7,wood=True);loungers(G,m,14.9,2,2,'x');hedge(G,m,24,.7,24.6,4 if 'wide' in ADDED else d-.7,1.3)
+    for p in((26.6,3,.8),(1.9,12.2,.7)) if 'wide' in ADDED else ((26.6,3,.8),(26.9,8,.95),(26.4,12.6,.8),(1.9,12.2,.7)): tree(m,R,*p)
     (palm if k else tree)(*((G,m,R,1.9,4.6,5) if k else (m,R,1.8,4,.5)))
+    if 'wide' in ADDED: K=wing(G,m,R,23,5.4,5,7.6,1,'big',a,fr='frame',lit=.7);G.box(m['concrete'],22.7,5,K,28.4,13.3,K+.35,True)
 def mansion(G,m,R,k):
     mats(m);w=BK;base(G,m,w,w,'lawn');wl,rf=[('marble','slated'),('redbrick','slate')][k];c=w/2
     G.cyl(m['pave'],c,8.2,.2,.27,5.6,40);G.box(m['pave'],c-1.9,.2,.2,c+1.9,4,.27);fountain(G,m,c,8.2,1.7)
     for x in(4.2,w-10.2): 
         H=wing(G,m,R,x,13,6,11,2,'punch',wl,rf,3.0);G.box(m[wl],x+2.4,20,H,x+3.4,21,H+4.6)
     H=wing(G,m,R,9.6,15.6,w-19.2,9.4,2,'punch',wl,rf,3.6,.25);dormer(G,m,c-3,16.1,H+.5,'y',rf);dormer(G,m,c+3,16.1,H+.5,'y',rf);portico(G,m,c,15.6,6.4,5.6,n=4)
-    dormer(G,m,w-4.9,18.5,2*FH+.7,'x',rf);car(G,m,c-4.1,6.6,'y',0);car(G,m,c+4.2,9.6,'y',3);around(G,m,w,w,c,4)
+    if 'wide' in ADDED: wing(G,m,R,w-9.2,5.4,5,7.6,1,'punch',wl,rf,2.2,lit=.7)
+    if 'pool' in ADDED: pool(G,m,2.8,2.6,7.4,7.4);loungers(G,m,2.6,9.2,2,'x')
+    dormer(G,m,w-4.9,18.5,(2+MORE[0])*FH+.7,'x',rf);car(G,m,c-4.1,6.6,'y',0);car(G,m,c+4.2,9.6,'y',3);around(G,m,w,w,c,4)
     for a in range(5):
         for x in(c-7.6-a*1.05,c+7+a*1.05):
+            if 'wide' in ADDED and x>w-9.6: continue
             if a%2==0: G.cyl(m['hedge'],x,10.9,.2,2.4,.55,10,.05)
-    for p in((3.2,4.6,1),(3,9.6,.85),(w-3.4,4.8,1),(w-3.6,9.4,.9),(2.4,26.6,1.1),(w-3.4,27,1),(c,27.4,.9)): tree(m,R,*p)
+    for p in((3.2,4.6,1),(3,9.6,.85),(w-3.4,4.8,1),(w-3.6,9.4,.9),(2.4,26.6,1.1),(w-3.4,27,1),(c,27.4,.9)):
+        if 'wide' not in ADDED or p[0]<w-5 or p[1]>20: tree(m,R,*p)
 def estate(G,m,R,k):
     mats(m);w=BK;base(G,m,w,w,'lawn');wl,rf=[('stone','slated'),('white','tile')][k]
     H=wing(G,m,R,3.4,17,17,8.2,3 if k==0 else 2,'punch',wl,rf,3.8,.3);W=wing(G,m,R,3,12,5.6,6,2,'punch',wl,rf,2.8);E=wing(G,m,R,16,12.4,5.8,6,2,'punch',wl,rf,2.8);portico(G,m,12.3,17,5.4,5.4,n=4)
@@ -81,9 +86,12 @@ def estate(G,m,R,k):
         for z in(2.2,5.4,8.8): G.box(m['l2'],22.44,17.0,z,22.52,17.8,z+1.6);G.box(m['l2'],20.2,15.48,z,21,15.56,z+1.6)
     G.box(m['pave'],10.6,.3,.2,14,9.2,.26);G.cyl(m['pave'],12.3,10,.2,.27,4,36);fountain(G,m,12.3,10,1.5)
     pool(G,m,20.4,3.6,25.6,9.6);loungers(G,m,26.4,4,3,'y');G.box(m[wl],23.4,20,.2,27.6,26.4,3.4);hip(G,m[rf],23.4,20,27.6,26.4,3.4,1.9,.5,0,m['marble']);G.box(m['l3'],27.6,21,.5,27.66,25.4,2.8);G.box(m['l3'],24.2,19.94,.5,26.8,20,2.8)
-    G.box(m['green'],2.2,3.4,.2,8.4,9.4,.23)
-    for a in((2.6,3.8,8,3.88),(2.6,8.9,8,8.98),(2.6,3.8,2.68,8.98),(7.92,3.8,8,8.98),(5.26,3.8,5.34,8.98)): G.box(m['paint'],a[0],a[1],.23,a[2],a[3],.25)
-    G.box(m['white'],2.5,6.3,.3,8.1,6.36,1.2);around(G,m,w,w,12.3,3.8);car(G,m,12.3,4.4,'y',3)
+    if 'wide' in ADDED: wing(G,m,R,3.2,4.4,5.2,7.6,1,'punch',wl,rf,2.4,lit=.7)
+    else:
+        G.box(m['green'],2.2,3.4,.2,8.4,9.4,.23)
+        for a in((2.6,3.8,8,3.88),(2.6,8.9,8,8.98),(2.6,3.8,2.68,8.98),(7.92,3.8,8,8.98),(5.26,3.8,5.34,8.98)): G.box(m['paint'],a[0],a[1],.23,a[2],a[3],.25)
+        G.box(m['white'],2.5,6.3,.3,8.1,6.36,1.2)
+    around(G,m,w,w,12.3,3.8);car(G,m,12.3,4.4,'y',3)
     for p in((2.4,27,1.1),(12,27.4,1),(20.6,27.3,1.1),(26.8,13,.9),(23.6,13.2,.8),(27,17,.8),(16.6,4,.75)): tree(m,R,*p)
     if k: palm(G,m,R,19,2.8,6);palm(G,m,R,19.2,8,7);palm(G,m,R,27,2.6,6)
 def residence(G,m,R,k):
@@ -102,7 +110,7 @@ def lux_tower(G,m,R,k):
     for p in((3.4,12,.45),(3.4,18,.5),(14,3.6,.45),(20,3.4,.4),(25.6,4.4,.5)): 
         o=tree(m,R,*p);bpy.context.scene.collection.objects[-1].location.z=z
     st=['bal','cwd'][k]
-    x,y,s=9,9,16.5;f1,f2,f3=[(16,9,4),(18,8,4)][k]
+    x,y,s=9,9,16.5;f1,f2,f3=[(16,9,4),(18,8,4)][k];f1+=MORE[0]
     if k==0:
         H=wing(G,m,R,x,y,s,s,f1,'bal','white',z=z,fr='frame',lit=.4);J=wing(G,m,R,x+1.6,y+1.6,s-3,s-3,f2,'bal','white',z=H,fr='frame',lit=.4);T1=wing(G,m,R,x+3.4,y+3.4,s-6.4,s-6.4,f3,'big','white',z=J,fr='frame',lit=.75)
     else:
@@ -114,6 +122,7 @@ def lux_tower(G,m,R,k):
 def skyscraper(G,m,R,k):
     mats(m);w=BK;base(G,m,w,w,'pave');st=['cw','cwg'][k];bldg(G,m,R,1.2,1.2,w-2.4,w-2.4,3,'cwb' if k else 'big','lime',shop='char',roof='none',lit=.55);z=3*FH+.3;i=3.2;s=w-2*i
     steps=[(13,0),(12,2.2),(8,4.4),(4,6.6)] if k==0 else [(22,0),(15,2.6)]
+    steps[0]=(steps[0][0]+MORE[0],0)
     for n,(f,o) in enumerate(steps):
         bldg(G,m,R,i+o,i+o,s-2*o,s-2*o,f,st,'concrete',roof='none',z=z,lit=.4);z+=f*FH+.3
         if n<len(steps)-1:
@@ -143,14 +152,14 @@ def resort(G,m,R,k):
     hedge(G,m,.7,.7,w-.7,1.3,.9);hedge(G,m,w-1.3,1.3,w-.7,w-1,.9)
 def gallery(G,m,R,k):
     # luxury shops around a glass vault
-    mats(m);w,d=BK,L;base(G,m,w,d,'pave');wl=['marble','stone'][k];bldg(G,m,R,1.2,1.2,w-2.4,d-2.4,3,'punch',wl,shop=['char','wine'][k],roof='none',fr='frame',lit=.6);z=3*FH+.6
+    mats(m);w,d=BK,L;base(G,m,w,d,'pave');wl=['marble','stone'][k];bldg(G,m,R,1.2,1.2,w-2.4,d-2.4,3,'punch',wl,shop=['char','wine'][k],roof='none',fr='frame',lit=.6);z=(3+MORE[0])*FH+.6
     for t in range(8):
         a,b=math.pi*t/8,math.pi*(t+1)/8;r=3
         G.quad(m['cw' if t%2 else 'gb'],(3.4,d/2-math.cos(a)*r,z+math.sin(a)*r),(w-3.4,d/2-math.cos(a)*r,z+math.sin(a)*r),(w-3.4,d/2-math.cos(b)*r,z+math.sin(b)*r),(3.4,d/2-math.cos(b)*r,z+math.sin(b)*r));G.quad(m['l2'],(w-3.4,d/2,z),(w-3.4,d/2-math.cos(a)*r,z+math.sin(a)*r),(w-3.4,d/2-math.cos(b)*r,z+math.sin(b)*r),(w-3.4,d/2,z))
     for q in range(9): G.box(m['steel'],3.4+q*2.78,d/2-3.05,z,3.5+q*2.78,d/2-2.9,z+.6)
     c=w/2;G.box(m['marble'],c-2.6,.7,.2,c+2.6,1.3,7.6);G.box(m['l1'],c-1.7,.62,.4,c+1.7,.7,6);G.box(m['brass'],c-2,.55,6.2,c+2,.7,7)
 def grand_mall(G,m,R,k):
-    mats(m);w=BK;base(G,m,w,w,'pave');wl=['white','lime'][k];bldg(G,m,R,1.4,5.4,w-2.8,w-6.8,4,'big',wl,shop='char',roof='none',lit=.6);z=4*FH+.35;c=w/2
+    mats(m);w=BK;base(G,m,w,w,'pave');wl=['white','lime'][k];bldg(G,m,R,1.4,5.4,w-2.8,w-6.8,4,'big',wl,shop='char',roof='none',lit=.6);z=(4+MORE[0])*FH+.35;c=w/2
     G.box(m['steel'],8,11,z,w-8,w-7,z+.6);r=6.2;y=(11+w-7)/2
     for t in range(6):
         a0,a1=t/6*math.pi/2,(t+1)/6*math.pi/2

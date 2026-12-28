@@ -521,6 +521,21 @@
       "text": "How well a building was looked after. At 100% it is as good as when it was built. A worn building brings less rent, sells for less and can be repaired."
     },
     {
+      "id": "finish",
+      "name": "Finish",
+      "text": "How nice a building is inside, from basic to the finest. A nicer one brings more rent and sells for more. Each step costs more than the one before, so the finest pays only where people can afford it."
+    },
+    {
+      "id": "add_ons",
+      "name": "Add-ons",
+      "text": "Things you add to a building once, and that stay with it when you sell. A side wing or a guest house gives more space, a pool or a gym brings more rent, and solar panels lower the upkeep. In your own home most of them also add comfort."
+    },
+    {
+      "id": "extra_floors",
+      "name": "Floors on top",
+      "text": "The city allows up to a third more floors than the building had. Crews need an empty building, but you can stay in a house that you live in yourself. The city asks for a part of what the new space is worth."
+    },
+    {
       "id": "property_tax",
       "name": "Property tax",
       "text": "What the city charges for land and buildings, a little over 1% of their value a year. You pay it each month, also when a building stands empty."

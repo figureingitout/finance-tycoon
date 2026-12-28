@@ -28,6 +28,28 @@ namespace Tycoon.Sim.World
         public Money TearDownCost(Holding holding) =>
             Estate.KindOf(holding) is BuildingKind kind ? kind.BuildCost * _macro.PriceLevel * Fix.Ratio(5, 100) * Fix.FromInt(holding.Area) : Money.Zero;
 
+        /// <summary>What usual builders ask today for bringing a building to a finish.</summary>
+        public Money RenovationPrice(Holding holding, int finish) => Firms.UpgradePrice(JobWork.Renovation, holding.Area, RegionOf(holding.Lot), Estate.FinishCost(holding, finish));
+
+        /// <summary>What usual builders ask today for floors on top, without what the city wants.</summary>
+        public Money FloorPrice(Holding holding, int floors) => Firms.UpgradePrice(JobWork.Floors, Estate.FloorArea(holding, floors), RegionOf(holding.Lot), Estate.FloorCost(holding, floors));
+
+        /// <summary>What the city asks today for the right to build that much higher.</summary>
+        public Money FloorFee(Holding holding, int floors) => Estate.SpaceFee(holding, Estate.FloorArea(holding, floors), FloorPrice(holding, floors));
+
+        private static JobWork WorkOf(Extra extra) => extra.Outside ? JobWork.Addition : JobWork.Fitting;
+
+        /// <summary>What usual builders ask today for a pool, a side wing or another thing to add, without what the city wants.</summary>
+        public Money ExtraPrice(Holding holding, int extra)
+        {
+            Extra plan = Estate.Map.Extras[extra];
+            return Firms.UpgradePrice(WorkOf(plan), holding.Area, RegionOf(holding.Lot), Estate.ExtraCost(holding, extra));
+        }
+
+        /// <summary>What the city asks today for more space beside a house. Other things cost no fee.</summary>
+        public Money ExtraFee(Holding holding, int extra) =>
+            Estate.ExtraArea(holding, extra) is int area && area > 0 ? Estate.SpaceFee(holding, area, ExtraPrice(holding, extra)) : Money.Zero;
+
         private void StepWorks()
         {
             if (_estate == null || _firms == null || Hour != GoodsHour) return;
@@ -73,7 +95,7 @@ namespace Tycoon.Sim.World
                         TellClient(job, NoticeKind.Info, job.Bids.Count + " builders named a price for the " + job.Name + ". Choose one by " + job.Next.Words + ".");
                         break;
                     case JobEventKind.NoBids:
-                        TellClient(job, NoticeKind.Info, "No builder wants to put up the " + job.Name + " right now. Ask again later.");
+                        TellClient(job, NoticeKind.Info, "No builder wants the job right now: " + job.Name + ". Ask again later.");
                         break;
                     case JobEventKind.Won:
                         if (firm != null && !own) TellOwner(firm, NoticeKind.Info, firm.Name + " won a job: " + job.Name + " for " + job.Price + ", to be finished by " + job.Due.Words + ".", job.Price);
@@ -82,8 +104,9 @@ namespace Tycoon.Sim.World
                         if (firm != null) TellOwner(firm, NoticeKind.Quiet, firm.Name + " did not get this job: " + job.Name + ". It went for " + item.Amount + ".");
                         break;
                     case JobEventKind.PermitCame:
-                        Estate.ClearSite(site);
-                        TellClient(job, NoticeKind.Info, "The city approved the " + job.Name + ". " + job.Builder + " starts the foundation.");
+                        if (job.Work == JobWork.New) Estate.ClearSite(site);
+                        TellClient(job, NoticeKind.Info, FirmEngine.IsInside(job.Work) ? job.Builder + " starts the " + job.Name + "." :
+                            "The city approved the " + job.Name + ". " + job.Builder + (job.Work == JobWork.New ? " starts the foundation." : job.Work == JobWork.Floors ? " starts the frame." : " starts the work."));
                         break;
                     case JobEventKind.StageDone:
                         string stage = Firms.Settings.Stages[job.Stage - 1].Name.ToLowerInvariant();
@@ -99,25 +122,49 @@ namespace Tycoon.Sim.World
                         TellClient(job, NoticeKind.Urgent, job.Builder + " wants " + item.Amount + " for work on the " + job.Name + ", and you do not have it. The work stands still. After " + FirmEngine.DaysUntilStopped + " days the builder leaves.");
                         break;
                     case JobEventKind.Stopped:
-                        Estate.LoseWorks(site);
-                        TellClient(job, NoticeKind.Urgent, job.Builder + " was not paid and left the " + job.Name + " unfinished. Half of what was built is lost.");
+                        TellClient(job, NoticeKind.Urgent, job.Builder + " was not paid and left the " + job.Name + " unfinished. " + GiveUp(job, site));
                         break;
                     case JobEventKind.BuilderBroke:
                         TellClient(job, NoticeKind.Urgent, job.Builder + " is bankrupt and left the " + job.Name + " unfinished. What is built stays yours. Other builders name their prices for the rest by " + job.Next.Words + ".");
                         break;
                     case JobEventKind.Abandoned:
-                        Estate.LoseWorks(site);
-                        TellClient(job, NoticeKind.Urgent, "Nobody was chosen to finish the " + job.Name + ". Half of what was built is lost.");
+                        TellClient(job, NoticeKind.Urgent, "Nobody was chosen to finish the " + job.Name + ". " + GiveUp(job, site));
                         break;
                     case JobEventKind.Finished:
                         if (job.Client != null) Estate.AddWorks(site, item.Amount);
-                        Estate.Raise(site, job.Building, job.Area, job.Standing);
-                        TellClient(job, NoticeKind.Info, "The " + job.Name + " is finished. You paid the last " + item.Amount + ". You can now rent it out, use it or sell it.", -item.Amount);
+                        if (job.Work == JobWork.Renovation) Estate.Improve(site, job.Goal, Fix.One, job.Standing);
+                        else if (job.Work == JobWork.Floors) Estate.RaiseHigher(site, job.Goal);
+                        else if (job.Work != JobWork.New) Estate.Attach(site, job.Goal);
+                        else Estate.Raise(site, job.Building, job.Area, job.Standing);
+                        TellClient(job, NoticeKind.Info, "The " + job.Name + " is finished. You paid the last " + item.Amount + ". " + (site.IsHome ? "Your home is worth more now." : job.Work == JobWork.New || job.Work == JobWork.Floors ? "You can now rent it out, use it or sell it." : "It is worth more now, and tenants pay more as their leases are renewed."), -item.Amount);
                         if (firm != null && !own) TellOwner(firm, NoticeKind.Income, firm.Name + " finished a job " + (Today <= job.Due ? "on time" : Today.DayNumber - job.Due.DayNumber + " days late") + ": " + job.Name + ". It brought in " + job.Paid + ".", item.Amount);
                         break;
                 }
+                if (site.IsHome && job.Client is ActorId client) _life.PersonOf(client).HomeComfort = ComfortOf(site);
             }
             Firms.JobEvents.Clear();
+        }
+
+        /// <summary>What is left of a job that nobody finishes.</summary>
+        private string GiveUp(Job job, Holding site)
+        {
+            switch (job.Work)
+            {
+                case JobWork.Renovation:
+                    bool any = site.Works > Money.Zero;
+                    Estate.Improve(site, job.Goal, any ? Fix.Ratio(1, 2) : Fix.Zero, job.Standing);
+                    return any ? "Half of the improvement is lost." : "Nothing changed in the building.";
+                case JobWork.Floors:
+                    site.Works = Money.Zero;
+                    return "What was begun on the roof is taken down again. The building stands as before.";
+                case JobWork.Addition:
+                case JobWork.Fitting:
+                    site.Works = Money.Zero;
+                    return "What was begun is taken away again. The building stands as before.";
+                default:
+                    Estate.LoseWorks(site);
+                    return "Half of what was built is lost.";
+            }
         }
 
         private void TellClient(Job job, NoticeKind kind, string text, Money amount = default)
@@ -131,7 +178,55 @@ namespace Tycoon.Sim.World
             if (JobOn(holding.Lot) is Job job) Firms.CallOff(job);
         }
 
+        /// <summary>Why a building cannot be made taller now, or nothing.</summary>
+        public string WhyNoFloors(Holding holding)
+        {
+            // A family can stay below while its own house gets another story.
+            if (holding.IsHome && Estate.KindOf(holding)?.Units != 1) return "You live there. Move out first.";
+            if (holding.UsedBy != 0) return "You use this building yourself. Clear it out first.";
+            return holding.Let > 0 ? "There are still tenants. Stop looking for new ones and wait until they leave." : "";
+        }
+
+        /// <summary>Why a building cannot be upgraded in any way now, or nothing.</summary>
+        public string WhyNoUpgrade(Holding holding)
+        {
+            if (_firms == null || holding.Building < 0) return "There is no building to upgrade.";
+            if (JobOn(holding.Lot) != null) return "There is already a building job on this lot.";
+            if (Estate.AuctionOf(holding.Lot) != null) return "This lot is going to auction.";
+            if (holding.Tenant >= 0) return holding.TenantName + " leases the building until " + holding.LeaseUntil.Words + ".";
+            return holding.Repairing ? "Wait until the repairs are done." : "";
+        }
+
         // ---- What a client can do --------------------------------------------------------------------------
+
+        private LifeOutcome Upgrade(Person person, Holding holding, UpgradeLot command, string address, out string message)
+        {
+            string why = WhyNoUpgrade(holding);
+            if (why.Length == 0 && command.Work == JobWork.Floors) why = WhyNoFloors(holding);
+            if (why.Length > 0) return No(why, out message);
+            Job job;
+            if (command.Work == JobWork.Renovation)
+            {
+                if (command.Goal <= Estate.FinishOf(holding) || command.Goal >= Estate.Finishes) return No("The building is already that nice.", out message);
+                job = Firms.AskToUpgrade(holding.Lot, command.Work, command.Goal, holding.Building, holding.Area, "Renovation at " + address, RegionOf(holding.Lot), Estate.FinishCost(holding, command.Goal), Estate.FinishDays(holding, command.Goal), person.Actor, person.Cash, Today);
+                message = "Builders will name their prices by " + job.Next.Words + ". Expect about " + Firms.UsualPrice(job) + ".";
+                return LifeOutcome.Done;
+            }
+            if (command.Work == JobWork.Addition || command.Work == JobWork.Fitting)
+            {
+                if (!Estate.CanAdd(holding, command.Goal) || WorkOf(Estate.Map.Extras[command.Goal]) != command.Work) return No(command.Goal >= 0 && command.Goal < Estate.Map.Extras.Count && Estate.HasExtra(holding, command.Goal) ? "The building already has that." : "That does not fit this building.", out message);
+                Extra extra = Estate.Map.Extras[command.Goal];
+                Money fee = ExtraFee(holding, command.Goal);
+                job = Firms.AskToUpgrade(holding.Lot, command.Work, command.Goal, holding.Building, holding.Area, extra.Name + " at " + address, RegionOf(holding.Lot), Estate.ExtraCost(holding, command.Goal), extra.Days, person.Actor, person.Cash, Today);
+                message = "Builders will name their prices by " + job.Next.Words + ". Expect about " + Firms.UsualPrice(job) + (fee > Money.Zero ? ", and " + fee + " for the city" : "") + ".";
+                return LifeOutcome.Done;
+            }
+            if (command.Work != JobWork.Floors) return No("This version of the game does not know that action.", out message);
+            if (command.Goal < 1 || command.Goal > Estate.FloorsLeft(holding)) return No("The city does not allow that many more floors.", out message);
+            job = Firms.AskToUpgrade(holding.Lot, command.Work, command.Goal, holding.Building, Estate.FloorArea(holding, command.Goal), "Extension on top of " + address, RegionOf(holding.Lot), Estate.FloorCost(holding, command.Goal), Estate.FloorDays(holding, command.Goal), person.Actor, person.Cash, Today);
+            message = "Builders will name their prices by " + job.Next.Words + ". Expect about " + Firms.UsualPrice(job) + ", and " + FloorFee(holding, command.Goal) + " for the city.";
+            return LifeOutcome.Done;
+        }
 
         private LifeOutcome Order(Person person, Holding holding, int building, string address, out string message)
         {
@@ -167,19 +262,34 @@ namespace Tycoon.Sim.World
                 return LifeOutcome.Done;
             }
             if (job.State != JobState.Choosing || command.Bid >= job.Bids.Count) return No("That offer does not stand.", out message);
-            Money clearing = TearDownCost(holding);
-            if (holding.Let > 0 || holding.IsHome || holding.Repairing) return No("The building there must be empty first.", out message);
-            if (LifeEngine.OwedOn(person, holding.Loan) > Money.Zero && holding.Building >= 0) return No("Pay off the mortgage before you tear the building down.", out message);
-            if (_ledger.Get(person.Cash).Balance < clearing) return TooPoor(person, clearing, out message);
-            if (clearing > Money.Zero)
+            if (job.Work != JobWork.New && job.Work != JobWork.Floors)
             {
-                _ledger.Transfer(person.Cash, OutsideAccount, clearing);
-                holding.Paid += clearing;
+                if (holding.Repairing) return No("Wait until the repairs are done.", out message);
+                Money right = job.Work == JobWork.Addition ? ExtraFee(holding, job.Goal) : Money.Zero;
+                if (_ledger.Get(person.Cash).Balance < right) return TooPoor(person, right, out message);
+                PayTheCity(person, holding, right);
+                holding.Renovating = job.Work == JobWork.Renovation;
+                Firms.Give(job, command.Bid, Today);
+                message = job.Builder + " does the work for " + job.Price + " and wants to be done by " + job.Due.Words + ". You pay in " + (Firms.Settings.Stages.Count - job.First) + " parts.";
+                return LifeOutcome.Done;
             }
+            Money clearing = job.Work == JobWork.Floors ? FloorFee(holding, job.Goal) : TearDownCost(holding);
+            if (holding.Repairing || (job.Work == JobWork.Floors ? holding.Tenant >= 0 || WhyNoFloors(holding).Length > 0 : holding.Let > 0 || holding.IsHome)) return No("The building there must be empty first.", out message);
+            if (job.Work == JobWork.New && LifeEngine.OwedOn(person, holding.Loan) > Money.Zero && holding.Building >= 0) return No("Pay off the mortgage before you tear the building down.", out message);
+            if (_ledger.Get(person.Cash).Balance < clearing) return TooPoor(person, clearing, out message);
+            PayTheCity(person, holding, clearing);
             holding.Letting = false;
             Firms.Give(job, command.Bid, Today);
-            message = job.Builder + " builds it for " + job.Price + " and wants to be done by " + job.Due.Words + ". You pay after each of " + Firms.Settings.Stages.Count + " stages.";
+            message = job.Builder + " builds it for " + job.Price + " and wants to be done by " + job.Due.Words + ". You pay after each of " + (Firms.Settings.Stages.Count - job.First) + " stages.";
             return LifeOutcome.Done;
+        }
+
+        /// <summary>What has to be paid before the work can begin: a permit to build more, or tearing down.</summary>
+        private void PayTheCity(Person person, Holding holding, Money amount)
+        {
+            if (amount <= Money.Zero) return;
+            _ledger.Transfer(person.Cash, OutsideAccount, amount);
+            holding.Paid += amount;
         }
     }
 }

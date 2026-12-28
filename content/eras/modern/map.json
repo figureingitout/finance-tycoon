@@ -21,6 +21,17 @@
     {"id": "industry", "stay_months": 72, "name": "Industry", "rent": 10.5, "upkeep": 1.5, "empty": 0.05, "extra_yield": 0.004, "follows_jobs": 1.0},
     {"id": "hotels", "stay_months": 2, "name": "Hotels", "rent": 46, "upkeep": 11.5, "empty": 0.1, "extra_yield": 0.021, "follows_jobs": 1.9}
   ],
+  "extras": [
+    {"id": "side_wing", "name": "Side wing", "about": "More rooms at the side of the house", "kinds": ["cottage", "house", "villa", "mansion", "estate"], "outside": true, "area": 0.3, "worth": 0, "rent": 0, "keep": 0, "comfort": 3, "cost": 1.1, "days": 130},
+    {"id": "garage", "name": "Bigger garage", "about": "Room for three cars and a workshop", "kinds": ["cottage", "house"], "outside": true, "area": 0, "worth": 0.045, "rent": 0.03, "keep": 0.01, "comfort": 1, "cost": 1, "days": 60},
+    {"id": "basement", "name": "Finished basement", "about": "A warm floor below the house", "kinds": ["cottage", "house", "townhouse", "villa", "mansion", "estate"], "outside": true, "area": 0, "worth": 0.09, "rent": 0.07, "keep": 0.03, "comfort": 2, "cost": 1, "days": 75},
+    {"id": "pool", "name": "Pool", "about": "In the garden, with a deck", "kinds": ["cottage", "house", "mansion"], "outside": true, "area": 0, "worth": 0.05, "rent": 0.04, "keep": 0.06, "comfort": 3, "cost": 1.1, "days": 60},
+    {"id": "guest_house", "name": "Guest house", "about": "A small house of its own in the garden", "kinds": ["cottage", "house", "villa", "mansion"], "outside": true, "area": 0.2, "worth": 0, "rent": 0, "keep": 0, "comfort": 1, "cost": 1.2, "days": 110},
+    {"id": "solar", "name": "Solar panels", "about": "Power from the roof lowers the upkeep", "outside": false, "area": 0, "worth": 0.035, "rent": 0, "keep": -0.2, "comfort": 0, "cost": 1.2, "days": 25},
+    {"id": "parking", "name": "Parking garage", "about": "Two levels below ground", "kinds": ["apartments", "home_tower", "shopping_center", "office_block", "office_tower", "hotel", "residence", "luxury_tower", "grand_hotel", "resort", "gallery", "grand_mall", "skyscraper"], "outside": true, "area": 0, "worth": 0.07, "rent": 0.07, "keep": 0.02, "comfort": 1, "cost": 1, "days": 150},
+    {"id": "gym", "name": "Gym", "about": "For everybody in the building", "kinds": ["apartments", "home_tower", "office_block", "office_tower", "hotel", "residence", "luxury_tower", "grand_hotel", "skyscraper"], "outside": false, "area": 0, "worth": 0.04, "rent": 0.045, "keep": 0.02, "comfort": 2, "cost": 1, "days": 45},
+    {"id": "roof_terrace", "name": "Roof terrace", "about": "Seats, plants and a view", "kinds": ["walkup", "apartments", "home_tower", "office_small", "office_block", "office_tower", "hotel"], "outside": false, "area": 0, "worth": 0.035, "rent": 0.04, "keep": 0.01, "comfort": 2, "cost": 1, "days": 40}
+  ],
   "buildings": [
     {"id": "cottage", "name": "Small house", "use": "homes", "size": 1, "area": 1150, "units": 1, "floors": 1, "build_cost": 170, "build_days": 170},
     {"id": "house", "name": "House", "use": "homes", "size": 1, "area": 2100, "units": 1, "floors": 2, "build_cost": 165, "build_days": 210},
