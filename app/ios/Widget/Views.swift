@@ -113,7 +113,7 @@ struct SmallView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Numbers(shown: shown, size: 25)
+            Numbers(shown: shown, size: 25).layoutPriority(1) // The line gets what is left.
             Chart(shown: shown)
             DateLine(shown: shown)
         }
