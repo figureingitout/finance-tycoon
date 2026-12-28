@@ -488,7 +488,11 @@ public sealed class PageTests : IDisposable
         Assert.Equal("versions", page.Screen);
         Assert.Equal(Guide.Versions.Count, page.Items.OfType<TextItem>().Count());
         Assert.DoesNotContain(page.Items.OfType<TextItem>(), item => item.Words.Contains("owner's menu"));
-        Assert.Equal(TestPack.Modern.Settings.ContentVersion, Guide.Versions[0].Number);
+
+        // The era pack only gets a new number when something in it changes, so that recordings stay good.
+        string build = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "iphone.yml")).Single(line => line.Trim().StartsWith("version: ", StringComparison.Ordinal)).Trim();
+        Assert.Equal("version: " + Guide.Versions[0].Number, build);
+        Assert.Contains(Guide.Versions, version => version.Number == TestPack.Modern.Settings.ContentVersion);
     }
 
     /// <summary>Ages the family until the player's character has died, and builds the screen that shows it.</summary>
