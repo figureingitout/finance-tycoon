@@ -119,6 +119,7 @@ namespace Tycoon.Sim.World
                     return CommandCode.Accepted;
                 case DecideLaunch c: return ApplyLaunchDecision(c, out message);
                 case StopMakers c: return ApplyStop(c, out message);
+                case StartEvent c: return ApplyStartEvent(c, out message);
                 case NoteRollback c:
                     message = "The world went back from " + c.From.Words + " to " + Today.Words + ".";
                     return CommandCode.Accepted;

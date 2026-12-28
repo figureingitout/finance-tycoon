@@ -65,7 +65,7 @@ namespace Tycoon.Content
             return all;
         }
 
-        private static void Range(FieldReader item, string field, int low, int high, out int fewest, out int most)
+        internal static void Range(FieldReader item, string field, int low, int high, out int fewest, out int most)
         {
             List<int> two = item.WholeNumbers(field, 2, 2, low, high);
             fewest = two.Count == 2 ? two[0] : low;

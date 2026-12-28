@@ -66,6 +66,9 @@ namespace Tycoon.Sim.Core
 
         /// <summary>A partner, a child, or anything the family decided.</summary>
         Family = 20,
+
+        /// <summary>A recession, a boom or anything else that happens to the whole country, a line of business or a city.</summary>
+        World = 21,
     }
 
     /// <summary>Something that happened to one person, in words ready to show. The simulation never reads these back.</summary>

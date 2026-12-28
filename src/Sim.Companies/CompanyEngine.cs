@@ -470,7 +470,7 @@ namespace Tycoon.Sim.Companies
 
             Fix growth = FixMath.Exp(Fix.Clamp(c.SeenGrowth / GrowthFade, -Fix.One, Fix.FromInt(2)));
             Fix feeling = FixMath.Exp(Fix.Clamp(c.Outlook + c.Mood + _sectorMoods[(int)s.Sector] + s.Beta * _marketMood, -Fix.FromInt(2), Fix.FromInt(2)));
-            feeling *= FixMath.Exp(c.Heat);
+            feeling *= FixMath.Exp(c.Heat + EventPush(c));
             if (c.Story != null) feeling *= c.Story.Factor;
             if (c.HasPlan) growth *= FixMath.Exp(PlanGrowth(c));
             if (c.Rating >= CreditRating.CCC) feeling *= Weakened[c.Rating - CreditRating.CCC];

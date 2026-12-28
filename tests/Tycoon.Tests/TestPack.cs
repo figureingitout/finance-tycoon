@@ -35,6 +35,7 @@ internal sealed class TestPack : IPackFiles
         ["people.json"] = File.ReadAllText(Path.Combine(Folder, "people.json")),
         ["family.json"] = File.ReadAllText(Path.Combine(Folder, "family.json")),
         ["stories.json"] = File.ReadAllText(Path.Combine(Folder, "stories.json")),
+        ["events.json"] = File.ReadAllText(Path.Combine(Folder, "events.json")),
         ["businesses.json"] = File.ReadAllText(Path.Combine(Folder, "businesses.json")),
     };
 

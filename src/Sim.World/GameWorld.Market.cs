@@ -180,7 +180,7 @@ namespace Tycoon.Sim.World
             if (whole >= BigDay || whole <= -BigDay)
             {
                 string size = Math.Abs(whole.ToDecimal()).ToString("0.0%", CultureInfo.InvariantCulture).Replace(" ", "");
-                _companyNews.Add(new CompanyNews(-1, CompanyNewsKind.Moved, whole, whole > Fix.Zero ? "Shares rise " + size + " in one day as investors feel braver" : "Shares fall " + size + " in one day as investors get nervous"));
+                _companyNews.Add(new CompanyNews(-1, CompanyNewsKind.Moved, whole, (whole > Fix.Zero ? "Shares rise " : "Shares fall ") + size + " in one day " + (MarketNewsToday() is string about ? "after the news about " + about : whole > Fix.Zero ? "as investors feel braver" : "as investors get nervous")));
             }
             for (int pick = 0, last = -1; pick < MovesExplained; pick++)
             {

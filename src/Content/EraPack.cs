@@ -103,6 +103,7 @@ namespace Tycoon.Content
             ContractsSettings? contracts = null;
             RichSettings? rich = null;
             FamilySettings? family = null;
+            EventsSettings? events = null;
             FieldReader? list = pack.Section("files");
             if (list != null)
             {
@@ -140,13 +141,15 @@ namespace Tycoon.Content
                 if (file != null) rich = RichPack.Read(files, file, problems);
                 file = PlainName(list, "family");
                 if (file != null) family = FamilyPack.Read(files, file, life, assets, problems);
+                file = PlainName(list, "events");
+                if (file != null) events = EventsPack.Read(files, file, goods, problems);
                 file = PlainName(list, "look");
                 if (file != null) look = EraLook.Read(files, file, companies, problems);
                 list.RejectUnknownFields();
             }
             pack.RejectUnknownFields();
-            return macro == null || life == null || tax == null || companies == null || companies.Stories == null || assets == null || launches == null || look == null || plan == null || firms == null || map == null || banks == null || contracts == null || rich == null || family == null ? null
-                : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax, plan, firms, companies, assets, launches, map, banks, contracts, rich, family), look);
+            return macro == null || life == null || tax == null || companies == null || companies.Stories == null || assets == null || launches == null || look == null || plan == null || firms == null || map == null || banks == null || contracts == null || rich == null || family == null || events == null ? null
+                : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax, plan, firms, companies, assets, launches, map, banks, contracts, rich, family, events), look);
         }
 
         private static string? PlainName(FieldReader list, string field)

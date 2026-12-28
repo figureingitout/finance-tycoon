@@ -152,6 +152,7 @@ namespace Tycoon.Sim.World
                 case "correct_score": return new CorrectScore(default, 0);
                 case "give_money": return new GiveMoney(default, default);
                 case "take_back": return new TakeBack(default, default);
+                case "start_event": return new StartEvent("", "", false);
                 case "stop_makers": return new StopMakers("", "", default, 0);
                 case "grant_role": return new GrantRole(default, default);
                 case "note_rollback": return new NoteRollback(default, 0, "", "");

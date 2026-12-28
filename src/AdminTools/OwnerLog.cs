@@ -130,6 +130,7 @@ namespace Tycoon.AdminTools
                 case GiveMoney c: return "Give " + c.Amount + " to " + Person(world, c.Person) + ".";
                 case AgeFamily c: return "Let " + c.Years + (c.Years == 1 ? " year" : " years") + " pass for " + Person(world, c.Person) + " and their family.";
                 case TakeBack c: return "Take " + c.Amount + " from the bank account of " + Person(world, c.Person) + ".";
+                case StartEvent c: return "Start an event: " + (world.EventKind(c.Event)?.Title.ToLowerInvariant() ?? c.Event) + (c.AtOnce ? ", at once." : ", with warning signs.");
                 case StopMakers c:
                     int good = world.Goods.Settings.Find(c.Good);
                     string where = world.Goods.Settings.Regions.Find(region => region.Id == c.Region)?.Name ?? c.Region, what = good < 0 ? c.Good : world.Goods.Settings.Goods[good].Name;

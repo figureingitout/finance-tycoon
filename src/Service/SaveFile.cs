@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 15;
+        public const int Format = 16;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -540,6 +540,17 @@ namespace Tycoon.Service
                             break;
                     }
                 }
+            },
+
+            // Format 15 had no world events, and the economy made its own slumps. A game without surprises stays without events.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["events"] = new JObject { ["open"] = 0 };
+                JToken rules = CommandLog.Need(body, "rules");
+                rules["world_events"] = rules["surprises"];
+                if (CommandLog.Need(state, "estate")["market"] is JObject market)
+                    foreach (JToken city in CommandLog.Need(market, "cities")) city["liked"] = 0;
             },
         };
 
