@@ -36,7 +36,8 @@ namespace Tycoon.Sim.World
 
         private static string Named(string text, string place)
         {
-            string full = text.Replace("{0}", place);
+            string capital = place.Length == 0 ? "" : char.ToUpperInvariant(place[0]) + place.Substring(1);
+            string full = text.Replace(". {0}", ". " + capital).Replace("{0}", place);
             return char.ToUpperInvariant(full[0]) + full.Substring(1);
         }
 
