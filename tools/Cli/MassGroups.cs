@@ -176,9 +176,15 @@ namespace Tycoon.Cli
             if (roll < 77) return new RepayFirmLoan(one.Number, Part(one.Debt));
             if (roll < 88)
             {
-                // The last price moves a little with every order, and with it the value of what is held.
-                allowed = world.NetWorthOf(world.PlayerPerson) * Fix.Ratio(1, 100);
-                return new PlaceOrder(rng.NextBelow(2) == 0 ? "whole_market_fund" : "peach", rng.NextBelow(3) == 0 ? TradeSide.Sell : TradeSide.Buy, TradeType.Market, 1 + rng.NextBelow(3_000), 0, false, one.Number);
+                // The last price moves between what buyers offer and what sellers ask, and with it the value of what is held.
+                // After a large trade the two can be some percent apart. That is no money: whoever sells gets the lower one.
+                string share = rng.NextBelow(2) == 0 ? "whole_market_fund" : "peach";
+                Listing listing = world.Exchange.Listings[world.FindListing(share)];
+                Money held = Money.Zero;
+                foreach (Firm firm in mine) held += world.Firms.ValueOf(firm);
+                Fix apart = listing.BuyOrders > 0 && listing.SellOrders > 0 ? Fix.Ratio(listing.SellAt(0).Price - listing.BuyAt(0).Price, listing.BuyAt(0).Price) : Fix.Zero;
+                allowed = Money.Max(world.NetWorthOf(world.PlayerPerson) * Fix.Ratio(1, 100), held * apart);
+                return new PlaceOrder(share, rng.NextBelow(3) == 0 ? TradeSide.Sell : TradeSide.Buy, TradeType.Market, 1 + rng.NextBelow(3_000), 0, false, one.Number);
             }
             if (roll < 92) return new SetFirmTax(one.Number, rng.NextBelow(2) == 0);
             if (roll < 95) return new OfferFirm(one.Number, Part(world.Firms.ValueOf(one) * Fix.FromInt(2)));
