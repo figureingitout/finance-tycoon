@@ -83,7 +83,7 @@ def broken(G, m, w):
     for k in range(26):
         a, b, z = r.uniform(.5, w - 5), r.uniform(.6, 2.8), .011 + k * .0006
         if k % 2: x, y = a, r.uniform(-city.ST + city.W + .4, -city.W - .6 - b); G.flat(m['patch' if k % 4 == 1 else 'asphalt2'], x, y, x + r.uniform(1, 4.5), y + b, z)
-        else: x, y = r.uniform(w + city.W + .6, w + city.W + 5.6), a; G.flat(m['patch' if k % 4 == 0 else 'asphalt2'], x, y, x + b, y + r.uniform(1, 4.5), z)
+        else: x, y = r.uniform(w + city.W + .6, w + city.ST - city.W - .4 - b), a; G.flat(m['patch' if k % 4 == 0 else 'asphalt2'], x, y, x + b, y + r.uniform(1, 4.5), z)
     for k in range(10):
         a = r.uniform(0, w - 2)
         if k % 2: G.box(m['slab'], a, -city.W + .25, .1, a + 1.6, -.1, .19 + k * .001)
