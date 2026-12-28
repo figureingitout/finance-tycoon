@@ -63,7 +63,7 @@ namespace Tycoon.Cli
                 settings.Tips = settings.Lessons = false;
                 if (onlyEstate)
                 {
-                    await EstatePictures.ShootAsync(app, game, name => Shoot(name));
+                    await EstatePictures.ShootAsync(app, game, (name, other) => Shoot(name, other));
                     return;
                 }
                 await PlayAsync(game, years);
