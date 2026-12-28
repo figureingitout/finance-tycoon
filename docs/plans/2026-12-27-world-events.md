@@ -43,3 +43,7 @@ At most two events at once, and never two of one group. Recessions have their ow
 ## Checks
 
 `EventTests`, and players in `tycoon market` who sell or buy on every headline, bet against them, read them with care, or hold through them. The other long checks run again, because recessions now come from here.
+
+## Bonds, gold, currencies and futures
+
+A recession pulls interest rates down over more than a year. If prices followed only the figures, anyone could read the headline and buy bonds or rate futures. So `content/eras/modern/pulls.json` holds what each event does to rates, bonds, gold, currencies and goods, measured by playing the same games with and without the event (`tycoon pulls`). Prices take 60% of the largest move on the first day, weighted by how likely traders think the event is while there are only signs, and the rest fades over four years. Futures add what forecasts from published figures miss. `tycoon futures` buys everything the day after a headline and checks that no bet pays. Run `tycoon pulls` again after any change to the economy, goods, or what events do.
