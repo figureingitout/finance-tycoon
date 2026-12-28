@@ -21,7 +21,7 @@ namespace Tycoon.Cli
     /// <summary>Plays a sensible life for a few years, then writes every screen of the app as a web page.</summary>
     internal static class ScreenPictures
     {
-        public static async Task WriteAsync(EraPack pack, GuideBook guide, string repository, string folder, ulong seed, int years, bool onlyEstate, bool onlyBank, bool onlyBanks, bool onlyContracts, bool onlyGoals, bool onlyFamily, bool onlyGroups, bool onlyGrand)
+        public static async Task WriteAsync(EraPack pack, GuideBook guide, string repository, string folder, ulong seed, int years, bool onlyEstate, bool onlyBank, bool onlyBanks, bool onlyContracts, bool onlyGoals, bool onlyFamily, bool onlyGroups, bool onlyGrand, bool onlyEvents)
         {
             Directory.CreateDirectory(folder);
             string saves = Path.Combine(Path.GetTempPath(), "tycoon-screens-" + Guid.NewGuid().ToString("N"));
@@ -31,7 +31,7 @@ namespace Tycoon.Cli
             {
                 var session = new GameSession(pack, new SaveStore(Path.Combine(saves, "saves")), "pictures", () => 1_798_200_000_000, shared);
                 var settings = new DeviceSettings();
-                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.17.0", SelfTest = () => "", Feedback = onlyGroups ? new FeedbackBox(Path.Combine(saves, "notes.json"), new NoMail(), () => 1_798_200_000_000, "0.17.0", "Pictures") : null, Extra = onlyBank || onlyBanks || onlyGoals ? new OwnerScreens(Path.Combine(saves, "copies")) : null });
+                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.18.0", SelfTest = () => "", Feedback = onlyGroups ? new FeedbackBox(Path.Combine(saves, "notes.json"), new NoMail(), () => 1_798_200_000_000, "0.18.0", "Pictures") : null, Extra = onlyBank || onlyBanks || onlyGoals || onlyEvents ? new OwnerScreens(Path.Combine(saves, "copies")) : null });
                 var options = new LayoutOptions { Width = 440, Height = 956, Safe = new Edges(59, 0, 34, 0) };
                 string art = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Art"))).AbsoluteUri;
                 string fonts = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Fonts"))).AbsoluteUri;
@@ -45,6 +45,7 @@ namespace Tycoon.Cli
 
                 await Shoot("start");
                 if (onlyGoals) await GoalPictures.ShootStartAsync(app, (name, other) => Shoot(name, other));
+                if (onlyEvents) await EventPictures.ShootStartAsync(app, (name, other) => Shoot(name, other));
                 RunRules rules = RunRules.WealthTarget(Money.FromUnits(1_000_000));
                 (rules.Start, rules.PlayerName) = ("graduate", "Alex Reed");
                 rules.Aging = onlyFamily || onlyGroups;
@@ -73,6 +74,11 @@ namespace Tycoon.Cli
                 if (onlyGroups)
                 {
                     await GroupPictures.ShootAsync(app, game, (name, other) => Shoot(name, other));
+                    return;
+                }
+                if (onlyEvents)
+                {
+                    await EventPictures.ShootAsync(app, game, (name, other) => Shoot(name, other));
                     return;
                 }
                 if (onlyGrand)

@@ -91,6 +91,7 @@ namespace Tycoon.Screens
         private readonly FamilyScreens _family;
         private readonly PlaceScreens _places;
         private readonly StoryScreens _stories;
+        private readonly EventScreens _events;
         private readonly EstateScreens _estate;
         private readonly ReserveScreens _reserve;
         private readonly BankScreens _banks;
@@ -120,7 +121,8 @@ namespace Tycoon.Screens
             _deals = new DealScreens(_kit);
             _contracts = new ContractScreens(_kit);
             _stories = new StoryScreens(_kit);
-            _market = new MarketScreens(_kit, _goods, _deals, _contracts, _stories);
+            _events = new EventScreens(_kit);
+            _market = new MarketScreens(_kit, _goods, _deals, _contracts, _stories, _events);
             _sheets = new SheetScreens(_kit);
             _orders = new OrderScreens(_kit);
             _portfolio = new PortfolioScreens(_kit);
@@ -129,7 +131,7 @@ namespace Tycoon.Screens
             _credit = new CreditScreens(_kit);
             _family = new FamilyScreens(_kit);
             _banks = new BankScreens(_kit);
-            _places = new PlaceScreens(_kit, _firms, _banks);
+            _places = new PlaceScreens(_kit, _firms, _banks, _events);
             _estate = new EstateScreens(_kit);
             _reserve = new ReserveScreens(_kit);
             _help = new HelpScreens(_kit, tools);
@@ -168,6 +170,7 @@ namespace Tycoon.Screens
                 _family.Reset();
                 _saidGoodbye = false;
                 _market.Reset();
+                _events.Reset();
                 _firms.Reset();
                 _deals.Reset();
                 _estate.Reset();
@@ -278,6 +281,8 @@ namespace Tycoon.Screens
             {
                 case "market": await _market.AddMarketAsync(page); break;
                 case "stories": await _stories.AddListAsync(page); break;
+                case "world": await _events.AddListAsync(page); break;
+                case "event": await _events.AddEventAsync(page, about); break;
                 case "company": await _market.AddCompanyAsync(page, about); break;
                 case "chart": await _market.AddChartAsync(page, about); break;
                 case "statement": await _market.AddStatementAsync(page, about); break;

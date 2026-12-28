@@ -106,6 +106,21 @@ namespace Tycoon.Cli
 
             /// <summary>Buys each share that has a story and keeps it to the end, whatever the story is.</summary>
             EveryStory = 28,
+
+            /// <summary>Trades in the direction of every headline about a world event, for three weeks. This one and the next four hold an index fund the rest of the time.</summary>
+            EventNews = 29,
+
+            /// <summary>Does the opposite.</summary>
+            AgainstEventNews = 30,
+
+            /// <summary>Follows reports about world events and bets against loose talk about them, until the next headline that says something else or the end.</summary>
+            EventReader = 31,
+
+            /// <summary>Bets that every warning sign comes true.</summary>
+            EventSigns = 32,
+
+            /// <summary>Trades the day something happens, in the direction it pushes shares, and waits half a year for more of it.</summary>
+            EventStrikes = 33,
         }
 
         private sealed record Game(Trick Trick, double YearlyReturn, double Index, double IndexSwing, double WorstFall, double StockSwing, double Gap,
@@ -157,7 +172,7 @@ namespace Tycoon.Cli
                 // Owning all the wild shares wins by about 10%, for six times the swings of the market.
                 // The triple fund won by 1.7% a year over 24 worlds, anywhere from -14% to +47%, so a few worlds can look much better.
                 // A careful reader of the news should do a little better than somebody who only waits.
-                double most = trick == Trick.Reader ? 0.10 : trick is Trick.Slumps or Trick.TripleTrend ? 0.12 : trick == Trick.WildMix ? 0.16 : 0.05;
+                double most = trick is Trick.Reader or Trick.EventReader ? 0.10 : trick is Trick.Slumps or Trick.TripleTrend ? 0.12 : trick == Trick.WildMix ? 0.16 : 0.05;
                 checks.Add(($"{trick} does not beat holding by more than {most:P0} a year", Mean(games, trick) < hold + most));
             }
             foreach ((string name, bool passed) in checks) Console.WriteLine((passed ? "PASS  " : "FAIL  ") + name);
@@ -240,7 +255,7 @@ namespace Tycoon.Cli
                 if (trick == Trick.None) return;
                 world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, _start));
                 Do(new OpenBrokerage(_start));
-                if (trick is Trick.HoldBorrowed or Trick.Results or Trick.RateNews or Trick.Joins or Trick.ShortDaily or Trick.ShortWeakest or Trick.Headlines or Trick.AgainstHeadlines or Trick.Reader) Do(new SetMargin(true));
+                if (trick is Trick.HoldBorrowed or Trick.Results or Trick.RateNews or Trick.Joins or Trick.ShortDaily or Trick.ShortWeakest or Trick.Headlines or Trick.AgainstHeadlines or Trick.Reader or >= Trick.EventNews) Do(new SetMargin(true));
             }
 
             private BrokerAccount Mine => _world.PlayerBroker!;
@@ -285,7 +300,7 @@ namespace Tycoon.Cli
                     }
                     if (_trick == Trick.Joins && item.Kind == GameEventKind.CompanyNews && item.Company.Kind is CompanyNewsKind.JoinedFund or CompanyNewsKind.LeftFund)
                         _moves[item.Company.Listing] = item.Company.Kind == CompanyNewsKind.JoinedFund ? TradeSide.Buy : TradeSide.Short;
-                    if (_trick >= Trick.Headlines && item.Kind == GameEventKind.CompanyNews && item.Company.Kind is CompanyNewsKind.Story or CompanyNewsKind.BeingBought) Read(item.Company);
+                    if (_trick is >= Trick.Headlines and < Trick.EventNews && item.Kind == GameEventKind.CompanyNews && item.Company.Kind is CompanyNewsKind.Story or CompanyNewsKind.BeingBought) Read(item.Company);
                     if (_trick != Trick.Results || item.Kind != GameEventKind.CompanyNews || item.Company.Kind != CompanyNewsKind.Results) continue;
                     double size = (double)item.Company.Size.ToDecimal();
                     if (Math.Abs(size) < 0.03) continue;
@@ -293,6 +308,7 @@ namespace Tycoon.Cli
                     if (Trade(company, size > 0 ? TradeSide.Buy : TradeSide.Short, SharesFor(company, Equity / 5))) _until[company] = _world.Today.DayNumber + 7;
                 }
                 if (!_world.Exchange.IsOpen) return;
+                if (_trick >= Trick.EventNews) ReadEvents(hour);
                 switch (_trick)
                 {
                     case Trick.Hold:
@@ -472,6 +488,83 @@ namespace Tycoon.Cli
                         bool report = kind.GoodReport.Concat(kind.BadReport).Any(text => text.Replace("{0}", name).Replace("{1}", other).Replace("s's ", "s' ") == news.Text);
                         _moves[at] = good == report ? TradeSide.Buy : TradeSide.Short;
                         break;
+                }
+            }
+
+            /// <summary>What was seen of each event: headlines, the crowd's belief, and whether it had happened.</summary>
+            private readonly Dictionary<int, (int Lines, Fix Chance, bool Struck)> _seen = new();
+
+            /// <summary>Which way this player bets on each event, and until when. Above zero is for a yes.</summary>
+            private readonly SortedDictionary<int, (int Side, long Until)> _bets = new();
+
+            private void ReadEvents(int hour)
+            {
+                if (hour != 9) return;
+                bool changed = !_bought || _world.Today.Month != _month;
+                foreach (WorldEvent item in _world.WorldEvents)
+                {
+                    bool known = _seen.TryGetValue(item.Number, out (int Lines, Fix Chance, bool Struck) seen);
+                    if (known && seen.Lines == item.Lines.Count) continue;
+                    _seen[item.Number] = (item.Lines.Count, item.Chance, item.HasStruck);
+                    bool struck = item.HasStruck && !(known && seen.Struck), hint = known && !struck && !item.IsOver, yes = item.Chance > seen.Chance;
+                    int side = 0;
+                    long days = 21;
+                    if (hint && _trick is Trick.EventNews or Trick.AgainstEventNews) side = yes == (_trick == Trick.EventNews) ? 1 : -1;
+                    if (hint && _trick == Trick.EventReader)
+                    {
+                        EventSettings kind = _world.EventKind(item.Kind)!;
+                        EventStageSettings stage = item.HasStruck ? kind.Course : kind.Signs!;
+                        string place = _world.PlaceOf(item);
+                        bool report = stage.YesReport.Concat(stage.NoReport).Any(text => text.Replace("{0}", place).Equals(item.Lines[^1].Text, StringComparison.OrdinalIgnoreCase));
+                        (side, days) = (yes == report ? 1 : -1, 400);
+                    }
+                    if (_trick == Trick.EventSigns && !known && !item.HasStruck) (side, days) = (1, 400);
+
+                    // A strike trades the hit itself: 2 stands for the way shares went that day.
+                    if (_trick == Trick.EventStrikes && struck) (side, days) = (2, 180);
+                    if (side != 0) _bets[item.Number] = (side, _world.Today.DayNumber + days);
+                    else if (item.IsOver || (struck && _trick != Trick.EventStrikes))
+                    {
+                        if (_trick != Trick.EventStrikes) _bets.Remove(item.Number);
+                    }
+                    changed = true;
+                }
+                foreach (int number in _bets.Where(bet => bet.Value.Until <= _world.Today.DayNumber).Select(bet => bet.Key).ToArray()) changed |= _bets.Remove(number);
+                if (!changed) return;
+                (_bought, _month) = (true, _world.Today.Month);
+                var wanted = new SortedDictionary<int, double> { [Id("whole_market_fund")] = 0.6 };
+                foreach ((int number, (int side, long _)) in _bets)
+                {
+                    WorldEvent? item = _world.WorldEvents.FirstOrDefault(found => found.Number == number);
+                    if (item == null) continue;
+                    foreach (EventTarget target in _world.EventKind(item.Kind)!.Targets)
+                    {
+                        Sector? sector = target.Picked ? item.Sector : target.Sector;
+                        double part = 0.35 * (side == 2 ? target.Hit > Fix.Zero ? 1 : -1 : side * ((item.HasStruck ? target.Swing : target.Hit) > Fix.Zero ? 1 : -1));
+                        if (sector == null)
+                        {
+                            wanted[Id("whole_market_fund")] += part;
+                            continue;
+                        }
+                        int[] shares = _world.Companies.Companies.Where(c => c.State == CompanyState.Listed && c.Listing < _parts.Length && c.Settings.Sector == sector && _world.IsListed(c.Listing)).Take(6).Select(c => c.Listing).ToArray();
+                        foreach (int share in shares) wanted[share] = wanted.GetValueOrDefault(share) + part / shares.Length;
+                    }
+                }
+                double all = Equity;
+                foreach (int i in Enumerable.Range(0, Listings.Count)) if (_world.Broker.SharesOf(Mine, i) != 0 && !wanted.ContainsKey(i)) Close(i);
+                foreach (bool selling in new[] { true, false })
+                {
+                    foreach ((int listing, double part) in wanted)
+                    {
+                        long now = _world.Broker.SharesOf(Mine, listing), aim = SharesFor(listing, Math.Abs(part) * all) * Math.Sign(part), change = aim - now;
+                        if (now != 0 && Math.Sign(now) != Math.Sign(aim))
+                        {
+                            Close(listing);
+                            change = aim;
+                        }
+                        if (change < 0 != selling || Math.Abs(change) < Math.Abs(aim) / 20) continue;
+                        Trade(listing, change < 0 ? aim < 0 ? TradeSide.Short : TradeSide.Sell : aim < 0 ? TradeSide.Cover : TradeSide.Buy, Math.Abs(change));
+                    }
                 }
             }
 

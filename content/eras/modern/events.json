@@ -21,8 +21,8 @@
       "targets": [
         {
           "of": "market",
-          "hit": -0.15,
-          "swing": 0.18
+          "hit": -0.14,
+          "swing": 0.14
         },
         {
           "of": "consumer_discretionary",
@@ -92,22 +92,26 @@
         "yes_talk": [
           "A well-known investor says the worst of the slump is over",
           "Restaurant owners say guests are coming back",
-          "Bosses at a trade fair sound more hopeful than last month"
+          "Bosses at a trade fair sound more hopeful than last month",
+          "Truck stops along the highways fill up again, drivers say"
         ],
         "yes_report": [
           "Orders for machines rise for the first time in months",
           "Shops report better sales than a month ago",
-          "Banks lend more to businesses again, their reports show"
+          "Banks lend more to businesses again, their reports show",
+          "Fewer people ask for unemployment pay than a month ago"
         ],
         "no_talk": [
           "A famous forecaster expects the slump to last for years",
           "Factory owners say their phones have stopped ringing",
-          "A rumor says several large firms plan more job cuts"
+          "A rumor says several large firms plan more job cuts",
+          "Shopkeepers say people look at everything and buy nothing"
         ],
         "no_report": [
           "Orders for new machines fall again",
           "More businesses pay their bills late, a survey of 5,000 firms finds",
-          "Shops report their weakest month in years"
+          "Shops report their weakest month in years",
+          "Freight firms park trucks they no longer need, their reports show"
         ],
         "yes": [
           "Spending picks up again. The slump turns out shorter than feared",
@@ -238,7 +242,7 @@
         {
           "of": "energy",
           "hit": 0.14,
-          "swing": 0.16
+          "swing": -0.16
         },
         {
           "of": "market",
@@ -355,6 +359,7 @@
           "swing": 0.24
         }
       ],
+      "lasts": true,
       "sectors": [
         "technology",
         "communication",
@@ -421,19 +426,27 @@
         "next": "Whether the boom lasts or was hot air",
         "yes_talk": [
           "A star investor buys even more {0} shares",
-          "Young people say they all want to work for {0} companies"
+          "Young people say they all want to work for {0} companies",
+          "A best-selling book promises riches with {0} shares",
+          "Rivals abroad look at {0} companies with envy, a visitor says"
         ],
         "yes_report": [
           "{0} companies report record orders for next year",
-          "{0} companies sign contracts that run for years, papers show"
+          "{0} companies sign contracts that run for years, papers show",
+          "Profits at {0} companies grow even faster than their sales",
+          "{0} companies pay for new sites out of their own cash"
         ],
         "no_talk": [
           "An old hand warns that {0} shares cost far too much",
-          "A taxi driver gives tips on {0} shares"
+          "A taxi driver gives tips on {0} shares",
+          "Somebody rents out seats at a class on {0} shares",
+          "A former boss sells all {0} shares and moves to the sea"
         ],
         "no_report": [
           "Some {0} companies count orders that do not exist, auditors find",
-          "New orders for {0} companies grow more slowly, figures show"
+          "New orders for {0} companies grow more slowly, figures show",
+          "{0} companies give large discounts to keep orders up, papers show",
+          "New {0} projects run out of money, a report finds"
         ],
         "yes": [
           "The boom was real. {0} companies are larger for good",
@@ -529,19 +542,27 @@
         "next": "Whether customers come back",
         "yes_talk": [
           "A bargain hunter buys {0} shares by the truckload",
-          "Bosses of {0} companies say the phones ring again"
+          "Bosses of {0} companies say the phones ring again",
+          "Old hands say the worst is behind {0} companies",
+          "A rumor says a rich family wants to put money into {0} companies"
         ],
         "yes_report": [
           "Orders for {0} companies rise for two months in a row",
-          "{0} companies stop cutting jobs, their reports show"
+          "{0} companies stop cutting jobs, their reports show",
+          "Stock left over at {0} companies shrinks, figures show",
+          "{0} companies earn more than they promised"
         ],
         "no_talk": [
           "A rumor says more {0} companies will close sites",
-          "Experts on a talk show give up on {0} companies"
+          "Experts on a talk show give up on {0} companies",
+          "Staff at {0} companies look for other work, people say",
+          "A well-known investor calls {0} shares a lost cause"
         ],
         "no_report": [
           "Orders for {0} companies fall to a new low, figures show",
-          "{0} companies cut their plans for the year again"
+          "{0} companies cut their plans for the year again",
+          "Several {0} companies pay their suppliers late, figures show",
+          "Every third site of {0} companies stands still, a survey finds"
         ],
         "yes": [
           "Customers return to {0} companies. The hard times are over",
@@ -573,9 +594,10 @@
         {
           "of": "communication",
           "hit": -0.13,
-          "swing": 0.18
+          "swing": -0.18
         }
       ],
+      "lasts": true,
       "begins": [
         "A small lab shows a film that a program made in one night",
         "Students let a program write, draw and cut a whole series"
@@ -678,9 +700,10 @@
         {
           "of": "energy",
           "hit": -0.15,
-          "swing": 0.18
+          "swing": -0.18
         }
       ],
+      "lasts": true,
       "begins": [
         "A lab builds a battery from sand and salt that costs very little",
         "A young firm shows a battery at a tenth of the usual price"
@@ -778,9 +801,10 @@
         {
           "of": "health_care",
           "hit": -0.12,
-          "swing": 0.16
+          "swing": -0.16
         }
       ],
+      "lasts": true,
       "begins": [
         "A small box that finds illnesses at home goes on trial",
         "A wristband claims to know when you get sick before you do"
@@ -868,7 +892,7 @@
         "It comes without a warning.",
         "Some companies lose data or money, and shares fall a little.",
         "Private businesses sell less while card payments and orders fail.",
-        "It says nothing about how long the damage lasts."
+        "At first nobody knows how long the damage lasts."
       ],
       "targets": [
         {
@@ -949,6 +973,7 @@
         "If too many people bought only to sell again, prices fall back."
       ],
       "targets": [],
+      "lasts": true,
       "in_city": true,
       "city_hit": 0.12,
       "city_swing": 0.18,
@@ -1007,19 +1032,27 @@
         "next": "Whether the higher prices in the city last",
         "yes_talk": [
           "Agents in {0} say every home has ten buyers",
-          "People in {0} say they would pay anything for a garden"
+          "People in {0} say they would pay anything for a garden",
+          "A singer buys a whole street in {0}, people say",
+          "Restaurants in {0} are full every night, guests say"
         ],
         "yes_report": [
           "More people moved to {0} than ever before, figures show",
-          "Large employers sign long leases in {0}"
+          "Large employers sign long leases in {0}",
+          "Schools in {0} open extra classes for new arrivals",
+          "Pay in {0} rises faster than anywhere else, figures show"
         ],
         "no_talk": [
           "Hairdressers in {0} now own three flats each, people joke",
-          "An old builder says {0} has gone mad"
+          "An old builder says {0} has gone mad",
+          "Young families say they cannot afford {0} any more",
+          "A guest on a talk show calls {0} a bubble"
         ],
         "no_report": [
           "Every third buyer in {0} never moves in, records show",
-          "New homes in {0} stand empty longer, figures show"
+          "New homes in {0} stand empty longer, figures show",
+          "Buyers in {0} borrow more than ever, bank figures show",
+          "More homes are being built in {0} than people need, a study finds"
         ],
         "yes": [
           "{0} has grown into its new prices",
@@ -1101,19 +1134,27 @@
         "next": "Whether people come back to the city",
         "yes_talk": [
           "Artists and students discover {0}, now that it is cheap",
-          "An agent in {0} says the phones ring again"
+          "An agent in {0} says the phones ring again",
+          "A travel show raves about {0} and its low prices",
+          "Former neighbors talk about moving back to {0}"
         ],
         "yes_report": [
           "A new employer signs a lease for a large office in {0}",
-          "Empty homes in {0} fill up again, figures show"
+          "Empty homes in {0} fill up again, figures show",
+          "More children start school in {0} than last year",
+          "Shops in {0} report better sales for the first time in a year"
         ],
         "no_talk": [
           "People in {0} say half their street is for sale",
-          "An old shopkeeper in {0} says the best years are over"
+          "An old shopkeeper in {0} says the best years are over",
+          "A rumor says the last large employer wants to leave {0}",
+          "Moving trucks in {0} are booked out for weeks, people say"
         ],
         "no_report": [
           "Another employer closes its offices in {0}",
-          "More people leave {0} than arrive, figures show"
+          "More people leave {0} than arrive, figures show",
+          "Every tenth home in {0} stands empty, a count finds",
+          "Shops close along the main street of {0}, a report finds"
         ],
         "yes": [
           "People return to {0}, and prices recover",

@@ -29,7 +29,7 @@ namespace Tycoon.Cli
                     && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("gold_fund")) > 0 && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("peach_bond")) > 0
                     && FirmOf(world) is Firm firm && firm.Contracts.Count > 0 && firm.Debt > Money.Zero && firm.Reports.Count > 4
                     && world.Storage.Rooms.Count > 0 && world.Goods.Sent.Any(load => load.Firm == 0) && world.Goods.Sent.Any(load => load.Firm == firm.Number)
-                    && world.Offers.Any(offer => offer.SetAside > Money.Zero) && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(c => c.Boss == world.Player.Value) && HasEveryKindOfLot(world) && HasBankWork(world) && HasBanks(world) && HasContracts(world) && HasStory(world) && HasFamily(world) && HasGroup(world) && world.Firms.Firms.Any(item => item.HasIdea) && world.Goal.IsDone && game.Record.Marks.Earned.Count >= 10) return Pack(pack, game);
+                    && world.Offers.Any(offer => offer.SetAside > Money.Zero) && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(c => c.Boss == world.Player.Value) && HasEveryKindOfLot(world) && HasBankWork(world) && HasBanks(world) && HasContracts(world) && HasStory(world) && HasFamily(world) && HasGroup(world) && HasEvent(world) && world.Firms.Firms.Any(item => item.HasIdea) && world.Goal.IsDone && game.Record.Marks.Earned.Count >= 10) return Pack(pack, game);
                 System.Console.WriteLine($"seed {seed}: {world.PlayerPerson.Job}, {world.PlayerBroker?.Lots.Count} lots, {world.PlayerBroker?.Orders.Count} orders, {world.PlayerPerson.Credit.Accounts.Count} accounts, " +
                     $"{world.Offers.Count} offers, {world.Launches.Count} launches, {world.Companies.Companies.Count(c => c.Boss == world.Player.Value)} companies, {FirmOf(world)?.Contracts.Count} contracts, {world.Goods.Sent.Count} loads, {(HasEveryKindOfLot(world) ? "all" : "not all")} kinds of lots: {Lots(world)}; builders {world.Firms.Firms.Count(firm => firm.Owner == world.Player && firm.Kind.Builds)}, {world.Estate.Auctions.Count} auctions, {world.GetAccount(world.PlayerCash).Balance}, bank work {HasBankWork(world)}: {world.Reserve.Stakes.Count} stakes, {world.Reserve.Loans.Count} loans, {world.Companies.Companies.Count(c => c.InCourt)} in court, group {HasGroup(world)}, family {HasFamily(world)}, banks {HasBanks(world)}: {string.Join(", ", world.Banks.Banks.Where(bank => bank.Owner == world.Player).Select(bank => bank.Name + " " + bank.OwnerLoans))}");
             }
@@ -66,6 +66,8 @@ namespace Tycoon.Cli
         {
             public string? Read(string name) => LaunchPack.Example.Replace("2027-06-01", "2029-01-05").Replace("2027-09-01", "2030-09-02");
         }
+
+        private static bool HasEvent(GameWorld world) => world.WorldEvents.Any(item => !item.IsOver && item.HasStruck && item.Lines.Count > 1);
 
         private static bool HasFamily(GameWorld world)
         {
@@ -298,6 +300,7 @@ namespace Tycoon.Cli
                     Owner(new LendByHand(BorrowerKind.Firm, firm.Number, Money.Min(Money.FromUnits(20_000), world.Firms.EmergencyOffer(firm).Most), Fix.Ratio(12, 100)));
             }
             if (day == 24) Owner(new CorrectScore(world.Player, 15));
+            if (day == 12) Owner(new StartEvent("cyberattack", "", true));
             if (day == 26) Owner(new StopMakers(world.Goods.Goods[3].Settings.Id, "south", Fix.Ratio(1, 2), 60));
         }
 

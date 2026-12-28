@@ -33,6 +33,7 @@ namespace Tycoon.Screens
         private int _holdDays;
         private string _cash = "";
         private bool _surprises = true;
+        private bool _worldEvents = true;
         private bool _aging = true;
         private Difficulty _difficulty = Difficulty.Normal;
 
@@ -155,6 +156,11 @@ namespace Tycoon.Screens
                 Title = "Surprises", On = _surprises, Detail = _surprises ? "Surprise bills and layoffs can happen." : "No surprise bills and no layoffs.",
                 Tap = PageButton.Do("Surprises", _surprises ? "Turn surprises off" : "Turn surprises on", () => { _surprises = !_surprises; return ""; }),
             });
+            page.Add("world-events", new ToggleItem
+            {
+                Title = "World events", On = _worldEvents, Detail = _worldEvents ? "Recessions, booms, hacks and other big news can happen." : "No recessions, booms or other big news.",
+                Tap = PageButton.Do("World events", _worldEvents ? "Turn world events off" : "Turn world events on", () => { _worldEvents = !_worldEvents; return ""; }),
+            });
             page.Text("difficulty-about", _difficulty == Difficulty.Easy ? "Easy: living costs less, jobs are easier to get, and trouble is rarer. Markets are the same."
                 : _difficulty == Difficulty.Hard ? "Hard: living costs more, jobs are harder to get, and trouble is more common. Markets are the same." : "Normal: everyday life as in the other ways to play.");
             var levels = page.Add("difficulty", new ChipsItem());
@@ -194,6 +200,7 @@ namespace Tycoon.Screens
                     rules.StartingCash = amount;
                 }
                 rules.Surprises = _surprises;
+                rules.WorldEvents = _worldEvents;
                 rules.Difficulty = _difficulty;
             }
             string? problem = rules.Problem();

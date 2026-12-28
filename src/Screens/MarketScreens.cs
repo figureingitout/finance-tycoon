@@ -54,11 +54,13 @@ namespace Tycoon.Screens
         private readonly DealScreens _deals;
         private readonly ContractScreens _contracts;
         private readonly StoryScreens _stories;
+        private readonly EventScreens _events;
         private string _search = "";
 
-        public MarketScreens(ScreenKit kit, GoodsScreens goods, DealScreens deals, ContractScreens contracts, StoryScreens stories)
+        public MarketScreens(ScreenKit kit, GoodsScreens goods, DealScreens deals, ContractScreens contracts, StoryScreens stories, EventScreens events)
         {
             _stories = stories;
+            _events = events;
             _contracts = contracts;
             _deals = deals;
             _kit = kit;
@@ -93,6 +95,7 @@ namespace Tycoon.Screens
             });
             page.Add("economy", new RowItem { Icon = "economy", Title = "The economy", Detail = "Rates, prices, jobs and growth", Tap = _kit.Go("Open", "Open the economy", "economy") });
 
+            await _events.AddRowAsync(page, false);
             await _stories.AddRowAsync(page);
             LaunchesView launches = await _kit.Game.GetLaunchesAsync();
             page.Add("launches", new RowItem { Icon = "companies", Title = "New on the market", Detail = launches.Open.Count == 0 ? "Companies that will sell their first shares" : Words.Count(launches.Open.Count, "company").Replace("companys", "companies") + (launches.Open.Count == 1 ? " takes" : " take") + " orders now", Tap = _kit.Go("Open", "Open new companies", "launches") });
@@ -468,6 +471,7 @@ namespace Tycoon.Screens
                 .Add("Base rate", Words.Percent(macro.BaseRate, "0.00"), _kit.Term("base_rate")).Add("Inflation", Words.Percent(macro.Inflation), _kit.Term("inflation"))
                 .Add("Unemployment", Words.Percent(macro.Unemployment), _kit.Term("unemployment")).Add("Growth", Words.Percent(macro.RealGrowth), _kit.Term("growth"))
                 .Add("2-year interest", Words.Percent(macro.Yield2Year, "0.00")).Add("10-year interest", Words.Percent(macro.Yield10Year, "0.00")));
+            await _events.AddRowAsync(page, true);
             page.Add("reserve", new RowItem { Title = "The Central Bank", Detail = "Its books, its loans, and companies it rescued", Tap = _kit.Go("Open", "Open the Central Bank", "reserve") });
             if ((await _kit.Game.GetCountriesAsync()).Count > 0) page.Add("countries", new RowItem { Title = "Other countries", Detail = "Their interest rates, prices and money", Tap = _kit.Go("Open", "Open other countries", "countries") });
             IReadOnlyList<PublishedFigure>[] lines =

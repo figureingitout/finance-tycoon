@@ -1,5 +1,11 @@
 {
   "versions": [
+    {"number": "0.18.0", "date": "2026-12-28", "changes": [
+      "World events: recessions, bank panics, fuel shortages, booms and trouble in one line of business, new technology, cyberattacks, and property booms and crashes in one city.",
+      "Most show warning signs first, and not every sign comes true. The news moves shares, jobs, homes and banks together.",
+      "A page called What is going on, from the News tab: every headline, what people expect, and what each event can do.",
+      "They also happen in games you already play. In a new sandbox game you can turn them off."
+    ]},
     {"number": "0.17.0", "date": "2026-12-27", "changes": [
       "Ten luxury homes and buildings: villas, mansions, grand estates, luxury residences and towers, grand hotels, resorts, luxury shops, grand malls and skyscrapers.",
       "The best neighborhoods have a grand street with them, also in games you already play. You can build there too.",

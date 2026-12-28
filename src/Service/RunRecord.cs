@@ -125,12 +125,12 @@ namespace Tycoon.Service
             bool quiet = item.Kind == GameEventKind.Personal && item.Notice.Kind == NoticeKind.Quiet;
             string? text = quiet ? item.Message : NewsText.Headline(item, world);
             if (text == null) return null;
-            NewsGroup group = item.Kind == GameEventKind.Personal ? NewsGroup.You : item.Kind == GameEventKind.MacroNews || item.Kind == GameEventKind.GoodsNews || item.Kind == GameEventKind.BankNews || item.Kind == GameEventKind.ForeignNews || item.Kind == GameEventKind.RichNews ? NewsGroup.Economy : NewsGroup.Companies;
+            NewsGroup group = item.Kind == GameEventKind.Personal ? NewsGroup.You : item.Kind == GameEventKind.MacroNews || item.Kind == GameEventKind.GoodsNews || item.Kind == GameEventKind.BankNews || item.Kind == GameEventKind.ForeignNews || item.Kind == GameEventKind.RichNews || item.Kind == GameEventKind.WorldNews ? NewsGroup.Economy : NewsGroup.Companies;
             var news = new NewsItem
             {
                 Date = item.Date,
                 Group = group,
-                Topic = item.Kind == GameEventKind.Personal ? item.Notice.Topic : item.Kind == GameEventKind.GoodsNews ? item.Goods.Good < 0 ? NoticeTopic.Freight : NoticeTopic.Goods : item.Kind == GameEventKind.BankNews ? NoticeTopic.Bank : item.Kind == GameEventKind.ForeignNews ? NoticeTopic.Abroad : item.Kind == GameEventKind.RichNews ? NoticeTopic.Rich : NoticeTopic.Other,
+                Topic = item.Kind == GameEventKind.Personal ? item.Notice.Topic : item.Kind == GameEventKind.GoodsNews ? item.Goods.Good < 0 ? NoticeTopic.Freight : NoticeTopic.Goods : item.Kind == GameEventKind.BankNews ? NoticeTopic.Bank : item.Kind == GameEventKind.ForeignNews ? NoticeTopic.Abroad : item.Kind == GameEventKind.RichNews ? NoticeTopic.Rich : item.Kind == GameEventKind.WorldNews ? NoticeTopic.World : NoticeTopic.Other,
                 Kind = item.Kind == GameEventKind.Personal ? item.Notice.Kind : NoticeKind.Info,
                 Company = About(world, item),
                 Text = text,
@@ -144,6 +144,11 @@ namespace Tycoon.Service
         private static string About(GameWorld world, GameEvent item)
         {
             if (item.Kind == GameEventKind.GoodsNews) return item.Goods.Good < 0 ? world.Goods.Settings.Freight.Routes[item.Goods.Region].Id : world.Goods.Settings.Goods[item.Goods.Good].Id;
+            if (item.Kind == GameEventKind.WorldNews || (item.Kind == GameEventKind.Personal && item.Notice.Topic == NoticeTopic.World))
+            {
+                int behind = EventReader.Behind(world, item.Message);
+                return behind == 0 ? "" : behind.ToString(CultureInfo.InvariantCulture);
+            }
             int number = item.Kind == GameEventKind.Personal ? item.Notice.Listing : item.Kind == GameEventKind.CompanyNews || item.Kind == GameEventKind.ForeignNews ? item.Company.Listing : -1;
             if (number < 0) return item.Kind == GameEventKind.CompanyNews && item.Company.Kind == CompanyNewsKind.Moved ? NewsItem.WholeMarket : "";
             return item.Kind == GameEventKind.Personal && (item.Notice.Topic == NoticeTopic.OwnBusiness || item.Notice.Topic == NoticeTopic.Bank || item.Notice.Topic == NoticeTopic.Property) ? number.ToString(CultureInfo.InvariantCulture) : world.IdOf(number);

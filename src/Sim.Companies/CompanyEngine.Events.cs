@@ -21,6 +21,12 @@ namespace Tycoon.Sim.Companies
             for (int i = 0; i < sectors.Length; i++) _eventSectors[i] = sectors[i];
         }
 
+        /// <summary>Adds what holders of shares earn today for the risk that an event begins, as powers of e.</summary>
+        public void PayForRisk(Fix market, Fix[] sectors)
+        {
+            foreach (Company c in _companies) if (c.State == CompanyState.Listed && !c.InCourt) c.Outlook += c.Settings.Beta * market + sectors[(int)c.Settings.Sector];
+        }
+
         /// <summary>
         /// An event is over. Its push on a line of business turns into growth and its push on the whole market into outlook,
         /// and no price moves because of it.

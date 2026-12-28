@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using Tycoon.Service;
+using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Macro;
 using Tycoon.Sim.World;
@@ -90,6 +91,13 @@ namespace Tycoon.AdminTools
 
         internal static string RoleName(Role role) => role == Role.Player ? "a player" : role == Role.Moderator ? "a moderator" : "an admin";
 
+        private static string EventPlace(GameWorld world, StartEvent c)
+        {
+            if (c.Place.Length == 0) return "";
+            if (int.TryParse(c.Place, NumberStyles.None, CultureInfo.InvariantCulture, out int sector)) return " for " + CompanyEngine.WordsFor((Sector)sector) + " companies";
+            return " in " + (world.Settings.Map?.Cities.Find(city => city.Id == c.Place)?.Name ?? c.Place);
+        }
+
         private static string Person(GameWorld world, ActorId id) => world.Actors.Exists(id) ? world.Actors.NameOf(id) : "person " + id.Value;
 
         private static string Company(GameWorld world, string id) => (world.Companies.Find(id) ?? world.Companies.FindGone(id))?.Settings.Name ?? id;
@@ -130,7 +138,7 @@ namespace Tycoon.AdminTools
                 case GiveMoney c: return "Give " + c.Amount + " to " + Person(world, c.Person) + ".";
                 case AgeFamily c: return "Let " + c.Years + (c.Years == 1 ? " year" : " years") + " pass for " + Person(world, c.Person) + " and their family.";
                 case TakeBack c: return "Take " + c.Amount + " from the bank account of " + Person(world, c.Person) + ".";
-                case StartEvent c: return "Start an event: " + (world.EventKind(c.Event)?.Title.ToLowerInvariant() ?? c.Event) + (c.AtOnce ? ", at once." : ", with warning signs.");
+                case StartEvent c: return "Start an event: " + (world.EventKind(c.Event)?.Title.ToLowerInvariant() ?? c.Event) + EventPlace(world, c) + (c.AtOnce ? ", at once." : ", with warning signs.");
                 case StopMakers c:
                     int good = world.Goods.Settings.Find(c.Good);
                     string where = world.Goods.Settings.Regions.Find(region => region.Id == c.Region)?.Name ?? c.Region, what = good < 0 ? c.Good : world.Goods.Settings.Goods[good].Name;

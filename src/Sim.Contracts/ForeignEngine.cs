@@ -169,7 +169,10 @@ namespace Tycoon.Sim.Contracts
         private Fix Gap(Country country) => Fix.Clamp(country.Log + country.Prices - _homePrices, -Fix.FromInt(3), Fix.FromInt(3));
 
         /// <summary>The currency's price against the start of the era.</summary>
-        public Fix Level(int country) => FixMath.Exp(_countries[country].Log);
+        public Fix Level(int country) => FixMath.Exp(_countries[country].Log + (Pulls?.Currency(country) ?? Fix.Zero));
+
+        /// <summary>What events are expected to do.</summary>
+        public PublicPulls? Pulls { get; set; }
 
         /// <summary>What a holder earns a year on the full amount: the interest there less the interest at home. Below zero for a cost.</summary>
         public Fix Carry(int country) => _countries[country].BaseRate - _home.BaseRate;

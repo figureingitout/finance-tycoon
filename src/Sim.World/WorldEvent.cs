@@ -59,7 +59,7 @@ namespace Tycoon.Sim.World
         public int City { get; internal set; } = -1;
 
         /// <summary>How large it is, where 1 is usual.</summary>
-        internal Fix Size = Fix.One;
+        public Fix Size { get; internal set; } = Fix.One;
         internal bool EndsYes;
 
         /// <summary>How likely other traders think a yes is: that it happens at all, or later that it ends well.</summary>
@@ -145,7 +145,9 @@ namespace Tycoon.Sim.World
         public static void PrepareCourse(EventPush push, Fix size, Fix chance)
         {
             Fix now = Fix.Max(Smallest + Fix.Ratio(5, 100), Fix.One + push.Hit * size);
-            Fix swing = Fix.Min(Fix.Min(push.Swing * size, Widest), (now - Smallest) / chance);
+            bool up = push.Swing >= Fix.Zero;
+            Fix swing = Fix.Min(Fix.Min((up ? push.Swing : -push.Swing) * size, Widest), (now - Smallest) / (up ? chance : Fix.One - chance));
+            if (!up) swing = -swing;
             push.IfYes = now + (Fix.One - chance) * swing;
             push.IfNo = now - chance * swing;
         }

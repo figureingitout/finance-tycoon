@@ -33,6 +33,7 @@ namespace Tycoon.Content
         private static EventSettings ReadKind(FieldReader item, HashSet<string> ids, GoodsSettings? goods)
         {
             var kind = new EventSettings { Id = item.NewId("id", ids), Title = item.Text("title"), Weight = item.Rate("weight", 0m, 100m) };
+            if (item.Has("lasts")) kind.Lasts = item.Flag("lasts");
             if (item.Has("in_city")) kind.InCity = item.Flag("in_city");
             if (item.Has("sectors"))
             {
@@ -54,7 +55,7 @@ namespace Tycoon.Content
             kind.Effects = item.Texts("effects");
             foreach (FieldReader part in item.Items("targets", 0, 12))
             {
-                var target = new EventTarget { Hit = part.Rate("hit", -0.5m, 0.5m), Swing = part.Rate("swing", 0m, 0.6m) };
+                var target = new EventTarget { Hit = part.Rate("hit", -0.5m, 0.5m), Swing = part.Rate("swing", -0.6m, 0.6m) };
                 string of = part.Text("of");
                 target.Picked = of == "picked";
                 target.Sector = CompaniesPack.SectorNamed(of);

@@ -34,6 +34,7 @@ At most two events at once, and never two of one group. Recessions have their ow
 ## Rules that must stay
 
 - **The slump is already in the price.** A drop in spending takes a year to reach profits, rates and lenders, and all of that is public only later. Measured in pairs of worlds, a 5% drop in spending pulls shares down by 11% over ten months and lets go over four years. Without care, everybody could sell short on the headline. So shares fall at once by all that the crowd expects, and `EventMath.AlreadyExpected` takes back month by month what then comes through the figures.
+- **Holders are paid for the risk.** Most events are bad for shares, so without anything else shares would sink from event to event. Every day without news therefore adds what the first headlines take on average (`PayForRisk`).
 - When prices in a city jump, all prices that owners or buyers named before are off. An old price would be a gift.
 - A cost shock of 1% moves shares by less than 1%, so it needs no such correction.
 - Only the world and dice choose events. Nothing looks at what a player owns.

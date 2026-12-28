@@ -24,7 +24,7 @@ namespace Tycoon.Sim.World
 
         private void OpenAssets(AssetsSettings settings)
         {
-            _assets = new AssetEngine(settings, Rng.ForStream(Seed, "assets"), _macro, Companies, Exchange, Today);
+            _assets = new AssetEngine(settings, Rng.ForStream(Seed, "assets"), _macro, Companies, Exchange, Today) { Pulls = _pulls };
             _assetTraders = new AssetTraders(Exchange, _assets, _ledger, OutsideAccount, Rng.ForStream(Seed, "asset traders"));
             _assetTraders.HandOut();
             _crowd!.SettleClientMoney();

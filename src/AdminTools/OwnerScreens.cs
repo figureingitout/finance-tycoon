@@ -72,6 +72,7 @@ namespace Tycoon.AdminTools
                 case "ownerbank": AddBank(); break;
                 case "ownerevents": AddEvents(); break;
                 case "ownergood": AddGood(about); break;
+                case "ownerevent": AddEvent(about); break;
                 case "ownertaxes": AddTaxes(); break;
                 case "ownertax": AddTax(about); break;
                 case "ownercompanies": AddCompanies(); break;
@@ -271,9 +272,45 @@ namespace Tycoon.AdminTools
             _page.Text("about", "The effect arrives over the next months. Use a minus sign for a fall. The largest is 20 percent.");
             Field("size", "Size in percent", "3");
             _page.Actions("do", Ask("Spending", "Change how much people and companies spend", FromPercent("size", size => new TriggerMacroShock(MacroShockKind.Demand, size))), Ask("Costs", "Change what things cost to make", FromPercent("size", size => new TriggerMacroShock(MacroShockKind.Supply, size))));
+            if (World.HasWorldEvents)
+            {
+                _page.Heading("Start an event");
+                foreach (EventSettings kind in World.EventKinds) Open("event " + kind.Id, kind.Title, kind.Effects[0], "ownerevent:" + kind.Id);
+            }
             if (!World.HasGoods) return;
             _page.Heading("Stop the makers of a good");
             foreach (GoodSettings good in World.Goods.Settings.Goods) Open("good " + good.Id, good.Name, "", "ownergood:" + good.Id);
+        }
+
+        private void AddEvent(string id)
+        {
+            EventSettings? kind = World.EventKind(id);
+            _page.Title = kind == null ? "Event" : kind.Title;
+            if (kind == null)
+            {
+                _page.Text("gone", "There is no such event.");
+                return;
+            }
+            for (int i = 0; i < kind.Effects.Count; i++) _page.Text("effect " + i, kind.Effects[i]);
+            if (!_typed.ContainsKey("place")) _typed["place"] = "";
+            var places = new List<(string Id, string Name)>();
+            foreach (Sector sector in kind.Sectors) places.Add((((int)sector).ToString(Plain), Words.SectorName(sector)));
+            if (kind.InCity && World.HasEstate) foreach (City city in World.Settings.Map!.Cities) places.Add((city.Id, city.Name));
+            if (places.Count > 0)
+            {
+                _page.Heading("Where");
+                var chips = _page.Add("places", new ChipsItem());
+                places.Insert(0, ("", "Anywhere"));
+                foreach ((string place, string name) in places)
+                {
+                    PageButton chip = PageButton.Do(name, "Where: " + name, () => { _typed["place"] = place; return ""; });
+                    chip.Selected = _typed["place"] == place;
+                    chips.Choices.Add(chip);
+                }
+            }
+            if (kind.Signs != null) _page.Text("signs-about", "Warning signs last some weeks, and it may still come to nothing.");
+            if (kind.Signs != null) _page.Actions("do", Ask("Happens today", "Make it happen today", () => (new StartEvent(id, _typed["place"], true), ""), ButtonStyle.Main), Ask("Warning signs", "Start with warning signs", () => (new StartEvent(id, _typed["place"], false), "")));
+            else _page.Actions("do", Ask("Happens today", "Make it happen today", () => (new StartEvent(id, _typed["place"], true), ""), ButtonStyle.Main));
         }
 
         private void AddGood(string id)

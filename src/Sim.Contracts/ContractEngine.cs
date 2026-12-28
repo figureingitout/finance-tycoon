@@ -61,6 +61,9 @@ namespace Tycoon.Sim.Contracts
         public Func<Fix>? LongRate;
         public Func<Fix>? LongRateMood;
 
+        /// <summary>What events are expected to do beyond what the figures say.</summary>
+        public PublicPulls? Pulls;
+
         public ContractEngine(ContractsSettings settings, MacroEngine macro, GoodsEngine goods, Exchange exchange, ForeignEngine foreign, Rng rng, GameDate today)
         {
             _settings = settings;
@@ -263,22 +266,37 @@ namespace Tycoon.Sim.Contracts
                 case ContractKind.Good:
                     // Prices everywhere rise on the first of each month.
                     int months = contract.Ends.Year * 12 + contract.Ends.Month - _today.Year * 12 - _today.Month;
-                    Fix rise = ExpectedOfGood(item.Of, FactsOf(item.Of), days - LastDays / 2) + _macro.PublicInflation * Fix.Ratio(months, 12);
+                    Fix rise = GoodIn(item.Of, days - LastDays / 2) + _macro.PublicInflation * Fix.Ratio(months, 12);
                     long ahead = WideMath.MulDiv(spot, FixMath.Exp(rise).Raw, Fix.Scale);
                     return days >= LastDays ? ahead : LastWeek(item, days, ahead);
                 case ContractKind.BaseRate:
-                    int meetings = DecisionsBefore(contract.Ends);
-                    if (meetings == 0) return spot;
-                    List<Fix> weights = _settings.Forecasts.BaseRate[Math.Min(meetings, ForecastTables.MostMeetings) - 1];
-                    return FromRate(Fix.Clamp(Sum(weights, RateFacts()), _macro.MinBaseRate, _macro.MaxBaseRate));
+                    return FromRate(BaseRateOn(contract.Ends));
                 case ContractKind.LongRate:
-                    Fix[] facts = RateFacts();
-                    Fix change = Along(ForecastTables.LongRateDays, days, i => Sum(_settings.Forecasts.LongRate[i], facts));
-                    return FromRate(LongRate!() + change - LongRateMood!() * (Fix.One - FixMath.Exp(-Fix.Ratio(days, DaysInYear))));
+                    return FromRate(LongRateIn(days));
                 default:
                     return WideMath.MulDiv(spot, (Fix.One + PassingGap(item, days) + _macro.BaseRate * Fix.Ratio(days, DaysInYear) - contract.PaidOut).Raw, Fix.Scale);
             }
         }
+
+        /// <summary>What the public expects the base rate to be at the end of a day.</summary>
+        public Fix BaseRateOn(GameDate day)
+        {
+            int meetings = DecisionsBefore(day);
+            if (meetings == 0) return _macro.BaseRate;
+            List<Fix> weights = _settings.Forecasts.BaseRate[Math.Min(meetings, ForecastTables.MostMeetings) - 1];
+            return Fix.Clamp(Sum(weights, RateFacts()) + (Pulls?.BaseRate?.Invoke(day.DayNumber - _today.DayNumber) ?? Fix.Zero), _macro.MinBaseRate, _macro.MaxBaseRate);
+        }
+
+        /// <summary>What the public expects the government to pay for ten years, some days from now.</summary>
+        public Fix LongRateIn(long days)
+        {
+            Fix[] facts = RateFacts();
+            Fix change = Along(ForecastTables.LongRateDays, days, i => Sum(_settings.Forecasts.LongRate[i], facts));
+            return LongRate!() + change + (Pulls?.LongRate?.Invoke(days) ?? Fix.Zero) - LongRateMood!() * (Fix.One - FixMath.Exp(-Fix.Ratio(days, DaysInYear)));
+        }
+
+        /// <summary>How far the public expects a good's price to rise in some days, as a power of e and without inflation.</summary>
+        public Fix GoodIn(int index, long days) => ExpectedOfGood(index, FactsOf(index), days) + (Pulls?.Good?.Invoke(index, days) ?? Fix.Zero);
 
         /// <summary>In the last days part of the average is already known.</summary>
         private long LastWeek(ContractSettings item, long daysLeft, long ahead)

@@ -16,12 +16,19 @@ namespace Tycoon.Sim.World
         private const int EventsAtOnce = 2, EventsKept = 30, QuietDaysAtStart = 90, WorkdaysInYear = 260;
         private const int WholeMarket = 0, TheCity = -1;
 
+        /// <summary>The middle of the sizes that the dice give.</summary>
+        private static readonly Fix UsualSize = Fix.One;
+
         private readonly Rng _eventRng;
         private readonly List<WorldEvent> _worldEvents = new List<WorldEvent>();
         private int _lastEvent;
 
         /// <summary>Everything that goes on or went on lately, oldest first.</summary>
         public IReadOnlyList<WorldEvent> WorldEvents => _worldEvents;
+
+        /// <summary>False for worlds that know no events at all.</summary>
+        public bool HasWorldEvents => Settings.Events != null;
+        public IReadOnlyList<EventSettings> EventKinds => Settings.Events!.Kinds;
         public EventSettings? EventKind(string id) => Settings.Events?.Find(id);
 
         /// <summary>The line of business or the city it is about, in words, or empty.</summary>
@@ -70,13 +77,40 @@ namespace Tycoon.Sim.World
         private void DrawEvents(EventsSettings all)
         {
             EventSettings recession = all.Kinds.Find(item => item.IsRecession)!;
-            bool slump = _eventRng.Chance(_macro.SlumpChance * Fix.Ratio(12, WorkdaysInYear) / recession.Signs!.Chance);
-            bool other = _eventRng.Chance(all.PerYear * Fix.Ratio(1, WorkdaysInYear));
+            Fix slumpChance = _macro.SlumpChance * Fix.Ratio(12, WorkdaysInYear) / recession.Signs!.Chance, otherChance = all.PerYear * Fix.Ratio(1, WorkdaysInYear);
+            bool slump = _eventRng.Chance(slumpChance), other = _eventRng.Chance(otherChance);
             if (!Rules.WorldEvents || Today.DayNumber - Started.DayNumber < QuietDaysAtStart) return;
             int open = 0;
             foreach (WorldEvent item in _worldEvents) if (!item.IsOver) open++;
+            PayForRisk(all, GoesOn(recession) ? Fix.Zero : slumpChance, open < EventsAtOnce ? otherChance : Fix.Zero);
             if (slump && !GoesOn(recession)) BeginEvent(recession, null, -1, false);
             else if (other && open < EventsAtOnce) PickEvent(all);
+        }
+
+        /// <summary>
+        /// Most events are bad for shares. Whoever holds shares is paid for that: every day without news brings as much as
+        /// the first headlines take on average. Without it, shares would sink from event to event.
+        /// </summary>
+        private void PayForRisk(EventsSettings all, Fix slumpChance, Fix otherChance)
+        {
+            if (_companies == null) return;
+            Fix total = Fix.Zero, market = Fix.Zero;
+            var sectors = new Fix[SectorPlaces];
+            foreach (EventSettings kind in all.Kinds) if (MayBegin(kind)) total += kind.Weight;
+            foreach (EventSettings kind in all.Kinds)
+            {
+                if (!kind.IsRecession && !MayBegin(kind)) continue;
+                Fix chance = kind.IsRecession ? slumpChance : otherChance * kind.Weight / total;
+                if (kind.Signs != null) chance *= kind.Signs.Chance;
+                foreach (EventTarget target in kind.Targets)
+                {
+                    Fix move = chance * target.Hit * UsualSize;
+                    if (target.Picked) foreach (Sector sector in kind.Sectors) sectors[(int)sector] -= move * Fix.Ratio(1, kind.Sectors.Count);
+                    else if (target.Sector is Sector one) sectors[(int)one] -= move;
+                    else market -= move;
+                }
+            }
+            _companies.PayForRisk(market, sectors);
         }
 
         private bool GoesOn(EventSettings kind) => _worldEvents.Exists(item => !item.IsOver && item.Kind == kind.Id);
@@ -104,7 +138,7 @@ namespace Tycoon.Sim.World
 
         private void BeginEvent(EventSettings kind, Sector? sector, int city, bool atOnce)
         {
-            var item = new WorldEvent { Number = ++_lastEvent, Kind = kind.Id, Began = Today, Size = Fix.Ratio(60 + _eventRng.NextBelow(91), 100) };
+            var item = new WorldEvent { Number = ++_lastEvent, Kind = kind.Id, Began = Today, Size = Fix.Ratio(70 + _eventRng.NextBelow(61), 100) };
             if (kind.Sectors.Count > 0) item.Sector = sector ?? kind.Sectors[(int)_eventRng.NextBelow(kind.Sectors.Count)];
             if (kind.InCity) item.City = city >= 0 ? city : (int)_eventRng.NextBelow(Settings.Map!.Cities.Count);
             foreach (EventTarget target in kind.Targets)
@@ -147,9 +181,13 @@ namespace Tycoon.Sim.World
             {
                 item.BeatsLeft--;
                 bool report = _eventRng.Chance(Fix.Ratio(1, 2)), right = _eventRng.Chance(report ? all.ReportIsRight : all.TalkIsRight), yes = right == item.EndsYes;
-                item.Chance = EventMath.After(item.Chance, yes, report ? all.CrowdTrustsReport : all.CrowdTrustsTalk);
+                List<string> texts = yes ? report ? stage.YesReport : stage.YesTalk : report ? stage.NoReport : stage.NoTalk;
                 item.Next = NextHeadline(stage);
-                Report(item, yes ? report ? stage.YesReport : stage.YesTalk : report ? stage.NoReport : stage.NoTalk);
+
+                // Nothing new to say. Old news does not move prices.
+                if (texts.TrueForAll(text => IsUsed(item, text))) return;
+                item.Chance = EventMath.After(item.Chance, yes, report ? all.CrowdTrustsReport : all.CrowdTrustsTalk);
+                Report(item, texts);
                 return;
             }
             if (signs && item.EndsYes)
@@ -252,6 +290,7 @@ namespace Tycoon.Sim.World
                 }
             }
             _companies?.SetEventPush(market, sectors);
+            UpdatePulls();
         }
 
         /// <summary>The event is over. What it did stays, and is now part of what companies and cities are.</summary>
@@ -275,11 +314,11 @@ namespace Tycoon.Sim.World
         private string Report(WorldEvent item, List<string> texts)
         {
             int first = (int)_eventRng.NextBelow(texts.Count);
-            string text = "", place = PlaceOf(item);
+            string text = "";
             for (int i = 0; i < texts.Count; i++)
             {
-                text = Named(texts[(first + i) % texts.Count], place);
-                if (!item.Lines.Exists(line => line.Text == text)) break;
+                text = Named(texts[(first + i) % texts.Count], PlaceOf(item));
+                if (!IsUsed(item, texts[(first + i) % texts.Count])) break;
             }
             item.Lines.Add(new StoryLine(Today, text));
             _events.Add(new GameEvent(_clock.Tick, Today, GameEventKind.WorldNews, default, -1, text));
@@ -292,11 +331,17 @@ namespace Tycoon.Sim.World
             return text;
         }
 
+        private bool IsUsed(WorldEvent item, string text)
+        {
+            string named = Named(text, PlaceOf(item));
+            return item.Lines.Exists(line => line.Text == named);
+        }
+
         /// <summary>What today's news about an event that moves all shares is about, or null.</summary>
         private string? MarketNewsToday()
         {
             foreach (WorldEvent item in _worldEvents)
-                if (item.Lines[item.Lines.Count - 1].Date == Today && item.Pushes.Exists(push => push.Of == WholeMarket)) return EventKind(item.Kind)!.Said;
+                if (item.Lines[item.Lines.Count - 1].Date == Today && item.Pushes.Exists(push => push.Of == WholeMarket)) return EventKind(item.Kind)!.Said.Replace("{0}", PlaceOf(item));
             return null;
         }
 

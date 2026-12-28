@@ -25,6 +25,7 @@
     "contracts": "contracts.json",
     "forecasts": "forecasts.json",
     "events": "events.json",
+    "pulls": "pulls.json",
     "look": "look.json"
   }
 }

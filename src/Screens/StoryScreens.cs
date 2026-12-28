@@ -77,7 +77,7 @@ namespace Tycoon.Screens
                 .Add("If it ends badly", "About " + Rounded(story.IfBad), _kit.Term("story"), Words.ToneOf(story.IfBad)));
         }
 
-        private static string OutOfTen(Fix chance)
+        internal static string OutOfTen(Fix chance)
         {
             int tenths = (int)Math.Round(chance.ToDecimal() * 10, MidpointRounding.AwayFromZero);
             return tenths < 1 ? "Under 1 in 10" : tenths > 9 ? "Over 9 in 10" : tenths + " in 10";

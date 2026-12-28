@@ -23,7 +23,7 @@ namespace Tycoon.Sim.World
         /// <summary>True for the line of business that was picked when the event began. With neither, it is the whole market.</summary>
         public bool Picked;
 
-        /// <summary>How far the event moves them when it happens, and how far apart its good and its bad end are.</summary>
+        /// <summary>How far the event moves them when it happens, and how far apart its two ends are. The swing is below zero for shares that lose when it ends well or lasts.</summary>
         public Fix Hit, Swing;
     }
 
@@ -61,6 +61,9 @@ namespace Tycoon.Sim.World
         /// <summary>How often it is picked, compared with the others. Zero for a recession, which has its own odds.</summary>
         public Fix Weight;
         public bool IsRecession;
+
+        /// <summary>True for something that lasts or fades, such as a boom. Anything else ends well or badly.</summary>
+        public bool Lasts;
 
         /// <summary>The first warning, or empty for an event that comes without any.</summary>
         public List<string> Begins = new List<string>();
@@ -100,6 +103,9 @@ namespace Tycoon.Sim.World
         public List<int> Goods { get; } = new List<int>();
         public int GoodsRegions, GoodsDays;
         public Fix GoodsPart;
+
+        /// <summary>What it does to rates, bonds, gold, currencies and goods for an event of normal size, or null.</summary>
+        public PullTable? Pulls;
 
         /// <summary>How many companies are hit directly, and what it costs each as a part of a year's sales.</summary>
         public int FewestVictims, MostVictims;

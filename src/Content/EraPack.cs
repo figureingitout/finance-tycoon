@@ -143,6 +143,8 @@ namespace Tycoon.Content
                 if (file != null) family = FamilyPack.Read(files, file, life, assets, problems);
                 file = PlainName(list, "events");
                 if (file != null) events = EventsPack.Read(files, file, goods, problems);
+                file = PlainName(list, "pulls");
+                if (file != null && events != null && contracts != null && goods != null) PullsPack.Read(files, file, events, contracts, goods, problems);
                 file = PlainName(list, "look");
                 if (file != null) look = EraLook.Read(files, file, companies, problems);
                 list.RejectUnknownFields();
