@@ -17,8 +17,12 @@ namespace Tycoon.Screens
 
         private readonly SortedDictionary<string, long> _counts = new SortedDictionary<string, long>(StringComparer.Ordinal);
         private readonly SortedSet<string> _marks = new SortedSet<string>(StringComparer.Ordinal);
-        private bool _tips = true, _steps = true, _lessons = true, _stopWhenNeeded = true, _holdTime = true, _movement = true, _taps = true;
+        private bool _tips = true, _steps = true, _lessons = true, _stopWhenNeeded = true, _holdTime = true, _movement = true, _taps = true, _notes;
         private ColorChoice _colors;
+        private string _widgetRun = "";
+
+        /// <summary>Which notifications the player wants, once they are on. Money in and out would come nearly every day, so it starts off.</summary>
+        private readonly bool[] _tells = { true, true, true, false, true, true };
 
         /// <summary>True when there is something to write to the phone.</summary>
         public bool Changed { get; private set; }
@@ -40,6 +44,24 @@ namespace Tycoon.Screens
 
         /// <summary>Whether the phone answers a tap with a very light knock.</summary>
         public bool Taps { get => _taps; set => Set(ref _taps, value); }
+
+        /// <summary>Whether the phone may tell the player what happens while the app is closed. Off until the player turns it on.</summary>
+        public bool Notes { get => _notes; set => Set(ref _notes, value); }
+
+        /// <summary>The run on the phone's widget, or empty.</summary>
+        public string WidgetRun
+        {
+            get => _widgetRun;
+            set
+            {
+                Changed |= _widgetRun != value;
+                _widgetRun = value;
+            }
+        }
+
+
+        public bool Tells(NoteKind kind) => _tells[(int)kind];
+        public void Tell(NoteKind kind, bool on) => Set(ref _tells[(int)kind], on);
         public ColorChoice Colors { get => _colors; set => Set(ref _colors, value); }
 
         private void Set<T>(ref T field, T value)
@@ -139,6 +161,12 @@ namespace Tycoon.Screens
                 else if (key == "hold") settings._holdTime = value != "off";
                 else if (key == "movement") settings._movement = value != "off";
                 else if (key == "taps") settings._taps = value != "off";
+                else if (key == "widget") settings._widgetRun = value;
+                else if (key == "notes") settings._notes = value == "on";
+                else if (key.StartsWith("tell ", StringComparison.Ordinal))
+                {
+                    if (Enum.TryParse(key.Substring(5), out NoteKind kind) && Enum.IsDefined(typeof(NoteKind), kind)) settings._tells[(int)kind] = value == "on";
+                }
             }
             return settings;
         }
@@ -150,6 +178,8 @@ namespace Tycoon.Screens
             text.Append("tips=").Append(_tips ? "on" : "off").Append("\nsteps=").Append(_steps ? "on" : "off").Append("\nlessons=").Append(_lessons ? "on" : "off").Append("\nstop=").Append(_stopWhenNeeded ? "on" : "off")
                 .Append("\nhold=").Append(_holdTime ? "on" : "off").Append("\nmovement=").Append(_movement ? "on" : "off").Append("\ntaps=").Append(_taps ? "on" : "off")
                 .Append("\ncolors=").Append(((int)_colors).ToString(CultureInfo.InvariantCulture)).Append('\n');
+            text.Append("widget=").Append(_widgetRun).Append('\n').Append("notes=").Append(_notes ? "on" : "off").Append('\n');
+            foreach (NoteKind kind in Enum.GetValues(typeof(NoteKind))) text.Append("tell ").Append(kind).Append('=').Append(_tells[(int)kind] ? "on" : "off").Append('\n');
             foreach (string mark in _marks) text.Append("mark=").Append(mark).Append('\n');
             foreach (KeyValuePair<string, long> item in _counts) text.Append("count ").Append(item.Key).Append('=').Append(item.Value.ToString(CultureInfo.InvariantCulture)).Append('\n');
             Changed = false;

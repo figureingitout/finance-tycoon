@@ -52,6 +52,8 @@ namespace Tycoon.Cli
         private static byte[] Pack(EraPack pack, LocalGameService game)
         {
             GameWorld world = game.World;
+            game.AddPriceAlertAsync("peach", 9_990_000).AsTask().Wait();
+            game.AddPriceAlertAsync("good:structural_steel", 10_000).AsTask().Wait();
             var header = new SaveHeader
             {
                 RunId = "sample", PlayerName = "Riley", Mode = world.Rules.Mode, EraId = pack.Id, EraName = pack.Name, Seed = world.Seed,

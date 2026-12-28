@@ -100,6 +100,8 @@ namespace Tycoon.Screens
             LaunchesView launches = await _kit.Game.GetLaunchesAsync();
             page.Add("launches", new RowItem { Icon = "companies", Title = "New on the market", Detail = launches.Open.Count == 0 ? "Companies that will sell their first shares" : Words.Count(launches.Open.Count, "company").Replace("companys", "companies") + (launches.Open.Count == 1 ? " takes" : " take") + " orders now", Tap = _kit.Go("Open", "Open new companies", "launches") });
             foreach (LaunchView launch in launches.Open) DealScreens.AddLaunchRow(page, _kit, "launch " + launch.Number, launch);
+            int alerts = (await _kit.Game.GetPriceAlertsAsync()).Count;
+            page.Add("alerts", new RowItem { Icon = "bell", Title = "Price alerts", Detail = alerts == 0 ? "Hear when a price gets where you want it" : alerts + " waiting", Tap = _kit.Go("Open", "Open your price alerts", "alerts") });
 
             page.Heading("What to look at");
             var kinds = page.Add("kinds", new ChipsItem());
@@ -303,6 +305,7 @@ namespace Tycoon.Screens
             foreach ((int firm, string name, long shares) in company.HeldByFirms)
                 page.Add("held " + firm, new RowItem { Icon = "companies", Title = name + " owns " + Words.Units(shares, quote.Kind), Detail = "One of your businesses", Value = Words.Money(quote.Cost(quote.Price, shares)), Tap = _kit.Sheet("Sell", "Sell what " + name + " owns", "order:" + id + ":sell:" + firm) });
 
+            if (company.State != CompanyState.Failed && company.State != CompanyState.Bought) await AlertScreens.AddRowAsync(page, _kit, id, quote.Name);
             if (company.Story != null) _stories.Add(page, company.Story);
             if (company.Fund != null) AddFund(page, company, company.Fund);
             else if (company.Bond != null) AddBond(page, company, company.Bond);

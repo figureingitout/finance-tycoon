@@ -72,6 +72,7 @@ namespace Tycoon.Screens
                 .Add("From abroad", Words.Money(good.ImportPrice), _kit.Term("import_price"))
                 .Add("In store", Words.Whole(good.DaysInStore) + " days of sales", _kit.Term("days_in_store")).Add("Normal", good.NormalDaysInStore + " days of sales", _kit.Term("days_in_store"))
                 .Add("Over a year", Words.Signed(good.YearChange), null, Words.ToneOf(good.YearChange)));
+            await AlertScreens.AddRowAsync(page, _kit, "good:" + id, quote.Name);
 
             if (quote.CanKeep)
             {

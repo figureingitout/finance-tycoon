@@ -115,6 +115,53 @@ namespace Tycoon.Service
         public List<NewsItem> News { get; } = new List<NewsItem>();
     }
 
+    /// <summary>Something that will happen while the app is closed, and when in the real world.</summary>
+    public readonly struct ForeseenNews
+    {
+        /// <summary>In milliseconds since 1970.</summary>
+        public readonly long At;
+        public readonly GameDate Date;
+        public readonly NewsItem Item;
+
+        public ForeseenNews(long at, GameDate date, NewsItem item)
+        {
+            At = at;
+            Date = date;
+            Item = item;
+        }
+    }
+
+    public readonly struct ForeseenDay
+    {
+        public readonly long At;
+        public readonly GameDate Date;
+        public readonly Money Worth;
+
+        public ForeseenDay(long at, GameDate date, Money worth)
+        {
+            At = at;
+            Date = date;
+            Worth = worth;
+        }
+    }
+
+    /// <summary>What will happen while the app is closed. Empty if the game waits where it was left.</summary>
+    public sealed class AwayForecast
+    {
+        /// <summary>When the app was left, and when time in the game stops, in milliseconds since 1970.</summary>
+        public long From, Until;
+
+        /// <summary>The game's date when it stops, and whether something made it stop early.</summary>
+        public GameDate Ends;
+        public bool StoppedEarly;
+
+        /// <summary>The player's own news, with the news a summary of time away would show, oldest first.</summary>
+        public List<ForeseenNews> Items { get; } = new List<ForeseenNews>();
+
+        /// <summary>Net worth at the start of every day that passes.</summary>
+        public List<ForeseenDay> Days { get; } = new List<ForeseenDay>();
+    }
+
     /// <summary>Why the player made a trade, in their own judgment.</summary>
     public enum TradeReason
     {

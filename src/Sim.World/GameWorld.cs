@@ -214,6 +214,7 @@ namespace Tycoon.Sim.World
         /// <summary>Runs one game hour.</summary>
         public void Tick()
         {
+            if (HasMarket) Exchange.Resized.Clear();
             FinishWaiting();
             _clock.Advance();
             _macro.Step(_clock, _news);

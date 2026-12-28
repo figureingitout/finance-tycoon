@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Tycoon.Content;
+using Tycoon.Sim.Core;
 using Tycoon.Sim.World;
 
 namespace Tycoon.Service
@@ -197,8 +198,32 @@ namespace Tycoon.Service
         {
             AwayReport? report = Game?.CatchUp(_clock());
             if (report == null) return;
-            Away = report;
+
+            // After a short break there is often nothing to tell. A summary that is still open stays.
+            if (Tells(report)) Away = report;
             Save(); // So that a crash now cannot run the same time twice.
+        }
+
+        private static bool Tells(AwayReport report) => report.Days > 0 || report.StoppedEarly || report.Yours.Exists(item => item.Kind != NoticeKind.Quiet);
+
+        /// <summary>
+        /// What will happen while the app is closed, worked out on a copy of the run as it was just saved. Null if no run
+        /// is open or it could not be saved.
+        /// </summary>
+        public AwayForecast? Foresee()
+        {
+            if (Game == null || SaveProblem.Length > 0) return null;
+            if (!Game.CatchUpAllowed) return new AwayForecast();
+            AwayForecast? forecast = null;
+            Try(() => { forecast = LocalGameService.Open(_store.Load(Slot).File, _pack).Foresee(); return ""; });
+            return forecast;
+        }
+
+        /// <summary>The slot of a run, or 0 if it is not on this device.</summary>
+        public int SlotOf(string run)
+        {
+            foreach (SlotInfo item in _store.List()) if (item.Header?.RunId == run) return item.Slot;
+            return 0;
         }
 
         public string Delete(int slot)

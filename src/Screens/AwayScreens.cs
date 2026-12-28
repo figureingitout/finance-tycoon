@@ -25,14 +25,15 @@ namespace Tycoon.Screens
         public async Task<Page> BuildAsync(AwayReport away)
         {
             var page = new Page { Subject = "away " + away.From.Words, Title = away.Skipped ? "What you skipped" : "While you were away" };
-            page.Subtitle = away.From.Words + " to " + away.To.Words + ", " + Words.Count(away.Days, "day");
+            page.Subtitle = away.Days == 0 ? "A few hours on " + away.To.Words : away.From.Words + " to " + away.To.Words + ", " + Words.Count(away.Days, "day");
             Money change = away.NetWorthAfter - away.NetWorthBefore;
             page.Add("worth", new HeroItem
             {
                 Label = "Net worth", Value = Words.Money(away.NetWorthAfter), Change = change == Money.Zero ? "No change" : Words.Money(Words.Size(change)), ChangeTone = Words.ToneOf(change),
                 Tap = Leave("Details", "Open net worth", "worth"),
             });
-            if (away.StoppedEarly) page.Add("stopped", new CardItem { Kind = CardKind.Alert, Title = "Time stopped because something needs you", Detail = away.Yours[away.Yours.Count - 1].Text });
+            NewsItem? reason = away.StoppedEarly && away.Yours.Count > 0 ? away.Yours.FindLast(item => item.Kind == NoticeKind.Urgent) ?? away.Yours.FindLast(item => item.Topic == NoticeTopic.PriceAlert) ?? away.Yours[away.Yours.Count - 1] : null;
+            if (reason != null) page.Add("stopped", new CardItem { Kind = CardKind.Alert, Title = reason.Topic == NoticeTopic.PriceAlert ? "Time stopped for your price alert" : "Time stopped because something needs you", Detail = reason.Text });
 
             var income = new FiguresItem();
             Sum(income, away, "Pay", NoticeTopic.Work, true);
@@ -53,7 +54,7 @@ namespace Tycoon.Screens
             AddLines(page, "Companies you own", "companies", away.News.FindAll(item => item.Group == NewsGroup.Companies));
             AddLines(page, "The economy", "economy", away.News.FindAll(item => item.Group == NewsGroup.Economy));
             if (yours.Count == 0 && away.News.Count == 0) page.Text("quiet", "A quiet time. Nothing else happened.");
-            if (!away.Skipped) page.Text("rule", "Up to " + LocalGameService.LongestCatchUpDays + " game days pass while the app is closed. You can turn that off in Settings.");
+            if (!away.Skipped) page.Text("rule", "While the app is closed, a game day takes an hour, for up to " + LocalGameService.LongestCatchUpDays + " game days. You can turn that off in Settings.");
             page.Footer.Add(PageButton.Do("Done", "Close the summary", () => { _kit.Session.Away = null; return ""; }, away.Skipped ? ButtonStyle.Second : ButtonStyle.Main));
             if (away.Skipped) page.Footer.Add(PageButton.Do("Skip another", "Skip to the next quarter again", Skip, ButtonStyle.Main));
             await Task.CompletedTask;

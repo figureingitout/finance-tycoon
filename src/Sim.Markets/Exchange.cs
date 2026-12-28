@@ -649,6 +649,7 @@ namespace Tycoon.Sim.Markets
         /// <param name="leftover">Tells the caller how many old units a reported trader is paid for, below zero if they were short.</param>
         public void Merge(int listing, int parts, AccountId source, Action<int, long, Money> leftover)
         {
+            Resized.Add((listing, parts, true));
             Listing book = _listings[listing];
             DropOrders(book);
             long total = 0, shorted = 0;
@@ -678,9 +679,13 @@ namespace Tycoon.Sim.Markets
             book.Candles.Merge(parts);
         }
 
+        /// <summary>Shares that became several or were merged since the hour began, for anyone who remembers prices. Not part of the state.</summary>
+        public List<(int Listing, int Parts, bool Merged)> Resized { get; } = new List<(int Listing, int Parts, bool Merged)>();
+
         /// <summary>Turns each share into several. Every holding keeps its value. Waiting orders are withdrawn.</summary>
         public void Split(int listing, int parts)
         {
+            Resized.Add((listing, parts, false));
             Listing book = _listings[listing];
             foreach (Trader trader in _traders) trader.Shares[listing] = checked(trader.Shares[listing] * parts);
             DropOrders(book);

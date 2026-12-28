@@ -27,6 +27,8 @@ namespace Tycoon.App
         private AppScreens _screens = null!;
         private DeviceSettings _settings = null!;
         private FeedbackBox _feedback = null!;
+        private IPhoneNotes? _notes;
+        private NotePermission _mayNotify;
         private ViewDrawer _drawer = null!;
         private PanelSettings _panel = null!;
         private VisualElement _root = null!;
@@ -60,6 +62,24 @@ namespace Tycoon.App
 #endif
         }
 
+        private static IPhoneNotes? NewNotes()
+        {
+#if UNITY_IOS && !UNITY_EDITOR
+            return new PhoneAlerts();
+#else
+            return null;
+#endif
+        }
+
+        private static IPhoneWidget? NewWidget()
+        {
+#if UNITY_IOS && !UNITY_EDITOR
+            return new PhoneWidget();
+#else
+            return null;
+#endif
+        }
+
         /// <summary>The owner's menu, in test builds only. Without this symbol its code is not even in the app.</summary>
         private static ExtraScreens? NewExtra()
         {
@@ -75,6 +95,7 @@ namespace Tycoon.App
             Application.targetFrameRate = 60;
             Turn(false);
             BuildPanel();
+            _notes = NewNotes();
             try
             {
                 EraPack pack = EraPack.Load(new FolderPackFiles(Path.Combine(ContentFolder, "eras", "modern")));
@@ -84,7 +105,11 @@ namespace Tycoon.App
                 _session = new GameSession(pack, new SaveStore(Path.Combine(PrivateFolder, "saves")), DeviceName,
                     () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Application.persistentDataPath, NewCloud());
                 _feedback = new FeedbackBox(Path.Combine(PrivateFolder, "feedback.json"), new PhoneMail(), () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Application.version, SystemInfo.deviceModel + ", " + SystemInfo.operatingSystem);
-                _screens = new AppScreens(_session, _settings, guide, new AppTools { NewSeed = () => (ulong)DateTime.UtcNow.Ticks, SelfTest = SelfTest, Version = Application.version, Extra = NewExtra(), Feedback = _feedback });
+                _screens = new AppScreens(_session, _settings, guide, new AppTools
+                {
+                    NewSeed = () => (ulong)DateTime.UtcNow.Ticks, SelfTest = SelfTest, Version = Application.version, Extra = NewExtra(), Feedback = _feedback, Notes = _notes, Widget = NewWidget(),
+                });
+                _screens.ComeBack();
                 _drawer = new ViewDrawer(Tapped, () => _stale = true);
                 _root.Add(_drawer.Root);
                 _phone = LookAtPhone();
@@ -112,7 +137,7 @@ namespace Tycoon.App
             if (paused) Leave();
             else
             {
-                _session.ComeBack();
+                _screens.ComeBack();
                 _feedback.TrySoon();
                 _stale = true;
             }
@@ -123,10 +148,35 @@ namespace Tycoon.App
             if (enabled && _session != null) Leave();
         }
 
-        private void Leave()
+        // On this device every answer is ready at once, so this is done before the phone puts the app to sleep.
+        private async void Leave()
         {
-            _session.Pause();
+            try
+            {
+                await _screens.LeaveAsync(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            }
+            catch (Exception error)
+            {
+                Debug.LogException(error); // The run itself is saved first.
+            }
             SaveSettings();
+        }
+
+        /// <summary>Opens what a tapped notification is about, and notices when the player allows notifications or not.</summary>
+        private void LookAtNotes()
+        {
+            if (_notes == null) return;
+            if (_notes.Permission != _mayNotify)
+            {
+                _mayNotify = _notes.Permission;
+                _stale = true;
+            }
+#if UNITY_IOS && !UNITY_EDITOR
+            string opened = PhoneAlerts.TakeOpened();
+            if (opened.Length == 0) return;
+            Say(_screens.OpenNote(opened));
+            _stale = true;
+#endif
         }
 
         private void Update()
@@ -142,6 +192,7 @@ namespace Tycoon.App
             if (_session.SyncCount != synced) _stale = true;
 
             Post();
+            LookAtNotes();
             var phone = LookAtPhone();
             if (!phone.Equals(_phone))
             {

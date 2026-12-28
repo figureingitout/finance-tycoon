@@ -29,6 +29,9 @@ namespace Tycoon.Service
 
         public const int LongestCatchUpDays = 7;
 
+        /// <summary>While the app is closed, a game day takes a real hour. That way a week in the game fills most of a day, and there is time to come back when something happens.</summary>
+        public const int MillisecondsPerDayAway = 3_600_000;
+
         // A long pause, such as the app being closed, never turns into a burst of game time.
         private const int LongestFrame = 1_000;
 
@@ -107,33 +110,58 @@ namespace Tycoon.Service
         }
 
         /// <summary>
-        /// Runs game time for the real time the app was closed, at normal speed. It stops early if something needs
-        /// the player. Returns null if no time passes, which is also what happens if the device's clock went back.
+        /// Runs game time for the real time the app was closed, hour by hour. It stops early if something needs the
+        /// player. Returns null if no time passes, which is also what happens if the device's clock went back.
         /// </summary>
         public AwayReport? CatchUp(long now)
         {
-            if (!CatchUpAllowed || now <= _header.SavedAt) return null;
-            int days = (int)Math.Min(LongestCatchUpDays, (now - _header.SavedAt) / MillisecondsPerDay);
-            if (days == 0) return null;
-            AwayReport report = Run((long)days * GameClock.TicksPerDay, true);
+            if (!CatchUpAllowed || now <= _header.SavedAt || IsStopped) return null;
+            int hours = (int)Math.Min(LongestCatchUpDays * GameClock.TicksPerDay, (now - _header.SavedAt) / (MillisecondsPerDayAway / GameClock.TicksPerDay));
+            if (hours == 0) return null;
+            AwayReport report = Run(hours, true);
             _header.SavedAt = now; // The same time away never counts twice.
             return report;
         }
 
+        /// <summary>
+        /// Plays the time away in advance. Only call this on a copy that is thrown away afterwards. Because the same save
+        /// always goes the same way, exactly this will happen while the app is closed.
+        /// </summary>
+        internal AwayForecast Foresee()
+        {
+            var forecast = new AwayForecast { From = _header.SavedAt };
+            if (!CatchUpAllowed || IsStopped) return forecast;
+            const long hourAway = MillisecondsPerDayAway / GameClock.TicksPerDay;
+            AwayReport report = Run(LongestCatchUpDays * GameClock.TicksPerDay, true, (hour, yours, news) =>
+            {
+                long at = forecast.From + hour * hourAway;
+                foreach (NewsItem item in yours) forecast.Items.Add(new ForeseenNews(at, World.Today, item));
+                foreach (NewsItem item in news) forecast.Items.Add(new ForeseenNews(at, World.Today, item));
+                if (World.Hour == 0) forecast.Days.Add(new ForeseenDay(at, World.Today, World.NetWorthOf(World.PlayerPerson)));
+                forecast.Until = at;
+            });
+            forecast.Ends = report.To;
+            forecast.StoppedEarly = report.StoppedEarly;
+            return forecast;
+        }
+
         /// <summary>Runs whole hours and writes down what matters to the player.</summary>
-        private AwayReport Run(long hours, bool stopWhenNeeded)
+        /// <param name="each">Hears after every hour how many have passed, and the player's news and other news of that hour.</param>
+        private AwayReport Run(long hours, bool stopWhenNeeded, Action<long, List<NewsItem>, List<NewsItem>>? each = null)
         {
             var report = new AwayReport { From = World.Today, NetWorthBefore = World.NetWorthOf(World.PlayerPerson) };
             for (long hour = 0; hour < hours && !report.StoppedEarly && !IsStopped; hour++)
             {
+                int yours = report.Yours.Count, others = report.News.Count;
                 foreach (NewsItem item in Step())
                 {
                     if (item.Group == NewsGroup.You) report.Yours.Add(item);
                     else if (item.Topic == NoticeTopic.Goods ? UsesGood(item.Company) : item.Topic == NoticeTopic.Freight ? UsesRoute(item.Company) : (item.Group == NewsGroup.Economy && item.Topic != NoticeTopic.Abroad) || HoldsShares(item.Company)) report.News.Add(item);
-                    report.StoppedEarly |= stopWhenNeeded && item.Kind == NoticeKind.Urgent;
+                    report.StoppedEarly |= stopWhenNeeded && (item.Kind == NoticeKind.Urgent || item.Topic == NoticeTopic.PriceAlert);
                 }
                 if (World.Hour == 0) report.Days++;
                 report.StoppedEarly |= IsStopped;
+                each?.Invoke(hour + 1, report.Yours.GetRange(yours, report.Yours.Count - yours), report.News.GetRange(others, report.News.Count - others));
             }
             report.To = World.Today;
             report.NetWorthAfter = World.NetWorthOf(World.PlayerPerson);
@@ -331,6 +359,22 @@ namespace Tycoon.Service
         public ValueTask<WorthView> GetWorthAsync() => new ValueTask<WorthView>(Record.Worth(World.Today, World.NetWorthOf(World.PlayerPerson)));
         public ValueTask<IReadOnlyList<NewsItem>> GetNewsAsync(NewsGroup group) => new ValueTask<IReadOnlyList<NewsItem>>(DealReader.Linked(World, Record.News(group)));
         public ValueTask<IReadOnlyList<ComingUpView>> GetComingUpAsync() => new ValueTask<IReadOnlyList<ComingUpView>>(ComingUpReader.Read(World));
+        public ValueTask<IReadOnlyList<PriceAlertView>> GetPriceAlertsAsync() => new ValueTask<IReadOnlyList<PriceAlertView>>(Record.Alerts.Read(World));
+
+        public ValueTask<CommandResult> AddPriceAlertAsync(string about, long price)
+        {
+            (bool set, string message) = Record.Alerts.Add(World, about, price);
+            if (set) ActionCount++; // So that it is saved.
+            return new ValueTask<CommandResult>(new CommandResult(set ? CommandCode.Accepted : CommandCode.NotAvailable, message, -1));
+        }
+
+        public ValueTask<bool> RemovePriceAlertAsync(int number)
+        {
+            bool found = Record.Alerts.Remove(number);
+            if (found) ActionCount++;
+            return new ValueTask<bool>(found);
+        }
+
         public ValueTask<JournalView> GetJournalAsync() => new ValueTask<JournalView>(JournalReader.Read(World, Record));
 
         public ValueTask<bool> NoteTradeAsync(string trade, TradeReason reason, string text)

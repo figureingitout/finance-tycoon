@@ -79,6 +79,8 @@ namespace Tycoon.App.Editor
         {
             PreparePlugin("Assets/Plugins/iOS/TycoonCloud.mm");
             PreparePlugin("Assets/Plugins/iOS/TycoonPhone.mm");
+            PreparePlugin("Assets/Plugins/iOS/TycoonNotes.mm");
+            PreparePlugin("Assets/Plugins/iOS/TycoonWidget.mm");
         }
 
         private static void PreparePlugin(string path)

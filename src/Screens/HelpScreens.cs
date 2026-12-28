@@ -158,12 +158,16 @@ namespace Tycoon.Screens
             Toggle(page, "hold", "Wait while I read or decide", "Time stops while help, an order or a question is open.", settings.HoldTime, on => settings.HoldTime = on);
             Toggle(page, "stop", "Stop skipping when something needs me", "Skipping ahead ends early for things like a margin call or losing your job.", settings.StopWhenNeeded, on => settings.StopWhenNeeded = on);
             Toggle(page, "away", "Let time pass while the app is closed", game.CatchUpAllowed
-                    ? "Up to " + LocalGameService.LongestCatchUpDays + " game days pass while you are away. They stop if something needs you, and you get a summary."
+                    ? "A game day takes an hour then, for up to " + LocalGameService.LongestCatchUpDays + " game days. Time stops if something needs you, and you get a summary."
                     : "Off. The game waits exactly where you left it.", game.CatchUpAllowed, on =>
             {
                 game.CatchUpAllowed = on;
                 _kit.Session.Save();
             });
+
+            page.Heading("Your iPhone");
+            page.Add("notifications", new RowItem { Icon = "bell", Title = "Notifications", Detail = "Hear what happens while the app is closed", Value = NoteScreens.Summary(settings, _tools.Notes), Tap = _kit.Go("Open", "Open the notification settings", "notifications") });
+            page.Add("widgets", new RowItem { Icon = "phone", Title = "Home screen widgets", Detail = "Your net worth without opening the game", Tap = _kit.Sheet("How", "How to add a widget", "widgets") });
 
             page.Heading("Help");
             page.Add("lessons", new RowItem { Title = "Lessons", Detail = "Take one now, or again", Value = LessonsDone(), Tap = _kit.Go("Open", "Open the lessons", "lessons") });
@@ -193,6 +197,17 @@ namespace Tycoon.Screens
             if (_tools.SelfTest != null)
                 page.Row("self-test", "Check this iPhone", "Replays a recorded game and tests saving", "", PageButton.Do("Run", "Check that this iPhone calculates and saves correctly", _tools.SelfTest));
             page.Text("about", (_tools.Version.Length == 0 ? "" : "Version " + _tools.Version + ". ") + "All companies, people and events are fictional. Any likeness to real ones is parody or chance. This is a game, not financial, tax or legal advice.");
+        }
+
+        public void AddWidgets(Page page)
+        {
+            page.Title = "Home screen widgets";
+            page.Text("what", "A widget shows your net worth, how this month goes and what is coming up, without opening the game. There are three sizes for the home screen and three for the lock screen.", Tone.Normal);
+            page.Heading("Add it to your home screen");
+            page.Text("home", "1. Touch and hold an empty spot on your home screen.\n2. Tap Edit at the top, then Add Widget.\n3. Look for Finance Tycoon, pick a size and tap Add Widget.", Tone.Normal);
+            page.Heading("Add it to your lock screen");
+            page.Text("lock", "1. Touch and hold your lock screen, then tap Customize.\n2. Tap the area below the time.\n3. Look for Finance Tycoon and pick one.", Tone.Normal);
+            page.Text("shows", "It shows the run you played last, as it was when you left. Everything stays on this iPhone. Anyone who sees your screen can see it too.");
         }
 
         private static void Toggle(Page page, string key, string title, string detail, bool on, Action<bool> set) => page.Add(key, new ToggleItem
