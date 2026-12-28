@@ -124,6 +124,12 @@ namespace Tycoon.Service
         /// <summary>What the player's stored goods and loads would bring today.</summary>
         public Money Goods;
 
+        /// <summary>Money a landlord or a card keeps, which comes back.</summary>
+        public Money Deposits;
+
+        /// <summary>Tax still to be paid, with this year's so far. Below zero when more comes back.</summary>
+        public Money TaxDue;
+
         /// <summary>The first goal: what it takes to open a brokerage account.</summary>
         public Money BrokerageMinimum;
         public Money NetWorth;

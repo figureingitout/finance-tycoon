@@ -18,6 +18,9 @@ namespace Tycoon.Screens
         private const int ComingShown = 3;
         private const int PartsShown = 5;
 
+        /// <summary>How many buildings, businesses or banks are listed here. The rest are one tap away.</summary>
+        private const int OwnShown = 3;
+
         /// <summary>With fewer days than this, the little line would say nothing.</summary>
         private const int FewestPoints = 8;
 
@@ -50,16 +53,18 @@ namespace Tycoon.Screens
             if (target != null) page.Add("goal", target);
 
             AddAlerts(page, life, mine);
-            foreach (FirmQuote firm in (await _kit.Game.GetFirmsAsync()).Mine)
+            List<FirmQuote> firms = (await _kit.Game.GetFirmsAsync()).Mine;
+            List<BankQuote> banks = (await _kit.Game.GetBanksAsync()).Mine;
+            foreach (FirmQuote firm in firms)
             {
                 if (firm.Bills <= Money.Zero) continue;
                 var card = page.Add("firm bills " + firm.Number, new CardItem { Kind = CardKind.Alert, Title = firm.Name + " cannot pay its bills", Detail = "It owes " + Words.Money(firm.Bills) + ". Businesses that stay behind for 60 days are closed." });
                 card.Actions.Add(_kit.Go("Look at it", "Open " + firm.Name, "firm:" + firm.Number, ButtonStyle.Main));
             }
-            foreach (BankQuote bank in (await _kit.Game.GetBanksAsync()).Mine)
+            foreach (BankQuote bank in banks)
             {
                 if (!bank.IsRun && bank.Stage == BankStage.Sound) continue;
-                var card = page.Add("bank " + bank.Number, new CardItem { Kind = CardKind.Alert, Title = bank.IsRun ? "People take their money out of " + bank.Name : bank.Stage == BankStage.Managed ? "The Central Bank runs " + bank.Name : bank.Name + " has too little capital or cash", Detail = "Its capital is " + Words.Percent(bank.Ratio) + ", and " + Words.Percent(bank.Needed) + " is needed." });
+                var card = page.Add("bank trouble " + bank.Number, new CardItem { Kind = CardKind.Alert, Title = bank.IsRun ? "People take their money out of " + bank.Name : bank.Stage == BankStage.Managed ? "The Central Bank runs " + bank.Name : bank.Name + " has too little capital or cash", Detail = "Its capital is " + Words.Percent(bank.Ratio) + ", and " + Words.Percent(bank.Needed) + " is needed." });
                 card.Actions.Add(_kit.Go("Look at it", "Open " + bank.Name, "bank:" + bank.Number, ButtonStyle.Main));
             }
             await AddStepAsync(page, life, mine);
@@ -74,6 +79,10 @@ namespace Tycoon.Screens
 
             page.Heading("What you have", _kit.Go("Move money", "Move money between your accounts", "money"));
             AddAllocation(page, life, mine);
+            AddOwn(page, "Your property", "lots", (await _kit.Game.GetEstateAsync()).Mine, lot => EstateScreens.AddOwnRow(page, _kit, lot));
+            // What belongs to another business or to a trust is not in the net worth of the player.
+            AddOwn(page, "Your businesses", "companies", firms.FindAll(firm => firm.Holder.Length == 0), firm => FirmScreens.AddOwnRow(page, _kit, firm));
+            AddOwn(page, "Your banks", "banks", banks, bank => BankScreens.AddQuote(page, _kit, bank));
             if (mine.HasAccount) AddShares(page, mine);
 
             page.Heading("More");
@@ -211,6 +220,13 @@ namespace Tycoon.Screens
             AddSplit(page, "split", "", parts);
         }
 
+        private void AddOwn<T>(Page page, string title, string place, List<T> own, Action<T> add)
+        {
+            if (own.Count == 0) return;
+            page.Heading(title, _kit.Go(own.Count > OwnShown ? "See all " + Words.Number(own.Count) : "Open", "See " + title.ToLowerInvariant(), place));
+            for (int i = 0; i < Math.Min(OwnShown, own.Count); i++) add(own[i]);
+        }
+
         private static Money HeldIn(PortfolioView mine, AssetKind kind)
         {
             Money total = Money.Zero;
@@ -332,14 +348,21 @@ namespace Tycoon.Screens
                 page.Row("broker-cash", "Cash in the brokerage account", "", Words.Money(mine.Cash));
                 if (mine.Unsettled > Money.Zero) page.Row("unsettled", "Gains on contracts, paid this evening", "", Words.Money(mine.Unsettled));
             }
+            if (life.Property > Money.Zero) page.Row("property", "Property", life.Debts.Exists(debt => debt.Name.StartsWith("Mortgage", StringComparison.Ordinal)) ? "Before mortgages, which are listed below" : "", Words.Money(life.Property), _kit.Go("Open", "See your property", "lots"));
+            if (life.Businesses > Money.Zero) page.Row("businesses", "Your businesses", "", Words.Money(life.Businesses), _kit.Go("Open", "See your businesses", "companies"));
+            if (life.Banks > Money.Zero) page.Row("banks", "Your banks", "", Words.Money(life.Banks), _kit.Go("Open", "See your banks", "banks"));
+            if (life.Goods > Money.Zero) page.Row("goods", "Goods in store and on the way", "", Words.Money(life.Goods), _kit.Go("Open", "Open freight and storage", "freight"));
             if (life.TaxSavings > Money.Zero) page.Row("tax", "Set aside for tax", "", Words.Money(life.TaxSavings), _kit.Go("Open", "Open taxes", "taxes"));
             if (life.Retirement > Money.Zero) page.Row("retirement", "Retirement savings", "", Words.Money(life.Retirement), _kit.Go("Open", "Open savings and debts", "debts"));
-            if (life.Debts.Count == 0 && mine.Loan <= Money.Zero && mine.ShortValue <= Money.Zero && mine.Unsettled >= Money.Zero && life.OverdueBills <= Money.Zero) return;
+            if (life.Deposits > Money.Zero) page.Row("deposits", "Deposits that come back to you", "", Words.Money(life.Deposits));
+            if (life.TaxDue < Money.Zero) page.Row("refund", "Tax that comes back to you", "", Words.Money(-life.TaxDue), _kit.Go("Open", "Open taxes", "taxes"));
+            if (life.Debts.Count == 0 && life.TaxDue <= Money.Zero && mine.Loan <= Money.Zero && mine.ShortValue <= Money.Zero && mine.Unsettled >= Money.Zero && life.OverdueBills <= Money.Zero) return;
             page.Heading("You owe");
             for (int i = 0; i < life.Debts.Count; i++) page.Row("debt " + i, life.Debts[i].Name, "", Words.Money(life.Debts[i].Balance), _kit.Go("Open", "Open savings and debts", "debts"));
             if (mine.Loan > Money.Zero) page.Row("loan", "Broker loan", "", Words.Money(mine.Loan));
             if (mine.ShortValue > Money.Zero) page.Row("short", "Sold short, to buy back", "", Words.Money(mine.ShortValue));
             if (mine.Unsettled < Money.Zero) page.Row("unsettled", "Losses on contracts, taken this evening", "", Words.Money(-mine.Unsettled));
+            if (life.TaxDue > Money.Zero) page.Row("tax-due", "Tax so far, not paid yet", "", Words.Money(life.TaxDue), _kit.Go("Open", "Open taxes", "taxes"));
             if (life.OverdueBills > Money.Zero) page.Row("overdue", "Unpaid bills", "", Words.Money(life.OverdueBills));
         }
 

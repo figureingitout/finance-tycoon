@@ -84,20 +84,21 @@ namespace Tycoon.Screens
             BanksView banks = await _kit.Game.GetBanksAsync();
             if (!banks.Exists) return;
             page.Heading("Your banks");
-            foreach (BankQuote bank in banks.Mine) AddQuote(page, bank);
+            foreach (BankQuote bank in banks.Mine) AddQuote(page, _kit, bank);
             AddWaiting(page, banks);
             if (banks.Mine.Count == 0 && banks.Waiting == null) page.Text("no-banks", "You do not own a bank yet. A bank takes in savings, lends them out and lives from the difference.");
             page.Actions("banks", _kit.Go("Banks", "Open the page about banks", "banks"));
         }
 
-        private void AddQuote(Page page, BankQuote bank)
+        /// <summary>One bank in a list, here and in the portfolio.</summary>
+        public static void AddQuote(Page page, ScreenKit kit, BankQuote bank)
         {
             string trouble = bank.IsRun ? "People are taking their money out" : bank.Stage != BankStage.Sound ? "Capital: " + StageName(bank.Stage).ToLowerInvariant() : "", asks = trouble.Length == 0 && bank.Asks ? "\nWaits for your answer" : "";
             page.Add("bank " + bank.Number, new RowItem
             {
                 Icon = trouble.Length > 0 ? "alert" : asks.Length > 0 ? "help" : "", Title = bank.Name, Detail = bank.Size + " in " + bank.Region + (trouble.Length > 0 ? "\n" + trouble : asks),
                 Value = bank.Mine ? Words.Short(bank.Worth) : bank.Wanted > Money.Zero ? Words.Short(bank.Wanted) : "", Note = bank.Mine ? Words.Short(Words.Size(bank.LastProfit)) + (bank.LastProfit < Money.Zero ? " lost" : " profit") + " last quarter" : Words.Short(bank.Deposits) + " in savings",
-                NoteTone = bank.Mine ? Words.ToneOf(bank.LastProfit) : Tone.Quiet, Tap = _kit.Go("Open", "Open " + bank.Name, "bank:" + bank.Number),
+                NoteTone = bank.Mine ? Words.ToneOf(bank.LastProfit) : Tone.Quiet, Tap = kit.Go("Open", "Open " + bank.Name, "bank:" + bank.Number),
             });
         }
 
@@ -129,7 +130,7 @@ namespace Tycoon.Screens
             if (banks.Mine.Count > 0)
             {
                 page.Heading("Yours");
-                foreach (BankQuote bank in banks.Mine) AddQuote(page, bank);
+                foreach (BankQuote bank in banks.Mine) AddQuote(page, _kit, bank);
             }
             page.Actions("open", _kit.Go("Open a bank", "Open a new bank", "openbank", banks.Mine.Count == 0 && banks.Waiting == null ? ButtonStyle.Main : ButtonStyle.Second));
 
@@ -144,7 +145,7 @@ namespace Tycoon.Screens
             }
             List<BankQuote> shown = banks.Others.FindAll(bank => !_onlyForSale || bank.Wanted > Money.Zero);
             if (_onlyForSale) shown.Sort((a, b) => a.Wanted != b.Wanted ? a.Wanted.CompareTo(b.Wanted) : a.Number.CompareTo(b.Number));
-            for (int i = 0; i < Math.Min(_all ? shown.Count : OthersShown, shown.Count); i++) AddQuote(page, shown[i]);
+            for (int i = 0; i < Math.Min(_all ? shown.Count : OthersShown, shown.Count); i++) AddQuote(page, _kit, shown[i]);
             if (shown.Count == 0) page.Text("no-others", "There is none right now.");
             if (shown.Count > OthersShown) page.Actions("more", PageButton.Do(_all ? "Show fewer" : "Show all " + shown.Count, _all ? "Show fewer banks" : "Show all banks", () => { _all = !_all; return ""; }, ButtonStyle.Quiet));
 

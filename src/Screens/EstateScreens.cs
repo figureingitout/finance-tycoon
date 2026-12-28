@@ -123,28 +123,30 @@ namespace Tycoon.Screens
             foreach (LotQuote lot in estate.Mine)
             {
                 if (shown++ == ShownFirst) break;
-                AddOwnRow(page, lot);
+                AddOwnRow(page, _kit, lot);
             }
             if (estate.Mine.Count > ShownFirst) page.Actions("all", _kit.Go("See all " + Words.Number(estate.Mine.Count), "See all your property", "lots", ButtonStyle.Quiet));
         }
 
-        private void AddOwnRow(Page page, LotQuote lot)
+        /// <summary>A lot of the player, here and in the portfolio.</summary>
+        public static void AddOwnRow(Page page, ScreenKit kit, LotQuote lot)
         {
             Money left = lot.LastRent - lot.LastCosts;
             page.Add("lot " + lot.Number, new RowItem
             {
                 Icon = lot.Offer > Money.Zero ? "alert" : "", Title = lot.Address, Detail = lot.Kind + " in " + lot.City + "\n" + lot.Use + (lot.Offer > Money.Zero ? "\nSomebody offers " + Words.Money(lot.Offer) : ""), Value = Words.Money(lot.Value),
-                Note = left == Money.Zero ? "" : Words.Money(Words.Size(left)) + (left < Money.Zero ? " cost" : " earned") + " last month", NoteTone = Words.ToneOf(left), Meter = lot.Works >= Fix.Zero ? (double)lot.Works.ToDecimal() : -1, Tap = Open(lot),
+                Note = left == Money.Zero ? "" : Words.Money(Words.Size(left)) + (left < Money.Zero ? " cost" : " earned") + " last month", NoteTone = Words.ToneOf(left), Meter = lot.Works >= Fix.Zero ? (double)lot.Works.ToDecimal() : -1, Tap = Open(kit, lot),
             });
         }
 
-        private PageButton Open(LotQuote lot) => _kit.Go("Open", "Open " + lot.Address, "lot:" + lot.Number);
+        private PageButton Open(LotQuote lot) => Open(_kit, lot);
+        private static PageButton Open(ScreenKit kit, LotQuote lot) => kit.Go("Open", "Open " + lot.Address, "lot:" + lot.Number);
 
         public async Task AddOwnListAsync(Page page)
         {
             page.Title = "Your property";
             EstateView estate = await _kit.Game.GetEstateAsync();
-            foreach (LotQuote lot in estate.Mine) AddOwnRow(page, lot);
+            foreach (LotQuote lot in estate.Mine) AddOwnRow(page, _kit, lot);
             if (estate.Mine.Count == 0) page.Text("none", "You do not own land or buildings yet.");
         }
 

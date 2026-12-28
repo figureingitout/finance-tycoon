@@ -574,8 +574,14 @@ namespace Tycoon.Sim.Life
             if (person.HasBrokerage) total += _ledger.Get(person.Brokerage).Balance;
             total += person.RentDeposit + person.Credit.Deposits() - person.Credit.Owed();
             foreach (OverdueBill bill in person.Overdue) total -= bill.Owed;
+            return total - TaxDue(person, today);
+        }
+
+        /// <summary>Tax that is still to be paid, with this year's so far. Below zero when more comes back.</summary>
+        public Money TaxDue(Person person, GameDate today)
+        {
             TaxFile file = _taxes.FileOf(person.Actor);
-            return total + file.Refund - file.Owed() - Money.Max(Money.Zero, _taxes.OwedSoFar(file, today));
+            return file.Owed() + Money.Max(Money.Zero, _taxes.OwedSoFar(file, today)) - file.Refund;
         }
 
         /// <summary>What this person's life costs in an average month, with sales tax and debt payments.</summary>
