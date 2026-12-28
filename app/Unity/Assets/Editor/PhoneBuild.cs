@@ -54,7 +54,7 @@ namespace Tycoon.App.Editor
         private static void ApplySettings(string bundleId, string version, string buildNumber)
         {
             PlayerSettings.companyName = "Justin Miller";
-            PlayerSettings.productName = "Finance Tycoon";
+            PlayerSettings.productName = "Bricks and Tickers"; // Names files. The home screen shows "Bricks & Tickers", see iphone.yml.
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, bundleId);
             PlayerSettings.bundleVersion = version;
             PlayerSettings.iOS.buildNumber = buildNumber;

@@ -36,12 +36,18 @@ widget.build_configurations.each do |configuration|
   )
 end
 
-# The app carries the widget inside it, and has one small Swift file that tells the phone to draw it again.
+# The app carries the widget inside it, and has two small Swift files: one tells the phone to draw it again, the other
+# asks for the player's age where the law says so.
 app.add_dependency(widget)
 embed = app.new_copy_files_build_phase("Embed the widget")
 embed.symbol_dst_subfolder_spec = :plug_ins
 embed.add_file_reference(widget.product_reference, true).settings = { "ATTRIBUTES" => ["RemoveHeadersOnCopy"] }
-app.add_file_references([project.new_file(File.join(sources, "WidgetReload.swift"))])
-app.build_configurations.each { |configuration| configuration.build_settings["SWIFT_VERSION"] = "5.0" }
+%w[WidgetReload.swift AgeCheck.swift].each { |name| app.add_file_references([project.new_file(File.join(sources, name))]) }
+app.build_configurations.each do |configuration|
+  settings = configuration.build_settings
+  settings["SWIFT_VERSION"] = "5.0"
+  # The age check only exists since iOS 26, and older iPhones must still open the app.
+  settings["OTHER_LDFLAGS"] = [settings["OTHER_LDFLAGS"] || "$(inherited)", "-weak_framework", "DeclaredAgeRange"].flatten
+end
 project.save
 puts "The widget #{bundle_id}.widget is in the project, version #{version} (#{build})."

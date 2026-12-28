@@ -32,7 +32,7 @@ namespace Tycoon.Cli
                 var phone = new AlertPictures.PretendPhone();
                 var session = new GameSession(pack, new SaveStore(Path.Combine(saves, "saves")), "pictures", () => phone.Now, shared);
                 var settings = new DeviceSettings();
-                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.20.0", Notes = phone, Widget = phone, SelfTest = () => "", Feedback = onlyGroups ? new FeedbackBox(Path.Combine(saves, "notes.json"), new NoMail(), () => 1_798_200_000_000, "0.20.0", "Pictures") : null, Extra = onlyBank || onlyBanks || onlyGoals || onlyEvents ? new OwnerScreens(Path.Combine(saves, "copies")) : null });
+                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.21.0", Notes = phone, Widget = phone, SelfTest = () => "", OpenLink = _ => { }, Feedback = onlyGroups ? new FeedbackBox(Path.Combine(saves, "notes.json"), new NoMail(), () => 1_798_200_000_000, "0.21.0", "Pictures") : null, Extra = onlyBank || onlyBanks || onlyGoals || onlyEvents ? new OwnerScreens(Path.Combine(saves, "copies")) : null });
                 var options = new LayoutOptions { Width = 440, Height = 956, Safe = new Edges(59, 0, 34, 0) };
                 string art = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Art"))).AbsoluteUri;
                 string fonts = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Fonts"))).AbsoluteUri;
@@ -240,6 +240,7 @@ namespace Tycoon.Cli
                 await Sheet("statement:" + own + ":" + results.Year + "-" + results.Quarter, "statement");
                 await Sheet("book:" + own, "book");
                 await Sheet("statistics", "statistics");
+                await Sheet("privacy", "privacy");
                 JournalEntry? reviewed = (await game.GetJournalAsync()).Entries.Find(entry => entry.HasResult);
                 if (reviewed != null) await Sheet("trade:" + reviewed.Id, "trade");
 

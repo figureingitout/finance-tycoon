@@ -1,4 +1,4 @@
-# Finance tycoon (working title)
+# Bricks & Tickers
 
 An offline finance tycoon and life sim for iPhone, in development.
 

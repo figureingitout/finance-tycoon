@@ -46,7 +46,7 @@ namespace Tycoon.Screens
         public Page Build()
         {
             GameSession session = _kit.Session;
-            var page = new Page { Screen = "start", Subject = "start", Title = "Finance Tycoon" };
+            var page = new Page { Screen = "start", Subject = "start", Title = "Bricks & Tickers" };
             foreach (CloudConflict conflict in session.Conflicts) AddConflict(page, conflict);
             bool any = false;
             foreach (SlotInfo slot in session.Slots())

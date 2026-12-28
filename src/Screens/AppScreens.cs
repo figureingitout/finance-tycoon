@@ -69,6 +69,9 @@ namespace Tycoon.Screens
         /// <summary>Notes to the maker of the game, or null where they cannot be sent.</summary>
         public FeedbackBox? Feedback;
 
+        /// <summary>Opens a page of the game's website, or null where there is no browser.</summary>
+        public Action<string>? OpenLink;
+
         /// <summary>The phone's notifications, or null where there are none.</summary>
         public IPhoneNotes? Notes;
 
@@ -401,6 +404,7 @@ namespace Tycoon.Screens
                 case "alerts": await _alerts.AddListAsync(page); break;
                 case "notifications": await _notes.AddAsync(page); break;
                 case "widgets": _help.AddWidgets(page); break;
+                case "privacy": _help.AddPrivacy(page); break;
                 case "order": await _orders.AddAsync(page, about); break;
                 case "portfolio": await _portfolio.AddPortfolioAsync(page); break;
                 case "worth": await _portfolio.AddWorthAsync(page); break;

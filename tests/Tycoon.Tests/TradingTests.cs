@@ -230,7 +230,7 @@ public class TradingTests
     [Theory]
     [InlineData("\"id\": \"peach\"", "\"id\": \"paneworks\"", null)]
     [InlineData("\"price\": 330", "\"price\": -1", "must be")]
-    [InlineData("\"ticker\": \"PECH\"", "\"ticker\": \"\"", null)]
+    [InlineData("\"ticker\": \"MDLR\"", "\"ticker\": \"\"", null)]
     public void A_bad_company_file_is_refused(string old, string with, string? expected)
     {
         string[] problems = EraPack.Validate(new TestPack().Replace("companies.json", old, with)).Select(p => p.ToString()).ToArray();

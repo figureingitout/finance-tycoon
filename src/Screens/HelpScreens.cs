@@ -10,6 +10,9 @@ namespace Tycoon.Screens
     /// <summary>Help, the glossary, questions before risky actions, and settings.</summary>
     internal sealed class HelpScreens
     {
+        public const string HelpLink = "https://figureingitout.github.io/finance-tycoon/";
+        public const string PrivacyLink = HelpLink + "privacy.html";
+
         private readonly ScreenKit _kit;
         private readonly AppTools _tools;
         private string _search = "";
@@ -98,7 +101,7 @@ namespace Tycoon.Screens
             AddParagraphs(page, screen.Text);
             if (screen.Terms.Count > 0) page.Heading("Words on this screen");
             foreach (string term in screen.Terms) page.Row("term " + term, _kit.Guide.Term(term)!.Name, "", "", _kit.Term(term));
-            if (_tools.Feedback != null && id != "feedback") page.Actions("feedback", _kit.Go("Suggest or report something", "Send an idea or a problem about this screen", "feedback:" + id, ButtonStyle.Quiet));
+            if (Box != null && id != "feedback") page.Actions("feedback", _kit.Go("Suggest or report something", "Send an idea or a problem about this screen", "feedback:" + id, ButtonStyle.Quiet));
         }
 
         private static void AddParagraphs(Page page, string text)
@@ -184,15 +187,16 @@ namespace Tycoon.Screens
 
             if (_tools.Extra != null) page.Row("extra", _tools.Extra.Title, _tools.Extra.Detail, "", _kit.Go("Open", "Open " + _tools.Extra.Title, _tools.Extra.Name));
 
-            if (_tools.Feedback != null)
+            if (Box != null)
             {
                 page.Heading("Your ideas");
-                int waiting = _tools.Feedback.Waiting.Count;
+                int waiting = Box.Waiting.Count;
                 page.Row("feedback", "Suggestions and problems", waiting == 0 ? "Tell the maker of the game what you think" : Words.Count(waiting, "note") + " waiting for the internet", "", _kit.Go("Open", "Send a suggestion or report a problem", "feedback"));
             }
 
             page.Heading("About");
             page.Row("versions", "What's new", _tools.Version.Length == 0 ? "What changed in each version" : "You have version " + _tools.Version, "", _kit.Go("Open", "Open the list of versions and what changed", "versions"));
+            page.Row("privacy", "Privacy", "What stays on this iPhone, and what does not", "", _kit.Sheet("Open", "Read about privacy", "privacy"));
             page.Row("statistics", "Play statistics", "Kept on this iPhone only", "", _kit.Sheet("Open", "Open play statistics", "statistics"));
             if (_tools.SelfTest != null)
                 page.Row("self-test", "Check this iPhone", "Replays a recorded game and tests saving", "", PageButton.Do("Run", "Check that this iPhone calculates and saves correctly", _tools.SelfTest));
@@ -204,9 +208,9 @@ namespace Tycoon.Screens
             page.Title = "Home screen widgets";
             page.Text("what", "A widget shows your net worth, how this month goes and what is coming up, without opening the game. There are three sizes for the home screen and three for the lock screen.", Tone.Normal);
             page.Heading("Add it to your home screen");
-            page.Text("home", "1. Touch and hold an empty spot on your home screen.\n2. Tap Edit at the top, then Add Widget.\n3. Look for Finance Tycoon, pick a size and tap Add Widget.", Tone.Normal);
+            page.Text("home", "1. Touch and hold an empty spot on your home screen.\n2. Tap Edit at the top, then Add Widget.\n3. Look for Bricks & Tickers, pick a size and tap Add Widget.", Tone.Normal);
             page.Heading("Add it to your lock screen");
-            page.Text("lock", "1. Touch and hold your lock screen, then tap Customize.\n2. Tap the area below the time.\n3. Look for Finance Tycoon and pick one.", Tone.Normal);
+            page.Text("lock", "1. Touch and hold your lock screen, then tap Customize.\n2. Tap the area below the time.\n3. Look for Bricks & Tickers and pick one.", Tone.Normal);
             page.Text("shows", "It shows the run you played last, as it was when you left. Everything stays on this iPhone. Anyone who sees your screen can see it too.");
         }
 
@@ -215,13 +219,31 @@ namespace Tycoon.Screens
             Title = title, Detail = detail, On = on, Tap = PageButton.Do(title, title, () => { set(!on); return ""; }),
         });
 
+        public void AddPrivacy(Page page)
+        {
+            page.Title = "Privacy";
+            page.Text("short", "The game needs no account and no internet. It has no ads and no tracking.", Tone.Normal);
+            page.Heading("What stays with you");
+            page.Text("stays", "Your games, settings and play statistics are kept on this iPhone. With iCloud Drive, your games are also copied to your own iCloud, where only you can see them.", Tone.Normal);
+            page.Heading("What you can send");
+            page.Text("sent", "Only the notes you write under Suggestions and problems, with the game's version and the kind of phone. They do not say who you are.", Tone.Normal);
+            page.Heading("Your age");
+            page.Text("age", "In some places the law makes apps check how old a player is. Then your iPhone asks, and tells the game only an age range. The game forgets it when you close it, and turns off notes for children under 13.", Tone.Normal);
+            if (_tools.OpenLink == null) return;
+            page.Actions("links", PageButton.Do("Read the full privacy policy", "Open the privacy policy in your browser", () => { _tools.OpenLink(PrivacyLink); return ""; }),
+                PageButton.Do("Get help on our website", "Open the help page in your browser", () => { _tools.OpenLink(HelpLink); return ""; }));
+        }
+
         // ---- Notes to the maker -----------------------------------------------------------------------------
+
+        /// <summary>Where notes to the maker of the game go. Null if this player cannot send any.</summary>
+        private FeedbackBox? Box => _tools.Feedback == null || _tools.Feedback.IsClosed ? null : _tools.Feedback;
 
         /// <param name="about">The screen the player came from, or empty.</param>
         public void AddFeedback(Page page, string about)
         {
             page.Title = "Suggestions and problems";
-            FeedbackBox? box = _tools.Feedback;
+            FeedbackBox? box = Box;
             if (box == null)
             {
                 page.Text("none", "Notes cannot be sent from here.");

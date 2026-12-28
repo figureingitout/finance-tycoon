@@ -82,8 +82,8 @@ public sealed class AlertTests : IDisposable
         Assert.True(high && low);
         List<NewsItem> told = await ToldAsync(game);
         Assert.Equal(2, told.Count);
-        Assert.Contains(told, item => item.Text.StartsWith("Peach rose to $") && item.Company == "peach" && item.Kind != NoticeKind.Quiet);
-        Assert.Contains(told, item => item.Text.StartsWith("Peach fell to $"));
+        Assert.Contains(told, item => item.Text.StartsWith("Medlarine rose to $") && item.Company == "peach" && item.Kind != NoticeKind.Quiet);
+        Assert.Contains(told, item => item.Text.StartsWith("Medlarine fell to $"));
     }
 
     [Fact]
@@ -266,7 +266,7 @@ public sealed class AlertTests : IDisposable
         Add(10, NewsGroup.You, NoticeTopic.Living, NoticeKind.Quiet, "Food.");
         Add(11, NewsGroup.Economy, NoticeTopic.Orders, NoticeKind.Info, "Rates.");
         Add(12, NewsGroup.You, NoticeTopic.Family, NoticeKind.Info, "A birthday.");
-        Add(13, NewsGroup.You, NoticeTopic.PriceAlert, NoticeKind.Info, "Peach rose.", "peach");
+        Add(13, NewsGroup.You, NoticeTopic.PriceAlert, NoticeKind.Info, "Medlarine rose.", "peach");
         Add(14, NewsGroup.Companies, NoticeTopic.Orders, NoticeKind.Info, "Results.", "peach");
         Add(15, NewsGroup.You, NoticeTopic.Dividends, NoticeKind.Income, "Dividend.", "peach");
         Add(30, NewsGroup.You, NoticeTopic.Work, NoticeKind.Income, "Pay.");
@@ -334,9 +334,9 @@ public sealed class AlertTests : IDisposable
         await Start(9);
         Assert.Equal("", _app.OpenNote(run + "|company:peach"));
         Assert.Equal(run, _session.RunId);
-        Assert.Equal("Peach", (await Front()).Title);
+        Assert.Equal("Medlarine", (await Front()).Title);
         _app.OpenNote(run + "|firm:12345");
-        Assert.Equal("Peach", (await Front()).Title);
+        Assert.Equal("Medlarine", (await Front()).Title);
         _app.OpenNote(run + "|");
         await Front();
 

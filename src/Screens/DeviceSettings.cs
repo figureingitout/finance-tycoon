@@ -118,7 +118,7 @@ namespace Tycoon.Screens
         /// <summary>The statistics as text the player can read before sharing. There are no names, amounts or dates in it.</summary>
         public string Statistics()
         {
-            var text = new StringBuilder("Finance Tycoon play statistics\nKept only on this device. Nothing is sent anywhere by itself.\n");
+            var text = new StringBuilder("Bricks & Tickers play statistics\nKept only on this device. Nothing is sent anywhere by itself.\n");
             foreach (string group in new[] { "time", "screen", "action", "help" })
             {
                 bool any = false;

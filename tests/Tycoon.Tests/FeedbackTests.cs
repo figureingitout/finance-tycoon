@@ -82,6 +82,24 @@ public sealed class FeedbackTests : IDisposable
     }
 
     [Fact]
+    public async Task Nothing_is_sent_while_the_box_is_closed_for_a_child()
+    {
+        FeedbackBox box = Open();
+        Assert.True(box.Add(FeedbackKind.Idea, "Written before the age was known", "", out _));
+        box.IsClosed = true;
+        Assert.False(box.Add(FeedbackKind.Idea, "More cities", "", out string message));
+        Assert.NotEmpty(message);
+        for (int i = 0; i < 10; i++)
+        {
+            box.TrySoon();
+            await box.UpdateAsync();
+            _now += 86_400_000;
+        }
+        Assert.Equal(0, _mail.Tries);
+        Assert.Single(box.Waiting);
+    }
+
+    [Fact]
     public async Task One_that_arrived_before_counts_as_sent_and_a_refused_one_does_not_hold_up_the_rest()
     {
         FeedbackBox box = Open();

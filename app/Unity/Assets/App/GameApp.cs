@@ -107,9 +107,12 @@ namespace Tycoon.App
                 _feedback = new FeedbackBox(Path.Combine(PrivateFolder, "feedback.json"), new PhoneMail(), () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Application.version, SystemInfo.deviceModel + ", " + SystemInfo.operatingSystem);
                 _screens = new AppScreens(_session, _settings, guide, new AppTools
                 {
-                    NewSeed = () => (ulong)DateTime.UtcNow.Ticks, SelfTest = SelfTest, Version = Application.version, Extra = NewExtra(), Feedback = _feedback, Notes = _notes, Widget = NewWidget(),
+                    NewSeed = () => (ulong)DateTime.UtcNow.Ticks, SelfTest = SelfTest, Version = Application.version, Extra = NewExtra(), Feedback = _feedback, Notes = _notes, Widget = NewWidget(), OpenLink = Application.OpenURL,
                 });
                 _screens.ComeBack();
+#if UNITY_IOS && !UNITY_EDITOR
+                PhoneAge.Ask();
+#endif
                 _drawer = new ViewDrawer(Tapped, () => _stale = true);
                 _root.Add(_drawer.Root);
                 _phone = LookAtPhone();
@@ -162,7 +165,7 @@ namespace Tycoon.App
             SaveSettings();
         }
 
-        /// <summary>Opens what a tapped notification is about, and notices when the player allows notifications or not.</summary>
+        /// <summary>Opens what a tapped notification is about, and notices when the player allows notifications or shares an age.</summary>
         private void LookAtNotes()
         {
             if (_notes == null) return;
@@ -172,6 +175,11 @@ namespace Tycoon.App
                 _stale = true;
             }
 #if UNITY_IOS && !UNITY_EDITOR
+            if (PhoneAge.IsChild != _feedback.IsClosed)
+            {
+                _feedback.IsClosed = !_feedback.IsClosed;
+                _stale = true;
+            }
             string opened = PhoneAlerts.TakeOpened();
             if (opened.Length == 0) return;
             Say(_screens.OpenNote(opened));
