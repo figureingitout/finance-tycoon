@@ -89,6 +89,16 @@ jobs:
           found=false
           if grep -rlq "OwnerScreens" build/iOS/iOS --include='*.cpp' --include='*.h'; then found=true; fi
           if [ "$found" != "$WANTED" ]; then echo "::error::Owner's menu wanted: $WANTED, found: $found."; exit 1; fi
+      # Without these the app does not link, which would only show after minutes on a Mac.
+      - name: Check that the parts of iOS the game uses are in the project
+        run: |
+          for framework in UserNotifications Security; do
+            if ! grep -q "$framework.framework in Frameworks" build/iOS/iOS/Unity-iPhone.xcodeproj/project.pbxproj; then
+              grep -o '[A-Za-z]*.framework in Frameworks' build/iOS/iOS/Unity-iPhone.xcodeproj/project.pbxproj | sort -u
+              echo "::error::Unity left out $framework.framework."
+              exit 1
+            fi
+          done
       # An archive keeps the "may run" marks on Unity's scripts, which a plain upload loses.
       - run: tar -czf xcode-project.tar.gz -C build/iOS iOS
       - uses: actions/upload-artifact@v4
