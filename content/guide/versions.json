@@ -2,7 +2,10 @@
   "versions": [
     {"number": "0.21.1", "date": "2026-12-28", "changes": [
       "The Portfolio tab lists your property, your businesses and your banks, with what each one is worth. Tap one to open it.",
-      "The Net worth page shows everything that counts: property, businesses, banks, goods, deposits and tax too."
+      "The Net worth page shows everything that counts: property, businesses, banks, goods, deposits and tax too.",
+      "Cities look more mixed. Buildings that nobody took care of look worn, with patched roofs and boarded windows, and cheap neighborhoods have more of them. Repairs make them look good again.",
+      "Fancy streets are rarer. In cities where homes are cheap, most of those streets now have ordinary buildings. What you own stays as it is.",
+      "Ranches: low ranch houses, and ranches with a barn and animals. Look for Ranches on the Property tab."
     ]},
     {"number": "0.21.0", "date": "2026-12-28", "changes": [
       "The game has its final name: Bricks & Tickers.",

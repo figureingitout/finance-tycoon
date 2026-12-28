@@ -72,7 +72,7 @@ namespace Tycoon.Screens
         {
             if (lot.Works >= Fix.Ratio(35, 100)) return "site1-" + lot.Size;
             if (lot.Works >= Fix.Zero) return "site0-" + lot.Size;
-            return lot.Building.Length == 0 ? "land-" + lot.Size : CitySprites.Pick(lot.Building, lot.Number / 3, lot.Tall, lot.Wide, lot.Pool);
+            return lot.Building.Length == 0 ? "land-" + lot.Size : CitySprites.Pick(lot.Building, lot.Number / 3, lot.Tall, lot.Wide, lot.Pool, lot.Worn);
         }
 
         // ---- A neighborhood --------------------------------------------------------------------------------
@@ -98,14 +98,14 @@ namespace Tycoon.Screens
             var blocks = new List<LotQuote>[LotMaker.AllBlocks];
             for (int i = 0; i < blocks.Length; i++) blocks[i] = new List<LotQuote>();
             foreach (LotQuote lot in town.Lots) blocks[lot.Block].Add(lot);
-            foreach (int block in BackToFront(hasGrand)) draw.Put(CitySprites.Pick("street", block * 7 + town.Quote.Index), Column(block), Row(block));
+            foreach (int block in BackToFront(hasGrand)) draw.Put(CitySprites.Pick("street", block * 7 + town.Quote.Index, worn: town.Quote.IsPoor), Column(block), Row(block));
             var pins = new List<MapPin>();
             var key = new StringBuilder(scene.Area).Append(':').Append(picked).Append(':').Append((int)layer);
             int signs = 0;
             foreach (int block in BackToFront(hasGrand))
             {
                 float x = Column(block), y = Row(block);
-                if (blocks[block].Count == 0) draw.Put(CitySprites.Pick("park", block), x, y);
+                if (blocks[block].Count == 0) draw.Put(CitySprites.Pick("park", block, worn: town.Quote.IsPoor), x, y);
                 foreach (LotQuote lot in blocks[block])
                 {
                     (float atX, float atY, float wide, float deep) = Ground(lot, x, y);
@@ -197,7 +197,7 @@ namespace Tycoon.Screens
                 float left = Cells[i].Column * side, near = (2 - Cells[i].Row) * side;
                 for (int line = 0; line < 3; line++)
                 {
-                    for (int row = Math.Max(0, line - 1); row <= Math.Min(1, line); row++) draw.Put(CitySprites.Pick("street", i + row), left + (line - row) * Pitch, near + (1 - row) * Pitch);
+                    for (int row = Math.Max(0, line - 1); row <= Math.Min(1, line); row++) draw.Put(CitySprites.Pick("street", i + row, worn: town.IsPoor), left + (line - row) * Pitch, near + (1 - row) * Pitch);
                 }
                 float highest = 0;
                 for (int line = 0; line < 3; line++)
@@ -207,7 +207,7 @@ namespace Tycoon.Screens
                         int column = line - row, block = (row + 2) * LotMaker.Side + column + 2;
                         float x = left + column * Pitch, y = near + (1 - row) * Pitch;
                         List<LotQuote> lots = town.Middle.FindAll(lot => lot.Block == block);
-                        if (lots.Count == 0) draw.Put(CitySprites.Pick("park", block), x, y);
+                        if (lots.Count == 0) draw.Put(CitySprites.Pick("park", block, worn: town.IsPoor), x, y);
                         foreach (LotQuote lot in lots)
                         {
                             (float atX, float atY, _, float deep) = Ground(lot, x, y);

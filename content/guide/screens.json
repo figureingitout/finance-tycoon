@@ -721,6 +721,19 @@
       ]
     },
     {
+      "id": "ranches",
+      "title": "Ranches",
+      "text": "Ranch houses and ranches with a barn that you can buy now, the cheapest first.\nThey cost about as much for each square foot as other homes there. You can live in one, rent it out, fix it up or build one on empty land that is meant for it.",
+      "terms": [
+        {
+          "id": "condition"
+        },
+        {
+          "id": "rent_yield"
+        }
+      ]
+    },
+    {
       "id": "leasebacks",
       "title": "Companies that sell and stay",
       "text": "Each row is a building a listed company works in and would sell to you. It would then rent all of it from you for years.\nThe rent is as safe as the company, so look at its results first.",

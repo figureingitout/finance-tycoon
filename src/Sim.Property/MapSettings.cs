@@ -51,6 +51,12 @@ namespace Tycoon.Sim.Property
         /// <summary>True for luxury and landmark buildings. They stand only on a neighborhood's grand street.</summary>
         public bool IsGrand;
 
+        /// <summary>True for ranches. They stand on a country road, and on grand streets where people are less rich.</summary>
+        public bool IsCountry;
+
+        /// <summary>For luxury: the ordinary building of the same size and use that stands there instead where people are less rich, or -1.</summary>
+        public int Plain = -1;
+
         /// <summary>How much more a square foot is worth, brings and costs to keep than an ordinary one of the same use.</summary>
         public Fix Luxury = Fix.One;
 
@@ -108,8 +114,11 @@ namespace Tycoon.Sim.Property
         /// <summary>How common each kind of building is, in the order of the buildings. The last one is empty land.</summary>
         public List<int> Mix { get; } = new List<int>();
 
-        /// <summary>The same for its grand street, or empty if it has none.</summary>
+        /// <summary>The same for the street behind the others, or empty if it has none.</summary>
         public List<int> Grand { get; } = new List<int>();
+
+        /// <summary>True if that street is a country road with ranches, not a grand street.</summary>
+        public bool IsCountry;
     }
 
     public sealed class Neighborhood

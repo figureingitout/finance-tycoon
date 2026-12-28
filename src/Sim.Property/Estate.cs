@@ -173,7 +173,8 @@ namespace Tycoon.Sim.Property
             if (!lot.IsGrand) return character.Mix[kind] > 0;
 
             // A grand street keeps its plan: no skyscraper on the ground of a villa, or that ground would cost what an office tower can pay.
-            if (character.Grand[kind] == 0 || lot.Planned < 0 || _map.Cities[place.City].Size < _map.Buildings[kind].LeastCity) return false;
+            // Where an ordinary building was planned, it may be built again.
+            if (character.Grand[kind] == 0 && kind != lot.Planned || lot.Planned < 0 || _map.Cities[place.City].Size < _map.Buildings[kind].LeastCity) return false;
             BuildingKind planned = _map.Buildings[lot.Planned], wanted = _map.Buildings[kind];
             return planned.Use == wanted.Use && planned.Units == 1 == (wanted.Units == 1);
         }

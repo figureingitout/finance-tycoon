@@ -68,7 +68,7 @@ namespace Tycoon.Service
                     int row = lot.Block / LotMaker.Side, column = lot.Block % LotMaker.Side;
                     if (row < 2 || row > 3 || column < 2 || column > 3) continue;
                     Holding holding = world.Estate.Of(lot);
-                    town.Middle.Add(new LotQuote { Number = lot.Number, Block = lot.Block, Corner = lot.Corner, Size = lot.Size, Building = world.Estate.KindOf(holding)?.Id ?? "", Tall = holding.ExtraFloors > 0, Wide = Has(world, holding, "side_wing"), Pool = Has(world, holding, "pool"), Works = world.JobOn(lot.Number) is Job { Work: JobWork.New } job && job.State >= JobState.Permit ? world.Firms.DoneOf(job) : -Fix.One });
+                    town.Middle.Add(new LotQuote { Number = lot.Number, Block = lot.Block, Corner = lot.Corner, Size = lot.Size, Building = world.Estate.KindOf(holding)?.Id ?? "", Tall = holding.ExtraFloors > 0, Wide = Has(world, holding, "side_wing"), Pool = Has(world, holding, "pool"), Worn = IsWorn(world, holding), Works = world.JobOn(lot.Number) is Job { Work: JobWork.New } job && job.State >= JobState.Permit ? world.Firms.DoneOf(job) : -Fix.One });
                 }
                 view.Towns.Add(town);
             }
@@ -88,6 +88,7 @@ namespace Tycoon.Service
             var quote = new TownQuote
             {
                 Index = town, Name = place.Name, About = map.Characters[place.Character].About, City = place.City, CityName = map.Cities[place.City].Name, HomePrice = PerFoot(homes.Price), HomeYield = homes.RentYield, HomeEmpty = homes.Empty,
+                IsPoor = map.LevelOf(place, Homes) < Fix.Ratio(80, 100), IsCountry = map.Characters[place.Character].IsCountry,
             };
             foreach (Holding holding in world.Estate.Holdings)
             {
@@ -106,7 +107,7 @@ namespace Tycoon.Service
             return view;
         }
 
-        /// <summary>All lots on the grand streets of the country that can be bought now, the cheapest first.</summary>
+        /// <summary>All lots on the grand streets and country roads that can be bought now, the cheapest first.</summary>
         public static IReadOnlyList<LotQuote> Grand(GameWorld world)
         {
             var found = new List<LotQuote>();
@@ -137,6 +138,18 @@ namespace Tycoon.Service
 
         // ---- Lots ------------------------------------------------------------------------------------------
 
+        /// <summary>
+        /// Whether the picture shows a building that nobody took care of. In a dear neighborhood people fix the small
+        /// things first, so the same condition looks better there.
+        /// </summary>
+        private static bool IsWorn(GameWorld world, Holding holding)
+        {
+            if (holding.Building < 0) return false;
+            MapSettings map = world.Estate.Map;
+            Fix level = map.LevelOf(map.Neighborhoods[LotMaker.PlaceOf(holding.Lot)], Homes);
+            return holding.Condition < Fix.Clamp(Fix.Ratio(78, 100) - level * Fix.Ratio(9, 100), Fix.Ratio(50, 100), Fix.Ratio(74, 100));
+        }
+
         private static LotQuote Quote(GameWorld world, Lot lot, Holding holding)
         {
             Estate estate = world.Estate;
@@ -146,13 +159,16 @@ namespace Tycoon.Service
             bool mine = holding.Owner == world.Player;
             var quote = new LotQuote
             {
-                Number = lot.Number, Address = lot.Address, Town = town.Name, City = estate.Map.Cities[town.City].Name, Block = lot.Block, Corner = lot.Corner, Size = lot.Size, Building = kind?.Id ?? "", Kind = kind?.Name ?? "Empty land", Tall = holding.ExtraFloors > 0, Wide = Has(world, holding, "side_wing"), Pool = Has(world, holding, "pool"),
+                Number = lot.Number, Address = lot.Address, Town = town.Name, City = estate.Map.Cities[town.City].Name, Block = lot.Block, Corner = lot.Corner, Size = lot.Size, Building = kind?.Id ?? "", Kind = kind?.Name ?? "Empty land", Tall = holding.ExtraFloors > 0, Wide = Has(world, holding, "side_wing"), Pool = Has(world, holding, "pool"), Worn = IsWorn(world, holding),
                 Mine = mine, IsHome = holding.IsHome && mine, Value = value, Condition = kind == null ? Fix.One : holding.Condition, PerFoot = value * Fix.Ratio(1, Math.Max(1, kind == null ? lot.Size * Estate.GroundPerQuarter : holding.Area)),
                 Yield = kind == null || value <= Money.Zero ? Fix.Zero : Part((holding.Tenant >= 0 ? estate.RentNow(holding) : estate.FullRent(holding)) * Twelve, value),
             };
             if (lot.IsGrand)
             {
+                BuildingKind? plan = kind ?? (lot.Planned < 0 ? null : estate.Map.Buildings[lot.Planned]);
                 quote.IsGrand = true;
+                quote.IsLuxury = plan != null && plan.IsGrand;
+                quote.IsCountry = plan != null && plan.IsCountry;
                 quote.IsOneHome = lot.Planned >= 0 && estate.Map.Buildings[lot.Planned].Units == 1;
             }
             if (estate.AuctionOf(lot.Number) is Auction auction)

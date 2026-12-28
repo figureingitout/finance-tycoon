@@ -100,6 +100,10 @@ namespace Tycoon.Screens
             {
                 Icon = "property", Title = "Luxury homes and buildings", Detail = "Mansions, grand hotels and skyscrapers that are for sale", Tap = _kit.Go("Open", "Open luxury homes and buildings", "grand"),
             });
+            page.Add("ranches", new RowItem
+            {
+                Icon = "property", Title = "Ranches", Detail = "Low houses with wide lots, and land with a barn", Tap = _kit.Go("Open", "Open ranches", "ranches"),
+            });
             page.Add("auctions", new RowItem
             {
                 Icon = "orders", Title = "Auctions", Detail = "Banks sell buildings whose owners stopped paying", Value = Words.Number(estate.Auctions.Count), Tap = _kit.Go("Open", "Open auctions", "auctions"),
@@ -340,7 +344,7 @@ namespace Tycoon.Screens
             page.Text("about", town.Quote.About + ".");
             var chips = page.Add("show", new ChipsItem());
             bool hasGrand = town.Lots.Exists(lot => lot.IsGrand);
-            foreach ((string id, string label) in new[] { ("sale", "For sale"), ("land", "Empty land"), ("grand", "Grand street"), ("all", "All") })
+            foreach ((string id, string label) in new[] { ("sale", "For sale"), ("land", "Empty land"), ("grand", town.Quote.IsCountry ? "Country road" : "Grand street"), ("all", "All") })
             {
                 if (id == "grand" && !hasGrand) continue;
                 string target = id;
@@ -386,11 +390,25 @@ namespace Tycoon.Screens
             int shown = 0;
             foreach (LotQuote lot in await _kit.Game.GetGrandAsync())
             {
-                if (!Array.Find(GrandKinds, kind => kind.Id == _grand).Shows(lot)) continue;
+                if (!lot.IsLuxury || !Array.Find(GrandKinds, kind => kind.Id == _grand).Shows(lot)) continue;
                 AddLotRow(page, lot, true);
                 shown++;
             }
             page.Text("more", shown == 0 ? "None of them has a sign outside right now. You can still make an offer for any lot on the map." : "Owners of the others may sell too, for more. Tap a building on the map and make an offer.");
+        }
+
+        public async Task AddRanchesAsync(Page page)
+        {
+            page.Title = "Ranches";
+            page.Text("about", "Ranches stand along the country roads where a city ends, and at the back of suburbs in cities that are not too dear. Lots that say empty land are meant for a ranch.", Tone.Normal);
+            int shown = 0;
+            foreach (LotQuote lot in await _kit.Game.GetGrandAsync())
+            {
+                if (!lot.IsCountry) continue;
+                AddLotRow(page, lot, true);
+                shown++;
+            }
+            page.Text("more", shown == 0 ? "None of them has a sign outside right now. You can still make an offer for any lot on the map." : "Owners of the others may sell too, for more. Tap a ranch on the map and make an offer.");
         }
 
         public async Task AddAuctionsAsync(Page page)

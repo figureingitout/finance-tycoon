@@ -66,6 +66,7 @@ def P():
     return g
 FH=3.3
 ADDED=set() # 'wide' for a side wing and 'pool' for a pool, set by tall.py
+WORN=[False] # set by worn.py: some windows are dark or boarded up
 MORE=[0] # floors that tall.py adds, for the parts that stand on a roof at a fixed height
 def facade(G,m,R,o,u,n,ln,z0,fl,st,wall,fr,lit=.28,skip0=False):
     """detailed wall. o corner at base, u along (to viewer's right), n outward."""
@@ -77,6 +78,7 @@ def facade(G,m,R,o,u,n,ln,z0,fl,st,wall,fr,lit=.28,skip0=False):
         q(mt,a0,a1,b0,b1,d1);G.quad(mt,p(a0,b1,d1),p(a1,b1,d1),p(a1,b1,d0),p(a0,b1,d0));G.quad(mt,p(a0,b0,d0),p(a1,b0,d0),p(a1,b0,d1),p(a0,b0,d1));G.quad(mt,p(a0,b0,d0),p(a0,b0,d1),p(a0,b1,d1),p(a0,b1,d0));G.quad(mt,p(a1,b0,d1),p(a1,b0,d0),p(a1,b1,d0),p(a1,b1,d1))
     def pane():
         r=R.random()
+        if WORN[0]: return m['board'] if r<.07 else m['l3'] if r<.13 else m['gd'] if r<.8 else m['dusty']
         return m['l1'] if r<lit*.35 else m['l2'] if r<lit*.7 else m['l3'] if r<lit else m['gd'] if r<.72 else m['gb']
     if st in('cw','cwg','cwb'):
         nb=max(3,round(ln/1.6));w=ln/nb;mm=m['mulld'] if st=='cwb' else m['mull']

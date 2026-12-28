@@ -33,13 +33,14 @@ namespace Tycoon.Cli
             world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(9_000_000_000)));
             await Show("property", "grand-property");
             await Show("grand", "grand-list");
+            await Show("ranches", "grand-ranches");
             IReadOnlyList<LotQuote> all = await game.GetGrandAsync();
-            foreach (string kind in new[] { "villa", "mansion", "estate", "skyscraper", "grand_hotel", "resort", "luxury_tower", "gallery", "residence", "grand_mall" })
+            foreach (string kind in new[] { "villa", "mansion", "estate", "skyscraper", "grand_hotel", "resort", "luxury_tower", "gallery", "residence", "grand_mall", "ranch", "ranch_house" })
             {
                 LotQuote? lot = all.FirstOrDefault(item => item.Building == kind && !item.HasAuction);
                 if (lot != null) await OnMap(lot, "grand-" + kind);
             }
-            foreach (int city in new[] { 0, 22 })
+            foreach (int city in new[] { 0, 7, 14, 22 })
             {
                 foreach (TownQuote town in (await game.GetCityAsync(city))!.Towns) await shootTown(town.Index);
             }

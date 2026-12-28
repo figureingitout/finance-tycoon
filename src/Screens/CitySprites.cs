@@ -230,12 +230,13 @@ namespace Tycoon.Screens
         public static CitySprite Of(string name) => All[name];
 
         /// <summary>One of the pictures of a kind. The same number always gives the same one.</summary>
-        public static string Pick(string kind, int number, bool tall = false, bool wide = false, bool pool = false)
+        public static string Pick(string kind, int number, bool tall = false, bool wide = false, bool pool = false, bool worn = false)
         {
             // Not every kind has a picture for everything that can be added.
             if (tall && All.ContainsKey(kind + "_tall-0")) kind += "_tall";
             if (wide && All.ContainsKey(kind + "_wide-0")) kind += "_wide";
             if (pool && All.ContainsKey(kind + "_pool-0")) kind += "_pool";
+            if (worn && All.ContainsKey(kind + "_worn-0")) kind += "_worn";
             int count = 0;
             while (All.ContainsKey(kind + "-" + count)) count++;
             return count == 0 ? kind : kind + "-" + number % count;
