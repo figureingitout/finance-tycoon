@@ -158,6 +158,14 @@ namespace Tycoon.Service
         /// <summary>One kind of news, newest first.</summary>
         ValueTask<IReadOnlyList<NewsItem>> GetNewsAsync(NewsGroup group);
 
+        /// <summary>The prices the player wants to hear about, oldest first.</summary>
+        ValueTask<IReadOnlyList<PriceAlertView>> GetPriceAlertsAsync();
+
+        /// <param name="about">The ID of anything on the exchange, or "good:" and the ID of a good.</param>
+        /// <param name="price">In ten-thousandths of a dollar.</param>
+        ValueTask<CommandResult> AddPriceAlertAsync(string about, long price);
+        ValueTask<bool> RemovePriceAlertAsync(int number);
+
         /// <summary>What is due in the next weeks, soonest first.</summary>
         ValueTask<IReadOnlyList<ComingUpView>> GetComingUpAsync();
         ValueTask<JournalView> GetJournalAsync();

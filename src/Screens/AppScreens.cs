@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Threading.Tasks;
 using Tycoon.Content;
 using Tycoon.Service;
@@ -67,6 +68,12 @@ namespace Tycoon.Screens
 
         /// <summary>Notes to the maker of the game, or null where they cannot be sent.</summary>
         public FeedbackBox? Feedback;
+
+        /// <summary>The phone's notifications, or null where there are none.</summary>
+        public IPhoneNotes? Notes;
+
+        /// <summary>The phone's widget, or null where there is none.</summary>
+        public IPhoneWidget? Widget;
     }
 
     /// <summary>
@@ -101,10 +108,15 @@ namespace Tycoon.Screens
         private readonly HelpScreens _help;
         private readonly AwayScreens _away;
         private readonly GoalScreens _goals;
+        private readonly AlertScreens _alerts;
+        private readonly NoteScreens _notes;
         private LocalGameService? _shown;
         private string _counted = "";
         private NewsItem? _newest;
         private long _millisecondsPlayed;
+
+        /// <summary>Where a tapped notification leads, until the run is on the screen.</summary>
+        private string _wanted = "";
 
         /// <summary>True while the run is over and the player has not seen how it ended.</summary>
         private bool _resultWaits;
@@ -140,6 +152,8 @@ namespace Tycoon.Screens
             _help = new HelpScreens(_kit, tools);
             _away = new AwayScreens(_kit);
             _goals = new GoalScreens(_kit);
+            _alerts = new AlertScreens(_kit);
+            _notes = new NoteScreens(_kit, tools);
             _kit.Lessons.Check = _portfolio.IsDoneAsync;
         }
 
@@ -156,6 +170,51 @@ namespace Tycoon.Screens
             _millisecondsPlayed %= 1000;
         }
 
+        /// <summary>Call when the app goes to the background. Saves, plans the notifications, and gives the widget its numbers.</summary>
+        /// <param name="now">The phone's time in milliseconds since 1970.</param>
+        public async Task LeaveAsync(long now)
+        {
+            GameSession session = _kit.Session;
+            session.Pause();
+            DeviceSettings settings = _kit.Settings;
+            if (_tools.Notes == null && _tools.Widget == null) return;
+            AwayForecast? forecast = session.Foresee();
+            _tools.Notes?.Plan(forecast == null ? new List<PhoneNote>() : NotePlan.Make(forecast, settings, session.RunId));
+            if (_tools.Widget == null) return;
+            if (session.Game != null)
+            {
+                _tools.Widget.Show(await WidgetData.MakeAsync(session.Game, forecast ?? new AwayForecast(), now, settings.Colors));
+                settings.WidgetRun = session.RunId;
+            }
+            else if (settings.WidgetRun.Length == 0 || session.SlotOf(settings.WidgetRun) == 0)
+            {
+                _tools.Widget.Clear();
+                settings.WidgetRun = "";
+            }
+        }
+
+        /// <summary>Call when the app comes back to the front, and when it starts.</summary>
+        public void ComeBack()
+        {
+            _tools.Notes?.Clear();
+            _kit.Session.ComeBack();
+        }
+
+        /// <summary>Opens what a tapped notification is about. The run is opened first if another one, or none, is open.</summary>
+        /// <returns>What went wrong, or empty.</returns>
+        public string OpenNote(string opens)
+        {
+            if (!NotePlan.TryOpen(opens, out string run, out string place)) return "";
+            if (_kit.Session.RunId != run)
+            {
+                int slot = _kit.Session.SlotOf(run);
+                string problem = slot == 0 ? "That run is not on this iPhone any more." : _kit.Session.Open(slot);
+                if (_kit.Session.RunId != run) return problem;
+            }
+            _wanted = place;
+            return "";
+        }
+
         /// <summary>Opens a place from outside, for tests and pictures.</summary>
         public void Show(string place) => _kit.Nav.Go(place);
         public void ShowSheet(string sheet) => _kit.Nav.Open(sheet);
@@ -170,6 +229,7 @@ namespace Tycoon.Screens
                 _kit.Nav.Reset();
                 _kit.Lessons.Reset();
                 _orders.Reset();
+                _alerts.Reset();
                 _sheets.Reset();
                 _credit.Reset();
                 _family.Reset();
@@ -185,6 +245,11 @@ namespace Tycoon.Screens
                 await _goals.ResetAsync();
                 _tools.Extra?.Reset();
                 _newest = game == null ? null : Newest(await game.GetNewsAsync(NewsGroup.You));
+            }
+            if (game != null && _wanted.Length > 0)
+            {
+                if (await ExistsAsync(game, _wanted)) _kit.Nav.Go(_wanted);
+                _wanted = "";
             }
             var frame = new AppFrame();
             if (game == null)
@@ -269,6 +334,24 @@ namespace Tycoon.Screens
             _kit.Settings.Count((frame.Sheet != null && (open == "term" || open == "explain" || open == "glossary") ? "help " : "screen ") + open);
         }
 
+        /// <summary>False if what a notification was about is gone by now, such as a business that was closed.</summary>
+        private static async Task<bool> ExistsAsync(LocalGameService game, string place)
+        {
+            string name = NameOf(place), about = name.Length == place.Length ? "" : place.Substring(name.Length + 1);
+            if (about.Length == 0) return !place.EndsWith(":", StringComparison.Ordinal);
+            int.TryParse(about, NumberStyles.None, CultureInfo.InvariantCulture, out int number);
+            switch (name)
+            {
+                case "company": return await game.GetCompanyAsync(about) != null;
+                case "good": return await game.GetGoodAsync(about) != null;
+                case "route": return await game.GetRouteAsync(about) != null;
+                case "lot": return await game.GetLotAsync(number) != null;
+                case "firm": return await game.GetFirmAsync(number) != null;
+                case "bank": return await game.GetBankAsync(number) != null;
+                default: return false;
+            }
+        }
+
         private static string NameOf(string place) => place.IndexOf(':') < 0 ? place : place.Substring(0, place.IndexOf(':'));
 
         private async Task<Page> BuildPageAsync(string place)
@@ -314,6 +397,10 @@ namespace Tycoon.Screens
                 case "banksell": await _banks.AddSellAsync(page, about); break;
                 case "bankbooks": await _banks.AddReportAsync(page, about); break;
                 case "bankfailure": await _banks.AddFailureAsync(page, about); break;
+                case "alert": await _alerts.AddSheetAsync(page, about); break;
+                case "alerts": await _alerts.AddListAsync(page); break;
+                case "notifications": await _notes.AddAsync(page); break;
+                case "widgets": _help.AddWidgets(page); break;
                 case "order": await _orders.AddAsync(page, about); break;
                 case "portfolio": await _portfolio.AddPortfolioAsync(page); break;
                 case "worth": await _portfolio.AddWorthAsync(page); break;

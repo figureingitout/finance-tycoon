@@ -1,0 +1,44 @@
+name: Widget
+
+# Compiles the widget for the iPhone and draws it as pictures, from numbers that the game wrote.
+on:
+  push:
+    paths: ['app/ios/**', 'tools/widget_pictures/**', 'tools/add_widget.rb', '.github/workflows/widget.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  pictures:
+    name: Compile and draw
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Draw the pictures
+        run: |
+          mkdir pictures
+          swiftc -swift-version 5 -parse-as-library app/ios/WidgetReload.swift -emit-library -module-name Reload -o /dev/null
+          swiftc -swift-version 5 app/ios/Widget/Snapshot.swift app/ios/Widget/Views.swift tools/widget_pictures/main.swift -o draw
+          ./draw tools/widget_pictures/sample.json pictures
+      - uses: actions/upload-artifact@v4
+        with:
+          name: widget-pictures
+          path: pictures
+          retention-days: 7
+      # Also in the log, for whoever can read logs but not downloads.
+      - run: tar -czf - pictures | base64 -b 200 | sed 's/^/picture-data /'
+      # The whole widget, in a project that is only as big as it needs to be.
+      - name: Compile for the iPhone
+        run: |
+          gem list -i xcodeproj > /dev/null || sudo gem install xcodeproj -v 1.28.1 --no-document
+          mkdir trial
+          echo 'import SwiftUI
+          @main struct Trial: App { var body: some Scene { WindowGroup { Text("Trial") } } }' > trial/Trial.swift
+          ruby -e 'require "xcodeproj"; project = Xcodeproj::Project.new("trial/Unity-iPhone.xcodeproj"); target = project.new_target(:application, "Unity-iPhone", :ios, "15.0", nil, :swift)
+            target.add_file_references([project.new_file(File.expand_path("trial/Trial.swift"))])
+            target.build_configurations.each { |c| c.build_settings.merge!("GENERATE_INFOPLIST_FILE" => "YES", "PRODUCT_BUNDLE_IDENTIFIER" => "com.example.trial", "MARKETING_VERSION" => "1.0", "CURRENT_PROJECT_VERSION" => "1", "ASSETCATALOG_COMPILER_APPICON_NAME" => "") }
+            project.save'
+          ruby tools/add_widget.rb trial/Unity-iPhone.xcodeproj com.example.trial 1.0 1
+          xcodebuild build -project trial/Unity-iPhone.xcodeproj -target Unity-iPhone -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO -quiet
+          ls trial/build/Release-iphoneos/Unity-iPhone.app/PlugIns/NetWorthWidget.appex

@@ -43,10 +43,15 @@ namespace Tycoon.Screens
             bool years = goal.Mode == GameMode.TimeBased;
             return new RowItem
             {
-                Icon = "goal", Title = years ? "Until " + goal.Ends.Words : "Goal: " + TargetName(goal), Meter = (double)goal.Progress.ToDecimal(), Tap = tap,
+                Icon = "goal", Title = TitleOf(goal), Meter = (double)goal.Progress.ToDecimal(), Tap = tap,
                 Detail = years ? "Get as rich as you can by then" : goal.HeldDays > 0 ? "Held for " + goal.HeldDays + " of " + goal.HoldDays + " days" : "", Value = Whole(goal.Progress),
             };
         }
+
+        /// <summary>The goal in a few words and how far along it is, or null if there is none or it is over.</summary>
+        public static (string Title, Fix Part)? Short(GoalView goal) => goal.Mode == GameMode.Sandbox || goal.IsDone ? ((string, Fix)?)null : (TitleOf(goal), goal.Progress);
+
+        private static string TitleOf(GoalView goal) => goal.Mode == GameMode.TimeBased ? "Until " + goal.Ends.Words : "Goal: " + TargetName(goal);
 
         private static string Ended(GoalView goal) => goal.EndedEarly ? "Your family's story" : goal.Mode == GameMode.TimeBased ? "Your time is up" : "You reached your goal";
 

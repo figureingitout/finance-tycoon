@@ -39,6 +39,7 @@ namespace Tycoon.Service
         private readonly List<NewsItem> _fresh = new List<NewsItem>();
 
         public RunMarks Marks { get; } = new RunMarks();
+        public PriceAlerts Alerts { get; } = new PriceAlerts();
 
         // ---- Watching the game ------------------------------------------------------------------------------
 
@@ -47,6 +48,7 @@ namespace Tycoon.Service
         {
             if (_days.Count == 0 || _days[_days.Count - 1] != world.Today.DayNumber) AddDay(world);
             if (world.PlayerBroker != null) NoteTrades(world, world.PlayerBroker.History);
+            foreach (NewsItem news in Alerts.Look(world)) Keep(news);
         }
 
         private void AddDay(GameWorld world)
@@ -66,6 +68,11 @@ namespace Tycoon.Service
             if (earned.Count == 0) return;
             string text = earned.Count == 1 ? "New achievement: " + earned[0].Title : earned.Count > MostNamed ? earned.Count + " new achievements" : "New achievements: " + string.Join(", ", earned.ConvertAll(item => item.Title));
             var news = new NewsItem { Date = today, Group = NewsGroup.You, Topic = NoticeTopic.Achievement, Text = text };
+            Keep(news);
+        }
+
+        private void Keep(NewsItem news)
+        {
             Append(_news[(int)NewsGroup.You], news, YoursKept);
             _fresh.Add(news);
         }
@@ -190,6 +197,7 @@ namespace Tycoon.Service
             s.List("notes", _notes, TradeNote.Sync);
             s.List("order_notes", _orders, OrderNote.Sync);
             s.Group("marks", Marks.Sync);
+            s.Group("alerts", Alerts.Sync);
         }
     }
 

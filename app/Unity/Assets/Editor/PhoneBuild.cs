@@ -79,14 +79,18 @@ namespace Tycoon.App.Editor
         {
             PreparePlugin("Assets/Plugins/iOS/TycoonCloud.mm");
             PreparePlugin("Assets/Plugins/iOS/TycoonPhone.mm");
+            PreparePlugin("Assets/Plugins/iOS/TycoonNotes.mm", "UserNotifications;");
+            PreparePlugin("Assets/Plugins/iOS/TycoonWidget.mm", "Security;");
         }
 
-        private static void PreparePlugin(string path)
+        /// <param name="frameworks">Parts of iOS the plugin uses that Unity does not link by itself.</param>
+        private static void PreparePlugin(string path, string frameworks = "")
         {
             if (!(AssetImporter.GetAtPath(path) is PluginImporter plugin)) throw new BuildFailedException(path + " is missing.");
             plugin.SetCompatibleWithAnyPlatform(false);
             plugin.SetCompatibleWithPlatform(BuildTarget.iOS, true);
             plugin.SetPlatformData(BuildTarget.iOS, "CompileFlags", "-fobjc-arc");
+            plugin.SetPlatformData(BuildTarget.iOS, "FrameworkDependencies", frameworks);
             plugin.SaveAndReimport();
         }
 

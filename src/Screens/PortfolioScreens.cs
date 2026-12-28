@@ -434,6 +434,7 @@ namespace Tycoon.Screens
             if (topic == NoticeTopic.World) return company.Length > 0 ? "event:" + company : "world";
             if (topic == NoticeTopic.Goal) return "goal";
             if (topic == NoticeTopic.Achievement) return "achievements";
+            if (topic == NoticeTopic.PriceAlert) return AlertScreens.PlaceOf(company);
             if (company.Length > 0) return "company:" + company;
             switch (topic)
             {
@@ -459,6 +460,7 @@ namespace Tycoon.Screens
             if (topic == NoticeTopic.World) return "world";
             if (topic == NoticeTopic.Goal) return "goal";
             if (topic == NoticeTopic.Achievement) return "medal";
+            if (topic == NoticeTopic.PriceAlert) return "bell";
             if (topic == NoticeTopic.OwnBusiness || topic == NoticeTopic.Bank) return "companies";
             if (group != NewsGroup.You) return group == NewsGroup.Economy ? "economy" : "companies";
             switch (topic)

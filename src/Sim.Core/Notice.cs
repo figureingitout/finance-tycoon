@@ -69,6 +69,9 @@ namespace Tycoon.Sim.Core
 
         /// <summary>A recession, a boom or anything else that happens to the whole country, a line of business or a city.</summary>
         World = 21,
+
+        /// <summary>A price the player wanted to hear about. Nobody gets a notice of it; it only sorts the news.</summary>
+        PriceAlert = 22,
     }
 
     /// <summary>Something that happened to one person, in words ready to show. The simulation never reads these back.</summary>

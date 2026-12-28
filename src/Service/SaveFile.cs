@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 16;
+        public const int Format = 17;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -552,6 +552,9 @@ namespace Tycoon.Service
                 if (CommandLog.Need(state, "estate")["market"] is JObject market)
                     foreach (JToken city in CommandLog.Need(market, "cities")) city["liked"] = 0;
             },
+
+            // Format 16 had no price alerts.
+            (header, body) => CommandLog.Need(body, "record")["alerts"] = new JObject { ["last"] = 0, ["list"] = new JArray() },
         };
 
         private static readonly string[] MenIn14 = { "Ambrose", "Bastian", "Cormac", "Desmond", "Emeka", "Gideon", "Henrik", "Jonas", "Kenji", "Lucian", "Mateo", "Rafael", "Silas", "Victor" };
