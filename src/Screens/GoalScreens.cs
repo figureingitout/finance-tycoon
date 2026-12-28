@@ -198,7 +198,7 @@ namespace Tycoon.Screens
             page.Add(key, new RowItem
             {
                 Title = row.Place + ". " + (me ? "You" : row.Name), Detail = me ? row.Name : row.Source, Value = Words.Money(row.Worth), Chosen = me,
-                Note = me || row.Change == Money.Zero ? "" : (row.Change > Money.Zero ? "+" : "-") + Words.Money(Words.Size(row.Change)) + " this month", NoteTone = Words.ToneOf(row.Change),
+                Note = me || row.Change == Money.Zero ? "" : Words.Money(Words.Size(row.Change)) + " this month", NoteTone = Words.ToneOf(row.Change),
                 Tap = me ? _kit.Go("Open", "Open your net worth", "worth") : _kit.Go("Open", "Open " + row.Name, "rich:" + row.Number),
             });
         }

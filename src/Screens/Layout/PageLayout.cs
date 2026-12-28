@@ -42,6 +42,9 @@ namespace Tycoon.Screens.Layout
         private const float PanelSide = 8, Inside = Side - PanelSide;
         private const float PanelCorner = 16;
 
+        /// <summary>How much of an icon's color is in the tile behind it, from 0 to 1.</summary>
+        public const float TileStrength = 0.2f;
+
         /// <summary>From the line a lesson draws to what is in it.</summary>
         private const float OutlineRoom = 8;
         private const float Gap = 10;
@@ -367,8 +370,8 @@ namespace Tycoon.Screens.Layout
             {
                 View label = Text(page.Option.Label, Sized(14), Ink.Text, 500);
                 label.Margin = new Edges(0, 0, 0, 8);
-                row.Add(Tappable(new View { Row = true, MinHeight = Touch, MinWidth = Touch, Corner = Touch / 2, Fill = Ink.Raised, Padding = Edges.Of(6, 14), Across = Place.Center, Margin = new Edges(0, page.Help == null ? 0 : 2, 0, 0) }
-                    .Add(Icon("layers", 18, Ink.QuietText), label), page.Option));
+                row.Add(Tappable(new View { Row = true, MinHeight = Touch, MinWidth = Touch, Corner = Touch / 2, Fill = Ink.Track, Padding = Edges.Of(6, 14), Across = Place.Center, Margin = new Edges(0, page.Help == null ? 0 : 2, 0, 0) }
+                    .Add(Icon("layers", 18, Ink.Text), label), page.Option));
             }
             if (page.Help != null)
             {
@@ -476,7 +479,7 @@ namespace Tycoon.Screens.Layout
             }
             var middle = new View { Row = !_stacked, Grow = 1, Shrink = 1, Across = _stacked ? Place.Stretch : Place.Center }.Add(_stacked ? Loosen(words) : words, right);
             var line = new View { Row = true, Across = Place.Center };
-            if (item.Icon.Length > 0) line.Add(new View { Width = 36, Height = 36, Corner = 10, Fill = HueOf(item.Icon), FillStrength = .2f, Along = Place.Center, Across = Place.Center, Margin = new Edges(0, 12, 0, 0) }.Add(Icon(item.Icon, 21, HueOf(item.Icon), 1.9f)));
+            if (item.Icon.Length > 0) line.Add(new View { Width = 36, Height = 36, Corner = 10, Fill = HueOf(item.Icon), FillStrength = TileStrength, Along = Place.Center, Across = Place.Center, Margin = new Edges(0, 12, 0, 0) }.Add(Icon(item.Icon, 21, HueOf(item.Icon), 1.9f)));
             line.Add(middle);
             if (item.Chosen) line.Add(new View { Margin = new Edges(0, 0, 0, 10) }.Add(Icon("check", 20, Ink.Accent, 2.2f)));
             else if (item.Tap != null) line.Add(new View { Margin = new Edges(0, 0, 0, 8) }.Add(Icon("next", 16, Ink.Level, 2)));
