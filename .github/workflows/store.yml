@@ -1,8 +1,15 @@
 name: App Store page
 
-# Shows what Apple has now. It changes nothing.
+# Shows or fills the page at Apple. It never sends the app to review.
 on:
   workflow_dispatch:
+    inputs:
+      step:
+        description: 'show, name or fill. See tools/store_page.py.'
+        type: choice
+        options: [show, name, fill]
+        default: show
+  # Until this file is on main it can only run on a push. Then it does the step in store/step.txt.
   push:
     branches: ['claude/app-store']
     paths: ['store/**', 'tools/store_page.py', '.github/workflows/store.yml']
@@ -27,4 +34,7 @@ jobs:
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
     steps:
       - uses: actions/checkout@v4
+      - env:
+          STEP: ${{ inputs.step }}
+        run: python3 tools/store_page.py "${STEP:-$(cat store/step.txt)}"
       - run: python3 tools/store_page.py show

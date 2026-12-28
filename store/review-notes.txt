@@ -1,0 +1,18 @@
+Bricks & Tickers is a single-player simulation game. There is no real money in it, no purchase, no real market data and no connection to any bank, broker or exchange. Every company, person, price and currency is invented. It gives no financial advice and offers no financial service.
+
+No account or sign-in is needed. Everything works without internet.
+
+HOW TO SEE THE MAIN PARTS
+1. Tap a free place on the first screen and start a run. The recommended choices are already set.
+2. A short lesson is offered. It can be skipped.
+3. Market: tap a company, then Buy.
+4. Property: tap a city, then a neighborhood, then a building.
+5. The buttons at the top change the speed. Skipping to the next quarter shows results, rent and taxes quickly.
+6. Profile, Settings: colors, notifications, lessons, privacy, and "Suggestions and problems".
+
+THINGS YOU MAY WONDER ABOUT
+- Notifications are planned on the iPhone itself and are off until the player turns them on.
+- The widget and the app share the last net worth through a keychain group.
+- iCloud Drive keeps a copy of the player's own saved games.
+- Where Apple says that age features apply, the app asks for the declared age range. It only uses the answer to hide "Suggestions and problems" from children under 13. The answer is never saved or sent.
+- "Suggestions and problems" sends a note that the player writes to the developer. Other players never see it.
