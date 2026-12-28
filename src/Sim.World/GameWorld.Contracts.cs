@@ -28,7 +28,7 @@ namespace Tycoon.Sim.World
 
         private void BuildContracts(ContractsSettings settings)
         {
-            var foreign = new ForeignEngine(settings, _macro, Rng.ForStream(Seed, "other countries"));
+            var foreign = new ForeignEngine(settings, _macro, Rng.ForStream(Seed, "other countries")) { Pulls = _pulls };
             _contracts = new ContractEngine(settings, _macro, Goods, Exchange, foreign, Rng.ForStream(Seed, "contracts"), Today)
             {
                 MarketLevel = () => _index.ValueNow(Exchange.Listings),
@@ -37,6 +37,7 @@ namespace Tycoon.Sim.World
                 ShareFacts = ShareFacts,
                 LongRate = () => Assets.GovernmentYield(TenYears),
                 LongRateMood = () => Assets.YieldMood(TenYears),
+                Pulls = _pulls,
             };
             _contractTraders = new ContractTraders(Exchange, _contracts, Rng.ForStream(Seed, "contract traders"));
         }

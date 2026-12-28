@@ -61,6 +61,9 @@ namespace Tycoon.Sim.World
         /// <summary>Sandbox only: false turns off life events and layoffs.</summary>
         public bool Surprises = true;
 
+        /// <summary>Sandbox only: false turns off recessions, booms and everything else that happens to the whole world.</summary>
+        public bool WorldEvents = true;
+
         /// <summary>Sandbox only: how kind everyday life is. Markets are the same at every level.</summary>
         public Difficulty Difficulty = Difficulty.Normal;
 
@@ -93,7 +96,7 @@ namespace Tycoon.Sim.World
                 default:
                     return "Choose a game mode.";
             }
-            if (StartingCash >= Money.Zero || !Surprises || Difficulty != Difficulty.Normal)
+            if (StartingCash >= Money.Zero || !Surprises || !WorldEvents || Difficulty != Difficulty.Normal)
                 return "Starting cash, events and difficulty can only be changed in sandbox.";
             return null;
         }
@@ -111,6 +114,7 @@ namespace Tycoon.Sim.World
             Start = s.Value("start", Start);
             StartingCash = s.Value("starting_cash", StartingCash);
             Surprises = s.Value("surprises", Surprises);
+            WorldEvents = s.Value("world_events", WorldEvents);
             Aging = s.Value("aging", Aging);
             Difficulty = (Difficulty)s.Value("difficulty", (int)Difficulty);
         }

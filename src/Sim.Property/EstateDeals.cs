@@ -88,6 +88,17 @@ namespace Tycoon.Sim.Property
             return listing.Asking;
         }
 
+        /// <summary>News moves all prices in a city overnight. Nobody stands by a price named before.</summary>
+        public void MovePrices(int city, Fix move)
+        {
+            if (move == Fix.Zero) return;
+            Market.MovePrices(city, move);
+            _refusals.RemoveAll(item => CityOf(item.Lot) == city);
+            foreach (Holding holding in _holdings) if (CityOf(holding.Lot) == city) holding.Offer = Money.Zero;
+        }
+
+        private int CityOf(int lot) => _map.Neighborhoods[LotMaker.PlaceOf(lot)].City;
+
         public bool IsTalking(int lot) => !_refusals.Exists(item => item.Lot == lot);
 
         /// <summary>Puts an offer to an owner outside the game. After a no, or once a price was named, only that price or more will do for a while.</summary>

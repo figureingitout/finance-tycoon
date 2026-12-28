@@ -17,7 +17,7 @@ namespace Tycoon.Sim.World
     public sealed class WorldSettings
     {
         public WorldSettings(string eraId, string contentVersion, GameDate start, MacroSettings macro, LifeSettings life, TaxRules tax, GoodsPlan? goods = null, FirmsSettings? firms = null,
-            CompaniesSettings? companies = null, AssetsSettings? assets = null, LaunchesSettings? launches = null, MapSettings? map = null, BanksSettings? banks = null, ContractsSettings? contracts = null, RichSettings? rich = null, FamilySettings? family = null)
+            CompaniesSettings? companies = null, AssetsSettings? assets = null, LaunchesSettings? launches = null, MapSettings? map = null, BanksSettings? banks = null, ContractsSettings? contracts = null, RichSettings? rich = null, FamilySettings? family = null, EventsSettings? events = null)
         {
             EraId = eraId ?? throw new ArgumentNullException(nameof(eraId));
             ContentVersion = contentVersion ?? throw new ArgumentNullException(nameof(contentVersion));
@@ -35,6 +35,7 @@ namespace Tycoon.Sim.World
             Contracts = contracts;
             Rich = rich;
             Family = family;
+            Events = events;
         }
 
         public string EraId { get; }
@@ -74,6 +75,9 @@ namespace Tycoon.Sim.World
         /// <summary>Partners, children and growing old, or null for a world where everybody stays alone.</summary>
         public FamilySettings? Family { get; }
 
+        /// <summary>Recessions, booms and everything else that happens to the whole world, or null for a world where only the economy makes its own slumps.</summary>
+        public EventsSettings? Events { get; }
+
         /// <summary>Only the economy and people, for tests of a hundred years of life.</summary>
         public WorldSettings OnlyPeople() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, family: Family);
 
@@ -81,6 +85,6 @@ namespace Tycoon.Sim.World
         public WorldSettings OnlyBanks() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, banks: Banks, family: Family);
 
         /// <summary>The same world without a stock market. Long tests of everything else run much faster on it.</summary>
-        public WorldSettings WithoutMarket() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, Goods, Firms, map: Map, banks: Banks, family: Family);
+        public WorldSettings WithoutMarket() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, Goods, Firms, map: Map, banks: Banks, family: Family, events: Events);
     }
 }

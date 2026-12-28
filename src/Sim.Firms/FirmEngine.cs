@@ -46,6 +46,9 @@ namespace Tycoon.Sim.Firms
         private readonly Fix[][] _perUnit;
         private int _lastNumber;
 
+        /// <summary>How many more or fewer customers events bring to a line of business, as a part.</summary>
+        public Func<Companies.Sector, Fix>? CustomersIn;
+
         public FirmEngine(FirmsSettings settings, Rng rng, GoodsEngine goods, MacroEngine macro, LedgerBook ledger, AccountId outside, AccountId government,
             Func<Fix> profitTax, Func<string, ActorId> register, GameDate today)
         {
@@ -327,6 +330,7 @@ namespace Tycoon.Sim.Firms
             Fix pull = firm.Quality * firm.Reputation * firm.PullOfPrice * (Fix.One + firm.Luck) * Fix.Max(Half, Fix.One - Doublings(firm.Sites) * Fix.Ratio(3, 100));
             long usual = WideMath.MulDiv(SiteMakes(kind) * firm.Sites, UsualRun.Raw, Fix.Scale);
             if (kind.Way >= 0) pull *= Half + _goods.TrafficOf(kind.Way, firm.Region) * Half;
+            if (CustomersIn != null) pull *= Fix.One + CustomersIn(kind.Sector);
             long wanted = WideMath.MulDiv(usual, (pull * Fix.Max(Fix.Ratio(3, 10), Fix.One + gap * kind.Cyclicality)).Raw, Fix.Scale);
 
             // A small business takes customers from many others. A giant one runs out of others to take them from.

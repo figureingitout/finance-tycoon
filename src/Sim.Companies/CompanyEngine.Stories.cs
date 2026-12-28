@@ -270,6 +270,9 @@ namespace Tycoon.Sim.Companies
             "", "technology", "media", "shop and leisure", "food and household", "energy", "bank and insurance", "health care", "industrial", "raw material", "real estate", "utility",
         };
 
+        /// <summary>What goes before "companies" or "shares" for a line of business.</summary>
+        public static string WordsFor(Sector sector) => SectorShares[(int)sector];
+
         private static readonly string[] Hopeful =
         {
             "Traders grow more hopeful about {0}. It rises {1}", "{0} gains {1} as more investors like its plans", "{0} rises {1}. Several analysts have kind words for it", "Investors warm to {0}, which climbs {1}",
@@ -286,7 +289,7 @@ namespace Tycoon.Sim.Companies
         public string WhyMoved(Company c, Fix move, bool fresh)
         {
             string size = " " + (move < Fix.Zero ? -move : move).ToDecimal().ToString("0%", System.Globalization.CultureInfo.InvariantCulture).Replace(" ", ""), name = c.Settings.Name;
-            Fix heat = c.Heat - c.CloseHeat, sector = _sectorMoods[(int)c.Settings.Sector] - _closeSectors[(int)c.Settings.Sector], market = c.Settings.Beta * (_marketMood - _closeMarket);
+            Fix heat = c.Heat - c.CloseHeat, sector = _sectorMoods[(int)c.Settings.Sector] + _eventSectors[(int)c.Settings.Sector] - _closeSectors[(int)c.Settings.Sector], market = c.Settings.Beta * (_marketMood + _eventMarket - _closeMarket);
             bool up = move > Fix.Zero;
             if (Explains(heat, move)) return name + (up ? " climbs another" + size + " as the craze goes on" : " loses" + size + " as people lose interest");
             if (Explains(sector, move)) return name + (up ? " rises" : " falls") + size + " together with other " + SectorShares[(int)c.Settings.Sector] + " shares";
@@ -301,8 +304,8 @@ namespace Tycoon.Sim.Companies
         /// <summary>After the close: tomorrow's moves are measured from here.</summary>
         public void RememberClose()
         {
-            _closeMarket = _marketMood;
-            for (int i = 0; i < _closeSectors.Length; i++) _closeSectors[i] = _sectorMoods[i];
+            _closeMarket = _marketMood + _eventMarket;
+            for (int i = 0; i < _closeSectors.Length; i++) _closeSectors[i] = _sectorMoods[i] + _eventSectors[i];
             foreach (Company c in _companies)
             {
                 c.CloseHeat = c.Heat;

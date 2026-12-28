@@ -161,6 +161,12 @@ namespace Tycoon.Sim.Macro
             else if (clock.Hour == MacroCalendar.RateDecisionHour) DecideRate(today, news);
         }
 
+        /// <summary>False when slumps come from world events, which bring them through <see cref="AddShock"/>.</summary>
+        public bool MakesSlumps = true;
+
+        /// <summary>How likely a slump is in a month. It is likelier when short rates are above long rates.</summary>
+        public Fix SlumpChance => Yield2Year > Yield10Year ? _settings.RecessionChance * Fix.FromInt(3) : _settings.RecessionChance;
+
         /// <summary>Tells the economy how many bonds the Central Bank holds beyond the usual, as a part of yearly output, and how many it said it will hold.</summary>
         public void SetExtraBonds(Fix part, Fix goal)
         {
@@ -197,6 +203,9 @@ namespace Tycoon.Sim.Macro
 
         /// <summary>Businesses hire people, or let them go when the number is below zero. The jobs figure follows over the next months.</summary>
         public void Hire(long people) => _hired = Fix.Clamp(_hired + Fix.Ratio(people, _settings.LaborForce), -MostHired, MostHired);
+
+        /// <summary>The same for a part of everyone who can work.</summary>
+        public void Hire(Fix part) => _hired = Fix.Clamp(_hired + part, -MostHired, MostHired);
 
         private void StepMonth(GameDate today)
         {
@@ -238,11 +247,10 @@ namespace Tycoon.Sim.Macro
             _history.Add(Snapshot(today));
         }
 
-        /// <summary>Sometimes a slump begins. It is likelier when short rates are above long rates.</summary>
+        /// <summary>Sometimes a slump begins.</summary>
         private Fix DrawSlump()
         {
-            Fix chance = Yield2Year > Yield10Year ? _settings.RecessionChance * Fix.FromInt(3) : _settings.RecessionChance;
-            bool slump = _rng.Chance(chance);
+            bool slump = _rng.Chance(SlumpChance) && MakesSlumps;
             Fix depth = Fix.Ratio(3 + _rng.NextBelow(5), 100);
             return slump ? depth * (Fix.One - DemandFade) : Fix.Zero;
         }

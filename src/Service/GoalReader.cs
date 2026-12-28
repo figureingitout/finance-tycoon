@@ -115,7 +115,7 @@ namespace Tycoon.Service
             Money worth = world.NetWorthOf(world.PlayerPerson);
             var result = new RunResult
             {
-                RunId = runId, Player = world.Actors.NameOf(world.Player), Mode = rules.Mode, Years = rules.Years, Target = rules.Target, HoldDays = rules.HoldDays, StartingCash = rules.StartingCash, Difficulty = rules.Difficulty, Surprises = rules.Surprises,
+                RunId = runId, Player = world.Actors.NameOf(world.Player), Mode = rules.Mode, Years = rules.Years, Target = rules.Target, HoldDays = rules.HoldDays, StartingCash = rules.StartingCash, Difficulty = rules.Difficulty, Surprises = rules.Surprises, WorldEvents = rules.WorldEvents,
                 Seed = world.Seed, SavedAt = now, Today = world.Today, Worth = worth, BestWorth = Money.Max(worth, marks.BestWorth), BestYear = marks.BestYear, BestProfit = marks.BestProfit, BestProperty = marks.BestProperty, BestBank = marks.BestBank,
                 IsDone = world.Goal.IsDone, DoneOn = world.Goal.DoneOn, DoneWorth = world.Goal.Worth, DonePlace = world.Goal.Place, DaysToGoal = world.Goal.IsDone ? world.Goal.DoneOn.DayNumber - world.Started.DayNumber : 0,
                 IsFair = !world.Reserve.OwnerActed, Aging = world.Rules.Aging, EndedEarly = world.Goal.EndedEarly, Generation = world.HasFamilies ? world.FamilyOf(world.Player).Generation : 1,

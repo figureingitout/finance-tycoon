@@ -34,6 +34,9 @@ namespace Tycoon.Service
         public Money StartingCash;
         public Difficulty Difficulty;
         public bool Surprises;
+
+        /// <summary>False if recessions, booms and the like were turned off.</summary>
+        public bool WorldEvents = true;
         public ulong Seed;
         public long SavedAt;
         public GameDate Today;
@@ -220,7 +223,7 @@ namespace Tycoon.Service
                 runs.Add(new JObject
                 {
                     ["run"] = run.RunId, ["player"] = run.Player, ["mode"] = (int)run.Mode, ["years"] = run.Years, ["target"] = run.Target.Cents, ["hold_days"] = run.HoldDays, ["starting_cash"] = run.StartingCash.Cents,
-                    ["difficulty"] = (int)run.Difficulty, ["surprises"] = run.Surprises, ["seed"] = CommandLog.Hex(run.Seed), ["saved_at"] = run.SavedAt, ["today"] = run.Today.DayNumber, ["worth"] = run.Worth.Cents, ["best_worth"] = run.BestWorth.Cents,
+                    ["difficulty"] = (int)run.Difficulty, ["surprises"] = run.Surprises, ["world_events"] = run.WorldEvents, ["seed"] = CommandLog.Hex(run.Seed), ["saved_at"] = run.SavedAt, ["today"] = run.Today.DayNumber, ["worth"] = run.Worth.Cents, ["best_worth"] = run.BestWorth.Cents,
                     ["best_profit"] = run.BestProfit.Cents, ["best_property"] = run.BestProperty.Cents, ["best_year"] = run.BestYear.Raw, ["best_bank"] = run.BestBank.Raw, ["done"] = run.IsDone, ["done_on"] = run.DoneOn.DayNumber,
                     ["done_worth"] = run.DoneWorth.Cents, ["done_place"] = run.DonePlace, ["days_to_goal"] = run.DaysToGoal, ["aging"] = run.Aging, ["ended_early"] = run.EndedEarly, ["generation"] = run.Generation,
                 });
@@ -249,7 +252,8 @@ namespace Tycoon.Service
                     BestYear = Fix.FromRaw(Whole("best_year")), BestBank = Fix.FromRaw(Whole("best_bank")), IsDone = (bool)CommandLog.Need(item, "done"), DoneOn = GameDate.FromDayNumber(Whole("done_on")), DoneWorth = Money.FromCents(Whole("done_worth")),
                     DonePlace = Whole("done_place"), DaysToGoal = Whole("days_to_goal"),
 
-                    // Files from before there were families do not have these.
+                    // Files from before there were families or world events do not have these.
+                    WorldEvents = (bool?)item["world_events"] ?? true,
                     Aging = (bool?)item["aging"] ?? false, EndedEarly = (bool?)item["ended_early"] ?? false, Generation = (int?)item["generation"] ?? 1,
                 });
             }

@@ -33,6 +33,9 @@ namespace Tycoon.Sim.World
 
         /// <summary>Something happened to one of the richest people in the world. The message says it all.</summary>
         RichNews = 9,
+
+        /// <summary>Something happened to the whole country, a line of business or a city. The message says it all.</summary>
+        WorldNews = 10,
     }
 
     /// <summary>Something that happened, for screens and notifications. Never read back by the simulation.</summary>
@@ -83,7 +86,7 @@ namespace Tycoon.Sim.World
     public sealed partial class GameWorld
     {
         /// <summary>Raise this whenever a change to the engine changes results. Replays only match within a version.</summary>
-        public const int EngineVersion = 17;
+        public const int EngineVersion = 18;
 
         private const int TaxHour = 5;
         private static readonly Fix LargestShock = Fix.Ratio(20, 100);
@@ -110,7 +113,8 @@ namespace Tycoon.Sim.World
             if (start == null) throw new ArgumentException("This era has no background called " + Rules.Start + ".", nameof(rules));
 
             _clock = new GameClock(settings.Start);
-            _macro = new MacroEngine(settings.Macro, Rng.ForStream(seed, "macro"), settings.Start);
+            _macro = new MacroEngine(settings.Macro, Rng.ForStream(seed, "macro"), settings.Start) { MakesSlumps = settings.Events == null };
+            _eventRng = Rng.ForStream(seed, "events");
 
             CentralBank = _actors.Add("Central Bank", Role.CentralBank);
             MoneyIssuer = _ledger.Open(CentralBank, AccountKind.Issuer);
@@ -178,6 +182,7 @@ namespace Tycoon.Sim.World
             s.Group("rich", SyncRich);
             s.Group("goal", Goal.Sync);
             s.Group("family", SyncFamilies);
+            s.Group("events", SyncEvents);
         }
 
         public ulong Seed { get; }
@@ -229,6 +234,7 @@ namespace Tycoon.Sim.World
             FollowOwnerLoans();
             StepFamilies();
             StepReserve();
+            StepEvents();
             StepMarket();
             FinishBankruptcies();
             StepRich();
@@ -326,6 +332,7 @@ namespace Tycoon.Sim.World
                 HashOf("rich", h => SyncRich(new HashSync(h))),
                 HashOf("goal", h => Goal.Sync(new HashSync(h))),
                 HashOf("family", h => SyncFamilies(new HashSync(h))),
+                HashOf("events", h => SyncEvents(new HashSync(h))),
                 HashOf("commands", h =>
                 {
                     h.Write((long)_log.Count);

@@ -90,6 +90,7 @@ namespace Tycoon.Cli
                 if (trick >= Trick.PushGood) checks.Add(($"{trick} loses money", mean < 0));
                 else if (trick != Trick.Hold) checks.Add(($"{trick} earns less than 0.5 for each 1 of swings, and what chance can add", per < 0.5 + 2.5 * chance));
             }
+            checks.AddRange(EventBets.Run(pack, Math.Max(10, seeds)));
             foreach ((string name, bool passed) in checks) Console.WriteLine((passed ? "PASS  " : "FAIL  ") + name);
             return checks.All(c => c.Passed) ? 0 : 1;
         }

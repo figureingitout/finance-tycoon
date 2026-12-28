@@ -55,6 +55,9 @@ namespace Tycoon.Service
 
         /// <summary>What is going on around companies: stories under way first, then those that just ended.</summary>
         ValueTask<IReadOnlyList<StoryView>> GetStoriesAsync();
+
+        /// <summary>Recessions, booms and everything else that goes on in the world or went on lately.</summary>
+        ValueTask<EventsView> GetEventsAsync();
         ValueTask<PortfolioView> GetPortfolioAsync(int firm = 0);
 
         /// <summary>What an order would change if all of it traded at a price. Null without a brokerage account.</summary>

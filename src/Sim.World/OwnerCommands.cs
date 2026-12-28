@@ -353,6 +353,35 @@ namespace Tycoon.Sim.World
         }
     }
 
+    /// <summary>Starts a recession, a boom or any other event in the world.</summary>
+    public sealed class StartEvent : OwnerCommand
+    {
+        public StartEvent(string what, string place, bool atOnce)
+        {
+            Event = what;
+            Place = place;
+            AtOnce = atOnce;
+        }
+
+        /// <summary>Which kind of event.</summary>
+        public string Event { get; private set; }
+
+        /// <summary>The city, or the number of the line of business. Empty leaves it to the dice.</summary>
+        public string Place { get; private set; }
+
+        /// <summary>True if it happens now, without any warning signs.</summary>
+        public bool AtOnce { get; private set; }
+        public override string Kind => "start_event";
+        public override bool IsHeavy => true;
+
+        public override void Sync(StateSync s)
+        {
+            Event = s.Value("event", Event);
+            Place = s.Value("place", Place);
+            AtOnce = s.Value("at_once", AtOnce);
+        }
+    }
+
     /// <summary>Only the owner can do this, and nobody can become a second owner.</summary>
     public sealed class GrantRole : OwnerCommand
     {

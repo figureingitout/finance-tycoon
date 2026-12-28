@@ -42,6 +42,9 @@ namespace Tycoon.Sim.Property
         /// <summary>Growth beyond the country's since the map opened, as a power of e.</summary>
         public Fix Grown { get; internal set; }
 
+        /// <summary>What events did to prices here, as a power of e. It fades over the years.</summary>
+        public Fix Liked { get; internal set; }
+
         /// <summary>The price and rent of homes against the first day, one for each quarter, in ten-thousandths.</summary>
         public List<long> HomePrices { get; } = new List<long>();
         public List<long> HomeRents { get; } = new List<long>();
@@ -52,6 +55,7 @@ namespace Tycoon.Sim.Property
             item.Wave = s.Value("wave", item.Wave);
             item.Push = s.Value("push", item.Push);
             item.Grown = s.Value("grown", item.Grown);
+            item.Liked = s.Value("liked", item.Liked);
             s.Packed("home_prices", item.HomePrices);
             s.Packed("home_rents", item.HomeRents);
             return item;
@@ -82,6 +86,9 @@ namespace Tycoon.Sim.Property
         private static readonly Fix MostBuilding = Fix.Ratio(8, 100);
         private static readonly Fix GrowthShare = Fix.Ratio(55, 100);
         private static readonly Fix MostMood = Fix.Ratio(12, 100);
+
+        /// <summary>How much of an event's move goes away in a year.</summary>
+        private static readonly Fix LikedFade = Fix.Ratio(7, 100);
 
         private readonly MapSettings _map;
         private readonly MacroEngine _macro;
@@ -151,6 +158,18 @@ namespace Tycoon.Sim.Property
             return Fix.Max(space.Rent * Fix.FromInt(3), left / (WantedYield(use) + _map.PropertyTax + _map.Insurance));
         }
 
+        /// <summary>News changes at once what buyers pay in a city.</summary>
+        /// <param name="move">As a power of e.</param>
+        internal void MovePrices(int city, Fix move)
+        {
+            Fix times = FixMath.Exp(move);
+            _cities[city].Liked += move;
+            for (int i = _map.Cities[city].First * _map.Uses.Count; i < (_map.Cities[city].First + MapSettings.PerCity) * _map.Uses.Count; i++) _spaces[i].Price *= times;
+        }
+
+        /// <summary>Jobs begin to come to a city, or to leave it below zero.</summary>
+        public void MoveJobs(int city, Fix push) => _cities[city].Push += push;
+
         /// <summary>Runs on the first of every month.</summary>
         public void StepMonth(GameDate today)
         {
@@ -164,17 +183,18 @@ namespace Tycoon.Sim.Property
                 state.Wave = Fix.Clamp(state.Wave + state.Push, Fix.Ratio(-30, 100), Fix.Ratio(35, 100));
 
                 // Nothing grows faster than the country for ever.
+                state.Liked -= state.Liked * LikedFade * Twelfth;
                 state.Grown += (city.Growth - state.Grown * Fix.Ratio(2, 100)) * Twelfth;
-                Fix jobs = state.Wave + gap * Fix.Ratio(6, 10) * city.Swing, grown = country * (Fix.One + state.Grown);
+                Fix jobs = state.Wave + gap * Fix.Ratio(6, 10) * city.Swing, grown = country * (Fix.One + state.Grown), liked = FixMath.Exp(state.Liked);
                 for (int n = city.First; n < city.First + MapSettings.PerCity; n++)
                 {
-                    for (int u = 0; u < _map.Uses.Count; u++) Step(_map.Neighborhoods[n], u, jobs, grown, inflation);
+                    for (int u = 0; u < _map.Uses.Count; u++) Step(_map.Neighborhoods[n], u, jobs, grown, inflation, liked);
                 }
             }
             if (today.Month % 3 == 1) Remember();
         }
 
-        private void Step(Neighborhood place, int u, Fix jobs, Fix grown, Fix inflation)
+        private void Step(Neighborhood place, int u, Fix jobs, Fix grown, Fix inflation, Fix liked)
         {
             SpaceUse use = _map.Uses[u];
             Space space = Of(place.Index, u);
@@ -192,7 +212,7 @@ namespace Tycoon.Sim.Property
 
             // Price. Buyers expect some of last year's move to go on.
             Fix mood = Fix.Clamp(space.Trend * Fix.Ratio(6, 10), -MostMood, MostMood);
-            Fix before = space.Price, target = Worth(space, place, u) * (Fix.One + mood);
+            Fix before = space.Price, target = Worth(space, place, u) * (Fix.One + mood) * liked;
             space.Price = Fix.Max(Fix.Ratio(1, 10), space.Price + (target - space.Price) * PriceSpeed);
             space.Trend += (space.Price / before - Fix.One - inflation) - space.Trend * Twelfth;
 

@@ -1317,6 +1317,29 @@
       ]
     },
     {
+      "id": "world",
+      "title": "What is going on",
+      "text": "Big things that happen to the whole country, one line of business or one city: recessions, booms, new technology, bank panics, hacks, and moves in the property market.\nMost show warning signs for some weeks first. Some signs come to nothing. Open one to read its headlines, what people expect and what it can do.",
+      "terms": [
+        {
+          "id": "world_event"
+        },
+        {
+          "id": "unemployment"
+        }
+      ]
+    },
+    {
+      "id": "event",
+      "title": "One event",
+      "text": "Every headline so far, what everyone waits for, and how prices would move from today if it goes one way or the other.\nPrices already hold what traders expect, so the news alone is no free money. Reports with figures are right more often than talk.",
+      "terms": [
+        {
+          "id": "world_event"
+        }
+      ]
+    },
+    {
       "id": "launches",
       "title": "New on the market",
       "text": "Companies that sell their first shares. Open one that takes orders to see its figures and place yours. For the others you see the day when orders open.\nYou can also add companies of your own from a file. Save the example, change it in any spreadsheet app, and put it back into the game's folder in the Files app.",

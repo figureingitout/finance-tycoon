@@ -99,6 +99,9 @@ namespace Tycoon.Sim.Banks
         /// <summary>From 0 to 1: how much people worry about banks in general.</summary>
         public Fix Worry { get; private set; }
 
+        /// <summary>Something outside the banks makes people look twice at all of them.</summary>
+        public void Frighten(Fix worry) => Worry = Fix.Clamp(worry, Worry, Fix.One);
+
         /// <summary>Premiums that banks paid for deposit insurance, less what it paid out.</summary>
         public Money InsuranceFund { get; private set; }
 

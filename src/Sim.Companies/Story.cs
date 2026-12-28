@@ -9,7 +9,15 @@ namespace Tycoon.Sim.Companies
         public GameDate Date { get; internal set; }
         public string Text { get; internal set; } = "";
 
-        internal static StoryLine Sync(StateSync s, StoryLine line)
+        internal StoryLine() { }
+
+        public StoryLine(GameDate date, string text)
+        {
+            Date = date;
+            Text = text;
+        }
+
+        public static StoryLine Sync(StateSync s, StoryLine line)
         {
             line ??= new StoryLine();
             line.Date = s.Value("date", line.Date);

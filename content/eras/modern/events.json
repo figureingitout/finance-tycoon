@@ -1,0 +1,1171 @@
+{
+  "events_per_year": 1.5,
+  "talk_is_right": 0.53,
+  "crowd_trusts_talk": 0.6,
+  "report_is_right": 0.8,
+  "crowd_trusts_report": 0.75,
+  "kinds": [
+    {
+      "id": "recession",
+      "title": "Recession",
+      "said": "the slump in spending",
+      "group": "economy",
+      "weight": 0,
+      "effects": [
+        "Shares fall as soon as it starts, most of all those of shops and leisure.",
+        "People spend less for a year or more, so most businesses sell less.",
+        "Unemployment rises, and finding a job gets harder.",
+        "Lenders want more interest, and the Central Bank usually cuts its rate.",
+        "Government bonds and gold rise as soon as it starts, because investors look for safety.",
+        "Homes and buildings slowly get cheaper."
+      ],
+      "targets": [
+        {
+          "of": "market",
+          "hit": -0.14,
+          "swing": 0.14
+        },
+        {
+          "of": "consumer_discretionary",
+          "hit": -0.04,
+          "swing": 0.05
+        }
+      ],
+      "recession": true,
+      "spending": -0.05,
+      "worry": 0.12,
+      "begins": [
+        "Businesses order less than they planned. Some fear a slump",
+        "Families put off large purchases. Some fear a slump",
+        "Warehouses fill up with unsold goods. Some fear a slump"
+      ],
+      "signs": {
+        "chance": 0.6,
+        "beats": [
+          1,
+          3
+        ],
+        "days": [
+          14,
+          32
+        ],
+        "next": "Whether spending really drops or holds up",
+        "yes_talk": [
+          "Several bosses say customers have become careful",
+          "A well-known investor sells most shares and warns of hard times",
+          "Talk of a recession grows louder at a large business meeting"
+        ],
+        "yes_report": [
+          "New orders at factories fall for the third month in a row",
+          "Banks make it harder to get a loan, their survey shows",
+          "Freight firms carry fewer loads than a year ago, their figures show"
+        ],
+        "no_talk": [
+          "A survey of shop owners finds most of them in a good mood",
+          "A famous forecaster says worries about a slump are overdone",
+          "Travel agents say people still book expensive trips"
+        ],
+        "no_report": [
+          "Shops report solid sales in spite of all the worries",
+          "Factories receive more orders than expected",
+          "New job openings rise again, figures show"
+        ],
+        "yes": [
+          "Spending drops across the country. A slump has begun",
+          "Customers stay away and orders dry up. A slump has begun"
+        ],
+        "no": [
+          "Spending holds up after all. Worries about a slump fade",
+          "The feared slump does not come. Shops and factories stay busy"
+        ]
+      },
+      "course": {
+        "chance": 0.5,
+        "beats": [
+          4,
+          7
+        ],
+        "days": [
+          35,
+          65
+        ],
+        "next": "Whether spending picks up soon or stays weak for long",
+        "yes_talk": [
+          "A well-known investor says the worst of the slump is over",
+          "Restaurant owners say guests are coming back",
+          "Bosses at a trade fair sound more hopeful than last month",
+          "Truck stops along the highways fill up again, drivers say"
+        ],
+        "yes_report": [
+          "Orders for machines rise for the first time in months",
+          "Shops report better sales than a month ago",
+          "Banks lend more to businesses again, their reports show",
+          "Fewer people ask for unemployment pay than a month ago"
+        ],
+        "no_talk": [
+          "A famous forecaster expects the slump to last for years",
+          "Factory owners say their phones have stopped ringing",
+          "A rumor says several large firms plan more job cuts",
+          "Shopkeepers say people look at everything and buy nothing"
+        ],
+        "no_report": [
+          "Orders for new machines fall again",
+          "More businesses pay their bills late, a survey of 5,000 firms finds",
+          "Shops report their weakest month in years",
+          "Freight firms park trucks they no longer need, their reports show"
+        ],
+        "yes": [
+          "Spending picks up again. The slump turns out shorter than feared",
+          "Businesses hire again as customers return. The worst is over"
+        ],
+        "no": [
+          "Spending stays weak. Businesses settle in for lean years",
+          "The slump leaves its mark. Many firms give up their plans to grow"
+        ]
+      }
+    },
+    {
+      "id": "bank_panic",
+      "title": "Bank panic",
+      "said": "the bank panic",
+      "group": "economy",
+      "weight": 0.8,
+      "effects": [
+        "Shares of banks and insurers fall hard, and all others a little.",
+        "People take their money out of banks that look weak.",
+        "Banks with plenty of cash and capital come through it.",
+        "Savings up to the insured limit are safe in every bank."
+      ],
+      "targets": [
+        {
+          "of": "financials",
+          "hit": -0.2,
+          "swing": 0.2
+        },
+        {
+          "of": "market",
+          "hit": -0.05,
+          "swing": 0.06
+        }
+      ],
+      "worry": 0.55,
+      "spending": -0.008,
+      "begins": [
+        "Some banks lost money on bonds. Savers begin to ask questions",
+        "A small bank abroad fails. Savers here begin to ask questions",
+        "Savers move money out of a few weaker banks"
+      ],
+      "signs": {
+        "chance": 0.5,
+        "beats": [
+          1,
+          2
+        ],
+        "days": [
+          10,
+          24
+        ],
+        "next": "Whether savers lose their nerve or calm down",
+        "yes_talk": [
+          "A rumor says one bank had to beg others for cash",
+          "Unnamed bankers admit they sleep badly these days"
+        ],
+        "yes_report": [
+          "Banks lend each other less, daily figures show",
+          "Bank reports show large losses on old bonds"
+        ],
+        "no_talk": [
+          "Bank bosses say all of this is a storm in a teacup",
+          "People in line at a branch say they are only a little worried"
+        ],
+        "no_report": [
+          "Inspectors find enough cash at the ten largest banks",
+          "Savings at banks did not change last week, figures show"
+        ],
+        "yes": [
+          "Savers rush to take their money out. Banks are in a panic",
+          "Long lines form in front of banks across the country"
+        ],
+        "no": [
+          "Savers calm down. The worries about banks fade",
+          "Banks show they have enough cash, and the worries fade"
+        ]
+      },
+      "course": {
+        "chance": 0.55,
+        "beats": [
+          3,
+          5
+        ],
+        "days": [
+          20,
+          40
+        ],
+        "next": "Whether people trust banks again",
+        "yes_talk": [
+          "Lines in front of bank branches are getting shorter, people say",
+          "A well-known investor says banks are cheap and safe enough"
+        ],
+        "yes_report": [
+          "Savings flow back into banks, weekly figures show",
+          "Banks borrow less from the Central Bank than a week ago"
+        ],
+        "no_talk": [
+          "A rumor says another large bank needs cash",
+          "People share pictures of long lines in front of a bank"
+        ],
+        "no_report": [
+          "Banks borrow more from the Central Bank than ever this year",
+          "Savers took out more money again last week, figures show"
+        ],
+        "yes": [
+          "The bank panic is over. Savers bring their money back",
+          "Calm returns to banks. No more lines, no more rumors"
+        ],
+        "no": [
+          "Trust in banks stays low. They must pay more to keep their savers",
+          "Banks shrink their business for years to come after the panic"
+        ]
+      }
+    },
+    {
+      "id": "fuel_shortage",
+      "title": "Fuel shortage",
+      "said": "the fuel shortage",
+      "group": "economy",
+      "weight": 1.0,
+      "effects": [
+        "Oil and gas get scarce, so fuel, freight and electricity cost more.",
+        "Companies that sell energy earn more, and those that burn a lot of it less.",
+        "Prices rise faster for a while, and the Central Bank may raise its rate."
+      ],
+      "targets": [
+        {
+          "of": "energy",
+          "hit": 0.14,
+          "swing": -0.16
+        },
+        {
+          "of": "market",
+          "hit": -0.04,
+          "swing": 0.05
+        },
+        {
+          "of": "consumer_discretionary",
+          "hit": -0.03,
+          "swing": 0.03
+        }
+      ],
+      "costs": 0.008,
+      "goods": [
+        "crude_oil",
+        "natural_gas"
+      ],
+      "goods_regions": 2,
+      "goods_part": 0.4,
+      "goods_days": 90,
+      "begins": [
+        "Heavy storms damage oil and gas fields",
+        "A large pipeline leaks and must close for checks",
+        "Old pipelines break in several places after hard frost"
+      ],
+      "signs": {
+        "chance": 0.55,
+        "beats": [
+          1,
+          2
+        ],
+        "days": [
+          7,
+          18
+        ],
+        "next": "Whether the damage stops the flow of oil and gas",
+        "yes_talk": [
+          "Truck drivers say some fuel stations are running low",
+          "Oil traders say they cannot find enough for next month"
+        ],
+        "yes_report": [
+          "Two large fields close until repairs are done, their owners report",
+          "Stores of oil shrink faster than usual, figures show"
+        ],
+        "no_talk": [
+          "A field manager says the damage looks worse than it is",
+          "Fuel stations say their tanks are full"
+        ],
+        "no_report": [
+          "Inspectors find most pipelines unharmed",
+          "Oil from other regions fills the gap, freight figures show"
+        ],
+        "yes": [
+          "Oil and gas run short after damage to fields and pipelines",
+          "Large parts of the oil and gas fields stand still. Fuel runs short"
+        ],
+        "no": [
+          "The damage is smaller than feared. Fuel stays plentiful",
+          "Pipelines are repaired in time. No fuel shortage"
+        ]
+      },
+      "course": {
+        "chance": 0.5,
+        "beats": [
+          3,
+          5
+        ],
+        "days": [
+          18,
+          36
+        ],
+        "next": "How soon enough oil and gas flows again",
+        "yes_talk": [
+          "Repair crews say they are ahead of plan",
+          "A trader says ships full of oil are waiting offshore"
+        ],
+        "yes_report": [
+          "The first damaged pipeline is running again, its owner reports",
+          "Stores of oil grow for the first time in weeks, figures show"
+        ],
+        "no_talk": [
+          "Workers at the damaged fields say repairs will take ages",
+          "A rumor says some of the damage was kept quiet"
+        ],
+        "no_report": [
+          "Stores of oil fall to their lowest level in ten years",
+          "Inspectors find more cracks in the damaged pipelines"
+        ],
+        "yes": [
+          "Oil and gas flow again. The fuel shortage is over",
+          "The last damaged field is back at work, earlier than most thought"
+        ],
+        "no": [
+          "Some of the damaged fields will never open again",
+          "Fuel stays scarce. The repairs cost more than the fields are worth"
+        ]
+      }
+    },
+    {
+      "id": "industry_boom",
+      "title": "Industry boom",
+      "said": "the boom for {0} companies",
+      "group": "industry",
+      "weight": 1.5,
+      "effects": [
+        "Shares in this line of business rise, and private businesses in it get more customers.",
+        "Companies in it hire people.",
+        "If the boom turns out to be hot air, the shares fall back."
+      ],
+      "targets": [
+        {
+          "of": "picked",
+          "hit": 0.14,
+          "swing": 0.24
+        }
+      ],
+      "lasts": true,
+      "sectors": [
+        "technology",
+        "communication",
+        "consumer_discretionary",
+        "industrials",
+        "financials",
+        "health_care",
+        "materials",
+        "energy"
+      ],
+      "customers": 0.12,
+      "hired": 0.002,
+      "begins": [
+        "Customers suddenly want more from {0} companies",
+        "{0} companies are hiring faster than anybody else",
+        "Money pours into new {0} projects"
+      ],
+      "signs": {
+        "chance": 0.5,
+        "beats": [
+          1,
+          3
+        ],
+        "days": [
+          12,
+          28
+        ],
+        "next": "Whether a boom comes of it",
+        "yes_talk": [
+          "Everybody at a trade fair talks about {0} companies",
+          "A well-known investor calls {0} shares the chance of the decade"
+        ],
+        "yes_report": [
+          "Orders for {0} companies grow twice as fast as usual, figures show",
+          "{0} companies book more work than they can handle"
+        ],
+        "no_talk": [
+          "Doubters say {0} companies are only having one good season",
+          "A former boss says the talk about {0} companies is overdone"
+        ],
+        "no_report": [
+          "Orders for {0} companies are no better than last year, figures show",
+          "Customers of {0} companies plan to spend as much as always"
+        ],
+        "yes": [
+          "Demand takes off. {0} companies are in a boom",
+          "{0} companies cannot keep up with orders. A boom has begun"
+        ],
+        "no": [
+          "No boom for {0} companies. Demand is back to normal",
+          "The rush to {0} companies was a short one"
+        ]
+      },
+      "course": {
+        "chance": 0.5,
+        "beats": [
+          4,
+          7
+        ],
+        "days": [
+          30,
+          60
+        ],
+        "next": "Whether the boom lasts or was hot air",
+        "yes_talk": [
+          "A star investor buys even more {0} shares",
+          "Young people say they all want to work for {0} companies",
+          "A best-selling book promises riches with {0} shares",
+          "Rivals abroad look at {0} companies with envy, a visitor says"
+        ],
+        "yes_report": [
+          "{0} companies report record orders for next year",
+          "{0} companies sign contracts that run for years, papers show",
+          "Profits at {0} companies grow even faster than their sales",
+          "{0} companies pay for new sites out of their own cash"
+        ],
+        "no_talk": [
+          "An old hand warns that {0} shares cost far too much",
+          "A taxi driver gives tips on {0} shares",
+          "Somebody rents out seats at a class on {0} shares",
+          "A former boss sells all {0} shares and moves to the sea"
+        ],
+        "no_report": [
+          "Some {0} companies count orders that do not exist, auditors find",
+          "New orders for {0} companies grow more slowly, figures show",
+          "{0} companies give large discounts to keep orders up, papers show",
+          "New {0} projects run out of money, a report finds"
+        ],
+        "yes": [
+          "The boom was real. {0} companies are larger for good",
+          "{0} companies keep their new customers. The boom has paid off"
+        ],
+        "no": [
+          "The boom for {0} companies was mostly hot air",
+          "Orders dry up. The boom for {0} companies is over"
+        ]
+      }
+    },
+    {
+      "id": "industry_bust",
+      "title": "Industry in trouble",
+      "said": "the trouble at {0} companies",
+      "group": "industry",
+      "weight": 1.5,
+      "effects": [
+        "Shares in this line of business fall, and private businesses in it lose customers.",
+        "Companies in it let people go.",
+        "If customers come back, the shares recover."
+      ],
+      "targets": [
+        {
+          "of": "picked",
+          "hit": -0.15,
+          "swing": 0.22
+        }
+      ],
+      "sectors": [
+        "technology",
+        "communication",
+        "consumer_discretionary",
+        "industrials",
+        "financials",
+        "health_care",
+        "materials",
+        "energy"
+      ],
+      "customers": -0.14,
+      "hired": -0.002,
+      "begins": [
+        "Customers of {0} companies put off their orders",
+        "{0} companies made more than anybody wants to buy",
+        "People lose interest in what {0} companies sell"
+      ],
+      "signs": {
+        "chance": 0.55,
+        "beats": [
+          1,
+          3
+        ],
+        "days": [
+          12,
+          28
+        ],
+        "next": "Whether customers really stay away",
+        "yes_talk": [
+          "Sellers at {0} companies say deals fall through every day",
+          "A rumor says a large customer is leaving {0} companies"
+        ],
+        "yes_report": [
+          "Unsold stock piles up at {0} companies, their figures show",
+          "{0} companies cut their forecasts for the year"
+        ],
+        "no_talk": [
+          "Bosses of {0} companies say it is only a slow month",
+          "A regular customer says nothing beats {0} companies"
+        ],
+        "no_report": [
+          "Orders for {0} companies are close to last year's, figures show",
+          "Large customers renew their contracts with {0} companies"
+        ],
+        "yes": [
+          "Customers stay away. {0} companies are in trouble",
+          "Orders collapse at {0} companies across the country"
+        ],
+        "no": [
+          "Customers come back to {0} companies before it gets serious",
+          "The slow months at {0} companies are over. No crisis after all"
+        ]
+      },
+      "course": {
+        "chance": 0.5,
+        "beats": [
+          4,
+          7
+        ],
+        "days": [
+          30,
+          60
+        ],
+        "next": "Whether customers come back",
+        "yes_talk": [
+          "A bargain hunter buys {0} shares by the truckload",
+          "Bosses of {0} companies say the phones ring again",
+          "Old hands say the worst is behind {0} companies",
+          "A rumor says a rich family wants to put money into {0} companies"
+        ],
+        "yes_report": [
+          "Orders for {0} companies rise for two months in a row",
+          "{0} companies stop cutting jobs, their reports show",
+          "Stock left over at {0} companies shrinks, figures show",
+          "{0} companies earn more than they promised"
+        ],
+        "no_talk": [
+          "A rumor says more {0} companies will close sites",
+          "Experts on a talk show give up on {0} companies",
+          "Staff at {0} companies look for other work, people say",
+          "A well-known investor calls {0} shares a lost cause"
+        ],
+        "no_report": [
+          "Orders for {0} companies fall to a new low, figures show",
+          "{0} companies cut their plans for the year again",
+          "Several {0} companies pay their suppliers late, figures show",
+          "Every third site of {0} companies stands still, a survey finds"
+        ],
+        "yes": [
+          "Customers return to {0} companies. The hard times are over",
+          "{0} companies come out of the crisis leaner and busier"
+        ],
+        "no": [
+          "Many customers of {0} companies are gone for good",
+          "{0} companies will stay smaller. The lost orders do not come back"
+        ]
+      }
+    },
+    {
+      "id": "writing_machines",
+      "title": "Programs that make films",
+      "said": "programs that make films",
+      "group": "technology",
+      "weight": 0.7,
+      "effects": [
+        "Technology shares rise, because everybody wants the programs.",
+        "Media companies fall, because films and shows get cheap to make.",
+        "If people get tired of it, both moves turn around."
+      ],
+      "targets": [
+        {
+          "of": "technology",
+          "hit": 0.12,
+          "swing": 0.16
+        },
+        {
+          "of": "communication",
+          "hit": -0.13,
+          "swing": -0.18
+        }
+      ],
+      "lasts": true,
+      "begins": [
+        "A small lab shows a film that a program made in one night",
+        "Students let a program write, draw and cut a whole series"
+      ],
+      "signs": {
+        "chance": 0.5,
+        "beats": [
+          1,
+          3
+        ],
+        "days": [
+          14,
+          30
+        ],
+        "next": "Whether the programs are good enough for paying viewers",
+        "yes_talk": [
+          "Film fans say they could not tell the difference",
+          "A famous director says human film crews are finished"
+        ],
+        "yes_report": [
+          "A test with 10,000 viewers finds the new films as good as others",
+          "Two streaming services order shows made by programs"
+        ],
+        "no_talk": [
+          "Critics call the new films empty and dull",
+          "Actors say no program will ever replace them"
+        ],
+        "no_report": [
+          "Viewers switch off after ten minutes, a large test finds",
+          "The programs cost more to run than a film crew, papers show"
+        ],
+        "yes": [
+          "Programs now make films that millions pay to watch",
+          "A film made by a program breaks all records"
+        ],
+        "no": [
+          "Viewers do not want films made by programs",
+          "The programs that make films disappoint, and their makers give up"
+        ]
+      },
+      "course": {
+        "chance": 0.5,
+        "beats": [
+          3,
+          5
+        ],
+        "days": [
+          30,
+          60
+        ],
+        "next": "Whether viewers stay with the new films",
+        "yes_talk": [
+          "Fans line up for the next film made by a program",
+          "A well-known investor says old studios have no future"
+        ],
+        "yes_report": [
+          "Films made by programs earn more than all others this month",
+          "Studios sell their stages because nobody needs them"
+        ],
+        "no_talk": [
+          "People on the street say all the new films look the same",
+          "A star says audiences want real people again"
+        ],
+        "no_report": [
+          "Fewer viewers finish films made by programs, figures show",
+          "Several services take the new films off their front page"
+        ],
+        "yes": [
+          "The new films are here to stay. Studios will never be the same",
+          "Most new shows are now made by programs"
+        ],
+        "no": [
+          "Viewers go back to films made by people",
+          "The wave of films made by programs ebbs away"
+        ]
+      }
+    },
+    {
+      "id": "cheap_batteries",
+      "title": "Cheap batteries",
+      "said": "the cheap batteries",
+      "group": "technology",
+      "weight": 0.7,
+      "effects": [
+        "Shares of machine makers and of raw materials rise, because factories need new gear.",
+        "Oil and gas companies fall, because less will be burned.",
+        "If the batteries do not last, both moves turn around."
+      ],
+      "targets": [
+        {
+          "of": "materials",
+          "hit": 0.08,
+          "swing": 0.12
+        },
+        {
+          "of": "industrials",
+          "hit": 0.06,
+          "swing": 0.1
+        },
+        {
+          "of": "energy",
+          "hit": -0.15,
+          "swing": -0.18
+        }
+      ],
+      "lasts": true,
+      "begins": [
+        "A lab builds a battery from sand and salt that costs very little",
+        "A young firm shows a battery at a tenth of the usual price"
+      ],
+      "signs": {
+        "chance": 0.5,
+        "beats": [
+          1,
+          3
+        ],
+        "days": [
+          14,
+          30
+        ],
+        "next": "Whether the battery also works outside the lab",
+        "yes_talk": [
+          "An engineer who saw it calls the battery a miracle",
+          "A rumor says car makers fight over the first batteries"
+        ],
+        "yes_report": [
+          "The battery still works after 5,000 charges, a test lab finds",
+          "The first factory for the new batteries gets its machines"
+        ],
+        "no_talk": [
+          "A rival says the battery only works on paper",
+          "An engineer doubts that it survives a cold winter"
+        ],
+        "no_report": [
+          "The battery loses half its power in a month, a test lab finds",
+          "The new batteries cost more than promised, papers show"
+        ],
+        "yes": [
+          "The cheap batteries work. Factories start making millions of them",
+          "Cheap batteries go on sale, and stores run out within hours"
+        ],
+        "no": [
+          "The cheap battery fails its last test",
+          "The cheap battery stays a lab toy"
+        ]
+      },
+      "course": {
+        "chance": 0.5,
+        "beats": [
+          3,
+          5
+        ],
+        "days": [
+          30,
+          60
+        ],
+        "next": "Whether the batteries last",
+        "yes_talk": [
+          "Truck owners say the new batteries save them a fortune",
+          "A well-known investor sells all oil shares"
+        ],
+        "yes_report": [
+          "Cities order the batteries for whole neighborhoods",
+          "The batteries hold up after a year in use, a report finds"
+        ],
+        "no_talk": [
+          "Drivers complain that the batteries swell in the heat",
+          "A rumor says the factories throw every second battery away"
+        ],
+        "no_report": [
+          "Tests find that many of the batteries fail after a year",
+          "Factories cut their output of the new batteries"
+        ],
+        "yes": [
+          "The cheap batteries last. Much less oil will be burned from now on",
+          "Batteries replace fuel in trucks and power plants"
+        ],
+        "no": [
+          "The cheap batteries wear out too fast. Buyers return to fuel",
+          "Makers call back millions of cheap batteries"
+        ]
+      }
+    },
+    {
+      "id": "home_doctor",
+      "title": "Health checks at home",
+      "said": "health checks at home",
+      "group": "technology",
+      "weight": 0.7,
+      "effects": [
+        "Technology shares rise, because they make the devices.",
+        "Health care companies fall, because fewer people need their tests and visits.",
+        "If the devices make mistakes, both moves turn around."
+      ],
+      "targets": [
+        {
+          "of": "technology",
+          "hit": 0.1,
+          "swing": 0.14
+        },
+        {
+          "of": "health_care",
+          "hit": -0.12,
+          "swing": -0.16
+        }
+      ],
+      "lasts": true,
+      "begins": [
+        "A small box that finds illnesses at home goes on trial",
+        "A wristband claims to know when you get sick before you do"
+      ],
+      "signs": {
+        "chance": 0.5,
+        "beats": [
+          1,
+          3
+        ],
+        "days": [
+          14,
+          30
+        ],
+        "next": "Whether doctors find the devices good enough",
+        "yes_talk": [
+          "Testers say the device found what their doctor missed",
+          "A nurse says the device will empty waiting rooms"
+        ],
+        "yes_report": [
+          "The device is right 98 times in 100, a hospital study finds",
+          "Two large insurers will pay for the device"
+        ],
+        "no_talk": [
+          "A doctor calls the device a toy",
+          "Some testers say it gave them a needless scare"
+        ],
+        "no_report": [
+          "The device misses every fourth illness, a hospital study finds",
+          "Insurers refuse to pay for the device"
+        ],
+        "yes": [
+          "Doctors approve health checks at home. Millions order the device",
+          "The home health device goes on sale and sells out"
+        ],
+        "no": [
+          "Doctors reject the home health device",
+          "The home health device makes too many mistakes and is dropped"
+        ]
+      },
+      "course": {
+        "chance": 0.5,
+        "beats": [
+          3,
+          5
+        ],
+        "days": [
+          30,
+          60
+        ],
+        "next": "Whether people trust the devices",
+        "yes_talk": [
+          "Families say they cannot live without the device any more",
+          "A well-known investor says half of all clinics will close"
+        ],
+        "yes_report": [
+          "Clinics report a third fewer visits",
+          "The devices found thousands of illnesses early, a study shows"
+        ],
+        "no_talk": [
+          "People say the device sits in a drawer by now",
+          "A rumor says the makers hide complaints"
+        ],
+        "no_report": [
+          "Every third owner has stopped using the device, a survey finds",
+          "The devices raised many false alarms, a study shows"
+        ],
+        "yes": [
+          "Health checks at home are normal now. Clinics must adapt",
+          "The home devices take over most simple tests for good"
+        ],
+        "no": [
+          "People go back to their doctors. The devices are forgotten",
+          "After many false alarms the home devices lose their buyers"
+        ]
+      }
+    },
+    {
+      "id": "cyberattack",
+      "title": "Cyberattack",
+      "said": "the cyberattack",
+      "group": "crime",
+      "weight": 1.3,
+      "effects": [
+        "It comes without a warning.",
+        "Some companies lose data or money, and shares fall a little.",
+        "Private businesses sell less while card payments and orders fail.",
+        "At first nobody knows how long the damage lasts."
+      ],
+      "targets": [
+        {
+          "of": "market",
+          "hit": -0.03,
+          "swing": 0.05
+        },
+        {
+          "of": "financials",
+          "hit": -0.05,
+          "swing": 0.08
+        },
+        {
+          "of": "technology",
+          "hit": -0.03,
+          "swing": 0.06
+        }
+      ],
+      "customers": -0.07,
+      "worry": 0.05,
+      "victims": [
+        2,
+        4
+      ],
+      "victim_cost": 0.03,
+      "victim_text": "must pay {0} after hackers got into its systems",
+      "strikes": [
+        "Hackers break into many companies at once. Card payments fail",
+        "A cyberattack stops computers across the country",
+        "Hackers lock the systems of banks, shops and factories"
+      ],
+      "course": {
+        "chance": 0.6,
+        "beats": [
+          2,
+          4
+        ],
+        "days": [
+          6,
+          16
+        ],
+        "next": "Whether the hackers are stopped",
+        "yes_talk": [
+          "A security expert says the hackers made a mistake",
+          "People say card payments work again in most shops"
+        ],
+        "yes_report": [
+          "Experts find a way to lock the hackers out",
+          "Most stolen data was useless, investigators report"
+        ],
+        "no_talk": [
+          "A rumor says the hackers are still inside many systems",
+          "A stranger online claims to sell the stolen data"
+        ],
+        "no_report": [
+          "Investigators find the hackers in more systems",
+          "More companies report stolen data"
+        ],
+        "yes": [
+          "The hackers are caught, and most systems work again",
+          "The attack is over. The damage is smaller than feared"
+        ],
+        "no": [
+          "The hackers get away, and repairs will take a long time",
+          "Companies must rebuild their systems from scratch"
+        ]
+      }
+    },
+    {
+      "id": "property_boom",
+      "title": "Property boom",
+      "said": "the property boom in {0}",
+      "group": "property",
+      "weight": 1.3,
+      "effects": [
+        "Homes and buildings in this city get dearer as soon as the news is out.",
+        "Jobs in the city grow, so rents follow later.",
+        "If too many people bought only to sell again, prices fall back."
+      ],
+      "targets": [],
+      "lasts": true,
+      "in_city": true,
+      "city_hit": 0.12,
+      "city_swing": 0.18,
+      "city_jobs": 0.004,
+      "begins": [
+        "Several large employers look at sites in {0}",
+        "A travel magazine calls {0} the best place to live",
+        "More and more people say they want to move to {0}"
+      ],
+      "signs": {
+        "chance": 0.5,
+        "beats": [
+          1,
+          3
+        ],
+        "days": [
+          14,
+          30
+        ],
+        "next": "Whether buyers really rush to the city",
+        "yes_talk": [
+          "Agents in {0} say viewings are packed",
+          "A star is said to be looking for a house in {0}"
+        ],
+        "yes_report": [
+          "Sales of homes in {0} double within a month, records show",
+          "A large employer confirms its move to {0}"
+        ],
+        "no_talk": [
+          "People in {0} say nothing much has changed",
+          "An agent in {0} says buyers look but do not buy"
+        ],
+        "no_report": [
+          "No more homes than usual are sold in {0}, records show",
+          "A large employer drops its plan to move to {0}"
+        ],
+        "yes": [
+          "Buyers storm {0}. Property prices take off",
+          "A property boom begins in {0}"
+        ],
+        "no": [
+          "The rush to {0} does not come. Prices stay as they are",
+          "Interest in {0} fades again"
+        ]
+      },
+      "course": {
+        "chance": 0.5,
+        "beats": [
+          4,
+          7
+        ],
+        "days": [
+          35,
+          65
+        ],
+        "next": "Whether the higher prices in the city last",
+        "yes_talk": [
+          "Agents in {0} say every home has ten buyers",
+          "People in {0} say they would pay anything for a garden",
+          "A singer buys a whole street in {0}, people say",
+          "Restaurants in {0} are full every night, guests say"
+        ],
+        "yes_report": [
+          "More people moved to {0} than ever before, figures show",
+          "Large employers sign long leases in {0}",
+          "Schools in {0} open extra classes for new arrivals",
+          "Pay in {0} rises faster than anywhere else, figures show"
+        ],
+        "no_talk": [
+          "Hairdressers in {0} now own three flats each, people joke",
+          "An old builder says {0} has gone mad",
+          "Young families say they cannot afford {0} any more",
+          "A guest on a talk show calls {0} a bubble"
+        ],
+        "no_report": [
+          "Every third buyer in {0} never moves in, records show",
+          "New homes in {0} stand empty longer, figures show",
+          "Buyers in {0} borrow more than ever, bank figures show",
+          "More homes are being built in {0} than people need, a study finds"
+        ],
+        "yes": [
+          "{0} has grown into its new prices",
+          "The new arrivals stay. {0} is a dearer city for good"
+        ],
+        "no": [
+          "The property boom in {0} is over. Sellers cut their prices",
+          "Buyers disappear from {0}, and prices fall back"
+        ]
+      }
+    },
+    {
+      "id": "property_crash",
+      "title": "Property crash",
+      "said": "the property crash in {0}",
+      "group": "property",
+      "weight": 1.1,
+      "effects": [
+        "Homes and buildings in this city lose value as soon as the news is out.",
+        "Jobs leave the city, so rents fall later.",
+        "If people come back, prices recover."
+      ],
+      "targets": [],
+      "in_city": true,
+      "city_hit": -0.13,
+      "city_swing": 0.18,
+      "city_jobs": -0.004,
+      "begins": [
+        "More and more homes in {0} are for sale",
+        "A large employer in {0} gets into trouble",
+        "New buildings in {0} find no tenants"
+      ],
+      "signs": {
+        "chance": 0.5,
+        "beats": [
+          1,
+          3
+        ],
+        "days": [
+          14,
+          30
+        ],
+        "next": "Whether prices really crash",
+        "yes_talk": [
+          "Neighbors in {0} say everybody wants to sell",
+          "A rumor says a large employer is leaving {0}"
+        ],
+        "yes_report": [
+          "Homes in {0} take twice as long to sell, records show",
+          "A large employer in {0} confirms it will close"
+        ],
+        "no_talk": [
+          "Agents in {0} say this happens every few years",
+          "A long-time owner in {0} says there is no reason to sell"
+        ],
+        "no_report": [
+          "Sales of homes in {0} are as high as last year, records show",
+          "The largest employer in {0} promises to stay"
+        ],
+        "yes": [
+          "Everyone wants to sell. Property prices crash in {0}",
+          "Prices in {0} collapse as people and jobs leave"
+        ],
+        "no": [
+          "The worries about {0} were for nothing. Prices hold",
+          "Buyers return to {0} before prices crash"
+        ]
+      },
+      "course": {
+        "chance": 0.5,
+        "beats": [
+          4,
+          7
+        ],
+        "days": [
+          35,
+          65
+        ],
+        "next": "Whether people come back to the city",
+        "yes_talk": [
+          "Artists and students discover {0}, now that it is cheap",
+          "An agent in {0} says the phones ring again",
+          "A travel show raves about {0} and its low prices",
+          "Former neighbors talk about moving back to {0}"
+        ],
+        "yes_report": [
+          "A new employer signs a lease for a large office in {0}",
+          "Empty homes in {0} fill up again, figures show",
+          "More children start school in {0} than last year",
+          "Shops in {0} report better sales for the first time in a year"
+        ],
+        "no_talk": [
+          "People in {0} say half their street is for sale",
+          "An old shopkeeper in {0} says the best years are over",
+          "A rumor says the last large employer wants to leave {0}",
+          "Moving trucks in {0} are booked out for weeks, people say"
+        ],
+        "no_report": [
+          "Another employer closes its offices in {0}",
+          "More people leave {0} than arrive, figures show",
+          "Every tenth home in {0} stands empty, a count finds",
+          "Shops close along the main street of {0}, a report finds"
+        ],
+        "yes": [
+          "People return to {0}, and prices recover",
+          "{0} finds new employers. The crash is over"
+        ],
+        "no": [
+          "{0} will stay a cheaper city for years",
+          "Too many have left {0}. Its prices settle lower"
+        ]
+      }
+    }
+  ]
+}

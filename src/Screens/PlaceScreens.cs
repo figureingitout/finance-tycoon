@@ -12,13 +12,15 @@ namespace Tycoon.Screens
         private readonly ScreenKit _kit;
         private readonly FirmScreens _firms;
         private readonly BankScreens _banks;
+        private readonly EventScreens _events;
         private NewsGroup _group;
 
-        public PlaceScreens(ScreenKit kit, FirmScreens firms, BankScreens banks)
+        public PlaceScreens(ScreenKit kit, FirmScreens firms, BankScreens banks, EventScreens events)
         {
             _kit = kit;
             _firms = firms;
             _banks = banks;
+            _events = events;
         }
 
         public async Task AddCompaniesAsync(Page page)
@@ -64,6 +66,7 @@ namespace Tycoon.Screens
         public async Task AddNewsAsync(Page page)
         {
             page.Title = "News";
+            await _events.AddRowAsync(page, true);
             var groups = page.Add("group", new ChipsItem());
             foreach ((NewsGroup group, string label) in new[] { (NewsGroup.You, "For you"), (NewsGroup.Economy, "Economy and goods"), (NewsGroup.Companies, "Companies") })
             {
@@ -85,7 +88,7 @@ namespace Tycoon.Screens
         public static void AddItem(Page page, ScreenKit kit, string key, NewsItem item)
         {
             string place = Routes.For(item.Topic, item.Company);
-            if (item.Group == NewsGroup.Economy && item.Topic != NoticeTopic.Goods && item.Topic != NoticeTopic.Freight && item.Topic != NoticeTopic.Bank && item.Topic != NoticeTopic.Abroad && item.Topic != NoticeTopic.Rich) place = "economy";
+            if (item.Group == NewsGroup.Economy && item.Topic != NoticeTopic.Goods && item.Topic != NoticeTopic.Freight && item.Topic != NoticeTopic.Bank && item.Topic != NoticeTopic.Abroad && item.Topic != NoticeTopic.Rich && item.Topic != NoticeTopic.World) place = "economy";
             if (item.Group == NewsGroup.Companies && place.Length == 0) place = item.Launch > 0 ? "launch:" + item.Launch : item.Listed.Length > 0 ? "company:" + item.Listed : "launches";
             if (item.Company == NewsItem.WholeMarket) place = "chart:";
             page.Add(key, new RowItem

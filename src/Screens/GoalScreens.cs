@@ -306,7 +306,7 @@ namespace Tycoon.Screens
             string detail = _record != RecordKind.Result ? run.Group : run.Mode == GameMode.TimeBased ? run.DonePlace > 0 ? "Number " + Words.Number(run.DonePlace) + " in the world" : "" : run.Mode == GameMode.WealthTarget ? "With " + Words.Money(run.DoneWorth) : "";
             if (run.Mode == GameMode.Sandbox)
             {
-                detail = "Until " + run.Today.Words + (run.StartingCash >= Money.Zero ? ", began with " + Words.Money(run.StartingCash) : "") + (run.Difficulty == Difficulty.Normal ? "" : ", " + run.Difficulty.ToString().ToLowerInvariant()) + (run.Surprises ? "" : ", no surprises");
+                detail = "Until " + run.Today.Words + (run.StartingCash >= Money.Zero ? ", began with " + Words.Money(run.StartingCash) : "") + (run.Difficulty == Difficulty.Normal ? "" : ", " + run.Difficulty.ToString().ToLowerInvariant()) + (run.Surprises ? "" : ", no surprises") + (run.WorldEvents ? "" : ", no world events");
             }
             if (run.Generation > 1) detail += (detail.Length == 0 ? "Generation " : ", generation ") + run.Generation;
             if (run.EndedEarly) detail += (detail.Length == 0 ? "" : ", ") + "ended " + run.DoneOn.Words;

@@ -411,6 +411,7 @@ namespace Tycoon.Screens
             if (topic == NoticeTopic.OwnBusiness) return company.Length > 0 ? "firm:" + company : "companies";
             if (topic == NoticeTopic.Bank) return company.Length > 0 ? "bank:" + company : "banks";
             if (topic == NoticeTopic.Rich) return "richlist";
+            if (topic == NoticeTopic.World) return company.Length > 0 ? "event:" + company : "world";
             if (topic == NoticeTopic.Goal) return "goal";
             if (topic == NoticeTopic.Achievement) return "achievements";
             if (company.Length > 0) return "company:" + company;
@@ -435,6 +436,7 @@ namespace Tycoon.Screens
             if (topic == NoticeTopic.Goods) return "goods";
             if (topic == NoticeTopic.Freight || topic == NoticeTopic.Storage) return "freight";
             if (topic == NoticeTopic.Abroad || topic == NoticeTopic.Rich) return "economy";
+            if (topic == NoticeTopic.World) return "world";
             if (topic == NoticeTopic.Goal) return "goal";
             if (topic == NoticeTopic.Achievement) return "medal";
             if (topic == NoticeTopic.OwnBusiness || topic == NoticeTopic.Bank) return "companies";

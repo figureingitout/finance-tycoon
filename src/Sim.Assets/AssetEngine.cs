@@ -144,6 +144,12 @@ namespace Tycoon.Sim.Assets
 
         // ---- Interest rates --------------------------------------------------------------------------------
 
+        /// <summary>What events are expected to do beyond what the figures say.</summary>
+        public PublicPulls? Pulls { get; set; }
+
+        /// <summary>What weaker borrowers pay on top, where 1 is normal.</summary>
+        private Fix SpreadLevel => Fix.Max(Fix.Ratio(1, 4), _companies.SpreadLevel + (Pulls?.Spread ?? Fix.Zero));
+
         /// <summary>What the government pays to borrow for this many years.</summary>
         public Fix GovernmentYield(Fix years)
         {
@@ -153,7 +159,7 @@ namespace Tycoon.Sim.Assets
             else if (years <= ten) result = y2 + (y10 - y2) * ((years - two) / Fix.FromInt(8));
             else result = y10 + ThirtyYearExtra * (Fix.Min(years, thirty) - ten) / Fix.FromInt(20);
             Fix near = Fix.Min(Fix.One, years / two), far = Fix.Min(Fix.One, years / ten);
-            return Fix.Max(BondMath.LowestYield, result + _level * near + _slope * far);
+            return Fix.Max(BondMath.LowestYield, result + _level * near + _slope * far + (Pulls?.OnYield(years) ?? Fix.Zero));
         }
 
         /// <summary>The part of a yield that is only a mood of the market. It fades over about a year.</summary>
@@ -165,7 +171,7 @@ namespace Tycoon.Sim.Assets
         public Fix YieldOf(Bond bond)
         {
             Fix yield = GovernmentYield(YearsLeft(bond));
-            return bond.IsGovernment ? yield : yield + RatingMath.SpreadOf(_companies.At(bond.Issuer)!.Rating) * _companies.SpreadLevel;
+            return bond.IsGovernment ? yield : yield + RatingMath.SpreadOf(_companies.At(bond.Issuer)!.Rating) * SpreadLevel;
         }
 
         /// <summary>The part of the half year before the next payment that is still ahead.</summary>
@@ -207,7 +213,7 @@ namespace Tycoon.Sim.Assets
             switch (fund.Settings.Kind)
             {
                 case FundKind.GovernmentBonds: return GovernmentYield(fund.Settings.Reach);
-                case FundKind.CompanyBonds: return GovernmentYield(fund.Settings.Reach) + RatingMath.SpreadOf(CreditRating.BBB) * _companies.SpreadLevel;
+                case FundKind.CompanyBonds: return GovernmentYield(fund.Settings.Reach) + RatingMath.SpreadOf(CreditRating.BBB) * SpreadLevel;
                 default: return Fix.Zero;
             }
         }
@@ -352,10 +358,10 @@ namespace Tycoon.Sim.Assets
         }
 
         /// <summary>Gold follows prices over the years, falls when safe bonds pay well after inflation, and rises when people worry.</summary>
-        private Fix GoldLevel()
+        public Fix GoldLevel()
         {
             Fix real = _macro.Yield10Year - _macro.PublicInflation;
-            return _goldPrices * FixMath.Exp(Fix.Clamp(_gold - real * GoldPerRealYield + (_macro.CreditSpread - _macro.NormalCreditSpread) * GoldPerWorry, -Fix.FromInt(3), Fix.FromInt(3)));
+            return _goldPrices * FixMath.Exp(Fix.Clamp(_gold - real * GoldPerRealYield + (_macro.CreditSpread - _macro.NormalCreditSpread) * GoldPerWorry + (Pulls?.Gold ?? Fix.Zero), -Fix.FromInt(3), Fix.FromInt(3)));
         }
 
         /// <summary>How far the holdings have moved since the last close, before the fund's own multiple.</summary>
