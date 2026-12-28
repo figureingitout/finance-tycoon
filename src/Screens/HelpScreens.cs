@@ -33,6 +33,8 @@ namespace Tycoon.Screens
             page.Add("glossary", new RowItem { Icon = "book", Title = "What words mean", Detail = Words.Count(_kit.Guide.Terms.Count, "word") + " in plain language", Tap = _kit.Sheet("Open", "Open the glossary", "glossary") });
             page.Text("question-mark", "On any screen, the question mark at the top right explains what you are looking at.");
 
+            page.Add("lessons", new RowItem { Icon = "study", Title = "Lessons", Detail = "Learn by doing, a minute or two at a time", Value = LessonsDone(), Tap = _kit.Go("Open", "Open the lessons", "lessons") });
+
             page.Heading("First steps");
             page.Text("steps-about", "None of these is required, and none unlocks anything.");
             foreach (GuideStep step in _kit.Guide.Steps)
@@ -48,6 +50,24 @@ namespace Tycoon.Screens
                 page.Row("screen " + screen.Id, screen.Title, "", "", _kit.Sheet("Open", "Explain: " + screen.Title, "explain:" + screen.Id));
             page.Text("note", Words.Disclaimer);
             await Task.CompletedTask;
+        }
+
+        private string LessonsDone() => _kit.Guide.Lessons.FindAll(lesson => _kit.Settings.IsLessonDone(lesson.Id)).Count + " of " + _kit.Guide.Lessons.Count;
+
+        /// <summary>Every lesson, to take in any order and as often as the player likes.</summary>
+        public void AddLessons(Page page)
+        {
+            page.Title = "Lessons";
+            page.Subtitle = LessonsDone() + " finished";
+            page.Text("about", "Each one leads you through something in your own game. You decide every step yourself, and nothing is bought unless you confirm it. You can leave at any time.");
+            foreach (GuideLesson lesson in _kit.Guide.Lessons)
+            {
+                bool done = _kit.Settings.IsLessonDone(lesson.Id);
+                page.Add("lesson " + lesson.Id, new RowItem
+                {
+                    Title = lesson.Title, Detail = lesson.Text + "\n" + LessonGuide.Length(lesson), Chosen = done, Tap = _kit.Lessons.StartButton(lesson, done ? "Again" : "Start", ButtonStyle.Second),
+                });
+            }
         }
 
         public void AddGlossary(Page page)
@@ -130,6 +150,10 @@ namespace Tycoon.Screens
             page.Add("sample", new FiguresItem().Add("Up", "2.4%", null, Tone.Up).Add("Down", "1.8%", null, Tone.Down));
             page.Text("colors-about", "Blue and orange stay apart with every common kind of color blindness. An arrow always says the same thing as the color. Text size and bold text follow your iPhone's settings.");
 
+            page.Heading("Feel");
+            Toggle(page, "movement", "Smooth movement", "Pages fade in and sheets slide up. It stays off while your iPhone is set to reduce motion.", settings.Movement, on => settings.Movement = on);
+            Toggle(page, "taps", "Light knock when you tap", "The iPhone answers each button with a very small vibration.", settings.Taps, on => settings.Taps = on);
+
             page.Heading("Time");
             Toggle(page, "hold", "Wait while I read or decide", "Time stops while help, an order or a question is open.", settings.HoldTime, on => settings.HoldTime = on);
             Toggle(page, "stop", "Stop skipping when something needs me", "Skipping ahead ends early for things like a margin call or losing your job.", settings.StopWhenNeeded, on => settings.StopWhenNeeded = on);
@@ -142,9 +166,11 @@ namespace Tycoon.Screens
             });
 
             page.Heading("Help");
+            page.Add("lessons", new RowItem { Title = "Lessons", Detail = "Take one now, or again", Value = LessonsDone(), Tap = _kit.Go("Open", "Open the lessons", "lessons") });
+            Toggle(page, "offer-lessons", "Offer lessons", "Short ones, on the page where they help.", settings.Lessons, on => settings.Lessons = on);
             Toggle(page, "tips", "Tips", "Short hints, each shown once.", settings.Tips, on => settings.Tips = on);
             Toggle(page, "steps", "First steps", "Ideas for what to do next, on the Portfolio tab.", settings.FirstSteps, on => settings.FirstSteps = on);
-            page.Actions("reset", PageButton.Do("Bring back all tips and questions", "Bring back every tip, first step and question", () => { settings.ResetHelp(); return "Every tip, first step and question is back."; }));
+            page.Actions("reset", PageButton.Do("Bring back all tips, lessons and questions", "Bring back every tip, lesson, first step and question", () => { settings.ResetHelp(); return "Every tip, lesson, first step and question is back."; }));
 
             page.Heading("This run");
             RunView run = await game.GetRunAsync();

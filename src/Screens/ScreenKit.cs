@@ -98,11 +98,13 @@ namespace Tycoon.Screens
             Session = session;
             Settings = settings;
             Guide = guide;
+            Lessons = new LessonGuide(this);
         }
 
         public GameSession Session { get; }
         public DeviceSettings Settings { get; }
         public GuideBook Guide { get; }
+        public LessonGuide Lessons { get; }
         public Navigator Nav { get; } = new Navigator();
         public LocalGameService Game => Session.Game!;
         public EraLook Look => Session.Pack.Look;

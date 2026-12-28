@@ -71,11 +71,17 @@ namespace Tycoon.Screens.Layout
 
         private const float TallestSheet = 0.93f;
 
+        // The lesson the player is in, and the page it leads through.
+        private LessonBar? _lesson;
+        private Page? _taught;
+
         /// <param name="toast">A sentence about what just happened, or null. Tapping it does what it says there, which is to put it away.</param>
         public View Screen(AppFrame frame, PageButton? toast = null)
         {
             Edges safe = _options.Safe;
             bool onlyChart = _options.Sideways && frame.CanTurn;
+            _lesson = onlyChart ? null : frame.Lesson;
+            _taught = _lesson == null ? null : frame.Sheet ?? frame.Page;
             var under = new View { Key = "under", Grow = 1, Shrink = 1, MinHeight = 0, Padding = new Edges(safe.Top, safe.Right, frame.Tabs.Count == 0 || onlyChart ? safe.Bottom : 0, safe.Left) };
             if (frame.Clock != null && !onlyChart) under.Add(Clock(frame.Clock, frame.Money));
             AddPage(under, frame.Page, true, onlyChart ? frame : null, frame.Sheet == null ? toast : null);
@@ -84,6 +90,7 @@ namespace Tycoon.Screens.Layout
             if (frame.Tabs.Count > 0 && !onlyChart)
             {
                 View tabs = Tabs(frame.Tabs);
+                if (_lesson?.Points == "@tabs") Outline(tabs, 0);
                 tabs.Padding = new Edges(4, 2 + safe.Right, Math.Max(4, safe.Bottom - 6), 2 + safe.Left);
                 under.Shrink = 1;
                 screen.Add(tabs);
@@ -97,11 +104,11 @@ namespace Tycoon.Screens.Layout
             MoneyTag? money = frame.Money;
             Edges safe = _options.Safe;
             // A page without a way to close it has to be answered first.
-            var scrim = new View { Key = "scrim", Covers = true, Fill = Ink.Scrim, FillStrength = 0.72f };
+            var scrim = new View { Key = "scrim", Covers = true, Fill = Ink.Scrim, FillStrength = 0.72f, Enters = Entrance.Fades };
             if (page.Help != null) scrim = Tappable(scrim, page.Help);
             var sheet = new View
             {
-                Key = "sheet", Fill = Ink.Sheet, Corner = 20, TopCornersOnly = true, Shrink = 1, MinHeight = 0, MaxHeight = _options.Height * TallestSheet - safe.Top / 2,
+                Key = "sheet", Enters = Entrance.Slides, Fill = Ink.Sheet, Corner = 20, TopCornersOnly = true, Shrink = 1, MinHeight = 0, MaxHeight = _options.Height * TallestSheet - safe.Top / 2,
                 Padding = new Edges(8, safe.Right, Math.Max(8, safe.Bottom - 6), safe.Left),
             };
             // A sheet covers the top of the screen, so it says it too. On the sheet about that money it would say it twice.
@@ -130,6 +137,8 @@ namespace Tycoon.Screens.Layout
         /// <param name="toast">A sentence about what just happened. It never covers the way back or the buttons at the bottom.</param>
         private void AddPage(View place, Page page, bool fills, AppFrame? frame, PageButton? toast)
         {
+            if (page == _taught) place.Add(Lesson(_lesson!));
+
             // A way back should never scroll out of reach.
             bool fixedTitle = page.Back != null || !fills;
             bool chartFills = page.Items.Exists(item => (item is ChartItem chart && chart.Fills) || (item is MapItem map && map.Fills));
@@ -152,10 +161,45 @@ namespace Tycoon.Screens.Layout
             }
             else
             {
-                middle.Add(new View { Key = "scroll " + page.Subject, Scrolls = true, Returned = page.Returned, Grow = fills ? 1 : 0, Shrink = 1, MinHeight = 0 }.Add(body));
+                middle.Add(new View { Key = "scroll " + page.Subject, Scrolls = true, Returned = page.Returned, Enters = page.Returned ? Entrance.Fades : Entrance.Settles, Grow = fills ? 1 : 0, Shrink = 1, MinHeight = 0 }.Add(body));
             }
             if (fills && toast != null) middle.Add(new View { Key = "over", Covers = true, Along = Place.Start }.Add(Toast(toast)));
-            place.Add(Footer(page));
+            View? footer = Footer(page);
+            if (footer != null && page == _taught && _lesson!.Points == "@footer")
+            {
+                Outline(footer, Corner);
+                footer.Padding = Edges.Of(6, 6);
+                footer.Margin = Edges.Of(2, Side - 8);
+            }
+            place.Add(footer);
+        }
+
+        /// <summary>What the lesson says now. It stays above the page, where the keyboard never covers it.</summary>
+        private View Lesson(LessonBar lesson)
+        {
+            var bar = new View { Key = "lesson", Fill = Ink.Raised, Corner = 14, Shrink = 0, Padding = new Edges(2, 4, 12, 14), Margin = new Edges(4, Side - 6, 4, Side - 6) };
+            View title = Text(lesson.Title, Math.Min(Sized(12), 18), Ink.Accent, 600);
+            title.Shrink = title.Grow = 1;
+            bar.Add(new View { Row = true, Across = Place.Center }.Add(title,
+                Tappable(new View { Width = Touch, Height = Touch, Along = Place.Center, Across = Place.Center }.Add(Icon("close", 18, Ink.QuietText)), lesson.Close)));
+            var words = new View { Margin = new Edges(0, 10, 0, 0) }.Add(Text(lesson.Text, Math.Min(Sized(15), 24), Ink.Text));
+            bar.Add(Speak(words, Sentence(lesson.Title, lesson.Text), Role.Text));
+            title.Spoken = "";
+            if (lesson.Buttons.Count == 0) return bar;
+            var row = CardButtons(lesson.Buttons);
+            row.Margin = new Edges(8, 0, 0, 0);
+            return bar.Add(row);
+        }
+
+        /// <summary>Draws a line around what the lesson is about.</summary>
+        private static View Outline(View view, float corner)
+        {
+            view.Line = Ink.Accent;
+            view.LineAround = true;
+            view.LineTop = false;
+            view.LineWidth = 2;
+            if (corner > 0) view.Corner = corner;
+            return view;
         }
 
         // ---- The parts of the screen ------------------------------------------------------------------------
@@ -191,6 +235,8 @@ namespace Tycoon.Screens.Layout
                 Tappable(words, money.Tap).Spoken = spoken + ". " + money.Tap.Spoken;
             }
             else Speak(words, spoken, Role.Text);
+            if (_lesson?.Points == "@money") Outline(words, 10);
+            if (_lesson?.Points == "@clock") Outline(buttons, 10);
             return new View { Key = "clock", Row = true, Across = Place.Center, Padding = new Edges(2, Side - 4, 2, Side), Shrink = 0 }.Add(words, buttons);
         }
 
@@ -232,6 +278,16 @@ namespace Tycoon.Screens.Layout
                 float above = before == null ? 6 : SpaceBetween(before, item);
 
                 // Maps and what lies on them reach from edge to edge.
+                if (page == _taught && item.Key == _lesson!.Points)
+                {
+                    // The line goes around the block with a little room, and nothing moves sideways.
+                    view = Outline(new View { Padding = Edges.Of(6, 6), Reveal = _lesson.Step }, 12).Add(view);
+                    view.Key = "lesson " + item.Key;
+                    view.Margin = item is MapItem || item is PanelItem ? new Edges(above, 0, 0, 0) : new Edges(Math.Max(0, above - 4), Side - 8, 0, Side - 8);
+                    body.Add(view);
+                    before = item;
+                    continue;
+                }
                 view.Margin = item is PanelItem ? default : item is MapItem ? new Edges(above, 0, 0, 0) : new Edges(above, Side, 0, Side);
                 body.Add(view);
                 before = item;
@@ -258,7 +314,7 @@ namespace Tycoon.Screens.Layout
         private View? Title(Page page, ChipsItem? choices = null, AppFrame? frame = null)
         {
             if (page.Title.Length == 0 && page.Back == null && page.Help == null) return null;
-            var row = new View { Key = "title", Row = true, Across = Place.Center, Shrink = 0, Margin = new Edges(2, Side - 10, 4, page.Back == null ? Side : Side - 14), MinHeight = Touch };
+            var row = new View { Key = "title", Row = true, Across = Place.Center, Shrink = 0, Margin = new Edges(page.Subtitle.Length > 0 ? 6 : 2, Side - 10, page.Subtitle.Length > 0 ? 8 : 4, page.Back == null ? Side : Side - 14), MinHeight = Touch };
             if (page.Back != null) row.Add(Tappable(new View { Width = Touch, Height = Touch, Along = Place.Center, Across = Place.Center }.Add(Icon("back", 24, Ink.Text, 2)), page.Back));
             var words = new View { Grow = 1, Shrink = 1 }.Add(
                 Text(page.Title, Sized(page.Back == null ? 24 : 19), Ink.Text, 600), page.Subtitle.Length == 0 || choices != null ? null : Text(page.Subtitle, Sized(13), Ink.QuietText));
@@ -284,8 +340,11 @@ namespace Tycoon.Screens.Layout
                     .Add(Icon("layers", 18, Ink.QuietText), label), page.Option));
             }
             if (page.Help != null)
-                row.Add(Tappable(new View { Width = Touch, Height = Touch, Along = Place.Center, Across = Place.Center }
-                    .Add(Icon(page.Help.Label == "Close" ? "close" : "help", 22, Ink.QuietText)), page.Help));
+            {
+                View help = Tappable(new View { Width = Touch, Height = Touch, Along = Place.Center, Across = Place.Center }
+                    .Add(Icon(page.Help.Label == "Close" ? "close" : "help", 22, Ink.QuietText)), page.Help);
+                row.Add(page == _taught && _lesson!.Points == "@help" ? Outline(help, Touch / 2) : help);
+            }
             return row;
         }
 
@@ -619,15 +678,22 @@ namespace Tycoon.Screens.Layout
             var words = new View { Grow = 1, Shrink = 1 };
             if (item.Title.Length > 0) words.Add(Text(item.Title, Sized(16), Ink.Text, 600));
             if (item.Detail.Length > 0) words.Add(item.Title.Length > 0 ? Space(4) : null, Text(item.Detail, Sized(14), Ink.QuietText));
-            Speak(words, Sentence(item.Kind == CardKind.Tip ? "Tip" : item.Kind == CardKind.Alert ? "Needs you" : "", item.Title, item.Detail), Role.Text);
-            string icon = item.Kind == CardKind.Alert ? "alert" : item.Kind == CardKind.Tip ? "info" : "";
+            Speak(words, Sentence(item.Kind == CardKind.Tip ? "Tip" : item.Kind == CardKind.Alert ? "Needs you" : item.Kind == CardKind.Lesson ? "Lesson" : "", item.Title, item.Detail), Role.Text);
+            string icon = item.Kind == CardKind.Alert ? "alert" : item.Kind == CardKind.Tip ? "info" : item.Kind == CardKind.Lesson ? "study" : "";
             card.Add(icon.Length == 0 ? words : new View { Row = true, Across = Place.Start }.Add(
                 new View { Margin = new Edges(1, 12, 0, 0) }.Add(Icon(icon, 20, item.Kind == CardKind.Alert ? Ink.Warning : Ink.Accent, 1.9f)), words));
             if (item.Meter >= 0) card.Add(Space(10), Meter(item.Meter));
             if (item.Actions.Count == 0) return card;
 
-            var row = new View { Row = true, Wraps = true, Margin = new Edges(10, 0, 0, 0) };
-            foreach (PageButton button in item.Actions)
+            View row = CardButtons(item.Actions);
+            row.Margin = new Edges(10, 0, 0, 0);
+            return card.Add(row);
+        }
+
+        private View CardButtons(List<PageButton> buttons)
+        {
+            var row = new View { Row = true, Wraps = true };
+            foreach (PageButton button in buttons)
             {
                 bool quiet = button.Style == ButtonStyle.Quiet;
                 View text = Text(button.Label, Sized(15), quiet ? Ink.Accent : button.Style == ButtonStyle.Main ? Ink.MainButtonText : Ink.Text, 600);
@@ -637,7 +703,7 @@ namespace Tycoon.Screens.Layout
                     Fill = quiet ? (Ink?)null : button.Style == ButtonStyle.Main ? Ink.MainButton : Ink.Track,
                 }.Add(text), button));
             }
-            return card.Add(row);
+            return row;
         }
 
         private static readonly Ink[] SplitInks = { Ink.LineA, Ink.Text, Ink.LineB, Ink.QuietText, Ink.Warning, Ink.Volume };

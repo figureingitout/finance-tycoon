@@ -1,5 +1,11 @@
 {
   "versions": [
+    {"number": "0.19.0", "date": "2026-12-28", "changes": [
+      "Twelve short lessons that you play in your own game, from finding your way around to how a bank works.",
+      "Each one is offered on the page where it helps. You can skip steps, leave at any time, or turn the offers off in Settings.",
+      "Every lesson is on the Lessons page, under Help, to take again whenever you like.",
+      "Pages fade in, sheets slide up, and the iPhone answers a tap with a light knock. Both can be turned off in Settings."
+    ]},
     {"number": "0.18.0", "date": "2026-12-28", "changes": [
       "World events: recessions, bank panics, fuel shortages, booms and trouble in one line of business, new technology, cyberattacks, and property booms and crashes in one city.",
       "Most show warning signs first, and not every sign comes true. The news moves shares, jobs, homes and banks together.",

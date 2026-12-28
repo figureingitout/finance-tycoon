@@ -240,6 +240,7 @@ namespace Tycoon.App
         {
             if (_busy) return;
             _busy = true;
+            if (_settings.Taps) PhoneFeel.Knock();
             try
             {
                 Say(await button.Run());
@@ -289,6 +290,9 @@ namespace Tycoon.App
                 _panel.scale = Scale;
                 _root.style.paddingBottom = _phone.Keyboard / Scale;
                 _root.style.backgroundColor = (Color)Palette.Of(Ink.Background);
+
+                // VoiceOver asks where things are at once, so for a listener nothing moves.
+                _drawer.Moves = _settings.Movement && !PhoneFeel.ReducesMotion && !AssistiveSupport.isScreenReaderEnabled;
                 bool changed = _drawer.Show(new PageLayout(Options()).Screen(_frame, _toast.Length == 0 ? null : PageButton.Do(_toast, _toast, PutToastAway)));
                 DescribeForVoiceOver(changed);
             }

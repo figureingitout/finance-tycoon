@@ -17,6 +17,7 @@
     <ProjectReference Include="../../src/Content/Content.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="../../.github/workflows/iphone.yml" Link="iphone.yml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../content/**" LinkBase="content" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../src/**/*.csproj;../../src/**/*.asmdef;../../src/**/csc.rsp" LinkBase="projects" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../app/Unity/Assets/Resources/Art/*.png" LinkBase="art" CopyToOutputDirectory="PreserveNewest" />

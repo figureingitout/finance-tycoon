@@ -41,6 +41,9 @@ namespace Tycoon.Screens
         public Page Page = new Page();
         public Page? Sheet;
 
+        /// <summary>The lesson the player is in, or null. It belongs to the sheet if one is open.</summary>
+        public LessonBar? Lesson;
+
         /// <summary>Empty on the start screen.</summary>
         public List<PageButton> Tabs { get; } = new List<PageButton>();
 
@@ -137,10 +140,11 @@ namespace Tycoon.Screens
             _help = new HelpScreens(_kit, tools);
             _away = new AwayScreens(_kit);
             _goals = new GoalScreens(_kit);
+            _kit.Lessons.Check = _portfolio.IsDoneAsync;
         }
 
         /// <summary>True while game time should wait, because the player is reading or deciding.</summary>
-        public bool HoldsTime => _kit.Session.Game != null && (_kit.Session.Away != null || _resultWaits || _farewellWaits || (_kit.Settings.HoldTime && _kit.Nav.Sheet.Length > 0));
+        public bool HoldsTime => _kit.Session.Game != null && (_kit.Session.Away != null || _resultWaits || _farewellWaits || _kit.Lessons.Holds || (_kit.Settings.HoldTime && _kit.Nav.Sheet.Length > 0));
 
         /// <summary>Call every frame, for the play statistics.</summary>
         public void Played(int milliseconds)
@@ -164,6 +168,7 @@ namespace Tycoon.Screens
             {
                 _shown = game;
                 _kit.Nav.Reset();
+                _kit.Lessons.Reset();
                 _orders.Reset();
                 _sheets.Reset();
                 _credit.Reset();
@@ -190,6 +195,7 @@ namespace Tycoon.Screens
             {
                 string place = _kit.Nav.Here;
                 frame.Page = await BuildPageAsync(place);
+                await _kit.Lessons.OfferAsync(frame.Page);
                 frame.Clock = await ClockAsync(game);
                 frame.Money = Tag(await game.GetPortfolioAsync());
                 foreach (AppTab tab in Enum.GetValues(typeof(AppTab)))
@@ -231,6 +237,7 @@ namespace Tycoon.Screens
                 if (help != null) frame.Sheet.Actions("explain", new PageButton("Explain this", help.Spoken, help.Run, ButtonStyle.Quiet));
                 frame.Sheet.Help = PageButton.Do("Close", "Close", () => { _kit.Nav.CloseSheet(); return ""; });
             }
+            if (game != null) frame.Lesson = await _kit.Lessons.LeadAsync(frame, sheet.Length > 0 && !_farewellWaits && !_resultWaits);
             CountOpened(frame);
             return frame;
         }
@@ -395,6 +402,7 @@ namespace Tycoon.Screens
                 case "feedback": _help.AddFeedback(page, about); break;
                 case "versions": _help.AddVersions(page); break;
                 case "statistics": _help.AddStatistics(page); break;
+                case "lessons": _help.AddLessons(page); break;
                 case "help": await _help.AddHelpAsync(page); break;
                 case "glossary": _help.AddGlossary(page); break;
                 case "explain": _help.AddExplain(page, about); break;

@@ -55,8 +55,9 @@ namespace Tycoon.Cli
             if (view.Corner > 0) Set("border-radius", view.TopCornersOnly ? Px(view.Corner) + " " + Px(view.Corner) + " 0 0" : Px(view.Corner));
             if (view.Line is Ink line)
             {
+                string wide = Px(view.LineWidth);
                 Set("border-color", SvgWriter.Color(line, choice));
-                Set("border-width", (view.LineTop || view.LineAround ? "1px " : "0 ") + (view.LineAround ? "1px " : "0 ") + (view.LineBottom || view.LineAround ? "1px " : "0 ") + (view.LineAround ? "1px" : "0"));
+                Set("border-width", (view.LineTop || view.LineAround ? wide + " " : "0 ") + (view.LineAround ? wide + " " : "0 ") + (view.LineBottom || view.LineAround ? wide + " " : "0 ") + (view.LineAround ? wide : "0"));
             }
 
             string words = "";
@@ -71,7 +72,7 @@ namespace Tycoon.Cli
                 if (view.Kind == ViewKind.Field) Set("justify-content", view.Field!.Long ? "flex-start" : "center");
                 if (view.OneLine) Set("white-space", "nowrap");
             }
-            html.Append("<div class=\"v").Append(view.Kind == ViewKind.Text ? " t" : "").Append(view.Tap != null ? " b" : "").Append(view.Scrolls ? " s" : "").Append("\" style=\"").Append(css).Append("\">").Append(words);
+            html.Append(view.Reveal.Length > 0 ? "<div id=\"reveal\" class=\"v" : "<div class=\"v").Append(view.Kind == ViewKind.Text ? " t" : "").Append(view.Tap != null ? " b" : "").Append(view.Scrolls ? " s" : "").Append("\" style=\"").Append(css).Append("\">").Append(words);
             if (view.Kind == ViewKind.Icon)
             {
                 html.Append(CultureInfo.InvariantCulture, $"<svg width=\"{N(view.Width)}\" height=\"{N(view.Height)}\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"{SvgWriter.Color(view.Ink, choice)}\" stroke-width=\"{N(view.Size)}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"{Icons.Path(view.Name)}\"/></svg>");

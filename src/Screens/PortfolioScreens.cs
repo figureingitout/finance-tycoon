@@ -132,9 +132,28 @@ namespace Tycoon.Screens
             if (next == null || next.Check == "has_brokerage") return;
             int number = _kit.Guide.Steps.IndexOf(next) + 1;
             var card = page.Add("step", new CardItem { Kind = CardKind.Step, Title = next.Title, Detail = next.Text + "\nFirst steps, " + number + " of " + _kit.Guide.Steps.Count });
-            card.Actions.Add(_kit.Go("Show me", "Show me where: " + next.Title, next.Opens, ButtonStyle.Main));
+            GuideLesson? lesson = _kit.Guide.Lesson(next.Lesson);
+            if (lesson != null && !_kit.Settings.IsLessonDone(lesson.Id)) card.Actions.Add(_kit.Lessons.StartButton(lesson, "Start the lesson"));
+            else card.Actions.Add(_kit.Go("Show me", "Show me where: " + next.Title, next.Opens, ButtonStyle.Main));
             card.Actions.Add(PageButton.Do("Skip", "Skip this step", () => { _kit.Settings.FinishStep(next.Id); return ""; }));
             card.Actions.Add(PageButton.Do("Hide all", "Hide all first steps", () => { _kit.Settings.FirstSteps = false; return "First steps are hidden. You can bring them back in Settings."; }, ButtonStyle.Quiet));
+        }
+
+        private const int NewForDays = 30;
+
+        /// <summary>Answers one of <see cref="GuideBook.Checks"/>, for lessons.</summary>
+        public async Task<bool> IsDoneAsync(string check)
+        {
+            LifeView life = await _kit.Game.GetLifeAsync();
+            switch (check)
+            {
+                case "is_new": return (await _kit.Game.GetClockAsync()).Date.DayNumber - (await _kit.Game.GetWorthAsync()).Since.DayNumber < NewForDays;
+                case "time_runs": return _kit.Game.Speed != GameSpeed.Paused;
+                case "is_older": return life.Age >= 50;
+                case "has_building": return life.Property > Money.Zero;
+                case "has_child": return (await _kit.Game.GetFamilyAsync()).Children.Count > 0;
+                default: return await IsDoneAsync(check, life, await _kit.Game.GetPortfolioAsync());
+            }
         }
 
         private async Task<bool> IsDoneAsync(string check, LifeView life, PortfolioView mine)
@@ -143,6 +162,7 @@ namespace Tycoon.Screens
             {
                 case "has_job": return life.JobTitle.Length > 0;
                 case "has_brokerage": return life.HasBrokerage;
+                case "has_position": return mine.Positions.Count > 0;
                 case "has_traded": return (await _kit.Game.GetJournalAsync()).Entries.Count > 0;
                 case "has_note": return (await _kit.Game.GetJournalAsync()).Entries.Exists(entry => entry.Reason != TradeReason.None || entry.Note.Length > 0);
                 case "has_cushion": return life.Cash >= life.MonthlySpending * Fix.FromInt(3) && life.MonthlySpending > Money.Zero;

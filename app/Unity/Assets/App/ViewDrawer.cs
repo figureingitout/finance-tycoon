@@ -5,6 +5,7 @@ using Tycoon.Screens;
 using Tycoon.Screens.Layout;
 using UnityEngine;
 using UnityEngine.UIElements;
+using UnityEngine.UIElements.Experimental;
 
 namespace Tycoon.App
 {
@@ -14,16 +15,19 @@ namespace Tycoon.App
     /// </summary>
     public sealed class ViewDrawer
     {
-        private const float Pressed = 0.6f;
+        private const float Pressed = 0.6f, Settling = 10;
+        private const int EnterFor = 170, SlideFor = 260;
 
         /// <summary>How long a finger must stay before a tap repeats, and how often it then does, in milliseconds.</summary>
-        private const long HoldAfter = 450, HoldEvery = 60;
+        private const float RoomAbove = 70, RoomBelow = 60;
+        private const long HoldAfter = 450, HoldEvery = 60, RevealAfter = 80;
         private readonly Action<PageButton> _tapped;
         private readonly Action _typed;
         private readonly Dictionary<int, FontDefinition> _fonts = new Dictionary<int, FontDefinition>();
         private readonly Dictionary<string, Texture2D> _pictures = new Dictionary<string, Texture2D>();
         private readonly Dictionary<string, Vector2> _places = new Dictionary<string, Vector2>();
         private Node? _top;
+        private string _revealed = "";
 
         /// <param name="typed">Called when something was typed that the page depends on.</param>
         public ViewDrawer(Action<PageButton> tapped, Action typed)
@@ -39,18 +43,62 @@ namespace Tycoon.App
 
         public VisualElement Root { get; } = new VisualElement();
 
+        /// <summary>Whether what is new may move into place. Otherwise it is there at once.</summary>
+        public bool Moves { get; set; }
+
         /// <summary>True while a finger is on a button.</summary>
         public bool IsPressed { get; private set; }
 
         /// <returns>True if elements came or went, not only their words and colors.</returns>
         public bool Show(View view)
         {
-            if (_top != null && Fits(_top.View, view)) return Update(_top, view);
-            Root.Clear();
-            IsPressed = false;
-            _top = Make(view);
-            Root.Add(_top.Element);
-            return true;
+            bool changed = true;
+            if (_top != null && Fits(_top.View, view)) changed = Update(_top, view);
+            else
+            {
+                Root.Clear();
+                IsPressed = false;
+                _top = Make(view);
+                Root.Add(_top.Element);
+            }
+            Reveal(_top);
+            return changed;
+        }
+
+        /// <summary>Scrolls once to what a lesson points at. After that the player can scroll away from it.</summary>
+        private void Reveal(Node top)
+        {
+            Node? shown = Find(top);
+            if (shown == null) _revealed = "";
+            if (shown == null || shown.View.Reveal == _revealed) return;
+            _revealed = shown.View.Reveal;
+            VisualElement element = shown.Element;
+
+            // A new page has no sizes yet.
+            element.schedule.Execute(() => BringIntoView(element)).ExecuteLater(RevealAfter);
+        }
+
+        /// <summary>Puts a block that is not in view near the top, so that what follows it can be read too.</summary>
+        private static void BringIntoView(VisualElement element)
+        {
+            ScrollView? scroll = element.GetFirstAncestorOfType<ScrollView>();
+            if (scroll == null) return;
+            Rect block = element.worldBound, room = scroll.contentViewport.worldBound;
+            if (block.yMin >= room.yMin && block.yMax + RoomBelow <= room.yMax) return;
+            float above = Mathf.Clamp(room.height - block.height - RoomBelow, 0, RoomAbove);
+            float most = Mathf.Max(0, scroll.contentContainer.worldBound.height - room.height);
+            scroll.scrollOffset = new Vector2(scroll.scrollOffset.x, Mathf.Clamp(scroll.scrollOffset.y + block.yMin - room.yMin - above, 0, most));
+        }
+
+        private static Node? Find(Node node)
+        {
+            if (node.View.Reveal.Length > 0) return node;
+            foreach (Node child in node.Children)
+            {
+                Node? found = Find(child);
+                if (found != null) return found;
+            }
+            return null;
         }
 
         /// <summary>What VoiceOver should offer, in reading order. With a sheet open, only the sheet and what is above it.</summary>
@@ -137,6 +185,7 @@ namespace Tycoon.App
                 if (i < node.Children.Count && !stays) Remove(node, i);
                 node.Children.Insert(i, made);
                 node.Element.Insert(i, made.Element);
+                if (Moves) Enter(made);
             }
             while (node.Children.Count > next.Children.Count)
             {
@@ -144,6 +193,34 @@ namespace Tycoon.App
                 changed = true;
             }
             return changed;
+        }
+
+        /// <summary>Lets something new come in. On a new sheet, the page on it comes along and does not move by itself.</summary>
+        private static void Enter(Node node)
+        {
+            VisualElement element = node.Element;
+            switch (node.View.Enters)
+            {
+                case Entrance.Fades:
+                case Entrance.Settles:
+                    float way = node.View.Enters == Entrance.Settles ? Settling : 0;
+                    Put(0);
+                    element.experimental.animation.Start(0, 1, EnterFor, (_, part) => Put(part)).Ease(Easing.OutCubic).OnCompleted(() => Put(1));
+                    void Put(float part)
+                    {
+                        element.style.opacity = part;
+                        element.style.translate = part >= 1 ? new StyleTranslate(StyleKeyword.Null) : new Translate(0, way * (1 - part));
+                    }
+                    return;
+                case Entrance.Slides:
+                    Slide(0);
+                    element.experimental.animation.Start(0, 1, SlideFor, (_, part) => Slide(part)).Ease(Easing.OutCubic).OnCompleted(() => Slide(1));
+                    void Slide(float part) => element.style.translate = part >= 1 ? new StyleTranslate(StyleKeyword.Null) : new Translate(0, Length.Percent(100 * (1 - part)));
+                    return;
+                default:
+                    foreach (Node child in node.Children) Enter(child);
+                    return;
+            }
         }
 
         private static void Remove(Node node, int index)
@@ -267,9 +344,9 @@ namespace Tycoon.App
             {
                 Color color = Palette.Of(line);
                 style.borderTopColor = style.borderBottomColor = style.borderLeftColor = style.borderRightColor = color;
-                style.borderTopWidth = view.LineTop || view.LineAround ? 1 : 0;
-                style.borderBottomWidth = view.LineBottom || view.LineAround ? 1 : 0;
-                style.borderLeftWidth = style.borderRightWidth = view.LineAround ? 1 : 0;
+                style.borderTopWidth = view.LineTop || view.LineAround ? view.LineWidth : 0;
+                style.borderBottomWidth = view.LineBottom || view.LineAround ? view.LineWidth : 0;
+                style.borderLeftWidth = style.borderRightWidth = view.LineAround ? view.LineWidth : 0;
             }
             else if (old?.Line != null) style.borderTopWidth = style.borderBottomWidth = style.borderLeftWidth = style.borderRightWidth = 0;
 
