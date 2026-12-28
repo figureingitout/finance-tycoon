@@ -340,6 +340,13 @@ namespace Tycoon.App
             Color fill = view.Fill is Ink ink ? (Color)Palette.Of(ink) : Color.clear;
             fill.a *= view.FillStrength;
             style.backgroundColor = fill;
+            if (view.FillTop is Ink top)
+            {
+                style.backgroundImage = new StyleBackground(Palette.Sky(top, view.Fill!.Value));
+                style.backgroundSize = new BackgroundSize(new Length(100, LengthUnit.Percent), new Length(View.SkyHeight, LengthUnit.Pixel));
+                style.backgroundRepeat = new BackgroundRepeat(Repeat.NoRepeat, Repeat.NoRepeat);
+                style.backgroundPositionY = new BackgroundPosition(BackgroundPositionKeyword.Top);
+            }
             if (view.Line is Ink line)
             {
                 Color color = Palette.Of(line);

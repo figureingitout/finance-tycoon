@@ -1,0 +1,38 @@
+using UnityEditor;
+using UnityEngine;
+
+namespace Tycoon.App.Editor
+{
+    /// <summary>
+    /// The pictures of buildings end in the middle of their shadow. Next to black nobody saw that, but on a page with a
+    /// color it leaves a box. So the shadow fades out before the edge. The building itself is never touched.
+    /// The files stay as Blender made them. art/soften.py does the same for the screenshots.
+    /// </summary>
+    internal sealed class SoftEdges : AssetPostprocessor
+    {
+        private const float Sides = 0.22f, Ends = 0.12f;
+
+        private void OnPostprocessTexture(Texture2D picture)
+        {
+            if (!assetPath.StartsWith("Assets/Resources/Art/city/", System.StringComparison.Ordinal)) return;
+            int width = picture.width, height = picture.height;
+            Color32[] all = picture.GetPixels32();
+            for (int y = 0; y < height; y++)
+            {
+                float up = Mathf.Min(y, height - 1 - y) / (height * Ends);
+                for (int x = 0; x < width; x++)
+                {
+                    Color32 one = all[y * width + x];
+                    if (one.a >= 235 || one.r >= 40 || one.g >= 40 || one.b >= 40) continue;
+                    float near = Mathf.Clamp01(Mathf.Min(up, Mathf.Min(x, width - 1 - x) / (width * Sides)));
+                    one.a = (byte)(one.a * (near * near * (3 - 2 * near)));
+                    all[y * width + x] = one;
+                }
+            }
+            picture.SetPixels32(all);
+            picture.Apply(true);
+        }
+
+        public override uint GetVersion() => 1;
+    }
+}

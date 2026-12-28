@@ -52,7 +52,7 @@ namespace Tycoon.Cli
             if (view.Covers) css.Append("position:absolute;left:0;top:0;right:0;bottom:0;");
             if (view.Scrolls || view.Kind == ViewKind.Map) Set("overflow", "hidden");
             if (view.Fill is Ink fill) Set("background", SvgWriter.Color(fill, choice) + ((int)(view.FillStrength * 255)).ToString("x2", CultureInfo.InvariantCulture));
-            if (view.FillTop is Ink sky) Set("background", $"linear-gradient({SvgWriter.Color(sky, choice)}, {SvgWriter.Color(view.Fill!.Value, choice)} 300px)");
+            if (view.FillTop is Ink sky) Set("background", $"linear-gradient({SvgWriter.Color(sky, choice)}, {SvgWriter.Color(view.Fill!.Value, choice)} {View.SkyHeight}px)");
             if (view.Corner > 0) Set("border-radius", view.TopCornersOnly ? Px(view.Corner) + " " + Px(view.Corner) + " 0 0" : Px(view.Corner));
             if (view.Line is Ink line)
             {

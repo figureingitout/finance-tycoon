@@ -104,8 +104,9 @@ namespace Tycoon.Screens.Layout
         public Ink? Fill;
         public float FillStrength = 1;
 
-        /// <summary>The color at the top, which runs into <see cref="Fill"/>.</summary>
+        /// <summary>The color at the top, which has run into <see cref="Fill"/> after <see cref="SkyHeight"/> points. Null for one color.</summary>
         public Ink? FillTop;
+        public const float SkyHeight = 300;
         public float Corner;
 
         /// <summary>Only the top corners are round, as on a sheet.</summary>

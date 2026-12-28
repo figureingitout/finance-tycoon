@@ -37,6 +37,13 @@ namespace Tycoon.Screens.Layout
         public const float SmallestText = 11;
 
         private const float Side = 18;
+
+        /// <summary>From the edge of the phone to a panel, and from there to what is on it. Together they are <see cref="Side"/>, so all text starts at the same place.</summary>
+        private const float PanelSide = 8, Inside = Side - PanelSide;
+        private const float PanelCorner = 16;
+
+        /// <summary>From the line a lesson draws to what is in it.</summary>
+        private const float OutlineRoom = 8;
         private const float Gap = 10;
         private const float Corner = 12;
         private const float LargestScale = 2.2f;
@@ -268,46 +275,56 @@ namespace Tycoon.Screens.Layout
             var body = new View { Key = "body", Padding = new Edges(0, 0, 24, 0), Shrink = 0 };
             if (withTitle) body.Add(Title(page));
             PageItem? before = null;
-            View? group = null;
+            View? panel = null;
             for (int i = 0; i < page.Items.Count; i++)
             {
                 PageItem item = page.Items[i];
                 if (item == shownElsewhere) continue;
                 PageItem? after = i + 1 < page.Items.Count ? page.Items[i + 1] : null;
-                View view = Build(item, after is RowItem || after is ToggleItem || after is StepperItem);
+                View view = Build(item, IsLine(after));
                 view.Key = item.Key;
                 float above = before == null ? 6 : SpaceBetween(before, item);
+                bool taught = page == _taught && item.Key == _lesson!.Points;
 
-                // Maps and what lies on them reach from edge to edge.
-                if (page == _taught && item.Key == _lesson!.Points)
+                if (OnPanel(item))
                 {
-                    // The line goes around the block with a little room, and nothing moves sideways.
-                    view = Outline(new View { Padding = Edges.Of(6, 6), Reveal = _lesson.Step }, 12).Add(view);
-                    view.Key = "lesson " + item.Key;
-                    view.Margin = item is MapItem || item is PanelItem ? new Edges(above, 0, 0, 0) : new Edges(Math.Max(0, above - 4), Side - 8, 0, Side - 8);
-                    body.Add(view);
-                    before = item;
-                    continue;
-                }
-                bool list = item is RowItem || item is ToggleItem || item is StepperItem;
-                if (list || item is FiguresItem || item is TableItem || item is SplitItem || (item is ChartItem chart && !chart.Fills))
-                {
-                    bool goesOn = list && group != null && (before is RowItem || before is ToggleItem || before is StepperItem);
-                    if (!goesOn)
+                    // Lines that follow each other share one panel.
+                    if (panel == null || !IsLine(item) || !IsLine(before))
                     {
-                        group = new View { Key = "group " + item.Key, Fill = Ink.Raised, Corner = 16, Padding = list ? Edges.Of(3, 10) : Edges.Of(10, 10), Margin = new Edges(before is HeadingItem ? 4 : Math.Max(10, above), 8, 0, 8) };
-                        body.Add(group);
+                        panel = new View { Key = "panel " + item.Key, Fill = Ink.Raised, Corner = PanelCorner, Padding = Edges.Of(IsLine(item) ? 3 : Inside, 0), Margin = new Edges(before is HeadingItem ? 4 : Math.Max(Gap, above), PanelSide, 0, PanelSide) };
+                        body.Add(panel);
                     }
-                    group!.Add(view);
-                    before = item;
-                    continue;
+                    if (taught) view = Taught(view, item, new Edges(0, Inside - OutlineRoom, 0, Inside - OutlineRoom));
+                    else view.Margin = Edges.Of(0, Inside);
+                    panel.Add(view);
                 }
-                view.Margin = item is PanelItem ? default : item is MapItem ? new Edges(above, 0, 0, 0) : item is CardItem ? new Edges(above, 8, 0, 8) : new Edges(above, Side, 0, Side);
-                body.Add(view);
+                else
+                {
+                    // Maps and what lies on them reach from edge to edge.
+                    bool wide = item is MapItem || item is PanelItem;
+                    float side = wide ? 0 : item is CardItem ? PanelSide : Side;
+                    if (taught) view = Taught(view, item, new Edges(Math.Max(0, above - 4), Math.Max(0, side - OutlineRoom), 0, Math.Max(0, side - OutlineRoom)));
+                    else view.Margin = item is PanelItem ? default : new Edges(above, side, 0, side);
+                    body.Add(view);
+                }
                 before = item;
             }
             return body;
         }
+
+        /// <summary>The line of the lesson goes around the block with a little room, and nothing moves sideways.</summary>
+        private View Taught(View view, PageItem item, Edges margin)
+        {
+            View around = Outline(new View { Padding = Edges.Of(OutlineRoom - 2, OutlineRoom - 2), Reveal = _lesson!.Step }, Corner).Add(view);
+            around.Key = "lesson " + item.Key;
+            around.Margin = margin;
+            return around;
+        }
+
+        private static bool IsLine(PageItem? item) => item is RowItem || item is ToggleItem || item is StepperItem;
+
+        /// <summary>True for what lies on a panel of its own, in another color than the page.</summary>
+        private static bool OnPanel(PageItem item) => IsLine(item) || item is FiguresItem || item is TableItem || item is SplitItem || (item is ChartItem chart && !chart.Fills);
 
         /// <summary>The buttons that stay at the bottom, or null.</summary>
         public View? Footer(Page page)
@@ -365,10 +382,7 @@ namespace Tycoon.Screens.Layout
         private static float SpaceBetween(PageItem before, PageItem item)
         {
             if (item is HeadingItem) return 26;
-            if (before is HeadingItem) return item is RowItem || item is ToggleItem || item is StepperItem ? 0 : 8;
-            bool list = item is RowItem || item is ToggleItem || item is StepperItem;
-            bool listBefore = before is RowItem || before is ToggleItem || before is StepperItem;
-            if (list && listBefore) return 0;
+            if (before is HeadingItem) return 8;
             if (item is TextItem || before is HeroItem) return 12;
             return 14;
         }
@@ -476,7 +490,7 @@ namespace Tycoon.Screens.Layout
             return all;
         }
 
-        // In a column, growing would push things apart instead of filling the width.
+        /// <summary>Things that belong together have the same color. It never says something that the words do not.</summary>
         private static Ink HueOf(string icon)
         {
             switch (icon)
@@ -490,6 +504,7 @@ namespace Tycoon.Screens.Layout
             }
         }
 
+        // In a column, growing would push things apart instead of filling the width.
         private static View Loosen(View view)
         {
             view.Grow = 0;
@@ -528,7 +543,7 @@ namespace Tycoon.Screens.Layout
         private View Round(PageButton button, string sign, bool repeats)
         {
             View text = Text(sign, 22, Ink.Text, 500);
-            return Tappable(new View { Repeats = repeats, Width = Touch, Height = Touch, Corner = Touch / 2, Fill = Ink.Raised, Along = Place.Center, Across = Place.Center }.Add(text), button);
+            return Tappable(new View { Repeats = repeats, Width = Touch, Height = Touch, Corner = Touch / 2, Fill = Ink.Track, Along = Place.Center, Across = Place.Center }.Add(text), button);
         }
 
         private View Figures(FiguresItem item)
@@ -601,7 +616,7 @@ namespace Tycoon.Screens.Layout
             {
                 View text = Text(choice.Label, Sized(14), choice.Selected ? Ink.MainButtonText : Ink.Text, 500);
                 text.OneLine = true;
-                View pill = new View { MinHeight = 34, Corner = 10, Padding = Edges.Of(6, 13), Along = Place.Center, Across = Place.Center, Fill = choice.Selected ? Ink.MainButton : Ink.Raised }.Add(text);
+                View pill = new View { MinHeight = 34, Corner = 10, Padding = Edges.Of(6, 13), Along = Place.Center, Across = Place.Center, Fill = choice.Selected ? Ink.MainButton : Ink.Track }.Add(text);
                 row.Add(Tappable(new View { MinHeight = Touch, MinWidth = Touch, Along = Place.Center, Margin = new Edges(0, 8, 0, 0) }.Add(pill), choice));
             }
             return item.Title.Length == 0 ? row : new View().Add(Text(item.Title, Sized(13), Ink.QuietText), row);
@@ -623,7 +638,7 @@ namespace Tycoon.Screens.Layout
                 View view = new View
                 {
                     MinHeight = quiet ? Touch : 50, Corner = Corner, Padding = Edges.Of(quiet ? 8 : 12, 12), Along = Place.Center, Across = Place.Center,
-                    Fill = quiet ? (Ink?)null : button.Style == ButtonStyle.Main ? Ink.MainButton : Ink.Raised,
+                    Fill = quiet ? (Ink?)null : button.Style == ButtonStyle.Main ? Ink.MainButton : Ink.Track,
                     Margin = i == 0 ? default : beside ? new Edges(0, 0, 0, Gap) : new Edges(Gap, 0, 0, 0),
                 }.Add(text);
                 if (beside)
@@ -701,7 +716,7 @@ namespace Tycoon.Screens.Layout
 
         private View Card(CardItem item)
         {
-            var card = new View { Fill = Ink.Raised, Corner = 14, Padding = Edges.Of(14, 16) };
+            var card = new View { Fill = Ink.Raised, Corner = PanelCorner, Padding = Edges.Of(14, Inside) };
             var words = new View { Grow = 1, Shrink = 1 };
             if (item.Title.Length > 0) words.Add(Text(item.Title, Sized(16), Ink.Text, 600));
             if (item.Detail.Length > 0) words.Add(item.Title.Length > 0 ? Space(4) : null, Text(item.Detail, Sized(14), Ink.QuietText));
