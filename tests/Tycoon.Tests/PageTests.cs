@@ -109,6 +109,83 @@ public sealed class PageTests : IDisposable
     }
 
     [Fact]
+    public async Task The_portfolio_lists_property_and_businesses_and_net_worth_adds_up()
+    {
+        await Start();
+        LocalGameService game = _session.Game!;
+        GameWorld world = game.World;
+        async Task Must(Command command)
+        {
+            CommandResult result = await game.SubmitAsync(command);
+            Assert.True(result.Accepted, result.Message);
+        }
+        world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(30_000_000)));
+        _app.Show("portfolio");
+        Assert.DoesNotContain((await Front()).Items, item => item.Key is "heading Your property" or "heading Your businesses" or "heading Your banks");
+
+        CityView city = (await game.GetCityAsync(0))!;
+        var all = new List<LotQuote>();
+        foreach (TownQuote town in city.Towns) all.AddRange((await game.GetTownAsync(town.Index))!.Lots);
+        List<LotQuote> lots = all.Where(lot => lot.Building == "house" && !lot.HasAuction && lot.Leaseback.Length == 0 && lot.Works < Fix.Zero).OrderBy(lot => lot.Value).Take(5).ToList();
+        Assert.Equal(5, lots.Count);
+        foreach (LotQuote lot in lots)
+        {
+            Money price = (await game.GetLotAsync(lot.Number))!.PriceNow;
+            bool owes = lot == lots[4];
+            await Must(new BuyLot(lot.Number, price, owes ? price * Fix.Ratio(1, 10) : Money.Zero, owes ? 30 : 0, false));
+        }
+        Firm[] firms = world.Firms.Firms.Where(firm => firm.IsForSale && firm.Asking < Money.FromUnits(1_500_000)).Take(2).ToArray();
+        foreach (Firm firm in firms) await Must(new BuyFirm(firm.Number, firm.Asking));
+        await Must(new OpenBrokerage(Money.FromUnits(50_000)));
+        while (!world.IsStockMarketOpen) world.Tick();
+        await Must(new PlaceOrder("peach", TradeSide.Buy, TradeType.Market, 20, 0, false));
+        TestPack.Run(world, 40);
+        await Front(); // The goal is reached with so much money, and its result comes first.
+        await Tap("Keep playing");
+
+        async Task AddsUp()
+        {
+            _app.Show("worth");
+            Page page = await Front();
+            LifeView life = await game.GetLifeAsync();
+            decimal total = 0;
+            int sign = 0, rows = 0;
+            foreach (PageItem item in page.Items)
+            {
+                if (item is HeadingItem heading) sign = heading.Title == "You own" ? 1 : heading.Title == "You owe" ? -1 : 0;
+                else if (item is RowItem row && sign != 0)
+                {
+                    total += sign * decimal.Parse(row.Value.Replace("$", "", StringComparison.Ordinal), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture);
+                    rows++;
+                }
+            }
+            Assert.True(rows > 5);
+            Assert.InRange(total - life.NetWorth.Cents / 100m, -rows, rows);
+        }
+        await AddsUp();
+        Assert.Equal("Before mortgages, which are listed below", (await Item<RowItem>("property")).Detail);
+
+        _app.Show("portfolio");
+        EstateView estate = await game.GetEstateAsync();
+        Page front = await Front();
+        Assert.Equal(estate.Mine.Take(3).Select(lot => "lot " + lot.Number), front.Items.Where(item => item.Key.StartsWith("lot ", StringComparison.Ordinal)).Select(item => item.Key));
+        Assert.Equal(2, front.Items.Count(item => item.Key.StartsWith("firm ", StringComparison.Ordinal)));
+        Assert.Equal(front.Items.Count, front.Items.Select(item => item.Key).Distinct().Count());
+        await Tap("Open", "lot " + estate.Mine[0].Number);
+        Assert.Equal("lot", (await Front()).Screen);
+        _app.Show("portfolio");
+        await Front();
+        await Tap("See all 5", "heading Your property");
+        Assert.Equal(5, (await Front()).Items.Count(item => item.Key.StartsWith("lot ", StringComparison.Ordinal)));
+
+        // A business inside another one counts there, so it is not listed a second time.
+        await Must(new MoveFirm(firms[1].Number, firms[0].Number));
+        _app.Show("portfolio");
+        Assert.Equal("firm " + firms[0].Number, Assert.Single((await Front()).Items, item => item.Key.StartsWith("firm ", StringComparison.Ordinal)).Key);
+        await AddsUp();
+    }
+
+    [Fact]
     public async Task Money_free_to_spend_is_on_every_screen_and_leaves_out_the_brokerage()
     {
         Assert.Null((await _app.BuildAsync()).Money);

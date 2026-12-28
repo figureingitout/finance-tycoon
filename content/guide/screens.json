@@ -174,7 +174,7 @@
     {
       "id": "portfolio",
       "title": "Your portfolio",
-      "text": "Your net worth is everything you own less everything you owe. The line shows how it has moved.\nBelow are the next dates to know about, what your money is in, and each company you own with its gain or loss.\nOrders, the trade journal and moving money are at the bottom.",
+      "text": "Your net worth is everything you own less everything you owe. The line shows how it has moved.\nBelow are the next dates to know about and what your money is in. Then come your property, your businesses and your banks, and every share, fund and bond with its gain or loss. Tap one to open it.\nOrders, the trade journal and moving money are at the bottom.",
       "terms": [
         {
           "id": "net_worth"
@@ -714,6 +714,19 @@
       "terms": [
         {
           "id": "comfort"
+        },
+        {
+          "id": "rent_yield"
+        }
+      ]
+    },
+    {
+      "id": "ranches",
+      "title": "Ranches",
+      "text": "Ranch houses and ranches with a barn that you can buy now, the cheapest first.\nThey cost about as much for each square foot as other homes there. You can live in one, rent it out, fix it up or build one on empty land that is meant for it.",
+      "terms": [
+        {
+          "id": "condition"
         },
         {
           "id": "rent_yield"

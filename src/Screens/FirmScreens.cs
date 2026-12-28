@@ -82,17 +82,20 @@ namespace Tycoon.Screens
                     return "You said yes to " + Words.Count(done, "suggestion") + ".";
                 }));
             }
-            foreach (FirmQuote firm in firms.Mine)
-            {
-                page.Add("firm " + firm.Number, new RowItem
-                {
-                    Icon = firm.Bills > Money.Zero || firm.IsStopped ? "alert" : firm.Asks ? "help" : "", Title = firm.Name, Detail = firm.Kind + " \u00B7 " + Places(firm) + (firm.Holder.Length > 0 ? "\nBelongs to " + firm.Holder : "") + (firm.Bills > Money.Zero ? "\nUnpaid bills: " + Words.Money(firm.Bills) : firm.IsStopped ? "\nOn strike" : firm.Asks ? "\nWaits for your answer" : ""),
-                    Value = Words.Money(firm.Worth), Note = Words.Money(Words.Size(firm.LastProfit)) + (firm.LastProfit < Money.Zero ? " lost" : " profit") + " last quarter", NoteTone = Words.ToneOf(firm.LastProfit), Tap = _kit.Go("Open", "Open " + firm.Name, "firm:" + firm.Number),
-                });
-            }
+            foreach (FirmQuote firm in firms.Mine) AddOwnRow(page, _kit, firm);
             bool none = firms.Mine.Count == 0;
             if (none) page.Text("no-firms", "You do not run a business yet. Start one from nothing, or buy a small one. Then set its prices, pay and suppliers, and grow it from there.");
             page.Actions("find", _kit.Go("Start a business", "Start a business from nothing", "founding", none ? ButtonStyle.Main : ButtonStyle.Second), _kit.Go("Buy a business", "See businesses for sale", "firms"));
+        }
+
+        /// <summary>A business of the player, here and in the portfolio.</summary>
+        public static void AddOwnRow(Page page, ScreenKit kit, FirmQuote firm)
+        {
+            page.Add("firm " + firm.Number, new RowItem
+            {
+                Icon = firm.Bills > Money.Zero || firm.IsStopped ? "alert" : firm.Asks ? "help" : "", Title = firm.Name, Detail = firm.Kind + " \u00B7 " + Places(firm) + (firm.Holder.Length > 0 ? "\nBelongs to " + firm.Holder : "") + (firm.Bills > Money.Zero ? "\nUnpaid bills: " + Words.Money(firm.Bills) : firm.IsStopped ? "\nOn strike" : firm.Asks ? "\nWaits for your answer" : ""),
+                Value = Words.Money(firm.Worth), Note = Words.Money(Words.Size(firm.LastProfit)) + (firm.LastProfit < Money.Zero ? " lost" : " profit") + " last quarter", NoteTone = Words.ToneOf(firm.LastProfit), Tap = kit.Go("Open", "Open " + firm.Name, "firm:" + firm.Number),
+            });
         }
 
         public async Task AddForSaleAsync(Page page)

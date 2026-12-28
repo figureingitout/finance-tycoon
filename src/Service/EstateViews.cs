@@ -68,6 +68,12 @@ namespace Tycoon.Service
         public Fix HomeEmpty;
         public int Mine;
 
+        /// <summary>True where money is short. The streets there have seen better days.</summary>
+        public bool IsPoor;
+
+        /// <summary>True if the street behind the others is a country road.</summary>
+        public bool IsCountry;
+
         /// <summary>The lots of its four middle blocks, for the picture of the city.</summary>
         public List<LotQuote> Middle { get; } = new List<LotQuote>();
     }
@@ -104,11 +110,18 @@ namespace Tycoon.Service
         /// <summary>True if it got a side wing or a pool, which the picture shows.</summary>
         public bool Wide;
         public bool Pool;
+
+        /// <summary>True if the building looks as if nobody took care of it.</summary>
+        public bool Worn;
         public bool Mine;
         public bool IsHome;
 
-        /// <summary>True on a grand street, and there for a lot that is meant for one home.</summary>
+        /// <summary>True on the street behind the others, a grand street or a country road.</summary>
         public bool IsGrand;
+
+        /// <summary>There, what stands on the lot or is planned for it: a luxury building, a ranch, a building with one home.</summary>
+        public bool IsLuxury;
+        public bool IsCountry;
         public bool IsOneHome;
         public Money Value;
 

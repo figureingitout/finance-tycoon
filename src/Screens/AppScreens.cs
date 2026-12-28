@@ -418,6 +418,7 @@ namespace Tycoon.Screens
                 case "home": await _estate.AddHomeAsync(page); break;
                 case "lots": await _estate.AddOwnListAsync(page); break;
                 case "grand": await _estate.AddGrandAsync(page); break;
+                case "ranches": await _estate.AddRanchesAsync(page); break;
                 case "cities": await _estate.AddCitiesAsync(page); break;
                 case "city": await _estate.AddCityAsync(page, about); break;
                 case "town": await _estate.AddTownAsync(page, about); break;

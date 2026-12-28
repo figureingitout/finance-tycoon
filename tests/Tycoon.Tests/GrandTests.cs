@@ -56,7 +56,7 @@ public class GrandTests
     }
 
     [Fact]
-    public void Luxury_stands_only_on_grand_streets_and_only_where_it_belongs()
+    public void Luxury_and_ranches_stand_only_behind_the_other_streets_and_only_where_they_belong()
     {
         for (ulong seed = 1; seed < 6; seed++)
         {
@@ -65,20 +65,25 @@ public class GrandTests
             for (int n = 0; n < Map.Neighborhoods.Count; n++)
             {
                 Neighborhood place = Map.Neighborhoods[n];
-                List<int> grand = Map.Characters[place.Character].Grand;
+                Character character = Map.Characters[place.Character];
+                List<int> grand = character.Grand;
                 Assert.Equal(grand.Count > 0 ? LotMaker.Side * 4 : 0, lots.In(n).Where(lot => lot.IsGrand).Sum(lot => lot.Size));
                 Assert.Equal(lots.In(n).Count, lots.In(n).Select(lot => lot.Address).Distinct().Count());
                 foreach (Lot lot in lots.In(n))
                 {
                     Assert.True(lot.Number / LotMaker.NumbersPerPlace == n);
-                    if (lot.Building >= 0) Assert.Equal(lot.IsGrand, Map.Buildings[lot.Building].IsGrand);
-                    if (!lot.IsGrand) continue;
-                    Assert.True(lot.Planned >= 0 && grand[lot.Planned] > 0);
+                    if (!lot.IsGrand)
+                    {
+                        Assert.True(lot.Building < 0 || !Map.Buildings[lot.Building].IsGrand && !Map.Buildings[lot.Building].IsCountry);
+                        continue;
+                    }
+                    Assert.True(lot.Planned >= 0 && (grand[lot.Planned] > 0 || Enumerable.Range(0, Map.Buildings.Count).Any(kind => grand[kind] > 0 && Map.Buildings[kind].Plain == lot.Planned)));
+                    Assert.True(!character.IsCountry || Map.Buildings[lot.Planned].IsCountry);
                     Assert.True(Map.Cities[place.City].Size >= Map.Buildings[lot.Planned].LeastCity);
                     kinds.Add(lot.Building);
                 }
             }
-            Assert.Equal(11, kinds.Count);
+            Assert.Equal(16, kinds.Count);
         }
     }
 
@@ -94,7 +99,7 @@ public class GrandTests
                 for (int kind = 0; kind < Map.Buildings.Count; kind++)
                 {
                     if (!estate.MayBuild(lot, kind)) continue;
-                    Assert.Equal(lot.IsGrand, Map.Buildings[kind].IsGrand);
+                    Assert.True(lot.IsGrand ? Map.Buildings[kind].IsGrand || Map.Buildings[kind].IsCountry || kind == lot.Planned : !Map.Buildings[kind].IsGrand && !Map.Buildings[kind].IsCountry);
                     if (lot.IsGrand) Assert.Equal(Map.Buildings[lot.Planned].Use, Map.Buildings[kind].Use);
                 }
                 if (lot.IsGrand) Assert.True(estate.MayBuild(lot, lot.Planned) && estate.LandValue(lot) > Money.Zero);

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Tycoon.Screens;
+using Tycoon.Screens.Layout;
 using Tycoon.Service;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
@@ -13,18 +14,18 @@ namespace Tycoon.Cli
     /// <summary>Pictures of the map and of everything one can do with land and buildings.</summary>
     internal static class EstatePictures
     {
-        public static async Task ShootAsync(AppScreens app, LocalGameService game, Func<string, Task> shoot)
+        public static async Task ShootAsync(AppScreens app, LocalGameService game, Func<string, LayoutOptions?, Task> shoot)
         {
-            async Task Show(string place, string name)
+            async Task Show(string place, string name, LayoutOptions? size = null)
             {
                 app.Show(place);
-                await shoot(name);
+                await shoot(name, size);
             }
             async Task Sheet(string place, string name, params string[] presses)
             {
                 app.ShowSheet(place);
                 foreach (string label in presses) await (await app.BuildAsync()).Sheet!.AllButtons().First(button => button.Label.StartsWith(label, StringComparison.Ordinal)).Run();
-                await shoot(name);
+                await shoot(name, null);
                 await (await app.BuildAsync()).Sheet!.Help!.Run();
             }
             async Task Must(Command command)
@@ -52,9 +53,9 @@ namespace Tycoon.Cli
             async Task Pick(LotQuote lot, string name)
             {
                 app.Show("lot:" + lot.Number);
-                await shoot(name + "-lot");
+                await shoot(name + "-lot", null);
                 await (await app.BuildAsync()).Page.AllButtons().First(button => button.Label == "Show it on the map").Run();
-                await shoot(name + "-map");
+                await shoot(name + "-map", null);
             }
             foreach (TownView town in towns) await Show("town:" + town.Quote.Index, "town-" + towns.IndexOf(town));
             await Pick(rental, "rental");
@@ -130,6 +131,9 @@ namespace Tycoon.Cli
             Days(200);
             await Show("firm:" + builder, "firm-builder");
             await Show("firmjobs:" + builder, "firmjobs");
+            var tall = new LayoutOptions { Width = 440, Height = 1700, Safe = new Edges(59, 0, 34, 0) };
+            await Show("portfolio", "portfolio-own", tall);
+            await Show("worth", "worth-own", tall);
             JobsView jobs = (await game.GetBuildingJobsAsync(builder))!;
             if (jobs.Open.Count > 0) await Sheet("bidjob:" + builder + "-" + jobs.Open[0].Number, "bidjob");
 

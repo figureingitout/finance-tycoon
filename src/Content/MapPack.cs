@@ -22,6 +22,7 @@ namespace Tycoon.Content
             };
             ReadMortgages(file, map.Mortgages);
             var ids = new HashSet<string>();
+            var plain = new List<string>();
             foreach (FieldReader item in file.Items("uses", 1, 10))
             {
                 var use = new SpaceUse
@@ -40,7 +41,7 @@ namespace Tycoon.Content
                 var kind = new BuildingKind
                 {
                     Id = item.NewId("id", ids), Name = item.Text("name"), Use = map.Uses.FindIndex(each => each.Id == use), Size = item.WholeNumber("size", 1, 4), Area = item.WholeNumber("area", 100, 5_000_000),
-                    Units = item.WholeNumber("units", 1, 2_000), Floors = item.WholeNumber("floors", 1, 120), BuildCost = item.Amount("build_cost", 1m, 10_000m), BuildDays = item.WholeNumber("build_days", 30, 3_000), IsGrand = item.Has("luxury"),
+                    Units = item.WholeNumber("units", 1, 2_000), Floors = item.WholeNumber("floors", 1, 120), BuildCost = item.Amount("build_cost", 1m, 10_000m), BuildDays = item.WholeNumber("build_days", 30, 3_000), IsGrand = item.Has("luxury"), IsCountry = item.Has("country") && item.Flag("country"),
                 };
                 if (kind.IsGrand)
                 {
@@ -49,10 +50,20 @@ namespace Tycoon.Content
                     kind.MostComfort = item.Has("comfort") ? item.WholeNumber("comfort", BuildingKind.OrdinaryComfort, 70) : BuildingKind.OrdinaryComfort;
                     if (kind.Size == 1) item.Problem("size", "must be 2 or 4 on the grand street");
                 }
+                if (kind.IsGrand && kind.IsCountry) item.Problem("country", "does not go with luxury");
+                plain.Add(kind.IsGrand && item.Has("plain") ? item.Text("plain") : "");
                 if (kind.Use < 0) item.Problem("use", "names \"" + use + "\", which is not one of the uses");
                 if (kind.Size == 3) item.Problem("size", "must be 1, 2 or 4 quarters of a block");
                 item.RejectUnknownFields();
                 map.Buildings.Add(kind);
+            }
+            for (int i = 0; i < plain.Count; i++)
+            {
+                if (plain[i].Length == 0) continue;
+                BuildingKind kind = map.Buildings[i];
+                kind.Plain = map.FindBuilding(plain[i]);
+                BuildingKind? other = kind.Plain < 0 ? null : map.Buildings[kind.Plain];
+                if (other == null || other.IsGrand || other.Use != kind.Use || other.Size != kind.Size || other.Units == 1 != (kind.Units == 1)) file.Problem("buildings", "give " + kind.Id + " the plain building \"" + plain[i] + "\", which is not an ordinary one of the same use and size");
             }
             ids.Clear();
             foreach (FieldReader item in file.Items("extras", 0, 30))
@@ -78,7 +89,7 @@ namespace Tycoon.Content
             foreach (FieldReader item in file.Items("characters", 1, 60))
             {
                 var character = new Character { Id = item.NewId("id", ids), About = item.Text("about"), RoomToBuild = item.Rate("room_to_build", 0.05m, 5m) };
-                FieldReader? levels = item.Section("levels"), mix = item.Section("mix"), grand = item.Has("grand") ? item.Section("grand") : null;
+                FieldReader? levels = item.Section("levels"), mix = item.Section("mix"), grand = item.Has("grand") ? item.Section("grand") : null, country = item.Has("country") ? item.Section("country") : null;
                 if (levels != null)
                 {
                     foreach (SpaceUse use in map.Uses) character.Levels.Add(levels.Rate(use.Id, 0.10m, 10m));
@@ -87,7 +98,7 @@ namespace Tycoon.Content
                 if (mix != null)
                 {
                     int total = 0;
-                    foreach (BuildingKind kind in map.Buildings) total += Add(mix, kind, false, character.Mix);
+                    foreach (BuildingKind kind in map.Buildings) total += Add(mix, kind, !kind.IsGrand && !kind.IsCountry, character.Mix);
                     character.Mix.Add(Weight(mix, Land));
                     if (total == 0) item.Problem("mix", "has no buildings");
                     mix.RejectUnknownFields();
@@ -95,10 +106,20 @@ namespace Tycoon.Content
                 if (grand != null)
                 {
                     int total = 0;
-                    foreach (BuildingKind kind in map.Buildings) total += kind.LeastCity == Fix.Zero ? Add(grand, kind, true, character.Grand) : Add(grand, kind, true, character.Grand) * 0;
+                    foreach (BuildingKind kind in map.Buildings) total += Add(grand, kind, kind.IsGrand, character.Grand) * (kind.LeastCity == Fix.Zero ? 1 : 0);
                     character.Grand.Add(Weight(grand, Land));
                     if (total == 0) item.Problem("grand", "has no buildings that every city can have");
                     grand.RejectUnknownFields();
+                    if (country != null) item.Problem("country", "does not go with a grand street");
+                }
+                else if (country != null)
+                {
+                    int total = 0;
+                    foreach (BuildingKind kind in map.Buildings) total += Add(country, kind, kind.IsCountry, character.Grand);
+                    character.Grand.Add(Weight(country, Land));
+                    character.IsCountry = true;
+                    if (total == 0) item.Problem("country", "has no buildings");
+                    country.RejectUnknownFields();
                 }
                 item.RejectUnknownFields();
                 map.Characters.Add(character);
@@ -159,10 +180,10 @@ namespace Tycoon.Content
 
         private static int Weight(FieldReader mix, string id) => mix.Has(id) ? mix.WholeNumber(id, 0, 1_000) : 0;
 
-        /// <summary>Reads how common a building is. Luxury buildings belong on grand streets and all others do not, so anything else is left over as an unknown field.</summary>
-        private static int Add(FieldReader mix, BuildingKind kind, bool isGrand, List<int> weights)
+        /// <summary>Reads how common a building is. Luxury buildings belong on grand streets, ranches on country roads and all others on neither, so anything else is left over as an unknown field.</summary>
+        private static int Add(FieldReader mix, BuildingKind kind, bool belongs, List<int> weights)
         {
-            int weight = kind.IsGrand == isGrand ? Weight(mix, kind.Id) : 0;
+            int weight = belongs ? Weight(mix, kind.Id) : 0;
             weights.Add(weight);
             return weight;
         }

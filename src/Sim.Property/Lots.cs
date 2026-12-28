@@ -31,7 +31,7 @@ namespace Tycoon.Sim.Property
         public Fix Condition;
         public int YearBuilt;
 
-        /// <summary>True on the grand street, the only place for luxury and landmark buildings.</summary>
+        /// <summary>True on the street behind the others: a grand street, the only place for luxury and landmark buildings, or a country road with ranches.</summary>
         public bool IsGrand => Block >= LotMaker.Blocks;
 
         /// <summary>What the city planned here: the kind that stands or will stand on the lot, or -1.</summary>
@@ -50,12 +50,12 @@ namespace Tycoon.Sim.Property
         public const int Side = 7;
         public const int Blocks = Side * Side;
 
-        /// <summary>Good neighborhoods have one more row of blocks behind the others: the grand street. Its blocks are counted after all others.</summary>
+        /// <summary>Good neighborhoods have one more row of blocks behind the others: the grand street. Where the city ends it is a country road. Its blocks are counted after all others.</summary>
         public const int AllBlocks = Blocks + Side;
 
         /// <summary>Lot numbers of the next neighborhood start this much higher.</summary>
         public const int NumbersPerPlace = 256;
-        private const int Tries = 12;
+        private const int Tries = 12, Homes = 0;
         private static readonly string[] CompanyWords = { " Properties", " and Sons", " Holdings", " Land Company", " Estates", " Partners" };
 
         private readonly MapSettings _map;
@@ -133,7 +133,8 @@ namespace Tycoon.Sim.Property
         /// <summary>The grand street has its own random numbers, so the lots that were there before it stay as they were.</summary>
         private void AddGrandStreet(Neighborhood place, Character character, string[] old, List<Lot> lots)
         {
-            Rng rng = Rng.ForStream(_seed, "grand street:" + place.Index);
+            Rng rng = Rng.ForStream(_seed, "grand street:" + place.Index), plain = Rng.ForStream(_seed, "plain street:" + place.Index);
+            int chance = ChanceOfPlain(_map.LevelOf(place, Homes));
             int street = (int)rng.NextBelow(_map.Streets.Count);
             while (System.Array.IndexOf(old, _map.Streets[street]) >= 0) street = (street + 1) % _map.Streets.Count;
             var streets = new[] { _map.Streets[street], old[0] };
@@ -151,11 +152,37 @@ namespace Tycoon.Sim.Property
                 {
                     int kind = Pick(rng, weights, total, corner);
                     int size = kind < _map.Buildings.Count ? _map.Buildings[kind].Size : Fits(4, corner) && rng.NextBelow(2) == 0 && HasSize(weights, 4) ? 4 : 2;
-                    lots.Add(Describe(rng, place, weights, kind, block, corner, size, streets));
+                    Lot lot = Describe(rng, place, weights, kind, block, corner, size, streets);
+                    if (!character.IsCountry) MakePlain(plain, lot, chance);
+                    lots.Add(lot);
                     corner += size;
                 }
             }
         }
+
+        /// <summary>In percent: hardly anybody builds a mansion where homes are cheap, and in the dearest places everybody does.</summary>
+        private static int ChanceOfPlain(Fix level) => (int)(Fix.Clamp((Fix.Ratio(21, 10) - level) * Fix.FromInt(58), Fix.Zero, Fix.FromInt(75)).Raw / Fix.Scale);
+
+        /// <summary>
+        /// Puts an ordinary building of the same size and use on a lot of the grand street. It draws from random numbers
+        /// of its own, so all other lots stay as they were in runs from before version 0.21.1.
+        /// </summary>
+        private void MakePlain(Rng rng, Lot lot, int chance)
+        {
+            bool isPlain = rng.NextBelow(100) < chance;
+            Fix better = rng.NextNormal() * Fix.Ratio(1, 10), care = rng.NextNormal() * Fix.Ratio(1, 10);
+            int old = lot.Planned, plain = old < 0 ? -1 : _map.Buildings[old].Plain;
+            if (!isPlain || plain < 0) return;
+            if (lot.Building >= 0) lot.Building = plain;
+            else lot.Grows = plain;
+            lot.Area = (int)((long)lot.Area * _map.Buildings[plain].Area / _map.Buildings[old].Area);
+            lot.Quality = QualityOf(better);
+            lot.Condition = ConditionOf(_year - 1 - lot.YearBuilt, care);
+        }
+
+        private static Fix QualityOf(Fix better) => Fix.Clamp(Fix.One + better, Fix.Ratio(75, 100), Fix.Ratio(130, 100));
+
+        private static Fix ConditionOf(int age, Fix care) => Fix.Clamp(Fix.Ratio(95, 100) - Fix.Ratio(age, 250) + care, Fix.Ratio(35, 100), Fix.One);
 
         private bool HasSize(List<int> weights, int size)
         {
@@ -193,8 +220,8 @@ namespace Tycoon.Sim.Property
             var lot = new Lot
             {
                 Number = place.Index * NumbersPerPlace + block * 4 + corner, Neighborhood = place.Index, Block = block, Corner = corner, Size = size, Building = isLand ? -1 : kind,
-                Quality = Fix.Clamp(Fix.One + rng.NextNormal() * Fix.Ratio(1, 10), Fix.Ratio(75, 100), Fix.Ratio(130, 100)),
-                Condition = Fix.Clamp(Fix.Ratio(95, 100) - Fix.Ratio(age, 250) + rng.NextNormal() * Fix.Ratio(1, 10), Fix.Ratio(35, 100), Fix.One), YearBuilt = _year - 1 - age,
+                Quality = QualityOf(rng.NextNormal() * Fix.Ratio(1, 10)),
+                Condition = ConditionOf(age, rng.NextNormal() * Fix.Ratio(1, 10)), YearBuilt = _year - 1 - age,
             };
             if (isLand)
             {
@@ -204,7 +231,7 @@ namespace Tycoon.Sim.Property
             }
             if (kind >= 0) lot.Area = (int)(_map.Buildings[kind].Area * (85 + rng.NextBelow(31)) / 100);
 
-            if (lot.IsGrand)
+            if (lot.Planned >= 0 && _map.Buildings[lot.Planned].IsGrand)
             {
                 // Nobody lets a building like this go to ruin.
                 lot.Quality = Fix.Max(lot.Quality, Fix.Ratio(95, 100));
