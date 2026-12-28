@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       step:
-        description: 'show, name or fill. See tools/store_page.py.'
+        description: 'show, name, fill or pictures. See tools/store_page.py.'
         type: choice
-        options: [show, name, fill]
+        options: [show, name, fill, pictures]
         default: show
   # Until this file is on main it can only run on a push. Then it does the step in store/step.txt.
   push:
