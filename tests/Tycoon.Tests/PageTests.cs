@@ -27,13 +27,16 @@ public sealed class PageTests : IDisposable
     private readonly DeviceSettings _settings = new();
     private readonly AppScreens _app;
     private readonly FeedbackTests.FakeMail _mail = new();
+    private readonly FeedbackBox _box;
+    private readonly List<string> _links = new();
     private long _now = 1_000_000;
     private ulong _seed;
 
     public PageTests()
     {
         _session = NewSession();
-        _app = new AppScreens(_session, _settings, Guide, new AppTools { NewSeed = () => ++_seed, Feedback = new FeedbackBox(Path.Combine(_folder, "feedback.json"), _mail, () => _now, "1.0", "Test phone") });
+        _box = new FeedbackBox(Path.Combine(_folder, "feedback.json"), _mail, () => _now, "1.0", "Test phone");
+        _app = new AppScreens(_session, _settings, Guide, new AppTools { NewSeed = () => ++_seed, Feedback = _box, OpenLink = _links.Add });
     }
 
     public void Dispose()
@@ -287,6 +290,7 @@ public sealed class PageTests : IDisposable
             if (step % 150 == 95 && (await _session.Game!.GetLaunchesAsync()).Coming is { Count: > 0 } coming) _app.Show("soon:" + coming[0].Name);
             if (step % 300 == 140) _app.Show("feedback");
             if (step % 200 == 110) _app.ShowSheet("statistics");
+            if (step % 200 == 160) _app.ShowSheet("privacy");
             if (step % 200 == 190 && _session.Game!.World.Banks.Failures is { Count: > 0 } failures) _app.ShowSheet("bankfailure:" + failures[^1].Bank + ":" + failures[^1].Date.DayNumber);
             if (step % 200 == 170 && _session.Game!.World.Firms.Firms.FirstOrDefault(f => f.Owner == _session.Game.World.Player && f.Reports.Count > 0) is { } reporting)
                 _app.ShowSheet("firmbooks:" + reporting.Number + ":" + reporting.Reports[^1].Year + "-" + reporting.Reports[^1].Quarter);
@@ -373,7 +377,7 @@ public sealed class PageTests : IDisposable
         string[] expected =
         {
             "market", "company", "chart", "statement", "sheet", "firmsheet", "book", "economy", "order", "portfolio", "worth", "coming", "orders", "free", "money", "journal", "trade", "property", "companies", "news",
-            "profile", "work", "study", "living", "debts", "taxes", "settings", "statistics", "help", "glossary", "explain", "term", "warning",
+            "profile", "work", "study", "living", "debts", "taxes", "settings", "statistics", "privacy", "help", "glossary", "explain", "term", "warning",
             "credit", "borrow", "loan", "newcard", "card", "bankruptcy",
             "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks", "firmshares", "firmowner", "soon", "feedback", "freight", "route", "keep", "kept", "firmorder",
             "stories", "launches", "launch", "launchpack", "founding", "gopublic", "offer", "boss", "reserve", "cases", "case", "askreserve",
@@ -476,6 +480,23 @@ public sealed class PageTests : IDisposable
             Assert.Contains(help.Items, item => item is TextItem);
             await Tap("Close");
         }
+    }
+
+    [Fact]
+    public async Task Privacy_leads_to_the_policy_and_a_child_cannot_send_notes()
+    {
+        await Start();
+        _app.Show("settings");
+        Assert.Contains((await Front()).Items, item => item.Key == "feedback");
+        _box.IsClosed = true;
+        Assert.DoesNotContain((await Front()).Items, item => item.Key == "feedback");
+        await Tap("Open", "privacy");
+        Assert.Equal("privacy", (await Front()).Screen);
+        await Tap("Read the full privacy policy");
+        await Tap("Get help on our website");
+        Assert.Equal(new[] { HelpScreens.PrivacyLink, HelpScreens.HelpLink }, _links);
+        _app.Show("feedback");
+        Assert.DoesNotContain((await Front()).Items, item => item is FieldItem);
     }
 
     [Fact]

@@ -215,7 +215,7 @@ struct EmptyGameView: View {
     var small = false
 
     var body: some View {
-        Text(small ? "Open the game" : "Open Finance Tycoon to see your net worth here.")
+        Text(small ? "Open the game" : "Open Bricks & Tickers to see your net worth here.")
             .font(.system(size: small ? 11 : 14)).multilineTextAlignment(.center).foregroundColor(small ? nil : Look.quiet)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

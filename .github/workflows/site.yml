@@ -1,0 +1,38 @@
+name: Website
+
+# Puts the folder "site" at https://figureingitout.github.io/finance-tycoon/. GitHub only allows this from main.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/workflows/site.yml']
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
+      - name: Check that both pages open
+        env:
+          URL: ${{ steps.deploy.outputs.page_url }}
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-all-errors "$URL" | grep -q 'help and support'
+          curl --fail --silent --show-error --retry 5 --retry-all-errors "${URL}privacy.html" | grep -q 'What you can send us'

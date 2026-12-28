@@ -666,6 +666,25 @@
       ]
     },
     {
+      "id": "upgrade",
+      "title": "Upgrading a building",
+      "text": "Make a building nicer, add on to it, or put floors on top. Each row shows what it costs, how much more rent it can bring and what it adds to the value.\nThe same work pays off in one neighborhood and not in another, so compare before you ask builders.",
+      "terms": [
+        {
+          "id": "finish"
+        },
+        {
+          "id": "add_ons"
+        },
+        {
+          "id": "extra_floors"
+        },
+        {
+          "id": "job_stage"
+        }
+      ]
+    },
+    {
       "id": "build",
       "title": "Building on a lot",
       "text": "Each row shows what the city allows here, what it costs and what the lot would be worth when it is done.\nPrices of materials and wages move, and some builders are late. Leave some money for that.",

@@ -80,7 +80,7 @@ jobs:
           targetPlatform: iOS
           buildMethod: Tycoon.App.Editor.PhoneBuild.Run
           versioning: Custom
-          version: 0.20.0
+          version: 0.21.0
           customParameters: -bundleId ${{ env.BUNDLE_ID }} -buildNumber ${{ github.run_number }}.${{ github.run_attempt }} -ownerMenu ${{ inputs.owner_menu }}
       - name: Check that the owner's menu is only in test builds
         env:
@@ -139,6 +139,8 @@ jobs:
           icons=iOS/Unity-iPhone/Images.xcassets/AppIcon.appiconset
           rm -rf "$icons" && mkdir -p "$icons"
           cp app/ios/icon.png app/ios/Contents.json "$icons/"
+          # The name on the home screen.
+          plutil -replace CFBundleDisplayName -string 'Bricks & Tickers' iOS/Info.plist
           # The app has no encryption of its own, so Apple does not need to ask about it on every build.
           plutil -replace ITSAppUsesNonExemptEncryption -bool NO iOS/Info.plist
           # Lets the player reach copies of their saves in the Files app.
@@ -169,6 +171,7 @@ jobs:
           # The first group is where new items go, so it stands alone.
           /usr/libexec/PlistBuddy -c "Add :keychain-access-groups array" -c "Add :keychain-access-groups:0 string $shared" "$rights"
           codesign --force --sign - --entitlements "$rights" "$widget"
+          /usr/libexec/PlistBuddy -c "Add :com.apple.developer.declared-age-range bool true" "$rights"
           if [ "$ICLOUD" = true ]; then
             container="iCloud.$BUNDLE_ID"
             /usr/libexec/PlistBuddy -c "Add :com.apple.developer.icloud-services array" \

@@ -209,7 +209,7 @@ namespace Tycoon.Sim.World
             BuildingKind? kind = Estate.KindOf(holding);
             bool earns = kind != null && (holding.Letting || item.Amount > Money.Zero);
             if (!earns) return;
-            Fix part = holding.IsHome ? Fix.Ratio(kind!.Units - 1, kind.Units) : Fix.One;
+            Fix part = holding.IsHome ? Fix.Ratio(Estate.UnitsIn(kind!, holding) - 1, Estate.UnitsIn(kind!, holding)) : Fix.One;
             Money interest = person.Credit.Find(holding.Loan) is CreditAccount loan ? loan.Balance * (loan.Rate * Fix.Ratio(1, 12)) : Money.Zero;
             Money wear = holding.Paid * (BuildingPart * Fix.Ratio(1, kind!.Use == 0 ? HomeLife : OtherLife));
             wear = Money.Max(Money.Zero, Money.Min(wear, holding.Paid * BuildingPart - holding.WrittenOff)) * part;
@@ -230,9 +230,13 @@ namespace Tycoon.Sim.World
         {
             BuildingKind kind = Estate.KindOf(holding)!;
             Fix level = Estate.Map.LevelOf(Estate.Map.Neighborhoods[LotMaker.PlaceOf(holding.Lot)], kind.Use);
-            Fix size = Fix.Ratio(holding.Area, kind.Units * 1_000L);
-            if (kind.IsGrand) return Fix.FromInt(kind.MostComfort) - (Fix.One - holding.Condition) * Fix.FromInt(20);
-            return Fix.Clamp(Fix.FromInt(8) + size * Fix.FromInt(6) + (Estate.GradeOf(holding) - Fix.One) * Fix.FromInt(10) + FixMath.Ln(level) * Fix.FromInt(6), Fix.FromInt(6), Fix.FromInt(BuildingKind.OrdinaryComfort));
+            Fix size = Fix.Ratio(holding.Area, Estate.UnitsIn(kind, holding) * 1_000L);
+            Fix added = Fix.FromInt(Estate.ComfortOfExtras(holding) + 2 * holding.ExtraFloors);
+
+            // Builders are loud, and most of all when they open the roof or dig up the garden.
+            if (holding.IsHome && JobOn(holding.Lot) is Job { State: JobState.Building } job) added -= Fix.FromInt(FirmEngine.IsInside(job.Work) ? 3 : 6);
+            if (kind.IsGrand) return Fix.FromInt(kind.MostComfort) - (Fix.One - holding.Condition) * Fix.FromInt(20) + added;
+            return added + Fix.Clamp(Fix.FromInt(8) + size * Fix.FromInt(6) + (Estate.GradeOf(holding) - Fix.One) * Fix.FromInt(10) + FixMath.Ln(level) * Fix.FromInt(6), Fix.FromInt(6), Fix.FromInt(BuildingKind.OrdinaryComfort));
         }
 
         private void PayForLot(Person person, Holding holding, Money price)
@@ -427,9 +431,10 @@ namespace Tycoon.Sim.World
         {
             string address = AddressOf(holding);
             Auction? auction = Estate.AuctionOf(holding.Lot);
-            if (JobOn(holding.Lot) is Job job && job.State >= JobState.Permit && (command is SetLetting || command is RepairLot || command is MoveInto)) return No("Builders are at work there.", out message);
+            if (JobOn(holding.Lot) is Job job && job.State >= JobState.Permit && (command is RepairLot || ((job.Work == JobWork.New || job.Work == JobWork.Floors) && (command is SetLetting || command is MoveInto || (command is UseLot && holding.Building >= 0))))) return No("Builders are at work there.", out message);
             switch (command)
             {
+                case UpgradeLot upgrade: return Upgrade(person, holding, upgrade, address, out message);
                 case OrderBuilding order: return Order(person, holding, order.Building, address, out message);
                 case ChooseBuilder choose: return Choose(person, holding, choose, out message);
                 case SellLot sell:
@@ -446,7 +451,7 @@ namespace Tycoon.Sim.World
                 case MoveInto _:
                     if (!CanLiveIn(holding)) return No("Nobody can live there.", out message);
                     if (holding.IsHome) return No("You already live there.", out message);
-                    if (holding.Let >= Estate.KindOf(holding)!.Units) return No("Every home there is let. Stop looking for tenants and wait until one leaves.", out message);
+                    if (holding.Let >= Estate.UnitsIn(Estate.KindOf(holding)!, holding)) return No("Every home there is let. Stop looking for tenants and wait until one leaves.", out message);
                     if (_ledger.Get(person.Cash).Balance < MoveCostNow) return TooPoor(person, MoveCostNow, out message);
                     MoveIn(person, holding);
                     message = "You now live at " + address + ".";

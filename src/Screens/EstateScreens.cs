@@ -439,7 +439,8 @@ namespace Tycoon.Screens
             var facts = page.Add("facts", new FiguresItem().Add("Kind", quote.Kind).Add("Ground", Words.Number(lot.Ground) + " sq ft"));
             if (quote.Building.Length > 0)
             {
-                facts.Add("Floor space", Words.Number(lot.Area) + " sq ft").Add("Built", Lasts(lot)).Add("Condition", Words.Percent(quote.Condition, "0"), _kit.Term("condition")).Add(lot.CanLive ? "Homes" : "Units", Words.Number(lot.Units));
+                facts.Add("Floor space", Words.Number(lot.Area) + " sq ft").Add("Built", Lasts(lot)).Add("Condition", Words.Percent(quote.Condition, "0"), _kit.Term("condition")).Add("Finish", Finishes[lot.Finish], _kit.Term("finish")).Add("Floors", Words.Number(lot.Floors)).Add(lot.CanLive ? "Homes" : "Units", Words.Number(lot.Units));
+                if (lot.Extras.Count > 0) facts.Add("Added", string.Join(", ", lot.Extras));
                 if (lot.CanLive) facts.Add("Comfort to live in", Words.Whole(lot.Comfort), _kit.Term("comfort"));
             }
             page.Text("town", lot.TownAbout + ".");
@@ -524,6 +525,8 @@ namespace Tycoon.Screens
                 else if (lot.RepairCost > Money.Zero)
                     page.Add("repair", new RowItem { Title = "Repair it", Detail = "Now at " + Words.Percent(quote.Condition, "0") + ". Takes 45 days and brings more rent and a better price.", Value = Words.Money(lot.RepairCost), Tap = _kit.Risky("repair_lot", "Repair", "Repair it for " + Words.Money(lot.RepairCost), new RepairLot(quote.Number)) });
             }
+            if (quote.Building.Length > 0 && !leased && lot.Works == null && lot.Upgrades.Count > 0)
+                Row(page, "upgrade", number, "Upgrade it", "Make it nicer" + (lot.Upgrades.Exists(item => item.Work == JobWork.Floors) ? ", taller" : "") + (lot.Upgrades.Exists(item => item.Name.Length > 0) ? " or add on to it" : ""));
             Row(page, "mortgage", number, "Mortgage", lot.Loan == 0 ? "None. Borrow on it" : Words.Money(quote.Owed) + " at " + Words.Percent(lot.Rate) + ", change it");
             if (lot.Works == null) Row(page, "build", number, quote.Building.Length == 0 ? "Build something" : "Tear down and build new", Words.Count(lot.Plans.Count, "kind") + " of building may stand here");
             Row(page, "selllot", number, "Sell it", quote.ForSale ? "For sale at " + Words.Money(quote.Asking) : "About " + Words.Money(quote.Value));
@@ -554,14 +557,14 @@ namespace Tycoon.Screens
             page.Heading(works.Name);
             if (works.State == JobState.Bidding)
             {
-                if (works.Resumed) page.Add("works-broke", new CardItem { Kind = CardKind.Alert, Title = "The first builder went bankrupt", Detail = "What it built stays yours. Choose somebody to finish the rest, or half of it is lost.", Meter = (double)works.Done.ToDecimal() }).Actions.Add(_kit.Term("bankrupt_builder"));
+                if (works.Resumed) page.Add("works-broke", new CardItem { Kind = CardKind.Alert, Title = "The first builder went bankrupt", Detail = works.Work != JobWork.New && works.Work != JobWork.Renovation ? "Choose somebody to finish the rest, or what was begun is taken down." : "What it did stays yours. Choose somebody to finish the rest, or half of it is lost.", Meter = (double)works.Done.ToDecimal() }).Actions.Add(_kit.Term("bankrupt_builder"));
                 page.Text("works-wait", "Builders name their prices until " + works.Next.Words + ". Expect about " + Words.Money(works.UsualPrice) + ".", Tone.Normal);
                 page.Actions("works-stop", _kit.Act("Call it off", "Call off the building", new ChooseBuilder(lot, -1), ButtonStyle.Quiet));
                 return;
             }
             if (works.State == JobState.Choosing)
             {
-                page.Text("works-choose", "Choose a builder by " + works.Next.Words + ". A better name builds better and is more often on time.", Tone.Normal);
+                page.Text("works-choose", "Choose a builder by " + works.Next.Words + ". " + (works.Work == JobWork.Floors ? "A better name is more often on time. The city's fee for building higher is due when you choose." : works.Work == JobWork.Addition ? "A better name is more often on time. If the city wants a fee, it is due when you choose." : "A better name does better work and is more often on time."), Tone.Normal);
                 foreach (BidView bid in works.Bids)
                 {
                     page.Add("bid " + bid.Index, new RowItem
@@ -573,12 +576,12 @@ namespace Tycoon.Screens
                 page.Actions("works-stop", _kit.Act("Call it off", "Call off the building", new ChooseBuilder(lot, -1), ButtonStyle.Quiet));
                 return;
             }
-            AddProgress(page, "works", works, works.Builder + " builds it");
+            AddProgress(page, "works", works, works.Builder + (works.Work == JobWork.Renovation ? " renovates it" : works.Work == JobWork.New ? " builds it" : " does the work"));
         }
 
         private static void AddProgress(Page page, string key, WorksView works, string title)
         {
-            string stage = works.State == JobState.Permit ? "Waiting for the city's permit until about " + works.Next.Words : works.Unpaid ? "The work stands still, because a stage is not paid" : "Now: " + works.Stage.ToLowerInvariant();
+            string stage = works.State == JobState.Permit ? (works.Work == JobWork.Renovation || works.Work == JobWork.Fitting ? "The crew comes around " : "Waiting for the city's permit until about ") + works.Next.Words : works.Unpaid ? "The work stands still, because a stage is not paid" : "Now: " + works.Stage.ToLowerInvariant();
             page.Add(key, new CardItem
             {
                 Kind = works.Unpaid ? CardKind.Alert : CardKind.Step, Title = title, Detail = stage + ".\n" + Words.Money(works.Paid) + " of " + Words.Money(works.Price) + " paid. Due " + works.Due.Words + ".", Meter = (double)works.Done.ToDecimal(),
@@ -860,6 +863,92 @@ namespace Tycoon.Screens
         }
 
         private static string UnitsOf(LotView lot, PlanView plan) => plan.Units == 1 ? "for one tenant" : Words.Number(plan.Units) + (plan.Id == "hotel" ? " rooms" : " units");
+
+        // ---- Upgrading ------------------------------------------------------------------------------------
+
+        private static readonly string[] Finishes = { "Basic", "Standard", "Good", "High-end", "Finest" };
+        private static readonly string[] FinishMeans =
+        {
+            "", "Sound floors and pipes", "Better light and entrances", "Stone and wood throughout", "The best there is",
+        };
+
+        public async Task AddUpgradeAsync(Page page, string about)
+        {
+            LotView? lot = await FindAsync(page, about, true);
+            if (lot == null) return;
+            page.Title = "Upgrade it";
+            page.Subtitle = lot.Quote.Address;
+            if (lot.WhyNoUpgrade.Length > 0)
+            {
+                page.Text("none", lot.WhyNoUpgrade, Tone.Normal);
+                return;
+            }
+            page.Text("how", "Builders name their prices within about two weeks. The figure on the right is what the work adds to the value today. Good neighborhoods pay it back, and cheap ones often do not.", Tone.Normal);
+
+            // People who own a house think of another story first. A landlord thinks of nicer flats.
+            if (IsHouse(lot)) AddFloors(page, lot);
+            else AddFinishes(page, lot);
+            AddExtras(page, lot);
+            if (IsHouse(lot)) AddFinishes(page, lot);
+            else AddFloors(page, lot);
+        }
+
+        private static bool IsHouse(LotView lot) => lot.CanLive && lot.Units == 1;
+
+        private void AddFinishes(Page page, LotView lot)
+        {
+            page.Heading("Make it nicer", _kit.Term("finish"));
+            page.Row("finish-now", "Now", "Condition " + Words.Percent(lot.Quote.Condition, "0"), Finishes[lot.Finish]);
+            foreach (UpgradeView plan in lot.Upgrades)
+            {
+                if (plan.Work == JobWork.Renovation) AddUpgrade(page, lot, plan, "finish " + plan.Goal, Finishes[plan.Goal], FinishMeans[plan.Goal] + "\n", "Renovate it to " + Finishes[plan.Goal].ToLowerInvariant(), true);
+            }
+            if (lot.IsLandWorthMore) page.Text("land-first", "The ground here is worth more than the building, so buyers pay little for nicer rooms. Tenants do pay for them.", Tone.Normal);
+            page.Text("stay", lot.Finish + 1 == Finishes.Length ? "It cannot get nicer than this." : "Repairs are part of the work. Tenants stay, but nobody new moves in until it is done.");
+        }
+
+        private void AddExtras(Page page, LotView lot)
+        {
+            if (!lot.Upgrades.Exists(item => item.Name.Length > 0)) return;
+            page.Heading("Add on to it", _kit.Term("add_ons"));
+            foreach (UpgradeView plan in lot.Upgrades)
+            {
+                if (plan.Name.Length > 0) AddUpgrade(page, lot, plan, "extra " + plan.Goal, plan.Name, plan.About + "\n", plan.Name, true);
+            }
+            page.Text("extras-stay", (lot.Quote.IsHome ? "You can live there while they work, but it is loud" : "Tenants stay while they work") + ". Each can be added once." + (IsHouse(lot) ? " For more rooms the city wants a fee, which is part of the cost." : ""));
+        }
+
+        private void AddFloors(Page page, LotView lot)
+        {
+            bool house = IsHouse(lot);
+            page.Heading(house ? "Add a story" : "Make it taller", _kit.Term("extra_floors"));
+            if (!lot.Upgrades.Exists(item => item.Work == JobWork.Floors))
+            {
+                page.Text("no-floors", "The city allows no more floors here.");
+                return;
+            }
+            if (lot.WhyNoFloors.Length > 0) page.Text("empty-first", "Floors go on top only while the building is empty. " + lot.WhyNoFloors, Tone.Normal);
+            foreach (UpgradeView plan in lot.Upgrades)
+            {
+                if (plan.Work != JobWork.Floors) continue;
+                string size = "Then " + (plan.Units > lot.Units ? Words.Number(plan.Units) + (lot.CanLive ? " homes, " : " units, ") : "") + Words.Number(plan.Area) + " sq ft\n", name = house && plan.Goal == 1 ? "Another story" : Words.Count(plan.Goal, "more floor");
+                AddUpgrade(page, lot, plan, "floors " + plan.Goal, name, size, name, lot.WhyNoFloors.Length == 0);
+            }
+            page.Text("fee", (lot.Quote.IsHome ? "You can live there while they build, but it is loud. " : "") + "The cost counts what the city asks for the right to build higher, which you pay when you choose a builder.");
+        }
+
+        private void AddUpgrade(Page page, LotView lot, UpgradeView plan, string key, string title, string means, string says, bool can)
+        {
+            Money left = plan.Gain - plan.Cost;
+            string brings = plan.Rent >= Money.FromUnits(1) ? "\n+" + Words.Short(plan.Rent) + " rent a month" : plan.Keep < Money.Zero ? "\nSaves " + Words.Short(-plan.Keep) + " a month" : "";
+            if ((IsHouse(lot) || lot.Quote.IsHome) && plan.Comfort >= Fix.One) brings += "\n+" + Words.Whole(plan.Comfort) + " comfort";
+            page.Add(key, new RowItem
+            {
+                Title = title, Detail = means + "About " + Words.Short(plan.Cost) + ", " + Words.Count((plan.Days + 29) / 30, "month") + brings, Value = "+" + Words.Money(plan.Gain),
+                Note = Words.Money(Words.Size(left)) + (left < Money.Zero ? " less than it costs" : " more than it costs"), NoteTone = Words.ToneOf(left),
+                Tap = can ? _kit.Risky("upgrade_lot", "Ask builders", "Ask builders for prices: " + says, new UpgradeLot(lot.Quote.Number, plan.Work, plan.Goal)) : null,
+            });
+        }
 
         // ---- A building business ----------------------------------------------------------------------------
 

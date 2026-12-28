@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 17;
+        public const int Format = 18;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -555,7 +555,41 @@ namespace Tycoon.Service
 
             // Format 16 had no price alerts.
             (header, body) => CommandLog.Need(body, "record")["alerts"] = new JObject { ["last"] = 0, ["list"] = new JArray() },
+
+            // Twelve companies got new names after format 17. The player's own notes and actions stay as they were written.
+            (header, body) =>
+            {
+                Rename(CommandLog.Need(body, "state"));
+                var record = (JObject)CommandLog.Need(body, "record");
+                foreach (string part in new[] { "companies", "yours", "economy" }) Rename(CommandLog.Need(record, part));
+
+                // Buildings could not be upgraded.
+                var state = (JObject)CommandLog.Need(body, "state");
+                if (CommandLog.Need(state, "estate")["holdings"] is JArray lots)
+                    foreach (JToken lot in lots) lot["extra_floors"] = lot["extras"] = lot["renovating"] = 0;
+                if (CommandLog.Need(state, "firms")["jobs"] is JArray jobs)
+                    foreach (JToken job in jobs) job["work"] = job["goal"] = job["first"] = 0;
+            },
         };
+
+        private static readonly (string Old, string New)[] NamesSince18 =
+        {
+            ("Peach", "Medlarine"), ("Orinoco", "Okavine"), ("Oakshire Holdings", "Yewminster Holdings"), ("Goldenfry", "Crispindle"),
+            ("Moonbean Coffee", "Mugmarrow Coffee"), ("Palisade Defense", "Bulwarren Defense"), ("Hopalong Rides", "Hitchwren Rides"),
+            ("Ledgerloom", "Tallowdesk"), ("Vaultcoin Exchange", "Coffermint Exchange"), ("Sunspan Energy", "Solwhistle Energy"),
+            ("Cinderpeak Games", "Emberquoll Games"), ("Harborlight Property Trust", "Quaymantle Property Trust"),
+        };
+
+        private static void Rename(JToken part)
+        {
+            foreach (JToken token in part is JContainer all ? new List<JToken>(all.DescendantsAndSelf()) : new List<JToken> { part })
+            {
+                if (token.Type != JTokenType.String) continue;
+                string text = (string)token!;
+                foreach ((string old, string now) in NamesSince18) text = text.Replace(old, now);
+                if (text != (string)token!) ((JValue)token).Value = text;
+            }
+        }
 
         private static readonly string[] MenIn14 = { "Ambrose", "Bastian", "Cormac", "Desmond", "Emeka", "Gideon", "Henrik", "Jonas", "Kenji", "Lucian", "Mateo", "Rafael", "Silas", "Victor" };
         private static readonly string[] WomenIn14 = { "Adela", "Anneke", "Beatrix", "Daria", "Elena", "Farida", "Harriet", "Ines", "Leona", "Marguerite", "Nadia", "Oksana", "Priya", "Rosalind", "Tomoko", "Winifred" };

@@ -48,7 +48,7 @@ namespace Tycoon.Sim.Property
         {
             if (site.Owner == null) return;
             site.Building = -1;
-            site.Area = site.Let = 0;
+            site.Area = site.Let = site.ExtraFloors = site.Extras = 0;
             site.Letting = false;
         }
 
@@ -68,6 +68,7 @@ namespace Tycoon.Sim.Property
             BuildingKind kind = _map.Buildings[building];
             site.Building = building;
             site.Area = area;
+            site.ExtraFloors = site.Extras = 0;
             site.Quality = Fix.Clamp(Fix.Ratio(102, 100) + (standing - Fix.One) * Half, Fix.Ratio(90, 100), Fix.Ratio(120, 100));
             site.Condition = Fix.One;
             site.YearBuilt = _today.Year;

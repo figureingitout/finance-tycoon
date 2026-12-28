@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using Tycoon.Service;
@@ -314,6 +316,29 @@ public class SaveTests
             Assert.Equal(Money.Zero, world.LedgerSum());
             Assert.True(world.Exchange.Listings[0].VolumeToday > 0 || world.Today.IsWeekend);
         }
+    }
+
+    /// <summary>Twelve companies got new names after format 17, also in what happened before.</summary>
+    [Fact]
+    public void Old_saves_use_the_new_company_names()
+    {
+        var old = new Regex("Peach|Orinoco|Oakshire|Goldenfry|Moonbean|Palisade|Hopalong|Ledgerloom|Vaultcoin|Sunspan|Cinderpeak|Harborlight");
+        foreach (int format in new[] { 3, 9, 13, 17 })
+        {
+            byte[] file = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "golden", "saves", "format-" + format + ".tycoonsave"));
+            Assert.Matches(old, Unpack(file));
+            LocalGameService game = LocalGameService.Open(SaveFile.FromBytes(file), TestPack.Modern);
+            string now = Unpack(game.Save("phone", 1).ToBytes());
+            Assert.DoesNotMatch(old, now);
+            Assert.Contains("Quaymantle Property Trust", now);
+        }
+    }
+
+    private static string Unpack(byte[] save)
+    {
+        int start = Array.IndexOf(save, (byte)'\n', Array.IndexOf(save, (byte)'\n') + 1) + 1;
+        using var zip = new GZipStream(new MemoryStream(save, start, save.Length - start), CompressionMode.Decompress);
+        return new StreamReader(zip).ReadToEnd();
     }
 
     [Fact]

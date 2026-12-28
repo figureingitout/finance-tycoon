@@ -72,7 +72,7 @@ namespace Tycoon.Screens
         {
             if (lot.Works >= Fix.Ratio(35, 100)) return "site1-" + lot.Size;
             if (lot.Works >= Fix.Zero) return "site0-" + lot.Size;
-            return lot.Building.Length == 0 ? "land-" + lot.Size : CitySprites.Pick(lot.Building, lot.Number / 3);
+            return lot.Building.Length == 0 ? "land-" + lot.Size : CitySprites.Pick(lot.Building, lot.Number / 3, lot.Tall, lot.Wide, lot.Pool);
         }
 
         // ---- A neighborhood --------------------------------------------------------------------------------

@@ -84,11 +84,19 @@ namespace Tycoon.Service
         /// <summary>What is sent along with each note.</summary>
         public string Device => _device;
 
+        /// <summary>Set for a child, where the law makes apps look at the player's age. Then nothing is written or sent.</summary>
+        public bool IsClosed { get; set; }
+
         /// <summary>Goes up whenever a note is sent, so a screen knows it should change.</summary>
         public int SentCount { get; private set; }
 
         public bool Add(FeedbackKind kind, string text, string screen, out string message)
         {
+            if (IsClosed)
+            {
+                message = "Notes cannot be sent from here.";
+                return false;
+            }
             text = Clean(text, MostLetters);
             if (text.Length < 3)
             {
@@ -128,7 +136,7 @@ namespace Tycoon.Service
         /// <summary>Call often. Sends at most one note at a time, and waits longer after each try that failed.</summary>
         public async Task UpdateAsync()
         {
-            if (_sending || _waiting.Count == 0 || _now() < _nextTry) return;
+            if (IsClosed || _sending || _waiting.Count == 0 || _now() < _nextTry) return;
             _sending = true;
             FeedbackNote note = _waiting[0];
             try

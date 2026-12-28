@@ -47,7 +47,7 @@ namespace Tycoon.Cli
             var towns = new List<TownView>();
             foreach (TownQuote quote in city.Towns) towns.Add((await game.GetTownAsync(quote.Index))!);
             LotQuote Find(Func<LotQuote, bool> wanted) => towns.SelectMany(town => town.Lots).Where(lot => !lot.Mine && !lot.HasAuction && lot.Leaseback.Length == 0 && lot.Works < Fix.Zero && wanted(lot)).OrderByDescending(lot => lot.ForSale).ThenByDescending(lot => lot.Size).First();
-            LotQuote rental = Find(lot => lot.Building == "apartments"), house = Find(lot => lot.Building == "townhouse" || lot.Building == "house"), land = Find(lot => lot.Building.Length == 0), office = Find(lot => lot.Building == "office_small");
+            LotQuote rental = Find(lot => lot.Building == "apartments"), house = Find(lot => lot.Building == "house"), land = Find(lot => lot.Building.Length == 0), office = Find(lot => lot.Building == "office_small");
             app.Show("city:0");
             async Task Pick(LotQuote lot, string name)
             {
@@ -89,6 +89,32 @@ namespace Tycoon.Cli
             await Show("home", "home-own");
             await Show("lot:" + rental.Number, "lot-own");
             foreach (string sheet in new[] { "rentout", "uselot", "mortgage", "selllot" }) await Sheet(sheet + ":" + rental.Number, sheet);
+            await Show("lot:" + house.Number, "lot-house");
+            await Sheet("upgrade:" + house.Number, "upgrade-house");
+            await Sheet("upgrade:" + rental.Number, "upgrade");
+            await Sheet("upgrade:" + office.Number, "upgrade-office");
+            LotView flats = (await game.GetLotAsync(rental.Number))!;
+            await Must(new UpgradeLot(rental.Number, JobWork.Renovation, flats.Finish + 1));
+            for (int day = 0; day < 40 && (await game.GetLotAsync(rental.Number))!.Works?.State == JobState.Bidding; day++) Days(1);
+            await Show("lot:" + rental.Number, "choose-renovator");
+            await Must(new ChooseBuilder(rental.Number, 0));
+            Days(30);
+            await Show("lot:" + rental.Number, "renovating");
+            await Show("lots", "lots-renovating");
+            for (int day = 0; day < 400 && (await game.GetLotAsync(rental.Number))!.Works != null; day++) Days(1);
+            await Show("lot:" + rental.Number, "renovated");
+            foreach (string id in new[] { "side_wing", "pool" })
+            {
+                int extra = world.Estate.Map.Extras.FindIndex(item => item.Id == id);
+                if (!world.Estate.CanAdd(world.Estate.Find(house.Number)!, extra)) continue;
+                await Must(new UpgradeLot(house.Number, JobWork.Addition, extra));
+                for (int day = 0; day < 40 && (await game.GetLotAsync(house.Number))!.Works?.State == JobState.Bidding; day++) Days(1);
+                await Must(new ChooseBuilder(house.Number, 0));
+                Days(70);
+                await Show("lot:" + house.Number, "adding-" + id);
+                for (int day = 0; day < 900 && (await game.GetLotAsync(house.Number))!.Works != null; day++) Days(1);
+            }
+            await Show("lot:" + house.Number, "house-bigger");
             for (int day = 0; day < 400 && ((await game.GetEstateAsync()).Auctions.Count == 0 || (await game.GetEstateAsync()).Leasebacks.Count == 0); day++) Days(1);
             await Show("auctions", "auctions");
             await Show("leasebacks", "leasebacks");
@@ -106,6 +132,18 @@ namespace Tycoon.Cli
             await Show("firmjobs:" + builder, "firmjobs");
             JobsView jobs = (await game.GetBuildingJobsAsync(builder))!;
             if (jobs.Open.Count > 0) await Sheet("bidjob:" + builder + "-" + jobs.Open[0].Number, "bidjob");
+
+            for (int day = 0; day < 900 && (await game.GetLotAsync(land.Number))!.Works != null; day++) Days(1);
+            await Show("lot:" + land.Number, "before-floors");
+            await Sheet("upgrade:" + land.Number, "upgrade-empty");
+            LotView empty = (await game.GetLotAsync(land.Number))!;
+            await Must(new UpgradeLot(land.Number, JobWork.Floors, empty.Upgrades.Where(item => item.Work == JobWork.Floors).Max(item => item.Goal)));
+            for (int day = 0; day < 40 && (await game.GetLotAsync(land.Number))!.Works?.State == JobState.Bidding; day++) Days(1);
+            await Must(new ChooseBuilder(land.Number, 0));
+            Days(60);
+            await Show("lot:" + land.Number, "adding-floors");
+            for (int day = 0; day < 900 && (await game.GetLotAsync(land.Number))!.Works != null; day++) Days(1);
+            await Pick(land, "taller");
         }
     }
 }

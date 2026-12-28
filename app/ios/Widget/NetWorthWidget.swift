@@ -36,7 +36,7 @@ struct NetWorthView: View {
     var body: some View {
         switch family {
         case .accessoryInline:
-            Text(moment.shown.map { "Net worth " + $0.entry.short } ?? "Finance Tycoon")
+            Text(moment.shown.map { "Net worth " + $0.entry.short } ?? "Bricks & Tickers")
         case .accessoryCircular:
             backed { if let shown = moment.shown { CircleView(shown: shown) } else { EmptyGameView(small: true) } }
         case .accessoryRectangular:

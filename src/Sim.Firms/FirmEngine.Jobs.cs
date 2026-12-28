@@ -52,12 +52,21 @@ namespace Tycoon.Sim.Firms
         }
 
         /// <summary>The part of all work that the present price covers.</summary>
-        private Fix LeftFrom(Job job)
+        private Fix LeftFrom(Job job) => WorkFrom(job.From);
+
+        /// <summary>The part of all work of a new building that a stage and the ones after it take.</summary>
+        public Fix WorkFrom(int first)
         {
             Fix left = Fix.One;
-            for (int i = 0; i < job.From; i++) left -= _settings.Stages[i].Share;
+            for (int i = 0; i < first; i++) left -= _settings.Stages[i].Share;
             return left;
         }
+
+        /// <summary>The first stage of a kind of work: inside for a renovation, and the frame for floors on top.</summary>
+        public int FirstStageOf(JobWork work) => work == JobWork.New ? 0 : IsInside(work) ? Math.Max(0, _settings.Stages.Count - 2) : Math.Min(1, _settings.Stages.Count - 1);
+
+        /// <summary>Work that needs no permit.</summary>
+        public static bool IsInside(JobWork work) => work == JobWork.Renovation || work == JobWork.Fitting;
 
         /// <summary>True if somebody in the game owns such a builder in this region.</summary>
         public bool IsWatched(FirmKind kind, int region) => _firms.Exists(firm => firm.Kind == kind && firm.Region == region && firm.Owner != null);
@@ -74,6 +83,23 @@ namespace Tycoon.Sim.Firms
             _jobs.Add(job);
             return job;
         }
+
+        /// <summary>Asks builders for prices to change a building that stands.</summary>
+        /// <param name="cost">What the work costs at today's prices, before a builder's margin.</param>
+        /// <param name="days">How long it takes when all goes well.</param>
+        public Job AskToUpgrade(int lot, JobWork work, int goal, int building, int area, string name, int region, Money cost, int days, ActorId client, AccountId account, GameDate today)
+        {
+            Job job = Ask(lot, building, area, name, region, UpgradeValue(work, cost), (int)((Fix.FromInt(days) / WorkFrom(FirstStageOf(work))).Raw / Fix.Scale), client, account, today);
+            job.Work = work;
+            job.Goal = goal;
+            job.First = job.From = job.Stage = FirstStageOf(work);
+            return job;
+        }
+
+        /// <summary>What usual builders would ask for such work today.</summary>
+        public Money UpgradePrice(JobWork work, int area, int region, Money cost) => UsualPriceOf(UpgradeValue(work, cost), area, region) * WorkFrom(FirstStageOf(work));
+
+        private Money UpgradeValue(JobWork work, Money cost) => cost * (Fix.One / (WorkFrom(FirstStageOf(work)) * _macro.PriceLevel));
 
         /// <summary>Names a price for a job that is still open. A second price replaces the first; zero takes it back.</summary>
         public FirmOutcome Bid(Firm firm, int number, Money price, out string message)
@@ -96,7 +122,7 @@ namespace Tycoon.Sim.Firms
                 return FirmOutcome.Done;
             }
             job.Bids.Add(new JobBid(firm.Number, firm.Name, price, DaysFor(firm, job), StandingOf(firm)));
-            message = firm.Name + " offers to build it for " + price + ". The bids are opened on " + job.Next.Words + "." + (CanCarry(firm, job, price) ? "" : " Careful: it may run out of money before the first payments come in.");
+            message = firm.Name + " offers to do the work for " + price + ". The bids are opened on " + job.Next.Words + "." + (CanCarry(firm, job, price) ? "" : " Careful: it may run out of money before the first payments come in.");
             return FirmOutcome.Done;
         }
 
@@ -126,7 +152,7 @@ namespace Tycoon.Sim.Firms
             long perDay = Math.Max(1, SiteMakes(firm.Kind) * Math.Max(1, firm.Sites)), work = WorkOf(firm.Kind, job);
             foreach (Job other in _jobs)
             {
-                if (other.Firm == firm.Number && other.State >= JobState.Permit) work += WideMath.MulDiv(WorkOf(firm.Kind, other), (Fix.One - DoneOf(other)).Raw, Fix.Scale);
+                if (other.Firm == firm.Number && other.State >= JobState.Permit) work += WideMath.MulDiv(WorkOf(firm.Kind, other), ((Fix.One - DoneOf(other)) * WorkFrom(other.First)).Raw, Fix.Scale);
             }
             return DaysBefore(job) + (int)WideMath.MulDiv(Math.Min(4_000, Math.Max(job.UsualDays, work / perDay) * 11 / 10), LeftFrom(job).Raw, Fix.Scale) + 10;
         }
@@ -134,16 +160,18 @@ namespace Tycoon.Sim.Firms
         /// <summary>The whole job in thousandths of what this kind of business sells.</summary>
         private static long WorkOf(FirmKind kind, Job job) => Math.Max(1, WideMath.MulDiv(job.Value.Cents, 1_170, kind.Price.Cents));
 
-        /// <summary>The part of all work that is finished.</summary>
+        /// <summary>The part of the job's work that is finished.</summary>
         public Fix DoneOf(Job job)
         {
             Fix total = Fix.Zero;
-            for (int i = 0; i < job.Stage && i < _settings.Stages.Count; i++) total += _settings.Stages[i].Share;
-            return job.State != JobState.Building ? Fix.Zero : Fix.Min(Fix.One, total + _settings.Stages[Math.Min(job.Stage, _settings.Stages.Count - 1)].Share * job.Done);
+            for (int i = job.First; i < job.Stage && i < _settings.Stages.Count; i++) total += _settings.Stages[i].Share;
+            if (job.State != JobState.Building) return Fix.Zero;
+            total += _settings.Stages[Math.Min(job.Stage, _settings.Stages.Count - 1)].Share * job.Done;
+            return Fix.Min(Fix.One, job.First == 0 ? total : total / WorkFrom(job.First));
         }
 
-        /// <summary>A second builder needs no new permit.</summary>
-        private static int DaysBefore(Job job) => job.IsResumed ? DaysToResume : PermitDays(job);
+        /// <summary>A second builder needs no new permit, and work inside needs none at all.</summary>
+        private static int DaysBefore(Job job) => job.IsResumed || IsInside(job.Work) ? DaysToResume : PermitDays(job);
 
         public static int PermitDays(Job job) => 20 + Math.Min(100, job.UsualDays / 8);
 
@@ -226,13 +254,14 @@ namespace Tycoon.Sim.Firms
         private static Money Weighed(JobBid bid) => bid.Price * (Fix.One + (Fix.One - bid.Standing) * Fix.Ratio(3, 10));
 
         /// <summary>True if open jobs already fill its crews for the time this one takes.</summary>
-        private bool IsBusy(Firm firm, Job job) => DaysFor(firm, job) > PermitDays(job) + job.UsualDays * 13 / 10 + 10;
+        private bool IsBusy(Firm firm, Job job) => DaysFor(firm, job) > PermitDays(job) + (job.First == 0 ? job.UsualDays : (int)WideMath.MulDiv(job.UsualDays, WorkFrom(job.First).Raw, Fix.Scale)) * 13 / 10 + 10;
 
         /// <summary>Wages and materials are paid long before a stage is. A firm should have the money for the largest stage of each of its jobs.</summary>
         public bool CanCarry(Firm firm, Job job, Money price)
         {
             Fix largest = Fix.Zero;
             foreach (BuildStage stage in _settings.Stages) largest = Fix.Max(largest, stage.Share);
+            if (job.First > 0) largest = Fix.Min(Fix.One, largest / WorkFrom(job.First));
             Money ahead = price;
             foreach (Job other in _jobs)
             {

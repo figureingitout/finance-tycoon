@@ -97,6 +97,13 @@ namespace Tycoon.Service
         /// <summary>The ID of the building, or empty for land.</summary>
         public string Building = "";
         public string Kind = "";
+
+        /// <summary>True if floors were added on top.</summary>
+        public bool Tall;
+
+        /// <summary>True if it got a side wing or a pool, which the picture shows.</summary>
+        public bool Wide;
+        public bool Pool;
         public bool Mine;
         public bool IsHome;
 
@@ -168,6 +175,36 @@ namespace Tycoon.Service
         public Money Rent;
     }
 
+    /// <summary>A way to make a building nicer, taller or bigger.</summary>
+    public sealed class UpgradeView
+    {
+        public JobWork Work;
+
+        /// <summary>The finish, the number of new floors, or the place of a thing to add in the map's list.</summary>
+        public int Goal;
+
+        /// <summary>For a thing to add: its name and what it is.</summary>
+        public string Name = "";
+        public string About = "";
+
+        /// <summary>What usual builders ask, with what the city wants for the right to build higher.</summary>
+        public Money Cost;
+        public Money Fee;
+        public int Days;
+
+        /// <summary>What it adds to the value and to a full month's rent at today's prices.</summary>
+        public Money Gain;
+        public Money Rent;
+
+        /// <summary>What it changes in a month's upkeep and insurance, and in the comfort of people who live there.</summary>
+        public Money Keep;
+        public Fix Comfort;
+
+        /// <summary>Square feet and units afterwards.</summary>
+        public int Area;
+        public int Units;
+    }
+
     public sealed class BidView
     {
         public int Index;
@@ -197,6 +234,7 @@ namespace Tycoon.Service
         public string Stage = "";
         public Fix Done;
         public bool Unpaid;
+        public JobWork Work;
 
         /// <summary>True if another builder began it and went bankrupt.</summary>
         public bool Resumed;
@@ -220,6 +258,12 @@ namespace Tycoon.Service
         public int Floors;
         public int YearBuilt;
         public Fix Quality;
+
+        /// <summary>True if the ground is worth more than the building on it, so that nicer fittings add nothing to the price.</summary>
+        public bool IsLandWorthMore;
+
+        /// <summary>What was added to it: a pool, a side wing.</summary>
+        public List<string> Extras { get; } = new List<string>();
 
         /// <summary>A month's rent if everything is let, the usual part that stands empty, and a month's costs.</summary>
         public Money FullRent;
@@ -275,6 +319,14 @@ namespace Tycoon.Service
         public List<(int Number, string Name)> Users { get; } = new List<(int, string)>();
         public List<PlanView> Plans { get; } = new List<PlanView>();
         public Money TearDown;
+
+        /// <summary>How nice the building is, from 0 to 4, and what builders could do about it.</summary>
+        public int Finish;
+        public List<UpgradeView> Upgrades { get; } = new List<UpgradeView>();
+
+        /// <summary>Why nothing can be upgraded now, or why no floors can be added.</summary>
+        public string WhyNoUpgrade = "";
+        public string WhyNoFloors = "";
         public WorksView? Works;
     }
 

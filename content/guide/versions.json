@@ -1,5 +1,12 @@
 {
   "versions": [
+    {"number": "0.21.0", "date": "2026-12-28", "changes": [
+      "The game has its final name: Bricks & Tickers.",
+      "You can upgrade a building you own: make it nicer in up to four steps, add another story, or add on to it with a side wing, a pool, a guest house, solar panels, a parking garage and more. Builders bid for the work, and your own construction company can do it too.",
+      "Twelve companies have new names, also in the games you are playing. Everything else about them stays as it was.",
+      "Settings has a page about privacy, with links to the full policy and to help on our website.",
+      "Where the law asks for it, the iPhone checks the player's age range. The game never saves or sends it."
+    ]},
     {"number": "0.20.0", "date": "2026-12-28", "changes": [
       "Price alerts: open a company, fund, bond, future, currency or good, tap Price alert and pick a price. You hear once when it gets there.",
       "Notifications while the app is closed, for price alerts, bills you cannot pay, orders, family and more. You choose which, in Settings. They work without internet.",

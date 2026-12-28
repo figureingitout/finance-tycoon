@@ -230,7 +230,8 @@ namespace Tycoon.Cli
         {
             List<Holding> mine = world.Estate.Holdings.Where(lot => lot.Owner == world.Player).ToList();
             return mine.Exists(lot => lot.IsHome) && mine.Exists(lot => lot.Loan != 0 && lot.Let > 0) && mine.Exists(lot => lot.Tenant >= 0) && mine.Exists(lot => lot.UsedBy == Estate.ForStorage)
-                && mine.Exists(lot => world.JobOn(lot.Lot)?.State == JobState.Building) && mine.Exists(lot => world.Estate.AuctionOf(lot.Lot) != null)
+                && mine.Exists(lot => world.JobOn(lot.Lot) is { State: JobState.Building, Work: JobWork.New })
+                && mine.Exists(lot => world.JobOn(lot.Lot) is { State: JobState.Building, Work: JobWork.Floors }) && mine.Exists(lot => lot.Extras != 0) && mine.Exists(lot => lot.Renovating && world.JobOn(lot.Lot)?.Work == JobWork.Renovation) && mine.Exists(lot => world.Estate.AuctionOf(lot.Lot) != null)
                 && world.Firms.Firms.Any(firm => firm.Owner == world.Player && firm.Kind.Builds);
         }
 
@@ -254,10 +255,11 @@ namespace Tycoon.Cli
                 return null;
             }
             bool Is(Holding lot, string id) => world.Estate.KindOf(lot)?.Id == id;
-            Buy(lot => Is(lot, "house"), false, true);
+            if (Buy(lot => Is(lot, "house"), false, true) is Holding house) Do(world, new UpgradeLot(house.Lot, JobWork.Addition, world.Estate.Map.Extras.FindIndex(extra => extra.Id == "pool")));
             if (Buy(lot => Is(lot, "townhouse"), true, false) is Holding let) Do(world, new SetLetting(let.Lot, true, Fix.Ratio(95, 100), Care.Basic, true));
             if (Buy(lot => Is(lot, "warehouse"), false, false) is Holding hall) Do(world, new UseLot(hall.Lot, Estate.ForStorage));
             if (Buy(lot => Is(lot, "shop"), false, false) is Holding shop) Do(world, new SellLot(shop.Lot, world.Estate.ValueOf(shop) * Fix.Ratio(3, 2)));
+            if (Buy(lot => Is(lot, "shop") && lot.Let == 0 && lot.Tenant < 0, false, false) is Holding taller) Do(world, new UpgradeLot(taller.Lot, JobWork.Floors, 1));
             if (Buy(lot => lot.Building < 0, false, false) is Holding land)
             {
                 var ground = world.Estate.GroundOf(land);
@@ -277,6 +279,8 @@ namespace Tycoon.Cli
             }
             if (!world.Estate.Holdings.Any(lot => lot.Owner == world.Player && lot.Tenant >= 0) && world.Estate.Leasebacks.Count > 0)
                 Do(world, new BuyLot(world.Estate.Leasebacks[0].Lot, world.Estate.Leasebacks[0].Price, Money.Zero, 0, false));
+            Holding? rented = world.Estate.Holdings.FirstOrDefault(lot => lot.Owner == world.Player && lot.Loan != 0 && lot.Let > 0);
+            if (world.Today == GameDate.Of(2028, 12, 1) && rented != null) Do(world, new UpgradeLot(rented.Lot, JobWork.Renovation, Estate.FinishOf(rented) + 1));
             Holding? sold = world.Estate.Holdings.FirstOrDefault(lot => lot.Owner == world.Player && lot.Asking > Money.Zero);
             if (world.Today == GameDate.Of(2028, 12, 20) && sold != null) Do(world, new CloseSale(sold.Lot, QuickSale.Auction));
         }

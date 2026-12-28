@@ -68,7 +68,7 @@ namespace Tycoon.Service
                     int row = lot.Block / LotMaker.Side, column = lot.Block % LotMaker.Side;
                     if (row < 2 || row > 3 || column < 2 || column > 3) continue;
                     Holding holding = world.Estate.Of(lot);
-                    town.Middle.Add(new LotQuote { Number = lot.Number, Block = lot.Block, Corner = lot.Corner, Size = lot.Size, Building = world.Estate.KindOf(holding)?.Id ?? "", Works = world.JobOn(lot.Number) is Job job && job.State >= JobState.Permit ? world.Firms.DoneOf(job) : -Fix.One });
+                    town.Middle.Add(new LotQuote { Number = lot.Number, Block = lot.Block, Corner = lot.Corner, Size = lot.Size, Building = world.Estate.KindOf(holding)?.Id ?? "", Tall = holding.ExtraFloors > 0, Wide = Has(world, holding, "side_wing"), Pool = Has(world, holding, "pool"), Works = world.JobOn(lot.Number) is Job { Work: JobWork.New } job && job.State >= JobState.Permit ? world.Firms.DoneOf(job) : -Fix.One });
                 }
                 view.Towns.Add(town);
             }
@@ -146,7 +146,7 @@ namespace Tycoon.Service
             bool mine = holding.Owner == world.Player;
             var quote = new LotQuote
             {
-                Number = lot.Number, Address = lot.Address, Town = town.Name, City = estate.Map.Cities[town.City].Name, Block = lot.Block, Corner = lot.Corner, Size = lot.Size, Building = kind?.Id ?? "", Kind = kind?.Name ?? "Empty land",
+                Number = lot.Number, Address = lot.Address, Town = town.Name, City = estate.Map.Cities[town.City].Name, Block = lot.Block, Corner = lot.Corner, Size = lot.Size, Building = kind?.Id ?? "", Kind = kind?.Name ?? "Empty land", Tall = holding.ExtraFloors > 0, Wide = Has(world, holding, "side_wing"), Pool = Has(world, holding, "pool"),
                 Mine = mine, IsHome = holding.IsHome && mine, Value = value, Condition = kind == null ? Fix.One : holding.Condition, PerFoot = value * Fix.Ratio(1, Math.Max(1, kind == null ? lot.Size * Estate.GroundPerQuarter : holding.Area)),
                 Yield = kind == null || value <= Money.Zero ? Fix.Zero : Part((holding.Tenant >= 0 ? estate.RentNow(holding) : estate.FullRent(holding)) * Twelve, value),
             };
@@ -162,7 +162,7 @@ namespace Tycoon.Service
                 quote.AuctionStart = auction.Start;
             }
             if (estate.LeasebackOf(lot.Number) is Leaseback lease) quote.Leaseback = lease.Name;
-            if (world.JobOn(lot.Number) is Job job && job.State >= JobState.Permit) quote.Works = world.Firms.DoneOf(job);
+            if (world.JobOn(lot.Number) is Job { Work: JobWork.New } job && job.State >= JobState.Permit) quote.Works = world.Firms.DoneOf(job);
             if (holding.Owner == null)
             {
                 Listing listing = estate.ListingOf(holding);
@@ -180,11 +180,13 @@ namespace Tycoon.Service
             return quote;
         }
 
+        private static bool Has(GameWorld world, Holding holding, string id) => holding.Extras != 0 && world.Estate.Map.Extras.FindIndex(extra => extra.Id == id) is int extra && extra >= 0 && Estate.HasExtra(holding, extra);
+
         private static Fix Part(Money part, Money whole) => Fix.FromRaw(WideMath.MulDiv(part.Cents, Fix.Scale, whole.Cents));
 
         private static string UseOf(GameWorld world, Holding holding, BuildingKind? kind)
         {
-            if (world.JobOn(holding.Lot) is Job job) return job.State < JobState.Permit ? "Builders name their prices" : job.State == JobState.Permit ? "Waiting for the permit" : "Being built";
+            if (world.JobOn(holding.Lot) is Job job) return job.State < JobState.Permit ? "Builders name their prices" : job.Work == JobWork.Renovation ? "Being renovated" : job.State == JobState.Permit && !FirmEngine.IsInside(job.Work) ? "Waiting for the permit" : job.Work == JobWork.Floors ? "Getting taller" : job.Work != JobWork.New ? "Being extended" : "Being built";
             if (kind == null) return "Empty land";
             if (holding.Repairing) return "Under repair";
             if (holding.Tenant >= 0) return "Leased to " + holding.TenantName;
@@ -239,11 +241,12 @@ namespace Tycoon.Service
             var view = new LotView
             {
                 Quote = Quote(world, lot, holding), Today = world.Today, Cash = world.GetAccount(world.PlayerCash).Balance, TownIndex = lot.Neighborhood, TownAbout = map.Characters[map.Neighborhoods[lot.Neighborhood].Character].About, Owner = holding.OwnerName,
-                Ground = lot.Size * Estate.GroundPerQuarter, Area = holding.Area, Units = kind?.Units ?? 0, Floors = kind?.Floors ?? 0, YearBuilt = holding.YearBuilt, Quality = holding.Quality,
+                Ground = lot.Size * Estate.GroundPerQuarter, Area = holding.Area, Units = kind == null ? 0 : Estate.UnitsIn(kind, holding), Floors = kind == null ? 0 : kind.Floors + holding.ExtraFloors, Finish = Estate.FinishOf(holding), YearBuilt = holding.YearBuilt, Quality = holding.Quality,
                 FullRent = estate.FullRent(holding), Empty = estate.EmptyAt(holding, Fix.One), Keep = estate.MonthlyKeep(holding), Tax = estate.MonthlyTax(holding),
                 BuyingFee = map.BuyingFee, SellingFee = map.SellingFee, LoanFee = map.Mortgages.Fee, MoveCost = world.MoveCostNow, CanLive = kind != null && kind.Use == Homes, Comfort = kind != null && kind.Use == Homes ? world.ComfortOf(holding) : Fix.Zero,
             };
             view.LoanYears.AddRange(map.Mortgages.Years);
+            for (int i = 0; i < map.Extras.Count; i++) if (Estate.HasExtra(holding, i)) view.Extras.Add(map.Extras[i].Name);
             if (estate.AuctionOf(number) is Auction auction)
             {
                 view.Forced = auction.Forced;
@@ -303,6 +306,10 @@ namespace Tycoon.Service
                     if (firm.Owner == world.Player && firm.Kind.Space == space && firm.Region == world.RegionOf(number)) view.Users.Add((firm.Number, firm.Name));
                 }
             }
+            view.WhyNoUpgrade = world.WhyNoUpgrade(holding);
+            view.WhyNoFloors = world.WhyNoFloors(holding);
+            if (kind != null) AddUpgrades(world, holding, view.Upgrades);
+            view.IsLandWorthMore = view.Upgrades.Exists(item => item.Work == JobWork.Renovation && item.Gain <= Money.Zero);
             for (int i = 0; i < map.Buildings.Count; i++)
             {
                 if (estate.MayBuild(lot, i)) view.Plans.Add(Plan(world, holding, lot, i));
@@ -322,6 +329,45 @@ namespace Tycoon.Service
             {
                 Building = building, Id = kind.Id, Name = kind.Name, Area = kind.Area, Units = kind.Units, Days = kind.BuildDays, Cost = world.BuildPrice(holding, building), Worth = world.Estate.ValueOf(done), Rent = world.Estate.FullRent(done),
             };
+        }
+
+        private static void AddUpgrades(GameWorld world, Holding holding, List<UpgradeView> upgrades)
+        {
+            Estate estate = world.Estate;
+
+            // Compared as two buildings without tenants, so that empty units and running leases do not blur what the work itself is worth.
+            Holding now = Estate.Plain(holding);
+            Money value = estate.ValueOf(now), rent = estate.FullRent(now), keep = estate.MonthlyKeep(now);
+            Fix comfort = world.ComfortOf(now);
+            void Add(JobWork work, int goal, Money cost, Money fee, int days, Holding then) => upgrades.Add(new UpgradeView
+            {
+                Work = work, Goal = goal, Cost = cost + fee, Fee = fee, Days = days, Gain = estate.ValueOf(then) - value, Rent = estate.FullRent(then) - rent, Keep = estate.MonthlyKeep(then) - keep, Comfort = world.ComfortOf(then) - comfort, Area = then.Area, Units = Estate.UnitsIn(estate.KindOf(then)!, then),
+            });
+            for (int finish = Estate.FinishOf(holding) + 1; finish < Estate.Finishes; finish++)
+            {
+                Holding then = Estate.Plain(holding);
+                estate.Improve(then, finish, Fix.One, Fix.One);
+                Add(JobWork.Renovation, finish, world.RenovationPrice(holding, finish), Money.Zero, Estate.FinishDays(holding, finish), then);
+            }
+            int most = estate.FloorsLeft(holding);
+            for (int floors = 1; floors <= most; floors++)
+            {
+                // One floor, half of what is allowed, and all of it.
+                if (floors != 1 && floors != (most + 1) / 2 && floors != most) continue;
+                Holding then = Estate.Plain(holding);
+                estate.RaiseHigher(then, floors);
+                Add(JobWork.Floors, floors, world.FloorPrice(holding, floors), world.FloorFee(holding, floors), estate.FloorDays(holding, floors), then);
+            }
+            for (int i = 0; i < estate.Map.Extras.Count; i++)
+            {
+                if (!estate.CanAdd(holding, i)) continue;
+                Extra extra = estate.Map.Extras[i];
+                Holding then = Estate.Plain(holding);
+                estate.Attach(then, i);
+                Add(extra.Outside ? JobWork.Addition : JobWork.Fitting, i, world.ExtraPrice(holding, i), world.ExtraFee(holding, i), extra.Days, then);
+                upgrades[upgrades.Count - 1].Name = extra.Name;
+                upgrades[upgrades.Count - 1].About = extra.About;
+            }
         }
 
         /// <summary>What a bank would lend on a lot for each length of loan.</summary>
@@ -351,8 +397,8 @@ namespace Tycoon.Service
             FirmEngine firms = world.Firms;
             var view = new WorksView
             {
-                Number = job.Number, Lot = job.Lot, Name = job.Name, State = job.State, Next = job.Next, Area = job.Area, UsualPrice = firms.UsualPrice(job), UsualDays = job.UsualDays, Builder = job.Builder, Price = job.Price, Paid = job.Paid, Due = job.Due,
-                Stage = job.State == JobState.Building && job.Stage < firms.Settings.Stages.Count ? firms.Settings.Stages[job.Stage].Name : "", Done = firms.DoneOf(job), Unpaid = job.Unpaid, Resumed = job.IsResumed,
+                Number = job.Number, Lot = job.Lot, Name = job.Name, State = job.State, Next = job.Next, Area = job.Area, UsualPrice = firms.UsualPrice(job), UsualDays = (int)WideMath.MulDiv(job.UsualDays, firms.WorkFrom(job.First).Raw, Fix.Scale), Builder = job.Builder, Price = job.Price, Paid = job.Paid, Due = job.Due,
+                Stage = job.State == JobState.Building && job.Stage < firms.Settings.Stages.Count ? firms.Settings.Stages[job.Stage].Name : "", Done = firms.DoneOf(job), Unpaid = job.Unpaid, Work = job.Work, Resumed = job.IsResumed,
             };
 
             // While bids can still come in, only the player's own are open to them.

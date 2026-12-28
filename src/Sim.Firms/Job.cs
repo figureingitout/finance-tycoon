@@ -16,6 +16,25 @@ namespace Tycoon.Sim.Firms
         public List<int> Uses { get; } = new List<int>();
     }
 
+    /// <summary>What a client wants done. The engine of businesses only needs to know where the work starts.</summary>
+    public enum JobWork
+    {
+        /// <summary>A new building from the ground up.</summary>
+        New = 0,
+
+        /// <summary>Better fittings in a building that stands. It needs no permit.</summary>
+        Renovation = 1,
+
+        /// <summary>More floors on top of a building that stands.</summary>
+        Floors = 2,
+
+        /// <summary>Something new beside or below a building that stands, such as a side wing or a pool.</summary>
+        Addition = 3,
+
+        /// <summary>Something that is only fitted, such as solar panels. It needs no permit.</summary>
+        Fitting = 4,
+    }
+
     public enum JobState
     {
         /// <summary>Builders can still name a price.</summary>
@@ -62,6 +81,13 @@ namespace Tycoon.Sim.Firms
         public int Lot { get; internal set; }
         public int Building { get; internal set; }
         public int Area { get; internal set; }
+        public JobWork Work { get; internal set; }
+
+        /// <summary>The finish that is wanted, the number of new floors or the thing that is added. Nothing for a new building.</summary>
+        public int Goal { get; internal set; }
+
+        /// <summary>The first stage this work needs. A renovation has no foundation.</summary>
+        public int First { get; internal set; }
         public string Name { get; internal set; } = "";
         public int Region { get; internal set; }
 
@@ -78,7 +104,7 @@ namespace Tycoon.Sim.Firms
         public bool IsResumed { get; internal set; }
         public int From { get; internal set; }
 
-        /// <summary>What the job would cost with usual builders in the prices of the era's first year.</summary>
+        /// <summary>What a job with all stages would cost with usual builders in the prices of the era's first year.</summary>
         public Money Value { get; internal set; }
 
         /// <summary>The days that the work takes when all goes well.</summary>
@@ -108,6 +134,9 @@ namespace Tycoon.Sim.Firms
             j.Lot = s.Value("lot", j.Lot);
             j.Building = s.Value("building", j.Building);
             j.Area = s.Value("area", j.Area);
+            j.Work = (JobWork)s.Value("work", (int)j.Work);
+            j.Goal = s.Value("goal", j.Goal);
+            j.First = s.Value("first", j.First);
             j.Name = s.Value("name", j.Name);
             j.Region = s.Value("region", j.Region);
             long client = s.Value("client", j.Client?.Value ?? -1L);

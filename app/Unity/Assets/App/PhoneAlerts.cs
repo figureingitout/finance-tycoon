@@ -30,6 +30,18 @@ namespace Tycoon.App
         public static string TakeOpened() => TycoonNotesTakeOpened() ?? "";
     }
 
+    /// <summary>Asks the iPhone how old the player is, only where the law says so. See app/ios/AgeCheck.swift.</summary>
+    internal static class PhoneAge
+    {
+        [DllImport("__Internal")] private static extern void TycoonPhoneAskAge();
+        [DllImport("__Internal")] private static extern int TycoonPhoneAge();
+
+        public static void Ask() => TycoonPhoneAskAge();
+
+        /// <summary>True if the player is under 13, or if the law asks for an age and none was given.</summary>
+        public static bool IsChild => TycoonPhoneAge() == 2;
+    }
+
     /// <summary>The widget on the home screen. The Apple side is in Plugins/iOS/TycoonWidget.mm and app/ios/Widget.</summary>
     internal sealed class PhoneWidget : IPhoneWidget
     {
