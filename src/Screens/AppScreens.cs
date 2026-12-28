@@ -338,7 +338,7 @@ namespace Tycoon.Screens
         private static async Task<bool> ExistsAsync(LocalGameService game, string place)
         {
             string name = NameOf(place), about = name.Length == place.Length ? "" : place.Substring(name.Length + 1);
-            if (about.Length == 0) return true;
+            if (about.Length == 0) return !place.EndsWith(":", StringComparison.Ordinal);
             int.TryParse(about, NumberStyles.None, CultureInfo.InvariantCulture, out int number);
             switch (name)
             {

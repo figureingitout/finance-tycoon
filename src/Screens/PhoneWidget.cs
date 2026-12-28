@@ -86,7 +86,7 @@ namespace Tycoon.Screens
 
         private static string Share(Fix part, Fix whole) => Words.Whole(Fix.Max(Fix.Zero, Fix.Min(whole, part)) * Fix.FromInt(Top));
 
-        private static string Quoted(string words)
+        internal static string Quoted(string words)
         {
             var text = new StringBuilder("\"");
             foreach (char letter in words)

@@ -44,6 +44,8 @@ namespace Tycoon.Cli
             app.ShowSheet("widgets");
             await shoot("notes-widgets", null);
 
+            app.Show("portfolio");
+
             // Close enough that it happens while the app is closed.
             settings.Tell(NoteKind.Money, false);
             await game.AddPriceAlertAsync(company, (await game.GetCompanyAsync(company))!.Quote.Price * 1005 / 1000);

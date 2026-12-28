@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 
 [assembly: InternalsVisibleTo("Tycoon.AdminTools")]
+[assembly: InternalsVisibleTo("Tycoon.Tests")]
 
 namespace Tycoon.Screens
 {

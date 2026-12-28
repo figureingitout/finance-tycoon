@@ -156,7 +156,7 @@ namespace Tycoon.Screens
 
             page.Heading("Time");
             Toggle(page, "hold", "Wait while I read or decide", "Time stops while help, an order or a question is open.", settings.HoldTime, on => settings.HoldTime = on);
-            Toggle(page, "stop", "Stop skipping when something needs me", "Skipping ahead ends early for things like a margin call or losing your job.", settings.StopWhenNeeded, on => settings.StopWhenNeeded = on);
+            Toggle(page, "stop", "Stop skipping when something needs me", "Skipping ahead ends early for things like a margin call, a lost job or a price alert.", settings.StopWhenNeeded, on => settings.StopWhenNeeded = on);
             Toggle(page, "away", "Let time pass while the app is closed", game.CatchUpAllowed
                     ? "A game day takes an hour then, for up to " + LocalGameService.LongestCatchUpDays + " game days. Time stops if something needs you, and you get a summary."
                     : "Off. The game waits exactly where you left it.", game.CatchUpAllowed, on =>

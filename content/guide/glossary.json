@@ -774,6 +774,11 @@
       "id": "gift_allowance",
       "name": "Yearly gifts",
       "text": "Each year you can give a fixed amount for every child and grandchild without any tax, and twice that while you are married. What you give above it uses up your lifetime limit. Beyond that, gift tax is due."
+    },
+    {
+      "id": "price_alert",
+      "name": "Price alert",
+      "text": "A price you want to hear about. You are told once, when a share, fund, bond, future, currency or good gets there. It never buys or sells anything."
     }
   ]
 }

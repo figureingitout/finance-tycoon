@@ -751,6 +751,39 @@
       ]
     },
     {
+      "id": "alert",
+      "title": "Price alert",
+      "text": "Type a price, or tap how far it should move from now. You hear once when it gets there, in the news and as a line at the top. Skipping ahead stops then too, unless you turned that off in Settings.\nAn alert only tells you. To buy or sell at a price without looking, place a limit or stop order instead. With notifications on, you also hear while the app is closed.",
+      "terms": [
+        {
+          "id": "price_alert"
+        },
+        {
+          "id": "limit_order"
+        }
+      ]
+    },
+    {
+      "id": "alerts",
+      "title": "Your price alerts",
+      "text": "Every price you wait for, with the price now. You can have 30 at a time. If a company splits its shares, the price you wait for moves with them.\nAn alert ends when it speaks, when a bond or future runs out, or when a company leaves the exchange. You are told either way.",
+      "terms": [
+        {
+          "id": "price_alert"
+        }
+      ]
+    },
+    {
+      "id": "notifications",
+      "title": "Notifications",
+      "text": "Your iPhone tells you what happens in your game while it is closed. That needs time to pass then, which you can switch on here or in Settings. A game day takes an hour, for up to 7 game days.\nThe iPhone plans them itself the moment you leave the game, so they work without internet. Come back early, and the rest are taken back.",
+      "terms": [
+        {
+          "id": "price_alert"
+        }
+      ]
+    },
+    {
       "id": "news",
       "title": "News",
       "text": "For you: what happened to your money, job and orders. Economy and goods: rates, jobs, growth and the prices of materials. Companies: results, products and dividends.\nTap a line to open the page it is about.",

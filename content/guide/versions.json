@@ -1,5 +1,11 @@
 {
   "versions": [
+    {"number": "0.20.0", "date": "2026-12-28", "changes": [
+      "Price alerts: open a company, fund, bond, future, currency or good, tap Price alert and pick a price. You hear once when it gets there.",
+      "Notifications while the app is closed, for price alerts, bills you cannot pay, orders, family and more. You choose which, in Settings. They work without internet.",
+      "Widgets for your home screen and lock screen with your net worth, your goal and what is coming up.",
+      "With time passing while the app is closed, a game day now takes an hour, for up to 7 game days. It was two minutes. The switch is still off until you turn it on."
+    ]},
     {"number": "0.19.0", "date": "2026-12-28", "changes": [
       "Twelve short lessons that you play in your own game, from finding your way around to how a bank works.",
       "Each one is offered on the page where it helps. You can skip steps, leave at any time, or turn the offers off in Settings.",

@@ -627,13 +627,13 @@ public sealed class PageTests : IDisposable
         await Start();
         await _app.BuildAsync();
         _session.Save();
-        _now += LocalGameService.MillisecondsPerDay * 2;
+        _now += LocalGameService.MillisecondsPerDayAway * 2L;
         _session.ComeBack();
         Assert.Null(_session.Away);
 
         _app.Show("settings");
         await (await Item<ToggleItem>("away")).Tap.Run();
-        _now += LocalGameService.MillisecondsPerDay * 2;
+        _now += LocalGameService.MillisecondsPerDayAway * 2L;
         _session.ComeBack();
         Assert.Equal(2, _session.Away!.Days);
         Page away = await Front();
