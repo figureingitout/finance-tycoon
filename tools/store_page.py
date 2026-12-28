@@ -3,6 +3,7 @@
 store_page.py show       what Apple has now
 store_page.py name       takes the name in store/page.json, if nobody else has it
 store_page.py fill       puts the text, the forms and the pictures from store/ on the page
+store_page.py pictures   replaces only the pictures
 store_page.py check      looks at the files in store/ without asking Apple
 Nothing here sends the app to review. The contact for the review is filled in by hand at Apple.
 """
@@ -140,7 +141,8 @@ def fill(apple, page):
 
     review = apple.get("/v1/appStoreVersions/" + version["id"] + "/appStoreReviewDetail").get("data")
     notes = {"notes": page["notes"], "demoAccountRequired": False}
-    if review: apple.change("notes for the review", "PATCH", "/v1/appStoreReviewDetails/" + review["id"], "appStoreReviewDetails", review["id"], notes)
+    if review and review["attributes"].get("notes") == page["notes"]: print("The notes for the review are there already.")
+    elif review: apple.change("notes for the review", "PATCH", "/v1/appStoreReviewDetails/" + review["id"], "appStoreReviewDetails", review["id"], notes)
     else: apple.change("notes for the review", "POST", "/v1/appStoreReviewDetails", "appStoreReviewDetails", attributes=notes, relationships={"appStoreVersion": one("appStoreVersions", version["id"])})
 
     points = apple.get(apple.path + "/appPricePoints", filter__territory="USA", limit="200")["data"]
@@ -158,6 +160,11 @@ def fill(apple, page):
                      relationships={"app": one("apps", apple.app["id"]), "territoryAvailabilities": {"data": [{"type": "territoryAvailabilities", "id": "${" + t + "}"} for t in every]}},
                      included=[{"type": "territoryAvailabilities", "id": "${" + t + "}", "attributes": {"available": t in page["countries"]}, "relationships": {"territory": one("territories", t)}} for t in every])
 
+    put_pictures(apple, page)
+
+
+def put_pictures(apple, page):
+    text = apple.english("/v1/appStoreVersions/" + apple.version()["id"] + "/appStoreVersionLocalizations")
     sets = {s["attributes"]["screenshotDisplayType"]: s["id"] for s in apple.get("/v1/appStoreVersionLocalizations/" + text["id"] + "/appScreenshotSets")["data"]}
     for kind, pictures in page["pictures"].items():
         # Old pictures go first, so that the order is the order of the files.
@@ -177,6 +184,9 @@ if __name__ == "__main__":
     if step == "show": show(Apple())
     elif step == "name": take_name(Apple())
     elif step == "check": checked()
+    elif step == "pictures":
+        page = checked()
+        put_pictures(Apple(), page)
     elif step == "fill":
         page = checked()
         fill(Apple(), page)

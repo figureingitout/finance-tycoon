@@ -804,6 +804,21 @@ public sealed class PageTests : IDisposable
             foreach (Ink ink in new[] { Ink.Text, Ink.QuietText, Ink.Up, Ink.Down, Ink.Accent, Ink.Warning })
                 Assert.True(Theme.Contrast(Theme.Color(ink, choice), Theme.Color(paper, choice)) >= 4.5, choice + ": " + ink + " on " + paper);
             Assert.True(Theme.Contrast(Theme.Color(Ink.MainButtonText, choice), Theme.Color(Ink.MainButton, choice)) >= 4.5);
+
+            // The top of the screen runs from one color to another. Money and time begin under the phone's own clock, and what a page says begins under them.
+            foreach ((float from, Ink[] inks) in new[] { (47f, new[] { Ink.Text, Ink.QuietText }), (120f, new[] { Ink.Up, Ink.Down, Ink.Accent, Ink.Warning }) })
+            foreach (Ink ink in inks)
+                Assert.True(Theme.Contrast(Theme.Color(ink, choice), Mix(Theme.Color(Ink.Sky), Theme.Color(Ink.Background), from / View.SkyHeight)) >= 4.5, choice + ": " + ink + " on the sky");
+        }
+        foreach (Ink paper in new[] { Ink.Track, Ink.TabBar }) Assert.True(Theme.Contrast(Theme.Color(Ink.Text), Theme.Color(paper)) >= 4.5);
+        foreach (Ink hue in new[] { Ink.Blue, Ink.Green, Ink.Gold, Ink.Coral, Ink.Violet, Ink.Teal })
+            Assert.True(Theme.Contrast(Theme.Color(hue), Mix(Theme.Color(Ink.Raised), Theme.Color(hue), PageLayout.TileStrength)) >= 3, hue + " icon");
+
+        static int Mix(int a, int b, float part)
+        {
+            int all = 0;
+            for (int shift = 16; shift >= 0; shift -= 8) all |= (int)Math.Round(((a >> shift) & 255) * (1 - part) + ((b >> shift) & 255) * part) << shift;
+            return all;
         }
     }
 

@@ -48,6 +48,18 @@ namespace Tycoon.Charts
 
         /// <summary>The country on its map.</summary>
         Land,
+
+        /// <summary>The top of the screen, which runs into the background.</summary>
+        Sky,
+
+        /// <summary>The bar with the tabs.</summary>
+        TabBar,
+        Blue,
+        Green,
+        Gold,
+        Coral,
+        Violet,
+        Teal,
     }
 
     public enum TextAlign

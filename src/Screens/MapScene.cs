@@ -28,7 +28,7 @@ namespace Tycoon.Screens
         /// <summary>White on a dark plate above a point.</summary>
         Dark = 0,
 
-        /// <summary>Dark on a white plate, for what is picked.</summary>
+        /// <summary>Dark on a gold plate, for what is picked.</summary>
         Light = 1,
 
         /// <summary>A dot with its name under it.</summary>

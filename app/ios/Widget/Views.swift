@@ -2,11 +2,11 @@
 import SwiftUI
 
 enum Look {
-    static let background = color(0x141519)
-    static let text = color(0xf4f4f5)
-    static let quiet = color(0xa0a3ab)
-    static let track = color(0x2b2d33)
-    static let accent = color(0x5aa9f7)
+    static let background = color(0x16243e)
+    static let text = color(0xf5f7fb)
+    static let quiet = color(0xb1bfd6)
+    static let track = color(0x364d77)
+    static let accent = color(0x74b8ff)
 
     static func color(_ value: Int) -> Color {
         Color(red: Double(value >> 16 & 255) / 255, green: Double(value >> 8 & 255) / 255, blue: Double(value & 255) / 255)

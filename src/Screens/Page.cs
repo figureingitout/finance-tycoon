@@ -7,10 +7,10 @@ namespace Tycoon.Screens
 {
     public enum ButtonStyle
     {
-        /// <summary>Gray, for one of several equal choices.</summary>
+        /// <summary>Quiet blue, for one of several equal choices.</summary>
         Second = 0,
 
-        /// <summary>White. At most one group per page, for the thing most people came to do.</summary>
+        /// <summary>Gold. At most one group per page, for the thing most people came to do.</summary>
         Main = 1,
 
         /// <summary>Only words.</summary>

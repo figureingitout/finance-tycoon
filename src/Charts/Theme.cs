@@ -13,7 +13,7 @@ namespace Tycoon.Charts
         LightDark = 2,
     }
 
-    /// <summary>The look approved on December 24, 2026: near-black gray with blue. The app and the picture maker both take every color from here.</summary>
+    /// <summary>The look approved on December 28, 2026: dark blue with gold buttons and a color for every kind of thing. The app and the picture maker both take every color from here.</summary>
     public static class Theme
     {
         /// <returns>The color as 0xRRGGBB.</returns>
@@ -22,34 +22,42 @@ namespace Tycoon.Charts
             switch (ink)
             {
                 case Ink.Background:
-                case Ink.Panel:
                 case Ink.MainButtonText:
-                case Ink.Scrim: return 0x0f1012;
-                case Ink.Sheet: return 0x141519;
-                case Ink.Raised: return 0x1b1c20;
-                case Ink.Track:
-                case Ink.Grid: return 0x2b2d33;
+                case Ink.Scrim: return 0x101b30;
+                case Ink.Sky: return 0x294b80;
+                case Ink.TabBar: return 0x14223b;
+                case Ink.Sheet: return 0x16243e;
+                case Ink.Raised:
+                case Ink.Panel: return 0x1f3152;
+                case Ink.Track: return 0x364d77;
+                case Ink.Grid: return 0x31466c;
                 case Ink.Text:
                 case Ink.SlowAverage:
-                case Ink.LineC:
-                case Ink.MainButton: return 0xf4f4f5;
+                case Ink.LineC: return 0xf5f7fb;
                 case Ink.QuietText:
-                case Ink.FastAverage: return 0xa0a3ab;
-                case Ink.Level: return 0x8d9099;
-                case Ink.Volume: return 0x3a3d44;
+                case Ink.FastAverage: return 0xb1bfd6;
+                case Ink.Level: return 0x93a3bf;
+                case Ink.Volume: return 0x435a80;
+                case Ink.Warning:
+                case Ink.Gold:
+                case Ink.MainButton: return 0xffc266;
                 case Ink.Accent:
-                case Ink.LineA: return 0x5aa9f7;
-                case Ink.LineB: return 0xf08a45;
-                case Ink.Warning: return 0xf2c25c;
-                case Ink.EdgeLow: return 0x1d3452;
-                case Ink.EdgeMiddle: return 0x1f4f80;
-                case Ink.EdgeHigh: return 0x2f75b5;
-                case Ink.EdgeTop: return 0x5aa9f7;
-                case Ink.Land: return 0x22252c;
-                case Ink.Up: return Pick(choice, 0x5aa9f7, 0x4cc38a, 0xf4f4f5);
-                case Ink.Down: return Pick(choice, 0xf08a45, 0xff7a70, 0x9a9da6);
-                case Ink.UpCandle: return Pick(choice, 0x3d94f0, 0x35a873, 0xf4f4f5);
-                case Ink.DownCandle: return Pick(choice, 0xe8772e, 0xe5594f, 0x6d7079);
+                case Ink.Blue:
+                case Ink.LineA: return 0x74b8ff;
+                case Ink.LineB: return 0xf59a58;
+                case Ink.Green: return 0x63d3a0;
+                case Ink.Coral: return 0xff9478;
+                case Ink.Violet: return 0xb7a2ff;
+                case Ink.Teal: return 0x5fd0d8;
+                case Ink.Land: return 0x223556;
+                case Ink.EdgeLow: return 0x35588a;
+                case Ink.EdgeMiddle: return 0x3576b8;
+                case Ink.EdgeHigh: return 0x549ce4;
+                case Ink.EdgeTop: return 0x93ccff;
+                case Ink.Up: return Pick(choice, 0x74b8ff, 0x5fd39b, 0xf5f7fb);
+                case Ink.Down: return Pick(choice, 0xf59a58, 0xff8f85, 0xa9b4c8);
+                case Ink.UpCandle: return Pick(choice, 0x4b9df5, 0x3fb57f, 0xf5f7fb);
+                case Ink.DownCandle: return Pick(choice, 0xec7f38, 0xea6358, 0x7484a0);
                 default: throw new ArgumentOutOfRangeException(nameof(ink));
             }
         }

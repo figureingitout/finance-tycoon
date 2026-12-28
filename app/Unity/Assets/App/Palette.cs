@@ -13,5 +13,23 @@ namespace Tycoon.App
             int color = Theme.Color(ink, Choice);
             return new Color32((byte)(color >> 16), (byte)((color >> 8) & 255), (byte)(color & 255), 255);
         }
+
+        private static Texture2D? _sky;
+        private static (Color32 Top, Color32 Bottom) _skyColors;
+
+        /// <summary>A picture one dot wide that runs from one color at the top to another at the bottom.</summary>
+        public static Texture2D Sky(Ink top, Ink bottom)
+        {
+            Color32 a = Of(top), b = Of(bottom);
+            if (_sky != null && _skyColors.Top.Equals(a) && _skyColors.Bottom.Equals(b)) return _sky;
+            const int Steps = 256;
+            _sky ??= new Texture2D(1, Steps, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
+            var dots = new Color32[Steps];
+            for (int i = 0; i < Steps; i++) dots[i] = Color32.Lerp(b, a, i / (Steps - 1f)); // Unity's first row is the lowest.
+            _sky.SetPixels32(dots);
+            _sky.Apply(false);
+            _skyColors = (a, b);
+            return _sky;
+        }
     }
 }

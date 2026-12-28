@@ -1,5 +1,10 @@
 {
   "versions": [
+    {"number": "0.22.0", "date": "2026-12-28", "changes": [
+      "The app has a new look: dark blue instead of black, with gold buttons.",
+      "Lists, figures and charts lie on soft panels, and every kind of thing has an icon in its own color.",
+      "Widgets on your home screen have the new colors too."
+    ]},
     {"number": "0.21.1", "date": "2026-12-28", "changes": [
       "The Portfolio tab lists your property, your businesses and your banks, with what each one is worth. Tap one to open it.",
       "The Net worth page shows everything that counts: property, businesses, banks, goods, deposits and tax too.",

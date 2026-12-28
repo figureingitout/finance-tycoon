@@ -46,7 +46,7 @@ struct Snapshot: Decodable {
 
     /// For the widget gallery, before there is a game to show.
     static let example = Snapshot(
-        version: 1, up: 0x5aa9f7, down: 0xf08a45, goal: "Goal: $10 million", goalPart: 124,
+        version: 1, up: 0x74b8ff, down: 0xf59a58, goal: "Goal: $10 million", goalPart: 124,
         entries: [Entry(
             at: 0, date: "Mar 4, 2031", worth: "$1,248,300", short: "$1.2M", change: "$38.4K", way: 1,
             line: [0, 40, 30, 90, 160, 150, 230, 290, 270, 340, 420, 390, 380, 470, 540, 610, 590, 680, 740, 720, 810, 860, 930, 910, 1000],

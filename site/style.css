@@ -1,10 +1,10 @@
-:root { color-scheme: dark; --back: #0f1012; --card: #1b1c20; --text: #f4f4f5; --soft: #a1a1aa; --line: #2b2c31; --blue: #5aa9f8; }
+:root { color-scheme: dark; --back: #101b30; --card: #1f3152; --text: #f5f7fb; --soft: #b1bfd6; --line: #31466c; --blue: #74b8ff; --gold: #ffc266; }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--back); color: var(--text); font: 17px/1.55 -apple-system, "Helvetica Neue", Arial, sans-serif; }
+body { margin: 0; background: linear-gradient(#294b80, var(--back) 340px) no-repeat var(--back); color: var(--text); font: 17px/1.55 -apple-system, "Helvetica Neue", Arial, sans-serif; }
 main { max-width: 680px; margin: 0 auto; padding: 48px 20px 72px; }
 h1 { font-size: 32px; line-height: 1.2; margin: 0 0 8px; }
 h2 { font-size: 21px; margin: 40px 0 8px; }
-p, li { color: #d4d4d8; }
+p, li { color: #d5dcea; }
 .soft { color: var(--soft); }
 a { color: var(--blue); }
 nav { margin-bottom: 36px; display: flex; gap: 20px; flex-wrap: wrap; }
@@ -15,8 +15,8 @@ details p { margin-top: 0; }
 form { background: var(--card); border-radius: 14px; padding: 20px; margin-top: 16px; }
 label { display: block; font-weight: 600; margin: 16px 0 6px; }
 label:first-child { margin-top: 0; }
-input, textarea, select { width: 100%; font: inherit; color: var(--text); background: var(--back); border: 1px solid #52525b; border-radius: 10px; padding: 12px; }
+input, textarea, select { width: 100%; font: inherit; color: var(--text); background: var(--back); border: 1px solid #6a7fa6; border-radius: 10px; padding: 12px; }
 textarea { min-height: 130px; resize: vertical; }
-button { margin-top: 18px; font: inherit; font-weight: 600; padding: 12px 22px; border: 0; border-radius: 10px; background: var(--text); color: #0f1012; cursor: pointer; }
+button { margin-top: 18px; font: inherit; font-weight: 600; padding: 12px 22px; border: 0; border-radius: 10px; background: var(--gold); color: #101b30; cursor: pointer; }
 button:disabled { opacity: .5; }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
