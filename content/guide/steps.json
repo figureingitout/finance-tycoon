@@ -2,6 +2,7 @@
   "steps": [
     {
       "id": "job",
+      "lesson": "first_job",
       "check": "has_job",
       "opens": "work",
       "title": "Get your first paycheck coming",
@@ -16,6 +17,7 @@
     },
     {
       "id": "trade",
+      "lesson": "first_share",
       "check": "has_traded",
       "opens": "market",
       "title": "Buy your first share",
@@ -37,6 +39,7 @@
     },
     {
       "id": "spread",
+      "lesson": "first_fund",
       "check": "holds_five",
       "opens": "market",
       "title": "Spread your money",
@@ -44,6 +47,7 @@
     },
     {
       "id": "score",
+      "lesson": "borrow_well",
       "check": "has_seen_score",
       "opens": "credit",
       "title": "Look at your credit score",
@@ -51,6 +55,7 @@
     },
     {
       "id": "sale",
+      "lesson": "first_sale",
       "check": "has_review",
       "opens": "journal",
       "title": "Read your first review",

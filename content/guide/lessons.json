@@ -1,0 +1,201 @@
+{
+  "lessons": [
+    {
+      "id": "look_around",
+      "title": "Find your way around",
+      "text": "Where your money is, how time runs and where to get help.",
+      "minutes": 1,
+      "offer": ["portfolio"],
+      "when": ["is_new"],
+      "tips": ["clock", "explain"],
+      "steps": [
+        { "at": "portfolio", "points": "worth", "text": "This is your net worth: everything you own, less everything you owe. Making it grow is what the game is about." },
+        { "at": "portfolio", "points": "@money", "text": "This is the money in your bank account. You can spend it right now, and it stays in view on every page." },
+        { "at": "portfolio", "points": "@clock", "text": "Nothing happens until time runs. Tap 1x to start it.", "until": "is:time_runs" },
+        { "at": "portfolio", "points": "@clock", "text": "5x runs faster, and the arrow skips to the end of the quarter. Pause whenever you want to think." },
+        { "at": "portfolio", "points": "@tabs", "text": "Everything is behind these six tabs. Look around as much as you like. Looking costs nothing." },
+        { "at": "portfolio", "points": "@help", "text": "This question mark explains the page you are on. Inside a page, small circles explain single words." },
+        { "at": "portfolio", "points": "@tabs", "text": "That is all you need to begin. A good next step is a job, on the Profile tab under Work." }
+      ]
+    },
+    {
+      "id": "first_job",
+      "title": "Get a job",
+      "text": "Your first paycheck, and what makes you a better fit.",
+      "minutes": 2,
+      "offer": ["work"],
+      "unless": ["has_job"],
+      "steps": [
+        { "at": "work", "points": "job ", "text": "Every job shows what it pays in a year and your chance of getting it today. A low chance also says what would help." },
+        { "at": "work", "points": "job ", "text": "Tap a job with a good chance to apply for it. That costs nothing, and you can move to a better one later.", "until": "did:ApplyForJob", "skip": "has_job" },
+        { "at": "work", "text": "The answer comes within days, so let time run. While you wait, you can apply for more.", "until": "is:has_job", "runs": true },
+        { "at": "work", "points": "job-now", "text": "You have a job. It pays every second Friday, and months of work open better jobs." },
+        { "at": "portfolio", "points": "heading Coming up", "text": "Bills are listed here before they are due. If you earn more than you spend, the rest is yours to put to work." }
+      ]
+    },
+    {
+      "id": "first_share",
+      "title": "Buy your first share",
+      "text": "Read a company's page, place an order and watch it go through.",
+      "minutes": 2,
+      "offer": ["market"],
+      "unless": ["has_traded"],
+      "needs": "has_brokerage",
+      "needs_text": "You need a brokerage account first. You can open one on the Portfolio tab.",
+      "tips": ["pick", "figures", "first_order"],
+      "steps": [
+        { "at": "market", "points": "quote ", "text": "Each line is a company you can own a part of. Open one that interests you.", "until": "open:company" },
+        { "at": "company", "points": "chart", "text": "The line shows what people paid for one share. It moves every day, often for no special reason." },
+        { "at": "company", "points": "figures", "text": "These say if the price is high for what the company earns. Tap a circle to read what a figure means." },
+        { "at": "company", "points": "@footer", "text": "Tap Buy to open the order. Nothing is bought until you confirm there.", "until": "open:order" },
+        { "at": "order", "points": "shares", "text": "Type how many you want. One is enough to learn. Check the cost below, then tap Buy at the bottom.", "until": "did:PlaceOrder" },
+        { "text": "Your order goes through while the stock market is open: weekdays from 9 AM to 5 PM. Let time run until then.", "until": "is:has_position", "runs": true },
+        { "at": "portfolio", "points": "position ", "text": "Here it is, with what it is worth now. A gain or loss is only final once you sell." },
+        { "at": "portfolio", "text": "One share can jump or fall a lot. If you own several companies or a fund, one bad day hurts less." }
+      ]
+    },
+    {
+      "id": "first_fund",
+      "title": "Own many companies at once",
+      "text": "What a fund is, and what to look at before you buy one.",
+      "minutes": 1,
+      "offer": ["market", "market:Funds"],
+      "when": ["has_position"],
+      "unless": ["holds_five"],
+      "needs": "has_brokerage",
+      "needs_text": "You need a brokerage account first. You can open one on the Portfolio tab.",
+      "steps": [
+        { "at": "market", "points": "kinds", "text": "Tap Funds. One share of a fund holds a little of many things.", "until": "chosen:Funds" },
+        { "at": "market", "points": "quote ", "text": "Open the Whole Market Fund. It holds every company on the exchange.", "until": "open:company" },
+        { "at": "company", "points": "heading What is inside", "text": "This is what you would own. If one company fails, the others are still there." },
+        { "at": "company", "points": "figures", "text": "The yearly fee is taken a little every day, so you never see a bill. Over many years a lower fee makes a real difference." },
+        { "at": "company", "points": "@footer", "text": "You buy a fund the same way as a share. It follows its market: it will not beat it, and it falls when the market falls." }
+      ]
+    },
+    {
+      "id": "first_sale",
+      "title": "Sell, and learn from it",
+      "text": "How to sell, and how the journal shows if a choice was good.",
+      "minutes": 2,
+      "offer": ["journal"],
+      "when": ["has_traded"],
+      "unless": ["has_review"],
+      "needs": "has_position",
+      "needs_text": "You need to own something first, such as a share or a fund.",
+      "tips": ["review"],
+      "steps": [
+        { "at": "portfolio", "points": "position ", "text": "Open something you own.", "until": "open:company" },
+        { "at": "company", "points": "position", "text": "This shows what you paid and what it is worth today." },
+        { "at": "company", "points": "@footer", "text": "Tap Sell to see what you would get. You can still change your mind on the next page.", "until": "open:order" },
+        { "at": "order", "points": "shares", "text": "Type how many to sell, then tap Sell at the bottom. If you would rather keep it, skip this step.", "until": "did:PlaceOrder" },
+        { "at": "journal", "points": "trade ", "text": "Every trade is on this list. Open one to note why you made it.", "until": "open:trade" },
+        { "at": "trade", "points": "heading Why did you do it", "text": "Pick a reason. After some finished trades, the journal shows which of your reasons worked, and if you did better than the market." }
+      ]
+    },
+    {
+      "id": "read_news",
+      "title": "Read the news",
+      "text": "Which news matters, and why a price can fall on good news.",
+      "minutes": 1,
+      "offer": ["news"],
+      "when": ["has_position"],
+      "steps": [
+        { "at": "news", "points": "group", "text": "The news comes in three parts: what happened to you, the economy and goods, and companies." },
+        { "at": "news", "points": "world", "text": "Big events such as recessions have a page of their own. Open it.", "until": "open:world" },
+        { "at": "world", "points": "about", "text": "Most big events show warning signs for some weeks. Some signs come to nothing, so do not bet everything on one." },
+        { "at": "stories", "points": "story ", "text": "Here are companies with something going on, such as a court case or a takeover. Each ends well or badly after some weeks." },
+        { "at": "stories", "text": "The price already holds what traders expect. It moves when the news is better or worse than that, so good news can still make a share fall." }
+      ]
+    },
+    {
+      "id": "borrow_well",
+      "title": "Borrow without trouble",
+      "text": "What your credit score does, and how a card can help it.",
+      "minutes": 2,
+      "offer": ["credit", "borrow"],
+      "steps": [
+        { "at": "credit", "points": "score", "text": "Your score runs from 300 to 850. The higher it is, the less a loan costs you." },
+        { "at": "credit", "points": "factor ", "text": "Paying on time counts most. One missed payment hurts for a long time." },
+        { "at": "credit", "points": "actions", "text": "Tap Borrow or get a card. Looking at offers never lowers your score.", "until": "open:borrow" },
+        { "at": "borrow", "points": "offer ", "text": "A card that you pay in full every month costs no interest and builds your score. The secured card is open to anyone." },
+        { "at": "borrow", "points": "loan ", "text": "A loan costs interest from the first day. Before you take one, make sure you can carry the payments in a bad month too." }
+      ]
+    },
+    {
+      "id": "first_building",
+      "title": "Look for a building",
+      "text": "Find out what a building brings in before you buy it.",
+      "minutes": 2,
+      "offer": ["property"],
+      "unless": ["has_building"],
+      "steps": [
+        { "at": "property", "points": "map", "text": "Pick a city on the map. Prices and rents differ a lot between them.", "until": "open:city" },
+        { "at": "city", "points": "town ", "text": "Every neighborhood has its own prices. Open one.", "until": "open:town" },
+        { "at": "town", "points": "picked", "text": "Drag to look around and pinch to zoom. Tap any building, then tap its address to open it.", "until": "open:lot" },
+        { "at": "lot", "points": "left", "text": "This is what stays each month after empty space, upkeep and property tax. A mortgage and income tax still come off it." },
+        { "at": "lot", "points": "price", "text": "Compare the asking price with what it could be worth. If it is for sale, you can offer less than the owner asks." },
+        { "at": "lot", "text": "A mortgage lets you buy with a part of the price. It also makes a bad year hurt more, so keep some cash for repairs and empty months." }
+      ]
+    },
+    {
+      "id": "run_business",
+      "title": "Run your business",
+      "text": "Set prices and pay, and read how the quarter went.",
+      "minutes": 2,
+      "offer": ["companies", "firm"],
+      "needs": "has_firm",
+      "needs_text": "You need a business first. You can start or buy one on the Companies tab.",
+      "steps": [
+        { "at": "companies", "points": "firm ", "text": "Open one of your businesses.", "until": "open:firm" },
+        { "at": "firm", "points": "figures", "text": "Busy shows how much of what it could sell was sold. Around 80% is usual. Quality, reputation and mood follow your choices slowly." },
+        { "at": "firm", "points": "firmplan", "text": "Open Prices, pay and spending. This is where you steer.", "until": "open:firmplan" },
+        { "at": "firmplan", "points": "price", "text": "If it is very busy, try a higher price. If it is quiet, a lower one brings more customers." },
+        { "at": "firmplan", "points": "control", "text": "Here you choose who decides: only you, your people after asking you, or your people alone." },
+        { "at": "firm", "points": "firmmoney", "text": "Keep enough money in the business. If its bills stay unpaid for too long, it is closed." },
+        { "at": "firm", "points": "heading Results", "text": "Every quarter you see here how it went. Change one thing at a time, and you will know what worked." }
+      ]
+    },
+    {
+      "id": "try_futures",
+      "title": "Understand futures",
+      "text": "Why a small deposit can win or lose a lot.",
+      "minutes": 1,
+      "offer": ["market:Futures"],
+      "steps": [
+        { "at": "market", "points": "kinds", "text": "Tap Futures. A future is a deal about what something costs on a later day.", "until": "chosen:Futures" },
+        { "at": "market", "points": "quote ", "text": "Open any of them to see what one contract covers.", "until": "open:company" },
+        { "at": "company", "points": "example", "text": "Read this sum. You put down a small deposit, but you gain or lose on the full amount." },
+        { "at": "company", "points": "figures", "text": "If your money falls below what must stay, the broker closes the deal for you. You can lose more than you put down." },
+        { "at": "company", "text": "If you try one, start with a single contract. Futures also protect: somebody who owns a farm can fix the price of grain early." }
+      ]
+    },
+    {
+      "id": "how_banks_work",
+      "title": "How a bank works",
+      "text": "What a bank lives from, and what can bring it down.",
+      "minutes": 2,
+      "offer": ["banks", "openbank"],
+      "steps": [
+        { "at": "banks", "points": "about", "text": "A bank pays a little for savings and lends them out for more. It lives from the difference." },
+        { "at": "banks", "points": "bank ", "text": "Open any bank to look inside.", "until": "open:bank" },
+        { "at": "bank", "points": "capital", "text": "Capital is the owner's own money in the bank. It takes the first loss. If it falls too low, the Central Bank steps in." },
+        { "at": "bank", "points": "safety", "text": "Savers can take their money out at any time, but loans come back slowly. So a bank always needs cash and trust." },
+        { "at": "openbank", "points": "size ", "text": "Opening one takes a lot of money and a few hard years at first. You can also buy one that is already running." }
+      ]
+    },
+    {
+      "id": "pass_it_on",
+      "title": "Pass your wealth on",
+      "text": "What your family would get, and how to keep more of it.",
+      "minutes": 1,
+      "offer": ["passing", "trusts", "family"],
+      "when": ["has_child"],
+      "steps": [
+        { "at": "passing", "points": "left", "text": "This is what your family would get if it were today, after court costs and tax." },
+        { "at": "passing", "points": "tax", "text": "Estate tax takes a part only of what is above a high limit. The limit is twice as high if you are or were married." },
+        { "at": "passing", "points": "living-trust", "text": "A living trust saves the court costs. You stay in charge of everything in it." },
+        { "at": "trusts", "points": "room", "text": "What you give to a family trust is not taxed later, but you cannot take it back. Every year you can give a part without using up your limit." }
+      ]
+    }
+  ]
+}

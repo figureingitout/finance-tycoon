@@ -284,6 +284,9 @@ namespace Tycoon.Screens
 
         /// <summary>Something that needs the player.</summary>
         Alert = 2,
+
+        /// <summary>A lesson the player can take now.</summary>
+        Lesson = 3,
     }
 
     /// <summary>A raised block with a message and what can be done about it.</summary>

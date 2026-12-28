@@ -587,6 +587,10 @@ public sealed class PageTests : IDisposable
     {
         await Start();
         _app.Show("portfolio");
+
+        // A lesson that is offered comes first. The tips wait until it is answered.
+        Assert.DoesNotContain((await Front()).Items, item => item.Key.StartsWith("tip ", StringComparison.Ordinal));
+        await Tap("Not now");
         PageItem tip = (await Front()).Items.First(item => item.Key.StartsWith("tip ", StringComparison.Ordinal));
         await tip.Buttons.First().Run();
         Assert.DoesNotContain((await Front()).Items, item => item.Key == tip.Key);

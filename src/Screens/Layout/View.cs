@@ -36,6 +36,21 @@ namespace Tycoon.Screens.Layout
         Tab = 7,
     }
 
+    /// <summary>How something new comes into view.</summary>
+    public enum Entrance
+    {
+        AtOnce,
+
+        /// <summary>From clear to solid.</summary>
+        Fades,
+
+        /// <summary>From clear to solid, while it moves up a little.</summary>
+        Settles,
+
+        /// <summary>From below the edge of the screen.</summary>
+        Slides,
+    }
+
     public readonly struct Edges
     {
         public readonly float Top, Right, Bottom, Left;
@@ -94,6 +109,13 @@ namespace Tycoon.Screens.Layout
         public bool TopCornersOnly;
         public Ink? Line;
         public bool LineTop, LineBottom, LineAround;
+        public float LineWidth = 1;
+
+        /// <summary>Whatever scrolls moves once so that this can be seen, each time these words change. Empty for never.</summary>
+        public string Reveal = "";
+
+        /// <summary>How it comes in when it was not there before.</summary>
+        public Entrance Enters;
 
         // ---- Text ----
         public string Words = "";

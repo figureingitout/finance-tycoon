@@ -1,6 +1,12 @@
 {
   "screens": [
     {
+      "id": "lessons",
+      "title": "Lessons",
+      "text": "Short lessons that lead you through something in your own game. A strip at the top says what to do, and a line shows where. Take them in any order, skip steps, leave when you like and take them again.\nTime waits while you read, unless a step needs it to run.",
+      "terms": []
+    },
+    {
       "id": "market",
       "title": "The market",
       "text": "Companies, funds, bonds, futures and currencies on the exchange, and the goods that companies buy and make. Tap one to see its price and what you own of it.\nThe number at the top is the index: all companies together. Prices move from 9 AM to 5 PM on weekdays.\nUse the buttons above the list to sort it, or type part of a name. Wild shares can multiply or collapse within weeks. Small companies swing more than large ones, and some fail or are bought.",
@@ -209,6 +215,12 @@
           "id": "long_term"
         }
       ]
+    },
+    {
+      "id": "trade",
+      "title": "One trade",
+      "text": "The details of one trade, and how the price moved since. Note why you made it, in your own words if you like.\nOnce you sell, a review shows what you made and how the whole market did in the same time. The journal then shows which of your reasons worked out.",
+      "terms": []
     },
     {
       "id": "orders",

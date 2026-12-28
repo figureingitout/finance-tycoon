@@ -20,7 +20,7 @@ namespace Tycoon.App.Editor
             {
                 string output = Argument("-customBuildPath");
                 ApplySettings(Argument("-bundleId"), Argument("-buildVersion"), Argument("-buildNumber"));
-                PreparePlugin();
+                PreparePlugins();
                 PreparePictures();
                 CopyData();
                 MakeScene();
@@ -75,9 +75,14 @@ namespace Tycoon.App.Editor
             PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.iOS, ManagedStrippingLevel.Low);
         }
 
-        private static void PreparePlugin()
+        private static void PreparePlugins()
         {
-            const string path = "Assets/Plugins/iOS/TycoonCloud.mm";
+            PreparePlugin("Assets/Plugins/iOS/TycoonCloud.mm");
+            PreparePlugin("Assets/Plugins/iOS/TycoonPhone.mm");
+        }
+
+        private static void PreparePlugin(string path)
+        {
             if (!(AssetImporter.GetAtPath(path) is PluginImporter plugin)) throw new BuildFailedException(path + " is missing.");
             plugin.SetCompatibleWithAnyPlatform(false);
             plugin.SetCompatibleWithPlatform(BuildTarget.iOS, true);

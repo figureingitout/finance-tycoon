@@ -50,7 +50,7 @@ namespace Tycoon.Screens
             Link(page, "list", "Best runs", "Your records on this iPhone", "records");
 
             page.Heading("The app");
-            Link(page, "help", "Help", "What everything means, and first steps");
+            Link(page, "help", "Help", "Lessons, first steps and what words mean");
             Link(page, "settings", "Settings", "Colors, time, tips and warnings");
             page.Add("runs", new RowItem
             {
