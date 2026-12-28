@@ -16,13 +16,97 @@ namespace Tycoon.Charts
     /// <summary>The look approved on December 24, 2026: near-black gray with blue. The app and the picture maker both take every color from here.</summary>
     public static class Theme
     {
+        public static string Trial = Environment.GetEnvironmentVariable("TYCOON_LOOK") ?? "";
+
+        private static int Tried(Ink ink)
+        {
+            switch (Trial)
+            {
+                case "evening":
+                    switch (ink)
+                    {
+                        case Ink.Background: case Ink.Scrim: return 0x101b30;
+                        case Ink.Sky: return 0x2c4f86;
+                        case Ink.TabBar: return 0x14223b;
+                        case Ink.Sheet: return 0x16243e;
+                        case Ink.Raised: case Ink.Panel: return 0x1c2c49;
+                        case Ink.Track: return 0x30456a;
+                        case Ink.Grid: return 0x2c3f62;
+                        case Ink.Text: case Ink.SlowAverage: case Ink.LineC: return 0xf5f7fb;
+                        case Ink.QuietText: case Ink.FastAverage: return 0xb1bfd6;
+                        case Ink.Level: return 0x93a3bf;
+                        case Ink.Volume: return 0x3d5377;
+                        case Ink.MainButton: return 0xffc266;
+                        case Ink.MainButtonText: return 0x101b30;
+                        case Ink.Accent: case Ink.LineA: return 0x74b8ff;
+                        case Ink.Land: return 0x223556;
+                        case Ink.EdgeLow: return 0x35588a; case Ink.EdgeMiddle: return 0x3576b8; case Ink.EdgeHigh: return 0x549ce4; case Ink.EdgeTop: return 0x93ccff;
+                        case Ink.Blue: return 0x74b8ff; case Ink.Green: return 0x63d3a0; case Ink.Gold: return 0xffc266; case Ink.Coral: return 0xff9478; case Ink.Violet: return 0xb7a2ff; case Ink.Teal: return 0x5fd0d8;
+                    }
+                    break;
+                case "day":
+                    switch (ink)
+                    {
+                        case Ink.Background: return 0xf4f1ea;
+                        case Ink.Scrim: return 0x1a2433;
+                        case Ink.Sky: return 0xb9d3ee;
+                        case Ink.TabBar: return 0xffffff;
+                        case Ink.Sheet: return 0xf8f6f1;
+                        case Ink.Raised: case Ink.Panel: return 0xffffff;
+                        case Ink.Track: case Ink.Grid: return 0xe3dfd5;
+                        case Ink.Text: case Ink.SlowAverage: case Ink.LineC: return 0x17233a;
+                        case Ink.QuietText: case Ink.FastAverage: return 0x56617a;
+                        case Ink.Level: return 0x76809a;
+                        case Ink.Volume: return 0xcbd0d9;
+                        case Ink.MainButton: return 0x1d4f91;
+                        case Ink.MainButtonText: return 0xffffff;
+                        case Ink.Accent: case Ink.LineA: case Ink.Up: case Ink.Blue: return 0x1f63b8;
+                        case Ink.Down: case Ink.LineB: return 0xb4480f;
+                        case Ink.UpCandle: return 0x2b78d6;
+                        case Ink.DownCandle: return 0xd9682a;
+                        case Ink.Warning: return 0x8a5a00;
+                        case Ink.Land: return 0xdcd8cc;
+                        case Ink.Green: return 0x1f7a53; case Ink.Gold: return 0xb0740a; case Ink.Coral: return 0xc04a2e; case Ink.Violet: return 0x6a4bc0; case Ink.Teal: return 0x127680;
+                    }
+                    break;
+                case "green":
+                    switch (ink)
+                    {
+                        case Ink.Background: case Ink.Scrim: return 0x0f2620;
+                        case Ink.Sky: return 0x2f6a55;
+                        case Ink.TabBar: return 0x132d26;
+                        case Ink.Sheet: return 0x143029;
+                        case Ink.Raised: case Ink.Panel: return 0x1a3a31;
+                        case Ink.Track: return 0x2e5548;
+                        case Ink.Grid: return 0x2a4f43;
+                        case Ink.Text: case Ink.SlowAverage: case Ink.LineC: return 0xf8f4e8;
+                        case Ink.QuietText: case Ink.FastAverage: return 0xb4c8bb;
+                        case Ink.Level: return 0x93ab9d;
+                        case Ink.Volume: return 0x3c6455;
+                        case Ink.MainButton: return 0xe9c46f;
+                        case Ink.MainButtonText: return 0x0f2620;
+                        case Ink.Accent: case Ink.LineA: return 0xe9c46f;
+                        case Ink.LineB: return 0xf59e6c;
+                        case Ink.Land: return 0x21463b;
+                        case Ink.EdgeLow: return 0x35588a; case Ink.EdgeMiddle: return 0x3576b8; case Ink.EdgeHigh: return 0x549ce4; case Ink.EdgeTop: return 0x93ccff;
+                        case Ink.Blue: return 0x86c2f5; case Ink.Green: return 0x7fd6a4; case Ink.Gold: return 0xe9c46f; case Ink.Coral: return 0xf59e6c; case Ink.Violet: return 0xc9b3f5; case Ink.Teal: return 0x72d3cc;
+                    }
+                    break;
+            }
+            return -1;
+        }
+
         /// <returns>The color as 0xRRGGBB.</returns>
         public static int Color(Ink ink, ColorChoice choice = ColorChoice.BlueOrange)
         {
+            int tried = Tried(ink);
+            if (tried >= 0) return tried;
             switch (ink)
             {
                 case Ink.Background:
                 case Ink.Panel:
+                case Ink.Sky:
+                case Ink.TabBar:
                 case Ink.MainButtonText:
                 case Ink.Scrim: return 0x0f1012;
                 case Ink.Sheet: return 0x141519;
@@ -37,7 +121,7 @@ namespace Tycoon.Charts
                 case Ink.FastAverage: return 0xa0a3ab;
                 case Ink.Level: return 0x8d9099;
                 case Ink.Volume: return 0x3a3d44;
-                case Ink.Accent:
+                case Ink.Accent: case Ink.Blue: case Ink.Green: case Ink.Gold: case Ink.Coral: case Ink.Violet: case Ink.Teal:
                 case Ink.LineA: return 0x5aa9f7;
                 case Ink.LineB: return 0xf08a45;
                 case Ink.Warning: return 0xf2c25c;

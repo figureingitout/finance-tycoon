@@ -86,7 +86,7 @@ namespace Tycoon.Screens.Layout
             if (frame.Clock != null && !onlyChart) under.Add(Clock(frame.Clock, frame.Money));
             AddPage(under, frame.Page, true, onlyChart ? frame : null, frame.Sheet == null ? toast : null);
 
-            var screen = new View { Key = "screen", Fill = Ink.Background, Grow = 1, Shrink = 1, MinHeight = 0 }.Add(under);
+            var screen = new View { Key = "screen", Fill = Ink.Background, FillTop = Ink.Sky, Grow = 1, Shrink = 1, MinHeight = 0 }.Add(under);
             if (frame.Tabs.Count > 0 && !onlyChart)
             {
                 View tabs = Tabs(frame.Tabs);
@@ -211,8 +211,8 @@ namespace Tycoon.Screens.Layout
             foreach (PageButton button in bar.Buttons)
             {
                 string icon = button == bar.Pause ? "pause" : button == bar.Skip ? "skip" : "";
-                View inside = icon.Length > 0 ? Icon(icon, 18, button.Selected ? Ink.Background : Ink.QuietText, 2.2f)
-                    : Text(button.Label, Math.Min(Sized(14), 20), button.Selected ? Ink.Background : Ink.QuietText, 600);
+                View inside = icon.Length > 0 ? Icon(icon, 18, button.Selected ? Ink.MainButtonText : Ink.QuietText, 2.2f)
+                    : Text(button.Label, Math.Min(Sized(14), 20), button.Selected ? Ink.MainButtonText : Ink.QuietText, 600);
                 inside.Spoken = "";
                 var pill = new View
                 {
@@ -245,7 +245,7 @@ namespace Tycoon.Screens.Layout
 
         public View Tabs(IReadOnlyList<PageButton> tabs)
         {
-            var row = new View { Key = "tabs", Row = true, LineTop = true, Line = Ink.Grid, Fill = Ink.Background, Padding = Edges.Of(4, 2) };
+            var row = new View { Key = "tabs", Row = true, LineTop = true, Line = Ink.Grid, Fill = Ink.TabBar, Padding = Edges.Of(4, 2) };
             float text = Math.Max(SmallestText, Math.Min(Sized(11), (_options.Width - 4) / tabs.Count / LongestTab));
             foreach (PageButton tab in tabs)
             {
@@ -268,6 +268,7 @@ namespace Tycoon.Screens.Layout
             var body = new View { Key = "body", Padding = new Edges(0, 0, 24, 0), Shrink = 0 };
             if (withTitle) body.Add(Title(page));
             PageItem? before = null;
+            View? group = null;
             for (int i = 0; i < page.Items.Count; i++)
             {
                 PageItem item = page.Items[i];
@@ -288,7 +289,20 @@ namespace Tycoon.Screens.Layout
                     before = item;
                     continue;
                 }
-                view.Margin = item is PanelItem ? default : item is MapItem ? new Edges(above, 0, 0, 0) : new Edges(above, Side, 0, Side);
+                bool list = item is RowItem || item is ToggleItem || item is StepperItem;
+                if (list || item is FiguresItem || item is TableItem || item is SplitItem || (item is ChartItem chart && !chart.Fills))
+                {
+                    bool goesOn = list && group != null && (before is RowItem || before is ToggleItem || before is StepperItem);
+                    if (!goesOn)
+                    {
+                        group = new View { Key = "group " + item.Key, Fill = Ink.Raised, Corner = 16, Padding = list ? Edges.Of(3, 10) : Edges.Of(10, 10), Margin = new Edges(before is HeadingItem ? 4 : Math.Max(10, above), 8, 0, 8) };
+                        body.Add(group);
+                    }
+                    group!.Add(view);
+                    before = item;
+                    continue;
+                }
+                view.Margin = item is PanelItem ? default : item is MapItem ? new Edges(above, 0, 0, 0) : item is CardItem ? new Edges(above, 8, 0, 8) : new Edges(above, Side, 0, Side);
                 body.Add(view);
                 before = item;
             }
@@ -448,7 +462,7 @@ namespace Tycoon.Screens.Layout
             }
             var middle = new View { Row = !_stacked, Grow = 1, Shrink = 1, Across = _stacked ? Place.Stretch : Place.Center }.Add(_stacked ? Loosen(words) : words, right);
             var line = new View { Row = true, Across = Place.Center };
-            if (item.Icon.Length > 0) line.Add(new View { Margin = new Edges(0, 14, 0, 0) }.Add(Icon(item.Icon, 22, Ink.QuietText)));
+            if (item.Icon.Length > 0) line.Add(new View { Width = 36, Height = 36, Corner = 10, Fill = HueOf(item.Icon), FillStrength = .2f, Along = Place.Center, Across = Place.Center, Margin = new Edges(0, 12, 0, 0) }.Add(Icon(item.Icon, 21, HueOf(item.Icon), 1.9f)));
             line.Add(middle);
             if (item.Chosen) line.Add(new View { Margin = new Edges(0, 0, 0, 10) }.Add(Icon("check", 20, Ink.Accent, 2.2f)));
             else if (item.Tap != null) line.Add(new View { Margin = new Edges(0, 0, 0, 8) }.Add(Icon("next", 16, Ink.Level, 2)));
@@ -463,6 +477,19 @@ namespace Tycoon.Screens.Layout
         }
 
         // In a column, growing would push things apart instead of filling the width.
+        private static Ink HueOf(string icon)
+        {
+            switch (icon)
+            {
+                case "property": case "world": case "freight": return Ink.Coral;
+                case "companies": case "goods": case "runs": case "work": return Ink.Teal;
+                case "savings": case "goal": case "medal": case "taxes": case "alert": return Ink.Gold;
+                case "economy": case "score": case "family": case "living": return Ink.Green;
+                case "journal": case "book": case "study": case "list": case "news": return Ink.Violet;
+                default: return Ink.Blue;
+            }
+        }
+
         private static View Loosen(View view)
         {
             view.Grow = 0;
@@ -572,7 +599,7 @@ namespace Tycoon.Screens.Layout
             var row = new View { Row = true, Wraps = true, Margin = Edges.Of(0, 0) };
             foreach (PageButton choice in item.Choices)
             {
-                View text = Text(choice.Label, Sized(14), choice.Selected ? Ink.Background : Ink.Text, 500);
+                View text = Text(choice.Label, Sized(14), choice.Selected ? Ink.MainButtonText : Ink.Text, 500);
                 text.OneLine = true;
                 View pill = new View { MinHeight = 34, Corner = 10, Padding = Edges.Of(6, 13), Along = Place.Center, Across = Place.Center, Fill = choice.Selected ? Ink.MainButton : Ink.Raised }.Add(text);
                 row.Add(Tappable(new View { MinHeight = Touch, MinWidth = Touch, Along = Place.Center, Margin = new Edges(0, 8, 0, 0) }.Add(pill), choice));
@@ -706,7 +733,7 @@ namespace Tycoon.Screens.Layout
             return row;
         }
 
-        private static readonly Ink[] SplitInks = { Ink.LineA, Ink.Text, Ink.LineB, Ink.QuietText, Ink.Warning, Ink.Volume };
+        private static readonly Ink[] SplitInks = { Ink.Blue, Ink.Coral, Ink.Gold, Ink.Green, Ink.Violet, Ink.Teal };
 
         private View Split(SplitItem item)
         {

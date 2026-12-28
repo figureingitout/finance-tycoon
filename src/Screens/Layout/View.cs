@@ -103,6 +103,9 @@ namespace Tycoon.Screens.Layout
         // ---- Look ----
         public Ink? Fill;
         public float FillStrength = 1;
+
+        /// <summary>The color at the top, which runs into <see cref="Fill"/>.</summary>
+        public Ink? FillTop;
         public float Corner;
 
         /// <summary>Only the top corners are round, as on a sheet.</summary>
