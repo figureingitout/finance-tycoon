@@ -1,0 +1,30 @@
+name: App Store page
+
+# Shows what Apple has now. It changes nothing.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/app-store']
+    paths: ['store/**', 'tools/store_page.py', '.github/workflows/store.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store
+  cancel-in-progress: false
+
+env:
+  BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'com.figureingitout.financetycoon' }}
+
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/store_page.py show

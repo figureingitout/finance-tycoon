@@ -107,9 +107,10 @@ def ask(what, query, signed):
         fail("App Store Connect answered with error " + str(error.code) + ".")
 
 
-if len(sys.argv) == 3 and sys.argv[1] == "write":
-    write(sys.argv[2], private_key())
-elif sys.argv[1:] == ["check"]:
-    check()
-else:
-    sys.exit(__doc__)
+if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "write":
+        write(sys.argv[2], private_key())
+    elif sys.argv[1:] == ["check"]:
+        check()
+    else:
+        sys.exit(__doc__)
