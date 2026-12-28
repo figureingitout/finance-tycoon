@@ -13,3 +13,4 @@ app/Unity/Assets/StreamingAssets/
 app/Unity/Assets/Main.unity
 app/Unity/Packages/packages-lock.json
 *.meta
+__pycache__/

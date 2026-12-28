@@ -225,13 +225,14 @@ namespace Tycoon.Sim.World
             _taxes.FileOf(person.Actor).Year.PassedProfit += profit - used;
         }
 
-        /// <summary>From about 8 for a small worn flat to 40 for a mansion in the best part of an expensive city.</summary>
-        private Fix ComfortOf(Holding holding)
+        /// <summary>From about 8 for a small worn flat to 40 for the best ordinary house, and more in a luxury home that is well kept.</summary>
+        public Fix ComfortOf(Holding holding)
         {
             BuildingKind kind = Estate.KindOf(holding)!;
             Fix level = Estate.Map.LevelOf(Estate.Map.Neighborhoods[LotMaker.PlaceOf(holding.Lot)], kind.Use);
             Fix size = Fix.Ratio(holding.Area, kind.Units * 1_000L);
-            return Fix.Clamp(Fix.FromInt(8) + size * Fix.FromInt(6) + (Estate.GradeOf(holding) - Fix.One) * Fix.FromInt(10) + FixMath.Ln(level) * Fix.FromInt(6), Fix.FromInt(6), Fix.FromInt(40));
+            if (kind.IsGrand) return Fix.FromInt(kind.MostComfort) - (Fix.One - holding.Condition) * Fix.FromInt(20);
+            return Fix.Clamp(Fix.FromInt(8) + size * Fix.FromInt(6) + (Estate.GradeOf(holding) - Fix.One) * Fix.FromInt(10) + FixMath.Ln(level) * Fix.FromInt(6), Fix.FromInt(6), Fix.FromInt(BuildingKind.OrdinaryComfort));
         }
 
         private void PayForLot(Person person, Holding holding, Money price)

@@ -35,7 +35,7 @@ namespace Tycoon.Sim.Property
                 int kind = (int)_rng.NextBelow(_map.Buildings.Count);
                 BuildingKind plan = _map.Buildings[kind];
                 if (!MayBuild(lot, kind) || plan.Area < smallest || plan.Area > largest || plan.Area <= holding.Area) continue;
-                if (Market.Of(place, plan.Use).Price < Market.BuildCostOf(plan)) continue;
+                if (Market.Of(place, plan.Use).Price * plan.Luxury < Market.BuildCostOf(plan)) continue;
                 site = holding;
                 building = kind;
                 return true;

@@ -124,11 +124,11 @@ namespace Tycoon.Sim.Property
         public Money ValueOf(Holding holding)
         {
             Lot ground = GroundOf(holding);
-            Money land = LandValue(ground.Neighborhood, ground.Size);
+            Money land = LandValue(ground);
             BuildingKind? kind = KindOf(holding);
             if (kind == null) return land + holding.Works * Fix.Ratio(9, 10);
             Space space = Market.Of(ground.Neighborhood, kind.Use);
-            Money value = Total(space.Price, holding.Area) * GradeOf(holding);
+            Money value = Total(space.Price * kind.Luxury, holding.Area) * GradeOf(holding);
 
             if (holding.Tenant >= 0) return LeasedValue(holding, value, kind);
 
@@ -142,15 +142,14 @@ namespace Tycoon.Sim.Property
         }
 
         /// <summary>What empty ground is worth: most of what is left after building the best thing that may stand there.</summary>
-        public Money LandValue(int neighborhood, int size)
+        public Money LandValue(Lot lot)
         {
-            Character character = _map.Characters[_map.Neighborhoods[neighborhood].Character];
             Money best = Money.Zero;
             for (int i = 0; i < _map.Buildings.Count; i++)
             {
                 BuildingKind kind = _map.Buildings[i];
-                if (character.Mix[i] == 0 || kind.Size > size) continue;
-                Fix price = Market.Of(neighborhood, kind.Use).Price, left = price - Market.BuildCostOf(kind) * Fix.Ratio(119, 100);
+                if (!MayBuild(lot, i)) continue;
+                Fix price = Market.Of(lot.Neighborhood, kind.Use).Price * kind.Luxury, left = price - Market.BuildCostOf(kind) * Fix.Ratio(119, 100);
                 Fix part = left / price;
                 Fix share = left <= Fix.Zero ? Fix.Zero : Fix.Min(Fix.Ratio(75, 100), Fix.Ratio(35, 100) + part * Fix.Ratio(4, 10));
                 Money worth = Total(Fix.Max(price * Fix.Ratio(6, 100), left * share), kind.Area);
@@ -160,12 +159,22 @@ namespace Tycoon.Sim.Property
         }
 
         /// <summary>True if the plan of the neighborhood allows this kind of building on this lot.</summary>
-        public bool MayBuild(Lot lot, int kind) =>
-            kind >= 0 && kind < _map.Buildings.Count && _map.Characters[_map.Neighborhoods[lot.Neighborhood].Character].Mix[kind] > 0 && _map.Buildings[kind].Size <= lot.Size;
+        public bool MayBuild(Lot lot, int kind)
+        {
+            if (kind < 0 || kind >= _map.Buildings.Count || _map.Buildings[kind].Size > lot.Size) return false;
+            Neighborhood place = _map.Neighborhoods[lot.Neighborhood];
+            Character character = _map.Characters[place.Character];
+            if (!lot.IsGrand) return character.Mix[kind] > 0;
+
+            // A grand street keeps its plan: no skyscraper on the ground of a villa, or that ground would cost what an office tower can pay.
+            if (character.Grand[kind] == 0 || lot.Planned < 0 || _map.Cities[place.City].Size < _map.Buildings[kind].LeastCity) return false;
+            BuildingKind planned = _map.Buildings[lot.Planned], wanted = _map.Buildings[kind];
+            return planned.Use == wanted.Use && planned.Units == 1 == (wanted.Units == 1);
+        }
 
         /// <summary>A year's rent for one square foot of this building in today's market, before the owner's own choice.</summary>
         public Fix MarketRent(Holding holding) =>
-            KindOf(holding) is BuildingKind kind ? Market.Of(LotMaker.PlaceOf(holding.Lot), kind.Use).Rent * GradeOf(holding) : Fix.Zero;
+            KindOf(holding) is BuildingKind kind ? Market.Of(LotMaker.PlaceOf(holding.Lot), kind.Use).Rent * kind.Luxury * GradeOf(holding) : Fix.Zero;
 
         /// <summary>A month's rent if every unit were let at the market's rent.</summary>
         public Money FullRent(Holding holding) => Total(MarketRent(holding) * Twelfth, holding.Area);
@@ -190,7 +199,7 @@ namespace Tycoon.Sim.Property
             BuildingKind? kind = KindOf(holding);
             if (kind == null) return Money.Zero;
             Fix part = holding.Care == Care.Full ? Fix.One : holding.Care == Care.Basic ? Fix.Ratio(55, 100) : Fix.Ratio(10, 100);
-            return Total(Market.UpkeepOf(LotMaker.PlaceOf(holding.Lot), kind.Use) * part * Twelfth, holding.Area) + ValueOf(holding) * (_map.Insurance * Twelfth);
+            return Total(Market.UpkeepOf(LotMaker.PlaceOf(holding.Lot), kind.Use) * kind.Luxury * part * Twelfth, holding.Area) + ValueOf(holding) * (_map.Insurance * Twelfth);
         }
 
         /// <summary>What bringing the building back in shape costs.</summary>

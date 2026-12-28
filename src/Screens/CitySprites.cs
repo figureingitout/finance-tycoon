@@ -18,7 +18,7 @@ namespace Tycoon.Screens
         }
     }
 
-    /// <summary>The pictures the city is put together from. They were made in Blender with tools/art/tiles.py, which also wrote these numbers.</summary>
+    /// <summary>The pictures the city is put together from. They were made in Blender with the scripts in art, which also wrote these numbers.</summary>
     internal static class CitySprites
     {
         /// <summary>Pixels for each meter.</summary>
@@ -36,11 +36,19 @@ namespace Tycoon.Screens
             ["edge-1"] = new CitySprite(361, 237, 30f, 118.6f),
             ["edge-2"] = new CitySprite(512, 326, 30f, 118.6f),
             ["edge-4"] = new CitySprite(663, 414, 30f, 207.2f),
+            ["estate-0"] = new CitySprite(709, 574, 88.2f, 385.3f),
+            ["estate-1"] = new CitySprite(709, 574, 88.2f, 385.3f),
             ["factory-0"] = new CitySprite(727, 680, 106.6f, 491.6f),
             ["factory-1"] = new CitySprite(727, 680, 106.6f, 491.6f),
             ["front-0"] = new CitySprite(1059, 724, 245.6f, 255.4f),
             ["front-1"] = new CitySprite(1059, 724, 245.6f, 255.4f),
             ["front-2"] = new CitySprite(1059, 724, 245.6f, 255.4f),
+            ["gallery-0"] = new CitySprite(551, 462, 81.8f, 273.1f),
+            ["gallery-1"] = new CitySprite(551, 462, 81.8f, 273.1f),
+            ["grand_hotel-0"] = new CitySprite(727, 988, 106.6f, 798.7f),
+            ["grand_hotel-1"] = new CitySprite(727, 988, 106.6f, 798.7f),
+            ["grand_mall-0"] = new CitySprite(718, 610, 97.8f, 420.7f),
+            ["grand_mall-1"] = new CitySprite(718, 610, 97.8f, 420.7f),
             ["home_tower-0"] = new CitySprite(576, 946, 106.6f, 757.3f),
             ["home_tower-1"] = new CitySprite(576, 946, 106.6f, 757.3f),
             ["home_tower-2"] = new CitySprite(576, 946, 106.6f, 757.3f),
@@ -54,6 +62,10 @@ namespace Tycoon.Screens
             ["land-4"] = new CitySprite(673, 444, 52.9f, 255.4f),
             ["logistics_hall-0"] = new CitySprite(693, 515, 72.1f, 326.2f),
             ["logistics_hall-1"] = new CitySprite(693, 515, 72.1f, 326.2f),
+            ["luxury_tower-0"] = new CitySprite(727, 1673, 106.6f, 1483.8f),
+            ["luxury_tower-1"] = new CitySprite(727, 1673, 106.6f, 1483.8f),
+            ["mansion-0"] = new CitySprite(696, 527, 75.3f, 338f),
+            ["mansion-1"] = new CitySprite(696, 527, 75.3f, 338f),
             ["office_block-0"] = new CitySprite(576, 639, 106.6f, 450.2f),
             ["office_block-1"] = new CitySprite(576, 639, 106.6f, 450.2f),
             ["office_block-2"] = new CitySprite(576, 639, 106.6f, 450.2f),
@@ -65,6 +77,9 @@ namespace Tycoon.Screens
             ["office_tower-2"] = new CitySprite(576, 1206, 106.6f, 1017.2f),
             ["park-0"] = new CitySprite(683, 480, 62.5f, 290.8f),
             ["park-1"] = new CitySprite(683, 480, 62.5f, 290.8f),
+            ["residence-0"] = new CitySprite(576, 781, 106.6f, 592f),
+            ["residence-1"] = new CitySprite(576, 781, 106.6f, 592f),
+            ["resort-0"] = new CitySprite(727, 751, 106.6f, 562.5f),
             ["shop-0"] = new CitySprite(388, 326, 68.9f, 225.8f),
             ["shop-1"] = new CitySprite(388, 326, 68.9f, 225.8f),
             ["shop-2"] = new CitySprite(388, 326, 68.9f, 225.8f),
@@ -79,12 +94,16 @@ namespace Tycoon.Screens
             ["site1-1"] = new CitySprite(426, 467, 106.6f, 366.4f),
             ["site1-2"] = new CitySprite(576, 672, 106.6f, 483.3f),
             ["site1-4"] = new CitySprite(727, 644, 106.6f, 455.0f),
+            ["skyscraper-0"] = new CitySprite(727, 2169, 106.6f, 1979.9f),
+            ["skyscraper-1"] = new CitySprite(727, 2169, 106.6f, 1979.9f),
             ["street-0"] = new CitySprite(1006, 831, 192.7f, 362.3f),
             ["street-1"] = new CitySprite(1006, 831, 192.7f, 362.3f),
             ["street-2"] = new CitySprite(1006, 831, 192.7f, 362.3f),
             ["townhouse-0"] = new CitySprite(398, 362, 78.5f, 261.3f),
             ["townhouse-1"] = new CitySprite(398, 362, 78.5f, 261.3f),
             ["townhouse-2"] = new CitySprite(398, 362, 78.5f, 261.3f),
+            ["villa-0"] = new CitySprite(532, 391, 62.5f, 202.2f),
+            ["villa-1"] = new CitySprite(532, 391, 62.5f, 202.2f),
             ["walkup-0"] = new CitySprite(417, 432, 97.8f, 332.1f),
             ["walkup-1"] = new CitySprite(417, 432, 97.8f, 332.1f),
             ["walkup-2"] = new CitySprite(417, 432, 97.8f, 332.1f),

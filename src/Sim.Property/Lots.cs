@@ -30,6 +30,12 @@ namespace Tycoon.Sim.Property
         public Fix Quality;
         public Fix Condition;
         public int YearBuilt;
+
+        /// <summary>True on the grand street, the only place for luxury and landmark buildings.</summary>
+        public bool IsGrand => Block >= LotMaker.Blocks;
+
+        /// <summary>What the city planned here: the kind that stands or will stand on the lot, or -1.</summary>
+        public int Planned => Building >= 0 ? Building : Grows;
         public string Owner = "";
         public string Address = "";
     }
@@ -43,6 +49,9 @@ namespace Tycoon.Sim.Property
         /// <summary>A neighborhood is a square of this many blocks on each side.</summary>
         public const int Side = 7;
         public const int Blocks = Side * Side;
+
+        /// <summary>Good neighborhoods have one more row of blocks behind the others: the grand street. Its blocks are counted after all others.</summary>
+        public const int AllBlocks = Blocks + Side;
 
         /// <summary>Lot numbers of the next neighborhood start this much higher.</summary>
         public const int NumbersPerPlace = 256;
@@ -111,24 +120,61 @@ namespace Tycoon.Sim.Property
                 if (parks.Contains(block)) continue;
                 for (int corner = 0; corner < 4;)
                 {
-                    int kind = Pick(rng, character, total, corner);
+                    int kind = Pick(rng, character.Mix, total, corner);
                     int size = kind == land ? LandSize(rng, corner) : _map.Buildings[kind].Size;
-                    lots.Add(Describe(rng, place, character, kind, block, corner, size, streets));
+                    lots.Add(Describe(rng, place, character.Mix, kind, block, corner, size, streets));
                     corner += size;
                 }
             }
+            if (character.Grand.Count > 0) AddGrandStreet(place, character, streets, lots);
             return lots.ToArray();
+        }
+
+        /// <summary>The grand street has its own random numbers, so the lots that were there before it stay as they were.</summary>
+        private void AddGrandStreet(Neighborhood place, Character character, string[] old, List<Lot> lots)
+        {
+            Rng rng = Rng.ForStream(_seed, "grand street:" + place.Index);
+            int street = (int)rng.NextBelow(_map.Streets.Count);
+            while (System.Array.IndexOf(old, _map.Streets[street]) >= 0) street = (street + 1) % _map.Streets.Count;
+            var streets = new[] { _map.Streets[street], old[0] };
+            var weights = new List<int>();
+            int total = 0;
+            for (int i = 0; i <= _map.Buildings.Count; i++)
+            {
+                bool fits = i == _map.Buildings.Count || _map.Cities[place.City].Size >= _map.Buildings[i].LeastCity;
+                weights.Add(fits ? character.Grand[i] : 0);
+                total += weights[i];
+            }
+            for (int block = Blocks; block < AllBlocks; block++)
+            {
+                for (int corner = 0; corner < 4;)
+                {
+                    int kind = Pick(rng, weights, total, corner);
+                    int size = kind < _map.Buildings.Count ? _map.Buildings[kind].Size : Fits(4, corner) && rng.NextBelow(2) == 0 && HasSize(weights, 4) ? 4 : 2;
+                    lots.Add(Describe(rng, place, weights, kind, block, corner, size, streets));
+                    corner += size;
+                }
+            }
+        }
+
+        private bool HasSize(List<int> weights, int size)
+        {
+            for (int i = 0; i < _map.Buildings.Count; i++)
+            {
+                if (weights[i] > 0 && _map.Buildings[i].Size == size) return true;
+            }
+            return false;
         }
 
         private static bool Fits(int size, int corner) => corner % size == 0;
 
-        private int Pick(Rng rng, Character character, int total, int corner)
+        private int Pick(Rng rng, List<int> weights, int total, int corner)
         {
             for (int i = 0; i < Tries; i++)
             {
                 long at = rng.NextBelow(total);
                 int kind = 0;
-                while (at >= character.Mix[kind]) at -= character.Mix[kind++];
+                while (at >= weights[kind]) at -= weights[kind++];
                 if (kind == _map.Buildings.Count || Fits(_map.Buildings[kind].Size, corner)) return kind;
             }
             return _map.Buildings.Count;
@@ -140,7 +186,7 @@ namespace Tycoon.Sim.Property
             return draw < 2 && Fits(4, corner) ? 4 : draw < 5 && Fits(2, corner) ? 2 : 1;
         }
 
-        private Lot Describe(Rng rng, Neighborhood place, Character character, int kind, int block, int corner, int size, string[] streets)
+        private Lot Describe(Rng rng, Neighborhood place, List<int> weights, int kind, int block, int corner, int size, string[] streets)
         {
             bool isLand = kind == _map.Buildings.Count;
             int age = (int)(rng.NextBelow(60) + rng.NextBelow(40));
@@ -152,35 +198,42 @@ namespace Tycoon.Sim.Property
             };
             if (isLand)
             {
-                lot.Grows = KindFor(rng, character, size);
+                lot.Grows = KindFor(rng, weights, size);
                 lot.GrowsAt = Fix.Ratio(103 + rng.NextBelow(150), 100);
                 kind = lot.Grows;
             }
             if (kind >= 0) lot.Area = (int)(_map.Buildings[kind].Area * (85 + rng.NextBelow(31)) / 100);
 
+            if (lot.IsGrand)
+            {
+                // Nobody lets a building like this go to ruin.
+                lot.Quality = Fix.Max(lot.Quality, Fix.Ratio(95, 100));
+                lot.Condition = Fix.Max(lot.Condition, Fix.Ratio(75, 100));
+            }
+
             // Front lots stand on the street above the block and back lots on the one below, on the other side of it.
-            int row = block / Side, column = block % Side;
+            int row = lot.IsGrand ? 0 : block / Side, column = block % Side;
             bool front = corner < 2;
             long number = (column + 1) * 100 + corner % 2 * 50 + rng.NextBelow(20) * 2 + (front ? 2 : 1);
             lot.Address = number + " " + streets[front ? row : row + 1];
             string name = _map.Owners[(int)rng.NextBelow(_map.Owners.Count)];
-            bool family = !isLand && _map.Buildings[lot.Building].Units == 1 && _map.Buildings[lot.Building].Area < 5_000;
+            bool family = !isLand && _map.Buildings[lot.Building].Units == 1 && (lot.IsGrand || _map.Buildings[lot.Building].Area < 5_000);
             lot.Owner = family ? "The " + name + " family" : name + CompanyWords[(int)rng.NextBelow(CompanyWords.Length)];
             return lot;
         }
 
         /// <summary>A building of exactly this size that belongs in the neighborhood, or -1.</summary>
-        private int KindFor(Rng rng, Character character, int size)
+        private int KindFor(Rng rng, List<int> weights, int size)
         {
             int total = 0;
-            for (int i = 0; i < _map.Buildings.Count; i++) total += _map.Buildings[i].Size == size ? character.Mix[i] : 0;
+            for (int i = 0; i < _map.Buildings.Count; i++) total += _map.Buildings[i].Size == size ? weights[i] : 0;
             if (total == 0) return -1;
             long at = rng.NextBelow(total);
             for (int i = 0; i < _map.Buildings.Count; i++)
             {
                 if (_map.Buildings[i].Size != size) continue;
-                if (at < character.Mix[i]) return i;
-                at -= character.Mix[i];
+                if (at < weights[i]) return i;
+                at -= weights[i];
             }
             return -1;
         }

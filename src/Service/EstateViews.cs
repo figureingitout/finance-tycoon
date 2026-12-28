@@ -99,6 +99,10 @@ namespace Tycoon.Service
         public string Kind = "";
         public bool Mine;
         public bool IsHome;
+
+        /// <summary>True on a grand street, and there for a lot that is meant for one home.</summary>
+        public bool IsGrand;
+        public bool IsOneHome;
         public Money Value;
 
         /// <summary>A year's rent at market prices, against the value.</summary>
@@ -232,6 +236,9 @@ namespace Tycoon.Service
         public Fix LoanFee;
         public Money MoveCost;
         public bool CanLive;
+
+        /// <summary>The comfort somebody who lives there has.</summary>
+        public Fix Comfort;
         public List<int> LoanYears { get; } = new List<int>();
         public bool Forced;
         public Money MyBid;

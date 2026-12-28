@@ -93,10 +93,11 @@ namespace Tycoon.Cli
                     }
                     continue;
                 }
+                // No builders: with more money at hand they take on larger jobs, and that would hide what is compared here.
                 Money cash = world.GetAccount(world.PlayerCash).Balance;
                 if (first == null || first.Owner != world.Player || world.Firms.Find(first.Number) == null)
                 {
-                    first = world.Firms.Firms.Where(firm => firm.IsForSale && firm.Asking > Money.FromUnits(400_000) && firm.Asking < Money.FromUnits(1_500_000) && firm.TalksFrom <= world.Today && firm.LastYear(q => q.OperatingProfit) > firm.Asking * Fix.Ratio(1, 10)).OrderBy(firm => firm.Number).FirstOrDefault();
+                    first = world.Firms.Firms.Where(firm => !firm.Kind.Builds && firm.IsForSale && firm.Asking > Money.FromUnits(400_000) && firm.Asking < Money.FromUnits(1_500_000) && firm.TalksFrom <= world.Today && firm.LastYear(q => q.OperatingProfit) > firm.Asking * Fix.Ratio(1, 10)).OrderBy(firm => firm.Number).FirstOrDefault();
                     if (first == null || !Do(new BuyFirm(first.Number, first.Asking)).Accepted) { first = null; continue; }
                     FirmPlan plan = first.NextPlan;
                     plan.Payout = Fix.Zero;
@@ -151,7 +152,7 @@ namespace Tycoon.Cli
                 List<Firm> offers = world.Firms.Firms.Where(firm => firm.IsForSale && firm.Asking < Money.FromUnits(6_000_000) && firm.TalksFrom <= world.Today).ToList();
                 if (offers.Count == 0) return null;
                 Firm pick = offers[(int)rng.NextBelow(offers.Count)];
-                allowed = pick.Asking * Fix.Ratio(40, 100);
+                allowed = pick.Asking * Fix.Ratio(15, 100);
                 return new BuyFirm(pick.Number, pick.Asking, one != null && rng.NextBelow(2) == 0 ? one.Number : 0);
             }
             if (roll < 24) return new MoveFirm(one.Number, other!.Number);
@@ -164,7 +165,13 @@ namespace Tycoon.Cli
             if (roll < 41 && trusts.Count > 0) return new MoveFirm(one.Number, -trusts[(int)rng.NextBelow(trusts.Count)].Number);
             if (roll < 42) return new OpenTrust("Trust " + trusts.Count, "cash", Money.FromUnits(20_000));
             if (roll < 54) return new MoveFirmMoney(one.Number, Part(world.GetAccount(world.PlayerCash).Balance * Fix.Ratio(1, 2)), true);
-            if (roll < 66) return new MoveFirmMoney(one.Number, Part(world.Firms.CashOf(one)), false);
+            if (roll < 66)
+            {
+                // Early in a year the tax still to come is estimated from a few days, and a payout moves that estimate a little.
+                Money taken = Part(world.Firms.CashOf(one));
+                allowed = Money.Min(taken * Fix.Ratio(30, 100), Money.FromUnits(1_000));
+                return new MoveFirmMoney(one.Number, taken, false);
+            }
             if (roll < 72) return new BorrowForFirm(one.Number, Part(world.Firms.LoanFor(one, rng.NextBelow(2) == 0).Most), rng.NextBelow(2) == 0);
             if (roll < 77) return new RepayFirmLoan(one.Number, Part(one.Debt));
             if (roll < 88)
