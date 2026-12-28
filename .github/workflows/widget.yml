@@ -26,6 +26,8 @@ jobs:
           name: widget-pictures
           path: pictures
           retention-days: 7
+      # Also in the log, for whoever can read logs but not downloads.
+      - run: tar -czf - pictures | base64 -b 200 | sed 's/^/picture-data /'
       # The whole widget, in a project that is only as big as it needs to be.
       - name: Compile for the iPhone
         run: |
