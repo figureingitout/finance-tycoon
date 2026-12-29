@@ -31,7 +31,7 @@ namespace Tycoon.Sim.World
             var foreign = new ForeignEngine(settings, _macro, Rng.ForStream(Seed, "other countries")) { Pulls = _pulls };
             _contracts = new ContractEngine(settings, _macro, Goods, Exchange, foreign, Rng.ForStream(Seed, "contracts"), Today)
             {
-                MarketLevel = () => _index.ValueNow(Exchange.Listings),
+                MarketLevel = () => _index.ValueNow(Exchange.Listings) is long level && _assets != null ? level + WideMath.MulDiv(level, _assets.SharesAhead.Raw, Fix.Scale) : level,
                 MoveOfFund = id => Assets.MoveOf(FundOf(id)),
                 PaidOutBy = PaidOutBy,
                 ShareFacts = ShareFacts,

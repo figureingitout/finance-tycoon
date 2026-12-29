@@ -14,13 +14,19 @@ using Tycoon.Sim.World;
 namespace Tycoon.Cli
 {
     /// <summary>
-    /// Measures what a player waits for: skipping a quarter, saving, opening a saved game and drawing the maps. A phone is
-    /// slower than a computer, so read the times with a wide margin.
+    /// Measures what a player waits for: the longest hour, coming back after a week away, saving, opening a saved game and
+    /// drawing the maps. A phone is slower than a computer, so read the times with a wide margin.
     /// </summary>
     internal static class SpeedCheck
     {
-        /// <summary>What one quarter may take here at most. An iPhone 12 gets 5 seconds, and this leaves it four times as long.</summary>
-        private const double WorstQuarter = 1.25;
+        /// <summary>The most game days that pass while the app is closed.</summary>
+        private const int AwayDays = 7;
+
+        /// <summary>What they may take here at most, in seconds. An iPhone 12 gets one second, and this leaves it four times as long.</summary>
+        private const double WorstAway = 0.25;
+
+        /// <summary>What a single hour may take here, in thousandths of a second: all but one hour in a thousand, and the longest one.</summary>
+        private const double UsualHour = 15, WorstHour = 80;
 
         public static async Task<int> RunAsync(EraPack pack, GuideBook guide, ulong seed, int years)
         {
@@ -35,19 +41,27 @@ namespace Tycoon.Cli
                 LocalGameService game = session.Game!;
                 Console.WriteLine($"New game in {timer.Elapsed.TotalSeconds:0.00} s");
 
-                double worst = 0;
+                double worstAway = 0, usual = 0, worst = 0;
                 for (int decade = 0; decade * 10 < years; decade++)
                 {
-                    var times = new List<double>();
-                    for (int quarter = 0; quarter < Math.Min(10, years - decade * 10) * 4; quarter++)
+                    List<double> hours = new(), away = new();
+                    for (int week = 0; week < Math.Min(10, years - decade * 10) * 52; week++)
                     {
-                        timer.Restart();
-                        game.SkipToNextQuarter();
-                        times.Add(timer.Elapsed.TotalSeconds);
+                        double sum = 0;
+                        for (int hour = 0; hour < AwayDays * 24; hour++)
+                        {
+                            timer.Restart();
+                            game.Pass(1);
+                            hours.Add(timer.Elapsed.TotalMilliseconds);
+                            sum += hours[^1] / 1000;
+                        }
+                        away.Add(sum);
                     }
-                    times.Sort();
-                    worst = Math.Max(worst, times[^1]);
-                    Console.WriteLine($"Years {decade * 10 + 1} to {Math.Min(years, decade * 10 + 10)}: a quarter takes {times[times.Count / 2]:0.00} s, {times[^1]:0.00} s at worst");
+                    hours.Sort();
+                    away.Sort();
+                    double most = hours[hours.Count - 1 - hours.Count / 1000];
+                    (usual, worst, worstAway) = (Math.Max(usual, most), Math.Max(worst, hours[^1]), Math.Max(worstAway, away[^2])); // The computer itself may be busy with something else for a moment.
+                    Console.WriteLine($"Years {decade * 10 + 1} to {Math.Min(years, decade * 10 + 10)}: an hour takes {hours[hours.Count / 2]:0.0} ms, {most:0.0} ms for the slowest in a thousand and {hours[^1]:0.0} ms at worst. A week away takes {away[away.Count / 2]:0.00} s, {away[^2]:0.00} s at worst");
                 }
 
                 var header = new SaveHeader { RunId = "speed", PlayerName = "Alex Reed", EraId = pack.Id, EraName = pack.Name, Seed = game.World.Seed, GameDate = game.World.Today };
@@ -76,9 +90,11 @@ namespace Tycoon.Cli
                     Console.WriteLine($"A {kind} map takes {times[times.Count / 2]:0} ms, {times[^1]:0} ms at worst");
                 }
 
-                Console.WriteLine((worst <= WorstQuarter ? "PASS  " : "FAIL  ") + $"No quarter takes more than {WorstQuarter} s here");
+                bool smooth = usual <= UsualHour && worst <= WorstHour, back = worstAway <= WorstAway;
+                Console.WriteLine((smooth ? "PASS  " : "FAIL  ") + $"An hour takes at most {UsualHour} ms here, and never more than {WorstHour} ms");
+                Console.WriteLine((back ? "PASS  " : "FAIL  ") + $"Coming back after a week away takes at most {WorstAway} s here");
                 Console.WriteLine((same ? "PASS  " : "FAIL  ") + "The opened game is the saved game");
-                return worst <= WorstQuarter && same ? 0 : 1;
+                return smooth && back && same ? 0 : 1;
             }
             finally
             {

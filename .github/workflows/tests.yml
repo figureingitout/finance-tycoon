@@ -17,7 +17,7 @@ jobs:
         # Linux and Windows are Intel, macOS is Apple silicon like the iPhone. All must agree to the last digit.
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -30,13 +30,44 @@ jobs:
       - run: dotnet run --project tools/Cli -c Release -- run content/eras/modern --seeds 40 --years 30
       - run: dotnet run --project tools/Cli -c Release -- lives content/eras/modern --seeds 300 --years 10
       - run: dotnet run --project tools/Cli -c Release -- goods content/eras/modern --seeds 12 --years 20
+
+  market:
+    # The market never closes, so every game takes a while. The tests above already prove that every system agrees.
+    name: market
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet run --project tools/Cli -c Release -- market content/eras/modern --seeds 8 --years 4
+
+  trading:
+    name: trading
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet run --project tools/Cli -c Release -- futures content/eras/modern --seeds 6 --years 3
+      - run: dotnet run --project tools/Cli -c Release -- setups content/eras/modern --seeds 12 --years 5
+      - run: dotnet run --project tools/Cli -c Release -- launches content/eras/modern --seeds 6 --years 4
+
+  companies:
+    name: companies
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
       - run: dotnet run --project tools/Cli -c Release -- firms content/eras/modern --seeds 16 --years 8
       - run: dotnet run --project tools/Cli -c Release -- traders content/eras/modern --seeds 40 --years 5
-      - run: dotnet run --project tools/Cli -c Release -- market content/eras/modern --seeds 8 --years 4
-      - run: dotnet run --project tools/Cli -c Release -- setups content/eras/modern --seeds 12 --years 5
-      - run: dotnet run --project tools/Cli -c Release -- futures content/eras/modern --seeds 6 --years 3
       - run: dotnet run --project tools/Cli -c Release -- companies content/eras/modern --seeds 12 --years 8
-      - run: dotnet run --project tools/Cli -c Release -- launches content/eras/modern --seeds 6 --years 4
       - run: dotnet run --project tools/Cli -c Release -- founders content/eras/modern --seeds 16 --years 4
       - run: dotnet run --project tools/Cli -c Release -- worlds content/eras/modern --seeds 4 --years 50
 

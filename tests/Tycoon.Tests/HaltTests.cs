@@ -325,4 +325,37 @@ public class HaltTests
         Assert.Empty(Mine.Orders);
         Assert.Equal(Money.Zero, _world.LedgerSum());
     }
+
+    [Fact]
+    public void Watching_small_shares_at_night_does_not_drive_their_prices()
+    {
+        RunTo(20);
+        Company[] small = _world.Companies.Companies.Where(c => c.State == CompanyState.Listed && _world.Companies.IsSmall(c) && c.Settings.Hype == Fix.Zero).Take(3).ToArray();
+        long[] before = small.Select(c => Book(c).Last).ToArray();
+        Assert.True(Do(new WatchMarket(small.Select(c => (long)c.Listing).ToArray())).Accepted);
+        for (int hour = 0; hour < 8; hour++)
+        {
+            _world.PassMinutes(60);
+            for (int i = 0; i < small.Length; i++) Assert.InRange(Ratio(Book(small[i]).Last, before[i]), 0.95, 1.05);
+        }
+    }
+
+    [Fact]
+    public void A_watched_index_fund_moves_within_the_hour_and_meets_its_shares_at_the_end_of_it()
+    {
+        int listing = _world.FindListing(_world.Assets.Funds.First(f => f.Settings.Kind == Tycoon.Sim.Assets.FundKind.Shares && f.Settings.Multiple == 1).Settings.Id);
+        Assert.True(Do(new WatchMarket(new[] { (long)listing })).Accepted);
+        int moved = 0;
+        for (int hour = 0; hour < 4; hour++)
+        {
+            for (int minute = 0; minute < 60; minute++)
+            {
+                long last = _world.Exchange.Listings[listing].Last;
+                _world.PassMinutes(1);
+                if (_world.Exchange.Listings[listing].Last != last) moved++;
+            }
+            Assert.InRange(Ratio(_world.Exchange.Listings[listing].Last, _world.Assets.ValueOf(listing)), 0.997, 1.003);
+        }
+        Assert.True(moved > 120, moved + " of 240 minutes");
+    }
 }

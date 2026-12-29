@@ -28,6 +28,9 @@ namespace Tycoon.Sim.World
         /// <summary>The minute of this hour that the feelings of the whole market have reached.</summary>
         private int _moodReached;
 
+        /// <summary>The feelings of the whole market when all shares last traded.</summary>
+        private Fix _tradedMood;
+
         /// <summary>News that prices have to react to at once. Companies by their place, or everything.</summary>
         private readonly List<long> _reactTo = new List<long>();
         private bool _allReact;
@@ -108,7 +111,8 @@ namespace Tycoon.Sim.World
             }
             Exchange.SetPace(stretch.Pace);
             _allReached = reached;
-            MoveMoods(stretch, minute);
+            if (_assets != null) _assets.SharesAhead = Fix.Zero;
+            MoveMoods(stretch, minute, false);
             foreach (Company company in Companies.Companies) TradeCompany(company, stretch, minute);
             if (_assets != null)
             {
@@ -121,6 +125,7 @@ namespace Tycoon.Sim.World
             }
             Exchange.SetMinute(minute - 1);
             _allReached = minute;
+            _tradedMood = Companies.MarketMood;
             Broker.StepHour(stretch.IsMain);
             CheckMoves();
             _index.Update(Exchange.Listings, Today, Hour, minute - 1, 0);
@@ -134,13 +139,15 @@ namespace Tycoon.Sim.World
         }
 
         /// <summary>What moves by itself, whoever watches: moods, interest rates, gold and other countries' money.</summary>
-        private void MoveMoods(TradingStretch stretch, int minute)
+        /// <param name="early">True if this is only for what is watched, and most shares trade later.</param>
+        private void MoveMoods(TradingStretch stretch, int minute, bool early)
         {
             int minutes = minute - Math.Max(_moodReached, stretch.From);
             if (minutes <= 0) return;
             _moodReached = minute;
             Fix motion = stretch.MotionIn(minutes);
             Companies.StepMoods(motion);
+            if (_assets != null && early) _assets.SharesAhead = Companies.MarketMood - _tradedMood;
             _assets?.Step(motion);
 
             // Other countries' banks rest on weekends.
@@ -202,7 +209,7 @@ namespace Tycoon.Sim.World
             int minute = _clock.Minute;
             if (ReachedBy(listing) >= minute) return;
             TradingStretch stretch = StretchAt(minute - 1);
-            MoveMoods(stretch, minute);
+            MoveMoods(stretch, minute, true);
             if (Companies.At(listing) is Company company) TradeCompany(company, stretch, minute);
             else if (_contracts?.At(listing) is Contract contract) TradeContract(contract, stretch, minute);
             else TradeAsset(listing, stretch, minute);
@@ -216,7 +223,7 @@ namespace Tycoon.Sim.World
             if (!IsListed(listing) || ReachedBy(listing) > minute) return;
             TradingStretch stretch = StretchAt(minute);
             Fix part = Fix.Ratio(1, stretch.Minutes);
-            MoveMoods(stretch, minute + 1);
+            MoveMoods(stretch, minute + 1, true);
             if (Companies.At(listing) is Company company)
             {
                 Companies.StepCompany(company, stretch.MotionIn(1), stretch.Climb * part, Today);
@@ -265,6 +272,11 @@ namespace Tycoon.Sim.World
         {
             Exchange.SetPace(pace);
             Exchange.BeginAuction();
+            if (only == null)
+            {
+                _tradedMood = Companies.MarketMood;
+                if (_assets != null) _assets.SharesAhead = Fix.Zero;
+            }
             foreach (Company company in Companies.Companies)
             {
                 if (company.State > CompanyState.Failing || (only != null && !only.Contains(company.Listing)) || Exchange.Listings[company.Listing].IsHalted) continue;
@@ -318,6 +330,9 @@ namespace Tycoon.Sim.World
             _allReact = s.Value("all_react", _allReact);
             _allReached = s.Value("all_reached", _allReached);
             _moodReached = s.Value("mood_reached", _moodReached);
+            _tradedMood = s.Value("traded_mood", _tradedMood);
+            Fix ahead = s.Value("shares_ahead", _assets?.SharesAhead ?? Fix.Zero);
+            if (_assets != null) _assets.SharesAhead = ahead;
             if (s.Loading && (_ahead.Count % 2 != 0 || _watched.Count > MostWatched)) throw new ArgumentException("The trading hours are damaged.");
         }
     }

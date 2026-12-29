@@ -453,9 +453,9 @@ public class MarketTests
                 desk.Broker.Events.Clear();
                 Assert.Equal(gains, desk.Account.GainsTaken);
 
-                // Everything the account is worth comes from money put in, gains, open positions and costs.
+                // Everything the account is worth comes from money put in, gains, open positions at the lender's price and costs.
                 Money open = desk.Account.Lots.Aggregate(Money.Zero, (sum, lot) => sum + (lot.Shares > 0
-                    ? Exchange.Cost(desk.Market.Book.Last, lot.Shares) - lot.Cost : lot.Cost - Exchange.Cost(desk.Market.Book.Last, -lot.Shares)));
+                    ? Exchange.Cost(desk.Exchange.FairPrice(0, true), lot.Shares) - lot.Cost : lot.Cost - Exchange.Cost(desk.Exchange.FairPrice(0, false), -lot.Shares)));
                 Assert.Equal(added + gains + open - desk.Account.CostsPaid, desk.Broker.Equity(desk.Account));
                 desk.NextDay();
             }

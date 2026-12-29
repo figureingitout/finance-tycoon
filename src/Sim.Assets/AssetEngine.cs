@@ -362,6 +362,12 @@ namespace Tycoon.Sim.Assets
             return _goldPrices * FixMath.Exp(Fix.Clamp(_gold - real * GoldPerRealYield + (_macro.CreditSpread - _macro.NormalCreditSpread) * GoldPerWorry + (Pulls?.Gold ?? Fix.Zero), -Fix.FromInt(3), Fix.FromInt(3)));
         }
 
+        /// <summary>
+        /// How far shares would have moved since they last traded. A fund that somebody watches moves every minute, while
+        /// the shares inside it trade once an hour. Zero when all of them trade.
+        /// </summary>
+        public Fix SharesAhead { get; set; }
+
         /// <summary>How far the holdings have moved since the last close, before the fund's own multiple.</summary>
         public Fix MoveOf(Fund fund)
         {
@@ -370,7 +376,8 @@ namespace Tycoon.Sim.Assets
                 Fix change = FundYield(fund) - fund.FairYield, reach = fund.Settings.Reach;
                 return change * change * reach * reach * Half - change * reach;
             }
-            return Fix.Ratio(BaseOf(fund) - fund.BaseAtClose, fund.BaseAtClose);
+            Fix move = Fix.Ratio(BaseOf(fund) - fund.BaseAtClose, fund.BaseAtClose);
+            return fund.Settings.Kind == FundKind.Shares ? move + SharesAhead : move;
         }
 
         private void UpdateFund(Fund fund)

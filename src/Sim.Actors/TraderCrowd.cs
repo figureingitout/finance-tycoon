@@ -377,7 +377,7 @@ namespace Tycoon.Sim.Actors
             Listing book = _exchange.Listings[listing];
             _exchange.CancelAll(listing, maker);
             Fix step = StepOf(company, book) * WiderIn(session);
-            long limit = hourly * 6;
+            long limit = Hourly(listing, Fix.One) * 6; // What they bought while the market was busy is not too much just because it is night.
             long held = _exchange.Traders[maker].SharesOf(listing) - Part(book.Shares, Owns[maker]);
             Fix lean = Fix.Clamp(Fix.Ratio(held, limit), -Fix.One, Fix.One);
             long middle = book.Steady + (book.Last - book.Steady) / 3;
