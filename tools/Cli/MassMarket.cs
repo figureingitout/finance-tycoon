@@ -126,11 +126,11 @@ namespace Tycoon.Cli
         private sealed record Game(Trick Trick, double YearlyReturn, double Index, double IndexSwing, double WorstFall, double StockSwing, double Gap,
             double Volume, double Echo, double PriceToProfit, int Splits, bool Sound);
 
-        public static int Run(EraPack pack, int seeds, int years, int from = 0)
+        public static int Run(EraPack pack, int seeds, int years, int from = 0, int to = 99)
         {
             var timer = Stopwatch.StartNew();
             Trick[] tricks = Enum.GetValues<Trick>();
-            if (from > 0) tricks = tricks.Where(t => t is Trick.None or Trick.Hold || (int)t >= from).ToArray();
+            if (from > 0 || to < 99) tricks = tricks.Where(t => t is Trick.None or Trick.Hold || ((int)t >= from && (int)t <= to)).ToArray();
             var games = new Game[seeds * tricks.Length];
             Parallel.For(0, games.Length, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
                 i => games[i] = Play(pack, (ulong)(i / tricks.Length) + 1, tricks[i % tricks.Length], years));

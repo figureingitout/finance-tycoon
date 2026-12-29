@@ -621,6 +621,8 @@ public sealed class PageTests : IDisposable
             if (step % 20 == 8 && (await _session.Game!.GetBanksAsync()).Mine is { Count: > 0 } myBanks)
                 _app.Show(new[] { "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell" }[step / 20 % 8] + ":" + myBanks[0].Number);
             if (step % 40 == 21) _app.Show("stories");
+            if (step % 120 == 101) _app.Show(new[] { "desk:peach", "desk:vantree" }[step / 120 % 2]);
+            if (step % 200 == 115) _app.ShowSheet("yourlist:peach");
             if (step % 40 == 6) _app.Show(new[] { "town:0", "townmap:3", "citylots:0", "savedlots", "town:9", "lot:12" }[step / 40 % 6]);
             if (step % 200 == 7) _app.ShowSheet("sortlots:town");
             if (step % 50 == 11) _app.Show(new[] { "goal", "richlist", "achievements", "records" }[choices.NextBelow(4)]);

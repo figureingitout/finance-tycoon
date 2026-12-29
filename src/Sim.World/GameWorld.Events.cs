@@ -60,7 +60,11 @@ namespace Tycoon.Sim.World
         private void StepEvents()
         {
             EventsSettings? all = Settings.Events;
-            if (all == null || Hour != CompanyEngine.ResultsHour) return;
+            if (all == null) return;
+
+            // What events do to prices goes by the date, and shares trade at night too.
+            if (Hour == 0) PushShares();
+            if (Hour != CompanyEngine.ResultsHour) return;
             if (!Today.IsWeekend)
             {
                 foreach (WorldEvent item in _worldEvents.ToArray()) if (!item.IsOver && Today >= item.Next) Continue(item, all);

@@ -67,7 +67,7 @@ public sealed class AlertTests : IDisposable
     public async Task An_alert_speaks_once_when_the_price_gets_there()
     {
         LocalGameService game = NewGame();
-        long start = await PriceAsync(game, "peach"), up = start * 104 / 100, down = start * 96 / 100;
+        long start = await PriceAsync(game, "peach"), up = start * 102 / 100, down = start * 97 / 100;
         Assert.True((await game.AddPriceAlertAsync("peach", up)).Accepted);
         Assert.True((await game.AddPriceAlertAsync("peach", down)).Accepted);
         Assert.Equal(new[] { true, false }, (await game.GetPriceAlertsAsync()).Select(alert => alert.Rises));

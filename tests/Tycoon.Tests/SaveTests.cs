@@ -314,7 +314,8 @@ public class SaveTests
             Assert.True(world.Goods.Loads.Count > 100, Path.GetFileName(file) + " has only " + world.Goods.Loads.Count + " loads on the way.");
             Assert.Empty(world.Goods.Goods.Where(good => good.Missing != 0).Select(good => Path.GetFileName(file) + " " + good.Settings.Id + " " + good.Missing));
             Assert.Equal(Money.Zero, world.LedgerSum());
-            Assert.True(world.Exchange.Listings[0].VolumeToday > 0 || world.Today.IsWeekend);
+            for (int hour = 0; hour < 12; hour++) world.Tick();
+            Assert.True(world.Exchange.Listings[0].VolumeToday > 0);
         }
     }
 

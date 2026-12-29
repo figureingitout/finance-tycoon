@@ -31,7 +31,7 @@ const string Help = """
         Own businesses that own shares and other businesses, and check that no trick makes money.
     tycoon lives <pack folder> [--seeds 200] [--years 10]
         Play many lives in four styles, from idle to skilled, and check that nobody gets stuck.
-    tycoon market <pack folder> [--seeds 8] [--years 5] [--from-trick 24]
+    tycoon market <pack folder> [--seeds 8] [--years 5] [--from-trick 24] [--to-trick 28]
         Run the stock market with a dozen kinds of player and check that prices are believable and no trick beats it.
     tycoon setups <pack folder> [--seeds 8] [--years 5]
         Trade on what the chart tools show and check that it is worth something, but never a sure thing.
@@ -106,7 +106,7 @@ static async Task<int> RunAsync(string[] args)
     }
 
     var places = new List<string>();
-    var options = new Dictionary<string, int> { ["--seeds"] = args[0] is "market" or "futures" or "setups" ? 8 : 200, ["--years"] = args[0] switch { "run" or "economy" => 30, "market" or "setups" => 5, "futures" => 6, "screens" => 4, _ => 10 }, ["--seed"] = 1, ["--only-estate"] = 0, ["--only-bank"] = 0, ["--only-banks"] = 0, ["--only-contracts"] = 0, ["--only-goals"] = 0, ["--only-family"] = 0, ["--only-groups"] = 0, ["--only-grand"] = 0, ["--only-events"] = 0, ["--only-lessons"] = 0, ["--only-alerts"] = 0, ["--only-states"] = 0, ["--from-trick"] = 0 };
+    var options = new Dictionary<string, int> { ["--seeds"] = args[0] is "market" or "futures" or "setups" ? 8 : 200, ["--years"] = args[0] switch { "run" or "economy" => 30, "market" or "setups" => 5, "futures" => 6, "screens" => 4, _ => 10 }, ["--seed"] = 1, ["--only-estate"] = 0, ["--only-bank"] = 0, ["--only-banks"] = 0, ["--only-contracts"] = 0, ["--only-goals"] = 0, ["--only-family"] = 0, ["--only-groups"] = 0, ["--only-grand"] = 0, ["--only-events"] = 0, ["--only-lessons"] = 0, ["--only-alerts"] = 0, ["--only-states"] = 0, ["--from-trick"] = 0, ["--to-trick"] = 99 };
     for (int i = 1; i < args.Length; i++)
     {
         if (!args[i].StartsWith("--", StringComparison.Ordinal))
@@ -163,7 +163,7 @@ static async Task<int> RunAsync(string[] args)
         case "lives":
             return MassLives.Run(pack, options["--seeds"], years);
         case "market":
-            return MassMarket.Run(pack, options["--seeds"], years, options["--from-trick"]);
+            return MassMarket.Run(pack, options["--seeds"], years, options["--from-trick"], options["--to-trick"]);
         case "setups":
             return SetupCheck.Run(pack, options["--seeds"], years);
         case "futures":
