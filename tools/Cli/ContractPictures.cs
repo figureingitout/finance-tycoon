@@ -54,6 +54,14 @@ namespace Tycoon.Cli
             await Show("countries", "countries");
             await Show("company:crude_oil_future_1", "future-oil");
             await Show("company:base_rate_future_2", "future-rate");
+            app.Show("company:market_future_1");
+            await Press("10D");
+            await shoot("future-index", new LayoutOptions { Width = 440, Height = 1900, Safe = new Edges(59, 0, 34, 0) });
+            app.ShowSheet("order:market_future_1:buy");
+            await Press("1");
+            await shoot("order-index", null);
+            app.Show("company:crude_oil_future_1");
+            await Press("1Y");
             await Show("company:florin", "currency-florin");
             await Show("company:mirra", "currency-mirra");
             await Show("good:crude_oil", "good-expected");

@@ -218,6 +218,9 @@ namespace Tycoon.Cli
                 await Shoot("chart-sideways", new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
                 await Touch("chart-sideways-touched", 0.5f, new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
                 async Task Range(string label) => await (await app.BuildAsync()).Page.Items.OfType<ChipsItem>().First().Choices.First(chip => chip.Label == label).Run();
+                await Range("10D");
+                await Shoot("chart-ten-days");
+                await Shoot("chart-ten-days-sideways", new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
                 await Range("3M");
                 await Shoot("chart-quarter");
                 await Shoot("chart-quarter-sideways", new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });

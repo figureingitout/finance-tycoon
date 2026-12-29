@@ -182,7 +182,11 @@ namespace Tycoon.Cli
                 Listing listing = world.Exchange.Listings[world.FindListing(share)];
                 Money held = Money.Zero;
                 foreach (Firm firm in mine) held += world.Firms.ValueOf(firm);
-                Fix apart = listing.BuyOrders > 0 && listing.SellOrders > 0 ? Fix.Ratio(listing.SellAt(0).Price - listing.BuyAt(0).Price, listing.BuyAt(0).Price) : Fix.Zero;
+                // Right after news both have moved, but the last price is still the one from before, until somebody trades.
+                long high = listing.Last, low = listing.Last;
+                if (listing.SellOrders > 0) high = Math.Max(high, listing.SellAt(0).Price);
+                if (listing.BuyOrders > 0) low = Math.Min(low, listing.BuyAt(0).Price);
+                Fix apart = Fix.Ratio(high - low, low);
                 allowed = Money.Max(world.NetWorthOf(world.PlayerPerson) * Fix.Ratio(1, 100), held * apart);
                 return new PlaceOrder(share, rng.NextBelow(3) == 0 ? TradeSide.Sell : TradeSide.Buy, TradeType.Market, 1 + rng.NextBelow(3_000), 0, false, one.Number);
             }

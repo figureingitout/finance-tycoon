@@ -20,7 +20,7 @@ namespace Tycoon.Cli
         private const int Slots = 6, WarmUp = 120;
 
         private sealed record Bar(GameDate Day, int Half, double Open, double High, double Low, double Close, long Volume);
-        private sealed record Found(string Name, double DayMove, double DayRange, double BarRange, double BarMove, double OpenBar, double QuietBar, double Volume, double OfNormal, double Dollars, double Prices, double Bars);
+        private sealed record Found(string Name, double DayMove, double DayRange, double BarRange, double BarMove, double OpenBar, double QuietBar, double Volume, double OfNormal, double Even, double Dollars, double Prices, double Bars);
 
         public static int Run(EraPack pack, int seeds, int days)
         {
@@ -102,12 +102,12 @@ namespace Tycoon.Cli
             });
             bool wide = true, busy = true;
             Console.WriteLine($"{seeds} worlds, {days} days each, {(watching ? "watched minute by minute" : "with nobody watching")}. All figures are for 9:30 AM to 4 PM.");
-            Console.WriteLine($"{"",-16}{"day move",10}{"day range",11}{"30m range",11}{"30m move",10}{"at open",9}{"at noon",9}{"30m units",13}{"of normal",11}{"30m dollars",18}{"prices/30m",12}{"bars/day",10}");
+            Console.WriteLine($"{"",-16}{"day move",10}{"day range",11}{"30m range",11}{"30m move",10}{"at open",9}{"at noon",9}{"30m units",13}{"of normal",11}{"middle bar",12}{"30m dollars",18}{"prices/30m",12}{"bars/day",10}");
             for (int i = 0; i < names.Length; i++)
             {
                 Found[] row = Enumerable.Range(0, seeds).Select(seed => all[i, seed]).ToArray();
                 double Mean(Func<Found, double> of) => row.Average(of);
-                Console.WriteLine($"{names[i],-16}{Mean(f => f.DayMove),10:P2}{Mean(f => f.DayRange),11:P2}{Mean(f => f.BarRange),11:P2}{Mean(f => f.BarMove),10:P2}{Mean(f => f.OpenBar),9:P2}{Mean(f => f.QuietBar),9:P2}{Mean(f => f.Volume),13:N0}{Mean(f => f.OfNormal),11:P0}{Mean(f => f.Dollars),18:N0}{Mean(f => f.Prices),12:0.0}{Mean(f => f.Bars),10:0.0}");
+                Console.WriteLine($"{names[i],-16}{Mean(f => f.DayMove),10:P2}{Mean(f => f.DayRange),11:P2}{Mean(f => f.BarRange),11:P2}{Mean(f => f.BarMove),10:P2}{Mean(f => f.OpenBar),9:P2}{Mean(f => f.QuietBar),9:P2}{Mean(f => f.Volume),13:N0}{Mean(f => f.OfNormal),11:P0}{Mean(f => f.Even),12:P0}{Mean(f => f.Dollars),18:N0}{Mean(f => f.Prices),12:0.0}{Mean(f => f.Bars),10:0.0}");
                 wide &= Mean(f => f.BarRange) >= (i == names.Length - 1 ? 0.0012 : 0.002);
                 busy &= Mean(f => f.OfNormal) >= 0.6 && Mean(f => f.Bars) >= 10;
             }
@@ -157,7 +157,7 @@ namespace Tycoon.Cli
                 List<double> closes = byDay.Select(day => day.Last().Close).ToList();
                 double moves = Math.Sqrt(closes.Skip(1).Select((close, at) => Math.Pow(Math.Log(close / closes[at]), 2)).Average());
                 found.Add(new Found(names[first + i], moves, byDay.Average(day => day.Max(b => b.High) / day.Min(b => b.Low) - 1), main.Average(Range), main.Average(bar => Math.Abs(bar.Close / bar.Open - 1)),
-                    main.Where(bar => bar.Half == 19).Select(Range).DefaultIfEmpty().Average(), main.Where(bar => bar.Half == 25).Select(Range).DefaultIfEmpty().Average(), volume, volume * 13 / book.NormalVolume, volume * one, prices[i] * 30.0 / minutes, main.Count / (double)byDay.Count));
+                    main.Where(bar => bar.Half == 19).Select(Range).DefaultIfEmpty().Average(), main.Where(bar => bar.Half == 25).Select(Range).DefaultIfEmpty().Average(), volume, volume * 13 / book.NormalVolume, main.Select(bar => bar.Volume).OrderBy(units => units).ElementAt(main.Count / 2) / volume, volume * one, prices[i] * 30.0 / minutes, main.Count / (double)byDay.Count));
             }
             return found;
         }
@@ -170,7 +170,9 @@ namespace Tycoon.Cli
             foreach (IGrouping<(GameDate Date, int Half), Candle> half in fine.GroupBy(c => (c.Date, c.Hour / Slots)))
             {
                 if (bars.Count > 0 && (half.Key.Date < newest.Day || (half.Key.Date == newest.Day && half.Key.Half <= newest.Half))) continue;
-                bars.Add(new Bar(half.Key.Date, half.Key.Half, half.First().Open, half.Max(c => c.High), half.Min(c => c.Low), half.Last().Close, half.Sum(c => c.Volume)));
+                // As on the chart of ten days, a candle begins where the last one ended.
+                double open = bars.Count > 0 && bars[^1].Day == half.Key.Date && half.Key.Half > 19 ? bars[^1].Close : half.First().Open;
+                bars.Add(new Bar(half.Key.Date, half.Key.Half, open, Math.Max(open, half.Max(c => c.High)), Math.Min(open, half.Min(c => c.Low)), half.Last().Close, half.Sum(c => c.Volume)));
             }
         }
     }

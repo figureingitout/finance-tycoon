@@ -236,17 +236,10 @@ namespace Tycoon.Sim.Actors
                 if (minute < from || minute >= to) continue;
                 _exchange.SetMinute(minute);
                 Quote(company, (hour + i + step) % Makers, hourly, stretch.Session);
-                if (step == 0) ValueOrder(i, (hour + i) % ValueFunds, hourly);
-                else if (step == 1) SmallOrder(i, hourly);
-                else if (step == 5 || !stretch.IsMain) continue;
-                else if (step == 2 || step == 3) SmallOrder(i, hourly);
-                else
-                {
-                    int slot = (round + i) % MainStretches;
-                    if (slot == 1) TrendOrder(i, hourly);
-                    else if (slot == 3) IndexOrder(i, hourly);
-                    else if (slot == 5) BuybackOrder(company, hourly);
-                }
+                // Funds and small investors come in both halves of the hour, so that every half hour has its share of the trading.
+                if (step % 3 == 0) ValueOrder(i, (hour + i + step / 3) % ValueFunds, stretch.IsMain ? hourly / 2 + 1 : hourly);
+                if (step == 1 || (stretch.IsMain && step != 0 && step != 3)) SmallOrder(i, stretch.IsMain ? hourly * 3 / 4 + 1 : hourly);
+                if (step == 4 && stretch.IsMain) Institutions(company, round, hourly);
             }
             Remember(i);
         }
@@ -267,9 +260,15 @@ namespace Tycoon.Sim.Actors
             if (stretch.IsMain || _rng.NextBelow(100) < QuietTrades) SmallOrder(i, Math.Max(1, hourly * 3 / stretch.Minutes));
             Remember(i);
             if (!stretch.IsMain || minute != stretch.From + stretch.Minutes * 4 / Steps) return;
-            int slot = (hour - GameClock.MarketOpenHour + i) % MainStretches;
-            if (slot == 1) TrendOrder(i, hourly);
-            else if (slot == 3) IndexOrder(i, hourly);
+            Institutions(company, hour - GameClock.MarketOpenHour, hourly);
+        }
+
+        /// <summary>Those who come at fixed hours, in two parts so that no single hour gets all of it.</summary>
+        private void Institutions(Company company, int round, long hourly)
+        {
+            int slot = (round + company.Listing) % MainStretches;
+            if (slot == 1 || slot == 2) TrendOrder(company.Listing, hourly);
+            else if (slot == 3 || slot == 4) IndexOrder(company.Listing, hourly / 2 + 1);
             else if (slot == 5) BuybackOrder(company, hourly);
         }
 
@@ -361,7 +360,7 @@ namespace Tycoon.Sim.Actors
             Listing book = _exchange.Listings[listing];
             Fix trend = Fix.Ratio(book.Last - book.Average, book.Average);
             Fix size = Fix.Clamp(Fix.One + Fix.FromInt(8) * Fix.Clamp(trend, -Fix.One, Fix.One), Fix.Zero, Fix.FromInt(3));
-            Rebalance(listing, TrendFund, Part(_exchange.SharesAround(listing), Owns[TrendFund] * size), hourly * 2);
+            Rebalance(listing, TrendFund, Part(_exchange.SharesAround(listing), Owns[TrendFund] * size), hourly);
         }
 
         /// <summary>
