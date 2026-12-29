@@ -91,7 +91,7 @@ namespace Tycoon.Screens
             {
                 Label = "All companies together", Value = Words.Points(market.Index), Change = Words.Move(change) + " today", ChangeTone = Words.ToneOf(change),
                 Note = market.Open ? "Open until 5 PM" : "Closed. Opens at 9 AM on weekdays", Tap = _kit.Go("Chart", "Open the large chart", "chart:"),
-                Line = Closes(market.IndexCandles, ChartRange.Year), LineWords = "Line of the index over the past year",
+                Line = ChartScreens.Closes(market.IndexCandles, ChartRange.Year), LineWords = "Line of the index over the past year",
             });
             page.Add("economy", new RowItem { Icon = "economy", Title = "The economy", Detail = "Rates, prices, jobs and growth", Tap = _kit.Go("Open", "Open the economy", "economy") });
 
@@ -212,14 +212,8 @@ namespace Tycoon.Screens
 
         // ---- Charts -----------------------------------------------------------------------------------------
 
-        private static List<double> Closes(CandleSeries series, ChartRange range)
-        {
-            var line = new List<double>();
-            foreach (Candle candle in series.For(range)) line.Add(candle.Close / 10000.0);
-            return line;
-        }
-
-        private void AddRanges(Page page)
+        /// <param name="larger">Opens the large chart, or null if this is it.</param>
+        private void AddRanges(Page page, PageButton? larger = null)
         {
             var ranges = page.Add("range", new ChipsItem());
             foreach ((string label, ChartRange range, string spoken) in new[]
@@ -233,6 +227,7 @@ namespace Tycoon.Screens
                 chip.Selected = _range == range;
                 ranges.Choices.Add(chip);
             }
+            if (larger != null) ranges.Choices.Add(larger);
         }
 
         /// <param name="id">A company, or empty for the whole market.</param>
@@ -283,9 +278,9 @@ namespace Tycoon.Screens
             ChartRange range = _range;
             page.Add("chart", new ChartItem
             {
-                Draw = (width, height, text) => ChartScreens.Everyday(quote.Name, company.Candles, range, width, height, text), Tap = _kit.Go("Large chart", "Open the large chart", "chart:" + id),
+                Draw = (width, height, text) => ChartScreens.Everyday(quote.Name, company.Candles, range, width, height, text),
             });
-            AddRanges(page);
+            AddRanges(page, _kit.Go("Larger", "Open the large chart", "chart:" + id));
 
             PositionView? position = mine.Positions.Find(item => item.Quote.Id == id);
             if (position != null)

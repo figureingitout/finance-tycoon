@@ -83,6 +83,7 @@ namespace Tycoon.Service
             Route? route = Find(world, id);
             if (route == null) return null;
             RouteView view = Read(world, route);
+            view.PricedOn = world.GoodsPricedOn;
             foreach (long week in route.Weeks) view.Weeks.Add(week * 100.0 / Good.HistoryScale);
             view.Weeks.Add((double)route.Rate.ToDecimal() * 100);
             GoodsEngine goods = world.Goods;

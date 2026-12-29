@@ -31,15 +31,12 @@ namespace Tycoon.Screens
         {
             CreditView credit = await _kit.Game.GetCreditAsync();
             page.Title = "Credit report";
-            var line = new List<double>();
-            foreach (ScorePoint point in credit.History) line.Add(point.Score);
-            line.Add(credit.Score);
             int change = credit.LastMonth == 0 ? 0 : credit.Score - credit.LastMonth;
             page.Add("score", new HeroItem
             {
                 Label = "Your credit score, from 300 to 850", Value = Words.Number(credit.Score), Note = Words.BandName(credit.Band),
                 Change = change == 0 ? "" : Words.Count(Math.Abs(change), "point") + " this month", ChangeTone = change > 0 ? Tone.Up : change < 0 ? Tone.Down : Tone.Quiet,
-                Line = line.Count < 3 ? new List<double>() : line, LineWords = "Line of your score by month",
+                Line = credit.History.Count < 2 ? null : ChartScreens.Score(credit.History, credit.Score), LineWords = "Line of your score by month",
             });
             int next = credit.Band == CreditBand.Exceptional ? 0 : credit.Band == CreditBand.VeryGood ? 800 : credit.Band == CreditBand.Good ? 740 : credit.Band == CreditBand.Fair ? 670 : 580;
             page.Add("bands", new RowItem

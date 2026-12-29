@@ -51,7 +51,7 @@ namespace Tycoon.Service
             Good good = goods.Goods[index];
             var view = new GoodView
             {
-                Quote = Quote(world, index), Today = world.Today, YearChange = Change(good.Weeks, WeeksInYear), ImportPrice = goods.ImportPrice(index), DaysInStore = goods.DaysInStore(index), NormalDaysInStore = good.Settings.StockDays,
+                Quote = Quote(world, index), Today = world.Today, PricedOn = world.GoodsPricedOn, YearChange = Change(good.Weeks, WeeksInYear), ImportPrice = goods.ImportPrice(index), DaysInStore = goods.DaysInStore(index), NormalDaysInStore = good.Settings.StockDays,
             };
             long made = 0;
             foreach (GoodsMarket market in good.Markets) made += market.Made;

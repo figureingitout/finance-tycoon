@@ -122,12 +122,11 @@ namespace Tycoon.Screens
             string group = goal.Mode == GameMode.TimeBased ? Words.Count(goal.Years, "year") : TargetName(goal);
             page.Subtitle = goal.DoneOn.Words;
             WorthView worth = await _kit.Game.GetWorthAsync();
-            var line = new List<double>();
-            foreach (WorthPoint point in worth.Months) if (point.Date <= goal.DoneOn) line.Add(point.Worth.Cents / 100.0);
+            List<WorthPoint> line = worth.Months.FindAll(point => point.Date <= goal.DoneOn);
             page.Add("worth", new HeroItem
             {
                 Label = goal.EndedEarly ? "After " + Lasted(goal.DoneOn.DayNumber - goal.Started.DayNumber) : goal.Mode == GameMode.TimeBased ? "After " + group : "Reached in " + Lasted(goal.DoneOn.DayNumber - goal.Started.DayNumber), Value = Words.Money(goal.DoneWorth), Note = Honors.TitleOf(goal.DoneWorth) + (goal.DonePlace > 0 ? ", number " + Words.Number(goal.DonePlace) + " in the world" : ""),
-                Line = line.Count > 2 ? line : new List<double>(), LineWords = "Line of your net worth over the whole run",
+                Line = line.Count > 2 ? ChartScreens.Worth(line, null) : null, LineWords = "Line of your net worth over the whole run",
             });
             if (goal.OwnerActed) page.Text("owner-acted", "The owner's menu was used in this run, so it is left out of the best runs.");
             else

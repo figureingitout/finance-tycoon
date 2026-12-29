@@ -7,10 +7,18 @@ namespace Tycoon.Charts
     public readonly struct ChartCandle
     {
         public readonly string Label;
+
+        /// <summary>The exact time, for a finger that reads the chart.</summary>
+        public readonly string When;
+
+        /// <summary>When it began.</summary>
+        public readonly string From;
         public readonly double Open, High, Low, Close, Volume;
 
-        public ChartCandle(string label, double open, double high, double low, double close, double volume)
+        public ChartCandle(string label, double open, double high, double low, double close, double volume, string when = "", string from = "")
         {
+            When = when.Length == 0 ? label : when;
+            From = from.Length == 0 ? label : from;
             Label = label;
             Open = open;
             High = high;
@@ -32,6 +40,28 @@ namespace Tycoon.Charts
         public string Name { get; }
         public Ink Ink { get; }
         public IReadOnlyList<double> Values { get; }
+    }
+
+    /// <summary>A line that a finger can read: the values, the exact time of each, and how to say them.</summary>
+    public sealed class ReadableLine
+    {
+        /// <param name="moved">Says how far it is from one value to another, without the direction. Without it, that is not said.</param>
+        public ReadableLine(IReadOnlyList<double> values, IReadOnlyList<string> when, Func<double, string> say, Func<double, double, string>? moved = null)
+        {
+            if (values.Count != when.Count) throw new ArgumentException("Every value needs its time.", nameof(when));
+            Values = values;
+            When = when;
+            Say = say;
+            Moved = moved ?? ((from, to) => "");
+        }
+
+        public IReadOnlyList<double> Values { get; }
+        public IReadOnlyList<string> When { get; }
+        public Func<double, string> Say { get; }
+        public Func<double, double, string> Moved { get; }
+
+        /// <summary>How far it is in percent.</summary>
+        public static string InPercent(double from, double to) => ChartReader.Part(from, to);
     }
 
     /// <summary>Lays out charts for any size of screen. Text size is a setting, so larger system text works.</summary>
@@ -116,6 +146,13 @@ namespace Tycoon.Charts
             if (!isShort) drawing.Labels.Add(new LabelShape(left, volumeTop - textSize * 0.8f, textSize * 0.85f, "Volume", Ink.QuietText, TextAlign.Left));
             drawing.Labels.Add(new LabelShape(left, strength.Top - textSize * 0.8f, textSize * 0.85f, "RSI 14", Ink.QuietText, TextAlign.Left));
             TimeLabels(drawing, count, i => candles[first + i].Label, left, right, slot, height - gap, textSize);
+            drawing.Moments = Read(candles, first, count, left, slot, price, headerBottom, bottom, textSize);
+            float covered = isShort ? gap + textSize * 1.4f : headerBottom - textSize * 0.4f;
+            drawing.Moments.Header = (over, reading) =>
+            {
+                over.Boxes.Add(new BoxShape(0, 0, width, covered, Ink.Panel));
+                Header(over, isShort ? "" : reading.When, reading.Lines[0].Text, (isShort ? reading.When + ChartReader.Gap : "") + reading.Change, reading.ChangeInk, left, gap, textSize);
+            };
             return drawing;
         }
 
@@ -161,8 +198,20 @@ namespace Tycoon.Charts
             drawing.Boxes.Add(new BoxShape(right + 2, lastY - tag / 2, width - right - 2, tag, Ink.MainButton));
             drawing.Labels.Add(new LabelShape(right + 2 + (width - right - 2) / 2, lastY, small, Short(last), Ink.MainButtonText, TextAlign.Center));
             TimeLabels(drawing, count, i => candles[first + i].Label, 0, right, slot, height - textSize * 0.6f, textSize);
+            drawing.Moments = Read(candles, first, count, 0, slot, price, price.Top, bottom, textSize);
             return drawing;
         }
+
+        /// <summary>The price at the end of each candle, and how far it is from where the chart starts.</summary>
+        private static Moments Read(IReadOnlyList<ChartCandle> candles, int first, int count, float left, float slot, Scale price, float top, float bottom, float textSize) =>
+            new Moments(count, left + slot / 2, slot, top, bottom, textSize, i =>
+            {
+                ChartCandle candle = candles[first + i];
+                double start = candles[first].Open, change = candle.Close - start;
+                string moved = ChartReader.Part(start, candle.Close);
+                return new Reading(candle.When, moved.Length == 0 ? "" : ChartReader.Moved(change, moved + " since " + candles[first].From), ChartReader.InkOf(change),
+                    new ReadingLine(price.Y(candle.Close), Price(candle.Close), Ink.LineA));
+            });
 
         private static void Bar(Drawing drawing, ChartCandle candle, float x, float bar, Scale price, double busiest, float volumeBottom, float volumeHeight)
         {
@@ -177,8 +226,10 @@ namespace Tycoon.Charts
         }
 
         /// <summary>One line of dollars over time, such as net worth.</summary>
-        public static Drawing Dollars(string title, IReadOnlyList<string> labels, IReadOnlyList<double> values, float width, float height, float textSize)
+        /// <param name="line">The exact times and amounts, for a finger that reads the chart.</param>
+        public static Drawing Dollars(string title, IReadOnlyList<string> labels, ReadableLine line, float width, float height, float textSize)
         {
+            IReadOnlyList<double> values = line.Values;
             RequireSize(width, height, textSize);
             if (values.Count != labels.Count) throw new ArgumentException("Every value needs a label.", nameof(labels));
             if (values.Count == 0) return Empty(title, width, height, textSize);
@@ -195,17 +246,35 @@ namespace Tycoon.Charts
             }
             Plot(drawing, values, scale, right);
             TimeLabels(drawing, count, i => labels[i], 0, right, right / count, height - textSize * 0.6f, textSize);
+            drawing.Moments = Read(line, scale, right, textSize);
             return drawing;
         }
 
-        /// <summary>A small line with no marks, shown under a big figure that already gives the numbers.</summary>
-        public static Drawing Spark(string summary, IReadOnlyList<double> values, float width, float height)
+        private static Moments Read(ReadableLine line, Scale scale, float width, float textSize)
         {
-            RequireSize(width, height, 1);
+            int count = line.Values.Count;
+            return new Moments(count, 0, count == 1 ? 0 : width / (count - 1), scale.Top, scale.Bottom, textSize, i =>
+            {
+                double change = line.Values[i] - line.Values[0];
+                string moved = i == 0 ? "" : line.Moved(line.Values[0], line.Values[i]);
+                return new Reading(line.When[i], moved.Length == 0 ? "" : ChartReader.Moved(change, moved + " since " + line.When[0]), ChartReader.InkOf(change),
+                    new ReadingLine(scale.Y(line.Values[i]), line.Say(line.Values[i]), Ink.LineA));
+            });
+        }
+
+        /// <summary>A small line with no marks, shown under a big figure that already gives the numbers.</summary>
+        /// <param name="textSize">How large the words are when a finger reads it.</param>
+        public static Drawing Spark(string summary, ReadableLine line, float width, float height, float textSize)
+        {
+            IReadOnlyList<double> values = line.Values;
+            RequireSize(width, height, textSize);
             var drawing = new Drawing(width, height, summary);
             if (values.Count < 2) return drawing;
             (double low, double high) = Range(values);
-            Plot(drawing, values, new Scale(low, high, 2, height - 2), width - 1);
+            var scale = new Scale(low, high, 2, height - 2);
+            Plot(drawing, values, scale, width - 1);
+            drawing.Moments = Read(line, scale, width - 1, textSize);
+            drawing.Moments.InOneLine = true;
             return drawing;
         }
 
@@ -243,7 +312,8 @@ namespace Tycoon.Charts
         }
 
         /// <summary>One to three lines over time, such as inflation against the base rate. Values are fractions: 0.04 is 4%.</summary>
-        public static Drawing Percentages(string title, IReadOnlyList<string> labels, IReadOnlyList<ChartLine> lines, float width, float height, float textSize)
+        /// <param name="when">The exact times, for a finger that reads the chart. The labels if left out.</param>
+        public static Drawing Percentages(string title, IReadOnlyList<string> labels, IReadOnlyList<ChartLine> lines, float width, float height, float textSize, IReadOnlyList<string>? when = null)
         {
             RequireSize(width, height, textSize);
             int count = labels.Count;
@@ -274,19 +344,37 @@ namespace Tycoon.Charts
                 drawing.Labels.Add(new LabelShape(right + textSize * 0.5f, scale.Y(mark), textSize * 0.85f, Percent(mark), Ink.QuietText, TextAlign.Left));
             }
 
-            float step = count == 1 ? 0 : (right - left) / (count - 1);
+            float step = count == 1 ? 0 : (right - left) / (count - 1), headerBottom = scale.Top - textSize * 0.4f;
+            void Legend(Drawing on, int l, string words)
+            {
+                float y = gap + textSize * (2.6f + 1.5f * l);
+                on.Boxes.Add(new BoxShape(left, y - 1.25f, textSize * 1.4f, 2.5f, lines[l].Ink));
+                on.Labels.Add(new LabelShape(left + textSize * 1.9f, y, textSize, words, Ink.Text, TextAlign.Left));
+            }
             for (int l = 0; l < lines.Count; l++)
             {
                 ChartLine line = lines[l];
-                float legendY = gap + textSize * (2.6f + 1.5f * l);
-                drawing.Lines.Add(new LineShape(left, legendY, left + textSize * 1.4f, legendY, 2.5f, line.Ink));
-                drawing.Labels.Add(new LabelShape(left + textSize * 1.9f, legendY, textSize, line.Name + "  " + Percent(line.Values[count - 1]), Ink.Text, TextAlign.Left));
+                Legend(drawing, l, line.Name + "  " + Percent(line.Values[count - 1]));
                 for (int i = 1; i < count; i++)
                 {
                     drawing.Lines.Add(new LineShape(left + step * (i - 1), scale.Y(line.Values[i - 1]), left + step * i, scale.Y(line.Values[i]), 2f, line.Ink));
                 }
             }
             TimeLabels(drawing, count, i => labels[i], left, right, (right - left) / count, height - gap, textSize);
+            drawing.Moments = new Moments(count, left, step, scale.Top, scale.Bottom, textSize, i =>
+            {
+                var said = new ReadingLine[lines.Count];
+                for (int l = 0; l < said.Length; l++) said[l] = new ReadingLine(scale.Y(lines[l].Values[i]), lines[l].Name + "  " + Percent(lines[l].Values[i]), lines[l].Ink);
+                return new Reading(when == null ? labels[i] : when[i], "", Ink.QuietText, said);
+            })
+            {
+                Header = (over, reading) =>
+                {
+                    over.Boxes.Add(new BoxShape(0, 0, width, headerBottom, Ink.Panel));
+                    over.Labels.Add(new LabelShape(left, gap + textSize * 0.6f, textSize * 1.25f, reading.When, Ink.Text, TextAlign.Left));
+                    for (int l = 0; l < reading.Lines.Count; l++) Legend(over, l, reading.Lines[l].Text);
+                },
+            };
             return drawing;
         }
 
@@ -295,21 +383,25 @@ namespace Tycoon.Charts
             double start = candles[first].Open, last = candles[candles.Count - 1].Close;
             double change = last - start;
             string sign = change >= 0 ? "\u25B2 +" : "\u25BC -";
-            float x = drawing.Width - textSize;
             string text = sign + Math.Abs(change).ToString("0.00", CultureInfo.InvariantCulture) + " (" + Percent(Math.Abs(change) / start) + ") " + period;
+            Header(drawing, title, Price(last), text, change >= 0 ? Ink.Up : Ink.Down, left, top, textSize);
+        }
+
+        private static void Header(Drawing drawing, string title, string figure, string text, Ink ink, float left, float top, float textSize)
+        {
+            float x = drawing.Width - textSize;
             if (title.Length == 0)
             {
                 // One line. The page above already gives the name.
-                string figure = Price(last);
                 drawing.Labels.Add(new LabelShape(left, top + textSize * 0.4f, textSize * 1.4f, figure, Ink.Text, TextAlign.Left));
-                drawing.Labels.Add(new LabelShape(left + textSize * (1f + 0.85f * figure.Length), top + textSize * 0.4f, textSize, text, change >= 0 ? Ink.Up : Ink.Down, TextAlign.Left));
+                drawing.Labels.Add(new LabelShape(left + textSize * (1f + 0.85f * figure.Length), top + textSize * 0.4f, textSize, text, ink, TextAlign.Left));
                 drawing.Labels.Add(new LabelShape(x, top + textSize * 0.4f, textSize * 0.9f, "SMA 20", Ink.SlowAverage, TextAlign.Right));
                 drawing.Labels.Add(new LabelShape(x - textSize * 5f, top + textSize * 0.4f, textSize * 0.9f, "EMA 9", Ink.FastAverage, TextAlign.Right));
                 return;
             }
             drawing.Labels.Add(new LabelShape(left, top + textSize * 0.5f, textSize, title, Ink.QuietText, TextAlign.Left));
-            drawing.Labels.Add(new LabelShape(left, top + textSize * 2.2f, textSize * 1.9f, Price(last), Ink.Text, TextAlign.Left));
-            drawing.Labels.Add(new LabelShape(left, top + textSize * 3.9f, textSize, text, change >= 0 ? Ink.Up : Ink.Down, TextAlign.Left));
+            drawing.Labels.Add(new LabelShape(left, top + textSize * 2.2f, textSize * 1.9f, figure, Ink.Text, TextAlign.Left));
+            drawing.Labels.Add(new LabelShape(left, top + textSize * 3.9f, textSize, text, ink, TextAlign.Left));
             drawing.Labels.Add(new LabelShape(x, top + textSize * 2.2f, textSize * 0.9f, "EMA 9", Ink.FastAverage, TextAlign.Right));
             drawing.Labels.Add(new LabelShape(x, top + textSize * 3.6f, textSize * 0.9f, "SMA 20", Ink.SlowAverage, TextAlign.Right));
         }

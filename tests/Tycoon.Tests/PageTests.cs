@@ -109,6 +109,82 @@ public sealed class PageTests : IDisposable
     }
 
     [Fact]
+    public async Task Lists_of_property_can_be_sorted_and_land_is_in_acres()
+    {
+        await Start();
+        LocalGameService game = _session.Game!;
+        GameWorld world = game.World;
+        world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(60_000_000)));
+        TestPack.Run(world, 1);
+        await Front(); // The goal is reached with so much money, and its result comes first.
+        await Tap("Keep playing");
+        var lots = new Dictionary<string, LotQuote>();
+        async Task Learn(int town)
+        {
+            foreach (LotQuote lot in (await game.GetTownAsync(town))!.Lots) lots["lot " + lot.Number] = lot;
+        }
+        await Learn(0);
+        await Learn(20);
+        foreach (LotQuote lot in await game.GetGrandAsync()) lots["lot " + lot.Number] = lot;
+        async Task<List<LotQuote>> Shown() => (await Front()).Items.Where(item => item.Key.StartsWith("lot ", StringComparison.Ordinal)).Select(item => lots[item.Key]).ToList();
+        async Task Ordered(Func<LotQuote, decimal> by, bool up = false)
+        {
+            List<decimal> values = (await Shown()).Select(by).ToList();
+            Assert.True(values.Count > 1);
+            Assert.Equal(up ? values.OrderBy(value => value) : values.OrderByDescending(value => value), values);
+        }
+        static decimal Price(LotQuote lot) => (lot.Mine ? lot.Value : lot.HasAuction ? lot.AuctionStart : lot.Asking).Cents;
+
+        foreach (string place in new[] { "townlist:0", "grand", "ranches" })
+        {
+            _app.Show(place);
+            int all = (await Shown()).Count;
+            await Tap("Cheapest", "sort");
+            await Ordered(Price, true);
+            await Tap("Most expensive", "sort");
+            await Ordered(Price);
+            await Tap("Rent yield", "sort");
+            await Ordered(lot => lot.Yield.ToDecimal());
+            await Tap("Largest", "sort");
+            await Ordered(lot => lot.Area * 1_000_000m + lot.Ground);
+            await Tap("Best condition", "sort");
+            await Ordered(lot => lot.Building.Length == 0 ? -1 : lot.Condition.ToDecimal());
+            Assert.Equal(all, (await Shown()).Count);
+            Assert.True((await Item<ChipsItem>("sort")).Choices.Single(chip => chip.Selected).Label == "Best condition");
+        }
+        await Tap("City", "sort");
+        List<string> cities = (await Shown()).Select(lot => lot.City).ToList();
+        Assert.Equal(cities.OrderBy(city => city, StringComparer.Ordinal), cities);
+
+        _app.Show("townlist:0");
+        await Tap("Empty land", "show");
+        LotQuote land = (await Shown())[0];
+        Assert.Contains((land.Size == 1 ? "0.29" : land.Size == 2 ? "0.57" : "1.15") + " acres", (await Item<RowItem>("lot " + land.Number)).Detail);
+        Assert.DoesNotContain("sq ft", (await Item<RowItem>("lot " + land.Number)).Detail);
+        _app.Show("lot:" + land.Number);
+        Assert.Contains((await Item<FiguresItem>("facts")).Figures, figure => figure.Label == "Land" && figure.Value.EndsWith(" acres", StringComparison.Ordinal));
+
+        // What you own, with land and a worn building among it.
+        List<LotQuote> wanted = lots.Values.Where(lot => lot.ForSale && lot.Asking < Money.FromUnits(3_000_000)).OrderBy(lot => lot.Condition).Take(5).Append(land).ToList();
+        foreach (LotQuote lot in wanted) Assert.True((await game.SubmitAsync(new BuyLot(lot.Number, (await game.GetLotAsync(lot.Number))!.PriceNow, Money.Zero, 0, false))).Accepted);
+        TestPack.Run(world, 40);
+        foreach (LotQuote lot in (await game.GetEstateAsync()).Mine) lots["lot " + lot.Number] = lot;
+        _app.Show("property");
+        await Tap("See all 6 and sort");
+        await Ordered(lot => lot.Value.Cents);
+        await Tap("Earns most", "sort");
+        await Ordered(lot => (lot.LastRent - lot.LastCosts).Cents);
+        await Tap("Needs repair", "sort");
+        await Ordered(lot => lot.Condition.ToDecimal(), true);
+        Assert.Contains("Condition ", (await Item<RowItem>("lot " + (await Shown())[0].Number)).Detail);
+        Assert.Equal(land.Number, (await Shown())[^1].Number);
+        await Tap("Largest", "sort");
+        await Ordered(lot => lot.Area * 1_000_000m + lot.Ground);
+        await Tap("Most valuable", "sort");
+        await Ordered(lot => lot.Value.Cents);
+    }
+
+    [Fact]
     public async Task The_portfolio_lists_property_and_businesses_and_net_worth_adds_up()
     {
         await Start();

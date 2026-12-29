@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Tycoon.Charts;
 using Tycoon.Service;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Credit;
 using Tycoon.Sim.Macro;
 using Tycoon.Sim.Markets;
 
@@ -10,6 +11,8 @@ namespace Tycoon.Screens
     /// <summary>Turns game data into chart drawings. Shared by the phone app and the command-line renderer.</summary>
     public static class ChartScreens
     {
+        /// <summary>From a Friday to the next Monday.</summary>
+        private const int DaysToFriday = 3;
         private static readonly string[] MonthNames = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
 
         public static Drawing Price(string title, CandleSeries series, ChartRange range, float width, float height, float textSize)
@@ -33,66 +36,143 @@ namespace Tycoon.Screens
             IReadOnlyList<Candle> wanted = series.For(range);
             shown = wanted.Count;
             IReadOnlyList<Candle> all = range == ChartRange.All ? wanted : range == ChartRange.Year ? series.Weekly : range == ChartRange.Month ? series.Daily : series.Hourly;
+            bool hourly = range <= ChartRange.Week, weekly = range >= ChartRange.Year;
             var candles = new List<ChartCandle>(all.Count);
-            foreach (Candle c in all)
+            for (int i = 0; i < all.Count; i++)
             {
-                string label = range == ChartRange.Day ? c.Hour + ":00" : Label(c.Date, range >= ChartRange.Year);
-                candles.Add(new ChartCandle(label, c.Open / 10000.0, c.High / 10000.0, c.Low / 10000.0, c.Close / 10000.0, c.Volume));
+                Candle c = all[i];
+                string label = range == ChartRange.Day ? c.Hour + ":00" : Label(c.Date, weekly), from = hourly ? At(c.Date, c.Hour) : c.Date.Words;
+
+                // A longer candle ends on the last day of trading before the next one begins on a Monday.
+                string when = !weekly ? from : (i + 1 < all.Count ? all[i + 1].Date.AddDays(-DaysToFriday) : series.Daily[series.Daily.Count - 1].Date).Words;
+                candles.Add(new ChartCandle(label, c.Open / 10000.0, c.High / 10000.0, c.Low / 10000.0, c.Close / 10000.0, c.Volume, when, from));
             }
             return candles;
         }
+
+        private static string At(GameDate date, int hour) => date.Words + ", " + Words.Hour(hour);
+
+        /// <summary>The end of each stretch of a chart as a line, for the space under a big figure.</summary>
+        public static ReadableLine Closes(CandleSeries series, ChartRange range)
+        {
+            var values = new List<double>();
+            var when = new List<string>();
+            List<ChartCandle> candles = Read(series, range, out int shown);
+            for (int i = candles.Count - shown; i < candles.Count; i++)
+            {
+                values.Add(candles[i].Close);
+                when.Add(candles[i].When);
+            }
+            return new ReadableLine(values, when, value => Words.Points((long)System.Math.Round(value * 10000)), ReadableLine.InPercent);
+        }
+
+        /// <summary>Net worth on each of these days.</summary>
+        /// <param name="now">Added at the end as today's, if there is one.</param>
+        public static ReadableLine Worth(IEnumerable<WorthPoint> points, Money? now)
+        {
+            var values = new List<double>();
+            var when = new List<string>();
+            foreach (WorthPoint point in points)
+            {
+                values.Add(point.Worth.Cents / 100.0);
+                when.Add(point.Date.Words);
+            }
+            if (now is Money today)
+            {
+                values.Add(today.Cents / 100.0);
+                when.Add("Today");
+            }
+            return new ReadableLine(values, when, Dollars, (from, to) => from == to ? "" : Dollars(System.Math.Abs(to - from)));
+        }
+
+        /// <summary>The credit score at the start of each month.</summary>
+        public static ReadableLine Score(IReadOnlyList<ScorePoint> points, int now)
+        {
+            var values = new List<double>();
+            var when = new List<string>();
+            foreach (ScorePoint point in points)
+            {
+                values.Add(point.Score);
+                when.Add(point.Date.Words);
+            }
+            values.Add(now);
+            when.Add("Today");
+            return new ReadableLine(values, when, value => Words.Number((long)value));
+        }
+
+        private static string Dollars(double value) => Words.Money(Money.FromCents((long)System.Math.Round(value * 100)));
 
         /// <summary>Net worth at the start of each month, or each day while there are only a few months.</summary>
         public static Drawing Worth(WorthView worth, float width, float height, float textSize)
         {
             bool months = worth.Months.Count > 4;
             var labels = new List<string>();
-            var values = new List<double>();
-            foreach (WorthPoint point in months ? worth.Months : worth.Days)
-            {
-                labels.Add(Label(point.Date, months));
-                values.Add(point.Worth.Cents / 100.0);
-            }
+            List<WorthPoint> points = months ? worth.Months : worth.Days;
+            foreach (WorthPoint point in points) labels.Add(Label(point.Date, months));
             labels.Add("Today");
-            values.Add(worth.Now.Cents / 100.0);
-            return ChartBuilder.Dollars("Net worth", labels, values, width, height, textSize);
+            return ChartBuilder.Dollars("Net worth", labels, Worth(points, worth.Now), width, height, textSize);
         }
 
         /// <summary>A good's price in dollars: one entry for each week, or for each day.</summary>
-        public static Drawing Goods(string title, IReadOnlyList<double> prices, bool weekly, GameDate today, float width, float height, float textSize)
+        /// <param name="last">The day of the last price.</param>
+        public static Drawing Goods(string title, IReadOnlyList<double> prices, bool weekly, GameDate last, float width, float height, float textSize)
         {
             var labels = new List<string>(prices.Count);
-            for (int i = 0; i < prices.Count; i++) labels.Add(Label(today.AddDays((i + 1 - prices.Count) * (weekly ? 7 : 1)), weekly));
-            return ChartBuilder.Dollars(title, labels, prices, width, height, textSize);
+            var when = new List<string>(prices.Count);
+            for (int i = 0; i < prices.Count; i++)
+            {
+                GameDate date = weekly ? EndOfWeek(last, prices.Count - 1 - i) : last.AddDays(i + 1 - prices.Count);
+                labels.Add(Label(date, weekly));
+                when.Add(date.Words);
+            }
+            return ChartBuilder.Dollars(title, labels, new ReadableLine(prices, when, Dollars, ReadableLine.InPercent), width, height, textSize);
         }
 
         /// <summary>The price of freight on a route at the end of each week, in percent of normal.</summary>
-        public static Drawing Freight(IReadOnlyList<double> weeks, GameDate today, float width, float height, float textSize)
+        /// <param name="last">The day of the last price.</param>
+        public static Drawing Freight(IReadOnlyList<double> weeks, GameDate last, float width, float height, float textSize)
         {
             var labels = new List<string>(weeks.Count);
+            var when = new List<string>(weeks.Count);
             var line = new List<double>(weeks.Count);
             for (int i = 0; i < weeks.Count; i++)
             {
-                labels.Add(Label(today.AddDays((i + 1 - weeks.Count) * 7), true));
+                // The last one is today's.
+                GameDate date = i == weeks.Count - 1 ? last : EndOfWeek(last, weeks.Count - 2 - i);
+                labels.Add(Label(date, true));
+                when.Add(date.Words);
                 line.Add(weeks[i] / 100);
             }
-            return ChartBuilder.Percentages("Price of freight", labels, new[] { new ChartLine("Against the usual price", Ink.LineA, line) }, width, height, textSize);
+            return ChartBuilder.Percentages("Price of freight", labels, new[] { new ChartLine("Against the usual price", Ink.LineA, line) }, width, height, textSize, when);
         }
 
+        /// <summary>The last Sunday up to a day, or one that is some weeks before it. Prices are kept at the end of a Sunday.</summary>
+        private static GameDate EndOfWeek(GameDate day, int before) => day.AddDays(-(day.Weekday % 7) - before * 7);
+
         /// <summary>Home prices and rents of a city each quarter, against the first day of the run.</summary>
-        public static Drawing Homes(IReadOnlyList<double> prices, IReadOnlyList<double> rents, GameDate today, float width, float height, float textSize)
+        public static Drawing Homes(IReadOnlyList<double> prices, IReadOnlyList<double> rents, GameDate started, GameDate today, float width, float height, float textSize)
         {
             var labels = new List<string>(prices.Count);
+            var when = new List<string>(prices.Count);
             var price = new List<double>(prices.Count);
             var rent = new List<double>(prices.Count);
             int first = System.Math.Max(0, prices.Count - 80);
             for (int i = first; i < prices.Count; i++)
             {
-                labels.Add(Label(today.AddDays((i + 1 - prices.Count) * 91), true));
+                GameDate date = i == prices.Count - 1 ? today : StartOfQuarter(today, prices.Count - 2 - i);
+                if (date < started) date = started;
+                labels.Add(Label(date, true));
+                when.Add(date.Words);
                 price.Add(prices[i] / 100);
                 rent.Add(rents[i] / 100);
             }
-            return ChartBuilder.Percentages("Home prices and rents against the first day", labels, new[] { new ChartLine("Prices", Ink.LineA, price), new ChartLine("Rents", Ink.LineB, rent) }, width, height, textSize);
+            return ChartBuilder.Percentages("Home prices and rents against the first day", labels, new[] { new ChartLine("Prices", Ink.LineA, price), new ChartLine("Rents", Ink.LineB, rent) }, width, height, textSize, when);
+        }
+
+        private static GameDate StartOfQuarter(GameDate day, int before)
+        {
+            int quarter = day.Year * 4 + day.Quarter - 1 - before;
+            return GameDate.Of(quarter / 4, quarter % 4 * 3 + 1, 1);
         }
 
         /// <summary>Inflation, unemployment and the base rate at the start of each month, as the public knew them.</summary>
@@ -100,6 +180,7 @@ namespace Tycoon.Screens
             float width, float height, float textSize)
         {
             var labels = new List<string>();
+            var when = new List<string>();
             var inflationLine = new List<double>();
             var jobsLine = new List<double>();
             var rateLine = new List<double>();
@@ -107,6 +188,7 @@ namespace Tycoon.Screens
             while (month.DayNumber <= today.DayNumber)
             {
                 labels.Add(Label(month, true));
+                when.Add(month.Words);
                 inflationLine.Add(KnownOn(inflation, month));
                 jobsLine.Add(KnownOn(jobs, month));
                 rateLine.Add(KnownOn(rates, month));
@@ -117,7 +199,7 @@ namespace Tycoon.Screens
                 new ChartLine("Base rate", Ink.LineA, rateLine),
                 new ChartLine("Inflation", Ink.LineB, inflationLine),
                 new ChartLine("Unemployment", Ink.LineC, jobsLine),
-            }, width, height, textSize);
+            }, width, height, textSize, when);
         }
 
         private static double KnownOn(IReadOnlyList<PublishedFigure> figures, GameDate day)

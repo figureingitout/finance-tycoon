@@ -51,7 +51,7 @@ namespace Tycoon.Screens
                 page.Add("trouble " + region.Region, new CardItem { Kind = CardKind.Alert, Title = "Less is made in " + region.Region, Detail = "Makers there are missing " + Words.Percent(region.Trouble, "0") + " of their usual output until about " + region.TroubleUntil.Words + "." });
             }
             bool year = _year;
-            page.Add("chart", new ChartItem { Draw = (width, height, text) => ChartScreens.Goods(quote.Name, year ? good.Weeks : good.Days, year, good.Today, width, height, text) });
+            page.Add("chart", new ChartItem { Draw = (width, height, text) => ChartScreens.Goods(quote.Name, year ? good.Weeks : good.Days, year, good.PricedOn, width, height, text) });
             var range = page.Add("range", new ChipsItem());
             foreach ((string label, bool years) in new[] { ("3 months", false), ("5 years", true) })
             {

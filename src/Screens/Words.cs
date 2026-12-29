@@ -17,6 +17,8 @@ namespace Tycoon.Screens
 
         private static CultureInfo Plain => CultureInfo.InvariantCulture;
 
+        private const int SquareFeetInAcre = 43_560;
+
         /// <summary>Money for lists: cents only below a thousand dollars.</summary>
         public static string Money(Money amount)
         {
@@ -83,6 +85,18 @@ namespace Tycoon.Screens
         public static string Whole(Fix value) => decimal.Truncate(value.ToDecimal()).ToString(Plain);
         public static string Number(long value) => value.ToString("N0", Plain);
         public static string Count(long number, string thing) => Number(number) + " " + thing + (number == 1 ? "" : "s");
+
+        /// <summary>The size of a piece of land. Floors inside buildings are in square feet.</summary>
+        public static string Acres(long squareFeet)
+        {
+            decimal acres = squareFeet / (decimal)SquareFeetInAcre;
+            string text = acres.ToString(acres < 100 ? "0.##" : "N0", Plain);
+            return text + (text == "1" ? " acre" : " acres");
+        }
+
+        /// <summary>What an acre costs if this much land costs that much.</summary>
+        public static Money AnAcre(Money price, int squareFeet) => Sim.Core.Money.FromCents(WideMath.MulDiv(price.Cents, SquareFeetInAcre, Math.Max(1, squareFeet)));
+
         public static string Units(long number, AssetKind kind) => Count(Math.Abs(number), UnitName(kind));
         public static string UnitName(AssetKind kind) => kind == AssetKind.Bond ? "bond" : kind == AssetKind.Future || kind == AssetKind.Currency ? "contract" : "share";
         public static string Chance(Fix share) => share < Fix.Ratio(1, 100) ? "Under 1%" : decimal.Truncate(share.ToDecimal() * 100).ToString(Plain) + "%";

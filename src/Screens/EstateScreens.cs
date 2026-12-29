@@ -39,6 +39,8 @@ namespace Tycoon.Screens
         private bool _managed;
         private string _filter = "sale";
         private string _sort = "";
+        private string _lotSort = "";
+        private string _ownSort = "";
         private string _grand = "homes";
 
         public EstateScreens(ScreenKit kit) { _kit = kit; }
@@ -48,6 +50,7 @@ namespace Tycoon.Screens
             _about = "";
             _filter = "sale";
             _grand = "homes";
+            _lotSort = _ownSort = "";
             _picked = -1;
             _town = null;
         }
@@ -129,16 +132,17 @@ namespace Tycoon.Screens
                 if (shown++ == ShownFirst) break;
                 AddOwnRow(page, _kit, lot);
             }
-            if (estate.Mine.Count > ShownFirst) page.Actions("all", _kit.Go("See all " + Words.Number(estate.Mine.Count), "See all your property", "lots", ButtonStyle.Quiet));
+            if (estate.Mine.Count > 1) page.Actions("all", _kit.Go(estate.Mine.Count > ShownFirst ? "See all " + Words.Number(estate.Mine.Count) + " and sort" : "Sort them", "See and sort all your property", "lots", ButtonStyle.Quiet));
         }
 
         /// <summary>A lot of the player, here and in the portfolio.</summary>
-        public static void AddOwnRow(Page page, ScreenKit kit, LotQuote lot)
+        /// <param name="more">What else to say, such as what the list is sorted by.</param>
+        public static void AddOwnRow(Page page, ScreenKit kit, LotQuote lot, string more = "")
         {
             Money left = lot.LastRent - lot.LastCosts;
             page.Add("lot " + lot.Number, new RowItem
             {
-                Icon = lot.Offer > Money.Zero ? "alert" : "", Title = lot.Address, Detail = lot.Kind + " in " + lot.City + "\n" + lot.Use + (lot.Offer > Money.Zero ? "\nSomebody offers " + Words.Money(lot.Offer) : ""), Value = Words.Money(lot.Value),
+                Icon = lot.Offer > Money.Zero ? "alert" : "", Title = lot.Address, Detail = lot.Kind + " in " + lot.City + (lot.Use.Length > 0 && lot.Use != lot.Kind ? "\n" + lot.Use : "") + (more.Length > 0 ? "\n" + more : "") + (lot.Offer > Money.Zero ? "\nSomebody offers " + Words.Money(lot.Offer) : ""), Value = Words.Money(lot.Value),
                 Note = left == Money.Zero ? "" : Words.Money(Words.Size(left)) + (left < Money.Zero ? " cost" : " earned") + " last month", NoteTone = Words.ToneOf(left), Meter = lot.Works >= Fix.Zero ? (double)lot.Works.ToDecimal() : -1, Tap = Open(kit, lot),
             });
         }
@@ -150,7 +154,8 @@ namespace Tycoon.Screens
         {
             page.Title = "Your property";
             EstateView estate = await _kit.Game.GetEstateAsync();
-            foreach (LotQuote lot in estate.Mine) AddOwnRow(page, _kit, lot);
+            LotSort sort = AddSorts(page, estate.Mine.Count, OwnSorts, _ownSort, id => _ownSort = id);
+            foreach (LotQuote lot in sort.Of(estate.Mine)) AddOwnRow(page, _kit, lot, sort.Says(lot));
             if (estate.Mine.Count == 0) page.Text("none", "You do not own land or buildings yet.");
         }
 
@@ -241,7 +246,7 @@ namespace Tycoon.Screens
             }
             if (city.Prices.Count < 3) return;
             page.Heading("Home prices and rents");
-            page.Add("chart", new ChartItem { Draw = (width, height, text) => ChartScreens.Homes(city.Prices, city.Rents, city.Today, width, height, text) });
+            page.Add("chart", new ChartItem { Draw = (width, height, text) => ChartScreens.Homes(city.Prices, city.Rents, city.Started, city.Today, width, height, text) });
         }
 
         // ---- A neighborhood --------------------------------------------------------------------------------
@@ -288,16 +293,16 @@ namespace Tycoon.Screens
             LotView view = (await _kit.Game.GetLotAsync(lot.Number))!;
             var panel = new PanelItem();
             panel.About.Subject = "lot " + lot.Number;
-            string price = Words.Money(lot.Mine ? lot.Value : lot.HasAuction ? lot.AuctionStart : view.PriceNow);
+            Money price = lot.Mine ? lot.Value : lot.HasAuction ? lot.AuctionStart : view.PriceNow;
             panel.About.Add("name", new RowItem
             {
-                Title = lot.Address, Detail = lot.Kind + (view.Units > 1 ? ", " + UnitsOf(view, view.Units) : ""), Value = price, Note = lot.Mine ? "Yours" : lot.HasAuction ? "Auction on " + lot.AuctionDay.Words : lot.ForSale ? "For sale" : lot.Leaseback.Length > 0 ? lot.Leaseback + " stays" : "Not for sale, but ask",
+                Title = lot.Address, Detail = lot.Kind + (view.Units > 1 ? ", " + UnitsOf(view, view.Units) : ""), Value = Words.Money(price), Note = lot.Mine ? "Yours" : lot.HasAuction ? "Auction on " + lot.AuctionDay.Words : lot.ForSale ? "For sale" : lot.Leaseback.Length > 0 ? lot.Leaseback + " stays" : "Not for sale, but ask",
                 NoteTone = lot.Mine ? Tone.Accent : Tone.Quiet, Tap = Open(lot),
             });
             if (lot.Works >= Fix.Zero) panel.About.Text("works", "Builders are at work here.");
             else if (lot.Building.Length > 0)
                 panel.About.Add("figures", new FiguresItem().Add("Rent a month", Words.Tight(view.LeaseRent > Money.Zero ? view.LeaseRent * Fix.Ratio(1, 12) : view.FullRent)).Add("Rent yield", Words.Percent(lot.Yield)).Add("Area vacancy", Words.Percent(view.Empty)));
-            else panel.About.Add("figures", new FiguresItem().Add("Ground", Words.Number(view.Ground) + " sq ft").Add("Tax", Words.Money(view.Tax) + "/mo"));
+            else panel.About.Add("figures", new FiguresItem().Add("Land", Words.Acres(lot.Ground)).Add("Price an acre", Words.Short(Words.AnAcre(price, lot.Ground))).Add("Tax", Words.Money(view.Tax) + "/mo"));
             if (lot.Mine) panel.Actions.Add(_kit.Go("Manage it", "Manage " + lot.Address, "lot:" + lot.Number, ButtonStyle.Main));
             else
             {
@@ -353,16 +358,98 @@ namespace Tycoon.Screens
                 chips.Choices.Add(chip);
             }
             var lots = town.Lots.FindAll(lot => _filter == "all" || (_filter == "grand" && hasGrand ? lot.IsGrand : _filter == "land" ? lot.Building.Length == 0 && lot.Works < Fix.Zero : lot.ForSale || lot.HasAuction || lot.Leaseback.Length > 0));
-            foreach (LotQuote lot in lots) AddLotRow(page, lot, false);
+            LotSort sort = AddSorts(page, lots.Count, TownSorts, _lotSort, id => _lotSort = id);
+            foreach (LotQuote lot in sort.Of(lots)) AddLotRow(page, lot, false, sort.Says(lot));
             if (lots.Count == 0) page.Text("none", _filter == "land" ? "There is no empty land here." : "Nothing has a sign outside right now. You can still make an offer for any lot.");
         }
 
-        private void AddLotRow(Page page, LotQuote lot, bool withTown)
+        // ---- Sorting ---------------------------------------------------------------------------------------
+
+        /// <summary>One way to put a list of lots in order.</summary>
+        private sealed class LotSort
+        {
+            private readonly Comparison<LotQuote>? _order;
+
+            /// <param name="order">Null to leave the list as it comes.</param>
+            /// <param name="says">What a row has to add so that the order can be seen, or null.</param>
+            public LotSort(string id, string label, Comparison<LotQuote>? order, Func<LotQuote, string>? says = null)
+            {
+                Id = id;
+                Label = label;
+                _order = order;
+                Says = says ?? (lot => "");
+            }
+
+            public string Id { get; }
+            public string Label { get; }
+            public Func<LotQuote, string> Says { get; }
+
+            public List<LotQuote> Of(List<LotQuote> lots)
+            {
+                var sorted = new List<LotQuote>(lots);
+                if (_order == null) return sorted;
+                sorted.Sort((a, b) =>
+                {
+                    int order = _order(a, b);
+                    return order != 0 ? order : a.Number.CompareTo(b.Number);
+                });
+                return sorted;
+            }
+        }
+
+        private static readonly LotSort Cheapest = new LotSort("", "Cheapest", (a, b) => PriceOf(a).CompareTo(PriceOf(b)));
+        private static readonly LotSort Soonest = new LotSort("", "Soonest", null);
+        private static readonly LotSort LowPrice = new LotSort("price", "Cheapest", (a, b) => PriceOf(a).CompareTo(PriceOf(b)));
+        private static readonly LotSort Dearest = new LotSort("dearest", "Most expensive", (a, b) => PriceOf(b).CompareTo(PriceOf(a)));
+        private static readonly LotSort HighYield = new LotSort("yield", "Rent yield", (a, b) => b.Yield.CompareTo(a.Yield));
+        private static readonly LotSort Largest = new LotSort("size", "Largest", (a, b) => a.Area != b.Area ? b.Area.CompareTo(a.Area) : b.Ground.CompareTo(a.Ground));
+        private static readonly LotSort BestKept = new LotSort("condition", "Best condition", (a, b) => KeptOf(b).CompareTo(KeptOf(a)), ConditionOf);
+        private static readonly LotSort ByCity = new LotSort("city", "City", (a, b) => string.CompareOrdinal(a.City, b.City));
+
+        private static readonly LotSort[] TownSorts = { Cheapest, Dearest, HighYield, Largest, BestKept };
+        private static readonly LotSort[] CountrySorts = { Cheapest, Dearest, HighYield, Largest, BestKept, ByCity };
+        private static readonly LotSort[] AuctionSorts = { Soonest, LowPrice, Dearest, HighYield, Largest, BestKept, ByCity };
+        private static readonly LotSort[] OwnSorts =
+        {
+            new LotSort("", "Most valuable", null),
+            new LotSort("earned", "Earns most", (a, b) => (b.LastRent - b.LastCosts).CompareTo(a.LastRent - a.LastCosts)),
+            new LotSort("yield", "Rent yield", (a, b) => b.Yield.CompareTo(a.Yield), lot => lot.Yield > Fix.Zero ? "Rent yield " + Words.Percent(lot.Yield) : ""),
+            new LotSort("size", "Largest", (a, b) => a.Area != b.Area ? b.Area.CompareTo(a.Area) : b.Ground.CompareTo(a.Ground), SizeOf),
+            new LotSort("worn", "Needs repair", (a, b) => a.Condition.CompareTo(b.Condition), ConditionOf),
+            ByCity,
+        };
+
+        /// <summary>The choices above a list, if there is something to sort.</summary>
+        private static LotSort AddSorts(Page page, int count, LotSort[] sorts, string chosen, Action<string> choose)
+        {
+            LotSort now = Array.Find(sorts, sort => sort.Id == chosen) ?? sorts[0];
+            if (count < 2) return now;
+            var chips = page.Add("sort", new ChipsItem { Title = "Sort by" });
+            foreach (LotSort sort in sorts)
+            {
+                string id = sort.Id;
+                PageButton chip = PageButton.Do(sort.Label, "Sort by " + sort.Label.ToLowerInvariant(), () => { choose(id); return ""; });
+                chip.Selected = sort == now;
+                chips.Choices.Add(chip);
+            }
+            return now;
+        }
+
+        /// <summary>The amount that a row shows.</summary>
+        private static Money PriceOf(LotQuote lot) => lot.Mine ? lot.Value : lot.HasAuction ? lot.AuctionStart : lot.Asking;
+
+        /// <summary>Land has nothing to keep in shape, so it comes after the buildings.</summary>
+        private static Fix KeptOf(LotQuote lot) => lot.Building.Length == 0 ? -Fix.One : lot.Condition;
+        private static string ConditionOf(LotQuote lot) => lot.Building.Length == 0 ? "" : "Condition " + Words.Percent(lot.Condition, "0");
+        private static string SizeOf(LotQuote lot) => lot.Building.Length == 0 ? Words.Acres(lot.Ground) : Words.Number(lot.Area) + " sq ft";
+
+        /// <param name="more">What the list is sorted by, if the row does not say it anyway.</param>
+        private void AddLotRow(Page page, LotQuote lot, bool withTown, string more)
         {
             string note = lot.Mine ? "Yours" : lot.HasAuction ? "Auction " + lot.AuctionDay.Words : lot.Leaseback.Length > 0 ? lot.Leaseback + " stays" : lot.ForSale ? "For sale" : "";
             page.Add("lot " + lot.Number, new RowItem
             {
-                Title = lot.Address, Detail = lot.Kind + (withTown ? "\n" + lot.Town + ", " + lot.City : "") + (lot.Yield > Fix.Zero ? "\nRent yield " + Words.Percent(lot.Yield) : ""), Value = Words.Money(lot.Mine ? lot.Value : lot.HasAuction ? lot.AuctionStart : lot.Asking),
+                Title = lot.Address, Detail = lot.Kind + (withTown ? "\n" + lot.Town + ", " + lot.City : "") + "\n" + SizeOf(lot) + (lot.IsCountry && lot.Building.Length > 0 ? " on " + Words.Acres(lot.Ground) : "") + (lot.Yield > Fix.Zero ? "\nRent yield " + Words.Percent(lot.Yield) : "") + (more.Length > 0 ? "\n" + more : ""), Value = Words.Money(PriceOf(lot)),
                 Note = note, NoteTone = lot.Mine ? Tone.Accent : Tone.Quiet, Tap = Open(lot),
             });
         }
@@ -387,27 +474,24 @@ namespace Tycoon.Screens
                 chip.Selected = _grand == id;
                 chips.Choices.Add(chip);
             }
-            int shown = 0;
-            foreach (LotQuote lot in await _kit.Game.GetGrandAsync())
-            {
-                if (!lot.IsLuxury || !Array.Find(GrandKinds, kind => kind.Id == _grand).Shows(lot)) continue;
-                AddLotRow(page, lot, true);
-                shown++;
-            }
+            Predicate<LotQuote> shows = Array.Find(GrandKinds, kind => kind.Id == _grand).Shows;
+            int shown = AddSorted(page, new List<LotQuote>(await _kit.Game.GetGrandAsync()).FindAll(lot => lot.IsLuxury && shows(lot)), CountrySorts);
             page.Text("more", shown == 0 ? "None of them has a sign outside right now. You can still make an offer for any lot on the map." : "Owners of the others may sell too, for more. Tap a building on the map and make an offer.");
+        }
+
+        /// <summary>Lots of several cities, with the choices to sort them.</summary>
+        private int AddSorted(Page page, List<LotQuote> lots, LotSort[] sorts)
+        {
+            LotSort sort = AddSorts(page, lots.Count, sorts, _lotSort, id => _lotSort = id);
+            foreach (LotQuote lot in sort.Of(lots)) AddLotRow(page, lot, true, sort.Says(lot));
+            return lots.Count;
         }
 
         public async Task AddRanchesAsync(Page page)
         {
             page.Title = "Ranches";
             page.Text("about", "Ranches stand along the country roads where a city ends, and at the back of suburbs in cities that are not too dear. Lots that say empty land are meant for a ranch.", Tone.Normal);
-            int shown = 0;
-            foreach (LotQuote lot in await _kit.Game.GetGrandAsync())
-            {
-                if (!lot.IsCountry) continue;
-                AddLotRow(page, lot, true);
-                shown++;
-            }
+            int shown = AddSorted(page, new List<LotQuote>(await _kit.Game.GetGrandAsync()).FindAll(lot => lot.IsCountry), CountrySorts);
             page.Text("more", shown == 0 ? "None of them has a sign outside right now. You can still make an offer for any lot on the map." : "Owners of the others may sell too, for more. Tap a ranch on the map and make an offer.");
         }
 
@@ -417,7 +501,7 @@ namespace Tycoon.Screens
             EstateView estate = await _kit.Game.GetEstateAsync();
             page.Text("about", "You name the most you would pay. The highest bidder gets the lot and pays a little more than the second. Prices often end below market value, but buildings can be worn, and the money must be in the bank that day.", Tone.Normal);
             page.Actions("means", _kit.Sheet("What a foreclosure is", "What foreclosure means", "term:foreclosure", ButtonStyle.Quiet));
-            foreach (LotQuote lot in estate.Auctions) AddLotRow(page, lot, true);
+            AddSorted(page, estate.Auctions, AuctionSorts);
             if (estate.Auctions.Count == 0) page.Text("none", "No auctions are planned right now. New ones are named on the first of each month.");
         }
 
@@ -426,7 +510,7 @@ namespace Tycoon.Screens
             page.Title = "Companies that sell and stay";
             EstateView estate = await _kit.Game.GetEstateAsync();
             page.Text("about", "A listed company sells you the building it works in and rents all of it back for years. It pays the taxes and repairs too. If the company goes bankrupt, the building is empty.", Tone.Normal);
-            foreach (LotQuote lot in estate.Leasebacks) AddLotRow(page, lot, true);
+            AddSorted(page, estate.Leasebacks, CountrySorts);
             if (estate.Leasebacks.Count == 0) page.Text("none", "No company wants to do that right now. Offers come every few weeks.");
         }
 
@@ -456,7 +540,8 @@ namespace Tycoon.Screens
             else AddOthers(page, lot);
 
             page.Heading(quote.Building.Length == 0 ? "The land" : "The building");
-            var facts = page.Add("facts", new FiguresItem().Add("Kind", quote.Kind).Add("Ground", Words.Number(lot.Ground) + " sq ft"));
+            var facts = page.Add("facts", new FiguresItem().Add("Kind", quote.Kind).Add("Land", Words.Acres(quote.Ground)));
+            if (quote.Building.Length == 0) facts.Add("Worth an acre", Words.Short(Words.AnAcre(quote.Value, quote.Ground)));
             if (quote.Building.Length > 0)
             {
                 facts.Add("Floor space", Words.Number(lot.Area) + " sq ft").Add("Built", Lasts(lot)).Add("Condition", Words.Percent(quote.Condition, "0"), _kit.Term("condition")).Add("Finish", Finishes[lot.Finish], _kit.Term("finish")).Add("Floors", Words.Number(lot.Floors)).Add(lot.CanLive ? "Homes" : "Units", Words.Number(lot.Units));

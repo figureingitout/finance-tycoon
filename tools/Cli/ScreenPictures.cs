@@ -32,7 +32,7 @@ namespace Tycoon.Cli
                 var phone = new AlertPictures.PretendPhone();
                 var session = new GameSession(pack, new SaveStore(Path.Combine(saves, "saves")), "pictures", () => phone.Now, shared);
                 var settings = new DeviceSettings();
-                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.22.0", Notes = phone, Widget = phone, SelfTest = () => "", OpenLink = _ => { }, Feedback = onlyGroups ? new FeedbackBox(Path.Combine(saves, "notes.json"), new NoMail(), () => 1_798_200_000_000, "0.22.0", "Pictures") : null, Extra = onlyBank || onlyBanks || onlyGoals || onlyEvents ? new OwnerScreens(Path.Combine(saves, "copies")) : null });
+                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.22.1", Notes = phone, Widget = phone, SelfTest = () => "", OpenLink = _ => { }, Feedback = onlyGroups ? new FeedbackBox(Path.Combine(saves, "notes.json"), new NoMail(), () => 1_798_200_000_000, "0.22.1", "Pictures") : null, Extra = onlyBank || onlyBanks || onlyGoals || onlyEvents ? new OwnerScreens(Path.Combine(saves, "copies")) : null });
                 var options = new LayoutOptions { Width = 440, Height = 956, Safe = new Edges(59, 0, 34, 0) };
                 string art = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Art"))).AbsoluteUri;
                 string fonts = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Fonts"))).AbsoluteUri;
@@ -42,6 +42,13 @@ namespace Tycoon.Cli
                     LayoutOptions used = other ?? options;
                     View view = new PageLayout(used).Screen(await app.BuildAsync(), toast.Length == 0 ? null : PageButton.Do(toast, toast, () => ""));
                     File.WriteAllText(Path.Combine(folder, name + ".html"), HtmlWriter.Write(view, used, settings.Colors, art, fonts));
+                }
+
+                async Task Touch(string name, float finger, LayoutOptions? other = null)
+                {
+                    HtmlWriter.Finger = finger;
+                    await Shoot(name, other);
+                    HtmlWriter.Finger = -1;
                 }
 
                 await Shoot("start");
@@ -118,6 +125,7 @@ namespace Tycoon.Cli
                     string place = path[(path.LastIndexOf(' ') + 1)..];
                     foreach (string step in path.Split(' ')) app.Show(step);
                     await Shoot(place);
+                    if (place is "economy" or "portfolio" or "worth" or "market") await Touch(place + "-touched", 0.4f);
                 }
                 app.Show("profile");
                 app.Show("borrow");
@@ -148,6 +156,7 @@ namespace Tycoon.Cli
                 await Shoot("market-goods");
                 app.Show("good:framing_lumber");
                 await Shoot("good");
+                await Touch("good-touched", 0.02f);
                 app.Show("freight");
                 await Shoot("freight");
                 RouteView route = (await game.GetFreightAsync()).Routes.OrderByDescending(item => item.Blocked).First();
@@ -190,13 +199,16 @@ namespace Tycoon.Cli
                 app.Show("market");
                 app.Show("company:" + own);
                 await Shoot("company");
+                await Touch("company-touched", 0.62f);
                 const string Message = "Bought 12 shares at $184.20. The order is done, and the money has left your brokerage account.";
                 await Shoot("company-message", null, Message);
                 app.Show("company:" + wild);
                 await Shoot("company-wild");
                 app.Show("chart:" + own);
                 await Shoot("chart");
+                await Touch("chart-touched", 0.3f);
                 await Shoot("chart-sideways", new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
+                await Touch("chart-sideways-touched", 0.5f, new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
                 async Task Range(string label) => await (await app.BuildAsync()).Page.Items.OfType<ChipsItem>().First().Choices.First(chip => chip.Label == label).Run();
                 await Range("All");
                 await Shoot("chart-all");

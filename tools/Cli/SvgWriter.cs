@@ -18,7 +18,7 @@ namespace Tycoon.Cli
             foreach (BoxShape b in drawing.Boxes)
             {
                 string paint = $"fill=\"{Color(b.Ink, choice)}\"";
-                svg.Append(CultureInfo.InvariantCulture, $"<rect x=\"{b.X:0.##}\" y=\"{b.Y:0.##}\" width=\"{b.Width:0.##}\" height=\"{b.Height:0.##}\" {paint}/>\n");
+                svg.Append(CultureInfo.InvariantCulture, $"<rect x=\"{b.X:0.##}\" y=\"{b.Y:0.##}\" width=\"{b.Width:0.##}\" height=\"{b.Height:0.##}\"{(b.Corner > 0 ? $" rx=\"{b.Corner:0.##}\"" : "")} {paint}/>\n");
             }
             foreach (LineShape l in drawing.Lines)
             {

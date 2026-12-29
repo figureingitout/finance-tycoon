@@ -45,7 +45,7 @@
       "tips": ["pick", "figures", "first_order"],
       "steps": [
         { "at": "market", "points": "quote ", "text": "Each line is a company you can own a part of. Open one that interests you.", "until": "open:company" },
-        { "at": "company", "points": "chart", "text": "The line shows what people paid for one share. It moves every day, often for no special reason." },
+        { "at": "company", "points": "chart", "text": "The line shows what people paid for one share. It moves every day, often for no special reason. Touch it to read a price." },
         { "at": "company", "points": "figures", "text": "These say if the price is high for what the company earns. Tap a circle to read what a figure means." },
         { "at": "company", "points": "@footer", "text": "Tap Buy to open the order. Nothing is bought until you confirm there.", "until": "open:order" },
         { "at": "order", "points": "shares", "text": "Type how many you want. One is enough to learn. Check the cost below, then tap Buy at the bottom.", "until": "did:PlaceOrder" },
