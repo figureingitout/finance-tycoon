@@ -278,7 +278,7 @@ public sealed class AlertTests : IDisposable
         List<PhoneNote> notes = NotePlan.Make(forecast, _settings, "r");
         Assert.Equal(new[] { 13 * Hour, 15 * Hour, 60 * Hour, 7 * Day }, notes.Select(note => note.At));
         Assert.Equal(new[] { false, true, false, true }, notes.Select(note => note.Quiet));
-        Assert.Equal(new[] { "r|company:peach", "r|news", "r|" + Routes.For(NoticeTopic.Living, ""), "r|" }, notes.Select(note => note.Opens));
+        Assert.Equal(new[] { "r|company:peach", "r|" + Routes.NewsOf(day), "r|" + Routes.For(NoticeTopic.Living, ""), "r|" }, notes.Select(note => note.Opens));
         Assert.Equal("Order one.\nA birthday.\nResults.\nAnd 1 more.", notes[1].Text);
         Assert.Equal("Mar 1, 2027 in your game", notes[1].Title);
         Assert.Contains("Mar 8, 2027", notes[3].Text);
@@ -336,7 +336,7 @@ public sealed class AlertTests : IDisposable
         Assert.Equal(run, _session.RunId);
         Assert.Equal("Medlarine", (await Front()).Title);
         _app.OpenNote(run + "|firm:12345");
-        Assert.Equal("Medlarine", (await Front()).Title);
+        Assert.Equal("News", (await Front()).Title);
         _app.OpenNote(run + "|");
         await Front();
 
@@ -349,6 +349,53 @@ public sealed class AlertTests : IDisposable
         Assert.Contains("not on this iPhone", app.OpenNote("gone|news"));
         Assert.Equal("", app.OpenNote("nonsense"));
         Assert.Equal(run, later.RunId);
+    }
+
+    [Fact]
+    public async Task A_tapped_notification_shows_its_page_and_not_the_summary_of_the_time_away()
+    {
+        await Start();
+        LocalGameService game = _session.Game!;
+        game.CatchUpAllowed = true;
+        _session.Away = game.SkipToNextQuarter();
+        Assert.NotNull((await _app.BuildAsync()).Sheet);
+        long day = game.World.Today.DayNumber - 3;
+        _app.OpenNote(_session.RunId + "|news:" + day);
+        AppFrame frame = await _app.BuildAsync();
+        Assert.Null(frame.Sheet);
+        Assert.Equal(GameDate.FromDayNumber(day).Words, frame.Page.Title);
+        Assert.Contains(frame.Page.Items, item => item.Key == "all");
+    }
+
+    [Fact]
+    public async Task Every_line_of_news_and_every_message_in_the_game_leads_somewhere()
+    {
+        await Start();
+        LocalGameService game = _session.Game!;
+        await _app.BuildAsync();
+        int opened = 0, seen = 0;
+        for (int i = 0; i < 60 * 24; i++)
+        {
+            game.Step();
+            AppFrame frame = await _app.BuildAsync();
+            if (frame.News.Length == 0) continue;
+            seen++;
+            if (frame.NewsOpens == null) continue;
+            await frame.NewsOpens.Run();
+            opened++;
+            Assert.NotEqual("", (await _app.BuildAsync()).Page.Title);
+            _app.Show("home");
+        }
+        Assert.True(seen > 3 && opened >= seen - 1, opened + " of " + seen);
+        foreach (NewsGroup group in Enum.GetValues<NewsGroup>())
+        {
+            foreach (NewsItem item in (await game.GetNewsAsync(group)).Take(40))
+            {
+                Assert.NotEqual("", Routes.For(item));
+                _app.OpenNote(_session.RunId + "|" + Routes.For(item));
+                Assert.NotEqual("", (await _app.BuildAsync()).Page.Title);
+            }
+        }
     }
 
     /// <summary>Every place that news can lead to must open, or a tapped notification would show an error.</summary>

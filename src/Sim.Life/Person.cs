@@ -144,6 +144,19 @@ namespace Tycoon.Sim.Life
         /// <summary>How pleasant that home is. The world keeps this up to date.</summary>
         public Fix HomeComfort;
         public bool OwnsHome => HomeLot >= 0;
+
+        /// <summary>The city the person lives in, or -1 in a world without a map.</summary>
+        public int City = -1;
+
+        /// <summary>True for someone from a game that had no home cities yet. Their first move costs nothing.</summary>
+        public bool FreeMove;
+
+        /// <summary>The trip they are on, if any.</summary>
+        public Trip Trip { get; } = new Trip();
+
+        /// <summary>Workdays away since the last paycheck, and days away since the last Monday.</summary>
+        public int MissedDays;
+        public int DaysAway;
         public bool HasBrokerage => Brokerage.Value >= 0;
 
         public int WeeksIn(string track)
@@ -206,6 +219,11 @@ namespace Tycoon.Sim.Life
             RentDeposit = s.Value("rent_deposit", RentDeposit);
             HomeLot = s.Value("home_lot", HomeLot);
             HomeComfort = s.Value("home_comfort", HomeComfort);
+            City = s.Value("city", City);
+            FreeMove = s.Value("free_move", FreeMove);
+            s.Group("trip", Trip.Sync);
+            MissedDays = s.Value("missed_days", MissedDays);
+            DaysAway = s.Value("days_away", DaysAway);
             s.Group("credit", Credit.Sync);
             s.List("overdue", Overdue, (x, b) =>
             {

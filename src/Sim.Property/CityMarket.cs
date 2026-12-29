@@ -98,6 +98,12 @@ namespace Tycoon.Sim.Property
         private readonly Fix[] _firstPrice;
         private Fix _firstSize, _firstLevel, _firstYield;
 
+        /// <summary>Property tax compared with the first day, because the owner of the game can change it. The world keeps it up to date.</summary>
+        public Fix TaxTimes { get; set; } = Fix.One;
+
+        /// <summary>Property tax a year in a city's state, as a part of the value.</summary>
+        public Fix PropertyTaxIn(int city) => _map.StateOf(city).PropertyTax * TaxTimes;
+
         public CityMarket(MapSettings map, MacroEngine macro, Rng rng)
         {
             _map = map;
@@ -132,6 +138,15 @@ namespace Tycoon.Sim.Property
         public IReadOnlyList<CityState> Cities => _cities;
         public Space Of(int neighborhood, int use) => _spaces[neighborhood * _map.Uses.Count + use];
 
+        /// <summary>How homes to rent in a city changed against other prices since the map opened. Tenants feel only a part of a sudden jump.</summary>
+        public Fix HomeRentIn(int city)
+        {
+            Fix sum = Fix.Zero;
+            for (int i = _map.Cities[city].First; i < _map.Cities[city].First + MapSettings.PerCity; i++) sum += Of(i, 0).Rent / _map.LevelOf(_map.Neighborhoods[i], 0);
+            Fix rent = sum / (Fix.FromInt(MapSettings.PerCity) * Dollars(_map.Uses[0].Rent) * _macro.PriceLevel);
+            return Fix.Clamp(rent, Fix.Ratio(7, 10), Fix.Ratio(16, 10));
+        }
+
         private static Fix Dollars(Money amount) => Fix.Ratio(amount.Cents, 100);
 
         /// <summary>What keeping one square foot in shape costs in a year here, at today's prices.</summary>
@@ -155,7 +170,7 @@ namespace Tycoon.Sim.Property
         {
             Fix empty = space.Empty * Half + _map.Uses[use].Empty * Half;
             Fix left = space.Rent * (Fix.One - empty) - UpkeepOf(place.Index, use);
-            return Fix.Max(space.Rent * Fix.FromInt(3), left / (WantedYield(use) + _map.PropertyTax + _map.Insurance));
+            return Fix.Max(space.Rent * Fix.FromInt(3), left / (WantedYield(use) + PropertyTaxIn(place.City) + _map.Insurance));
         }
 
         /// <summary>News changes at once what buyers pay in a city.</summary>
@@ -253,6 +268,7 @@ namespace Tycoon.Sim.Property
             _firstLevel = s.Value("first_level", _firstLevel);
             _firstYield = s.Value("first_yield", _firstYield);
             s.List("cities", _cities, CityState.Sync);
+            int known = _cities.Count;
             Column(s, "rent", space => space.Rent, (space, value) => space.Rent = value);
             Column(s, "price", space => space.Price, (space, value) => space.Price = value);
             Column(s, "built", space => space.Built, (space, value) => space.Built = value);
@@ -263,9 +279,59 @@ namespace Tycoon.Sim.Property
             var first = new List<long>();
             foreach (Fix price in _firstPrice) first.Add(price.Raw);
             s.Packed("first_price", first);
-            if (first.Count != _firstPrice.Length) throw new ArgumentException(OtherMap);
+            if (known == 0 || known > _map.Cities.Count || first.Count != known * MapSettings.PerCity * _map.Uses.Count) throw new ArgumentException(OtherMap);
             for (int i = 0; i < first.Count; i++) _firstPrice[i] = Fix.FromRaw(first[i]);
-            if (_cities.Count != _map.Cities.Count) throw new ArgumentException(OtherMap);
+            if (known < _map.Cities.Count) OpenCities(known);
+        }
+
+        /// <summary>
+        /// Cities that were added to the map after a game was saved. Their markets did what those of the others did on
+        /// average, so nothing about them stands out on the day they open.
+        /// </summary>
+        private void OpenCities(int known)
+        {
+            int uses = _map.Uses.Count, places = known * MapSettings.PerCity;
+            for (int u = 0; u < uses; u++)
+            {
+                Fix rent = Fix.Zero, price = Fix.Zero, built = Fix.Zero, peak = Fix.Zero, underway = Fix.Zero, taken = Fix.Zero, trend = Fix.Zero, share = Fix.Ratio(1, places);
+                for (int n = 0; n < places; n++)
+                {
+                    Space space = Of(n, u);
+                    rent += space.Rent / (Dollars(_map.Uses[u].Rent) * _map.LevelOf(_map.Neighborhoods[n], u) * _firstLevel) * share;
+                    price += space.Price / _firstPrice[n * uses + u] * share;
+                    built += space.Built * share;
+                    peak += space.Peak * share;
+                    underway += space.Underway * share;
+                    taken += space.Taken * share;
+                    trend += space.Trend * share;
+                }
+                for (int n = places; n < _map.Neighborhoods.Count; n++)
+                {
+                    Space space = Of(n, u);
+                    space.Rent = Dollars(_map.Uses[u].Rent) * _map.LevelOf(_map.Neighborhoods[n], u) * _firstLevel * rent;
+                    space.Built = built;
+                    space.Peak = peak;
+                    space.Underway = underway;
+                    space.Taken = taken;
+                    space.Trend = trend;
+                    space.Price = Worth(space, _map.Neighborhoods[n], u);
+                    _firstPrice[n * uses + u] = space.Price / price;
+                }
+            }
+            for (int c = known; c < _map.Cities.Count; c++)
+            {
+                var state = new CityState();
+                for (int i = 0; i < _cities[0].HomePrices.Count; i++) state.HomePrices.Add(Average(i, city => city.HomePrices));
+                for (int i = 0; i < _cities[0].HomeRents.Count; i++) state.HomeRents.Add(Average(i, city => city.HomeRents));
+                _cities.Add(state);
+            }
+
+            long Average(int at, Func<CityState, List<long>> list)
+            {
+                long sum = 0;
+                for (int c = 0; c < known; c++) sum += list(_cities[c])[at];
+                return sum / known;
+            }
         }
 
         private const string OtherMap = "This save has another map than this version of the game.";
@@ -276,7 +342,7 @@ namespace Tycoon.Sim.Property
             var values = new List<long>();
             foreach (Space space in _spaces) values.Add(get(space).Raw);
             s.Packed(name, values);
-            if (values.Count != _spaces.Count) throw new ArgumentException(OtherMap);
+            if (values.Count > _spaces.Count) throw new ArgumentException(OtherMap);
             for (int i = 0; i < values.Count; i++) set(_spaces[i], Fix.FromRaw(values[i]));
         }
     }

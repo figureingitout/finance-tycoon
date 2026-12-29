@@ -88,6 +88,12 @@ namespace Tycoon.Sim.Property
         public Money LeaseRent;
         public GameDate LeaseUntil;
 
+        /// <summary>True if the owner's own office has rooms here.</summary>
+        public bool HasOffice;
+
+        /// <summary>True while a property manager from the owner's office looks after it instead of an agent.</summary>
+        public bool ByOffice;
+
         // ---- Living there ----
         public bool IsHome;
         public int DaysLived;
@@ -127,6 +133,8 @@ namespace Tycoon.Sim.Property
             h.Managed = s.Value("managed", h.Managed);
             h.Let = s.Value("let", h.Let);
             h.LetRent = s.Value("let_rent", h.LetRent);
+            h.HasOffice = s.Value("has_office", h.HasOffice);
+            h.ByOffice = s.Value("by_office", h.ByOffice);
             h.LastRent = s.Value("last_rent", h.LastRent);
             h.LastCosts = s.Value("last_costs", h.LastCosts);
             h.AllRent = s.Value("all_rent", h.AllRent);

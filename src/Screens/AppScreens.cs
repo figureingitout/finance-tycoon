@@ -53,6 +53,9 @@ namespace Tycoon.Screens
 
         /// <summary>Something that just happened to the player, such as a payday or a finished trade. Empty most of the time.</summary>
         public string News = "";
+
+        /// <summary>Opens what <see cref="News"/> is about, or null if there is nothing to open.</summary>
+        public PageButton? NewsOpens;
     }
 
     /// <summary>What the app can do that the screens cannot do themselves.</summary>
@@ -106,6 +109,7 @@ namespace Tycoon.Screens
         private readonly StoryScreens _stories;
         private readonly EventScreens _events;
         private readonly EstateScreens _estate;
+        private readonly StateScreens _states;
         private readonly ReserveScreens _reserve;
         private readonly BankScreens _banks;
         private readonly HelpScreens _help;
@@ -150,7 +154,8 @@ namespace Tycoon.Screens
             _family = new FamilyScreens(_kit);
             _banks = new BankScreens(_kit);
             _places = new PlaceScreens(_kit, _firms, _banks, _events);
-            _estate = new EstateScreens(_kit);
+            _states = new StateScreens(_kit);
+            _estate = new EstateScreens(_kit, _states);
             _reserve = new ReserveScreens(_kit);
             _help = new HelpScreens(_kit, tools);
             _away = new AwayScreens(_kit);
@@ -242,6 +247,7 @@ namespace Tycoon.Screens
                 _firms.Reset();
                 _deals.Reset();
                 _estate.Reset();
+                _states.Reset();
                 _freight.Reset();
                 _reserve.Reset();
                 _banks.Reset();
@@ -251,7 +257,9 @@ namespace Tycoon.Screens
             }
             if (game != null && _wanted.Length > 0)
             {
-                if (await ExistsAsync(game, _wanted)) _kit.Nav.Go(_wanted);
+                // The player asked for this page, so no summary of the time away lies over it. The news keeps all of it.
+                _kit.Nav.Go(await ExistsAsync(game, _wanted) ? _wanted : "news");
+                _kit.Session.Away = null;
                 _wanted = "";
             }
             var frame = new AppFrame();
@@ -273,7 +281,12 @@ namespace Tycoon.Screens
                     button.Selected = tab == _kit.Nav.Tab;
                     frame.Tabs.Add(button);
                 }
-                frame.News = await NewsAsync(game);
+                if (await NewsAsync(game) is NewsItem news)
+                {
+                    string about = Routes.For(news);
+                    frame.News = news.Text;
+                    if (about != place && await ExistsAsync(game, about)) frame.NewsOpens = PageButton.Do("Open", "Open what this is about", () => { _kit.Nav.Go(about); return ""; });
+                }
                 frame.CanTurn = NameOf(place) == "chart" && _kit.Nav.Sheet.Length == 0;
             }
 
@@ -311,12 +324,12 @@ namespace Tycoon.Screens
         }
 
         /// <summary>The newest thing the player should hear about that was not said before. A summary of skipped time says it all itself.</summary>
-        private async Task<string> NewsAsync(LocalGameService game)
+        private async Task<NewsItem?> NewsAsync(LocalGameService game)
         {
             NewsItem? newest = Newest(await game.GetNewsAsync(NewsGroup.You));
-            if (newest == null || (_newest != null && newest.Date == _newest.Date && newest.Text == _newest.Text)) return "";
+            if (newest == null || (_newest != null && newest.Date == _newest.Date && newest.Text == _newest.Text)) return null;
             _newest = newest;
-            return _kit.Session.Away != null ? "" : newest.Text;
+            return _kit.Session.Away != null ? null : newest;
         }
 
         private static NewsItem? Newest(IReadOnlyList<NewsItem> news)
@@ -341,7 +354,7 @@ namespace Tycoon.Screens
         private static async Task<bool> ExistsAsync(LocalGameService game, string place)
         {
             string name = NameOf(place), about = name.Length == place.Length ? "" : place.Substring(name.Length + 1);
-            if (about.Length == 0) return !place.EndsWith(":", StringComparison.Ordinal);
+            if (about.Length == 0) return place == "chart:" || !place.EndsWith(":", StringComparison.Ordinal);
             int.TryParse(about, NumberStyles.None, CultureInfo.InvariantCulture, out int number);
             switch (name)
             {
@@ -351,6 +364,10 @@ namespace Tycoon.Screens
                 case "lot": return await game.GetLotAsync(number) != null;
                 case "firm": return await game.GetFirmAsync(number) != null;
                 case "bank": return await game.GetBankAsync(number) != null;
+                case "news": return number > 0;
+                case "event": return (await game.GetEventsAsync()).Events.Exists(item => item.Number == number);
+                case "launch": return (await game.GetLaunchesAsync()).Open.Exists(item => item.Number == number);
+                case "office": return await game.GetOfficeAsync(number) != null;
                 default: return false;
             }
         }
@@ -421,6 +438,14 @@ namespace Tycoon.Screens
                 case "ranches": await _estate.AddRanchesAsync(page); break;
                 case "cities": await _estate.AddCitiesAsync(page); break;
                 case "city": await _estate.AddCityAsync(page, about); break;
+                case "homecity": _start.AddHomeCity(page, about); break;
+                case "states": await _states.AddStatesAsync(page); break;
+                case "state": await _states.AddStateAsync(page, about); break;
+                case "travel": await _states.AddTravelAsync(page); break;
+                case "trip": await _states.AddTripAsync(page, about); break;
+                case "move": await _states.AddMoveAsync(page, about); break;
+                case "offices": await _states.AddOfficesAsync(page); break;
+                case "office": await _states.AddOfficeAsync(page, about); break;
                 case "town": await _estate.AddTownAsync(page, about); break;
                 case "layers": await _estate.AddLayersAsync(page, about); break;
                 case "townlist": await _estate.AddTownListAsync(page, about); break;
@@ -434,6 +459,7 @@ namespace Tycoon.Screens
                 case "uselot": await _estate.AddUseAsync(page, about); break;
                 case "selllot": await _estate.AddSellAsync(page, about); break;
                 case "upgrade": await _estate.AddUpgradeAsync(page, about); break;
+                case "rushjob": await _estate.AddRushAsync(page, about); break;
                 case "build": await _estate.AddBuildAsync(page, about); break;
                 case "firmjobs": await _estate.AddJobsAsync(page, about); break;
                 case "bidjob": await _estate.AddBidJobAsync(page, about); break;
@@ -463,7 +489,7 @@ namespace Tycoon.Screens
                 case "firmowner": await _groups.AddOwnerAsync(page, about); break;
                 case "firmsell": await _firms.AddSellAsync(page, about); break;
                 case "firmbooks": await _firms.AddBooksAsync(page, about); break;
-                case "news": await _places.AddNewsAsync(page); break;
+                case "news": await _places.AddNewsAsync(page, about); break;
                 case "profile": await _life.AddProfileAsync(page); break;
                 case "goal": await _goals.AddGoalAsync(page); break;
                 case "result": await _goals.AddResultAsync(page); break;

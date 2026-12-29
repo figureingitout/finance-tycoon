@@ -19,11 +19,16 @@ namespace Tycoon.Cli
             // A map that moves opens with its place in the middle, which only the browser knows.
             string at = moves ? $"left:calc(50% - {N(scene.LookX)}px);top:calc(50% - {N(scene.LookY)}px)" : "left:0;top:0";
             html.Append($"<div style=\"position:absolute;{at}\">");
-            if (scene.Land.Count > 0)
+            if (scene.Shapes.Count > 0)
             {
-                html.Append($"<svg width=\"{N(scene.Width * zoom)}\" height=\"{N(scene.Height * zoom)}\" viewBox=\"0 0 {N(scene.Width)} {N(scene.Height)}\" style=\"position:absolute;left:0;top:0\"><polygon fill=\"{SvgWriter.Color(Ink.Land, choice)}\" stroke=\"{SvgWriter.Color(Ink.Volume, choice)}\" stroke-width=\"1.2\" points=\"");
-                for (int i = 0; i < scene.Land.Count; i += 2) html.Append(N(scene.Land[i])).Append(',').Append(N(scene.Land[i + 1])).Append(' ');
-                html.Append("\"/></svg>");
+                html.Append($"<svg width=\"{N(scene.Width * zoom)}\" height=\"{N(scene.Height * zoom)}\" viewBox=\"0 0 {N(scene.Width)} {N(scene.Height)}\" style=\"position:absolute;left:0;top:0\" stroke=\"{SvgWriter.Color(Ink.Background, choice)}\" stroke-width=\"0.8\" stroke-linejoin=\"round\">");
+                foreach (MapShape shape in scene.Shapes)
+                {
+                    html.Append($"<polygon fill=\"{SvgWriter.Color(shape.Fill, choice)}\" points=\"");
+                    for (int i = 0; i < shape.Corners.Length; i += 2) html.Append(N(shape.Corners[i])).Append(',').Append(N(shape.Corners[i + 1])).Append(' ');
+                    html.Append("\"/>");
+                }
+                html.Append("</svg>");
             }
             foreach (MapSprite sprite in scene.Sprites)
             {
@@ -35,6 +40,11 @@ namespace Tycoon.Cli
             foreach (MapPin pin in scene.Pins)
             {
                 string text = WebUtility.HtmlEncode(pin.Text), x = N(pin.X * zoom), y = N(pin.Y * zoom);
+                if (pin.Style == PinStyle.Label)
+                {
+                    html.Append($"<div style=\"position:absolute;left:{x}px;top:{y}px;transform:translate(-50%,-50%);font-size:9px;font-weight:500;color:{SvgWriter.Color(Ink.QuietText, choice)}\">{text}</div>");
+                    continue;
+                }
                 if (pin.Style == PinStyle.Dot)
                 {
                     html.Append($"<div style=\"position:absolute;left:{x}px;top:{y}px;width:{N(pin.Dot)}px;height:{N(pin.Dot)}px;border-radius:50%;background:{SvgWriter.Color(pin.Ink, choice)};transform:translate(-50%,-50%)\"></div>");

@@ -55,6 +55,9 @@ namespace Tycoon.Sim.World
         /// <summary>Which background from the era pack. Empty means the first.</summary>
         public string Start = "";
 
+        /// <summary>The city the player begins in. Empty means the map's ordinary city.</summary>
+        public string City = "";
+
         /// <summary>Sandbox only: replaces the background's cash. Below zero means no change.</summary>
         public Money StartingCash = Money.FromCents(-1);
 
@@ -112,6 +115,7 @@ namespace Tycoon.Sim.World
             PlayerName = s.Value("player_name", PlayerName);
             Gender = (Gender)s.Value("gender", (int)Gender);
             Start = s.Value("start", Start);
+            City = s.Value("city", City);
             StartingCash = s.Value("starting_cash", StartingCash);
             Surprises = s.Value("surprises", Surprises);
             WorldEvents = s.Value("world_events", WorldEvents);

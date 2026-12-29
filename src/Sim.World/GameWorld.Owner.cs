@@ -443,7 +443,7 @@ namespace Tycoon.Sim.World
                 return Deny("Stop up to 90% of the makers for 1 to 180 days.", out message, CommandCode.OutOfRange);
             GoodsNews news = Goods.StopMakers(good, region, command.Share, Today.AddDays(command.Days));
             if (command.Share > Fix.Zero) _events.Add(new GameEvent(_clock.Tick, Today, GameEventKind.GoodsNews, default, -1, "", default, default, news));
-            string what = Goods.Settings.Goods[good].Name.ToLowerInvariant() + " in " + Goods.Settings.Regions[region].Name;
+            string what = Goods.Settings.Goods[good].Name.ToLowerInvariant() + " in the " + Goods.Settings.Regions[region].Name;
             message = command.Share > Fix.Zero ? Percent(command.Share) + " of the makers of " + what + " stand still for " + command.Days + " days." : "The makers of " + what + " work again.";
             return CommandCode.Accepted;
         }

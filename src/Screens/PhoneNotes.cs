@@ -120,6 +120,7 @@ namespace Tycoon.Screens
                 case NoticeTopic.Debts:
                 case NoticeTopic.Taxes: return NoteKind.Money;
                 case NoticeTopic.Property:
+                case NoticeTopic.Offices:
                 case NoticeTopic.Storage:
                 case NoticeTopic.OwnBusiness:
                 case NoticeTopic.Bank: return item.Kind == NoticeKind.Income || item.Kind == NoticeKind.Payment ? NoteKind.Money : NoteKind.Life;
@@ -129,7 +130,7 @@ namespace Tycoon.Screens
 
         private static PhoneNote One(ForeseenNews news, string run, bool quiet) => new PhoneNote
         {
-            At = news.At, Quiet = quiet, Title = TitleOf(news.Item), Text = news.Item.Text, Opens = run + Gap + (news.Item.Group == NewsGroup.Companies ? "news" : Routes.For(news.Item.Topic, news.Item.Company)),
+            At = news.At, Quiet = quiet, Title = TitleOf(news.Item), Text = news.Item.Text, Opens = run + Gap + Routes.For(news.Item),
         };
 
         private static PhoneNote Several(List<ForeseenNews> news, string run)
@@ -137,7 +138,11 @@ namespace Tycoon.Screens
             var lines = new List<string>();
             for (int i = 0; i < news.Count && i < MostNamed; i++) lines.Add(news[i].Item.Text);
             if (news.Count > MostNamed) lines.Add("And " + (news.Count - MostNamed) + " more.");
-            return new PhoneNote { At = news[news.Count - 1].At, Quiet = true, Title = news[0].Date.Words + " in your game", Text = string.Join("\n", lines), Opens = run + Gap + "news" };
+
+            // If all of it is about one thing, a tap goes straight there. Otherwise it opens that day, where each line leads on.
+            string place = Routes.For(news[0].Item);
+            if (news.Exists(item => Routes.For(item.Item) != place)) place = Routes.NewsOf(news[0].Date);
+            return new PhoneNote { At = news[news.Count - 1].At, Quiet = true, Title = news[0].Date.Words + " in your game", Text = string.Join("\n", lines), Opens = run + Gap + place };
         }
 
         private static string TitleOf(NewsItem item)
@@ -158,6 +163,8 @@ namespace Tycoon.Screens
                 case NoticeTopic.OwnBusiness: return "Your business";
                 case NoticeTopic.Storage: return "Your goods";
                 case NoticeTopic.Property: return "Your property";
+                case NoticeTopic.Travel: return "Your trip";
+                case NoticeTopic.Offices: return "Your office";
                 case NoticeTopic.Bank: return "Your bank";
                 case NoticeTopic.Rich: return "The rich list";
                 case NoticeTopic.Goal: return "Your goal";

@@ -96,7 +96,7 @@ namespace Tycoon.Screens
             string trouble = bank.IsRun ? "People are taking their money out" : bank.Stage != BankStage.Sound ? "Capital: " + StageName(bank.Stage).ToLowerInvariant() : "", asks = trouble.Length == 0 && bank.Asks ? "\nWaits for your answer" : "";
             page.Add("bank " + bank.Number, new RowItem
             {
-                Icon = trouble.Length > 0 ? "alert" : asks.Length > 0 ? "help" : "", Title = bank.Name, Detail = bank.Size + " in " + bank.Region + (trouble.Length > 0 ? "\n" + trouble : asks),
+                Icon = trouble.Length > 0 ? "alert" : asks.Length > 0 ? "help" : "", Title = bank.Name, Detail = bank.Size + " in the " + bank.Region + (trouble.Length > 0 ? "\n" + trouble : asks),
                 Value = bank.Mine ? Words.Short(bank.Worth) : bank.Wanted > Money.Zero ? Words.Short(bank.Wanted) : "", Note = bank.Mine ? Words.Short(Words.Size(bank.LastProfit)) + (bank.LastProfit < Money.Zero ? " lost" : " profit") + " last quarter" : Words.Short(bank.Deposits) + " in savings",
                 NoteTone = bank.Mine ? Words.ToneOf(bank.LastProfit) : Tone.Quiet, Tap = kit.Go("Open", "Open " + bank.Name, "bank:" + bank.Number),
             });
@@ -232,7 +232,7 @@ namespace Tycoon.Screens
                 for (int i = 0; i < view.RegionIds.Count; i++)
                 {
                     string target = view.RegionIds[i];
-                    PageButton chip = PageButton.Do(view.Regions[i], "In " + view.Regions[i], () => { _region = target; return ""; });
+                    PageButton chip = PageButton.Do(view.Regions[i], "In the " + view.Regions[i], () => { _region = target; return ""; });
                     chip.Selected = _region == target;
                     regions.Choices.Add(chip);
                 }
@@ -259,7 +259,7 @@ namespace Tycoon.Screens
         {
             BankView? bank = await FindAsync(page, number, false);
             if (bank == null) return;
-            page.Subtitle = bank.Quote.Size + " in " + bank.Quote.Region;
+            page.Subtitle = bank.Quote.Size + " in the " + bank.Quote.Region;
             if (bank.Quote.Mine) AddOwned(page, bank);
             else await AddOfOthersAsync(page, bank);
             page.Text("note", Words.Disclaimer);

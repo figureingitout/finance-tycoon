@@ -224,14 +224,14 @@ namespace Tycoon.Cli
         }
 
         private static string Lots(GameWorld world) => string.Join(", ", world.Estate.Holdings.Where(lot => lot.Owner == world.Player).Select(lot =>
-            $"{world.Estate.KindOf(lot)?.Id} home {lot.IsHome} loan {lot.Loan} let {lot.Let} tenant {lot.Tenant} use {lot.UsedBy} job {world.JobOn(lot.Lot)?.State}"));
+            $"{world.Estate.KindOf(lot)?.Id} home {lot.IsHome} loan {lot.Loan} let {lot.Let} tenant {lot.Tenant} use {lot.UsedBy} jobs {string.Join("/", world.JobsOn(lot.Lot).Select(job => $"{job.Work} {job.State} {job.Pace}"))}"));
 
         private static bool HasEveryKindOfLot(GameWorld world)
         {
             List<Holding> mine = world.Estate.Holdings.Where(lot => lot.Owner == world.Player).ToList();
             return mine.Exists(lot => lot.IsHome) && mine.Exists(lot => lot.Loan != 0 && lot.Let > 0) && mine.Exists(lot => lot.Tenant >= 0) && mine.Exists(lot => lot.UsedBy == Estate.ForStorage)
                 && mine.Exists(lot => world.JobOn(lot.Lot) is { State: JobState.Building, Work: JobWork.New })
-                && mine.Exists(lot => world.JobOn(lot.Lot) is { State: JobState.Building, Work: JobWork.Floors }) && mine.Exists(lot => lot.Extras != 0) && mine.Exists(lot => lot.Renovating && world.JobOn(lot.Lot)?.Work == JobWork.Renovation) && mine.Exists(lot => world.Estate.AuctionOf(lot.Lot) != null)
+                && mine.Exists(lot => world.JobOn(lot.Lot) is { State: JobState.Building, Work: JobWork.Floors }) && mine.Exists(lot => lot.Extras != 0) && mine.Exists(lot => world.JobsOn(lot.Lot).Count > 1 && world.JobsOn(lot.Lot).Exists(job => job.Pace != JobPace.Usual)) && mine.Exists(lot => lot.Renovating && world.JobOn(lot.Lot)?.Work == JobWork.Renovation) && mine.Exists(lot => world.Estate.AuctionOf(lot.Lot) != null)
                 && world.Firms.Firms.Any(firm => firm.Owner == world.Player && firm.Kind.Builds);
         }
 
@@ -259,15 +259,8 @@ namespace Tycoon.Cli
             if (Buy(lot => Is(lot, "townhouse"), true, false) is Holding let) Do(world, new SetLetting(let.Lot, true, Fix.Ratio(95, 100), Care.Basic, true));
             if (Buy(lot => Is(lot, "warehouse"), false, false) is Holding hall) Do(world, new UseLot(hall.Lot, Estate.ForStorage));
             if (Buy(lot => Is(lot, "shop"), false, false) is Holding shop) Do(world, new SellLot(shop.Lot, world.Estate.ValueOf(shop) * Fix.Ratio(3, 2)));
-            if (Buy(lot => Is(lot, "shop") && lot.Let == 0 && lot.Tenant < 0, false, false) is Holding taller) Do(world, new UpgradeLot(taller.Lot, JobWork.Floors, 1));
-            if (Buy(lot => lot.Building < 0, false, false) is Holding land)
-            {
-                var ground = world.Estate.GroundOf(land);
-                for (int kind = 0; kind < world.Estate.Map.Buildings.Count && world.JobOn(land.Lot) == null; kind++)
-                {
-                    if (world.Estate.MayBuild(ground, kind)) Do(world, new OrderBuilding(land.Lot, kind));
-                }
-            }
+            if (Buy(lot => Is(lot, "shop") && lot.Let == 0 && lot.Tenant < 0, false, false) is Holding taller) Do(world, new SetLetting(taller.Lot, false, Fix.One, Care.Basic, true));
+            Buy(lot => lot.Building < 0, false, false);
             Do(world, new FoundFirm(world.Firms.Settings.Kinds.First(kind => kind.Builds).Id, "north", "Riley Homes", Money.FromUnits(3_000_000), 0));
         }
 
@@ -275,14 +268,44 @@ namespace Tycoon.Cli
         {
             foreach (Holding lot in world.Estate.Holdings.ToList())
             {
-                if (lot.Owner == world.Player && world.JobOn(lot.Lot) is Job { State: JobState.Choosing } job && job.Bids.Count > 0) Do(world, new ChooseBuilder(lot.Lot, 0));
+                if (lot.Owner == world.Player && world.JobOn(lot.Lot) != null) MindJobs(world, lot);
             }
+            if (world.Today == GameDate.Of(2028, 11, 22)) StartBuilding(world);
             if (!world.Estate.Holdings.Any(lot => lot.Owner == world.Player && lot.Tenant >= 0) && world.Estate.Leasebacks.Count > 0)
                 Do(world, new BuyLot(world.Estate.Leasebacks[0].Lot, world.Estate.Leasebacks[0].Price, Money.Zero, 0, false));
             Holding? rented = world.Estate.Holdings.FirstOrDefault(lot => lot.Owner == world.Player && lot.Loan != 0 && lot.Let > 0);
-            if (world.Today == GameDate.Of(2028, 12, 1) && rented != null) Do(world, new UpgradeLot(rented.Lot, JobWork.Renovation, Estate.FinishOf(rented) + 1));
+            if (world.Today == GameDate.Of(2028, 12, 14) && rented != null) Do(world, new UpgradeLot(rented.Lot, JobWork.Renovation, Estate.FinishOf(rented) + 1));
             Holding? sold = world.Estate.Holdings.FirstOrDefault(lot => lot.Owner == world.Player && lot.Asking > Money.Zero);
             if (world.Today == GameDate.Of(2028, 12, 20) && sold != null) Do(world, new CloseSale(sold.Lot, QuickSale.Auction));
+        }
+
+        private static void MindJobs(GameWorld world, Holding lot)
+        {
+            List<Job> jobs = world.JobsOn(lot.Lot);
+            foreach (Job job in jobs)
+            {
+                if (job.State == JobState.Choosing && job.Bids.Count > 0) Do(world, new ChooseBuilder(lot.Lot, 0, job.Number));
+            }
+            if (jobs.Count > 1 && jobs[0].State == JobState.Building && jobs[0].Pace == JobPace.Usual) Do(world, new RushJob(lot.Lot, jobs[0].Number, JobPace.Overtime));
+        }
+
+        /// <summary>Late in the last year, so that everything is still being built on the day of the save.</summary>
+        private static void StartBuilding(GameWorld world)
+        {
+            int Extra(string id) => world.Estate.Map.Extras.FindIndex(extra => extra.Id == id);
+            List<Holding> mine = world.Estate.Holdings.Where(lot => lot.Owner == world.Player && world.JobOn(lot.Lot) == null).ToList();
+            if (mine.Find(lot => lot.IsHome) is Holding home)
+            {
+                Do(world, new UpgradeLot(home.Lot, JobWork.Addition, Extra("side_wing")));
+                Do(world, new UpgradeLot(home.Lot, JobWork.Addition, Extra("guest_house")));
+            }
+            foreach (Holding shop in mine.Where(lot => world.Estate.KindOf(lot)?.Id == "shop" && lot.Tenant < 0 && lot.Asking == Money.Zero)) Do(world, new UpgradeLot(shop.Lot, JobWork.Floors, 1));
+            if (!(mine.Find(lot => lot.Building < 0) is Holding land)) return;
+            var ground = world.Estate.GroundOf(land);
+            for (int kind = 0; kind < world.Estate.Map.Buildings.Count && world.JobOn(land.Lot) == null; kind++)
+            {
+                if (world.Estate.MayBuild(ground, kind)) Do(world, new OrderBuilding(land.Lot, kind));
+            }
         }
 
         /// <summary>A rescue that is over, a bankruptcy that is not, a business that owes the Central Bank, and a few marks of the owner.</summary>

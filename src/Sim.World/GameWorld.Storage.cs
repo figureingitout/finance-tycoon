@@ -37,7 +37,7 @@ namespace Tycoon.Sim.World
             foreach (Shipment load in Goods.Sent)
             {
                 if (load.Route != route.Index || !(load.Owner is ActorId owner)) continue;
-                Tell(owner, NoticeKind.Urgent, "Your " + Goods.Settings.Goods[load.Good].Name.ToLowerInvariant() + " for " + Goods.Settings.Regions[Goods.HeadedFor(load)].Name + " will be " + route.Delay + " days late. It should arrive " + load.Arrives.Words + ".", NoticeTopic.Storage);
+                Tell(owner, NoticeKind.Urgent, "Your " + Goods.Settings.Goods[load.Good].Name.ToLowerInvariant() + " for the " + Goods.Settings.Regions[Goods.HeadedFor(load)].Name + " will be " + route.Delay + " days late. It should arrive " + load.Arrives.Words + ".", NoticeTopic.Storage);
             }
         }
 
@@ -52,17 +52,17 @@ namespace Tycoon.Sim.World
                 switch (item.Kind)
                 {
                     case StorageEventKind.Arrived:
-                        Tell(item.Owner, NoticeKind.Info, "Your " + good.ToLowerInvariant() + " arrived in " + region + ". It would sell for " + item.Amount + " there.", NoticeTopic.Storage);
+                        Tell(item.Owner, NoticeKind.Info, "Your " + good.ToLowerInvariant() + " arrived in the " + region + ". It would sell for " + item.Amount + " there.", NoticeTopic.Storage);
                         break;
                     case StorageEventKind.RentPaid:
-                        if (item.Amount > Money.Zero) Tell(item.Owner, NoticeKind.Quiet, "Storage in " + region + " for the past month.", NoticeTopic.Storage, -item.Amount);
+                        if (item.Amount > Money.Zero) Tell(item.Owner, NoticeKind.Quiet, "Storage in the " + region + " for the past month.", NoticeTopic.Storage, -item.Amount);
                         break;
                     case StorageEventKind.SoldForRent:
-                        Tell(item.Owner, NoticeKind.Urgent, "You could not pay for storage in " + region + ", so your " + good.ToLowerInvariant() + " was sold for " + item.Amount + ".", NoticeTopic.Storage, item.Amount);
+                        Tell(item.Owner, NoticeKind.Urgent, "You could not pay for storage in the " + region + ", so your " + good.ToLowerInvariant() + " was sold for " + item.Amount + ".", NoticeTopic.Storage, item.Amount);
                         break;
                     case StorageEventKind.Unpaid:
                         _life.AddBusinessDebt(person, item.Amount, _macro.BaseRate + Fix.Ratio(6, 100), Today);
-                        Tell(item.Owner, NoticeKind.Urgent, "You still owe " + item.Amount + " for storage in " + region + ". It is now a debt, paid off each month.", NoticeTopic.Storage);
+                        Tell(item.Owner, NoticeKind.Urgent, "You still owe " + item.Amount + " for storage in the " + region + ". It is now a debt, paid off each month.", NoticeTopic.Storage);
                         break;
                 }
             }

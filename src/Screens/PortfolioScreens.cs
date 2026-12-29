@@ -440,6 +440,20 @@ namespace Tycoon.Screens
     /// <summary>Which screen something in the news or the calendar is about.</summary>
     internal static class Routes
     {
+        /// <summary>The page that a piece of news is about. Never empty: if there is nothing more to see, it is the news of that day.</summary>
+        public static string For(NewsItem item)
+        {
+            if (item.Company == NewsItem.WholeMarket) return "chart:";
+            bool isShares = item.Group == NewsGroup.Companies, isEconomy = item.Group == NewsGroup.Economy;
+            bool isGeneral = isEconomy && item.Topic != NoticeTopic.Goods && item.Topic != NoticeTopic.Freight && item.Topic != NoticeTopic.Bank && item.Topic != NoticeTopic.Abroad && item.Topic != NoticeTopic.Rich && item.Topic != NoticeTopic.World;
+            string place = isGeneral ? "economy" : For(item.Topic, item.Company);
+            if (place.Length > 0) return place;
+            return !isShares ? NewsOf(item.Date) : item.Launch > 0 ? "launch:" + item.Launch : item.Listed.Length > 0 ? "company:" + item.Listed : "launches";
+        }
+
+        /// <summary>Everything that happened on one day.</summary>
+        public static string NewsOf(GameDate day) => "news:" + day.DayNumber.ToString(CultureInfo.InvariantCulture);
+
         /// <returns>A place, or empty if there is nothing more to see.</returns>
         public static string For(NoticeTopic topic, string company)
         {
@@ -447,6 +461,8 @@ namespace Tycoon.Screens
             if (topic == NoticeTopic.Freight) return "route:" + company;
             if (topic == NoticeTopic.Storage) return "freight";
             if (topic == NoticeTopic.Property) return company.Length > 0 ? "lot:" + company : "property";
+            if (topic == NoticeTopic.Travel) return "travel";
+            if (topic == NoticeTopic.Offices) return company.Length > 0 ? "office:" + company : "offices";
             if (topic == NoticeTopic.OwnBusiness) return company.Length > 0 ? "firm:" + company : "companies";
             if (topic == NoticeTopic.Bank) return company.Length > 0 ? "bank:" + company : "banks";
             if (topic == NoticeTopic.Rich) return "richlist";
@@ -480,7 +496,8 @@ namespace Tycoon.Screens
             if (topic == NoticeTopic.Goal) return "goal";
             if (topic == NoticeTopic.Achievement) return "medal";
             if (topic == NoticeTopic.PriceAlert) return "bell";
-            if (topic == NoticeTopic.OwnBusiness || topic == NoticeTopic.Bank) return "companies";
+            if (topic == NoticeTopic.Travel) return "freight";
+            if (topic == NoticeTopic.OwnBusiness || topic == NoticeTopic.Bank || topic == NoticeTopic.Offices) return "companies";
             if (group != NewsGroup.You) return group == NewsGroup.Economy ? "economy" : "companies";
             switch (topic)
             {

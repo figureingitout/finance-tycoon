@@ -86,7 +86,7 @@ namespace Tycoon.Sim.World
     public sealed partial class GameWorld
     {
         /// <summary>Raise this whenever a change to the engine changes results. Replays only match within a version.</summary>
-        public const int EngineVersion = 18;
+        public const int EngineVersion = 19;
 
         private const int TaxHour = 5;
         private static readonly Fix LargestShock = Fix.Ratio(20, 100);
@@ -111,6 +111,8 @@ namespace Tycoon.Sim.World
             if (problem != null) throw new ArgumentException(problem, nameof(rules));
             StartInfo? start = Rules.Start.Length == 0 ? settings.Life.Starts[0] : settings.Life.FindStart(Rules.Start);
             if (start == null) throw new ArgumentException("This era has no background called " + Rules.Start + ".", nameof(rules));
+
+            if (Rules.City.Length > 0 && (settings.Map == null || settings.Map.FindCity(Rules.City) < 0)) throw new ArgumentException("There is no city called " + Rules.City + " on the map.", nameof(rules));
 
             _clock = new GameClock(settings.Start);
             _macro = new MacroEngine(settings.Macro, Rng.ForStream(seed, "macro"), settings.Start) { MakesSlumps = settings.Events == null };
@@ -139,7 +141,11 @@ namespace Tycoon.Sim.World
             if (settings.Goods != null) OpenGoods(settings.Goods);
             if (settings.Firms != null && settings.Goods != null) OpenFirms(settings.Firms);
             if (settings.Companies != null) OpenMarket(settings.Companies);
-            if (settings.Map != null) OpenEstate(settings.Map);
+            if (settings.Map != null)
+            {
+                OpenEstate(settings.Map);
+                SettleIn(PlayerPerson, Rules.City.Length == 0 ? settings.Map.HomeCity : settings.Map.FindCity(Rules.City));
+            }
             OpenReserve();
             if (settings.Banks != null) OpenBanks(settings.Banks);
             if (settings.Rich != null && HasMarket) OpenRich(settings.Rich);
@@ -183,6 +189,7 @@ namespace Tycoon.Sim.World
             s.Group("goal", Goal.Sync);
             s.Group("family", SyncFamilies);
             s.Group("events", SyncEvents);
+            s.Group("offices", SyncOffices);
         }
 
         public ulong Seed { get; }
@@ -224,7 +231,9 @@ namespace Tycoon.Sim.World
             StepGoods();
             StepStorage();
             StepFirms();
+            StepTrips();
             StepEstate();
+            StepOffices();
             StepWorks();
             StepLeases();
 
@@ -334,6 +343,7 @@ namespace Tycoon.Sim.World
                 HashOf("goal", h => Goal.Sync(new HashSync(h))),
                 HashOf("family", h => SyncFamilies(new HashSync(h))),
                 HashOf("events", h => SyncEvents(new HashSync(h))),
+                HashOf("offices", h => SyncOffices(new HashSync(h))),
                 HashOf("commands", h =>
                 {
                     h.Write((long)_log.Count);
@@ -434,6 +444,7 @@ namespace Tycoon.Sim.World
                 case BankCommand c: return ApplyToBank(person, c, out message);
                 case FamilyCommand c: return ApplyToFamily(person, c, out message);
                 case EstateCommand c: return ApplyToEstate(person, c, out message);
+                case PlaceCommand c: return ApplyToPlace(person, c, out message);
                 default:
                     message = "This version of the game does not know that action.";
                     return CommandCode.UnknownCommand;
@@ -466,6 +477,7 @@ namespace Tycoon.Sim.World
                     + Percent(TaxRules.HighestCombinedRate) + ".";
                 return CommandCode.OutOfRange;
             }
+            FollowPropertyTax();
             message = "The new tax rate is " + Percent(command.Rate) + " and covers this whole year.";
             return CommandCode.Accepted;
         }

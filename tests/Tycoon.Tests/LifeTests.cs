@@ -186,8 +186,8 @@ public class LifeTests
         Run(7);
         Money before = Cash;
         Ok(new ChooseLiving("housing", "studio"));
-        // 26 of February's 28 days, plus the moving cost.
-        Money price = Money.FromUnits(1_250) * _world.Macro.PriceLevel * Fix.Ratio(26, 28) + Money.FromUnits(600) * _world.Macro.PriceLevel;
+        // 26 of February's 28 days, plus the moving cost. Rent follows the home city.
+        Money price = Money.FromUnits(1_250) * _world.Macro.PriceLevel * _world.Life.LifeIn(Me.City).Rent * Fix.Ratio(26, 28) + Money.FromUnits(600) * _world.Macro.PriceLevel;
         Assert.InRange((before - Cash - price).Cents, -1, 1);
         Assert.Equal(CommandCode.NotEnoughMoney, Do(new ChooseLiving("transport", "new_car")).Code);
         Assert.Equal(CommandCode.NotAvailable, Do(new ChooseLiving("housing", "castle")).Code);
@@ -304,7 +304,7 @@ public class LifeTests
         Assert.True(file.Reports[0].Total > tax && file.Reports[0].Total < tax + Money.FromUnits(20_000), file.Reports[0].Total + " and " + tax);
         Assert.Empty(file.Bills);
         Money worth = _world.Life.NetWorth(Me, _world.Today);
-        Assert.True(worth > Money.FromUnits(45_000_000_000_000) && worth < Money.FromUnits(45_300_000_000_000), worth.ToString());
+        Assert.True(worth > Money.FromUnits(45_300_000_000_000) && worth < Money.FromUnits(45_600_000_000_000), worth.ToString());
         Assert.Equal(Money.Zero, _world.LedgerSum());
     }
 

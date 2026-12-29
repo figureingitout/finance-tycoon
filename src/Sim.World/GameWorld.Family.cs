@@ -154,7 +154,7 @@ namespace Tycoon.Sim.World
             }
             foreach (Relative item in family.Relatives)
             {
-                if (!item.IsGone) Develop(item, person);
+                if (!item.IsGone) Develop(family, item, person);
             }
             if (person.IsMinor) person.Skills = Taught(person.Skills, FamilyRules.Schools[0].Teaches, PartOfYear);
             LoseRelatives(family, person);
@@ -172,7 +172,7 @@ namespace Tycoon.Sim.World
         };
 
         /// <summary>One month of school, college or work.</summary>
-        private void Develop(Relative item, Person person)
+        private void Develop(Family family, Relative item, Person person)
         {
             int age = item.AgeOn(Today);
             if (age < 5) return;
@@ -190,7 +190,7 @@ namespace Tycoon.Sim.World
                 item.Skills = Taught(item.Skills, college.Teaches, Fix.Ratio(1, college.Months));
                 if (--item.StudyMonths > 0) return;
                 item.Credential = FamilyRules.CollegeCredential;
-                FindWork(item);
+                FindWork(family, item);
                 if (item.Tie == FamilyTie.Child) TellFamily(person.Actor, NoticeKind.Info, item.Name + " finished college and " + WorkOf(item) + ".");
                 return;
             }
@@ -209,7 +209,7 @@ namespace Tycoon.Sim.World
         private string WorkOf(Relative item) => item.Job.Length == 0 ? "is looking for work" : "works as " + LifeEngine.WithArticle(_life.Settings.FindJob(item.Job)!.Title) + " now";
 
         /// <summary>The best paid job that somebody has everything for.</summary>
-        private void FindWork(Relative item)
+        private void FindWork(Family family, Relative item)
         {
             JobInfo? best = null;
             foreach (JobInfo job in _life.Settings.Jobs)
@@ -219,7 +219,7 @@ namespace Tycoon.Sim.World
                 if (best == null || job.YearlyPay > best.YearlyPay) best = job;
             }
             item.Job = best?.Id ?? "";
-            item.YearlyPay = best == null ? Money.Zero : _life.UsualPay(best, item.Skills);
+            item.YearlyPay = best == null ? Money.Zero : _life.UsualPay(best, item.Skills, _life.PersonOf(family.Actor).City);
         }
 
         private void HaveBirthday(Family family, Relative item)
@@ -234,7 +234,7 @@ namespace Tycoon.Sim.World
                 item.School = "";
                 if (!mine) item.College = _familyRng!.Chance(HasCollege) ? OwnLoan.Id : FamilyRules.Colleges[0].Id;
                 item.StudyMonths = CollegeOf(item).Months;
-                if (item.StudyMonths == 0) FindWork(item);
+                if (item.StudyMonths == 0) FindWork(family, item);
                 if (mine) TellFamily(family.Actor, NoticeKind.Info, item.Name + " is 18 and " + (item.StudyMonths > 0 ? "starts college." : WorkOf(item) + "."));
                 return;
             }
@@ -243,7 +243,7 @@ namespace Tycoon.Sim.World
                 item.Job = "";
                 item.YearlyPay = Money.Zero;
             }
-            else if (item.StudyMonths == 0) FindWork(item);
+            else if (item.StudyMonths == 0) FindWork(family, item);
             if ((mine || item.Tie == FamilyTie.Grandchild) && age >= 22 && age <= OldestForBaby) StartOwnFamily(family, item);
         }
 
@@ -349,7 +349,7 @@ namespace Tycoon.Sim.World
             Money costs = Money.Zero;
             if (!family.Trusts.Exists(trust => trust.PaysForChildren))
             {
-                foreach (Relative item in family.Relatives) costs += CostOf(item);
+                foreach (Relative item in family.Relatives) costs += CostOf(person, item);
             }
             person.FamilyCosts = costs;
         }
@@ -359,13 +359,13 @@ namespace Tycoon.Sim.World
         private Money AtToday(Money cost) => cost * _macro.PriceLevel;
 
         /// <summary>What a child costs a month at home, after the child tax credit.</summary>
-        public Money LivingCostOf(Relative child)
+        public Money LivingCostOf(Person parent, Relative child)
         {
             int age = child.AgeOn(Today);
             if (child.IsGone || child.Tie != FamilyTie.Child || age >= LifeEngine.GrownUp) return Money.Zero;
             Money cost = Money.Zero;
             foreach (AgeCost step in FamilyRules.ChildCosts) if (age >= step.FromAge) cost = step.Monthly;
-            return AtToday(Money.Max(Money.Zero, age < CreditUntil ? cost - FamilyRules.ChildCredit * PartOfYear : cost));
+            return AtToday(Money.Max(Money.Zero, age < CreditUntil ? cost - FamilyRules.ChildCredit * PartOfYear : cost)) * _life.LifeIn(parent.City).Prices;
         }
 
         /// <summary>What a child's school or college costs a month.</summary>
@@ -377,14 +377,14 @@ namespace Tycoon.Sim.World
             return child.StudyMonths > 0 ? AtToday(CollegeOf(child).Monthly) : Money.Zero;
         }
 
-        public Money CostOf(Relative child) => LivingCostOf(child) + SchoolCostOf(child);
+        public Money CostOf(Person parent, Relative child) => LivingCostOf(parent, child) + SchoolCostOf(child);
 
         private void PayForChildren(Family family, Person person)
         {
             Money living = Money.Zero, paid = Money.Zero;
             foreach (Relative child in family.Children())
             {
-                living += LivingCostOf(child);
+                living += LivingCostOf(person, child);
                 Money school = SchoolCostOf(child);
                 if (school <= Money.Zero) continue;
                 if (PayForFamily(family, person, school))
@@ -476,7 +476,7 @@ namespace Tycoon.Sim.World
             SkillSet start = Taught(default, FamilyRules.Schools[0].Teaches, Fix.FromInt(13));
             if (college) start = Taught(start, OwnLoan.Teaches, Fix.One);
             item.Skills = new SkillSet { Finance = Practiced(start.Finance, years), Negotiation = Practiced(start.Negotiation, years), Management = Practiced(start.Management, years) };
-            if (age < WorkUntil) FindWork(item);
+            if (age < WorkUntil) FindWork(family, item);
             item.Savings = (item.YearlyPay > Money.Zero ? item.YearlyPay : AtToday(Money.FromUnits(40_000))) * Fix.Ratio(3 * years, 100);
             return item;
         }
@@ -520,8 +520,9 @@ namespace Tycoon.Sim.World
             message = "";
             if (person.IsGone) message = "This life is over. Start a new run to play on.";
             else if (HasFamilies && !(command is ContinueAs) && FamilyOf(person.Actor).IsWaiting) message = "First choose who carries on.";
-            else if (person.IsMinor && (command is ApplyForJob || command is WorkShift || command is PlanSideWork || command is TakeLoan || command is OpenCard || command is ChooseLiving || command is BorrowFromBank || command is AskOut || command is PlanChild))
+            else if (person.IsMinor && (command is ApplyForJob || command is WorkShift || command is PlanSideWork || command is TakeLoan || command is OpenCard || command is ChooseLiving || command is BorrowFromBank || command is AskOut || command is PlanChild || command is MoveToCity || command is TakeTrip))
                 message = "You can do that when you are 18. Until then your guardian looks after everyday life.";
+            else if (person.Trip.IsOn && (command is WorkShift)) message = "You are away from home. You can work again when you are back.";
             return message.Length > 0;
         }
 

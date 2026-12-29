@@ -267,7 +267,7 @@ namespace Tycoon.Sim.World
                 foreach (Relative item in family.Relatives.ToArray())
                 {
                     if (item.IsGone) continue;
-                    for (int month = 0; month < 12; month++) Develop(item, person);
+                    for (int month = 0; month < 12; month++) Develop(family, item, person);
                     item.Birthday = Earlier(item.Birthday);
                     HaveBirthday(family, item);
                 }

@@ -120,7 +120,8 @@ namespace Tycoon.Content
                 string? freight = PlainName(list, "freight");
                 GoodsSettings? goods = file == null || freight == null ? null : GoodsPack.Read(files, file, freight, problems);
                 file = PlainName(list, "map");
-                if (file != null && goods != null) map = MapPack.Read(files, file, goods, problems);
+                string? states = PlainName(list, "states");
+                if (file != null && states != null && goods != null) map = MapPack.Read(files, file, states, goods, problems);
                 file = PlainName(list, "businesses");
                 if (file != null && goods != null) firms = FirmsPack.Read(files, file, goods, problems);
                 file = PlainName(list, "companies");

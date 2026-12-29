@@ -103,7 +103,7 @@ namespace Tycoon.Cli
                             double move = price / lastYear[at] - 1;
                             tracks[u].Moves.Add(move);
                             double income = Of(space.Rent) * (1 - Of(space.Empty)) - Of(market.UpkeepOf(n, u));
-                            tracks[u].Return.Add(move + income / Of(space.Price) - Of(map.PropertyTax) - Of(map.Insurance));
+                            tracks[u].Return.Add(move + income / Of(space.Price) - Of(market.PropertyTaxIn(map.Neighborhoods[n].City)) - Of(map.Insurance));
                         }
                         lastYear[at] = price;
                     }

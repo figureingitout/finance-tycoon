@@ -37,6 +37,9 @@ namespace Tycoon.Sim.Tax
         /// <summary>Tax on this year's income that a bankruptcy cleared.</summary>
         public Money Cleared;
 
+        /// <summary>The income tax of the places where the person lived this year, weighted by days, compared with the country's average.</summary>
+        public Fix LocalShare = Fix.One;
+
         public TaxYear Copy() => (TaxYear)MemberwiseClone();
 
         public void Sync(StateSync s)
@@ -57,6 +60,7 @@ namespace Tycoon.Sim.Tax
             Billed = s.Value("billed", Billed);
             SalesTax = s.Value("sales_tax", SalesTax);
             Cleared = s.Value("cleared", Cleared);
+            LocalShare = s.Value("local_share", LocalShare);
         }
     }
 
@@ -115,7 +119,7 @@ namespace Tycoon.Sim.Tax
             Money federal = Bracketed(rules.Income, Money.Zero, taxableOrdinary) + Bracketed(rules.LongTermGains, taxableOrdinary, taxableLong);
             Money taxable = taxableOrdinary + taxableLong;
             Money income = year.Wages + profit + year.PassedProfit + year.RetirementTakenOut + year.Interest + year.Dividends + year.ShortGains + year.LongGains;
-            return new TaxResult(income, taxable, federal, taxable * rules.LocalIncome, payroll, lossLeft);
+            return new TaxResult(income, taxable, federal, taxable * rules.LocalRate(year.LocalShare), payroll, lossLeft);
         }
 
         /// <summary>Social Security and Medicare on pay, without the extra rate for high earners.</summary>

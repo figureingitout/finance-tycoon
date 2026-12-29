@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Goods;
@@ -9,15 +10,15 @@ namespace Tycoon.Content
     internal static class MapPack
     {
         private const string Land = "land";
-        private const int CreditBands = 5;
+        private const int CreditBands = 5, Widest = 12_000;
 
-        public static MapSettings? Read(IPackFiles files, string name, GoodsSettings goods, List<PackProblem> problems)
+        public static MapSettings? Read(IPackFiles files, string name, string states, GoodsSettings goods, List<PackProblem> problems)
         {
             FieldReader? file = FieldReader.Open(files, name, problems);
             if (file == null) return null;
             var map = new MapSettings
             {
-                PropertyTax = file.Rate("property_tax", 0m, 0.05m), Insurance = file.Rate("insurance", 0m, 0.03m),
+                Insurance = file.Rate("insurance", 0m, 0.03m),
                 BuyingFee = file.Rate("buying_fee", 0m, 0.10m), SellingFee = file.Rate("selling_fee", 0m, 0.10m),
             };
             ReadMortgages(file, map.Mortgages);
@@ -125,17 +126,21 @@ namespace Tycoon.Content
                 map.Characters.Add(character);
             }
             ids.Clear();
-            decimal sizes = 0;
+            ReadStates(files, states, map, problems);
             foreach (FieldReader item in file.Items("cities", 1, 200))
             {
                 string region = item.Text("region");
                 var city = new City
                 {
                     Id = item.NewId("id", ids), Name = item.Text("name"), About = item.Text("about"), Region = goods.FindRegion(region), Size = item.Rate("size", 0.001m, 1m), Level = item.Rate("level", 0.10m, 10m),
-                    Growth = item.Rate("growth", -0.02m, 0.03m), Swing = item.Rate("swing", 0m, 3m), X = item.WholeNumber("x", 0, 100), Y = item.WholeNumber("y", 0, 130), First = map.Neighborhoods.Count,
+                    Growth = item.Rate("growth", -0.02m, 0.03m), Swing = item.Rate("swing", 0m, 3m), X = item.WholeNumber("x", 0, Widest), Y = item.WholeNumber("y", 0, Widest), First = map.Neighborhoods.Count,
+                    North = item.WholeNumber("north", 1_800, 7_200), West = item.WholeNumber("west", 6_600, 18_000), Rent = item.Rate("rent", 0.20m, 5m), Pay = item.Rate("pay", 0.50m, 2m), Prices = item.Rate("prices", 0.50m, 2m),
                 };
+                string state = item.Text("state");
+                city.State = map.States.FindIndex(each => each.Id == state);
+                if (city.State < 0) item.Problem("state", "names \"" + state + "\", which is not one of the states");
+                else map.States[city.State].Cities.Add(map.Cities.Count);
                 if (city.Region < 0) item.Problem("region", "names \"" + region + "\", which is not one of the regions");
-                sizes += city.Size.ToDecimal();
                 foreach (FieldReader part in item.Items("neighborhoods", MapSettings.PerCity, MapSettings.PerCity))
                 {
                     string character = part.Text("character");
@@ -147,19 +152,40 @@ namespace Tycoon.Content
                 item.RejectUnknownFields();
                 map.Cities.Add(city);
             }
-            if (sizes < 0.99m || sizes > 1.01m) file.Problem("cities", "have sizes that add up to " + sizes + ", not 1");
-            foreach (FieldReader corner in file.Items("coast", 3, 200))
-            {
-                map.Coast.Add(corner.WholeNumber("x", 0, 100));
-                map.Coast.Add(corner.WholeNumber("y", 0, 130));
-                corner.RejectUnknownFields();
-            }
+            string home = file.Text("home_city");
+            map.HomeCity = Math.Max(0, map.FindCity(home));
+            if (map.FindCity(home) < 0) file.Problem("home_city", "names \"" + home + "\", which is not one of the cities");
+            foreach (State state in map.States) if (state.Cities.Count == 0) file.Problem("cities", "has none in " + state.Name);
             map.Streets.AddRange(file.Texts("streets"));
             map.Owners.AddRange(file.Texts("owners"));
             if (map.Streets.Count < 10) file.Problem("streets", "needs at least 10 names");
             if (map.Owners.Count < 10) file.Problem("owners", "needs at least 10 names");
             file.RejectUnknownFields();
             return map;
+        }
+
+        private static void ReadStates(IPackFiles files, string name, MapSettings map, List<PackProblem> problems)
+        {
+            FieldReader? file = FieldReader.Open(files, name, problems);
+            if (file == null) return;
+            var ids = new List<string>();
+            foreach (FieldReader item in file.Items("states", 1, 100))
+            {
+                var state = new State { Id = item.Text("id"), Name = item.Text("name"), IncomeTax = item.Rate("income_tax", 0m, 0.15m), PropertyTax = item.Rate("property_tax", 0m, 0.05m), ByRoad = item.Flag("by_road") };
+                if (state.Id.Length != 2) item.Problem("id", "must be two letters");
+                else if (ids.Contains(state.Id)) item.Problem("id", "is used twice");
+                ids.Add(state.Id);
+                foreach (FieldReader piece in item.Items("land", 1, 50))
+                {
+                    var points = new List<int>(piece.WholeNumbers("points", 6, 4_000, 0, Widest, rising: false));
+                    if (points.Count % 2 != 0) piece.Problem("points", "must come in pairs");
+                    piece.RejectUnknownFields();
+                    state.Land.Add(points);
+                }
+                item.RejectUnknownFields();
+                map.States.Add(state);
+            }
+            file.RejectUnknownFields();
         }
 
         private static void ReadMortgages(FieldReader file, MortgageTerms terms)

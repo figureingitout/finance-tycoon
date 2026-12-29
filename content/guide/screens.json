@@ -477,7 +477,7 @@
     {
       "id": "property",
       "title": "Property",
-      "text": "At the top is what your land and buildings are worth and what they left over last month. The map shows every city. Tap one to see its neighborhoods and prices.\nYou can live in what you buy, rent it out, use it for a business, build on it or sell it. Everything can be bought at any time. If a lot is not for sale, asking costs more.",
+      "text": "At the top is what your land and buildings are worth and what they left over last month. The map shows the whole country. States where you own something and the one you live in stand out. Tap a state to see its cities and taxes.\nYou can live in what you buy, rent it out, use it for a business, build on it or sell it. You can buy anywhere, but to bid at an auction you must be in that state or have an office with a deal maker there.",
       "terms": [
         {
           "id": "rent_yield"
@@ -536,6 +536,109 @@
         },
         {
           "id": "vacancy"
+        }
+      ]
+    },
+    {
+      "id": "states",
+      "title": "All states",
+      "text": "Every state with its cities and taxes. The number on the right is the state income tax, which you pay where you live. Property tax goes to the state a building stands in.\nThe buttons at the top put the list in order.",
+      "terms": [
+        {
+          "id": "state_tax"
+        },
+        {
+          "id": "property_tax"
+        }
+      ]
+    },
+    {
+      "id": "state",
+      "title": "One state",
+      "text": "The cities of a state, its taxes, and what you can do there. Tap a city to see its neighborhoods.\nTo bid at an auction here you must be in the state, or have an office with a deal maker.",
+      "terms": [
+        {
+          "id": "state_tax"
+        },
+        {
+          "id": "property_tax"
+        },
+        {
+          "id": "deal_maker"
+        }
+      ]
+    },
+    {
+      "id": "travel",
+      "title": "Travel",
+      "text": "Where you live, where you are, and every city you can go to. While you are in a state you can bid at its auctions, and owners take less because you came yourself.\nThe game goes on while you travel. You can turn back at any time.",
+      "terms": [
+        {
+          "id": "deal_maker"
+        }
+      ]
+    },
+    {
+      "id": "trip",
+      "title": "Plan a trip",
+      "text": "Pick how many nights you stay and how you get there. Driving is cheapest, flying is faster, and a chartered jet is fastest and costs a fortune.\nIf you have a job, workdays away are not paid.",
+      "terms": []
+    },
+    {
+      "id": "move",
+      "title": "Moving",
+      "text": "What would change if you lived in another city: rent, other prices, pay and state tax. The first number adds it all up for one month.\nYour property, businesses and accounts stay as they are.",
+      "terms": [
+        {
+          "id": "city_life"
+        },
+        {
+          "id": "state_tax"
+        }
+      ]
+    },
+    {
+      "id": "offices",
+      "title": "Your offices",
+      "text": "All of your offices in other states, who works there and what they cost each month. One office is enough for a whole state.",
+      "terms": [
+        {
+          "id": "deal_maker"
+        },
+        {
+          "id": "scout"
+        },
+        {
+          "id": "property_manager"
+        }
+      ]
+    },
+    {
+      "id": "office",
+      "title": "One office",
+      "text": "The people who work for you in this state. A deal maker bids and bargains for you, a scout finds places below their value, and property managers look after tenants for a fixed salary instead of 8% of the rent.\nPay depends on the city the office is in. An office building of your own saves the rent.",
+      "terms": [
+        {
+          "id": "deal_maker"
+        },
+        {
+          "id": "scout"
+        },
+        {
+          "id": "property_manager"
+        }
+      ]
+    },
+    {
+      "id": "homecity",
+      "title": "Where to live",
+      "text": "Pick a state, then a city. Rent, pay, prices and taxes are different everywhere. You can buy property in any state, and you can move later.",
+      "terms": [
+        {
+          "id": "state_tax"
+        },
+        {
+          "id": "city_life"
         }
       ]
     },
@@ -668,7 +771,7 @@
     {
       "id": "upgrade",
       "title": "Upgrading a building",
-      "text": "Make a building nicer, add on to it, or put floors on top. Each row shows what it costs, how much more rent it can bring and what it adds to the value.\nThe same work pays off in one neighborhood and not in another, so compare before you ask builders.",
+      "text": "Make a building nicer, add on to it, or put floors on top. Each row shows what it costs, how much more rent it can bring and what it adds to the value. Different work can go on at the same time.\nThe same work pays off in one neighborhood and not in another, so compare before you ask builders.",
       "terms": [
         {
           "id": "finish"
@@ -678,6 +781,19 @@
         },
         {
           "id": "extra_floors"
+        },
+        {
+          "id": "job_stage"
+        }
+      ]
+    },
+    {
+      "id": "rushjob",
+      "title": "Faster work",
+      "text": "A builder can finish the rest of a job sooner if you pay more. Overtime costs 20% more of what is still to pay, and work day and night costs 60% more.\nThe city also looks at the plans sooner. When a building stands empty, compare the extra money with the rent you miss.",
+      "terms": [
+        {
+          "id": "rush_job"
         },
         {
           "id": "job_stage"

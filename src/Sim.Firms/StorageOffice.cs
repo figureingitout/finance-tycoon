@@ -186,7 +186,7 @@ namespace Tycoon.Sim.Firms
             long most = MostToBuy(owner, good, region);
             if (amount > most)
             {
-                message = most == 0 ? "Sellers and halls in " + _goods.Settings.Regions[region].Name + " can do no more today." : "Sellers and halls in " + _goods.Settings.Regions[region].Name + " can do at most " + Units(good, most) + " today.";
+                message = most == 0 ? "Sellers and halls in the " + _goods.Settings.Regions[region].Name + " can do no more today." : "Sellers and halls in the " + _goods.Settings.Regions[region].Name + " can do at most " + Units(good, most) + " today.";
                 return FirmOutcome.OutOfRange;
             }
             Money cost = CostOf(good, region, amount), cash = _ledger.Get(account).Balance;
@@ -198,7 +198,7 @@ namespace Tycoon.Sim.Firms
             _ledger.Transfer(account, _outside, cost);
             _goods.TakeToKeep(good, region, amount);
             Add(owner, account, good, region, amount, cost);
-            message = "Bought " + Units(good, amount) + " of " + item.Name.ToLowerInvariant() + " for " + cost + ". It is stored in " + _goods.Settings.Regions[region].Name + ".";
+            message = "Bought " + Units(good, amount) + " of " + item.Name.ToLowerInvariant() + " for " + cost + ". It is stored in the " + _goods.Settings.Regions[region].Name + ".";
             return FirmOutcome.Done;
         }
 
@@ -258,7 +258,7 @@ namespace Tycoon.Sim.Firms
             item.Amount -= amount;
             Shipment load = _goods.Send(good, route, from, amount, owner, account.Value, 0, _firms?.Book(owner, way, from, to, price) ?? 0, cost + price, today);
             Tidy();
-            message = "On its way to " + _goods.Settings.Regions[to].Name + " for " + price + ". Arrives " + load.Arrives.Words + ".";
+            message = "On its way to the " + _goods.Settings.Regions[to].Name + " for " + price + ". Arrives " + load.Arrives.Words + ".";
             return FirmOutcome.Done;
         }
 

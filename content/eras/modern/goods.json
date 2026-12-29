@@ -3,10 +3,10 @@
   "import_markup": 0.25,
   "export_discount": 0.25,
   "regions": [
-    { "id": "north", "name": "Northland", "buyers": 0.24 },
-    { "id": "east", "name": "Eastmark", "buyers": 0.3 },
-    { "id": "south", "name": "Southmere", "buyers": 0.27 },
-    { "id": "west", "name": "Westvale", "buyers": 0.19 }
+    { "id": "north", "name": "Midwest", "buyers": 0.24 },
+    { "id": "east", "name": "Northeast", "buyers": 0.3 },
+    { "id": "south", "name": "South", "buyers": 0.27 },
+    { "id": "west", "name": "West", "buyers": 0.19 }
   ],
   "groups": [
     { "id": "timber", "name": "Timber", "trouble": "Storms close forests" },

@@ -107,7 +107,7 @@ namespace Tycoon.App
         private void Paint(MeshGenerationContext context)
         {
             if (_scene == null) return;
-            PaintLand(context.painter2D, _scene.Land);
+            foreach (MapShape shape in _scene.Shapes) PaintLand(context.painter2D, shape);
             foreach (MapSprite sprite in _scene.Sprites)
             {
                 Texture2D picture = _picture(sprite.Name);
@@ -129,15 +129,16 @@ namespace Tycoon.App
 
         private static readonly ushort[] Corners = { 0, 1, 2, 2, 3, 0 };
 
-        private static void PaintLand(Painter2D painter, List<float> land)
+        private static void PaintLand(Painter2D painter, MapShape shape)
         {
-            if (land.Count == 0) return;
-            painter.fillColor = Palette.Of(Ink.Land);
-            painter.strokeColor = Palette.Of(Ink.Volume);
-            painter.lineWidth = 1.2f;
+            float[] land = shape.Corners;
+            painter.fillColor = Palette.Of(shape.Fill);
+            painter.strokeColor = Palette.Of(Ink.Background);
+            painter.lineWidth = 0.8f;
+            painter.lineJoin = LineJoin.Round;
             painter.BeginPath();
             painter.MoveTo(new Vector2(land[0], land[1]));
-            for (int i = 2; i < land.Count; i += 2) painter.LineTo(new Vector2(land[i], land[i + 1]));
+            for (int i = 2; i < land.Length; i += 2) painter.LineTo(new Vector2(land[i], land[i + 1]));
             painter.ClosePath();
             painter.Fill();
             painter.Stroke();
@@ -152,8 +153,8 @@ namespace Tycoon.App
                 var holder = new VisualElement { pickingMode = PickingMode.Ignore };
                 holder.style.position = Position.Absolute;
                 holder.style.alignItems = Align.Center;
-                bool dot = pin.Style == PinStyle.Dot, light = pin.Style == PinStyle.Light;
-                holder.style.translate = new Translate(Length.Percent(-50), dot ? new Length(-pin.Dot / 2) : Length.Percent(-100));
+                bool label = pin.Style == PinStyle.Label, dot = pin.Style == PinStyle.Dot, light = pin.Style == PinStyle.Light;
+                holder.style.translate = new Translate(Length.Percent(-50), dot ? new Length(-pin.Dot / 2) : Length.Percent(label ? -50 : -100));
                 Color32 plate = Palette.Of(light ? Ink.MainButton : Ink.Background);
                 if (dot)
                 {
@@ -165,18 +166,18 @@ namespace Tycoon.App
                 }
                 var words = new Label(pin.Text) { enableRichText = false, pickingMode = PickingMode.Ignore };
                 words.style.whiteSpace = WhiteSpace.NoWrap;
-                words.style.fontSize = dot ? 11 : 12;
-                words.style.color = (Color)Palette.Of(light ? Ink.MainButtonText : Ink.Text);
+                words.style.fontSize = label ? 9 : dot ? 11 : 12;
+                words.style.color = (Color)Palette.Of(light ? Ink.MainButtonText : label ? Ink.QuietText : Ink.Text);
                 words.style.marginLeft = words.style.marginRight = words.style.marginTop = words.style.marginBottom = 0;
-                words.style.paddingLeft = words.style.paddingRight = dot ? 0 : 9;
-                words.style.paddingTop = words.style.paddingBottom = dot ? 1 : 5;
-                if (!dot)
+                words.style.paddingLeft = words.style.paddingRight = dot || label ? 0 : 9;
+                words.style.paddingTop = words.style.paddingBottom = label ? 0 : dot ? 1 : 5;
+                if (!dot && !label)
                 {
                     words.style.backgroundColor = (Color)plate;
                     words.style.borderTopLeftRadius = words.style.borderTopRightRadius = words.style.borderBottomLeftRadius = words.style.borderBottomRightRadius = 7;
                 }
-                holder.Add(words);
-                if (!dot) holder.Add(new Pointer(plate));
+                if (pin.Text.Length > 0) holder.Add(words);
+                if (!dot && !label) holder.Add(new Pointer(plate));
                 _pins.Add(holder);
             }
         }

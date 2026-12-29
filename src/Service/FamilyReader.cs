@@ -110,7 +110,7 @@ namespace Tycoon.Service
             {
                 Number = item.Number, Name = item.Name, Gender = item.Gender, Age = age, Tie = item.Tie, Since = item.Since, IsGone = item.IsGone, Died = item.Died, Adopted = item.Adopted, Closeness = item.Closeness, Hours = item.Hours, Likes = item.Likes,
                 YearlyPay = item.YearlyPay, Pays = item.Tie == FamilyTie.Married && !item.IsGone ? world.PartnerPays(item) : Money.Zero, Finance = item.Skills.Finance, Negotiation = item.Skills.Negotiation, Management = item.Skills.Management,
-                LivingCost = world.LivingCostOf(item), SchoolCost = world.SchoolCostOf(item), School = item.School, College = item.College, StudyMonths = item.StudyMonths, PartnerName = item.PartnerName,
+                LivingCost = world.LivingCostOf(world.PlayerPerson, item), SchoolCost = world.SchoolCostOf(item), School = item.School, College = item.College, StudyMonths = item.StudyMonths, PartnerName = item.PartnerName,
                 Children = family.Relatives.FindAll(other => other.Parent == item.Number && !other.IsGone).Count,
             };
             view.Doing = item.IsGone ? "" : age < 5 ? "At home" : age < LifeEngine.GrownUp ? "At school" : item.StudyMonths > 0 ? "At college"

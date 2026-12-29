@@ -41,6 +41,7 @@ namespace Tycoon.Sim.Tax
 
         /// <summary>All taxes on one extra dollar must stay below this, so earning more always leaves you with more.</summary>
         public static readonly Fix HighestCombinedRate = Fix.Ratio(90, 100);
+        private static readonly Fix MostAboveAverage = Fix.Ratio(9, 100);
 
         public List<TaxBracket> Income { get; } = new List<TaxBracket>();
         public List<TaxBracket> LongTermGains { get; } = new List<TaxBracket>();
@@ -74,7 +75,10 @@ namespace Tycoon.Sim.Tax
         /// <summary>Added to the base rate to get the yearly interest on late tax.</summary>
         public Fix LateInterestSpread;
 
-        /// <summary>The largest share of one extra dollar that tax could take, for anyone.</summary>
+        /// <summary>State income tax for someone who lives where it is this many times the country's average. Never more than nine points above that average.</summary>
+        public Fix LocalRate(Fix share) => Fix.Min(LocalIncome * share, LocalIncome + MostAboveAverage);
+
+        /// <summary>The largest share of one extra dollar that tax could take, for someone in an average state.</summary>
         public Fix CombinedTopRate()
         {
             Fix work = Highest(Income) + LocalIncome + (SocialSecurity + Medicare) * Fix.FromInt(2) + ExtraMedicare;

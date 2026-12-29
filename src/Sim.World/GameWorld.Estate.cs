@@ -17,9 +17,6 @@ namespace Tycoon.Sim.World
         private const int HomeLife = 27 * 12 + 6;
         private const int OtherLife = 39 * 12;
         private static readonly Money HomeRelief = Money.FromUnits(250_000);
-        private static readonly Money MoveCost = Money.FromUnits(1_500);
-        /// <summary>What movers cost today.</summary>
-        public Money MoveCostNow => MoveCost * _macro.PriceLevel;
         private static readonly Fix BuildingPart = Fix.Ratio(8, 10);
         private static readonly Fix MostTalk = Fix.Ratio(3, 10_000);
         private Estate? _estate;
@@ -31,6 +28,7 @@ namespace Tycoon.Sim.World
         {
             _estate = new Estate(map, _macro, Seed, Settings.Start, Today);
             _estate.RentFromOwn = RentFromOwn;
+            SetUpPlaces();
             _estate.CanPay = (actor, most) => _ledger.Get(_life.PersonOf(actor).Cash).Balance >= most + most * map.BuyingFee;
         }
 
@@ -40,12 +38,23 @@ namespace Tycoon.Sim.World
             if (!open)
             {
                 // A game saved before there was a map. It opens now, at today's prices.
-                if (s.Loading && Settings.Map != null) OpenEstate(Settings.Map);
+                if (!s.Loading || Settings.Map == null) return;
+                OpenEstate(Settings.Map);
+                FindHomes();
                 return;
             }
             if (!HasEstate) throw new ArgumentException("This save has a map, but these settings have none.");
             Estate.Sync(s);
-            if (s.Loading) CheckEstate();
+            if (!s.Loading) return;
+            CheckEstate();
+            FollowPropertyTax();
+            FindHomes();
+        }
+
+        /// <summary>The Central Bank's property tax rate moves the rates of all states with it.</summary>
+        private void FollowPropertyTax()
+        {
+            if (_estate != null && Settings.Tax.Property > Fix.Zero) _estate.Market.TaxTimes = _taxes.Rules.Property / Settings.Tax.Property;
         }
 
         private void CheckEstate()
@@ -234,7 +243,7 @@ namespace Tycoon.Sim.World
             Fix added = Fix.FromInt(Estate.ComfortOfExtras(holding) + 2 * holding.ExtraFloors);
 
             // Builders are loud, and most of all when they open the roof or dig up the garden.
-            if (holding.IsHome && JobOn(holding.Lot) is Job { State: JobState.Building } job) added -= Fix.FromInt(FirmEngine.IsInside(job.Work) ? 3 : 6);
+            if (holding.IsHome) added -= Fix.FromInt(NoiseAt(holding.Lot));
             if (kind.IsGrand) return Fix.FromInt(kind.MostComfort) - (Fix.One - holding.Condition) * Fix.FromInt(20) + added;
             return added + Fix.Clamp(Fix.FromInt(8) + size * Fix.FromInt(6) + (Estate.GradeOf(holding) - Fix.One) * Fix.FromInt(10) + FixMath.Ln(level) * Fix.FromInt(6), Fix.FromInt(6), Fix.FromInt(BuildingKind.OrdinaryComfort));
         }
@@ -268,6 +277,7 @@ namespace Tycoon.Sim.World
 
         private void GiveUpEstate(Person person)
         {
+            GiveUpOffices(person);
             if (_estate == null) return;
             for (int i = 0; i < _estate.Holdings.Count; i++)
             {
@@ -292,6 +302,7 @@ namespace Tycoon.Sim.World
             else if (!IsMine(holding, person)) outcome = No("You do not own that lot.", out message);
             else outcome = DoToLot(person, holding, command, out message);
             HandleEstateEvents();
+            if (LeaveSoldBuildings() || _offices.Count > 0) AssignManagers();
             CountHours(person);
             AnnounceNotices();
             return CodeOf(outcome);
@@ -353,11 +364,12 @@ namespace Tycoon.Sim.World
                     return LifeOutcome.OutOfRange;
                 }
             }
-            Money moving = command.Live ? MoveCostNow : Money.Zero;
+            int city = Estate.CityOf(holding.Lot);
+            Money moving = command.Live ? MoveCostTo(person, city) : Money.Zero;
             Money needed = price - borrow + price * Estate.Map.BuyingFee + borrow * terms.Fee + moving;
             if (_ledger.Get(person.Cash).Balance < needed) return TooPoor(person, needed, out message);
 
-            OfferAnswer answer = Estate.Ask(holding, price, person.Skills.Negotiation * MostTalk, out Money wants);
+            OfferAnswer answer = Estate.Ask(holding, price, person.Skills.Negotiation * MostTalk, VisitGets(person, city), out Money wants);
             if (answer != OfferAnswer.Accepted)
             {
                 message = answer == OfferAnswer.Counter ? "The owner says no to " + price + ", and would take " + wants + "."
@@ -400,8 +412,10 @@ namespace Tycoon.Sim.World
             holding.IsHome = true;
             if (Estate.KindOf(holding)!.Units == 1) holding.Letting = false;
             holding.Let = Math.Min(holding.Let, Estate.UnitsOf(holding));
-            _ledger.Transfer(person.Cash, OutsideAccount, MoveCostNow);
+            int city = Estate.CityOf(holding.Lot);
+            _ledger.Transfer(person.Cash, OutsideAccount, MoveCostTo(person, city));
             _life.MoveIntoOwnHome(person, holding.Lot, ComfortOf(holding));
+            Relocate(person, city);
         }
 
         private LifeOutcome BidOn(Person person, Holding holding, Money most, out string message)
@@ -420,6 +434,8 @@ namespace Tycoon.Sim.World
                 message = "The auction starts at " + auction.Start + ".";
                 return LifeOutcome.OutOfRange;
             }
+            int city = Estate.CityOf(holding.Lot);
+            if (!CanBidIn(person, city)) return No("You have to be in " + Map.StateOf(city).Name + " to bid there. Travel there, or open an office with a deal maker.", out message);
             Money needed = most + most * Estate.Map.BuyingFee;
             if (_ledger.Get(person.Cash).Balance < needed) return TooPoor(person, needed, out message);
             Estate.PlaceBid(auction, person.Actor, most);
@@ -427,16 +443,20 @@ namespace Tycoon.Sim.World
             return LifeOutcome.Done;
         }
 
+        /// <summary>True for someone in the state of this city, or with a deal maker there.</summary>
+        public bool CanBidIn(Person person, int city) => IsInStateOf(person, city) || (OfficeIn(person, Map.Cities[city].State)?.DealMaker ?? 0) > 0;
+
         private LifeOutcome DoToLot(Person person, Holding holding, EstateCommand command, out string message)
         {
             string address = AddressOf(holding);
             Auction? auction = Estate.AuctionOf(holding.Lot);
-            if (JobOn(holding.Lot) is Job job && job.State >= JobState.Permit && (command is RepairLot || ((job.Work == JobWork.New || job.Work == JobWork.Floors) && (command is SetLetting || command is MoveInto || (command is UseLot && holding.Building >= 0))))) return No("Builders are at work there.", out message);
+            if ((command is RepairLot && IsWorkedOn(holding.Lot)) || ((command is SetLetting || command is MoveInto || (command is UseLot && holding.Building >= 0)) && MustStayEmpty(holding.Lot))) return No("Builders are at work there.", out message);
             switch (command)
             {
                 case UpgradeLot upgrade: return Upgrade(person, holding, upgrade, address, out message);
                 case OrderBuilding order: return Order(person, holding, order.Building, address, out message);
                 case ChooseBuilder choose: return Choose(person, holding, choose, out message);
+                case RushJob rush: return Rush(person, holding, rush, out message);
                 case SellLot sell:
                     if (sell.Asking < Money.Zero) return No("Enter a price above $0.00.", out message);
                     if (auction != null) return No("This lot is already going to auction.", out message);
@@ -452,9 +472,10 @@ namespace Tycoon.Sim.World
                     if (!CanLiveIn(holding)) return No("Nobody can live there.", out message);
                     if (holding.IsHome) return No("You already live there.", out message);
                     if (holding.Let >= Estate.UnitsIn(Estate.KindOf(holding)!, holding)) return No("Every home there is let. Stop looking for tenants and wait until one leaves.", out message);
-                    if (_ledger.Get(person.Cash).Balance < MoveCostNow) return TooPoor(person, MoveCostNow, out message);
+                    Money moving = MoveCostTo(person, Estate.CityOf(holding.Lot));
+                    if (_ledger.Get(person.Cash).Balance < moving) return TooPoor(person, moving, out message);
                     MoveIn(person, holding);
-                    message = "You now live at " + address + ".";
+                    message = "You now live at " + address + " in " + Map.PlaceName(person.City) + ".";
                     return LifeOutcome.Done;
                 case AskReserveForLot loan: return BorrowFromReserve(person, holding, loan.Amount, address, out message);
                 case TakeMortgage loan: return Remortgage(person, holding, loan, address, out message);

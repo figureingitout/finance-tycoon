@@ -58,7 +58,9 @@ public class LeaseTests
         Assert.True(company.Property < property);
         Assert.Equal(deal.Rent, company.Leases);
         Assert.Equal(company.Listing, lot.Tenant);
-        Assert.InRange((double)world.NetWorthOf(world.PlayerPerson).Cents / before.Cents, 0.95, 1.03);
+
+        // A shaky company offers more rent, and then the lease is worth more than the building costs.
+        Assert.InRange((double)world.NetWorthOf(world.PlayerPerson).Cents / before.Cents, 0.95, 1.12);
         Assert.Equal(CommandCode.NotAvailable, Do(world, new SetLetting(lot.Lot, true, Fix.One, Care.Full, true)).Code);
         Assert.Equal(CommandCode.NotAvailable, Do(world, new OrderBuilding(lot.Lot, lot.Building)).Code);
 

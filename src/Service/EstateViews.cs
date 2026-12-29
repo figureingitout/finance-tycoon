@@ -27,7 +27,16 @@ namespace Tycoon.Service
     public sealed class CityQuote
     {
         public int Index;
+        public string Id = "";
         public string Name = "";
+
+        /// <summary>Its state: the place in the list, the two letters and the name.</summary>
+        public int State;
+        public string StateId = "";
+        public string StateName = "";
+
+        /// <summary>The city with its state, such as "Dallas, TX".</summary>
+        public string Place => Name + ", " + StateId;
         public string Region = "";
         public string About = "";
 
@@ -43,6 +52,11 @@ namespace Tycoon.Service
         public Fix HomeEmpty;
         public Fix YearChange;
 
+        /// <summary>Renting a home, everything else, and pay today, compared with the whole country.</summary>
+        public Fix Rent;
+        public Fix Prices;
+        public Fix Pay;
+
         /// <summary>The player's lots there.</summary>
         public int Mine;
     }
@@ -51,9 +65,11 @@ namespace Tycoon.Service
     {
         public bool Exists;
         public List<CityQuote> Cities { get; } = new List<CityQuote>();
+        public List<StateView> States { get; } = new List<StateView>();
 
-        /// <summary>The coast as corners x, y, x, y and so on.</summary>
-        public IReadOnlyList<int> Coast = new int[0];
+        /// <summary>The cities where the player lives and is now. The second is -1 on the way somewhere.</summary>
+        public int Home;
+        public int Now;
     }
 
     public sealed class TownQuote
@@ -81,6 +97,7 @@ namespace Tycoon.Service
     public sealed class CityView
     {
         public CityQuote Quote = new CityQuote();
+        public CityLifeView Life = new CityLifeView();
         public List<TownQuote> Towns { get; } = new List<TownQuote>();
         public GameDate Today;
         public GameDate Started;
@@ -97,6 +114,8 @@ namespace Tycoon.Service
         public string Address = "";
         public string Town = "";
         public string City = "";
+        public int CityIndex;
+        public int State;
 
         /// <summary>The place on the map: a block, its first quarter, and how many quarters.</summary>
         public int Block, Corner, Size;
@@ -135,7 +154,7 @@ namespace Tycoon.Service
 
         /// <summary>Square feet of floor, or 0 for empty land, and of the land it stands on.</summary>
         public int Area;
-        public int Ground;
+        public long Ground;
         public bool ForSale;
         public Money Asking;
         public bool HasAuction;
@@ -218,6 +237,10 @@ namespace Tycoon.Service
         public Money Keep;
         public Fix Comfort;
 
+        /// <summary>True if this is on its way already, and true if work of this kind has to end first.</summary>
+        public bool Planned;
+        public bool Blocked;
+
         /// <summary>Square feet and units afterwards.</summary>
         public int Area;
         public int Units;
@@ -234,6 +257,15 @@ namespace Tycoon.Service
     }
 
     /// <summary>A building job, for the client or for a builder.</summary>
+    /// <summary>What a builder wants for finishing the rest of a job faster.</summary>
+    public sealed class RushView
+    {
+        public JobPace Pace;
+        public Fix Speed;
+        public Money Extra;
+        public GameDate Due;
+    }
+
     public sealed class WorksView
     {
         public int Number;
@@ -256,6 +288,10 @@ namespace Tycoon.Service
 
         /// <summary>True if another builder began it and went bankrupt.</summary>
         public bool Resumed;
+
+        /// <summary>How fast the builders work, and what a faster pace would cost.</summary>
+        public JobPace Pace;
+        public List<RushView> Faster { get; } = new List<RushView>();
 
         /// <summary>For a builder: its own price, or zero, and whether its money lasts until it is paid.</summary>
         public Money MyBid;
@@ -293,6 +329,20 @@ namespace Tycoon.Service
         /// <summary>What the owner said yes to last, or the price asked.</summary>
         public Money PriceNow;
         public bool IsTalking;
+
+        /// <summary>What the player's visit or a deal maker gets off the price, or zero.</summary>
+        public Fix VisitGets;
+
+        /// <summary>True if the player is in the state, and if they or a deal maker there can bid at auctions.</summary>
+        public bool IsNear;
+        public bool CanBid;
+        public int CityIndex;
+
+        /// <summary>True if living there means living in another city.</summary>
+        public bool IsOtherCity;
+
+        /// <summary>The state's tax on property, a part of the value each year.</summary>
+        public Fix PropertyTax;
         public Fix BuyingFee;
         public Fix LoanFee;
         public Money MoveCost;
@@ -313,6 +363,11 @@ namespace Tycoon.Service
         public Fix RentLevel;
         public Care Care;
         public bool Managed;
+
+        /// <summary>True if the player's own property managers look after it, and if the player's office is in it or could be.</summary>
+        public bool ByOffice;
+        public bool HasOffice;
+        public bool CanHoldOffice;
         public int Let;
         public int CanLet;
         public Money RentNow;
@@ -344,7 +399,10 @@ namespace Tycoon.Service
         /// <summary>Why nothing can be upgraded now, or why no floors can be added.</summary>
         public string WhyNoUpgrade = "";
         public string WhyNoFloors = "";
-        public WorksView? Works;
+
+        /// <summary>What builders do or could do here, the oldest job first.</summary>
+        public List<WorksView> Jobs { get; } = new List<WorksView>();
+        public WorksView? Works => Jobs.Count > 0 ? Jobs[0] : null;
     }
 
     /// <summary>Everything the player owns in land and buildings, and what the market offers.</summary>

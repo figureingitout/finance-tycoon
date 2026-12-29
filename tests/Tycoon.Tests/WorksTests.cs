@@ -102,7 +102,7 @@ public class WorksTests
         }
         Assert.Equal(world.Firms.Settings.Stages.Count, paid.Count);
         Assert.InRange((double)job.Paid.Cents / price.Cents, 0.9, 1.0001);
-        Assert.InRange(days, 150, 700);
+        Assert.InRange(days, 50, 240);
         Assert.Equal("house", world.Estate.KindOf(lot)!.Id);
         Assert.Equal(world.Today.Year, lot.YearBuilt);
         Assert.Equal(Money.Zero, lot.Works);

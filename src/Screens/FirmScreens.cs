@@ -108,7 +108,7 @@ namespace Tycoon.Screens
             {
                 page.Add("offer " + firm.Number, new RowItem
                 {
-                    Title = firm.Name, Detail = firm.Kind + " in " + firm.Region + " \u00B7 " + Places(firm), Value = Words.Money(firm.Asking),
+                    Title = firm.Name, Detail = firm.Kind + " in the " + firm.Region + " \u00B7 " + Places(firm), Value = Words.Money(firm.Asking),
                     Note = Words.Money(Words.Size(firm.Profit)) + (firm.Profit < Money.Zero ? " lost" : " profit") + " last year", NoteTone = Words.ToneOf(firm.Profit), Tap = _kit.Go("Open", "Open " + firm.Name, "firm:" + firm.Number),
                 });
             }
@@ -121,7 +121,7 @@ namespace Tycoon.Screens
         {
             FirmView? firm = await FindAsync(page, number, false);
             if (firm == null) return;
-            page.Subtitle = firm.Quote.Kind + " in " + firm.Quote.Region;
+            page.Subtitle = firm.Quote.Kind + " in the " + firm.Quote.Region;
             if (firm.Quote.Mine) AddOwned(page, firm);
             else await AddOfferedAsync(page, firm);
         }
@@ -174,7 +174,7 @@ namespace Tycoon.Screens
         private void AddCarrying(Page page, FirmView firm)
         {
             if (firm.Carries.Length == 0) return;
-            page.Heading(firm.Carries + " in " + firm.Quote.Region, _kit.Go("Routes", "Open freight and storage", "freight"));
+            page.Heading(firm.Carries + " in the " + firm.Quote.Region, _kit.Go("Routes", "Open freight and storage", "freight"));
             var figures = page.Add("carrying", new FiguresItem().Add("Going price", FreightScreens.Against(firm.CarryRate), _kit.Term("freight_price")));
             if (firm.CarryTraffic > Fix.Zero) figures.Add("To carry", OfUsual(firm.CarryTraffic));
             page.Text("carrying-means", firm.CarryTraffic > Fix.Zero ? "It earns the going price. When you send goods or order materials on its routes, it carries them for you." : "It earns the going price, which rises when stores in the region are full.");
@@ -461,7 +461,7 @@ namespace Tycoon.Screens
                 page.Heading(material.Name, _kit.Go("Prices", "Open " + material.Name, "good:" + material.Good));
                 page.Add("material " + material.Good, new RowItem
                 {
-                    Title = "Today's price", Detail = "A " + material.Unit + " in " + firm.Quote.Region, Value = Words.Money(material.Price), Note = Words.Move(material.MonthChange) + " in a month", NoteTone = Words.ToneOf(material.MonthChange),
+                    Title = "Today's price", Detail = "A " + material.Unit + " in the " + firm.Quote.Region, Value = Words.Money(material.Price), Note = Words.Move(material.MonthChange) + " in a month", NoteTone = Words.ToneOf(material.MonthChange),
                 });
                 page.Add("store " + material.Good, new RowItem
                 {
