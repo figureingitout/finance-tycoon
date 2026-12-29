@@ -386,6 +386,25 @@ public sealed class PageTests : IDisposable
         await AddsUp();
     }
 
+    [Theory]
+    [InlineData(812, 375, 50)]
+    [InlineData(844, 390, 47)]
+    [InlineData(956, 440, 59)]
+    public async Task Above_a_sideways_chart_the_name_stays_on_one_line(float width, float height, float notch)
+    {
+        await Start();
+        QuoteView longest = (await _session.Game!.GetMarketAsync()).Quotes.Where(quote => quote.Kind == AssetKind.Share).OrderByDescending(quote => quote.Name.Length).First();
+        _app.Show("chart:" + longest.Id);
+        var options = new LayoutOptions { Width = width, Height = height, Safe = new Edges(0, notch, 21, notch) };
+        View title = new PageLayout(options).Screen(await _app.BuildAsync()).All().First(view => view.Key == "title");
+        View name = title.All().Single(view => view.Words == longest.Name && view.Kind == ViewKind.Text);
+
+        // The back arrow, eight choices with their gaps and the help leave this much. A letter is a little over half as wide as it is tall.
+        Assert.True(name.Words.Length * name.Size * 0.55f <= width - 2 * notch - 540, longest.Name + " is " + name.Size + " tall");
+        View beside = title.Children.Single(view => view.All().Contains(name));
+        Assert.Contains(beside.All(), view => view.Words.EndsWith(" to spend", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task Money_free_to_spend_is_on_every_screen_and_leaves_out_the_brokerage()
     {
