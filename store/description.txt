@@ -4,6 +4,9 @@ Bricks & Tickers is a finance tycoon and life sim in one economy where everythin
 
 THE STOCK MARKET
 • 80 made-up companies with real order books, quarterly results and news
+• A market that never closes, busy after the opening bell and quiet at night
+• Sit down at your trading desk, with charts, news and buyers and sellers side by side
+• Real chart tools, stop-losses and profit targets. A big order moves the price, and wild trading gets a share halted
 • Rumors, scandals, takeover fights and wild shares that can multiply or collapse
 • Funds, bonds, futures, currencies and new companies coming to the exchange
 • Buy enough of a company and run it yourself
@@ -12,6 +15,7 @@ PROPERTY
 • All 50 American states, with 60 cities and 480 neighborhoods in 3D
 • Ranches with hundreds of acres, brownstones, towers and everything between
 • Every state has its own taxes, rents and pay. Choose where to live, travel, and open offices across the country
+• Look through homes for sale with pictures from the street, save your favorites, and make an offer
 • Homes, shops, offices, hotels and skyscrapers to rent out, repair and sell
 • Renovate, add a story, a side wing or a pool
 • Build your own, or own the construction company that does the building
@@ -34,7 +38,8 @@ A WORLD THAT MOVES
 
 PLAY YOUR WAY
 • Pick a goal and a time limit, or play without an end
-• Days last seconds. Pause any time, speed up, or skip to the next quarter
+• A game day takes about a minute, and time slows down by itself while you trade
+• Close the app and your world goes on slowly, for a week at most
 • Twelve short lessons, plain words, and an explanation on every main screen
 • Price alerts, notifications and widgets, if you want them
 

@@ -7,7 +7,7 @@ HOW TO SEE THE MAIN PARTS
 2. A short lesson is offered. It can be skipped.
 3. Market: tap a company, then Buy.
 4. Property: tap a city, then a neighborhood, then a building.
-5. The buttons at the top change the speed. Skipping to the next quarter shows results, rent and taxes quickly.
+5. Time always runs: one game day takes about a minute. On the page of a share, and at the desk (Market, "Sit at your desk"), one game hour takes a minute. While the app is closed, one game day passes every four hours, for seven game days at most.
 6. Profile, Settings: colors, notifications, lessons, privacy, and "Suggestions and problems".
 
 THINGS YOU MAY WONDER ABOUT

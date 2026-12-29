@@ -984,7 +984,7 @@
     {
       "id": "notifications",
       "title": "Notifications",
-      "text": "Your iPhone tells you what happens in your game while it is closed. That needs time to pass then, which you can switch on here or in Settings. A game day takes four hours, for up to 7 game days.\nThe iPhone plans them itself the moment you leave the game, so they work without internet. Come back early, and the rest are taken back.",
+      "text": "Your iPhone tells you what happens in your game while it is closed. That needs time to pass then, which is on from the start. You can turn it off here or in Settings. A game day takes four hours, for up to 7 game days.\nThe iPhone plans them itself the moment you leave the game, so they work without internet. Come back early, and the rest are taken back.",
       "terms": [
         {
           "id": "price_alert"

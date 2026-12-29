@@ -4,9 +4,10 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
 const root = path.join(__dirname, '..', '..'), from = path.resolve(process.argv[2]), to = path.resolve(process.argv[3] || path.join(root, 'store', 'screenshots'));
 const shots = [
   ['grand/grand-luxury_tower-map', 'Buy the skyline'],
-  ['main/company-wild', 'Play the stock market'],
+  ['main/desk', 'Trade from your own desk'],
   ['main/worth', 'Turn a paycheck into a fortune'],
   ['states/map', 'Build an empire across America'],
+  ['estate/house-page', 'Find the right place to buy'],
   ['main/firm', 'Run your own businesses'],
   ['events/event-recession', 'Live through booms and slumps'],
   ['family/family', 'Raise a family and pass it on'],
