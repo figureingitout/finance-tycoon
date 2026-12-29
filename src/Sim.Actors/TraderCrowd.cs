@@ -30,6 +30,8 @@ namespace Tycoon.Sim.Actors
 
         /// <summary>How much of a push others take for a sign that somebody knows more.</summary>
         private static readonly Fix Believed = Fix.Ratio(1, 2), MostBelieved = Fix.Ratio(1, 4);
+        private static readonly Fix MostAway = Fix.Ratio(3, 100);
+        private static readonly Fix AnyPrice = Fix.Ratio(10, 100);
         private const int BuybackDays = 55;
         private const int QuietTrades = 30;
 
@@ -67,6 +69,9 @@ namespace Tycoon.Sim.Actors
 
         /// <summary>How far each value fund's estimate is from the analysts', for each place on the exchange.</summary>
         private readonly List<Fix> _opinions = new List<Fix>();
+
+        /// <summary>How far each price was from what the value funds think when everyone last traded, by place on the exchange.</summary>
+        private readonly List<Fix> _away = new List<Fix>();
 
         /// <summary>Extra shares of a company to hold for the funds on the exchange.</summary>
         public Func<int, long>? ForFunds;
@@ -184,19 +189,27 @@ namespace Tycoon.Sim.Actors
             int i = company.Listing;
             _exchange.DropCrowdOrders(i);
             long hourly = Hourly(i, pace);
+
+            // News moves the price from where it was. If the auction also brought it back to what it should be, it would
+            // often jump and turn back within hours, a gift to anyone who waits there with an order.
+            Fix away = Away(i);
             for (int fund = 0; fund < ValueFunds; fund++)
             {
                 int trader = FirstValueFund + fund;
-                long worth = Opinion(i, fund);
-                long gap = Wanted(i, fund, worth) - _exchange.Traders[trader].SharesOf(i);
+                long worth = Move(Opinion(i, fund), away);
+                long gap = Wanted(i, fund, Opinion(i, fund)) - _exchange.Traders[trader].SharesOf(i);
                 long buy = hourly + Math.Max(0, Math.Min(gap, hourly * 6)), sell = hourly + Math.Max(0, Math.Min(-gap, hourly * 6));
                 Send(i, trader, true, Move(worth, -WantedMargin), buy);
                 Send(i, trader, true, Move(worth, -Four * WantedMargin), hourly);
                 Send(i, trader, false, Move(worth, WantedMargin), sell);
                 Send(i, trader, false, Move(worth, Four * WantedMargin), hourly);
             }
-            SmallOrder(i, hourly);
-            SmallOrder(i, hourly);
+
+            // Many small investors take whatever price comes out. As many of them buy as sell, so the price is where the
+            // funds agree. If it leaned to one side by chance, waiting there for a better price would be free money.
+            long small = Math.Max(1, WideMath.MulDiv(hourly, Between(5, 60) + Between(5, 60), 100)), about = _companies.At(i)!.Value;
+            Send(i, SmallInvestors, true, Move(about, AnyPrice), small, false);
+            Send(i, SmallInvestors, false, Move(about, -AnyPrice), small, false);
         }
 
         /// <summary>
@@ -225,6 +238,7 @@ namespace Tycoon.Sim.Actors
                     else if (slot == 5) BuybackOrder(company, hourly);
                 }
             }
+            Remember(i);
         }
 
         /// <summary>
@@ -241,6 +255,7 @@ namespace Tycoon.Sim.Actors
 
             // In a quiet hour many minutes pass without a single trade.
             if (stretch.IsMain || _rng.NextBelow(100) < QuietTrades) SmallOrder(i, Math.Max(1, hourly * 3 / stretch.Minutes));
+            Remember(i);
             if (!stretch.IsMain || minute != stretch.From + stretch.Minutes * 4 / Steps) return;
             int slot = (hour - GameClock.MarketOpenHour + i) % MainStretches;
             if (slot == 1) TrendOrder(i, hourly);
@@ -256,6 +271,17 @@ namespace Tycoon.Sim.Actors
         private void Send(int listing, int trader, bool buy, long price, long shares, bool keep = true)
         {
             if (shares > 0) _exchange.Place(listing, trader, buy, Math.Min(Exchange.HighestPrice, Exchange.RoundPrice(price)), shares, false, keep);
+        }
+
+        private Fix Away(int listing) => listing < _away.Count ? _away[listing] : Fix.Zero;
+
+        /// <summary>After trading in a share: remembers how far its price is from what the value funds think.</summary>
+        public void Remember(int listing)
+        {
+            while (_away.Count <= listing) _away.Add(Fix.Zero);
+            long worth = 0;
+            for (int fund = 0; fund < ValueFunds; fund++) worth += Opinion(listing, fund) / ValueFunds;
+            _away[listing] = Fix.Clamp(Fix.Ratio(_exchange.Listings[listing].Last - worth, Math.Max(1, worth)), -MostAway, MostAway);
         }
 
         // ---- Value funds -----------------------------------------------------------------------------------
@@ -409,7 +435,12 @@ namespace Tycoon.Sim.Actors
             var raw = new List<long>(_opinions.Count);
             foreach (Fix opinion in _opinions) raw.Add(opinion.Raw);
             s.Packed("opinions", raw);
+            var away = new List<long>(_away.Count);
+            foreach (Fix part in _away) away.Add(part.Raw);
+            s.Packed("away", away);
             if (!s.Loading) return;
+            _away.Clear();
+            foreach (long part in away) _away.Add(Fix.FromRaw(part));
             _opinions.Clear();
             foreach (long opinion in raw) _opinions.Add(Fix.FromRaw(opinion));
         }

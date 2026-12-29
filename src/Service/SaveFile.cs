@@ -663,6 +663,7 @@ namespace Tycoon.Service
                 foreach (JToken order in CommandLog.Need((JObject)account, "orders")) order["exit_stop"] = order["exit_target"] = order["exit_of"] = 0;
             foreach (string list in new[] { "companies", "gone" })
                 foreach (JToken company in CommandLog.Need((JObject)CommandLog.Need(market, "companies"), list)) company["pull"] = 0;
+            CommandLog.Need(market, "traders")["away"] = "";
             market["hours"] = new JObject { ["watched"] = "", ["ahead"] = "", ["react_to"] = "", ["all_react"] = 0, ["all_reached"] = 0, ["mood_reached"] = 0, ["traded_mood"] = CommandLog.Need((JObject)CommandLog.Need(market, "companies"), "market_mood"), ["shares_ahead"] = 0 };
         }
 

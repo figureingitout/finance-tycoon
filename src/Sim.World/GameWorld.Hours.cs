@@ -114,13 +114,18 @@ namespace Tycoon.Sim.World
             if (_assets != null) _assets.SharesAhead = Fix.Zero;
             MoveMoods(stretch, minute, false);
             foreach (Company company in Companies.Companies) TradeCompany(company, stretch, minute);
+
+            // Funds are priced from the shares inside them, and futures from both, so each waits for what it is made of.
+            // An old price here would be a free gift to anyone who looks at the shares first.
             if (_assets != null)
             {
+                _assets.Update();
                 foreach (Fund fund in _assets.Funds) TradeAsset(fund.Listing, stretch, minute);
                 foreach (Bond bond in _assets.Bonds) TradeAsset(bond.Listing, stretch, minute);
             }
             if (_contracts != null)
             {
+                _contracts.Update(Hour);
                 foreach (Contract contract in _contracts.Contracts) TradeContract(contract, stretch, minute);
             }
             Exchange.SetMinute(minute - 1);
@@ -282,6 +287,7 @@ namespace Tycoon.Sim.World
                 if (company.State > CompanyState.Failing || (only != null && !only.Contains(company.Listing)) || Exchange.Listings[company.Listing].IsHalted) continue;
                 _crowd!.LineUp(company, pace);
                 Exchange.OpenPart(company.Listing, 1);
+                _crowd.Remember(company.Listing);
 
                 // A price that everyone agreed on at once is a fresh start. Only what comes after it can bring a pause.
                 Exchange.StartHour(company.Listing);
