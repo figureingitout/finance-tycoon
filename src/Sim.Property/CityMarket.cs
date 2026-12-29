@@ -136,6 +136,9 @@ namespace Tycoon.Sim.Property
 
         public MapSettings Map => _map;
         public IReadOnlyList<CityState> Cities => _cities;
+        /// <summary>What a square foot cost on the first day.</summary>
+        public Fix FirstPriceOf(int neighborhood, int use) => _firstPrice[neighborhood * _map.Uses.Count + use];
+
         public Space Of(int neighborhood, int use) => _spaces[neighborhood * _map.Uses.Count + use];
 
         /// <summary>How homes to rent in a city changed against other prices since the map opened. Tenants feel only a part of a sudden jump.</summary>

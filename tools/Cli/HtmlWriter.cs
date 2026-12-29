@@ -79,13 +79,14 @@ namespace Tycoon.Cli
             html.Append(view.Reveal.Length > 0 ? "<div id=\"reveal\" class=\"v" : "<div class=\"v").Append(view.Kind == ViewKind.Text ? " t" : "").Append(view.Tap != null ? " b" : "").Append(view.Scrolls ? " s" : "").Append("\" style=\"").Append(css).Append("\">").Append(words);
             if (view.Kind == ViewKind.Icon)
             {
-                html.Append(CultureInfo.InvariantCulture, $"<svg width=\"{N(view.Width)}\" height=\"{N(view.Height)}\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"{SvgWriter.Color(view.Ink, choice)}\" stroke-width=\"{N(view.Size)}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"{Icons.Path(view.Name)}\"/></svg>");
+                html.Append(CultureInfo.InvariantCulture, $"<svg width=\"{N(view.Width)}\" height=\"{N(view.Height)}\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"{SvgWriter.Color(view.Ink, choice)}\" stroke-width=\"{N(view.Size)}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path{(view.Solid ? " fill=\"" + SvgWriter.Color(view.Ink, choice) + "\"" : "")} d=\"{Icons.Path(view.Name)}\"/></svg>");
             }
             else if (view.Kind == ViewKind.Picture)
             {
-                html.Append($"<img src=\"{art}/{view.Name}.png\" style=\"width:100%;height:100%;object-fit:contain;display:block\">");
+                string file = view.Name + (view.Name.StartsWith("photo/", System.StringComparison.Ordinal) ? ".jpg" : ".png");
+                html.Append($"<img src=\"{art}/{file}\" style=\"position:absolute;left:0;top:0;width:100%;height:100%;object-fit:{(view.Crops ? "cover" : "contain")};display:block;border-radius:inherit\">");
             }
-            else if (view.Kind == ViewKind.Map) html.Append(MapWriter.Write(view.Map!, view.Moves, options, choice, art));
+            else if (view.Kind == ViewKind.Map) html.Append(MapWriter.Write(view.Map!, view.Moves, view.Zoom, options, choice, art));
             else if (view.Kind == ViewKind.Chart)
             {
                 // Every chart is as wide as the page's text. One that fills the page gets what is left under the title.

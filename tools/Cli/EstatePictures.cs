@@ -57,10 +57,26 @@ namespace Tycoon.Cli
                 await (await app.BuildAsync()).Page.AllButtons().First(button => button.Label == "Show it on the map").Run();
                 await shoot(name + "-map", null);
             }
-            foreach (TownView town in towns) await Show("town:" + town.Quote.Index, "town-" + towns.IndexOf(town));
+            foreach (TownView town in towns)
+            {
+                await Show("town:" + town.Quote.Index, "town-" + towns.IndexOf(town));
+                await Show("townmap:" + town.Quote.Index, "townmap-" + towns.IndexOf(town));
+            }
             await Pick(rental, "rental");
             await Sheet("layers:" + towns.First(town => town.Quote.Name == rental.Town).Quote.Index, "layers");
-            await Show("townlist:" + towns.First(town => town.Quote.Name == rental.Town).Quote.Index, "townlist");
+            app.Show("town:" + towns.First(town => town.Quote.Name == rental.Town).Quote.Index);
+            await shoot("town-long", new LayoutOptions { Height = 2600 });
+            await (await app.BuildAsync()).Page.AllButtons().First(button => button.Label == "All").Run();
+            await shoot("town-all", new LayoutOptions { Height = 2600 });
+            await Sheet("sortlots:town", "sortlots");
+            app.Show("citylots:0");
+            await shoot("citylots", new LayoutOptions { Height = 1600 });
+            foreach (LotQuote lot in new[] { rental, house, office }) await game.SaveLotAsync(lot.Number, true);
+            await Show("savedlots", "savedlots");
+            app.Show("lot:" + house.Number);
+            await shoot("house-page", new LayoutOptions { Height = 2000 });
+            app.Show("lot:" + land.Number);
+            await shoot("land-page", new LayoutOptions { Height = 1600 });
             await Sheet("buylot:" + rental.Number, "buylot", "The most");
             await Sheet("buylot:" + house.Number, "buylot-live", "Half");
 

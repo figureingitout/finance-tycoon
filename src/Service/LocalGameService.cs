@@ -344,6 +344,7 @@ namespace Tycoon.Service
         public ValueTask<OfficeView?> GetOfficeAsync(int state) => new ValueTask<OfficeView?>(PlaceReader.OfficeIn(World, state));
         public ValueTask<TownView?> GetTownAsync(int town) => new ValueTask<TownView?>(EstateReader.Town(World, town));
         public ValueTask<IReadOnlyList<LotQuote>> GetGrandAsync() => new ValueTask<IReadOnlyList<LotQuote>>(EstateReader.Grand(World));
+        public ValueTask<IReadOnlyList<LotQuote>> GetForSaleAsync(int city) => new ValueTask<IReadOnlyList<LotQuote>>(EstateReader.ForSale(World, city));
         public ValueTask<LotView?> GetLotAsync(int lot) => new ValueTask<LotView?>(EstateReader.One(World, lot));
         public ValueTask<EstateView> GetEstateAsync() => new ValueTask<EstateView>(EstateReader.All(World));
         public ValueTask<IReadOnlyList<MortgageView>> GetMortgagesAsync(int lot, Money price, Money borrow, bool live) => new ValueTask<IReadOnlyList<MortgageView>>(EstateReader.Mortgages(World, lot, price, borrow, live));
@@ -369,6 +370,15 @@ namespace Tycoon.Service
             (bool set, string message) = Record.Alerts.Add(World, about, price);
             if (set) ActionCount++; // So that it is saved.
             return new ValueTask<CommandResult>(new CommandResult(set ? CommandCode.Accepted : CommandCode.NotAvailable, message, -1));
+        }
+
+        public ValueTask<IReadOnlyList<int>> GetSavedLotsAsync() => new ValueTask<IReadOnlyList<int>>(Record.SavedLots());
+
+        public ValueTask<bool> SaveLotAsync(int lot, bool saved)
+        {
+            bool done = (!saved || (World.HasEstate && World.Estate.Find(lot) != null)) && Record.SaveLot(lot, saved);
+            if (done) ActionCount++; // So that it is saved.
+            return new ValueTask<bool>(done);
         }
 
         public ValueTask<bool> RemovePriceAlertAsync(int number)

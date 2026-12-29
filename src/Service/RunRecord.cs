@@ -41,6 +41,26 @@ namespace Tycoon.Service
         public RunMarks Marks { get; } = new RunMarks();
         public PriceAlerts Alerts { get; } = new PriceAlerts();
 
+        /// <summary>Lots the player wants to look at again, the oldest first.</summary>
+        private readonly List<long> _savedLots = new List<long>();
+        public const int MostSavedLots = 100;
+
+        public IReadOnlyList<int> SavedLots()
+        {
+            var newestFirst = new List<int>(_savedLots.ConvertAll(lot => (int)lot));
+            newestFirst.Reverse();
+            return newestFirst;
+        }
+
+        /// <returns>False if nothing changed, or there is no more room.</returns>
+        public bool SaveLot(int lot, bool saved)
+        {
+            if (!saved) return _savedLots.Remove(lot);
+            if (_savedLots.Contains(lot) || _savedLots.Count >= MostSavedLots) return false;
+            _savedLots.Add(lot);
+            return true;
+        }
+
         // ---- Watching the game ------------------------------------------------------------------------------
 
         /// <summary>Call after every hour and every action.</summary>
@@ -198,6 +218,7 @@ namespace Tycoon.Service
             s.List("order_notes", _orders, OrderNote.Sync);
             s.Group("marks", Marks.Sync);
             s.Group("alerts", Alerts.Sync);
+            s.Packed("saved_lots", _savedLots);
         }
     }
 

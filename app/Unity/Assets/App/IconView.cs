@@ -14,16 +14,18 @@ namespace Tycoon.App
         private List<IconStep> _steps = new List<IconStep>();
         private Color _color;
         private float _thickness;
+        private bool _solid;
 
         public IconView() { generateVisualContent += Paint; }
 
-        public void Show(string name, Color color, float thickness)
+        public void Show(string name, Color color, float thickness, bool solid)
         {
-            if (name == _name && color == _color && Mathf.Approximately(thickness, _thickness)) return;
+            if (name == _name && color == _color && solid == _solid && Mathf.Approximately(thickness, _thickness)) return;
             if (name != _name) _steps = Icons.Steps(name);
             _name = name;
             _color = color;
             _thickness = thickness;
+            _solid = solid;
             MarkDirtyRepaint();
         }
 
@@ -49,6 +51,9 @@ namespace Tycoon.App
                 }
             }
             pen.Stroke();
+            if (!_solid) return;
+            pen.fillColor = _color;
+            pen.Fill();
         }
     }
 }

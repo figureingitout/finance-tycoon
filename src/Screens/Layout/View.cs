@@ -134,14 +134,29 @@ namespace Tycoon.Screens.Layout
         // ---- Special kinds ----
         public Func<float, float, Drawing>? Draw;
         public string Name = "";
+
+        /// <summary>For a picture: true to fill its place and lose what does not fit, false to show all of it.</summary>
+        public bool Crops;
+
+        /// <summary>For an icon: true to fill its shape too.</summary>
+        public bool Solid;
         public FieldItem? Field;
         public MapScene? Map;
+
+        /// <summary>For a map that stands still: points on the screen for one of the scene, or 0 to show all of it.</summary>
+        public float Zoom;
 
         /// <summary>True for a map that moves and zooms under the fingers. Another one is shown whole.</summary>
         public bool Moves;
 
         // ---- Use ----
         public PageButton? Tap;
+
+        /// <summary>For something that scrolls: what pulling it down past its top does, or null.</summary>
+        public PageButton? Pulled;
+
+        /// <summary>True if dragging it up or down is the same as a tap.</summary>
+        public bool Drags;
 
         /// <summary>True if the tap repeats while a finger stays on it.</summary>
         public bool Repeats;

@@ -77,7 +77,8 @@ namespace Tycoon.Screens
 
         // ---- A neighborhood --------------------------------------------------------------------------------
 
-        public static MapScene Town(TownView town, MapLayer layer, int picked, Func<LotQuote, PageButton> tap, out string low, out string high)
+        /// <param name="strip">True for the strip above the list. It looks at the part with the most signs.</param>
+        public static MapScene Town(TownView town, MapLayer layer, int picked, bool strip, Func<LotQuote, PageButton> tap, out string low, out string high)
         {
             bool hasGrand = town.Lots.Exists(lot => lot.IsGrand);
             float middle = LotMaker.Side * Pitch, depth = hasGrand ? middle + Pitch : middle, top = 230;
@@ -131,12 +132,34 @@ namespace Tycoon.Screens
                 draw.Put(CitySprites.Pick("front", block * 5 + town.Quote.Index), x, y);
             }
 
+            if (strip) LookAtSigns(scene, pins);
+
             // What is picked must not be covered by another plate.
             pins.Sort((a, b) => a.Style != b.Style ? a.Style.CompareTo(b.Style) : a.Y.CompareTo(b.Y));
             scene.Pins.AddRange(pins);
             scene.Key = key.ToString();
             scene.Words = "Map of " + town.Quote.Name + ". " + Words.Count(signs, "lot") + " for sale. The list shows each of them.";
             return scene;
+        }
+
+        /// <summary>Half of what a strip shows to each side and up and down, and how far from the middle it may look, in points.</summary>
+        private const float StripWide = 270, StripHigh = 110, StripFar = 0.55f;
+
+        /// <summary>Moves the middle of a strip to where most price tags are, but never to the empty corners of the diamond.</summary>
+        private static void LookAtSigns(MapScene scene, List<MapPin> pins)
+        {
+            int most = 0;
+            float wide = scene.Width / 2, high = scene.Height - scene.MiddleY, middleX = scene.LookX, middleY = scene.LookY;
+            foreach (MapPin pin in pins)
+            {
+                float y = pin.Y + StripHigh / 2;
+                if (Math.Abs(pin.X - middleX) / wide + Math.Abs(y - middleY) / high > StripFar) continue;
+                int near = pins.FindAll(other => Math.Abs(other.X - pin.X) < StripWide - 40 && Math.Abs(other.Y - y) < StripHigh - 10).Count;
+                if (near <= most) continue;
+                most = near;
+                scene.LookX = pin.X;
+                scene.LookY = y;
+            }
         }
 
         private static float Column(int block) => block % LotMaker.Side * Pitch;

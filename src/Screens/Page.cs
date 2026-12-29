@@ -266,6 +266,90 @@ namespace Tycoon.Screens
         public override string Words => "";
     }
 
+    /// <summary>A photo from edge to edge. A tap shows the next one, and a small picture in its corner leads somewhere else.</summary>
+    public sealed class PhotoItem : PageItem
+    {
+        public string Name = "";
+        public string Shows = "";
+
+        /// <summary>Which photo it is, such as "Street, 1 of 3", or empty.</summary>
+        public string Count = "";
+        public PageButton? Next;
+        public string Corner = "";
+        public PageButton? CornerTap;
+
+        /// <summary>Saves it to look at again, or null for what the player owns.</summary>
+        public PageButton? Heart;
+
+        public override IEnumerable<PageButton> Buttons
+        {
+            get
+            {
+                if (Next != null) yield return Next;
+                if (Heart != null) yield return Heart;
+                if (CornerTap != null) yield return CornerTap;
+            }
+        }
+
+        public override string Words => Join(Count, CornerTap == null ? "" : CornerTap.Label);
+    }
+
+    /// <summary>Something for sale: a photo, its price and what it is.</summary>
+    public sealed class ListingItem : PageItem
+    {
+        public string Photo = "";
+
+        /// <summary>A word or two on the photo, such as "New today", or empty.</summary>
+        public string Tag = "";
+        public string Price = "";
+        public string Facts = "";
+        public string Place = "";
+        public PageButton Tap = null!;
+
+        /// <summary>Saves it to look at again. Selected if it is saved.</summary>
+        public PageButton Heart = null!;
+        public override IEnumerable<PageButton> Buttons => new[] { Tap, Heart };
+        public override string Words => Join(Tag, Price, Facts, Place);
+    }
+
+    /// <summary>The light card at the top of something for sale: the price, where it is, and small facts with the value first.</summary>
+    public sealed class SummaryItem : PageItem
+    {
+        public string Value = "";
+
+        /// <summary>A few words beside the price, or empty.</summary>
+        public string Side = "";
+        public string Place = "";
+        public List<Figure> Facts = new List<Figure>();
+
+        public override IEnumerable<PageButton> Buttons
+        {
+            get
+            {
+                foreach (Figure fact in Facts) if (fact.Term != null) yield return fact.Term;
+            }
+        }
+
+        public override string Words => Join(Value, Side, Place, string.Join("\n", Facts.ConvertAll(fact => fact.Value + " " + fact.Label)));
+
+        public SummaryItem Add(string value, string label, PageButton? term = null)
+        {
+            Facts.Add(new Figure { Label = label, Value = value, Term = term });
+            return this;
+        }
+    }
+
+    /// <summary>The edge of a list that lies over a map. Pulling it, or a tap, makes room for the map or brings the list back.</summary>
+    public sealed class GripItem : PageItem
+    {
+        public PageButton Tap = null!;
+
+        /// <summary>True under a map that fills the page. Then it says what comes up.</summary>
+        public bool IsDown;
+        public override IEnumerable<PageButton> Buttons => Only(Tap);
+        public override string Words => IsDown ? Tap.Label : "";
+    }
+
     public sealed class TextItem : PageItem
     {
         public string Text = "";
@@ -347,6 +431,9 @@ namespace Tycoon.Screens
         /// <summary>A choice about the whole page that stands beside its name, such as what a map shows.</summary>
         public PageButton? Option;
         public List<PageItem> Items { get; } = new List<PageItem>();
+
+        /// <summary>What happens when the page is pulled down past its top, or null. A button on the page must do the same.</summary>
+        public PageButton? Pulled;
 
         /// <summary>Buttons that stay at the bottom while the page scrolls.</summary>
         public List<PageButton> Footer { get; } = new List<PageButton>();

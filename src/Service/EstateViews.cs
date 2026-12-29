@@ -152,11 +152,21 @@ namespace Tycoon.Service
         /// <summary>Value for each square foot of floor, or of ground for land.</summary>
         public Money PerFoot;
 
+        /// <summary>What it is for, such as "homes" or "offices", or empty for land.</summary>
+        public string Space = "";
+
+        /// <summary>Homes, shops, offices or rooms in it, or 0 for empty land.</summary>
+        public int Units;
+
         /// <summary>Square feet of floor, or 0 for empty land, and of the land it stands on.</summary>
         public int Area;
         public long Ground;
         public bool ForSale;
         public Money Asking;
+
+        /// <summary>For a sign outside: how many days it has been up, and what the owner took off the first price since.</summary>
+        public int DaysForSale;
+        public Money PriceCut;
         public bool HasAuction;
         public GameDate AuctionDay;
         public Money AuctionStart;
@@ -305,7 +315,14 @@ namespace Tycoon.Service
         public Money Cash;
         public int TownIndex;
         public string TownAbout = "";
+
+        /// <summary>What homes cost to rent in this neighborhood, compared with an ordinary one in the same city.</summary>
+        public Fix TownLevel;
         public string Owner = "";
+
+        /// <summary>The year of the last sale, or 0, and the price, or zero if nobody noted it.</summary>
+        public int SoldIn;
+        public Money SoldFor;
         public int Area;
         public int Units;
         public int Floors;

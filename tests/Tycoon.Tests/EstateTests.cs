@@ -47,6 +47,51 @@ public class EstateTests
         return best!;
     }
 
+    [Fact]
+    public void Signs_stay_up_for_three_months_prices_only_come_down_and_the_last_sale_never_changes()
+    {
+        GameWorld world = World();
+        Estate estate = world.Estate;
+        for (int hour = 0; hour < 5; hour++) world.Tick(); // The property market begins its day at 4 AM.
+        var lots = new List<Holding>();
+        for (int n = 0; n < 24; n++) foreach (Lot ground in estate.Lots.In(n)) lots.Add(estate.Of(ground));
+        Dictionary<int, (int, Money)> sold = lots.ToDictionary(lot => lot.Lot, lot => estate.LastSaleOf(lot));
+        Assert.All(lots, lot => Assert.Equal(lot.Building < 0, sold[lot.Lot].Item1 == 0));
+        Assert.All(lots.Where(lot => lot.Building >= 0), lot => Assert.True(sold[lot.Lot].Item1 < 2027 && sold[lot.Lot].Item2 > Money.Zero));
+
+        var before = new Dictionary<int, Listing>();
+        int fresh = 0, cuts = 0, most = 0, seen = 0;
+        for (int day = 0; day < 200; day++)
+        {
+            foreach (Holding lot in lots)
+            {
+                Listing now = estate.ListingOf(lot);
+                if (estate.LeasebackOf(lot.Lot) != null || !now.ForSale)
+                {
+                    Assert.True(now.Days == 0 && now.Cut == Money.Zero);
+                    before.Remove(lot.Lot);
+                    continue;
+                }
+                seen++;
+                most = System.Math.Max(most, now.Days);
+                Assert.InRange(now.Days, 0, 91);
+                Assert.True(now.Cut >= Money.Zero && now.Cut * Fix.FromInt(8) < now.Asking);
+                if (now.Days == 0) fresh++;
+                if (before.TryGetValue(lot.Lot, out Listing last))
+                {
+                    Assert.Equal(last.Days + 1, now.Days);
+                    if (last.Cut == Money.Zero && now.Cut > Money.Zero) cuts++;
+                }
+                before[lot.Lot] = now;
+            }
+            Days(world, 1);
+        }
+        Assert.Equal(91, most);
+        Assert.True(fresh > 40 && cuts > 15, fresh + " new, " + cuts + " cuts");
+        Assert.InRange(seen / 200.0 / lots.Count, 0.03, 0.06);
+        Assert.All(lots.Where(lot => lot.Since == default), lot => Assert.Equal(sold[lot.Lot], estate.LastSaleOf(lot)));
+    }
+
     private static Holding Buy(GameWorld world, string kind, int borrowPercent = 0, bool live = false)
     {
         Holding lot = ForSale(world, kind);

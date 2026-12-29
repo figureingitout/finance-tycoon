@@ -60,6 +60,12 @@ namespace Tycoon.Charts
         Coral,
         Violet,
         Teal,
+
+        /// <summary>The light card of something for sale, with what is written on it and the lines between.</summary>
+        Paper,
+        PaperText,
+        PaperQuiet,
+        PaperLine,
     }
 
     public enum TextAlign

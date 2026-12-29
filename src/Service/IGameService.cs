@@ -104,6 +104,9 @@ namespace Tycoon.Service
         /// <summary>The luxury and landmark buildings of the whole country that are for sale now, the cheapest first.</summary>
         ValueTask<IReadOnlyList<LotQuote>> GetGrandAsync();
 
+        /// <summary>All lots of a city that can be bought now, the cheapest first.</summary>
+        ValueTask<IReadOnlyList<LotQuote>> GetForSaleAsync(int city);
+
         /// <summary>One lot with everything that can be done with it, or null.</summary>
         ValueTask<LotView?> GetLotAsync(int lot);
 
@@ -169,6 +172,12 @@ namespace Tycoon.Service
 
         /// <summary>The prices the player wants to hear about, oldest first.</summary>
         ValueTask<IReadOnlyList<PriceAlertView>> GetPriceAlertsAsync();
+
+        /// <summary>The numbers of the lots the player saved to look at again, the newest first.</summary>
+        ValueTask<IReadOnlyList<int>> GetSavedLotsAsync();
+
+        /// <returns>False if there is no such lot, or too many are saved already.</returns>
+        ValueTask<bool> SaveLotAsync(int lot, bool saved);
 
         /// <param name="about">The ID of anything on the exchange, or "good:" and the ID of a good.</param>
         /// <param name="price">In ten-thousandths of a dollar.</param>

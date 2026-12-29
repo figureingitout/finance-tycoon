@@ -123,8 +123,7 @@ public sealed class PageTests : IDisposable
         {
             foreach (LotQuote lot in (await game.GetTownAsync(town))!.Lots) lots["lot " + lot.Number] = lot;
         }
-        await Learn(0);
-        await Learn(20);
+        for (int town = 0; town < 8; town++) await Learn(town);
         foreach (LotQuote lot in await game.GetGrandAsync()) lots["lot " + lot.Number] = lot;
         async Task<List<LotQuote>> Shown() => (await Front()).Items.Where(item => item.Key.StartsWith("lot ", StringComparison.Ordinal)).Select(item => lots[item.Key]).ToList();
         async Task Ordered(Func<LotQuote, decimal> by, bool up = false)
@@ -134,33 +133,48 @@ public sealed class PageTests : IDisposable
             Assert.Equal(up ? values.OrderBy(value => value) : values.OrderByDescending(value => value), values);
         }
         static decimal Price(LotQuote lot) => (lot.Mine ? lot.Value : lot.HasAuction ? lot.AuctionStart : lot.Asking).Cents;
+        async Task Sort(string by)
+        {
+            await (await Item<HeadingItem>("sort")).Link!.Run();
+            await (await Front()).Items.OfType<RowItem>().Single(row => row.Title == by).Tap!.Run();
+            Assert.Equal(by + " first", (await Item<HeadingItem>("sort")).Link!.Label);
+        }
 
-        foreach (string place in new[] { "townlist:0", "grand", "ranches" })
+        foreach (string place in new[] { "town:0", "grand", "ranches", "citylots:0" })
         {
             _app.Show(place);
             int all = (await Shown()).Count;
-            await Tap("Cheapest", "sort");
+            await Sort("Cheapest");
             await Ordered(Price, true);
-            await Tap("Most expensive", "sort");
+            await Sort("Most expensive");
             await Ordered(Price);
-            await Tap("Rent yield", "sort");
+            await Sort("Best rent yield");
             await Ordered(lot => lot.Yield.ToDecimal());
-            await Tap("Largest", "sort");
+            await Sort("Largest");
             await Ordered(lot => lot.Area * 1_000_000m + lot.Ground);
-            await Tap("Best condition", "sort");
+            await Sort("Best condition");
             await Ordered(lot => lot.Building.Length == 0 ? -1 : lot.Condition.ToDecimal());
             Assert.Equal(all, (await Shown()).Count);
-            Assert.True((await Item<ChipsItem>("sort")).Choices.Single(chip => chip.Selected).Label == "Best condition");
+            if (place != "citylots:0") continue;
+
+            // A whole city comes in parts of thirty.
+            int whole = int.Parse((await Item<HeadingItem>("sort")).Title.Split(' ')[0], System.Globalization.CultureInfo.InvariantCulture);
+            Assert.Equal(Math.Min(30, whole), all);
+            while ((await Shown()).Count < whole) await Tap("Show more");
+            await Ordered(lot => lot.Building.Length == 0 ? -1 : lot.Condition.ToDecimal());
         }
-        await Tap("City", "sort");
+        _app.Show("ranches");
+        await Sort("City");
         List<string> cities = (await Shown()).Select(lot => lot.City).ToList();
         Assert.Equal(cities.OrderBy(city => city, StringComparer.Ordinal), cities);
 
-        _app.Show("townlist:0");
+        _app.Show("town:0");
+        await Tap("Empty land", "show");
+        await Tap("All", "show");
         await Tap("Empty land", "show");
         LotQuote land = (await Shown())[0];
-        Assert.Contains((land.Size == 1 ? "0.29" : land.Size == 2 ? "0.57" : "1.15") + " acres", (await Item<RowItem>("lot " + land.Number)).Detail);
-        Assert.DoesNotContain("sq ft", (await Item<RowItem>("lot " + land.Number)).Detail);
+        Assert.Contains((land.Size == 1 ? "0.29" : land.Size == 2 ? "0.57" : "1.15") + " acres", (await Front()).Items.Single(item => item.Key == "lot " + land.Number).Words);
+        Assert.DoesNotContain("sq ft", (await Front()).Items.Single(item => item.Key == "lot " + land.Number).Words);
         _app.Show("lot:" + land.Number);
         Assert.Contains((await Item<FiguresItem>("facts")).Figures, figure => figure.Label == "Land" && figure.Value.EndsWith(" acres", StringComparison.Ordinal));
 
@@ -182,6 +196,65 @@ public sealed class PageTests : IDisposable
         await Ordered(lot => lot.Area * 1_000_000m + lot.Ground);
         await Tap("Most valuable", "sort");
         await Ordered(lot => lot.Value.Cents);
+    }
+
+    [Fact]
+    public async Task Homes_for_sale_have_photos_a_heart_and_a_view_from_above()
+    {
+        await Start();
+        LocalGameService game = _session.Game!;
+        _app.Show("town:0");
+        List<ListingItem> cards = (await Front()).Items.OfType<ListingItem>().ToList();
+        Assert.NotEmpty(cards);
+        Assert.All(cards, card => Assert.StartsWith("$", card.Price));
+
+        // From the list to the map and back again, as one place.
+        await (await Front()).Pulled!.Run();
+        Assert.Equal("townmap", (await Front()).Screen);
+        await (await Item<GripItem>("grip")).Tap.Run();
+        Assert.Equal("town", (await Front()).Screen);
+
+        // The heart keeps a place, also after saving and loading, and takes it off again.
+        string key = (await Front()).Items.OfType<ListingItem>().First().Key;
+        int number = int.Parse(key[4..], System.Globalization.CultureInfo.InvariantCulture);
+        await cards[0].Heart.Run();
+        Assert.True((await Item<ListingItem>(key)).Heart.Selected);
+        Assert.Equal(new[] { number }, await game.GetSavedLotsAsync());
+        _app.Show("property");
+        await Tap("Open", "saved");
+        Assert.Equal("savedlots", (await Front()).Screen);
+        await (await Item<ListingItem>(key)).Heart.Run();
+        Assert.Empty(await game.GetSavedLotsAsync());
+        Assert.Contains((await Front()).Items, item => item.Key == "none");
+
+        // Its page: the price, all photos in turn, a month of costs that adds up, and the way to the map.
+        LotView lot = (await game.GetLotAsync(number))!;
+        _app.Show("lot:" + number);
+        Assert.Equal(cards[0].Price, (await Item<SummaryItem>("price")).Value);
+        PhotoItem first = await Item<PhotoItem>("picture");
+        var seen = new HashSet<string>();
+        while (seen.Add((await Item<PhotoItem>("picture")).Name)) await (await Item<PhotoItem>("picture")).Next!.Run();
+        Assert.Equal(first.Name, (await Item<PhotoItem>("picture")).Name);
+        Assert.True(seen.Count >= 2);
+        Assert.Contains((await Front()).Items, item => item.Key == "mortgage");
+        await first.CornerTap!.Run();
+        Assert.Equal("townmap:" + lot.TownIndex, (await Front()).Subject);
+        Assert.Contains((await Front()).Items, item => item is PanelItem);
+        Assert.Equal(lot.Quote.Address, (await Item<PanelItem>("picked")).About.Items.OfType<RowItem>().First().Title);
+    }
+
+    /// <summary>Every kind of building in every condition has its photos in the app.</summary>
+    [Fact]
+    public void Every_building_for_sale_has_its_photos()
+    {
+        string art = Path.Combine(AppContext.BaseDirectory, "art");
+        var missing = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (string name in CitySprites.Names)
+        {
+            if (!Listings.HasPhoto(name) || new[] { "park", "street", "front", "edge" }.Any(kind => name.StartsWith(kind, StringComparison.Ordinal))) continue;
+            foreach (string side in new[] { "-a", "-b" }) if (!File.Exists(Path.Combine(art, "photo", name + side + ".jpg"))) missing.Add(name + side);
+        }
+        Assert.True(missing.Count == 0, missing.Count + " missing: " + string.Join(", ", missing));
     }
 
     [Fact]
@@ -495,6 +568,8 @@ public sealed class PageTests : IDisposable
             if (step % 20 == 8 && (await _session.Game!.GetBanksAsync()).Mine is { Count: > 0 } myBanks)
                 _app.Show(new[] { "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell" }[step / 20 % 8] + ":" + myBanks[0].Number);
             if (step % 40 == 21) _app.Show("stories");
+            if (step % 40 == 6) _app.Show(new[] { "town:0", "townmap:3", "citylots:0", "savedlots", "town:9", "lot:12" }[step / 40 % 6]);
+            if (step % 200 == 7) _app.ShowSheet("sortlots:town");
             if (step % 50 == 11) _app.Show(new[] { "goal", "richlist", "achievements", "records" }[choices.NextBelow(4)]);
             if (step % 100 == 61 && (await _session.Game!.GetRichListAsync()).Rows.Find(row => row.Number > 0) is { } someone) _app.Show("rich:" + someone.Number);
             if (step % 30 == 27)
@@ -563,7 +638,7 @@ public sealed class PageTests : IDisposable
             string where = frame.Page.Screen + " " + frame.Sheet?.Screen + ": " + view.Words + view.Spoken;
             if (view.Kind == ViewKind.Text) Assert.True(view.Size >= PageLayout.SmallestText && view.Words.Length > 0, "Text is too small or empty on " + where);
             if (view.Kind == ViewKind.Icon) Assert.NotEmpty(Icons.Steps(view.Name));
-            if (view.Kind == ViewKind.Picture) Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "art", view.Name + ".png")), view.Name);
+            if (view.Kind == ViewKind.Picture) Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "art", view.Name + (view.Name.StartsWith("photo/", StringComparison.Ordinal) ? ".jpg" : ".png"))), view.Name);
             if (view.Tap == null) continue;
             Assert.True(view.Spoken.Length > 0, "VoiceOver has nothing to say on " + where);
             if (view.Key != "scrim") Assert.True(Math.Max(view.Height, view.MinHeight) >= PageLayout.Touch, "Too low to tap: " + where);
@@ -624,7 +699,7 @@ public sealed class PageTests : IDisposable
     public async Task Every_main_screen_has_an_explanation()
     {
         await Start();
-        foreach (string screen in new[] { "market", "economy", "reserve", "cases", "case:1", "askreserve:lot:1", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "sheet:peach", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper", "stories", "launches", "launch:1", "launchpack:x.csv", "founding", "founding:coffee_shop", "gopublic:1", "firmshares:1", "firmowner:1", "soon:Nobody", "feedback", "offer:peach", "boss:peach", "banks", "openbank", "openbank:national", "bank:1", "bankplan:1", "bankboss:1", "bankmoney:1", "bankloan:1", "bankbranches:1", "bankrules:1", "banksell:1", "family", "partner", "newchild", "passing", "trusts", "newtrust" })
+        foreach (string screen in new[] { "market", "economy", "reserve", "cases", "case:1", "askreserve:lot:1", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "sheet:peach", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper", "stories", "launches", "launch:1", "launchpack:x.csv", "founding", "founding:coffee_shop", "gopublic:1", "firmshares:1", "firmowner:1", "soon:Nobody", "feedback", "offer:peach", "boss:peach", "banks", "openbank", "openbank:national", "bank:1", "bankplan:1", "bankboss:1", "bankmoney:1", "bankloan:1", "bankbranches:1", "bankrules:1", "banksell:1", "family", "partner", "newchild", "passing", "trusts", "newtrust", "town:0", "townmap:0", "citylots:0", "savedlots", "lot:0", "grand", "ranches", "auctions" })
         {
             _app.Show(screen);
             await Tap("?");
@@ -886,6 +961,7 @@ public sealed class PageTests : IDisposable
             foreach (Ink ink in inks)
                 Assert.True(Theme.Contrast(Theme.Color(ink, choice), Mix(Theme.Color(Ink.Sky), Theme.Color(Ink.Background), from / View.SkyHeight)) >= 4.5, choice + ": " + ink + " on the sky");
         }
+        foreach (Ink ink in new[] { Ink.PaperText, Ink.PaperQuiet }) Assert.True(Theme.Contrast(Theme.Color(ink), Theme.Color(Ink.Paper)) >= 4.5, ink + " on a light card");
         foreach (Ink paper in new[] { Ink.Track, Ink.TabBar }) Assert.True(Theme.Contrast(Theme.Color(Ink.Text), Theme.Color(paper)) >= 4.5);
         foreach (Ink hue in new[] { Ink.Blue, Ink.Green, Ink.Gold, Ink.Coral, Ink.Violet, Ink.Teal })
             Assert.True(Theme.Contrast(Theme.Color(hue), Mix(Theme.Color(Ink.Raised), Theme.Color(hue), PageLayout.TileStrength)) >= 3, hue + " icon");

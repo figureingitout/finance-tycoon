@@ -49,6 +49,10 @@ namespace Tycoon.Charts
                 case Ink.Coral: return 0xff9478;
                 case Ink.Violet: return 0xb7a2ff;
                 case Ink.Teal: return 0x5fd0d8;
+                case Ink.Paper: return 0xcbd6e7;
+                case Ink.PaperText: return 0x14213a;
+                case Ink.PaperQuiet: return 0x45587a;
+                case Ink.PaperLine: return 0xa3b4cd;
                 case Ink.Land: return 0x223556;
                 case Ink.EdgeLow: return 0x35588a;
                 case Ink.EdgeMiddle: return 0x3576b8;

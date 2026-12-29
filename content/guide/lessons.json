@@ -132,9 +132,9 @@
         { "at": "property", "points": "map", "text": "Pick a state on the map. Taxes, prices and rents differ a lot between them.", "until": "open:state" },
         { "at": "state", "points": "city ", "text": "Open one of its cities.", "until": "open:city" },
         { "at": "city", "points": "town ", "text": "Every neighborhood has its own prices. Open one.", "until": "open:town" },
-        { "at": "town", "points": "picked", "text": "Drag to look around and pinch to zoom. Tap any building, then tap its address to open it.", "until": "open:lot" },
-        { "at": "lot", "points": "left", "text": "This is what stays each month after empty space, upkeep and property tax. A mortgage and income tax still come off it." },
-        { "at": "lot", "points": "price", "text": "Compare the asking price with what it could be worth. If it is for sale, you can offer less than the owner asks." },
+        { "at": "town", "points": "lot ", "text": "These are for sale here. Pull the page down to see the whole neighborhood from above. Tap a photo to open its page.", "until": "open:lot" },
+        { "at": "lot", "points": "price", "text": "This is the price and the main facts. You can offer less than the owner asks, above all when it has been for sale for a long time." },
+        { "at": "lot", "points": "left", "text": "This is what stays each month after the mortgage, empty space, upkeep and property tax. Income tax still comes off it." },
         { "at": "lot", "text": "A mortgage lets you buy with a part of the price. It also makes a bad year hurt more, so keep some cash for repairs and empty months." }
       ]
     },

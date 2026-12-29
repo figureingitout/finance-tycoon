@@ -71,6 +71,9 @@ namespace Tycoon.Sim.Property
             _made = new Lot[map.Neighborhoods.Count][];
         }
 
+        /// <summary>The year the game began.</summary>
+        public int FirstYear => _year;
+
         public static int PlaceOf(int number) => number / NumbersPerPlace;
 
         /// <summary>All lots of a neighborhood, by block and corner.</summary>

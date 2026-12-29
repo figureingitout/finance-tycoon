@@ -645,7 +645,7 @@
     {
       "id": "town",
       "title": "A neighborhood",
-      "text": "Drag the map to move and pinch to zoom. Tap a building to see its price and rent. The color of the lot edges shows the rent yield, and the button at the top right changes that to price or condition, or shows a list.\nWhite edges are yours or the one you tapped.",
+      "text": "Every home, building and empty lot for sale here, with its photo. Tap a card to open it, and the heart to save it for later. All shows the lots without a sign too.\nThe picture at the top is the neighborhood from above. Tap Map, or pull the page down, and it fills the screen.",
       "terms": [
         {
           "id": "rent_yield"
@@ -655,13 +655,16 @@
         },
         {
           "id": "vacancy"
+        },
+        {
+          "id": "leaseback"
         }
       ]
     },
     {
-      "id": "townlist",
-      "title": "The lots as a list",
-      "text": "The same lots as on the map. For sale shows the ones with a sign outside, those at auction, and buildings whose company wants to sell and stay.\nSort by puts them in order of price, rent yield, size or condition. Land is measured in acres, and the floors of a building in square feet.",
+      "id": "citylots",
+      "title": "For sale in one city",
+      "text": "Everything with a sign outside in all eight neighborhoods, and buildings at auction. The buttons at the top show only homes, apartments, places for business or empty land.\nThe words on the right say how the list is sorted. Tap them to change it.",
       "terms": [
         {
           "id": "rent_yield"
@@ -672,9 +675,32 @@
       ]
     },
     {
+      "id": "savedlots",
+      "title": "Saved places",
+      "text": "Everything you gave a heart. Prices change while something is for sale, so look in now and then. Tap the heart again to take a place off the list.\nA saved place can be sold to somebody else.",
+      "terms": [
+        {
+          "id": "rent_yield"
+        }
+      ]
+    },
+    {
+      "id": "townmap",
+      "title": "From above",
+      "text": "Drag the map to move and pinch to zoom. Tap a building to see its price and rent. The color of the lot edges shows the rent yield, and the button at the top right changes that to price or condition. White edges are yours or the one you tapped.\nTap the bar at the bottom to go back to the list with photos.",
+      "terms": [
+        {
+          "id": "rent_yield"
+        },
+        {
+          "id": "condition"
+        }
+      ]
+    },
+    {
       "id": "lot",
       "title": "One lot",
-      "text": "The price, what it would bring each month and what the building is like. Rent is counted for a full building, then the usual empty part and all costs come off.\nOnce it is yours, you decide here who uses it, what it costs, how it is looked after, what is built on it and when to sell.",
+      "text": "Tap the photo for the next one, and the small picture to see the place from above. Below the price is what a month would cost with a usual mortgage, and what rent would bring after the usual empty part.\nOnce it is yours, you decide here who uses it, what it costs, how it is looked after, what is built on it and when to sell.",
       "terms": [
         {
           "id": "rent_yield"
@@ -826,7 +852,7 @@
     {
       "id": "grand",
       "title": "Luxury homes and buildings",
-      "text": "Villas, mansions, luxury towers, grand hotels, resorts, malls and skyscrapers that you can buy now. The buttons put them in order of price, rent yield, size, condition or city.\nThey stand on the grand streets of the best neighborhoods. They bring more rent than others, and their upkeep and tax are higher too. Only a street like this may have them, and each lot keeps its purpose: an office stays an office.",
+      "text": "Villas, mansions, luxury towers, grand hotels, resorts, malls and skyscrapers that you can buy now. Tap the words on the right to sort them by price, rent yield, size, condition or city.\nThey stand on the grand streets of the best neighborhoods. They bring more rent than others, and their upkeep and tax are higher too. Only a street like this may have them, and each lot keeps its purpose: an office stays an office.",
       "terms": [
         {
           "id": "comfort"
@@ -839,7 +865,7 @@
     {
       "id": "ranches",
       "title": "Ranches",
-      "text": "Ranch houses and ranches with a barn that you can buy now. The buttons put them in order of price, rent yield, size, condition or city.\nThey cost about as much for each square foot as other homes there. You can live in one, rent it out, fix it up or build one on empty land that is meant for it.",
+      "text": "Ranch houses and ranches with a barn that you can buy now. Tap the words on the right to sort them by price, rent yield, size, condition or city.\nThey cost about as much for each square foot as other homes there. You can live in one, rent it out, fix it up or build one on empty land that is meant for it.",
       "terms": [
         {
           "id": "condition"

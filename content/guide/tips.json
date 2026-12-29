@@ -100,7 +100,7 @@
       "id": "map",
       "screen": "town",
       "title": "Find your way",
-      "text": "Drag with one finger and pinch to zoom. The button at the top right shows the same lots as a list."
+      "text": "Pull the page down to see the whole neighborhood from above. There, drag with one finger and pinch to zoom."
     },
     {
       "id": "first_buy",

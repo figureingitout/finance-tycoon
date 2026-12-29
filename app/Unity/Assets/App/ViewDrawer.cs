@@ -20,6 +20,9 @@ namespace Tycoon.App
 
         /// <summary>How long a finger must stay before a tap repeats, and how often it then does, in milliseconds.</summary>
         private const float RoomAbove = 70, RoomBelow = 60;
+
+        /// <summary>How far a page must be pulled down, and a grip dragged, to do what they do.</summary>
+        private const float PullFor = 64, DragFor = 22;
         private const long HoldAfter = 450, HoldEvery = 60, RevealAfter = 80;
         private readonly Action<PageButton> _tapped;
         private readonly Action _typed;
@@ -145,7 +148,7 @@ namespace Tycoon.App
         {
             var node = new Node { View = view };
             node.Element = view.Kind == ViewKind.Text ? new Label { enableRichText = false } : view.Kind == ViewKind.Icon ? new IconView() : view.Kind == ViewKind.Chart ? new ChartView()
-                : view.Kind == ViewKind.Map ? new MapView(view.Moves, Picture, _tapped) : view.Kind == ViewKind.Field ? MakeField(node) : view.Scrolls ? MakeScroller(view) : new VisualElement();
+                : view.Kind == ViewKind.Map ? new MapView(view.Moves, Picture, _tapped) : view.Kind == ViewKind.Field ? MakeField(node) : view.Scrolls ? MakeScroller(node) : new VisualElement();
             Style(node, null, view);
             if (view.Tap != null) Press(node);
             foreach (View child in view.Children)
@@ -247,10 +250,19 @@ namespace Tycoon.App
                 if (!held) _tapped(node.View.Tap!);
                 held = false;
             }));
-            element.RegisterCallback<PointerDownEvent>(_ =>
+            float pressedAt = 0;
+            element.RegisterCallback<PointerMoveEvent>(change =>
+            {
+                if (!IsPressed || held || !node.View.Drags || Mathf.Abs(change.position.y - pressedAt) < DragFor) return;
+                held = true;
+                Release();
+                _tapped(node.View.Tap!);
+            }, TrickleDown.TrickleDown);
+            element.RegisterCallback<PointerDownEvent>(change =>
             {
                 IsPressed = true;
                 held = false;
+                pressedAt = change.position.y;
                 if (node.View.Repeats)
                 {
                     holding ??= element.schedule.Execute(() =>
@@ -268,8 +280,9 @@ namespace Tycoon.App
             element.RegisterCallback<DetachFromPanelEvent>(_ => Release());
         }
 
-        private ScrollView MakeScroller(View view)
+        private ScrollView MakeScroller(Node node)
         {
+            View view = node.View;
             var scroller = new ScrollView(ScrollViewMode.Vertical)
             {
                 horizontalScrollerVisibility = ScrollerVisibility.Hidden, verticalScrollerVisibility = ScrollerVisibility.Hidden, touchScrollBehavior = ScrollView.TouchScrollBehavior.Elastic,
@@ -278,6 +291,18 @@ namespace Tycoon.App
 
             // On a sheet the content decides the height, up to what fits.
             if (view.Grow <= 0) scroller.contentContainer.RegisterCallback<GeometryChangedEvent>(change => scroller.style.flexBasis = change.newRect.height);
+
+            // Pulling the page down past its top. Rolling back to the top by itself is no pull.
+            bool isHeld = false;
+            scroller.RegisterCallback<PointerDownEvent>(_ => isHeld = true, TrickleDown.TrickleDown);
+            scroller.RegisterCallback<PointerUpEvent>(_ => isHeld = false, TrickleDown.TrickleDown);
+            scroller.RegisterCallback<PointerCancelEvent>(_ => isHeld = false, TrickleDown.TrickleDown);
+            scroller.verticalScroller.valueChanged += value =>
+            {
+                if (!isHeld || value > -PullFor || node.View.Pulled == null) return;
+                isHeld = false;
+                _tapped(node.View.Pulled);
+            };
 
             // Going back shows a long list where it was left.
             string key = view.Key;
@@ -371,19 +396,19 @@ namespace Tycoon.App
                     if (old == null || old.Align != view.Align) style.unityTextAlign = view.Align == Place.Center ? TextAnchor.UpperCenter : view.Align == Place.End ? TextAnchor.UpperRight : TextAnchor.UpperLeft;
                     break;
                 case ViewKind.Icon:
-                    ((IconView)element).Show(view.Name, Palette.Of(view.Ink), view.Size);
+                    ((IconView)element).Show(view.Name, Palette.Of(view.Ink), view.Size, view.Solid);
                     break;
                 case ViewKind.Chart:
                     ((ChartView)element).Show(view.Draw!);
                     break;
                 case ViewKind.Map:
-                    ((MapView)element).Show(view.Map!);
+                    ((MapView)element).Show(view.Map!, view.Zoom);
                     break;
                 case ViewKind.Picture:
                     if (old == null || old.Name != view.Name)
                     {
                         style.backgroundImage = new StyleBackground(Picture(view.Name));
-                        style.backgroundSize = new BackgroundSize(BackgroundSizeType.Contain);
+                        style.backgroundSize = new BackgroundSize(view.Crops ? BackgroundSizeType.Cover : BackgroundSizeType.Contain);
                         style.backgroundRepeat = new BackgroundRepeat(Repeat.NoRepeat, Repeat.NoRepeat);
                         style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Center);
                         style.backgroundPositionY = new BackgroundPosition(BackgroundPositionKeyword.Center);

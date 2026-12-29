@@ -93,7 +93,7 @@ public sealed class LessonTests : IDisposable
             GuideLessonStep step = lesson.Steps[int.Parse(bar.Step.Split(' ')[1])];
             string at = id + " step " + bar.Step.Split(' ')[1] + " on " + front.Screen;
             PageButton? go = bar.Buttons.Find(button => button.Style == ButtonStyle.Main);
-            if (step.At == front.Screen && step.Points.Length > 0 && !(step.At is "stories" || step.At == "town" || (id == "how_banks_work" && step.Points == "size "))) Assert.True(bar.Points.Length > 0, at + " points at nothing");
+            if (step.At == front.Screen && step.Points.Length > 0 && !(step.At is "stories" || (id == "how_banks_work" && step.Points == "size "))) Assert.True(bar.Points.Length > 0, at + " points at nothing");
             if (go != null)
             {
                 await go.Run();
@@ -118,8 +118,7 @@ public sealed class LessonTests : IDisposable
                 continue;
             }
             string wanted = step.Until[(step.Until.IndexOf(':') + 1)..];
-            PageButton tap = step.At == "town" ? front.Items.OfType<PanelItem>().SingleOrDefault()?.About.Items.OfType<RowItem>().First().Tap ?? front.Items.OfType<MapItem>().Single().Buttons.First(button => !button.Spoken.Contains("mpty"))
-                : bar.Points == "@footer" ? front.Footer.First(button => button.Label.StartsWith(step.Text.Contains("Sell") ? "Sell" : "Buy", StringComparison.Ordinal))
+            PageButton tap = bar.Points == "@footer" ? front.Footer.First(button => button.Label.StartsWith(step.Text.Contains("Sell") ? "Sell" : "Buy", StringComparison.Ordinal))
                 : bar.Points == "@clock" ? frame.Clock!.Buttons[1]
                 : front.Items.Single(item => item.Key == bar.Points).Buttons.First(button => step.Until.StartsWith("chosen:", StringComparison.Ordinal) ? button.Label == wanted : button.Label != "What it means");
             await tap.Run();
