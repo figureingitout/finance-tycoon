@@ -24,14 +24,13 @@ namespace Tycoon.Cli
 
         public static int Run(EraPack pack, int seeds, int days)
         {
-            Openings(pack, seeds, days * 3);
-            Show(pack, seeds, days, true);
+            bool lively = Openings(pack, seeds, days * 3), traded = Show(pack, seeds, days, true);
             Show(pack, seeds, days, false);
-            return 0;
+            return lively && traded ? 0 : 1;
         }
 
         /// <summary>How many shares a day make a move worth trading, counted against what each of them usually does in a day.</summary>
-        private static void Openings(EraPack pack, int seeds, int days)
+        private static bool Openings(EraPack pack, int seeds, int days)
         {
             var found = new double[seeds][];
             Parallel.For(0, seeds, seed =>
@@ -79,9 +78,19 @@ namespace Tycoon.Cli
             double Mean(int i) => found.Average(world => world[i]);
             Console.WriteLine($"Of {Mean(0):0} shares on an average day: {Mean(1):0.0} are a full usual day's move away by 10 AM, {Mean(2):0.0} two of them; {Mean(3):0.0} end the day two away; {Mean(4):0.0} swing 5% between the bells and {Mean(5):0.0} swing 10%. The usual day's move is {Mean(6):P2}.");
             Console.WriteLine($"After the opening price, {Mean(7):0.0} a day still move by a full usual day's move before 10:30 AM: {Mean(8):0.0} keep it, the others turn back, and {Mean(9):0.0} need several candles. {Mean(10):0.0} move by 5%.");
+            return Check(Mean(1) >= 6 && Mean(1) <= 25, "On most days 6 to 25 shares are a full usual day's move away in the first half hour")
+                & Check(Mean(7) >= 2, "At least two a day still make a full usual day's move after the opening bell")
+                & Check(Mean(4) >= 4 && Mean(4) <= 16 && Mean(5) >= 0.4, "4 to 16 shares a day swing 5%, some 10%, and all others stay calm")
+                & Check(Mean(6) <= 0.035, "The usual share moves less than 3.5% a day");
         }
 
-        private static void Show(EraPack pack, int seeds, int days, bool watching)
+        private static bool Check(bool passed, string what)
+        {
+            Console.WriteLine((passed ? "PASS  " : "FAIL  ") + what);
+            return passed;
+        }
+
+        private static bool Show(EraPack pack, int seeds, int days, bool watching)
         {
             string[] names = { "Index future", "Growth future", "Oil future", "Gold future", "Largest share", "Middle share", "Wildest share", "Index fund", "Main currency" };
             var all = new Found[names.Length, seeds];
@@ -91,6 +100,7 @@ namespace Tycoon.Cli
                 List<Found> found = Watch(pack, (ulong)(run / 3) + 1, days, first, names, watching);
                 for (int i = 0; i < 3; i++) all[first + i, run / 3] = found[i];
             });
+            bool wide = true, busy = true;
             Console.WriteLine($"{seeds} worlds, {days} days each, {(watching ? "watched minute by minute" : "with nobody watching")}. All figures are for 9:30 AM to 4 PM.");
             Console.WriteLine($"{"",-16}{"day move",10}{"day range",11}{"30m range",11}{"30m move",10}{"at open",9}{"at noon",9}{"30m units",13}{"of normal",11}{"30m dollars",18}{"prices/30m",12}{"bars/day",10}");
             for (int i = 0; i < names.Length; i++)
@@ -98,7 +108,10 @@ namespace Tycoon.Cli
                 Found[] row = Enumerable.Range(0, seeds).Select(seed => all[i, seed]).ToArray();
                 double Mean(Func<Found, double> of) => row.Average(of);
                 Console.WriteLine($"{names[i],-16}{Mean(f => f.DayMove),10:P2}{Mean(f => f.DayRange),11:P2}{Mean(f => f.BarRange),11:P2}{Mean(f => f.BarMove),10:P2}{Mean(f => f.OpenBar),9:P2}{Mean(f => f.QuietBar),9:P2}{Mean(f => f.Volume),13:N0}{Mean(f => f.OfNormal),11:P0}{Mean(f => f.Dollars),18:N0}{Mean(f => f.Prices),12:0.0}{Mean(f => f.Bars),10:0.0}");
+                wide &= Mean(f => f.BarRange) >= (i == names.Length - 1 ? 0.0012 : 0.002);
+                busy &= Mean(f => f.OfNormal) >= 0.6 && Mean(f => f.Bars) >= 10;
             }
+            return !watching || (Check(wide, "Every kind of thing to trade moves enough in half an hour") & Check(busy, "And trades in nearly every half hour"));
         }
 
         private static List<Found> Watch(EraPack pack, ulong seed, int days, int first, string[] names, bool watching)

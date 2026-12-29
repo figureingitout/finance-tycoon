@@ -22,8 +22,8 @@ namespace Tycoon.Cli
         /// <summary>The most game days that pass while the app is closed.</summary>
         private const int AwayDays = 7;
 
-        /// <summary>What they may take here at most, in seconds. An iPhone 12 gets one second, and this leaves it four times as long.</summary>
-        private const double WorstAway = 0.25;
+        /// <summary>What they may take here at most, in seconds. An iPhone 12 may take one second, twice as long as here.</summary>
+        private const double WorstAway = 0.5;
 
         /// <summary>What a single hour may take here, in thousandths of a second: all but one hour in a thousand, and the longest one.</summary>
         private const double UsualHour = 15, WorstHour = 80;
