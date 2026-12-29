@@ -57,6 +57,7 @@ jobs:
       - run: dotnet run --project tools/Cli -c Release -- setups content/eras/modern --seeds 12 --years 5
       - run: dotnet run --project tools/Cli -c Release -- launches content/eras/modern --seeds 6 --years 4
       - run: dotnet run --project tools/Cli -c Release -- active content/eras/modern --seeds 4 --days 12
+      - run: dotnet run --project tools/Cli -c Release -- funds content/eras/modern --seeds 12 --years 15
 
   companies:
     name: companies

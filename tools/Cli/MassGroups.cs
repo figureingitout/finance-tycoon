@@ -40,12 +40,22 @@ namespace Tycoon.Cli
             foreach (string wrong in every.Where(item => item.Wrong != null).Select(item => item.Wrong!).Take(12)) Console.WriteLine("  " + wrong);
             Console.WriteLine("  moves that were allowed: " + string.Join(", ", every.SelectMany(item => item.Kinds).GroupBy(item => item.Key).Select(kind => kind.Key + " " + kind.Sum(item => item.Value))));
             if (ways.Length < 5) return 0;
+
+            // Prices move so far in two years that the middles of a few games say little. The same game played both ways says more.
+            (double Mean, double Chance) Beyond(Way way)
+            {
+                double[] gaps = Enumerable.Range(0, seeds).Select(i => results[Array.IndexOf(ways, way), i].Growth - results[Array.IndexOf(ways, Way.Yourself), i].Growth).ToArray();
+                double mean = gaps.Average();
+                return (mean, 2 * Math.Sqrt(gaps.Sum(gap => (gap - mean) * (gap - mean)) / (seeds - 1) / seeds));
+            }
+            (double Mean, double Chance) through = Beyond(Way.ThroughBusiness), holding = Beyond(Way.Holding);
+            Console.WriteLine($"Against yourself in the same game: through a business {through.Mean:0.0%} (chance {through.Chance:0.0%}), through a holding {holding.Mean:0.0%} (chance {holding.Chance:0.0%})");
             var checks = new List<(string Name, bool Passed)>
             {
                 ("Every quarter's accounts balance, and no move makes money out of nothing", every.All(item => item.Wrong == null)),
                 ("Money is conserved in every game", every.All(item => item.Balanced)),
-                ("Buying shares through a business is no more than 2% a year better than buying them yourself", Math.Max(middle[Way.ThroughBusiness], middle[Way.Holding]) < middle[Way.Yourself] + 0.02),
-                ("It is no more than 3% a year worse either", middle[Way.ThroughBusiness] > middle[Way.Yourself] - 0.03),
+                ("Buying shares through a business is no more than 2% a year better than buying them yourself, and what chance can add", through.Mean - through.Chance < 0.02 && holding.Mean - holding.Chance < 0.02 && through.Mean < 0.04 && holding.Mean < 0.04),
+                ("It is no more than 3% a year worse either", through.Mean > -0.03),
             };
             foreach ((string name, bool passed) in checks) Console.WriteLine((passed ? "PASS  " : "FAIL  ") + name);
             return checks.All(check => check.Passed) ? 0 : 1;
