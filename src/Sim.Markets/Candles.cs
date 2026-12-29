@@ -391,53 +391,70 @@ namespace Tycoon.Sim.Markets
             Sync(s, "weekly", _weekly, GameClock.TicksPerDay);
         }
 
-        /// <summary>Each candle is stored as differences from the one before, which keeps saves small.</summary>
+        /// <summary>
+        /// Each candle is stored as differences from the one before, first all the times, then all the opening prices and so on,
+        /// which keeps saves small. Saves up to format 22 have the numbers candle by candle.
+        /// </summary>
         /// <returns>False if this chart did not exist when the game was saved.</returns>
         private static bool Sync(StateSync s, string name, CandleStrip candles, int perDay)
         {
-            const int Fields = 6;
-            var numbers = new List<long>(candles.Count * Fields + 1);
+            int count = candles.Count;
+            var numbers = new List<long>();
 
-            // Share prices are whole cents, so counting in cents makes them shorter. An index is finer than that.
+            // Share prices are mostly whole cents, so counting in cents makes them shorter. An index is finer than that. A minus means that the numbers are in columns.
             long unit = Exchange.Tick;
-            foreach (Candle c in candles)
+            if (!s.Loading)
             {
-                if (c.Open % Exchange.Tick != 0 || c.High % Exchange.Tick != 0 || c.Low % Exchange.Tick != 0 || c.Close % Exchange.Tick != 0) unit = 1;
-            }
-            numbers.Add(unit);
-            long time = 0, price = 0;
-            foreach (Candle c in candles)
-            {
-                long now = c.Date.DayNumber * perDay + c.Hour;
-                numbers.Add(now - time);
-                numbers.Add((c.Open - price) / unit);
-                numbers.Add((c.High - c.Open) / unit);
-                numbers.Add((c.Open - c.Low) / unit);
-                numbers.Add((c.Close - c.Open) / unit);
-                int zeros = Zeros(c.Volume, out long digits);
-                numbers.Add(digits * MostZeros + zeros);
-                time = now;
-                price = c.Close;
+                for (int i = 0; i < count && unit != 1; i++)
+                {
+                    Candle c = candles[i];
+                    if (c.Open % Exchange.Tick != 0 || c.High % Exchange.Tick != 0 || c.Low % Exchange.Tick != 0 || c.Close % Exchange.Tick != 0) unit = 1;
+                }
+                var all = new long[count * Fields + 1];
+                all[0] = -unit;
+                long time = 0, price = 0;
+                for (int i = 0; i < count; i++)
+                {
+                    Candle c = candles[i];
+                    long now = c.Date.DayNumber * perDay + c.Hour;
+                    int zeros = Zeros(c.Volume, out long digits);
+                    all[1 + i] = now - time;
+                    all[1 + count + i] = (c.Open - price) / unit;
+                    all[1 + count * 2 + i] = (c.High - c.Open) / unit;
+                    all[1 + count * 3 + i] = (c.Open - c.Low) / unit;
+                    all[1 + count * 4 + i] = (c.Close - c.Open) / unit;
+                    all[1 + count * 5 + i] = digits * MostZeros + zeros;
+                    time = now;
+                    price = c.Close;
+                }
+                numbers.AddRange(all);
             }
             s.Packed(name, numbers);
             if (!s.Loading) return true;
             candles.Clear();
             if (numbers.Count == 0) return false;
             if (numbers.Count % Fields != 1) throw new ArgumentException("Price history is damaged.");
-            time = price = 0;
-            unit = numbers[0];
-            for (int i = 1; i < numbers.Count; i += Fields)
-            {
-                time = checked(time + numbers[i]);
-                long open = checked(price + numbers[i + 1] * unit);
-                price = checked(open + numbers[i + 4] * unit);
-                candles.Add(new Candle(GameDate.FromDayNumber(time / perDay), (int)(time % perDay), open,
-                    checked(open + numbers[i + 2] * unit), checked(open - numbers[i + 3] * unit), price, WithZeros(numbers[i + 5])));
-            }
+            Read(numbers, candles, perDay, numbers.Count / Fields);
             return true;
         }
 
+        private static void Read(List<long> numbers, CandleStrip candles, int perDay, int count)
+        {
+            bool columns = numbers[0] < 0;
+            long unit = Math.Abs(numbers[0]), time = 0, price = 0;
+            for (int i = 0; i < count; i++)
+            {
+                long Field(int field) => columns ? numbers[1 + count * field + i] : numbers[1 + i * Fields + field];
+                time = checked(time + Field(0));
+                long open = checked(price + Field(1) * unit);
+                price = checked(open + Field(4) * unit);
+                candles.Add(new Candle(GameDate.FromDayNumber(time / perDay), (int)(time % perDay), open,
+                    checked(open + Field(2) * unit), checked(open - Field(3) * unit), price, WithZeros(Field(5))));
+            }
+        }
+
         private const int MostZeros = 20;
+        private const int Fields = 6;
 
         /// <summary>Splits 4,830,000 into 483 and four zeros, which is shorter to store.</summary>
         private static int Zeros(long volume, out long digits)

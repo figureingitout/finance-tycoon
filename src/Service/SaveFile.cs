@@ -130,20 +130,36 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 22;
+        public const int Format = 23;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
+        private readonly List<PackLater> _later;
 
-        private SaveFile(SaveHeader header, JObject body)
+        private SaveFile(SaveHeader header, JObject body, List<PackLater> later)
         {
             Header = header;
             _body = body;
+            _later = later;
+        }
+
+        /// <summary>The state with every row of numbers in place.</summary>
+        private JObject Body
+        {
+            get
+            {
+                lock (_later)
+                {
+                    foreach (PackLater row in _later) row.Pack();
+                    _later.Clear();
+                }
+                return _body;
+            }
         }
 
         public SaveHeader Header { get; }
 
-        internal bool CatchUp => (bool)CommandLog.Need(_body, "catch_up");
+        internal bool CatchUp => (bool)CommandLog.Need(Body, "catch_up");
 
         internal static SaveFile Create(SaveHeader header, GameWorld world, RunRecord record, bool catchUp)
         {
@@ -152,7 +168,8 @@ namespace Tycoon.Service
             var rules = new JObject();
             world.Rules.Copy().Sync(new JsonStateWriter(rules));
             var state = new JObject();
-            world.Sync(new JsonStateWriter(state));
+            var later = new List<PackLater>();
+            world.Sync(new JsonStateWriter(state, later));
             return new SaveFile(header, new JObject
             {
                 ["engine_version"] = GameWorld.EngineVersion,
@@ -164,7 +181,7 @@ namespace Tycoon.Service
                 ["log"] = CommandLog.Write(world.Log),
                 ["record"] = looksBack,
                 ["state_hash"] = CommandLog.Hex(world.StateHash()),
-            });
+            }, later);
         }
 
         /// <summary>Rebuilds the game. Throws <see cref="InvalidDataException"/> with a plain reason if it cannot.</summary>
@@ -179,14 +196,14 @@ namespace Tycoon.Service
             return Guard(() =>
             {
                 var rules = new RunRules();
-                rules.Sync(new JsonStateReader((JObject)CommandLog.Need(_body, "rules")));
-                GameWorld world = GameWorld.Load(CommandLog.FromHex(CommandLog.Need(_body, "seed")), settings, rules,
-                    new JsonStateReader((JObject)CommandLog.Need(_body, "state")), CommandLog.Read((JArray)CommandLog.Need(_body, "log")));
+                rules.Sync(new JsonStateReader((JObject)CommandLog.Need(Body, "rules")));
+                GameWorld world = GameWorld.Load(CommandLog.FromHex(CommandLog.Need(Body, "seed")), settings, rules,
+                    new JsonStateReader((JObject)CommandLog.Need(Body, "state")), CommandLog.Read((JArray)CommandLog.Need(Body, "log")));
 
                 // The fingerprint only compares within one version, because it covers the version numbers too.
-                bool sameVersion = (int)CommandLog.Need(_body, "engine_version") == GameWorld.EngineVersion
-                    && (string)CommandLog.Need(_body, "content_version")! == settings.ContentVersion;
-                if (sameVersion && world.StateHash() != CommandLog.FromHex(CommandLog.Need(_body, "state_hash")))
+                bool sameVersion = (int)CommandLog.Need(Body, "engine_version") == GameWorld.EngineVersion
+                    && (string)CommandLog.Need(Body, "content_version")! == settings.ContentVersion;
+                if (sameVersion && world.StateHash() != CommandLog.FromHex(CommandLog.Need(Body, "state_hash")))
                     throw new InvalidDataException("the loaded game does not match its fingerprint.");
                 if (world.LedgerSum() != Money.Zero) throw new InvalidDataException("the money in it does not add up.");
                 return world;
@@ -197,7 +214,7 @@ namespace Tycoon.Service
         internal RunRecord RestoreRecord() => Guard(() =>
         {
             var record = new RunRecord();
-            record.Sync(new JsonStateReader((JObject)CommandLog.Need(_body, "record")));
+            record.Sync(new JsonStateReader((JObject)CommandLog.Need(Body, "record")));
             return record;
         });
 
@@ -210,7 +227,7 @@ namespace Tycoon.Service
             using (var text = new StreamWriter(zip, new UTF8Encoding(false)))
             using (var json = new JsonTextWriter(text))
             {
-                _body.WriteTo(json);
+                Body.WriteTo(json);
             }
             byte[] rest = content.ToArray();
             byte[] first = Encoding.ASCII.GetBytes(Mark + " " + Format + " " + Checksum(rest, 0) + "\n");
@@ -233,7 +250,7 @@ namespace Tycoon.Service
                 CommandLog.Renew((JArray)CommandLog.Need(body, "log"));
                 header = SaveHeader.FromJson(headerJson);
             }
-            return new SaveFile(header, body);
+            return new SaveFile(header, body, new List<PackLater>());
         });
 
         /// <summary>Checks the whole file but reads only the line about the run.</summary>
@@ -641,6 +658,9 @@ namespace Tycoon.Service
 
             // Format 21 had no chart of half hours, no share swung more than usual because of news, and makers did not remember it.
             (header, body) => AddHalfHours((JObject)CommandLog.Need((JObject)CommandLog.Need(body, "state"), "market")),
+
+            // Format 22 had long rows of numbers in bytes and candles one by one. Both can still be read as they are.
+            (header, body) => { },
         };
 
         private static void AddHalfHours(JObject market)

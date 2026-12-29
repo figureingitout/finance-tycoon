@@ -382,22 +382,51 @@ public class SaveTests
         var store = new SaveStore(Folder, disk);
         LocalGameService game = NewGame();
         var saver = new AutoSaver(game, store, 1, "phone", () => 50);
-        Assert.False(saver.Update(10_000));
+
+        // The save is made on another thread and written by the next update after that.
+        bool Saves(int milliseconds)
+        {
+            bool saved = saver.Update(milliseconds);
+            saver.Wait();
+            return saver.HasSaveReady ? saver.Update(0) : saved;
+        }
+
+        Assert.False(Saves(10_000));
         await game.SubmitAsync(new WorkShift("delivery"));
-        Assert.True(saver.Update(10));
+        Assert.True(Saves(10));
         await game.SubmitAsync(new WorkShift("delivery"));
-        Assert.False(saver.Update(100), "Quick taps share a save.");
-        Assert.True(saver.Update(AutoSaver.ShortestGap));
+        Assert.False(Saves(100), "Quick taps share a save.");
+        Assert.True(saver.HasChanges);
+        Assert.True(Saves(AutoSaver.ShortestGap));
+        Assert.False(saver.HasChanges);
         int saves = 0;
         for (int second = 0; second < 245; second++)
         {
             game.Update(1_000);
-            if (saver.Update(1_000)) saves++;
+            if (Saves(1_000)) saves++;
         }
         Assert.Equal(2, saves);
         Assert.Equal(GameDate.Of(2027, 1, 5), LocalGameService.Open(store.Load(1).File, TestPack.Modern).World.Today);
         await game.SubmitAsync(new ApplyForJob("no_such_job"));
-        Assert.False(saver.Update(10_000), "A refused action changes nothing worth saving.");
+        Assert.False(Saves(10_000), "A refused action changes nothing worth saving.");
+    }
+
+    [Fact]
+    public async Task Saving_at_once_replaces_a_save_that_is_still_being_made()
+    {
+        var disk = new FakeDisk();
+        var store = new SaveStore(Folder, disk);
+        LocalGameService game = NewGame();
+        var saver = new AutoSaver(game, store, 1, "phone", () => 50);
+        await game.SubmitAsync(new WorkShift("delivery"));
+        Assert.False(saver.Update(AutoSaver.ShortestGap));
+        Assert.True(saver.HasChanges, "It is not on the disk yet.");
+        game.Update(60_000);
+        long tick = game.World.CurrentTick;
+        saver.SaveNow();
+        Assert.False(saver.HasChanges);
+        Assert.False(saver.Update(0));
+        Assert.Equal(tick, LocalGameService.Open(store.Load(1).File, TestPack.Modern).World.CurrentTick);
     }
 
     [Fact]

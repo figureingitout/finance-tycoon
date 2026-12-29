@@ -126,7 +126,7 @@ namespace Tycoon.Sim.World
             return launch;
         }
 
-        private static string Dollars(long price) => Money.FromCents(price / 100).ToString();
+        private static string Dollars(long price) => price < Markets.Exchange.FinerBelow ? PriceText(price) : Money.FromCents(price / 100).ToString();
 
         private static long TenCents(long price) => Math.Max(1_000, (price + 500) / 1_000 * 1_000);
 

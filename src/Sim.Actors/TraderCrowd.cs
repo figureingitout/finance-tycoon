@@ -395,7 +395,7 @@ namespace Tycoon.Sim.Actors
             _exchange.SetCash(trader, company.Account);
             long last = _exchange.Listings[listing].Last;
             Money daily = Money.Max(company.BuybackBudget * Fix.Ratio(1, BuybackDays), Money.FromUnits(5_000));
-            long shares = Math.Min(Money.Min(daily, company.BuybackBudget).Cents / (last / Exchange.Tick), hourly);
+            long shares = Math.Min(Exchange.Affordable(Money.Min(daily, company.BuybackBudget), last), hourly);
             Money before = _exchange.CashOf(trader);
             Send(listing, trader, true, Move(last, Hundredth), shares, false);
             long bought = _exchange.Traders[trader].SharesOf(listing);
@@ -427,7 +427,7 @@ namespace Tycoon.Sim.Actors
             {
                 Fix distance = step * Fix.FromInt(1 + 2 * level);
                 long size = WideMath.MulDiv(hourly, 30 + 30 * level, 100);
-                long away = Math.Max(Exchange.Tick / 2 + level * Exchange.Tick, WideMath.MulDiv(middle, distance.Raw, Fix.Scale));
+                long away = Math.Max(Exchange.StepAt(middle) * (1 + 2 * level) / 2, WideMath.MulDiv(middle, distance.Raw, Fix.Scale));
                 if (held < limit) Send(listing, maker, true, middle - away, size);
                 if (held > -limit) Send(listing, maker, false, middle + away, size);
             }
