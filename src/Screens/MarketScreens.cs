@@ -208,7 +208,7 @@ namespace Tycoon.Screens
             string held = quote.Held == 0 ? "" : quote.Held > 0 ? (quote.IsContract ? " \u00B7 You hold " : " \u00B7 You own ") + Words.Number(quote.Held) : " \u00B7 Short " + Words.Number(-quote.Held);
             var row = page.Add("quote " + quote.Id, new RowItem
             {
-                Title = quote.Name, Detail = quote.Ticker + " \u00B7 " + (quote.Halt.Length > 0 ? "Trading stopped" : quote.IsHot ? "Craze" : Words.KindName(quote)) + held,
+                Title = quote.Name, Detail = quote.Ticker + " \u00B7 " + (quote.NotOpenYet ? "Not trading yet" : quote.Halt.Length > 0 ? "Trading stopped" : quote.IsHot ? "Craze" : Words.KindName(quote)) + held,
                 Value = Words.Price(quote.Price), Tap = kit.Go("Open", "Open " + quote.Name, "company:" + quote.Id),
             });
             if (quote.Kind == AssetKind.Bond)
@@ -355,7 +355,8 @@ namespace Tycoon.Screens
         /// <summary>Says that trading is stopped, and that a price the player pushed there does not count yet.</summary>
         private static void AddHalt(Page page, ScreenKit kit, QuoteView quote)
         {
-            if (quote.Halt.Length > 0) page.Add("halt", new CardItem { Kind = CardKind.Alert, Title = "Trading is stopped", Detail = quote.Halt }).Actions.Add(kit.Term("halt"));
+            if (quote.NotOpenYet) page.Add("halt", new CardItem { Kind = CardKind.Alert, Title = "Not trading yet", Detail = quote.Halt });
+            else if (quote.Halt.Length > 0) page.Add("halt", new CardItem { Kind = CardKind.Alert, Title = "Trading is stopped", Detail = quote.Halt }).Actions.Add(kit.Term("halt"));
             if (quote.CountsAs != 0 && quote.Held != 0)
                 page.Text("counts-as", "Large orders of your own moved this price. Until it has held for about two weeks, your broker and your net worth count " + Words.Price(quote.CountsAs) + " a share.");
         }

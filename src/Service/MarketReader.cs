@@ -44,7 +44,7 @@ namespace Tycoon.Service
                 PreviousClose = listing.PreviousClose, Worth = Exchange.Cost(listing.Last, listing.Shares),
                 IsHot = issuer.IsHot, IsWild = company.Hype > Fix.Zero, MonthChange = MonthChange(listing), Setup = setup.Kind, SetupSide = setup.Side, SetupDay = seen,
                 Held = Held(world, index), IsSmall = world.Companies.IsSmall(issuer), State = issuer.State,
-                Halt = listing.IsHalted ? world.HaltWords(index) : "", CountsAs = CountsAs(world, index),
+                Halt = listing.IsHalted ? world.HaltWords(index) : "", NotOpenYet = listing.Halted == HaltKind.NotOpenYet, CountsAs = CountsAs(world, index),
             };
         }
 

@@ -211,6 +211,9 @@ namespace Tycoon.Sim.World
                 handed += shares;
             }
             _crowd!.List(company, launch.Shares - handed, price);
+
+            // The market never closes, so without this the famous first day would be over that same evening.
+            Exchange.Halt(company.Listing, HaltKind.NotOpenYet, OpeningOn(Today.AddDays(1).NextWorkday()));
             if (kept > 0 && owner != null)
             {
                 Exchange.Issue(company.Listing, owner.Trader, kept);

@@ -41,6 +41,7 @@ namespace Tycoon.Sim.World
         public string HaltWords(int listing)
         {
             (GameDate date, int hour, int minute) = HaltEnds(listing);
+            if (Exchange.Listings[listing].Halted == HaltKind.NotOpenYet) return NameOf(listing) + " starts trading on " + date.Words + " at 9:30 AM.";
             string time = (hour % 12 == 0 ? 12 : hour % 12) + ":" + minute.ToString("00", CultureInfo.InvariantCulture) + (hour < 12 ? " AM" : " PM");
             return Exchange.Listings[listing].Halted == HaltKind.Suspension
                 ? "The SEC has stopped trading in " + NameOf(listing) + " until " + date.Words + "."
@@ -94,6 +95,8 @@ namespace Tycoon.Sim.World
             }
         }
 
+        private static long OpeningOn(GameDate day) => day.DayNumber * (long)MinutesPerDay + MarketHours.OpenHour * 60 + MarketHours.OpenMinute;
+
         private static bool PushedVeryFar(Listing book) =>
             book.PushedFrom > 0 && (book.Push > Fix.Zero ? book.Last / SuspendAt >= book.PushedFrom && book.Push >= Fix.One : book.Last <= book.PushedFrom / SuspendAt && book.Push <= -Fix.Ratio(1, 2));
 
@@ -101,7 +104,7 @@ namespace Tycoon.Sim.World
         {
             GameDate back = Today;
             for (int days = 0; days < SuspensionDays; days++) back = back.AddDays(1).NextWorkday();
-            Exchange.Halt(listing, HaltKind.Suspension, back.DayNumber * (long)MinutesPerDay + MarketHours.OpenHour * 60 + MarketHours.OpenMinute);
+            Exchange.Halt(listing, HaltKind.Suspension, OpeningOn(back));
             Fix moved = Fix.Ratio(book.Last - book.PushedFrom, book.PushedFrom);
             _companyNews.Add(new CompanyNews(listing, CompanyNewsKind.Halted, moved, "The SEC stops trading in " + NameOf(listing) + " until " + back.Words + ", after very large orders " + (moved > Fix.Zero ? "drove its price up" : "crushed its price")));
             foreach (BrokerAccount account in Broker.Accounts)

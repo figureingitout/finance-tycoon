@@ -45,6 +45,40 @@ public class HaltTests
     private static double Ratio(long a, long b) => (double)a / b;
 
     [Fact]
+    public void A_new_share_waits_for_the_next_opening_bell()
+    {
+        int listing = -1;
+        for (int hour = 0; hour < 24 * 1_500 && listing < 0; hour++)
+        {
+            _world.Tick();
+            foreach (GameEvent item in _world.TakeEvents())
+                if (item.Kind == GameEventKind.CompanyNews && item.Company.Kind == CompanyNewsKind.Launched) listing = item.Company.Listing;
+        }
+        Assert.True(listing >= 0, "No company joined the market.");
+        Company company = _world.Companies.At(listing)!;
+        long price = Book(company).Last;
+        GameDate opens = _world.Today.AddDays(1).NextWorkday();
+        Assert.Equal(HaltKind.NotOpenYet, Book(company).Halted);
+        CommandResult refused = Trade(TradeSide.Buy, company, 10);
+        Assert.Equal(company.Settings.Name + " starts trading on " + opens.Words + " at 9:30 AM. An order at your own price can wait until then.", refused.Message);
+        Assert.True(Trade(TradeSide.Buy, company, 10, TradeType.Limit, price * 2 / 100 * 100).Accepted);
+
+        // All evening and all night, and through the news of the morning, nothing happens to its price.
+        while (_world.Today != opens || _world.Hour < 9)
+        {
+            Assert.Equal((price, 0L), (Book(company).Last, Broker.SharesOf(Mine, listing)));
+            _world.Tick();
+        }
+        Assert.Equal((price, 0L), (Book(company).Last, Broker.SharesOf(Mine, listing)));
+        _world.Tick();
+        _out.WriteLine($"{company.Settings.Id}: {price} -> {Book(company).Last}, worth {company.Value}");
+        Assert.False(Book(company).IsHalted);
+        Assert.NotEqual(price, Book(company).Last);
+        Assert.InRange(Ratio(Book(company).Last, company.Value), 0.95, 1.05);
+        Assert.Equal(10, Broker.SharesOf(Mine, listing));
+    }
+
+    [Fact]
     public void Buying_a_tenth_of_a_company_makes_its_price_jump_and_pauses_it()
     {
         Company company = Calm();

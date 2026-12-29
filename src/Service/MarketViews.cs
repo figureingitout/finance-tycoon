@@ -81,6 +81,9 @@ namespace Tycoon.Service
         /// <summary>Says that trading is stopped and until when, or empty.</summary>
         public string Halt = "";
 
+        /// <summary>It has just sold its first shares, and trading has not begun.</summary>
+        public bool NotOpenYet;
+
         /// <summary>The price that lenders and net worth count, or 0 if it is the last one. It differs after players' own orders moved a price far.</summary>
         public long CountsAs;
 

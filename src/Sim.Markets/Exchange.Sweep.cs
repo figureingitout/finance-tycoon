@@ -14,6 +14,9 @@ namespace Tycoon.Sim.Markets
 
         /// <summary>The market regulator stopped trading for days, because somebody's own orders pushed the price very far.</summary>
         Suspension = 2,
+
+        /// <summary>A company that has just sold its first shares. They trade from the next opening bell.</summary>
+        NotOpenYet = 3,
     }
 
     /// <summary>Shares that somebody would only part with, or take, at a price further away. They never show in the order book.</summary>

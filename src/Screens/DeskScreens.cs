@@ -169,7 +169,7 @@ namespace Tycoon.Screens
                     listed.Add(quote.Id);
                     page.Add("list " + quote.Id, new RowItem
                     {
-                        Title = quote.Name, Detail = quote.Ticker + " \u00B7 " + (quote.Halt.Length > 0 ? "Trading stopped" : Words.KindName(quote)), Value = Words.Price(quote.Price), Note = Words.Move(quote.Change), NoteTone = Words.ToneOf(quote.Change),
+                        Title = quote.Name, Detail = quote.Ticker + " \u00B7 " + (quote.NotOpenYet ? "Not trading yet" : quote.Halt.Length > 0 ? "Trading stopped" : Words.KindName(quote)), Value = Words.Price(quote.Price), Note = Words.Move(quote.Change), NoteTone = Words.ToneOf(quote.Change),
                         Chosen = quote.Id == shown, Tap = PageButton.Do("Show", "Show " + quote.Name + " on the chart", () => { _kit.Nav.Swap("desk:" + quote.Id); return ""; }),
                     });
                 }
