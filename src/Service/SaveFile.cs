@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 23;
+        public const int Format = 24;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -661,6 +661,15 @@ namespace Tycoon.Service
 
             // Format 22 had long rows of numbers in bytes and candles one by one. Both can still be read as they are.
             (header, body) => { },
+
+            // Format 23 had no crypto. It is listed when the save is loaded, and nothing before it traded day and night.
+            (header, body) =>
+            {
+                var market = (JObject)CommandLog.Need((JObject)CommandLog.Need(body, "state"), "market");
+                if (!(bool)CommandLog.Need(market, "open")) return;
+                foreach (JToken listing in (JArray)CommandLog.Need((JObject)CommandLog.Need(market, "exchange"), "listings")) listing["never_closes"] = 0;
+                market["coins"] = new JObject { ["open"] = 0 };
+            },
         };
 
         private static void AddHalfHours(JObject market)

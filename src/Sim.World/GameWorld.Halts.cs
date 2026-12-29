@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Tycoon.Sim.Coins;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Contracts;
 using Tycoon.Sim.Core;
@@ -76,6 +77,7 @@ namespace Tycoon.Sim.World
         {
             Fix busy = MarketHours.CrowdIn(Session);
             if (Companies.At(listing) is Company company) _crowd!.Others(company, selling, price, busy, offers);
+            else if (_coins?.At(listing) is Coin coin) _coinTraders!.Others(coin, offers);
             else if (_contracts?.At(listing) is Contract contract) _contractTraders!.Others(contract, busy, offers);
             else _assetTraders!.Others(listing, busy, offers);
         }

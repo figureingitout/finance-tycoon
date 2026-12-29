@@ -111,10 +111,11 @@ public class CoinTests
     [Fact]
     public void Small_coins_come_and_most_of_them_go()
     {
-        int made = 0, dead = 0, emptied = 0;
+        int made = 0, dead = 0, emptied = 0, there = 0;
         for (ulong seed = 1; seed <= 8; seed++)
         {
             CoinEngine engine = New(seed);
+            there += engine.Coins.Count(coin => coin.IsSmall);
             Run(engine, 0, 365 * 8);
             List<Coin> small = engine.Coins.Skip(Settings.Coins.Count).ToList();
             Assert.True(small.Count(coin => coin.IsSmall && coin.State == CoinState.Trading) <= Settings.MostSmall);
@@ -129,7 +130,7 @@ public class CoinTests
         Assert.InRange(emptied, 5, made / 2);
         Assert.Contains(_news, item => item.Kind == CoinNewsKind.Down);
         Assert.Contains(_news, item => item.Kind == CoinNewsKind.Halved);
-        Assert.Equal(_news.Count(item => item.Kind == CoinNewsKind.Born), made);
+        Assert.Equal(_news.Count(item => item.Kind == CoinNewsKind.Born), made - there);
     }
 
     [Fact]

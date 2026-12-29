@@ -42,6 +42,12 @@ namespace Tycoon.Sim.Markets
         public int Weight { get; internal set; } = 1;
         public CandleSeries Candles { get; } = new CandleSeries();
 
+        /// <summary>
+        /// True for things that trade day and night, every day. Their day ends at midnight, and their prices move in hundredths
+        /// of a cent at any price.
+        /// </summary>
+        public bool NeverCloses { get; internal set; }
+
         /// <summary>The price when this hour began, or when trading last opened at one price. A move too far from it brings a pause.</summary>
         public long HourStart { get; internal set; }
 
@@ -76,6 +82,7 @@ namespace Tycoon.Sim.Markets
             Shares = s.Value("shares", Shares);
             Shorted = s.Value("shorted", Shorted);
             Weight = s.Value("weight", Weight);
+            NeverCloses = Candles.AroundTheClock = s.Value("never_closes", NeverCloses);
             HourStart = s.Value("hour_start", HourStart);
             Halted = (HaltKind)s.Value("halted", (int)Halted);
             HaltedUntil = s.Value("halted_until", HaltedUntil);
@@ -224,6 +231,16 @@ namespace Tycoon.Sim.Markets
             return _listings.Count - 1;
         }
 
+        /// <summary>Lists something that trades day and night.</summary>
+        public int AddAlwaysOpen(long price, long normalVolume, int weight)
+        {
+            int listing = AddListing(price, normalVolume, weight);
+            Listing book = _listings[listing];
+            book.NeverCloses = book.Candles.AroundTheClock = true;
+            book.Last = book.PreviousClose = book.Close = book.Steady = book.Average = book.HourStart = RoundPrice(book, price);
+            return listing;
+        }
+
         /// <summary>Lists something that trades on a deposit. Nobody is given any, because every buyer is matched by a seller.</summary>
         public int AddContract(long price, long normalVolume, ContractTerms terms)
         {
@@ -243,8 +260,8 @@ namespace Tycoon.Sim.Markets
 
         /// <summary>The smallest move at a price that an order names.</summary>
         public long StepOf(int listing, long price) => StepOf(_listings[listing], price);
-        private static long StepOf(Listing book, long price) => book.Terms?.Step ?? StepAt(price);
-        private static long RoundPrice(Listing book, long price) => book.Terms != null ? RoundTo(book.Terms.Step, price) : RoundPrice(price);
+        private static long StepOf(Listing book, long price) => book.Terms?.Step ?? (book.NeverCloses ? 1 : StepAt(price));
+        private static long RoundPrice(Listing book, long price) => book.Terms != null ? RoundTo(book.Terms.Step, price) : book.NeverCloses ? Math.Max(Tick, price) : RoundPrice(price);
         public static long RoundTo(long step, long price) => Math.Max(step, (price + step / 2) / step * step);
 
         /// <summary>The nearest price that can be traded at and is no worse for whoever sends the order.</summary>
@@ -636,6 +653,7 @@ namespace Tycoon.Sim.Markets
         {
             foreach (Listing book in _listings)
             {
+                if (book.NeverCloses) continue;
                 if (book.Terms == null)
                 {
                     book.Buys.RemoveOf(makers, ReportFrom);
@@ -651,6 +669,11 @@ namespace Tycoon.Sim.Markets
         {
             foreach (Listing book in _listings)
             {
+                if (book.NeverCloses)
+                {
+                    book.Average = Math.Max(Tick, book.Average + (book.Last - book.Average) / 50);
+                    book.Close = book.Last;
+                }
                 book.PreviousClose = book.Close;
                 book.VolumeToday = 0;
                 if (book.PushedFrom == 0) continue;
@@ -796,12 +819,12 @@ namespace Tycoon.Sim.Markets
             book.Shorted *= parts;
             book.NormalVolume *= parts;
             book.VolumeToday *= parts;
-            book.Last = RoundPrice(book.Last / parts);
-            book.PreviousClose = RoundPrice(book.PreviousClose / parts);
-            book.Close = RoundPrice(book.Close / parts);
+            book.Last = RoundPrice(book, book.Last / parts);
+            book.PreviousClose = RoundPrice(book, book.PreviousClose / parts);
+            book.Close = RoundPrice(book, book.Close / parts);
             book.Steady = Math.Max(Tick, book.Steady / parts);
-            book.HourStart = RoundPrice(book.HourStart / parts);
-            if (book.PushedFrom != 0) book.PushedFrom = RoundPrice(book.PushedFrom / parts);
+            book.HourStart = RoundPrice(book, book.HourStart / parts);
+            if (book.PushedFrom != 0) book.PushedFrom = RoundPrice(book, book.PushedFrom / parts);
             book.Average = Math.Max(Tick, book.Average / parts);
             book.Candles.Split(parts);
         }

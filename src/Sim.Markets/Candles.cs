@@ -155,9 +155,29 @@ namespace Tycoon.Sim.Markets
         public const int RolledDaysKept = 130;
         private const int RolledWeeksKept = 104;
 
+        /// <summary>
+        /// Four days of half hours for things that trade day and night, about as many candles as ten days between the bells,
+        /// and two days more for the averages.
+        /// </summary>
+        public const int DaysAroundTheClock = 4;
+        private const int HalvesKeptAroundTheClock = (DaysAroundTheClock + 2) * HalvesPerDay;
+        private bool _aroundTheClock;
+
+        /// <summary>True for things that trade day and night, every day. Days then are those of the calendar. Set before the first trade.</summary>
+        public bool AroundTheClock
+        {
+            get => _aroundTheClock;
+            internal set
+            {
+                if (value == _aroundTheClock) return;
+                _aroundTheClock = value;
+                _halves = new CandleStrip(value ? HalvesKeptAroundTheClock : HalvesKept);
+            }
+        }
+
         private readonly CandleStrip _fine = new CandleStrip(FineKept);
         private readonly CandleStrip _hourly = new CandleStrip(HourlyKept);
-        private readonly CandleStrip _halves = new CandleStrip(HalvesKept);
+        private CandleStrip _halves = new CandleStrip(HalvesKept);
         private readonly CandleStrip _daily = new CandleStrip(DailyKept);
         private readonly CandleStrip _weekly = new CandleStrip(WeeklyKept);
 
@@ -166,7 +186,7 @@ namespace Tycoon.Sim.Markets
         public IReadOnlyList<Candle> Hourly => _hourly;
 
         /// <summary>
-        /// Half an hour each, between the bells only. <see cref="Candle.Hour"/> counts half hours since midnight here. While
+        /// Half an hour each, between the bells only for things that have an opening bell. <see cref="Candle.Hour"/> counts half hours since midnight here. While
         /// the main hours are over, the newest candle is everything since the closing bell, as half hour 0 of the next workday.
         /// </summary>
         public IReadOnlyList<Candle> Halves => _halves;
@@ -192,6 +212,13 @@ namespace Tycoon.Sim.Markets
             if (_fine.Count > 0 && _fine[_fine.Count - 1].Date == date) slot = Math.Max(slot, _fine[_fine.Count - 1].Hour);
             Put(_fine, date, slot, price, volume);
             Put(_hourly, date, hour, price, volume);
+            if (AroundTheClock)
+            {
+                PutHalf(date, hour * 2 + minute / 30, price, volume);
+                Put(_daily, date, 0, price, volume);
+                Put(_weekly, date.AddDays(1 - date.Weekday), 0, price, volume);
+                return;
+            }
             GameDate day = MarketHours.TradingDay(date, hour);
 
             // Games from before the market traded around the clock may already have a candle for a later day.
@@ -255,6 +282,7 @@ namespace Tycoon.Sim.Markets
         /// <summary>Ten days between the bells, and what has happened since the last closing bell.</summary>
         private IReadOnlyList<Candle> LastTenDays()
         {
+            if (AroundTheClock) return _halves.GetRange(Math.Max(0, _halves.Count - DaysAroundTheClock * HalvesPerDay), Math.Min(_halves.Count, DaysAroundTheClock * HalvesPerDay));
             int start = _halves.Count, days = 0;
             while (start > 0)
             {
@@ -280,9 +308,16 @@ namespace Tycoon.Sim.Markets
         /// <param name="half">0 outside the main hours.</param>
         private void PutHalf(GameDate day, int half, long price, long volume)
         {
-            if (_halves.Count > 0 && half > 0)
+            if (_halves.Count > 0 && (half > 0 || AroundTheClock))
             {
                 Candle last = _halves.Last;
+                if (AroundTheClock)
+                {
+                    bool same = last.Date == day && last.Hour == half;
+                    _halves[_halves.Count - 1] = same ? last.With(price, volume) : last.Finished();
+                    if (!same) _halves.Add(new Candle(day, half, last.Close, Math.Max(last.Close, price), Math.Min(last.Close, price), price, volume));
+                    return;
+                }
 
                 // The candle of the evening and the night ends with the opening bell.
                 if (last.Hour == 0) _halves.DropLast();
@@ -335,11 +370,12 @@ namespace Tycoon.Sim.Markets
                 for (int i = 0; i < candles.Count; i++)
                 {
                     Candle c = candles[i];
-                    candles[i] = new Candle(c.Date, c.Hour, Exchange.RoundPrice(c.Open / parts), Exchange.RoundPrice(c.High / parts), Exchange.RoundPrice(c.Low / parts),
-                        Exchange.RoundPrice(c.Close / parts), checked(c.Volume * parts));
+                    candles[i] = new Candle(c.Date, c.Hour, Rounded(c.Open / parts), Rounded(c.High / parts), Rounded(c.Low / parts), Rounded(c.Close / parts), checked(c.Volume * parts));
                 }
             }
         }
+
+        private long Rounded(long price) => AroundTheClock ? Math.Max(1, price) : Exchange.RoundPrice(price);
 
         /// <summary>Restates all prices after several cheap units became one.</summary>
         internal void Merge(int parts)

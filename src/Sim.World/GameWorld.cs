@@ -36,6 +36,9 @@ namespace Tycoon.Sim.World
 
         /// <summary>Something happened to the whole country, a line of business or a city. The message says it all.</summary>
         WorldNews = 10,
+
+        /// <summary>Something happened to a coin, or to all of them. The message says it all.</summary>
+        CoinNews = 11,
     }
 
     /// <summary>Something that happened, for screens and notifications. Never read back by the simulation.</summary>

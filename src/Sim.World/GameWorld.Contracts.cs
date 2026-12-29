@@ -121,6 +121,11 @@ namespace Tycoon.Sim.World
         {
             _allReact |= news.Count > 0;
             if (news.Count > 0) _companies?.ExciteAll();
+            if (_coins != null && news.Count > 0)
+            {
+                _coins.Hear(news);
+                _coinsReact = true;
+            }
             if (_contracts == null) return;
             _contracts.Hear(Hour, news, _foreignNews);
             AnnounceForeign();

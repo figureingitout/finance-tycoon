@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Macro;
 
@@ -77,7 +78,7 @@ namespace Tycoon.Sim.Coins
         private static readonly Fix BreakdownCost = Fix.Ratio(9, 100);
 
         // Small coins.
-        private const int TrapDays = 150;
+        private const int TrapDays = 150, SmallOnesAtStart = 4;
         private static readonly Fix EmptiedTo = Fix.Ratio(35, 10);
         private static readonly Money DeadBelow = Money.FromUnits(300_000), GrownAbove = Money.FromUnits(8_000_000_000);
 
@@ -93,7 +94,7 @@ namespace Tycoon.Sim.Coins
         private static readonly Fix LongestLog = Fix.FromInt(12);
 
         /// <summary>A unit costs between these two, in ten-thousandths of a dollar. Outside of them ten become one, or one becomes ten.</summary>
-        public const long DearUnit = 20_000_000, CheapUnit = 5_000;
+        public const long DearUnit = 200_000, CheapUnit = 1_000;
 
         private readonly CoinsSettings _settings;
         private readonly Rng _rng;
@@ -120,15 +121,46 @@ namespace Tycoon.Sim.Coins
                 Learn(coin);
                 _coins.Add(coin);
             }
+            for (int i = 0; i < SmallOnesAtStart; i++) MakeSmall(today.AddDays(-20 - (int)_rng.NextBelow(180)), null);
         }
 
+        /// <summary>The coin at a place on the exchange. Later coins always have later places.</summary>
         public Coin? At(int listing)
+        {
+            int first = 0, last = _coins.Count - 1;
+            while (first <= last)
+            {
+                int middle = (first + last) / 2;
+                if (_coins[middle].Listing == listing) return _coins[middle];
+                if (_coins[middle].Listing > listing) last = middle - 1;
+                else first = middle + 1;
+            }
+            return null;
+        }
+
+        public Coin? Find(string id)
         {
             foreach (Coin coin in _coins)
             {
-                if (coin.Listing == listing) return coin;
+                if (coin.Settings.Id == id) return coin;
             }
             return null;
+        }
+
+        /// <summary>How much trades in an hour, where 1 is an average one. Crypto never sleeps, but the people who trade it do.</summary>
+        public static Fix Bustle(int hour, bool weekend) => Fix.Ratio(Clock[hour] * 24, ClockSum) * (weekend ? WeekendPart : WeekdayPart);
+
+        /// <summary>Units that change hands on a normal day.</summary>
+        public static long VolumeOf(Coin coin) => Math.Max(24, WideMath.MulDiv(coin.Units, coin.Settings.Traded.Raw, Fix.Scale));
+
+        /// <summary>A number of units, counted in whole coins and parts of one: "0.0534" or "12,000".</summary>
+        public static string Words(long units, int power)
+        {
+            decimal coins = units;
+            for (int i = 0; i < power; i++) coins *= 10;
+            for (int i = power; i < 0; i++) coins /= 10;
+            string text = coins.ToString("N" + Math.Max(0, -power), CultureInfo.InvariantCulture);
+            return power < 0 ? text.TrimEnd('0').TrimEnd('.') : text;
         }
 
         /// <summary>What one unit is worth, in ten-thousandths of a dollar.</summary>
@@ -144,6 +176,10 @@ namespace Tycoon.Sim.Coins
         }
 
         private static Fix Own(Coin coin) => coin.Settings.Swing;
+
+        /// <summary>How far the whole market, and one coin by itself, usually move in some part of a day.</summary>
+        public Fix MarketSwingIn(Fix day) => MarketSwing * FixMath.Sqrt(day) / RootOfYear;
+        public Fix OwnSwingIn(Coin coin, Fix day) => Own(coin) * FixMath.Sqrt(day) / RootOfYear;
 
         // ---- Every day -------------------------------------------------------------------------------------
 
@@ -168,13 +204,6 @@ namespace Tycoon.Sim.Coins
                     coin.State = CoinState.Dead;
                     news.Add(new CoinNews(coin.Index, CoinNewsKind.Died, Fix.One));
                 }
-                else if (coin.Intent == CoinIntent.Trap && _rng.NextBelow(TrapDays) == 0)
-                {
-                    coin.Log -= EmptiedTo;
-                    coin.Intent = CoinIntent.Joke;
-                    coin.Kept = Fix.Zero;
-                    news.Add(new CoinNews(coin.Index, CoinNewsKind.Emptied, Fix.One - FixMath.Exp(-EmptiedTo)));
-                }
                 else if (worth > GrownAbove && coin.Intent != CoinIntent.Trap && today > coin.Born.AddDays(DaysInYear))
                 {
                     coin.Intent = CoinIntent.None;
@@ -195,7 +224,7 @@ namespace Tycoon.Sim.Coins
         }
 
         /// <summary>A new small coin with a name nobody uses now. It is worth little, and it swings most in its first weeks.</summary>
-        private void MakeSmall(GameDate today, List<CoinNews> news)
+        private void MakeSmall(GameDate today, List<CoinNews>? news)
         {
             int small = 0;
             var used = new int[_settings.SmallNames.Count];
@@ -219,7 +248,7 @@ namespace Tycoon.Sim.Coins
             CoinIntent intent = kind < 5 ? CoinIntent.Joke : kind < 7 ? CoinIntent.Earnest : CoinIntent.Trap;
             CoinSettings settings = Small(pick, fewest);
             settings.UnitPower = 3 + (int)_rng.NextBelow(4);
-            settings.UnitPrice = 10_000 * (2 + _rng.NextBelow(40));
+            settings.UnitPrice = 5_000 * (2 + _rng.NextBelow(30));
             settings.Worth = Money.FromUnits(3_000_000 + _rng.NextBelow(60) * 1_000_000);
             settings.Traded = Fix.Ratio(8 + _rng.NextBelow(20), 100);
             settings.Follows = Fix.Ratio(80 + _rng.NextBelow(70), 100);
@@ -232,7 +261,7 @@ namespace Tycoon.Sim.Coins
             };
             Learn(made);
             _coins.Add(made);
-            news.Add(new CoinNews(made.Index, CoinNewsKind.Born, Fix.Zero));
+            news?.Add(new CoinNews(made.Index, CoinNewsKind.Born, Fix.Zero));
         }
 
         // ---- Every hour, or every minute that someone looks -------------------------------------------------
@@ -243,7 +272,7 @@ namespace Tycoon.Sim.Coins
         public void Step(GameDate today, int hour, int minutes, long now, long shares, List<CoinNews> news)
         {
             Fix part = Fix.Ratio(minutes, MinutesPerDay);
-            Fix root = FixMath.Sqrt(part * Fix.Ratio(Clock[hour] * 24, ClockSum) * (today.IsWeekend ? WeekendPart : WeekdayPart)) / RootOfYear;
+            Fix root = FixMath.Sqrt(part * Bustle(hour, today.IsWeekend)) / RootOfYear;
             Fix swing = MarketSwing * Weather[_weather] * root, market = _rng.NextNormal() * swing;
             if (shares > 0 && _shares > 0) market += FixMath.Ln(Fix.Ratio(shares, _shares));
             _shares = shares;
@@ -281,6 +310,15 @@ namespace Tycoon.Sim.Coins
                 {
                     coin.DownUntil = 0;
                     news.Add(new CoinNews(coin.Index, CoinNewsKind.Up, Fix.Zero));
+                }
+
+                // The people behind a trap sell everything at once, at any hour.
+                if (coin.Intent == CoinIntent.Trap && _rng.Chance(part / Fix.FromInt(TrapDays)))
+                {
+                    move -= EmptiedTo;
+                    coin.Intent = CoinIntent.Joke;
+                    coin.Kept = Fix.Zero;
+                    news.Add(new CoinNews(coin.Index, CoinNewsKind.Emptied, Fix.One - FixMath.Exp(-EmptiedTo)));
                 }
                 coin.Log = Fix.Clamp(coin.Log + move, -LongestLog, LongestLog);
             }
@@ -339,6 +377,9 @@ namespace Tycoon.Sim.Coins
             coin.Log = Fix.Zero;
         }
 
+        /// <summary>After units were joined or made, the exchange knows best how many there are.</summary>
+        public void SetUnits(Coin coin, long units) => coin.Units = Math.Max(1, units);
+
         public void Sync(StateSync s)
         {
             s.Group("random", _rng.Sync);
@@ -372,7 +413,7 @@ namespace Tycoon.Sim.Coins
         private CoinSettings Small(int name, int turn)
         {
             SmallCoinName item = _settings.SmallNames[name];
-            string again = turn == 0 ? "" : (turn + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string again = turn == 0 ? "" : (turn + 1).ToString(CultureInfo.InvariantCulture);
             return new CoinSettings { Id = "coin_" + item.Ticker.ToLowerInvariant() + again, Name = turn == 0 ? item.Name : item.Name + " " + again, Ticker = item.Ticker + again, About = item.About, UnitPrice = 1 };
         }
     }

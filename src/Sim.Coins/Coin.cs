@@ -36,7 +36,7 @@ namespace Tycoon.Sim.Coins
         public CoinSettings Settings { get; internal set; }
         /// <summary>For small coins the place of its name in the era's list, and how many coins had that name before. -1 for the main coins.</summary>
         internal int Name = -1, Turn;
-        public int Listing { get; internal set; } = -1;
+        public int Listing { get; set; } = -1;
         public CoinState State { get; internal set; } = CoinState.Trading;
         public CoinIntent Intent { get; internal set; }
         public bool IsSmall => Intent != CoinIntent.None;

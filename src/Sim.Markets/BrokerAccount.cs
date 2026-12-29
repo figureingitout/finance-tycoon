@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Tycoon.Sim.Core;
 
@@ -72,7 +73,8 @@ namespace Tycoon.Sim.Markets
         public bool IsAsleep => (Type == TradeType.Stop || Type == TradeType.Exit) && BookId == 0;
 
         /// <summary>Each share became several, so a sleeping order now stands for more of them at lower prices.</summary>
-        internal void Split(int parts)
+        /// <param name="fine">True for things whose prices move in hundredths of a cent.</param>
+        internal void Split(int parts, bool fine)
         {
             Shares *= parts;
             Filled *= parts;
@@ -80,7 +82,20 @@ namespace Tycoon.Sim.Markets
             Stop = Less(Stop);
             ExitStop = Less(ExitStop);
             ExitTarget = Less(ExitTarget);
-            long Less(long price) => price == 0 ? 0 : Exchange.RoundPrice(price / parts);
+            long Less(long price) => price == 0 ? 0 : fine ? Math.Max(Exchange.Tick, price / parts) : Exchange.RoundPrice(price / parts);
+        }
+
+        /// <summary>The same for units that were joined. Returns false if nothing is left to order.</summary>
+        internal bool Join(int parts)
+        {
+            Shares /= parts;
+            Filled /= parts;
+            Limit = More(Limit);
+            Stop = More(Stop);
+            ExitStop = More(ExitStop);
+            ExitTarget = More(ExitTarget);
+            return Remaining > 0;
+            long More(long price) => Math.Min(Exchange.HighestPrice, price * parts);
         }
 
         internal static PlayerOrder Sync(StateSync s, PlayerOrder o)

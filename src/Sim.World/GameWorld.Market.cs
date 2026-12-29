@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Tycoon.Sim.Actors;
+using Tycoon.Sim.Coins;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Contracts;
 using Tycoon.Sim.Core;
@@ -53,6 +54,7 @@ namespace Tycoon.Sim.World
         private Fix FeeForWeakness(int listing)
         {
             Company? company = _companies!.At(listing);
+            if (company == null && _coins?.At(listing) is Coin coin) return coin.IsSmall ? SmallCoinFee : Fix.Zero;
             return company == null || company.Rating < CreditRating.CCC ? Fix.Zero : WeakFees[Math.Min((int)(company.Rating - CreditRating.CCC), WeakFees.Length - 1)];
         }
 
@@ -76,8 +78,11 @@ namespace Tycoon.Sim.World
             if (Settings.Assets != null) OpenAssets(Settings.Assets);
             if (HasAssets && HasGoods && Settings.Contracts != null) OpenContracts(Settings.Contracts);
             SetMarketTime();
+            _coins = null;
+            if (Settings.Coins != null) OpenCoins(Settings.Coins);
             if (_life.IsPerson(Player) && PlayerPerson.HasBrokerage) _broker.Open(Player, PlayerPerson.Brokerage);
             HoldAuction(null, MarketHours.NewsPace, Minute);
+            RequoteCoins();
         }
 
         private void SyncMarket(StateSync s)
@@ -98,8 +103,12 @@ namespace Tycoon.Sim.World
             s.Group("assets", SyncAssets);
             s.Group("deals", SyncDeals);
             s.Group("contracts", SyncContracts);
+            s.Group("coins", SyncCoins);
             s.Group("hours", SyncHours);
-            if (s.Loading) ListMissing();
+            if (!s.Loading) return;
+            ListMissing();
+            if (_coinsReact) SetMarketTime();
+            RequoteCoins();
         }
 
         /// <summary>Companies that came with a later version of the game join a game saved before them.</summary>
@@ -140,6 +149,7 @@ namespace Tycoon.Sim.World
             bool weekday = !Today.IsWeekend;
             if (Hour == 0)
             {
+                Broker.EndDay(true);
                 Exchange.StartDay();
                 if (Today.Day == 1) _crowd!.StepMonth();
             }
@@ -193,7 +203,9 @@ namespace Tycoon.Sim.World
                     if (company.State <= CompanyState.Failing && !Exchange.Listings[company.Listing].IsHalted) _crowd!.QuoteLate(company);
                 }
             }
+            if (Hour == CoinNewsHour) CoinDay();
             ReactToNews();
+            RequoteCoins();
             HandleBrokerEvents();
         }
 
@@ -276,7 +288,7 @@ namespace Tycoon.Sim.World
         }
 
         /// <summary>False once a company's shares have ended.</summary>
-        public bool IsListed(int listing) => (Companies.At(listing)?.State ?? CompanyState.Listed) <= CompanyState.Failing;
+        public bool IsListed(int listing) => Companies.At(listing) is Company company ? company.State <= CompanyState.Failing : _coins?.At(listing)?.State != CoinState.Dead;
 
         private bool IsShare(int listing) => Companies.At(listing) != null;
 
@@ -303,18 +315,19 @@ namespace Tycoon.Sim.World
         }
 
         /// <summary>The name of anything by its place on the exchange.</summary>
-        public string NameOf(int listing) => Companies.At(listing)?.Settings.Name ?? (_contracts?.At(listing) is Contract contract ? _contracts.NameOf(contract) : _assets!.NameOf(listing)!);
+        public string NameOf(int listing) => Companies.At(listing)?.Settings.Name ?? _coins?.At(listing)?.Settings.Name ?? (_contracts?.At(listing) is Contract contract ? _contracts.NameOf(contract) : _assets!.NameOf(listing)!);
 
         /// <summary>The place on the exchange of anything that can be ordered, or -1.</summary>
         public int FindListing(string id)
         {
             int listing = Companies.Find(id)?.Listing ?? -1;
             if (listing < 0 && _assets != null) listing = _assets.Find(id);
+            if (listing < 0 && _coins?.Find(id) is Coin coin) return coin.State == CoinState.Dead ? -1 : coin.Listing;
             return listing < 0 && _contracts != null ? _contracts.Find(id) : listing;
         }
 
         /// <summary>The ID that orders use for anything on the exchange.</summary>
-        public string IdOf(int listing) => Companies.At(listing)?.Settings.Id ?? _contracts?.At(listing)?.Id ?? _assets!.IdOf(listing)!;
+        public string IdOf(int listing) => Companies.At(listing)?.Settings.Id ?? _coins?.At(listing)?.Settings.Id ?? _contracts?.At(listing)?.Id ?? _assets!.IdOf(listing)!;
 
         /// <summary>Turns what the broker did into tax records, debts and messages.</summary>
         private void HandleBrokerEvents()
@@ -370,6 +383,9 @@ namespace Tycoon.Sim.World
                             ? Describe(order, order.Filled) + ". The other " + Count(order.Remaining, order.Listing) + " did not trade, and the order has ended."
                             : "Your order for " + Count(order.Shares, order.Listing) + " " + NameOf(order.Listing) + " ended without trading.", NoticeTopic.Orders, order.Value, item.Listing);
                         break;
+                    case BrokerEventKind.Repaid when IsCoin(item.Listing):
+                        Tell(actor, NoticeKind.Info, NameOf(item.Listing) + " is dead and worth nothing. " + (item.Amount < Money.Zero ? "" : "The loss counts against your gains for tax."), NoticeTopic.Orders, item.Amount, item.Listing);
+                        break;
                     case BrokerEventKind.Repaid when Companies.At(item.Listing) != null && item.Amount == Money.Zero:
                         Tell(actor, NoticeKind.Info, "The shares of " + NameOf(item.Listing) + " have ended and are worth nothing. The loss counts against your gains for tax.", NoticeTopic.Orders, item.Amount, item.Listing);
                         break;
@@ -412,6 +428,7 @@ namespace Tycoon.Sim.World
         private string Count(long shares, int listing)
         {
             if (_contracts?.At(listing) is Contract contract) return ContractEngine.Words(shares, contract.Settings.Full);
+            if (_coins?.At(listing) is Coin coin) return CoinEngine.Words(shares, coin.UnitPower);
             string one = _assets?.BondAt(listing) == null ? " share" : " bond";
             return shares.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + one + (shares == 1 ? "" : "s");
         }

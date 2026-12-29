@@ -760,7 +760,8 @@ namespace Tycoon.Sim.Markets
 
         /// <summary>
         /// After each stretch of trading. Between the bells it also wakes stop orders, checks every loan and closes positions
-        /// if it must. A few odd trades at night do none of that, as with real brokers.
+        /// if it must. A few odd trades at night do none of that, as with real brokers. Stop orders for things that trade day
+        /// and night wake at any hour.
         /// </summary>
         public void StepHour(bool main)
         {
@@ -768,18 +769,19 @@ namespace Tycoon.Sim.Markets
             {
                 FinishOrders(account);
                 TidyLoan(account);
+                if (account.State != MarginState.Selling && account.Orders.Count > 0) WakeStops(account, main);
                 if (!main) continue;
-                if (account.State != MarginState.Selling) WakeStops(account);
                 if (account.State != MarginState.Selling) CheckMargin(account);
                 if (account.State == MarginState.Selling) CloseSome(account);
             }
         }
 
-        private void WakeStops(BrokerAccount account)
+        private void WakeStops(BrokerAccount account, bool main)
         {
             foreach (PlayerOrder order in account.Orders.ToArray())
             {
                 if (!order.IsAsleep || !account.Orders.Contains(order) || _exchange.Listings[order.Listing].IsHalted) continue;
+                if (!main && !_exchange.Listings[order.Listing].NeverCloses) continue;
                 long last = _exchange.Listings[order.Listing].Last;
                 if (order.Type == TradeType.Exit)
                 {
@@ -930,8 +932,8 @@ namespace Tycoon.Sim.Markets
             account.Loan = Money.Zero;
         }
 
-        /// <summary>At the closing bell: orders for today only are over.</summary>
-        public void EndDay()
+        /// <summary>At the closing bell: orders for today only are over. For things that trade day and night that is at midnight.</summary>
+        public void EndDay(bool aroundTheClock = false)
         {
             foreach (BrokerAccount account in _accounts)
             {
@@ -939,7 +941,7 @@ namespace Tycoon.Sim.Markets
                 for (int i = 0; i < account.Orders.Count;)
                 {
                     PlayerOrder order = account.Orders[i];
-                    if (order.Lasting)
+                    if (order.Lasting || _exchange.Listings[order.Listing].NeverCloses != aroundTheClock)
                     {
                         i++;
                         continue;
@@ -993,7 +995,7 @@ namespace Tycoon.Sim.Markets
         {
             BrokerAccount? account = _accounts.Find(item => item.Trader == trader);
             if (account == null) return;
-            DropOrders(account, listing);
+            if (repaid || !_exchange.Listings[listing].NeverCloses) DropOrders(account, listing);
             if (held < 0 && Cash(account) < amount) Lend(account, amount - Cash(account));
             Money gain = ChangeLots(account, listing, -held, amount);
             account.GainsTaken += gain;
@@ -1022,7 +1024,8 @@ namespace Tycoon.Sim.Markets
         {
             foreach (BrokerAccount account in _accounts)
             {
-                DropOrders(account, listing);
+                if (_exchange.Listings[listing].NeverCloses) KeepOrders(account, listing, order => order.Join(parts));
+                else DropOrders(account, listing);
 
                 // Lots share out the new units in order, so that none are lost to rounding. A lot left empty gives its cost to the next.
                 long before = 0, given = 0;
@@ -1073,6 +1076,22 @@ namespace Tycoon.Sim.Markets
             }
         }
 
+        /// <summary>
+        /// Units of a coin are split and joined only to keep their price handy, which must not end anyone's order. The exchange
+        /// has already withdrawn them all, and those with a price of their own line up again.
+        /// </summary>
+        private void KeepOrders(BrokerAccount account, int listing, Func<PlayerOrder, bool> change)
+        {
+            foreach (PlayerOrder order in account.Orders.ToArray())
+            {
+                if (order.Listing != listing) continue;
+                bool waits = !order.IsAsleep;
+                if (change(order) && (!waits || (order.BookId = _exchange.Place(listing, account.Trader, order.IsBuying, order.Limit, order.Remaining, order.Lasting)) != 0)) continue;
+                account.Orders.Remove(order);
+                Events.Add(new BrokerEvent(account, BrokerEventKind.OrderDropped, listing, order.Value, order));
+            }
+        }
+
         public void RecordSplit(int listing, int parts)
         {
             foreach (BrokerAccount account in _accounts)
@@ -1085,9 +1104,18 @@ namespace Tycoon.Sim.Markets
                 {
                     if (trade.Listing == listing) trade.Shares *= parts;
                 }
+                if (_exchange.Listings[listing].NeverCloses)
+                {
+                    KeepOrders(account, listing, order =>
+                    {
+                        order.Split(parts, true);
+                        return true;
+                    });
+                    continue;
+                }
                 foreach (PlayerOrder order in account.Orders)
                 {
-                    if (order.Listing == listing && order.IsAsleep) order.Split(parts);
+                    if (order.Listing == listing && order.IsAsleep) order.Split(parts, false);
                 }
                 DropOrders(account, listing, true);
             }
