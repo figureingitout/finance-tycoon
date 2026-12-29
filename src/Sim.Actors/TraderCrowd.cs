@@ -205,11 +205,14 @@ namespace Tycoon.Sim.Actors
                 Send(i, trader, false, Move(worth, Four * WantedMargin), hourly);
             }
 
-            // Many small investors take whatever price comes out. As many of them buy as sell, so the price is where the
-            // funds agree. If it leaned to one side by chance, waiting there for a better price would be free money.
+            // Many small investors take whatever price comes out, and a fund takes the other side of just as much. So the
+            // price is where the funds agree. If it leaned to one side, waiting there with an order would be free money.
+            bool buys = _rng.NextBelow(2) == 0;
+            int partner = FirstValueFund + (int)_rng.NextBelow(ValueFunds);
             long small = Math.Max(1, WideMath.MulDiv(hourly, Between(5, 60) + Between(5, 60), 100)), about = _companies.At(i)!.Value;
-            Send(i, SmallInvestors, true, Move(about, AnyPrice), small, false);
-            Send(i, SmallInvestors, false, Move(about, -AnyPrice), small, false);
+            small = Math.Min(small, _exchange.Traders[buys ? partner : SmallInvestors].SharesOf(i));
+            Send(i, SmallInvestors, buys, Move(about, buys ? AnyPrice : -AnyPrice), small);
+            Send(i, partner, !buys, Move(about, buys ? -AnyPrice : AnyPrice), small);
         }
 
         /// <summary>

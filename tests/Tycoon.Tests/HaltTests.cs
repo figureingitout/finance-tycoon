@@ -358,4 +358,33 @@ public class HaltTests
         }
         Assert.True(moved > 120, moved + " of 240 minutes");
     }
+
+    /// <summary>If prices dipped at the opening bell by habit, buying then and selling in the evening would be free money.</summary>
+    [Fact]
+    public void No_hour_of_the_day_moves_shares_one_way_by_habit()
+    {
+        var moves = new double[24];
+        var last = new double[_world.Exchange.Listings.Count];
+        const int Days = 200;
+        for (int day = 0; day < Days; _world.TakeEvents())
+        {
+            _world.Tick();
+            double sum = 0;
+            int count = 0;
+            foreach (Company company in _world.Companies.Companies)
+            {
+                int listing = company.Listing;
+                if (listing >= last.Length) continue;
+                double move = last[listing] == 0 ? 0 : Math.Log(Book(company).Last / last[listing]);
+                last[listing] = Book(company).Last;
+                if (Math.Abs(move) > 0.2) continue;
+                sum += move;
+                count++;
+            }
+            if (!_world.Today.IsWeekend) moves[_world.Hour] += sum / count / Days;
+            if (_world.Hour == 23 && !_world.Today.IsWeekend) day++;
+        }
+        for (int hour = 0; hour < 24; hour++) _out.WriteLine($"{hour}: {moves[hour]:P3}");
+        Assert.All(moves, move => Assert.InRange(move, -0.0008, 0.0008));
+    }
 }

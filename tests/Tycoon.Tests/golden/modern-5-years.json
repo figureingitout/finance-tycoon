@@ -21,7 +21,7 @@
   "engine_version": 20,
   "end_tick": 43824,
   "end_minute": 0,
-  "final_hash": "8e411e96d31412f9",
+  "final_hash": "7c25d3c64123e3b2",
   "commands": [
     {
       "tick": 81,
@@ -179,13 +179,13 @@
         "side": 3,
         "type": 3,
         "shares": 6,
-        "price": 2932900,
+        "price": 2880600,
         "lasting": 1,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 12,
-      "chain": "8d136409b3e7a026"
+      "chain": "357c9f12b0389399"
     },
     {
       "tick": 709,
@@ -198,13 +198,13 @@
         "side": 3,
         "type": 1,
         "shares": 34,
-        "price": 3483500,
+        "price": 3593000,
         "lasting": 1,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 12,
-      "chain": "620164df23df1561"
+      "chain": "38131a32af9521a3"
     },
     {
       "tick": 844,
@@ -217,7 +217,7 @@
         "parent": 0
       },
       "code": 12,
-      "chain": "103d178e9741691e"
+      "chain": "c9c4ab22fc4215d5"
     },
     {
       "tick": 854,
@@ -229,7 +229,7 @@
         "to_broker": 1
       },
       "code": 12,
-      "chain": "c1d1807f9e6182f6"
+      "chain": "487ceb963c8c3871"
     },
     {
       "tick": 966,
@@ -242,7 +242,7 @@
         "amount": 1654
       },
       "code": 0,
-      "chain": "6327492a73912b30"
+      "chain": "a2c213d6f67e19cc"
     },
     {
       "tick": 992,
@@ -255,7 +255,7 @@
         "amount": 142
       },
       "code": 0,
-      "chain": "e37a13e0a050b709"
+      "chain": "c8e653704907dfd3"
     },
     {
       "tick": 1046,
@@ -267,7 +267,7 @@
         "size": -28900000
       },
       "code": 0,
-      "chain": "3b6a9c696d0812b7"
+      "chain": "5ff5c6e5f4b1ce0c"
     },
     {
       "tick": 1145,
@@ -280,7 +280,7 @@
         "cents": 2640000000
       },
       "code": 0,
-      "chain": "2618be9a52751779"
+      "chain": "0922eaf2bd9da9e5"
     },
     {
       "tick": 1145,
@@ -292,7 +292,7 @@
         "cents": 1760000000
       },
       "code": 0,
-      "chain": "d5b1a2feadbce225"
+      "chain": "9e390efd9cfc17d9"
     },
     {
       "tick": 1337,
@@ -305,7 +305,7 @@
         "amount": 563
       },
       "code": 0,
-      "chain": "eae3063b450c57d8"
+      "chain": "ba860680feb532ce"
     },
     {
       "tick": 1346,
@@ -317,7 +317,7 @@
         "size": 31800000
       },
       "code": 0,
-      "chain": "20422604e0552c3f"
+      "chain": "2c948fc204161874"
     },
     {
       "tick": 1596,
@@ -329,7 +329,7 @@
         "firm": 0
       },
       "code": 12,
-      "chain": "f98e838d1b9673d5"
+      "chain": "1c000d54253840fe"
     },
     {
       "tick": 1609,
@@ -342,7 +342,7 @@
         "parent": 0
       },
       "code": 12,
-      "chain": "68d2809a39dd8eac"
+      "chain": "27f76c650a562570"
     },
     {
       "tick": 1730,
@@ -353,7 +353,7 @@
         "rate": 27500000
       },
       "code": 0,
-      "chain": "a1abee24bde14f80"
+      "chain": "98df4afcb9a50b30"
     },
     {
       "tick": 1742,
@@ -366,7 +366,7 @@
         "months": 12
       },
       "code": 0,
-      "chain": "d62a73f0729ad40f"
+      "chain": "57fedbe6e779e6e4"
     },
     {
       "tick": 1754,
@@ -377,7 +377,7 @@
         "rate": 0
       },
       "code": 3,
-      "chain": "3e748897e004bfa2"
+      "chain": "5916f942edc24066"
     },
     {
       "tick": 1771,
@@ -388,7 +388,7 @@
         "rate": 0
       },
       "code": 3,
-      "chain": "68f49d43e9da5230"
+      "chain": "643374b08c49e719"
     },
     {
       "tick": 1847,
@@ -401,7 +401,7 @@
         "cents": 4528
       },
       "code": 0,
-      "chain": "b62118399650be9e"
+      "chain": "1d40cb9e6d75a4a3"
     },
     {
       "tick": 1885,
@@ -414,7 +414,7 @@
         "limit": 100
       },
       "code": 12,
-      "chain": "8596e8bae0353c69"
+      "chain": "52b12f5b3c53fdc0"
     },
     {
       "tick": 1945,
@@ -425,7 +425,7 @@
         "bank": 0
       },
       "code": 0,
-      "chain": "86f9e798d3ffd227"
+      "chain": "f1c658c1636c481d"
     },
     {
       "tick": 1956,
@@ -434,7 +434,7 @@
       "kind": "pay_taxes",
       "data": {},
       "code": 12,
-      "chain": "603a5fd27afbce75"
+      "chain": "2f03f8352ffad954"
     },
     {
       "tick": 2005,
@@ -447,7 +447,7 @@
         "amount": 26
       },
       "code": 0,
-      "chain": "f700d57a64f675c6"
+      "chain": "40f21a240754e78e"
     },
     {
       "tick": 2051,
@@ -458,7 +458,7 @@
         "automatic": 1
       },
       "code": 0,
-      "chain": "5357cdb13a5d86d8"
+      "chain": "a9142d322db7d819"
     },
     {
       "tick": 2055,
@@ -481,7 +481,7 @@
         "automatic": 0
       },
       "code": 12,
-      "chain": "1ae38ee63bf83fda"
+      "chain": "ac8ee8517ed4eb68"
     },
     {
       "tick": 2142,
@@ -492,7 +492,7 @@
         "work": "handyman"
       },
       "code": 0,
-      "chain": "9a785447acbeab52"
+      "chain": "e6b22c5eff1349c5"
     },
     {
       "tick": 2156,
@@ -503,7 +503,7 @@
         "rate": 0
       },
       "code": 3,
-      "chain": "d09dfc2820c186c3"
+      "chain": "200e12b0f7023b99"
     },
     {
       "tick": 2184,
@@ -516,7 +516,7 @@
         "amount": 37
       },
       "code": 0,
-      "chain": "06069291ae148b3b"
+      "chain": "9f3ca20f5bb9e2d1"
     },
     {
       "tick": 2224,
@@ -527,7 +527,7 @@
         "share": 70000000
       },
       "code": 0,
-      "chain": "4b484b74e44d6356"
+      "chain": "ddb2e6487c074422"
     },
     {
       "tick": 2248,
@@ -542,7 +542,7 @@
         "way": "rail"
       },
       "code": 0,
-      "chain": "332eb01c8dfa935a"
+      "chain": "eb6188f7429cb0b6"
     },
     {
       "tick": 2353,
@@ -555,13 +555,13 @@
         "side": 3,
         "type": 2,
         "shares": 21,
-        "price": 6103300,
+        "price": 7090200,
         "lasting": 1,
-        "exit_stop": 6713600,
-        "exit_target": 5493000
+        "exit_stop": 7799200,
+        "exit_target": 6381200
       },
       "code": 12,
-      "chain": "9cd3287a13a0ea52"
+      "chain": "055c654cc230ff28"
     },
     {
       "tick": 2419,
@@ -574,13 +574,13 @@
         "side": 4,
         "type": 2,
         "shares": 22,
-        "price": 24951000,
+        "price": 24950300,
         "lasting": 0,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 12,
-      "chain": "1efecdb1bf6c0e4c"
+      "chain": "00587c366dc2aa31"
     },
     {
       "tick": 2452,
@@ -593,7 +593,7 @@
         "rate": 85600000
       },
       "code": 8,
-      "chain": "f62e698968f39dd7"
+      "chain": "cd33237a84c96e0a"
     },
     {
       "tick": 2463,
@@ -605,7 +605,7 @@
         "part": 100000000
       },
       "code": 12,
-      "chain": "a8725148c5b0629a"
+      "chain": "2c79ea64e8a5db29"
     },
     {
       "tick": 2633,
@@ -618,7 +618,7 @@
         "parent": 0
       },
       "code": 12,
-      "chain": "936407a1274098da"
+      "chain": "f318b4d3947abc96"
     },
     {
       "tick": 2652,
@@ -631,7 +631,7 @@
         "parent": 0
       },
       "code": 12,
-      "chain": "966b03f8476c6593"
+      "chain": "7f6c3ab201bba287"
     },
     {
       "tick": 2670,
@@ -643,7 +643,7 @@
         "to_broker": 1
       },
       "code": 12,
-      "chain": "88083094901addc2"
+      "chain": "8d26f880d572e693"
     },
     {
       "tick": 2695,
@@ -656,7 +656,7 @@
         "rate": 263100000
       },
       "code": 8,
-      "chain": "deef14e9c1eac18e"
+      "chain": "a49176dabbc9f0e0"
     },
     {
       "tick": 2871,
@@ -668,7 +668,7 @@
         "to_broker": 0
       },
       "code": 12,
-      "chain": "9135fb9820b25de9"
+      "chain": "869f6f2450e7f014"
     },
     {
       "tick": 2948,
@@ -680,7 +680,7 @@
         "size": -5700000
       },
       "code": 0,
-      "chain": "03445396332e297c"
+      "chain": "feef47979c6b4098"
     },
     {
       "tick": 2961,
@@ -693,7 +693,7 @@
         "limit": 300000
       },
       "code": 12,
-      "chain": "5361a926b6542017"
+      "chain": "126b417cd0886655"
     },
     {
       "tick": 3000,
@@ -706,7 +706,7 @@
         "amount": 23
       },
       "code": 0,
-      "chain": "e9a89961138d55e1"
+      "chain": "c6d732a29cbde420"
     },
     {
       "tick": 3023,
@@ -725,7 +725,7 @@
         "exit_target": 0
       },
       "code": 12,
-      "chain": "dcf5664e1db847eb"
+      "chain": "3dde6c8431312b10"
     },
     {
       "tick": 3075,
@@ -738,7 +738,7 @@
         "cents": 2025000000
       },
       "code": 0,
-      "chain": "dd5c5cf08fed2d47"
+      "chain": "00570576dfd1ee99"
     },
     {
       "tick": 3075,
@@ -750,7 +750,7 @@
         "cents": 1350000000
       },
       "code": 0,
-      "chain": "7b2052a5c552898a"
+      "chain": "4d3fc5cdc2a859e4"
     },
     {
       "tick": 3095,
@@ -761,7 +761,7 @@
         "weekly_hours": 13
       },
       "code": 12,
-      "chain": "fd1e5ae83c5a6a4e"
+      "chain": "59c870b2223ca55f"
     },
     {
       "tick": 3154,
@@ -774,7 +774,7 @@
         "parent": 0
       },
       "code": 12,
-      "chain": "c3dd5d0ede6e6b2a"
+      "chain": "e3b08c4d6a3be0ac"
     },
     {
       "tick": 3221,
@@ -785,7 +785,7 @@
         "on": 0
       },
       "code": 12,
-      "chain": "4b65632cb37695a7"
+      "chain": "dcca49588abaed94"
     },
     {
       "tick": 3248,
@@ -798,13 +798,13 @@
         "side": 3,
         "type": 1,
         "shares": 4,
-        "price": 3067400,
+        "price": 2786300,
         "lasting": 1,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 12,
-      "chain": "a67157c9e46a5150"
+      "chain": "3bd8aa1e4ae6f673"
     },
     {
       "tick": 3278,
@@ -815,7 +815,7 @@
         "rate": 0
       },
       "code": 3,
-      "chain": "30e49b75050405f4"
+      "chain": "a910b996636dd43e"
     },
     {
       "tick": 3341,
@@ -826,7 +826,7 @@
         "on": 1
       },
       "code": 12,
-      "chain": "668822f39679b3ea"
+      "chain": "2f00dbd600a831c6"
     },
     {
       "tick": 3397,
@@ -839,7 +839,7 @@
         "rate": 374600000
       },
       "code": 8,
-      "chain": "e8033538044be86f"
+      "chain": "d6719e6fa0b886a7"
     },
     {
       "tick": 3420,
@@ -852,7 +852,7 @@
         "rate": 337200000
       },
       "code": 0,
-      "chain": "678fdc5b67120529"
+      "chain": "8c0a388070b50fb2"
     },
     {
       "tick": 3426,
@@ -865,7 +865,7 @@
         "cents": 1458
       },
       "code": 0,
-      "chain": "b80d6fb4a11bc5d0"
+      "chain": "fb0eb5ae702c21d4"
     },
     {
       "tick": 3432,
@@ -876,7 +876,7 @@
         "company": "drumlinger"
       },
       "code": 12,
-      "chain": "c8e1b9026f530006"
+      "chain": "d5cd5a5cd5d7a8c4"
     },
     {
       "tick": 3463,
@@ -889,7 +889,7 @@
         "cents": 2722
       },
       "code": 0,
-      "chain": "542dbd16da1e78e2"
+      "chain": "c59c0908244ecc8a"
     },
     {
       "tick": 3493,
@@ -902,13 +902,13 @@
         "side": 1,
         "type": 4,
         "shares": 39,
-        "price": 25156300,
+        "price": 25155100,
         "lasting": 1,
-        "exit_stop": 22640700,
-        "exit_target": 27671900
+        "exit_stop": 22639600,
+        "exit_target": 27670600
       },
       "code": 12,
-      "chain": "41d5bf34a64dfb5b"
+      "chain": "91720fbb2d38fd4b"
     },
     {
       "tick": 3536,
@@ -931,7 +931,7 @@
         "automatic": 0
       },
       "code": 12,
-      "chain": "ed8dd86b43b7b566"
+      "chain": "990de0495d065d94"
     },
     {
       "tick": 3690,
@@ -944,7 +944,7 @@
         "parent": 0
       },
       "code": 0,
-      "chain": "ca02d24deea3f7f5"
+      "chain": "afdbce8f5fff3622"
     },
     {
       "tick": 3727,
@@ -955,7 +955,7 @@
         "hired": 1
       },
       "code": 0,
-      "chain": "f70e836c14cfc4ac"
+      "chain": "3699ec6294b4d58f"
     },
     {
       "tick": 3747,
@@ -967,7 +967,7 @@
         "cents": 7700
       },
       "code": 12,
-      "chain": "8d50a4ce3d9a99b7"
+      "chain": "db2f2d13d4e9448f"
     },
     {
       "tick": 3759,
@@ -976,7 +976,7 @@
       "kind": "file_bankruptcy",
       "data": {},
       "code": 12,
-      "chain": "00a366c9560b43b1"
+      "chain": "e8b1b34710449879"
     },
     {
       "tick": 3856,
@@ -989,7 +989,7 @@
         "rate": 204400000
       },
       "code": 0,
-      "chain": "6e2bbaec2ac63373"
+      "chain": "ac106fb171bc60a4"
     },
     {
       "tick": 4054,
@@ -1008,7 +1008,7 @@
         "exit_target": 772300
       },
       "code": 12,
-      "chain": "8945e32bd0a05986"
+      "chain": "f28e352f5147f41c"
     },
     {
       "tick": 4102,
@@ -1020,7 +1020,7 @@
         "weekly_hours": 25
       },
       "code": 0,
-      "chain": "7ce3493730e39611"
+      "chain": "6dc4d9ff121315f4"
     },
     {
       "tick": 4152,
@@ -1031,7 +1031,7 @@
         "rate": 30000000
       },
       "code": 0,
-      "chain": "9d9afa4d18ae71aa"
+      "chain": "95cb4f308a4841fc"
     },
     {
       "tick": 4163,
@@ -1044,7 +1044,7 @@
         "rate": 310200000
       },
       "code": 0,
-      "chain": "755dc93dafac95be"
+      "chain": "a8b69246eae0cae3"
     },
     {
       "tick": 4240,
@@ -1056,7 +1056,7 @@
         "size": 31200000
       },
       "code": 0,
-      "chain": "45301f2790d64e25"
+      "chain": "43103bd48ab9e79c"
     },
     {
       "tick": 4371,
@@ -1069,13 +1069,13 @@
         "side": 1,
         "type": 3,
         "shares": 14,
-        "price": 4360900,
+        "price": 4106000,
         "lasting": 0,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 12,
-      "chain": "5f90fa2c6d26035c"
+      "chain": "5a4088d7315ae2c5"
     },
     {
       "tick": 4433,
@@ -1088,13 +1088,13 @@
         "side": 3,
         "type": 1,
         "shares": 20,
-        "price": 4501300,
+        "price": 4295900,
         "lasting": 1,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 12,
-      "chain": "a1e891d429ee5542"
+      "chain": "cb1697b49c17ce56"
     },
     {
       "tick": 4549,
@@ -1107,13 +1107,13 @@
         "side": 2,
         "type": 2,
         "shares": 9,
-        "price": 4421500,
+        "price": 4179600,
         "lasting": 0,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 12,
-      "chain": "c19dd5447f231858"
+      "chain": "1194e87f41882c4a"
     },
     {
       "tick": 4578,
@@ -1125,7 +1125,7 @@
         "cents": 56200
       },
       "code": 12,
-      "chain": "8819e5cf022e7bcc"
+      "chain": "a6a8f3f90e7c13a2"
     },
     {
       "tick": 4828,
@@ -1138,7 +1138,7 @@
         "cents": 2390
       },
       "code": 0,
-      "chain": "781e8cf0a3ef6dae"
+      "chain": "094fd8e61de4008d"
     },
     {
       "tick": 4863,
@@ -1149,7 +1149,7 @@
         "work": "photography"
       },
       "code": 0,
-      "chain": "2a167ed2ff4c637f"
+      "chain": "5c2eed93e23d5c1a"
     },
     {
       "tick": 4865,
@@ -1160,7 +1160,7 @@
         "hired": 0
       },
       "code": 0,
-      "chain": "8a21dcbe3af7c130"
+      "chain": "0445679a6a06275c"
     },
     {
       "tick": 4871,
@@ -1171,7 +1171,7 @@
         "share": 590000000
       },
       "code": 8,
-      "chain": "70eafe08c4efcf74"
+      "chain": "3cbddf57c2030ef8"
     },
     {
       "tick": 4875,
@@ -1183,7 +1183,7 @@
         "yes": 0
       },
       "code": 0,
-      "chain": "0aeabc0c63db78ad"
+      "chain": "193571a77b2499cf"
     },
     {
       "tick": 4915,
@@ -1194,7 +1194,7 @@
         "job": "stocker"
       },
       "code": 0,
-      "chain": "30015fa7b5795609"
+      "chain": "421842086e528afd"
     },
     {
       "tick": 4916,
@@ -1207,7 +1207,7 @@
         "amount": 51
       },
       "code": 0,
-      "chain": "b424ffce6ee25650"
+      "chain": "18b39a4e616c9ef1"
     },
     {
       "tick": 4958,
@@ -1218,7 +1218,7 @@
         "rate": 0
       },
       "code": 3,
-      "chain": "b2d7f6c284df8266"
+      "chain": "3dbc70a2af7c0ffc"
     },
     {
       "tick": 4993,
@@ -1230,7 +1230,7 @@
         "to_broker": 0
       },
       "code": 12,
-      "chain": "7f35885db25bdfea"
+      "chain": "5efc9a6baa7c494d"
     },
     {
       "tick": 4995,
@@ -1243,13 +1243,13 @@
         "side": 4,
         "type": 4,
         "shares": 39,
-        "price": 20918500,
+        "price": 20983800,
         "lasting": 0,
-        "exit_stop": 23010400,
-        "exit_target": 18826700
+        "exit_stop": 23082200,
+        "exit_target": 18885400
       },
       "code": 12,
-      "chain": "da8f2b6c114e78da"
+      "chain": "e47bc1ccca728032"
     },
     {
       "tick": 5032,
@@ -1262,7 +1262,7 @@
         "months": 12
       },
       "code": 8,
-      "chain": "c6a8a311bc823821"
+      "chain": "0ae7fb6edfba389c"
     },
     {
       "tick": 5060,
@@ -1277,7 +1277,7 @@
         "way": "rail"
       },
       "code": 0,
-      "chain": "fdd05ed0b62c1324"
+      "chain": "7a9c1b54ab9b5354"
     },
     {
       "tick": 5077,
@@ -1290,7 +1290,7 @@
         "rate": 231100000
       },
       "code": 8,
-      "chain": "b4bafeb2318779e4"
+      "chain": "d2e5986f63daf77e"
     },
     {
       "tick": 5094,
@@ -1305,7 +1305,7 @@
         "days": 4
       },
       "code": 0,
-      "chain": "2b381a2f71bdfa01"
+      "chain": "f1faeb48f0eee310"
     },
     {
       "tick": 5105,
@@ -1316,7 +1316,7 @@
         "rate": 10000000
       },
       "code": 0,
-      "chain": "22f7dfd3ad358a55"
+      "chain": "efb1d81d3511d17b"
     },
     {
       "tick": 5161,
@@ -1329,7 +1329,7 @@
         "limit": 100
       },
       "code": 12,
-      "chain": "24ba8e64257675e5"
+      "chain": "ed06dd43f11387fc"
     },
     {
       "tick": 5163,
@@ -1342,7 +1342,7 @@
         "cents": 4582
       },
       "code": 0,
-      "chain": "925001902ca02eee"
+      "chain": "56abab5d4fc31679"
     },
     {
       "tick": 5197,
@@ -1355,7 +1355,7 @@
         "cents": 675917
       },
       "code": 0,
-      "chain": "9bb5c3255a7d1acb"
+      "chain": "507fd8056f4397ca"
     },
     {
       "tick": 5310,
@@ -1366,7 +1366,7 @@
         "weekly_hours": 6
       },
       "code": 12,
-      "chain": "66ecbb1120d476a4"
+      "chain": "7f4bc276fc4fb859"
     },
     {
       "tick": 5322,
@@ -1379,13 +1379,13 @@
         "side": 2,
         "type": 1,
         "shares": 35,
-        "price": 6687800,
+        "price": 7703400,
         "lasting": 1,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 12,
-      "chain": "845d45e819ba7b1e"
+      "chain": "9dff863332cbdf08"
     },
     {
       "tick": 5359,
@@ -1398,7 +1398,7 @@
         "amount": 4637
       },
       "code": 0,
-      "chain": "3b6ae7c5041b881c"
+      "chain": "39e2b1c1bb90b139"
     },
     {
       "tick": 5458,
@@ -1413,7 +1413,7 @@
         "way": "road"
       },
       "code": 0,
-      "chain": "33660a35f7a20ea5"
+      "chain": "d8f4ef449b8e7d59"
     },
     {
       "tick": 5488,
@@ -1425,7 +1425,7 @@
         "size": 13700000
       },
       "code": 0,
-      "chain": "7ff1ee0164e8c6c8"
+      "chain": "9851608b43e25530"
     },
     {
       "tick": 5507,
@@ -1438,7 +1438,7 @@
         "months": 12
       },
       "code": 0,
-      "chain": "0c0bf16754ea1c06"
+      "chain": "fea8c2efa69055a1"
     },
     {
       "tick": 5536,
@@ -1449,7 +1449,7 @@
         "job": "accountant"
       },
       "code": 0,
-      "chain": "be48e24d4a05cd85"
+      "chain": "e94605c57b6e54e5"
     },
     {
       "tick": 5624,
@@ -1462,7 +1462,7 @@
         "cents": 3159803
       },
       "code": 0,
-      "chain": "aa1868a099585e10"
+      "chain": "c965383db6f48551"
     },
     {
       "tick": 5737,
@@ -1475,7 +1475,7 @@
         "rate": 380600000
       },
       "code": 8,
-      "chain": "0f6b0af6bd152567"
+      "chain": "0eee994ff7fa840f"
     },
     {
       "tick": 5767,
@@ -1496,7 +1496,7 @@
         "automatic": 1
       },
       "code": 0,
-      "chain": "97469e95a3b90267"
+      "chain": "313e3491ef2a2c17"
     },
     {
       "tick": 5792,
@@ -1507,7 +1507,7 @@
         "rate": 0
       },
       "code": 3,
-      "chain": "e84d4ee7899b3566"
+      "chain": "fa2f0a541a0215fb"
     },
     {
       "tick": 5806,
@@ -1519,7 +1519,7 @@
         "option": "full"
       },
       "code": 0,
-      "chain": "95d8b4e9e8627dcb"
+      "chain": "aa34674ae01acec1"
     },
     {
       "tick": 5857,
@@ -1531,7 +1531,7 @@
         "weekly_hours": 20
       },
       "code": 11,
-      "chain": "81d51fad619a9080"
+      "chain": "fb85eb51f2bf3b88"
     },
     {
       "tick": 5863,
@@ -1542,7 +1542,7 @@
         "automatic": 1
       },
       "code": 0,
-      "chain": "f9b7fe90a529e511"
+      "chain": "ef544969b30e117e"
     },
     {
       "tick": 5865,
@@ -1554,7 +1554,7 @@
         "size": 9600000
       },
       "code": 0,
-      "chain": "7e6bd9731fb16da8"
+      "chain": "b42d000e6d786ccb"
     },
     {
       "tick": 5872,
@@ -1566,7 +1566,7 @@
         "size": 13300000
       },
       "code": 0,
-      "chain": "ab411866a819e455"
+      "chain": "ec08a9b46eb3314c"
     },
     {
       "tick": 6024,
@@ -1578,7 +1578,7 @@
         "weekly_hours": 6
       },
       "code": 11,
-      "chain": "76a2da082e214e78"
+      "chain": "8b249f3cfc195853"
     },
     {
       "tick": 6041,
@@ -1599,7 +1599,7 @@
         "automatic": 0
       },
       "code": 0,
-      "chain": "cacb0251cdfc380a"
+      "chain": "f21b11b9253e4d6b"
     },
     {
       "tick": 6068,
@@ -1612,7 +1612,7 @@
         "into_firm": 1
       },
       "code": 0,
-      "chain": "faf7f207d7e5d28f"
+      "chain": "f10fbf591cb562da"
     },
     {
       "tick": 6082,
@@ -1625,7 +1625,7 @@
         "amount": 475
       },
       "code": 0,
-      "chain": "686b444910e2e9b4"
+      "chain": "717c388abafa4468"
     },
     {
       "tick": 6151,
@@ -1637,7 +1637,7 @@
         "level": 1
       },
       "code": 0,
-      "chain": "0d6d6d948f9789c9"
+      "chain": "5e621c4903995ccf"
     },
     {
       "tick": 6211,
@@ -1652,7 +1652,7 @@
         "way": "rail"
       },
       "code": 0,
-      "chain": "1ee29885405a1dcf"
+      "chain": "8f95c7a54a749924"
     },
     {
       "tick": 6350,
@@ -1664,7 +1664,7 @@
         "to_broker": 1
       },
       "code": 12,
-      "chain": "e154a5e460f2bcf3"
+      "chain": "36d4a7e6b78cc1c5"
     },
     {
       "tick": 6366,
@@ -1677,7 +1677,7 @@
         "limit": 100
       },
       "code": 12,
-      "chain": "d96f4657ca91d8f4"
+      "chain": "eb536763363d764f"
     },
     {
       "tick": 6489,
@@ -1688,7 +1688,7 @@
         "work": "photography"
       },
       "code": 11,
-      "chain": "5e5162cd205859b0"
+      "chain": "aa64021739b42480"
     },
     {
       "tick": 6779,
@@ -1700,7 +1700,7 @@
         "to_broker": 1
       },
       "code": 12,
-      "chain": "5bc22ca0872982ce"
+      "chain": "b227aed97c736a65"
     },
     {
       "tick": 6790,
@@ -1713,7 +1713,7 @@
         "amount": 3841
       },
       "code": 0,
-      "chain": "21659066a7749d5d"
+      "chain": "14a0611cb37eb6b8"
     },
     {
       "tick": 6834,
@@ -1726,7 +1726,7 @@
         "months": 12
       },
       "code": 12,
-      "chain": "0f0794415821f354"
+      "chain": "97e2e5649fe7d0d9"
     },
     {
       "tick": 6877,
@@ -1738,7 +1738,7 @@
         "option": "used_car"
       },
       "code": 0,
-      "chain": "683c5de2a20521a7"
+      "chain": "9edad04618b58bb3"
     },
     {
       "tick": 6914,
@@ -1749,7 +1749,7 @@
         "automatic": 1
       },
       "code": 0,
-      "chain": "ebccbc2ce78cb121"
+      "chain": "7e219d5dac0ad31a"
     },
     {
       "tick": 7047,
@@ -1761,7 +1761,7 @@
         "cents": 0
       },
       "code": 0,
-      "chain": "25e831455b58f52f"
+      "chain": "c6005b067be9275d"
     },
     {
       "tick": 7156,
@@ -1776,7 +1776,7 @@
         "way": "road"
       },
       "code": 8,
-      "chain": "b7a2b9e2e7e79495"
+      "chain": "b5094a489098b2f0"
     },
     {
       "tick": 7475,
@@ -1789,13 +1789,13 @@
         "side": 3,
         "type": 3,
         "shares": 20,
-        "price": 2827500,
+        "price": 2981000,
         "lasting": 1,
-        "exit_stop": 3110300,
-        "exit_target": 2544800
+        "exit_stop": 3279100,
+        "exit_target": 2682900
       },
       "code": 12,
-      "chain": "9d34bbcbcfeed6ee"
+      "chain": "4a41ecb5b25ab597"
     },
     {
       "tick": 7553,
@@ -1807,7 +1807,7 @@
         "name": "Bank 572"
       },
       "code": 0,
-      "chain": "3e7bc6619918af28"
+      "chain": "8408e058a03abff8"
     },
     {
       "tick": 7625,
@@ -1819,7 +1819,7 @@
         "to_broker": 1
       },
       "code": 12,
-      "chain": "d35c7e0f05518ffe"
+      "chain": "fc59eec8cd4f31fd"
     },
     {
       "tick": 7634,
@@ -1831,7 +1831,7 @@
         "count": 0
       },
       "code": 8,
-      "chain": "a0c33d8f8547dc6e"
+      "chain": "81c6404b1c58e736"
     },
     {
       "tick": 7735,
@@ -1842,7 +1842,7 @@
         "share": 70000000
       },
       "code": 0,
-      "chain": "e0a50ff84f765ddb"
+      "chain": "3c11b05d4eb7becf"
     },
     {
       "tick": 7775,
@@ -1853,7 +1853,7 @@
         "on": 1
       },
       "code": 12,
-      "chain": "9efefb4578a943df"
+      "chain": "7729f2860c0e7c24"
     },
     {
       "tick": 7809,
@@ -1864,7 +1864,7 @@
         "work": "lawn_care"
       },
       "code": 0,
-      "chain": "f99b7d5a6ba1804d"
+      "chain": "3a5c197ef4b4e6d8"
     },
     {
       "tick": 7857,
@@ -1876,7 +1876,7 @@
         "to_broker": 0
       },
       "code": 12,
-      "chain": "bd7a5539443bf821"
+      "chain": "7ed5d1dc69bf6e60"
     },
     {
       "tick": 7944,
@@ -1888,7 +1888,7 @@
         "cents": 4996
       },
       "code": 0,
-      "chain": "b8a39db9970cc612"
+      "chain": "d5a2d86cfd23ef55"
     },
     {
       "tick": 8016,
@@ -1901,7 +1901,7 @@
         "amount": 5965
       },
       "code": 12,
-      "chain": "d20d634fb3ae02ca"
+      "chain": "b9e5439dbad3ab77"
     },
     {
       "tick": 8117,
@@ -1914,7 +1914,7 @@
         "amount": 39893
       },
       "code": 0,
-      "chain": "d87b9910e5a83ac8"
+      "chain": "498710f4b71cd2e3"
     },
     {
       "tick": 8240,
@@ -1925,7 +1925,7 @@
         "on": 1
       },
       "code": 12,
-      "chain": "3ff135b1c5f0f3c2"
+      "chain": "107b2402272aeaff"
     },
     {
       "tick": 8472,
@@ -1937,7 +1937,7 @@
         "control": 3
       },
       "code": 0,
-      "chain": "a436fa53b41209cc"
+      "chain": "15698c4a164118ad"
     },
     {
       "tick": 8490,
@@ -1950,7 +1950,7 @@
         "limit": 100
       },
       "code": 12,
-      "chain": "a0ad1a3d462b8e45"
+      "chain": "a79dd3b8ad86d1a1"
     },
     {
       "tick": 8526,
@@ -1961,7 +1961,7 @@
         "automatic": 1
       },
       "code": 0,
-      "chain": "b49c44f30297f4f6"
+      "chain": "ed9355efa515f460"
     },
     {
       "tick": 8533,
@@ -1972,7 +1972,7 @@
         "job": "bookkeeper"
       },
       "code": 0,
-      "chain": "94614fb197081606"
+      "chain": "838b68d813929204"
     },
     {
       "tick": 8579,
@@ -1983,7 +1983,7 @@
         "work": "reselling"
       },
       "code": 0,
-      "chain": "4e312354586a4203"
+      "chain": "4d257b4106351c9c"
     },
     {
       "tick": 8589,
@@ -1995,7 +1995,7 @@
         "weekly_hours": 1
       },
       "code": 0,
-      "chain": "dbaf3ab7021a2cc3"
+      "chain": "5b16b0218e77a0ef"
     },
     {
       "tick": 8609,
@@ -2006,7 +2006,7 @@
         "cents": 176050
       },
       "code": 7,
-      "chain": "b025612328356974"
+      "chain": "074bf298b75c231c"
     },
     {
       "tick": 8749,
@@ -2019,7 +2019,7 @@
         "cents": 4976
       },
       "code": 0,
-      "chain": "09093792ff607f2a"
+      "chain": "8ce477aa2ede8ca9"
     },
     {
       "tick": 8775,
@@ -2032,7 +2032,7 @@
         "days": 46
       },
       "code": 0,
-      "chain": "f0faffb81b451c76"
+      "chain": "f5f010c21db696fb"
     },
     {
       "tick": 8817,
@@ -2045,7 +2045,7 @@
         "guaranteed": 1
       },
       "code": 0,
-      "chain": "cf45928aaffa25f2"
+      "chain": "90a5868852b184ea"
     },
     {
       "tick": 8827,
@@ -2058,7 +2058,7 @@
         "days": 51
       },
       "code": 0,
-      "chain": "0d6bafbe25fa2819"
+      "chain": "4d779e3eb18791f5"
     },
     {
       "tick": 8882,
@@ -2071,7 +2071,7 @@
         "limit": 100
       },
       "code": 12,
-      "chain": "25787cab144f0e3a"
+      "chain": "3e8a633ad0d3d4db"
     },
     {
       "tick": 8888,
@@ -2092,7 +2092,7 @@
         "automatic": 0
       },
       "code": 0,
-      "chain": "cb08a72eaca324b4"
+      "chain": "2e529afd197b989c"
     },
     {
       "tick": 9091,
@@ -2101,12 +2101,12 @@
       "kind": "make_offer",
       "data": {
         "company": "platterstone",
-        "price": 1802500,
+        "price": 1552200,
         "wanted": 790000000,
         "firm": 0
       },
       "code": 12,
-      "chain": "8437671e0ec7570d"
+      "chain": "f6f7556e6b5ec809"
     },
     {
       "tick": 9136,
@@ -2118,7 +2118,7 @@
         "cents": 396300
       },
       "code": 0,
-      "chain": "6f7b040ca9dea0db"
+      "chain": "602be577a1adafb8"
     },
     {
       "tick": 9233,
@@ -2129,7 +2129,7 @@
         "share": 420000000
       },
       "code": 0,
-      "chain": "97f4aa2c75f5feb3"
+      "chain": "4b3c0fccf08e9a83"
     },
     {
       "tick": 9301,
@@ -2140,7 +2140,7 @@
         "rate": 45000000
       },
       "code": 0,
-      "chain": "643bc377b14dcafe"
+      "chain": "4eee5843422031e1"
     },
     {
       "tick": 9310,
@@ -2151,7 +2151,7 @@
         "job": "chief_executive"
       },
       "code": 0,
-      "chain": "b2b3e559a6a5647e"
+      "chain": "f508fb053f262f6a"
     },
     {
       "tick": 9373,
@@ -2164,7 +2164,7 @@
         "amount": 44215
       },
       "code": 0,
-      "chain": "ab13e2bfafa340aa"
+      "chain": "b37d60d55e2f502b"
     },
     {
       "tick": 9426,
@@ -2177,7 +2177,7 @@
         "amount": 6351
       },
       "code": 12,
-      "chain": "1361e7e4e6c417b0"
+      "chain": "2edc5a028ed23cbc"
     },
     {
       "tick": 9459,
@@ -2190,7 +2190,7 @@
         "cents": 3798719
       },
       "code": 0,
-      "chain": "34d9219c90606cdb"
+      "chain": "256c5209b28e694f"
     },
     {
       "tick": 9477,
@@ -2201,7 +2201,7 @@
         "work": "tutoring"
       },
       "code": 0,
-      "chain": "90f5cdeaed612ddd"
+      "chain": "21d6ecbb2431bdfc"
     },
     {
       "tick": 9538,
@@ -2214,7 +2214,7 @@
         "cents": 902747
       },
       "code": 0,
-      "chain": "e9f9a872ba892c86"
+      "chain": "8f0ca23e010a1f9a"
     },
     {
       "tick": 9595,
@@ -2225,7 +2225,7 @@
         "job": "cashier"
       },
       "code": 0,
-      "chain": "62bc4943d794a75b"
+      "chain": "ecf03e433ed6f939"
     },
     {
       "tick": 9631,
@@ -2237,7 +2237,7 @@
         "weekly_hours": 4
       },
       "code": 0,
-      "chain": "088e908ee09b1722"
+      "chain": "8bac6df474617b10"
     },
     {
       "tick": 9698,
@@ -2249,7 +2249,7 @@
         "cents": 72391
       },
       "code": 0,
-      "chain": "563c0791f11cba63"
+      "chain": "54a40415a694e015"
     },
     {
       "tick": 9736,
@@ -2258,11 +2258,11 @@
       "kind": "move_bank_money",
       "data": {
         "bank": 13,
-        "cents": 534362436,
+        "cents": 534362444,
         "into_bank": 1
       },
       "code": 0,
-      "chain": "84486ca32a26a393"
+      "chain": "a3b3354a13f53a59"
     },
     {
       "tick": 9793,
@@ -2275,7 +2275,7 @@
         "parent": 36
       },
       "code": 7,
-      "chain": "8f2a6e240502c551"
+      "chain": "1a481de1ac2f6d6c"
     },
     {
       "tick": 9904,
@@ -2286,7 +2286,7 @@
         "rate": 0
       },
       "code": 3,
-      "chain": "06748a86be1651a7"
+      "chain": "7c23ebb50f3593b5"
     },
     {
       "tick": 9911,
@@ -2299,13 +2299,13 @@
         "side": 2,
         "type": 1,
         "shares": 7,
-        "price": 24193000,
+        "price": 24418100,
         "lasting": 1,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 12,
-      "chain": "41bd4f775203a5de"
+      "chain": "9087a03e3804368a"
     },
     {
       "tick": 10009,
@@ -2318,7 +2318,7 @@
         "cents": 4329
       },
       "code": 0,
-      "chain": "6ce4fb0983372b56"
+      "chain": "b7a6b97863fcd533"
     },
     {
       "tick": 10120,
@@ -2331,13 +2331,13 @@
         "side": 2,
         "type": 4,
         "shares": 40,
-        "price": 5701600,
+        "price": 4797200,
         "lasting": 1,
-        "exit_stop": 5131400,
-        "exit_target": 6271800
+        "exit_stop": 4317500,
+        "exit_target": 5276900
       },
       "code": 12,
-      "chain": "9c5bfdbeb3362f7b"
+      "chain": "fd6749eb6c83e25a"
     },
     {
       "tick": 10143,
@@ -2348,7 +2348,7 @@
         "hired": 0
       },
       "code": 12,
-      "chain": "ca36ab7ad23147cc"
+      "chain": "fe27f6339f6cf86c"
     },
     {
       "tick": 10182,
@@ -2360,7 +2360,7 @@
         "cents": 51700
       },
       "code": 12,
-      "chain": "984a6c9acf73dd49"
+      "chain": "7389a02be1cc537d"
     },
     {
       "tick": 10194,
@@ -2371,7 +2371,7 @@
         "share": 30000000
       },
       "code": 0,
-      "chain": "cb1f7b2c6121952e"
+      "chain": "dde1921e62a22376"
     },
     {
       "tick": 10269,
@@ -2382,7 +2382,7 @@
         "bank": 13
       },
       "code": 0,
-      "chain": "19fc4b4580493535"
+      "chain": "0a5c52c12c45efa4"
     },
     {
       "tick": 10271,
@@ -2391,7 +2391,7 @@
       "kind": "pay_taxes",
       "data": {},
       "code": 12,
-      "chain": "07326ebe1b837a3e"
+      "chain": "7510fd560a051cbb"
     },
     {
       "tick": 10376,
@@ -2404,7 +2404,7 @@
         "amount": 2428
       },
       "code": 0,
-      "chain": "0471e05e6aa2221c"
+      "chain": "973b811ee590b9e7"
     },
     {
       "tick": 10437,
@@ -2417,7 +2417,7 @@
         "rate": 130800000
       },
       "code": 8,
-      "chain": "07486d8611648b5c"
+      "chain": "0187e892950d8475"
     },
     {
       "tick": 10658,
@@ -2429,7 +2429,7 @@
         "passes_through": 0
       },
       "code": 0,
-      "chain": "ddb0eeb796cae1c2"
+      "chain": "c8c768514921e9a5"
     },
     {
       "tick": 10672,
@@ -2442,7 +2442,7 @@
         "cents": 3352
       },
       "code": 0,
-      "chain": "cbd46e3740e2b071"
+      "chain": "762db690691ad4bc"
     },
     {
       "tick": 10772,
@@ -2454,7 +2454,7 @@
         "cents": 53600
       },
       "code": 12,
-      "chain": "3e30c4ac4ce5ba13"
+      "chain": "34b31da2bab96b6c"
     },
     {
       "tick": 10898,
@@ -2468,7 +2468,7 @@
         "share": 400000000
       },
       "code": 0,
-      "chain": "884eb8efe3781ae8"
+      "chain": "16bb9e38ed55356e"
     },
     {
       "tick": 10935,
@@ -2479,7 +2479,7 @@
         "automatic": 1
       },
       "code": 0,
-      "chain": "46bb4695182abce5"
+      "chain": "21a04ebc136f611b"
     },
     {
       "tick": 10940,
@@ -2491,7 +2491,7 @@
         "size": -17000000
       },
       "code": 0,
-      "chain": "fb97dda7ee4ee212"
+      "chain": "81f47de3c2db5d3c"
     },
     {
       "tick": 10978,
@@ -2510,7 +2510,7 @@
         "exit_target": 0
       },
       "code": 12,
-      "chain": "9467917a6fe94f01"
+      "chain": "23289580b2b87f66"
     },
     {
       "tick": 10987,
@@ -2521,7 +2521,7 @@
         "cents": 482593
       },
       "code": 7,
-      "chain": "ecabc5249969273b"
+      "chain": "e2fd88bfbcd517aa"
     },
     {
       "tick": 11074,
@@ -2532,7 +2532,7 @@
         "share": 210000000
       },
       "code": 0,
-      "chain": "8ef5971f18ce7897"
+      "chain": "4fcdce524d5d7bd5"
     },
     {
       "tick": 11106,
@@ -2545,7 +2545,7 @@
         "rate": 118500000
       },
       "code": 8,
-      "chain": "5a120e14ad2e7ced"
+      "chain": "8fb1b3b712c7618f"
     },
     {
       "tick": 11309,
@@ -2555,10 +2555,10 @@
       "data": {
         "from": 0,
         "to": 3,
-        "cents": 1450500000
+        "cents": 1449000000
       },
       "code": 0,
-      "chain": "c77a8a4ff928a358"
+      "chain": "0733c7388ea5019d"
     },
     {
       "tick": 11309,
@@ -2567,10 +2567,10 @@
       "kind": "apply_to_buy_bank",
       "data": {
         "bank": 21,
-        "cents": 967000000
+        "cents": 966000000
       },
       "code": 0,
-      "chain": "46015e38e7946641"
+      "chain": "c445dae0b6c7d6ad"
     },
     {
       "tick": 11336,
@@ -2583,7 +2583,7 @@
         "cents": 68188
       },
       "code": 0,
-      "chain": "8a0450a5b7b80075"
+      "chain": "712008dc52d28033"
     },
     {
       "tick": 11339,
@@ -2595,7 +2595,7 @@
         "passes_through": 0
       },
       "code": 0,
-      "chain": "c7d03c9acc705b11"
+      "chain": "fa5b2fde187edf22"
     },
     {
       "tick": 11345,
@@ -2608,13 +2608,13 @@
         "side": 1,
         "type": 2,
         "shares": 22,
-        "price": 25440000,
+        "price": 25466300,
         "lasting": 1,
-        "exit_stop": 22896000,
-        "exit_target": 27984000
+        "exit_stop": 22919700,
+        "exit_target": 28012900
       },
       "code": 12,
-      "chain": "3332d25e406a4528"
+      "chain": "156bd3ba32c7af7c"
     },
     {
       "tick": 11400,
@@ -2627,13 +2627,13 @@
         "side": 1,
         "type": 2,
         "shares": 40,
-        "price": 2940800,
+        "price": 2227900,
         "lasting": 0,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 12,
-      "chain": "451b1c50c4387883"
+      "chain": "2f53df1612f98858"
     },
     {
       "tick": 11524,
@@ -2645,7 +2645,7 @@
         "part": 190000000
       },
       "code": 12,
-      "chain": "e4f5fdc5c471b8b6"
+      "chain": "cb7eb9ad49ac36ff"
     },
     {
       "tick": 11763,
@@ -2656,7 +2656,7 @@
         "bank": 0
       },
       "code": 0,
-      "chain": "122ea5e67830171d"
+      "chain": "90659e3631bba926"
     },
     {
       "tick": 11765,
@@ -2664,13 +2664,13 @@
       "number": 165,
       "kind": "make_offer",
       "data": {
-        "company": "draughtley",
-        "price": 295300,
+        "company": "platterstone",
+        "price": 1355800,
         "wanted": 620000000,
         "firm": 0
       },
       "code": 12,
-      "chain": "745a9d2ea46837b2"
+      "chain": "1486d1daf19208f2"
     },
     {
       "tick": 11816,
@@ -2683,7 +2683,7 @@
         "cents": 1431000000
       },
       "code": 0,
-      "chain": "fa2c930700c2c665"
+      "chain": "d81f0c19e8dadce1"
     },
     {
       "tick": 11816,
@@ -2695,7 +2695,7 @@
         "cents": 954000000
       },
       "code": 0,
-      "chain": "3151c4efdda123c5"
+      "chain": "cae93627cbbc5385"
     },
     {
       "tick": 11819,
@@ -2706,7 +2706,7 @@
         "automatic": 1
       },
       "code": 0,
-      "chain": "c4f12e29670f542e"
+      "chain": "b3ecce903a58cc46"
     },
     {
       "tick": 11834,
@@ -2719,13 +2719,13 @@
         "side": 2,
         "type": 3,
         "shares": 30,
-        "price": 992100,
+        "price": 400700,
         "lasting": 0,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 12,
-      "chain": "d453aeb6853987fe"
+      "chain": "5b3489bdf24b8280"
     },
     {
       "tick": 11849,
@@ -2733,13 +2733,13 @@
       "number": 168,
       "kind": "make_offer",
       "data": {
-        "company": "deepsimmer",
-        "price": 302800,
+        "company": "quibbleton",
+        "price": 371100,
         "wanted": 930000000,
         "firm": 0
       },
       "code": 12,
-      "chain": "48b6ca7d9d688e46"
+      "chain": "68879aa137d9ef48"
     },
     {
       "tick": 11852,
@@ -2751,7 +2751,7 @@
         "size": 24100000
       },
       "code": 0,
-      "chain": "efa6728a58708925"
+      "chain": "75f41055ae12413e"
     },
     {
       "tick": 11882,
@@ -2764,7 +2764,7 @@
         "months": 12
       },
       "code": 0,
-      "chain": "fd5ae3d1614b02bf"
+      "chain": "d88fa4a347950e1d"
     },
     {
       "tick": 11894,
@@ -2777,7 +2777,7 @@
         "cents": 3156573
       },
       "code": 0,
-      "chain": "0a60842cc7f6552e"
+      "chain": "c1023b461edecf45"
     },
     {
       "tick": 12001,
@@ -2790,7 +2790,7 @@
         "rate": 128400000
       },
       "code": 0,
-      "chain": "affb1b4630a676e2"
+      "chain": "491a57d2ab89bf20"
     },
     {
       "tick": 12041,
@@ -2801,7 +2801,7 @@
         "rate": 0
       },
       "code": 3,
-      "chain": "26cf3a4750f15708"
+      "chain": "7410440dc24182d4"
     },
     {
       "tick": 12138,
@@ -2814,7 +2814,7 @@
         "months": 12
       },
       "code": 8,
-      "chain": "de845b2a58019009"
+      "chain": "0b269e782f4f5fd9"
     },
     {
       "tick": 12222,
@@ -2835,7 +2835,7 @@
         "automatic": 0
       },
       "code": 0,
-      "chain": "ecbe608e672475de"
+      "chain": "5976141bf2d0592c"
     },
     {
       "tick": 12520,
@@ -2846,7 +2846,7 @@
         "weekly_hours": 19
       },
       "code": 11,
-      "chain": "58a2e7a1986584c6"
+      "chain": "029059adcce49d19"
     },
     {
       "tick": 12593,
@@ -2859,7 +2859,7 @@
         "amount": 3344
       },
       "code": 0,
-      "chain": "820674f18f9457a6"
+      "chain": "b31c1aa7d44ba03d"
     },
     {
       "tick": 12644,
@@ -2870,7 +2870,7 @@
         "job": "nurse"
       },
       "code": 0,
-      "chain": "cea96098561d1e32"
+      "chain": "bffdb3bb0586f9a3"
     },
     {
       "tick": 12817,
@@ -2881,7 +2881,7 @@
         "automatic": 1
       },
       "code": 0,
-      "chain": "4cb758abff22e9f3"
+      "chain": "a576be38f3a77154"
     },
     {
       "tick": 12842,
@@ -2893,7 +2893,7 @@
         "cents": 0
       },
       "code": 0,
-      "chain": "77bff1c71ae58a44"
+      "chain": "51fd9dfbab562371"
     },
     {
       "tick": 12913,
@@ -2906,7 +2906,7 @@
         "limit": 423000
       },
       "code": 12,
-      "chain": "657c74c539dfe6ec"
+      "chain": "5904a25c738023de"
     },
     {
       "tick": 12964,
@@ -2919,7 +2919,7 @@
         "weekly_hours": 38
       },
       "code": 8,
-      "chain": "da7ddec915f049ea"
+      "chain": "d197cc5a042973a5"
     },
     {
       "tick": 13027,
@@ -2934,7 +2934,7 @@
         "way": "road"
       },
       "code": 12,
-      "chain": "d3f65e570b1d4e56"
+      "chain": "1e843d8778fcb987"
     },
     {
       "tick": 13066,
@@ -2947,7 +2947,7 @@
         "rate": 308500000
       },
       "code": 0,
-      "chain": "a3af744d9ebd6162"
+      "chain": "33fee3d47aa2d32a"
     },
     {
       "tick": 13067,
@@ -2958,7 +2958,7 @@
         "automatic": 1
       },
       "code": 0,
-      "chain": "6d0d81b67525af75"
+      "chain": "6d14c8cbf160f825"
     },
     {
       "tick": 13098,
@@ -2971,7 +2971,7 @@
         "cents": 1420
       },
       "code": 0,
-      "chain": "367e4f7055e892e2"
+      "chain": "9a414f39b52c6541"
     },
     {
       "tick": 13105,
@@ -2992,7 +2992,7 @@
         "automatic": 0
       },
       "code": 0,
-      "chain": "e5d45a84a63ccadf"
+      "chain": "5dcdc925c0741cdf"
     },
     {
       "tick": 13113,
@@ -3004,7 +3004,7 @@
         "to_broker": 1
       },
       "code": 12,
-      "chain": "80fd17fb4cfd459a"
+      "chain": "89656d1197554ca7"
     },
     {
       "tick": 13163,
@@ -3018,7 +3018,7 @@
         "share": 900000000
       },
       "code": 0,
-      "chain": "bb5c1501f3b00af5"
+      "chain": "7044b8aed905fded"
     },
     {
       "tick": 13244,
@@ -3031,13 +3031,13 @@
         "side": 2,
         "type": 1,
         "shares": 34,
-        "price": 4609800,
+        "price": 4275900,
         "lasting": 0,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 12,
-      "chain": "b187a6a09c13d7cc"
+      "chain": "157587680b2b9d6b"
     },
     {
       "tick": 13270,
@@ -3050,7 +3050,7 @@
         "limit": 100
       },
       "code": 12,
-      "chain": "e873556697f0577b"
+      "chain": "a82868ee005584fe"
     },
     {
       "tick": 13427,
@@ -3062,7 +3062,7 @@
         "weekly_hours": 3
       },
       "code": 12,
-      "chain": "5f3ca612e8ca9235"
+      "chain": "fe964bbd76ad90fd"
     },
     {
       "tick": 13506,
@@ -3075,7 +3075,7 @@
         "cents": 843
       },
       "code": 0,
-      "chain": "807e1a59854c1148"
+      "chain": "5487f9c512b384aa"
     },
     {
       "tick": 13728,
@@ -3086,7 +3086,7 @@
         "rate": 0
       },
       "code": 3,
-      "chain": "bc4cc47ecc6d44af"
+      "chain": "ff60dba4a2c4fba8"
     },
     {
       "tick": 13894,
@@ -3098,7 +3098,7 @@
         "yes": 1
       },
       "code": 0,
-      "chain": "d66da39ea0d0f38b"
+      "chain": "009d28f657d81574"
     },
     {
       "tick": 13962,
@@ -3111,7 +3111,7 @@
         "cents": 3115472
       },
       "code": 0,
-      "chain": "c6f76e62111635c0"
+      "chain": "b33d83b5149fce0b"
     },
     {
       "tick": 13983,
@@ -3124,7 +3124,7 @@
         "amount": 38583
       },
       "code": 0,
-      "chain": "b84e6e6650902a98"
+      "chain": "4d483d0265f82ffd"
     },
     {
       "tick": 14021,
@@ -3135,7 +3135,7 @@
         "job": "office_clerk"
       },
       "code": 0,
-      "chain": "eecb380035d97ea7"
+      "chain": "1c9cbfbdf029928e"
     },
     {
       "tick": 14033,
@@ -3146,7 +3146,7 @@
         "on": 1
       },
       "code": 12,
-      "chain": "c11d1230532fc4e7"
+      "chain": "93d554b013bb1bdc"
     },
     {
       "tick": 14050,
@@ -3159,7 +3159,7 @@
         "amount": 5385
       },
       "code": 0,
-      "chain": "1e579e633de7356a"
+      "chain": "6b28d726c33b7514"
     },
     {
       "tick": 14256,
@@ -3172,7 +3172,7 @@
         "parent": 0
       },
       "code": 12,
-      "chain": "2c9d93a950bf3608"
+      "chain": "086dd48173b82b1a"
     },
     {
       "tick": 14328,
@@ -3183,7 +3183,7 @@
         "work": "reselling"
       },
       "code": 0,
-      "chain": "aa0deff4d1cf51ac"
+      "chain": "efc26a53d8cb7aea"
     },
     {
       "tick": 14430,
@@ -3194,7 +3194,7 @@
         "rate": 32500000
       },
       "code": 0,
-      "chain": "8aa61d7aad7adaee"
+      "chain": "e46283fcddbc791e"
     },
     {
       "tick": 14432,
@@ -3205,7 +3205,7 @@
         "card": 0
       },
       "code": 12,
-      "chain": "20e397ae44aa2e8d"
+      "chain": "9bfc019608c15420"
     },
     {
       "tick": 14453,
@@ -3218,7 +3218,7 @@
         "amount": 1201
       },
       "code": 0,
-      "chain": "41f335605c09feda"
+      "chain": "24410eae5f788326"
     },
     {
       "tick": 14491,
@@ -3227,7 +3227,7 @@
       "kind": "file_bankruptcy",
       "data": {},
       "code": 12,
-      "chain": "c6ed454ab0172658"
+      "chain": "51c808bf51b13ee9"
     },
     {
       "tick": 14503,
@@ -3240,7 +3240,7 @@
         "rate": 35600000
       },
       "code": 8,
-      "chain": "9eb4cbc0e997fcff"
+      "chain": "100fad0c972b7985"
     },
     {
       "tick": 14581,
@@ -3251,7 +3251,7 @@
         "hired": 0
       },
       "code": 12,
-      "chain": "4d2b932fbb3d280d"
+      "chain": "794558fa52af0029"
     },
     {
       "tick": 14601,
@@ -3266,7 +3266,7 @@
         "way": "sea"
       },
       "code": 0,
-      "chain": "1e981995319a74e8"
+      "chain": "bd41d87abe6013cf"
     },
     {
       "tick": 14662,
@@ -3279,13 +3279,13 @@
         "side": 3,
         "type": 4,
         "shares": 17,
-        "price": 3062000,
+        "price": 2358600,
         "lasting": 1,
-        "exit_stop": 3368200,
-        "exit_target": 2755800
+        "exit_stop": 2594500,
+        "exit_target": 2122700
       },
       "code": 12,
-      "chain": "b588a233cbb6cdd7"
+      "chain": "229d722532e7da36"
     },
     {
       "tick": 14720,
@@ -3297,7 +3297,7 @@
         "to_broker": 1
       },
       "code": 12,
-      "chain": "b293a3ae73277f76"
+      "chain": "9abca7fb1752ff2e"
     },
     {
       "tick": 14831,
@@ -3310,13 +3310,13 @@
         "side": 1,
         "type": 3,
         "shares": 26,
-        "price": 4480800,
+        "price": 4556900,
         "lasting": 1,
-        "exit_stop": 4032700,
-        "exit_target": 4928900
+        "exit_stop": 4101200,
+        "exit_target": 5012600
       },
       "code": 12,
-      "chain": "dce467a16ce481ef"
+      "chain": "22f48555449b1a2b"
     },
     {
       "tick": 14858,
@@ -3327,7 +3327,7 @@
         "work": "reselling"
       },
       "code": 0,
-      "chain": "7f941ef5ad9698c2"
+      "chain": "0fd8f0c85a252e4c"
     },
     {
       "tick": 15038,
@@ -3339,7 +3339,7 @@
         "size": -16400000
       },
       "code": 0,
-      "chain": "2bcf0a1de32bbdba"
+      "chain": "759bc562058e645b"
     },
     {
       "tick": 15142,
@@ -3352,13 +3352,13 @@
         "side": 4,
         "type": 1,
         "shares": 6,
-        "price": 28858200,
+        "price": 28874900,
         "lasting": 0,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 12,
-      "chain": "97fb6b0180f64809"
+      "chain": "35663907d4d6dabd"
     },
     {
       "tick": 15178,
@@ -3369,7 +3369,7 @@
         "card": 7
       },
       "code": 12,
-      "chain": "8f4584f91bf62936"
+      "chain": "3a352f07d8c3e31b"
     },
     {
       "tick": 15298,
@@ -3381,7 +3381,7 @@
         "cents": 0
       },
       "code": 0,
-      "chain": "dc2b5d97969c0eab"
+      "chain": "483835c4ed7c0824"
     },
     {
       "tick": 15423,
@@ -3390,7 +3390,7 @@
       "kind": "pay_taxes",
       "data": {},
       "code": 12,
-      "chain": "6cdbd509a718f688"
+      "chain": "7ae54e3301803510"
     },
     {
       "tick": 15497,
@@ -3401,7 +3401,7 @@
         "rate": 0
       },
       "code": 3,
-      "chain": "e5dca2005a988b47"
+      "chain": "3da56ae00015dd9b"
     },
     {
       "tick": 15548,
@@ -3409,13 +3409,13 @@
       "number": 210,
       "kind": "make_offer",
       "data": {
-        "company": "dorrinness",
-        "price": 791800,
+        "company": "astrowyke",
+        "price": 473400,
         "wanted": 980000000,
         "firm": 0
       },
       "code": 12,
-      "chain": "bb04876430e8a8df"
+      "chain": "3a13f7101036bc70"
     },
     {
       "tick": 15569,
@@ -3428,13 +3428,13 @@
         "side": 2,
         "type": 4,
         "shares": 24,
-        "price": 24031700,
+        "price": 24088400,
         "lasting": 1,
-        "exit_stop": 21628500,
-        "exit_target": 26434900
+        "exit_stop": 21679600,
+        "exit_target": 26497200
       },
       "code": 12,
-      "chain": "7e609a1935f81460"
+      "chain": "47c5b555b751a263"
     },
     {
       "tick": 15656,
@@ -3447,7 +3447,7 @@
         "limit": 100
       },
       "code": 12,
-      "chain": "53704eeda13d5da0"
+      "chain": "38e632424138ed2d"
     },
     {
       "tick": 15695,
@@ -3456,11 +3456,11 @@
       "kind": "move_bank_money",
       "data": {
         "bank": 21,
-        "cents": 11542369,
+        "cents": 11572149,
         "into_bank": 0
       },
       "code": 0,
-      "chain": "d444d56c45a19fdd"
+      "chain": "90292ec8eb6388bd"
     },
     {
       "tick": 15830,
@@ -3471,7 +3471,7 @@
         "rate": 0
       },
       "code": 3,
-      "chain": "8a6fb3a5a6679c73"
+      "chain": "4ee2557ae6b5441a"
     },
     {
       "tick": 15907,
@@ -3483,7 +3483,7 @@
         "weekly_hours": 12
       },
       "code": 11,
-      "chain": "594c442c009657eb"
+      "chain": "3bb4756ac587ce5c"
     },
     {
       "tick": 15936,
@@ -3496,13 +3496,13 @@
         "side": 3,
         "type": 4,
         "shares": 18,
-        "price": 889600,
+        "price": 889000,
         "lasting": 0,
-        "exit_stop": 978600,
-        "exit_target": 800600
+        "exit_stop": 977900,
+        "exit_target": 800100
       },
       "code": 12,
-      "chain": "9e349f303a0b8a10"
+      "chain": "c5870389024818e1"
     },
     {
       "tick": 15969,
@@ -3514,7 +3514,7 @@
         "cents": 32400
       },
       "code": 0,
-      "chain": "63231e6d3c14c7f0"
+      "chain": "3308ed387f12da93"
     },
     {
       "tick": 16119,
@@ -3523,7 +3523,7 @@
       "kind": "file_bankruptcy",
       "data": {},
       "code": 12,
-      "chain": "bece4764d49113d0"
+      "chain": "04abf3bbb1f7e4b4"
     },
     {
       "tick": 16218,
@@ -3532,7 +3532,7 @@
       "kind": "pay_taxes",
       "data": {},
       "code": 12,
-      "chain": "7f5ab62a2c1a4a66"
+      "chain": "60e0b796c2f6233e"
     },
     {
       "tick": 16286,
@@ -3543,7 +3543,7 @@
         "work": "handyman"
       },
       "code": 0,
-      "chain": "6866433e5decb3d0"
+      "chain": "bb634ec65c4e3c19"
     },
     {
       "tick": 16341,
@@ -3555,7 +3555,7 @@
         "cents": 25600
       },
       "code": 12,
-      "chain": "f125e566d9b9df58"
+      "chain": "c01ca9e0622f920e"
     },
     {
       "tick": 16412,
@@ -3567,7 +3567,7 @@
         "weekly_hours": 24
       },
       "code": 12,
-      "chain": "d76358c87adebddc"
+      "chain": "caa9285b547a0466"
     },
     {
       "tick": 16483,
@@ -3580,7 +3580,7 @@
         "cents": 2707859
       },
       "code": 0,
-      "chain": "76118d0381f72095"
+      "chain": "41bb52e5594e086c"
     },
     {
       "tick": 16528,
@@ -3593,7 +3593,7 @@
         "amount": 212
       },
       "code": 0,
-      "chain": "6eb365aac25f69eb"
+      "chain": "32d71f224405df8f"
     },
     {
       "tick": 16575,
@@ -3606,7 +3606,7 @@
         "amount": 32524
       },
       "code": 0,
-      "chain": "571eb281d4966c07"
+      "chain": "69dac4f21099ed43"
     },
     {
       "tick": 16595,
@@ -3614,12 +3614,12 @@
       "number": 225,
       "kind": "buy_firm",
       "data": {
-        "firm": 48,
-        "offer": 1200600,
+        "firm": 43,
+        "offer": 3088500,
         "parent": 0
       },
       "code": 12,
-      "chain": "a9cba8467e8ce5c1"
+      "chain": "127dadfedc2789df"
     },
     {
       "tick": 16705,
@@ -3632,13 +3632,13 @@
         "side": 4,
         "type": 4,
         "shares": 37,
-        "price": 4256600,
+        "price": 4591100,
         "lasting": 1,
-        "exit_stop": 4682300,
-        "exit_target": 3830900
+        "exit_stop": 5050200,
+        "exit_target": 4132000
       },
       "code": 12,
-      "chain": "ef150cd84505c0fa"
+      "chain": "a62ca5b80dfab45d"
     },
     {
       "tick": 16782,
@@ -3649,7 +3649,7 @@
         "rate": 0
       },
       "code": 3,
-      "chain": "b226961af00b2d5b"
+      "chain": "853087fad42b571a"
     },
     {
       "tick": 16799,
@@ -3660,7 +3660,7 @@
         "card": 4
       },
       "code": 12,
-      "chain": "2af33ab88c7f0b1e"
+      "chain": "9c5907530bf64209"
     },
     {
       "tick": 16830,
@@ -3668,12 +3668,12 @@
       "number": 229,
       "kind": "buy_firm",
       "data": {
-        "firm": 48,
-        "offer": 1292200,
+        "firm": 43,
+        "offer": 3285100,
         "parent": 0
       },
-      "code": 12,
-      "chain": "d4c24dabdf250552"
+      "code": 0,
+      "chain": "276628d0e17b60c5"
     },
     {
       "tick": 16865,
@@ -3686,7 +3686,7 @@
         "amount": 14507
       },
       "code": 0,
-      "chain": "4e4986fa8e8af1d2"
+      "chain": "3a5c41d904155f8b"
     },
     {
       "tick": 16978,
@@ -3699,7 +3699,7 @@
         "cents": 3791521
       },
       "code": 0,
-      "chain": "a46011fb7c989047"
+      "chain": "0284c764016ddcda"
     },
     {
       "tick": 17067,
@@ -3712,7 +3712,7 @@
         "months": 12
       },
       "code": 8,
-      "chain": "e0a75e376a6d7ebd"
+      "chain": "b39c4924d02a4b79"
     },
     {
       "tick": 17089,
@@ -3723,7 +3723,7 @@
         "rate": 67500000
       },
       "code": 0,
-      "chain": "a8cbf4eeafbea2d0"
+      "chain": "3a8f0495d1e10c16"
     },
     {
       "tick": 17121,
@@ -3736,7 +3736,7 @@
         "cents": 1773595
       },
       "code": 0,
-      "chain": "9bd0e601053490a6"
+      "chain": "6c6675f035b5c906"
     },
     {
       "tick": 17202,
@@ -3748,7 +3748,7 @@
         "to_broker": 0
       },
       "code": 12,
-      "chain": "c645f2cf0b9cf2c2"
+      "chain": "47de6ab016992baf"
     },
     {
       "tick": 17492,
@@ -3761,7 +3761,7 @@
         "cents": 1945
       },
       "code": 0,
-      "chain": "3421fb0dfda4454d"
+      "chain": "30e57d46db1451fa"
     },
     {
       "tick": 17543,
@@ -3774,7 +3774,7 @@
         "rate": 156800000
       },
       "code": 8,
-      "chain": "fe9e0ca3560e7672"
+      "chain": "a02d60123830bdba"
     },
     {
       "tick": 17548,
@@ -3785,7 +3785,7 @@
         "rate": 52500000
       },
       "code": 0,
-      "chain": "2ede79443da2b7e7"
+      "chain": "697305068b34127e"
     },
     {
       "tick": 17703,
@@ -3794,7 +3794,7 @@
       "kind": "pay_taxes",
       "data": {},
       "code": 0,
-      "chain": "ba7a976b12520801"
+      "chain": "a4d9a71bb0e77e8d"
     },
     {
       "tick": 17733,
@@ -3806,7 +3806,7 @@
         "firm": 0
       },
       "code": 12,
-      "chain": "5f5acb52673210ad"
+      "chain": "17dd48fd8e8a1431"
     },
     {
       "tick": 17734,
@@ -3817,7 +3817,7 @@
         "job": "adviser"
       },
       "code": 0,
-      "chain": "cf0a3902e8c1f60d"
+      "chain": "158cd2241e2dc54f"
     },
     {
       "tick": 17768,
@@ -3830,7 +3830,7 @@
         "cents": 1033
       },
       "code": 0,
-      "chain": "e52f9b86e64b7598"
+      "chain": "4de158ba4e63a082"
     },
     {
       "tick": 17783,
@@ -3843,7 +3843,7 @@
         "cents": 2186914
       },
       "code": 0,
-      "chain": "b010d38f2b617bd0"
+      "chain": "7f9e0373ab75bcee"
     },
     {
       "tick": 17863,
@@ -3855,7 +3855,7 @@
         "weekly_hours": 33
       },
       "code": 8,
-      "chain": "2901f0cf46a0a888"
+      "chain": "db64be688b1dc6a4"
     },
     {
       "tick": 17911,
@@ -3867,7 +3867,7 @@
         "to_broker": 1
       },
       "code": 12,
-      "chain": "09de941242ca8a5e"
+      "chain": "d3150c9bd250c46c"
     },
     {
       "tick": 17921,
@@ -3880,13 +3880,13 @@
         "side": 2,
         "type": 2,
         "shares": 14,
-        "price": 297800,
+        "price": 840300,
         "lasting": 0,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 12,
-      "chain": "c0a2adfc3638e119"
+      "chain": "77c50f3587eaaf30"
     },
     {
       "tick": 18162,
@@ -3897,7 +3897,7 @@
         "rate": 0
       },
       "code": 3,
-      "chain": "3a750d3f243dd9f5"
+      "chain": "bd648a22fc0ae2d6"
     },
     {
       "tick": 18183,
@@ -3916,7 +3916,7 @@
         "exit_target": 0
       },
       "code": 12,
-      "chain": "2b661828fcc560aa"
+      "chain": "ad22e5d95b42a413"
     },
     {
       "tick": 18290,
@@ -3929,7 +3929,7 @@
         "cents": 895846
       },
       "code": 0,
-      "chain": "b95800e6933fc508"
+      "chain": "6c8e847467b49047"
     },
     {
       "tick": 18386,
@@ -3941,7 +3941,7 @@
         "to_broker": 1
       },
       "code": 12,
-      "chain": "ac9c24269cd5ce18"
+      "chain": "c0ab484ea6d74b54"
     },
     {
       "tick": 18399,
@@ -3954,23 +3954,24 @@
         "cents": 1042
       },
       "code": 0,
-      "chain": "63efbf63e5abf026"
+      "chain": "63c04cf66ed4f57a"
     },
     {
       "tick": 18438,
       "actor": 3,
       "number": 245,
-      "kind": "buy_firm",
+      "kind": "sign_contract",
       "data": {
-        "firm": 48,
-        "offer": 1520000,
-        "parent": 0
+        "firm": 43,
+        "good": "diesel",
+        "months": 12,
+        "share": 200000000
       },
       "code": 0,
-      "chain": "bb4cbaf89b16e86a"
+      "chain": "b6503be8863ad505"
     },
     {
-      "tick": 18481,
+      "tick": 18478,
       "actor": 3,
       "number": 246,
       "kind": "place_order",
@@ -3980,16 +3981,16 @@
         "side": 2,
         "type": 4,
         "shares": 10,
-        "price": 203200,
+        "price": 706400,
         "lasting": 0,
-        "exit_stop": 182900,
-        "exit_target": 223500
+        "exit_stop": 635800,
+        "exit_target": 777000
       },
       "code": 12,
-      "chain": "a283f2e9976b014f"
+      "chain": "9ca022b19ecd2a4a"
     },
     {
-      "tick": 18500,
+      "tick": 18497,
       "actor": 3,
       "number": 247,
       "kind": "set_study_hours",
@@ -3997,10 +3998,10 @@
         "weekly_hours": 26
       },
       "code": 11,
-      "chain": "bb42a192d3236d49"
+      "chain": "d62c974e861042b0"
     },
     {
-      "tick": 18665,
+      "tick": 18662,
       "actor": 3,
       "number": 248,
       "kind": "sell_goods",
@@ -4010,10 +4011,10 @@
         "amount": 37545
       },
       "code": 0,
-      "chain": "b598444a4f06dd93"
+      "chain": "7cc7319d9ac2770b"
     },
     {
-      "tick": 18754,
+      "tick": 18751,
       "actor": 3,
       "number": 249,
       "kind": "work_shift",
@@ -4021,10 +4022,10 @@
         "work": "reselling"
       },
       "code": 0,
-      "chain": "2580217e5cac6d40"
+      "chain": "4422798138025958"
     },
     {
-      "tick": 18755,
+      "tick": 18752,
       "actor": 3,
       "number": 250,
       "kind": "apply_for_job",
@@ -4032,16 +4033,16 @@
         "job": "adviser"
       },
       "code": 12,
-      "chain": "4429123783b9fdb5"
+      "chain": "59743e920c77cefa"
     },
     {
-      "tick": 18888,
+      "tick": 18885,
       "actor": 3,
       "number": 251,
       "kind": "place_order",
       "data": {
         "company": "peach",
-        "firm": 48,
+        "firm": 43,
         "side": 2,
         "type": 1,
         "shares": 1,
@@ -4051,10 +4052,10 @@
         "exit_target": 0
       },
       "code": 12,
-      "chain": "b5350b5b435ab7a9"
+      "chain": "c4ca9af9bb6942f9"
     },
     {
-      "tick": 18976,
+      "tick": 18973,
       "actor": 3,
       "number": 252,
       "kind": "take_card_cash",
@@ -4063,15 +4064,15 @@
         "cents": 29500
       },
       "code": 12,
-      "chain": "4d17a7b87db7bf8e"
+      "chain": "afe2da7c0f92c10a"
     },
     {
-      "tick": 19009,
+      "tick": 19006,
       "actor": 3,
       "number": 253,
       "kind": "set_firm_plan",
       "data": {
-        "firm": 48,
+        "firm": 43,
         "plan": {
           "price": 1100000000,
           "pay": 1090000000,
@@ -4079,15 +4080,15 @@
           "marketing": 50000000,
           "research": 10000000,
           "stock_days": 47,
-          "payout": 200000000
+          "payout": 500000000
         },
         "automatic": 0
       },
       "code": 0,
-      "chain": "fbffe14054095730"
+      "chain": "0a013e18e67b59b4"
     },
     {
-      "tick": 19028,
+      "tick": 19025,
       "actor": 3,
       "number": 254,
       "kind": "move_brokerage_cash",
@@ -4096,10 +4097,10 @@
         "to_broker": 0
       },
       "code": 12,
-      "chain": "163d6fbbab273396"
+      "chain": "05c19176a2490671"
     },
     {
-      "tick": 19219,
+      "tick": 19216,
       "actor": 3,
       "number": 255,
       "kind": "apply_for_job",
@@ -4107,10 +4108,10 @@
         "job": "office_clerk"
       },
       "code": 0,
-      "chain": "2c54d807bd35f8ce"
+      "chain": "0bfefd23980903de"
     },
     {
-      "tick": 19244,
+      "tick": 19241,
       "actor": 3,
       "number": 256,
       "kind": "set_margin",
@@ -4118,10 +4119,10 @@
         "on": 0
       },
       "code": 12,
-      "chain": "28b69b66c0275106"
+      "chain": "63750ac4586ba281"
     },
     {
-      "tick": 19350,
+      "tick": 19347,
       "actor": 3,
       "number": 257,
       "kind": "open_brokerage",
@@ -4129,10 +4130,10 @@
         "cents": 309043
       },
       "code": 0,
-      "chain": "f8257b36c8afaee3"
+      "chain": "6d4a34d379796b8f"
     },
     {
-      "tick": 19382,
+      "tick": 19379,
       "actor": 3,
       "number": 258,
       "kind": "cancel_order",
@@ -4141,10 +4142,10 @@
         "firm": 0
       },
       "code": 12,
-      "chain": "a94a61846a5b5c33"
+      "chain": "bcd146910d2510c8"
     },
     {
-      "tick": 19441,
+      "tick": 19438,
       "actor": 3,
       "number": 259,
       "kind": "cancel_order",
@@ -4153,10 +4154,10 @@
         "firm": 0
       },
       "code": 12,
-      "chain": "ba4c60e951b0663d"
+      "chain": "0938d678efb92d06"
     },
     {
-      "tick": 19442,
+      "tick": 19439,
       "actor": 0,
       "number": 58,
       "kind": "transfer_money",
@@ -4166,10 +4167,10 @@
         "cents": 258859
       },
       "code": 0,
-      "chain": "10eeac029e2f745f"
+      "chain": "92003edd4e889159"
     },
     {
-      "tick": 19504,
+      "tick": 19501,
       "actor": 3,
       "number": 260,
       "kind": "set_bank_plan",
@@ -4197,10 +4198,10 @@
         "automatic": 1
       },
       "code": 0,
-      "chain": "8a9c8c82ea2c4162"
+      "chain": "2867e346cdcf4f58"
     },
     {
-      "tick": 19556,
+      "tick": 19553,
       "actor": 3,
       "number": 261,
       "kind": "set_margin",
@@ -4208,10 +4209,10 @@
         "on": 1
       },
       "code": 0,
-      "chain": "55ac67df4fbd65ef"
+      "chain": "e40c535a74d57f24"
     },
     {
-      "tick": 19585,
+      "tick": 19582,
       "actor": 3,
       "number": 262,
       "kind": "sell_goods",
@@ -4221,10 +4222,10 @@
         "amount": 13876
       },
       "code": 0,
-      "chain": "f48a0278289a63ce"
+      "chain": "8605ec7c584fc157"
     },
     {
-      "tick": 19633,
+      "tick": 19630,
       "actor": 3,
       "number": 263,
       "kind": "start_course",
@@ -4233,21 +4234,21 @@
         "weekly_hours": 2
       },
       "code": 12,
-      "chain": "b1dc280b863b22ab"
+      "chain": "84c3e8a3334e93bd"
     },
     {
-      "tick": 19636,
+      "tick": 19633,
       "actor": 3,
       "number": 264,
       "kind": "withdraw_offer",
       "data": {
-        "company": "astrowyke"
+        "company": "pennywhisk"
       },
       "code": 12,
-      "chain": "4bf59b2d54fdafec"
+      "chain": "f8277efd9a1eea54"
     },
     {
-      "tick": 19639,
+      "tick": 19636,
       "actor": 0,
       "number": 59,
       "kind": "transfer_money",
@@ -4257,10 +4258,10 @@
         "cents": 341934
       },
       "code": 0,
-      "chain": "a32255ad1f7ef1be"
+      "chain": "2f268e1dba9b2417"
     },
     {
-      "tick": 19683,
+      "tick": 19680,
       "actor": 3,
       "number": 265,
       "kind": "place_order",
@@ -4270,16 +4271,16 @@
         "side": 2,
         "type": 1,
         "shares": 35,
-        "price": 2953300,
+        "price": 3283200,
         "lasting": 1,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 8,
-      "chain": "c20a1b9e92816e88"
+      "chain": "85dafa11bc07cf6a"
     },
     {
-      "tick": 19773,
+      "tick": 19770,
       "actor": 0,
       "number": 60,
       "kind": "trigger_macro_shock",
@@ -4288,10 +4289,10 @@
         "size": -34700000
       },
       "code": 0,
-      "chain": "88aca3ac662f2e2c"
+      "chain": "3124000217014a1b"
     },
     {
-      "tick": 19856,
+      "tick": 19853,
       "actor": 3,
       "number": 266,
       "kind": "take_card_cash",
@@ -4300,10 +4301,10 @@
         "cents": 1900
       },
       "code": 12,
-      "chain": "6b23f05508553745"
+      "chain": "d1b3d7d0e9b38016"
     },
     {
-      "tick": 19972,
+      "tick": 19969,
       "actor": 3,
       "number": 267,
       "kind": "place_order",
@@ -4313,16 +4314,16 @@
         "side": 2,
         "type": 1,
         "shares": 10,
-        "price": 293900,
+        "price": 676100,
         "lasting": 0,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 8,
-      "chain": "8ff5f013424d6777"
+      "chain": "1ccf81f63026a28e"
     },
     {
-      "tick": 19974,
+      "tick": 19971,
       "actor": 3,
       "number": 268,
       "kind": "work_shift",
@@ -4330,10 +4331,10 @@
         "work": "photography"
       },
       "code": 0,
-      "chain": "48a12889e14c967d"
+      "chain": "e0d9f81019a081e6"
     },
     {
-      "tick": 20051,
+      "tick": 20048,
       "actor": 3,
       "number": 269,
       "kind": "set_bank_plan",
@@ -4361,10 +4362,10 @@
         "automatic": 0
       },
       "code": 0,
-      "chain": "a0d29aa28ca6fee8"
+      "chain": "5aaa1e0283fe0548"
     },
     {
-      "tick": 20101,
+      "tick": 20098,
       "actor": 0,
       "number": 61,
       "kind": "set_rate_policy",
@@ -4372,10 +4373,10 @@
         "automatic": 1
       },
       "code": 0,
-      "chain": "7a6e887a52fd76e7"
+      "chain": "1fcc1fe34c3c3bfa"
     },
     {
-      "tick": 20139,
+      "tick": 20136,
       "actor": 0,
       "number": 62,
       "kind": "set_tax_rate",
@@ -4385,10 +4386,10 @@
         "rate": 182200000
       },
       "code": 8,
-      "chain": "df42c8677a6ed70a"
+      "chain": "c46e8da23fb58e89"
     },
     {
-      "tick": 20198,
+      "tick": 20195,
       "actor": 3,
       "number": 270,
       "kind": "transfer_money",
@@ -4398,10 +4399,10 @@
         "cents": 4047
       },
       "code": 0,
-      "chain": "cfa2677935d20e27"
+      "chain": "9d1f5e3561fe530d"
     },
     {
-      "tick": 20272,
+      "tick": 20269,
       "actor": 3,
       "number": 271,
       "kind": "place_order",
@@ -4411,16 +4412,16 @@
         "side": 3,
         "type": 1,
         "shares": 21,
-        "price": 3271900,
+        "price": 3524900,
         "lasting": 0,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 7,
-      "chain": "1557453fed973649"
+      "chain": "326f6a38992313ee"
     },
     {
-      "tick": 20312,
+      "tick": 20309,
       "actor": 0,
       "number": 63,
       "kind": "set_tax_rate",
@@ -4430,10 +4431,10 @@
         "rate": 93900000
       },
       "code": 0,
-      "chain": "55b2effcd225598a"
+      "chain": "fbd4e5b2e8f029dc"
     },
     {
-      "tick": 20528,
+      "tick": 20525,
       "actor": 3,
       "number": 272,
       "kind": "buy_goods",
@@ -4443,16 +4444,16 @@
         "amount": 132261
       },
       "code": 0,
-      "chain": "44770528e2200217"
+      "chain": "f7a13986f46214b3"
     },
     {
-      "tick": 20571,
+      "tick": 20568,
       "actor": 3,
       "number": 273,
       "kind": "place_order",
       "data": {
         "company": "peach",
-        "firm": 48,
+        "firm": 43,
         "side": 2,
         "type": 1,
         "shares": 19,
@@ -4462,10 +4463,10 @@
         "exit_target": 0
       },
       "code": 12,
-      "chain": "c123de6ba4185b27"
+      "chain": "d6fad351db07b65c"
     },
     {
-      "tick": 20621,
+      "tick": 20618,
       "actor": 3,
       "number": 274,
       "kind": "transfer_money",
@@ -4475,10 +4476,10 @@
         "cents": 3204
       },
       "code": 0,
-      "chain": "a8e458351075e434"
+      "chain": "d89e827b3908e5f8"
     },
     {
-      "tick": 20754,
+      "tick": 20751,
       "actor": 3,
       "number": 275,
       "kind": "transfer_money",
@@ -4488,10 +4489,10 @@
         "cents": 210
       },
       "code": 0,
-      "chain": "bf221ec6ce02a9f8"
+      "chain": "d7e2d2997e64dbae"
     },
     {
-      "tick": 20769,
+      "tick": 20766,
       "actor": 3,
       "number": 276,
       "kind": "set_margin",
@@ -4499,22 +4500,22 @@
         "on": 1
       },
       "code": 0,
-      "chain": "97f222aabf322707"
+      "chain": "3de89399718f6905"
     },
     {
-      "tick": 20795,
+      "tick": 20792,
       "actor": 3,
       "number": 277,
       "kind": "answer_firm_idea",
       "data": {
-        "firm": 48,
+        "firm": 43,
         "yes": 1
       },
       "code": 0,
-      "chain": "7dc822c4f3675ef6"
+      "chain": "b9aa61b7aada1e11"
     },
     {
-      "tick": 20800,
+      "tick": 20797,
       "actor": 3,
       "number": 278,
       "kind": "set_accountant",
@@ -4522,10 +4523,10 @@
         "hired": 1
       },
       "code": 0,
-      "chain": "c0db247b18b09563"
+      "chain": "ab07b7bd34a543cf"
     },
     {
-      "tick": 20830,
+      "tick": 20827,
       "actor": 3,
       "number": 279,
       "kind": "bid_for_launch",
@@ -4535,10 +4536,10 @@
         "limit": 100
       },
       "code": 12,
-      "chain": "3c70a0d0590b7f4c"
+      "chain": "7df695401ce2dd9c"
     },
     {
-      "tick": 20886,
+      "tick": 20883,
       "actor": 0,
       "number": 64,
       "kind": "set_rate_policy",
@@ -4546,19 +4547,19 @@
         "automatic": 1
       },
       "code": 0,
-      "chain": "542c90404d85395f"
+      "chain": "0c46284add03086c"
     },
     {
-      "tick": 20944,
+      "tick": 20941,
       "actor": 3,
       "number": 280,
       "kind": "quit_job",
       "data": {},
       "code": 0,
-      "chain": "a9c229ccfb81d405"
+      "chain": "06c9b3a18820c446"
     },
     {
-      "tick": 20979,
+      "tick": 20976,
       "actor": 3,
       "number": 281,
       "kind": "apply_for_job",
@@ -4566,10 +4567,10 @@
         "job": "stocker"
       },
       "code": 0,
-      "chain": "928f99e53182d9a6"
+      "chain": "06fb0cbe6e06554b"
     },
     {
-      "tick": 20983,
+      "tick": 20980,
       "actor": 3,
       "number": 282,
       "kind": "place_order",
@@ -4579,415 +4580,18 @@
         "side": 1,
         "type": 3,
         "shares": 7,
-        "price": 316100,
+        "price": 636400,
         "lasting": 1,
-        "exit_stop": 284500,
-        "exit_target": 347700
+        "exit_stop": 572800,
+        "exit_target": 700000
       },
       "code": 0,
-      "chain": "b3cab6b9037dd8ac"
+      "chain": "41d28cc7c5a5256e"
     },
     {
-      "tick": 21056,
+      "tick": 21053,
       "actor": 3,
       "number": 283,
-      "kind": "set_company_plan",
-      "data": {
-        "company": "quibbleton",
-        "plan": {
-          "price": 0,
-          "pay": 0,
-          "staff": 0,
-          "research": 0,
-          "marketing": 0,
-          "expansion": 0,
-          "payout": 0,
-          "buybacks": 0,
-          "debt": 0
-        },
-        "automatic": 1
-      },
-      "code": 12,
-      "chain": "37e4f228376e8924"
-    },
-    {
-      "tick": 21103,
-      "actor": 3,
-      "number": 284,
-      "kind": "set_card",
-      "data": {
-        "card": 4,
-        "use": 1,
-        "pays_in_full": 0
-      },
-      "code": 12,
-      "chain": "4fdc50615e85e14b"
-    },
-    {
-      "tick": 21153,
-      "actor": 0,
-      "number": 65,
-      "kind": "set_tax_rate",
-      "data": {
-        "tax": 9,
-        "bracket": 2,
-        "rate": 300500000
-      },
-      "code": 8,
-      "chain": "7ef8dda4c87ef29c"
-    },
-    {
-      "tick": 21281,
-      "actor": 3,
-      "number": 285,
-      "kind": "send_goods",
-      "data": {
-        "good": "fertilizer",
-        "region": "west",
-        "amount": 284,
-        "to": "west",
-        "way": "rail"
-      },
-      "code": 12,
-      "chain": "517a4abc50d6172f"
-    },
-    {
-      "tick": 21330,
-      "actor": 3,
-      "number": 286,
-      "kind": "set_margin",
-      "data": {
-        "on": 0
-      },
-      "code": 0,
-      "chain": "c5e93f2a3fae4792"
-    },
-    {
-      "tick": 21345,
-      "actor": 3,
-      "number": 287,
-      "kind": "place_order",
-      "data": {
-        "company": "peach",
-        "firm": 0,
-        "side": 3,
-        "type": 2,
-        "shares": 2,
-        "price": 3475000,
-        "lasting": 1,
-        "exit_stop": 0,
-        "exit_target": 0
-      },
-      "code": 12,
-      "chain": "873718cc64de33c9"
-    },
-    {
-      "tick": 21571,
-      "actor": 0,
-      "number": 66,
-      "kind": "trigger_macro_shock",
-      "data": {
-        "shock": 1,
-        "size": 9500000
-      },
-      "code": 0,
-      "chain": "599ddcd8d2328657"
-    },
-    {
-      "tick": 21653,
-      "actor": 3,
-      "number": 288,
-      "kind": "send_goods",
-      "data": {
-        "good": "fertilizer",
-        "region": "west",
-        "amount": 290,
-        "to": "south",
-        "way": "road"
-      },
-      "code": 0,
-      "chain": "e0aada1d680af0a8"
-    },
-    {
-      "tick": 21655,
-      "actor": 3,
-      "number": 289,
-      "kind": "move_bank_money",
-      "data": {
-        "bank": 21,
-        "cents": 201923623,
-        "into_bank": 0
-      },
-      "code": 0,
-      "chain": "eab1e509e4c013cf"
-    },
-    {
-      "tick": 21687,
-      "actor": 3,
-      "number": 290,
-      "kind": "withdraw_retirement",
-      "data": {
-        "cents": 392211
-      },
-      "code": 0,
-      "chain": "260342c64f4c01e4"
-    },
-    {
-      "tick": 21762,
-      "actor": 3,
-      "number": 291,
-      "kind": "set_firm_control",
-      "data": {
-        "firm": 48,
-        "control": 2
-      },
-      "code": 0,
-      "chain": "b7fc06bb5a346ac7"
-    },
-    {
-      "tick": 21769,
-      "actor": 3,
-      "number": 292,
-      "kind": "start_course",
-      "data": {
-        "course": "nursing_license",
-        "weekly_hours": 0
-      },
-      "code": 12,
-      "chain": "ced3c0d716d713c7"
-    },
-    {
-      "tick": 21925,
-      "actor": 3,
-      "number": 293,
-      "kind": "place_order",
-      "data": {
-        "company": "government_2_a",
-        "firm": 0,
-        "side": 4,
-        "type": 1,
-        "shares": 37,
-        "price": 1049900,
-        "lasting": 0,
-        "exit_stop": 1154900,
-        "exit_target": 944900
-      },
-      "code": 8,
-      "chain": "8bcd4904b4fd8cda"
-    },
-    {
-      "tick": 21932,
-      "actor": 3,
-      "number": 294,
-      "kind": "set_card",
-      "data": {
-        "card": 7,
-        "use": 3,
-        "pays_in_full": 1
-      },
-      "code": 12,
-      "chain": "b759ae35fac375fc"
-    },
-    {
-      "tick": 22002,
-      "actor": 3,
-      "number": 295,
-      "kind": "place_order",
-      "data": {
-        "company": "copper_ore_future_1",
-        "firm": 0,
-        "side": 1,
-        "type": 3,
-        "shares": 38,
-        "price": 22789100,
-        "lasting": 0,
-        "exit_stop": 20510200,
-        "exit_target": 25068000
-      },
-      "code": 7,
-      "chain": "2e4e738350900a2c"
-    },
-    {
-      "tick": 22223,
-      "actor": 3,
-      "number": 296,
-      "kind": "set_firm_control",
-      "data": {
-        "firm": 48,
-        "control": 3
-      },
-      "code": 0,
-      "chain": "f7f522faa220fa2a"
-    },
-    {
-      "tick": 22256,
-      "actor": 3,
-      "number": 297,
-      "kind": "set_firm_tax",
-      "data": {
-        "firm": 48,
-        "passes_through": 0
-      },
-      "code": 0,
-      "chain": "4e25104f726ebc0f"
-    },
-    {
-      "tick": 22381,
-      "actor": 3,
-      "number": 298,
-      "kind": "order_materials",
-      "data": {
-        "firm": 48,
-        "good": "coffee",
-        "from": "west",
-        "way": "road",
-        "days": 19
-      },
-      "code": 0,
-      "chain": "1d5b576a9078992a"
-    },
-    {
-      "tick": 22451,
-      "actor": 0,
-      "number": 67,
-      "kind": "set_base_rate",
-      "data": {
-        "rate": 27500000
-      },
-      "code": 0,
-      "chain": "9149a4cacd582af9"
-    },
-    {
-      "tick": 22529,
-      "actor": 3,
-      "number": 299,
-      "kind": "place_order",
-      "data": {
-        "company": "peach",
-        "firm": 0,
-        "side": 3,
-        "type": 3,
-        "shares": 40,
-        "price": 3752900,
-        "lasting": 0,
-        "exit_stop": 0,
-        "exit_target": 0
-      },
-      "code": 8,
-      "chain": "712da798177ee45c"
-    },
-    {
-      "tick": 22580,
-      "actor": 0,
-      "number": 68,
-      "kind": "set_rate_policy",
-      "data": {
-        "automatic": 1
-      },
-      "code": 0,
-      "chain": "876a7b488af5ee97"
-    },
-    {
-      "tick": 22586,
-      "actor": 3,
-      "number": 300,
-      "kind": "set_base_rate",
-      "data": {
-        "rate": 0
-      },
-      "code": 3,
-      "chain": "8c5118c9d7c8c150"
-    },
-    {
-      "tick": 22596,
-      "actor": 0,
-      "number": 69,
-      "kind": "transfer_money",
-      "data": {
-        "from": 0,
-        "to": 3,
-        "cents": 3029067
-      },
-      "code": 0,
-      "chain": "260f7881ef40b6d2"
-    },
-    {
-      "tick": 22757,
-      "actor": 3,
-      "number": 301,
-      "kind": "place_order",
-      "data": {
-        "company": "growth_20_triple",
-        "firm": 0,
-        "side": 1,
-        "type": 4,
-        "shares": 9,
-        "price": 303100,
-        "lasting": 1,
-        "exit_stop": 272800,
-        "exit_target": 333400
-      },
-      "code": 8,
-      "chain": "4da1cdb4c9f833d0"
-    },
-    {
-      "tick": 22881,
-      "actor": 3,
-      "number": 302,
-      "kind": "place_order",
-      "data": {
-        "company": "orinoco",
-        "firm": 0,
-        "side": 4,
-        "type": 3,
-        "shares": 7,
-        "price": 2067300,
-        "lasting": 0,
-        "exit_stop": 0,
-        "exit_target": 0
-      },
-      "code": 8,
-      "chain": "3c0092916b24891b"
-    },
-    {
-      "tick": 22892,
-      "actor": 3,
-      "number": 303,
-      "kind": "take_card_cash",
-      "data": {
-        "card": 3,
-        "cents": 50000
-      },
-      "code": 12,
-      "chain": "c52230f20fc25585"
-    },
-    {
-      "tick": 23001,
-      "actor": 3,
-      "number": 304,
-      "kind": "apply_for_job",
-      "data": {
-        "job": "developer"
-      },
-      "code": 0,
-      "chain": "51fad739bcd05a57"
-    },
-    {
-      "tick": 23040,
-      "actor": 3,
-      "number": 305,
-      "kind": "cancel_order",
-      "data": {
-        "order": 67,
-        "firm": 0
-      },
-      "code": 12,
-      "chain": "4764a985cb2afd62"
-    },
-    {
-      "tick": 23066,
-      "actor": 3,
-      "number": 306,
       "kind": "set_company_plan",
       "data": {
         "company": "astrowyke",
@@ -5005,10 +4609,407 @@
         "automatic": 1
       },
       "code": 12,
-      "chain": "abd12aa39b4f378f"
+      "chain": "407d94b61fc69d05"
     },
     {
-      "tick": 23162,
+      "tick": 21100,
+      "actor": 3,
+      "number": 284,
+      "kind": "set_card",
+      "data": {
+        "card": 4,
+        "use": 1,
+        "pays_in_full": 0
+      },
+      "code": 12,
+      "chain": "1548ee29bef0e3fd"
+    },
+    {
+      "tick": 21150,
+      "actor": 0,
+      "number": 65,
+      "kind": "set_tax_rate",
+      "data": {
+        "tax": 9,
+        "bracket": 2,
+        "rate": 300500000
+      },
+      "code": 8,
+      "chain": "f48d68c72933291e"
+    },
+    {
+      "tick": 21278,
+      "actor": 3,
+      "number": 285,
+      "kind": "send_goods",
+      "data": {
+        "good": "fertilizer",
+        "region": "west",
+        "amount": 284,
+        "to": "west",
+        "way": "rail"
+      },
+      "code": 12,
+      "chain": "f0b8f40217a70cee"
+    },
+    {
+      "tick": 21327,
+      "actor": 3,
+      "number": 286,
+      "kind": "set_margin",
+      "data": {
+        "on": 0
+      },
+      "code": 0,
+      "chain": "7a508046ea44abb2"
+    },
+    {
+      "tick": 21342,
+      "actor": 3,
+      "number": 287,
+      "kind": "place_order",
+      "data": {
+        "company": "peach",
+        "firm": 0,
+        "side": 3,
+        "type": 2,
+        "shares": 2,
+        "price": 4184700,
+        "lasting": 1,
+        "exit_stop": 0,
+        "exit_target": 0
+      },
+      "code": 12,
+      "chain": "07b12ec43915348c"
+    },
+    {
+      "tick": 21568,
+      "actor": 0,
+      "number": 66,
+      "kind": "trigger_macro_shock",
+      "data": {
+        "shock": 1,
+        "size": 9500000
+      },
+      "code": 0,
+      "chain": "9e351fadceca55a8"
+    },
+    {
+      "tick": 21650,
+      "actor": 3,
+      "number": 288,
+      "kind": "send_goods",
+      "data": {
+        "good": "fertilizer",
+        "region": "west",
+        "amount": 290,
+        "to": "south",
+        "way": "road"
+      },
+      "code": 0,
+      "chain": "1870d78f6be181d4"
+    },
+    {
+      "tick": 21652,
+      "actor": 3,
+      "number": 289,
+      "kind": "move_bank_money",
+      "data": {
+        "bank": 21,
+        "cents": 202165897,
+        "into_bank": 0
+      },
+      "code": 0,
+      "chain": "c96dd57c7b4d5917"
+    },
+    {
+      "tick": 21684,
+      "actor": 3,
+      "number": 290,
+      "kind": "withdraw_retirement",
+      "data": {
+        "cents": 392211
+      },
+      "code": 0,
+      "chain": "4cab41d9f6310d9d"
+    },
+    {
+      "tick": 21759,
+      "actor": 3,
+      "number": 291,
+      "kind": "set_firm_control",
+      "data": {
+        "firm": 43,
+        "control": 2
+      },
+      "code": 0,
+      "chain": "32128b19b67aa335"
+    },
+    {
+      "tick": 21766,
+      "actor": 3,
+      "number": 292,
+      "kind": "start_course",
+      "data": {
+        "course": "nursing_license",
+        "weekly_hours": 0
+      },
+      "code": 12,
+      "chain": "726b733ed772d82b"
+    },
+    {
+      "tick": 21922,
+      "actor": 3,
+      "number": 293,
+      "kind": "place_order",
+      "data": {
+        "company": "government_2_a",
+        "firm": 0,
+        "side": 4,
+        "type": 1,
+        "shares": 37,
+        "price": 1052100,
+        "lasting": 0,
+        "exit_stop": 1157300,
+        "exit_target": 946900
+      },
+      "code": 8,
+      "chain": "62b605636b75aa08"
+    },
+    {
+      "tick": 21929,
+      "actor": 3,
+      "number": 294,
+      "kind": "set_card",
+      "data": {
+        "card": 7,
+        "use": 3,
+        "pays_in_full": 1
+      },
+      "code": 12,
+      "chain": "37c8e4593994bc6b"
+    },
+    {
+      "tick": 21999,
+      "actor": 3,
+      "number": 295,
+      "kind": "place_order",
+      "data": {
+        "company": "copper_ore_future_1",
+        "firm": 0,
+        "side": 1,
+        "type": 3,
+        "shares": 38,
+        "price": 22661900,
+        "lasting": 0,
+        "exit_stop": 20395700,
+        "exit_target": 24928100
+      },
+      "code": 7,
+      "chain": "93ecd14a32468bc4"
+    },
+    {
+      "tick": 22220,
+      "actor": 3,
+      "number": 296,
+      "kind": "set_firm_control",
+      "data": {
+        "firm": 43,
+        "control": 3
+      },
+      "code": 0,
+      "chain": "05eb2b2c03362ae7"
+    },
+    {
+      "tick": 22253,
+      "actor": 3,
+      "number": 297,
+      "kind": "set_firm_tax",
+      "data": {
+        "firm": 43,
+        "passes_through": 0
+      },
+      "code": 0,
+      "chain": "35e147e4aa1f6444"
+    },
+    {
+      "tick": 22378,
+      "actor": 3,
+      "number": 298,
+      "kind": "order_materials",
+      "data": {
+        "firm": 43,
+        "good": "coffee",
+        "from": "west",
+        "way": "road",
+        "days": 19
+      },
+      "code": 0,
+      "chain": "d2e0033d80eaa62b"
+    },
+    {
+      "tick": 22448,
+      "actor": 0,
+      "number": 67,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 27500000
+      },
+      "code": 0,
+      "chain": "f6814226fe390239"
+    },
+    {
+      "tick": 22526,
+      "actor": 3,
+      "number": 299,
+      "kind": "place_order",
+      "data": {
+        "company": "peach",
+        "firm": 0,
+        "side": 3,
+        "type": 3,
+        "shares": 40,
+        "price": 4427100,
+        "lasting": 0,
+        "exit_stop": 0,
+        "exit_target": 0
+      },
+      "code": 8,
+      "chain": "16e8285acdae06c1"
+    },
+    {
+      "tick": 22577,
+      "actor": 0,
+      "number": 68,
+      "kind": "set_rate_policy",
+      "data": {
+        "automatic": 1
+      },
+      "code": 0,
+      "chain": "9ea8fac87117ec88"
+    },
+    {
+      "tick": 22583,
+      "actor": 3,
+      "number": 300,
+      "kind": "set_base_rate",
+      "data": {
+        "rate": 0
+      },
+      "code": 3,
+      "chain": "fb0d7115a6fa0c41"
+    },
+    {
+      "tick": 22593,
+      "actor": 0,
+      "number": 69,
+      "kind": "transfer_money",
+      "data": {
+        "from": 0,
+        "to": 3,
+        "cents": 3029067
+      },
+      "code": 0,
+      "chain": "9a3795b538f56e1a"
+    },
+    {
+      "tick": 22754,
+      "actor": 3,
+      "number": 301,
+      "kind": "place_order",
+      "data": {
+        "company": "growth_20_triple",
+        "firm": 0,
+        "side": 1,
+        "type": 4,
+        "shares": 9,
+        "price": 498600,
+        "lasting": 1,
+        "exit_stop": 448700,
+        "exit_target": 548500
+      },
+      "code": 8,
+      "chain": "ebb7d56babf0257f"
+    },
+    {
+      "tick": 22878,
+      "actor": 3,
+      "number": 302,
+      "kind": "place_order",
+      "data": {
+        "company": "orinoco",
+        "firm": 0,
+        "side": 4,
+        "type": 3,
+        "shares": 7,
+        "price": 2484800,
+        "lasting": 0,
+        "exit_stop": 0,
+        "exit_target": 0
+      },
+      "code": 8,
+      "chain": "0add7ebb5efce165"
+    },
+    {
+      "tick": 22889,
+      "actor": 3,
+      "number": 303,
+      "kind": "take_card_cash",
+      "data": {
+        "card": 3,
+        "cents": 50000
+      },
+      "code": 12,
+      "chain": "2b3a1dc363c5f92c"
+    },
+    {
+      "tick": 22998,
+      "actor": 3,
+      "number": 304,
+      "kind": "apply_for_job",
+      "data": {
+        "job": "developer"
+      },
+      "code": 0,
+      "chain": "c2bce98f4ea625a2"
+    },
+    {
+      "tick": 23037,
+      "actor": 3,
+      "number": 305,
+      "kind": "cancel_order",
+      "data": {
+        "order": 67,
+        "firm": 0
+      },
+      "code": 12,
+      "chain": "5ca9638a7f283625"
+    },
+    {
+      "tick": 23063,
+      "actor": 3,
+      "number": 306,
+      "kind": "set_company_plan",
+      "data": {
+        "company": "pennywhisk",
+        "plan": {
+          "price": 0,
+          "pay": 0,
+          "staff": 0,
+          "research": 0,
+          "marketing": 0,
+          "expansion": 0,
+          "payout": 0,
+          "buybacks": 0,
+          "debt": 0
+        },
+        "automatic": 1
+      },
+      "code": 12,
+      "chain": "e85fcc759e8d1641"
+    },
+    {
+      "tick": 23159,
       "actor": 3,
       "number": 307,
       "kind": "apply_for_job",
@@ -5016,10 +5017,10 @@
         "job": "site_supervisor"
       },
       "code": 0,
-      "chain": "cbe70f1ed7d23329"
+      "chain": "2a118ec15fd502bb"
     },
     {
-      "tick": 23341,
+      "tick": 23338,
       "actor": 3,
       "number": 308,
       "kind": "transfer_money",
@@ -5029,10 +5030,10 @@
         "cents": 2516
       },
       "code": 0,
-      "chain": "1a1da9610c03ec69"
+      "chain": "0b81a1aceffd2509"
     },
     {
-      "tick": 23701,
+      "tick": 23698,
       "actor": 0,
       "number": 70,
       "kind": "set_rate_policy",
@@ -5040,10 +5041,10 @@
         "automatic": 1
       },
       "code": 0,
-      "chain": "391a8e97caffc413"
+      "chain": "fb465cd0e706c8b6"
     },
     {
-      "tick": 23743,
+      "tick": 23740,
       "actor": 3,
       "number": 309,
       "kind": "set_tax_saving",
@@ -5051,10 +5052,10 @@
         "on": 0
       },
       "code": 12,
-      "chain": "3ef2798c10d07c68"
+      "chain": "ee5608f9e0c30c3f"
     },
     {
-      "tick": 23876,
+      "tick": 23873,
       "actor": 3,
       "number": 310,
       "kind": "set_retirement_share",
@@ -5062,10 +5063,10 @@
         "share": 60000000
       },
       "code": 0,
-      "chain": "ac4bc23a8ae9f444"
+      "chain": "5d3a9f9fe3f28853"
     },
     {
-      "tick": 23907,
+      "tick": 23904,
       "actor": 3,
       "number": 311,
       "kind": "sell_goods",
@@ -5075,10 +5076,10 @@
         "amount": 631
       },
       "code": 0,
-      "chain": "bbb522eafc888bac"
+      "chain": "76ad896f05c2c9ec"
     },
     {
-      "tick": 23941,
+      "tick": 23938,
       "actor": 0,
       "number": 71,
       "kind": "transfer_money",
@@ -5088,10 +5089,10 @@
         "cents": 1188046
       },
       "code": 0,
-      "chain": "3f7f5c4133881c50"
+      "chain": "495cb3f76a59d9db"
     },
     {
-      "tick": 23963,
+      "tick": 23960,
       "actor": 3,
       "number": 312,
       "kind": "send_goods",
@@ -5103,10 +5104,10 @@
         "way": "road"
       },
       "code": 12,
-      "chain": "ecf5f2b8d4031df9"
+      "chain": "f9cf235f2693dd5e"
     },
     {
-      "tick": 23964,
+      "tick": 23961,
       "actor": 3,
       "number": 313,
       "kind": "buy_goods",
@@ -5116,19 +5117,19 @@
         "amount": 205160
       },
       "code": 0,
-      "chain": "742f44825dde923a"
+      "chain": "e041c142c73893e7"
     },
     {
-      "tick": 23975,
+      "tick": 23972,
       "actor": 3,
       "number": 314,
       "kind": "pay_taxes",
       "data": {},
       "code": 12,
-      "chain": "718c069c8c55c3ee"
+      "chain": "3f6cb5c81b191d82"
     },
     {
-      "tick": 24064,
+      "tick": 24061,
       "actor": 3,
       "number": 315,
       "kind": "take_card_cash",
@@ -5137,10 +5138,10 @@
         "cents": 56800
       },
       "code": 12,
-      "chain": "7e078e8f3a80043f"
+      "chain": "07bb0b72740e052b"
     },
     {
-      "tick": 24155,
+      "tick": 24152,
       "actor": 3,
       "number": 316,
       "kind": "sell_goods",
@@ -5150,10 +5151,10 @@
         "amount": 343
       },
       "code": 0,
-      "chain": "1419e69d6324ab15"
+      "chain": "079e177073d819d8"
     },
     {
-      "tick": 24194,
+      "tick": 24191,
       "actor": 3,
       "number": 317,
       "kind": "transfer_money",
@@ -5163,10 +5164,10 @@
         "cents": 2292
       },
       "code": 0,
-      "chain": "b0cb0b08d7be93a2"
+      "chain": "6f601d1b721ef88c"
     },
     {
-      "tick": 24275,
+      "tick": 24272,
       "actor": 3,
       "number": 318,
       "kind": "plan_side_work",
@@ -5174,11 +5175,11 @@
         "work": "dog_walking",
         "weekly_hours": 10
       },
-      "code": 11,
-      "chain": "5e0e608159dc172b"
+      "code": 0,
+      "chain": "aebc5a51cea2fdb8"
     },
     {
-      "tick": 24310,
+      "tick": 24307,
       "actor": 3,
       "number": 319,
       "kind": "apply_for_job",
@@ -5186,21 +5187,21 @@
         "job": "sales_clerk"
       },
       "code": 0,
-      "chain": "73e5f90fbe305a88"
+      "chain": "781ec1d2f5b31287"
     },
     {
-      "tick": 24370,
+      "tick": 24367,
       "actor": 3,
       "number": 320,
       "kind": "withdraw_offer",
       "data": {
-        "company": "quibbleton"
+        "company": "astrowyke"
       },
       "code": 12,
-      "chain": "a2ce6f823027e35e"
+      "chain": "7c73c671a2d52760"
     },
     {
-      "tick": 24394,
+      "tick": 24391,
       "actor": 3,
       "number": 321,
       "kind": "set_retirement_share",
@@ -5208,10 +5209,10 @@
         "share": 530000000
       },
       "code": 8,
-      "chain": "14064dabcb1ce716"
+      "chain": "56e2e2d9ac9687c2"
     },
     {
-      "tick": 24471,
+      "tick": 24468,
       "actor": 3,
       "number": 322,
       "kind": "buy_goods",
@@ -5221,10 +5222,10 @@
         "amount": 167146
       },
       "code": 0,
-      "chain": "db85434c66be2df6"
+      "chain": "08853ee7025bd7df"
     },
     {
-      "tick": 24494,
+      "tick": 24491,
       "actor": 3,
       "number": 323,
       "kind": "bid_for_launch",
@@ -5234,10 +5235,10 @@
         "limit": 100
       },
       "code": 12,
-      "chain": "e07aa00b24e5a3ee"
+      "chain": "49cbfa7bcb185260"
     },
     {
-      "tick": 24680,
+      "tick": 24677,
       "actor": 3,
       "number": 324,
       "kind": "buy_goods",
@@ -5247,19 +5248,19 @@
         "amount": 6517
       },
       "code": 0,
-      "chain": "62138a4aece6601f"
+      "chain": "f46cda0256787a87"
     },
     {
-      "tick": 24723,
+      "tick": 24720,
       "actor": 3,
       "number": 325,
       "kind": "drop_course",
       "data": {},
       "code": 0,
-      "chain": "3e7215a82472766b"
+      "chain": "0b7a97b3b8ac44d7"
     },
     {
-      "tick": 24766,
+      "tick": 24763,
       "actor": 3,
       "number": 326,
       "kind": "transfer_money",
@@ -5269,10 +5270,10 @@
         "cents": 3473
       },
       "code": 0,
-      "chain": "73f0529bb49bb52a"
+      "chain": "d3bf04e635f52619"
     },
     {
-      "tick": 24782,
+      "tick": 24779,
       "actor": 3,
       "number": 327,
       "kind": "send_goods",
@@ -5284,24 +5285,24 @@
         "way": "sea"
       },
       "code": 12,
-      "chain": "3bda7b6710e63374"
+      "chain": "516ca5caecb9079e"
     },
     {
-      "tick": 24881,
+      "tick": 24878,
       "actor": 3,
       "number": 328,
       "kind": "make_offer",
       "data": {
-        "company": "blatherfell",
-        "price": 539000,
+        "company": "hoardwimble",
+        "price": 279800,
         "wanted": 580000000,
         "firm": 0
       },
       "code": 7,
-      "chain": "2e853d6572e9eb6d"
+      "chain": "08699716957d1818"
     },
     {
-      "tick": 24912,
+      "tick": 24909,
       "actor": 3,
       "number": 329,
       "kind": "place_order",
@@ -5317,10 +5318,10 @@
         "exit_target": 0
       },
       "code": 0,
-      "chain": "c11e9531e74b26cc"
+      "chain": "a65c417ceb8b021b"
     },
     {
-      "tick": 24935,
+      "tick": 24932,
       "actor": 0,
       "number": 72,
       "kind": "set_base_rate",
@@ -5328,10 +5329,10 @@
         "rate": 75000000
       },
       "code": 0,
-      "chain": "cade271af701e70a"
+      "chain": "5a4b90014cb4883c"
     },
     {
-      "tick": 24981,
+      "tick": 24978,
       "actor": 3,
       "number": 330,
       "kind": "move_brokerage_cash",
@@ -5340,10 +5341,10 @@
         "to_broker": 1
       },
       "code": 0,
-      "chain": "1ff8423d17368659"
+      "chain": "3847525793701982"
     },
     {
-      "tick": 25051,
+      "tick": 25048,
       "actor": 3,
       "number": 331,
       "kind": "sell_goods",
@@ -5353,10 +5354,10 @@
         "amount": 6484
       },
       "code": 0,
-      "chain": "a252c4fc52ef8c7f"
+      "chain": "336b5b6113ee7248"
     },
     {
-      "tick": 25142,
+      "tick": 25139,
       "actor": 3,
       "number": 332,
       "kind": "answer_bank_idea",
@@ -5365,10 +5366,10 @@
         "yes": 0
       },
       "code": 0,
-      "chain": "c0af82bc4b437afd"
+      "chain": "7cc171bd2b698085"
     },
     {
-      "tick": 25222,
+      "tick": 25219,
       "actor": 3,
       "number": 333,
       "kind": "sell_goods",
@@ -5378,10 +5379,10 @@
         "amount": 5059
       },
       "code": 0,
-      "chain": "fafe5434869fd5bf"
+      "chain": "835ef1c5940610a4"
     },
     {
-      "tick": 25334,
+      "tick": 25331,
       "actor": 3,
       "number": 334,
       "kind": "set_card",
@@ -5391,10 +5392,10 @@
         "pays_in_full": 0
       },
       "code": 12,
-      "chain": "73c5d9087dda714b"
+      "chain": "7a8a4bdd1f68d9d4"
     },
     {
-      "tick": 25526,
+      "tick": 25523,
       "actor": 3,
       "number": 335,
       "kind": "set_base_rate",
@@ -5402,21 +5403,21 @@
         "rate": 0
       },
       "code": 3,
-      "chain": "db2bfe1a97b45654"
+      "chain": "06634aa35ee135ad"
     },
     {
-      "tick": 25556,
+      "tick": 25553,
       "actor": 3,
       "number": 336,
       "kind": "close_firm",
       "data": {
-        "firm": 48
+        "firm": 43
       },
       "code": 0,
-      "chain": "41ee28bde631dfe2"
+      "chain": "287e3844d2f937c4"
     },
     {
-      "tick": 25724,
+      "tick": 25721,
       "actor": 3,
       "number": 337,
       "kind": "open_card",
@@ -5425,10 +5426,10 @@
         "cents": 82300
       },
       "code": 12,
-      "chain": "d4f4f1c3e30a7a60"
+      "chain": "4376595b91af1fc5"
     },
     {
-      "tick": 25792,
+      "tick": 25789,
       "actor": 0,
       "number": 73,
       "kind": "trigger_macro_shock",
@@ -5437,10 +5438,10 @@
         "size": -22800000
       },
       "code": 0,
-      "chain": "17011b5fdf03db3f"
+      "chain": "b234258a2da9eff0"
     },
     {
-      "tick": 25943,
+      "tick": 25940,
       "actor": 3,
       "number": 338,
       "kind": "send_goods",
@@ -5452,10 +5453,10 @@
         "way": "rail"
       },
       "code": 8,
-      "chain": "8b0c5c684abf06a3"
+      "chain": "19a62a970b22fdaa"
     },
     {
-      "tick": 25954,
+      "tick": 25951,
       "actor": 3,
       "number": 339,
       "kind": "send_goods",
@@ -5467,23 +5468,23 @@
         "way": "rail"
       },
       "code": 0,
-      "chain": "8de8639e51e0915b"
+      "chain": "fd352798dc097165"
     },
     {
-      "tick": 25962,
+      "tick": 25959,
       "actor": 3,
       "number": 340,
       "kind": "buy_firm",
       "data": {
-        "firm": 58,
-        "offer": 1766400,
+        "firm": 63,
+        "offer": 2585200,
         "parent": 0
       },
       "code": 12,
-      "chain": "c37d3b344da4058a"
+      "chain": "f2c5895494290dea"
     },
     {
-      "tick": 26045,
+      "tick": 26042,
       "actor": 3,
       "number": 341,
       "kind": "send_goods",
@@ -5495,10 +5496,10 @@
         "way": "road"
       },
       "code": 12,
-      "chain": "e847516eb9df503a"
+      "chain": "7dde2d398837ed7e"
     },
     {
-      "tick": 26069,
+      "tick": 26066,
       "actor": 3,
       "number": 342,
       "kind": "set_base_rate",
@@ -5506,10 +5507,10 @@
         "rate": 0
       },
       "code": 3,
-      "chain": "1b4124a91f6380c6"
+      "chain": "45ebd4713b28667c"
     },
     {
-      "tick": 26180,
+      "tick": 26177,
       "actor": 0,
       "number": 74,
       "kind": "set_base_rate",
@@ -5517,10 +5518,10 @@
         "rate": 72500000
       },
       "code": 0,
-      "chain": "5bab3ff5963fa06b"
+      "chain": "0399807b90945ce9"
     },
     {
-      "tick": 26403,
+      "tick": 26400,
       "actor": 0,
       "number": 75,
       "kind": "trigger_macro_shock",
@@ -5529,10 +5530,10 @@
         "size": -18400000
       },
       "code": 0,
-      "chain": "45d090c6a556d72d"
+      "chain": "3916bbad9751039c"
     },
     {
-      "tick": 26431,
+      "tick": 26428,
       "actor": 3,
       "number": 343,
       "kind": "withdraw_retirement",
@@ -5540,22 +5541,22 @@
         "cents": 319605
       },
       "code": 0,
-      "chain": "4a35e3965c1cd410"
+      "chain": "7e908f37fd42b3cf"
     },
     {
-      "tick": 26461,
+      "tick": 26458,
       "actor": 3,
       "number": 344,
       "kind": "offer_bank",
       "data": {
         "bank": 21,
-        "cents": 1183915481
+        "cents": 1183825797
       },
       "code": 0,
-      "chain": "7dfe4a6470313896"
+      "chain": "bd71712fde40eb02"
     },
     {
-      "tick": 26548,
+      "tick": 26545,
       "actor": 3,
       "number": 345,
       "kind": "take_card_cash",
@@ -5564,10 +5565,10 @@
         "cents": 29400
       },
       "code": 12,
-      "chain": "12fa11da3716bbd2"
+      "chain": "c33cf22bc983422c"
     },
     {
-      "tick": 26601,
+      "tick": 26598,
       "actor": 3,
       "number": 346,
       "kind": "set_accountant",
@@ -5575,10 +5576,10 @@
         "hired": 1
       },
       "code": 12,
-      "chain": "fd106b3f9475cdc2"
+      "chain": "1fad8621d256a856"
     },
     {
-      "tick": 26641,
+      "tick": 26638,
       "actor": 3,
       "number": 347,
       "kind": "place_order",
@@ -5588,16 +5589,16 @@
         "side": 2,
         "type": 1,
         "shares": 39,
-        "price": 5809900,
+        "price": 4815800,
         "lasting": 0,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 8,
-      "chain": "81270ffecf3783af"
+      "chain": "7cd271819cc4acf6"
     },
     {
-      "tick": 26670,
+      "tick": 26667,
       "actor": 3,
       "number": 348,
       "kind": "transfer_money",
@@ -5607,10 +5608,10 @@
         "cents": 4163
       },
       "code": 0,
-      "chain": "e3ffba32ca7341c2"
+      "chain": "6ebf6f50a8193eca"
     },
     {
-      "tick": 26709,
+      "tick": 26706,
       "actor": 0,
       "number": 76,
       "kind": "trigger_macro_shock",
@@ -5619,10 +5620,10 @@
         "size": 18400000
       },
       "code": 0,
-      "chain": "a10a72a8570ec274"
+      "chain": "08d14483f99b123c"
     },
     {
-      "tick": 26723,
+      "tick": 26720,
       "actor": 3,
       "number": 349,
       "kind": "cancel_order",
@@ -5631,10 +5632,10 @@
         "firm": 0
       },
       "code": 12,
-      "chain": "878e245901e19d97"
+      "chain": "5ad7408504477522"
     },
     {
-      "tick": 26789,
+      "tick": 26786,
       "actor": 3,
       "number": 350,
       "kind": "start_course",
@@ -5642,11 +5643,11 @@
         "course": "mba",
         "weekly_hours": 2
       },
-      "code": 11,
-      "chain": "7e279cc8a717b1f0"
+      "code": 0,
+      "chain": "fd438de5ecf69aa6"
     },
     {
-      "tick": 26818,
+      "tick": 26815,
       "actor": 3,
       "number": 351,
       "kind": "change_branches",
@@ -5655,19 +5656,19 @@
         "count": 2
       },
       "code": 0,
-      "chain": "ff0d3d6e025d35f3"
+      "chain": "9410aaf53cd6df4a"
     },
     {
-      "tick": 26892,
+      "tick": 26889,
       "actor": 3,
       "number": 352,
       "kind": "pay_taxes",
       "data": {},
       "code": 12,
-      "chain": "2750dd95508a239d"
+      "chain": "dc7a4e5d094249fc"
     },
     {
-      "tick": 26952,
+      "tick": 26949,
       "actor": 3,
       "number": 353,
       "kind": "apply_for_job",
@@ -5675,10 +5676,10 @@
         "job": "sales_clerk"
       },
       "code": 0,
-      "chain": "a5792435976df644"
+      "chain": "46abc2a3e68dc77f"
     },
     {
-      "tick": 27086,
+      "tick": 27083,
       "actor": 3,
       "number": 354,
       "kind": "buy_goods",
@@ -5688,21 +5689,21 @@
         "amount": 1718
       },
       "code": 0,
-      "chain": "301e68c8579623d2"
+      "chain": "4257ba6fe3963833"
     },
     {
-      "tick": 27114,
+      "tick": 27111,
       "actor": 3,
       "number": 355,
       "kind": "set_study_hours",
       "data": {
         "weekly_hours": 28
       },
-      "code": 12,
-      "chain": "eb761cebe1ba8a5c"
+      "code": 0,
+      "chain": "52d79d039262bd07"
     },
     {
-      "tick": 27149,
+      "tick": 27146,
       "actor": 0,
       "number": 77,
       "kind": "set_rate_policy",
@@ -5710,23 +5711,23 @@
         "automatic": 1
       },
       "code": 0,
-      "chain": "3429af96056ccd2e"
+      "chain": "14671d0af119fd7f"
     },
     {
-      "tick": 27157,
+      "tick": 27154,
       "actor": 3,
       "number": 356,
       "kind": "borrow_from_bank",
       "data": {
         "bank": 21,
-        "cents": 206622224,
+        "cents": 206560473,
         "months": 40
       },
       "code": 0,
-      "chain": "9a151d3e63324bf4"
+      "chain": "482db0371edc55d7"
     },
     {
-      "tick": 27185,
+      "tick": 27182,
       "actor": 3,
       "number": 357,
       "kind": "move_brokerage_cash",
@@ -5735,24 +5736,24 @@
         "to_broker": 0
       },
       "code": 0,
-      "chain": "647bf4e18526f4b2"
+      "chain": "566e10d108f2a889"
     },
     {
-      "tick": 27275,
+      "tick": 27272,
       "actor": 3,
       "number": 358,
       "kind": "make_offer",
       "data": {
-        "company": "thrumbold",
-        "price": 224000,
+        "company": "lorebracken",
+        "price": 1354000,
         "wanted": 860000000,
         "firm": 0
       },
       "code": 7,
-      "chain": "a866ac12538413dd"
+      "chain": "ef6554869e32fca7"
     },
     {
-      "tick": 27293,
+      "tick": 27290,
       "actor": 3,
       "number": 359,
       "kind": "plan_side_work",
@@ -5761,10 +5762,10 @@
         "weekly_hours": 12
       },
       "code": 11,
-      "chain": "91790578da14a9a0"
+      "chain": "c5ed9793db09993b"
     },
     {
-      "tick": 27312,
+      "tick": 27309,
       "actor": 3,
       "number": 360,
       "kind": "move_brokerage_cash",
@@ -5773,10 +5774,10 @@
         "to_broker": 0
       },
       "code": 0,
-      "chain": "c88b84575ca732e9"
+      "chain": "40a86ecc3b0f020c"
     },
     {
-      "tick": 27367,
+      "tick": 27364,
       "actor": 0,
       "number": 78,
       "kind": "set_base_rate",
@@ -5784,10 +5785,10 @@
         "rate": 75000000
       },
       "code": 0,
-      "chain": "c0425e0058c55fca"
+      "chain": "3e0580807b56bc23"
     },
     {
-      "tick": 27441,
+      "tick": 27438,
       "actor": 3,
       "number": 361,
       "kind": "start_course",
@@ -5795,11 +5796,11 @@
         "course": "degree",
         "weekly_hours": 8
       },
-      "code": 0,
-      "chain": "821082ce7756fcb2"
+      "code": 12,
+      "chain": "5ea35d93a9002894"
     },
     {
-      "tick": 27452,
+      "tick": 27449,
       "actor": 3,
       "number": 362,
       "kind": "set_bank_plan",
@@ -5827,21 +5828,21 @@
         "automatic": 1
       },
       "code": 0,
-      "chain": "4ccb2880f2f9e214"
+      "chain": "d49ae0613b7a1af4"
     },
     {
-      "tick": 27572,
+      "tick": 27569,
       "actor": 3,
       "number": 363,
       "kind": "set_study_hours",
       "data": {
         "weekly_hours": 26
       },
-      "code": 11,
-      "chain": "18a4ed0bfdfc7165"
+      "code": 0,
+      "chain": "2a7bb3cc48c94403"
     },
     {
-      "tick": 27636,
+      "tick": 27633,
       "actor": 3,
       "number": 364,
       "kind": "set_card",
@@ -5851,10 +5852,10 @@
         "pays_in_full": 0
       },
       "code": 12,
-      "chain": "4143b294dc0b2eae"
+      "chain": "c4702241d394a0c0"
     },
     {
-      "tick": 27647,
+      "tick": 27644,
       "actor": 0,
       "number": 79,
       "kind": "set_base_rate",
@@ -5862,23 +5863,23 @@
         "rate": 27500000
       },
       "code": 0,
-      "chain": "375163c37b9f70ea"
+      "chain": "22b430ff42e19d1e"
     },
     {
-      "tick": 27656,
+      "tick": 27653,
       "actor": 3,
       "number": 365,
       "kind": "buy_firm",
       "data": {
-        "firm": 61,
-        "offer": 2489000,
+        "firm": 68,
+        "offer": 1216000,
         "parent": 0
       },
       "code": 0,
-      "chain": "01ae2fd2501f514d"
+      "chain": "1133a7396de949b3"
     },
     {
-      "tick": 27666,
+      "tick": 27663,
       "actor": 0,
       "number": 80,
       "kind": "transfer_money",
@@ -5888,10 +5889,10 @@
         "cents": 1216552
       },
       "code": 0,
-      "chain": "98ab0cc51c1e794b"
+      "chain": "b7045da9d86b8597"
     },
     {
-      "tick": 27678,
+      "tick": 27675,
       "actor": 3,
       "number": 366,
       "kind": "place_order",
@@ -5901,16 +5902,16 @@
         "side": 2,
         "type": 2,
         "shares": 13,
-        "price": 3573200,
+        "price": 5090700,
         "lasting": 1,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 8,
-      "chain": "08187b74fc5e09d7"
+      "chain": "7d3bc19628b9d3c9"
     },
     {
-      "tick": 27968,
+      "tick": 27965,
       "actor": 3,
       "number": 367,
       "kind": "place_order",
@@ -5920,16 +5921,16 @@
         "side": 2,
         "type": 2,
         "shares": 2,
-        "price": 2918700,
+        "price": 2975200,
         "lasting": 1,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 8,
-      "chain": "32233f48833bd351"
+      "chain": "efabf0343075af1a"
     },
     {
-      "tick": 27969,
+      "tick": 27966,
       "actor": 3,
       "number": 368,
       "kind": "move_brokerage_cash",
@@ -5938,10 +5939,10 @@
         "to_broker": 1
       },
       "code": 0,
-      "chain": "b6dab55bb3a98567"
+      "chain": "c1169b3b023c6c3e"
     },
     {
-      "tick": 27975,
+      "tick": 27972,
       "actor": 3,
       "number": 369,
       "kind": "set_accountant",
@@ -5949,19 +5950,19 @@
         "hired": 1
       },
       "code": 12,
-      "chain": "cafc224eb7ab0b7c"
+      "chain": "01ab13350feeea54"
     },
     {
-      "tick": 28088,
+      "tick": 28085,
       "actor": 3,
       "number": 370,
       "kind": "pay_taxes",
       "data": {},
       "code": 12,
-      "chain": "448ea73ba94bb258"
+      "chain": "2b7d1e2c26577ae9"
     },
     {
-      "tick": 28123,
+      "tick": 28120,
       "actor": 3,
       "number": 371,
       "kind": "move_brokerage_cash",
@@ -5970,10 +5971,10 @@
         "to_broker": 1
       },
       "code": 0,
-      "chain": "ad483dc844e72cbb"
+      "chain": "b494bfd869c6504e"
     },
     {
-      "tick": 28193,
+      "tick": 28190,
       "actor": 0,
       "number": 81,
       "kind": "transfer_money",
@@ -5983,10 +5984,10 @@
         "cents": 2594199
       },
       "code": 0,
-      "chain": "762f0c67757775c9"
+      "chain": "052b280afbbc8594"
     },
     {
-      "tick": 28246,
+      "tick": 28243,
       "actor": 3,
       "number": 372,
       "kind": "plan_side_work",
@@ -5994,11 +5995,11 @@
         "work": "photography",
         "weekly_hours": 4
       },
-      "code": 11,
-      "chain": "fb389d07bf17df2b"
+      "code": 0,
+      "chain": "a1b15c42d171b6cd"
     },
     {
-      "tick": 28357,
+      "tick": 28354,
       "actor": 3,
       "number": 373,
       "kind": "work_shift",
@@ -6006,10 +6007,10 @@
         "work": "dog_walking"
       },
       "code": 11,
-      "chain": "026e4044ff4c8b04"
+      "chain": "7a370c244edb5cbb"
     },
     {
-      "tick": 28371,
+      "tick": 28368,
       "actor": 3,
       "number": 374,
       "kind": "sell_goods",
@@ -6019,22 +6020,22 @@
         "amount": 6
       },
       "code": 8,
-      "chain": "b797efbecd448c50"
+      "chain": "f36a6de1239a26d4"
     },
     {
-      "tick": 28414,
+      "tick": 28411,
       "actor": 3,
       "number": 375,
       "kind": "move_firm",
       "data": {
-        "firm": 61,
+        "firm": 68,
         "to": 0
       },
       "code": 12,
-      "chain": "cd94be02a2f67572"
+      "chain": "0c5fd3f6850daeac"
     },
     {
-      "tick": 28419,
+      "tick": 28416,
       "actor": 3,
       "number": 376,
       "kind": "send_goods",
@@ -6046,10 +6047,10 @@
         "way": "road"
       },
       "code": 0,
-      "chain": "bb661f17ae196907"
+      "chain": "91e2e9b35dafb19a"
     },
     {
-      "tick": 28455,
+      "tick": 28452,
       "actor": 3,
       "number": 377,
       "kind": "place_order",
@@ -6059,16 +6060,16 @@
         "side": 3,
         "type": 3,
         "shares": 40,
-        "price": 28480200,
+        "price": 28511800,
         "lasting": 1,
-        "exit_stop": 31328200,
-        "exit_target": 25632200
+        "exit_stop": 31363000,
+        "exit_target": 25660600
       },
       "code": 8,
-      "chain": "fccfb277f7c05a97"
+      "chain": "d1657bd28a8c585c"
     },
     {
-      "tick": 28547,
+      "tick": 28544,
       "actor": 3,
       "number": 378,
       "kind": "send_goods",
@@ -6080,10 +6081,10 @@
         "way": "rail"
       },
       "code": 0,
-      "chain": "5300a3b1756c7402"
+      "chain": "0bebb0724f39edf4"
     },
     {
-      "tick": 28621,
+      "tick": 28618,
       "actor": 3,
       "number": 379,
       "kind": "set_margin",
@@ -6091,10 +6092,10 @@
         "on": 0
       },
       "code": 0,
-      "chain": "60e454a059294f7f"
+      "chain": "a3801f609dbc3917"
     },
     {
-      "tick": 28660,
+      "tick": 28657,
       "actor": 3,
       "number": 380,
       "kind": "move_brokerage_cash",
@@ -6103,22 +6104,22 @@
         "to_broker": 1
       },
       "code": 0,
-      "chain": "07d05eca9d6af1bc"
+      "chain": "a18ebbe4974067e6"
     },
     {
-      "tick": 28695,
+      "tick": 28692,
       "actor": 3,
       "number": 381,
       "kind": "set_firm_tax",
       "data": {
-        "firm": 61,
+        "firm": 68,
         "passes_through": 1
       },
       "code": 0,
-      "chain": "2adf10dcb08f7233"
+      "chain": "74d355724583fe3c"
     },
     {
-      "tick": 28794,
+      "tick": 28791,
       "actor": 3,
       "number": 382,
       "kind": "apply_for_job",
@@ -6126,10 +6127,10 @@
         "job": "analyst"
       },
       "code": 0,
-      "chain": "ae4cfd84dc7076ec"
+      "chain": "ddff6d8a09228d2a"
     },
     {
-      "tick": 28797,
+      "tick": 28794,
       "actor": 3,
       "number": 383,
       "kind": "send_goods",
@@ -6141,10 +6142,10 @@
         "way": "rail"
       },
       "code": 0,
-      "chain": "7bd62d6106c32fbf"
+      "chain": "7b44bc28cba0d956"
     },
     {
-      "tick": 28880,
+      "tick": 28877,
       "actor": 3,
       "number": 384,
       "kind": "take_loan",
@@ -6154,10 +6155,10 @@
         "months": 12
       },
       "code": 12,
-      "chain": "3a09b967a3d09c25"
+      "chain": "67e8786a68e7d64b"
     },
     {
-      "tick": 28895,
+      "tick": 28892,
       "actor": 0,
       "number": 82,
       "kind": "trigger_macro_shock",
@@ -6166,10 +6167,10 @@
         "size": 8000000
       },
       "code": 0,
-      "chain": "1ace7b92410a20e3"
+      "chain": "b3ced7a00a3d08fa"
     },
     {
-      "tick": 28901,
+      "tick": 28898,
       "actor": 3,
       "number": 385,
       "kind": "place_order",
@@ -6179,16 +6180,16 @@
         "side": 4,
         "type": 2,
         "shares": 18,
-        "price": 2770000,
+        "price": 2703000,
         "lasting": 1,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 8,
-      "chain": "e51994d87b30c574"
+      "chain": "0269ede325d8714c"
     },
     {
-      "tick": 28922,
+      "tick": 28919,
       "actor": 3,
       "number": 386,
       "kind": "close_card",
@@ -6196,10 +6197,10 @@
         "card": 4
       },
       "code": 12,
-      "chain": "8e6d820ea6ffcc52"
+      "chain": "4983b05255ddd358"
     },
     {
-      "tick": 28953,
+      "tick": 28950,
       "actor": 3,
       "number": 387,
       "kind": "cancel_order",
@@ -6207,11 +6208,11 @@
         "order": 1,
         "firm": 0
       },
-      "code": 12,
-      "chain": "8f38a7515a9f1642"
+      "code": 0,
+      "chain": "9de01314d3fff2dc"
     },
     {
-      "tick": 29016,
+      "tick": 29013,
       "actor": 3,
       "number": 388,
       "kind": "work_shift",
@@ -6219,10 +6220,10 @@
         "work": "photography"
       },
       "code": 11,
-      "chain": "4531ef4046561673"
+      "chain": "9d054568c6c365a0"
     },
     {
-      "tick": 29035,
+      "tick": 29032,
       "actor": 0,
       "number": 83,
       "kind": "set_rate_policy",
@@ -6230,10 +6231,10 @@
         "automatic": 1
       },
       "code": 0,
-      "chain": "3f207bbb0c750116"
+      "chain": "255f394b0b3060f8"
     },
     {
-      "tick": 29080,
+      "tick": 29077,
       "actor": 3,
       "number": 389,
       "kind": "place_order",
@@ -6243,16 +6244,16 @@
         "side": 1,
         "type": 4,
         "shares": 39,
-        "price": 27839800,
+        "price": 27859400,
         "lasting": 0,
-        "exit_stop": 25055800,
-        "exit_target": 30623800
+        "exit_stop": 25073500,
+        "exit_target": 30645300
       },
       "code": 8,
-      "chain": "8226e5ed14c29853"
+      "chain": "6438306dcf671c06"
     },
     {
-      "tick": 29122,
+      "tick": 29119,
       "actor": 3,
       "number": 390,
       "kind": "apply_for_bank_size",
@@ -6260,10 +6261,10 @@
         "bank": 21
       },
       "code": 7,
-      "chain": "1c469d2ff4532e17"
+      "chain": "37f460554a8ef6e0"
     },
     {
-      "tick": 29152,
+      "tick": 29149,
       "actor": 3,
       "number": 391,
       "kind": "place_order",
@@ -6273,16 +6274,16 @@
         "side": 1,
         "type": 3,
         "shares": 36,
-        "price": 271400,
+        "price": 497600,
         "lasting": 0,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 0,
-      "chain": "8080c82b79a29c33"
+      "chain": "65e32dd0d57e08f6"
     },
     {
-      "tick": 29214,
+      "tick": 29211,
       "actor": 3,
       "number": 392,
       "kind": "apply_for_job",
@@ -6290,27 +6291,27 @@
         "job": "accountant"
       },
       "code": 0,
-      "chain": "d54864b066dfb83d"
+      "chain": "1afd3e50798fa7b5"
     },
     {
-      "tick": 29337,
+      "tick": 29334,
       "actor": 3,
       "number": 393,
       "kind": "set_study_hours",
       "data": {
         "weekly_hours": 22
       },
-      "code": 11,
-      "chain": "b2ba4b57883091d8"
+      "code": 0,
+      "chain": "b88c65ce22a21602"
     },
     {
-      "tick": 29380,
+      "tick": 29377,
       "actor": 3,
       "number": 394,
       "kind": "place_order",
       "data": {
         "company": "peach",
-        "firm": 61,
+        "firm": 68,
         "side": 1,
         "type": 1,
         "shares": 6,
@@ -6320,10 +6321,10 @@
         "exit_target": 0
       },
       "code": 0,
-      "chain": "61927ea7e586c920"
+      "chain": "5d4db29b551fedd8"
     },
     {
-      "tick": 29430,
+      "tick": 29427,
       "actor": 3,
       "number": 395,
       "kind": "apply_for_job",
@@ -6331,23 +6332,23 @@
         "job": "phone_agent"
       },
       "code": 0,
-      "chain": "73c9a6537b2ddb74"
+      "chain": "36faa1a9f6d6f9df"
     },
     {
-      "tick": 29525,
+      "tick": 29522,
       "actor": 3,
       "number": 396,
       "kind": "move_bank_money",
       "data": {
         "bank": 21,
-        "cents": 44266832,
+        "cents": 44258963,
         "into_bank": 0
       },
       "code": 0,
-      "chain": "29e7fff2ea9a6b8a"
+      "chain": "be8aaaa6a057bf09"
     },
     {
-      "tick": 29650,
+      "tick": 29647,
       "actor": 3,
       "number": 397,
       "kind": "sell_goods",
@@ -6357,10 +6358,10 @@
         "amount": 345
       },
       "code": 0,
-      "chain": "9a84a2d1faa22dd8"
+      "chain": "89abe04483e57af6"
     },
     {
-      "tick": 29739,
+      "tick": 29736,
       "actor": 3,
       "number": 398,
       "kind": "send_goods",
@@ -6372,10 +6373,10 @@
         "way": "road"
       },
       "code": 0,
-      "chain": "5c3c19e28ec61d0f"
+      "chain": "68eb440e92101b62"
     },
     {
-      "tick": 29758,
+      "tick": 29755,
       "actor": 3,
       "number": 399,
       "kind": "place_order",
@@ -6385,16 +6386,16 @@
         "side": 4,
         "type": 1,
         "shares": 14,
-        "price": 3686700,
+        "price": 5881100,
         "lasting": 1,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 8,
-      "chain": "1b576b47c9da96e3"
+      "chain": "bcba2b31fa654bb6"
     },
     {
-      "tick": 29771,
+      "tick": 29768,
       "actor": 0,
       "number": 84,
       "kind": "trigger_macro_shock",
@@ -6403,10 +6404,10 @@
         "size": -3400000
       },
       "code": 0,
-      "chain": "4c43fab4fa038d96"
+      "chain": "ef4da5764101d33b"
     },
     {
-      "tick": 29818,
+      "tick": 29815,
       "actor": 3,
       "number": 400,
       "kind": "cancel_order",
@@ -6415,10 +6416,10 @@
         "firm": 0
       },
       "code": 12,
-      "chain": "d9598bea14ac8f30"
+      "chain": "229b83acb501d291"
     },
     {
-      "tick": 29827,
+      "tick": 29824,
       "actor": 0,
       "number": 85,
       "kind": "transfer_money",
@@ -6428,10 +6429,10 @@
         "cents": 957663
       },
       "code": 0,
-      "chain": "58104c5b35acb9ef"
+      "chain": "7a3fa9a9e702c4b9"
     },
     {
-      "tick": 29862,
+      "tick": 29859,
       "actor": 3,
       "number": 401,
       "kind": "buy_goods",
@@ -6441,10 +6442,10 @@
         "amount": 54868
       },
       "code": 0,
-      "chain": "c04ed18cd6eb3fae"
+      "chain": "0cbc0cbcee2c8d5a"
     },
     {
-      "tick": 29894,
+      "tick": 29891,
       "actor": 3,
       "number": 402,
       "kind": "choose_living",
@@ -6453,10 +6454,10 @@
         "option": "dining"
       },
       "code": 0,
-      "chain": "56fa273cb133d63d"
+      "chain": "47765991a21ed7f4"
     },
     {
-      "tick": 29956,
+      "tick": 29953,
       "actor": 3,
       "number": 403,
       "kind": "send_goods",
@@ -6468,10 +6469,10 @@
         "way": "rail"
       },
       "code": 0,
-      "chain": "15e3b00e92054805"
+      "chain": "c8c2bf487e4ec73e"
     },
     {
-      "tick": 29965,
+      "tick": 29962,
       "actor": 0,
       "number": 86,
       "kind": "set_rate_policy",
@@ -6479,43 +6480,43 @@
         "automatic": 1
       },
       "code": 0,
-      "chain": "bcafcc5360d247f3"
+      "chain": "4814503b7f923b70"
     },
     {
-      "tick": 30007,
+      "tick": 30004,
       "actor": 3,
       "number": 404,
       "kind": "move_firm",
       "data": {
-        "firm": 61,
+        "firm": 68,
         "to": 0
       },
       "code": 12,
-      "chain": "b06f00e0930c017b"
+      "chain": "0fb8d18131834598"
     },
     {
-      "tick": 30103,
+      "tick": 30100,
       "actor": 3,
       "number": 405,
       "kind": "set_firm_plan",
       "data": {
-        "firm": 61,
+        "firm": 68,
         "plan": {
           "price": 940000000,
           "pay": 1020000000,
           "staff": 1000000000,
           "marketing": 50000000,
-          "research": 8000000,
+          "research": 12000000,
           "stock_days": 60,
           "payout": 500000000
         },
         "automatic": 0
       },
       "code": 0,
-      "chain": "68a997f2fe71df3b"
+      "chain": "a292c559cdfd8069"
     },
     {
-      "tick": 30169,
+      "tick": 30166,
       "actor": 3,
       "number": 406,
       "kind": "place_order",
@@ -6525,16 +6526,16 @@
         "side": 3,
         "type": 2,
         "shares": 23,
-        "price": 4166100,
+        "price": 4535000,
         "lasting": 1,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 12,
-      "chain": "80a0d0d29ac7fbd1"
+      "chain": "6ab5c439cad87537"
     },
     {
-      "tick": 30174,
+      "tick": 30171,
       "actor": 3,
       "number": 407,
       "kind": "place_order",
@@ -6544,16 +6545,16 @@
         "side": 4,
         "type": 3,
         "shares": 37,
-        "price": 914900,
+        "price": 914800,
         "lasting": 1,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 8,
-      "chain": "9cfa3b2074430575"
+      "chain": "6c19fc98e76a18ef"
     },
     {
-      "tick": 30181,
+      "tick": 30178,
       "actor": 3,
       "number": 408,
       "kind": "place_order",
@@ -6563,16 +6564,16 @@
         "side": 2,
         "type": 4,
         "shares": 20,
-        "price": 26491600,
+        "price": 26578900,
         "lasting": 1,
-        "exit_stop": 23842400,
-        "exit_target": 29140800
+        "exit_stop": 23921000,
+        "exit_target": 29236800
       },
       "code": 8,
-      "chain": "0a0fdd5c71e07f65"
+      "chain": "1d0373eda0ccdc31"
     },
     {
-      "tick": 30246,
+      "tick": 30243,
       "actor": 3,
       "number": 409,
       "kind": "change_branches",
@@ -6581,22 +6582,22 @@
         "count": -1
       },
       "code": 0,
-      "chain": "229afc5c10bfdc34"
+      "chain": "a57391fd15fe84d1"
     },
     {
-      "tick": 30317,
+      "tick": 30314,
       "actor": 3,
       "number": 410,
       "kind": "ask_reserve_for_bank",
       "data": {
         "bank": 21,
-        "cents": 1768136983
+        "cents": 1767943505
       },
       "code": 0,
-      "chain": "f6bf07a18f195519"
+      "chain": "07d5655a09e0107a"
     },
     {
-      "tick": 30357,
+      "tick": 30354,
       "actor": 0,
       "number": 87,
       "kind": "transfer_money",
@@ -6606,10 +6607,10 @@
         "cents": 1127096
       },
       "code": 0,
-      "chain": "4719bb211538ce70"
+      "chain": "2688c21bc9423d2c"
     },
     {
-      "tick": 30487,
+      "tick": 30484,
       "actor": 3,
       "number": 411,
       "kind": "choose_living",
@@ -6618,10 +6619,10 @@
         "option": "cook"
       },
       "code": 0,
-      "chain": "9a2d4e0cc609d8df"
+      "chain": "f0846deedf2e492c"
     },
     {
-      "tick": 30496,
+      "tick": 30493,
       "actor": 0,
       "number": 88,
       "kind": "set_rate_policy",
@@ -6629,10 +6630,10 @@
         "automatic": 1
       },
       "code": 0,
-      "chain": "8ed012ce4c8e24df"
+      "chain": "cdd74489fba523c6"
     },
     {
-      "tick": 30570,
+      "tick": 30567,
       "actor": 3,
       "number": 412,
       "kind": "place_order",
@@ -6642,16 +6643,16 @@
         "side": 3,
         "type": 1,
         "shares": 8,
-        "price": 648600,
+        "price": 650900,
         "lasting": 1,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 0,
-      "chain": "95298c52ecc9edab"
+      "chain": "77e2b9059f414402"
     },
     {
-      "tick": 30576,
+      "tick": 30573,
       "actor": 0,
       "number": 89,
       "kind": "set_rate_policy",
@@ -6659,10 +6660,10 @@
         "automatic": 1
       },
       "code": 0,
-      "chain": "0787b1802fa43752"
+      "chain": "7cf967c6f47d11a9"
     },
     {
-      "tick": 30665,
+      "tick": 30662,
       "actor": 3,
       "number": 413,
       "kind": "set_base_rate",
@@ -6670,10 +6671,10 @@
         "rate": 0
       },
       "code": 3,
-      "chain": "aa4671ecfc5473f0"
+      "chain": "0303242509cc011d"
     },
     {
-      "tick": 30670,
+      "tick": 30667,
       "actor": 3,
       "number": 414,
       "kind": "send_goods",
@@ -6685,22 +6686,22 @@
         "way": "rail"
       },
       "code": 0,
-      "chain": "79c857f3458f7463"
+      "chain": "ebc98da6c2d496ae"
     },
     {
-      "tick": 30727,
+      "tick": 30724,
       "actor": 3,
       "number": 415,
       "kind": "answer_firm_idea",
       "data": {
-        "firm": 61,
+        "firm": 68,
         "yes": 1
       },
       "code": 0,
-      "chain": "9c164b070ecbc93a"
+      "chain": "e12aafa6044ac5dd"
     },
     {
-      "tick": 30753,
+      "tick": 30750,
       "actor": 3,
       "number": 416,
       "kind": "set_accountant",
@@ -6708,22 +6709,22 @@
         "hired": 1
       },
       "code": 12,
-      "chain": "ef8aa26a2301a6f4"
+      "chain": "726c9b78f7fb8be1"
     },
     {
-      "tick": 30776,
+      "tick": 30773,
       "actor": 3,
       "number": 417,
       "kind": "issue_shares",
       "data": {
-        "company": "thrumbold",
+        "company": "lorebracken",
         "part": 140000000
       },
       "code": 12,
-      "chain": "00ed58923e1132d6"
+      "chain": "5d607e5f31988170"
     },
     {
-      "tick": 30915,
+      "tick": 30912,
       "actor": 3,
       "number": 418,
       "kind": "take_card_cash",
@@ -6732,10 +6733,10 @@
         "cents": 1100
       },
       "code": 12,
-      "chain": "0c8486dbd4a711a1"
+      "chain": "d235c33e63a6b00c"
     },
     {
-      "tick": 30986,
+      "tick": 30983,
       "actor": 3,
       "number": 419,
       "kind": "set_accountant",
@@ -6743,10 +6744,10 @@
         "hired": 0
       },
       "code": 0,
-      "chain": "ba40bd7fe4cf538a"
+      "chain": "cb8f1055b7a1f8e0"
     },
     {
-      "tick": 31037,
+      "tick": 31034,
       "actor": 3,
       "number": 420,
       "kind": "set_retirement_share",
@@ -6754,68 +6755,68 @@
         "share": 210000000
       },
       "code": 0,
-      "chain": "4854a6d024b1d891"
+      "chain": "be327451d915e5c7"
     },
     {
-      "tick": 31161,
+      "tick": 31158,
       "actor": 3,
       "number": 421,
       "kind": "set_firm_boss",
       "data": {
-        "firm": 61,
+        "firm": 68,
         "level": 3,
         "weekly_hours": 9
       },
       "code": 0,
-      "chain": "a67cf1b8654d44d5"
+      "chain": "78eb7e373cefd162"
     },
     {
-      "tick": 31200,
+      "tick": 31197,
       "actor": 3,
       "number": 422,
       "kind": "set_firm_plan",
       "data": {
-        "firm": 61,
+        "firm": 68,
         "plan": {
           "price": 870000000,
           "pay": 860000000,
           "staff": 950000000,
           "marketing": 30000000,
-          "research": 15000000,
+          "research": 10000000,
           "stock_days": 24,
           "payout": 0
         },
         "automatic": 1
       },
       "code": 0,
-      "chain": "7d021f62b3ab3135"
+      "chain": "0c13541d75c404fa"
     },
     {
-      "tick": 31201,
+      "tick": 31198,
       "actor": 3,
       "number": 423,
       "kind": "sell_firm",
       "data": {
-        "firm": 61
+        "firm": 68
       },
       "code": 12,
-      "chain": "b1321e288bf47f03"
+      "chain": "89092428bcf03e14"
     },
     {
-      "tick": 31241,
+      "tick": 31238,
       "actor": 3,
       "number": 424,
       "kind": "bid_for_launch",
       "data": {
-        "launch": 17,
-        "shares": 29,
-        "limit": 226000
+        "launch": 1,
+        "shares": 1,
+        "limit": 100
       },
-      "code": 0,
-      "chain": "e111559f40175c18"
+      "code": 12,
+      "chain": "72bb277cd2506b8e"
     },
     {
-      "tick": 31283,
+      "tick": 31282,
       "actor": 3,
       "number": 425,
       "kind": "set_base_rate",
@@ -6823,10 +6824,10 @@
         "rate": 0
       },
       "code": 3,
-      "chain": "f23a951a56f0f52b"
+      "chain": "f06a6c2e8df0c786"
     },
     {
-      "tick": 31321,
+      "tick": 31320,
       "actor": 3,
       "number": 426,
       "kind": "apply_for_job",
@@ -6834,10 +6835,10 @@
         "job": "analyst"
       },
       "code": 0,
-      "chain": "9d82302d29a3d2a1"
+      "chain": "37b3682838cc2e6b"
     },
     {
-      "tick": 31350,
+      "tick": 31349,
       "actor": 3,
       "number": 427,
       "kind": "transfer_money",
@@ -6847,10 +6848,10 @@
         "cents": 1816
       },
       "code": 0,
-      "chain": "346ee0aa12871801"
+      "chain": "3edd9ff1e8f2ec4a"
     },
     {
-      "tick": 31381,
+      "tick": 31380,
       "actor": 0,
       "number": 90,
       "kind": "set_base_rate",
@@ -6858,10 +6859,10 @@
         "rate": 7500000
       },
       "code": 0,
-      "chain": "e825e6dc8ad9ae52"
+      "chain": "f050dae418750f30"
     },
     {
-      "tick": 31637,
+      "tick": 31636,
       "actor": 3,
       "number": 428,
       "kind": "open_card",
@@ -6870,39 +6871,39 @@
         "cents": 14200
       },
       "code": 12,
-      "chain": "aa0ad92f64bb4296"
+      "chain": "cebba85cc99daaf1"
     },
     {
-      "tick": 31830,
+      "tick": 31829,
       "actor": 3,
       "number": 429,
       "kind": "order_materials",
       "data": {
-        "firm": 61,
+        "firm": 68,
         "good": "coffee",
         "from": "north",
         "way": "sea",
         "days": 2
       },
       "code": 0,
-      "chain": "712e457701fcd5c4"
+      "chain": "126a76566df4c9b1"
     },
     {
-      "tick": 31846,
+      "tick": 31845,
       "actor": 3,
       "number": 430,
       "kind": "make_offer",
       "data": {
-        "company": "astrowyke",
-        "price": 457300,
+        "company": "thrumbold",
+        "price": 530100,
         "wanted": 920000000,
         "firm": 0
       },
       "code": 7,
-      "chain": "e82f90939bd77040"
+      "chain": "2b5ae0d41a4ac301"
     },
     {
-      "tick": 32018,
+      "tick": 32017,
       "actor": 3,
       "number": 431,
       "kind": "set_bank_control",
@@ -6911,10 +6912,10 @@
         "control": 1
       },
       "code": 0,
-      "chain": "702e931321c7acd6"
+      "chain": "5ccbb3392e682230"
     },
     {
-      "tick": 32066,
+      "tick": 32065,
       "actor": 3,
       "number": 432,
       "kind": "send_goods",
@@ -6926,23 +6927,23 @@
         "way": "rail"
       },
       "code": 12,
-      "chain": "c4478f8b302c2230"
+      "chain": "cef06ff359f3f472"
     },
     {
-      "tick": 32155,
+      "tick": 32154,
       "actor": 3,
       "number": 433,
       "kind": "bid_for_launch",
       "data": {
-        "launch": 1,
-        "shares": 1,
-        "limit": 100
+        "launch": 18,
+        "shares": 8,
+        "limit": 374000
       },
-      "code": 12,
-      "chain": "8b15b2590d6ce498"
+      "code": 0,
+      "chain": "1ae585e8f94f85df"
     },
     {
-      "tick": 32178,
+      "tick": 32175,
       "actor": 3,
       "number": 434,
       "kind": "open_brokerage",
@@ -6950,10 +6951,10 @@
         "cents": 145121
       },
       "code": 12,
-      "chain": "6ddfb2cd885f535a"
+      "chain": "f1a251f78752544f"
     },
     {
-      "tick": 32276,
+      "tick": 32273,
       "actor": 3,
       "number": 435,
       "kind": "set_base_rate",
@@ -6961,10 +6962,10 @@
         "rate": 0
       },
       "code": 3,
-      "chain": "4c2389b1048ee46c"
+      "chain": "1603a1c5d16c19d7"
     },
     {
-      "tick": 32376,
+      "tick": 32373,
       "actor": 3,
       "number": 436,
       "kind": "set_bank_boss",
@@ -6973,10 +6974,10 @@
         "level": 1
       },
       "code": 0,
-      "chain": "39969905a19a5868"
+      "chain": "2770868d69384992"
     },
     {
-      "tick": 32428,
+      "tick": 32425,
       "actor": 3,
       "number": 437,
       "kind": "place_order",
@@ -6986,16 +6987,16 @@
         "side": 2,
         "type": 1,
         "shares": 26,
-        "price": 321600,
+        "price": 534500,
         "lasting": 0,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 8,
-      "chain": "337a5421ae0659fd"
+      "chain": "634b3445b9cd724b"
     },
     {
-      "tick": 32575,
+      "tick": 32572,
       "actor": 3,
       "number": 438,
       "kind": "transfer_money",
@@ -7005,10 +7006,10 @@
         "cents": 3490
       },
       "code": 0,
-      "chain": "7b3e0323d7064489"
+      "chain": "09013d17a2360f92"
     },
     {
-      "tick": 32705,
+      "tick": 32702,
       "actor": 0,
       "number": 91,
       "kind": "set_tax_rate",
@@ -7018,10 +7019,10 @@
         "rate": 112800000
       },
       "code": 8,
-      "chain": "bf447f4179db5132"
+      "chain": "6854309f5876776b"
     },
     {
-      "tick": 32797,
+      "tick": 32794,
       "actor": 3,
       "number": 439,
       "kind": "transfer_money",
@@ -7031,10 +7032,10 @@
         "cents": 321
       },
       "code": 0,
-      "chain": "667ae1cf540eb138"
+      "chain": "f23174c2f1d2ceb4"
     },
     {
-      "tick": 32812,
+      "tick": 32809,
       "actor": 0,
       "number": 92,
       "kind": "transfer_money",
@@ -7044,10 +7045,10 @@
         "cents": 428169
       },
       "code": 0,
-      "chain": "bf427f84cf484c1a"
+      "chain": "2fcbff5af064673c"
     },
     {
-      "tick": 32845,
+      "tick": 32842,
       "actor": 3,
       "number": 440,
       "kind": "apply_for_job",
@@ -7055,10 +7056,10 @@
         "job": "sales_manager"
       },
       "code": 0,
-      "chain": "ac585f2eae3920c5"
+      "chain": "493e07bbe45750b3"
     },
     {
-      "tick": 32862,
+      "tick": 32859,
       "actor": 3,
       "number": 441,
       "kind": "place_order",
@@ -7068,16 +7069,16 @@
         "side": 4,
         "type": 2,
         "shares": 31,
-        "price": 4042100,
+        "price": 4710900,
         "lasting": 0,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 8,
-      "chain": "9791dc9f9e05d6b7"
+      "chain": "39a0b157507d2d02"
     },
     {
-      "tick": 32892,
+      "tick": 32889,
       "actor": 0,
       "number": 93,
       "kind": "set_base_rate",
@@ -7085,36 +7086,36 @@
         "rate": 30000000
       },
       "code": 0,
-      "chain": "c78df47ae15850da"
+      "chain": "16cb1980bc58899d"
     },
     {
-      "tick": 32902,
+      "tick": 32899,
       "actor": 3,
       "number": 442,
       "kind": "offer_firm",
       "data": {
-        "firm": 61,
+        "firm": 68,
         "cents": 0
       },
       "code": 0,
-      "chain": "444f3c8996859f5e"
+      "chain": "68629799ae53b429"
     },
     {
-      "tick": 32925,
+      "tick": 32922,
       "actor": 3,
       "number": 443,
       "kind": "pay_taxes",
       "data": {},
       "code": 12,
-      "chain": "ac9d47ac87904614"
+      "chain": "5293fe886829c517"
     },
     {
-      "tick": 32953,
+      "tick": 32950,
       "actor": 3,
       "number": 444,
       "kind": "set_company_plan",
       "data": {
-        "company": "lorebracken",
+        "company": "rundletoft",
         "plan": {
           "price": 0,
           "pay": 0,
@@ -7129,10 +7130,10 @@
         "automatic": 0
       },
       "code": 12,
-      "chain": "16e12e16aa969608"
+      "chain": "b650b4a305e33890"
     },
     {
-      "tick": 32975,
+      "tick": 32972,
       "actor": 3,
       "number": 445,
       "kind": "send_goods",
@@ -7144,10 +7145,10 @@
         "way": "road"
       },
       "code": 0,
-      "chain": "a1317792d6728619"
+      "chain": "e56feefbaed3808e"
     },
     {
-      "tick": 33004,
+      "tick": 33001,
       "actor": 3,
       "number": 446,
       "kind": "place_order",
@@ -7157,16 +7158,16 @@
         "side": 3,
         "type": 3,
         "shares": 10,
-        "price": 559500,
+        "price": 558800,
         "lasting": 1,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 0,
-      "chain": "3cc28e48ac1c25be"
+      "chain": "344919f9e25c7e1a"
     },
     {
-      "tick": 33288,
+      "tick": 33285,
       "actor": 3,
       "number": 447,
       "kind": "sell_goods",
@@ -7176,15 +7177,15 @@
         "amount": 74
       },
       "code": 0,
-      "chain": "8ae8353f039f5f80"
+      "chain": "2cfb73a23b0fd861"
     },
     {
-      "tick": 33334,
+      "tick": 33331,
       "actor": 3,
       "number": 448,
       "kind": "set_firm_plan",
       "data": {
-        "firm": 61,
+        "firm": 68,
         "plan": {
           "price": 860000000,
           "pay": 1130000000,
@@ -7197,24 +7198,24 @@
         "automatic": 1
       },
       "code": 0,
-      "chain": "21cc61d6d109a452"
+      "chain": "3ac9dd8427beb5e0"
     },
     {
-      "tick": 33368,
+      "tick": 33365,
       "actor": 3,
       "number": 449,
       "kind": "make_offer",
       "data": {
-        "company": "lorebracken",
-        "price": 1106200,
+        "company": "rundletoft",
+        "price": 676400,
         "wanted": 900000000,
         "firm": 0
       },
       "code": 7,
-      "chain": "f62119083778fb2e"
+      "chain": "abfbebe53d6b611c"
     },
     {
-      "tick": 33378,
+      "tick": 33375,
       "actor": 3,
       "number": 450,
       "kind": "set_card",
@@ -7224,10 +7225,10 @@
         "pays_in_full": 0
       },
       "code": 12,
-      "chain": "3ed88b7616f5ee42"
+      "chain": "0c90fe8604cfad74"
     },
     {
-      "tick": 33433,
+      "tick": 33430,
       "actor": 3,
       "number": 451,
       "kind": "sell_goods",
@@ -7237,10 +7238,10 @@
         "amount": 5724
       },
       "code": 0,
-      "chain": "1dbe91c56eb521b0"
+      "chain": "2c0288252a989531"
     },
     {
-      "tick": 33437,
+      "tick": 33434,
       "actor": 3,
       "number": 452,
       "kind": "apply_for_job",
@@ -7248,10 +7249,10 @@
         "job": "laborer"
       },
       "code": 0,
-      "chain": "6943cb687b061702"
+      "chain": "56f41502264c94e1"
     },
     {
-      "tick": 33543,
+      "tick": 33540,
       "actor": 3,
       "number": 453,
       "kind": "move_brokerage_cash",
@@ -7260,10 +7261,10 @@
         "to_broker": 0
       },
       "code": 0,
-      "chain": "932d2a943271fb65"
+      "chain": "56407881e51099cf"
     },
     {
-      "tick": 33558,
+      "tick": 33555,
       "actor": 3,
       "number": 454,
       "kind": "set_base_rate",
@@ -7271,10 +7272,10 @@
         "rate": 0
       },
       "code": 3,
-      "chain": "5bf954c007491c0a"
+      "chain": "23d675033778c566"
     },
     {
-      "tick": 33560,
+      "tick": 33557,
       "actor": 3,
       "number": 455,
       "kind": "bid_for_launch",
@@ -7284,22 +7285,22 @@
         "limit": 100
       },
       "code": 12,
-      "chain": "b7a8679d489a978a"
+      "chain": "beb2e1f7aa10732e"
     },
     {
-      "tick": 33598,
+      "tick": 33595,
       "actor": 3,
       "number": 456,
       "kind": "rename_firm",
       "data": {
-        "firm": 61,
+        "firm": 68,
         "name": "Business 775"
       },
       "code": 0,
-      "chain": "4c1b969cf1ebc000"
+      "chain": "74ee723f99febb99"
     },
     {
-      "tick": 33636,
+      "tick": 33633,
       "actor": 3,
       "number": 457,
       "kind": "take_card_cash",
@@ -7308,10 +7309,10 @@
         "cents": 51900
       },
       "code": 8,
-      "chain": "91ec67a234d0781b"
+      "chain": "2a31e7da7ffe188d"
     },
     {
-      "tick": 33637,
+      "tick": 33634,
       "actor": 3,
       "number": 458,
       "kind": "set_card",
@@ -7321,10 +7322,10 @@
         "pays_in_full": 1
       },
       "code": 12,
-      "chain": "e1df81146583263e"
+      "chain": "0b6ee1750ac0e7d4"
     },
     {
-      "tick": 33715,
+      "tick": 33712,
       "actor": 3,
       "number": 459,
       "kind": "apply_for_job",
@@ -7332,15 +7333,15 @@
         "job": "no_such_job"
       },
       "code": 12,
-      "chain": "cdae94374a78ad26"
+      "chain": "e7f48e72c193b344"
     },
     {
-      "tick": 33719,
+      "tick": 33716,
       "actor": 3,
       "number": 460,
       "kind": "set_company_plan",
       "data": {
-        "company": "astrowyke",
+        "company": "thrumbold",
         "plan": {
           "price": 0,
           "pay": 0,
@@ -7355,10 +7356,10 @@
         "automatic": 0
       },
       "code": 12,
-      "chain": "3bae08280b1d96ba"
+      "chain": "50d37159b6440830"
     },
     {
-      "tick": 33804,
+      "tick": 33801,
       "actor": 0,
       "number": 94,
       "kind": "set_tax_rate",
@@ -7368,10 +7369,10 @@
         "rate": 310700000
       },
       "code": 8,
-      "chain": "f099f1d10db0774b"
+      "chain": "c72215e9413194ce"
     },
     {
-      "tick": 33831,
+      "tick": 33828,
       "actor": 3,
       "number": 461,
       "kind": "sell_goods",
@@ -7381,10 +7382,10 @@
         "amount": 26157
       },
       "code": 0,
-      "chain": "84734328a01dabd3"
+      "chain": "f75ecec029505c7f"
     },
     {
-      "tick": 33976,
+      "tick": 33973,
       "actor": 0,
       "number": 95,
       "kind": "trigger_macro_shock",
@@ -7393,10 +7394,10 @@
         "size": 18100000
       },
       "code": 0,
-      "chain": "f582cc8e543ce0e1"
+      "chain": "02a204188fea9298"
     },
     {
-      "tick": 33999,
+      "tick": 33996,
       "actor": 3,
       "number": 462,
       "kind": "set_tax_saving",
@@ -7404,10 +7405,10 @@
         "on": 0
       },
       "code": 0,
-      "chain": "0a9aca1aaf6d068f"
+      "chain": "fc46709d82e41a17"
     },
     {
-      "tick": 34006,
+      "tick": 34003,
       "actor": 3,
       "number": 463,
       "kind": "place_order",
@@ -7417,42 +7418,42 @@
         "side": 4,
         "type": 2,
         "shares": 24,
-        "price": 4206200,
+        "price": 3368200,
         "lasting": 1,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 8,
-      "chain": "1b1c0bfc9d06a060"
+      "chain": "4155a03d49a6d56e"
     },
     {
-      "tick": 34054,
+      "tick": 34051,
       "actor": 3,
       "number": 464,
       "kind": "offer_firm",
       "data": {
-        "firm": 61,
-        "cents": 1836276
+        "firm": 68,
+        "cents": 565672
       },
-      "code": 0,
-      "chain": "b8ab19aa710ce031"
+      "code": 12,
+      "chain": "c993ef2454f549a8"
     },
     {
-      "tick": 34144,
+      "tick": 34141,
       "actor": 3,
       "number": 465,
       "kind": "make_offer",
       "data": {
         "company": "hoardwimble",
-        "price": 548500,
+        "price": 283200,
         "wanted": 820000000,
         "firm": 0
       },
       "code": 7,
-      "chain": "302b965b6f2a1f8d"
+      "chain": "ee0509a098e7cb27"
     },
     {
-      "tick": 34185,
+      "tick": 34182,
       "actor": 3,
       "number": 466,
       "kind": "set_tax_saving",
@@ -7460,10 +7461,10 @@
         "on": 1
       },
       "code": 0,
-      "chain": "c1cecd1fbd1d8c2c"
+      "chain": "ec090de75556a53f"
     },
     {
-      "tick": 34244,
+      "tick": 34241,
       "actor": 3,
       "number": 467,
       "kind": "bid_for_launch",
@@ -7473,10 +7474,10 @@
         "limit": 244000
       },
       "code": 0,
-      "chain": "34841b223c0beaa0"
+      "chain": "083353a461a933d2"
     },
     {
-      "tick": 34251,
+      "tick": 34248,
       "actor": 3,
       "number": 468,
       "kind": "open_brokerage",
@@ -7484,10 +7485,10 @@
         "cents": 310457
       },
       "code": 12,
-      "chain": "6b74a2d4ea738607"
+      "chain": "b0fb9fc8d980136d"
     },
     {
-      "tick": 34334,
+      "tick": 34331,
       "actor": 3,
       "number": 469,
       "kind": "cancel_order",
@@ -7496,10 +7497,10 @@
         "firm": 0
       },
       "code": 12,
-      "chain": "20231444607afc4a"
+      "chain": "1dde34fba6286489"
     },
     {
-      "tick": 34345,
+      "tick": 34342,
       "actor": 3,
       "number": 470,
       "kind": "close_card",
@@ -7507,10 +7508,10 @@
         "card": 3
       },
       "code": 12,
-      "chain": "b0776570a9d3141b"
+      "chain": "f5ba286a3dad8112"
     },
     {
-      "tick": 34411,
+      "tick": 34408,
       "actor": 3,
       "number": 471,
       "kind": "start_course",
@@ -7518,11 +7519,11 @@
         "course": "nursing_license",
         "weekly_hours": 9
       },
-      "code": 12,
-      "chain": "84f9554bb85e868a"
+      "code": 0,
+      "chain": "2992fded61874e2e"
     },
     {
-      "tick": 34592,
+      "tick": 34589,
       "actor": 3,
       "number": 472,
       "kind": "take_card_cash",
@@ -7531,10 +7532,10 @@
         "cents": 46100
       },
       "code": 8,
-      "chain": "1d1e6127a800e682"
+      "chain": "cddf8147a7d1d137"
     },
     {
-      "tick": 34623,
+      "tick": 34620,
       "actor": 3,
       "number": 473,
       "kind": "change_branches",
@@ -7543,10 +7544,10 @@
         "count": 1
       },
       "code": 0,
-      "chain": "895647ff6ca3768f"
+      "chain": "cffa4497b70ab2c1"
     },
     {
-      "tick": 34661,
+      "tick": 34658,
       "actor": 3,
       "number": 474,
       "kind": "set_margin",
@@ -7554,10 +7555,10 @@
         "on": 1
       },
       "code": 0,
-      "chain": "b4f06f1b9ee91196"
+      "chain": "2ea6c3f3eb9eaee0"
     },
     {
-      "tick": 35026,
+      "tick": 35023,
       "actor": 3,
       "number": 475,
       "kind": "cancel_order",
@@ -7566,10 +7567,10 @@
         "firm": 0
       },
       "code": 12,
-      "chain": "d0b180bbda2d5f4a"
+      "chain": "aa966c1e2435c758"
     },
     {
-      "tick": 35238,
+      "tick": 35235,
       "actor": 3,
       "number": 476,
       "kind": "place_order",
@@ -7579,29 +7580,29 @@
         "side": 1,
         "type": 3,
         "shares": 2,
-        "price": 4774900,
+        "price": 4501900,
         "lasting": 0,
-        "exit_stop": 4297400,
-        "exit_target": 5252400
+        "exit_stop": 4051700,
+        "exit_target": 4952100
       },
       "code": 0,
-      "chain": "430b7654e596fd7b"
+      "chain": "0991b283e7226e5c"
     },
     {
-      "tick": 35254,
+      "tick": 35251,
       "actor": 3,
       "number": 477,
       "kind": "move_firm_money",
       "data": {
-        "firm": 61,
+        "firm": 68,
         "cents": 193500,
         "into_firm": 1
       },
       "code": 0,
-      "chain": "99429f7ea85da555"
+      "chain": "e4214eb17bf2e1ee"
     },
     {
-      "tick": 35263,
+      "tick": 35260,
       "actor": 3,
       "number": 478,
       "kind": "transfer_money",
@@ -7611,23 +7612,23 @@
         "cents": 3139
       },
       "code": 0,
-      "chain": "e349e83a44826610"
+      "chain": "510143506049096a"
     },
     {
-      "tick": 35266,
+      "tick": 35263,
       "actor": 3,
       "number": 479,
       "kind": "borrow_from_bank",
       "data": {
         "bank": 21,
-        "cents": 1446673,
+        "cents": 1446777,
         "months": 56
       },
       "code": 0,
-      "chain": "43ef0245586917db"
+      "chain": "9df0e859cabb6847"
     },
     {
-      "tick": 35323,
+      "tick": 35320,
       "actor": 0,
       "number": 96,
       "kind": "transfer_money",
@@ -7637,10 +7638,10 @@
         "cents": 1270844
       },
       "code": 0,
-      "chain": "71bdbfc2f8cce8d9"
+      "chain": "f17d61dcd4b69d1c"
     },
     {
-      "tick": 35331,
+      "tick": 35328,
       "actor": 3,
       "number": 480,
       "kind": "open_card",
@@ -7649,10 +7650,10 @@
         "cents": 88500
       },
       "code": 12,
-      "chain": "fe1ce05bfccb6af0"
+      "chain": "45ed99540c81f57b"
     },
     {
-      "tick": 35380,
+      "tick": 35377,
       "actor": 3,
       "number": 481,
       "kind": "transfer_money",
@@ -7662,10 +7663,10 @@
         "cents": 55
       },
       "code": 0,
-      "chain": "2c93f9cb77a63b4c"
+      "chain": "f41f2285d2b9f5b9"
     },
     {
-      "tick": 35381,
+      "tick": 35378,
       "actor": 0,
       "number": 97,
       "kind": "trigger_macro_shock",
@@ -7674,10 +7675,10 @@
         "size": -12100000
       },
       "code": 0,
-      "chain": "ab311b0aee16f4c1"
+      "chain": "2dd35511c942ef32"
     },
     {
-      "tick": 35459,
+      "tick": 35456,
       "actor": 3,
       "number": 482,
       "kind": "apply_for_job",
@@ -7685,10 +7686,10 @@
         "job": "no_such_job"
       },
       "code": 12,
-      "chain": "09a493616c6c10a9"
+      "chain": "ce346b05f4e75e90"
     },
     {
-      "tick": 35471,
+      "tick": 35468,
       "actor": 0,
       "number": 98,
       "kind": "set_rate_policy",
@@ -7696,10 +7697,10 @@
         "automatic": 1
       },
       "code": 0,
-      "chain": "8cfe23a3863781de"
+      "chain": "3bbcf3a2583659a4"
     },
     {
-      "tick": 35565,
+      "tick": 35562,
       "actor": 3,
       "number": 483,
       "kind": "take_loan",
@@ -7709,22 +7710,22 @@
         "months": 12
       },
       "code": 0,
-      "chain": "81fe5156f3548246"
+      "chain": "9be926fa0e333ef2"
     },
     {
-      "tick": 35609,
+      "tick": 35606,
       "actor": 3,
       "number": 484,
       "kind": "sell_bank_bonds",
       "data": {
         "bank": 21,
-        "cents": 5798809079
+        "cents": 5799530640
       },
       "code": 0,
-      "chain": "eb44e3895e28d21e"
+      "chain": "5f8710801e968eee"
     },
     {
-      "tick": 35741,
+      "tick": 35738,
       "actor": 3,
       "number": 485,
       "kind": "change_branches",
@@ -7733,15 +7734,15 @@
         "count": 1
       },
       "code": 0,
-      "chain": "159e6ce23e185f6f"
+      "chain": "b399dd3affa5d9c9"
     },
     {
-      "tick": 35841,
+      "tick": 35838,
       "actor": 3,
       "number": 486,
       "kind": "set_firm_plan",
       "data": {
-        "firm": 61,
+        "firm": 68,
         "plan": {
           "price": 1140000000,
           "pay": 890000000,
@@ -7754,10 +7755,10 @@
         "automatic": 0
       },
       "code": 0,
-      "chain": "cc3cdf5f19b43d8a"
+      "chain": "b060d5b00a15d649"
     },
     {
-      "tick": 35872,
+      "tick": 35869,
       "actor": 3,
       "number": 487,
       "kind": "set_retirement_share",
@@ -7765,10 +7766,10 @@
         "share": 250000000
       },
       "code": 0,
-      "chain": "98b3a8ac2c1e2394"
+      "chain": "8ec89c0abcd839e2"
     },
     {
-      "tick": 35888,
+      "tick": 35885,
       "actor": 3,
       "number": 488,
       "kind": "place_order",
@@ -7778,16 +7779,16 @@
         "side": 4,
         "type": 4,
         "shares": 37,
-        "price": 561700,
+        "price": 554500,
         "lasting": 0,
-        "exit_stop": 617900,
-        "exit_target": 505500
+        "exit_stop": 610000,
+        "exit_target": 499100
       },
       "code": 8,
-      "chain": "14c7aca922bb8522"
+      "chain": "c0899461a6e6d9f6"
     },
     {
-      "tick": 36073,
+      "tick": 36070,
       "actor": 3,
       "number": 489,
       "kind": "rename_bank",
@@ -7796,23 +7797,23 @@
         "name": "Bank 36"
       },
       "code": 0,
-      "chain": "5f5759de43551c90"
+      "chain": "9c4936f41fbcc138"
     },
     {
-      "tick": 36100,
+      "tick": 36097,
       "actor": 3,
       "number": 490,
       "kind": "set_firm_boss",
       "data": {
-        "firm": 61,
+        "firm": 68,
         "level": 2,
         "weekly_hours": 11
       },
       "code": 0,
-      "chain": "1b01a7a53071fa9d"
+      "chain": "5525e7c01b3628ff"
     },
     {
-      "tick": 36144,
+      "tick": 36141,
       "actor": 3,
       "number": 491,
       "kind": "place_order",
@@ -7822,16 +7823,16 @@
         "side": 4,
         "type": 4,
         "shares": 18,
-        "price": 1051100,
+        "price": 1054100,
         "lasting": 0,
-        "exit_stop": 1156200,
-        "exit_target": 946000
+        "exit_stop": 1159500,
+        "exit_target": 948700
       },
       "code": 8,
-      "chain": "b652194a32a32b1d"
+      "chain": "4b52767596ede29c"
     },
     {
-      "tick": 36207,
+      "tick": 36204,
       "actor": 3,
       "number": 492,
       "kind": "place_order",
@@ -7841,43 +7842,43 @@
         "side": 1,
         "type": 2,
         "shares": 32,
-        "price": 986800,
+        "price": 985800,
         "lasting": 0,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 0,
-      "chain": "bbb098b92328943a"
+      "chain": "5dd0f405041759dc"
     },
     {
-      "tick": 36277,
+      "tick": 36274,
       "actor": 3,
       "number": 493,
       "kind": "make_offer",
       "data": {
         "company": "blatherfell",
-        "price": 384300,
+        "price": 618900,
         "wanted": 630000000,
         "firm": 0
       },
       "code": 7,
-      "chain": "6de81d9249bcfa9a"
+      "chain": "480a063766c024c0"
     },
     {
-      "tick": 36290,
+      "tick": 36287,
       "actor": 3,
       "number": 494,
       "kind": "move_firm_money",
       "data": {
-        "firm": 61,
+        "firm": 68,
         "cents": 602200,
         "into_firm": 1
       },
       "code": 0,
-      "chain": "7abf2e91b166b618"
+      "chain": "bd6c10faaaf83f78"
     },
     {
-      "tick": 36363,
+      "tick": 36360,
       "actor": 3,
       "number": 495,
       "kind": "sell_goods",
@@ -7887,10 +7888,10 @@
         "amount": 205160
       },
       "code": 0,
-      "chain": "54c4035652f14796"
+      "chain": "27f4d04ce897f24e"
     },
     {
-      "tick": 36497,
+      "tick": 36494,
       "actor": 0,
       "number": 99,
       "kind": "set_base_rate",
@@ -7898,10 +7899,10 @@
         "rate": 32500000
       },
       "code": 0,
-      "chain": "4bb3cccb175f8f19"
+      "chain": "3179ec0c50f5a44b"
     },
     {
-      "tick": 36542,
+      "tick": 36539,
       "actor": 3,
       "number": 496,
       "kind": "cancel_order",
@@ -7910,10 +7911,10 @@
         "firm": 0
       },
       "code": 12,
-      "chain": "2f5dc83759c4fad0"
+      "chain": "be1d8a0fd869e6b6"
     },
     {
-      "tick": 36577,
+      "tick": 36574,
       "actor": 3,
       "number": 497,
       "kind": "set_tax_saving",
@@ -7921,10 +7922,10 @@
         "on": 1
       },
       "code": 12,
-      "chain": "6c05cd9ebd110b65"
+      "chain": "abf3657626762763"
     },
     {
-      "tick": 36621,
+      "tick": 36618,
       "actor": 3,
       "number": 498,
       "kind": "sell_goods",
@@ -7934,10 +7935,10 @@
         "amount": 251
       },
       "code": 0,
-      "chain": "ffd763fcdb998398"
+      "chain": "e9de52e6750904fc"
     },
     {
-      "tick": 36712,
+      "tick": 36709,
       "actor": 3,
       "number": 499,
       "kind": "withdraw_retirement",
@@ -7945,10 +7946,10 @@
         "cents": 33563
       },
       "code": 0,
-      "chain": "ff520d1ae750579e"
+      "chain": "e88f83c471b8e25a"
     },
     {
-      "tick": 36726,
+      "tick": 36723,
       "actor": 3,
       "number": 500,
       "kind": "plan_side_work",
@@ -7957,10 +7958,10 @@
         "weekly_hours": 19
       },
       "code": 0,
-      "chain": "23fef6e716835441"
+      "chain": "f89c0072fe1d49a5"
     },
     {
-      "tick": 36731,
+      "tick": 36728,
       "actor": 3,
       "number": 501,
       "kind": "move_brokerage_cash",
@@ -7969,10 +7970,10 @@
         "to_broker": 1
       },
       "code": 0,
-      "chain": "e346d7ea3b0095a7"
+      "chain": "c4270c0798cc499d"
     },
     {
-      "tick": 36775,
+      "tick": 36772,
       "actor": 3,
       "number": 502,
       "kind": "set_margin",
@@ -7980,10 +7981,10 @@
         "on": 1
       },
       "code": 0,
-      "chain": "a35977558eeb274c"
+      "chain": "17eaa89f439c595c"
     },
     {
-      "tick": 36794,
+      "tick": 36791,
       "actor": 3,
       "number": 503,
       "kind": "open_card",
@@ -7992,42 +7993,42 @@
         "cents": 25700
       },
       "code": 12,
-      "chain": "d1ffbe260aa6f417"
+      "chain": "9c1d88505b1cfdd4"
     },
     {
-      "tick": 36801,
+      "tick": 36798,
       "actor": 3,
       "number": 504,
       "kind": "withdraw_offer",
       "data": {
-        "company": "lorebracken"
+        "company": "rundletoft"
       },
       "code": 12,
-      "chain": "03143ebeeb616ee4"
+      "chain": "969dec43eb937e05"
     },
     {
-      "tick": 36850,
+      "tick": 36847,
       "actor": 3,
       "number": 505,
       "kind": "pay_taxes",
       "data": {},
       "code": 12,
-      "chain": "06ddd363cd290e3d"
+      "chain": "60fceed274b4111e"
     },
     {
-      "tick": 36866,
+      "tick": 36863,
       "actor": 3,
       "number": 506,
       "kind": "rename_firm",
       "data": {
-        "firm": 61,
+        "firm": 68,
         "name": "Business 118"
       },
       "code": 0,
-      "chain": "7328bd3bc6848c2e"
+      "chain": "a48a803d643644f2"
     },
     {
-      "tick": 36938,
+      "tick": 36935,
       "actor": 3,
       "number": 507,
       "kind": "buy_goods",
@@ -8037,10 +8038,10 @@
         "amount": 37991
       },
       "code": 0,
-      "chain": "4a45e748a8bc9c4b"
+      "chain": "a0e140c598176d38"
     },
     {
-      "tick": 37044,
+      "tick": 37041,
       "actor": 0,
       "number": 100,
       "kind": "trigger_macro_shock",
@@ -8049,10 +8050,10 @@
         "size": -31200000
       },
       "code": 0,
-      "chain": "d8a3da5ebb048275"
+      "chain": "68fced9f0b217a49"
     },
     {
-      "tick": 37063,
+      "tick": 37060,
       "actor": 3,
       "number": 508,
       "kind": "place_order",
@@ -8062,16 +8063,16 @@
         "side": 2,
         "type": 1,
         "shares": 12,
-        "price": 880800,
+        "price": 380800,
         "lasting": 1,
-        "exit_stop": 792700,
-        "exit_target": 968900
+        "exit_stop": 342700,
+        "exit_target": 418900
       },
       "code": 8,
-      "chain": "919c8fec48fcea86"
+      "chain": "34abf3f5b75fed09"
     },
     {
-      "tick": 37128,
+      "tick": 37125,
       "actor": 3,
       "number": 509,
       "kind": "place_order",
@@ -8081,16 +8082,16 @@
         "side": 1,
         "type": 2,
         "shares": 23,
-        "price": 28059700,
+        "price": 28057400,
         "lasting": 1,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 0,
-      "chain": "f4ae670eec0e9a05"
+      "chain": "6e087e2da8dbe9c8"
     },
     {
-      "tick": 37160,
+      "tick": 37157,
       "actor": 3,
       "number": 510,
       "kind": "set_card",
@@ -8100,10 +8101,10 @@
         "pays_in_full": 1
       },
       "code": 12,
-      "chain": "3a5a0588b82a9b27"
+      "chain": "195c6381d66c2a0f"
     },
     {
-      "tick": 37182,
+      "tick": 37179,
       "actor": 3,
       "number": 511,
       "kind": "place_order",
@@ -8113,16 +8114,16 @@
         "side": 2,
         "type": 2,
         "shares": 4,
-        "price": 11322600,
+        "price": 7464000,
         "lasting": 1,
-        "exit_stop": 10190300,
-        "exit_target": 12454900
+        "exit_stop": 6717600,
+        "exit_target": 8210400
       },
       "code": 8,
-      "chain": "34ec27cb234081d5"
+      "chain": "e5122f1fbe2f9f23"
     },
     {
-      "tick": 37193,
+      "tick": 37190,
       "actor": 3,
       "number": 512,
       "kind": "move_brokerage_cash",
@@ -8131,10 +8132,10 @@
         "to_broker": 0
       },
       "code": 0,
-      "chain": "5b3c33444b3ff4a7"
+      "chain": "13c4bb4d2e4a43f9"
     },
     {
-      "tick": 37202,
+      "tick": 37199,
       "actor": 0,
       "number": 101,
       "kind": "transfer_money",
@@ -8144,10 +8145,10 @@
         "cents": 3285996
       },
       "code": 0,
-      "chain": "734361b942394a96"
+      "chain": "c8f2aad0bc07a677"
     },
     {
-      "tick": 37315,
+      "tick": 37312,
       "actor": 3,
       "number": 513,
       "kind": "apply_for_job",
@@ -8155,10 +8156,10 @@
         "job": "electrician"
       },
       "code": 0,
-      "chain": "cf43e7aee8ca4941"
+      "chain": "caa88590a811702f"
     },
     {
-      "tick": 37356,
+      "tick": 37353,
       "actor": 3,
       "number": 514,
       "kind": "bid_for_launch",
@@ -8168,10 +8169,10 @@
         "limit": 100
       },
       "code": 12,
-      "chain": "d6f5a470afabb0a3"
+      "chain": "09f1adf4cefcfb94"
     },
     {
-      "tick": 37387,
+      "tick": 37384,
       "actor": 3,
       "number": 515,
       "kind": "place_order",
@@ -8181,16 +8182,16 @@
         "side": 1,
         "type": 4,
         "shares": 32,
-        "price": 4642800,
+        "price": 3412500,
         "lasting": 1,
-        "exit_stop": 4178500,
-        "exit_target": 5107100
+        "exit_stop": 3071300,
+        "exit_target": 3753800
       },
       "code": 8,
-      "chain": "484c69d17adf3220"
+      "chain": "c1373a4c72e8146c"
     },
     {
-      "tick": 37464,
+      "tick": 37461,
       "actor": 0,
       "number": 102,
       "kind": "set_base_rate",
@@ -8198,10 +8199,10 @@
         "rate": 82500000
       },
       "code": 0,
-      "chain": "1b2d44e75ad2e0b5"
+      "chain": "a2ee4eaecd7cd179"
     },
     {
-      "tick": 37476,
+      "tick": 37473,
       "actor": 3,
       "number": 516,
       "kind": "choose_living",
@@ -8210,10 +8211,10 @@
         "option": "plenty"
       },
       "code": 0,
-      "chain": "c948b98404e8477c"
+      "chain": "88e041596952385e"
     },
     {
-      "tick": 37534,
+      "tick": 37531,
       "actor": 3,
       "number": 517,
       "kind": "place_order",
@@ -8223,16 +8224,16 @@
         "side": 1,
         "type": 3,
         "shares": 16,
-        "price": 4585500,
+        "price": 3728700,
         "lasting": 1,
-        "exit_stop": 4127000,
-        "exit_target": 5044100
+        "exit_stop": 3355800,
+        "exit_target": 4101600
       },
       "code": 0,
-      "chain": "70f6c08d3973cf1a"
+      "chain": "7469de96af7cef47"
     },
     {
-      "tick": 37567,
+      "tick": 37564,
       "actor": 0,
       "number": 103,
       "kind": "set_rate_policy",
@@ -8240,10 +8241,10 @@
         "automatic": 1
       },
       "code": 0,
-      "chain": "bba066de5a97e0d9"
+      "chain": "47dfdf5ad6a00160"
     },
     {
-      "tick": 37771,
+      "tick": 37768,
       "actor": 3,
       "number": 518,
       "kind": "sell_goods",
@@ -8253,35 +8254,35 @@
         "amount": 25740
       },
       "code": 0,
-      "chain": "0a88915b4a79e010"
+      "chain": "711669c82d5b2f4e"
     },
     {
-      "tick": 37805,
+      "tick": 37802,
       "actor": 3,
       "number": 519,
       "kind": "answer_firm_idea",
       "data": {
-        "firm": 61,
+        "firm": 68,
         "yes": 0
       },
       "code": 0,
-      "chain": "aa1cf01ae7a0359e"
+      "chain": "0dfaedc2dc8f86f0"
     },
     {
-      "tick": 37883,
+      "tick": 37880,
       "actor": 3,
       "number": 520,
       "kind": "move_firm_money",
       "data": {
-        "firm": 61,
+        "firm": 68,
         "cents": 12700,
         "into_firm": 0
       },
-      "code": 7,
-      "chain": "38cabd1cc77b2a29"
+      "code": 0,
+      "chain": "f3abdbf9103eeef1"
     },
     {
-      "tick": 37940,
+      "tick": 37937,
       "actor": 3,
       "number": 521,
       "kind": "take_card_cash",
@@ -8290,10 +8291,10 @@
         "cents": 32300
       },
       "code": 8,
-      "chain": "b61c071baa08824e"
+      "chain": "0556848644f19a20"
     },
     {
-      "tick": 37958,
+      "tick": 37955,
       "actor": 0,
       "number": 104,
       "kind": "trigger_macro_shock",
@@ -8302,10 +8303,10 @@
         "size": 9500000
       },
       "code": 0,
-      "chain": "64607f5ecaf05051"
+      "chain": "26c21bf2496e9226"
     },
     {
-      "tick": 37972,
+      "tick": 37969,
       "actor": 3,
       "number": 522,
       "kind": "move_brokerage_cash",
@@ -8314,10 +8315,10 @@
         "to_broker": 0
       },
       "code": 0,
-      "chain": "0543a2f05c49c28f"
+      "chain": "5e08311d0fbb8b70"
     },
     {
-      "tick": 38243,
+      "tick": 38240,
       "actor": 3,
       "number": 523,
       "kind": "set_tax_saving",
@@ -8325,10 +8326,10 @@
         "on": 0
       },
       "code": 0,
-      "chain": "45ae6a0e1897bbbc"
+      "chain": "f6c989a3f62f279e"
     },
     {
-      "tick": 38244,
+      "tick": 38241,
       "actor": 3,
       "number": 524,
       "kind": "place_order",
@@ -8338,16 +8339,16 @@
         "side": 4,
         "type": 4,
         "shares": 5,
-        "price": 26126600,
+        "price": 26101800,
         "lasting": 1,
-        "exit_stop": 28739300,
-        "exit_target": 23513900
+        "exit_stop": 28712000,
+        "exit_target": 23491600
       },
       "code": 8,
-      "chain": "91e16f376a16d813"
+      "chain": "cf45df09dd0e25ac"
     },
     {
-      "tick": 38257,
+      "tick": 38254,
       "actor": 0,
       "number": 105,
       "kind": "set_base_rate",
@@ -8355,10 +8356,10 @@
         "rate": 47500000
       },
       "code": 0,
-      "chain": "fc9d561414c26c21"
+      "chain": "0f377b472cc37367"
     },
     {
-      "tick": 38546,
+      "tick": 38543,
       "actor": 0,
       "number": 106,
       "kind": "set_rate_policy",
@@ -8366,10 +8367,10 @@
         "automatic": 1
       },
       "code": 0,
-      "chain": "cef64ece8f507df1"
+      "chain": "75aabfca0b4ee46d"
     },
     {
-      "tick": 38556,
+      "tick": 38553,
       "actor": 3,
       "number": 525,
       "kind": "place_order",
@@ -8379,41 +8380,41 @@
         "side": 2,
         "type": 1,
         "shares": 8,
-        "price": 4946000,
+        "price": 3724500,
         "lasting": 1,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 8,
-      "chain": "ab4d258126095da6"
+      "chain": "08f11f733ab7cb0b"
     },
     {
-      "tick": 38725,
+      "tick": 38722,
       "actor": 3,
       "number": 526,
       "kind": "move_firm_money",
       "data": {
-        "firm": 61,
+        "firm": 68,
         "cents": 180500,
         "into_firm": 1
       },
       "code": 0,
-      "chain": "d997e11da83b928d"
+      "chain": "13b6079947095e97"
     },
     {
-      "tick": 38824,
+      "tick": 38821,
       "actor": 3,
       "number": 527,
       "kind": "repay_firm_loan",
       "data": {
-        "firm": 61,
+        "firm": 68,
         "cents": 169200
       },
-      "code": 12,
-      "chain": "e35ebcfcac572c2f"
+      "code": 7,
+      "chain": "42ff55fef4d602b8"
     },
     {
-      "tick": 38846,
+      "tick": 38843,
       "actor": 3,
       "number": 528,
       "kind": "place_order",
@@ -8423,16 +8424,16 @@
         "side": 2,
         "type": 3,
         "shares": 7,
-        "price": 4500800,
+        "price": 3900200,
         "lasting": 0,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 8,
-      "chain": "3d231d85de2a5f51"
+      "chain": "10e6e050dc3ac70a"
     },
     {
-      "tick": 38985,
+      "tick": 38982,
       "actor": 3,
       "number": 529,
       "kind": "move_brokerage_cash",
@@ -8441,15 +8442,15 @@
         "to_broker": 1
       },
       "code": 0,
-      "chain": "3ece2cf4f92d969a"
+      "chain": "38b33b3b12a37674"
     },
     {
-      "tick": 39071,
+      "tick": 39068,
       "actor": 3,
       "number": 530,
       "kind": "set_company_plan",
       "data": {
-        "company": "ambelfell",
+        "company": "orrinfell",
         "plan": {
           "price": 0,
           "pay": 0,
@@ -8464,21 +8465,21 @@
         "automatic": 1
       },
       "code": 12,
-      "chain": "c5672f732d3e7ecd"
+      "chain": "8ec164f40a1d10b9"
     },
     {
-      "tick": 39072,
+      "tick": 39069,
       "actor": 3,
       "number": 531,
       "kind": "withdraw_offer",
       "data": {
-        "company": "hoardwimble"
+        "company": "umbercroft"
       },
       "code": 12,
-      "chain": "3e250866e084c24f"
+      "chain": "73c8ab2966677223"
     },
     {
-      "tick": 39120,
+      "tick": 39117,
       "actor": 3,
       "number": 532,
       "kind": "move_brokerage_cash",
@@ -8487,10 +8488,10 @@
         "to_broker": 1
       },
       "code": 0,
-      "chain": "36015a316dd6fe87"
+      "chain": "6fbd35e66e1f1d9f"
     },
     {
-      "tick": 39230,
+      "tick": 39227,
       "actor": 3,
       "number": 533,
       "kind": "set_margin",
@@ -8498,10 +8499,10 @@
         "on": 0
       },
       "code": 0,
-      "chain": "834871b012d5df69"
+      "chain": "f0d007244da05f50"
     },
     {
-      "tick": 39266,
+      "tick": 39263,
       "actor": 3,
       "number": 534,
       "kind": "place_order",
@@ -8511,16 +8512,16 @@
         "side": 4,
         "type": 4,
         "shares": 22,
-        "price": 10430200,
+        "price": 7179500,
         "lasting": 1,
-        "exit_stop": 11473200,
-        "exit_target": 9387200
+        "exit_stop": 7897500,
+        "exit_target": 6461600
       },
       "code": 8,
-      "chain": "2acc43303fd77870"
+      "chain": "73ee105c2c566891"
     },
     {
-      "tick": 39267,
+      "tick": 39264,
       "actor": 3,
       "number": 535,
       "kind": "close_card",
@@ -8528,30 +8529,30 @@
         "card": 4
       },
       "code": 12,
-      "chain": "d29810d589368431"
+      "chain": "57df955511834467"
     },
     {
-      "tick": 39291,
+      "tick": 39288,
       "actor": 3,
       "number": 536,
       "kind": "withdraw_offer",
       "data": {
-        "company": "ambelfell"
+        "company": "orrinfell"
       },
       "code": 12,
-      "chain": "7180934f6d600505"
+      "chain": "10cd2b10ee3c5ff1"
     },
     {
-      "tick": 39304,
+      "tick": 39301,
       "actor": 3,
       "number": 537,
       "kind": "pay_taxes",
       "data": {},
       "code": 0,
-      "chain": "0f92d8d5e239d3bb"
+      "chain": "c4dae42c272f225c"
     },
     {
-      "tick": 39400,
+      "tick": 39397,
       "actor": 0,
       "number": 107,
       "kind": "transfer_money",
@@ -8561,10 +8562,10 @@
         "cents": 758872
       },
       "code": 0,
-      "chain": "1d59fac9f82a8a70"
+      "chain": "baff55d92c20be40"
     },
     {
-      "tick": 39769,
+      "tick": 39766,
       "actor": 3,
       "number": 538,
       "kind": "set_accountant",
@@ -8572,10 +8573,10 @@
         "hired": 1
       },
       "code": 0,
-      "chain": "506c0deb6ffc3e17"
+      "chain": "f59a5e6f540cc020"
     },
     {
-      "tick": 39779,
+      "tick": 39776,
       "actor": 3,
       "number": 539,
       "kind": "set_base_rate",
@@ -8583,22 +8584,22 @@
         "rate": 0
       },
       "code": 3,
-      "chain": "59b95c6e505944fa"
+      "chain": "7ba78161b55f67cd"
     },
     {
-      "tick": 39819,
+      "tick": 39816,
       "actor": 3,
       "number": 540,
       "kind": "repay_firm_loan",
       "data": {
-        "firm": 61,
+        "firm": 68,
         "cents": 293200
       },
-      "code": 12,
-      "chain": "74f96141f7ca1f43"
+      "code": 7,
+      "chain": "b9457c98cdee95fd"
     },
     {
-      "tick": 39825,
+      "tick": 39822,
       "actor": 0,
       "number": 108,
       "kind": "trigger_macro_shock",
@@ -8607,10 +8608,10 @@
         "size": 30200000
       },
       "code": 0,
-      "chain": "5c418f1eb1015953"
+      "chain": "686128e63c7b679f"
     },
     {
-      "tick": 39865,
+      "tick": 39862,
       "actor": 3,
       "number": 541,
       "kind": "borrow_from_bank",
@@ -8620,10 +8621,10 @@
         "months": 27
       },
       "code": 12,
-      "chain": "80ea46a272adc016"
+      "chain": "719644664f070a73"
     },
     {
-      "tick": 39937,
+      "tick": 39934,
       "actor": 0,
       "number": 109,
       "kind": "set_base_rate",
@@ -8631,10 +8632,10 @@
         "rate": 47500000
       },
       "code": 0,
-      "chain": "c46288dd18d457de"
+      "chain": "4a0114c11b8fd37f"
     },
     {
-      "tick": 40178,
+      "tick": 40175,
       "actor": 3,
       "number": 542,
       "kind": "place_order",
@@ -8644,16 +8645,16 @@
         "side": 2,
         "type": 4,
         "shares": 27,
-        "price": 3999000,
+        "price": 2280800,
         "lasting": 1,
-        "exit_stop": 3599100,
-        "exit_target": 4398900
+        "exit_stop": 2052700,
+        "exit_target": 2508900
       },
       "code": 8,
-      "chain": "80ebb5c9213dc9ff"
+      "chain": "18ab91fcb45bd3da"
     },
     {
-      "tick": 40308,
+      "tick": 40305,
       "actor": 3,
       "number": 543,
       "kind": "transfer_money",
@@ -8663,10 +8664,10 @@
         "cents": 1964
       },
       "code": 0,
-      "chain": "c7cd16c6d7d08367"
+      "chain": "b88ed887f0adca25"
     },
     {
-      "tick": 40508,
+      "tick": 40505,
       "actor": 0,
       "number": 110,
       "kind": "transfer_money",
@@ -8676,10 +8677,10 @@
         "cents": 2746496
       },
       "code": 0,
-      "chain": "f5b7c9e03b83f1ce"
+      "chain": "9117e54e6af04f7b"
     },
     {
-      "tick": 40523,
+      "tick": 40520,
       "actor": 3,
       "number": 544,
       "kind": "pay_debt",
@@ -8688,10 +8689,10 @@
         "cents": 34421
       },
       "code": 12,
-      "chain": "1421429ced230bd4"
+      "chain": "96b458f932d6e2b2"
     },
     {
-      "tick": 40551,
+      "tick": 40548,
       "actor": 3,
       "number": 545,
       "kind": "withdraw_retirement",
@@ -8699,10 +8700,10 @@
         "cents": 418106
       },
       "code": 0,
-      "chain": "3ccb35b398ad65c8"
+      "chain": "f5d8f7aabeef79fa"
     },
     {
-      "tick": 40552,
+      "tick": 40549,
       "actor": 3,
       "number": 546,
       "kind": "move_brokerage_cash",
@@ -8711,10 +8712,10 @@
         "to_broker": 1
       },
       "code": 0,
-      "chain": "2bf83419162c5d69"
+      "chain": "8d02003f377a3089"
     },
     {
-      "tick": 40683,
+      "tick": 40680,
       "actor": 3,
       "number": 547,
       "kind": "set_bank_plan",
@@ -8742,10 +8743,10 @@
         "automatic": 1
       },
       "code": 0,
-      "chain": "ac1ef2cb89b9815e"
+      "chain": "27f29e152cf51f99"
     },
     {
-      "tick": 40688,
+      "tick": 40685,
       "actor": 3,
       "number": 548,
       "kind": "place_order",
@@ -8755,16 +8756,16 @@
         "side": 4,
         "type": 1,
         "shares": 36,
-        "price": 3251500,
+        "price": 1970500,
         "lasting": 1,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 8,
-      "chain": "b55c2261ceb9daa7"
+      "chain": "fbb955a37d8904c8"
     },
     {
-      "tick": 40728,
+      "tick": 40725,
       "actor": 0,
       "number": 111,
       "kind": "set_base_rate",
@@ -8772,10 +8773,10 @@
         "rate": 32500000
       },
       "code": 0,
-      "chain": "09af503b96e36e06"
+      "chain": "c32e8ebfaa683893"
     },
     {
-      "tick": 40758,
+      "tick": 40755,
       "actor": 3,
       "number": 549,
       "kind": "take_loan",
@@ -8785,10 +8786,10 @@
         "months": 12
       },
       "code": 0,
-      "chain": "ea1ce877a1f54ca7"
+      "chain": "1166f7c1b7c819bb"
     },
     {
-      "tick": 40785,
+      "tick": 40782,
       "actor": 3,
       "number": 550,
       "kind": "set_bank_control",
@@ -8797,10 +8798,10 @@
         "control": 3
       },
       "code": 0,
-      "chain": "82d03b2e12056163"
+      "chain": "eca5ef932d1be614"
     },
     {
-      "tick": 40892,
+      "tick": 40889,
       "actor": 3,
       "number": 551,
       "kind": "set_margin",
@@ -8808,36 +8809,36 @@
         "on": 1
       },
       "code": 0,
-      "chain": "6649fedf50c933d8"
+      "chain": "3701ce68338f7042"
     },
     {
-      "tick": 40918,
+      "tick": 40915,
       "actor": 3,
       "number": 552,
       "kind": "buy_firm",
       "data": {
-        "firm": 77,
-        "offer": 2252500,
+        "firm": 80,
+        "offer": 994500,
         "parent": 0
       },
       "code": 12,
-      "chain": "0569f418abd5707d"
+      "chain": "801d52cd64f5cb1e"
     },
     {
-      "tick": 41017,
+      "tick": 41014,
       "actor": 3,
       "number": 553,
       "kind": "buy_firm",
       "data": {
-        "firm": 77,
-        "offer": 2570500,
+        "firm": 80,
+        "offer": 1134900,
         "parent": 0
       },
       "code": 12,
-      "chain": "8ce2d9ee6e0d8f03"
+      "chain": "c149ca792fb94f18"
     },
     {
-      "tick": 41020,
+      "tick": 41017,
       "actor": 0,
       "number": 112,
       "kind": "trigger_macro_shock",
@@ -8846,10 +8847,10 @@
         "size": 10800000
       },
       "code": 0,
-      "chain": "fcc412e530191ce1"
+      "chain": "56396183b80a58a6"
     },
     {
-      "tick": 41106,
+      "tick": 41103,
       "actor": 3,
       "number": 554,
       "kind": "send_goods",
@@ -8861,10 +8862,10 @@
         "way": "sea"
       },
       "code": 0,
-      "chain": "873d7da502df37ad"
+      "chain": "5695d8f58675492c"
     },
     {
-      "tick": 41137,
+      "tick": 41134,
       "actor": 3,
       "number": 555,
       "kind": "apply_for_job",
@@ -8872,10 +8873,10 @@
         "job": "cashier"
       },
       "code": 0,
-      "chain": "bf99626992215198"
+      "chain": "37f6a19702acfaa2"
     },
     {
-      "tick": 41226,
+      "tick": 41223,
       "actor": 3,
       "number": 556,
       "kind": "set_base_rate",
@@ -8883,10 +8884,10 @@
         "rate": 0
       },
       "code": 3,
-      "chain": "ba4f3759550a07fd"
+      "chain": "3744e8e33572755e"
     },
     {
-      "tick": 41241,
+      "tick": 41238,
       "actor": 3,
       "number": 557,
       "kind": "apply_for_job",
@@ -8894,10 +8895,10 @@
         "job": "accountant"
       },
       "code": 0,
-      "chain": "2a868b1895683822"
+      "chain": "4348c200b62f549f"
     },
     {
-      "tick": 41645,
+      "tick": 41642,
       "actor": 3,
       "number": 558,
       "kind": "work_shift",
@@ -8905,10 +8906,10 @@
         "work": "tutoring"
       },
       "code": 0,
-      "chain": "cae6a0a193ab7465"
+      "chain": "2b544b60c32abb0b"
     },
     {
-      "tick": 41662,
+      "tick": 41659,
       "actor": 3,
       "number": 559,
       "kind": "set_base_rate",
@@ -8916,10 +8917,10 @@
         "rate": 0
       },
       "code": 3,
-      "chain": "9459456eb130955e"
+      "chain": "c6f507df4d2c3ec8"
     },
     {
-      "tick": 41668,
+      "tick": 41665,
       "actor": 3,
       "number": 560,
       "kind": "transfer_money",
@@ -8929,10 +8930,10 @@
         "cents": 2848
       },
       "code": 0,
-      "chain": "0d224b07d618f22c"
+      "chain": "d6b75e0e068b1fbf"
     },
     {
-      "tick": 41749,
+      "tick": 41746,
       "actor": 3,
       "number": 561,
       "kind": "sell_goods",
@@ -8942,10 +8943,10 @@
         "amount": 26545
       },
       "code": 0,
-      "chain": "a5504ba0491755d3"
+      "chain": "616781ad85dced75"
     },
     {
-      "tick": 41750,
+      "tick": 41747,
       "actor": 3,
       "number": 562,
       "kind": "apply_for_bank_size",
@@ -8953,10 +8954,10 @@
         "bank": 21
       },
       "code": 12,
-      "chain": "a1eefdeb56c8d44e"
+      "chain": "6a1dba421fb52926"
     },
     {
-      "tick": 41795,
+      "tick": 41792,
       "actor": 0,
       "number": 113,
       "kind": "set_base_rate",
@@ -8964,10 +8965,10 @@
         "rate": 60000000
       },
       "code": 0,
-      "chain": "7012fe871baf95c0"
+      "chain": "0d828635288e2a24"
     },
     {
-      "tick": 41974,
+      "tick": 41971,
       "actor": 3,
       "number": 563,
       "kind": "withdraw_retirement",
@@ -8975,10 +8976,10 @@
         "cents": 271867
       },
       "code": 0,
-      "chain": "5b797c6d132214c3"
+      "chain": "f62620e5220f934a"
     },
     {
-      "tick": 41983,
+      "tick": 41980,
       "actor": 0,
       "number": 114,
       "kind": "set_base_rate",
@@ -8986,22 +8987,22 @@
         "rate": 12500000
       },
       "code": 0,
-      "chain": "f7f2272e8881908a"
+      "chain": "2c774b12593c8777"
     },
     {
-      "tick": 42048,
+      "tick": 42045,
       "actor": 3,
       "number": 564,
       "kind": "issue_shares",
       "data": {
-        "company": "jostleholt",
+        "company": "hoardwimble",
         "part": 100000000
       },
       "code": 12,
-      "chain": "c98df04c5edba414"
+      "chain": "0225f171196814b6"
     },
     {
-      "tick": 42073,
+      "tick": 42070,
       "actor": 3,
       "number": 565,
       "kind": "set_card",
@@ -9011,10 +9012,10 @@
         "pays_in_full": 0
       },
       "code": 12,
-      "chain": "76436d4238dc1c3f"
+      "chain": "7039f79c57e8f89f"
     },
     {
-      "tick": 42179,
+      "tick": 42176,
       "actor": 3,
       "number": 566,
       "kind": "place_order",
@@ -9024,16 +9025,16 @@
         "side": 4,
         "type": 1,
         "shares": 12,
-        "price": 953500,
+        "price": 952200,
         "lasting": 1,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 8,
-      "chain": "d8b78fd5e481788d"
+      "chain": "ad21982910f2dfaa"
     },
     {
-      "tick": 42253,
+      "tick": 42250,
       "actor": 3,
       "number": 567,
       "kind": "take_loan",
@@ -9043,10 +9044,10 @@
         "months": 12
       },
       "code": 0,
-      "chain": "5c0eb9792c98ff3b"
+      "chain": "d9432c721482e1d9"
     },
     {
-      "tick": 42262,
+      "tick": 42259,
       "actor": 3,
       "number": 568,
       "kind": "transfer_money",
@@ -9056,21 +9057,21 @@
         "cents": 711
       },
       "code": 0,
-      "chain": "5bb52ebee11f483f"
+      "chain": "70d2294c174b7ebe"
     },
     {
-      "tick": 42352,
+      "tick": 42349,
       "actor": 3,
       "number": 569,
       "kind": "withdraw_offer",
       "data": {
-        "company": "jostlegarth"
+        "company": "larkinwold"
       },
       "code": 12,
-      "chain": "24f62153bd358bba"
+      "chain": "69fa658c0699d722"
     },
     {
-      "tick": 42473,
+      "tick": 42470,
       "actor": 3,
       "number": 570,
       "kind": "place_order",
@@ -9080,16 +9081,16 @@
         "side": 4,
         "type": 1,
         "shares": 12,
-        "price": 492800,
+        "price": 486900,
         "lasting": 1,
         "exit_stop": 0,
         "exit_target": 0
       },
       "code": 0,
-      "chain": "a47bad35327852ac"
+      "chain": "b9497781dbeed2da"
     },
     {
-      "tick": 42562,
+      "tick": 42559,
       "actor": 3,
       "number": 571,
       "kind": "bid_for_launch",
@@ -9099,10 +9100,10 @@
         "limit": 100
       },
       "code": 12,
-      "chain": "5d1c642afa0102a5"
+      "chain": "d33da34d06af8c28"
     },
     {
-      "tick": 42637,
+      "tick": 42634,
       "actor": 3,
       "number": 572,
       "kind": "set_margin",
@@ -9110,44 +9111,44 @@
         "on": 1
       },
       "code": 0,
-      "chain": "b9132c9aa9b83102"
+      "chain": "c4a9769a96a34cf9"
     },
     {
-      "tick": 42638,
+      "tick": 42635,
       "actor": 3,
       "number": 573,
       "kind": "buy_firm",
       "data": {
-        "firm": 81,
-        "offer": 2541400,
+        "firm": 84,
+        "offer": 1037900,
         "parent": 0
       },
       "code": 0,
-      "chain": "6c7be779931a5942"
+      "chain": "28f5379c35fc0961"
     },
     {
-      "tick": 42747,
+      "tick": 42744,
       "actor": 3,
       "number": 574,
       "kind": "set_firm_plan",
       "data": {
-        "firm": 81,
+        "firm": 84,
         "plan": {
           "price": 910000000,
           "pay": 990000000,
           "staff": 1000000000,
           "marketing": 10000000,
-          "research": 16000000,
+          "research": 10000000,
           "stock_days": 58,
           "payout": 500000000
         },
         "automatic": 0
       },
       "code": 0,
-      "chain": "21ef2be824f2d307"
+      "chain": "eae900ecec7993c7"
     },
     {
-      "tick": 42779,
+      "tick": 42776,
       "actor": 3,
       "number": 575,
       "kind": "work_shift",
@@ -9155,10 +9156,10 @@
         "work": "lawn_care"
       },
       "code": 0,
-      "chain": "95c56af996933217"
+      "chain": "31c9d3bf10a647f1"
     },
     {
-      "tick": 42785,
+      "tick": 42782,
       "actor": 3,
       "number": 576,
       "kind": "set_card",
@@ -9168,23 +9169,23 @@
         "pays_in_full": 0
       },
       "code": 12,
-      "chain": "2ad6e67e3582c029"
+      "chain": "af1cc355b8613801"
     },
     {
-      "tick": 42868,
+      "tick": 42865,
       "actor": 3,
       "number": 577,
       "kind": "set_firm_boss",
       "data": {
-        "firm": 81,
+        "firm": 84,
         "level": 2,
         "weekly_hours": 30
       },
       "code": 0,
-      "chain": "baa53390fa9e1efb"
+      "chain": "6ffdbea8b355e6ba"
     },
     {
-      "tick": 42937,
+      "tick": 42934,
       "actor": 3,
       "number": 578,
       "kind": "place_order",
@@ -9194,16 +9195,16 @@
         "side": 2,
         "type": 4,
         "shares": 13,
-        "price": 5599000,
+        "price": 5976200,
         "lasting": 1,
-        "exit_stop": 5039100,
-        "exit_target": 6158900
+        "exit_stop": 5378600,
+        "exit_target": 6573800
       },
       "code": 8,
-      "chain": "11855c2f14ef4629"
+      "chain": "1ff250557d9105fc"
     },
     {
-      "tick": 42965,
+      "tick": 42962,
       "actor": 0,
       "number": 115,
       "kind": "transfer_money",
@@ -9213,10 +9214,10 @@
         "cents": 2678365
       },
       "code": 0,
-      "chain": "190d8e2432feb1f9"
+      "chain": "e15b905e88122600"
     },
     {
-      "tick": 43030,
+      "tick": 43027,
       "actor": 0,
       "number": 116,
       "kind": "transfer_money",
@@ -9226,10 +9227,10 @@
         "cents": 1019021
       },
       "code": 0,
-      "chain": "c16af4e93f466c2a"
+      "chain": "02f7eeeb0024023f"
     },
     {
-      "tick": 43183,
+      "tick": 43180,
       "actor": 3,
       "number": 579,
       "kind": "set_bank_boss",
@@ -9238,10 +9239,10 @@
         "level": 1
       },
       "code": 0,
-      "chain": "7eecf32f8498d5d1"
+      "chain": "3ed65958044f2796"
     },
     {
-      "tick": 43272,
+      "tick": 43269,
       "actor": 3,
       "number": 580,
       "kind": "close_card",
@@ -9249,10 +9250,10 @@
         "card": 6
       },
       "code": 12,
-      "chain": "da38f9c7c5831590"
+      "chain": "1c5fc36a6866e8ec"
     },
     {
-      "tick": 43374,
+      "tick": 43371,
       "actor": 3,
       "number": 581,
       "kind": "transfer_money",
@@ -9262,10 +9263,10 @@
         "cents": 548
       },
       "code": 0,
-      "chain": "c9854156e1649eae"
+      "chain": "976d1d7a095fec38"
     },
     {
-      "tick": 43419,
+      "tick": 43416,
       "actor": 3,
       "number": 582,
       "kind": "apply_for_job",
@@ -9273,23 +9274,23 @@
         "job": "no_such_job"
       },
       "code": 12,
-      "chain": "9d73fee64e980caf"
+      "chain": "af41afc2087c6335"
     },
     {
-      "tick": 43438,
+      "tick": 43435,
       "actor": 3,
       "number": 583,
       "kind": "move_bank_money",
       "data": {
         "bank": 21,
-        "cents": 3809490348,
+        "cents": 3806861208,
         "into_bank": 1
       },
       "code": 0,
-      "chain": "d8f2e0af4179d401"
+      "chain": "5c55c862fb48359f"
     },
     {
-      "tick": 43454,
+      "tick": 43451,
       "actor": 3,
       "number": 584,
       "kind": "plan_side_work",
@@ -9298,10 +9299,10 @@
         "weekly_hours": 34
       },
       "code": 8,
-      "chain": "ba2ed468c91f3c51"
+      "chain": "b21b6994cf9b7b0c"
     },
     {
-      "tick": 43460,
+      "tick": 43457,
       "actor": 3,
       "number": 585,
       "kind": "choose_living",
@@ -9310,10 +9311,10 @@
         "option": "food_bank"
       },
       "code": 0,
-      "chain": "52091da3aa326707"
+      "chain": "664ed6b5c29f43ce"
     },
     {
-      "tick": 43492,
+      "tick": 43489,
       "actor": 3,
       "number": 586,
       "kind": "transfer_money",
@@ -9323,23 +9324,23 @@
         "cents": 60
       },
       "code": 0,
-      "chain": "2fa75e215643702d"
+      "chain": "debcc21f947eba60"
     },
     {
-      "tick": 43549,
+      "tick": 43546,
       "actor": 3,
       "number": 587,
       "kind": "move_bank_money",
       "data": {
         "bank": 21,
-        "cents": 1654960084,
+        "cents": 1664040018,
         "into_bank": 0
       },
       "code": 0,
-      "chain": "f05506b4e3190eab"
+      "chain": "a2c819b440c704bd"
     },
     {
-      "tick": 43553,
+      "tick": 43550,
       "actor": 3,
       "number": 588,
       "kind": "work_shift",
@@ -9347,10 +9348,10 @@
         "work": "handyman"
       },
       "code": 0,
-      "chain": "7180e2dd8ea009d1"
+      "chain": "e602b8c4d49543c3"
     },
     {
-      "tick": 43639,
+      "tick": 43636,
       "actor": 3,
       "number": 589,
       "kind": "move_brokerage_cash",
@@ -9359,10 +9360,10 @@
         "to_broker": 0
       },
       "code": 0,
-      "chain": "60b559bd5474d3b9"
+      "chain": "b5c9226fed4ea001"
     },
     {
-      "tick": 43739,
+      "tick": 43736,
       "actor": 0,
       "number": 117,
       "kind": "set_tax_rate",
@@ -9372,7 +9373,7 @@
         "rate": 311200000
       },
       "code": 8,
-      "chain": "2de6a83b2b01e9fe"
+      "chain": "ff9a8ddb6a6a6d39"
     }
   ]
 }
