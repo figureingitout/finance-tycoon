@@ -16,12 +16,18 @@ namespace Tycoon.Sim.Property
         /// <summary>The lowest price the owner would take. The game never shows it.</summary>
         internal readonly Money Lowest;
 
-        public Listing(int lot, bool forSale, Money asking, Money lowest)
+        /// <summary>How many days the sign has been up, and how much the owner has taken off the first price since then.</summary>
+        public readonly int Days;
+        public readonly Money Cut;
+
+        public Listing(int lot, bool forSale, Money asking, Money lowest, int days = 0, Money cut = default)
         {
             Lot = lot;
             ForSale = forSale;
             Asking = asking;
             Lowest = lowest;
+            Days = days;
+            Cut = cut;
         }
     }
 
@@ -42,8 +48,10 @@ namespace Tycoon.Sim.Property
     {
         public const int OfferDays = 14;
         private const int QuietDays = 30;
-        private const int SaleMonths = 6;
-        private const int MonthsOnMarket = 3;
+
+        /// <summary>Every lot gets a new chance of a sign after this many days, and a sign stays up for the second number of days.</summary>
+        private const int SaleDays = 183;
+        private const int DaysOnMarket = 92;
         private const int FirstAuctionDay = 8;
         private const int AuctionDays = 18;
 
@@ -54,20 +62,52 @@ namespace Tycoon.Sim.Property
         // ---- Buying ----------------------------------------------------------------------------------------
 
         /// <summary>
-        /// What the owner of a lot asks today. It follows from the seed and the month, so everyone who looks sees
+        /// What the owner of a lot asks today. It follows from the seed and the day, so everyone who looks sees
         /// the same signs. Only for lots without an owner in the game.
         /// </summary>
         public Listing ListingOf(Holding holding)
         {
             if (LeasebackOf(holding.Lot) is Leaseback deal) return new Listing(holding.Lot, true, deal.Price, deal.Price);
-            int month = _today.Year * Months + _today.Month - 1, shift = holding.Lot * 7 % SaleMonths, turn = (month + shift) / SaleMonths;
-            Rng rng = Rng.ForStream(_seed, "sale:" + holding.Lot + ":" + turn);
+            long at = _today.DayNumber + holding.Lot * 37L % SaleDays;
+            int days = (int)(at % SaleDays);
+            Rng rng = Rng.ForStream(_seed, "sale:" + holding.Lot + ":" + at / SaleDays);
             bool newOwner = holding.Since != default && _today.DayNumber - holding.Since.DayNumber < 365;
-            bool forSale = rng.Chance(OnMarket) && (month + shift) % SaleMonths < MonthsOnMarket && !newOwner;
+            bool forSale = rng.Chance(OnMarket) && days < DaysOnMarket && !newOwner;
             Fix ask = forSale ? Fix.Ratio(97 + rng.NextBelow(16), 100) : Fix.Ratio(118 + rng.NextBelow(35), 100);
             Fix give = Fix.Ratio(930 + rng.NextBelow(71), 1_000);
-            Money value = ValueOf(holding), asking = Rounded(value * ask);
-            return new Listing(holding.Lot, forSale, asking, Rounded(asking * give));
+            Money value = ValueOf(holding), asking = Rounded(value * ask), lowest = Rounded(asking * give);
+            if (!forSale) return new Listing(holding.Lot, false, asking, lowest);
+
+            // Owners who began too high come down after a while. What they would take in the end was never more than that.
+            Fix off = Fix.Zero;
+            for (int cut = 0; cut < 2; cut++)
+            {
+                bool cuts = rng.Chance(ask > Fix.One ? Fix.Ratio(45, 100) : Fix.Ratio(10, 100));
+                long day = 25 + 32 * cut + rng.NextBelow(20), part = 15 + rng.NextBelow(26);
+                if (cuts && days >= day) off += Fix.Ratio(part, 1_000);
+            }
+            Money now = off == Fix.Zero ? asking : Rounded(value * (ask - off));
+            return new Listing(holding.Lot, true, now, Money.Min(lowest, now), days, asking - now);
+        }
+
+        /// <summary>
+        /// When a building was last sold and for how much. For a sale in the game only the year is known. What happened before it
+        /// began follows from the seed, so that it never changes.
+        /// </summary>
+        /// <returns>Year 0 for land nobody has sold.</returns>
+        public (int Year, Money Price) LastSaleOf(Holding holding)
+        {
+            if (holding.Since != default) return (holding.Since.Year, Money.Zero);
+            Lot lot = GroundOf(holding);
+            if (lot.Building < 0) return (0, Money.Zero);
+            Rng rng = Rng.ForStream(_seed, "sold:" + holding.Lot);
+            int year = Math.Max(lot.YearBuilt, Lots.FirstYear - 1 - (int)rng.NextBelow(24));
+            Fix luck = Fix.Ratio(88 + rng.NextBelow(25), 100), price = Market.FirstPriceOf(lot.Neighborhood, _map.Buildings[lot.Building].Use) * _map.Buildings[lot.Building].Luxury;
+            Money sold = Total(price * lot.Quality * luck, lot.Area);
+
+            // Prices rose about four in a hundred each year.
+            for (int back = Lots.FirstYear; back > year; back--) sold *= Fix.Ratio(962, 1_000);
+            return (year, Rounded(sold));
         }
 
         /// <summary>Three leading digits, the way prices are written on a sign.</summary>

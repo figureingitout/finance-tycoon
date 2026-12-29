@@ -30,6 +30,7 @@ namespace Tycoon.App
         private readonly Dictionary<int, Vector2> _fingers = new Dictionary<int, Vector2>();
         private readonly IVisualElementScheduledItem _motion;
         private MapScene? _scene;
+        private float _still;
         private ColorChoice _colors;
 
         // The point of the scene in the middle, and points on the screen for one of the scene.
@@ -72,8 +73,10 @@ namespace Tycoon.App
             _motion.Pause();
         }
 
-        public void Show(MapScene scene)
+        /// <param name="still">Points on the screen for one of the scene, for a map that stands still but shows only a part. 0 shows all of it.</param>
+        public void Show(MapScene scene, float still)
         {
+            _still = still;
             MapScene? old = _scene;
             _scene = scene; // Also when it looks the same, because its buttons are new.
             if (old == null || old.Key != scene.Key || _colors != Palette.Choice)
@@ -208,7 +211,12 @@ namespace Tycoon.App
         private void Place()
         {
             if (_scene == null || !(layout.width > 1) || !(layout.height > 1)) return;
-            if (!_moves)
+            if (_still > 0)
+            {
+                _zoom = _still;
+                _center = new Vector2(_scene.LookX, _scene.LookY);
+            }
+            else if (!_moves)
             {
                 _zoom = layout.width / _scene.Width;
                 _center = new Vector2(_scene.Width, layout.height / _zoom) / 2;

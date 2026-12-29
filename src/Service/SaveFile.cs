@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 19;
+        public const int Format = 20;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -621,6 +621,9 @@ namespace Tycoon.Service
                 if (CommandLog.Need(state, "estate")["holdings"] is JArray lots)
                     foreach (JToken lot in lots) lot["has_office"] = lot["by_office"] = 0;
             },
+
+            // Format 19 kept no list of lots to look at again.
+            (header, body) => CommandLog.Need(body, "record")["saved_lots"] = "",
         };
 
         private static void Rename(JToken part, (string Old, string New)[] names)

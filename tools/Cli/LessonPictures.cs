@@ -79,16 +79,6 @@ namespace Tycoon.Cli
                     ((FieldItem)front.Items.First(item => item.Key == bar.Points)).Typed("1");
                     await (await app.BuildAsync()).Sheet!.Footer.Last().Run();
                 }
-                else if (step.At == "town")
-                {
-                    PanelItem? panel = front.Items.OfType<PanelItem>().FirstOrDefault();
-                    if (panel != null) await panel.About.Items.OfType<RowItem>().First().Tap!.Run();
-                    else
-                    {
-                        await front.Items.OfType<MapItem>().First().Buttons.First(button => !button.Spoken.Contains("mpty")).Run();
-                        await shoot(name + "b", null);
-                    }
-                }
                 else if (bar.Points == "@footer") await front.Footer.First(button => button.Label.StartsWith(step.Text.Contains("Sell") ? "Sell" : "Buy", StringComparison.Ordinal)).Run();
                 else if (bar.Points == "@clock") await frame.Clock!.Buttons[1].Run();
                 else

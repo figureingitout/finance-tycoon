@@ -135,6 +135,26 @@ namespace Tycoon.Service
             return found;
         }
 
+        /// <summary>All lots of a city that can be bought now, the cheapest first.</summary>
+        public static IReadOnlyList<LotQuote> ForSale(GameWorld world, int city)
+        {
+            var found = new List<LotQuote>();
+            if (!world.HasEstate || city < 0 || city >= world.Estate.Map.Cities.Count) return found;
+            Estate estate = world.Estate;
+            int first = estate.Map.Cities[city].First;
+            for (int n = first; n < first + MapSettings.PerCity; n++)
+            {
+                foreach (Lot lot in estate.Lots.In(n))
+                {
+                    Holding holding = estate.Of(lot);
+                    if (holding.Owner != null || world.IsWorkedOn(lot.Number)) continue;
+                    if (estate.AuctionOf(lot.Number) != null || estate.LeasebackOf(lot.Number) != null || estate.ListingOf(holding).ForSale) found.Add(Quote(world, lot, holding));
+                }
+            }
+            found.Sort((a, b) => PriceOf(a) != PriceOf(b) ? PriceOf(a).CompareTo(PriceOf(b)) : a.Number.CompareTo(b.Number));
+            return found;
+        }
+
         private static Money PriceOf(LotQuote lot) => lot.HasAuction ? lot.AuctionStart : lot.Asking;
 
         private static SpaceView Space(GameWorld world, int town, int use)
@@ -168,7 +188,7 @@ namespace Tycoon.Service
             var quote = new LotQuote
             {
                 Number = lot.Number, Address = lot.Address, Town = town.Name, City = estate.Map.PlaceName(town.City), CityIndex = town.City, State = estate.Map.Cities[town.City].State, Block = lot.Block, Corner = lot.Corner, Size = lot.Size, Building = kind?.Id ?? "", Kind = kind?.Name ?? "Empty land", Tall = holding.ExtraFloors > 0, Wide = Has(world, holding, "side_wing"), Pool = Has(world, holding, "pool"), Worn = IsWorn(world, holding),
-                Mine = mine, IsHome = holding.IsHome && mine, Value = value, Condition = kind == null ? Fix.One : holding.Condition, PerFoot = value * Fix.Ratio(1, Math.Max(1, kind == null ? world.Estate.SquareFeetOf(lot) : holding.Area)), Area = kind == null ? 0 : holding.Area, Ground = world.Estate.SquareFeetOf(lot),
+                Mine = mine, IsHome = holding.IsHome && mine, Value = value, Condition = kind == null ? Fix.One : holding.Condition, PerFoot = value * Fix.Ratio(1, Math.Max(1, kind == null ? world.Estate.SquareFeetOf(lot) : holding.Area)), Space = kind == null ? "" : estate.Map.Uses[kind.Use].Id, Units = kind == null ? 0 : Estate.UnitsIn(kind, holding), Area = kind == null ? 0 : holding.Area, Ground = world.Estate.SquareFeetOf(lot),
                 Yield = kind == null || value <= Money.Zero ? Fix.Zero : Part((holding.Tenant >= 0 ? estate.RentNow(holding) : estate.FullRent(holding)) * Twelve, value),
             };
             if (lot.IsGrand)
@@ -192,6 +212,11 @@ namespace Tycoon.Service
                 Listing listing = estate.ListingOf(holding);
                 quote.ForSale = listing.ForSale && !quote.HasAuction && quote.Works < Fix.Zero;
                 quote.Asking = listing.Asking;
+                if (quote.ForSale && quote.Leaseback.Length == 0)
+                {
+                    quote.DaysForSale = listing.Days;
+                    quote.PriceCut = listing.Cut;
+                }
             }
             if (!mine) return quote;
             quote.ForSale = holding.Asking > Money.Zero;
@@ -271,6 +296,8 @@ namespace Tycoon.Service
                 FullRent = estate.FullRent(holding), Empty = estate.EmptyAt(holding, Fix.One), Keep = estate.MonthlyKeep(holding), Tax = estate.MonthlyTax(holding),
                 BuyingFee = map.BuyingFee, SellingFee = map.SellingFee, LoanFee = map.Mortgages.Fee, MoveCost = world.MoveCostTo(person, estate.CityOf(number)), CityIndex = estate.CityOf(number), IsOtherCity = estate.CityOf(number) != person.City, CanBid = world.IsInStateOf(person, estate.CityOf(number)) || (world.OfficeIn(person, map.Cities[estate.CityOf(number)].State)?.DealMaker ?? 0) > 0, IsNear = world.IsInStateOf(person, estate.CityOf(number)), PropertyTax = estate.Market.PropertyTaxIn(estate.CityOf(number)), CanLive = kind != null && kind.Use == Homes, Comfort = kind != null && kind.Use == Homes ? world.ComfortOf(holding) : Fix.Zero,
             };
+            view.TownLevel = map.Characters[map.Neighborhoods[lot.Neighborhood].Character].Levels[Homes];
+            (view.SoldIn, view.SoldFor) = estate.LastSaleOf(holding);
             view.LoanYears.AddRange(map.Mortgages.Years);
             for (int i = 0; i < map.Extras.Count; i++) if (Estate.HasExtra(holding, i)) view.Extras.Add(map.Extras[i].Name);
             if (estate.AuctionOf(number) is Auction auction)

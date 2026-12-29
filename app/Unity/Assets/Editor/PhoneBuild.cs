@@ -109,6 +109,18 @@ namespace Tycoon.App.Editor
                 picture.mipmapEnabled = true; // Shown at several sizes, all smaller than the picture.
                 picture.wrapMode = TextureWrapMode.Clamp;
                 picture.textureCompression = TextureImporterCompression.CompressedHQ;
+                if (picture.assetPath.StartsWith("Assets/Resources/Art/photo/", StringComparison.Ordinal))
+                {
+                    // There are some 250 street photos, shown about as large as they are. This makes each a quarter of the usual size.
+                    picture.mipmapEnabled = false;
+                    picture.alphaSource = TextureImporterAlphaSource.None;
+                    TextureImporterPlatformSettings phone = picture.GetPlatformTextureSettings("iPhone");
+                    phone.overridden = true;
+                    phone.maxTextureSize = 2048;
+                    phone.format = TextureImporterFormat.ASTC_8x8;
+                    phone.compressionQuality = 100;
+                    picture.SetPlatformTextureSettings(phone);
+                }
                 picture.SaveAndReimport();
             }
         }

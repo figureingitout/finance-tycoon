@@ -54,6 +54,7 @@ namespace Tycoon.Cli
             GameWorld world = game.World;
             game.AddPriceAlertAsync("peach", 9_990_000).AsTask().Wait();
             game.AddPriceAlertAsync("good:structural_steel", 10_000).AsTask().Wait();
+            foreach (int lot in new[] { 12, 345 }) game.SaveLotAsync(lot, true).AsTask().Wait();
             var header = new SaveHeader
             {
                 RunId = "sample", PlayerName = "Riley", Mode = world.Rules.Mode, EraId = pack.Id, EraName = pack.Name, Seed = world.Seed,

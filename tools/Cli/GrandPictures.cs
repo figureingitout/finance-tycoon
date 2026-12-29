@@ -46,7 +46,7 @@ namespace Tycoon.Cli
             }
             async Task shootTown(int town)
             {
-                await Show("town:" + town, "grand-town-" + town, new LayoutOptions { Width = 1000, Height = 1500, Safe = new Edges(59, 0, 34, 0) });
+                await Show("townmap:" + town, "grand-town-" + town, new LayoutOptions { Width = 1000, Height = 1500, Safe = new Edges(59, 0, 34, 0) });
             }
             LotQuote home = all.First(item => (item.Building == "mansion" || item.Building == "estate") && !item.HasAuction && item.Leaseback.Length == 0);
             CommandResult result = await game.SubmitAsync(new BuyLot(home.Number, (await game.GetLotAsync(home.Number))!.PriceNow, Money.Zero, 0, true));

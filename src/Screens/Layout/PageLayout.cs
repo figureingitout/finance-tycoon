@@ -171,7 +171,7 @@ namespace Tycoon.Screens.Layout
             }
             else
             {
-                middle.Add(new View { Key = "scroll " + page.Subject, Scrolls = true, Returned = page.Returned, Enters = page.Returned ? Entrance.Fades : Entrance.Settles, Grow = fills ? 1 : 0, Shrink = 1, MinHeight = 0 }.Add(body));
+                middle.Add(new View { Key = "scroll " + page.Subject, Scrolls = true, Returned = page.Returned, Pulled = page.Pulled, Enters = page.Returned ? Entrance.Fades : Entrance.Settles, Grow = fills ? 1 : 0, Shrink = 1, MinHeight = 0 }.Add(body));
             }
             if (fills && toast != null) middle.Add(new View { Key = "over", Covers = true, Along = Place.Start }.Add(Toast(toast)));
             View? footer = Footer(page);
@@ -304,10 +304,10 @@ namespace Tycoon.Screens.Layout
                 else
                 {
                     // Maps and what lies on them reach from edge to edge.
-                    bool wide = item is MapItem || item is PanelItem;
-                    float side = wide ? 0 : item is CardItem ? PanelSide : Side;
+                    bool wide = item is MapItem || item is PanelItem || item is PhotoItem || item is GripItem;
+                    float side = wide ? 0 : item is CardItem || item is ListingItem || item is SummaryItem ? PanelSide : Side;
                     if (taught) view = Taught(view, item, new Edges(Math.Max(0, above - 4), Math.Max(0, side - OutlineRoom), 0, Math.Max(0, side - OutlineRoom)));
-                    else view.Margin = item is PanelItem ? default : new Edges(above, side, 0, side);
+                    else view.Margin = item is PanelItem ? default : item is GripItem ? new Edges(-GripOver, 0, 0, 0) : new Edges(above, side, 0, side);
                     body.Add(view);
                 }
                 before = item;
@@ -385,7 +385,8 @@ namespace Tycoon.Screens.Layout
 
         private static float SpaceBetween(PageItem before, PageItem item)
         {
-            if (item is HeadingItem) return 26;
+            if (before is GripItem) return -10;
+            if (item is HeadingItem) return before is ChipsItem ? 6 : 26;
             if (before is HeadingItem) return 8;
             if (item is TextItem || before is HeroItem) return 12;
             return 14;
@@ -412,6 +413,10 @@ namespace Tycoon.Screens.Layout
                 case LegendItem legend: return Legend(legend);
                 case PanelItem panel: return Panel(panel);
                 case PictureItem picture: return Speak(new View { Kind = ViewKind.Picture, Name = picture.Name, Height = _options.Width * 0.62f }, picture.Shows, Role.Image);
+                case PhotoItem photo: return Photo(photo);
+                case ListingItem listing: return Listing(listing);
+                case SummaryItem summary: return Summary(summary);
+                case GripItem grip: return Grip(grip);
                 case TextItem text: return Speak(Text(text.Text, Sized(14), InkOf(text.Tone)), text.Text, Role.Text);
                 case CardItem card: return Card(card);
                 case SplitItem split: return Split(split);
@@ -691,8 +696,102 @@ namespace Tycoon.Screens.Layout
                 map.Shrink = 1;
                 map.MinHeight = 160;
             }
+            else if (item.Height > 0)
+            {
+                map.Height = item.Height;
+                map.Zoom = StripZoom;
+            }
             else map.Height = _options.Width / scene.Width * scene.Height;
             return Speak(map, scene.Words, Role.Image);
+        }
+
+        // ---- Things for sale --------------------------------------------------------------------------------
+
+        /// <summary>How large a strip of the map shows the houses, and how far the list lies over it.</summary>
+        private const float StripZoom = 0.72f, GripOver = 20;
+
+        /// <summary>Something that lies over a photo.</summary>
+        private static View Over(float room, Place along, Place across, params View[] what) =>
+            new View { Covers = true, Along = along, Across = across, Padding = Edges.Of(room, room) }.Add(what);
+
+        private View Photo(PhotoItem item)
+        {
+            var picture = new View { Kind = ViewKind.Picture, Name = item.Name, Crops = true, Grow = 1, MinHeight = Touch };
+            if (item.Count.Length > 0)
+            {
+                View count = Text(item.Count, Math.Min(Sized(12), 18), Ink.Text, 500);
+                picture.Add(Over(12, Place.End, Place.Start, new View { Fill = Ink.Background, FillStrength = 0.78f, Corner = 8, Padding = Edges.Of(5, 9) }.Add(count)));
+            }
+            Speak(picture, Sentence(item.Shows, item.Count), Role.Image);
+            if (item.Next != null)
+            {
+                Tappable(picture, item.Next);
+                picture.Spoken = Sentence(item.Shows, item.Count, item.Next.Spoken);
+            }
+            var all = new View { Height = _options.Width * 0.64f }.Add(picture);
+            if (item.Heart != null) all.Add(HeartOver(item.Heart));
+            if (item.CornerTap == null) return all;
+            const float wide = 104;
+            View words = Text(item.CornerTap.Label, SmallestText, Ink.Text, 600);
+            words.Align = Place.Center;
+            words.OneLine = true;
+            View corner = new View { Width = wide, Height = 84, Corner = 12, LineAround = true, LineWidth = 1.8f, Line = Ink.Text, Fill = Ink.Track, Along = Place.End }.Add(
+                new View { Covers = true, Padding = new Edges(4, 4, 22, 4) }.Add(new View { Kind = ViewKind.Picture, Name = item.Corner, Grow = 1 }),
+                new View { Fill = Ink.Background, FillStrength = 0.85f, Padding = Edges.Of(4, 2), Corner = 9 }.Add(words));
+            return all.Add(Over(12, Place.End, Place.End, Tappable(corner, item.CornerTap)));
+        }
+
+        private View Listing(ListingItem item)
+        {
+            var photo = new View { Kind = ViewKind.Picture, Name = item.Photo, Crops = true, Height = _options.Width * 0.46f, Corner = PanelCorner, TopCornersOnly = true };
+            if (item.Tag.Length > 0)
+                photo.Add(Over(11, Place.Start, Place.Start, new View { Fill = Ink.MainButton, Corner = 8, Padding = Edges.Of(5, 9) }.Add(Text(item.Tag, Math.Min(Sized(12.5f), 20), Ink.MainButtonText, 600))));
+            var words = new View { Padding = new Edges(10, 14, 13, 14) }.Add(Text(item.Price, Sized(23), Ink.PaperText, 600), Space(2), Text(item.Facts, Sized(14.5f), Ink.PaperText), Space(2), Text(item.Place, Sized(13.5f), Ink.PaperQuiet));
+            View card = Tappable(new View { Fill = Ink.Paper, Corner = PanelCorner, MinHeight = Touch }.Add(photo, words), item.Tap);
+            card.Spoken = Sentence(item.Tag, item.Price, item.Facts, item.Place);
+            return new View().Add(card, HeartOver(item.Heart));
+        }
+
+        /// <summary>The heart in the top right corner of a photo.</summary>
+        private static View HeartOver(PageButton tap)
+        {
+            View heart = Icon("heart", 21, tap.Selected ? Ink.MainButton : Ink.Text, 1.9f);
+            heart.Solid = tap.Selected;
+            var round = new View { Width = 36, Height = 36, Corner = 18, Fill = Ink.Background, FillStrength = 0.72f, Along = Place.Center, Across = Place.Center }.Add(heart);
+            return Over(6, Place.Start, Place.End, Tappable(new View { Width = Touch, Height = Touch, Along = Place.Center, Across = Place.Center }.Add(round), tap));
+        }
+
+        private View Summary(SummaryItem item)
+        {
+            var card = new View { Fill = Ink.Paper, Corner = PanelCorner, Padding = new Edges(12, 16, 8, 16) };
+            View value = Text(item.Value, Math.Max(Sized(17), Math.Min(Sized(32), (_options.Width - 60 - (item.Side.Length > 0 && !_stacked ? 118 : 0)) / (Math.Max(1, item.Value.Length) * 0.61f))), Ink.PaperText, 600);
+            value.OneLine = true;
+            var top = new View { Row = !_stacked, Across = _stacked ? Place.Start : Place.Center, Along = Place.Between }.Add(value, item.Side.Length == 0 ? null : Text(item.Side, Sized(13), Ink.PaperQuiet));
+            card.Add(Speak(new View { Padding = new Edges(0, 0, 10, 0), LineBottom = true, Line = Ink.PaperLine }.Add(top, Space(2), Text(item.Place, Sized(14), Ink.PaperQuiet)), Sentence(item.Value, item.Side, item.Place), Role.Text));
+            int columns = _scale > 1.6f ? 1 : _scale > 1.1f ? 2 : 3;
+            var facts = new View { Row = true, Wraps = true };
+            foreach (Figure fact in item.Facts)
+            {
+                var name = new View { Row = true, Across = Place.Center }.Add(Text(fact.Label, Sized(12.5f), Ink.PaperQuiet));
+                if (fact.Term != null) name.Add(new View { Margin = new Edges(0, 0, 0, 4) }.Add(Icon("info", 12, Ink.PaperQuiet)));
+                View cell = new View { WidthShare = 1f / columns, MinHeight = 50, Padding = new Edges(8, 6, 4, 0) }.Add(Text(fact.Value, Sized(16.5f), Ink.PaperText, 600), name);
+                Speak(cell, fact.Value + " " + fact.Label, Role.Text);
+                if (fact.Term != null)
+                {
+                    Tappable(cell, fact.Term);
+                    cell.Spoken = Sentence(fact.Value + " " + fact.Label, "Tap for what it means");
+                }
+                facts.Add(cell);
+            }
+            return card.Add(facts);
+        }
+
+        private View Grip(GripItem item)
+        {
+            var bar = new View { Width = 44, Height = 5, Corner = 2.5f, Fill = Ink.Level };
+            var grip = new View { Drags = true, Fill = Ink.Background, Corner = GripOver, TopCornersOnly = true, MinHeight = Touch, Padding = new Edges(9, Side, item.IsDown ? 12 : 0, Side), Across = Place.Center }.Add(bar);
+            if (item.IsDown) grip.Add(Space(10), Text(item.Tap.Label, Sized(16), Ink.Text, 600));
+            return Tappable(grip, item.Tap);
         }
 
         private View Legend(LegendItem item)

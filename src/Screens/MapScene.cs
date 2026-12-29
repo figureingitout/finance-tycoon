@@ -144,6 +144,9 @@ namespace Tycoon.Screens
         /// <summary>True to take everything the page has left, and move and zoom under the fingers. Otherwise all of it is shown at once.</summary>
         public bool Fills;
 
+        /// <summary>Above zero for a strip this high that shows a part of the map and stays still.</summary>
+        public float Height;
+
         public override IEnumerable<PageButton> Buttons
         {
             get

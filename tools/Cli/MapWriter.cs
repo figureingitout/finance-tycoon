@@ -10,14 +10,14 @@ namespace Tycoon.Cli
     /// <summary>Draws a map as web page elements, the way the phone shows it when it opens.</summary>
     internal static class MapWriter
     {
-        public static string Write(MapScene scene, bool moves, LayoutOptions options, ColorChoice choice, string art)
+        public static string Write(MapScene scene, bool moves, float still, LayoutOptions options, ColorChoice choice, string art)
         {
             var html = new StringBuilder();
-            float zoom = moves ? 1 : options.Width / scene.Width;
+            float zoom = moves ? 1 : still > 0 ? still : options.Width / scene.Width;
             string N(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
             // A map that moves opens with its place in the middle, which only the browser knows.
-            string at = moves ? $"left:calc(50% - {N(scene.LookX)}px);top:calc(50% - {N(scene.LookY)}px)" : "left:0;top:0";
+            string at = moves || still > 0 ? $"left:calc(50% - {N(scene.LookX * zoom)}px);top:calc(50% - {N(scene.LookY * zoom)}px)" : "left:0;top:0";
             html.Append($"<div style=\"position:absolute;{at}\">");
             if (scene.Shapes.Count > 0)
             {
