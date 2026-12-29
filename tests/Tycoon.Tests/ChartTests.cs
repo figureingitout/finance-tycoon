@@ -20,20 +20,20 @@ public class ChartTests
     public void Trades_become_hourly_daily_and_weekly_candles()
     {
         var series = new CandleSeries();
-        series.Add(Monday, 9, 100, 5);
-        series.Add(Monday, 9, 130, 5);
-        series.Add(Monday, 9, 90, 5);
-        series.Add(Monday, 10, 110, 5);
-        series.Add(Monday.AddDays(1), 9, 120, 5);
-        series.Add(Monday.AddDays(7), 9, 140, 5);
+        series.Add(Monday, 9, 30, 100, 5);
+        series.Add(Monday, 9, 30, 130, 5);
+        series.Add(Monday, 9, 30, 90, 5);
+        series.Add(Monday, 10, 30, 110, 5);
+        series.Add(Monday.AddDays(1), 9, 30, 120, 5);
+        series.Add(Monday.AddDays(7), 9, 30, 140, 5);
 
         Assert.Equal(4, series.Hourly.Count);
         Assert.Equal((100L, 130L, 90L, 90L, 15L), Shape(series.Hourly[0]));
         Assert.Equal((100L, 130L, 90L, 110L, 20L), Shape(series.Daily[0]));
         Assert.Equal((100L, 130L, 90L, 120L, 25L), Shape(series.Weekly[0]));
         Assert.Equal(2, series.Weekly.Count);
-        Assert.Throws<ArgumentException>(() => series.Add(Monday, 9, 100, 1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => series.Add(Monday.AddDays(8), 9, 0, 1));
+        Assert.Throws<ArgumentException>(() => series.Add(Monday, 9, 30, 100, 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => series.Add(Monday.AddDays(8), 9, 30, 0, 1));
     }
 
     private static (long, long, long, long, long) Shape(Candle c) => (c.Open, c.High, c.Low, c.Close, c.Volume);
@@ -42,9 +42,9 @@ public class ChartTests
     public void Old_candles_are_dropped_so_long_games_stay_small()
     {
         CandleSeries series = SampleMarket.Create(1, GameDate.Of(2090, 1, 1), 365 * 60);
-        Assert.Equal((60, 504, 2600), (series.Hourly.Count, series.Daily.Count, series.Weekly.Count));
-        Assert.Equal(8, series.For(ChartRange.Day).Count);
-        Assert.Equal(40, series.For(ChartRange.Week).Count);
+        Assert.Equal((288, 168, 504, 2600), (series.Fine.Count, series.Hourly.Count, series.Daily.Count, series.Weekly.Count));
+        Assert.Equal(7, series.For(ChartRange.Day).Count);
+        Assert.Equal(35, series.For(ChartRange.Week).Count);
         Assert.InRange(series.For(ChartRange.Month).Count, 21, 23);
         Assert.InRange(series.For(ChartRange.Year).Count, 52, 53);
         Assert.InRange(series.For(ChartRange.All).Count, 99, 101);

@@ -20,7 +20,7 @@ namespace Tycoon.Cli
     internal static class MakeForecasts
     {
         private const int Every = 3;
-        private const int Hours = GameClock.MarketCloseHour - GameClock.MarketOpenHour + 1;
+        private const int Hours = GameClock.TicksPerDay;
 
         private sealed class Game
         {
@@ -131,7 +131,7 @@ namespace Tycoon.Cli
                 for (int hour = 0; hour < Hours; hour++)
                 {
                     int now = hour;
-                    double[] w = Fit(settings.Contracts[c].Id + " " + (GameClock.MarketOpenHour + hour), games, ForecastTables.ShareFacts, (game, add) =>
+                    double[] w = Fit(settings.Contracts[c].Id + " " + hour, games, ForecastTables.ShareFacts, (game, add) =>
                     {
                         (List<double[]> facts, List<double> levels, List<double> closes) = game.Shares[c];
                         for (int d = 0; d + 1 < closes.Count; d++)
@@ -140,7 +140,7 @@ namespace Tycoon.Cli
                             if (Math.Abs(change) < 0.1) add(facts[d * Hours + now], change);
                         }
                     }, out _);
-                    lines.Add(Line("hour_" + (GameClock.MarketOpenHour + hour), w));
+                    lines.Add(Line("hour_" + hour, w));
                 }
                 parts.Add("    \"" + settings.Contracts[c].Id + "\": {\n  " + string.Join(",\n  ", lines) + "\n    }");
             }
@@ -207,12 +207,14 @@ namespace Tycoon.Cli
             {
                 if (pack.Settings.Contracts.Forecasts.Shares[c].Count > 0) game.Shares[c] = (new List<double[]>(), new List<double>(), new List<double>());
             }
+            int firstWorkday = int.MaxValue; // Whole days only, so that every hour has as many entries.
             for (int day = 0; day < years * 365; day++)
             {
                 for (int hour = 0; hour < 24; hour++)
                 {
                     world.Tick();
-                    if (world.Today.IsWeekend || world.Hour < GameClock.MarketOpenHour || world.Hour > GameClock.MarketCloseHour) continue;
+                    if (world.Today.IsWeekend || (world.Hour > 0 && day < firstWorkday)) continue;
+                    if (world.Hour == 0) firstWorkday = Math.Min(firstWorkday, day);
                     foreach (int c in game.Shares.Keys)
                     {
                         (Fix value, Fix lately) = world.Contracts.ShareFacts!(contracts[c].FundId);

@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 20;
+        public const int Format = 21;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -624,7 +624,30 @@ namespace Tycoon.Service
 
             // Format 19 kept no list of lots to look at again.
             (header, body) => CommandLog.Need(body, "record")["saved_lots"] = "",
+
+            // Format 20 had a market that opened at 9 AM and closed at 5 PM, and charts without five-minute candles.
+            (header, body) => TradeAroundTheClock((JObject)CommandLog.Need(body, "state")),
         };
+
+        private static void TradeAroundTheClock(JObject state)
+        {
+            CommandLog.Need(state, "clock")["minute"] = 0;
+            var market = (JObject)CommandLog.Need(state, "market");
+            if (!(bool)CommandLog.Need(market, "open")) return;
+            JToken exchange = CommandLog.Need(market, "exchange");
+            exchange["minute"] = 0;
+            exchange["pace"] = Fix.One.Raw;
+            bool open = (bool)CommandLog.Need((JObject)exchange, "open");
+            exchange["open"] = true;
+            foreach (JToken listing in (JArray)CommandLog.Need((JObject)exchange, "listings"))
+            {
+                // While the market was open, the last closing price was the one from the day before.
+                listing["close"] = CommandLog.Need((JObject)listing, open ? "previous_close" : "last").DeepClone();
+                CommandLog.Need((JObject)listing, "candles")["fine"] = "";
+            }
+            CommandLog.Need((JObject)CommandLog.Need(market, "index"), "candles")["fine"] = "";
+            market["hours"] = new JObject { ["watched"] = "", ["ahead"] = "", ["all_reached"] = 0, ["mood_reached"] = 0 };
+        }
 
         private static void Rename(JToken part, (string Old, string New)[] names)
         {

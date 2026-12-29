@@ -37,8 +37,6 @@ namespace Tycoon.Sim.Companies
         private static readonly Fix Quarter = Fix.Ratio(1, 4);
 
         // Squared, one night and eight trading hours add up to one whole day.
-        private static readonly Fix Overnight = Fix.Ratio(6, 10);
-        private static readonly Fix EachHour = Fix.Ratio(282_843, 1_000_000);
         private static readonly Fix NarrowestSpread = Fix.Ratio(2, 100);
         private static readonly Fix WidestSpread = Fix.Ratio(20, 100);
         private static readonly Fix SmallestTrend = Fix.Ratio(1, 1000);
@@ -50,7 +48,6 @@ namespace Tycoon.Sim.Companies
         private static readonly Fix SmallestEarnings = Fix.Ratio(5, 1000);
         private static readonly Fix Half = Fix.Ratio(1, 2);
         private static readonly Fix ShareOfRunAtNight = Fix.Ratio(4, 10);
-        private static readonly Fix ShareOfRunPerHour = Fix.Ratio(75, 1000);
         private static readonly Fix NormalBurst = Fix.Ratio(60, 100);
 
         /// <summary>Between crazes interest leaks away, a little faster than the first jumps bring it in, so waiting for one is no free gift.</summary>
@@ -297,7 +294,7 @@ namespace Tycoon.Sim.Companies
         /// <summary>Early every morning. Closes the books when a quarter has ended and publishes results that are due.</summary>
         public void StepDay(GameDate today, List<CompanyNews> news)
         {
-            MoveMoods(Overnight);
+            MoveMoods(MarketHours.MorningMotion);
             StepStories(today, news);
             bool newQuarter = today.Day == 1 && (today.Month - 1) % 3 == 0;
             foreach (Company c in _companies)
@@ -306,10 +303,10 @@ namespace Tycoon.Sim.Companies
                 if (c.State != CompanyState.Listed) continue;
                 if (newQuarter && !IsClosed(c, today.AddDays(-1))) CloseQuarter(c, today.AddDays(-1));
                 MoveCompany(c);
-                MoveFeelings(c, Overnight);
+                MoveFeelings(c, MarketHours.MorningMotion);
                 if (!today.IsWeekend && _rng.Chance(DisasterChance)) Suffer(c, today, news);
                 if (c.Settings.Hype > Fix.Zero && !today.IsWeekend) MoveCraze(c, news);
-                if (c.Waiting != null && today >= c.NextReport) Publish(c, today, news);
+                if (c.Waiting != null && today >= c.NextReport && (!ReportsLate(c) || today > c.NextReport)) Publish(c, today, news);
                 c.Value = ValueNow(c, today);
             }
         }
@@ -431,17 +428,43 @@ namespace Tycoon.Sim.Companies
             c.Mood += Daily(MoodSwing * risk);
         }
 
-        /// <summary>News and feelings also move while the market is open, a little each hour.</summary>
-        public void StepHour(GameDate today)
+        /// <summary>About half of all companies wait for the closing bell before they say how the quarter went. The others do it early in the morning.</summary>
+        public static bool ReportsLate(Company c) => c.Number % 2 == 1;
+
+        /// <summary>After the closing bell: results of the companies that wait for it.</summary>
+        public void StepEvening(GameDate today, List<CompanyNews> news)
         {
-            MoveMoods(EachHour);
             foreach (Company c in _companies)
             {
-                if (c.State != CompanyState.Listed) continue;
-                MoveFeelings(c, EachHour);
-                if (c.IsHot) c.Heat += c.HeatSpeed * ShareOfRunPerHour;
+                if (c.State != CompanyState.Listed || c.Waiting == null || today != c.NextReport || !ReportsLate(c)) continue;
+                Publish(c, today, news);
                 c.Value = ValueNow(c, today);
             }
+        }
+
+        /// <summary>What every company is worth after news that everybody has just heard.</summary>
+        public void Revalue(GameDate today)
+        {
+            foreach (Company c in _companies)
+            {
+                if (c.State == CompanyState.Listed) c.Value = ValueNow(c, today);
+            }
+        }
+
+        /// <summary>The whole market's feelings in some minutes of a stretch of trading.</summary>
+        public void StepMoods(Fix motion)
+        {
+            if (motion > Fix.Zero) MoveMoods(motion);
+        }
+
+        /// <summary>One company's own news and feelings in some minutes of a stretch of trading.</summary>
+        /// <param name="climb">The part of a craze's daily climb that happens now.</param>
+        public void StepCompany(Company c, Fix motion, Fix climb, GameDate today)
+        {
+            if (c.State != CompanyState.Listed) return;
+            if (motion > Fix.Zero) MoveFeelings(c, motion);
+            if (c.IsHot) c.Heat += c.HeatSpeed * climb;
+            c.Value = ValueNow(c, today);
         }
 
         private static Fix MoveTrend(Fix trend, Fix yearlyGrowth, Fix swing) =>

@@ -243,7 +243,7 @@ public class MarketTests
         {
             Exchange.SetTime(Today, hour);
             Broker.SetTime(Today, hour);
-            Broker.StepHour();
+            Broker.StepHour(true);
         }
 
         public TradeOutcome Place(TradeSide side, TradeType type, long shares, long price = 0, bool lasting = false) =>
@@ -486,12 +486,13 @@ public class MarketTests
     {
         var before = new Pack { Values = { 0, 1, -1, 63, 64, -64, -65, long.MaxValue, long.MinValue, 1_000_000 } };
         Rng rng = Rng.ForStream(1, "pack");
-        for (int hour = 0; hour < 5_000; hour++) before.Candles.Add(Monday.AddDays(hour / 7), 9 + hour % 7, (100 + rng.NextBelow(10_000)) * (hour < 2_500 ? 100 : 1), rng.NextBelow(50_000_000));
+        for (int hour = 0; hour < 5_000; hour++) before.Candles.Add(Monday.AddDays(hour / 7), 9 + hour % 7, 30, (100 + rng.NextBelow(10_000)) * (hour < 2_500 ? 100 : 1), rng.NextBelow(50_000_000));
         var json = new JObject();
         before.Sync(new JsonStateWriter(json));
         var after = new Pack();
         after.Sync(new JsonStateReader(JObject.Parse(json.ToString())));
         Assert.Equal(before.Values, after.Values);
+        Assert.Equal(before.Candles.Fine, after.Candles.Fine);
         Assert.Equal(before.Candles.Hourly, after.Candles.Hourly);
         Assert.Equal(before.Candles.Daily, after.Candles.Daily);
         Assert.Equal(before.Candles.Weekly, after.Candles.Weekly);

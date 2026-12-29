@@ -53,33 +53,6 @@ namespace Tycoon.Sim.World
             return fund == null ? _assets.BondAt(listing) != null : fund.Settings.Kind == FundKind.GovernmentBonds || fund.Settings.Kind == FundKind.CompanyBonds;
         }
 
-        /// <summary>Shares open first. Funds are then priced from the shares inside them, so nobody can trade on an old price.</summary>
-        private void OpenExchange()
-        {
-            for (int i = 0; i < Exchange.Listings.Count; i++)
-            {
-                if (IsShare(i)) Exchange.OpenPart(i, 1);
-            }
-            if (_assets != null)
-            {
-                _assets.Update();
-                _assetTraders!.Trade(Hour);
-                for (int i = 0; i < Exchange.Listings.Count; i++)
-                {
-                    if (!IsShare(i) && !IsContract(i)) Exchange.OpenPart(i, 1);
-                }
-            }
-            OpenContractBooks();
-            Exchange.FinishOpening();
-        }
-
-        private void TradeAssets()
-        {
-            if (_assets == null) return;
-            _assets.StepHour();
-            _assetTraders!.Trade(Hour);
-        }
-
         private void CloseAssets()
         {
             if (_assets == null) return;

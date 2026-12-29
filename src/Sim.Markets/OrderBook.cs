@@ -71,8 +71,31 @@ namespace Tycoon.Sim.Markets
                 RemoveFirst();
                 return;
             }
-            Array.Copy(_orders, _first + index + 1, _orders, _first + index, _count - index - 1);
             _count--;
+            if (index * 2 > _count)
+            {
+                for (int i = _first + index; i < _first + _count; i++) _orders[i] = _orders[i + 1];
+                return;
+            }
+
+            // Most orders that go were near the best price, so the few before them move instead.
+            for (int i = _first + index; i > _first; i--) _orders[i] = _orders[i - 1];
+            _first++;
+        }
+
+        /// <summary>Removes every order of some traders, from the first one up to but not including the second.</summary>
+        public void RemoveOf(int trader, int before)
+        {
+            int kept = _first + _count;
+            for (int i = _first + _count - 1; i >= _first; i--)
+            {
+                int who = _orders[i].Trader;
+                if (who >= trader && who < before) continue;
+                kept--;
+                if (kept != i) _orders[kept] = _orders[i];
+            }
+            _count -= kept - _first;
+            _first = _count == 0 ? 0 : kept;
         }
 
         public int Find(long id)

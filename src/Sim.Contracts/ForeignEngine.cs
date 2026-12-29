@@ -117,8 +117,6 @@ namespace Tycoon.Sim.Contracts
         /// <summary>How much of a gap in prices between two countries closes in a year.</summary>
         private static readonly Fix PricePull = Fix.Ratio(10, 100);
         private static readonly Fix RootWorkdays = Fix.FromRaw(16_124_515_497);
-        private static readonly Fix Overnight = Fix.Ratio(6, 10);
-        private static readonly Fix EachHour = Fix.Ratio(282_843, 1_000_000);
         private static readonly Fix PerRateSurprise = Fix.FromInt(4);
         private static readonly Fix PerPriceSurprise = Fix.One;
         private static readonly Fix PerTradeSurprise = Fix.One;
@@ -191,17 +189,18 @@ namespace Tycoon.Sim.Contracts
                 Fix yearly = -Carry(country.Index) * (Fix.One - KeptOfGap) - Gap(country) * PricePull;
                 Fix move = yearly / Fix.FromInt(DaysInYear) + chance * AverageCrash;
                 foreach (GoodLink link in settings.Goods) move += link.Share * goodsMoved(link.Good);
-                if (!today.IsWeekend) move += Noise(settings, mood, Overnight);
+                if (!today.IsWeekend) move += Noise(settings, mood, MarketHours.MorningMotion);
                 Shift(country, move);
                 if (_rng.Chance(chance)) Crash(country, today, news);
                 Publish(country, today);
             }
         }
 
-        public void StepHour()
+        /// <summary>Some minutes of a stretch of trading.</summary>
+        public void Step(Fix motion)
         {
             Fix mood = _rng.NextNormal();
-            foreach (Country country in _countries) Shift(country, Noise(country.Settings, mood, EachHour));
+            foreach (Country country in _countries) Shift(country, Noise(country.Settings, mood, motion));
         }
 
         private Fix Noise(CountrySettings settings, Fix mood, Fix part)

@@ -86,7 +86,7 @@ namespace Tycoon.Sim.World
     public sealed partial class GameWorld
     {
         /// <summary>Raise this whenever a change to the engine changes results. Replays only match within a version.</summary>
-        public const int EngineVersion = 19;
+        public const int EngineVersion = 20;
 
         private const int TaxHour = 5;
         private static readonly Fix LargestShock = Fix.Ratio(20, 100);
@@ -160,7 +160,7 @@ namespace Tycoon.Sim.World
             world.Sync(saved);
             foreach (LoggedCommand entry in log)
             {
-                if (world.NextChain(entry.Tick, entry.Actor, entry.Number, entry.Command, entry.Code) != entry.Chain)
+                if (world.NextChain(entry.Tick, entry.Minute, entry.Actor, entry.Number, entry.Command, entry.Code) != entry.Chain)
                     throw new ArgumentException("The action log does not match its fingerprint.", nameof(log));
                 world._log.Add(entry);
             }
@@ -218,10 +218,11 @@ namespace Tycoon.Sim.World
 
         public AccountView GetAccount(AccountId id) => _ledger.Get(id);
 
-        /// <summary>Runs one game hour.</summary>
+        /// <summary>Runs on to the start of the next hour, with everything that happens on the way.</summary>
         public void Tick()
         {
             if (HasMarket) Exchange.Resized.Clear();
+            FinishHour();
             FinishWaiting();
             _clock.Advance();
             _macro.Step(_clock, _news);
@@ -285,7 +286,8 @@ namespace Tycoon.Sim.World
 
             CommandCode code = Apply(actor, command, out string message);
             long index = _log.Count;
-            _log.Add(new LoggedCommand(_clock.Tick, actor, number, command, code, NextChain(_clock.Tick, actor, number, command, code)));
+            _log.Add(new LoggedCommand(_clock.Tick, _clock.Minute, actor, number, command, code, NextChain(_clock.Tick, _clock.Minute, actor, number, command, code)));
+            if (command is WatchMarket) return new CommandResult(code, message, index);
             GameEventKind kind = code == CommandCode.Accepted ? GameEventKind.CommandAccepted : GameEventKind.CommandRejected;
             _events.Add(new GameEvent(_clock.Tick, _clock.Today, kind, default, index, message));
             return new CommandResult(code, message, index);
@@ -359,15 +361,16 @@ namespace Tycoon.Sim.World
             return new ModuleHash(module, hash.Value);
         }
 
-        private ulong NextChain(long tick, ActorId actor, long number, Command command, CommandCode code) =>
-            ChainAfter(_log.Count == 0 ? 0UL : _log[_log.Count - 1].Chain, tick, actor, number, command, code);
+        private ulong NextChain(long tick, int minute, ActorId actor, long number, Command command, CommandCode code) =>
+            ChainAfter(_log.Count == 0 ? 0UL : _log[_log.Count - 1].Chain, tick, minute, actor, number, command, code);
 
         /// <summary>The fingerprint of one entry of the log. It covers the one before it, so no entry can change unseen.</summary>
-        public static ulong ChainAfter(ulong before, long tick, ActorId actor, long number, Command command, CommandCode code)
+        public static ulong ChainAfter(ulong before, long tick, int minute, ActorId actor, long number, Command command, CommandCode code)
         {
             var hash = new StateHasher();
             hash.Write(before);
             hash.Write(tick);
+            if (minute > 0) hash.Write((long)minute);
             hash.Write(actor.Value);
             hash.Write(number);
             hash.Write(command.Kind);
@@ -385,6 +388,7 @@ namespace Tycoon.Sim.World
                 case SetRatePolicy policy: return ApplyPolicy(actor, policy, out message);
                 case TriggerMacroShock shock: return ApplyShock(actor, shock, out message);
                 case SetTaxRate tax: return ApplyTaxRate(actor, tax, out message);
+                case WatchMarket watch: return ApplyWatch(actor, watch, out message);
                 case OwnerAction owner: return ApplyOwner(actor, owner, out message);
                 default: return ApplyToLife(actor, command, out message);
             }

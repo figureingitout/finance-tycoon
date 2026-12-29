@@ -16,8 +16,11 @@ namespace Tycoon.Sim.Markets
         /// <summary>The price of the newest trade, in ten-thousandths of a dollar.</summary>
         public long Last { get; internal set; }
 
-        /// <summary>The last price of the previous trading day.</summary>
+        /// <summary>What today's change is measured from: the last closing bell before today.</summary>
         public long PreviousClose { get; internal set; }
+
+        /// <summary>The price at the newest closing bell.</summary>
+        public long Close { get; internal set; }
 
         /// <summary>An average of recent trades weighted by size, so that a tiny trade cannot drag it along.</summary>
         public long Steady { get; internal set; }
@@ -51,6 +54,7 @@ namespace Tycoon.Sim.Markets
         {
             Last = s.Value("last", Last);
             PreviousClose = s.Value("previous_close", PreviousClose);
+            Close = s.Value("close", Close);
             Steady = s.Value("steady", Steady);
             Average = s.Value("average", Average);
             NormalVolume = s.Value("normal_volume", NormalVolume);
@@ -152,6 +156,8 @@ namespace Tycoon.Sim.Markets
         private long _lastOrder;
         private GameDate _today;
         private int _hour;
+        private int _minute;
+        private Fix _pace = Fix.One;
         private bool _open;
 
         public Exchange(LedgerBook ledger) { _ledger = ledger; }
@@ -159,7 +165,7 @@ namespace Tycoon.Sim.Markets
         public IReadOnlyList<Listing> Listings => _listings;
         public IReadOnlyList<Trader> Traders => _traders;
 
-        /// <summary>True during trading hours, when orders match as soon as they arrive.</summary>
+        /// <summary>True when orders match as soon as they arrive. It is only ever false for the moment of an auction.</summary>
         public bool IsOpen => _open;
 
         /// <summary>Called for each fill of a trader who wants to know, before the money moves.</summary>
@@ -175,7 +181,7 @@ namespace Tycoon.Sim.Markets
         public int AddListing(long price, long normalVolume, int weight = 1)
         {
             price = RoundPrice(price);
-            _listings.Add(new Listing { Last = price, PreviousClose = price, Steady = price, Average = price, NormalVolume = Math.Max(1, normalVolume), Weight = weight });
+            _listings.Add(new Listing { Last = price, PreviousClose = price, Close = price, Steady = price, Average = price, NormalVolume = Math.Max(1, normalVolume), Weight = weight });
             foreach (Trader trader in _traders) Array.Resize(ref trader.Shares, _listings.Count);
             return _listings.Count - 1;
         }
@@ -217,7 +223,7 @@ namespace Tycoon.Sim.Markets
             price = RoundPrice(price);
             book.Candles.Roll(book.Last, price);
             book.Average = Math.Max(Tick, WideMath.MulDiv(book.Average, price, book.Last));
-            book.Last = book.PreviousClose = book.Steady = price;
+            book.Last = book.PreviousClose = book.Close = book.Steady = price;
         }
 
         public int AddTrader(ActorId actor, AccountId cash, bool mayShort)
@@ -401,9 +407,9 @@ namespace Tycoon.Sim.Markets
 
             book.Last = price;
             book.VolumeToday += shares;
-            long hour = Math.Max(1, book.NormalVolume / 8);
+            long hour = Math.Max(1, WideMath.MulDiv(book.NormalVolume, _pace.Raw, Fix.Scale * 8));
             book.Steady += WideMath.MulDiv(price - book.Steady, Math.Min(shares, hour), hour);
-            book.Candles.Add(_today, _hour, price, shares);
+            book.Candles.Add(_today, _hour, _minute, price, shares);
             if (report) AfterFill?.Invoke(fill);
         }
 
@@ -426,16 +432,8 @@ namespace Tycoon.Sim.Markets
         public void CancelAll(int listing, int trader)
         {
             Listing book = _listings[listing];
-            CancelAll(book.Buys, trader);
-            CancelAll(book.Sells, trader);
-        }
-
-        private static void CancelAll(BookSide side, int trader)
-        {
-            for (int i = side.Count - 1; i >= 0; i--)
-            {
-                if (side[i].Trader == trader) side.RemoveAt(i);
-            }
+            book.Buys.RemoveOf(trader, trader + 1);
+            book.Sells.RemoveOf(trader, trader + 1);
         }
 
         /// <summary>Shares still wanted by a waiting order, or 0 if it is gone.</summary>
@@ -450,15 +448,21 @@ namespace Tycoon.Sim.Markets
 
         // ---- The trading day -------------------------------------------------------------------------------
 
-        public void SetTime(GameDate today, int hour)
+        public void SetTime(GameDate today, int hour, int minute = 0)
         {
             _today = today;
             _hour = hour;
+            _minute = minute;
         }
 
+        public void SetMinute(int minute) => _minute = minute;
+
+        /// <summary>How busy trading is now, compared with an average hour between the bells. In a quiet hour fewer shares make a price.</summary>
+        public void SetPace(Fix pace) => _pace = pace;
+
         /// <summary>
-        /// Matches everything that gathered overnight at one price for each share: the price at which most shares
-        /// change hands. After that, orders match as they arrive.
+        /// Matches everything that has gathered at one price for each share: the price at which most shares change
+        /// hands. After that, orders match as they arrive.
         /// </summary>
         public void Open()
         {
@@ -473,6 +477,17 @@ namespace Tycoon.Sim.Markets
         }
 
         public void FinishOpening() => _open = true;
+
+        /// <summary>From now on orders gather for an auction.</summary>
+        public void BeginAuction() => _open = false;
+
+        /// <summary>Withdraws what everyone but the players has waiting for one share, because the news made it out of date.</summary>
+        public void DropCrowdOrders(int listing)
+        {
+            Listing book = _listings[listing];
+            book.Buys.RemoveOf(0, ReportFrom);
+            book.Sells.RemoveOf(0, ReportFrom);
+        }
 
         private void Auction(int index, Listing book)
         {
@@ -536,32 +551,31 @@ namespace Tycoon.Sim.Markets
             return RoundPrice(low + (high - low) / 2);
         }
 
-        /// <summary>Ends the trading day. Orders that were only for today are withdrawn.</summary>
-        public void Close()
+        /// <summary>
+        /// The closing bell. Trading goes on, but this price is the day's official one. Orders of AI traders were only for
+        /// today, except those of market makers. The broker looks after the players' orders.
+        /// </summary>
+        /// <param name="makers">How many of the first traders are market makers.</param>
+        public void Close(int makers = 0)
         {
-            _open = false;
             foreach (Listing book in _listings)
             {
-                DropToday(book.Buys);
-                DropToday(book.Sells);
+                if (book.Terms == null)
+                {
+                    book.Buys.RemoveOf(makers, ReportFrom);
+                    book.Sells.RemoveOf(makers, ReportFrom);
+                }
                 book.Average += (book.Last - book.Average) / 50;
+                book.Close = book.Last;
             }
         }
 
-        private static void DropToday(BookSide side)
-        {
-            for (int i = side.Count - 1; i >= 0; i--)
-            {
-                if (!side[i].Lasting) side.RemoveAt(i);
-            }
-        }
-
-        /// <summary>Called before the first trade of a day.</summary>
+        /// <summary>At midnight. Changes are measured from the newest closing bell from now on.</summary>
         public void StartDay()
         {
             foreach (Listing book in _listings)
             {
-                book.PreviousClose = book.Last;
+                book.PreviousClose = book.Close;
                 book.VolumeToday = 0;
             }
         }
@@ -596,6 +610,7 @@ namespace Tycoon.Sim.Markets
             Listing book = _listings[listing];
             book.Last = Math.Max(Tick, RoundPrice(book.Last - perShare));
             book.PreviousClose = Math.Max(Tick, RoundPrice(book.PreviousClose - perShare));
+            book.Close = Math.Max(Tick, RoundPrice(book.Close - perShare));
             book.Steady = Math.Max(Tick, book.Steady - perShare);
             book.Average = Math.Max(Tick, book.Average - perShare);
             return total;
@@ -632,9 +647,9 @@ namespace Tycoon.Sim.Markets
         {
             Listing book = _listings[listing];
             if (book.Shares != 0) throw new InvalidOperationException("The old bond is still held.");
-            book.Last = book.PreviousClose = book.Steady = book.Average = RoundPrice(price);
+            book.Last = book.PreviousClose = book.Close = book.Steady = book.Average = RoundPrice(price);
             book.Candles.Clear();
-            book.Candles.Add(_today, _hour, book.Last, 0);
+            book.Candles.Add(_today, _hour, _minute, book.Last, 0);
         }
 
         private static void DropOrders(Listing book)
@@ -674,6 +689,7 @@ namespace Tycoon.Sim.Markets
             book.VolumeToday /= parts;
             book.Last *= parts;
             book.PreviousClose *= parts;
+            book.Close *= parts;
             book.Steady *= parts;
             book.Average *= parts;
             book.Candles.Merge(parts);
@@ -695,6 +711,7 @@ namespace Tycoon.Sim.Markets
             book.VolumeToday *= parts;
             book.Last = RoundPrice(book.Last / parts);
             book.PreviousClose = RoundPrice(book.PreviousClose / parts);
+            book.Close = RoundPrice(book.Close / parts);
             book.Steady = Math.Max(Tick, book.Steady / parts);
             book.Average = Math.Max(Tick, book.Average / parts);
             book.Candles.Split(parts);
@@ -713,6 +730,8 @@ namespace Tycoon.Sim.Markets
             _lastOrder = s.Value("last_order", _lastOrder);
             _today = s.Value("today", _today);
             _hour = s.Value("hour", _hour);
+            _minute = s.Value("minute", _minute);
+            _pace = s.Value("pace", _pace);
             _open = s.Value("open", _open);
             s.List("listings", _listings, (x, listing) =>
             {

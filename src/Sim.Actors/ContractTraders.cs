@@ -30,13 +30,10 @@ namespace Tycoon.Sim.Actors
             _rng = rng;
         }
 
-        /// <summary>Everyone's orders for one hour, or for the opening auction.</summary>
-        public void Trade(int hour)
-        {
-            foreach (Contract contract in _contracts.Contracts) Trade(hour, contract);
-        }
-
-        private void Trade(int hour, Contract contract)
+        /// <summary>Everyone's orders in one contract, for a stretch, an auction or a part of a stretch.</summary>
+        /// <param name="turn">Decides which of the makers comes this time.</param>
+        /// <param name="part">How much of a stretch passes.</param>
+        public void Trade(int turn, Contract contract, Fix pace, Fix wider, Fix part)
         {
             const int Others = TraderCrowd.Public;
             int listing = contract.Listing;
@@ -48,9 +45,9 @@ namespace Tycoon.Sim.Actors
                 held += _exchange.Traders[m].SharesOf(listing);
             }
 
-            long hourly = Math.Max(1, _exchange.Listings[listing].NormalVolume / 12), limit = hourly * HoursOfStock, value = contract.Quoted;
-            int maker = (hour + listing) % TraderCrowd.MakerCount;
-            Fix day = ContractEngine.DailySwing(contract.Settings), step = day * Step;
+            long normal = _exchange.Listings[listing].NormalVolume, hourly = Math.Max(1, WideMath.MulDiv(normal, pace.Raw, Fix.Scale * 12)), limit = Math.Max(1, normal / 12) * HoursOfStock, value = contract.Quoted;
+            int maker = (turn + listing) % TraderCrowd.MakerCount;
+            Fix day = ContractEngine.DailySwing(contract.Settings), step = day * Step * wider;
             for (int level = 0; level < 3; level++)
             {
                 long size = Math.Max(1, hourly * (1 + level) / 2);
@@ -64,9 +61,11 @@ namespace Tycoon.Sim.Actors
             }
 
             // The others take over what the makers have too much of, and trade for reasons of their own.
-            Cross(listing, value, _rng.NextBelow(2) == 0, WideMath.MulDiv(hourly, 10 + _rng.NextBelow(50), 100), step);
-            if (held != 0) Cross(listing, value, held > 0, Math.Min(Math.Abs(held), Math.Max(1, hourly / 2)), step);
+            Cross(listing, value, _rng.NextBelow(2) == 0, Portion(WideMath.MulDiv(hourly, 10 + _rng.NextBelow(50), 100), part), step);
+            if (held != 0) Cross(listing, value, held > 0, Math.Min(Math.Abs(held), Math.Max(1, Portion(hourly / 2, part))), step);
         }
+
+        private static long Portion(long contracts, Fix part) => part >= Fix.One ? contracts : Math.Max(1, WideMath.MulDiv(contracts, part.Raw, Fix.Scale));
 
         private void Cross(int listing, long value, bool buy, long contracts, Fix step)
         {

@@ -20,8 +20,12 @@ namespace Tycoon.Sim.Actors
         private const int IndexFund = TrendFund + 1;
         private const int SmallInvestors = IndexFund + 1;
         private const int Buybacks = SmallInvestors + 1;
-        private const int TradingHours = GameClock.MarketCloseHour - GameClock.MarketOpenHour;
+
+        /// <summary>Stretches of trading between the opening bell and the closing bell.</summary>
+        private const int MainStretches = GameClock.MarketCloseHour - GameClock.MarketOpenHour;
+        private const int Steps = 6;
         private const int BuybackDays = 55;
+        private const int QuietTrades = 30;
 
         private static readonly string[] Names =
         {
@@ -153,52 +157,95 @@ namespace Tycoon.Sim.Actors
             }
         }
 
-        /// <summary>Before the open: everyone reads the news, forms a view and lines up orders for the opening auction.</summary>
-        public void BeforeOpen()
+        /// <summary>Once a day, before the opening bell: everyone reads the news and forms a view.</summary>
+        public void StartDay()
         {
             foreach (Company company in _companies.Companies)
             {
                 int i = company.Listing;
                 _exchange.SetNormalVolume(i, TurnoverOf(company, _exchange.SharesAround(i)));
-                long hourly = Hourly(i);
                 for (int fund = 0; fund < ValueFunds; fund++)
-                {
                     _opinions[i * ValueFunds + fund] = _opinions[i * ValueFunds + fund] * OpinionStays + _rng.NextNormal() * OpinionSwing;
-                    int trader = FirstValueFund + fund;
-                    long worth = Opinion(i, fund);
-                    long gap = Wanted(i, fund, worth) - _exchange.Traders[trader].SharesOf(i);
-                    long buy = hourly + Math.Max(0, Math.Min(gap, hourly * 6)), sell = hourly + Math.Max(0, Math.Min(-gap, hourly * 6));
-                    Send(i, trader, true, Move(worth, -WantedMargin), buy);
-                    Send(i, trader, true, Move(worth, -Four * WantedMargin), hourly);
-                    Send(i, trader, false, Move(worth, WantedMargin), sell);
-                    Send(i, trader, false, Move(worth, Four * WantedMargin), hourly);
-                }
-                SmallOrder(i, hourly);
-                SmallOrder(i, hourly);
             }
         }
 
-        /// <summary>One hour of trading in every share.</summary>
-        public void TradeHour(int hour)
+        /// <summary>
+        /// Lines up orders for an auction in one share: at the opening bell, or when news makes every waiting order out of
+        /// date. Those orders are withdrawn first.
+        /// </summary>
+        public void LineUp(Company company, Fix pace)
         {
-            int round = hour - GameClock.MarketOpenHour;
-            foreach (Company company in _companies.Companies)
+            int i = company.Listing;
+            _exchange.DropCrowdOrders(i);
+            long hourly = Hourly(i, pace);
+            for (int fund = 0; fund < ValueFunds; fund++)
             {
-                int i = company.Listing;
-                long hourly = Hourly(i);
-                ValueOrder(i, (round + i) % ValueFunds, hourly);
-                SmallOrder(i, hourly);
-                SmallOrder(i, hourly);
-                SmallOrder(i, hourly);
-                int slot = (round + i) % TradingHours;
-                if (slot == 1) TrendOrder(i, hourly);
-                else if (slot == 3) IndexOrder(i, hourly);
-                else if (slot == 5) BuybackOrder(company, hourly);
-                Quote(company, (round + i) % Makers, hourly);
+                int trader = FirstValueFund + fund;
+                long worth = Opinion(i, fund);
+                long gap = Wanted(i, fund, worth) - _exchange.Traders[trader].SharesOf(i);
+                long buy = hourly + Math.Max(0, Math.Min(gap, hourly * 6)), sell = hourly + Math.Max(0, Math.Min(-gap, hourly * 6));
+                Send(i, trader, true, Move(worth, -WantedMargin), buy);
+                Send(i, trader, true, Move(worth, -Four * WantedMargin), hourly);
+                Send(i, trader, false, Move(worth, WantedMargin), sell);
+                Send(i, trader, false, Move(worth, Four * WantedMargin), hourly);
+            }
+            SmallOrder(i, hourly);
+            SmallOrder(i, hourly);
+        }
+
+        /// <summary>
+        /// One share's trading in some minutes of a stretch. Everyone comes once in a stretch, one after the other, so a
+        /// stretch cut in two gives the same trades as a whole one.
+        /// </summary>
+        public void Trade(Company company, TradingStretch stretch, int hour, int from, int to)
+        {
+            int i = company.Listing, round = hour - GameClock.MarketOpenHour;
+            long hourly = Hourly(i, stretch.Pace);
+            for (int step = 0; step < Steps; step++)
+            {
+                int minute = stretch.From + stretch.Minutes * step / Steps;
+                if (minute < from || minute >= to) continue;
+                _exchange.SetMinute(minute);
+                if (step == 0) ValueOrder(i, (hour + i) % ValueFunds, hourly);
+                else if (step == 1) SmallOrder(i, hourly);
+                else if (step == 5) Quote(company, (hour + i) % Makers, hourly, stretch.Session);
+                else if (!stretch.IsMain) continue;
+                else if (step == 2 || step == 3) SmallOrder(i, hourly);
+                else
+                {
+                    int slot = (round + i) % MainStretches;
+                    if (slot == 1) TrendOrder(i, hourly);
+                    else if (slot == 3) IndexOrder(i, hourly);
+                    else if (slot == 5) BuybackOrder(company, hourly);
+                }
             }
         }
 
-        private long Hourly(int listing) => Math.Max(1, _exchange.Listings[listing].NormalVolume * 2 / (TradingHours * 3));
+        /// <summary>
+        /// The same trading minute by minute, for a share that somebody watches. As many shares change hands and prices
+        /// move as far as in <see cref="Trade"/>, only in many small steps.
+        /// </summary>
+        public void TradeMinute(Company company, TradingStretch stretch, int hour, int minute)
+        {
+            int i = company.Listing;
+            long hourly = Hourly(i, stretch.Pace);
+            _exchange.SetMinute(minute);
+            Quote(company, minute % Makers, hourly, stretch.Session);
+            if (minute % 10 == i % 10) ValueOrder(i, (hour + minute / 10 + i) % ValueFunds, Math.Max(1, hourly * 10 / stretch.Minutes));
+
+            // In a quiet hour many minutes pass without a single trade.
+            if (stretch.IsMain || _rng.NextBelow(100) < QuietTrades) SmallOrder(i, Math.Max(1, hourly * 3 / stretch.Minutes));
+            if (!stretch.IsMain || minute != stretch.From + stretch.Minutes * 4 / Steps) return;
+            int slot = (hour - GameClock.MarketOpenHour + i) % MainStretches;
+            if (slot == 1) TrendOrder(i, hourly);
+            else if (slot == 3) IndexOrder(i, hourly);
+            else if (slot == 5) BuybackOrder(company, hourly);
+        }
+
+        /// <summary>After the closing bell only the makers' offers are left, for fewer shares than before.</summary>
+        public void QuoteLate(Company company) => Quote(company, company.Listing % Makers, Hourly(company.Listing, MarketHours.At(false, GameClock.MarketCloseHour, 0).Pace), MarketSession.Late);
+
+        private long Hourly(int listing, Fix pace) => Math.Max(1, WideMath.MulDiv(_exchange.Listings[listing].NormalVolume, pace.Raw, Fix.Scale * 12));
 
         private void Send(int listing, int trader, bool buy, long price, long shares, bool keep = true)
         {
@@ -300,12 +347,12 @@ namespace Tycoon.Sim.Actors
         /// Makers always offer to buy a little lower and sell a little higher. When they hold too much they shade
         /// their prices down, and when they are short they shade them up, so that someone takes it off their hands.
         /// </summary>
-        private void Quote(Company company, int maker, long hourly)
+        private void Quote(Company company, int maker, long hourly, MarketSession session)
         {
             int listing = company.Listing;
             Listing book = _exchange.Listings[listing];
             _exchange.CancelAll(listing, maker);
-            Fix step = StepOf(company, book);
+            Fix step = StepOf(company, book) * WiderIn(session);
             long limit = hourly * 6;
             long held = _exchange.Traders[maker].SharesOf(listing) - Part(book.Shares, Owns[maker]);
             Fix lean = Fix.Clamp(Fix.Ratio(held, limit), -Fix.One, Fix.One);
@@ -320,6 +367,9 @@ namespace Tycoon.Sim.Actors
                 if (held > -limit) Send(listing, maker, false, middle + away, size);
             }
         }
+
+        /// <summary>With few traders around, makers ask more for their risk.</summary>
+        public static Fix WiderIn(MarketSession session) => session == MarketSession.Main ? Fix.One : session == MarketSession.Night ? Fix.Ratio(25, 10) : Fix.Ratio(16, 10);
 
         /// <summary>Half the gap between buying and selling prices. Smaller and riskier companies have wider ones.</summary>
         private static Fix StepOf(Company company, Listing book)

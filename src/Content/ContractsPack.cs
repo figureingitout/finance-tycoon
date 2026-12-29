@@ -159,7 +159,7 @@ namespace Tycoon.Content
                     if (contract.Kind != ContractKind.Market && !(contract.Kind == ContractKind.Fund && assets != null && assets.Funds.Exists(fund => fund.Id == contract.FundId && fund.Kind == FundKind.Shares))) continue;
                     FieldReader? shares = section.Section(contract.Id);
                     if (shares == null) continue;
-                    for (int hour = GameClock.MarketOpenHour; hour <= GameClock.MarketCloseHour; hour++) hours.Add(shares.Rates("hour_" + hour, ForecastTables.ShareFacts, -100m, 100m));
+                    for (int hour = 0; hour < GameClock.TicksPerDay; hour++) hours.Add(shares.Rates("hour_" + hour, ForecastTables.ShareFacts, -100m, 100m));
                     shares.RejectUnknownFields();
                 }
                 section.RejectUnknownFields();

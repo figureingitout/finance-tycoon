@@ -17,7 +17,7 @@ namespace Tycoon.Service
             {
                 var data = new JObject();
                 entry.Command.Sync(new JsonStateWriter(data));
-                list.Add(new JObject
+                var line = new JObject
                 {
                     ["tick"] = entry.Tick,
                     ["actor"] = entry.Actor.Value,
@@ -26,7 +26,9 @@ namespace Tycoon.Service
                     ["data"] = data,
                     ["code"] = (int)entry.Code,
                     ["chain"] = Hex(entry.Chain),
-                });
+                };
+                if (entry.Minute > 0) line["minute"] = entry.Minute;
+                list.Add(line);
             }
             return list;
         }
@@ -40,7 +42,7 @@ namespace Tycoon.Service
                 string kind = (string)Need(entry, "kind")!;
                 Command command = Command.Create(kind) ?? throw new InvalidDataException("It holds an unknown action: " + kind + ".");
                 command.Sync(new JsonStateReader((JObject)Need(entry, "data")));
-                log.Add(new LoggedCommand((long)Need(entry, "tick"), new ActorId((long)Need(entry, "actor")), (long)Need(entry, "number"),
+                log.Add(new LoggedCommand((long)Need(entry, "tick"), (int?)entry["minute"] ?? 0, new ActorId((long)Need(entry, "actor")), (long)Need(entry, "number"),
                     command, (CommandCode)(int)Need(entry, "code"), FromHex(Need(entry, "chain"))));
             }
             return log;
@@ -54,7 +56,7 @@ namespace Tycoon.Service
         {
             ulong chain = 0;
             int i = 0;
-            foreach (LoggedCommand entry in Read(list)) list[i++]["chain"] = Hex(chain = GameWorld.ChainAfter(chain, entry.Tick, entry.Actor, entry.Number, entry.Command, entry.Code));
+            foreach (LoggedCommand entry in Read(list)) list[i++]["chain"] = Hex(chain = GameWorld.ChainAfter(chain, entry.Tick, entry.Minute, entry.Actor, entry.Number, entry.Command, entry.Code));
         }
 
         public static JToken Need(JObject source, string field) =>

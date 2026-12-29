@@ -205,7 +205,7 @@ public class TradingTests
         world.Index.Split(2, 4);
         world.Exchange.Split(2, 4);
         Assert.Equal(shares * 4, world.Exchange.CountShares(2));
-        world.Index.Update(world.Exchange.Listings, world.Today, 9, 0);
+        world.Index.Update(world.Exchange.Listings, world.Today, 9, 30, 0);
         Assert.InRange(world.Index.Value, index - index / 10_000, index + index / 10_000);
     }
 

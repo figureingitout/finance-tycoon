@@ -676,13 +676,17 @@ namespace Tycoon.Sim.Markets
 
         // ---- Each hour -------------------------------------------------------------------------------------
 
-        /// <summary>After each hour of trading: wakes stop orders, checks every loan and closes positions if it must.</summary>
-        public void StepHour()
+        /// <summary>
+        /// After each stretch of trading. Between the bells it also wakes stop orders, checks every loan and closes positions
+        /// if it must. A few odd trades at night do none of that, as with real brokers.
+        /// </summary>
+        public void StepHour(bool main)
         {
             foreach (BrokerAccount account in _accounts)
             {
                 FinishOrders(account);
                 TidyLoan(account);
+                if (!main) continue;
                 if (account.State != MarginState.Selling) WakeStops(account);
                 if (account.State != MarginState.Selling) CheckMargin(account);
                 if (account.State == MarginState.Selling) CloseSome(account);
@@ -763,7 +767,6 @@ namespace Tycoon.Sim.Markets
         /// <summary>Closes the largest positions first, no faster than the market can take them, until the loan is safe again.</summary>
         private void CloseSome(BrokerAccount account)
         {
-            if (!_exchange.IsOpen) return;
             for (int i = 0; i < account.Orders.Count;)
             {
                 if (account.Orders[i].BookId != 0) _exchange.Cancel(account.Orders[i].Listing, account.Orders[i].BookId);
@@ -835,7 +838,7 @@ namespace Tycoon.Sim.Markets
             account.Loan = Money.Zero;
         }
 
-        /// <summary>After the close: orders for today only are over.</summary>
+        /// <summary>At the closing bell: orders for today only are over.</summary>
         public void EndDay()
         {
             foreach (BrokerAccount account in _accounts)
@@ -849,6 +852,7 @@ namespace Tycoon.Sim.Markets
                         i++;
                         continue;
                     }
+                    if (order.BookId != 0) _exchange.Cancel(order.Listing, order.BookId);
                     account.Orders.RemoveAt(i);
                     if (account.State != MarginState.Selling) Events.Add(new BrokerEvent(account, BrokerEventKind.OrderDropped, order.Listing, order.Value, order));
                 }
@@ -856,7 +860,7 @@ namespace Tycoon.Sim.Markets
             }
         }
 
-        /// <summary>Before the open: withdraws the newest orders until the account can pay for what is left.</summary>
+        /// <summary>Early every morning: withdraws the newest orders until the account can pay for what is left.</summary>
         public void StartDay()
         {
             foreach (BrokerAccount account in _accounts) DropUnpaidOrders(account);

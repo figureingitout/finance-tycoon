@@ -50,10 +50,21 @@ namespace Tycoon.Sim.Core
             }
             unchecked
             {
+                if (divisor >> 32 == 0)
+                {
+                    // Nearly every division is by a billion, which is one digit. Two steps of short division do it.
+                    ulong upper = (high << 32) | (low >> 32), lower = ((upper % divisor) << 32) | (uint)low;
+                    remainder = lower % divisor;
+                    return (upper / divisor << 32) | (lower / divisor);
+                }
+
                 // Long division with 32-bit digits, as on paper. The divisor is shifted so that its top bit is set,
                 // which keeps each guessed digit at most two too high. The caller makes sure that high < divisor.
                 int shift = 0;
-                while ((divisor << shift) >> 63 == 0) shift++;
+                for (int step = 16; step > 0; step >>= 1)
+                {
+                    if ((divisor << shift) >> (64 - step) == 0) shift += step;
+                }
                 ulong d = divisor << shift, dHigh = d >> 32, dLow = (uint)d;
                 ulong top = shift == 0 ? high : (high << shift) | (low >> (64 - shift)), rest = low << shift;
                 ulong first = Digit(ref top, rest >> 32, d, dHigh, dLow);

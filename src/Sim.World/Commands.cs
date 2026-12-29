@@ -57,6 +57,7 @@ namespace Tycoon.Sim.World
                 case "cancel_order": return new CancelOrder(0);
                 case "move_brokerage_cash": return new MoveBrokerageCash(default, false);
                 case "set_margin": return new SetMargin(false);
+                case "watch_market": return new WatchMarket();
                 case "buy_goods": return new BuyGoods("", "", 0);
                 case "sell_goods": return new SellGoods("", "", 0);
                 case "send_goods": return new SendGoods("", "", "", "", 0);
@@ -606,6 +607,22 @@ namespace Tycoon.Sim.World
         public override void Sync(StateSync s) => On = s.Value("on", On);
     }
 
+    /// <summary>
+    /// Says what the player looks at closely, by place on the exchange. Those things trade minute by minute until the next
+    /// such command. An empty list ends it.
+    /// </summary>
+    public sealed class WatchMarket : Command
+    {
+        public WatchMarket(params int[] listings)
+        {
+            foreach (int listing in listings) Listings.Add(listing);
+        }
+
+        public List<long> Listings { get; } = new List<long>();
+        public override string Kind => "watch_market";
+        public override void Sync(StateSync s) => s.Packed("listings", Listings);
+    }
+
     public enum CommandCode
     {
         Accepted = 0,
@@ -649,6 +666,9 @@ namespace Tycoon.Sim.World
     public readonly struct LoggedCommand
     {
         public readonly long Tick;
+
+        /// <summary>The minute of that hour. It is only above zero for someone who looks closely, because time passes in hours otherwise.</summary>
+        public readonly int Minute;
         public readonly ActorId Actor;
 
         /// <summary>The sender's own counter. It must rise, so a double tap or network retry applies once.</summary>
@@ -657,9 +677,10 @@ namespace Tycoon.Sim.World
         public readonly CommandCode Code;
         public readonly ulong Chain;
 
-        public LoggedCommand(long tick, ActorId actor, long number, Command command, CommandCode code, ulong chain)
+        public LoggedCommand(long tick, int minute, ActorId actor, long number, Command command, CommandCode code, ulong chain)
         {
             Tick = tick;
+            Minute = minute;
             Actor = actor;
             Number = number;
             Command = command;

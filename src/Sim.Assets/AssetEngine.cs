@@ -35,8 +35,6 @@ namespace Tycoon.Sim.Assets
         private const long BasketScale = 100_000_000;
 
         private static readonly Fix RootDays = Fix.FromRaw(19_104_973_174);
-        private static readonly Fix Overnight = Fix.Ratio(6, 10);
-        private static readonly Fix EachHour = Fix.Ratio(282_843, 1_000_000);
         private static readonly Fix Half = Fix.Ratio(1, 2);
         private static readonly Fix Eighth = Fix.Ratio(1, 800);
 
@@ -498,14 +496,15 @@ namespace Tycoon.Sim.Assets
         public void StepDay(GameDate today)
         {
             _today = today;
-            MoveMarkets(Overnight);
+            MoveMarkets(MarketHours.MorningMotion);
             _goldPrices = Fix.Clamp(_goldPrices * (Fix.One + PerDay(_macro.PublicInflation)), Fix.Ratio(1, 1000), Fix.FromInt(10_000));
             Update();
         }
 
-        public void StepHour()
+        /// <summary>Some minutes of a stretch of trading.</summary>
+        public void Step(Fix motion)
         {
-            MoveMarkets(EachHour);
+            if (motion > Fix.Zero) MoveMarkets(motion);
             Update();
         }
 

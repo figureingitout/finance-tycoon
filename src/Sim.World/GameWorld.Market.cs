@@ -16,7 +16,7 @@ namespace Tycoon.Sim.World
     /// <summary>The stock market's place in the world: its daily timetable, and what a player's orders do.</summary>
     public sealed partial class GameWorld
     {
-        private const int OvernightHour = GameClock.MarketOpenHour - 1;
+        private const int BillsHour = GameClock.MarketOpenHour + 1;
         private const int InterestHour = GameClock.MarketCloseHour + 1;
 
         /// <summary>A share dearer than $1,500 is split, so that ordinary people can buy one.</summary>
@@ -69,6 +69,7 @@ namespace Tycoon.Sim.World
             if (HasAssets && HasGoods && Settings.Contracts != null) OpenContracts(Settings.Contracts);
             SetMarketTime();
             if (_life.IsPerson(Player) && PlayerPerson.HasBrokerage) _broker.Open(Player, PlayerPerson.Brokerage);
+            HoldAuction(null, MarketHours.NewsPace);
         }
 
         private void SyncMarket(StateSync s)
@@ -89,6 +90,7 @@ namespace Tycoon.Sim.World
             s.Group("assets", SyncAssets);
             s.Group("deals", SyncDeals);
             s.Group("contracts", SyncContracts);
+            s.Group("hours", SyncHours);
             if (s.Loading) ListMissing();
         }
 
@@ -107,6 +109,7 @@ namespace Tycoon.Sim.World
         private void SetMarketTime()
         {
             Exchange.SetTime(Today, Hour);
+            Exchange.SetPace(MarketHours.At(Today.IsWeekend, Hour, 0).Pace);
             Broker.SetTime(Today, Hour);
         }
 
@@ -117,7 +120,11 @@ namespace Tycoon.Sim.World
             if (_exchange == null) return;
             SetMarketTime();
             bool weekday = !Today.IsWeekend;
-            if (Hour == 0 && Today.Day == 1) _crowd!.StepMonth();
+            if (Hour == 0)
+            {
+                Exchange.StartDay();
+                if (Today.Day == 1) _crowd!.StepMonth();
+            }
             else if (Hour == CompanyEngine.ResultsHour)
             {
                 Companies.StepDay(Today, _companyNews);
@@ -131,6 +138,8 @@ namespace Tycoon.Sim.World
                 StepControl();
                 CountHiring();
                 AnnounceCompanies();
+                Broker.StartDay();
+                _allReact = true;
             }
             else if (Hour == InterestHour)
             {
@@ -138,27 +147,13 @@ namespace Tycoon.Sim.World
                 Broker.ChargeInterest(_macro.BaseRate);
                 BringMoneyBack();
                 PayCurrencyInterest();
+                if (weekday) Companies.StepEvening(Today, _companyNews);
+                AnnounceCompanies();
             }
-            else if (weekday && Hour == OvernightHour)
-            {
-                Exchange.StartDay();
-                Broker.StartDay();
-                _crowd!.BeforeOpen();
-            }
-            else if (weekday && Hour >= GameClock.MarketOpenHour && Hour < GameClock.MarketCloseHour)
-            {
-                if (Hour == GameClock.MarketOpenHour) OpenExchange();
-                if (Hour == GameClock.MarketOpenHour + 1) SellForBills();
-                Companies.StepHour(Today);
-                _crowd!.TradeHour(Hour);
-                TradeAssets();
-                TradeContracts();
-                Broker.StepHour();
-                _index.Update(Exchange.Listings, Today, Hour, 0);
-            }
+            else if (weekday && Hour == BillsHour) SellForBills();
             else if (weekday && Hour == GameClock.MarketCloseHour)
             {
-                Exchange.Close();
+                Exchange.Close(TraderCrowd.MakerCount);
                 _index.Refresh(Exchange.Listings);
                 ExplainMoves();
                 Broker.EndDay();
@@ -169,7 +164,12 @@ namespace Tycoon.Sim.World
                 CloseOffers();
                 AnnounceCompanies();
                 _index.Rebase(Exchange.Listings, IsShare);
+                foreach (Company company in Companies.Companies)
+                {
+                    if (company.State <= CompanyState.Failing) _crowd!.QuoteLate(company);
+                }
             }
+            ReactToNews();
             HandleBrokerEvents();
         }
 
@@ -260,7 +260,11 @@ namespace Tycoon.Sim.World
         {
             foreach (CompanyNews item in _companyNews)
             {
-                if (item.Listing >= 0 && item.Kind != CompanyNewsKind.Moved && Companies.At(item.Listing) is Company named) named.LastNews = Today;
+                if (item.Listing >= 0 && item.Kind != CompanyNewsKind.Moved && Companies.At(item.Listing) is Company named)
+                {
+                    named.LastNews = Today;
+                    if (item.Kind != CompanyNewsKind.JoinedFund && item.Kind != CompanyNewsKind.LeftFund) _reactTo.Add(item.Listing);
+                }
                 string about = item.Text ?? NameOf(item.Listing);
                 if (item.Kind == CompanyNewsKind.BeingBought) about = (Companies.At(item.Listing)!.Buyer is int buyer && buyer >= 0 ? NameOf(buyer) : "A group of investors") + " is buying " + about;
                 if (item.Kind == CompanyNewsKind.JoinedFund || item.Kind == CompanyNewsKind.LeftFund)
@@ -446,7 +450,7 @@ namespace Tycoon.Sim.World
             if (order!.Remaining == 0) message = Describe(order, order.Filled) + ".";
             else if (order.IsAsleep) message = "Your stop order is set.";
             else if (order.Filled > 0) message = Describe(order, order.Filled) + ". The other " + Count(order.Remaining, order.Listing) + " are waiting for a price.";
-            else message = Exchange.IsOpen ? "Your order is waiting for a price." : "Your order is in. It trades when the market opens at 9 AM.";
+            else message = "Your order is waiting for a price.";
 
             // The answer already says what happened, so there is no need to say it again.
             Broker.Events.RemoveAll(item => item.Kind == BrokerEventKind.OrderFilled && item.Order == order);

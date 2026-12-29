@@ -22,7 +22,7 @@ namespace Tycoon.Tests
                     {
                         price += WideMath.MulDiv(price, rng.NextNormal().Raw, 500 * Fix.Scale) + price / 60_000;
                         if (price < 10_000) price = 10_000;
-                        series.Add(day, hour, price, 100 + rng.NextBelow(900));
+                        series.Add(day, hour, 30, price, 100 + rng.NextBelow(900));
                     }
                 }
             }
