@@ -124,7 +124,7 @@ namespace Tycoon.Screens
             if (route.Blocked > Fix.Zero)
                 page.Add("trouble", new CardItem { Kind = CardKind.Alert, Title = route.Trouble, Detail = Words.Percent(route.Blocked, "0") + " of its room cannot be used until about " + route.BlockedUntil.Words + ". Loads take longer until then, and goods can get dear where they are missing." });
             page.Add("price", new HeroItem { Label = "Price of freight", Value = Words.Percent(route.Rate, "0"), Change = Against(route.Rate), ChangeTone = Tone.Quiet, Note = "100% is the usual price" });
-            if (route.Weeks.Count > 1) page.Add("chart", new ChartItem { Draw = (width, height, text) => ChartScreens.Freight(route.Weeks, route.Today, width, height, text) });
+            if (route.Weeks.Count > 1) page.Add("chart", new ChartItem { Draw = (width, height, text) => ChartScreens.Freight(route.Weeks, route.PricedOn, width, height, text) });
             page.Add("figures", new FiguresItem().Add("Trip", Words.Count(route.Days, "day") + (route.Days > route.NormalDays ? ", usually " + route.NormalDays : "")).Add("Full", Words.Percent(route.Busy, "0") + ", usually " + Words.Percent(route.NormalBusy, "0"), _kit.Term("freight_price"))
                 .Add("Loads on it now", Words.Number(route.Loads)).Add("Their weight", Words.Count(route.Tons, "ton")));
             if (route.CarrierName.Length > 0)

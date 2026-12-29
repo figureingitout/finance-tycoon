@@ -74,6 +74,9 @@ namespace Tycoon.Service
     {
         public GoodQuote Quote = new GoodQuote();
         public GameDate Today;
+
+        /// <summary>The day of the last price.</summary>
+        public GameDate PricedOn;
         public Fix YearChange;
         public Money ImportPrice;
 

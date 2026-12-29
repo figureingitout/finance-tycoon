@@ -15,6 +15,9 @@ namespace Tycoon.Service
         public string To = "";
         public GameDate Today;
 
+        /// <summary>The day of the last price.</summary>
+        public GameDate PricedOn;
+
         /// <summary>How many days a load needs that leaves today, and without trouble.</summary>
         public int Days;
         public int NormalDays;

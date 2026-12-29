@@ -37,14 +37,10 @@ namespace Tycoon.Screens
             page.Title = "Portfolio";
 
             Money change = worth.Now - worth.MonthStart;
-            var line = new List<double>();
-            foreach (WorthPoint point in worth.Days) line.Add(point.Worth.Cents / 100.0);
-            line.Add(worth.Now.Cents / 100.0);
-            if (line.Count < FewestPoints) line.Clear();
             page.Add("worth", new HeroItem
             {
                 Label = "Net worth", Value = Words.Money(worth.Now), Change = change == Money.Zero ? "No change this month" : Words.Money(Words.Size(change)) + " this month",
-                ChangeTone = Words.ToneOf(change), Picture = await EstateScreens.HomePictureAsync(_kit), Line = line, LineWords = "Line of your net worth over the past year",
+                ChangeTone = Words.ToneOf(change), Picture = await EstateScreens.HomePictureAsync(_kit), Line = worth.Days.Count + 1 < FewestPoints ? null : ChartScreens.Worth(worth.Days, worth.Now), LineWords = "Line of your net worth over the past year",
                 Tap = _kit.Go("Details", "Open net worth", "worth"),
             });
 

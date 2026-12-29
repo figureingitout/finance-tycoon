@@ -43,7 +43,7 @@
     {
       "id": "company",
       "title": "One investment",
-      "text": "The price is at the top, with how far it has moved since the last close. The chart shows how it got there. The buttons under it go from one day to all time. Tap the chart to see it large, with more lines.\nBelow are key figures and what you own. A company also shows its results every quarter and any story that is going on around it, a fund shows what is inside, and a bond shows what it pays and when. A future or currency shows what one contract covers and the deposit it takes. Tap a figure to read what it means.\nBuy and Sell stay at the bottom. Nothing is bought until you confirm.",
+      "text": "The price is at the top, with how far it has moved since the last close. The chart shows how it got there. The buttons under it go from one day to all time. Touch the chart and move your finger to read the price on any day. Larger opens it large, with more lines.\nBelow are key figures and what you own. A company also shows its results every quarter and any story that is going on around it, a fund shows what is inside, and a bond shows what it pays and when. A future or currency shows what one contract covers and the deposit it takes. Tap a figure to read what it means.\nBuy and Sell stay at the bottom. Nothing is bought until you confirm.",
       "terms": [
         {
           "id": "candle"
@@ -127,7 +127,7 @@
     {
       "id": "chart",
       "title": "The large chart",
-      "text": "Each candle is one stretch of time. All goes back to the first day the price is known, or 50 years at most. The lines are average prices. The dashed lines are levels where the price turned around before.\nThe small chart at the bottom is RSI, which shows how fast the price has risen or fallen.\nTurn your iPhone sideways for more room. Everything here describes the past. It cannot say what comes next.",
+      "text": "Touch the chart and move your finger to read the date and the price anywhere on it.\nEach candle is one stretch of time. All goes back to the first day the price is known, or 50 years at most. The lines are average prices. The dashed lines are levels where the price turned around before.\nThe small chart at the bottom is RSI, which shows how fast the price has risen or fallen.\nTurn your iPhone sideways for more room. Everything here describes the past. It cannot say what comes next.",
       "terms": [
         {
           "id": "candle"
@@ -174,7 +174,7 @@
     {
       "id": "portfolio",
       "title": "Your portfolio",
-      "text": "Your net worth is everything you own less everything you owe. The line shows how it has moved.\nBelow are the next dates to know about and what your money is in. Then come your property, your businesses and your banks, and every share, fund and bond with its gain or loss. Tap one to open it.\nOrders, the trade journal and moving money are at the bottom.",
+      "text": "Your net worth is everything you own less everything you owe. The line shows how it has moved. Touch it and move your finger to read any day.\nBelow are the next dates to know about and what your money is in. Then come your property, your businesses and your banks, and every share, fund and bond with its gain or loss. Tap one to open it.\nOrders, the trade journal and moving money are at the bottom.",
       "terms": [
         {
           "id": "net_worth"
@@ -193,7 +193,7 @@
     {
       "id": "worth",
       "title": "Net worth",
-      "text": "The long view: your net worth at the start of every month since you began, and what it is made of today.",
+      "text": "The long view: your net worth at the start of every month since you began, and what it is made of today. Touch the chart and move your finger to read any month.",
       "terms": [
         {
           "id": "net_worth"
@@ -493,7 +493,7 @@
     {
       "id": "lots",
       "title": "Your property",
-      "text": "Everything you own, with what each one is worth and what it left over last month. Tap one to decide about it.",
+      "text": "Everything you own, with what each one is worth and what it left over last month. Tap one to decide about it.\nThe buttons at the top put the list in order, such as what earns most or what needs repair first.",
       "terms": [
         {
           "id": "rent_yield"
@@ -558,7 +558,7 @@
     {
       "id": "townlist",
       "title": "The lots as a list",
-      "text": "The same lots as on the map. For sale shows the ones with a sign outside, those at auction, and buildings whose company wants to sell and stay.",
+      "text": "The same lots as on the map. For sale shows the ones with a sign outside, those at auction, and buildings whose company wants to sell and stay.\nSort by puts them in order of price, rent yield, size or condition. Land is measured in acres, and the floors of a building in square feet.",
       "terms": [
         {
           "id": "rent_yield"
@@ -710,7 +710,7 @@
     {
       "id": "grand",
       "title": "Luxury homes and buildings",
-      "text": "Villas, mansions, luxury towers, grand hotels, resorts, malls and skyscrapers that you can buy now, the cheapest first.\nThey stand on the grand streets of the best neighborhoods. They bring more rent than others, and their upkeep and tax are higher too. Only a street like this may have them, and each lot keeps its purpose: an office stays an office.",
+      "text": "Villas, mansions, luxury towers, grand hotels, resorts, malls and skyscrapers that you can buy now. The buttons put them in order of price, rent yield, size, condition or city.\nThey stand on the grand streets of the best neighborhoods. They bring more rent than others, and their upkeep and tax are higher too. Only a street like this may have them, and each lot keeps its purpose: an office stays an office.",
       "terms": [
         {
           "id": "comfort"
@@ -723,7 +723,7 @@
     {
       "id": "ranches",
       "title": "Ranches",
-      "text": "Ranch houses and ranches with a barn that you can buy now, the cheapest first.\nThey cost about as much for each square foot as other homes there. You can live in one, rent it out, fix it up or build one on empty land that is meant for it.",
+      "text": "Ranch houses and ranches with a barn that you can buy now. The buttons put them in order of price, rent yield, size, condition or city.\nThey cost about as much for each square foot as other homes there. You can live in one, rent it out, fix it up or build one on empty land that is meant for it.",
       "terms": [
         {
           "id": "condition"

@@ -5,19 +5,48 @@ using UnityEngine.UIElements;
 
 namespace Tycoon.App
 {
-    /// <summary>Draws a chart. Asks for a new drawing whenever its size changes.</summary>
+    /// <summary>
+    /// Draws a chart, and what it says where a finger touches it. A finger that moves sideways or stays reads the chart. One
+    /// that moves up or down scrolls the page.
+    /// </summary>
     public sealed class ChartView : VisualElement
     {
-        private const float Dash = 4f;
+        private const float Sideways = 5, UpOrDown = 9;
+        private const long HoldFor = 250, StaysFor = 2_000;
 
+        private enum Reads
+        {
+            Nothing,
+            Undecided,
+            Yes,
+
+            /// <summary>The finger scrolls the page.</summary>
+            No,
+        }
+
+        private readonly DrawingLayer _chart = new DrawingLayer(), _over = new DrawingLayer();
+        private readonly IVisualElementScheduledItem _hiding;
         private Func<float, float, Drawing>? _source;
         private Drawing? _drawing;
+        private Reads _reads;
+        private int _finger;
+        private long _since;
+        private Vector2 _start;
+        private float? _at;
 
         public ChartView()
         {
-            style.overflow = Overflow.Hidden;
-            generateVisualContent += Paint;
+            _chart.style.overflow = Overflow.Hidden;
+            Add(_chart);
+            Add(_over);
             RegisterCallback<GeometryChangedEvent>(_ => Rebuild());
+            RegisterCallback<PointerDownEvent>(Down);
+            RegisterCallback<PointerMoveEvent>(Move);
+            RegisterCallback<PointerUpEvent>(Up);
+            RegisterCallback<PointerCancelEvent>(change => Lose(change.pointerId));
+            RegisterCallback<PointerCaptureOutEvent>(change => Lose(change.pointerId));
+            _hiding = schedule.Execute(() => Read(null));
+            _hiding.Pause();
         }
 
         /// <summary>The chart in words, for VoiceOver.</summary>
@@ -34,10 +63,100 @@ namespace Tycoon.App
         {
             if (_source == null || !(layout.width > 1) || !(layout.height > 1)) return;
             _drawing = _source(layout.width, layout.height);
+            _chart.Show(_drawing);
+            if (_at != null) Read(_at);
+        }
 
-            while (childCount < _drawing.Labels.Count) Add(NewLabel());
-            while (childCount > _drawing.Labels.Count) RemoveAt(childCount - 1);
-            for (int i = 0; i < _drawing.Labels.Count; i++) Place((Label)this[i], _drawing.Labels[i]);
+        // ---- A finger on the chart --------------------------------------------------------------------------
+
+        /// <param name="at">How far from the left edge, or null to show only the chart.</param>
+        private void Read(float? at)
+        {
+            _at = at;
+            ScrollView? page = GetFirstAncestorOfType<ScrollView>();
+            float room = page == null ? 0 : worldBound.yMin - page.contentViewport.worldBound.yMin;
+            _over.Show(at is float x && _drawing != null ? ChartReader.Read(_drawing, x, room) : null);
+        }
+
+        private void Down(PointerDownEvent change)
+        {
+            if (_reads != Reads.Nothing || _drawing?.Moments == null) return;
+            _finger = change.pointerId;
+            _since = change.timestamp;
+            _start = change.localPosition;
+            _reads = GetFirstAncestorOfType<ScrollView>() == null ? Reads.Yes : Reads.Undecided;
+            _hiding.Pause();
+            this.CapturePointer(_finger);
+            Read(_start.x);
+            change.StopPropagation();
+        }
+
+        private void Move(PointerMoveEvent change)
+        {
+            if (_reads == Reads.Nothing || _reads == Reads.No || change.pointerId != _finger) return;
+            Vector2 now = change.localPosition;
+            if (_reads == Reads.Undecided)
+            {
+                float across = Mathf.Abs(now.x - _start.x), along = Mathf.Abs(now.y - _start.y);
+                if (change.timestamp - _since >= HoldFor || (across >= Sideways && across >= along)) _reads = Reads.Yes;
+                else if (along >= UpOrDown)
+                {
+                    // The page sees this movement next, and takes the finger.
+                    _reads = Reads.No;
+                    Read(null);
+                    return;
+                }
+            }
+            if (_reads == Reads.Yes) Read(now.x);
+            change.StopImmediatePropagation();
+        }
+
+        private void Up(PointerUpEvent change)
+        {
+            if (_reads == Reads.Nothing || change.pointerId != _finger) return;
+            bool stays = _reads != Reads.No;
+            Release();
+            if (stays) _hiding.ExecuteLater(StaysFor);
+        }
+
+        /// <summary>The page or the phone took the finger away.</summary>
+        private void Lose(int finger)
+        {
+            if (_reads == Reads.Nothing || finger != _finger) return;
+            Release();
+            Read(null);
+        }
+
+        private void Release()
+        {
+            _reads = Reads.Nothing;
+            if (this.HasPointerCapture(_finger)) this.ReleasePointer(_finger);
+        }
+    }
+
+    /// <summary>One drawing over the whole of its parent.</summary>
+    internal sealed class DrawingLayer : VisualElement
+    {
+        private const float Dash = 4f;
+        private const int CornerSteps = 6;
+        private Drawing? _drawing;
+
+        public DrawingLayer()
+        {
+            pickingMode = PickingMode.Ignore;
+            style.position = Position.Absolute;
+            style.left = style.top = style.right = style.bottom = 0;
+            generateVisualContent += Paint;
+        }
+
+        public void Show(Drawing? drawing)
+        {
+            if (drawing == null && _drawing == null) return;
+            _drawing = drawing;
+            int labels = drawing == null ? 0 : drawing.Labels.Count;
+            while (childCount < labels) Add(NewLabel());
+            while (childCount > labels) RemoveAt(childCount - 1);
+            for (int i = 0; i < labels; i++) Place((Label)this[i], drawing!.Labels[i]);
             MarkDirtyRepaint();
         }
 
@@ -71,7 +190,8 @@ namespace Tycoon.App
             var mesh = new MeshBuilder(context);
             foreach (BoxShape box in _drawing.Boxes)
             {
-                mesh.Box(box.X, box.Y, box.Width, box.Height, Palette.Of(box.Ink));
+                if (box.Corner > 0) mesh.Rounded(box, Palette.Of(box.Ink));
+                else mesh.Box(box.X, box.Y, box.Width, box.Height, Palette.Of(box.Ink));
             }
             foreach (LineShape line in _drawing.Lines)
             {
@@ -104,6 +224,21 @@ namespace Tycoon.App
 
             public void Box(float x, float y, float width, float height, Color32 color) => Add(
                 new Vector2(x, y), new Vector2(x + width, y), new Vector2(x + width, y + height), new Vector2(x, y + height), color);
+
+            /// <summary>A box with round corners, as slices around its middle.</summary>
+            public void Rounded(BoxShape box, Color32 color)
+            {
+                float corner = Mathf.Min(box.Corner, Mathf.Min(box.Width, box.Height) / 2);
+                var middle = new Vector2(box.X + box.Width / 2, box.Y + box.Height / 2);
+                Vector2 At(int step)
+                {
+                    int side = step / (CornerSteps + 1) % 4;
+                    float angle = Mathf.PI / 2 * (side + 2 + step % (CornerSteps + 1) / (float)CornerSteps);
+                    float x = side == 0 || side == 3 ? box.X + corner : box.X + box.Width - corner, y = side < 2 ? box.Y + corner : box.Y + box.Height - corner;
+                    return new Vector2(x + Mathf.Cos(angle) * corner, y + Mathf.Sin(angle) * corner);
+                }
+                for (int step = 0; step < (CornerSteps + 1) * 4; step += 2) Add(middle, At(step), At(step + 1), At(step + 2), color);
+            }
 
             public void Line(Vector2 from, Vector2 to, float thickness, Color32 color)
             {

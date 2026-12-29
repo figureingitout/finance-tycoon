@@ -442,18 +442,19 @@ namespace Tycoon.Screens.Layout
             var top = new View { Row = true, Across = Place.Center }.Add(words);
             if (item.Picture.Length > 0) top.Add(new View { Kind = ViewKind.Picture, Name = item.Picture, Width = 132, Height = 132 });
             var all = new View().Add(top);
-            if (item.Line.Count > 1)
+            if (item.Line is ReadableLine line && line.Values.Count > 1)
             {
-                List<double> line = item.Line;
                 string about = item.LineWords;
-                all.Add(Space(8), Speak(new View { Kind = ViewKind.Chart, Height = 64, Draw = (width, height) => ChartBuilder.Spark(about, line, width, height) }, item.LineWords, Role.Image));
+                float text = ChartText;
+                all.Add(Space(8), Speak(new View { Kind = ViewKind.Chart, Height = 64, Draw = (width, height) => ChartBuilder.Spark(about, line, width, height, text) }, item.LineWords, Role.Image));
             }
             if (item.Tap == null) return all;
+
+            // A finger on the line reads it, so only what is above it opens the page.
             words.Spoken = "";
-            foreach (View view in all.All()) view.Spoken = "";
-            all.MinHeight = Touch;
-            Tappable(all, item.Tap);
-            all.Spoken = Sentence(item.Label, item.Value, SayTone(item.ChangeTone) + item.Change, item.Note, item.Tap.Spoken);
+            top.MinHeight = Touch;
+            Tappable(top, item.Tap);
+            top.Spoken = Sentence(item.Label, item.Value, SayTone(item.ChangeTone) + item.Change, item.Note, item.Tap.Spoken);
             return all;
         }
 
@@ -667,13 +668,14 @@ namespace Tycoon.Screens.Layout
             return all.Add(box);
         }
 
+        private float ChartText => Math.Min(BodySize, 22) * 0.87f;
+
         private View Chart(ChartItem item)
         {
-            float text = Math.Min(BodySize, 22) * 0.87f;
+            float text = ChartText;
             var chart = new View { Kind = ViewKind.Chart, Draw = (width, height) => item.Draw(width, height, text), Role = Role.Image };
             if (item.Fills) chart.Grow = 1;
             else chart.Height = item.Height * Math.Min(1.35f, 0.7f + 0.3f * _scale);
-            if (item.Tap != null) Tappable(chart, item.Tap);
             chart.Spoken = "chart"; // The drawer asks the drawing for its words, because they change with the data.
             return chart;
         }

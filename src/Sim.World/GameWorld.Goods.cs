@@ -11,6 +11,9 @@ namespace Tycoon.Sim.World
     {
         private const int GoodsHour = 4;
 
+        /// <summary>The last day with prices for goods and freight. They are set early in the morning.</summary>
+        public GameDate GoodsPricedOn => Hour >= GoodsHour ? Today : Today.AddDays(-1);
+
         private GoodsEngine? _goods;
         private readonly List<GoodsNews> _goodsNews = new List<GoodsNews>();
 

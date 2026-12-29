@@ -12,6 +12,9 @@ namespace Tycoon.Cli
     /// </summary>
     internal static class HtmlWriter
     {
+        /// <summary>Where a finger is on every chart, from 0 at the left to 1 at the right. Below 0 for no finger.</summary>
+        public static float Finger = -1;
+
         /// <param name="art">Address of the folder with pictures.</param>
         /// <param name="fonts">Address of the folder with fonts.</param>
         public static string Write(View screen, LayoutOptions options, ColorChoice choice, string art, string fonts)
@@ -87,7 +90,10 @@ namespace Tycoon.Cli
             {
                 // Every chart is as wide as the page's text. One that fills the page gets what is left under the title.
                 float height = view.Height >= 0 ? view.Height : options.Height - options.Safe.Top - options.Safe.Bottom - (options.Sideways ? 62 : 236);
-                html.Append(SvgWriter.Write(view.Draw!(options.Width - 36 - options.Safe.Left - options.Safe.Right, height), choice).Replace("<svg ", "<svg style=\"display:block\" "));
+                Drawing drawing = view.Draw!(options.Width - 36 - options.Safe.Left - options.Safe.Right, height);
+                html.Append(SvgWriter.Write(drawing, choice).Replace("<svg ", "<svg style=\"display:block\" "));
+                if (Finger >= 0 && ChartReader.Read(drawing, drawing.Width * Finger, 400) is Drawing over)
+                    html.Append(SvgWriter.Write(over, choice).Replace("<svg ", "<svg style=\"display:block;position:absolute;left:0;top:0;overflow:visible;z-index:1\" "));
             }
             foreach (View child in view.Children) Add(html, child, options, choice, art);
             html.Append("</div>");

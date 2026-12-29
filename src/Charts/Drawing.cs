@@ -74,8 +74,12 @@ namespace Tycoon.Charts
         public readonly float X, Y, Width, Height;
         public readonly Ink Ink;
 
-        public BoxShape(float x, float y, float width, float height, Ink ink)
+        /// <summary>How round the corners are. Half the size makes a dot.</summary>
+        public readonly float Corner;
+
+        public BoxShape(float x, float y, float width, float height, Ink ink, float corner = 0)
         {
+            Corner = corner;
             X = x;
             Y = y;
             Width = width;
@@ -140,6 +144,9 @@ namespace Tycoon.Charts
 
         /// <summary>The same information in words, for VoiceOver.</summary>
         public string Summary { get; }
+
+        /// <summary>What a finger can read on it, or null.</summary>
+        public Moments? Moments { get; internal set; }
         public List<BoxShape> Boxes { get; } = new List<BoxShape>();
         public List<LineShape> Lines { get; } = new List<LineShape>();
         public List<LabelShape> Labels { get; } = new List<LabelShape>();

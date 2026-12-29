@@ -59,7 +59,7 @@ namespace Tycoon.Service
         {
             if (!world.HasEstate || index < 0 || index >= world.Estate.Map.Cities.Count) return null;
             City city = world.Estate.Map.Cities[index];
-            var view = new CityView { Quote = Quote(world, city), Today = world.Today };
+            var view = new CityView { Quote = Quote(world, city), Today = world.Today, Started = world.Started };
             for (int n = city.First; n < city.First + MapSettings.PerCity; n++) 
             {
                 TownQuote town = Quote(world, n);
@@ -160,7 +160,7 @@ namespace Tycoon.Service
             var quote = new LotQuote
             {
                 Number = lot.Number, Address = lot.Address, Town = town.Name, City = estate.Map.Cities[town.City].Name, Block = lot.Block, Corner = lot.Corner, Size = lot.Size, Building = kind?.Id ?? "", Kind = kind?.Name ?? "Empty land", Tall = holding.ExtraFloors > 0, Wide = Has(world, holding, "side_wing"), Pool = Has(world, holding, "pool"), Worn = IsWorn(world, holding),
-                Mine = mine, IsHome = holding.IsHome && mine, Value = value, Condition = kind == null ? Fix.One : holding.Condition, PerFoot = value * Fix.Ratio(1, Math.Max(1, kind == null ? lot.Size * Estate.GroundPerQuarter : holding.Area)),
+                Mine = mine, IsHome = holding.IsHome && mine, Value = value, Condition = kind == null ? Fix.One : holding.Condition, PerFoot = value * Fix.Ratio(1, Math.Max(1, kind == null ? lot.Size * Estate.GroundPerQuarter : holding.Area)), Area = kind == null ? 0 : holding.Area, Ground = lot.Size * Estate.GroundPerQuarter,
                 Yield = kind == null || value <= Money.Zero ? Fix.Zero : Part((holding.Tenant >= 0 ? estate.RentNow(holding) : estate.FullRent(holding)) * Twelve, value),
             };
             if (lot.IsGrand)
@@ -257,7 +257,7 @@ namespace Tycoon.Service
             var view = new LotView
             {
                 Quote = Quote(world, lot, holding), Today = world.Today, Cash = world.GetAccount(world.PlayerCash).Balance, TownIndex = lot.Neighborhood, TownAbout = map.Characters[map.Neighborhoods[lot.Neighborhood].Character].About, Owner = holding.OwnerName,
-                Ground = lot.Size * Estate.GroundPerQuarter, Area = holding.Area, Units = kind == null ? 0 : Estate.UnitsIn(kind, holding), Floors = kind == null ? 0 : kind.Floors + holding.ExtraFloors, Finish = Estate.FinishOf(holding), YearBuilt = holding.YearBuilt, Quality = holding.Quality,
+                Area = holding.Area, Units = kind == null ? 0 : Estate.UnitsIn(kind, holding), Floors = kind == null ? 0 : kind.Floors + holding.ExtraFloors, Finish = Estate.FinishOf(holding), YearBuilt = holding.YearBuilt, Quality = holding.Quality,
                 FullRent = estate.FullRent(holding), Empty = estate.EmptyAt(holding, Fix.One), Keep = estate.MonthlyKeep(holding), Tax = estate.MonthlyTax(holding),
                 BuyingFee = map.BuyingFee, SellingFee = map.SellingFee, LoanFee = map.Mortgages.Fee, MoveCost = world.MoveCostNow, CanLive = kind != null && kind.Use == Homes, Comfort = kind != null && kind.Use == Homes ? world.ComfortOf(holding) : Fix.Zero,
             };

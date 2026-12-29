@@ -83,6 +83,7 @@ namespace Tycoon.Service
         public CityQuote Quote = new CityQuote();
         public List<TownQuote> Towns { get; } = new List<TownQuote>();
         public GameDate Today;
+        public GameDate Started;
 
         /// <summary>Home prices and rents each quarter in percent of the first day, oldest first.</summary>
         public List<double> Prices { get; } = new List<double>();
@@ -131,6 +132,10 @@ namespace Tycoon.Service
 
         /// <summary>Value for each square foot of floor, or of ground for land.</summary>
         public Money PerFoot;
+
+        /// <summary>Square feet of floor, or 0 for empty land, and of the land it stands on.</summary>
+        public int Area;
+        public int Ground;
         public bool ForSale;
         public Money Asking;
         public bool HasAuction;
@@ -265,7 +270,6 @@ namespace Tycoon.Service
         public int TownIndex;
         public string TownAbout = "";
         public string Owner = "";
-        public int Ground;
         public int Area;
         public int Units;
         public int Floors;

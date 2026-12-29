@@ -89,8 +89,8 @@ namespace Tycoon.Screens
         public Tone ChangeTone;
         public string Note = "";
 
-        /// <summary>A small line under the figure, oldest first. Empty for none.</summary>
-        public List<double> Line = new List<double>();
+        /// <summary>A small line under the figure, oldest first, or null.</summary>
+        public ReadableLine? Line;
         public string LineWords = "";
 
         /// <summary>A picture beside the figure, or empty.</summary>
@@ -245,6 +245,7 @@ namespace Tycoon.Screens
         public override string Words => Join(Title, Detail);
     }
 
+    /// <summary>A chart. A finger on it reads the values, so it is never a button.</summary>
     public sealed class ChartItem : PageItem
     {
         /// <summary>Makes a drawing for a width, a height and a text size.</summary>
@@ -253,8 +254,6 @@ namespace Tycoon.Screens
 
         /// <summary>True to fill everything the page has left.</summary>
         public bool Fills;
-        public PageButton? Tap;
-        public override IEnumerable<PageButton> Buttons => Only(Tap);
         public override string Words => "";
     }
 

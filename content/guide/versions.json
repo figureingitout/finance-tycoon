@@ -1,5 +1,11 @@
 {
   "versions": [
+    {"number": "0.22.1", "date": "2026-12-28", "changes": [
+      "Touch any chart and move your finger from side to side to read the date and the value at each point: shares, net worth, goods, home prices, the economy and your credit score.",
+      "On a company's page, the large chart now opens with the button Larger under the chart.",
+      "Lists of property can be sorted, both what is for sale and what you own: by price, rent yield, size, condition, city or what earns most.",
+      "Land is measured in acres. Floors inside buildings stay in square feet."
+    ]},
     {"number": "0.22.0", "date": "2026-12-28", "changes": [
       "The app has a new look: dark blue instead of black, with gold buttons.",
       "Lists, figures and charts lie on soft panels, and every kind of thing has an icon in its own color.",

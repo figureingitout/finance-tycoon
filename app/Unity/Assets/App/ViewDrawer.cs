@@ -119,8 +119,7 @@ namespace Tycoon.App
         {
             if (node.View.Spoken.Length > 0)
             {
-                string words = node.Element is ChartView chart && node.View.Tap == null && node.View.Spoken == "chart" ? chart.Summary
-                    : node.Element is ChartView tapped && node.View.Tap != null ? tapped.Summary + " " + node.View.Spoken : node.View.Spoken;
+                string words = node.Element is ChartView chart && node.View.Spoken == "chart" ? chart.Summary : node.View.Spoken;
                 all.Add((node.View, node.Element, words));
             }
             foreach (Node child in node.Children) Collect(child, all);
@@ -357,8 +356,8 @@ namespace Tycoon.App
             }
             else if (old?.Line != null) style.borderTopWidth = style.borderBottomWidth = style.borderLeftWidth = style.borderRightWidth = 0;
 
-            // Touches fall through to whatever scrolls, except on buttons, boxes and solid panels.
-            element.pickingMode = view.Tap != null || view.Scrolls || view.Kind == ViewKind.Field || view.Kind == ViewKind.Map || (view.Fill != null && view.Key.Length > 0) ? PickingMode.Position : PickingMode.Ignore;
+            // Touches fall through to whatever scrolls, except on buttons, boxes, charts and solid panels.
+            element.pickingMode = view.Tap != null || view.Scrolls || view.Kind == ViewKind.Field || view.Kind == ViewKind.Map || view.Kind == ViewKind.Chart || (view.Fill != null && view.Key.Length > 0) ? PickingMode.Position : PickingMode.Ignore;
 
             switch (view.Kind)
             {
