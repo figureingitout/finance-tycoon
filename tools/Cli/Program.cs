@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
 using Tycoon.AdminTools;
+using Tycoon.Charts;
 using Tycoon.Cli;
 using Tycoon.Content;
 using Tycoon.Screens;
@@ -30,8 +31,10 @@ const string Help = """
         Own businesses that own shares and other businesses, and check that no trick makes money.
     tycoon lives <pack folder> [--seeds 200] [--years 10]
         Play many lives in four styles, from idle to skilled, and check that nobody gets stuck.
-    tycoon market <pack folder> [--seeds 8] [--years 5] [--from-trick 24]
+    tycoon market <pack folder> [--seeds 8] [--years 5] [--from-trick 24] [--to-trick 28]
         Run the stock market with a dozen kinds of player and check that prices are believable and no trick beats it.
+    tycoon setups <pack folder> [--seeds 8] [--years 5]
+        Trade on what the chart tools show and check that it is worth something, but never a sure thing.
     tycoon companies <pack folder> [--seeds 40] [--years 10] [--seed 1]
         Follow every listed company with nobody at the controls and check who fails, who is bought and who joins.
     tycoon launches <pack folder> [--seeds 20] [--years 5]
@@ -103,7 +106,7 @@ static async Task<int> RunAsync(string[] args)
     }
 
     var places = new List<string>();
-    var options = new Dictionary<string, int> { ["--seeds"] = args[0] is "market" or "futures" ? 8 : 200, ["--years"] = args[0] switch { "run" or "economy" => 30, "market" => 5, "futures" => 6, "screens" => 4, _ => 10 }, ["--seed"] = 1, ["--only-estate"] = 0, ["--only-bank"] = 0, ["--only-banks"] = 0, ["--only-contracts"] = 0, ["--only-goals"] = 0, ["--only-family"] = 0, ["--only-groups"] = 0, ["--only-grand"] = 0, ["--only-events"] = 0, ["--only-lessons"] = 0, ["--only-alerts"] = 0, ["--only-states"] = 0, ["--from-trick"] = 0 };
+    var options = new Dictionary<string, int> { ["--seeds"] = args[0] is "market" or "futures" or "setups" ? 8 : 200, ["--years"] = args[0] switch { "run" or "economy" => 30, "market" or "setups" => 5, "futures" => 6, "screens" => 4, _ => 10 }, ["--seed"] = 1, ["--only-estate"] = 0, ["--only-bank"] = 0, ["--only-banks"] = 0, ["--only-contracts"] = 0, ["--only-goals"] = 0, ["--only-family"] = 0, ["--only-groups"] = 0, ["--only-grand"] = 0, ["--only-events"] = 0, ["--only-lessons"] = 0, ["--only-alerts"] = 0, ["--only-states"] = 0, ["--from-trick"] = 0, ["--to-trick"] = 99 };
     for (int i = 1; i < args.Length; i++)
     {
         if (!args[i].StartsWith("--", StringComparison.Ordinal))
@@ -116,8 +119,8 @@ static async Task<int> RunAsync(string[] args)
             throw new ArgumentException(args[i] + " needs a whole number from 1 to 1000000.");
         options[args[i++]] = value;
     }
-    int wanted = args[0] is "validate" or "groups" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "futures" or "rich" or "goals" or "families" ? 1 : 2;
-    if (args[0] is not ("validate" or "groups" or "firms" or "run" or "economy" or "lives" or "market" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "check-launches" or "preview-launches" or "futures" or "rich" or "goals" or "families" or "forecasts" or "pulls" or "sample-save" or "record" or "replay" or "render" or "screens") || places.Count != wanted)
+    int wanted = args[0] is "validate" or "groups" or "firms" or "run" or "economy" or "lives" or "market" or "setups" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "futures" or "rich" or "goals" or "families" ? 1 : 2;
+    if (args[0] is not ("validate" or "groups" or "firms" or "run" or "economy" or "lives" or "market" or "setups" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "check-launches" or "preview-launches" or "futures" or "rich" or "goals" or "families" or "forecasts" or "pulls" or "sample-save" or "record" or "replay" or "render" or "screens") || places.Count != wanted)
         throw new ArgumentException(Help);
 
     var files = new FolderPackFiles(places[0]);
@@ -160,7 +163,9 @@ static async Task<int> RunAsync(string[] args)
         case "lives":
             return MassLives.Run(pack, options["--seeds"], years);
         case "market":
-            return MassMarket.Run(pack, options["--seeds"], years, options["--from-trick"]);
+            return MassMarket.Run(pack, options["--seeds"], years, options["--from-trick"], options["--to-trick"]);
+        case "setups":
+            return SetupCheck.Run(pack, options["--seeds"], years);
         case "futures":
             return options["--only-events"] == 1 ? EventBets.Run(pack, options["--seeds"]).Exists(check => !check.Passed) ? 1 : 0 : MassFutures.Run(pack, options["--seeds"], years);
         case "companies":
@@ -223,10 +228,10 @@ static async Task RenderAsync(EraPack pack, string folder, ulong seed, int years
     var game = new LocalGameService(seed, pack);
     for (int quarter = 0; quarter < years * 4; quarter++) game.SkipToNextQuarter();
     CompanyView company = (await game.GetCompanyAsync((await game.GetMarketAsync()).Quotes[0].Id))!;
-    foreach (ChartRange range in new[] { ChartRange.Day, ChartRange.Week, ChartRange.Month, ChartRange.Year, ChartRange.All })
+    foreach (ChartRange range in new[] { ChartRange.Day, ChartRange.Week, ChartRange.Month, ChartRange.Quarter, ChartRange.Year, ChartRange.All })
     {
         File.WriteAllText(Path.Combine(folder, "price-" + range.ToString().ToLowerInvariant() + ".svg"),
-            SvgWriter.Write(ChartScreens.Price(company.Quote.Name, company.Candles, range, 390, 560, 13)));
+            SvgWriter.Write(ChartScreens.Price(company.Quote.Name, company.Candles, range, ChartTools.Default, 390, 560, 13)));
     }
     File.WriteAllText(Path.Combine(folder, "economy.svg"), SvgWriter.Write(ChartScreens.Economy((await game.GetClockAsync()).Date, await game.GetPublishedAsync(MacroNewsKind.RateDecision),
         await game.GetPublishedAsync(MacroNewsKind.Inflation), await game.GetPublishedAsync(MacroNewsKind.Jobs), 390, 360, 13)));

@@ -25,12 +25,15 @@ namespace Tycoon.Sim.Contracts
         /// <summary>Players together can hold this many days of normal trade in one contract.</summary>
         public const int MostDays = 20;
 
+        /// <summary>Weekends are like this hour of a weekday night.</summary>
+        private const int QuietHour = 3;
+
         private static readonly Fix RootWorkdays = Fix.FromRaw(16_124_515_497);
 
         // Traders' moods: about a third of a normal day's move, half gone after two weeks. All dates share one, or trading
         // one date against another would be free money. Futures on shares and gold have none, as anyone can hold the real thing.
         private static readonly Fix MoodStays = Fix.Ratio(93, 100);
-        private static readonly Fix MoodPerHour = Fix.Ratio(12, 100);
+        private static readonly Fix MoodSwing = Fix.Ratio(424, 1000);
         private const int CalmDays = 20;
 
         private readonly ContractsSettings _settings;
@@ -234,7 +237,7 @@ namespace Tycoon.Sim.Contracts
             List<List<Fix>> hours = _settings.Forecasts.Shares[_settings.Contracts.IndexOf(item)];
             if (hours.Count == 0) return Fix.Zero;
             (Fix value, Fix lately) = ShareFacts!(item.FundId);
-            List<Fix> weights = hours[Math.Max(0, Math.Min(hours.Count - 1, _hour - GameClock.MarketOpenHour))];
+            List<Fix> weights = hours[_today.IsWeekend ? QuietHour : _hour];
             return weights[0] + weights[1] * value + weights[2] * lately;
         }
 
@@ -391,14 +394,14 @@ namespace Tycoon.Sim.Contracts
             Foreign.Hear(_today, hour, home, news);
         }
 
-        /// <summary>One hour of trading. Currencies move by themselves, and traders' moods move the rest a little.</summary>
-        public void StepHour(int hour)
+        /// <summary>Some minutes of a stretch of trading. Currencies move by themselves, and traders' moods move the rest a little.</summary>
+        public void Step(int hour, Fix motion)
         {
-            Foreign.StepHour();
+            Foreign.Step(motion);
             foreach (Contract contract in _contracts)
             {
                 if (!contract.HasEnd || contract.Settings.Kind == ContractKind.Market || contract.Settings.Kind == ContractKind.Fund) continue;
-                if (contract.Slot == 0) contract.Mood += _rng.NextNormal() * contract.Settings.Swing / RootWorkdays * MoodPerHour;
+                if (contract.Slot == 0) contract.Mood += _rng.NextNormal() * contract.Settings.Swing / RootWorkdays * MoodSwing * motion;
                 else contract.Mood = _contracts[_contracts.IndexOf(contract) - 1].Mood;
             }
             Update(hour);

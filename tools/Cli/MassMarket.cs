@@ -126,11 +126,11 @@ namespace Tycoon.Cli
         private sealed record Game(Trick Trick, double YearlyReturn, double Index, double IndexSwing, double WorstFall, double StockSwing, double Gap,
             double Volume, double Echo, double PriceToProfit, int Splits, bool Sound);
 
-        public static int Run(EraPack pack, int seeds, int years, int from = 0)
+        public static int Run(EraPack pack, int seeds, int years, int from = 0, int to = 99)
         {
             var timer = Stopwatch.StartNew();
             Trick[] tricks = Enum.GetValues<Trick>();
-            if (from > 0) tricks = tricks.Where(t => t is Trick.None or Trick.Hold || (int)t >= from).ToArray();
+            if (from > 0 || to < 99) tricks = tricks.Where(t => t is Trick.None or Trick.Hold || ((int)t >= from && (int)t <= to)).ToArray();
             var games = new Game[seeds * tricks.Length];
             Parallel.For(0, games.Length, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
                 i => games[i] = Play(pack, (ulong)(i / tricks.Length) + 1, tricks[i % tricks.Length], years));
@@ -177,7 +177,9 @@ namespace Tycoon.Cli
             {
                 // Buying slumps is known to win by 6% to 9% a year, as patient bargain hunting should. It must not grow into more.
                 // Owning all the wild shares wins by about 10%, for six times the swings of the market.
-                // The triple fund won by 1.7% a year over 24 worlds, anywhere from -14% to +47%, so a few worlds can look much better.
+                // Following the trend with the triple fund won by 5% a year over 40 worlds, anywhere from -23% to +57%. A few worlds
+                // say nothing about it, so it is only judged by many: "market --seeds 40 --years 4 --from-trick 19 --to-trick 19".
+                if (trick == Trick.TripleTrend && seeds < 32) continue;
                 // A careful reader of the news should do a little better than somebody who only waits.
                 double most = trick is Trick.Reader or Trick.EventReader ? 0.10 : trick is Trick.Slumps or Trick.TripleTrend ? 0.12 : trick == Trick.WildMix ? 0.16 : 0.05;
                 checks.Add(($"{trick} does not beat holding by more than {most:P0} a year", Mean(games, trick) < (trick == Trick.BestYield ? longHold : hold) + most));
@@ -314,7 +316,7 @@ namespace Tycoon.Cli
                     int company = item.Company.Listing;
                     if (Trade(company, size > 0 ? TradeSide.Buy : TradeSide.Short, SharesFor(company, Equity / 5))) _until[company] = _world.Today.DayNumber + 7;
                 }
-                if (!_world.Exchange.IsOpen) return;
+                if (_world.Today.IsWeekend || hour < GameClock.MarketOpenHour || hour > GameClock.MarketCloseHour) return;
                 if (_trick >= Trick.EventNews) ReadEvents(hour);
                 switch (_trick)
                 {

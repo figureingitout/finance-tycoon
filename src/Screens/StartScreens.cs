@@ -184,14 +184,14 @@ namespace Tycoon.Screens
             }
             page.Add("years-exact", new StepperItem
             {
-                Title = "Length", Value = Words.Count(_years, "year"), Detail = "About " + Hours(_years, 5) + " at 5x, " + Hours(_years, 1) + " at normal speed, and less with skipping",
+                Title = "Length", Value = Words.Count(_years, "year"), Detail = "About " + Hours(_years) + " of play. Some of it passes while the app is closed",
                 Less = PageButton.Do("One year less", "One year less", () => { _years = Math.Max(1, _years - 1); return ""; }), More = PageButton.Do("One year more", "One year more", () => { _years = Math.Min(MostYears, _years + 1); return ""; }),
             });
         }
 
-        private static string Hours(int years, int speed)
+        private static string Hours(int years)
         {
-            long minutes = (long)years * 365 * LocalGameService.MillisecondsPerDay / speed / 60_000;
+            long minutes = (long)years * 365 * LocalGameService.MillisecondsPerDay / 60_000;
             return minutes < 60 ? minutes + " minutes" : Words.Count((minutes + 30) / 60, "hour");
         }
 

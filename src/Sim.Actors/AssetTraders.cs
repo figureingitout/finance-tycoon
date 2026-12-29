@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Tycoon.Sim.Assets;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Ledger;
@@ -55,19 +56,20 @@ namespace Tycoon.Sim.Actors
             _exchange.Issue(bond.Listing, TraderCrowd.PensionManagers, units);
         }
 
-        /// <summary>Everyone's orders for one hour, or for the opening auction.</summary>
-        public void Trade(int hour)
+        /// <summary>Everyone's orders in one fund or bond, for a stretch, an auction or a part of a stretch.</summary>
+        /// <param name="turn">Decides which of the makers comes this time.</param>
+        /// <param name="part">How much of a stretch passes.</param>
+        public void Trade(int turn, int listing, Fix pace, Fix wider, Fix part)
         {
-            foreach (Fund fund in _assets.Funds)
+            if (_assets.FundAt(listing) is Fund fund)
             {
                 int weight = Math.Abs(fund.Settings.Multiple);
-                Trade(hour, fund.Listing, fund.Value, TraderCrowd.Public, FundSteps[Math.Min(weight, FundSteps.Length) - 1], weight);
+                Trade(turn, listing, fund.Value, TraderCrowd.Public, FundSteps[Math.Min(weight, FundSteps.Length) - 1] * wider, weight, pace, part);
             }
-            foreach (Bond bond in _assets.Bonds)
-                Trade(hour, bond.Listing, bond.Value, TraderCrowd.PensionManagers, bond.IsGovernment ? GovernmentStep : CompanyStep, 1);
+            else if (_assets.BondAt(listing) is Bond bond) Trade(turn, listing, bond.Value, TraderCrowd.PensionManagers, (bond.IsGovernment ? GovernmentStep : CompanyStep) * wider, 1, pace, part);
         }
 
-        private void Trade(int hour, int listing, long value, int holder, Fix step, int weight)
+        private void Trade(int turn, int listing, long value, int holder, Fix step, int weight, Fix pace, Fix part)
         {
             _exchange.CancelAll(listing, holder);
             long held = 0;
@@ -77,8 +79,8 @@ namespace Tycoon.Sim.Actors
                 held += _exchange.Traders[m].SharesOf(listing);
             }
 
-            long hourly = Math.Max(10, _exchange.Listings[listing].NormalVolume / 12), limit = hourly * HoursOfStock;
-            int maker = (hour + listing) % TraderCrowd.MakerCount;
+            long normal = _exchange.Listings[listing].NormalVolume, hourly = Math.Max(10, WideMath.MulDiv(normal, pace.Raw, Fix.Scale * 12)), limit = Math.Max(10, normal / 12) * HoursOfStock;
+            int maker = (turn + listing) % TraderCrowd.MakerCount;
             Fix lean = Fix.Clamp(Fix.Ratio(held, limit), -Fix.One, Fix.One);
             long middle = Move(value, -lean * step * Fix.FromInt(2));
             for (int level = 0; level < 3; level++)
@@ -94,9 +96,19 @@ namespace Tycoon.Sim.Actors
             }
 
             // The holder takes over what the makers have too much of, and other people trade for reasons of their own.
-            Cross(listing, holder, value, _rng.NextBelow(2) == 0, WideMath.MulDiv(hourly, 10 + _rng.NextBelow(50), 100), step);
-            if (held != 0) Cross(listing, holder, value, held > 0, Math.Min(Math.Abs(held), hourly / 2), step);
+            Cross(listing, holder, value, _rng.NextBelow(2) == 0, Portion(WideMath.MulDiv(hourly, 10 + _rng.NextBelow(50), 100), part), step);
+            if (held != 0) Cross(listing, holder, value, held > 0, Math.Min(Math.Abs(held), Portion(hourly / 2, part)), step);
         }
+
+        /// <summary>For an order larger than what is on offer. Fund companies make new units, so these are never short of anything.</summary>
+        public void Others(int listing, Fix busy, List<HiddenOffer> offers)
+        {
+            long part = Math.Max(1, WideMath.MulDiv(_exchange.Listings[listing].NormalVolume, busy.Raw, Fix.Scale));
+            offers.Add(new HiddenOffer(_assets.FundAt(listing) != null ? TraderCrowd.Public : TraderCrowd.PensionManagers, part));
+            if (_assets.FundAt(listing) != null) offers.Add(new HiddenOffer(0, part));
+        }
+
+        private static long Portion(long units, Fix part) => part >= Fix.One ? units : Math.Max(1, WideMath.MulDiv(units, part.Raw, Fix.Scale));
 
         private void Cross(int listing, int trader, long value, bool buy, long units, Fix step)
         {

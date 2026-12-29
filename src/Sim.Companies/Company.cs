@@ -95,6 +95,9 @@ namespace Tycoon.Sim.Companies
         /// <summary>Passing enthusiasm or gloom about this one share.</summary>
         internal Fix Mood;
 
+        /// <summary>How far people who read charts will still carry the price in the next weeks, up or down.</summary>
+        internal Fix Pull;
+
         /// <summary>How far a craze has carried the share above its normal worth, as a power of e. Below zero when it is out of favor.</summary>
         public Fix Heat { get; internal set; }
 
@@ -232,6 +235,7 @@ namespace Tycoon.Sim.Companies
             SeenGrowth = s.Value("seen_growth", SeenGrowth);
             Outlook = s.Value("outlook", Outlook);
             Mood = s.Value("mood", Mood);
+            Pull = s.Value("pull", Pull);
             BuysAt = s.Value("buys_at", BuysAt);
             SellsAt = s.Value("sells_at", SellsAt);
             BuysSum = s.Value("buys_sum", BuysSum);
@@ -373,6 +377,9 @@ namespace Tycoon.Sim.Companies
 
         /// <summary>A share moved far on a day without news about it. The text says why. The size is the move.</summary>
         Moved = 30,
+
+        /// <summary>Trading stopped for a while after a wild move. The text says it. The size is the move.</summary>
+        Halted = 31,
     }
 
     public readonly struct CompanyNews

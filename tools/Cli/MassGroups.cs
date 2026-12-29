@@ -188,8 +188,10 @@ namespace Tycoon.Cli
             }
             if (roll < 92) return new SetFirmTax(one.Number, rng.NextBelow(2) == 0);
             if (roll < 95) return new OfferFirm(one.Number, Part(world.Firms.ValueOf(one) * Fix.FromInt(2)));
-            if (roll < 98) return new SellFirm(one.Number);
-            return new CloseFirm(one.Number);
+
+            // So does selling or closing one at a loss.
+            allowed = Money.Max(Money.Zero, FirmEngine.Basis(one) - world.Firms.QuickPrice(one)) * Fix.Ratio(30, 100);
+            return roll < 98 ? new SellFirm(one.Number) : (Command)new CloseFirm(one.Number);
         }
     }
 }

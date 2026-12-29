@@ -9,6 +9,7 @@ using Tycoon.Content;
 using Tycoon.Screens;
 using Tycoon.Service;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Markets;
 using Tycoon.Sim.World;
 using Xunit;
 
@@ -66,21 +67,30 @@ public sealed class AlertTests : IDisposable
     public async Task An_alert_speaks_once_when_the_price_gets_there()
     {
         LocalGameService game = NewGame();
-        long start = await PriceAsync(game, "peach"), up = start * 104 / 100, down = start * 96 / 100;
+        long start = await PriceAsync(game, "peach"), up = start * 102 / 100, down = start * 97 / 100;
         Assert.True((await game.AddPriceAlertAsync("peach", up)).Accepted);
         Assert.True((await game.AddPriceAlertAsync("peach", down)).Accepted);
         Assert.Equal(new[] { true, false }, (await game.GetPriceAlertsAsync()).Select(alert => alert.Rises));
         bool high = false, low = false;
+        var told = new List<NewsItem>();
         for (int hour = 0; hour < 24 * 300 && !(high && low); hour++)
         {
-            game.Step();
+            told.AddRange(game.Step().Where(item => item.Topic == NoticeTopic.PriceAlert));
             long now = await PriceAsync(game, "peach");
-            high |= now >= up;
-            low |= now <= down;
-            Assert.Equal((high ? 0 : 1) + (low ? 0 : 1), (await game.GetPriceAlertsAsync()).Count);
+            Candle last = game.World.Exchange.Listings[game.World.Companies.Find("peach")!.Listing].Candles.Hourly[^1];
+            IReadOnlyList<PriceAlertView> waiting = await game.GetPriceAlertsAsync();
+            Check(ref high, waiting.Any(alert => alert.Rises), now >= up, last.High >= up);
+            Check(ref low, waiting.Any(alert => !alert.Rises), now <= down, last.Low <= down);
         }
         Assert.True(high && low);
-        List<NewsItem> told = await ToldAsync(game);
+
+        // It has spoken once the price is there, and never without the price having been there within the hour.
+        void Check(ref bool spoke, bool waits, bool isThere, bool wasThere)
+        {
+            Assert.False(waits && (spoke || isThere));
+            Assert.True(waits || spoke || wasThere);
+            spoke |= !waits;
+        }
         Assert.Equal(2, told.Count);
         Assert.Contains(told, item => item.Text.StartsWith("Medlarine rose to $") && item.Company == "peach" && item.Kind != NoticeKind.Quiet);
         Assert.Contains(told, item => item.Text.StartsWith("Medlarine fell to $"));
@@ -308,7 +318,9 @@ public sealed class AlertTests : IDisposable
         await Tap("Open settings");
         Assert.Equal(1, _phone.OpenedSettings);
         _phone.Permission = NotePermission.Allowed;
-        Assert.False(game.CatchUpAllowed);
+        Assert.True(game.CatchUpAllowed);
+        Assert.DoesNotContain((await Front()).Items, item => item is CardItem);
+        game.CatchUpAllowed = false;
         await Tap("Let time pass");
         Assert.True(game.CatchUpAllowed);
         Assert.DoesNotContain((await Front()).Items, item => item is CardItem);

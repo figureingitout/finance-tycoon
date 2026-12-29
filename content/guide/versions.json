@@ -1,5 +1,19 @@
 {
   "versions": [
+    {"number": "0.24.0", "date": "2026-12-29", "changes": [
+      "Time always goes on. A game day takes a minute, and there is no pause, no faster speed and no skipping ahead.",
+      "On a page about a share or anything else on the exchange, a game hour takes a minute, and its price can move every second.",
+      "While the app is closed, a game day takes four hours, for up to 7 game days. You can still turn that off in Settings.",
+      "The stock market never closes. Most people trade from 9:30 AM to 4 PM on weekdays, between the opening and the closing bell. Few trade early, late, at night and on weekends, so big orders move prices more then.",
+      "Market orders have no price limit any more, as in real life. A very large order drives the price up or down, and the order page shows about where it lands before you send it.",
+      "An order can bring its own stop-loss and profit target. Whichever price comes first gets you out.",
+      "The exchange pauses a share for an hour when its price moves too far too fast. After extreme moves caused by large orders, the SEC stops trading in it for two weeks.",
+      "Half of all companies now publish their results after the closing bell, and prices react at once.",
+      "The chart of one day shows every five minutes, and there is a chart of three months.",
+      "The large chart has real tools: average lines of any length, Bollinger Bands, VWAP and a regression channel. You choose which ones to see and set them. RSI is gone, and only volume stands at the bottom.",
+      "Many computer traders now act on what those tools show, so a chart says a little about what may come next. Tap Chart signs on the Market page to see where they saw something.",
+      "Trade at your desk: monitors with your list, the news, the chart and the buyers and sellers, high above the city. Tap a monitor to fill the screen, and turn the phone for three monitors side by side."
+    ]},
     {"number": "0.23.1", "date": "2026-12-29", "changes": [
       "Looking for a place now feels like house hunting: photos from the street, the price, bedrooms, size and land of everything for sale.",
       "The neighborhood from above is still there. Pull the list down and it fills the screen, or tap the small picture on a home's page.",

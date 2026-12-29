@@ -37,9 +37,9 @@ namespace Tycoon.Sim.Actors
                 for (int c = 0; c < closes.Length; c++) then += (decimal)closes[c][i + 1] * exchange.Listings[c].Shares;
                 long value = Math.Max(1, (long)(MarketIndex.StartValue * (then / now)));
                 if (i == 0) before = value;
-                int steps = i >= Days - HourlyDays ? 8 : 2;
+                int steps = i >= Days - HourlyDays ? 7 : 2;
                 for (int step = 0; step < steps; step++)
-                    index.Candles.Add(dates[i], GameClock.MarketOpenHour + step * 7 / (steps - 1), before + (value - before) * step / (steps - 1), 0);
+                    index.Candles.Add(dates[i], GameClock.MarketOpenHour + step * 6 / (steps - 1), 30, before + (value - before) * step / (steps - 1), 0);
                 before = value;
             }
             index.Rebase(exchange.Listings, listing => listing < closes.Length);
@@ -80,15 +80,15 @@ namespace Tycoon.Sim.Actors
             for (int i = 0; i < Days; i++)
             {
                 long open = closes[i], close = closes[i + 1];
-                int steps = i >= Days - HourlyDays ? 8 : 4;
+                int steps = i >= Days - HourlyDays ? 7 : 4;
                 for (int step = 0; step < steps; step++)
                 {
                     long price = open + (close - open) * step / (steps - 1);
                     if (step > 0 && step < steps - 1)
                         price = WideMath.MulDiv(price, (Fix.One + rng.NextNormal() * Fix.BasisPoints(45) * company.Risk).Raw, Fix.Scale);
-                    int hour = GameClock.MarketOpenHour + step * 7 / (steps - 1);
+                    int hour = GameClock.MarketOpenHour + step * 6 / (steps - 1);
                     long volume = WideMath.MulDiv(listing.NormalVolume / steps, 60 + rng.NextBelow(81), 100);
-                    listing.Candles.Add(dates[i], hour, Math.Max(1, price), volume);
+                    listing.Candles.Add(dates[i], hour, 30, Math.Max(1, price), volume);
                 }
                 if (i >= Days - 100) total += close;
             }

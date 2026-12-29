@@ -11,8 +11,8 @@
       "steps": [
         { "at": "portfolio", "points": "worth", "text": "This is your net worth: everything you own, less everything you owe. Making it grow is what the game is about." },
         { "at": "portfolio", "points": "@money", "text": "This is the money in your bank account. You can spend it right now, and it stays in view on every page." },
-        { "at": "portfolio", "points": "@clock", "text": "Nothing happens until time runs. Tap 1x to start it.", "until": "is:time_runs" },
-        { "at": "portfolio", "points": "@clock", "text": "5x runs faster, and the arrow skips to the end of the quarter. Pause whenever you want to think." },
+        { "at": "portfolio", "points": "@clock", "text": "Time always goes on, and a day takes a minute. Below it you see if the stock market is busy or quiet." },
+        { "at": "portfolio", "points": "@clock", "text": "While you look at a share, an hour takes a minute, so you can trade in peace. Lessons slow time down in the same way." },
         { "at": "portfolio", "points": "@tabs", "text": "Everything is behind these six tabs. Look around as much as you like. Looking costs nothing." },
         { "at": "portfolio", "points": "@help", "text": "This question mark explains the page you are on. Inside a page, small circles explain single words." },
         { "at": "portfolio", "points": "@tabs", "text": "That is all you need to begin. A good next step is a job, on the Profile tab under Work." }
@@ -49,7 +49,7 @@
         { "at": "company", "points": "figures", "text": "These say if the price is high for what the company earns. Tap a circle to read what a figure means." },
         { "at": "company", "points": "@footer", "text": "Tap Buy to open the order. Nothing is bought until you confirm there.", "until": "open:order" },
         { "at": "order", "points": "shares", "text": "Type how many you want. One is enough to learn. Check the cost below, then tap Buy at the bottom.", "until": "did:PlaceOrder" },
-        { "text": "Your order goes through while the stock market is open: weekdays from 9 AM to 5 PM. Let time run until then.", "until": "is:has_position", "runs": true },
+        { "text": "Your order goes through as soon as somebody takes the other side. That is quick in the main hours, 9:30 AM to 4 PM on weekdays.", "until": "is:has_position", "runs": true },
         { "at": "portfolio", "points": "position ", "text": "Here it is, with what it is worth now. A gain or loss is only final once you sell." },
         { "at": "portfolio", "text": "One share can jump or fall a lot. If you own several companies or a fund, one bad day hurts less." }
       ]

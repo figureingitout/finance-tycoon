@@ -45,8 +45,8 @@ namespace Tycoon.Screens
         /// <summary>Answers one of <see cref="GuideBook.Checks"/>.</summary>
         public Func<string, Task<bool>> Check { get; set; } = _ => Task.FromResult(false);
 
-        /// <summary>True while time should wait for the player to read.</summary>
-        public bool Holds { get; private set; }
+        /// <summary>True while the player reads what the lesson says, so time should not run away.</summary>
+        public bool Explains { get; private set; }
         public bool IsOn => _lesson != null;
         private GuideLessonStep Step => _lesson!.Steps[_step];
 
@@ -55,7 +55,7 @@ namespace Tycoon.Screens
             _lesson = null;
             _seen.Clear();
             _front = "";
-            Holds = false;
+            Explains = false;
         }
 
         /// <returns>Why it cannot start, or nothing.</returns>
@@ -133,7 +133,7 @@ namespace Tycoon.Screens
         /// <param name="ownSheet">False for a sheet the game opened by itself, such as a summary. A lesson waits behind it.</param>
         public async Task<LessonBar?> LeadAsync(AppFrame frame, bool ownSheet)
         {
-            Holds = false;
+            Explains = false;
             if (_lesson == null || (frame.Sheet != null && !ownSheet)) return null;
             Page front = frame.Sheet ?? frame.Page;
             RemoveHints(front);
@@ -158,14 +158,11 @@ namespace Tycoon.Screens
                     return "You left the lesson. You find it under Lessons, on the Help page.";
                 }),
             };
-            bool paused = _kit.Game.Speed == GameSpeed.Paused;
             if (!here) bar.Buttons.Add(PageButton.Do("Take me there", "Go where the lesson goes on", () => { Return(); return ""; }, ButtonStyle.Main));
             else if (Step.Until.Length == 0) bar.Buttons.Add(PageButton.Do(last ? "Done" : "Next", last ? "Finish the lesson" : "Go on with the lesson", Next, ButtonStyle.Main));
-            else if (Step.Runs && paused && Step.Until != "is:time_runs") bar.Buttons.Add(PageButton.Do("Let time run", "Let time run at normal speed", () => { _kit.Game.Speed = GameSpeed.Normal; return ""; }, ButtonStyle.Main));
             if ((!here || Step.Until.Length > 0) && !last) bar.Buttons.Add(PageButton.Do("Skip step", "Skip this step of the lesson", Next, ButtonStyle.Quiet));
 
-            Holds = here && !Step.Runs && _kit.Settings.HoldTime;
-            if (Holds && !paused) bar.Title += ". Time waits";
+            Explains = here && !Step.Runs;
             return bar;
         }
 

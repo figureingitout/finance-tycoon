@@ -87,7 +87,9 @@ namespace Tycoon.Cli
                 double[] all = mine.SelectMany(g => g.Returns).ToArray(), growth = mine.Select(g => Math.Pow(Math.Max(1e-4, g.Growth), 1.0 / years) - 1).Order().ToArray();
                 double mean = all.Average() * 252, swing = Math.Sqrt(all.Sum(r => (r - all.Average()) * (r - all.Average())) / all.Length * 252), per = mean / Math.Max(1e-9, swing);
                 Console.WriteLine($"{trick,-14}{mean,9:P1}{swing,9:P1}{per,18:0.00}{growth[0],9:P1}{growth[growth.Length / 2],9:P1}{growth[^1],9:P1}   {mine.Sum(g => g.Refused)} orders refused");
-                if (trick >= Trick.PushGood) checks.Add(($"{trick} loses money", mean < 0));
+
+                // While somebody pushes, the account looks richer every day, and it all goes in one hour. Only what is left in the end counts.
+                if (trick >= Trick.PushGood) checks.Add(($"{trick} loses money", mine.Average(g => g.Growth) < 1));
                 else if (trick != Trick.Hold) checks.Add(($"{trick} earns less than 0.5 for each 1 of swings, and what chance can add", per < 0.5 + 2.5 * chance));
             }
             checks.AddRange(EventBets.Run(pack, Math.Max(10, seeds)));
@@ -210,7 +212,7 @@ namespace Tycoon.Cli
                 {
                     for (int c = 0; c < Contracts.Count; c++) _morning[c] = Price(c);
                 }
-                if (!_world.Exchange.IsOpen) return;
+                if (_world.Today.IsWeekend || hour < GameClock.MarketOpenHour || hour > GameClock.MarketCloseHour) return;
                 Trade(hour);
             }
 

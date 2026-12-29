@@ -17,7 +17,7 @@ namespace Tycoon.Sim.Markets
 
     public enum TradeType
     {
-        /// <summary>Trade now at the best prices on offer, up to a small distance from the last price.</summary>
+        /// <summary>Trade now at the best prices on offer, whatever they are.</summary>
         Market = 1,
 
         /// <summary>Trade only at a named price or better.</summary>
@@ -25,6 +25,9 @@ namespace Tycoon.Sim.Markets
 
         /// <summary>Wait until the price reaches a named level, then trade at once.</summary>
         Stop = 3,
+
+        /// <summary>Gets out of a position by itself: at a loss when the price reaches one level, or with a profit at another. Whichever comes first ends both.</summary>
+        Exit = 4,
     }
 
     /// <summary>A player's order until it is filled, cancelled or out of time.</summary>
@@ -37,11 +40,21 @@ namespace Tycoon.Sim.Markets
         public long Shares { get; internal set; }
         public long Filled { get; internal set; }
 
-        /// <summary>The worst price it can trade at.</summary>
+        /// <summary>The worst price it can trade at, or 0 for any price. A sleeping stop order sets this much aside.</summary>
         public long Limit { get; internal set; }
 
         /// <summary>The price that wakes a stop order, or 0.</summary>
         public long Stop { get; internal set; }
+
+        /// <summary>
+        /// The prices at which an exit order gets out, or 0 for no such price. An order that opens a position can carry them
+        /// too, and then an exit order follows for everything it buys or sells short.
+        /// </summary>
+        public long ExitStop { get; internal set; }
+        public long ExitTarget { get; internal set; }
+
+        /// <summary>For exit orders, the number of the order that brought them along, or 0.</summary>
+        public long ExitOf { get; internal set; }
 
         /// <summary>True if it stays until cancelled.</summary>
         public bool Lasting { get; internal set; }
@@ -56,7 +69,19 @@ namespace Tycoon.Sim.Markets
 
         /// <summary>True if filling it makes a position bigger.</summary>
         public bool IsOpening => Side == TradeSide.Buy || Side == TradeSide.Short;
-        public bool IsAsleep => Type == TradeType.Stop && BookId == 0;
+        public bool IsAsleep => (Type == TradeType.Stop || Type == TradeType.Exit) && BookId == 0;
+
+        /// <summary>Each share became several, so a sleeping order now stands for more of them at lower prices.</summary>
+        internal void Split(int parts)
+        {
+            Shares *= parts;
+            Filled *= parts;
+            Limit = Less(Limit);
+            Stop = Less(Stop);
+            ExitStop = Less(ExitStop);
+            ExitTarget = Less(ExitTarget);
+            long Less(long price) => price == 0 ? 0 : Exchange.RoundPrice(price / parts);
+        }
 
         internal static PlayerOrder Sync(StateSync s, PlayerOrder o)
         {
@@ -69,6 +94,9 @@ namespace Tycoon.Sim.Markets
             o.Filled = s.Value("filled", o.Filled);
             o.Limit = s.Value("limit", o.Limit);
             o.Stop = s.Value("stop", o.Stop);
+            o.ExitStop = s.Value("exit_stop", o.ExitStop);
+            o.ExitTarget = s.Value("exit_target", o.ExitTarget);
+            o.ExitOf = s.Value("exit_of", o.ExitOf);
             o.Lasting = s.Value("lasting", o.Lasting);
             o.Placed = s.Value("placed", o.Placed);
             o.Value = s.Value("value", o.Value);
@@ -310,5 +338,14 @@ namespace Tycoon.Sim.Markets
 
         /// <summary>More of one contract than anyone may hold.</summary>
         TooLarge = 12,
+
+        /// <summary>Trading in it is stopped for a while, so only orders with a price can wait.</summary>
+        Halted = 13,
+
+        /// <summary>Nobody sells one at a price that can be paid, or nobody buys.</summary>
+        NobodyThere = 14,
+
+        /// <summary>A stop-loss or profit target on the wrong side of the price.</summary>
+        BadExit = 15,
     }
 }

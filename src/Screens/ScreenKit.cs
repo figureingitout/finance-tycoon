@@ -70,6 +70,17 @@ namespace Tycoon.Screens
             else trail.Add(place);
         }
 
+        /// <summary>Shows another place where this one was, so that going back does not lead through both.</summary>
+        public void Swap(string place)
+        {
+            Returned = false;
+            _sheets.Clear();
+            List<string> trail = _trails[(int)Tab];
+            if (trail.Count > 1) trail.RemoveAt(trail.Count - 1);
+            trail.Remove(place);
+            trail.Add(place);
+        }
+
         public void Back()
         {
             List<string> trail = _trails[(int)Tab];

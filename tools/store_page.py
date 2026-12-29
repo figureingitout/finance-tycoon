@@ -101,7 +101,8 @@ def checked():
     page["pictures"] = {}
     for kind, size in SCREENS.items():
         folder = os.path.join(FOLDER, "screenshots", kind)
-        files = sorted(os.listdir(folder)) if os.path.isdir(folder) else []
+        # By the number at the start of the name, so that 10 comes last and not right after 1.
+        files = sorted(os.listdir(folder), key=lambda name: (int(name.split("-")[0]), name)) if os.path.isdir(folder) else []
         if not 1 <= len(files) <= 10: apple_keys.fail(f"{kind} needs one to ten pictures, not {len(files)}.")
         page["pictures"][kind] = []
         for name in files:

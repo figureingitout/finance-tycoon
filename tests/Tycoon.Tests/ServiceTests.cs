@@ -18,31 +18,38 @@ namespace Tycoon.Tests;
 public class ServiceTests
 {
     [Fact]
-    public async Task Normal_speed_is_fifteen_seconds_per_day_and_fast_is_three()
+    public async Task A_day_takes_a_minute_and_an_hour_takes_a_minute_while_looking_at_a_share()
     {
         var game = new LocalGameService(1, TestPack.Modern);
-        Assert.Equal(0, game.Update(1_000));
-        game.Speed = GameSpeed.Normal;
-        for (int i = 0; i < 150; i++) game.Update(100);
-        Assert.Equal(24, (await game.GetClockAsync()).Tick);
-        game.Speed = GameSpeed.Fast;
-        for (int i = 0; i < 30; i++) game.Update(100);
-        Assert.Equal(48, (await game.GetClockAsync()).Tick);
-        Assert.Equal(8, game.Update(int.MaxValue));
+        for (int i = 0; i < 600; i++) game.Update(100);
+        ClockView clock = await game.GetClockAsync();
+        Assert.Equal((24, 0, false), (clock.Tick, clock.Minute, clock.IsSlow));
+        Assert.Equal(0, game.Update(int.MaxValue)); // A long pause is one second at most.
+        Assert.Equal(24, (await game.GetClockAsync()).Minute);
         Assert.Equal(0, game.Update(-5));
+
+        game.Watch("", "peach");
+        for (int i = 0; i < 600; i++) game.Update(100);
+        clock = await game.GetClockAsync();
+        Assert.Equal((25, 24, true), (clock.Tick, clock.Minute, clock.IsSlow));
+        game.Watch("no_such_thing", "");
+        Assert.False(game.IsSlow);
+        game.ReadsSlowly = true;
+        for (int i = 0; i < 36; i++) game.Update(1_000);
+        Assert.Equal((26, 0), ((await game.GetClockAsync()).Tick, (await game.GetClockAsync()).Minute));
     }
 
     [Fact]
     public void Frame_rate_and_skipping_never_change_the_result()
     {
-        var smooth = new LocalGameService(6, TestPack.Modern) { Speed = GameSpeed.Fast };
-        var jumpy = new LocalGameService(6, TestPack.Modern) { Speed = GameSpeed.Normal };
+        var smooth = new LocalGameService(6, TestPack.Modern);
+        var jumpy = new LocalGameService(6, TestPack.Modern);
         var skipped = new LocalGameService(6, TestPack.Modern);
-        for (int i = 0; i < 4; i++) skipped.SkipToNextQuarter();
+        skipped.SkipToNextQuarter();
         long end = skipped.World.CurrentTick;
         while (smooth.World.CurrentTick < end) smooth.Update(7);
-        while (jumpy.World.CurrentTick < end) jumpy.Update(410);
-        Assert.Equal("2028-01-01", skipped.World.Today.ToString());
+        while (jumpy.World.CurrentTick < end) jumpy.Update(250);
+        Assert.Equal("2027-04-01", skipped.World.Today.ToString());
         Assert.Equal(skipped.World.StateHash(), smooth.World.StateHash());
         Assert.Equal(skipped.World.StateHash(), jumpy.World.StateHash());
     }

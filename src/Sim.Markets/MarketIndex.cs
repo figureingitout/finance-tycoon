@@ -82,10 +82,10 @@ namespace Tycoon.Sim.Markets
         }
 
         /// <summary>A dividend left the price. The index counts prices only, as real ones do.</summary>
-        public void Update(IReadOnlyList<Listing> listings, GameDate today, int hour, long volume)
+        public void Update(IReadOnlyList<Listing> listings, GameDate today, int hour, int minute, long volume)
         {
             Value = ValueNow(listings);
-            Candles.Add(today, hour, Value, volume);
+            Candles.Add(today, hour, minute, Value, volume);
         }
 
         /// <summary>Counts trades made since the last update.</summary>

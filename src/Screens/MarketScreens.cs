@@ -27,6 +27,7 @@ namespace Tycoon.Screens
             Yield = 6,
             Ending = 7,
             Small = 8,
+            Signs = 9,
         }
 
         /// <summary>One way to sort or narrow the list, and the kinds of things it makes sense for.</summary>
@@ -38,6 +39,7 @@ namespace Tycoon.Screens
             (Order.Rising, "Up today", "Biggest rise today first", new[] { AssetKind.Share, AssetKind.Fund, AssetKind.Future, AssetKind.Currency }),
             (Order.Falling, "Down today", "Biggest fall today first", new[] { AssetKind.Share, AssetKind.Fund, AssetKind.Future, AssetKind.Currency }),
             (Order.Month, "Up this month", "Biggest rise this month first", new[] { AssetKind.Share, AssetKind.Fund, AssetKind.Future, AssetKind.Currency }),
+            (Order.Signs, "Chart signs", "Only shares in which chart traders saw something in the last three days", new[] { AssetKind.Share }),
             (Order.Small, "Small", "Only small companies, which swing more and can fail", new[] { AssetKind.Share }),
             (Order.Wild, "Wild", "Only shares that crazes form around", new[] { AssetKind.Share }),
             (Order.Yield, "Earns most", "Highest yearly return first", new[] { AssetKind.Bond, AssetKind.Currency }),
@@ -57,6 +59,9 @@ namespace Tycoon.Screens
         private readonly EventScreens _events;
         private string _search = "";
 
+        /// <summary>The desk that shows all of this at once.</summary>
+        public DeskScreens Desk { get; }
+
         public MarketScreens(ScreenKit kit, GoodsScreens goods, DealScreens deals, ContractScreens contracts, StoryScreens stories, EventScreens events)
         {
             _stories = stories;
@@ -65,6 +70,7 @@ namespace Tycoon.Screens
             _deals = deals;
             _kit = kit;
             _goodsList = goods;
+            Desk = new DeskScreens(kit, this);
         }
 
         public void Reset()
@@ -90,9 +96,10 @@ namespace Tycoon.Screens
             page.Add("index", new HeroItem
             {
                 Label = "All companies together", Value = Words.Points(market.Index), Change = Words.Move(change) + " today", ChangeTone = Words.ToneOf(change),
-                Note = market.Open ? "Open until 5 PM" : "Closed. Opens at 9 AM on weekdays", Tap = _kit.Go("Chart", "Open the large chart", "chart:"),
+                Note = market.Open ? "Closing bell at 4 PM" : "Few people trade now. Opening bell at 9:30 AM on weekdays", Tap = _kit.Go("Chart", "Open the large chart", "chart:"),
                 Line = ChartScreens.Closes(market.IndexCandles, ChartRange.Year), LineWords = "Line of the index over the past year",
             });
+            await Desk.AddRowAsync(page, market);
             page.Add("economy", new RowItem { Icon = "economy", Title = "The economy", Detail = "Rates, prices, jobs and growth", Tap = _kit.Go("Open", "Open the economy", "economy") });
 
             await _events.AddRowAsync(page, false);
@@ -141,6 +148,11 @@ namespace Tycoon.Screens
             if (_order == Order.Wild)
                 page.Text("wild", "Now and then everyone wants one of these. They can multiply in weeks, and lose half in one morning.");
             if (_order == Order.Small) page.Text("small", "Small companies swing more than large ones. Some grow many times over, some are bought, and some go bankrupt.");
+            if (_order == Order.Signs)
+            {
+                page.Text("signs", "Seen by traders who read charts, in the last three days of trading. At best half of these trades reach their target, but a win brings about twice what a loss costs. Always use a stop-loss.");
+                page.Actions("signs-more", _kit.Sheet("How they trade it", "How chart traders trade this", "term:chart_setup", ButtonStyle.Quiet));
+            }
             List<QuoteView> found = Find(market.Quotes);
             string group = "";
             foreach (QuoteView quote in found)
@@ -152,8 +164,9 @@ namespace Tycoon.Screens
                     group = now;
                 }
                 AddQuote(page, _kit, quote, _order == Order.Month || _order == Order.Wild);
+                if (_order == Order.Signs) ((RowItem)page.Items[page.Items.Count - 1]).Detail = Words.SetupName(quote);
             }
-            if (found.Count == 0) page.Text("none", _search.Length > 0 ? "Nothing matches that." : "You do not " + (_kind >= AssetKind.Future ? "hold" : "own") + " any " + (_kind == AssetKind.Share ? "shares" : _kind == AssetKind.Currency ? "currencies" : OneOf(_kind) + "s") + " yet.");
+            if (found.Count == 0) page.Text("none", _search.Length > 0 ? "Nothing matches that." : _order == Order.Signs ? "Nothing in the last three days. Look again tomorrow." : "You do not " + (_kind >= AssetKind.Future ? "hold" : "own") + " any " + (_kind == AssetKind.Share ? "shares" : _kind == AssetKind.Currency ? "currencies" : OneOf(_kind) + "s") + " yet.");
             page.Text("note", Words.Disclaimer);
         }
 
@@ -173,12 +186,13 @@ namespace Tycoon.Screens
         private List<QuoteView> Find(List<QuoteView> quotes)
         {
             string wanted = _search.Trim();
-            List<QuoteView> found = quotes.FindAll(quote => quote.Kind == _kind && (_order != Order.Wild || quote.IsWild) && (_order != Order.Small || quote.IsSmall) && (_order != Order.Mine || quote.Held != 0)
+            List<QuoteView> found = quotes.FindAll(quote => quote.Kind == _kind && (_order != Order.Wild || quote.IsWild) && (_order != Order.Small || quote.IsSmall) && (_order != Order.Signs || quote.Setup != SetupKind.None) && (_order != Order.Mine || quote.Held != 0)
                 && (wanted.Length == 0 || Has(quote.Name, wanted) || Has(quote.Ticker, wanted) || Has(Words.KindName(quote), wanted))
                 && (quote.Kind != AssetKind.Future || quote.Held != 0 || !quotes.Exists(other => other.Contract == quote.Contract && other.Ticker.Split(' ')[0] == quote.Ticker.Split(' ')[0] && other.Kind == AssetKind.Future && other.Ends < quote.Ends)));
             bool grouped = _kind == AssetKind.Future && _order == Order.Largest;
             found.Sort((a, b) =>
             {
+                if (_order == Order.Signs && a.Setup != b.Setup) return b.Setup.CompareTo(a.Setup);
                 int order = grouped ? a.Contract != b.Contract ? a.Contract.CompareTo(b.Contract) : a.Ends != b.Ends && a.Subject == b.Subject ? a.Ends.CompareTo(b.Ends) : 0 : _order == Order.Rising ? b.Change.CompareTo(a.Change) : _order == Order.Falling ? a.Change.CompareTo(b.Change)
                     : _order == Order.Month || _order == Order.Wild ? b.MonthChange.CompareTo(a.MonthChange)
                     : _order == Order.Yield ? b.Yield.CompareTo(a.Yield) : _order == Order.Ending ? a.Ends.CompareTo(b.Ends) : b.Worth.CompareTo(a.Worth);
@@ -194,7 +208,7 @@ namespace Tycoon.Screens
             string held = quote.Held == 0 ? "" : quote.Held > 0 ? (quote.IsContract ? " \u00B7 You hold " : " \u00B7 You own ") + Words.Number(quote.Held) : " \u00B7 Short " + Words.Number(-quote.Held);
             var row = page.Add("quote " + quote.Id, new RowItem
             {
-                Title = quote.Name, Detail = quote.Ticker + " \u00B7 " + (quote.IsHot ? "Craze" : Words.KindName(quote)) + held,
+                Title = quote.Name, Detail = quote.Ticker + " \u00B7 " + (quote.NotOpenYet ? "Not trading yet" : quote.Halt.Length > 0 ? "Trading stopped" : quote.IsHot ? "Craze" : Words.KindName(quote)) + held,
                 Value = Words.Price(quote.Price), Tap = kit.Go("Open", "Open " + quote.Name, "company:" + quote.Id),
             });
             if (quote.Kind == AssetKind.Bond)
@@ -212,13 +226,23 @@ namespace Tycoon.Screens
 
         // ---- Charts -----------------------------------------------------------------------------------------
 
-        /// <param name="larger">Opens the large chart, or null if this is it.</param>
-        private void AddRanges(Page page, PageButton? larger = null)
+        /// <summary>What the charts cover now.</summary>
+        public ChartRange Range => _range;
+
+        /// <param name="last">Opens the large chart, or its tools.</param>
+        private void AddRanges(Page page, PageButton last)
         {
             var ranges = page.Add("range", new ChipsItem());
+            AddRanges(ranges);
+            ranges.Choices.Add(last);
+        }
+
+        /// <summary>The buttons for how much time the charts cover.</summary>
+        public void AddRanges(ChipsItem ranges)
+        {
             foreach ((string label, ChartRange range, string spoken) in new[]
             {
-                ("1D", ChartRange.Day, "Chart of one day"), ("1W", ChartRange.Week, "Chart of one week"), ("1M", ChartRange.Month, "Chart of one month"), ("1Y", ChartRange.Year, "Chart of one year"),
+                ("1D", ChartRange.Day, "Chart of one day"), ("1W", ChartRange.Week, "Chart of one week"), ("1M", ChartRange.Month, "Chart of one month"), ("3M", ChartRange.Quarter, "Chart of three months"), ("1Y", ChartRange.Year, "Chart of one year"),
                 ("All", ChartRange.All, "Chart of all time"),
             })
             {
@@ -227,7 +251,6 @@ namespace Tycoon.Screens
                 chip.Selected = _range == range;
                 ranges.Choices.Add(chip);
             }
-            if (larger != null) ranges.Choices.Add(larger);
         }
 
         /// <param name="id">A company, or empty for the whole market.</param>
@@ -244,9 +267,12 @@ namespace Tycoon.Screens
             }
             page.Title = name;
             page.Subtitle = "Turn your iPhone for more room";
-            AddRanges(page);
+            AddRanges(page, _kit.Sheet("Tools", "Choose what the chart draws over the prices", "tools:" + id));
             ChartRange range = _range;
-            page.Add("chart", new ChartItem { Fills = true, Draw = (width, height, text) => ChartScreens.Price(name, candles, range, width, height, text) });
+            ChartTools tools = _kit.Settings.Tools;
+            page.Add("chart", new ChartItem { Fills = true, Draw = (width, height, text) => ChartScreens.Price(name, candles, range, tools, width, height, text) });
+            string latest = ToolWords.Latest(ChartScreens.Study(candles, range, tools));
+            if (latest.Length > 0) page.Text("says", latest);
         }
 
         // ---- One company ------------------------------------------------------------------------------------
@@ -264,6 +290,7 @@ namespace Tycoon.Screens
                 Note = quote.IsWild ? "Wild: crazes form around it" : Words.KindName(quote),
             });
             if (quote.Kind == AssetKind.Share) _deals.AddControl(page, id, company, mine.HasAccount);
+            AddHalt(page, _kit, quote);
             if (quote.IsHot)
             {
                 var hot = page.Add("craze", new CardItem { Kind = CardKind.Alert, Title = "There is a craze around this share", Detail = "It can climb for weeks. It can also lose half its value in one morning, with no warning." });
@@ -281,6 +308,9 @@ namespace Tycoon.Screens
                 Draw = (width, height, text) => ChartScreens.Everyday(quote.Name, company.Candles, range, width, height, text),
             });
             AddRanges(page, _kit.Go("Larger", "Open the large chart", "chart:" + id));
+            if (quote.Setup != SetupKind.None)
+                page.Add("setup", new RowItem { Icon = "economy", Title = "Chart traders saw a sign", Detail = Words.SetupName(quote), Tap = _kit.Sheet("Open", "How chart traders trade this", "term:chart_setup") });
+            await Desk.AddRowsAsync(page, quote);
 
             PositionView? position = mine.Positions.Find(item => item.Quote.Id == id);
             if (position != null)
@@ -307,10 +337,28 @@ namespace Tycoon.Screens
             else if (company.Contract != null) _contracts.Add(page, company, company.Contract);
             else AddBusiness(page, id, company);
             page.Text("note", Words.Disclaimer);
+            AddFooter(page, company, mine);
+        }
+
+        /// <summary>The buttons to buy and sell, for whatever can be done now.</summary>
+        public async Task AddFooterAsync(Page page, CompanyView company) => AddFooter(page, company, await _kit.Game.GetPortfolioAsync());
+
+        private void AddFooter(Page page, CompanyView company, PortfolioView mine)
+        {
+            QuoteView quote = company.Quote;
             if (company.State == CompanyState.Failed || company.State == CompanyState.Bought) return;
             if (quote.Held == 0 && mine.HasAccount && (mine.Margin || quote.IsContract)) page.Footer.Add(Trade(quote, TradeSide.Short, ButtonStyle.Second));
             if (quote.Held > 0) page.Footer.Add(Trade(quote, TradeSide.Sell, ButtonStyle.Second));
             page.Footer.Add(quote.Held < 0 ? Trade(quote, TradeSide.Cover, ButtonStyle.Main) : Trade(quote, TradeSide.Buy, ButtonStyle.Main));
+        }
+
+        /// <summary>Says that trading is stopped, and that a price the player pushed there does not count yet.</summary>
+        private static void AddHalt(Page page, ScreenKit kit, QuoteView quote)
+        {
+            if (quote.NotOpenYet) page.Add("halt", new CardItem { Kind = CardKind.Alert, Title = "Not trading yet", Detail = quote.Halt });
+            else if (quote.Halt.Length > 0) page.Add("halt", new CardItem { Kind = CardKind.Alert, Title = "Trading is stopped", Detail = quote.Halt }).Actions.Add(kit.Term("halt"));
+            if (quote.CountsAs != 0 && quote.Held != 0)
+                page.Text("counts-as", "Large orders of your own moved this price. Until it has held for about two weeks, your broker and your net worth count " + Words.Price(quote.CountsAs) + " a share.");
         }
 
         private void AddBookRow(Page page, string id) =>

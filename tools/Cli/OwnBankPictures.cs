@@ -40,8 +40,7 @@ namespace Tycoon.Cli
             void Give(Money amount) => world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, amount));
             void Days(int days)
             {
-                game.Speed = GameSpeed.Normal;
-                for (int hours = days * 24; hours > 0;) hours -= game.Update(100);
+                game.Pass(days * 24);
             }
 
             await Show("banks", "banks");

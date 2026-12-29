@@ -290,7 +290,7 @@ public class GroupTests
     public void The_next_generation_keeps_the_business_and_may_take_it_out()
     {
         Trust trust = NewTrust();
-        Firm kept = Buy(), given = Buy();
+        Firm kept = Buy(), given = BuyWithCash(10_000_000); // Enough to live through decades.
         Ok(new MoveFirm(given.Number, -trust.Number));
         Assert.Contains("trust", No(new MoveFirm(kept.Number, given.Number)));
         Assert.True(_world.Submit(_world.GameOwner, ++_given, new OwnerAction(OwnerReason.Test, new AgeFamily(_world.Player, 20))).Accepted);

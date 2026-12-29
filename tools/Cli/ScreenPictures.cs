@@ -32,7 +32,7 @@ namespace Tycoon.Cli
                 var phone = new AlertPictures.PretendPhone();
                 var session = new GameSession(pack, new SaveStore(Path.Combine(saves, "saves")), "pictures", () => phone.Now, shared);
                 var settings = new DeviceSettings();
-                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.23.1", Notes = phone, Widget = phone, SelfTest = () => "", OpenLink = _ => { }, Feedback = onlyGroups ? new FeedbackBox(Path.Combine(saves, "notes.json"), new NoMail(), () => 1_798_200_000_000, "0.23.1", "Pictures") : null, Extra = onlyBank || onlyBanks || onlyGoals || onlyEvents ? new OwnerScreens(Path.Combine(saves, "copies")) : null });
+                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.24.0", Notes = phone, Widget = phone, SelfTest = () => "", OpenLink = _ => { }, Feedback = onlyGroups ? new FeedbackBox(Path.Combine(saves, "notes.json"), new NoMail(), () => 1_798_200_000_000, "0.24.0", "Pictures") : null, Extra = onlyBank || onlyBanks || onlyGoals || onlyEvents ? new OwnerScreens(Path.Combine(saves, "copies")) : null });
                 var options = new LayoutOptions { Width = 440, Height = 956, Safe = new Edges(59, 0, 34, 0) };
                 string art = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Art"))).AbsoluteUri;
                 string fonts = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Fonts"))).AbsoluteUri;
@@ -160,6 +160,8 @@ namespace Tycoon.Cli
                 app.Show("market");
                 await (await app.BuildAsync()).Page.AllButtons().First(button => button.Label == "Goods").Run();
                 await Shoot("market-goods");
+                foreach (string choice in new[] { "Companies", "Chart signs" }) await (await app.BuildAsync()).Page.Items.OfType<ChipsItem>().SelectMany(chips => chips.Choices).First(button => button.Label == choice).Run();
+                await Shoot("market-signs");
                 app.Show("good:framing_lumber");
                 await Shoot("good");
                 await Touch("good-touched", 0.02f);
@@ -216,6 +218,22 @@ namespace Tycoon.Cli
                 await Shoot("chart-sideways", new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
                 await Touch("chart-sideways-touched", 0.5f, new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
                 async Task Range(string label) => await (await app.BuildAsync()).Page.Items.OfType<ChipsItem>().First().Choices.First(chip => chip.Label == label).Run();
+                await Range("3M");
+                await Shoot("chart-quarter");
+                await Shoot("chart-quarter-sideways", new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
+                app.ShowSheet("tools:" + own);
+                await Shoot("tools");
+                await Shoot("tools-whole", new LayoutOptions { Width = 440, Height = 1900, Safe = new Edges(59, 0, 34, 0) });
+                await (await app.BuildAsync()).Sheet!.Help!.Run();
+                app.Show("desk:" + own);
+                await Shoot("desk");
+                await Shoot("desk-sideways", new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
+                await Shoot("desk-small", new LayoutOptions { Width = 375, Height = 667, Safe = new Edges(20, 0, 0, 0) });
+                await Shoot("desk-large-text", new LayoutOptions { Width = 440, Height = 956, TextScale = 1.6f, Safe = new Edges(59, 0, 34, 0) });
+                await Shoot("desk-small-sideways", new LayoutOptions { Width = 844, Height = 390, Safe = new Edges(0, 47, 21, 47) });
+                app.ShowSheet("yourlist:" + own);
+                await Shoot("desk-list");
+                app.Show("chart:" + own);
                 await Range("All");
                 await Shoot("chart-all");
                 await Shoot("chart-all-sideways", new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
@@ -250,6 +268,10 @@ namespace Tycoon.Cli
                     app.Show("company:" + own);
                 }
                 app.ShowSheet("order:" + own + ":buy");
+                await (await app.BuildAsync()).Sheet!.Items.OfType<ToggleItem>().First(item => item.Title == "Get out by itself").Tap.Run();
+                foreach (string label in new[] { "10% below", "2 to 1" }) await (await app.BuildAsync()).Sheet!.Items.OfType<ChipsItem>().SelectMany(item => item.Choices).First(chip => chip.Label == label).Run();
+                await Shoot("order-exits", new LayoutOptions { Width = 440, Height = 1400, Safe = new Edges(59, 0, 34, 0) });
+                await (await app.BuildAsync()).Sheet!.Items.OfType<ToggleItem>().First(item => item.Title == "Get out by itself").Tap.Run();
                 await Shoot("order-message", null, Message);
                 await Shoot("order-message-large-text", new LayoutOptions { Width = 375, Height = 812, TextScale = 1.9f, Safe = new Edges(50, 0, 34, 0) }, Message);
                 await (await app.BuildAsync()).Sheet!.Help!.Run();
@@ -265,7 +287,7 @@ namespace Tycoon.Cli
                 app.Show("portfolio");
                 await Shoot("portfolio-large-text", new LayoutOptions { Width = 375, Height = 812, TextScale = 1.9f, Safe = new Edges(50, 0, 34, 0) });
                 await Shoot("portfolio-small-phone", new LayoutOptions { Width = 375, Height = 812, Safe = new Edges(50, 0, 34, 0) });
-                await (await app.BuildAsync()).Clock!.Skip.Run();
+                session.Away = game.SkipToNextQuarter();
                 await Shoot("away");
                 session.Away = null;
                 settings.Colors = ColorChoice.GreenRed;
@@ -382,8 +404,7 @@ namespace Tycoon.Cli
 
         private static void Hours(LocalGameService game, int hours)
         {
-            game.Speed = GameSpeed.Normal;
-            while (hours > 0) hours -= game.Update(100);
+            game.Pass(hours);
         }
 
         /// <summary>Works, saves, and buys a few shares each month with reasons, like someone who is learning.</summary>
@@ -407,7 +428,7 @@ namespace Tycoon.Cli
                 }
                 if (month == years * 12 - 20) await BuyFirmAsync(game);
                 if (life.Cash > Money.FromUnits(6_000)) await game.SubmitAsync(new MoveBrokerageCash(life.Cash - Money.FromUnits(5_000), true));
-                while (!(await game.GetClockAsync()).StockMarketOpen) Hours(game, 1);
+                while ((await game.GetClockAsync()).Session != MarketSession.Main) Hours(game, 1);
 
                 PortfolioView mine = await game.GetPortfolioAsync();
                 AssetKind kind = month % 4 == 1 ? AssetKind.Fund : month % 4 == 3 ? AssetKind.Bond : AssetKind.Share;

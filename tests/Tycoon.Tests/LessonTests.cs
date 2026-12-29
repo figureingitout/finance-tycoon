@@ -119,7 +119,6 @@ public sealed class LessonTests : IDisposable
             }
             string wanted = step.Until[(step.Until.IndexOf(':') + 1)..];
             PageButton tap = bar.Points == "@footer" ? front.Footer.First(button => button.Label.StartsWith(step.Text.Contains("Sell") ? "Sell" : "Buy", StringComparison.Ordinal))
-                : bar.Points == "@clock" ? frame.Clock!.Buttons[1]
                 : front.Items.Single(item => item.Key == bar.Points).Buttons.First(button => step.Until.StartsWith("chosen:", StringComparison.Ordinal) ? button.Label == wanted : button.Label != "What it means");
             await tap.Run();
         }
@@ -172,7 +171,7 @@ public sealed class LessonTests : IDisposable
                 frame = await _app.BuildAsync();
                 if (frame.Lesson!.Buttons.Find(button => button.Label == "Take me there") is PageButton back)
                 {
-                    Assert.False(_app.HoldsTime);
+                    Assert.False(_session.Game!.IsSlow);
                     await back.Run();
                     frame = await _app.BuildAsync();
                     Assert.NotNull(frame.Lesson);
@@ -248,25 +247,20 @@ public sealed class LessonTests : IDisposable
     }
 
     [Fact]
-    public async Task Time_waits_while_a_lesson_is_read_and_runs_when_it_must()
+    public async Task Time_runs_slowly_while_a_lesson_is_read()
     {
         await StartRun(50_000);
-        _session.Game!.Speed = GameSpeed.Normal;
         Assert.Equal("You need a brokerage account first. You can open one on the Portfolio tab.", await StartLesson("first_share"));
         Assert.Null((await _app.BuildAsync()).Lesson);
         Assert.Equal("", await StartLesson("first_job"));
         AppFrame frame = await _app.BuildAsync();
-        Assert.True(_app.HoldsTime);
-        Assert.EndsWith("Time waits", frame.Lesson!.Title);
-        await frame.Lesson.Buttons.Single().Run();
+        Assert.True(_session.Game!.IsSlow);
+        await frame.Lesson!.Buttons.Single().Run();
         frame = await _app.BuildAsync();
         await frame.Page.Items.OfType<RowItem>().First(row => row.Key.StartsWith("job ", StringComparison.Ordinal)).Tap!.Run();
-        _session.Game.Speed = GameSpeed.Paused;
         frame = await _app.BuildAsync();
         Assert.StartsWith("Get a job, 3 of 5", frame.Lesson!.Title);
-        Assert.False(_app.HoldsTime);
-        await frame.Lesson.Buttons.Single(button => button.Label == "Let time run").Run();
-        Assert.Equal(GameSpeed.Normal, _session.Game.Speed);
+        Assert.False(_session.Game.IsSlow);
 
         // Another run starts without it.
         _session.Close();

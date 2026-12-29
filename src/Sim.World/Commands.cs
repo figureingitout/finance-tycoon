@@ -57,6 +57,7 @@ namespace Tycoon.Sim.World
                 case "cancel_order": return new CancelOrder(0);
                 case "move_brokerage_cash": return new MoveBrokerageCash(default, false);
                 case "set_margin": return new SetMargin(false);
+                case "watch_market": return new WatchMarket();
                 case "buy_goods": return new BuyGoods("", "", 0);
                 case "sell_goods": return new SellGoods("", "", 0);
                 case "send_goods": return new SendGoods("", "", "", "", 0);
@@ -520,9 +521,11 @@ namespace Tycoon.Sim.World
     /// <summary>Buys, sells, sells short or covers a company's shares.</summary>
     public sealed class PlaceOrder : Command
     {
-        public PlaceOrder(string company, TradeSide side, TradeType type, long shares, long price, bool lasting, int firm = 0)
+        public PlaceOrder(string company, TradeSide side, TradeType type, long shares, long price, bool lasting, int firm = 0, long exitStop = 0, long exitTarget = 0)
         {
             Firm = firm;
+            ExitStop = exitStop;
+            ExitTarget = exitTarget;
             Company = company;
             Side = side;
             Type = type;
@@ -543,6 +546,10 @@ namespace Tycoon.Sim.World
 
         /// <summary>True to keep it until cancelled. Otherwise it ends at the next close.</summary>
         public bool Lasting { get; private set; }
+
+        /// <summary>Where to get out by itself at a loss and with a profit, or 0. For exit orders, and for orders that open a position.</summary>
+        public long ExitStop { get; private set; }
+        public long ExitTarget { get; private set; }
         public override string Kind => "place_order";
 
         public override void Sync(StateSync s)
@@ -554,6 +561,8 @@ namespace Tycoon.Sim.World
             Shares = s.Value("shares", Shares);
             Price = s.Value("price", Price);
             Lasting = s.Value("lasting", Lasting);
+            ExitStop = s.Value("exit_stop", ExitStop);
+            ExitTarget = s.Value("exit_target", ExitTarget);
         }
     }
 
@@ -606,6 +615,19 @@ namespace Tycoon.Sim.World
         public override void Sync(StateSync s) => On = s.Value("on", On);
     }
 
+    /// <summary>
+    /// Says what the player looks at closely, by place on the exchange. Those things trade minute by minute until the next
+    /// such command. An empty list ends it.
+    /// </summary>
+    public sealed class WatchMarket : Command
+    {
+        public WatchMarket(params long[] listings) { Listings.AddRange(listings); }
+
+        public List<long> Listings { get; } = new List<long>();
+        public override string Kind => "watch_market";
+        public override void Sync(StateSync s) => s.Packed("listings", Listings);
+    }
+
     public enum CommandCode
     {
         Accepted = 0,
@@ -649,6 +671,9 @@ namespace Tycoon.Sim.World
     public readonly struct LoggedCommand
     {
         public readonly long Tick;
+
+        /// <summary>The minute of that hour. It is only above zero for someone who looks closely, because time passes in hours otherwise.</summary>
+        public readonly int Minute;
         public readonly ActorId Actor;
 
         /// <summary>The sender's own counter. It must rise, so a double tap or network retry applies once.</summary>
@@ -657,9 +682,10 @@ namespace Tycoon.Sim.World
         public readonly CommandCode Code;
         public readonly ulong Chain;
 
-        public LoggedCommand(long tick, ActorId actor, long number, Command command, CommandCode code, ulong chain)
+        public LoggedCommand(long tick, int minute, ActorId actor, long number, Command command, CommandCode code, ulong chain)
         {
             Tick = tick;
+            Minute = minute;
             Actor = actor;
             Number = number;
             Command = command;

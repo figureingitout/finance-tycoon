@@ -416,8 +416,7 @@ public sealed class GoalTests : IDisposable
         Assert.Equal("", session.Start(4, RunRules.TimeBased(1)));
         await Front(app);
         Give(session.Game!.World, 90_000);
-        await (await app.BuildAsync()).Clock!.Skip.Run();
-        for (int i = 0; i < 40 && !session.Game!.World.Goal.IsDone; i++) await Tap(app, "Skip another"); // Skipping stops early when something needs the player.
+        for (int i = 0; i < 4; i++) session.Away = session.Game!.SkipToNextQuarter();
         Assert.True(session.Game!.World.Goal.IsDone);
         Assert.Equal("away", (await Front(app)).Screen);
         await Tap(app, "Done");

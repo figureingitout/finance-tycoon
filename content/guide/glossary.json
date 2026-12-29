@@ -38,7 +38,7 @@
     {
       "id": "average_line",
       "name": "Average line",
-      "text": "The average price of the last 20 candles. It smooths out small jumps so the direction is easier to see."
+      "text": "The average price of the last candles, for example 10 or 50. It smooths out small jumps so the direction is easier to see. SMA counts every candle the same, EMA counts new ones for more.\nWhen a short average rises above a long one, the price has turned up lately. When it falls below, the price has turned down."
     },
     {
       "id": "volume",
@@ -51,9 +51,24 @@
       "text": "Price levels where the price has turned around before. Support is below the price and resistance above it. They describe the past and can break at any time."
     },
     {
-      "id": "rsi",
-      "name": "RSI",
-      "text": "A number from 0 to 100 that compares recent rises with recent falls. Above 70 means the price has risen fast. Below 30 means it has fallen fast. Neither says what comes next."
+      "id": "bands",
+      "name": "Bollinger Bands",
+      "text": "An average with a line above and a line below it. They move apart when the price swings more, and together when it calms down. The price stays between them most of the time.\nAt the lower band it is low compared with its last weeks, at the upper band it is high. In a strong move it can run along a band for a long time."
+    },
+    {
+      "id": "vwap",
+      "name": "VWAP",
+      "text": "The volume weighted average price: what everyone paid on average, with large trades counting for more. On charts of a day or a week it starts again each midnight, on longer ones at the left edge.\nAbove it, most people who bought are ahead. Below it, most of them are behind."
+    },
+    {
+      "id": "channel",
+      "name": "Regression channel",
+      "text": "The straight line that fits the last prices best, with an edge on each side. It shows which way a price leans and how steeply, and how far from the line it usually gets.\nThe line moves with every new price, so an old channel can look better than it was at the time."
+    },
+    {
+      "id": "chart_setup",
+      "name": "How chart traders trade",
+      "text": "Many traders look for three things at once and call it Stretch & Snap. The regression channel slopes up, so the trend is up. The price has just been down at the lower Bollinger Band, so it is cheap for the moment. Then the 10-day average crosses above the 50-day average, so buyers are back.\nThey buy, put a stop-loss at the 50-day average, and take their profit once the price has risen twice as far as the stop is away. For a fall they do it all the other way around and sell short.\nIt is an edge, never a sure thing. At best half of these trades reach their target, so never put much of your money into one of them. It works on shares of companies, because that is where people trade this way."
     },
     {
       "id": "profit",
@@ -103,7 +118,17 @@
     {
       "id": "market_order",
       "name": "Market order",
-      "text": "Trades right away at the best price on offer. In this game it never goes more than 3% past the last price. What does not fill then waits."
+      "text": "Trades right away at the best price on offer, whatever that is. A very large one uses up the offers, and each share after that costs more. What cannot trade at all is cancelled."
+    },
+    {
+      "id": "big_order",
+      "name": "Large orders",
+      "text": "Only so many shares are on offer near today's price. An order for more has to win over owners who did not plan to sell, and each of them wants a higher price. Selling a lot works the same way, downward.\nBuying a tenth of a small company can double its price. Afterwards it falls back part of the way, because the company itself earns no more than before.\nAt night and on weekends few people trade, so the same order moves the price much further. A price of your own, or several smaller orders on different days, keeps the cost down."
+    },
+    {
+      "id": "halt",
+      "name": "Trading halt",
+      "text": "Between the opening and the closing bell the exchange pauses a share for an hour when its price moves about 15% within an hour, or up to 30% for wild ones. Everyone gets time to think. Then all waiting orders meet at one price and trading goes on.\nThe SEC, which watches over the market, stops trading for two weeks when somebody's own orders have pushed a price to three times what it was, or to a third of it. There is no fine. You keep your shares, but nobody can trade them."
     },
     {
       "id": "limit_order",
@@ -113,7 +138,12 @@
     {
       "id": "stop_order",
       "name": "Stop order",
-      "text": "Sleeps until the price reaches your level, then trades at once. People use it to limit a loss. After a sudden drop it can sell for less than your level."
+      "text": "Sleeps until the price reaches your level, then trades at once. People use it to limit a loss. After a sudden drop it can sell for less than your level.\nIt only wakes between the opening and the closing bell, when enough people trade."
+    },
+    {
+      "id": "exit_order",
+      "name": "Stop-loss and profit target",
+      "text": "Two prices at which you get out by yourself. The stop-loss ends a trade that goes wrong, and the profit target takes the gain. Whichever comes first cancels the other.\nSet both when you buy, and you know what you risk and what you can win. Aiming for twice the risk, one win pays for two losses. Like every stop order it only wakes between the opening and the closing bell."
     },
     {
       "id": "buying_power",
@@ -693,7 +723,7 @@
     {
       "id": "liquidation_price",
       "name": "Where the broker steps in",
-      "text": "The price at which too little of your own money is left, if nothing else you hold moves. You then get a margin call until the close of the next weekday. If the price goes much further, the broker closes positions at once.\nPrices can jump overnight, so it can end worse than the price shown. Also called the liquidation price."
+      "text": "The price at which too little of your own money is left, if nothing else you hold moves. You then get a margin call until the close of the next weekday. If the price goes much further, the broker closes positions at once.\nPrices can jump on news at any hour, so it can end worse than the price shown. Also called the liquidation price."
     },
     {
       "id": "daily_settling",
@@ -703,7 +733,7 @@
     {
       "id": "last_day",
       "name": "Last day",
-      "text": "The day a future ends. It closes by itself at 5 PM, at what the good, index or rate really costs then. For goods that is the average of the last five days.\nIf you want to go on, open the next one. Also called the expiry date."
+      "text": "The day a future ends. It closes by itself at 4 PM, at what the good, index or rate really costs then. For goods that is the average of the last five days.\nIf you want to go on, open the next one. Also called the expiry date."
     },
     {
       "id": "spot_price",

@@ -17,7 +17,11 @@ namespace Tycoon.Charts
         FastAverage,
         SlowAverage,
         Level,
-        Volume,
+        UpVolume,
+        DownVolume,
+
+        /// <summary>The space between two bands.</summary>
+        BandFill,
         LineA,
         LineB,
         LineC,
@@ -66,6 +70,9 @@ namespace Tycoon.Charts
         PaperText,
         PaperQuiet,
         PaperLine,
+
+        /// <summary>The frame of a monitor.</summary>
+        Bezel,
     }
 
     public enum TextAlign

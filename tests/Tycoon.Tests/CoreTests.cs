@@ -125,7 +125,14 @@ public class CoreTests
             clock.Advance();
             if (clock.IsStockMarketOpen) open.Add(clock.Hour);
         }
-        Assert.Equal(5 * 8, open.Count);
-        Assert.Equal((9, 16), (open.Min(), open.Max()));
+        Assert.Equal(5 * 6, open.Count);
+        Assert.Equal((10, 15), (open.Min(), open.Max()));
+
+        clock = new GameClock(GameDate.Of(2027, 11, 1));
+        for (int i = 0; i < 9; i++) clock.Advance();
+        clock.SetMinute(29);
+        Assert.False(clock.IsStockMarketOpen);
+        clock.SetMinute(30);
+        Assert.True(clock.IsStockMarketOpen);
     }
 }

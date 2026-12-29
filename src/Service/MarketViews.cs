@@ -67,11 +67,25 @@ namespace Tycoon.Service
         /// <summary>True for the few shares that crazes form around.</summary>
         public bool IsWild;
 
+        /// <summary>For shares: what people who read charts saw in the last days, 1 for a rise or -1 for a fall, and when.</summary>
+        public SetupKind Setup;
+        public int SetupSide;
+        public GameDate SetupDay;
+
         /// <summary>True for companies that are small enough to go bankrupt or be bought.</summary>
         public bool IsSmall;
 
         /// <summary>For companies: whether the shares trade as usual.</summary>
         public CompanyState State;
+
+        /// <summary>Says that trading is stopped and until when, or empty.</summary>
+        public string Halt = "";
+
+        /// <summary>It has just sold its first shares, and trading has not begun.</summary>
+        public bool NotOpenYet;
+
+        /// <summary>The price that lenders and net worth count, or 0 if it is the last one. It differs after players' own orders moved a price far.</summary>
+        public long CountsAs;
 
         /// <summary>The price of the whole company, or of all units of a fund or bond. For contracts: what changes hands on a normal day.</summary>
         public Money Worth;
@@ -294,6 +308,22 @@ namespace Tycoon.Service
         public List<BookLevel> Sells { get; } = new List<BookLevel>();
     }
 
+    /// <summary>What an order would do if it went out now. A sleeping or waiting order is counted as if its price had come.</summary>
+    public sealed class EstimateView
+    {
+        /// <summary>How many would trade at once. Fewer than asked if money, sellers or buyers run out.</summary>
+        public long Shares;
+        public Money Value;
+
+        /// <summary>Where the price ends, and how far that is from the last one.</summary>
+        public long LastPrice;
+        public Fix Move;
+
+        /// <summary>True if trading in it would stop for an hour, or for two weeks.</summary>
+        public bool Pauses;
+        public bool Suspends;
+    }
+
     public sealed class PositionView
     {
         public QuoteView Quote = new QuoteView();
@@ -323,6 +353,10 @@ namespace Tycoon.Service
         public AssetKind Kind;
         public TradeSide Side;
         public TradeType Type;
+
+        /// <summary>Where it gets out at a loss and with a profit, or 0.</summary>
+        public long ExitStop;
+        public long ExitTarget;
         public long Shares;
         public long Filled;
 

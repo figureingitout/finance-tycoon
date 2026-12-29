@@ -68,12 +68,12 @@ namespace Tycoon.Sim.Actors
             for (int i = 0; i < closes.Length; i++)
             {
                 long close = Exchange.RoundPrice(closes[i]), open = i == 0 ? close : Exchange.RoundPrice(closes[i - 1]);
-                int steps = i >= closes.Length - HourlyDays ? 8 : 3;
+                int steps = i >= closes.Length - HourlyDays ? 7 : 3;
                 for (int step = 0; step < steps; step++)
                 {
                     long price = Exchange.RoundPrice(open + (close - open) * step / (steps - 1));
-                    int hour = GameClock.MarketOpenHour + step * 7 / (steps - 1);
-                    listing.Candles.Add(days[first + i].Date, hour, price, WideMath.MulDiv(listing.NormalVolume / steps, 60 + rng.NextBelow(81), 100));
+                    int hour = GameClock.MarketOpenHour + step * 6 / (steps - 1);
+                    listing.Candles.Add(days[first + i].Date, hour, 30, price, WideMath.MulDiv(listing.NormalVolume / steps, 60 + rng.NextBelow(81), 100));
                 }
                 if (i < closes.Length - 100) continue;
                 total += close;

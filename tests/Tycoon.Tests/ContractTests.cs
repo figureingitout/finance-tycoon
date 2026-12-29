@@ -67,7 +67,7 @@ public class ContractTests
         int ended = 0;
         for (int day = 0; day < 200; day++)
         {
-            RunTo(16);
+            RunTo(15);
             foreach (Contract contract in _world.Contracts.Contracts)
             {
                 Listing listing = _world.Exchange.Listings[contract.Listing];
@@ -96,7 +96,7 @@ public class ContractTests
         Assert.True(before - Broker.Equity(Mine) < Money.FromUnits(400));
         for (int day = 0; day < 30; day++)
         {
-            RunTo(18);
+            RunTo(16);
             Assert.Equal(Money.Zero, Broker.Unsettled(Mine));
             Assert.Equal(Broker.Cash(Mine), Broker.Equity(Mine));
         }
@@ -183,7 +183,7 @@ public class ContractTests
             _world.Tick();
             seen.Add(Mine.State);
             forced = Held("mirra") < before;
-            if (Mine.State == MarginState.Fine && _world.Exchange.IsOpen && _world.Hour == 12)
+            if (Mine.State == MarginState.Fine && _world.IsStockMarketOpen && _world.Hour == 12)
             {
                 // Always as much as the broker allows, so that some fall comes too soon.
                 long more = Broker.BuyingPower(Mine, At("mirra")).Cents * 95 / 100 / Broker.ValueOf(At("mirra"), 1).Cents;
@@ -204,7 +204,7 @@ public class ContractTests
         Assert.True(world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(50_000))).Accepted);
         Assert.True((await game.SubmitAsync(new OpenBrokerage(Money.FromUnits(50_000)))).Accepted);
         do game.Step();
-        while (!world.Exchange.IsOpen || world.Hour != 11);
+        while (!world.IsStockMarketOpen || world.Hour != 11);
         Assert.True((await game.SubmitAsync(new PlaceOrder("crude_oil_future_1", TradeSide.Buy, TradeType.Market, 3, 0, false))).Accepted);
         CompanyView view = (await game.GetCompanyAsync("crude_oil_future_1"))!;
         string name = view.Quote.Name;
@@ -226,7 +226,7 @@ public class ContractTests
         world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(50_000)));
         await game.SubmitAsync(new OpenBrokerage(Money.FromUnits(50_000)));
         do game.Step();
-        while (!world.Exchange.IsOpen || world.Hour != 11);
+        while (!world.IsStockMarketOpen || world.Hour != 11);
         foreach (string id in new[] { "ryn", "grain_future_2", "base_rate_future_3" }) Assert.True((await game.SubmitAsync(new PlaceOrder(id, TradeSide.Buy, TradeType.Market, 2, 0, false))).Accepted);
         LocalGameService copy = LocalGameService.Open(SaveFile.FromBytes(game.Save("phone", 1).ToBytes()), TestPack.Modern);
         Assert.Equal(world.StateHash(), copy.World.StateHash());

@@ -158,10 +158,9 @@ namespace Tycoon.Screens
             Toggle(page, "taps", "Light knock when you tap", "The iPhone answers each button with a very small vibration.", settings.Taps, on => settings.Taps = on);
 
             page.Heading("Time");
-            Toggle(page, "hold", "Wait while I read or decide", "Time stops while help, an order or a question is open.", settings.HoldTime, on => settings.HoldTime = on);
-            Toggle(page, "stop", "Stop skipping when something needs me", "Skipping ahead ends early for things like a margin call, a lost job or a price alert.", settings.StopWhenNeeded, on => settings.StopWhenNeeded = on);
+            page.Text("time-about", "A game day takes one minute. On the page of a share, or anything else on the exchange, a game hour takes a minute, so you have time to trade.");
             Toggle(page, "away", "Let time pass while the app is closed", game.CatchUpAllowed
-                    ? "A game day takes an hour then, for up to " + LocalGameService.LongestCatchUpDays + " game days. Time stops if something needs you, and you get a summary."
+                    ? "A game day takes four hours then, for up to " + LocalGameService.LongestCatchUpDays + " game days. Time stops if something needs you, and you get a summary."
                     : "Off. The game waits exactly where you left it.", game.CatchUpAllowed, on =>
             {
                 game.CatchUpAllowed = on;
@@ -181,7 +180,7 @@ namespace Tycoon.Screens
 
             page.Heading("This run");
             RunView run = await game.GetRunAsync();
-            page.Text("run", run.Mode + ", " + run.EraName + ". " + run.Goal + ". " + Words.PlayTime(run.PlayMilliseconds) + ".\nIt saves by itself every game week, after each action and when you leave the app.");
+            page.Text("run", run.Mode + ", " + run.EraName + ". " + run.Goal + ". " + Words.PlayTime(run.PlayMilliseconds) + ".\nIt saves by itself every two minutes, after each action and when you leave the app.");
             if (run.OwnerActed) page.Text("owner-acted", "The owner's menu was used in this run, so it is not a fair game.");
             page.Actions("copy", PageButton.Do("Save a copy to Files", "Save a copy to the Files app", _kit.Session.SaveCopy));
 

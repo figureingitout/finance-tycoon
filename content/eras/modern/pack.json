@@ -2,9 +2,9 @@
   "format": 1,
   "id": "modern",
   "name": "Modern",
-  "version": "0.23.0",
-  "min_engine_version": 19,
-  "max_engine_version": 19,
+  "version": "0.24.0",
+  "min_engine_version": 20,
+  "max_engine_version": 20,
   "start_date": "2027-01-01",
   "files": {
     "macro": "macro.json",

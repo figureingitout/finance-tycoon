@@ -63,6 +63,9 @@ namespace Tycoon.Service
         /// <summary>What an order would change if all of it traded at a price. Null without a brokerage account.</summary>
         ValueTask<TradePreview?> GetTradePreviewAsync(string id, TradeSide side, long shares, long price);
 
+        /// <summary>What an order would do to the price, and what it would cost or bring in. Null if there is no such thing.</summary>
+        ValueTask<EstimateView?> GetEstimateAsync(PlaceOrder order);
+
         /// <summary>The other countries, or an empty list in runs without currencies.</summary>
         ValueTask<IReadOnlyList<ForeignCountryView>> GetCountriesAsync();
         ValueTask<GoodsView> GetGoodsAsync();
@@ -179,6 +182,12 @@ namespace Tycoon.Service
         /// <returns>False if there is no such lot, or too many are saved already.</returns>
         ValueTask<bool> SaveLotAsync(int lot, bool saved);
 
+        /// <summary>The IDs of what the player keeps an eye on, the oldest first.</summary>
+        ValueTask<IReadOnlyList<string>> GetPinnedAsync();
+
+        /// <returns>False if nothing changed, or the list is full.</returns>
+        ValueTask<bool> PinAsync(string id, bool pinned);
+
         /// <param name="about">The ID of anything on the exchange, or "good:" and the ID of a good.</param>
         /// <param name="price">In ten-thousandths of a dollar.</param>
         ValueTask<CommandResult> AddPriceAlertAsync(string about, long price);
@@ -200,26 +209,6 @@ namespace Tycoon.Service
 
         /// <summary>Streams events from now on. Each subscriber gets its own copy.</summary>
         IAsyncEnumerable<GameEvent> SubscribeAsync(CancellationToken cancellation = default);
-
-        /// <summary>Pause and speed controls, or null in an online world, where everyone shares one clock.</summary>
-        ITimeControl? Time { get; }
-    }
-
-    public enum GameSpeed
-    {
-        Paused = 0,
-        Normal = 1,
-        Fast = 5,
-    }
-
-    public interface ITimeControl
-    {
-        GameSpeed Speed { get; set; }
-
-        /// <summary>Runs every hour up to the next quarter, with no shortcuts.</summary>
-        /// <param name="stopWhenNeeded">Stop early if something needs the player.</param>
-        /// <returns>What happened in between.</returns>
-        AwayReport SkipToNextQuarter(bool stopWhenNeeded = false);
     }
 
     public readonly struct ClockView
@@ -227,14 +216,24 @@ namespace Tycoon.Service
         public readonly GameDate Date;
         public readonly int Hour;
         public readonly long Tick;
-        public readonly bool StockMarketOpen;
 
-        public ClockView(GameDate date, int hour, long tick, bool stockMarketOpen)
+        /// <summary>The minute of the hour. It only matters while time runs slowly.</summary>
+        public readonly int Minute;
+
+        /// <summary>The market never closes, but few people trade outside the main hours.</summary>
+        public readonly MarketSession Session;
+
+        /// <summary>True while a game hour takes a real minute.</summary>
+        public readonly bool IsSlow;
+
+        public ClockView(GameDate date, int hour, long tick, int minute, MarketSession session, bool isSlow)
         {
             Date = date;
             Hour = hour;
             Tick = tick;
-            StockMarketOpen = stockMarketOpen;
+            Minute = minute;
+            Session = session;
+            IsSlow = isSlow;
         }
     }
 

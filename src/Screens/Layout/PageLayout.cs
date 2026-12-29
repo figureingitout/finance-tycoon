@@ -30,7 +30,7 @@ namespace Tycoon.Screens.Layout
     /// Turns pages into views. This is the only place that knows sizes and spacing, so every screen looks alike and
     /// one test can check all of them.
     /// </summary>
-    public sealed class PageLayout
+    public sealed partial class PageLayout
     {
         /// <summary>Apple's smallest comfortable touch size.</summary>
         public const float Touch = 44;
@@ -93,6 +93,7 @@ namespace Tycoon.Screens.Layout
             _lesson = onlyChart ? null : frame.Lesson;
             _taught = _lesson == null ? null : frame.Sheet ?? frame.Page;
             var under = new View { Key = "under", Grow = 1, Shrink = 1, MinHeight = 0, Padding = new Edges(safe.Top, safe.Right, frame.Tabs.Count == 0 || onlyChart ? safe.Bottom : 0, safe.Left) };
+            if (DeskOf(frame.Page) is DeskItem desk) under.Add(Room(desk));
             if (frame.Clock != null && !onlyChart) under.Add(Clock(frame.Clock, frame.Money));
             AddPage(under, frame.Page, true, onlyChart ? frame : null, frame.Sheet == null ? toast : null);
 
@@ -151,9 +152,9 @@ namespace Tycoon.Screens.Layout
 
             // A way back should never scroll out of reach.
             bool fixedTitle = page.Back != null || !fills;
-            bool chartFills = page.Items.Exists(item => (item is ChartItem chart && chart.Fills) || (item is MapItem map && map.Fills));
+            bool chartFills = page.Items.Exists(item => (item is ChartItem chart && chart.Fills) || (item is MapItem map && map.Fills) || item is DeskItem);
             // Sideways there is little height, so the choices move up beside the name.
-            ChipsItem? besideName = chartFills && _options.Sideways ? page.Items.Find(item => item is ChipsItem) as ChipsItem : null;
+            ChipsItem? besideName = chartFills && _options.Sideways && DeskOf(page) == null ? page.Items.Find(item => item is ChipsItem) as ChipsItem : null;
             if (fixedTitle) place.Add(Title(page, besideName, frame));
             View body = Body(page, !fixedTitle, besideName);
 
@@ -214,40 +215,28 @@ namespace Tycoon.Screens.Layout
 
         // ---- The parts of the screen ------------------------------------------------------------------------
 
-        /// <summary>The money free to spend, the time and date, the market, the end of the quarter, and the pause, speed and skip buttons.</summary>
+        /// <summary>The money free to spend, the time and date, the market, and the end of the quarter.</summary>
         public View Clock(ClockBar bar, MoneyTag? money = null)
         {
-            var buttons = new View { Row = true, Across = Place.Center };
-            foreach (PageButton button in bar.Buttons)
-            {
-                string icon = button == bar.Pause ? "pause" : button == bar.Skip ? "skip" : "";
-                View inside = icon.Length > 0 ? Icon(icon, 18, button.Selected ? Ink.MainButtonText : Ink.QuietText, 2.2f)
-                    : Text(button.Label, Math.Min(Sized(14), 20), button.Selected ? Ink.MainButtonText : Ink.QuietText, 600);
-                inside.Spoken = "";
-                var pill = new View
-                {
-                    MinWidth = 40, Height = 32, Corner = 9, Along = Place.Center, Across = Place.Center, Padding = Edges.Of(0, 8), Fill = button.Selected ? Ink.MainButton : (Ink?)null,
-                }.Add(inside);
-                buttons.Add(Tappable(new View { MinWidth = Touch, MinHeight = Touch, Along = Place.Center, Across = Place.Center }.Add(pill), button));
-            }
             var words = new View { Shrink = 1, Grow = 1, Along = Place.Center };
             if (money != null)
             {
                 words.Add(new View { Row = true, Across = Place.Center }.Add(
                     Text(money.Amount, Math.Min(Sized(18), 24), Ink.Text, 600), new View { Width = 5 }, Text("to spend", Math.Min(Sized(12), 16), Ink.QuietText)));
             }
-            string second = bar.Note.Length == 0 ? bar.Countdown : bar.Note + ", " + bar.Countdown;
-            words.Add(Text(DateAndTime(bar), Math.Min(Sized(12), 16), Ink.QuietText), Text(second, Math.Min(Sized(12), 16), Ink.QuietText));
-            string spoken = DateAndTime(bar) + ". " + second;
+            words.Add(Text(bar.Countdown, Math.Min(Sized(12), 16), Ink.QuietText));
+            var time = new View { Shrink = 0, Along = Place.Center, Across = Place.End, MinHeight = Touch, Padding = Edges.Of(0, 4) }.Add(
+                Text(DateAndTime(bar), Math.Min(Sized(12), 16), Ink.Text, 500), Text(bar.Note, Math.Min(Sized(12), 16), Ink.QuietText));
+            Speak(time, Now(bar), Role.Text);
             if (money != null)
             {
                 words.MinHeight = Touch;
-                Tappable(words, money.Tap).Spoken = spoken + ". " + money.Tap.Spoken;
+                Tappable(words, money.Tap).Spoken = money.Amount + " to spend. " + bar.Countdown + ". " + money.Tap.Spoken;
             }
-            else Speak(words, spoken, Role.Text);
+            else Speak(words, bar.Countdown, Role.Text);
             if (_lesson?.Points == "@money") Outline(words, 10);
-            if (_lesson?.Points == "@clock") Outline(buttons, 10);
-            return new View { Key = "clock", Row = true, Across = Place.Center, Padding = new Edges(2, Side - 4, 2, Side), Shrink = 0 }.Add(words, buttons);
+            if (_lesson?.Points == "@clock") Outline(time, 10);
+            return new View { Key = "clock", Row = true, Across = Place.Center, Padding = new Edges(2, Side, 2, Side), Shrink = 0 }.Add(words, time);
         }
 
         private static string DateAndTime(ClockBar bar) => bar.Time.Length == 0 ? bar.Date : bar.Time + ", " + bar.Date;
@@ -283,6 +272,9 @@ namespace Tycoon.Screens.Layout
             {
                 PageItem item = page.Items[i];
                 if (item == shownElsewhere) continue;
+
+                // Sideways, a chart needs all the height there is.
+                if (shownElsewhere != null && item is TextItem) continue;
                 PageItem? after = i + 1 < page.Items.Count ? page.Items[i + 1] : null;
                 View view = Build(item, IsLine(after));
                 view.Key = item.Key;
@@ -304,10 +296,10 @@ namespace Tycoon.Screens.Layout
                 else
                 {
                     // Maps and what lies on them reach from edge to edge.
-                    bool wide = item is MapItem || item is PanelItem || item is PhotoItem || item is GripItem;
+                    bool wide = item is MapItem || item is PanelItem || item is PhotoItem || item is GripItem || item is DeskItem;
                     float side = wide ? 0 : item is CardItem || item is ListingItem || item is SummaryItem ? PanelSide : Side;
                     if (taught) view = Taught(view, item, new Edges(Math.Max(0, above - 4), Math.Max(0, side - OutlineRoom), 0, Math.Max(0, side - OutlineRoom)));
-                    else view.Margin = item is PanelItem ? default : item is GripItem ? new Edges(-GripOver, 0, 0, 0) : new Edges(above, side, 0, side);
+                    else if (!(item is DeskItem)) view.Margin = item is PanelItem ? default : item is GripItem ? new Edges(-GripOver, 0, 0, 0) : new Edges(above, side, 0, side);
                     body.Add(view);
                 }
                 before = item;
@@ -336,6 +328,7 @@ namespace Tycoon.Screens.Layout
             View buttons = ButtonRow(page.Footer);
             buttons.Key = "footer";
             buttons.Padding = Edges.Of(8, Side);
+            if (_options.Sideways && DeskOf(page) != null) buttons.Padding = new Edges(8, 6, 8, Math.Max(Side, _options.Width - _options.Safe.Left - _options.Safe.Right - SidewaysButtons));
             return buttons;
         }
 
@@ -409,6 +402,7 @@ namespace Tycoon.Screens.Layout
                 case ButtonsItem buttons: return ButtonRow(buttons.All);
                 case FieldItem field: return Field(field);
                 case ChartItem chart: return Chart(chart);
+                case DeskItem desk: return Desk(desk);
                 case MapItem map: return Map(map);
                 case LegendItem legend: return Legend(legend);
                 case PanelItem panel: return Panel(panel);
@@ -506,7 +500,7 @@ namespace Tycoon.Screens.Layout
             switch (icon)
             {
                 case "property": case "world": case "freight": return Ink.Coral;
-                case "companies": case "goods": case "runs": case "work": return Ink.Teal;
+                case "companies": case "desk": case "goods": case "runs": case "work": return Ink.Teal;
                 case "savings": case "goal": case "medal": case "taxes": case "alert": return Ink.Gold;
                 case "economy": case "score": case "family": case "living": return Ink.Green;
                 case "journal": case "book": case "study": case "list": case "news": return Ink.Violet;

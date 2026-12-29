@@ -35,6 +35,7 @@ namespace Tycoon.App
         private AppFrame? _frame;
         private string _toast = "";
         private PageButton? _toastOpens;
+        private long _moment;
         private float _toastUntil, _drawAgainAt, _milliseconds;
         private bool _busy, _drawing, _stale, _gameMoved, _canTurn;
         private (int Width, int Height, Rect Safe, float Text, bool Bold, float Keyboard) _phone;
@@ -197,7 +198,12 @@ namespace Tycoon.App
             int synced = _session.SyncCount;
 
             // With nothing passing, the session still keeps saves and the cloud in step.
-            if (_session.Update(_screens.HoldsTime ? 0 : whole) > 0) _gameMoved = true;
+            _session.Update(_screens.HoldsTime ? 0 : whole);
+            if (_session.Moment != _moment)
+            {
+                _moment = _session.Moment;
+                _gameMoved = true;
+            }
             if (_session.SyncCount != synced) _stale = true;
 
             Post();

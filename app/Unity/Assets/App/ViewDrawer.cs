@@ -382,7 +382,7 @@ namespace Tycoon.App
             else if (old?.Line != null) style.borderTopWidth = style.borderBottomWidth = style.borderLeftWidth = style.borderRightWidth = 0;
 
             // Touches fall through to whatever scrolls, except on buttons, boxes, charts and solid panels.
-            element.pickingMode = view.Tap != null || view.Scrolls || view.Kind == ViewKind.Field || view.Kind == ViewKind.Map || view.Kind == ViewKind.Chart || (view.Fill != null && view.Key.Length > 0) ? PickingMode.Position : PickingMode.Ignore;
+            element.pickingMode = view.Tap != null || view.Scrolls || view.Kind == ViewKind.Field || view.Kind == ViewKind.Map || (view.Kind == ViewKind.Chart && !view.IsStill) || (view.Fill != null && view.Key.Length > 0) ? PickingMode.Position : PickingMode.Ignore;
 
             switch (view.Kind)
             {
@@ -456,6 +456,7 @@ namespace Tycoon.App
             style.minWidth = view.MinWidth < 0 ? 0 : view.MinWidth;
             style.minHeight = view.MinHeight < 0 ? 0 : view.MinHeight;
             style.maxHeight = Points(view.MaxHeight);
+            style.overflow = view.Clips || view.Scrolls || view.Kind == ViewKind.Map ? Overflow.Hidden : Overflow.Visible;
             style.paddingTop = view.Padding.Top;
             style.paddingRight = view.Padding.Right;
             style.paddingBottom = view.Padding.Bottom;

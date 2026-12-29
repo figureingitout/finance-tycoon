@@ -35,8 +35,7 @@ namespace Tycoon.Cli
             }
             void Days(int days)
             {
-                game.Speed = GameSpeed.Normal;
-                for (int hours = days * 24; hours > 0;) hours -= game.Update(100);
+                game.Pass(days * 24);
             }
 
             GameWorld world = game.World;

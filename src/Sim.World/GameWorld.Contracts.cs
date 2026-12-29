@@ -31,7 +31,7 @@ namespace Tycoon.Sim.World
             var foreign = new ForeignEngine(settings, _macro, Rng.ForStream(Seed, "other countries")) { Pulls = _pulls };
             _contracts = new ContractEngine(settings, _macro, Goods, Exchange, foreign, Rng.ForStream(Seed, "contracts"), Today)
             {
-                MarketLevel = () => _index.ValueNow(Exchange.Listings),
+                MarketLevel = () => _index.ValueNow(Exchange.Listings) is long level && _assets != null ? level + WideMath.MulDiv(level, _assets.SharesAhead.Raw, Fix.Scale) : level,
                 MoveOfFund = id => Assets.MoveOf(FundOf(id)),
                 PaidOutBy = PaidOutBy,
                 ShareFacts = ShareFacts,
@@ -119,24 +119,10 @@ namespace Tycoon.Sim.World
         /// <summary>News from the economy reaches currencies and interest rate futures in the same hour.</summary>
         private void HearNews(IReadOnlyList<MacroNews> news)
         {
+            _allReact |= news.Count > 0;
             if (_contracts == null) return;
             _contracts.Hear(Hour, news, _foreignNews);
             AnnounceForeign();
-        }
-
-        private void OpenContractBooks()
-        {
-            if (_contracts == null) return;
-            _contracts.Update(Hour);
-            _contractTraders!.Trade(Hour);
-            foreach (Contract contract in _contracts.Contracts) Exchange.OpenPart(contract.Listing, 1);
-        }
-
-        private void TradeContracts()
-        {
-            if (_contracts == null) return;
-            _contracts.StepHour(Hour);
-            _contractTraders!.Trade(Hour);
         }
 
         /// <summary>After the close every gain and loss is paid in cash, and futures on their last day end.</summary>
@@ -171,6 +157,7 @@ namespace Tycoon.Sim.World
 
         private void AnnounceForeign()
         {
+            _allReact |= _foreignNews.Count > 0;
             foreach (ForeignNews item in _foreignNews)
                 _events.Add(new GameEvent(_clock.Tick, Today, GameEventKind.ForeignNews, default, -1, ForeignText(item), default,
                     new CompanyNews(Contracts.Contracts[CurrencyOf(item.Country)].Listing, default, item.Size)));

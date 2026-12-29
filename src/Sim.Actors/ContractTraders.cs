@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Tycoon.Sim.Contracts;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Markets;
@@ -12,6 +13,9 @@ namespace Tycoon.Sim.Actors
     public sealed class ContractTraders
     {
         private const int HoursOfStock = 20;
+
+        /// <summary>How far a player's own holdings may move a price for each step of one percent, in hundredths of a percent.</summary>
+        private const int SlowerThanPush = 70;
 
         // As parts of a normal day's move. The orders behind the makers always cost more to use up than the price
         // moves by itself when a player buys that much slowly, so there is nothing to gain from pushing.
@@ -30,13 +34,10 @@ namespace Tycoon.Sim.Actors
             _rng = rng;
         }
 
-        /// <summary>Everyone's orders for one hour, or for the opening auction.</summary>
-        public void Trade(int hour)
-        {
-            foreach (Contract contract in _contracts.Contracts) Trade(hour, contract);
-        }
-
-        private void Trade(int hour, Contract contract)
+        /// <summary>Everyone's orders in one contract, for a stretch, an auction or a part of a stretch.</summary>
+        /// <param name="turn">Decides which of the makers comes this time.</param>
+        /// <param name="part">How much of a stretch passes.</param>
+        public void Trade(int turn, Contract contract, Fix pace, Fix wider, Fix part)
         {
             const int Others = TraderCrowd.Public;
             int listing = contract.Listing;
@@ -48,9 +49,9 @@ namespace Tycoon.Sim.Actors
                 held += _exchange.Traders[m].SharesOf(listing);
             }
 
-            long hourly = Math.Max(1, _exchange.Listings[listing].NormalVolume / 12), limit = hourly * HoursOfStock, value = contract.Quoted;
-            int maker = (hour + listing) % TraderCrowd.MakerCount;
-            Fix day = ContractEngine.DailySwing(contract.Settings), step = day * Step;
+            long normal = _exchange.Listings[listing].NormalVolume, hourly = Math.Max(1, WideMath.MulDiv(normal, pace.Raw, Fix.Scale * 12)), limit = Math.Max(1, normal / 12) * HoursOfStock, value = contract.Quoted;
+            int maker = (turn + listing) % TraderCrowd.MakerCount;
+            Fix day = ContractEngine.DailySwing(contract.Settings), step = day * Step * wider;
             for (int level = 0; level < 3; level++)
             {
                 long size = Math.Max(1, hourly * (1 + level) / 2);
@@ -64,9 +65,21 @@ namespace Tycoon.Sim.Actors
             }
 
             // The others take over what the makers have too much of, and trade for reasons of their own.
-            Cross(listing, value, _rng.NextBelow(2) == 0, WideMath.MulDiv(hourly, 10 + _rng.NextBelow(50), 100), step);
-            if (held != 0) Cross(listing, value, held > 0, Math.Min(Math.Abs(held), Math.Max(1, hourly / 2)), step);
+            Cross(listing, value, _rng.NextBelow(2) == 0, Portion(WideMath.MulDiv(hourly, 10 + _rng.NextBelow(50), 100), part), step);
+            if (held != 0) Cross(listing, value, held > 0, Math.Min(Math.Abs(held), Math.Max(1, Portion(hourly / 2, part))), step);
         }
+
+        /// <summary>
+        /// For an order larger than what is on offer, one percent further away each time. Going through these costs more
+        /// than holding as much moves the price, so nobody can push it up slowly and sell everything at once for more.
+        /// </summary>
+        public void Others(Contract contract, Fix busy, List<HiddenOffer> offers)
+        {
+            Fix days = Fix.Ratio(SlowerThanPush, 10_000) / ContractEngine.DailySwing(contract.Settings);
+            offers.Add(new HiddenOffer(TraderCrowd.Public, Math.Max(1, WideMath.MulDiv(_exchange.Listings[contract.Listing].NormalVolume, (busy * days).Raw, Fix.Scale))));
+        }
+
+        private static long Portion(long contracts, Fix part) => part >= Fix.One ? contracts : Math.Max(1, WideMath.MulDiv(contracts, part.Raw, Fix.Scale));
 
         private void Cross(int listing, long value, bool buy, long contracts, Fix step)
         {

@@ -20,7 +20,6 @@ namespace Tycoon.Screens
 
         public void Reset() => _about = _price = "";
 
-        private string Stops => _kit.Settings.StopWhenNeeded ? "Skipping ahead stops when it happens. " : "";
 
         /// <summary>The place that shows what an alert is about.</summary>
         public static string PlaceOf(string about) => about.Length == 0 ? "alerts" : about.StartsWith(Good, StringComparison.Ordinal) ? about : "company:" + about;
@@ -77,7 +76,7 @@ namespace Tycoon.Screens
             bool typedWell = Words.TryPrice(_price, out long wanted);
             page.Text("means", !typedWell ? "Type a price, or pick how far it should move." : wanted == now ? "That is the price now. Pick one above or below it."
                 : "You hear once, when " + name + (wanted > now ? " rises to " : " falls to ") + Words.Price(wanted) + ". That is " + Words.Move(Fix.Ratio(wanted - now, now)) + (wanted > now ? " above" : " below") + " the price now.", Tone.Normal);
-            page.Text("how", Stops + "Prices are checked every hour of the game. An alert only tells you. It never buys or sells. For that, place an order with your own price.");
+            page.Text("how", "Prices are checked around the clock. An alert only tells you. It never buys or sells. For that, place an order with your own price.");
 
             List<PriceAlertView> mine = new List<PriceAlertView>(await _kit.Game.GetPriceAlertsAsync()).FindAll(item => item.About == about);
             if (mine.Count > 0) page.Heading("Waiting", _kit.Go("All alerts", "Open all price alerts", "alerts"));
@@ -99,7 +98,7 @@ namespace Tycoon.Screens
         public async Task AddListAsync(Page page)
         {
             page.Title = "Price alerts";
-            page.Text("about", "Each one speaks once and is then gone. " + Stops);
+            page.Text("about", "Each one speaks once and is then gone. While the app is closed, time stops when one is reached.");
             IReadOnlyList<PriceAlertView> all = await _kit.Game.GetPriceAlertsAsync();
             foreach (PriceAlertView alert in all) AddAlert(page, alert, true);
             if (all.Count == 0)

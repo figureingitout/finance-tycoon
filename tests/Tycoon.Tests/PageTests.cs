@@ -109,6 +109,58 @@ public sealed class PageTests : IDisposable
     }
 
     [Fact]
+    public async Task The_desk_shows_the_list_and_the_list_chooses_the_chart()
+    {
+        await Start();
+        LocalGameService game = _session.Game!;
+        TestPack.Run(game.World, 3);
+        string[] ids = game.World.Companies.Companies.Where(c => c.State == CompanyState.Listed).Take(3).Select(c => c.Settings.Id).ToArray();
+        foreach (string id in ids)
+        {
+            _app.Show("company:" + id);
+            Assert.False((await Item<ToggleItem>("pin")).On);
+            await (await Item<ToggleItem>("pin")).Tap.Run();
+            Assert.True((await Item<ToggleItem>("pin")).On);
+        }
+        Assert.Equal(ids, await game.GetPinnedAsync());
+        await Tap("Open", "desk");
+        Page page = await Front();
+        Assert.Equal("desk", page.Screen);
+        DeskItem desk = page.Items.OfType<DeskItem>().Single();
+        Assert.Equal(6, desk.List.Count); // Three of them were put there, and the day's biggest moves fill it up.
+        Assert.Equal(1, desk.List.Count(quote => quote.IsShown));
+        Assert.NotEmpty(desk.News);
+        Assert.NotEmpty(desk.Buyers);
+        Assert.NotEmpty(desk.Sellers);
+        Assert.Contains(page.AllButtons(), button => button.Label == "Buy");
+
+        // Every monitor fills the phone, and going back leads to the desk again.
+        foreach ((PageButton button, string screen) in new[] { (desk.OpenList, "yourlist"), (desk.OpenNews, "news"), (desk.OpenChart, "chart"), (desk.OpenOrders, "book") })
+        {
+            await button.Run();
+            Assert.Equal(screen, (await Front()).Screen);
+            AppFrame frame = await _app.BuildAsync();
+            if (frame.Sheet == null) await frame.Page.Back!.Run();
+            else _app.Show("desk:" + ids[2]);
+            Assert.Equal("desk", (await Front()).Screen);
+        }
+        await desk.OpenList.Run();
+        await Tap("Show", "list " + ids[0]);
+        page = await Front();
+        Assert.Equal("desk", page.Screen);
+        Assert.Equal(game.World.Companies.Companies.Single(c => c.Settings.Id == ids[0]).Settings.Name, page.Items.OfType<DeskItem>().Single().Name);
+        await (await Front()).Back!.Run();
+        Assert.Equal("company", (await Front()).Screen); // Choosing on the desk is not a step to go back through.
+
+        // The list is saved with the game.
+        LocalGameService opened = LocalGameService.Open(SaveFile.FromBytes(game.Save("phone", 1).ToBytes()), TestPack.Modern);
+        Assert.Equal(ids, await opened.GetPinnedAsync());
+        Assert.True(await game.PinAsync(ids[1], false));
+        Assert.False(await game.PinAsync(ids[1], false));
+        Assert.Equal(new[] { ids[0], ids[2] }, await game.GetPinnedAsync());
+    }
+
+    [Fact]
     public async Task Lists_of_property_can_be_sorted_and_land_is_in_acres()
     {
         await Start();
@@ -363,7 +415,8 @@ public sealed class PageTests : IDisposable
         }
         _app.Show("market");
         AppFrame upright = await _app.BuildAsync();
-        Assert.True(Says(new PageLayout(new LayoutOptions { Width = 390, Height = 844 }).Screen(upright), upright.Clock!.Note + ", " + upright.Clock.Countdown));
+        Assert.True(Says(new PageLayout(new LayoutOptions { Width = 390, Height = 844 }).Screen(upright), upright.Clock!.Note));
+        Assert.True(Says(new PageLayout(new LayoutOptions { Width = 390, Height = 844 }).Screen(upright), upright.Clock.Countdown));
         _app.ShowSheet("order:peach:buy");
         AppFrame open = await _app.BuildAsync();
         Assert.True(Says(new PageLayout(new LayoutOptions { Width = 390, Height = 844 }).Screen(open), open.Money!.Amount + " free to spend"));
@@ -535,7 +588,7 @@ public sealed class PageTests : IDisposable
             }
             if (step % 60 == 45 && target != null) _app.Show((target.Boss == _session.Game!.World.Player.Value && choices.NextBelow(4) > 0 ? "boss:" : "company:") + target.Settings.Id);
             if (step % 150 == 75) _app.Show("offer:" + _session.Game!.World.Companies.Companies[(int)choices.NextBelow(_session.Game.World.Companies.Companies.Count)].Settings.Id);
-            if (step % 30 == 15 && _session.Game!.World.Launches is { Count: > 0 } launches) _app.Show("launch:" + launches[0].Number);
+            if (step % 30 == 16 && _session.Game!.World.Launches is { Count: > 0 } launches) _app.Show("launch:" + launches[0].Number);
             if (step % 40 == 35) _app.Show(new[] { "freight", "keep:chips", "keep:paper", "keep:electricity", "kept:chips:north", "route:sea-east-west" }[choices.NextBelow(6)]);
             if (step % 120 == 36 && (await _session.Game!.GetFreightAsync()).Kept is { Count: > 0 } kept) _app.Show("kept:" + kept[0].Good + ":" + kept[0].RegionId);
             if (step % 200 == 30 && (await _session.Game!.GetCreditAsync()).Accounts.Find(account => account.IsCard) is { } card) _app.Show("card:" + card.Number);
@@ -568,6 +621,8 @@ public sealed class PageTests : IDisposable
             if (step % 20 == 8 && (await _session.Game!.GetBanksAsync()).Mine is { Count: > 0 } myBanks)
                 _app.Show(new[] { "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell" }[step / 20 % 8] + ":" + myBanks[0].Number);
             if (step % 40 == 21) _app.Show("stories");
+            if (step % 120 == 101) _app.Show(new[] { "desk:peach", "desk:vantree" }[step / 120 % 2]);
+            if (step % 200 == 115) _app.ShowSheet("yourlist:peach");
             if (step % 40 == 6) _app.Show(new[] { "town:0", "townmap:3", "citylots:0", "savedlots", "town:9", "lot:12" }[step / 40 % 6]);
             if (step % 200 == 7) _app.ShowSheet("sortlots:town");
             if (step % 50 == 11) _app.Show(new[] { "goal", "richlist", "achievements", "records" }[choices.NextBelow(4)]);
@@ -610,7 +665,7 @@ public sealed class PageTests : IDisposable
             "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks", "firmshares", "firmowner", "soon", "feedback", "freight", "route", "keep", "kept", "firmorder",
             "stories", "launches", "launch", "launchpack", "founding", "gopublic", "offer", "boss", "reserve", "cases", "case", "askreserve",
             "banks", "openbank", "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell", "bankbooks", "bankfailure", "goal", "result", "richlist", "rich", "achievements", "records",
-            "family", "partner", "relative", "newchild", "passing", "trusts", "trust", "newtrust", "farewell",
+            "desk", "yourlist", "family", "partner", "relative", "newchild", "passing", "trusts", "trust", "newtrust", "farewell",
         };
         Assert.Empty(expected.Except(seen));
         Assert.True(tapped.Count > 150, tapped.Count + " different buttons");
@@ -619,8 +674,7 @@ public sealed class PageTests : IDisposable
 
     private void Pass(int hours)
     {
-        _session.Game!.Speed = GameSpeed.Fast;
-        while (hours > 0 && !_session.Game.IsStopped) hours -= _session.Game.Update(80);
+        _session.Game!.Pass(hours);
     }
 
     private static void Check(PageLayout layout, AppFrame frame)
@@ -875,20 +929,22 @@ public sealed class PageTests : IDisposable
     {
         await Start();
         await _app.BuildAsync();
-        _session.Save();
+        _app.Show("settings");
+        await (await Item<ToggleItem>("away")).Tap.Run();
         _now += LocalGameService.MillisecondsPerDayAway * 2L;
         _session.ComeBack();
         Assert.Null(_session.Away);
 
-        _app.Show("settings");
         await (await Item<ToggleItem>("away")).Tap.Run();
         _now += LocalGameService.MillisecondsPerDayAway * 2L;
         _session.ComeBack();
         Assert.Equal(2, _session.Away!.Days);
         Page away = await Front();
         Assert.Equal("While you were away", away.Title);
-        Assert.True(_app.HoldsTime);
+        Assert.True(_session.Game!.IsSlow);
         await Tap("Done");
+        await _app.BuildAsync();
+        Assert.False(_session.Game.IsSlow);
         Assert.Null(_session.Away);
 
         // Opening the save again, as after a crash, must not run the same two days twice.
@@ -902,13 +958,12 @@ public sealed class PageTests : IDisposable
     public async Task A_skipped_quarter_is_summed_up_and_every_line_opens_its_screen()
     {
         await Start("graduate");
-        _settings.StopWhenNeeded = false;
         _app.Show("portfolio");
         var opened = new SortedSet<string>();
         for (int quarter = 0; quarter < 6; quarter++)
         {
             foreach (JobView job in (await _session.Game!.GetJobsAsync()).Where(job => job.Status == JobStatus.Open).Take(3)) await _session.Game.SubmitAsync(new ApplyForJob(job.Id));
-            await (await _app.BuildAsync()).Clock!.Skip.Run();
+            _session.Away = _session.Game.SkipToNextQuarter();
             AwayReport report = _session.Away!;
             Page page = await Front();
             var hero = (HeroItem)page.Items.Single(item => item is HeroItem);
@@ -1021,9 +1076,8 @@ public sealed class PageTests : IDisposable
         File.WriteAllText(Path.Combine(_folder, "saves"), "a file where the folder should be");
         Assert.Equal("", _session.Start(1, new RunRules()));
         Assert.StartsWith("Saving failed", _session.SaveProblem);
-        _session.Game!.Speed = GameSpeed.Fast;
-        for (int i = 0; i < 40; i++) _session.Update(1_000);
-        Assert.True(_session.Game.World.CurrentTick > 24);
+        for (int i = 0; i < 90; i++) _session.Update(1_000);
+        Assert.True(_session.Game!.World.CurrentTick > 24);
         Assert.StartsWith("Saving failed", _session.SaveProblem);
     }
 }

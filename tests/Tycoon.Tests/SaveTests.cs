@@ -119,7 +119,6 @@ public class SaveTests
     {
         var store = new SaveStore(Folder, new FakeDisk());
         LocalGameService game = NewGame(77, RunRules.TimeBased(20));
-        game.Speed = GameSpeed.Fast;
         for (int i = 0; i < 50; i++) game.Update(400);
         store.Save(3, game.Save("phone", 1_234));
         SlotInfo slot = store.List()[2];
@@ -315,7 +314,8 @@ public class SaveTests
             Assert.True(world.Goods.Loads.Count > 100, Path.GetFileName(file) + " has only " + world.Goods.Loads.Count + " loads on the way.");
             Assert.Empty(world.Goods.Goods.Where(good => good.Missing != 0).Select(good => Path.GetFileName(file) + " " + good.Settings.Id + " " + good.Missing));
             Assert.Equal(Money.Zero, world.LedgerSum());
-            Assert.True(world.Exchange.Listings[0].VolumeToday > 0 || world.Today.IsWeekend);
+            for (int hour = 0; hour < 12; hour++) world.Tick();
+            Assert.True(world.Exchange.Listings[0].VolumeToday > 0);
         }
     }
 
@@ -376,7 +376,7 @@ public class SaveTests
     }
 
     [Fact]
-    public async Task The_game_saves_itself_each_week_and_after_actions()
+    public async Task The_game_saves_itself_every_other_day_and_after_actions()
     {
         var disk = new FakeDisk();
         var store = new SaveStore(Folder, disk);
@@ -388,15 +388,14 @@ public class SaveTests
         await game.SubmitAsync(new WorkShift("delivery"));
         Assert.False(saver.Update(100), "Quick taps share a save.");
         Assert.True(saver.Update(AutoSaver.ShortestGap));
-        game.Speed = GameSpeed.Normal;
         int saves = 0;
-        for (int second = 0; second < 213; second++)
+        for (int second = 0; second < 245; second++)
         {
             game.Update(1_000);
             if (saver.Update(1_000)) saves++;
         }
         Assert.Equal(2, saves);
-        Assert.Equal(GameDate.Of(2027, 1, 15), LocalGameService.Open(store.Load(1).File, TestPack.Modern).World.Today);
+        Assert.Equal(GameDate.Of(2027, 1, 5), LocalGameService.Open(store.Load(1).File, TestPack.Modern).World.Today);
         await game.SubmitAsync(new ApplyForJob("no_such_job"));
         Assert.False(saver.Update(10_000), "A refused action changes nothing worth saving.");
     }
@@ -478,6 +477,8 @@ public class SaveTests
         // About 5.4 MB of text for some 90 companies and 30 banks, most of it price history. It was 4.8 MB without banks.
         // The compression library of each system gets it down to between 3 and 3.9 MB. The 36 cities that came with the
         // United States map take 70 KB of that, for the prices and rents of their neighborhoods, which does not grow.
-        Assert.True(bytes.Length < 3_900_000, bytes.Length + " bytes");
+        // Since trading goes on day and night, the charts of the last day and the last week take 500 KB more: five-minute
+        // candles for 24 hours and hourly ones for a week, of everything on the exchange. That does not grow either.
+        Assert.True(bytes.Length < 4_600_000, bytes.Length + " bytes");
     }
 }

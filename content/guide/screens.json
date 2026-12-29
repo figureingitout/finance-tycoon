@@ -3,13 +3,13 @@
     {
       "id": "lessons",
       "title": "Lessons",
-      "text": "Short lessons that lead you through something in your own game. A strip at the top says what to do, and a line shows where. Take them in any order, skip steps, leave when you like and take them again.\nTime waits while you read, unless a step needs it to run.",
+      "text": "Short lessons that lead you through something in your own game. A strip at the top says what to do, and a line shows where. Take them in any order, skip steps, leave when you like and take them again.\nTime runs slowly while you read, so nothing gets away from you.",
       "terms": []
     },
     {
       "id": "market",
       "title": "The market",
-      "text": "Companies, funds, bonds, futures and currencies on the exchange, and the goods that companies buy and make. Tap one to see its price and what you own of it.\nThe number at the top is the index: all companies together. Prices move from 9 AM to 5 PM on weekdays.\nUse the buttons above the list to sort it, or type part of a name. Wild shares can multiply or collapse within weeks. Small companies swing more than large ones, and some fail or are bought.",
+      "text": "Companies, funds, bonds, futures and currencies on the exchange, and the goods that companies buy and make. Tap one to see its price and what you own of it.\nThe number at the top is the index: all companies together. It never closes. Most people trade from 9:30 AM to 4 PM on weekdays. Early, late, at night and on weekends few do, so big orders move prices more then.\nUse the buttons above the list to sort it, or type part of a name. Wild shares can multiply or collapse within weeks. Small companies swing more than large ones, and some fail or are bought.",
       "terms": [
         {
           "id": "index"
@@ -125,9 +125,28 @@
       ]
     },
     {
+      "id": "desk",
+      "title": "Your desk",
+      "text": "Everything a trader watches at once. Tap a monitor and what it shows fills your iPhone.\nYour list has what you chose to keep an eye on and what you own, filled up with the biggest moves of the day. Tap it to choose what the chart shows.\nTurn your iPhone sideways for three monitors. The one on the right shows who waits to buy and to sell, and at which price.\nTime runs slowly while you sit here, so prices can move every second.",
+      "terms": [
+        {
+          "id": "candle"
+        },
+        {
+          "id": "volume"
+        }
+      ]
+    },
+    {
+      "id": "yourlist",
+      "title": "Your list",
+      "text": "What you put on your list, what you own, and what moves most today. Tap one to see it on the chart at your desk.\nTo put something on the list, open its page and turn on \"On your list\".",
+      "terms": []
+    },
+    {
       "id": "chart",
       "title": "The large chart",
-      "text": "Touch the chart and move your finger to read the date and the price anywhere on it.\nEach candle is one stretch of time. All goes back to the first day the price is known, or 50 years at most. The lines are average prices. The dashed lines are levels where the price turned around before.\nThe small chart at the bottom is RSI, which shows how fast the price has risen or fallen.\nTurn your iPhone sideways for more room. Everything here describes the past. It cannot say what comes next.",
+      "text": "Touch the chart and move your finger to read the date and the price anywhere on it.\nEach candle is one stretch of time. All goes back to the first day the price is known, or 50 years at most. The bars at the bottom are volume, how much changed hands.\nTools opens the lines you can draw over the prices: averages, Bollinger Bands, VWAP and a regression channel. Your choice stays for every chart. An arrow marks where two averages cross, a ring where the price reaches a band.\nTurn your iPhone sideways for more room. Everything here describes the past. Many traders act on the same lines, so they say a little about what may come next, and never for sure.",
       "terms": [
         {
           "id": "candle"
@@ -139,7 +158,13 @@
           "id": "support"
         },
         {
-          "id": "rsi"
+          "id": "bands"
+        },
+        {
+          "id": "vwap"
+        },
+        {
+          "id": "channel"
         },
         {
           "id": "volume"
@@ -149,7 +174,7 @@
     {
       "id": "order",
       "title": "Placing an order",
-      "text": "Choose how many, then check the cost before you confirm. If your broker has too little money, one button moves what is missing from your bank.\nIf you own a business, you can choose it to pay instead of you.\nIf you borrow or trade on a deposit, you also see what you must keep and the price at which the broker steps in.\nA market order trades right away. A limit order waits for your price. A stop order sleeps until the price reaches your level.\nYou can note why you are trading. After you sell, the journal compares that with what happened.",
+      "text": "Choose how many, then check the cost before you confirm. If your broker has too little money, one button moves what is missing from your bank.\nIf you own a business, you can choose it to pay instead of you.\nIf you borrow or trade on a deposit, you also see what you must keep and the price at which the broker steps in.\nA market order trades right away, with no limit on the price. A large one moves it, and the page shows about where it lands. A limit order waits for your price. A stop order sleeps until the price reaches your level.\nGet out by itself adds a stop-loss and a profit target.\nYou can note why you are trading. After you sell, the journal compares that with what happened.",
       "terms": [
         {
           "id": "market_order"
@@ -159,6 +184,15 @@
         },
         {
           "id": "stop_order"
+        },
+        {
+          "id": "exit_order"
+        },
+        {
+          "id": "big_order"
+        },
+        {
+          "id": "halt"
         },
         {
           "id": "buying_power"
@@ -927,7 +961,7 @@
     {
       "id": "alert",
       "title": "Price alert",
-      "text": "Type a price, or tap how far it should move from now. You hear once when it gets there, in the news and as a line at the top. Skipping ahead stops then too, unless you turned that off in Settings.\nAn alert only tells you. To buy or sell at a price without looking, place a limit or stop order instead. With notifications on, you also hear while the app is closed.",
+      "text": "Type a price, or tap how far it should move from now. You hear once when it gets there, in the news and as a line at the top. If the app is closed, time stops then too.\nAn alert only tells you. To buy or sell at a price without looking, place a limit or stop order instead. With notifications on, you also hear while the app is closed.",
       "terms": [
         {
           "id": "price_alert"
@@ -950,7 +984,7 @@
     {
       "id": "notifications",
       "title": "Notifications",
-      "text": "Your iPhone tells you what happens in your game while it is closed. That needs time to pass then, which you can switch on here or in Settings. A game day takes an hour, for up to 7 game days.\nThe iPhone plans them itself the moment you leave the game, so they work without internet. Come back early, and the rest are taken back.",
+      "text": "Your iPhone tells you what happens in your game while it is closed. That needs time to pass then, which is on from the start. You can turn it off here or in Settings. A game day takes four hours, for up to 7 game days.\nThe iPhone plans them itself the moment you leave the game, so they work without internet. Come back early, and the rest are taken back.",
       "terms": [
         {
           "id": "price_alert"

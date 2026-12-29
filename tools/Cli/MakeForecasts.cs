@@ -19,8 +19,8 @@ namespace Tycoon.Cli
     /// </summary>
     internal static class MakeForecasts
     {
-        private const int Every = 3;
-        private const int Hours = GameClock.MarketCloseHour - GameClock.MarketOpenHour + 1;
+        private const int Every = 3, FirstGoodDay = 40;
+        private const int Hours = GameClock.TicksPerDay;
 
         private sealed class Game
         {
@@ -29,8 +29,8 @@ namespace Tycoon.Cli
             public readonly List<int> Decisions = new();
             public readonly Dictionary<int, (List<double[]> Facts, List<double> Prices)> Goods = new();
 
-            /// <summary>By place among the contracts: facts and levels for every hour of trading, and the levels at the close.</summary>
-            public readonly SortedDictionary<int, (List<double[]> Facts, List<double> Levels, List<double> Closes)> Shares = new();
+            /// <summary>By place among the contracts: the two facts and the level for every hour of trading, and the levels at the close.</summary>
+            public readonly SortedDictionary<int, (List<(float Value, float Lately)> Facts, List<double> Levels, List<double> Closes)> Shares = new();
         }
 
         private sealed class Sums
@@ -99,7 +99,7 @@ namespace Tycoon.Cli
         public static int Run(EraPack pack, string file, int seeds, int years)
         {
             var games = new Game[seeds];
-            Parallel.For(0, seeds, i => games[i] = Play(pack, (ulong)(10_001 + i), years));
+            Parallel.For(0, seeds, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, i => games[i] = Play(pack, (ulong)(10_001 + i), years));
             ContractsSettings settings = pack.Settings.Contracts!;
             var text = new StringBuilder("{\n  \"goods\": {\n");
             var parts = new List<string>();
@@ -112,7 +112,7 @@ namespace Tycoon.Cli
                     double[] w = Fit(id + " " + days, games, ForecastTables.GoodFacts, (game, add) =>
                     {
                         (List<double[]> facts, List<double> prices) = game.Goods[item.Of];
-                        for (int d = 40; d + days < prices.Count; d += Every) add(facts[d], prices[d + days] - prices[d]);
+                        for (int d = FirstGoodDay; d + days < prices.Count; d += Every) add(facts[d], prices[d + days] - prices[d]);
                     }, out double miss);
 
                     // The average of a price is a little above the price of the average.
@@ -131,16 +131,19 @@ namespace Tycoon.Cli
                 for (int hour = 0; hour < Hours; hour++)
                 {
                     int now = hour;
-                    double[] w = Fit(settings.Contracts[c].Id + " " + (GameClock.MarketOpenHour + hour), games, ForecastTables.ShareFacts, (game, add) =>
+                    double[] w = Fit(settings.Contracts[c].Id + " " + hour, games, ForecastTables.ShareFacts, (game, add) =>
                     {
-                        (List<double[]> facts, List<double> levels, List<double> closes) = game.Shares[c];
+                        (List<(float Value, float Lately)> facts, List<double> levels, List<double> closes) = game.Shares[c];
+                        var x = new double[ForecastTables.ShareFacts];
+                        x[0] = 1;
                         for (int d = 0; d + 1 < closes.Count; d++)
                         {
                             double change = closes[d + 1] - levels[d * Hours + now] - rise;
-                            if (Math.Abs(change) < 0.1) add(facts[d * Hours + now], change);
+                            (x[1], x[2]) = facts[d * Hours + now];
+                            if (Math.Abs(change) < 0.1) add(x, change);
                         }
                     }, out _);
-                    lines.Add(Line("hour_" + (GameClock.MarketOpenHour + hour), w));
+                    lines.Add(Line("hour_" + hour, w));
                 }
                 parts.Add("    \"" + settings.Contracts[c].Id + "\": {\n  " + string.Join(",\n  ", lines) + "\n    }");
             }
@@ -205,19 +208,21 @@ namespace Tycoon.Cli
             List<ContractSettings> contracts = pack.Settings.Contracts.Contracts;
             for (int c = 0; c < contracts.Count; c++)
             {
-                if (pack.Settings.Contracts.Forecasts.Shares[c].Count > 0) game.Shares[c] = (new List<double[]>(), new List<double>(), new List<double>());
+                if (pack.Settings.Contracts.Forecasts.Shares[c].Count > 0) game.Shares[c] = (new List<(float, float)>(), new List<double>(), new List<double>());
             }
+            int firstWorkday = int.MaxValue; // Whole days only, so that every hour has as many entries.
             for (int day = 0; day < years * 365; day++)
             {
                 for (int hour = 0; hour < 24; hour++)
                 {
                     world.Tick();
-                    if (world.Today.IsWeekend || world.Hour < GameClock.MarketOpenHour || world.Hour > GameClock.MarketCloseHour) continue;
+                    if (world.Today.IsWeekend || (world.Hour > 0 && day < firstWorkday)) continue;
+                    if (world.Hour == 0) firstWorkday = Math.Min(firstWorkday, day);
                     foreach (int c in game.Shares.Keys)
                     {
                         (Fix value, Fix lately) = world.Contracts.ShareFacts!(contracts[c].FundId);
                         double level = Math.Log(world.Contracts.Spot(contracts[c]));
-                        game.Shares[c].Facts.Add(new[] { 1, (double)value.ToDecimal(), (double)lately.ToDecimal() });
+                        game.Shares[c].Facts.Add(((float)value.ToDecimal(), (float)lately.ToDecimal()));
                         game.Shares[c].Levels.Add(level);
                         if (world.Hour == GameClock.MarketCloseHour) game.Shares[c].Closes.Add(level);
                     }
@@ -227,13 +232,14 @@ namespace Tycoon.Cli
                     // Facts are written down before the next day's news, so a decision counts from the day it was made.
                     if (item.Kind == GameEventKind.MacroNews && item.News.Kind == Sim.Macro.MacroNewsKind.RateDecision) game.Decisions.Add(day);
                 }
-                game.Rates.Add(Numbers(world.Contracts.RateFacts()));
+                game.Rates.Add(day % Every == 0 ? Numbers(world.Contracts.RateFacts()) : Array.Empty<double>());
                 game.BaseRates.Add((double)world.Macro.BaseRate.ToDecimal());
                 game.LongRates.Add((double)world.Macro.Yield10Year.ToDecimal());
                 foreach (int good in goods)
                 {
                     double[] facts = Numbers(world.Contracts.FactsOf(good));
-                    game.Goods[good].Facts.Add(facts);
+                    // Only the days that are read later are kept, or hundreds of games would not fit in memory.
+                    game.Goods[good].Facts.Add(day >= FirstGoodDay && (day - FirstGoodDay) % Every == 0 ? facts : Array.Empty<double>());
                     game.Goods[good].Prices.Add(facts[1]);
                 }
             }

@@ -14,7 +14,7 @@ namespace Tycoon.Service
 
         private readonly List<LoggedCommand> _commands;
 
-        private Replay(ulong seed, RunRules rules, string eraId, string contentVersion, int engineVersion, long endTick, ulong finalHash, List<LoggedCommand> commands)
+        private Replay(ulong seed, RunRules rules, string eraId, string contentVersion, int engineVersion, long endTick, int endMinute, ulong finalHash, List<LoggedCommand> commands)
         {
             Seed = seed;
             Rules = rules;
@@ -22,6 +22,7 @@ namespace Tycoon.Service
             ContentVersion = contentVersion;
             EngineVersion = engineVersion;
             EndTick = endTick;
+            EndMinute = endMinute;
             FinalHash = finalHash;
             _commands = commands;
         }
@@ -32,11 +33,12 @@ namespace Tycoon.Service
         public string ContentVersion { get; }
         public int EngineVersion { get; }
         public long EndTick { get; }
+        public int EndMinute { get; }
         public ulong FinalHash { get; }
         public IReadOnlyList<LoggedCommand> Commands => _commands;
 
         public static Replay Record(GameWorld world) => new Replay(world.Seed, world.Rules, world.Settings.EraId, world.Settings.ContentVersion,
-            GameWorld.EngineVersion, world.CurrentTick, world.StateHash(), new List<LoggedCommand>(world.Log));
+            GameWorld.EngineVersion, world.CurrentTick, world.Minute, world.StateHash(), new List<LoggedCommand>(world.Log));
 
         /// <summary>Plays the run again and compares every outcome.</summary>
         public ReplayOutcome Run(WorldSettings settings)
@@ -53,12 +55,15 @@ namespace Tycoon.Service
                 if (expected.Tick < world.CurrentTick || expected.Tick > EndTick)
                     return ReplayOutcome.Failed("Command " + i + " is out of time order.");
                 while (world.CurrentTick < expected.Tick) world.Tick();
+                if (expected.Minute < world.Minute) return ReplayOutcome.Failed("Command " + i + " is out of time order.");
+                world.PassMinutes(expected.Minute - world.Minute);
                 CommandResult result = world.Submit(expected.Actor, expected.Number, expected.Command);
                 if (result.LogIndex != i || result.Code != expected.Code || world.Log[i].Chain != expected.Chain)
                     return ReplayOutcome.Failed("Command " + i + " (" + expected.Command.Kind + ") gave a different result.");
                 world.TakeEvents();
             }
             while (world.CurrentTick < EndTick) world.Tick();
+            if (EndMinute > world.Minute) world.PassMinutes(EndMinute - world.Minute);
             ulong hash = world.StateHash();
             return hash == FinalHash
                 ? new ReplayOutcome(true, "The replay matched.", hash)
@@ -78,6 +83,7 @@ namespace Tycoon.Service
                 ["content_version"] = ContentVersion,
                 ["engine_version"] = EngineVersion,
                 ["end_tick"] = EndTick,
+                ["end_minute"] = EndMinute,
                 ["final_hash"] = CommandLog.Hex(FinalHash),
                 ["commands"] = CommandLog.Write(_commands),
             }.ToString(Formatting.Indented);
@@ -97,7 +103,7 @@ namespace Tycoon.Service
                 if (problem != null) throw new InvalidDataException("The replay file is damaged: " + problem);
                 List<LoggedCommand> commands = CommandLog.Read((JArray)CommandLog.Need(root, "commands"));
                 return new Replay(CommandLog.FromHex(CommandLog.Need(root, "seed")), rules, (string)CommandLog.Need(root, "era")!, (string)CommandLog.Need(root, "content_version")!,
-                    (int)CommandLog.Need(root, "engine_version"), (long)CommandLog.Need(root, "end_tick"), CommandLog.FromHex(CommandLog.Need(root, "final_hash")), commands);
+                    (int)CommandLog.Need(root, "engine_version"), (long)CommandLog.Need(root, "end_tick"), (int?)root["end_minute"] ?? 0, CommandLog.FromHex(CommandLog.Need(root, "final_hash")), commands);
             }
             catch (Exception error) when (error is JsonException || error is FormatException || error is InvalidCastException
                 || error is ArgumentException || error is OverflowException)

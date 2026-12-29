@@ -32,12 +32,11 @@ namespace Tycoon.Charts
                 case Ink.Track: return 0x364d77;
                 case Ink.Grid: return 0x31466c;
                 case Ink.Text:
-                case Ink.SlowAverage:
+                case Ink.FastAverage:
                 case Ink.LineC: return 0xf5f7fb;
-                case Ink.QuietText:
-                case Ink.FastAverage: return 0xb1bfd6;
+                case Ink.QuietText: return 0xb1bfd6;
                 case Ink.Level: return 0x93a3bf;
-                case Ink.Volume: return 0x435a80;
+                case Ink.BandFill: return 0x253a60;
                 case Ink.Warning:
                 case Ink.Gold:
                 case Ink.MainButton: return 0xffc266;
@@ -47,12 +46,14 @@ namespace Tycoon.Charts
                 case Ink.LineB: return 0xf59a58;
                 case Ink.Green: return 0x63d3a0;
                 case Ink.Coral: return 0xff9478;
+                case Ink.SlowAverage:
                 case Ink.Violet: return 0xb7a2ff;
                 case Ink.Teal: return 0x5fd0d8;
                 case Ink.Paper: return 0xcbd6e7;
                 case Ink.PaperText: return 0x14213a;
                 case Ink.PaperQuiet: return 0x45587a;
                 case Ink.PaperLine: return 0xa3b4cd;
+                case Ink.Bezel: return 0x0a0d14;
                 case Ink.Land: return 0x223556;
                 case Ink.EdgeLow: return 0x35588a;
                 case Ink.EdgeMiddle: return 0x3576b8;
@@ -61,6 +62,8 @@ namespace Tycoon.Charts
                 case Ink.Up: return Pick(choice, 0x74b8ff, 0x5fd39b, 0xf5f7fb);
                 case Ink.Down: return Pick(choice, 0xf59a58, 0xff8f85, 0xa9b4c8);
                 case Ink.UpCandle: return Pick(choice, 0x4b9df5, 0x3fb57f, 0xf5f7fb);
+                case Ink.UpVolume: return Pick(choice, 0x2f659f, 0x2f7a5f, 0x9aa8c0);
+                case Ink.DownVolume: return Pick(choice, 0x8d5638, 0x95494c, 0x4e5e7c);
                 case Ink.DownCandle: return Pick(choice, 0xec7f38, 0xea6358, 0x7484a0);
                 default: throw new ArgumentOutOfRangeException(nameof(ink));
             }

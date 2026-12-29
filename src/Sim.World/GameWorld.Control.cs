@@ -425,7 +425,7 @@ namespace Tycoon.Sim.World
         }
 
         /// <summary>What buyers pay for each new share.</summary>
-        public long IssuePrice(Company company) => Markets.Exchange.RoundPrice(WideMath.MulDiv(Exchange.Listings[company.Listing].Last, IssueDiscount.Raw, Fix.Scale));
+        public long IssuePrice(Company company) => Markets.Exchange.RoundPrice(WideMath.MulDiv(Exchange.FairPrice(company.Listing), IssueDiscount.Raw, Fix.Scale));
         public GameDate MayIssueFrom(Company company) => company.LastIssue.DayNumber == 0 ? Today : company.LastIssue.AddDays(DaysBetweenIssues);
 
         private CommandCode ApplyIssue(Person person, IssueShares command, out string message)

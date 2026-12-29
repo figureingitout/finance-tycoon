@@ -243,7 +243,7 @@ public class MarketTests
         {
             Exchange.SetTime(Today, hour);
             Broker.SetTime(Today, hour);
-            Broker.StepHour();
+            Broker.StepHour(true);
         }
 
         public TradeOutcome Place(TradeSide side, TradeType type, long shares, long price = 0, bool lasting = false) =>
@@ -389,9 +389,9 @@ public class MarketTests
         desk.Hour(10);
         desk.NextDay();
         desk.Quote(62);
-        for (int hour = 9; hour < 16; hour++) desk.Hour(hour);
+        for (int hour = 9; hour < 15; hour++) desk.Hour(hour);
         Assert.Equal(190, desk.Shares);
-        desk.Hour(16);
+        desk.Hour(15); // The last hour before the closing bell.
         Assert.True(desk.Saw(BrokerEventKind.SellingStarted));
         for (int day = 0; day < 5 && desk.Account.State == MarginState.Selling; day++)
         {
@@ -453,9 +453,9 @@ public class MarketTests
                 desk.Broker.Events.Clear();
                 Assert.Equal(gains, desk.Account.GainsTaken);
 
-                // Everything the account is worth comes from money put in, gains, open positions and costs.
+                // Everything the account is worth comes from money put in, gains, open positions at the lender's price and costs.
                 Money open = desk.Account.Lots.Aggregate(Money.Zero, (sum, lot) => sum + (lot.Shares > 0
-                    ? Exchange.Cost(desk.Market.Book.Last, lot.Shares) - lot.Cost : lot.Cost - Exchange.Cost(desk.Market.Book.Last, -lot.Shares)));
+                    ? Exchange.Cost(desk.Exchange.FairPrice(0, true), lot.Shares) - lot.Cost : lot.Cost - Exchange.Cost(desk.Exchange.FairPrice(0, false), -lot.Shares)));
                 Assert.Equal(added + gains + open - desk.Account.CostsPaid, desk.Broker.Equity(desk.Account));
                 desk.NextDay();
             }
@@ -486,12 +486,13 @@ public class MarketTests
     {
         var before = new Pack { Values = { 0, 1, -1, 63, 64, -64, -65, long.MaxValue, long.MinValue, 1_000_000 } };
         Rng rng = Rng.ForStream(1, "pack");
-        for (int hour = 0; hour < 5_000; hour++) before.Candles.Add(Monday.AddDays(hour / 7), 9 + hour % 7, (100 + rng.NextBelow(10_000)) * (hour < 2_500 ? 100 : 1), rng.NextBelow(50_000_000));
+        for (int hour = 0; hour < 5_000; hour++) before.Candles.Add(Monday.AddDays(hour / 7), 9 + hour % 7, 30, (100 + rng.NextBelow(10_000)) * (hour < 2_500 ? 100 : 1), rng.NextBelow(50_000_000));
         var json = new JObject();
         before.Sync(new JsonStateWriter(json));
         var after = new Pack();
         after.Sync(new JsonStateReader(JObject.Parse(json.ToString())));
         Assert.Equal(before.Values, after.Values);
+        Assert.Equal(before.Candles.Fine, after.Candles.Fine);
         Assert.Equal(before.Candles.Hourly, after.Candles.Hourly);
         Assert.Equal(before.Candles.Daily, after.Candles.Daily);
         Assert.Equal(before.Candles.Weekly, after.Candles.Weekly);

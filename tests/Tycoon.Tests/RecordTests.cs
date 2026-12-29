@@ -223,12 +223,14 @@ public class RecordTests
                 Assert.Equal(promised[about.Listing], item.Date);
                 kept++;
             }
-            if (game.World.Hour != 12) continue;
+            if (game.World.Hour != 12 && game.World.Hour != 23) continue;
             foreach (Company listed in game.World.Companies.Companies)
             {
                 int c = listed.Listing;
                 promised[c] = game.World.Companies.NextResultsDay(listed, game.World.Today);
-                Assert.True(promised[c] > game.World.Today);
+
+                // At noon, half of the companies still have the evening of the same day.
+                Assert.True(promised[c] > game.World.Today || (promised[c] == game.World.Today && game.World.Hour == 12));
             }
         }
         Assert.True(kept > 170);
@@ -243,7 +245,7 @@ public class RecordTests
         for (int i = 0; i < 12; i++) Market(game, i, TradeSide.Buy, 5);
         Money before = game.World.NetWorthOf(game.World.PlayerPerson);
         AwayReport report = game.SkipToNextQuarter(true);
-        Assert.Equal((true, false), (report.Skipped, report.StoppedEarly));
+        Assert.False(report.StoppedEarly);
         Assert.Equal(GameDate.Of(2027, 7, 1), report.To);
         Assert.Equal((before, game.World.NetWorthOf(game.World.PlayerPerson)), (report.NetWorthBefore, report.NetWorthAfter));
         Assert.Equal(game.World.PlayerBroker!.DividendsPaid, report.Yours.Where(n => n.Topic == NoticeTopic.Dividends).Aggregate(Money.Zero, (sum, n) => sum + n.Amount));

@@ -31,8 +31,7 @@ namespace Tycoon.Cli
             }
             void Days(int days)
             {
-                game.Speed = GameSpeed.Normal;
-                for (int hours = days * 24; hours > 0 && !game.IsStopped;) hours -= game.Update(100);
+                game.Pass(days * 24);
             }
             async Task<Firm> Buy()
             {
@@ -48,7 +47,7 @@ namespace Tycoon.Cli
             Firm parent = await Buy(), child = await Buy(), third = await Buy();
             await Send(new MoveFirmMoney(parent.Number, Money.FromUnits(3_000_000), true));
             await Send(new MoveFirm(child.Number, parent.Number));
-            while (!world.IsStockMarketOpen || world.Hour != 11) game.Update(100);
+            while (!world.IsStockMarketOpen || world.Hour != 11) game.Pass(1);
             QuoteView[] picks = (await game.GetMarketAsync()).Quotes.Where(quote => quote.Price > 0).Take(3).ToArray();
             foreach (QuoteView pick in picks) await Send(new PlaceOrder(pick.Id, TradeSide.Buy, TradeType.Market, Money.FromUnits(700_000).Cents * 100 / pick.Price, 0, false, parent.Number));
             Days(100);
@@ -62,7 +61,7 @@ namespace Tycoon.Cli
             await Send(new OpenTrust("College and beyond", "mix", Money.FromUnits(1_000_000)));
             await Send(new MoveFirm(third.Number, -world.FamilyOf(world.Player).Trusts[0].Number));
             await Show("companies", "firmowner:" + third.Number, "group-trust", tall);
-            while (!world.IsStockMarketOpen || world.Hour != 11) game.Update(100);
+            while (!world.IsStockMarketOpen || world.Hour != 11) game.Pass(1);
             app.Show("market");
             app.Show("company:" + picks[0].Id);
             app.ShowSheet("order:" + picks[0].Id + ":buy");

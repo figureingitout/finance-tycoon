@@ -153,7 +153,6 @@ namespace Tycoon.Screens
             switch (check)
             {
                 case "is_new": return (await _kit.Game.GetClockAsync()).Date.DayNumber - (await _kit.Game.GetWorthAsync()).Since.DayNumber < NewForDays;
-                case "time_runs": return _kit.Game.Speed != GameSpeed.Paused;
                 case "is_older": return life.Age >= 50;
                 case "has_building": return life.Property > Money.Zero;
                 case "has_child": return (await _kit.Game.GetFamilyAsync()).Children.Count > 0;
@@ -278,6 +277,8 @@ namespace Tycoon.Screens
                     Tap = _kit.Go("Open", "Open " + quote.Name, "company:" + quote.Id),
                 });
             }
+            if (mine.Positions.Exists(position => position.Quote.CountsAs != 0))
+                page.Text("counts-as", "Your own large orders moved some of these prices. Your account and your net worth count the prices from before, until the new ones have held for about two weeks.");
             AddSectors(page, mine);
             if (mine.ContractValue <= Money.Zero) return;
             page.Heading("Futures and currencies");
@@ -377,11 +378,14 @@ namespace Tycoon.Screens
             var card = page.Add("waiting " + order.Number, new CardItem
             {
                 Kind = CardKind.Step, Title = Words.SideName(order.Side) + " " + Words.Units(order.Shares, order.Kind) + " of " + order.Company,
-                Detail = (order.Type == TradeType.Stop ? "When the price reaches " : "At ") + Words.Price(order.Price) + (order.Type == TradeType.Stop ? "" : " or better")
-                    + (order.Filled > 0 ? ". " + Words.Number(order.Filled) + " done" : "") + (order.Lasting ? ". Waits until you cancel it." : ". Ends at the next close."),
+                Detail = order.Type == TradeType.Exit ? Exits(order) + ". Whichever comes first." : (order.Type == TradeType.Stop ? "When the price reaches " : "At ") + Words.Price(order.Price) + (order.Type == TradeType.Stop ? "" : " or better")
+                    + (order.Filled > 0 ? ". " + Words.Number(order.Filled) + " done" : "") + (order.Lasting ? ". Waits until you cancel it." : ". Ends at the next close.")
+                    + (order.ExitStop > 0 || order.ExitTarget > 0 ? " Then: " + Exits(order) + "." : ""),
             });
             card.Actions.Add(kit.Act("Cancel order", "Cancel the order for " + order.Company, new CancelOrder(order.Number, firm)));
         }
+
+        private static string Exits(OrderView order) => (order.ExitStop > 0 ? "Stop-loss at " + Words.Price(order.ExitStop) : "") + (order.ExitStop > 0 && order.ExitTarget > 0 ? ", " : "") + (order.ExitTarget > 0 ? "profit target at " + Words.Price(order.ExitTarget) : "");
 
         // ---- Moving money -----------------------------------------------------------------------------------
 

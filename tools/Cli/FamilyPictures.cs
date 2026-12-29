@@ -26,8 +26,7 @@ namespace Tycoon.Cli
             }
             void Days(int days)
             {
-                game.Speed = GameSpeed.Normal;
-                for (int hours = days * 24; hours > 0 && !game.IsStopped;) hours -= game.Update(100);
+                game.Pass(days * 24);
             }
             void Age(int years) => world.Submit(world.GameOwner, world.Actors.LastNumber(world.GameOwner) + 1, new OwnerAction(OwnerReason.Test, new AgeFamily(world.Player, years)));
 

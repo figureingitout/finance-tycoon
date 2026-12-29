@@ -122,7 +122,7 @@ namespace Tycoon.Content
         public static readonly IReadOnlyList<string> Checks = new[]
         {
             "has_job", "has_brokerage", "has_traded", "has_note", "has_cushion", "holds_five", "has_review", "has_seen_score", "has_firm",
-            "is_new", "time_runs", "has_position", "has_building", "has_child", "is_older",
+            "is_new", "has_position", "has_building", "has_child", "is_older",
         };
 
         /// <summary>What a lesson can point at besides the blocks of a page.</summary>
