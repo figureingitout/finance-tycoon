@@ -69,7 +69,7 @@ jobs:
       - run: dotnet run --project tools/Cli -c Release -- firms content/eras/modern --seeds 16 --years 8
       - run: dotnet run --project tools/Cli -c Release -- traders content/eras/modern --seeds 40 --years 5
       - run: dotnet run --project tools/Cli -c Release -- companies content/eras/modern --seeds 12 --years 8
-      - run: dotnet run --project tools/Cli -c Release -- founders content/eras/modern --seeds 16 --years 4
+      - run: dotnet run --project tools/Cli -c Release -- founders content/eras/modern --seeds 48 --years 4
       - run: dotnet run --project tools/Cli -c Release -- worlds content/eras/modern --seeds 4 --years 50
 
   property:

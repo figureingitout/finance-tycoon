@@ -477,6 +477,8 @@ public class SaveTests
         // About 5.4 MB of text for some 90 companies and 30 banks, most of it price history. It was 4.8 MB without banks.
         // The compression library of each system gets it down to between 3 and 3.9 MB. The 36 cities that came with the
         // United States map take 70 KB of that, for the prices and rents of their neighborhoods, which does not grow.
-        Assert.True(bytes.Length < 3_900_000, bytes.Length + " bytes");
+        // Since trading goes on day and night, the charts of the last day and the last week take 500 KB more: five-minute
+        // candles for 24 hours and hourly ones for a week, of everything on the exchange. That does not grow either.
+        Assert.True(bytes.Length < 4_600_000, bytes.Length + " bytes");
     }
 }
