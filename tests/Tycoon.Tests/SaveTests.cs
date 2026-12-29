@@ -119,7 +119,6 @@ public class SaveTests
     {
         var store = new SaveStore(Folder, new FakeDisk());
         LocalGameService game = NewGame(77, RunRules.TimeBased(20));
-        game.Speed = GameSpeed.Fast;
         for (int i = 0; i < 50; i++) game.Update(400);
         store.Save(3, game.Save("phone", 1_234));
         SlotInfo slot = store.List()[2];
@@ -376,7 +375,7 @@ public class SaveTests
     }
 
     [Fact]
-    public async Task The_game_saves_itself_each_week_and_after_actions()
+    public async Task The_game_saves_itself_every_other_day_and_after_actions()
     {
         var disk = new FakeDisk();
         var store = new SaveStore(Folder, disk);
@@ -388,15 +387,14 @@ public class SaveTests
         await game.SubmitAsync(new WorkShift("delivery"));
         Assert.False(saver.Update(100), "Quick taps share a save.");
         Assert.True(saver.Update(AutoSaver.ShortestGap));
-        game.Speed = GameSpeed.Normal;
         int saves = 0;
-        for (int second = 0; second < 213; second++)
+        for (int second = 0; second < 245; second++)
         {
             game.Update(1_000);
             if (saver.Update(1_000)) saves++;
         }
         Assert.Equal(2, saves);
-        Assert.Equal(GameDate.Of(2027, 1, 15), LocalGameService.Open(store.Load(1).File, TestPack.Modern).World.Today);
+        Assert.Equal(GameDate.Of(2027, 1, 5), LocalGameService.Open(store.Load(1).File, TestPack.Modern).World.Today);
         await game.SubmitAsync(new ApplyForJob("no_such_job"));
         Assert.False(saver.Update(10_000), "A refused action changes nothing worth saving.");
     }

@@ -32,7 +32,7 @@ namespace Tycoon.Cli
                 var phone = new AlertPictures.PretendPhone();
                 var session = new GameSession(pack, new SaveStore(Path.Combine(saves, "saves")), "pictures", () => phone.Now, shared);
                 var settings = new DeviceSettings();
-                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.23.1", Notes = phone, Widget = phone, SelfTest = () => "", OpenLink = _ => { }, Feedback = onlyGroups ? new FeedbackBox(Path.Combine(saves, "notes.json"), new NoMail(), () => 1_798_200_000_000, "0.23.1", "Pictures") : null, Extra = onlyBank || onlyBanks || onlyGoals || onlyEvents ? new OwnerScreens(Path.Combine(saves, "copies")) : null });
+                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.24.0", Notes = phone, Widget = phone, SelfTest = () => "", OpenLink = _ => { }, Feedback = onlyGroups ? new FeedbackBox(Path.Combine(saves, "notes.json"), new NoMail(), () => 1_798_200_000_000, "0.24.0", "Pictures") : null, Extra = onlyBank || onlyBanks || onlyGoals || onlyEvents ? new OwnerScreens(Path.Combine(saves, "copies")) : null });
                 var options = new LayoutOptions { Width = 440, Height = 956, Safe = new Edges(59, 0, 34, 0) };
                 string art = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Art"))).AbsoluteUri;
                 string fonts = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Fonts"))).AbsoluteUri;
@@ -265,7 +265,7 @@ namespace Tycoon.Cli
                 app.Show("portfolio");
                 await Shoot("portfolio-large-text", new LayoutOptions { Width = 375, Height = 812, TextScale = 1.9f, Safe = new Edges(50, 0, 34, 0) });
                 await Shoot("portfolio-small-phone", new LayoutOptions { Width = 375, Height = 812, Safe = new Edges(50, 0, 34, 0) });
-                await (await app.BuildAsync()).Clock!.Skip.Run();
+                session.Away = game.SkipToNextQuarter();
                 await Shoot("away");
                 session.Away = null;
                 settings.Colors = ColorChoice.GreenRed;
@@ -382,8 +382,7 @@ namespace Tycoon.Cli
 
         private static void Hours(LocalGameService game, int hours)
         {
-            game.Speed = GameSpeed.Normal;
-            while (hours > 0) hours -= game.Update(100);
+            game.Pass(hours);
         }
 
         /// <summary>Works, saves, and buys a few shares each month with reasons, like someone who is learning.</summary>
@@ -407,7 +406,7 @@ namespace Tycoon.Cli
                 }
                 if (month == years * 12 - 20) await BuyFirmAsync(game);
                 if (life.Cash > Money.FromUnits(6_000)) await game.SubmitAsync(new MoveBrokerageCash(life.Cash - Money.FromUnits(5_000), true));
-                while (!(await game.GetClockAsync()).StockMarketOpen) Hours(game, 1);
+                while ((await game.GetClockAsync()).Session != MarketSession.Main) Hours(game, 1);
 
                 PortfolioView mine = await game.GetPortfolioAsync();
                 AssetKind kind = month % 4 == 1 ? AssetKind.Fund : month % 4 == 3 ? AssetKind.Bond : AssetKind.Share;

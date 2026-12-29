@@ -69,7 +69,7 @@ namespace Tycoon.Sim.World
             if (HasAssets && HasGoods && Settings.Contracts != null) OpenContracts(Settings.Contracts);
             SetMarketTime();
             if (_life.IsPerson(Player) && PlayerPerson.HasBrokerage) _broker.Open(Player, PlayerPerson.Brokerage);
-            HoldAuction(null, MarketHours.NewsPace);
+            HoldAuction(null, MarketHours.NewsPace, Minute);
         }
 
         private void SyncMarket(StateSync s)

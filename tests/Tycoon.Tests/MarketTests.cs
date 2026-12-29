@@ -389,9 +389,9 @@ public class MarketTests
         desk.Hour(10);
         desk.NextDay();
         desk.Quote(62);
-        for (int hour = 9; hour < 16; hour++) desk.Hour(hour);
+        for (int hour = 9; hour < 15; hour++) desk.Hour(hour);
         Assert.Equal(190, desk.Shares);
-        desk.Hour(16);
+        desk.Hour(15); // The last hour before the closing bell.
         Assert.True(desk.Saw(BrokerEventKind.SellingStarted));
         for (int day = 0; day < 5 && desk.Account.State == MarginState.Selling; day++)
         {

@@ -28,7 +28,7 @@ public class AssetTests
         var gift = new TransferMoney(_world.MoneyIssuer, _world.PlayerCash, Money.FromUnits(dollars));
         Assert.True(_world.Submit(_world.CentralBank, _world.Actors.LastNumber(_world.CentralBank) + 1, gift).Accepted);
         Assert.True(Do(new OpenBrokerage(Money.FromUnits(dollars))).Accepted);
-        while (!_world.Exchange.IsOpen || _world.Hour != 11) _world.Tick();
+        while (!_world.IsStockMarketOpen || _world.Hour != 11) _world.Tick();
     }
 
     private void CheckEverything()
@@ -64,7 +64,7 @@ public class AssetTests
         for (int month = 0; month < 18; month++)
         {
             TestPack.Run(_world, 30);
-            while (!_world.Exchange.IsOpen || _world.Hour != 15) _world.Tick();
+            while (!_world.IsStockMarketOpen || _world.Hour != 15) _world.Tick();
             foreach (Fund fund in _world.Assets.Funds) Near(fund.Listing, fund.Value, 0.02m);
             foreach (Bond bond in _world.Assets.Bonds) Near(bond.Listing, bond.Value, 0.04m);
         }
@@ -105,7 +105,7 @@ public class AssetTests
         Assert.Equal(1_000, Held("whole_market_fund"));
         Money dividends = _world.Taxes.FileOf(_world.Player).Year.Dividends, interest = _world.Taxes.FileOf(_world.Player).Year.Interest;
         Assert.True(dividends > Money.Zero);
-        while (!_world.Exchange.IsOpen) _world.Tick();
+        while (!_world.IsStockMarketOpen) _world.Tick();
         Assert.StartsWith("Bought 500 bonds of 10-year government bond A", Trade(TradeSide.Buy, "government_10_a", 500).Message);
         Bond bond = _world.Assets.BondAt(At("government_10_a"))!;
         GameDate due = bond.NextPayment;
@@ -134,7 +134,7 @@ public class AssetTests
         Assert.Equal(Money.FromUnits(10_000) - paid, Mine.GainsTaken);
         Assert.InRange(bond.Matures.DayNumber - _world.Today.DayNumber, 700, 735);
         Assert.Equal(4, bond.PaymentsLeft);
-        while (!_world.Exchange.IsOpen) _world.Tick();
+        while (!_world.IsStockMarketOpen) _world.Tick();
         Assert.True(Trade(TradeSide.Buy, "government_2_b", 10).Accepted);
         CheckEverything();
     }
@@ -168,7 +168,7 @@ public class AssetTests
         GameWorld world = game.World;
         world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(50_000)));
         await game.SubmitAsync(new OpenBrokerage(Money.FromUnits(50_000)));
-        while (!world.Exchange.IsOpen) world.Tick();
+        while (!world.IsStockMarketOpen) world.Tick();
         Assert.True((await game.SubmitAsync(new PlaceOrder("growth_20_triple", TradeSide.Buy, TradeType.Market, 100, 0, false))).Accepted);
         Assert.True((await game.SubmitAsync(new PlaceOrder("peach_bond", TradeSide.Buy, TradeType.Market, 20, 0, false))).Accepted);
         TestPack.Run(world, 40);

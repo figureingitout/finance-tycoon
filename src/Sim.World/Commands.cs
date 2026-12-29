@@ -613,10 +613,7 @@ namespace Tycoon.Sim.World
     /// </summary>
     public sealed class WatchMarket : Command
     {
-        public WatchMarket(params int[] listings)
-        {
-            foreach (int listing in listings) Listings.Add(listing);
-        }
+        public WatchMarket(params long[] listings) { Listings.AddRange(listings); }
 
         public List<long> Listings { get; } = new List<long>();
         public override string Kind => "watch_market";

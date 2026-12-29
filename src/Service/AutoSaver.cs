@@ -4,7 +4,7 @@ using Tycoon.Sim.Core;
 namespace Tycoon.Service
 {
     /// <summary>
-    /// Saves by itself every game week and soon after anything the player does. The app also calls
+    /// Saves by itself every other game day, which is every two minutes, and soon after anything the player does. The app also calls
     /// <see cref="SaveNow"/> when it goes to the background.
     /// </summary>
     public sealed class AutoSaver
@@ -12,7 +12,7 @@ namespace Tycoon.Service
         /// <summary>Several quick taps become one save.</summary>
         public const int ShortestGap = 3_000;
 
-        private const int DaysBetween = 7;
+        private const int DaysBetween = 2;
 
         private readonly LocalGameService _game;
         private readonly SaveStore _store;
@@ -42,8 +42,8 @@ namespace Tycoon.Service
         {
             _sinceSave = Math.Min(ShortestGap, _sinceSave + Math.Max(0, elapsedMilliseconds));
             if (_sinceSave < ShortestGap) return false;
-            bool week = _game.World.CurrentTick - _savedTick >= DaysBetween * GameClock.TicksPerDay;
-            if (!week && _game.ActionCount == _savedActions) return false;
+            bool due = _game.World.CurrentTick - _savedTick >= DaysBetween * GameClock.TicksPerDay;
+            if (!due && _game.ActionCount == _savedActions) return false;
             SaveNow();
             return true;
         }

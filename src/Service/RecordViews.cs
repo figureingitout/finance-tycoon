@@ -93,15 +93,12 @@ namespace Tycoon.Service
         public bool IsPayment;
     }
 
-    /// <summary>What happened while the app was closed, or while time was skipped.</summary>
+    /// <summary>What happened while the app was closed.</summary>
     public sealed class AwayReport
     {
         public GameDate From;
         public GameDate To;
         public int Days;
-
-        /// <summary>True if the player asked for the time to be skipped.</summary>
-        public bool Skipped;
 
         /// <summary>True if time stopped early because something needs the player.</summary>
         public bool StoppedEarly;

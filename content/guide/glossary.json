@@ -693,7 +693,7 @@
     {
       "id": "liquidation_price",
       "name": "Where the broker steps in",
-      "text": "The price at which too little of your own money is left, if nothing else you hold moves. You then get a margin call until the close of the next weekday. If the price goes much further, the broker closes positions at once.\nPrices can jump overnight, so it can end worse than the price shown. Also called the liquidation price."
+      "text": "The price at which too little of your own money is left, if nothing else you hold moves. You then get a margin call until the close of the next weekday. If the price goes much further, the broker closes positions at once.\nPrices can jump on news at any hour, so it can end worse than the price shown. Also called the liquidation price."
     },
     {
       "id": "daily_settling",
@@ -703,7 +703,7 @@
     {
       "id": "last_day",
       "name": "Last day",
-      "text": "The day a future ends. It closes by itself at 5 PM, at what the good, index or rate really costs then. For goods that is the average of the last five days.\nIf you want to go on, open the next one. Also called the expiry date."
+      "text": "The day a future ends. It closes by itself at 4 PM, at what the good, index or rate really costs then. For goods that is the average of the last five days.\nIf you want to go on, open the next one. Also called the expiry date."
     },
     {
       "id": "spot_price",

@@ -89,11 +89,13 @@ public class DealTests
     {
         SaveFile save = SaveFile.FromBytes(SaveFile.Create(new SaveHeader { RunId = "test", EraId = "modern", EraName = "Modern", GameDate = world.Today }, world, new RunRecord(), false).ToBytes());
         GameWorld copy = save.Restore(TestPack.Modern);
-        Assert.Equal(world.StateHash(), copy.StateHash());
+        Assert.Equal(Hashes(world), Hashes(copy));
         Days(world, days);
         Days(copy, days);
-        Assert.Equal(world.StateHash(), copy.StateHash());
+        Assert.Equal(Hashes(world), Hashes(copy));
     }
+
+    private static string Hashes(GameWorld world) => string.Join("\n", world.ModuleHashes().Select(module => module.Module + " " + module.Hash));
 
     // ---- Launches ------------------------------------------------------------------------------------------
 
@@ -121,7 +123,7 @@ public class DealTests
         Assert.NotNull(joined);
         Lot lot = world.PlayerBroker!.Lots.Single(l => l.Listing == joined!.Listing);
         Assert.InRange(lot.Shares, 1, 300);
-        Assert.Equal(Exchange.Cost(world.Exchange.Listings[joined!.Listing].Last, lot.Shares), lot.Cost);
+        Assert.Equal(Exchange.Cost(world.Exchange.Listings[joined!.Listing].PreviousClose, lot.Shares), lot.Cost);
         Days(world, 10);
         Assert.True(world.Exchange.Listings[joined.Listing].Candles.Daily.Count >= 5);
     }

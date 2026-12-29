@@ -22,15 +22,18 @@ namespace Tycoon.Service
     /// Runs the game on this device. Use it from one thread: the app's main loop calls <see cref="Update"/>
     /// every frame and screens call the rest.
     /// </summary>
-    public sealed class LocalGameService : IGameService, ITimeControl
+    public sealed class LocalGameService : IGameService
     {
-        /// <summary>At normal speed a game day takes fifteen real seconds, so a game year takes about an hour and a half. This only sets how fast time passes: prices move just as much in a game day at any speed.</summary>
-        public const int MillisecondsPerDay = 15_000;
+        /// <summary>A game day takes a real minute. Nothing stops time or makes it faster.</summary>
+        public const int MillisecondsPerDay = 60_000;
+
+        /// <summary>While the player looks at something on the exchange, a game hour takes a real minute, so there is time to trade within a day.</summary>
+        public const int SlowMillisecondsPerMinute = 1_000;
 
         public const int LongestCatchUpDays = 7;
 
-        /// <summary>While the app is closed, a game day takes a real hour. That way a week in the game fills most of a day, and there is time to come back when something happens.</summary>
-        public const int MillisecondsPerDayAway = 3_600_000;
+        /// <summary>While the app is closed, a game day takes four real hours. That way a week in the game fills more than a day, and there is time to come back when something happens.</summary>
+        public const int MillisecondsPerDayAway = 14_400_000;
 
         // A long pause, such as the app being closed, never turns into a burst of game time.
         private const int LongestFrame = 1_000;
@@ -54,7 +57,7 @@ namespace Tycoon.Service
             Record.Watch(world);
         }
 
-        /// <summary>Opens a saved game, paused. Throws <see cref="System.IO.InvalidDataException"/> with a plain reason if it cannot.</summary>
+        /// <summary>Opens a saved game. Throws <see cref="System.IO.InvalidDataException"/> with a plain reason if it cannot.</summary>
         public static LocalGameService Open(SaveFile save, EraPack pack) => new LocalGameService(save.Restore(pack), pack, save.Header, save.RestoreRecord())
         {
             CatchUpAllowed = save.CatchUp,
@@ -64,14 +67,17 @@ namespace Tycoon.Service
         internal RunRecord Record { get; }
         internal string RunId => _header.RunId;
 
-        public ITimeControl? Time => this;
-        public GameSpeed Speed { get; set; } = GameSpeed.Paused;
+        /// <summary>True while the player reads something that time should not run away from, such as a summary of the time away.</summary>
+        public bool ReadsSlowly { get; set; }
+
+        /// <summary>True while a game hour takes a real minute.</summary>
+        public bool IsSlow => ReadsSlowly || World.Watched.Count > 0;
 
         /// <summary>
-        /// The player's setting for time away. Off means the game waits exactly where it was left. On means up to
+        /// The player's setting for time away, on unless it is turned off. Off means the game waits exactly where it was left. On means up to
         /// <see cref="LongestCatchUpDays"/> game days pass while the app is closed.
         /// </summary>
-        public bool CatchUpAllowed { get; set; }
+        public bool CatchUpAllowed { get; set; } = true;
 
         /// <summary>True while time stands still because the player's character died and nobody has taken over.</summary>
         public bool IsStopped => FamilyReader.StopsTime(World);
@@ -223,21 +229,57 @@ namespace Tycoon.Service
         public int Update(int elapsedMilliseconds)
         {
             if (elapsedMilliseconds > 0) _header.PlayMilliseconds += Math.Min(elapsedMilliseconds, LongestFrame);
-            if (elapsedMilliseconds <= 0 || Speed == GameSpeed.Paused || IsStopped) return 0;
-            _progress += (long)Math.Min(elapsedMilliseconds, LongestFrame) * (int)Speed * GameClock.TicksPerDay;
-            int ticks = (int)(_progress / MillisecondsPerDay);
-            _progress -= (long)ticks * MillisecondsPerDay;
-            int passed = 0;
-            for (; passed < ticks && !IsStopped; passed++) Step();
+            if (elapsedMilliseconds <= 0 || IsStopped) return 0;
+
+            // Counted in thousandths of a game minute.
+            const int gameMinute = 1_000, minutesPerDay = 24 * 60;
+            _progress += (long)Math.Min(elapsedMilliseconds, LongestFrame) * gameMinute * (IsSlow ? 1 : minutesPerDay * (long)SlowMillisecondsPerMinute / MillisecondsPerDay) / SlowMillisecondsPerMinute;
+            int minutes = (int)(_progress / gameMinute), passed = 0;
+            _progress -= (long)minutes * gameMinute;
+            while (minutes > 0 && !IsStopped)
+            {
+                // Only what is watched changes within an hour.
+                int step = World.Watched.Count > 0 ? 1 : Math.Min(minutes, 60 - World.Minute);
+                World.PassMinutes(step);
+                minutes -= step;
+                bool hour = World.Minute == 0;
+                if (hour) passed++;
+                if (!hour && World.Watched.Count == 0) continue;
+                Record.Watch(World);
+                Deliver();
+            }
             return passed;
         }
 
-        public AwayReport SkipToNextQuarter(bool stopWhenNeeded = false)
+        /// <summary>Tells the game what the player looks at. It then trades minute by minute, and time runs slowly.</summary>
+        /// <param name="ids">Things on the exchange. Anything else is left out.</param>
+        public void Watch(params string[] ids)
         {
-            AwayReport report = Run(World.NextQuarterStart - World.CurrentTick, stopWhenNeeded);
-            report.Skipped = true;
-            return report;
+            var listings = new List<long>();
+            if (World.HasMarket)
+            {
+                foreach (string id in ids)
+                {
+                    int listing = World.FindListing(id);
+                    if (listing >= 0 && World.IsListed(listing) && !listings.Contains(listing) && listings.Count < GameWorld.MostWatched) listings.Add(listing);
+                }
+            }
+            bool same = listings.Count == World.Watched.Count;
+            for (int i = 0; same && i < listings.Count; i++) same = listings[i] == World.Watched[i];
+            if (same) return;
+            World.Submit(World.Player, World.Actors.LastNumber(World.Player) + 1, new WatchMarket(listings.ToArray()));
+            Record.Watch(World);
+            Deliver();
         }
+
+        /// <summary>Runs whole hours at once, unless time stops. Only for tests and pictures.</summary>
+        internal void Pass(long hours)
+        {
+            for (; hours > 0 && !IsStopped; hours--) Step();
+        }
+
+        /// <summary>Runs every hour up to the next quarter. Only for tests and measurements: a player cannot skip time.</summary>
+        internal AwayReport SkipToNextQuarter(bool stopWhenNeeded = false) => Run(World.NextQuarterStart - World.CurrentTick, stopWhenNeeded);
 
         public ValueTask<CommandResult> SubmitAsync(Command command)
         {
@@ -249,7 +291,7 @@ namespace Tycoon.Service
         }
 
         public ValueTask<ClockView> GetClockAsync() =>
-            new ValueTask<ClockView>(new ClockView(World.Today, World.Hour, World.CurrentTick, World.IsStockMarketOpen));
+            new ValueTask<ClockView>(new ClockView(World.Today, World.Hour, World.CurrentTick, World.Minute, World.Session, IsSlow));
 
         public ValueTask<LaunchesView> GetLaunchesAsync() => new ValueTask<LaunchesView>(DealReader.Launches(World));
         public ValueTask<StartFirmView> GetStartsAsync() => new ValueTask<StartFirmView>(DealReader.Starts(World));

@@ -3,13 +3,13 @@
     {
       "id": "lessons",
       "title": "Lessons",
-      "text": "Short lessons that lead you through something in your own game. A strip at the top says what to do, and a line shows where. Take them in any order, skip steps, leave when you like and take them again.\nTime waits while you read, unless a step needs it to run.",
+      "text": "Short lessons that lead you through something in your own game. A strip at the top says what to do, and a line shows where. Take them in any order, skip steps, leave when you like and take them again.\nTime runs slowly while you read, so nothing gets away from you.",
       "terms": []
     },
     {
       "id": "market",
       "title": "The market",
-      "text": "Companies, funds, bonds, futures and currencies on the exchange, and the goods that companies buy and make. Tap one to see its price and what you own of it.\nThe number at the top is the index: all companies together. Prices move from 9 AM to 5 PM on weekdays.\nUse the buttons above the list to sort it, or type part of a name. Wild shares can multiply or collapse within weeks. Small companies swing more than large ones, and some fail or are bought.",
+      "text": "Companies, funds, bonds, futures and currencies on the exchange, and the goods that companies buy and make. Tap one to see its price and what you own of it.\nThe number at the top is the index: all companies together. It never closes. Most people trade from 9:30 AM to 4 PM on weekdays. Early, late, at night and on weekends few do, so big orders move prices more then.\nUse the buttons above the list to sort it, or type part of a name. Wild shares can multiply or collapse within weeks. Small companies swing more than large ones, and some fail or are bought.",
       "terms": [
         {
           "id": "index"
@@ -927,7 +927,7 @@
     {
       "id": "alert",
       "title": "Price alert",
-      "text": "Type a price, or tap how far it should move from now. You hear once when it gets there, in the news and as a line at the top. Skipping ahead stops then too, unless you turned that off in Settings.\nAn alert only tells you. To buy or sell at a price without looking, place a limit or stop order instead. With notifications on, you also hear while the app is closed.",
+      "text": "Type a price, or tap how far it should move from now. You hear once when it gets there, in the news and as a line at the top. If the app is closed, time stops then too.\nAn alert only tells you. To buy or sell at a price without looking, place a limit or stop order instead. With notifications on, you also hear while the app is closed.",
       "terms": [
         {
           "id": "price_alert"
@@ -950,7 +950,7 @@
     {
       "id": "notifications",
       "title": "Notifications",
-      "text": "Your iPhone tells you what happens in your game while it is closed. That needs time to pass then, which you can switch on here or in Settings. A game day takes an hour, for up to 7 game days.\nThe iPhone plans them itself the moment you leave the game, so they work without internet. Come back early, and the rest are taken back.",
+      "text": "Your iPhone tells you what happens in your game while it is closed. That needs time to pass then, which you can switch on here or in Settings. A game day takes four hours, for up to 7 game days.\nThe iPhone plans them itself the moment you leave the game, so they work without internet. Come back early, and the rest are taken back.",
       "terms": [
         {
           "id": "price_alert"

@@ -111,7 +111,18 @@ namespace Tycoon.Screens
             return days <= 0 ? "Today" : days == 1 ? "Tomorrow" : days < 7 ? "In " + days + " days" : day.Words;
         }
 
-        /// <summary>Such as "9 AM". The game's clock moves in whole hours.</summary>
+        /// <summary>Such as "Mon, Jan 4, 2027".</summary>
+        public static string Day(GameDate date) => Weekdays[date.Weekday - 1] + ", " + date.Words;
+        private static readonly string[] Weekdays = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
+
+        /// <summary>Such as "9:05 AM".</summary>
+        public static string Minute(int hour, int minute) => Hour(hour).Replace(" ", ":" + minute.ToString("00", CultureInfo.InvariantCulture) + " ");
+
+        /// <summary>What the stock market is doing. It never closes, but few people trade outside the main hours.</summary>
+        public static string SessionName(MarketSession session, bool weekend) => weekend ? "Weekend trading" : session == MarketSession.Main ? "Market open"
+            : session == MarketSession.Early ? "Early trading" : session == MarketSession.Late ? "Late trading" : "Night trading";
+
+        /// <summary>Such as "9 AM".</summary>
         public static string Hour(int hour) => (hour % 12 == 0 ? 12 : hour % 12).ToString(CultureInfo.InvariantCulture) + (hour % 24 < 12 ? " AM" : " PM");
 
         public static string PlayTime(long milliseconds)

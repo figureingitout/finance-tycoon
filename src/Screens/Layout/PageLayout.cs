@@ -214,40 +214,28 @@ namespace Tycoon.Screens.Layout
 
         // ---- The parts of the screen ------------------------------------------------------------------------
 
-        /// <summary>The money free to spend, the time and date, the market, the end of the quarter, and the pause, speed and skip buttons.</summary>
+        /// <summary>The money free to spend, the time and date, the market, and the end of the quarter.</summary>
         public View Clock(ClockBar bar, MoneyTag? money = null)
         {
-            var buttons = new View { Row = true, Across = Place.Center };
-            foreach (PageButton button in bar.Buttons)
-            {
-                string icon = button == bar.Pause ? "pause" : button == bar.Skip ? "skip" : "";
-                View inside = icon.Length > 0 ? Icon(icon, 18, button.Selected ? Ink.MainButtonText : Ink.QuietText, 2.2f)
-                    : Text(button.Label, Math.Min(Sized(14), 20), button.Selected ? Ink.MainButtonText : Ink.QuietText, 600);
-                inside.Spoken = "";
-                var pill = new View
-                {
-                    MinWidth = 40, Height = 32, Corner = 9, Along = Place.Center, Across = Place.Center, Padding = Edges.Of(0, 8), Fill = button.Selected ? Ink.MainButton : (Ink?)null,
-                }.Add(inside);
-                buttons.Add(Tappable(new View { MinWidth = Touch, MinHeight = Touch, Along = Place.Center, Across = Place.Center }.Add(pill), button));
-            }
             var words = new View { Shrink = 1, Grow = 1, Along = Place.Center };
             if (money != null)
             {
                 words.Add(new View { Row = true, Across = Place.Center }.Add(
                     Text(money.Amount, Math.Min(Sized(18), 24), Ink.Text, 600), new View { Width = 5 }, Text("to spend", Math.Min(Sized(12), 16), Ink.QuietText)));
             }
-            string second = bar.Note.Length == 0 ? bar.Countdown : bar.Note + ", " + bar.Countdown;
-            words.Add(Text(DateAndTime(bar), Math.Min(Sized(12), 16), Ink.QuietText), Text(second, Math.Min(Sized(12), 16), Ink.QuietText));
-            string spoken = DateAndTime(bar) + ". " + second;
+            words.Add(Text(bar.Countdown, Math.Min(Sized(12), 16), Ink.QuietText));
+            var time = new View { Shrink = 0, Along = Place.Center, Across = Place.End, MinHeight = Touch, Padding = Edges.Of(0, 4) }.Add(
+                Text(DateAndTime(bar), Math.Min(Sized(12), 16), Ink.Text, 500), Text(bar.Note, Math.Min(Sized(12), 16), Ink.QuietText));
+            Speak(time, Now(bar), Role.Text);
             if (money != null)
             {
                 words.MinHeight = Touch;
-                Tappable(words, money.Tap).Spoken = spoken + ". " + money.Tap.Spoken;
+                Tappable(words, money.Tap).Spoken = money.Amount + " to spend. " + bar.Countdown + ". " + money.Tap.Spoken;
             }
-            else Speak(words, spoken, Role.Text);
+            else Speak(words, bar.Countdown, Role.Text);
             if (_lesson?.Points == "@money") Outline(words, 10);
-            if (_lesson?.Points == "@clock") Outline(buttons, 10);
-            return new View { Key = "clock", Row = true, Across = Place.Center, Padding = new Edges(2, Side - 4, 2, Side), Shrink = 0 }.Add(words, buttons);
+            if (_lesson?.Points == "@clock") Outline(time, 10);
+            return new View { Key = "clock", Row = true, Across = Place.Center, Padding = new Edges(2, Side, 2, Side), Shrink = 0 }.Add(words, time);
         }
 
         private static string DateAndTime(ClockBar bar) => bar.Time.Length == 0 ? bar.Date : bar.Time + ", " + bar.Date;

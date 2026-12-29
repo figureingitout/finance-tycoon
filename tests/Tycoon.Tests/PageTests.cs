@@ -363,7 +363,8 @@ public sealed class PageTests : IDisposable
         }
         _app.Show("market");
         AppFrame upright = await _app.BuildAsync();
-        Assert.True(Says(new PageLayout(new LayoutOptions { Width = 390, Height = 844 }).Screen(upright), upright.Clock!.Note + ", " + upright.Clock.Countdown));
+        Assert.True(Says(new PageLayout(new LayoutOptions { Width = 390, Height = 844 }).Screen(upright), upright.Clock!.Note));
+        Assert.True(Says(new PageLayout(new LayoutOptions { Width = 390, Height = 844 }).Screen(upright), upright.Clock.Countdown));
         _app.ShowSheet("order:peach:buy");
         AppFrame open = await _app.BuildAsync();
         Assert.True(Says(new PageLayout(new LayoutOptions { Width = 390, Height = 844 }).Screen(open), open.Money!.Amount + " free to spend"));
@@ -619,8 +620,7 @@ public sealed class PageTests : IDisposable
 
     private void Pass(int hours)
     {
-        _session.Game!.Speed = GameSpeed.Fast;
-        while (hours > 0 && !_session.Game.IsStopped) hours -= _session.Game.Update(80);
+        _session.Game!.Pass(hours);
     }
 
     private static void Check(PageLayout layout, AppFrame frame)
@@ -875,20 +875,22 @@ public sealed class PageTests : IDisposable
     {
         await Start();
         await _app.BuildAsync();
-        _session.Save();
+        _app.Show("settings");
+        await (await Item<ToggleItem>("away")).Tap.Run();
         _now += LocalGameService.MillisecondsPerDayAway * 2L;
         _session.ComeBack();
         Assert.Null(_session.Away);
 
-        _app.Show("settings");
         await (await Item<ToggleItem>("away")).Tap.Run();
         _now += LocalGameService.MillisecondsPerDayAway * 2L;
         _session.ComeBack();
         Assert.Equal(2, _session.Away!.Days);
         Page away = await Front();
         Assert.Equal("While you were away", away.Title);
-        Assert.True(_app.HoldsTime);
+        Assert.True(_session.Game!.IsSlow);
         await Tap("Done");
+        await _app.BuildAsync();
+        Assert.False(_session.Game.IsSlow);
         Assert.Null(_session.Away);
 
         // Opening the save again, as after a crash, must not run the same two days twice.
@@ -902,13 +904,12 @@ public sealed class PageTests : IDisposable
     public async Task A_skipped_quarter_is_summed_up_and_every_line_opens_its_screen()
     {
         await Start("graduate");
-        _settings.StopWhenNeeded = false;
         _app.Show("portfolio");
         var opened = new SortedSet<string>();
         for (int quarter = 0; quarter < 6; quarter++)
         {
             foreach (JobView job in (await _session.Game!.GetJobsAsync()).Where(job => job.Status == JobStatus.Open).Take(3)) await _session.Game.SubmitAsync(new ApplyForJob(job.Id));
-            await (await _app.BuildAsync()).Clock!.Skip.Run();
+            _session.Away = _session.Game.SkipToNextQuarter();
             AwayReport report = _session.Away!;
             Page page = await Front();
             var hero = (HeroItem)page.Items.Single(item => item is HeroItem);
@@ -1021,9 +1022,8 @@ public sealed class PageTests : IDisposable
         File.WriteAllText(Path.Combine(_folder, "saves"), "a file where the folder should be");
         Assert.Equal("", _session.Start(1, new RunRules()));
         Assert.StartsWith("Saving failed", _session.SaveProblem);
-        _session.Game!.Speed = GameSpeed.Fast;
-        for (int i = 0; i < 40; i++) _session.Update(1_000);
-        Assert.True(_session.Game.World.CurrentTick > 24);
+        for (int i = 0; i < 90; i++) _session.Update(1_000);
+        Assert.True(_session.Game!.World.CurrentTick > 24);
         Assert.StartsWith("Saving failed", _session.SaveProblem);
     }
 }

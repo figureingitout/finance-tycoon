@@ -35,13 +35,14 @@ namespace Tycoon.Screens
             // Earlier candles feed the averages, so lines start at the left edge when there is enough history.
             IReadOnlyList<Candle> wanted = series.For(range);
             shown = wanted.Count;
-            IReadOnlyList<Candle> all = range == ChartRange.All ? wanted : range == ChartRange.Year ? series.Weekly : range == ChartRange.Month ? series.Daily : series.Hourly;
+            IReadOnlyList<Candle> all = range == ChartRange.All ? wanted : range == ChartRange.Year ? series.Weekly : range == ChartRange.Month ? series.Daily : range == ChartRange.Week ? series.Hourly : series.Fine;
             bool hourly = range <= ChartRange.Week, weekly = range >= ChartRange.Year;
             var candles = new List<ChartCandle>(all.Count);
             for (int i = 0; i < all.Count; i++)
             {
                 Candle c = all[i];
-                string label = range == ChartRange.Day ? c.Hour + ":00" : Label(c.Date, weekly), from = hourly ? At(c.Date, c.Hour) : c.Date.Words;
+                string time = range == ChartRange.Day ? Words.Minute(c.Hour / CandleSeries.SlotsPerHour, c.Hour % CandleSeries.SlotsPerHour * CandleSeries.MinutesInSlot) : Words.Hour(c.Hour);
+                string label = range == ChartRange.Day ? time : Label(c.Date, weekly), from = hourly ? c.Date.Words + ", " + time : c.Date.Words;
 
                 // A longer candle ends on the last day of trading before the next one begins on a Monday.
                 string when = !weekly ? from : (i + 1 < all.Count ? all[i + 1].Date.AddDays(-DaysToFriday) : series.Daily[series.Daily.Count - 1].Date).Words;
@@ -49,8 +50,6 @@ namespace Tycoon.Screens
             }
             return candles;
         }
-
-        private static string At(GameDate date, int hour) => date.Words + ", " + Words.Hour(hour);
 
         /// <summary>The end of each stretch of a chart as a line, for the space under a big figure.</summary>
         public static ReadableLine Closes(CandleSeries series, ChartRange range)

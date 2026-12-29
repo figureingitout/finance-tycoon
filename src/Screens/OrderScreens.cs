@@ -97,7 +97,8 @@ namespace Tycoon.Screens
                 page.Text("borrow", Words.Units(company.SharesToBorrow, quote.Kind) + " can be borrowed, for " + Words.Percent(company.BorrowFee) + " a year. Losses have no limit if the price climbs.", Tone.Warning);
             if (mine.Margin && quote.Multiple != 1 && side == TradeSide.Buy)
                 page.Text("own-money", Words.Percent(company.OwnMoney, "0") + " of the price must be your own money, because this fund swings so far.");
-            if (!(await _kit.Game.GetClockAsync()).StockMarketOpen) page.Text("closed", "The market is closed. Your order trades when it opens at 9 AM on the next weekday.");
+            if ((await _kit.Game.GetClockAsync()).Session != MarketSession.Main)
+                page.Text("quiet", "Few people trade right now, so a big order moves the price more. Stop orders wait for the main hours, 9:30 AM to 4 PM on weekdays.");
 
             if (payer == null) AddReasons(page, side, quote);
             page.Text("disclaimer", Words.Disclaimer);

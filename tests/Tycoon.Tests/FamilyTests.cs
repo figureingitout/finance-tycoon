@@ -537,7 +537,6 @@ public class FamilyTests
         TestPack.Run(_world, Rules.AdoptionDays + 1);
         Die();
         long tick = _world.CurrentTick;
-        game.Speed = GameSpeed.Fast;
         Assert.Equal(0, game.Update(1_000));
         AwayReport report = game.SkipToNextQuarter();
         Assert.Equal(0, report.Days);
@@ -545,8 +544,8 @@ public class FamilyTests
         FamilyView view = await game.GetFamilyAsync();
         Assert.True(view.IsWaiting && view.Ancestors.Count == 1 && view.LastEstate.Worth > Money.Zero);
         Assert.True((await game.SubmitAsync(new ContinueAs(view.Children[0].Number))).Accepted);
-        Assert.True(game.Update(1_000) > 0);
-        while (game.Update(1_000) > 0 && _world.CurrentTick < tick + 72) { }
+        for (int i = 0; i < 180 && !game.IsStopped; i++) game.Update(1_000);
+        Assert.Equal(tick + 72, _world.CurrentTick);
         Assert.Contains(await game.GetAchievementsAsync(), item => item.Id == "passed_on" && item.IsEarned);
     }
 

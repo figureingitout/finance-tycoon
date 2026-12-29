@@ -36,7 +36,7 @@ public class TradingTests
     private void RunToTrading(int days = 0)
     {
         TestPack.Run(_world, days);
-        while (!_world.Exchange.IsOpen || _world.Hour != 11) _world.Tick();
+        while (!_world.IsStockMarketOpen || _world.Hour != 11) _world.Tick();
     }
 
     private void CheckEverything(GameWorld world)
@@ -65,17 +65,13 @@ public class TradingTests
     }
 
     [Fact]
-    public void An_order_waits_for_the_opening_and_then_trades()
+    public void An_order_trades_at_any_hour()
     {
         Fund(100_000);
-        CommandResult placed = Trade(TradeSide.Buy, 0, 10);
-        Assert.Equal("Your order is in. It trades when the market opens at 9 AM.", placed.Message);
-        Assert.True(_world.Submit(_world.Player, 1_000, new CancelOrder(Mine.Orders[0].Number)).Accepted);
-        Trade(TradeSide.Buy, 0, 10);
-        Assert.Equal(0, _world.Broker.SharesOf(Mine, 0));
-        RunToTrading();
+        Assert.Equal(MarketSession.Night, _world.Session);
+        Assert.StartsWith("Bought 10 shares of " + _world.Companies.Companies[0].Settings.Name + " for $", Trade(TradeSide.Buy, 0, 10).Message);
         Assert.Equal(10, _world.Broker.SharesOf(Mine, 0));
-        Assert.Contains(_world.TakeEvents(), e => e.Message.StartsWith("Bought 10 shares of " + _world.Companies.Companies[0].Settings.Name + " for $"));
+        RunToTrading();
 
         Money before = _world.NetWorthOf(_world.PlayerPerson);
         Assert.StartsWith("Bought 20 shares", Trade(TradeSide.Buy, 1, 20).Message);

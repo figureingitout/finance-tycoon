@@ -243,7 +243,7 @@ public class RecordTests
         for (int i = 0; i < 12; i++) Market(game, i, TradeSide.Buy, 5);
         Money before = game.World.NetWorthOf(game.World.PlayerPerson);
         AwayReport report = game.SkipToNextQuarter(true);
-        Assert.Equal((true, false), (report.Skipped, report.StoppedEarly));
+        Assert.False(report.StoppedEarly);
         Assert.Equal(GameDate.Of(2027, 7, 1), report.To);
         Assert.Equal((before, game.World.NetWorthOf(game.World.PlayerPerson)), (report.NetWorthBefore, report.NetWorthAfter));
         Assert.Equal(game.World.PlayerBroker!.DividendsPaid, report.Yours.Where(n => n.Topic == NoticeTopic.Dividends).Aggregate(Money.Zero, (sum, n) => sum + n.Amount));

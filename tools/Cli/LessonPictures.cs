@@ -80,7 +80,6 @@ namespace Tycoon.Cli
                     await (await app.BuildAsync()).Sheet!.Footer.Last().Run();
                 }
                 else if (bar.Points == "@footer") await front.Footer.First(button => button.Label.StartsWith(step.Text.Contains("Sell") ? "Sell" : "Buy", StringComparison.Ordinal)).Run();
-                else if (bar.Points == "@clock") await frame.Clock!.Buttons[1].Run();
                 else
                 {
                     string wanted = step.Until.Substring(step.Until.IndexOf(':') + 1);

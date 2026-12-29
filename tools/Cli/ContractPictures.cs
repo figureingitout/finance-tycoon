@@ -35,12 +35,11 @@ namespace Tycoon.Cli
             }
             void Hours(int hours)
             {
-                game.Speed = GameSpeed.Normal;
-                while (hours > 0) hours -= game.Update(100);
+                game.Pass(hours);
             }
             void Open()
             {
-                while (!world.Exchange.IsOpen || world.Hour != 11) Hours(1);
+                while (!world.IsStockMarketOpen || world.Hour != 11) Hours(1);
             }
             Task Buy(string id, TradeSide side, long count) => Do(new PlaceOrder(id, side, TradeType.Market, count, 0, false));
 

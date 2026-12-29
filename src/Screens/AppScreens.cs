@@ -8,20 +8,17 @@ using Tycoon.Sim.Core;
 
 namespace Tycoon.Screens
 {
-    /// <summary>The date and the time buttons.</summary>
+    /// <summary>The date, the time and what the market is doing.</summary>
     public sealed class ClockBar
     {
         public string Date = "";
         public string Note = "";
 
-        /// <summary>The time of day in the game, such as "2 PM".</summary>
+        /// <summary>The time of day in the game, such as "2 PM", or "2:07 PM" while time runs slowly.</summary>
         public string Time = "";
 
         /// <summary>How long until the quarter ends.</summary>
         public string Countdown = "";
-        public PageButton Pause = null!;
-        public PageButton Skip = null!;
-        public List<PageButton> Buttons { get; } = new List<PageButton>();
     }
 
     /// <summary>What the player could spend right now, which is on every screen of a run.</summary>
@@ -165,15 +162,15 @@ namespace Tycoon.Screens
             _kit.Lessons.Check = _portfolio.IsDoneAsync;
         }
 
-        /// <summary>True while game time should wait, because the player is reading or deciding.</summary>
-        public bool HoldsTime => _kit.Session.Game != null && (_kit.Session.Away != null || _resultWaits || _farewellWaits || _kit.Lessons.Holds || (_kit.Settings.HoldTime && _kit.Nav.Sheet.Length > 0));
+        /// <summary>True while time stands still, because a life or the whole run has just ended.</summary>
+        public bool HoldsTime => _kit.Session.Game != null && (_resultWaits || _farewellWaits);
 
         /// <summary>Call every frame, for the play statistics.</summary>
         public void Played(int milliseconds)
         {
             _millisecondsPlayed += milliseconds;
             if (_millisecondsPlayed < 10_000) return;
-            string speed = _kit.Session.Game == null ? "start screen" : HoldsTime || _kit.Game.Speed == GameSpeed.Paused ? "paused" : _kit.Game.Speed == GameSpeed.Fast ? "5x" : "1x";
+            string speed = _kit.Session.Game == null ? "start screen" : HoldsTime ? "paused" : _kit.Game.IsSlow ? "slow" : "normal";
             _kit.Settings.Count("time " + speed, _millisecondsPlayed / 1000);
             _millisecondsPlayed %= 1000;
         }
@@ -270,6 +267,7 @@ namespace Tycoon.Screens
             else
             {
                 string place = _kit.Nav.Here;
+                game.Watch(OnExchange(_kit.Nav.Sheet), OnExchange(place));
                 frame.Page = await BuildPageAsync(place);
                 await _kit.Lessons.OfferAsync(frame.Page);
                 frame.Clock = await ClockAsync(game);
@@ -319,11 +317,23 @@ namespace Tycoon.Screens
                 frame.Sheet.Help = PageButton.Do("Close", "Close", () => { _kit.Nav.CloseSheet(); return ""; });
             }
             if (game != null) frame.Lesson = await _kit.Lessons.LeadAsync(frame, sheet.Length > 0 && !_farewellWaits && !_resultWaits);
+            if (game != null) game.ReadsSlowly = _kit.Session.Away != null || _kit.Lessons.Explains;
             CountOpened(frame);
             return frame;
         }
 
-        /// <summary>The newest thing the player should hear about that was not said before. A summary of skipped time says it all itself.</summary>
+        /// <summary>What a page is about if that trades on the exchange, or empty.</summary>
+        private static string OnExchange(string place)
+        {
+            string name = NameOf(place);
+            if (Array.IndexOf(StockPages, name) < 0 || name.Length == place.Length) return "";
+            return place.Substring(name.Length + 1).Split(':')[0];
+        }
+
+        /// <summary>Pages about one thing on the exchange. Time runs slowly there, and prices move every minute.</summary>
+        private static readonly string[] StockPages = { "company", "chart", "book", "order", "alert", "statement", "sheet" };
+
+        /// <summary>The newest thing the player should hear about that was not said before. A summary of the time away says it all itself.</summary>
         private async Task<NewsItem?> NewsAsync(LocalGameService game)
         {
             NewsItem? newest = Newest(await game.GetNewsAsync(NewsGroup.You));
@@ -575,14 +585,8 @@ namespace Tycoon.Screens
         private async Task<ClockBar> ClockAsync(LocalGameService game)
         {
             ClockView clock = await game.GetClockAsync();
-            var bar = new ClockBar { Date = clock.Date.Words, Time = Words.Hour(clock.Hour), Note = clock.StockMarketOpen ? "Market open" : "Market closed", Countdown = QuarterEnd(clock.Date) };
-            bar.Pause = Speed(game, "Pause", "Pause time", GameSpeed.Paused);
-            bar.Buttons.Add(bar.Pause);
-            bar.Buttons.Add(Speed(game, "1x", "Normal speed", GameSpeed.Normal));
-            bar.Buttons.Add(Speed(game, "5x", "Five times speed", GameSpeed.Fast));
-            bar.Skip = PageButton.Do("Skip", "Skip to the next quarter", () => _away.Skip());
-            bar.Buttons.Add(bar.Skip);
-            return bar;
+            string time = clock.IsSlow ? Words.Minute(clock.Hour, clock.Minute) : Words.Hour(clock.Hour);
+            return new ClockBar { Date = Words.Day(clock.Date), Time = time, Note = Words.SessionName(clock.Session, clock.Date.IsWeekend), Countdown = QuarterEnd(clock.Date) };
         }
 
         /// <summary>Such as "Q4 ends in 12 days". The last day of a quarter still belongs to it.</summary>
@@ -591,13 +595,6 @@ namespace Tycoon.Screens
             int quarter = (today.Month + 2) / 3, lastMonth = quarter * 3;
             long days = GameDate.Of(today.Year, lastMonth, GameDate.DaysInMonth(today.Year, lastMonth)).DayNumber - today.DayNumber;
             return "Q" + quarter + " ends " + (days == 0 ? "today" : days == 1 ? "tomorrow" : "in " + days + " days");
-        }
-
-        private static PageButton Speed(LocalGameService game, string label, string spoken, GameSpeed speed)
-        {
-            PageButton button = PageButton.Do(label, spoken, () => { game.Speed = speed; return ""; });
-            button.Selected = game.Speed == speed;
-            return button;
         }
     }
 }

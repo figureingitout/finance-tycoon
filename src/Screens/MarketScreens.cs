@@ -90,7 +90,7 @@ namespace Tycoon.Screens
             page.Add("index", new HeroItem
             {
                 Label = "All companies together", Value = Words.Points(market.Index), Change = Words.Move(change) + " today", ChangeTone = Words.ToneOf(change),
-                Note = market.Open ? "Open until 5 PM" : "Closed. Opens at 9 AM on weekdays", Tap = _kit.Go("Chart", "Open the large chart", "chart:"),
+                Note = market.Open ? "Closing bell at 4 PM" : "Few people trade now. Opening bell at 9:30 AM on weekdays", Tap = _kit.Go("Chart", "Open the large chart", "chart:"),
                 Line = ChartScreens.Closes(market.IndexCandles, ChartRange.Year), LineWords = "Line of the index over the past year",
             });
             page.Add("economy", new RowItem { Icon = "economy", Title = "The economy", Detail = "Rates, prices, jobs and growth", Tap = _kit.Go("Open", "Open the economy", "economy") });

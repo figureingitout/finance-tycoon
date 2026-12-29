@@ -314,7 +314,7 @@ namespace Tycoon.Cli
                     int company = item.Company.Listing;
                     if (Trade(company, size > 0 ? TradeSide.Buy : TradeSide.Short, SharesFor(company, Equity / 5))) _until[company] = _world.Today.DayNumber + 7;
                 }
-                if (!_world.Exchange.IsOpen) return;
+                if (_world.Today.IsWeekend || hour < GameClock.MarketOpenHour || hour > GameClock.MarketCloseHour) return;
                 if (_trick >= Trick.EventNews) ReadEvents(hour);
                 switch (_trick)
                 {

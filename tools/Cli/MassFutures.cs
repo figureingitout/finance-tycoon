@@ -210,7 +210,7 @@ namespace Tycoon.Cli
                 {
                     for (int c = 0; c < Contracts.Count; c++) _morning[c] = Price(c);
                 }
-                if (!_world.Exchange.IsOpen) return;
+                if (_world.Today.IsWeekend || hour < GameClock.MarketOpenHour || hour > GameClock.MarketCloseHour) return;
                 Trade(hour);
             }
 

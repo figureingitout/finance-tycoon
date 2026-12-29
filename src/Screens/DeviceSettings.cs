@@ -17,7 +17,7 @@ namespace Tycoon.Screens
 
         private readonly SortedDictionary<string, long> _counts = new SortedDictionary<string, long>(StringComparer.Ordinal);
         private readonly SortedSet<string> _marks = new SortedSet<string>(StringComparer.Ordinal);
-        private bool _tips = true, _steps = true, _lessons = true, _stopWhenNeeded = true, _holdTime = true, _movement = true, _taps = true, _notes;
+        private bool _tips = true, _steps = true, _lessons = true, _movement = true, _taps = true, _notes;
         private ColorChoice _colors;
         private string _widgetRun = "";
 
@@ -32,12 +32,6 @@ namespace Tycoon.Screens
 
         /// <summary>Whether lessons are offered where they are useful. They can always be started from the list.</summary>
         public bool Lessons { get => _lessons; set => Set(ref _lessons, value); }
-
-        /// <summary>Whether skipping ahead stops when something needs the player.</summary>
-        public bool StopWhenNeeded { get => _stopWhenNeeded; set => Set(ref _stopWhenNeeded, value); }
-
-        /// <summary>Whether game time waits while help, an order or a question is open.</summary>
-        public bool HoldTime { get => _holdTime; set => Set(ref _holdTime, value); }
 
         /// <summary>Whether pages fade in and sheets slide up.</summary>
         public bool Movement { get => _movement; set => Set(ref _movement, value); }
@@ -157,8 +151,6 @@ namespace Tycoon.Screens
                 else if (key == "tips") settings._tips = value != "off";
                 else if (key == "steps") settings._steps = value != "off";
                 else if (key == "lessons") settings._lessons = value != "off";
-                else if (key == "stop") settings._stopWhenNeeded = value != "off";
-                else if (key == "hold") settings._holdTime = value != "off";
                 else if (key == "movement") settings._movement = value != "off";
                 else if (key == "taps") settings._taps = value != "off";
                 else if (key == "widget") settings._widgetRun = value;
@@ -175,8 +167,8 @@ namespace Tycoon.Screens
         public string Write()
         {
             var text = new StringBuilder();
-            text.Append("tips=").Append(_tips ? "on" : "off").Append("\nsteps=").Append(_steps ? "on" : "off").Append("\nlessons=").Append(_lessons ? "on" : "off").Append("\nstop=").Append(_stopWhenNeeded ? "on" : "off")
-                .Append("\nhold=").Append(_holdTime ? "on" : "off").Append("\nmovement=").Append(_movement ? "on" : "off").Append("\ntaps=").Append(_taps ? "on" : "off")
+            text.Append("tips=").Append(_tips ? "on" : "off").Append("\nsteps=").Append(_steps ? "on" : "off").Append("\nlessons=").Append(_lessons ? "on" : "off")
+                .Append("\nmovement=").Append(_movement ? "on" : "off").Append("\ntaps=").Append(_taps ? "on" : "off")
                 .Append("\ncolors=").Append(((int)_colors).ToString(CultureInfo.InvariantCulture)).Append('\n');
             text.Append("widget=").Append(_widgetRun).Append('\n').Append("notes=").Append(_notes ? "on" : "off").Append('\n');
             foreach (NoteKind kind in Enum.GetValues(typeof(NoteKind))) text.Append("tell ").Append(kind).Append('=').Append(_tells[(int)kind] ? "on" : "off").Append('\n');

@@ -29,7 +29,7 @@ namespace Tycoon.Sim.World
         private int _moodReached;
 
         /// <summary>News that prices have to react to at once. Companies by their place, or everything.</summary>
-        private readonly List<int> _reactTo = new List<int>();
+        private readonly List<long> _reactTo = new List<long>();
         private bool _allReact;
 
         public int Minute => _clock.Minute;
@@ -244,7 +244,7 @@ namespace Tycoon.Sim.World
             TradeUntil(MarketHours.OpenMinute);
             _crowd!.StartDay();
             Exchange.SetMinute(MarketHours.OpenMinute);
-            HoldAuction(null, Fix.One);
+            HoldAuction(null, Fix.One, MarketHours.OpenMinute);
             HandleBrokerEvents();
         }
 
@@ -253,7 +253,8 @@ namespace Tycoon.Sim.World
         /// wants to trade. Shares go first. Funds are then priced from the shares inside them, so nobody can trade on an old price.
         /// </summary>
         /// <param name="only">The companies it is for, or null for everything.</param>
-        private void HoldAuction(List<int>? only, Fix pace)
+        /// <param name="minute">The minute of this hour at which it happens.</param>
+        private void HoldAuction(List<long>? only, Fix pace, int minute)
         {
             Exchange.SetPace(pace);
             Exchange.BeginAuction();
@@ -279,7 +280,7 @@ namespace Tycoon.Sim.World
                 }
             }
             Exchange.FinishOpening();
-            _index.Update(Exchange.Listings, Today, Hour, Minute, 0);
+            _index.Update(Exchange.Listings, Today, Hour, minute, 0);
         }
 
         private void OpenAsset(int listing, Fix pace)
@@ -294,7 +295,7 @@ namespace Tycoon.Sim.World
             if (!_allReact && _reactTo.Count == 0) return;
             Companies.Revalue(Today);
             Fix pace = Fix.Max(MarketHours.NewsPace, MarketHours.At(Today.IsWeekend, Hour, Minute).Pace);
-            HoldAuction(_allReact ? null : _reactTo, pace);
+            HoldAuction(_allReact ? null : _reactTo, pace, Minute);
             _allReact = false;
             _reactTo.Clear();
         }
@@ -303,6 +304,8 @@ namespace Tycoon.Sim.World
         {
             s.Packed("watched", _watched);
             s.Packed("ahead", _ahead);
+            s.Packed("react_to", _reactTo);
+            _allReact = s.Value("all_react", _allReact);
             _allReached = s.Value("all_reached", _allReached);
             _moodReached = s.Value("mood_reached", _moodReached);
             if (s.Loading && (_ahead.Count % 2 != 0 || _watched.Count > MostWatched)) throw new ArgumentException("The trading hours are damaged.");

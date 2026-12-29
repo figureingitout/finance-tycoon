@@ -626,7 +626,13 @@ namespace Tycoon.Service
             (header, body) => CommandLog.Need(body, "record")["saved_lots"] = "",
 
             // Format 20 had a market that opened at 9 AM and closed at 5 PM, and charts without five-minute candles.
-            (header, body) => TradeAroundTheClock((JObject)CommandLog.Need(body, "state")),
+            (header, body) =>
+            {
+                TradeAroundTheClock((JObject)CommandLog.Need(body, "state"));
+
+                // Time always goes on from here, slowly while the app is closed. Whoever does not want that turns it off again.
+                body["catch_up"] = true;
+            },
         };
 
         private static void TradeAroundTheClock(JObject state)
@@ -638,7 +644,7 @@ namespace Tycoon.Service
             exchange["minute"] = 0;
             exchange["pace"] = Fix.One.Raw;
             bool open = (bool)CommandLog.Need((JObject)exchange, "open");
-            exchange["open"] = true;
+            exchange["open"] = 1;
             foreach (JToken listing in (JArray)CommandLog.Need((JObject)exchange, "listings"))
             {
                 // While the market was open, the last closing price was the one from the day before.
@@ -646,7 +652,7 @@ namespace Tycoon.Service
                 CommandLog.Need((JObject)listing, "candles")["fine"] = "";
             }
             CommandLog.Need((JObject)CommandLog.Need(market, "index"), "candles")["fine"] = "";
-            market["hours"] = new JObject { ["watched"] = "", ["ahead"] = "", ["all_reached"] = 0, ["mood_reached"] = 0 };
+            market["hours"] = new JObject { ["watched"] = "", ["ahead"] = "", ["react_to"] = "", ["all_react"] = 0, ["all_reached"] = 0, ["mood_reached"] = 0 };
         }
 
         private static void Rename(JToken part, (string Old, string New)[] names)

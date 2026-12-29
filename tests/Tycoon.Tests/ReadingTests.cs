@@ -50,7 +50,7 @@ public class ReadingTests
                     Assert.Equal(candles[i].Close, series.Daily.Single(day => day.Date == last).Close);
                 }
                 Assert.StartsWith(last.Words, reading.When);
-                if (range <= ChartRange.Week) Assert.Matches("^" + last.Words + ", [0-9]+ [AP]M$", reading.When);
+                if (range <= ChartRange.Week) Assert.Matches("^" + last.Words + (range == ChartRange.Day ? ", [0-9]+:[0-5][05] [AP]M$" : ", [0-9]+ [AP]M$"), reading.When);
             }
             double start = candles[0].Open, end = candles[^1].Close;
             Assert.StartsWith((end > start ? "\u25B2 " : "\u25BC ") + (Math.Abs(end / start - 1) * 100).ToString("N1", CultureInfo.InvariantCulture) + "% since " + candles[0].Date.Words, At(chart, candles.Count - 1).Change);

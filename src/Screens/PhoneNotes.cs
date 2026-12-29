@@ -240,7 +240,7 @@ namespace Tycoon.Screens
             }
             if (!game.CatchUpAllowed)
             {
-                var card = page.Add("waits", new CardItem { Kind = CardKind.Alert, Title = "This run stands still while the app is closed", Detail = "So there is nothing to tell you. Let time pass, and a game day takes an hour, for up to " + LocalGameService.LongestCatchUpDays + " game days. It stops if something needs you." });
+                var card = page.Add("waits", new CardItem { Kind = CardKind.Alert, Title = "This run stands still while the app is closed", Detail = "So there is nothing to tell you. Let time pass, and a game day takes four hours, for up to " + LocalGameService.LongestCatchUpDays + " game days. It stops if something needs you." });
                 card.Actions.Add(PageButton.Do("Let time pass", "Let time pass while the app is closed", () =>
                 {
                     game.CatchUpAllowed = true;

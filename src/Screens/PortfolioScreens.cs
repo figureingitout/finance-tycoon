@@ -153,7 +153,6 @@ namespace Tycoon.Screens
             switch (check)
             {
                 case "is_new": return (await _kit.Game.GetClockAsync()).Date.DayNumber - (await _kit.Game.GetWorthAsync()).Since.DayNumber < NewForDays;
-                case "time_runs": return _kit.Game.Speed != GameSpeed.Paused;
                 case "is_older": return life.Age >= 50;
                 case "has_building": return life.Property > Money.Zero;
                 case "has_child": return (await _kit.Game.GetFamilyAsync()).Children.Count > 0;
