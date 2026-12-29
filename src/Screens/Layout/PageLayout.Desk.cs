@@ -50,7 +50,7 @@ namespace Tycoon.Screens.Layout
             {
                 // The monitors on the sides reach past the edges of the phone, and what is on them keeps clear of its corners.
                 float text = Math.Min(Sized(12), 16), wide = _options.Width, high = Math.Max(LeastChart, room - foot);
-                var left = Monitor(new View { WidthShare = 0.262f, Margin = new Edges(0, 9, 0, -Bezel) }, ListPart(item, text, safe.Left, 4, false), NewsPart(item, text, wide * 0.262f - safe.Left - 20, high - 4 * RowHeight(text) - 2 * HeadHeight(text), safe.Left));
+                var left = Monitor(new View { WidthShare = 0.262f, Margin = new Edges(0, 9, 0, -Bezel) }, ListPart(item, text, safe.Left, 4, false), NewsPart(item, text, wide * 0.262f - safe.Left - 20, high - 4 * RowHeight(text) - 2 * HeadHeight(text) - 2 * Bezel - 6, safe.Left));
                 var middle = Monitor(new View { Grow = 1, Shrink = 1 }, ChartPart(item, wide * 0.476f - 26, high - Bezel * 2 - Touch, true));
                 var right = Monitor(new View { WidthShare = 0.262f, Margin = new Edges(0, -Bezel, 0, 9) }, OrdersPart(item, text, safe.Right, high < 200 ? 2 : 3));
                 var row = new View { Row = true, Grow = 1, Shrink = 1, MinHeight = 0 }.Add(left, middle, right);
