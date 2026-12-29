@@ -28,6 +28,12 @@ namespace Tycoon.Cli
         /// <summary>What a single hour may take here, in thousandths of a second: all but one hour in a thousand, and the longest one.</summary>
         private const double UsualHour = 15, WorstHour = 80;
 
+        /// <summary>
+        /// Days of another game that are played first. A computer translates the program while it runs, which makes the first
+        /// weeks slow. The iPhone's program is translated before it is installed.
+        /// </summary>
+        private const int WarmUpDays = 60;
+
         public static async Task<int> RunAsync(EraPack pack, GuideBook guide, ulong seed, int years)
         {
             string folder = Path.Combine(Path.GetTempPath(), "tycoon-speed-" + Guid.NewGuid().ToString("N"));
@@ -40,6 +46,9 @@ namespace Tycoon.Cli
                 session.Start(seed, new RunRules { Start = "graduate", PlayerName = "Alex Reed" });
                 LocalGameService game = session.Game!;
                 Console.WriteLine($"New game in {timer.Elapsed.TotalSeconds:0.00} s");
+                var other = new GameSession(pack, new SaveStore(Path.Combine(folder, "other")), "speed", () => 1_798_200_000_000, folder);
+                other.Start(seed + 1, new RunRules { Start = "graduate", PlayerName = "Alex Reed" });
+                for (int hour = 0; hour < WarmUpDays * 24; hour++) other.Game!.Pass(1);
 
                 double worstAway = 0, usual = 0, worst = 0;
                 for (int decade = 0; decade * 10 < years; decade++)
