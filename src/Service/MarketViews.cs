@@ -41,6 +41,15 @@ namespace Tycoon.Service
         public ContractKind Contract;
         public int Size = 1;
 
+        /// <summary>Contracts are counted in micro contracts. One of the usual size is this many.</summary>
+        public int Full = 1;
+
+        public Fix FullTimes => Fix.FromInt(Full);
+
+        /// <summary>The smallest move of the price, which traders call a tick, and what it is worth for one micro contract.</summary>
+        public long Step = Exchange.Tick;
+        public Money StepWorth => Cost(Step, 1);
+
         /// <summary>What the price is for, such as "barrel" or "100 florins".</summary>
         public string PricedPer = "";
 
@@ -351,6 +360,7 @@ namespace Tycoon.Service
         public string CompanyId = "";
         public string Company = "";
         public AssetKind Kind;
+        public int Full = 1;
         public TradeSide Side;
         public TradeType Type;
 

@@ -120,6 +120,7 @@ namespace Tycoon.Sim.World
         private void HearNews(IReadOnlyList<MacroNews> news)
         {
             _allReact |= news.Count > 0;
+            if (news.Count > 0) _companies?.ExciteAll();
             if (_contracts == null) return;
             _contracts.Hear(Hour, news, _foreignNews);
             AnnounceForeign();

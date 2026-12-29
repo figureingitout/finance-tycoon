@@ -83,7 +83,7 @@ namespace Tycoon.Sim.Markets
             long start = book.Last;
             if (buy && book.Buys.Count > 0) start = Math.Max(start, book.Buys[0].Price);
             if (!buy && book.Sells.Count > 0) start = Math.Min(start, book.Sells[0].Price);
-            long worst = buy ? Math.Min(HighestPrice, start > HighestPrice / FurthestTimes ? HighestPrice : start * FurthestTimes) : Math.Max(Tick, RoundPrice(start / FurthestTimes));
+            long worst = buy ? Math.Min(HighestPrice, start > HighestPrice / FurthestTimes ? HighestPrice : start * FurthestTimes) : RoundPrice(book, start / FurthestTimes);
             if (limit > 0) worst = buy ? Math.Min(worst, limit) : Math.Max(worst, limit);
 
             long left = shares, last = 0;
@@ -119,7 +119,7 @@ namespace Tycoon.Sim.Markets
                     }
                     if (!more || left == 0 || (empty >= EmptySteps && next >= side.Count)) break;
                 }
-                price = buy ? Math.Max(price + Tick, RoundPrice(price + price / 100)) : Math.Min(price - Tick, RoundPrice(price - price / 100));
+                price = buy ? Math.Max(price + StepOf(book), RoundPrice(book, price + price / 100)) : Math.Min(price - StepOf(book), RoundPrice(book, price - price / 100));
             }
             return new SweepPlan(shares - left, value, last);
 

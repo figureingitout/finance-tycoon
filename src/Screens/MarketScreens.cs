@@ -205,7 +205,7 @@ namespace Tycoon.Screens
 
         private static void AddQuote(Page page, ScreenKit kit, QuoteView quote, bool month)
         {
-            string held = quote.Held == 0 ? "" : quote.Held > 0 ? (quote.IsContract ? " \u00B7 You hold " : " \u00B7 You own ") + Words.Number(quote.Held) : " \u00B7 Short " + Words.Number(-quote.Held);
+            string held = quote.Held == 0 ? "" : quote.Held > 0 ? (quote.IsContract ? " \u00B7 You hold " + Words.Units(quote.Held, quote) : " \u00B7 You own " + Words.Number(quote.Held)) : " \u00B7 Short " + (quote.IsContract ? Words.Units(quote.Held, quote) : Words.Number(-quote.Held));
             var row = page.Add("quote " + quote.Id, new RowItem
             {
                 Title = quote.Name, Detail = quote.Ticker + " \u00B7 " + (quote.NotOpenYet ? "Not trading yet" : quote.Halt.Length > 0 ? "Trading stopped" : quote.IsHot ? "Craze" : Words.KindName(quote)) + held,
@@ -242,7 +242,7 @@ namespace Tycoon.Screens
         {
             foreach ((string label, ChartRange range, string spoken) in new[]
             {
-                ("1D", ChartRange.Day, "Chart of one day"), ("1W", ChartRange.Week, "Chart of one week"), ("1M", ChartRange.Month, "Chart of one month"), ("3M", ChartRange.Quarter, "Chart of three months"), ("1Y", ChartRange.Year, "Chart of one year"),
+                ("1D", ChartRange.Day, "Chart of one day"), ("1W", ChartRange.Week, "Chart of one week"), ("10D", ChartRange.TenDays, "Chart of ten trading days in half hours"), ("1M", ChartRange.Month, "Chart of one month"), ("3M", ChartRange.Quarter, "Chart of three months"), ("1Y", ChartRange.Year, "Chart of one year"),
                 ("All", ChartRange.All, "Chart of all time"),
             })
             {
@@ -315,7 +315,7 @@ namespace Tycoon.Screens
             PositionView? position = mine.Positions.Find(item => item.Quote.Id == id);
             if (position != null)
             {
-                page.Heading(position.Shares > 0 ? (quote.IsContract ? "You hold " : "You own ") + Words.Units(position.Shares, quote.Kind) : "You are short " + Words.Units(position.Shares, quote.Kind), _kit.Go("Journal", "Open the trade journal", "journal"));
+                page.Heading(position.Shares > 0 ? (quote.IsContract ? "You hold " : "You own ") + Words.Units(position.Shares, quote) : "You are short " + Words.Units(position.Shares, quote), _kit.Go("Journal", "Open the trade journal", "journal"));
                 if (quote.IsContract) _contracts.AddPosition(page, position);
                 else page.Add("position", new FiguresItem()
                     .Add(position.Shares > 0 ? "Worth now" : "To buy back", Words.Money(position.Value))
@@ -496,14 +496,14 @@ namespace Tycoon.Screens
             page.Title = "Buyers and sellers";
             page.Subtitle = company.Quote.Name;
             page.Text("about", "Orders of other traders that wait for a price. The best ones come first. A market order trades with these.");
-            AddLevels(page, "Selling", company.Sells, company.Quote.Kind);
-            AddLevels(page, "Buying", company.Buys, company.Quote.Kind);
+            AddLevels(page, "Selling", company.Sells, company.Quote);
+            AddLevels(page, "Buying", company.Buys, company.Quote);
         }
 
-        private static void AddLevels(Page page, string who, List<BookLevel> levels, AssetKind kind)
+        private static void AddLevels(Page page, string who, List<BookLevel> levels, QuoteView quote)
         {
             page.Heading(who);
-            for (int i = 0; i < levels.Count; i++) page.Row(who + " " + i, Words.Units(levels[i].Shares, kind), "", Words.Price(levels[i].Price));
+            for (int i = 0; i < levels.Count; i++) page.Row(who + " " + i, Words.Lots(levels[i].Shares, quote), "", Words.Price(levels[i].Price));
             if (levels.Count == 0) page.Text(who + " none", "Nobody right now.");
         }
 

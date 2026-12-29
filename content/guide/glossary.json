@@ -698,7 +698,12 @@
     {
       "id": "contract",
       "name": "Contract",
-      "text": "The smallest amount of a future or a currency that you can trade. It covers a fixed amount, such as 100 barrels of oil."
+      "text": "The fixed amount that a future or a currency trades in, such as 1,000 barrels of oil or 50 times an index. A micro contract is a small part of one, often a tenth, for whoever wants to risk less. Both trade at the same price, and micros add up to whole contracts."
+    },
+    {
+      "id": "tick",
+      "name": "Tick",
+      "text": "The smallest step a price can move. For the future on the All shares index it is 0.25 points. A contract is for 50 times the index, so each tick is worth $12.50, and a micro contract wins or loses $1.25.\nPeople who trade futures count their gains and losses in ticks."
     },
     {
       "id": "deposit",

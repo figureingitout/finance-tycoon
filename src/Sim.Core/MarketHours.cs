@@ -64,20 +64,24 @@ namespace Tycoon.Sim.Core
         public const int NightHour = 20;
 
         /// <summary>The part of a day's move that comes at once with the news early in the morning.</summary>
-        public static readonly Fix MorningMotion = Root(2_000);
+        public static readonly Fix MorningMotion = Root(1_200);
+
+        /// <summary>True in the first hour after the opening bell, when the shares that everybody talks about swing the most.</summary>
+        /// <param name="minute">The last minute of the stretch, up to 60.</param>
+        public static bool IsFirstHour(bool weekend, int hour, int minute) => !weekend && (hour == OpenHour ? minute > OpenMinute : hour == OpenHour + 1 && minute <= OpenMinute);
 
         /// <summary>How busy trading is right after big news outside the main hours.</summary>
         public static readonly Fix NewsPace = Fix.Ratio(1, 4);
 
-        // Parts of a day's squared move, in ten-thousandths. A weekday adds up to 10,000 with the 2,000 of the morning news.
-        private static readonly int[] Swings = { 50, 50, 50, 50, 120, 120, 120, 120, 120, 0, 1_100, 800, 600, 600, 700, 1_000, 150, 150, 150, 150, 50, 50, 50, 50 };
-        private const int SwingBefore = 0, SwingAtOpen = 1_600, SwingOnWeekends = 66;
+        // Parts of a day's squared move, in ten-thousandths. A weekday adds up to 10,000 with the 1,200 of the morning news.
+        private static readonly int[] Swings = { 50, 50, 50, 50, 120, 120, 120, 120, 120, 0, 1_500, 800, 600, 600, 700, 1_000, 150, 150, 150, 150, 50, 50, 50, 50 };
+        private const int SwingBefore = 0, SwingAtOpen = 2_000, SwingOnWeekends = 66;
 
         // How much trades in hundredths of an average hour between the bells.
         private static readonly int[] Paces = { 1, 1, 1, 1, 2, 2, 3, 5, 6, 0, 130, 100, 80, 80, 100, 150, 14, 6, 4, 3, 1, 1, 1, 1 };
         private const int PaceBefore = 4, PaceAtOpen = 130, PaceOnWeekends = 1;
 
-        private const int MainSwing = 6_400;
+        private const int MainSwing = 7_200;
         private static readonly Fix ClimbInMain = Fix.Ratio(6, 10);
 
         /// <summary>How many of the owners who might sell, and people who might buy, are around to hear of a large order.</summary>

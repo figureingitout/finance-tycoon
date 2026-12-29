@@ -167,7 +167,7 @@
         { "at": "market", "points": "quote ", "text": "Open any of them to see what one contract covers.", "until": "open:company" },
         { "at": "company", "points": "example", "text": "Read this sum. You put down a small deposit, but you gain or lose on the full amount." },
         { "at": "company", "points": "figures", "text": "If your money falls below what must stay, the broker closes the deal for you. You can lose more than you put down." },
-        { "at": "company", "text": "If you try one, start with a single contract. Futures also protect: somebody who owns a farm can fix the price of grain early." }
+        { "at": "company", "text": "If you try one, start with a single micro contract. Futures also protect: somebody who owns a farm can fix the price of grain early." }
       ]
     },
     {

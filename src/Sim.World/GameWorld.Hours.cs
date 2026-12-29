@@ -17,6 +17,9 @@ namespace Tycoon.Sim.World
         /// <summary>How many things one player can watch at once.</summary>
         public const int MostWatched = 3;
 
+        /// <summary>What nobody watches trades once in this many minutes between the bells.</summary>
+        private const int PartMinutes = 15;
+
         private readonly List<long> _watched = new List<long>();
 
         /// <summary>Pairs of a place on the exchange and the minute of this hour that its trading has reached.</summary>
@@ -72,6 +75,12 @@ namespace Tycoon.Sim.World
         {
             if (_exchange == null) return;
             if (IsOpeningBell(59)) RingOpeningBell();
+
+            // Between the bells an hour goes by in parts, so that charts of half hours show what happened.
+            if (MarketHours.SessionAt(Today.IsWeekend, Hour, 59) == MarketSession.Main)
+            {
+                for (int minute = _allReached / PartMinutes * PartMinutes + PartMinutes; minute < 60; minute += PartMinutes) TradeUntil(minute);
+            }
             TradeUntil(60);
             EndHalts(Today.DayNumber * (long)MinutesPerDay + (Hour + 1) * 60, false, true);
             _ahead.Clear();
@@ -153,10 +162,12 @@ namespace Tycoon.Sim.World
             Fix motion = stretch.MotionIn(minutes);
             Companies.StepMoods(motion);
             if (_assets != null && early) _assets.SharesAhead = Companies.MarketMood - _tradedMood;
+            motion *= Companies.Liveliness;
             _assets?.Step(motion);
 
             // Other countries' banks rest on weekends.
-            _contracts?.Step(Hour, Today.IsWeekend ? Fix.Zero : motion);
+            _contracts?.Step(Today.IsWeekend ? Fix.Zero : motion);
+            if (early) _contracts?.Update(Hour);
         }
 
         private void TradeCompany(Company company, TradingStretch stretch, int minute)
@@ -164,7 +175,8 @@ namespace Tycoon.Sim.World
             int from = Math.Max(ReachedBy(company.Listing), stretch.From);
             if (from >= minute || !IsListed(company.Listing)) return;
             int minutes = minute - from;
-            Companies.StepCompany(company, stretch.MotionIn(minutes), minutes == stretch.Minutes ? stretch.Climb : stretch.Climb * Fix.Ratio(minutes, stretch.Minutes), Today);
+            Companies.StepCompany(company, stretch.MotionIn(minutes), minutes == stretch.Minutes ? stretch.Climb : stretch.Climb * Fix.Ratio(minutes, stretch.Minutes), Today,
+                MarketHours.IsFirstHour(Today.IsWeekend, Hour, minute));
             if (!Exchange.Listings[company.Listing].IsHalted) _crowd!.Trade(company, stretch, Hour, from, minute);
         }
 
@@ -173,7 +185,7 @@ namespace Tycoon.Sim.World
             int from = Math.Max(ReachedBy(listing), stretch.From);
             if (from >= minute) return;
             Exchange.SetMinute(from);
-            _assetTraders!.Trade(Hour, listing, stretch.Pace, TraderCrowd.WiderIn(stretch.Session), Fix.Ratio(minute - from, stretch.Minutes));
+            _assetTraders!.Trade(Hour, listing, stretch.Pace * Companies.Liveliness, TraderCrowd.WiderIn(stretch.Session), Fix.Ratio(minute - from, stretch.Minutes));
         }
 
         private void TradeContract(Contract contract, TradingStretch stretch, int minute)
@@ -181,7 +193,7 @@ namespace Tycoon.Sim.World
             int from = Math.Max(ReachedBy(contract.Listing), stretch.From);
             if (from >= minute) return;
             Exchange.SetMinute(from);
-            _contractTraders!.Trade(Hour, contract, stretch.Pace, TraderCrowd.WiderIn(stretch.Session), Fix.Ratio(minute - from, stretch.Minutes));
+            _contractTraders!.Trade(Hour, contract, stretch.Pace * Companies.Liveliness, TraderCrowd.WiderIn(stretch.Session), Fix.Ratio(minute - from, stretch.Minutes));
         }
 
         // ---- Watching --------------------------------------------------------------------------------------
@@ -231,15 +243,15 @@ namespace Tycoon.Sim.World
             MoveMoods(stretch, minute + 1, true);
             if (Companies.At(listing) is Company company)
             {
-                Companies.StepCompany(company, stretch.MotionIn(1), stretch.Climb * part, Today);
+                Companies.StepCompany(company, stretch.MotionIn(1), stretch.Climb * part, Today, MarketHours.IsFirstHour(Today.IsWeekend, Hour, minute + 1));
                 if (!Exchange.Listings[listing].IsHalted) _crowd!.TradeMinute(company, stretch, Hour, minute);
             }
             else
             {
                 Exchange.SetMinute(minute);
                 Fix wider = TraderCrowd.WiderIn(stretch.Session);
-                if (_contracts?.At(listing) is Contract contract) _contractTraders!.Trade(minute, contract, stretch.Pace, wider, part);
-                else _assetTraders!.Trade(minute, listing, stretch.Pace, wider, part);
+                if (_contracts?.At(listing) is Contract contract) _contractTraders!.Trade(minute, contract, stretch.Pace * Companies.Liveliness, wider, part);
+                else _assetTraders!.Trade(minute, listing, stretch.Pace * Companies.Liveliness, wider, part);
             }
             SetReached(listing, minute + 1);
         }

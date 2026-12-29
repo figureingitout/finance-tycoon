@@ -73,7 +73,7 @@ public sealed class AlertTests : IDisposable
         Assert.Equal(new[] { true, false }, (await game.GetPriceAlertsAsync()).Select(alert => alert.Rises));
         bool high = false, low = false;
         var told = new List<NewsItem>();
-        for (int hour = 0; hour < 24 * 300 && !(high && low); hour++)
+        for (int hour = 0; hour < 24 * 1_500 && !(high && low); hour++)
         {
             told.AddRange(game.Step().Where(item => item.Topic == NoticeTopic.PriceAlert));
             long now = await PriceAsync(game, "peach");

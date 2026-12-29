@@ -119,6 +119,64 @@ public class ContractTests
     }
 
     [Fact]
+    public void One_tick_of_the_index_is_worth_as_much_as_on_a_real_exchange()
+    {
+        Contract index = _world.Contracts.Contracts[_world.Contracts.Contracts.ToList().FindIndex(item => item.Settings.Id == "market_future")];
+        Assert.Equal((2_500L, 5, 10), (index.Settings.Step, index.Settings.Size, index.Settings.Full));
+        Assert.Equal(Money.FromCents(125), Broker.ValueOf(index.Listing, 1) * Fix.Ratio(index.Settings.Step, _world.Exchange.Listings[index.Listing].Terms!.Mark));
+
+        // A contract of the usual size gains $12.50 for each tick.
+        Fund(5_000_000);
+        long before = _world.Exchange.Listings[index.Listing].Terms!.Mark;
+        Assert.True(Trade(TradeSide.Buy, index.Id, 10).Accepted);
+        Money open = Broker.Equity(Mine);
+        long ticks = 0;
+        while (Math.Abs(ticks) < 20)
+        {
+            _world.Tick();
+            Assert.True(_world.Today.Day < 28);
+            ticks = (_world.Exchange.Listings[index.Listing].Terms!.Mark - before) / 2_500;
+        }
+        Assert.InRange((Broker.Equity(Mine) - open).Cents, Money.FromCents(ticks * 1_250).Cents - 5 * 1_250, Money.FromCents(ticks * 1_250).Cents + 5 * 1_250);
+    }
+
+    [Fact]
+    public void Every_price_of_a_future_is_a_whole_number_of_ticks()
+    {
+        for (int hour = 0; hour < 24 * 40; hour++)
+        {
+            _world.Tick();
+            foreach (Contract contract in _world.Contracts.Contracts)
+            {
+                Listing book = _world.Exchange.Listings[contract.Listing];
+                Assert.Equal(0, book.Terms!.Mark % contract.Settings.Step);
+                Assert.Equal(0, book.Last % contract.Settings.Step);
+                for (int i = 0; i < book.BuyOrders; i++) Assert.Equal(0, book.BuyAt(i).Price % contract.Settings.Step);
+                for (int i = 0; i < book.SellOrders; i++) Assert.Equal(0, book.SellAt(i).Price % contract.Settings.Step);
+            }
+        }
+    }
+
+    [Fact]
+    public void An_order_between_two_ticks_is_refused_with_the_reason()
+    {
+        Fund(1_000_000);
+        long last = _world.Exchange.Listings[At("market_future_1")].Last;
+        CommandResult odd = Do(new PlaceOrder("market_future_1", TradeSide.Buy, TradeType.Limit, 10, last - 2_600, false));
+        Assert.False(odd.Accepted);
+        Assert.StartsWith("This price moves in steps of $0.25.", odd.Message);
+        Assert.False(Do(new PlaceOrder("market_future_1", TradeSide.Buy, TradeType.Limit, 10, last - 2_500, false, 0, last - 50_100)).Accepted);
+        Assert.True(Do(new PlaceOrder("market_future_1", TradeSide.Buy, TradeType.Limit, 10, last - 2_500, false, 0, last - 50_000)).Accepted);
+    }
+
+    [Theory]
+    [InlineData(1, 10, "1 micro")]
+    [InlineData(12, 10, "1 contract and 2 micros")]
+    [InlineData(30, 10, "3 contracts")]
+    [InlineData(12_345, 10, "1,234 contracts and 5 micros")]
+    public void Contracts_are_counted_the_way_people_say_it(long micros, int full, string words) => Assert.Equal(words, ContractEngine.Words(micros, full));
+
+    [Fact]
     public void Nobody_can_trade_more_than_the_deposit_allows_or_hold_too_much_of_one()
     {
         Fund(10_000);

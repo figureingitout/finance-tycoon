@@ -13,7 +13,12 @@ namespace Tycoon.Sim.Actors
     public static class PriceHistory
     {
         private const int Days = 520;
-        private const int HourlyDays = 8;
+        internal const int DetailedDays = CandleSeries.HalvesKept / CandleSeries.HalvesInSession;
+
+        /// <summary>How many prices of a day are made up, and when each was. The last weeks have one for every half hour between the bells.</summary>
+        internal static int StepsOn(int daysBack, int before) => daysBack <= DetailedDays ? CandleSeries.HalvesInSession : before;
+        internal static int HourOf(int step, int steps) => steps == CandleSeries.HalvesInSession ? (GameClock.MarketOpenHour * 2 + 1 + step) / 2 : GameClock.MarketOpenHour + step * 6 / (steps - 1);
+        internal static int MinuteOf(int step, int steps) => steps == CandleSeries.HalvesInSession && step % 2 == 1 ? 0 : 30;
 
         public static void Fill(Exchange exchange, CompanyEngine companies, MarketIndex index, Rng rng, GameDate today)
         {
@@ -37,9 +42,9 @@ namespace Tycoon.Sim.Actors
                 for (int c = 0; c < closes.Length; c++) then += (decimal)closes[c][i + 1] * exchange.Listings[c].Shares;
                 long value = Math.Max(1, (long)(MarketIndex.StartValue * (then / now)));
                 if (i == 0) before = value;
-                int steps = i >= Days - HourlyDays ? 7 : 2;
+                int steps = StepsOn(Days - i, 2);
                 for (int step = 0; step < steps; step++)
-                    index.Candles.Add(dates[i], GameClock.MarketOpenHour + step * 6 / (steps - 1), 30, before + (value - before) * step / (steps - 1), 0);
+                    index.Candles.Add(dates[i], HourOf(step, steps), MinuteOf(step, steps), before + (value - before) * step / (steps - 1), 0);
                 before = value;
             }
             index.Rebase(exchange.Listings, listing => listing < closes.Length);
@@ -80,15 +85,14 @@ namespace Tycoon.Sim.Actors
             for (int i = 0; i < Days; i++)
             {
                 long open = closes[i], close = closes[i + 1];
-                int steps = i >= Days - HourlyDays ? 7 : 4;
+                int steps = StepsOn(Days - i, 4);
                 for (int step = 0; step < steps; step++)
                 {
                     long price = open + (close - open) * step / (steps - 1);
                     if (step > 0 && step < steps - 1)
                         price = WideMath.MulDiv(price, (Fix.One + rng.NextNormal() * Fix.BasisPoints(45) * company.Risk).Raw, Fix.Scale);
-                    int hour = GameClock.MarketOpenHour + step * 6 / (steps - 1);
                     long volume = WideMath.MulDiv(listing.NormalVolume / steps, 60 + rng.NextBelow(81), 100);
-                    listing.Candles.Add(dates[i], hour, 30, Math.Max(1, price), volume);
+                    listing.Candles.Add(dates[i], HourOf(step, steps), MinuteOf(step, steps), Math.Max(1, price), volume);
                 }
                 if (i >= Days - 100) total += close;
             }

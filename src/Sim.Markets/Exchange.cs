@@ -93,9 +93,10 @@ namespace Tycoon.Sim.Markets
     /// </summary>
     public sealed class ContractTerms
     {
-        public ContractTerms(int size, Fix toOpen, Fix toKeep, long mark)
+        public ContractTerms(int size, long step, Fix toOpen, Fix toKeep, long mark)
         {
             Size = size;
+            Step = step;
             ToOpen = toOpen;
             ToKeep = toKeep;
             Mark = mark;
@@ -103,6 +104,9 @@ namespace Tycoon.Sim.Markets
 
         /// <summary>One contract is worth this many times its price.</summary>
         public int Size { get; }
+
+        /// <summary>Prices move in steps of this many ten-thousandths of a dollar.</summary>
+        public long Step { get; }
 
         /// <summary>The part of its value that a new position needs, and what must stay.</summary>
         public Fix ToOpen { get; }
@@ -209,13 +213,28 @@ namespace Tycoon.Sim.Markets
         public int AddContract(long price, long normalVolume, ContractTerms terms)
         {
             int listing = AddListing(price, normalVolume);
-            _listings[listing].Terms = terms;
+            Listing book = _listings[listing];
+            book.Terms = terms;
+            book.Last = book.PreviousClose = book.Close = book.Steady = book.Average = book.HourStart = RoundPrice(book, price);
             return listing;
         }
 
         /// <summary>After loading a save.</summary>
         public void SetTerms(int listing, ContractTerms terms) => _listings[listing].Terms = terms;
-        public void SetMark(int listing, long price) => _listings[listing].Terms!.Mark = RoundPrice(price);
+        public void SetMark(int listing, long price) => _listings[listing].Terms!.Mark = RoundPrice(_listings[listing], price);
+
+        /// <summary>The smallest move of a price. One cent for everything but some futures.</summary>
+        public long StepOf(int listing) => StepOf(_listings[listing]);
+        private static long StepOf(Listing book) => book.Terms?.Step ?? Tick;
+        private static long RoundPrice(Listing book, long price) => RoundTo(StepOf(book), price);
+        public static long RoundTo(long step, long price) => Math.Max(step, (price + step / 2) / step * step);
+
+        /// <summary>The nearest price that can be traded at and is no worse for whoever sends the order.</summary>
+        public long Fit(int listing, bool buy, long price)
+        {
+            long step = StepOf(listing);
+            return Math.Max(step, (buy ? price : price + step - 1) / step * step);
+        }
         public bool IsContract(int listing) => _listings[listing].Terms != null;
 
         /// <summary>What players hold together, with contracts sold short counted below zero.</summary>
@@ -241,7 +260,7 @@ namespace Tycoon.Sim.Markets
         public void RollContract(int listing, long price)
         {
             Listing book = _listings[listing];
-            price = RoundPrice(price);
+            price = RoundPrice(book, price);
             book.Candles.Roll(book.Last, price);
             book.Average = Math.Max(Tick, WideMath.MulDiv(book.Average, price, book.Last));
             book.Last = book.PreviousClose = book.Close = book.Steady = book.HourStart = price;
@@ -349,7 +368,7 @@ namespace Tycoon.Sim.Markets
         /// <param name="keep">False to drop whatever does not trade at once.</param>
         public long Place(int listing, int trader, bool buy, long price, long shares, bool lasting = false, bool keep = true)
         {
-            if (shares <= 0 || shares > MostShares || price < Tick || price > HighestPrice || price % Tick != 0) return 0;
+            if (shares <= 0 || shares > MostShares || price < Tick || price > HighestPrice || price % StepOf(listing) != 0) return 0;
             Trader who = _traders[trader];
             if (!buy && !who.MayShort && _listings[listing].Terms == null)
             {
@@ -513,6 +532,21 @@ namespace Tycoon.Sim.Markets
             book.Sells.RemoveOf(0, ReportFrom);
         }
 
+        /// <summary>Everyone but the players takes back orders that the news left on the wrong side of the price.</summary>
+        public void DropStale(int listing, long price)
+        {
+            Listing book = _listings[listing];
+            while (book.Buys.Count > 0 && book.Buys[0].Price > price && book.Buys[0].Trader < ReportFrom) book.Buys.RemoveFirst();
+            while (book.Sells.Count > 0 && book.Sells[0].Price < price && book.Sells[0].Trader < ReportFrom) book.Sells.RemoveFirst();
+        }
+
+        /// <summary>News changed what something is worth, so recent trades count as if they had been made at the new price.</summary>
+        public void MoveSteady(int listing, Fix by)
+        {
+            Listing book = _listings[listing];
+            book.Steady = Math.Max(Tick, book.Steady + WideMath.MulDiv(book.Steady, by.Raw, Fix.Scale));
+        }
+
         private void Auction(int index, Listing book)
         {
             // Orders that turn out not to be good are dropped on the way, so buyers and sellers may be left who still
@@ -572,7 +606,7 @@ namespace Tycoon.Sim.Markets
             // The next buyer or seller in line narrows the range.
             if (buy < book.Buys.Count) low = Math.Max(low, Math.Min(high, book.Buys[buy].Price));
             if (sell < book.Sells.Count) high = Math.Min(high, Math.Max(low, book.Sells[sell].Price));
-            return RoundPrice(low + (high - low) / 2);
+            return Math.Max(low, Math.Min(high, RoundPrice(book, low + (high - low) / 2)));
         }
 
         /// <summary>

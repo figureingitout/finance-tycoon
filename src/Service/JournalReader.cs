@@ -34,7 +34,7 @@ namespace Tycoon.Service
                 var entry = new JournalEntry
                 {
                     Id = IdOf(trade), Date = trade.Date, CompanyId = world.IdOf(trade.Listing),
-                    Company = ContractReader.NameOn(world, trade.Listing, trade.Date), HasEnded = !same, Kind = MarketReader.KindOf(world, trade.Listing), Side = trade.Side, Shares = trade.Shares, Price = price, Value = trade.Value, Gain = trade.Gain,
+                    Company = ContractReader.NameOn(world, trade.Listing, trade.Date), HasEnded = !same, Kind = MarketReader.KindOf(world, trade.Listing), Full = ContractReader.FullOf(world, trade.Listing), Side = trade.Side, Shares = trade.Shares, Price = price, Value = trade.Value, Gain = trade.Gain,
                     Reason = note?.Reason ?? TradeReason.None, Note = note?.Text ?? "", PriceSince = Change(price, now),
                 };
                 if (entry.IsClosing) Match(entry, trade, note, open);

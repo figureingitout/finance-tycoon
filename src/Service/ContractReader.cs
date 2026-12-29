@@ -16,6 +16,9 @@ namespace Tycoon.Service
 
         public static AssetKind KindOf(Contract contract) => contract.HasEnd ? AssetKind.Future : AssetKind.Currency;
 
+        /// <summary>How many micro contracts make one of the usual size. 1 for everything else.</summary>
+        public static int FullOf(GameWorld world, int listing) => world.HasContracts && world.Contracts.At(listing) is Contract contract ? contract.Settings.Full : 1;
+
         public static QuoteView Quote(GameWorld world, Contract contract)
         {
             Listing listing = world.Exchange.Listings[contract.Listing];
@@ -23,7 +26,7 @@ namespace Tycoon.Service
             return new QuoteView
             {
                 Id = contract.Id, Name = world.Contracts.NameOf(contract), Ticker = contract.HasEnd ? item.Ticker + " " + contract.Ends.Month + "/" + contract.Ends.Year % 100 : item.Ticker,
-                Kind = KindOf(contract), Contract = item.Kind, Size = item.Size, PricedPer = item.PricedPer, Ends = contract.Ends, Subject = SubjectOf(world, item), Price = listing.Last, PreviousClose = listing.PreviousClose,
+                Kind = KindOf(contract), Contract = item.Kind, Size = item.Size, Full = item.Full, Step = item.Step, PricedPer = item.PricedPer, Ends = contract.Ends, Subject = SubjectOf(world, item), Price = listing.Last, PreviousClose = listing.PreviousClose,
                 Worth = world.Broker.ValueOf(contract.Listing, listing.NormalVolume), MonthChange = MarketReader.MonthChange(listing), Held = MarketReader.Held(world, contract.Listing),
                 Yield = contract.HasEnd ? Fix.Zero : world.Contracts.Foreign.Carry(item.Of),
             };
@@ -37,7 +40,7 @@ namespace Tycoon.Service
             Money full = world.Broker.ValueOf(contract.Listing, 1);
             var view = new ContractView
             {
-                Kind = item.Kind, PricedPer = item.PricedPer, Covers = item.Covers, Full = full, ToOpen = full * item.ToOpen, ToKeep = full * item.ToKeep, ToOpenPart = item.ToOpen, ToKeepPart = item.ToKeep,
+                Kind = item.Kind, PricedPer = item.PricedPer, Covers = item.Covers, FullCovers = item.FullCovers, Full = full, ToOpen = full * item.ToOpen, ToKeep = full * item.ToKeep, ToOpenPart = item.ToOpen, ToKeepPart = item.ToKeep,
                 OnePercent = full * OnePercent, Spot = Exchange.RoundPrice(world.Contracts.Spot(item)), Ends = contract.Ends, Most = world.Broker.MostOf(contract.Listing),
             };
             switch (item.Kind)
