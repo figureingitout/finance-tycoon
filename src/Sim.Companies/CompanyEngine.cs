@@ -366,8 +366,8 @@ namespace Tycoon.Sim.Companies
             _marketStir = Fix.One + (_marketStir - Fix.One) * StirStays;
         }
 
-        /// <summary>How much livelier than usual the whole market is today.</summary>
-        public Fix Liveliness => Fix.Clamp(FixMath.Exp(_weather - AverageWeather), Fix.Ratio(1, 2), Fix.Ratio(5, 2)) * _marketStir;
+        /// <summary>How much livelier than usual the whole market is today. News in a wild week does not make it wilder still, or the index would fall by a tenth in a day every other year.</summary>
+        public Fix Liveliness => Fix.Clamp(FixMath.Exp(_weather - AverageWeather) * _marketStir, Fix.Ratio(1, 2), Fix.Ratio(5, 2));
 
         private void MoveMoods(Fix part)
         {
