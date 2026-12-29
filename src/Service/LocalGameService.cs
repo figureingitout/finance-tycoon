@@ -424,6 +424,15 @@ namespace Tycoon.Service
             return new ValueTask<bool>(done);
         }
 
+        public ValueTask<IReadOnlyList<string>> GetPinnedAsync() => new ValueTask<IReadOnlyList<string>>(new List<string>(Record.Pinned));
+
+        public ValueTask<bool> PinAsync(string id, bool pinned)
+        {
+            bool done = (!pinned || (World.HasMarket && World.FindListing(id) >= 0)) && Record.Pin(id, pinned);
+            if (done) ActionCount++; // So that it is saved.
+            return new ValueTask<bool>(done);
+        }
+
         public ValueTask<bool> RemovePriceAlertAsync(int number)
         {
             bool found = Record.Alerts.Remove(number);

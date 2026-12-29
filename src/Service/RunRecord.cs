@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Tycoon.Sim.Companies;
@@ -58,6 +59,20 @@ namespace Tycoon.Service
             if (!saved) return _savedLots.Remove(lot);
             if (_savedLots.Contains(lot) || _savedLots.Count >= MostSavedLots) return false;
             _savedLots.Add(lot);
+            return true;
+        }
+
+        /// <summary>What the player keeps an eye on, by its ID, the oldest first.</summary>
+        private readonly List<string> _pinned = new List<string>();
+        public const int MostPinned = 50;
+        public IReadOnlyList<string> Pinned => _pinned;
+
+        /// <returns>False if nothing changed, or there is no more room.</returns>
+        public bool Pin(string id, bool pinned)
+        {
+            if (!pinned) return _pinned.Remove(id);
+            if (_pinned.Contains(id) || _pinned.Count >= MostPinned) return false;
+            _pinned.Add(id);
             return true;
         }
 
@@ -219,6 +234,9 @@ namespace Tycoon.Service
             s.Group("marks", Marks.Sync);
             s.Group("alerts", Alerts.Sync);
             s.Packed("saved_lots", _savedLots);
+            string pinned = s.Value("pinned", string.Join(",", _pinned));
+            _pinned.Clear();
+            _pinned.AddRange(pinned.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
         }
     }
 

@@ -109,6 +109,58 @@ public sealed class PageTests : IDisposable
     }
 
     [Fact]
+    public async Task The_desk_shows_the_list_and_the_list_chooses_the_chart()
+    {
+        await Start();
+        LocalGameService game = _session.Game!;
+        TestPack.Run(game.World, 3);
+        string[] ids = game.World.Companies.Companies.Where(c => c.State == CompanyState.Listed).Take(3).Select(c => c.Settings.Id).ToArray();
+        foreach (string id in ids)
+        {
+            _app.Show("company:" + id);
+            Assert.False((await Item<ToggleItem>("pin")).On);
+            await (await Item<ToggleItem>("pin")).Tap.Run();
+            Assert.True((await Item<ToggleItem>("pin")).On);
+        }
+        Assert.Equal(ids, await game.GetPinnedAsync());
+        await Tap("Open", "desk");
+        Page page = await Front();
+        Assert.Equal("desk", page.Screen);
+        DeskItem desk = page.Items.OfType<DeskItem>().Single();
+        Assert.Equal(6, desk.List.Count); // Three of them were put there, and the day's biggest moves fill it up.
+        Assert.Equal(1, desk.List.Count(quote => quote.IsShown));
+        Assert.NotEmpty(desk.News);
+        Assert.NotEmpty(desk.Buyers);
+        Assert.NotEmpty(desk.Sellers);
+        Assert.Contains(page.AllButtons(), button => button.Label == "Buy");
+
+        // Every monitor fills the phone, and going back leads to the desk again.
+        foreach ((PageButton button, string screen) in new[] { (desk.OpenList, "yourlist"), (desk.OpenNews, "news"), (desk.OpenChart, "chart"), (desk.OpenOrders, "book") })
+        {
+            await button.Run();
+            Assert.Equal(screen, (await Front()).Screen);
+            AppFrame frame = await _app.BuildAsync();
+            if (frame.Sheet == null) await frame.Page.Back!.Run();
+            else _app.Show("desk:" + ids[2]);
+            Assert.Equal("desk", (await Front()).Screen);
+        }
+        await desk.OpenList.Run();
+        await Tap("Show", "list " + ids[0]);
+        page = await Front();
+        Assert.Equal("desk", page.Screen);
+        Assert.Equal(game.World.Companies.Companies.Single(c => c.Settings.Id == ids[0]).Settings.Name, page.Items.OfType<DeskItem>().Single().Name);
+        await (await Front()).Back!.Run();
+        Assert.Equal("company", (await Front()).Screen); // Choosing on the desk is not a step to go back through.
+
+        // The list is saved with the game.
+        LocalGameService opened = LocalGameService.Open(SaveFile.FromBytes(game.Save("phone", 1).ToBytes()), TestPack.Modern);
+        Assert.Equal(ids, await opened.GetPinnedAsync());
+        Assert.True(await game.PinAsync(ids[1], false));
+        Assert.False(await game.PinAsync(ids[1], false));
+        Assert.Equal(new[] { ids[0], ids[2] }, await game.GetPinnedAsync());
+    }
+
+    [Fact]
     public async Task Lists_of_property_can_be_sorted_and_land_is_in_acres()
     {
         await Start();
@@ -611,7 +663,7 @@ public sealed class PageTests : IDisposable
             "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks", "firmshares", "firmowner", "soon", "feedback", "freight", "route", "keep", "kept", "firmorder",
             "stories", "launches", "launch", "launchpack", "founding", "gopublic", "offer", "boss", "reserve", "cases", "case", "askreserve",
             "banks", "openbank", "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell", "bankbooks", "bankfailure", "goal", "result", "richlist", "rich", "achievements", "records",
-            "family", "partner", "relative", "newchild", "passing", "trusts", "trust", "newtrust", "farewell",
+            "desk", "yourlist", "family", "partner", "relative", "newchild", "passing", "trusts", "trust", "newtrust", "farewell",
         };
         Assert.Empty(expected.Except(seen));
         Assert.True(tapped.Count > 150, tapped.Count + " different buttons");

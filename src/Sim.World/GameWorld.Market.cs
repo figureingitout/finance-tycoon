@@ -116,6 +116,15 @@ namespace Tycoon.Sim.World
 
         // ---- The daily timetable ---------------------------------------------------------------------------
 
+        /// <summary>What people who read charts saw in something when a day of trading was over. Nothing on a day without a trade.</summary>
+        public ChartSetup SetupOn(int listing, GameDate day)
+        {
+            IReadOnlyList<Candle> days = Exchange.Listings[listing].Candles.Daily;
+            int at = days.Count - 1;
+            while (at > 0 && days[at].Date > day) at--;
+            return at < 0 || days[at].Date != day ? default : ChartSetup.Find(days, at);
+        }
+
         private void StepMarket()
         {
             if (_exchange == null) return;
@@ -158,6 +167,11 @@ namespace Tycoon.Sim.World
                 Exchange.Close(TraderCrowd.MakerCount);
                 _index.Refresh(Exchange.Listings);
                 ExplainMoves();
+                foreach (Company company in Companies.Companies)
+                {
+                    ChartSetup setup = SetupOn(company.Listing, Today);
+                    Companies.Follow(company, (int)setup.Kind, setup.Side);
+                }
                 Broker.EndDay();
                 CloseContracts();
                 CloseAssets();

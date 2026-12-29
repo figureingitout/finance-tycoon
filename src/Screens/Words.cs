@@ -146,6 +146,10 @@ namespace Tycoon.Screens
         }
 
         /// <summary>What something on the exchange is, in a few words.</summary>
+        /// <summary>What chart traders call what they saw, which way it speaks for, and when.</summary>
+        public static string SetupName(QuoteView quote) =>
+            (quote.Setup == SetupKind.StretchAndSnap ? "Stretch & Snap" : quote.Setup == SetupKind.CrossWithTrend ? "Averages crossed" : "Back from a band") + (quote.SetupSide > 0 ? ", for a rise" : ", for a fall") + " \u00B7 " + quote.SetupDay.Words.Split(',')[0];
+
         public static string KindName(QuoteView quote)
         {
             if (quote.Kind == AssetKind.Share) return quote.State == CompanyState.Failing ? "Bankrupt" : quote.State == CompanyState.BeingBought ? "Being bought" : SectorName(quote.Sector);

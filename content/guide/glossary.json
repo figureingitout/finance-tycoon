@@ -66,6 +66,11 @@
       "text": "The straight line that fits the last prices best, with an edge on each side. It shows which way a price leans and how steeply, and how far from the line it usually gets.\nThe line moves with every new price, so an old channel can look better than it was at the time."
     },
     {
+      "id": "chart_setup",
+      "name": "How chart traders trade",
+      "text": "Many traders look for three things at once and call it Stretch & Snap. The regression channel slopes up, so the trend is up. The price has just been down at the lower Bollinger Band, so it is cheap for the moment. Then the 10-day average crosses above the 50-day average, so buyers are back.\nThey buy, put a stop-loss at the 50-day average, and take their profit once the price has risen twice as far as the stop is away. For a fall they do it all the other way around and sell short.\nIt is an edge, never a sure thing. At best half of these trades reach their target, so never put much of your money into one of them. It works on shares of companies, because that is where people trade this way."
+    },
+    {
       "id": "profit",
       "name": "Profit",
       "text": "What is left of sales after all costs, interest and tax."

@@ -182,6 +182,12 @@ namespace Tycoon.Service
         /// <returns>False if there is no such lot, or too many are saved already.</returns>
         ValueTask<bool> SaveLotAsync(int lot, bool saved);
 
+        /// <summary>The IDs of what the player keeps an eye on, the oldest first.</summary>
+        ValueTask<IReadOnlyList<string>> GetPinnedAsync();
+
+        /// <returns>False if nothing changed, or the list is full.</returns>
+        ValueTask<bool> PinAsync(string id, bool pinned);
+
         /// <param name="about">The ID of anything on the exchange, or "good:" and the ID of a good.</param>
         /// <param name="price">In ten-thousandths of a dollar.</param>
         ValueTask<CommandResult> AddPriceAlertAsync(string about, long price);

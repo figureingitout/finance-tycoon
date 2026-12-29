@@ -31,6 +31,10 @@ namespace Tycoon.Sim.Companies
         private static readonly Fix MarginFade = Fix.Ratio(25, 100);
         private static readonly Fix OutlookFade = Fix.Ratio(7, 100);
         private static readonly Fix MoodFade = Fix.FromInt(2);
+
+        /// <summary>The part of what is left of a pull that happens in a day, before the hours are counted, which add up to 0.6.</summary>
+        private static readonly Fix PullSpeed = Fix.Ratio(20, 100);
+        private static readonly Fix WildestPull = Fix.FromInt(3);
         private static readonly Fix MarketFade = Fix.Ratio(7, 10);
 
         private static readonly Fix RootDays = Fix.FromRaw(19_104_973_174); // The square root of 365.
@@ -458,14 +462,38 @@ namespace Tycoon.Sim.Companies
         }
 
         /// <summary>One company's own news and feelings in some minutes of a stretch of trading.</summary>
-        /// <param name="climb">The part of a craze's daily climb that happens now.</param>
+        /// <param name="climb">The part of a craze's daily climb that happens now. Whoever follows a chart buys and sells at the same hours.</param>
         public void StepCompany(Company c, Fix motion, Fix climb, GameDate today)
         {
             if (c.State != CompanyState.Listed) return;
+            if (c.Pull != Fix.Zero && climb > Fix.Zero)
+            {
+                Fix carried = c.Pull * (climb * PullSpeed);
+                c.Pull -= carried;
+                c.Mood += carried;
+            }
             if (motion > Fix.Zero) MoveFeelings(c, motion);
             if (c.IsHot) c.Heat += c.HeatSpeed * climb;
             c.Value = ValueNow(c, today);
         }
+
+        /// <summary>
+        /// After the closing bell: people who read charts saw a setup that many of them know. Often enough of them act on
+        /// it to carry the price their way for some weeks. Often enough they do not, and it goes a bit the other way.
+        /// </summary>
+        /// <param name="kind">How many of them know it: 0 for none, up to 3 for the best known.</param>
+        /// <param name="side">1 if it speaks for a rise, -1 for a fall.</param>
+        public void Follow(Company c, int kind, int side)
+        {
+            if (kind == 0 || c.State != CompanyState.Listed || c.IsHot) return;
+            Fix size = _rng.NextBelow(100) < Followed ? Fix.Ratio(PullsPerMille[kind], 1000) : Fix.Ratio(-LetsDownPerMille[kind], 1000);
+            c.Pull = size * Fix.Min(WildestPull, c.Settings.Risk) * Fix.FromInt(side);
+        }
+
+        private const int Followed = 60;
+
+        // For each kind of setup, how far it carries a share of ordinary risk, and how far back it falls when it fails.
+        private static readonly int[] PullsPerMille = { 0, 18, 28, 58 }, LetsDownPerMille = { 0, 9, 14, 24 };
 
         private static Fix MoveTrend(Fix trend, Fix yearlyGrowth, Fix swing) =>
             Fix.Clamp(trend * (Fix.One + PerDay(yearlyGrowth) + swing), SmallestTrend, LargestTrend);

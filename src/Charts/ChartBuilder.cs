@@ -79,7 +79,8 @@ namespace Tycoon.Charts
         /// <param name="period">What the shown change covers, such as "past day".</param>
         /// <param name="study">The candles with what the tools say about them. Candles before its first one only feed the tools.</param>
         /// <param name="said">What the tools say in words, for someone who listens to the chart.</param>
-        public static Drawing Candles(string title, string period, ChartStudy study, float width, float height, float textSize, string said = "")
+        /// <param name="bare">True for only the chart, on the background: the names of the lines and the price stand elsewhere, and a finger does not read it.</param>
+        public static Drawing Candles(string title, string period, ChartStudy study, float width, float height, float textSize, string said = "", bool bare = false)
         {
             RequireSize(width, height, textSize);
             IReadOnlyList<ChartCandle> candles = study.Candles;
@@ -115,14 +116,18 @@ namespace Tycoon.Charts
             bool isShort = height < textSize * ShortChart && width > textSize * WideChart;
             float legendTop = gap + textSize * (isShort ? 1.7f : 5.3f);
             Legend(null, study, candles.Count - 1, left, width - gap, legendTop, textSize, out float headerBottom);
+            if (bare) headerBottom = gap * 0.6f;
             float bottom = height - gap - textSize * 1.4f, body = bottom - headerBottom;
             bool hasVolume = busiest > 0;
             float volumeTop = hasVolume ? bottom - Math.Max(body * 0.17f, Math.Min(body * 0.3f, textSize * 3.2f)) : bottom;
-            var price = new Scale(low, high, headerBottom, hasVolume ? volumeTop - textSize * 1.4f : bottom);
+            var price = new Scale(low, high, headerBottom, hasVolume ? volumeTop - textSize * (bare ? 0.6f : 1.4f) : bottom);
 
-            drawing.Boxes.Add(new BoxShape(0, 0, width, height, Ink.Panel));
-            Header(drawing, isShort ? "" : title, period, candles, first, left, gap, textSize);
-            Legend(drawing, study, candles.Count - 1, left, width - gap, legendTop, textSize, out _);
+            drawing.Boxes.Add(new BoxShape(0, 0, width, height, bare ? Ink.Background : Ink.Panel));
+            if (!bare)
+            {
+                Header(drawing, isShort ? "" : title, period, candles, first, left, gap, textSize);
+                Legend(drawing, study, candles.Count - 1, left, width - gap, legendTop, textSize, out _);
+            }
 
             double last = candles[candles.Count - 1].Close;
             float lastY = price.Y(last), slot = (right - left) / count, bar = Math.Max(1f, slot * 0.62f);
@@ -151,7 +156,7 @@ namespace Tycoon.Charts
             {
                 // The bars and their average share one scale, which the tallest bar fills.
                 Average(drawing, study.VolumeAverage, first, left, slot, new Scale(0, busiest, volumeTop, bottom, true), Ink.QuietText, 1.25f);
-                drawing.Labels.Add(new LabelShape(left, volumeTop - textSize * 0.7f, small, study.VolumeAverage.Length > 0 ? "Volume, with its average" : "Volume", Ink.QuietText, TextAlign.Left));
+                if (!bare) drawing.Labels.Add(new LabelShape(left, volumeTop - textSize * 0.7f, small, study.VolumeAverage.Length > 0 ? "Volume, with its average" : "Volume", Ink.QuietText, TextAlign.Left));
             }
             foreach (ChartSign sign in study.Signs) Sign(drawing, study, sign, left + slot * (sign.Index - first + 0.5f), price, textSize);
 
@@ -159,6 +164,7 @@ namespace Tycoon.Charts
             drawing.Boxes.Add(new BoxShape(tagLeft, lastY - tag / 2, width - tagLeft, tag, Ink.MainButton));
             drawing.Labels.Add(new LabelShape(tagLeft + (width - tagLeft) / 2, lastY, small, Short(last), Ink.MainButtonText, TextAlign.Center));
             TimeLabels(drawing, count, i => candles[first + i].Label, left, right, slot, height - gap, textSize);
+            if (bare) return drawing;
             drawing.Moments = Read(candles, first, count, left, slot, price, headerBottom, bottom, textSize);
             drawing.Moments.Header = (over, reading) =>
             {

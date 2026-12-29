@@ -15,10 +15,11 @@ namespace Tycoon.Screens
         private const int DaysToFriday = 3;
         private static readonly string[] MonthNames = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
 
-        public static Drawing Price(string title, CandleSeries series, ChartRange range, ChartTools tools, float width, float height, float textSize)
+        /// <param name="bare">True for a chart on a monitor that says the name and the price itself.</param>
+        public static Drawing Price(string title, CandleSeries series, ChartRange range, ChartTools tools, float width, float height, float textSize, bool bare = false)
         {
             ChartStudy study = Study(series, range, tools);
-            return ChartBuilder.Candles(title, Period(range), study, width, height, textSize, ToolWords.Latest(study));
+            return ChartBuilder.Candles(title, Period(range), study, width, height, textSize, ToolWords.Latest(study), bare);
         }
 
         /// <summary>What the chosen tools make of a chart.</summary>

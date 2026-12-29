@@ -160,6 +160,8 @@ namespace Tycoon.Cli
                 app.Show("market");
                 await (await app.BuildAsync()).Page.AllButtons().First(button => button.Label == "Goods").Run();
                 await Shoot("market-goods");
+                foreach (string choice in new[] { "Companies", "Chart signs" }) await (await app.BuildAsync()).Page.Items.OfType<ChipsItem>().SelectMany(chips => chips.Choices).First(button => button.Label == choice).Run();
+                await Shoot("market-signs");
                 app.Show("good:framing_lumber");
                 await Shoot("good");
                 await Touch("good-touched", 0.02f);
@@ -223,6 +225,15 @@ namespace Tycoon.Cli
                 await Shoot("tools");
                 await Shoot("tools-whole", new LayoutOptions { Width = 440, Height = 1900, Safe = new Edges(59, 0, 34, 0) });
                 await (await app.BuildAsync()).Sheet!.Help!.Run();
+                app.Show("desk:" + own);
+                await Shoot("desk");
+                await Shoot("desk-sideways", new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
+                await Shoot("desk-small", new LayoutOptions { Width = 375, Height = 667, Safe = new Edges(20, 0, 0, 0) });
+                await Shoot("desk-large-text", new LayoutOptions { Width = 440, Height = 956, TextScale = 1.6f, Safe = new Edges(59, 0, 34, 0) });
+                await Shoot("desk-small-sideways", new LayoutOptions { Width = 844, Height = 390, Safe = new Edges(0, 47, 21, 47) });
+                app.ShowSheet("yourlist:" + own);
+                await Shoot("desk-list");
+                app.Show("chart:" + own);
                 await Range("All");
                 await Shoot("chart-all");
                 await Shoot("chart-all-sideways", new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });

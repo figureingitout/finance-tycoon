@@ -70,6 +70,9 @@ namespace Tycoon.Charts
         PaperText,
         PaperQuiet,
         PaperLine,
+
+        /// <summary>The frame of a monitor.</summary>
+        Bezel,
     }
 
     public enum TextAlign

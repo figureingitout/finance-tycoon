@@ -67,6 +67,11 @@ namespace Tycoon.Service
         /// <summary>True for the few shares that crazes form around.</summary>
         public bool IsWild;
 
+        /// <summary>For shares: what people who read charts saw in the last days, 1 for a rise or -1 for a fall, and when.</summary>
+        public SetupKind Setup;
+        public int SetupSide;
+        public GameDate SetupDay;
+
         /// <summary>True for companies that are small enough to go bankrupt or be bought.</summary>
         public bool IsSmall;
 

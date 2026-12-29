@@ -125,9 +125,28 @@
       ]
     },
     {
+      "id": "desk",
+      "title": "Your desk",
+      "text": "Everything a trader watches at once. Tap a monitor and what it shows fills your iPhone.\nYour list has what you chose to keep an eye on and what you own, filled up with the biggest moves of the day. Tap it to choose what the chart shows.\nTurn your iPhone sideways for three monitors. The one on the right shows who waits to buy and to sell, and at which price.\nTime runs slowly while you sit here, so prices move every second.",
+      "terms": [
+        {
+          "id": "candle"
+        },
+        {
+          "id": "volume"
+        }
+      ]
+    },
+    {
+      "id": "yourlist",
+      "title": "Your list",
+      "text": "What you put on your list, what you own, and what moves most today. Tap one to see it on the chart at your desk.\nTo put something on the list, open its page and turn on \"On your list\".",
+      "terms": []
+    },
+    {
       "id": "chart",
       "title": "The large chart",
-      "text": "Touch the chart and move your finger to read the date and the price anywhere on it.\nEach candle is one stretch of time. All goes back to the first day the price is known, or 50 years at most. The bars at the bottom are volume, how much changed hands.\nTools opens the lines you can draw over the prices: averages, Bollinger Bands, VWAP and a regression channel. Your choice stays for every chart. An arrow marks where two averages cross, a ring where the price reaches a band.\nTurn your iPhone sideways for more room. Everything here describes the past. It cannot say what comes next.",
+      "text": "Touch the chart and move your finger to read the date and the price anywhere on it.\nEach candle is one stretch of time. All goes back to the first day the price is known, or 50 years at most. The bars at the bottom are volume, how much changed hands.\nTools opens the lines you can draw over the prices: averages, Bollinger Bands, VWAP and a regression channel. Your choice stays for every chart. An arrow marks where two averages cross, a ring where the price reaches a band.\nTurn your iPhone sideways for more room. Everything here describes the past. Many traders act on the same lines, so they say a little about what may come next, and never for sure.",
       "terms": [
         {
           "id": "candle"

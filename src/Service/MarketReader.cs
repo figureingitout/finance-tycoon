@@ -37,14 +37,32 @@ namespace Tycoon.Service
             if (world.IsContract(index)) return ContractReader.Quote(world, world.Contracts.At(index)!);
             if (issuer == null) return AssetQuote(world, index, listing);
             CompanySettings company = issuer.Settings;
+            (ChartSetup setup, GameDate seen) = LatestSetup(world, index);
             return new QuoteView
             {
                 Id = company.Id, Name = company.Name, Ticker = company.Ticker, Sector = company.Sector, Price = listing.Last,
                 PreviousClose = listing.PreviousClose, Worth = Exchange.Cost(listing.Last, listing.Shares),
-                IsHot = issuer.IsHot, IsWild = company.Hype > Fix.Zero, MonthChange = MonthChange(listing),
+                IsHot = issuer.IsHot, IsWild = company.Hype > Fix.Zero, MonthChange = MonthChange(listing), Setup = setup.Kind, SetupSide = setup.Side, SetupDay = seen,
                 Held = Held(world, index), IsSmall = world.Companies.IsSmall(issuer), State = issuer.State,
                 Halt = listing.IsHalted ? world.HaltWords(index) : "", CountsAs = CountsAs(world, index),
             };
+        }
+
+        /// <summary>How many days of trading a sign on a chart stays worth a look.</summary>
+        private const int SetupDays = 3;
+
+        private static (ChartSetup Setup, GameDate Seen) LatestSetup(GameWorld world, int index)
+        {
+            // Today only counts once the closing bell has rung.
+            GameDate day = MarketHours.TradingDay(world.Today, world.Hour);
+            for (int i = 0; i < SetupDays; i++)
+            {
+                do day = day.AddDays(-1);
+                while (day.IsWeekend);
+                ChartSetup setup = world.SetupOn(index, day);
+                if (setup.Kind != SetupKind.None) return (setup, day);
+            }
+            return default;
         }
 
         public static AssetKind KindOf(GameWorld world, int listing) => world.Companies.At(listing) != null ? AssetKind.Share : world.IsContract(listing) ? ContractReader.KindOf(world.Contracts.At(listing)!)

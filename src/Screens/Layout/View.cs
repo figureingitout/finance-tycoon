@@ -133,6 +133,15 @@ namespace Tycoon.Screens.Layout
 
         // ---- Special kinds ----
         public Func<float, float, Drawing>? Draw;
+
+        /// <summary>For a chart: true if touches fall through it, so that a tap anywhere on it reaches what it lies on.</summary>
+        public bool IsStill;
+
+        /// <summary>For a chart whose size its surroundings decide: about how large that is, for a drawer that cannot measure. Below zero for a whole page.</summary>
+        public float LikelyWidth = -1, LikelyHeight = -1;
+
+        /// <summary>True to hide whatever reaches over its edges.</summary>
+        public bool Clips;
         public string Name = "";
 
         /// <summary>For a picture: true to fill its place and lose what does not fit, false to show all of it.</summary>

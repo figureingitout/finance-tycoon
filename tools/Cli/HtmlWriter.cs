@@ -53,7 +53,7 @@ namespace Tycoon.Cli
             Set("justify-content", view.Along switch { Place.Center => "center", Place.End => "flex-end", Place.Between => "space-between", _ => "flex-start" });
             Set("align-items", view.Across switch { Place.Center => "center", Place.End => "flex-end", Place.Start => "flex-start", _ => "stretch" });
             if (view.Covers) css.Append("position:absolute;left:0;top:0;right:0;bottom:0;");
-            if (view.Scrolls || view.Kind == ViewKind.Map) Set("overflow", "hidden");
+            if (view.Scrolls || view.Clips || view.Kind == ViewKind.Map) Set("overflow", "hidden");
             if (view.Fill is Ink fill) Set("background", SvgWriter.Color(fill, choice) + ((int)(view.FillStrength * 255)).ToString("x2", CultureInfo.InvariantCulture));
             if (view.FillTop is Ink sky) Set("background", $"linear-gradient({SvgWriter.Color(sky, choice)}, {SvgWriter.Color(view.Fill!.Value, choice)} {View.SkyHeight}px)");
             if (view.Corner > 0) Set("border-radius", view.TopCornersOnly ? Px(view.Corner) + " " + Px(view.Corner) + " 0 0" : Px(view.Corner));
@@ -90,8 +90,8 @@ namespace Tycoon.Cli
             else if (view.Kind == ViewKind.Chart)
             {
                 // Every chart is as wide as the page's text. One that fills the page gets what is left under the title.
-                float height = view.Height >= 0 ? view.Height : options.Height - options.Safe.Top - options.Safe.Bottom - (options.Sideways ? 62 : 284);
-                Drawing drawing = view.Draw!(options.Width - 36 - options.Safe.Left - options.Safe.Right, height);
+                float height = view.Height >= 0 ? view.Height : view.LikelyHeight >= 0 ? view.LikelyHeight : options.Height - options.Safe.Top - options.Safe.Bottom - (options.Sideways ? 62 : 284);
+                Drawing drawing = view.Draw!(view.LikelyWidth >= 0 ? view.LikelyWidth : options.Width - 36 - options.Safe.Left - options.Safe.Right, height);
                 html.Append(SvgWriter.Write(drawing, choice).Replace("<svg ", "<svg style=\"display:block\" "));
                 if (Finger >= 0 && ChartReader.Read(drawing, drawing.Width * Finger, 400) is Drawing over)
                     html.Append(SvgWriter.Write(over, choice).Replace("<svg ", "<svg style=\"display:block;position:absolute;left:0;top:0;overflow:visible;z-index:1\" "));

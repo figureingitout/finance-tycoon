@@ -257,6 +257,78 @@ namespace Tycoon.Screens
         public override string Words => "";
     }
 
+    /// <summary>One line of the list on a monitor.</summary>
+    public sealed class DeskQuote
+    {
+        public string Name = "";
+        public string Ticker = "";
+        public string Price = "";
+        public string Change = "";
+        public Tone Tone;
+
+        /// <summary>True for the one on the chart.</summary>
+        public bool IsShown;
+    }
+
+    public sealed class DeskNews
+    {
+        public string When = "";
+        public string Text = "";
+    }
+
+    /// <summary>Everyone who waits for the same price.</summary>
+    public sealed class DeskOrder
+    {
+        public string Price = "";
+        public string Shares = "";
+
+        /// <summary>From 0 to 1, where 1 is the largest one shown.</summary>
+        public float Part;
+    }
+
+    /// <summary>A desk with monitors in front of a window, which fills the page. A tap on a monitor fills the phone with what it shows.</summary>
+    public sealed class DeskItem : PageItem
+    {
+        /// <summary>True for the city at night behind the window.</summary>
+        public bool IsDark;
+        public List<DeskQuote> List = new List<DeskQuote>();
+        public List<DeskNews> News = new List<DeskNews>();
+
+        /// <summary>What is on the chart.</summary>
+        public string Name = "";
+        public string Ticker = "";
+        public string Price = "";
+        public string Change = "";
+        public Tone Tone;
+        public ChipsItem Ranges = new ChipsItem();
+
+        /// <summary>Makes the chart for a width, a height and a text size.</summary>
+        public Func<float, float, float, Drawing> Draw = null!;
+
+        /// <summary>The best price first.</summary>
+        public List<DeskOrder> Sellers = new List<DeskOrder>();
+        public List<DeskOrder> Buyers = new List<DeskOrder>();
+
+        /// <summary>How far the best prices are apart, or empty.</summary>
+        public string Apart = "";
+        public PageButton OpenList = null!, OpenNews = null!, OpenChart = null!, OpenOrders = null!;
+
+        public override IEnumerable<PageButton> Buttons
+        {
+            get
+            {
+                yield return OpenList;
+                yield return OpenNews;
+                yield return OpenChart;
+                foreach (PageButton range in Ranges.Choices) yield return range;
+                yield return OpenOrders;
+            }
+        }
+
+        public override string Words => Join(Name, Price, Change, string.Join("\n", List.ConvertAll(quote => quote.Ticker + " " + quote.Price + " " + quote.Change)), string.Join("\n", News.ConvertAll(news => news.When + " " + news.Text)), Ranges.Words,
+            string.Join("\n", Sellers.ConvertAll(order => order.Price + " " + order.Shares)), Apart, string.Join("\n", Buyers.ConvertAll(order => order.Price + " " + order.Shares)));
+    }
+
     public sealed class PictureItem : PageItem
     {
         public string Name = "";

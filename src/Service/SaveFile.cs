@@ -629,6 +629,7 @@ namespace Tycoon.Service
             (header, body) =>
             {
                 TradeAroundTheClock((JObject)CommandLog.Need(body, "state"));
+                CommandLog.Need(body, "record")["pinned"] = "";
 
                 // Orders could not carry a stop-loss and a profit target.
                 foreach (JToken entry in CommandLog.Need(body, "log"))
@@ -660,6 +661,8 @@ namespace Tycoon.Service
             CommandLog.Need((JObject)CommandLog.Need(market, "index"), "candles")["fine"] = "";
             foreach (JToken account in CommandLog.Need((JObject)CommandLog.Need(market, "broker"), "accounts"))
                 foreach (JToken order in CommandLog.Need((JObject)account, "orders")) order["exit_stop"] = order["exit_target"] = order["exit_of"] = 0;
+            foreach (string list in new[] { "companies", "gone" })
+                foreach (JToken company in CommandLog.Need((JObject)CommandLog.Need(market, "companies"), list)) company["pull"] = 0;
             market["hours"] = new JObject { ["watched"] = "", ["ahead"] = "", ["react_to"] = "", ["all_react"] = 0, ["all_reached"] = 0, ["mood_reached"] = 0 };
         }
 

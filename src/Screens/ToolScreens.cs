@@ -21,7 +21,7 @@ namespace Tycoon.Screens
             if (candles == null) return;
             ChartTools tools = _kit.Settings.Tools;
             ChartStudy study = ChartScreens.Study(candles, range, tools);
-            page.Text("about", "They draw what prices did on this chart, where a candle is " + ToolWords.Candle(range) + ". The lengths count candles. None of them can say what comes next.");
+            page.Text("about", "They draw what prices did on this chart, where a candle is " + ToolWords.Candle(range) + ". The lengths count candles. Many traders act on the same lines, so they say a little about what may come next, and never for sure.");
             for (int i = 0; i < ChartTools.Count; i++)
             {
                 var tool = (ChartTool)i;

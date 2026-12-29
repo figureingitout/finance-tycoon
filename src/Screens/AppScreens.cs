@@ -287,7 +287,7 @@ namespace Tycoon.Screens
                     frame.News = news.Text;
                     if (about != place && await ExistsAsync(game, about)) frame.NewsOpens = PageButton.Do("Open", "Open what this is about", () => { _kit.Nav.Go(about); return ""; });
                 }
-                frame.CanTurn = NameOf(place) == "chart" && _kit.Nav.Sheet.Length == 0;
+                frame.CanTurn = (NameOf(place) == "chart" || NameOf(place) == "desk") && _kit.Nav.Sheet.Length == 0;
             }
 
             _resultWaits = game != null && await game.GetGoalAsync() is { IsDone: true, ResultSeen: false };
@@ -333,7 +333,7 @@ namespace Tycoon.Screens
         }
 
         /// <summary>Pages about one thing on the exchange. Time runs slowly there, and prices move every minute.</summary>
-        private static readonly string[] StockPages = { "company", "chart", "book", "order", "alert", "statement", "sheet", "tools" };
+        private static readonly string[] StockPages = { "company", "chart", "desk", "yourlist", "book", "order", "alert", "statement", "sheet", "tools" };
 
         /// <summary>The newest thing the player should hear about that was not said before. A summary of the time away says it all itself.</summary>
         private async Task<NewsItem?> NewsAsync(LocalGameService game)
@@ -407,6 +407,8 @@ namespace Tycoon.Screens
                 case "event": await _events.AddEventAsync(page, about); break;
                 case "company": await _market.AddCompanyAsync(page, about); break;
                 case "chart": await _market.AddChartAsync(page, about); break;
+                case "desk": await _market.Desk.AddDeskAsync(page, about); break;
+                case "yourlist": await _market.Desk.AddListAsync(page, about); break;
                 case "tools": await _chartTools.AddAsync(page, about, _market.Range); break;
                 case "statement": await _market.AddStatementAsync(page, about); break;
                 case "sheet": await _sheets.AddCompanyAsync(page, about); break;
