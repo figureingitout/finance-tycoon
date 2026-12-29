@@ -24,6 +24,7 @@ namespace Tycoon.Sim.World
         private const long PriceAfterSplit = 2_000_000;
         private const int MovesExplained = 2, NewShareDays = 5;
         private static readonly Fix BigMove = Fix.Ratio(5, 100), BigDay = Fix.Ratio(25, 1000);
+        private static readonly Fix ResultsMatter = Fix.Ratio(1, 2);
         private const long MergeSharesBelow = 10_000;
 
         private CompanyEngine? _companies;
@@ -158,6 +159,7 @@ namespace Tycoon.Sim.World
                 Broker.ChargeInterest(_macro.BaseRate);
                 BringMoneyBack();
                 PayCurrencyInterest();
+                Companies.CalmDown();
                 if (weekday) Companies.StepEvening(Today, _companyNews);
                 AnnounceCompanies();
             }
@@ -279,7 +281,11 @@ namespace Tycoon.Sim.World
                 if (item.Listing >= 0 && item.Kind != CompanyNewsKind.Moved && Companies.At(item.Listing) is Company named)
                 {
                     named.LastNews = Today;
-                    if (item.Kind != CompanyNewsKind.JoinedFund && item.Kind != CompanyNewsKind.LeftFund && item.Kind != CompanyNewsKind.Halted) _reactTo.Add(item.Listing);
+                    if (item.Kind != CompanyNewsKind.JoinedFund && item.Kind != CompanyNewsKind.LeftFund && item.Kind != CompanyNewsKind.Halted)
+                    {
+                        _reactTo.Add(item.Listing);
+                        if (item.Kind != CompanyNewsKind.Split && item.Kind != CompanyNewsKind.Merged) Companies.Excite(named, item.Kind == CompanyNewsKind.Results ? item.Size * ResultsMatter : item.Size);
+                    }
                 }
                 string about = item.Text ?? NameOf(item.Listing);
                 if (item.Kind == CompanyNewsKind.BeingBought) about = (Companies.At(item.Listing)!.Buyer is int buyer && buyer >= 0 ? NameOf(buyer) : "A group of investors") + " is buying " + about;
@@ -399,7 +405,8 @@ namespace Tycoon.Sim.World
 
         private string Count(long shares, int listing)
         {
-            string one = IsContract(listing) ? " contract" : _assets?.BondAt(listing) == null ? " share" : " bond";
+            if (_contracts?.At(listing) is Contract contract) return ContractEngine.Words(shares, contract.Settings.Full);
+            string one = _assets?.BondAt(listing) == null ? " share" : " bond";
             return shares.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + one + (shares == 1 ? "" : "s");
         }
 
@@ -491,6 +498,9 @@ namespace Tycoon.Sim.World
             {
                 case TradeOutcome.BadAmount:
                     message = "Enter a whole number above zero.";
+                    return CommandCode.OutOfRange;
+                case TradeOutcome.BadPrice when Exchange.StepOf(FindListing(command.Company)) > Markets.Exchange.Tick:
+                    message = "This price moves in steps of " + PriceText(Exchange.StepOf(FindListing(command.Company))) + ". A stop to buy must also be above the last price, and a stop to sell below it.";
                     return CommandCode.OutOfRange;
                 case TradeOutcome.BadPrice:
                     message = command.Type == TradeType.Stop

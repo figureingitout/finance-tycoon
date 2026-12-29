@@ -32,8 +32,8 @@ namespace Tycoon.Sim.Contracts
 
         // Traders' moods: about a third of a normal day's move, half gone after two weeks. All dates share one, or trading
         // one date against another would be free money. Futures on shares and gold have none, as anyone can hold the real thing.
-        private static readonly Fix MoodStays = Fix.Ratio(93, 100);
-        private static readonly Fix MoodSwing = Fix.Ratio(424, 1000);
+        private static readonly Fix MoodStays = Fix.Ratio(97, 100);
+        private static readonly Fix MoodSwing = Fix.Ratio(424, 1000), GoodsMoodSwing = Fix.Ratio(80, 100);
         private const int CalmDays = 20;
 
         private readonly ContractsSettings _settings;
@@ -102,7 +102,7 @@ namespace Tycoon.Sim.Contracts
             }
         }
 
-        private static ContractTerms Terms(Contract contract) => new ContractTerms(contract.Settings.Size, contract.Settings.ToOpen, contract.Settings.ToKeep, Exchange.RoundPrice(contract.Quoted));
+        private static ContractTerms Terms(Contract contract) => new ContractTerms(contract.Settings.Size, contract.Settings.Step, contract.Settings.ToOpen, contract.Settings.ToKeep, Exchange.RoundTo(contract.Settings.Step, contract.Quoted));
 
         public Contract? At(int listing) => _contracts.Count > 0 && listing >= _contracts[0].Listing && listing < _contracts[0].Listing + _contracts.Count ? _contracts[listing - _contracts[0].Listing] : null;
         public int Find(string id) => _contracts.Find(item => item.Id == id)?.Listing ?? -1;
@@ -118,6 +118,14 @@ namespace Tycoon.Sim.Contracts
             if (EndIn(today.Year, today.Quarter) < today) quarter++;
             while (quarter % months != slot) quarter++;
             return EndIn(quarter / 4, quarter % 4 + 1);
+        }
+
+        /// <summary>A number of micro contracts as people say it, such as "2 contracts and 3 micros".</summary>
+        public static string Words(long micros, int full)
+        {
+            long whole = full > 1 ? micros / full : 0, rest = micros - whole * full;
+            string Many(long number, string one) => number.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " " + one + (number == 1 ? "" : "s");
+            return whole == 0 ? Many(rest, "micro") : rest == 0 ? Many(whole, "contract") : Many(whole, "contract") + " and " + Many(rest, "micro");
         }
 
         private static string MonthOf(GameDate day) => day.Words.Substring(0, day.Words.IndexOf(' '));
@@ -395,16 +403,15 @@ namespace Tycoon.Sim.Contracts
         }
 
         /// <summary>Some minutes of a stretch of trading. Currencies move by themselves, and traders' moods move the rest a little.</summary>
-        public void Step(int hour, Fix motion)
+        public void Step(Fix motion)
         {
             Foreign.Step(motion);
             foreach (Contract contract in _contracts)
             {
                 if (!contract.HasEnd || contract.Settings.Kind == ContractKind.Market || contract.Settings.Kind == ContractKind.Fund) continue;
-                if (contract.Slot == 0) contract.Mood += _rng.NextNormal() * contract.Settings.Swing / RootWorkdays * MoodSwing * motion;
+                if (contract.Slot == 0) contract.Mood += _rng.NextNormal() * contract.Settings.Swing / RootWorkdays * (contract.Settings.Kind == ContractKind.Good ? GoodsMoodSwing : MoodSwing) * motion;
                 else contract.Mood = _contracts[_contracts.IndexOf(contract) - 1].Mood;
             }
-            Update(hour);
         }
 
         public void Update(int hour)

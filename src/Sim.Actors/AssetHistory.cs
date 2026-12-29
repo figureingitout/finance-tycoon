@@ -12,7 +12,6 @@ namespace Tycoon.Sim.Actors
     /// </summary>
     public static class AssetHistory
     {
-        private const int HourlyDays = 8;
         private static readonly Fix Half = Fix.Ratio(1, 2);
         private static readonly Fix YieldMove = Fix.BasisPoints(5);
         private static readonly Fix GoldMove = Fix.BasisPoints(85);
@@ -63,17 +62,16 @@ namespace Tycoon.Sim.Actors
         internal static void Draw(Exchange exchange, int index, IReadOnlyList<Candle> days, int first, long[] closes, Rng rng)
         {
             Listing listing = exchange.Listings[index];
-            long total = 0;
+            long total = 0, grain = exchange.StepOf(index);
             int averaged = 0;
             for (int i = 0; i < closes.Length; i++)
             {
-                long close = Exchange.RoundPrice(closes[i]), open = i == 0 ? close : Exchange.RoundPrice(closes[i - 1]);
-                int steps = i >= closes.Length - HourlyDays ? 7 : 3;
+                long close = Exchange.RoundTo(grain, closes[i]), open = i == 0 ? close : Exchange.RoundTo(grain, closes[i - 1]);
+                int steps = PriceHistory.StepsOn(closes.Length - i, 3);
                 for (int step = 0; step < steps; step++)
                 {
-                    long price = Exchange.RoundPrice(open + (close - open) * step / (steps - 1));
-                    int hour = GameClock.MarketOpenHour + step * 6 / (steps - 1);
-                    listing.Candles.Add(days[first + i].Date, hour, 30, price, WideMath.MulDiv(listing.NormalVolume / steps, 60 + rng.NextBelow(81), 100));
+                    long price = Exchange.RoundTo(grain, open + (close - open) * step / (steps - 1));
+                    listing.Candles.Add(days[first + i].Date, PriceHistory.HourOf(step, steps), PriceHistory.MinuteOf(step, steps), price, WideMath.MulDiv(listing.NormalVolume / steps, 60 + rng.NextBelow(81), 100));
                 }
                 if (i < closes.Length - 100) continue;
                 total += close;

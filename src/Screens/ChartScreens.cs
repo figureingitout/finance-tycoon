@@ -36,15 +36,15 @@ namespace Tycoon.Screens
             return ChartBuilder.Simple(title, Period(range), candles, shown, width, height, textSize);
         }
 
-        private static string Period(ChartRange range) => range == ChartRange.All ? "all time" : range == ChartRange.Quarter ? "past 3 months" : "past " + range.ToString().ToLowerInvariant();
+        private static string Period(ChartRange range) => range == ChartRange.All ? "all time" : range == ChartRange.Quarter ? "past 3 months" : range == ChartRange.TenDays ? "past 10 trading days" : "past " + range.ToString().ToLowerInvariant();
 
         private static List<ChartCandle> Read(CandleSeries series, ChartRange range, out int shown)
         {
             // Earlier candles feed the averages, so lines start at the left edge when there is enough history.
             IReadOnlyList<Candle> wanted = series.For(range);
             shown = wanted.Count;
-            IReadOnlyList<Candle> all = range == ChartRange.All ? wanted : range == ChartRange.Year ? series.Weekly : range >= ChartRange.Month ? series.Daily : range == ChartRange.Week ? series.Hourly : series.Fine;
-            bool hourly = range <= ChartRange.Week, weekly = range >= ChartRange.Year;
+            IReadOnlyList<Candle> all = range == ChartRange.All ? wanted : range == ChartRange.Year ? series.Weekly : range >= ChartRange.Month ? series.Daily : range == ChartRange.TenDays ? series.Halves : range == ChartRange.Week ? series.Hourly : series.Fine;
+            bool hourly = range < ChartRange.Month, halves = range == ChartRange.TenDays, weekly = range >= ChartRange.Year;
             var candles = new List<ChartCandle>(all.Count);
 
             // Evenings and weekends belong to the next day of trading, which may still be to come.
@@ -53,8 +53,8 @@ namespace Tycoon.Screens
             {
                 Candle c = all[i];
                 GameDate day = c.Date > today ? today : c.Date;
-                string time = range == ChartRange.Day ? Words.Minute(c.Hour / CandleSeries.SlotsPerHour, c.Hour % CandleSeries.SlotsPerHour * CandleSeries.MinutesInSlot) : Words.Hour(c.Hour);
-                string label = range == ChartRange.Day ? time : Label(day, weekly), from = hourly ? c.Date.Words + ", " + time : day.Words;
+                string time = range == ChartRange.Day ? Words.Minute(c.Hour / CandleSeries.SlotsPerHour, c.Hour % CandleSeries.SlotsPerHour * CandleSeries.MinutesInSlot) : halves ? Words.Minute(c.Hour / 2, c.Hour % 2 * 30) : Words.Hour(c.Hour);
+                string label = range == ChartRange.Day ? time : Label(day, weekly), from = halves && c.Hour == 0 ? "Since the closing bell" : hourly ? c.Date.Words + ", " + time : day.Words;
 
                 // A longer candle ends on the last day of trading before the next one begins on a Monday.
                 string when = !weekly ? from : (i + 1 < all.Count ? all[i + 1].Date.AddDays(-DaysToFriday) : LastDay(series, today)).Words;

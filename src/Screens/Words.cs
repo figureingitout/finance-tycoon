@@ -28,6 +28,9 @@ namespace Tycoon.Screens
             return (amount.Cents < 0 && text != "0" ? "-$" : "$") + text;
         }
 
+        /// <summary>Money for figures where every cent counts, such as what one tick is worth.</summary>
+        public static string Cents(Money amount) => (amount.Cents < 0 ? "-$" : "$") + Math.Abs(amount.Cents / 100m).ToString("N2", Plain);
+
         /// <summary>Large amounts in a few letters, such as $4.90T.</summary>
         public static string Short(Money amount)
         {
@@ -99,6 +102,11 @@ namespace Tycoon.Screens
         public static Money AnAcre(Money price, long squareFeet) => Sim.Core.Money.FromCents(WideMath.MulDiv(price.Cents, SquareFeetInAcre, Math.Max(1, squareFeet)));
 
         public static string Units(long number, AssetKind kind) => Count(Math.Abs(number), UnitName(kind));
+        public static string Units(long number, QuoteView quote) => Units(number, quote.Kind, quote.Full);
+        public static string Units(long number, AssetKind kind, int full) => kind == AssetKind.Future || kind == AssetKind.Currency ? Sim.Contracts.ContractEngine.Words(Math.Abs(number), full) : Units(number, kind);
+
+        /// <summary>How much trades or waits in a market. Nobody counts the odd micro contract there.</summary>
+        public static string Lots(long number, QuoteView quote) => quote.Full > 1 && number >= quote.Full ? Count(number / quote.Full, "contract") : Units(number, quote);
         public static string UnitName(AssetKind kind) => kind == AssetKind.Bond ? "bond" : kind == AssetKind.Future || kind == AssetKind.Currency ? "contract" : "share";
         public static string Chance(Fix share) => share < Fix.Ratio(1, 100) ? "Under 1%" : decimal.Truncate(share.ToDecimal() * 100).ToString(Plain) + "%";
 

@@ -83,6 +83,8 @@ namespace Tycoon.Sim.Markets
             _items[_first + Count++] = candle;
         }
 
+        public void DropLast() => Count--;
+
         public void DropFirst(int count)
         {
             _first += count;
@@ -116,17 +118,20 @@ namespace Tycoon.Sim.Markets
     {
         Day = 1,
         Week = 2,
-        Month = 3,
-        Quarter = 4,
-        Year = 5,
+
+        /// <summary>Ten days of trading between the bells, half an hour at a time.</summary>
+        TenDays = 3,
+        Month = 4,
+        Quarter = 5,
+        Year = 6,
 
         /// <summary>Everything that is kept: up to 50 years.</summary>
-        All = 6,
+        All = 7,
     }
 
     /// <summary>
-    /// Turns trades into candles for the 1D, 1W, 1M, 3M, 1Y and all-time charts. Old detail is dropped, so a 50-year run
-    /// keeps the same small footprint per stock: a day of five-minute candles, 168 hourly, 504 daily and 2,600 weekly ones at most.
+    /// Turns trades into candles for the 1D, 1W, 10D, 1M, 3M, 1Y and all-time charts. Old detail is dropped, so a 50-year run
+    /// keeps the same small footprint per stock: a day of five-minute candles, 168 hourly, 195 half-hour, 504 daily and 2,600 weekly ones at most.
     /// </summary>
     public sealed class CandleSeries
     {
@@ -135,6 +140,14 @@ namespace Tycoon.Sim.Markets
         public const int SlotsPerDay = SlotsPerHour * GameClock.TicksPerDay;
         public const int FineKept = SlotsPerDay;
         public const int HourlyKept = 168;
+        public const int HalvesPerDay = 2 * GameClock.TicksPerDay;
+
+        /// <summary>From the opening bell to the closing bell.</summary>
+        public const int HalvesInSession = (MarketHours.CloseHour - MarketHours.OpenHour) * 2 - 1;
+        public const int DaysOfHalves = 10;
+
+        /// <summary>Five days more than the chart shows, for the averages.</summary>
+        public const int HalvesKept = (DaysOfHalves + 5) * HalvesInSession;
         public const int DailyKept = 504;
         public const int WeeklyKept = 2600;
 
@@ -144,12 +157,19 @@ namespace Tycoon.Sim.Markets
 
         private readonly CandleStrip _fine = new CandleStrip(FineKept);
         private readonly CandleStrip _hourly = new CandleStrip(HourlyKept);
+        private readonly CandleStrip _halves = new CandleStrip(HalvesKept);
         private readonly CandleStrip _daily = new CandleStrip(DailyKept);
         private readonly CandleStrip _weekly = new CandleStrip(WeeklyKept);
 
         /// <summary>Five minutes each. <see cref="Candle.Hour"/> counts five-minute slots since midnight here.</summary>
         public IReadOnlyList<Candle> Fine => _fine;
         public IReadOnlyList<Candle> Hourly => _hourly;
+
+        /// <summary>
+        /// Half an hour each, between the bells only. <see cref="Candle.Hour"/> counts half hours since midnight here. While
+        /// the main hours are over, the newest candle is everything since the closing bell, as half hour 0 of the next workday.
+        /// </summary>
+        public IReadOnlyList<Candle> Halves => _halves;
 
         /// <summary>By trading day: what trades after the closing bell counts for the next workday.</summary>
         public IReadOnlyList<Candle> Daily => _daily;
@@ -176,17 +196,19 @@ namespace Tycoon.Sim.Markets
 
             // Games from before the market traded around the clock may already have a candle for a later day.
             if (_daily.Count > 0 && day < _daily[_daily.Count - 1].Date) day = _daily[_daily.Count - 1].Date;
+            PutHalf(day, MarketHours.SessionAt(date.IsWeekend, hour, minute) == MarketSession.Main ? hour * 2 + minute / 30 : 0, price, volume);
             Put(_daily, day, 0, price, volume);
             Put(_weekly, day.AddDays(1 - day.Weekday), 0, price, volume);
         }
 
-        /// <summary>The candles to draw. 1D has five-minute candles, 1W is hourly, 1M and 3M are daily and 1Y is weekly. All time is grouped to about 130 candles at most.</summary>
+        /// <summary>The candles to draw. 1D has five-minute candles, 1W is hourly, 10D has half hours between the bells, 1M and 3M are daily and 1Y is weekly. All time is grouped to about 130 candles at most.</summary>
         public IReadOnlyList<Candle> For(ChartRange range)
         {
             switch (range)
             {
                 case ChartRange.Day: return LastDay();
                 case ChartRange.Week: return Since(_hourly, LastHour().AddDays(-6));
+                case ChartRange.TenDays: return LastTenDays();
                 case ChartRange.Month: return Since(_daily, LastDate().AddDays(-30));
                 case ChartRange.Quarter: return Since(_daily, LastDate().AddDays(-90));
                 case ChartRange.Year: return Since(_weekly, LastDate().AddDays(-364));
@@ -230,6 +252,20 @@ namespace Tycoon.Sim.Markets
             return _fine.GetRange(start, _fine.Count - start);
         }
 
+        /// <summary>Ten days between the bells, and what has happened since the last closing bell.</summary>
+        private IReadOnlyList<Candle> LastTenDays()
+        {
+            int start = _halves.Count, days = 0;
+            while (start > 0)
+            {
+                Candle candle = _halves[start - 1];
+                bool newDay = start == _halves.Count || candle.Date != _halves[start].Date;
+                if (newDay && candle.Hour > 0 && ++days > DaysOfHalves) break;
+                start--;
+            }
+            return _halves.GetRange(start, _halves.Count - start);
+        }
+
         private static long SlotOf(Candle candle) => candle.Date.DayNumber * SlotsPerDay + candle.Hour;
         private GameDate LastHour() => _hourly.Count == 0 ? GameDate.FromDayNumber(0) : _hourly[_hourly.Count - 1].Date;
         private GameDate LastDate() => _daily.Count == 0 ? GameDate.FromDayNumber(0) : _daily[_daily.Count - 1].Date;
@@ -239,6 +275,37 @@ namespace Tycoon.Sim.Markets
             int start = candles.Count;
             while (start > 0 && candles[start - 1].Date.DayNumber >= first.DayNumber) start--;
             return candles.GetRange(start, candles.Count - start);
+        }
+
+        /// <param name="half">0 outside the main hours.</param>
+        private void PutHalf(GameDate day, int half, long price, long volume)
+        {
+            if (_halves.Count > 0 && half > 0)
+            {
+                Candle last = _halves.Last;
+
+                // The candle of the evening and the night ends with the opening bell.
+                if (last.Hour == 0) _halves.DropLast();
+
+                // Something that nobody watches trades a few times an hour. Between two trades its price was on the way.
+                else if (last.Date == day && last.Hour < half)
+                {
+                    _halves[_halves.Count - 1] = last.Finished();
+                    _halves.Add(new Candle(day, half, last.Close, Math.Max(last.Close, price), Math.Min(last.Close, price), price, volume));
+                    return;
+                }
+            }
+            Put(_halves, day, half, price, volume);
+        }
+
+        /// <summary>For games saved before there were half hours: the hours of the past week stand in for them.</summary>
+        private void HalvesFromHours()
+        {
+            foreach (Candle hour in _hourly)
+            {
+                if (hour.Date.IsWeekend || hour.Hour < MarketHours.OpenHour || hour.Hour >= MarketHours.CloseHour) continue;
+                _halves.Add(new Candle(hour.Date, hour.Hour == MarketHours.OpenHour ? hour.Hour * 2 + 1 : hour.Hour * 2, hour.Open, hour.High, hour.Low, hour.Close, hour.Volume));
+            }
         }
 
         private static void Put(CandleStrip candles, GameDate date, int hour, long price, long volume)
@@ -256,14 +323,14 @@ namespace Tycoon.Sim.Markets
         /// <summary>For shares that ended: keeps the last year in little room.</summary>
         internal void Shorten()
         {
-            foreach ((CandleStrip candles, int kept) in new[] { (_fine, 10), (_hourly, 10), (_daily, 31), (_weekly, 53) })
+            foreach ((CandleStrip candles, int kept) in new[] { (_fine, 10), (_hourly, 10), (_halves, 10), (_daily, 31), (_weekly, 53) })
                 candles.Shorten(kept);
         }
 
         /// <summary>Restates all prices after each share became several.</summary>
         internal void Split(int parts)
         {
-            foreach (CandleStrip candles in new[] { _fine, _hourly, _daily, _weekly })
+            foreach (CandleStrip candles in new[] { _fine, _hourly, _halves, _daily, _weekly })
             {
                 for (int i = 0; i < candles.Count; i++)
                 {
@@ -277,7 +344,7 @@ namespace Tycoon.Sim.Markets
         /// <summary>Restates all prices after several cheap units became one.</summary>
         internal void Merge(int parts)
         {
-            foreach (CandleStrip candles in new[] { _fine, _hourly, _daily, _weekly })
+            foreach (CandleStrip candles in new[] { _fine, _hourly, _halves, _daily, _weekly })
             {
                 for (int i = 0; i < candles.Count; i++)
                 {
@@ -293,7 +360,7 @@ namespace Tycoon.Sim.Markets
         /// </summary>
         internal void Roll(long before, long now)
         {
-            foreach ((CandleStrip candles, int kept) in new[] { (_fine, FineKept), (_hourly, HourlyKept), (_daily, RolledDaysKept), (_weekly, RolledWeeksKept) })
+            foreach ((CandleStrip candles, int kept) in new[] { (_fine, FineKept), (_hourly, HourlyKept), (_halves, HalvesKept), (_daily, RolledDaysKept), (_weekly, RolledWeeksKept) })
             {
                 candles.Shorten(kept);
                 for (int i = 0; i < candles.Count; i++)
@@ -310,6 +377,7 @@ namespace Tycoon.Sim.Markets
         {
             _fine.Clear();
             _hourly.Clear();
+            _halves.Clear();
             _daily.Clear();
             _weekly.Clear();
         }
@@ -318,12 +386,14 @@ namespace Tycoon.Sim.Markets
         {
             Sync(s, "fine", _fine, SlotsPerDay);
             Sync(s, "hourly", _hourly, GameClock.TicksPerDay);
+            if (!Sync(s, "halves", _halves, HalvesPerDay)) HalvesFromHours();
             Sync(s, "daily", _daily, GameClock.TicksPerDay);
             Sync(s, "weekly", _weekly, GameClock.TicksPerDay);
         }
 
         /// <summary>Each candle is stored as differences from the one before, which keeps saves small.</summary>
-        private static void Sync(StateSync s, string name, CandleStrip candles, int perDay)
+        /// <returns>False if this chart did not exist when the game was saved.</returns>
+        private static bool Sync(StateSync s, string name, CandleStrip candles, int perDay)
         {
             const int Fields = 6;
             var numbers = new List<long>(candles.Count * Fields + 1);
@@ -350,9 +420,9 @@ namespace Tycoon.Sim.Markets
                 price = c.Close;
             }
             s.Packed(name, numbers);
-            if (!s.Loading) return;
+            if (!s.Loading) return true;
             candles.Clear();
-            if (numbers.Count == 0) return; // A chart that did not exist when the game was saved.
+            if (numbers.Count == 0) return false;
             if (numbers.Count % Fields != 1) throw new ArgumentException("Price history is damaged.");
             time = price = 0;
             unit = numbers[0];
@@ -364,6 +434,7 @@ namespace Tycoon.Sim.Markets
                 candles.Add(new Candle(GameDate.FromDayNumber(time / perDay), (int)(time % perDay), open,
                     checked(open + numbers[i + 2] * unit), checked(open - numbers[i + 3] * unit), price, WithZeros(numbers[i + 5])));
             }
+            return true;
         }
 
         private const int MostZeros = 20;
@@ -390,7 +461,7 @@ namespace Tycoon.Sim.Markets
 
         public void WriteTo(StateHasher hash)
         {
-            foreach (CandleStrip candles in new[] { _fine, _hourly, _daily, _weekly })
+            foreach (CandleStrip candles in new[] { _fine, _hourly, _halves, _daily, _weekly })
             {
                 hash.Write((long)candles.Count);
                 foreach (Candle candle in candles) candle.WriteTo(hash);

@@ -31,6 +31,8 @@ namespace Tycoon.Sim.Actors
         /// <summary>How much of a push others take for a sign that somebody knows more.</summary>
         private static readonly Fix Believed = Fix.Ratio(1, 2), MostBelieved = Fix.Ratio(1, 4);
         private static readonly Fix MostAway = Fix.Ratio(3, 100);
+        private static readonly Fix ReachesMakers = Fix.Ratio(13, 10);
+        private static readonly Fix MostNews = Fix.Ratio(25, 100);
         private static readonly Fix AnyPrice = Fix.Ratio(10, 100);
         private const int BuybackDays = 55;
         private const int QuietTrades = 30;
@@ -72,6 +74,9 @@ namespace Tycoon.Sim.Actors
 
         /// <summary>How far each price was from what the value funds think when everyone last traded, by place on the exchange.</summary>
         private readonly List<Fix> _away = new List<Fix>();
+
+        /// <summary>What analysts thought each share was worth when the makers last changed their prices, by place on the exchange. 0 for never.</summary>
+        private readonly List<long> _seen = new List<long>();
 
         /// <summary>Extra shares of a company to hold for the funds on the exchange.</summary>
         public Func<int, long>? ForFunds;
@@ -188,6 +193,8 @@ namespace Tycoon.Sim.Actors
         {
             int i = company.Listing;
             _exchange.DropCrowdOrders(i);
+            while (_seen.Count <= i) _seen.Add(0);
+            _seen[i] = company.Value;
             long hourly = Hourly(i, pace);
 
             // News moves the price from where it was. If the auction also brought it back to what it should be, it would
@@ -228,10 +235,10 @@ namespace Tycoon.Sim.Actors
                 int minute = stretch.From + stretch.Minutes * step / Steps;
                 if (minute < from || minute >= to) continue;
                 _exchange.SetMinute(minute);
+                Quote(company, (hour + i + step) % Makers, hourly, stretch.Session);
                 if (step == 0) ValueOrder(i, (hour + i) % ValueFunds, hourly);
                 else if (step == 1) SmallOrder(i, hourly);
-                else if (step == 5) Quote(company, (hour + i) % Makers, hourly, stretch.Session);
-                else if (!stretch.IsMain) continue;
+                else if (step == 5 || !stretch.IsMain) continue;
                 else if (step == 2 || step == 3) SmallOrder(i, hourly);
                 else
                 {
@@ -269,7 +276,7 @@ namespace Tycoon.Sim.Actors
         /// <summary>After the closing bell only the makers' offers are left, for fewer shares than before.</summary>
         public void QuoteLate(Company company) => Quote(company, company.Listing % Makers, Hourly(company.Listing, MarketHours.At(false, GameClock.MarketCloseHour, 0).Pace), MarketSession.Late);
 
-        private long Hourly(int listing, Fix pace) => Math.Max(1, WideMath.MulDiv(_exchange.Listings[listing].NormalVolume, pace.Raw, Fix.Scale * 12));
+        private long Hourly(int listing, Fix pace) => Math.Max(1, WideMath.MulDiv(_exchange.Listings[listing].NormalVolume, (pace * _companies.At(listing)!.Stir).Raw, Fix.Scale * 12));
 
         private void Send(int listing, int trader, bool buy, long price, long shares, bool keep = true)
         {
@@ -344,7 +351,7 @@ namespace Tycoon.Sim.Actors
             bool buy = _rng.Chance(Fix.Clamp(Fix.Ratio(1, 2) + missing * Fix.Ratio(8, 10) + trend * Fix.Ratio(1, 4), Fix.Ratio(1, 10), Fix.Ratio(9, 10)));
             long shares = Math.Max(1, WideMath.MulDiv(hourly, Between(5, 60), 100));
             bool patient = _rng.NextBelow(10) < 3;
-            Fix distance = Fix.BasisPoints(patient ? -Between(20, 150) : 60);
+            Fix distance = patient ? Fix.BasisPoints(-Between(20, 150)) : Fix.Max(Fix.BasisPoints(60), StepOf(_companies.At(listing)!, book) * ReachesMakers);
             Send(listing, SmallInvestors, buy, Move(book.Last, buy ? distance : -distance), shares, patient || !_exchange.IsOpen);
         }
 
@@ -404,13 +411,15 @@ namespace Tycoon.Sim.Actors
         {
             int listing = company.Listing;
             Listing book = _exchange.Listings[listing];
-            _exchange.CancelAll(listing, maker);
+            if (HearNews(company)) for (int m = 0; m < Makers; m++) _exchange.CancelAll(listing, m);
+            else _exchange.CancelAll(listing, maker);
             Fix step = StepOf(company, book) * WiderIn(session);
             long limit = Hourly(listing, Fix.One) * 6; // What they bought while the market was busy is not too much just because it is night.
             long held = _exchange.Traders[maker].SharesOf(listing) - Part(book.Shares, Owns[maker]);
             Fix lean = Fix.Clamp(Fix.Ratio(held, limit), -Fix.One, Fix.One);
             long middle = book.Steady + (book.Last - book.Steady) / 3;
             middle = Move(middle, -lean * step * Fix.FromInt(3));
+            _exchange.DropStale(listing, middle);
             for (int level = 0; level < 3; level++)
             {
                 Fix distance = step * Fix.FromInt(1 + 2 * level);
@@ -419,6 +428,20 @@ namespace Tycoon.Sim.Actors
                 if (held < limit) Send(listing, maker, true, middle - away, size);
                 if (held > -limit) Send(listing, maker, false, middle + away, size);
             }
+        }
+
+        /// <summary>
+        /// Makers read the same news as everyone else and move their prices before anybody can trade at the old ones. Otherwise a
+        /// share would stand still all day and make up for it at the next opening bell.
+        /// </summary>
+        private bool HearNews(Company company)
+        {
+            while (_seen.Count <= company.Listing) _seen.Add(0);
+            long before = _seen[company.Listing];
+            _seen[company.Listing] = company.Value;
+            if (before <= 0 || before == company.Value) return false;
+            _exchange.MoveSteady(company.Listing, Fix.Clamp(Fix.Ratio(company.Value - before, before), -MostNews, MostNews));
+            return true;
         }
 
         /// <summary>With few traders around, makers ask more for their risk.</summary>
@@ -441,6 +464,7 @@ namespace Tycoon.Sim.Actors
             var away = new List<long>(_away.Count);
             foreach (Fix part in _away) away.Add(part.Raw);
             s.Packed("away", away);
+            s.Packed("seen", _seen);
             if (!s.Loading) return;
             _away.Clear();
             foreach (long part in away) _away.Add(Fix.FromRaw(part));

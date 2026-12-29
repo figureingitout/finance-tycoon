@@ -24,7 +24,13 @@ namespace Tycoon.Sim.Companies
         private static readonly Fix OutlookSwing = Fix.Ratio(10, 100);
         private static readonly Fix MoodSwing = Fix.Ratio(9, 100);
         private static readonly Fix SectorSwing = Fix.Ratio(7, 100);
-        private static readonly Fix MarketSwing = Fix.Ratio(12, 100);
+        private static readonly Fix MarketSwing = Fix.Ratio(14, 100);
+
+        // Quiet weeks and wild ones: how much livelier the whole market is, as a power of e.
+        private static readonly Fix WeatherStays = Fix.Ratio(90, 100), WeatherSwing = Fix.Ratio(19, 100), AverageWeather = Fix.Ratio(19, 100), MostMarketStir = Fix.Ratio(18, 10);
+
+        // One share in eleven swings two to six times as far each day. The others make up for part of that.
+        private static readonly Fix StirChance = Fix.Ratio(1, 11), LeastStir = Fix.FromInt(2), MostStir = Fix.FromInt(6), AfterTheBell = Fix.FromInt(2), StirStays = Fix.Ratio(35, 100), OrdinaryDay = Fix.Ratio(85, 100);
 
         // How much of each gap closes in a year.
         private static readonly Fix GrowthFade = Fix.Ratio(15, 100);
@@ -100,6 +106,8 @@ namespace Tycoon.Sim.Companies
         private int _joined;
         private readonly Fix[] _sectorMoods = new Fix[12];
         private Fix _marketMood;
+        private Fix _weather;
+        private Fix _marketStir = Fix.One;
 
         /// <param name="profitTax">Today's tax rate on company profit.</param>
         /// <param name="register">Adds someone to the list of everyone who can act.</param>
@@ -298,6 +306,7 @@ namespace Tycoon.Sim.Companies
         /// <summary>Early every morning. Closes the books when a quarter has ended and publishes results that are due.</summary>
         public void StepDay(GameDate today, List<CompanyNews> news)
         {
+            if (!today.IsWeekend) WakeUp();
             MoveMoods(MarketHours.MorningMotion);
             StepStories(today, news);
             bool newQuarter = today.Day == 1 && (today.Month - 1) % 3 == 0;
@@ -307,7 +316,7 @@ namespace Tycoon.Sim.Companies
                 if (c.State != CompanyState.Listed) continue;
                 if (newQuarter && !IsClosed(c, today.AddDays(-1))) CloseQuarter(c, today.AddDays(-1));
                 MoveCompany(c);
-                MoveFeelings(c, MarketHours.MorningMotion);
+                MoveFeelings(c, MarketHours.MorningMotion, Fix.One);
                 if (!today.IsWeekend && _rng.Chance(DisasterChance)) Suffer(c, today, news);
                 if (c.Settings.Hype > Fix.Zero && !today.IsWeekend) MoveCraze(c, news);
                 if (c.Waiting != null && today >= c.NextReport && (!ReportsLate(c) || today > c.NextReport)) Publish(c, today, news);
@@ -326,8 +335,43 @@ namespace Tycoon.Sim.Companies
 
         private static Fix PerDay(Fix yearly) => Fix.FromRaw(yearly.Raw / DaysInYear);
 
+        /// <summary>
+        /// Every morning a few shares are on everybody's lips, for a reason or for none, and swing several times as far as on
+        /// other days. The whole market has quiet weeks and wild ones too. Nobody can tell which way anything goes.
+        /// </summary>
+        private void WakeUp()
+        {
+            _weather = _weather * WeatherStays + _rng.NextNormal() * WeatherSwing;
+            foreach (Company c in _companies)
+            {
+                if (c.State != CompanyState.Listed || !_rng.Chance(StirChance)) continue;
+                Fix luck = Fix.Ratio(_rng.NextBelow(1_001), 1_000);
+                Stir(c, LeastStir + (MostStir - LeastStir) * luck * luck);
+            }
+        }
+
+        private static void Stir(Company c, Fix times) => c.Stir = Fix.Max(c.Stir, Fix.Min(MostStir, times));
+
+        /// <summary>News about a company: many more people trade its shares until the evening after, and prices swing further.</summary>
+        /// <param name="size">How large the news is, as a part of the price or of the profit.</param>
+        public void Excite(Company c, Fix size) => Stir(c, LeastStir + Fix.Max(size, -size) * Fix.FromInt(10));
+
+        /// <summary>News about the whole economy.</summary>
+        public void ExciteAll() => _marketStir = MostMarketStir;
+
+        /// <summary>After the closing bell people calm down again.</summary>
+        public void CalmDown()
+        {
+            foreach (Company c in _companies) c.Stir = Fix.One + (c.Stir - Fix.One) * StirStays;
+            _marketStir = Fix.One + (_marketStir - Fix.One) * StirStays;
+        }
+
+        /// <summary>How much livelier than usual the whole market is today.</summary>
+        public Fix Liveliness => Fix.Clamp(FixMath.Exp(_weather - AverageWeather), Fix.Ratio(1, 2), Fix.Ratio(5, 2)) * _marketStir;
+
         private void MoveMoods(Fix part)
         {
+            part *= Liveliness;
             // Now and then a day is far bigger than usual, as in real markets.
             Fix swing = _rng.Chance(Fix.Ratio(1, 90)) ? MarketSwing * Fix.FromInt(3) : MarketSwing;
             Fix fade = MarketFade * (part * part);
@@ -424,9 +468,9 @@ namespace Tycoon.Sim.Companies
             news.Add(new CompanyNews(c.Listing, CompanyNewsKind.CrazeEnded, FixMath.Exp(-lost) - Fix.One, CrazeText(c, false)));
         }
 
-        private void MoveFeelings(Company c, Fix part)
+        private void MoveFeelings(Company c, Fix part, Fix stir)
         {
-            Fix risk = c.Settings.Risk * part;
+            Fix risk = c.Settings.Risk * part * stir * OrdinaryDay;
             if (c.IsHot) risk *= HotSwing;
             c.Outlook += Daily(OutlookSwing * risk);
             c.Mood += Daily(MoodSwing * risk);
@@ -463,7 +507,8 @@ namespace Tycoon.Sim.Companies
 
         /// <summary>One company's own news and feelings in some minutes of a stretch of trading.</summary>
         /// <param name="climb">The part of a craze's daily climb that happens now. Whoever follows a chart buys and sells at the same hours.</param>
-        public void StepCompany(Company c, Fix motion, Fix climb, GameDate today)
+        /// <param name="firstHour">True in the hour after the opening bell. What the night's news is worth is fought out then, one candle at a time, and nobody knows who wins.</param>
+        public void StepCompany(Company c, Fix motion, Fix climb, GameDate today, bool firstHour)
         {
             if (c.State != CompanyState.Listed) return;
             if (c.Pull != Fix.Zero && climb > Fix.Zero)
@@ -472,7 +517,7 @@ namespace Tycoon.Sim.Companies
                 c.Pull -= carried;
                 c.Mood += carried;
             }
-            if (motion > Fix.Zero) MoveFeelings(c, motion);
+            if (motion > Fix.Zero) MoveFeelings(c, motion, firstHour ? Fix.One + (c.Stir - Fix.One) * AfterTheBell : c.Stir);
             if (c.IsHot) c.Heat += c.HeatSpeed * climb;
             c.Value = ValueNow(c, today);
         }
@@ -841,6 +886,8 @@ namespace Tycoon.Sim.Companies
         {
             s.Group("random", _rng.Sync);
             _marketMood = s.Value("market_mood", _marketMood);
+            _weather = s.Value("weather", _weather);
+            _marketStir = s.Value("market_stir", _marketStir);
             for (int i = 0; i < _sectorMoods.Length; i++) _sectorMoods[i] = s.Value("sector_mood_" + i, _sectorMoods[i]);
             _joined = s.Value("joined", _joined);
             _hired = s.Value("hired", _hired);

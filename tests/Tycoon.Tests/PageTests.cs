@@ -427,6 +427,29 @@ public sealed class PageTests : IDisposable
     }
 
     [Fact]
+    public async Task A_future_is_ordered_in_whole_contracts_or_micros_and_says_what_a_tick_is_worth()
+    {
+        await Start();
+        GameWorld world = _session.Game!.World;
+        world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(900_000)));
+        Assert.True((await _session.Game.SubmitAsync(new OpenBrokerage(Money.FromUnits(800_000)))).Accepted);
+        while (world.Hour != 11 || world.Today.IsWeekend) world.Tick();
+        _app.ShowSheet("order:market_future_1:buy");
+        Page page = await Front();
+        ChipsItem sizes = (ChipsItem)page.Items.Find(item => item.Key == "size")!;
+        Assert.Equal(new[] { "Contract: $12.50 a tick", "Micro: $1.25 a tick" }, sizes.Choices.ConvertAll(chip => chip.Label));
+        Assert.True(sizes.Choices[0].Selected);
+        ((FieldItem)page.Items.Find(item => item.Key == "shares")!).Typed!("3");
+        page = await Front();
+        Assert.Contains(((FiguresItem)page.Items.Find(item => item.Key == "deposit")!).Figures, figure => figure.Value == "$37.50");
+        Assert.Contains(page.Footer, button => button.Label == "Buy 3 contracts");
+        await ((ChipsItem)page.Items.Find(item => item.Key == "size")!).Choices[1].Run();
+        ((FieldItem)(await Front()).Items.Find(item => item.Key == "shares")!).Typed!("12");
+        page = await Front();
+        Assert.Equal("Buy 1 contract and 2 micros", page.Footer[^1].Label);
+    }
+
+    [Fact]
     public void The_countdown_reaches_zero_on_the_last_day_of_each_quarter()
     {
         Assert.Equal("Q1 ends in 89 days", AppScreens.QuarterEnd(GameDate.Of(2027, 1, 1)));

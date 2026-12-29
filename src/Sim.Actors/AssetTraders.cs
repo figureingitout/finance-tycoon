@@ -96,7 +96,7 @@ namespace Tycoon.Sim.Actors
             }
 
             // The holder takes over what the makers have too much of, and other people trade for reasons of their own.
-            Cross(listing, holder, value, _rng.NextBelow(2) == 0, Portion(WideMath.MulDiv(hourly, 10 + _rng.NextBelow(50), 100), part), step);
+            Cross(listing, holder, value, _rng.NextBelow(2) == 0, Portion(WideMath.MulDiv(hourly, 30 + _rng.NextBelow(120), 100), part), step);
             if (held != 0) Cross(listing, holder, value, held > 0, Math.Min(Math.Abs(held), Portion(hourly / 2, part)), step);
         }
 

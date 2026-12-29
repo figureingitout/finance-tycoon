@@ -46,7 +46,7 @@ namespace Tycoon.Screens
 
         /// <summary>One candle in words, such as "a day".</summary>
         public static string Candle(ChartRange range) =>
-            range == ChartRange.Day ? "five minutes" : range == ChartRange.Week ? "one hour" : range <= ChartRange.Quarter ? "one day" : range == ChartRange.Year ? "one week" : "one week or longer";
+            range == ChartRange.Day ? "five minutes" : range == ChartRange.Week ? "one hour" : range == ChartRange.TenDays ? "half an hour" : range <= ChartRange.Quarter ? "one day" : range == ChartRange.Year ? "one week" : "one week or longer";
 
         /// <summary>The newest crossing and the newest visit to a band on the chart, or empty.</summary>
         public static string Latest(ChartStudy study)
@@ -90,12 +90,12 @@ namespace Tycoon.Screens
                         : way >= 1 - AtBand ? "at the upper band." : way < 0.5 ? "in the lower half." : "in the upper half.");
                 }
                 case ChartTool.Vwap:
-                    return study.Vwap[now] is double paid ? Price(paid) + " is what everyone paid on average " + (range <= ChartRange.Week ? "since midnight" : "since the start of this chart") + ". The price is " + Away(last, paid) + " that." : "Nothing has traded yet.";
+                    return study.Vwap[now] is double paid ? Price(paid) + " is what everyone paid on average " + (range <= ChartRange.Week ? "since midnight" : range == ChartRange.TenDays ? "since the opening bell" : "since the start of this chart") + ". The price is " + Away(last, paid) + " that." : "Nothing has traded yet.";
                 case ChartTool.Channel:
                 {
                     if (study.Channel == null) return TooEarly;
                     double middle = study.Channel.At(now), slope = middle > 0 ? study.Channel.Slope / middle : 0, side = study.Channel.Half > 0 ? (last - middle) / study.Channel.Half : 0;
-                    string each = range == ChartRange.Day ? "every five minutes" : range == ChartRange.Week ? "an hour" : range <= ChartRange.Quarter ? "a day" : range == ChartRange.Year ? "a week" : "with each candle";
+                    string each = range == ChartRange.Day ? "every five minutes" : range == ChartRange.Week ? "an hour" : range == ChartRange.TenDays ? "every half hour" : range <= ChartRange.Quarter ? "a day" : range == ChartRange.Year ? "a week" : "with each candle";
                     string way = Math.Abs(slope) < 0.00005 ? "It runs level" : "It " + (slope > 0 ? "rises " : "falls ") + Percent(Math.Abs(slope), 2) + " " + each;
                     return way + ". The price is " + (side > 1 ? "above its upper edge." : side < -1 ? "below its lower edge." : side >= 0 ? "in its upper half." : "in its lower half.");
                 }

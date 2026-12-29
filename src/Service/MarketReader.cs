@@ -352,7 +352,7 @@ namespace Tycoon.Service
             {
                 view.Orders.Add(new OrderView
                 {
-                    Number = order.Number, CompanyId = world.IdOf(order.Listing), Company = world.NameOf(order.Listing), Kind = KindOf(world, order.Listing), Side = order.Side, Type = order.Type, Shares = order.Shares,
+                    Number = order.Number, CompanyId = world.IdOf(order.Listing), Company = world.NameOf(order.Listing), Kind = KindOf(world, order.Listing), Full = ContractReader.FullOf(world, order.Listing), Side = order.Side, Type = order.Type, Shares = order.Shares,
                     Filled = order.Filled, Price = order.Type == TradeType.Stop ? order.Stop : order.Limit, Lasting = order.Lasting, ExitStop = order.ExitStop, ExitTarget = order.ExitTarget,
                 });
             }

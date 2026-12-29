@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 21;
+        public const int Format = 22;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -638,7 +638,25 @@ namespace Tycoon.Service
                 // Time always goes on from here, slowly while the app is closed. Whoever does not want that turns it off again.
                 body["catch_up"] = true;
             },
+
+            // Format 21 had no chart of half hours, no share swung more than usual because of news, and makers did not remember it.
+            (header, body) => AddHalfHours((JObject)CommandLog.Need((JObject)CommandLog.Need(body, "state"), "market")),
         };
+
+        private static void AddHalfHours(JObject market)
+        {
+            if (!(bool)CommandLog.Need(market, "open")) return;
+
+            // An empty chart asks the game to begin with the hours of the past week.
+            foreach (JToken listing in (JArray)CommandLog.Need((JObject)CommandLog.Need(market, "exchange"), "listings")) CommandLog.Need((JObject)listing, "candles")["halves"] = "";
+            CommandLog.Need((JObject)CommandLog.Need(market, "index"), "candles")["halves"] = "";
+            var companies = (JObject)CommandLog.Need(market, "companies");
+            companies["weather"] = 0;
+            companies["market_stir"] = Fix.One.Raw;
+            foreach (string list in new[] { "companies", "gone" })
+                foreach (JToken company in CommandLog.Need(companies, list)) company["stir"] = Fix.One.Raw;
+            CommandLog.Need(market, "traders")["seen"] = "";
+        }
 
         private static void TradeAroundTheClock(JObject state)
         {

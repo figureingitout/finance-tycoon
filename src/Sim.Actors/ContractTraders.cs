@@ -65,7 +65,7 @@ namespace Tycoon.Sim.Actors
             }
 
             // The others take over what the makers have too much of, and trade for reasons of their own.
-            Cross(listing, value, _rng.NextBelow(2) == 0, Portion(WideMath.MulDiv(hourly, 10 + _rng.NextBelow(50), 100), part), step);
+            Cross(listing, value, _rng.NextBelow(2) == 0, Portion(WideMath.MulDiv(hourly, 30 + _rng.NextBelow(120), 100), part), step);
             if (held != 0) Cross(listing, value, held > 0, Math.Min(Math.Abs(held), Math.Max(1, Portion(hourly / 2, part))), step);
         }
 
@@ -93,14 +93,14 @@ namespace Tycoon.Sim.Actors
         // Prices to buy are rounded down and prices to sell are rounded up, so nobody ever offers to lose money.
         private void Buy(int listing, int trader, long price, long contracts, bool keep = true)
         {
-            price = Math.Max(Exchange.Tick, price / Exchange.Tick * Exchange.Tick);
+            price = _exchange.Fit(listing, true, price);
             if (contracts > 0) _exchange.Place(listing, trader, true, Math.Min(Exchange.HighestPrice, price), contracts, false, keep);
         }
 
         private void Sell(int listing, int trader, long price, long contracts, bool keep = true)
         {
-            price = (price + Exchange.Tick - 1) / Exchange.Tick * Exchange.Tick;
-            if (contracts > 0) _exchange.Place(listing, trader, false, Math.Min(Exchange.HighestPrice, Math.Max(Exchange.Tick * 2, price)), contracts, false, keep);
+            price = _exchange.Fit(listing, false, price);
+            if (contracts > 0) _exchange.Place(listing, trader, false, Math.Min(Exchange.HighestPrice, Math.Max(_exchange.StepOf(listing) * 2, price)), contracts, false, keep);
         }
 
         public void Sync(StateSync s) => s.Group("random", _rng.Sync);

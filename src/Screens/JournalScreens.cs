@@ -36,7 +36,7 @@ namespace Tycoon.Screens
                 JournalEntry entry = entries[i];
                 page.Add("trade " + entry.Id, new RowItem
                 {
-                    Title = Words.Did(entry.Side) + " " + entry.Company, Detail = entry.Date.Words + " \u00B7 " + Words.Units(entry.Shares, entry.Kind) + " at " + Words.Price(entry.Price)
+                    Title = Words.Did(entry.Side) + " " + entry.Company, Detail = entry.Date.Words + " \u00B7 " + Words.Units(entry.Shares, entry.Kind, entry.Full) + " at " + Words.Price(entry.Price)
                         + (entry.Reason == TradeReason.None ? "" : "\n" + Words.ReasonName(entry.Reason)),
                     Value = Words.Money(entry.Value), Note = entry.IsClosing ? Words.Money(Words.Size(entry.Gain)) : "", NoteTone = Words.ToneOf(entry.Gain),
                     Tap = _kit.Sheet("Open", "Open this trade of " + entry.Company, "trade:" + entry.Id),

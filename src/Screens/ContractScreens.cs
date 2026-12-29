@@ -65,16 +65,19 @@ namespace Tycoon.Screens
         public void Add(Page page, CompanyView company, ContractView contract)
         {
             QuoteView quote = company.Quote;
-            page.Heading("One contract", _kit.Sheet("How it works", "How this works", quote.Kind == AssetKind.Currency ? "term:currency" : "term:future"));
-            page.Text("example", Example(contract), Tone.Normal);
-            var figures = page.Add("figures", new FiguresItem().Add("Deposit to start", Words.Money(contract.ToOpen), _kit.Term("deposit")).Add("Must stay", Words.Money(contract.ToKeep), _kit.Term("must_keep")));
+            page.Heading(quote.Full > 1 ? "One contract and one micro" : "One contract", _kit.Sheet("How it works", "How this works", quote.Kind == AssetKind.Currency ? "term:currency" : "term:future"));
+            page.Text("example", Example(quote, contract), Tone.Normal);
+            var figures = page.Add("figures", new FiguresItem()
+                .Add("One tick", Words.Price(quote.Step), _kit.Term("tick")).Add("Worth a contract", Words.Cents(quote.StepWorth * quote.FullTimes), _kit.Term("tick")).Add("Worth a micro", Words.Cents(quote.StepWorth), _kit.Term("tick"))
+                .Add("Deposit, contract", Words.Money(contract.ToOpen * quote.FullTimes), _kit.Term("deposit")).Add("Deposit, micro", Words.Money(contract.ToOpen), _kit.Term("deposit"))
+                .Add("Must stay, contract", Words.Money(contract.ToKeep * quote.FullTimes), _kit.Term("must_keep")).Add("Must stay, micro", Words.Money(contract.ToKeep), _kit.Term("must_keep")));
             if (quote.Kind == AssetKind.Future) figures.Add("Last day", contract.Ends.Words, _kit.Term("last_day")).Add("Price today", contract.Kind == ContractKind.BaseRate || contract.Kind == ContractKind.LongRate ? RateOf(contract.Spot) : Words.Price(contract.Spot), _kit.Term("spot_price"));
             if (contract.Kind == ContractKind.BaseRate || contract.Kind == ContractKind.LongRate) figures.Add("Traders expect", Words.Percent(contract.Rate, "0.00"), _kit.Term("rate_future"));
             if (contract.Country != null)
                 figures.Add("A day of owning it", Words.Money(contract.DayInterest), _kit.Term("carry"), Words.ToneOf(contract.DayInterest)).Add("A day of being short", Words.Money(contract.DayInterestShort), _kit.Term("carry"), Words.ToneOf(contract.DayInterestShort));
             figures.Add("Lowest this year", Words.Price(company.YearLow), _kit.Term("year_range")).Add("Highest this year", Words.Price(company.YearHigh), _kit.Term("year_range"))
-                .Add("Traded today", Words.Number(company.VolumeToday), _kit.Term("volume")).Add("On a normal day", Words.Number(company.NormalVolume), _kit.Term("volume"))
-                .Add("The most you may hold", Words.Number(contract.Most));
+                .Add("Traded today", Words.Lots(company.VolumeToday, quote), _kit.Term("volume")).Add("On a normal day", Words.Lots(company.NormalVolume, quote), _kit.Term("volume"))
+                .Add("The most you may hold", Words.Lots(contract.Most, quote));
             page.Add("book", new RowItem { Title = "Buyers and sellers", Detail = "Orders waiting for a price", Tap = _kit.Sheet("Open", "Show waiting orders of other traders", "book:" + quote.Id) });
 
             if (contract.Country != null) AddCountry(page, contract.Country);
@@ -85,15 +88,16 @@ namespace Tycoon.Screens
             if (contract.Others.Count == 0) return;
             page.Heading("Other last days");
             foreach (QuoteView other in contract.Others)
-                page.Add("other " + other.Id, new RowItem { Title = other.Ends.Words, Detail = other.Held == 0 ? "" : "You hold " + Words.Number(other.Held), Value = Words.Price(other.Price), Tap = _kit.Go("Open", "Open " + other.Name, "company:" + other.Id) });
+                page.Add("other " + other.Id, new RowItem { Title = other.Ends.Words, Detail = other.Held == 0 ? "" : (other.Held > 0 ? "You hold " : "You are short ") + Words.Units(other.Held, other), Value = Words.Price(other.Price), Tap = _kit.Go("Open", "Open " + other.Name, "company:" + other.Id) });
         }
 
-        private static string Example(ContractView contract)
+        private static string Example(QuoteView quote, ContractView contract)
         {
             if (contract.Kind == ContractKind.BaseRate || contract.Kind == ContractKind.LongRate)
-                return "The price is 100 less the interest rate, so it rises when traders expect lower rates. For each 0.25% that the expected rate falls, one contract gains " + Words.Money(contract.Full * (Fix.BasisPoints(25) / Fix.Max(OnePoint, Fix.One - contract.Rate)))
+                return "The price is 100 less the interest rate, so it rises when traders expect lower rates. For each 0.25% that the expected rate falls, one contract gains " + Words.Money(contract.Full * quote.FullTimes * (Fix.BasisPoints(25) / Fix.Max(OnePoint, Fix.One - contract.Rate)))
                     + ". It loses the same when the rate rises.";
-            return "It is for " + contract.Covers + ", worth " + Words.Money(contract.Full) + ". You put down " + Words.Money(contract.ToOpen) + ", but you gain or lose on all of it: " + Words.Money(contract.OnePercent) + " each time the price moves 1%.";
+            return "A contract is for " + contract.FullCovers + ", worth " + Words.Money(contract.Full * quote.FullTimes) + ". A micro is for " + contract.Covers + ", worth " + Words.Money(contract.Full) + ". You put down a small part, but you gain or lose on all of it: "
+                + Words.Money(contract.OnePercent * quote.FullTimes) + " a contract, or " + Words.Money(contract.OnePercent) + " a micro, each time the price moves 1%.";
         }
 
         private static readonly Fix OnePoint = Fix.Ratio(1, 100);

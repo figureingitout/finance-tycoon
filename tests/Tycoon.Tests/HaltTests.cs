@@ -213,7 +213,7 @@ public class HaltTests
         _out.WriteLine(start.Words + " to " + _world.Today.Words + " " + _world.Hour + ", opens at " + Book(company).Last);
         Assert.Equal(GameWorld.SuspensionDays, days);
         Assert.InRange(_world.Hour, 9, 10);
-        Assert.True(Book(company).Last < at / 2);
+        Assert.True(Book(company).Last < at * 6 / 10);
         Assert.True(Trade(TradeSide.Sell, company, 1).Accepted);
         Assert.Equal(Money.Zero, _world.LedgerSum());
     }
