@@ -25,6 +25,7 @@
     "assets": "assets.json",
     "contracts": "contracts.json",
     "forecasts": "forecasts.json",
+    "coins": "coins.json",
     "events": "events.json",
     "pulls": "pulls.json",
     "look": "look.json"
