@@ -140,8 +140,11 @@ namespace Tycoon.Service
                     if (listing >= 8 && world.HasContracts) listing = world.Contracts.Find(listing == 8 ? "ryn" : listing == 9 ? "copper_ore_future_1" : "base_rate_future_2");
                     else if (listing >= 5 && listing < 8 && world.HasAssets) listing = world.Assets.Find(listing == 5 ? "growth_20_triple" : listing == 6 ? "big_30_fund" : "government_2_a");
                     long price = world.Exchange.Listings[listing].Last / Exchange.Tick * (90 + choices.NextBelow(21)) / 100 * Exchange.Tick;
-                    return new PlaceOrder(world.IdOf(listing), (TradeSide)(1 + choices.NextBelow(4)), (TradeType)(1 + choices.NextBelow(3)),
-                        1 + choices.NextBelow(40), price, choices.NextBelow(2) == 0);
+                    var side = (TradeSide)(1 + choices.NextBelow(4));
+                    var type = (TradeType)(1 + choices.NextBelow(4));
+                    long lower = Exchange.RoundPrice(price * 9 / 10), higher = Exchange.RoundPrice(price * 11 / 10), count = 1 + choices.NextBelow(40);
+                    bool exits = type == TradeType.Exit || choices.NextBelow(4) == 0, rises = side == TradeSide.Buy || side == TradeSide.Sell;
+                    return new PlaceOrder(world.IdOf(listing), side, type, count, price, choices.NextBelow(2) == 0, 0, !exits ? 0 : rises ? lower : higher, !exits ? 0 : rises ? higher : lower);
             }
         }
 

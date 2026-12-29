@@ -223,12 +223,14 @@ public class RecordTests
                 Assert.Equal(promised[about.Listing], item.Date);
                 kept++;
             }
-            if (game.World.Hour != 12) continue;
+            if (game.World.Hour != 12 && game.World.Hour != 23) continue;
             foreach (Company listed in game.World.Companies.Companies)
             {
                 int c = listed.Listing;
                 promised[c] = game.World.Companies.NextResultsDay(listed, game.World.Today);
-                Assert.True(promised[c] > game.World.Today);
+
+                // At noon, half of the companies still have the evening of the same day.
+                Assert.True(promised[c] > game.World.Today || (promised[c] == game.World.Today && game.World.Hour == 12));
             }
         }
         Assert.True(kept > 170);

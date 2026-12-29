@@ -630,6 +630,10 @@ namespace Tycoon.Service
             {
                 TradeAroundTheClock((JObject)CommandLog.Need(body, "state"));
 
+                // Orders could not carry a stop-loss and a profit target.
+                foreach (JToken entry in CommandLog.Need(body, "log"))
+                    if ((string)entry["kind"]! == "place_order") entry["data"]!["exit_stop"] = entry["data"]!["exit_target"] = 0;
+
                 // Time always goes on from here, slowly while the app is closed. Whoever does not want that turns it off again.
                 body["catch_up"] = true;
             },
@@ -650,8 +654,12 @@ namespace Tycoon.Service
                 // While the market was open, the last closing price was the one from the day before.
                 listing["close"] = CommandLog.Need((JObject)listing, open ? "previous_close" : "last").DeepClone();
                 CommandLog.Need((JObject)listing, "candles")["fine"] = "";
+                listing["hour_start"] = CommandLog.Need((JObject)listing, "last").DeepClone();
+                foreach (string added in new[] { "halted", "halted_until", "push", "pushed_from" }) listing[added] = 0;
             }
             CommandLog.Need((JObject)CommandLog.Need(market, "index"), "candles")["fine"] = "";
+            foreach (JToken account in CommandLog.Need((JObject)CommandLog.Need(market, "broker"), "accounts"))
+                foreach (JToken order in CommandLog.Need((JObject)account, "orders")) order["exit_stop"] = order["exit_target"] = order["exit_of"] = 0;
             market["hours"] = new JObject { ["watched"] = "", ["ahead"] = "", ["react_to"] = "", ["all_react"] = 0, ["all_reached"] = 0, ["mood_reached"] = 0 };
         }
 

@@ -43,6 +43,7 @@ namespace Tycoon.Service
                 PreviousClose = listing.PreviousClose, Worth = Exchange.Cost(listing.Last, listing.Shares),
                 IsHot = issuer.IsHot, IsWild = company.Hype > Fix.Zero, MonthChange = MonthChange(listing),
                 Held = Held(world, index), IsSmall = world.Companies.IsSmall(issuer), State = issuer.State,
+                Halt = listing.IsHalted ? world.HaltWords(index) : "", CountsAs = CountsAs(world, index),
             };
         }
 
@@ -72,6 +73,25 @@ namespace Tycoon.Service
             quote.Interest = bond.Coupon;
             if (!bond.IsGovernment) quote.Rating = world.Companies.At(bond.Issuer)!.Rating;
             return quote;
+        }
+
+        private static long CountsAs(GameWorld world, int index)
+        {
+            long fair = world.Exchange.FairPrice(index, Held(world, index) >= 0);
+            return fair == world.Exchange.Listings[index].Last ? 0 : fair;
+        }
+
+        public static EstimateView? Estimate(GameWorld world, PlaceOrder order)
+        {
+            if (!world.HasMarket || order.Shares <= 0 || order.Shares > Exchange.MostShares) return null;
+            int listing = world.FindListing(order.Company);
+            if (listing < 0) return null;
+            Listing book = world.Exchange.Listings[listing];
+            SweepPlan plan = world.EstimateOrder(listing, order);
+            var view = new EstimateView { Shares = plan.Shares, Value = plan.Value, LastPrice = plan.LastPrice == 0 ? book.Last : plan.LastPrice };
+            view.Move = Fix.Ratio(view.LastPrice - book.Last, book.Last);
+            (view.Pauses, view.Suspends) = world.WouldHalt(listing, view.LastPrice);
+            return view;
         }
 
         internal static Fix MonthChange(Listing listing)
@@ -315,7 +335,7 @@ namespace Tycoon.Service
                 view.Orders.Add(new OrderView
                 {
                     Number = order.Number, CompanyId = world.IdOf(order.Listing), Company = world.NameOf(order.Listing), Kind = KindOf(world, order.Listing), Side = order.Side, Type = order.Type, Shares = order.Shares,
-                    Filled = order.Filled, Price = order.Type == TradeType.Stop ? order.Stop : order.Limit, Lasting = order.Lasting,
+                    Filled = order.Filled, Price = order.Type == TradeType.Stop ? order.Stop : order.Limit, Lasting = order.Lasting, ExitStop = order.ExitStop, ExitTarget = order.ExitTarget,
                 });
             }
             return view;

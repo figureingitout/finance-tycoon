@@ -1,0 +1,328 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Tycoon.Service;
+using Tycoon.Sim.Companies;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Markets;
+using Tycoon.Sim.World;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Tycoon.Tests;
+
+/// <summary>Orders with no price limit that are large enough to move a price, pauses, and the SEC.</summary>
+public class HaltTests
+{
+    private readonly GameWorld _world = TestPack.NewWorld(3, new RunRules { Surprises = false });
+    private readonly ITestOutputHelper _out;
+
+    public HaltTests(ITestOutputHelper output)
+    {
+        _out = output;
+        var gift = new TransferMoney(_world.MoneyIssuer, _world.PlayerCash, Money.FromUnits(900_000_000_000));
+        Assert.True(_world.Submit(_world.CentralBank, _world.Actors.LastNumber(_world.CentralBank) + 1, gift).Accepted);
+        Do(new OpenBrokerage(Money.FromUnits(900_000_000_000)));
+        RunTo(11);
+    }
+
+    private BrokerAccount Mine => _world.PlayerBroker!;
+    private Broker Broker => _world.Broker;
+    private CommandResult Do(Command command) => _world.Submit(_world.Player, _world.Actors.LastNumber(_world.Player) + 1, command);
+    private Listing Book(Company company) => _world.Exchange.Listings[company.Listing];
+    private CommandResult Trade(TradeSide side, Company company, long shares, TradeType type = TradeType.Market, long price = 0) => Do(new PlaceOrder(company.Settings.Id, side, type, shares, price, true));
+
+    private void RunTo(int hour)
+    {
+        do _world.Tick();
+        while (_world.Hour != hour || _world.Today.IsWeekend);
+    }
+
+    /// <summary>An ordinary company, neither wild nor in the news.</summary>
+    private Company Calm(int skip = 0) =>
+        _world.Companies.Companies.Where(c => c.State == CompanyState.Listed && c.Settings.Risk <= Fix.FromInt(2)).OrderBy(c => Exchange.Cost(Book(c).Last, Book(c).Shares).Cents).ElementAt(skip);
+
+    private static double Ratio(long a, long b) => (double)a / b;
+
+    [Fact]
+    public void Buying_a_tenth_of_a_company_makes_its_price_jump_and_pauses_it()
+    {
+        Company company = Calm();
+        long before = Book(company).Last, shares = Book(company).Shares / 10;
+        SweepPlan plan = Broker.Estimate(Mine, company.Listing, TradeSide.Buy, shares, 0);
+        ulong state = _world.StateHash();
+        Broker.Estimate(Mine, company.Listing, TradeSide.Buy, shares, 0);
+        Assert.Equal(state, _world.StateHash());
+
+        CommandResult bought = Trade(TradeSide.Buy, company, shares);
+        Assert.True(bought.Accepted, bought.Message);
+        long after = Book(company).Last;
+        _out.WriteLine($"{company.Settings.Id}: {before} -> {after}, {bought.Message}");
+        Assert.InRange(Ratio(after, before), 1.4, 2.5);
+        Assert.Equal(shares, Broker.SharesOf(Mine, company.Listing));
+        Assert.Equal((plan.Shares, plan.LastPrice), (shares, after));
+        Assert.Equal(plan.Value, Mine.Lots.Single(l => l.Listing == company.Listing).Cost);
+
+        // The exchange pauses it for an hour. Only orders with a price can wait.
+        Assert.Equal(HaltKind.Pause, Book(company).Halted);
+        CommandResult refused = Trade(TradeSide.Sell, company, 10);
+        _out.WriteLine(refused.Message);
+        Assert.False(refused.Accepted);
+        Assert.StartsWith("Trading in " + company.Settings.Name + " is paused until 12:00 PM.", refused.Message);
+        Assert.True(Trade(TradeSide.Sell, company, 10, TradeType.Limit, before / 100 * 100).Accepted);
+        Assert.Equal(shares, Broker.SharesOf(Mine, company.Listing));
+        Assert.Contains(_world.TakeEvents(), e => e.Kind == GameEventKind.CompanyNews && e.Company.Kind == CompanyNewsKind.Halted && e.Message.StartsWith("Trading in "));
+
+        // Afterwards it trades again, and falls back over the next days.
+        _world.Tick();
+        Assert.False(Book(company).IsHalted);
+        Assert.Equal(shares - 10, Broker.SharesOf(Mine, company.Listing));
+        _out.WriteLine("an hour later " + Book(company).Last);
+        Assert.InRange(Ratio(Book(company).Last, after), 0.4, 0.999);
+        for (int day = 0; day < 20; day++) RunTo(11);
+        _out.WriteLine("a month later " + Book(company).Last + ", worth " + company.Value);
+        Assert.InRange(Ratio(Book(company).Last, company.Value), 0.9, 1.1);
+        Assert.Equal(Fix.Zero, Book(company).Push);
+    }
+
+    [Theory]
+    [InlineData(1, 100)]
+    [InlineData(1, 10)]
+    [InlineData(10, 10)]
+    [InlineData(1, 3)]
+    public void Pushing_a_price_and_getting_out_again_loses_money(int slices, int part)
+    {
+        foreach (int skip in new[] { 0, 30 })
+        {
+            foreach (bool wait in new[] { false, true })
+            {
+                Company company = Calm(skip);
+                Money before = Broker.Equity(Mine);
+                long all = Book(company).Shares / part;
+                for (int i = 0; i < slices; i++)
+                {
+                    while (Book(company).IsHalted) _world.Tick();
+                    Trade(TradeSide.Buy, company, all / slices);
+                }
+                Money paid = Mine.Lots.Where(l => l.Listing == company.Listing).Aggregate(Money.Zero, (sum, l) => sum + l.Cost);
+                if (wait) RunTo(11);
+                for (int i = 0; i < 40 && Broker.SharesOf(Mine, company.Listing) > 0; i++)
+                {
+                    while (Book(company).IsHalted) _world.Tick();
+                    Trade(TradeSide.Sell, company, Math.Min(Broker.SharesOf(Mine, company.Listing), all / slices + 1));
+                }
+                Money lost = before - Broker.Equity(Mine);
+                _out.WriteLine($"{company.Settings.Id} 1/{part} in {slices}, wait {wait}: paid {paid}, lost {lost}");
+                Assert.Equal(0, Broker.SharesOf(Mine, company.Listing));
+                Assert.True(lost > Money.Zero, $"{company.Settings.Id} made {-lost} of {paid}");
+                for (int day = 0; day < 15; day++) RunTo(11);
+            }
+        }
+    }
+
+    [Fact]
+    public void Pushing_a_price_down_with_borrowed_shares_loses_money()
+    {
+        Do(new SetMargin(true));
+        Company company = Calm();
+        Money before = Broker.Equity(Mine);
+        long shares = Book(company).Shares / 10, price = Book(company).Last;
+        Assert.True(Trade(TradeSide.Short, company, shares).Accepted);
+        _out.WriteLine(price + " -> " + Book(company).Last);
+        Assert.InRange(Ratio(Book(company).Last, price), 0.3, 0.75);
+
+        // What is owed counts at the price from before, so the push does not make anybody richer.
+        Assert.True(Broker.Equity(Mine) < before);
+        while (Book(company).IsHalted) _world.Tick();
+        for (int i = 0; i < 20 && Broker.SharesOf(Mine, company.Listing) != 0; i++)
+        {
+            while (Book(company).IsHalted) _world.Tick();
+            Trade(TradeSide.Cover, company, -Broker.SharesOf(Mine, company.Listing));
+        }
+        _out.WriteLine("lost " + (before - Broker.Equity(Mine)));
+        Assert.True(Broker.Equity(Mine) < before);
+    }
+
+    [Fact]
+    public void Nobody_gets_richer_by_paying_more()
+    {
+        Company company = Calm();
+        Money before = _world.NetWorthOf(_world.PlayerPerson);
+        Trade(TradeSide.Buy, company, Book(company).Shares / 50);
+        while (Book(company).IsHalted) _world.Tick();
+        Money after = _world.NetWorthOf(_world.PlayerPerson);
+        Trade(TradeSide.Buy, company, Book(company).Shares / 50);
+        _out.WriteLine($"{before} {after} {_world.NetWorthOf(_world.PlayerPerson)}");
+        Assert.True(after < before);
+        Assert.True(_world.NetWorthOf(_world.PlayerPerson) < after);
+    }
+
+    [Fact]
+    public void The_SEC_stops_trading_for_two_weeks_after_a_push_to_three_times_the_price()
+    {
+        Company company = Calm();
+        long before = Book(company).Last;
+        CommandResult bought = Trade(TradeSide.Buy, company, Book(company).Shares * 3 / 10);
+        _out.WriteLine(bought.Message + " " + before + " -> " + Book(company).Last);
+        Assert.Equal(HaltKind.Suspension, Book(company).Halted);
+        GameDate start = _world.Today;
+        CommandResult refused = Trade(TradeSide.Sell, company, 1);
+        Assert.StartsWith("The SEC has stopped trading in " + company.Settings.Name + " until ", refused.Message);
+        long at = Book(company).Last;
+        int days = 0;
+        while (Book(company).IsHalted)
+        {
+            Assert.Equal(at, Book(company).Last);
+            _world.Tick();
+            if (_world.Hour == 0 && !_world.Today.IsWeekend) days++;
+        }
+        _out.WriteLine(start.Words + " to " + _world.Today.Words + " " + _world.Hour + ", opens at " + Book(company).Last);
+        Assert.Equal(GameWorld.SuspensionDays, days);
+        Assert.InRange(_world.Hour, 9, 10);
+        Assert.True(Book(company).Last < at / 2);
+        Assert.True(Trade(TradeSide.Sell, company, 1).Accepted);
+        Assert.Equal(Money.Zero, _world.LedgerSum());
+    }
+
+    [Fact]
+    public void The_same_order_moves_a_price_much_more_at_night()
+    {
+        Company company = Calm();
+        long shares = Book(company).Shares / 100, day = Broker.Estimate(Mine, company.Listing, TradeSide.Buy, shares, 0).LastPrice - Book(company).Last;
+        RunTo(23);
+        long night = Broker.Estimate(Mine, company.Listing, TradeSide.Buy, shares, 0).LastPrice - Book(company).Last;
+        _out.WriteLine(day + " by day, " + night + " at night");
+        Assert.True(night > day * 5 / 2);
+    }
+
+    [Fact]
+    public void Money_and_sellers_can_run_out()
+    {
+        Company large = _world.Companies.Companies.Where(c => c.State == CompanyState.Listed).OrderByDescending(c => Exchange.Cost(Book(c).Last, Book(c).Shares).Cents).First();
+        long most = Broker.BuyingPower(Mine).Cents * 100 / Book(large).Last;
+        CommandResult some = Trade(TradeSide.Buy, large, Math.Min(most, Book(large).Shares));
+        _out.WriteLine(some.Message);
+        Assert.True(some.Accepted);
+        Assert.Contains("did not trade", some.Message);
+        Assert.Empty(Mine.Orders);
+        Assert.Equal(Money.Zero, _world.LedgerSum());
+        Assert.True(Broker.Cash(Mine) >= Money.Zero);
+    }
+
+    [Fact]
+    public void Funds_and_currencies_take_large_orders_too()
+    {
+        foreach (string id in new[] { "whole_market_fund" })
+        {
+            int listing = _world.FindListing(id);
+            Listing book = _world.Exchange.Listings[listing];
+            long before = book.Last;
+            SweepPlan plan = Broker.Estimate(Mine, listing, TradeSide.Buy, book.NormalVolume * 3, 0);
+            _out.WriteLine(plan.Shares + " at " + plan.LastPrice + ", makers hold " + _world.Exchange.Traders[0].SharesOf(listing) + ", public " + _world.Exchange.Traders[Tycoon.Sim.Actors.TraderCrowd.Public].SharesOf(listing) + " " + string.Join(" ", Enumerable.Range(0, book.SellOrders).Select(i => book.SellAt(i).Trader + ":" + book.SellAt(i).Shares + "@" + book.SellAt(i).Price)));
+            CommandResult bought = Do(new PlaceOrder(id, TradeSide.Buy, TradeType.Market, book.NormalVolume * 3, 0, false));
+            _out.WriteLine(bought.Message + " " + before + " -> " + book.Last);
+            Assert.Equal(book.NormalVolume * 3, Broker.SharesOf(Mine, listing));
+            Assert.InRange(Ratio(book.Last, before), 1.0, 1.06);
+            Assert.False(book.IsHalted);
+        }
+    }
+
+    [Fact]
+    public void A_halted_game_goes_on_the_same_after_loading()
+    {
+        Trade(TradeSide.Buy, Calm(), Book(Calm()).Shares * 3 / 10);
+        Trade(TradeSide.Buy, Calm(5), Book(Calm(5)).Shares / 12);
+        GameWorld loaded = SaveFile.FromBytes(SaveFile.Create(new SaveHeader { EraId = "modern" }, _world, new RunRecord(), false).ToBytes()).Restore(TestPack.Modern);
+        for (int hour = 0; hour < 24 * 20; hour++)
+        {
+            _world.Tick();
+            loaded.Tick();
+        }
+        Assert.Equal(_world.StateHash(), loaded.StateHash());
+    }
+
+    private CommandResult Open(TradeSide side, Company company, long shares, long stop, long target) =>
+        Do(new PlaceOrder(company.Settings.Id, side, TradeType.Market, shares, 0, false, exitStop: stop, exitTarget: target));
+
+    private static long Part(long price, int percent) => price * percent / 100 / Exchange.Tick * Exchange.Tick;
+
+    [Theory]
+    [InlineData(TradeSide.Buy)]
+    [InlineData(TradeSide.Short)]
+    public void An_order_can_bring_its_own_way_out(TradeSide side)
+    {
+        bool rises = side == TradeSide.Buy;
+        Do(new SetMargin(true));
+        var opened = new Dictionary<int, (long Stop, long Target, long All)>();
+        for (int i = 0; i < 24; i++)
+        {
+            Company company = Calm(40 + i);
+            long price = Book(company).Last, stop = Part(price, rises ? 94 : 106), target = Part(price, rises ? 109 : 91);
+            if (!Open(side, company, 100, stop, target).Accepted) continue;
+            PlayerOrder exit = Assert.Single(Mine.Orders, o => o.Listing == company.Listing);
+            Assert.Equal((TradeType.Exit, rises ? TradeSide.Sell : TradeSide.Cover, 100L, stop, target), (exit.Type, exit.Side, exit.Remaining, exit.ExitStop, exit.ExitTarget));
+            Assert.True(exit.IsAsleep);
+            opened.Add(company.Listing, (stop, target, Book(company).Shares));
+        }
+        Assert.InRange(opened.Count, 12, 24);
+        GameWorld loaded = SaveFile.FromBytes(SaveFile.Create(new SaveHeader { EraId = "modern" }, _world, new RunRecord(), false).ToBytes()).Restore(TestPack.Modern);
+        int won = 0, lost = 0, open = opened.Count;
+        for (int hour = 0; hour < 24 * 120 && open > 0; hour++)
+        {
+            _world.Tick();
+            loaded.Tick();
+            foreach ((int listing, (long stop, long target, long all)) in opened.ToArray())
+            {
+                // After a split the prices from here no longer fit.
+                if (Math.Abs(Ratio(_world.Exchange.Listings[listing].Shares, all) - 1) > 0.4)
+                {
+                    opened.Remove(listing);
+                    open--;
+                    continue;
+                }
+                if (Broker.SharesOf(Mine, listing) != 0) continue;
+                Assert.DoesNotContain(Mine.Orders, o => o.Listing == listing);
+                Lots(listing, stop, target);
+                opened.Remove(listing);
+                open--;
+            }
+        }
+        _out.WriteLine($"{side}: {won} won, {lost} lost, {open} still open");
+        Assert.Equal(_world.StateHash(), loaded.StateHash());
+        Assert.True(won > 0 && lost > 0);
+
+        void Lots(int listing, long stop, long target)
+        {
+            long last = _world.Exchange.Listings[listing].Last;
+            if (Math.Abs(last - stop) < Math.Abs(last - target)) lost++;
+            else won++;
+        }
+    }
+
+    [Fact]
+    public void A_way_out_follows_what_is_left_and_can_be_added_later()
+    {
+        Company company = Calm(30);
+        long price = Book(company).Last, stop = Part(price, 80), target = Part(price, 150);
+
+        // On the wrong side of the price, or with nothing to protect.
+        Assert.False(Open(TradeSide.Buy, company, 100, target, stop).Accepted);
+        Assert.False(Do(new PlaceOrder(company.Settings.Id, TradeSide.Sell, TradeType.Exit, 100, 0, true, exitStop: stop)).Accepted);
+        Assert.True(Trade(TradeSide.Buy, company, 100).Accepted);
+        CommandResult added = Do(new PlaceOrder(company.Settings.Id, TradeSide.Sell, TradeType.Exit, 100, 0, true, exitStop: stop, exitTarget: target));
+        _out.WriteLine(added.Message);
+        Assert.True(added.Accepted, added.Message);
+        Assert.False(Do(new PlaceOrder(company.Settings.Id, TradeSide.Sell, TradeType.Exit, 100, 0, true, exitStop: stop)).Accepted);
+
+        Assert.True(Trade(TradeSide.Sell, company, 40).Accepted);
+        Assert.Equal(60, Assert.Single(Mine.Orders).Remaining);
+        Assert.True(Open(TradeSide.Buy, company, 50, Part(price, 90), 0).Accepted);
+        Assert.Equal(new long[] { 60, 50 }, Mine.Orders.Select(o => o.Remaining));
+        Assert.True(Trade(TradeSide.Sell, company, 80).Accepted);
+        Assert.Equal(30, Assert.Single(Mine.Orders).Remaining);
+        Assert.Equal(Part(price, 90), Mine.Orders[0].ExitStop);
+        Assert.True(Trade(TradeSide.Sell, company, 30).Accepted);
+        Assert.Empty(Mine.Orders);
+        Assert.Equal(Money.Zero, _world.LedgerSum());
+    }
+}

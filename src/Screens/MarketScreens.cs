@@ -194,7 +194,7 @@ namespace Tycoon.Screens
             string held = quote.Held == 0 ? "" : quote.Held > 0 ? (quote.IsContract ? " \u00B7 You hold " : " \u00B7 You own ") + Words.Number(quote.Held) : " \u00B7 Short " + Words.Number(-quote.Held);
             var row = page.Add("quote " + quote.Id, new RowItem
             {
-                Title = quote.Name, Detail = quote.Ticker + " \u00B7 " + (quote.IsHot ? "Craze" : Words.KindName(quote)) + held,
+                Title = quote.Name, Detail = quote.Ticker + " \u00B7 " + (quote.Halt.Length > 0 ? "Trading stopped" : quote.IsHot ? "Craze" : Words.KindName(quote)) + held,
                 Value = Words.Price(quote.Price), Tap = kit.Go("Open", "Open " + quote.Name, "company:" + quote.Id),
             });
             if (quote.Kind == AssetKind.Bond)
@@ -264,6 +264,7 @@ namespace Tycoon.Screens
                 Note = quote.IsWild ? "Wild: crazes form around it" : Words.KindName(quote),
             });
             if (quote.Kind == AssetKind.Share) _deals.AddControl(page, id, company, mine.HasAccount);
+            AddHalt(page, _kit, quote);
             if (quote.IsHot)
             {
                 var hot = page.Add("craze", new CardItem { Kind = CardKind.Alert, Title = "There is a craze around this share", Detail = "It can climb for weeks. It can also lose half its value in one morning, with no warning." });
@@ -311,6 +312,14 @@ namespace Tycoon.Screens
             if (quote.Held == 0 && mine.HasAccount && (mine.Margin || quote.IsContract)) page.Footer.Add(Trade(quote, TradeSide.Short, ButtonStyle.Second));
             if (quote.Held > 0) page.Footer.Add(Trade(quote, TradeSide.Sell, ButtonStyle.Second));
             page.Footer.Add(quote.Held < 0 ? Trade(quote, TradeSide.Cover, ButtonStyle.Main) : Trade(quote, TradeSide.Buy, ButtonStyle.Main));
+        }
+
+        /// <summary>Says that trading is stopped, and that a price the player pushed there does not count yet.</summary>
+        private static void AddHalt(Page page, ScreenKit kit, QuoteView quote)
+        {
+            if (quote.Halt.Length > 0) page.Add("halt", new CardItem { Kind = CardKind.Alert, Title = "Trading is stopped", Detail = quote.Halt }).Actions.Add(kit.Term("halt"));
+            if (quote.CountsAs != 0 && quote.Held != 0)
+                page.Text("counts-as", "Large orders of your own moved this price. Until it has held for about two weeks, your broker and your net worth count " + Words.Price(quote.CountsAs) + " a share.");
         }
 
         private void AddBookRow(Page page, string id) =>

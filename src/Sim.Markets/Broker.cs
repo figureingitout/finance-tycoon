@@ -33,8 +33,7 @@ namespace Tycoon.Sim.Markets
         public static readonly Fix ToKeepLong = Fix.Ratio(25, 100);
         public static readonly Fix ToKeepShort = Fix.Ratio(30, 100);
 
-        /// <summary>How far from the last price a market order may trade.</summary>
-        public static readonly Fix MarketReach = Fix.Ratio(3, 100);
+        /// <summary>How much more than its own price a sleeping stop order to buy sets aside.</summary>
         private static readonly Fix StopReach = Fix.Ratio(10, 100);
         private static readonly Fix ForcedReach = Fix.Ratio(15, 100);
         private static readonly Fix WarnAt = Fix.Ratio(12, 10);
@@ -98,6 +97,9 @@ namespace Tycoon.Sim.Markets
 
         /// <summary>What a number of shares or contracts is worth. For contracts it is the full value, not the deposit.</summary>
         public Money ValueOf(int listing, long shares) => CostOf(listing, TermsOf(listing)?.Mark ?? _exchange.Listings[listing].Last, shares);
+
+        /// <summary>What lenders count for a position. A price that players pushed there themselves does not count until it has held.</summary>
+        private Money SafeValueOf(int listing, long shares) => CostOf(listing, TermsOf(listing)?.Mark ?? _exchange.FairPrice(listing, shares > 0), Math.Abs(shares));
         private Money CostOf(int listing, long price, long shares) => Exchange.Cost(price, checked(shares * (TermsOf(listing)?.Size ?? 1)));
 
         /// <summary>The average price of a finished order or trade, in ten-thousandths of a dollar.</summary>
@@ -164,7 +166,7 @@ namespace Tycoon.Sim.Markets
             for (int i = 0; i < _exchange.Listings.Count; i++)
             {
                 long shares = trader.SharesOf(i);
-                if (shares != 0) total += ValueOf(i, Math.Abs(shares)) * ToOpenFor(i);
+                if (shares != 0) total += SafeValueOf(i, shares) * ToOpenFor(i);
             }
             return total;
         }
@@ -178,8 +180,8 @@ namespace Tycoon.Sim.Markets
             {
                 long shares = trader.SharesOf(i);
                 if (shares == 0 || IsContract(i)) continue;
-                if (shares > 0) held += ValueOf(i, shares);
-                else shorted += ValueOf(i, -shares);
+                if (shares > 0) held += SafeValueOf(i, shares);
+                else shorted += SafeValueOf(i, shares);
             }
         }
 
@@ -196,7 +198,7 @@ namespace Tycoon.Sim.Markets
             return shorted;
         }
 
-        /// <summary>What would be left if every position closed at the last price and the loan was paid back.</summary>
+        /// <summary>What would be left if every position closed at the last price lenders count and the loan was paid back.</summary>
         public Money Equity(BrokerAccount account)
         {
             Positions(account, out Money held, out Money shorted);
@@ -211,7 +213,7 @@ namespace Tycoon.Sim.Markets
             for (int i = 0; i < _exchange.Listings.Count; i++)
             {
                 long shares = trader.SharesOf(i);
-                if (shares != 0) total += ValueOf(i, Math.Abs(shares)) * ToKeepFor(i, shares < 0);
+                if (shares != 0) total += SafeValueOf(i, shares) * ToKeepFor(i, shares < 0);
             }
             return total;
         }
@@ -282,19 +284,23 @@ namespace Tycoon.Sim.Markets
         // ---- Orders ----------------------------------------------------------------------------------------
 
         /// <summary>Checks an order and sends it to the exchange.</summary>
-        /// <param name="price">The limit or stop price in ten-thousandths of a dollar. Not used for market orders.</param>
-        public TradeOutcome Place(BrokerAccount account, int listing, TradeSide side, TradeType type, long shares, long price, bool lasting, out PlayerOrder? order)
+        /// <param name="price">The limit or stop price in ten-thousandths of a dollar. Not used for market and exit orders.</param>
+        /// <param name="exitStop">Where to get out at a loss, for exit orders and for orders that open a position. 0 for nowhere.</param>
+        /// <param name="exitTarget">Where to get out with a profit.</param>
+        public TradeOutcome Place(BrokerAccount account, int listing, TradeSide side, TradeType type, long shares, long price, bool lasting, out PlayerOrder? order, long exitStop = 0, long exitTarget = 0)
         {
             order = null;
             if (shares <= 0 || shares > Exchange.MostShares) return TradeOutcome.BadAmount;
-            if (type != TradeType.Market && (price < Exchange.Tick || price > Exchange.HighestPrice || price % Exchange.Tick != 0)) return TradeOutcome.BadPrice;
+            if (type != TradeType.Market && type != TradeType.Exit && (price < Exchange.Tick || price > Exchange.HighestPrice || price % Exchange.Tick != 0)) return TradeOutcome.BadPrice;
             if (account.State == MarginState.Selling) return TradeOutcome.BrokerIsSelling;
             if (account.Orders.Count >= MostOrders) return TradeOutcome.TooManyOrders;
 
             long last = _exchange.Listings[listing].Last;
             bool buying = side == TradeSide.Buy || side == TradeSide.Cover;
             if (type == TradeType.Stop && (buying ? price <= last : price >= last)) return TradeOutcome.BadPrice;
-            long limit = type == TradeType.Limit ? price : type == TradeType.Market ? Reach(last, buying, MarketReach) : Reach(price, buying, StopReach);
+            if (!ExitsFit(side, type, type == TradeType.Limit || type == TradeType.Stop ? price : last, exitStop, exitTarget)) return TradeOutcome.BadExit;
+            if (type == TradeType.Market && _exchange.Listings[listing].IsHalted) return TradeOutcome.Halted;
+            long limit = type == TradeType.Limit ? price : type == TradeType.Market || type == TradeType.Exit ? 0 : Reach(price, buying, StopReach);
             var wanted = new PlayerOrder
             {
                 Listing = listing,
@@ -303,7 +309,9 @@ namespace Tycoon.Sim.Markets
                 Shares = shares,
                 Limit = limit,
                 Stop = type == TradeType.Stop ? price : 0,
-                Lasting = lasting && type != TradeType.Market,
+                ExitStop = exitStop,
+                ExitTarget = exitTarget,
+                Lasting = type == TradeType.Exit || (lasting && type != TradeType.Market),
                 Placed = _today,
             };
 
@@ -312,7 +320,11 @@ namespace Tycoon.Sim.Markets
             foreach (PlayerOrder other in account.Orders)
             {
                 if (other.Listing != listing) continue;
-                if (other.Side == side) waiting += other.Remaining;
+                if (other.Side == side)
+                {
+                    // Exit orders give way when the player gets out by hand, so they only count among themselves.
+                    if ((other.Type == TradeType.Exit) == (type == TradeType.Exit)) waiting += other.Remaining;
+                }
                 else if (IsLong(other.Side) != IsLong(side)) return TradeOutcome.WrongWay;
             }
             switch (side)
@@ -335,17 +347,63 @@ namespace Tycoon.Sim.Markets
             if (wanted.IsOpening)
             {
                 if (account.State == MarginState.Called) return TradeOutcome.NotEnoughMoney;
-                long worst = Math.Max(limit, buying ? 0 : last);
+                long worst = Math.Max(limit, buying && type != TradeType.Market ? 0 : last);
                 if (IsContract(listing) && shares > MostOf(listing) - Math.Abs(held) - waiting) return TradeOutcome.TooLarge;
                 if (shares > long.MaxValue / (worst / Exchange.Tick) / (TermsOf(listing)?.Size ?? 1)) return TradeOutcome.BadAmount;
                 if (CostOf(listing, worst, shares) > BuyingPower(account, listing)) return TradeOutcome.NotEnoughMoney;
             }
 
+            if (type == TradeType.Market && Estimate(account, listing, side, 1, 0).Shares == 0) return TradeOutcome.NobodyThere;
+
             wanted.Number = ++account.LastOrder;
             account.Orders.Add(wanted);
             order = wanted;
-            if (type != TradeType.Stop) Send(account, wanted);
+            if (type == TradeType.Market || type == TradeType.Limit) Send(account, wanted);
             return TradeOutcome.Done;
+        }
+
+        /// <summary>A stop-loss lies on the losing side of a price and a target on the winning side.</summary>
+        private static bool ExitsFit(TradeSide side, TradeType type, long price, long stop, long target)
+        {
+            if (stop == 0 && target == 0) return type != TradeType.Exit;
+            bool opens = side == TradeSide.Buy || side == TradeSide.Short;
+            if (opens == (type == TradeType.Exit)) return false;
+            if (stop < 0 || target < 0 || stop > Exchange.HighestPrice || target > Exchange.HighestPrice || stop % Exchange.Tick != 0 || target % Exchange.Tick != 0) return false;
+            return IsLong(side) ? stop < price && (target == 0 || target > price) : (stop == 0 || stop > price) && target < price;
+        }
+
+        /// <summary>An order that carried a stop-loss or a target has traded. An exit order now stands behind what it opened.</summary>
+        private void AddExit(BrokerAccount account, PlayerOrder opened, long shares)
+        {
+            PlayerOrder? exit = account.Orders.Find(item => item.Type == TradeType.Exit && item.ExitOf == opened.Number);
+            if (exit != null)
+            {
+                exit.Shares += shares;
+                return;
+            }
+            account.Orders.Add(new PlayerOrder
+            {
+                Number = ++account.LastOrder, Listing = opened.Listing, Side = opened.Side == TradeSide.Buy ? TradeSide.Sell : TradeSide.Cover, Type = TradeType.Exit, Shares = shares,
+                ExitStop = opened.ExitStop, ExitTarget = opened.ExitTarget, ExitOf = opened.Number, Lasting = true, Placed = _today,
+            });
+        }
+
+        /// <summary>Exit orders never close more than is still there. The oldest ones give way first.</summary>
+        private void TrimExits(BrokerAccount account)
+        {
+            for (int i = account.Orders.Count - 1; i >= 0; i--)
+            {
+                PlayerOrder order = account.Orders[i];
+                if (order.Type != TradeType.Exit) continue;
+                long held = SharesOf(account, order.Listing), left = order.Side == TradeSide.Sell ? held : -held;
+                for (int newer = i + 1; newer < account.Orders.Count; newer++)
+                {
+                    PlayerOrder other = account.Orders[newer];
+                    if (other.Type == TradeType.Exit && other.Listing == order.Listing) left -= other.Remaining;
+                }
+                if (order.Remaining > left) order.Shares = order.Filled + Math.Max(0, left);
+                if (order.Remaining <= 0) account.Orders.RemoveAt(i);
+            }
         }
 
         private static bool IsLong(TradeSide side) => side == TradeSide.Buy || side == TradeSide.Sell;
@@ -358,12 +416,32 @@ namespace Tycoon.Sim.Markets
 
         private void Send(BrokerAccount account, PlayerOrder order)
         {
+            // An order with a price waits for it. Any other order trades now, for as much as there is, and never waits.
+            bool waits = order.Type == TradeType.Limit;
+            if (order.Type == TradeType.Stop) order.Limit = 0;
             _placing = order;
-            order.BookId = _exchange.Place(order.Listing, account.Trader, order.IsBuying, order.Limit, order.Remaining, order.Lasting);
+            order.BookId = _exchange.Sweep(order.Listing, account.Trader, order.IsBuying, order.Limit, order.Remaining, BudgetFor(account, order.Listing, order.Side, waits), order.Lasting, waits);
             _placing = null;
+
+            // Too few may take the other side, or none at the price of a target. The rest goes back to sleep and tries again.
+            if (order.Type == TradeType.Exit && order.Remaining > 0) order.BookId = 0;
+            else if (!waits && order.Remaining > 0)
+            {
+                account.Orders.Remove(order);
+                if (account.State != MarginState.Selling) Events.Add(new BrokerEvent(account, BrokerEventKind.OrderDropped, order.Listing, order.Value, order));
+            }
             FinishOrders(account);
             TidyLoan(account);
         }
+
+        /// <summary>The most an order may spend, or null where money cannot run out: when the price is fixed, for sellers, and for contracts.</summary>
+        private Money? BudgetFor(BrokerAccount account, int listing, TradeSide side, bool priced) =>
+            priced || side != TradeSide.Buy || IsContract(listing) ? (Money?)null : BuyingPower(account, listing);
+
+        /// <summary>What an order would do if it went out now: how much trades, for how much, and where that leaves the price.</summary>
+        /// <param name="limit">The worst price, or 0 for a market order.</param>
+        public SweepPlan Estimate(BrokerAccount account, int listing, TradeSide side, long shares, long limit) =>
+            _exchange.Plan(listing, account.Trader, side == TradeSide.Buy || side == TradeSide.Cover, limit, shares, BudgetFor(account, listing, side, limit > 0));
 
         public TradeOutcome Cancel(BrokerAccount account, long number)
         {
@@ -429,6 +507,7 @@ namespace Tycoon.Sim.Markets
                 order.Value += fill.Value;
                 number = order.Number;
                 side = order.Side;
+                if (order.IsOpening && (order.ExitStop > 0 || order.ExitTarget > 0)) AddExit(account, order, fill.Shares);
             }
             if (!IsContract(fill.Listing)) account.GainsTaken += gain;
 
@@ -624,6 +703,7 @@ namespace Tycoon.Sim.Markets
                 Events.Add(new BrokerEvent(account, BrokerEventKind.OrderFilled, order.Listing, order.Value, order));
                 account.Orders.RemoveAt(i);
             }
+            TrimExits(account);
         }
 
         // ---- Loans -----------------------------------------------------------------------------------------
@@ -697,8 +777,17 @@ namespace Tycoon.Sim.Markets
         {
             foreach (PlayerOrder order in account.Orders.ToArray())
             {
-                if (!order.IsAsleep || !account.Orders.Contains(order)) continue;
+                if (!order.IsAsleep || !account.Orders.Contains(order) || _exchange.Listings[order.Listing].IsHalted) continue;
                 long last = _exchange.Listings[order.Listing].Last;
+                if (order.Type == TradeType.Exit)
+                {
+                    bool lost = order.ExitStop > 0 && (order.IsBuying ? last >= order.ExitStop : last <= order.ExitStop);
+                    bool won = order.ExitTarget > 0 && (order.IsBuying ? last <= order.ExitTarget : last >= order.ExitTarget);
+                    if (!lost && !won) continue;
+                    order.Limit = lost ? 0 : order.ExitTarget;
+                    Send(account, order);
+                    continue;
+                }
                 if (order.IsBuying ? last < order.Stop : last > order.Stop) continue;
                 Send(account, order);
             }
@@ -786,6 +875,7 @@ namespace Tycoon.Sim.Markets
                 int biggest = Biggest(account, done);
                 if (biggest < 0) return;
                 done[biggest] = true;
+                if (_exchange.Listings[biggest].IsHalted) continue;
                 long shares = SharesOf(account, biggest);
                 Listing book = _exchange.Listings[biggest];
                 bool buying = shares < 0;
@@ -970,12 +1060,12 @@ namespace Tycoon.Sim.Markets
             foreach (BrokerAccount account in _accounts) DropOrders(account, listing);
         }
 
-        private void DropOrders(BrokerAccount account, int listing)
+        private void DropOrders(BrokerAccount account, int listing, bool keepAsleep = false)
         {
             for (int i = account.Orders.Count - 1; i >= 0; i--)
             {
                 PlayerOrder order = account.Orders[i];
-                if (order.Listing != listing) continue;
+                if (order.Listing != listing || (keepAsleep && order.IsAsleep)) continue;
                 account.Orders.RemoveAt(i);
                 Events.Add(new BrokerEvent(account, BrokerEventKind.OrderDropped, listing, order.Value, order));
             }
@@ -993,7 +1083,11 @@ namespace Tycoon.Sim.Markets
                 {
                     if (trade.Listing == listing) trade.Shares *= parts;
                 }
-                DropOrders(account, listing);
+                foreach (PlayerOrder order in account.Orders)
+                {
+                    if (order.Listing == listing && order.IsAsleep) order.Split(parts);
+                }
+                DropOrders(account, listing, true);
             }
         }
 

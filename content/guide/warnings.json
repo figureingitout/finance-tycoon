@@ -25,6 +25,12 @@
       "confirm": "Place the order"
     },
     {
+      "id": "moves_price",
+      "title": "This order moves the price a lot",
+      "text": "It is much larger than what others offer near today's price. You get worse prices the further it goes, and afterwards the price usually comes back part of the way. Whoever pushes a price like this most often loses money.",
+      "confirm": "Send it anyway"
+    },
+    {
       "id": "quit",
       "title": "Leave your job?",
       "text": "Your pay stops today. Your bills do not. It is easier to apply for a new job first and leave when you have it.",

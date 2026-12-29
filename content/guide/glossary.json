@@ -103,7 +103,17 @@
     {
       "id": "market_order",
       "name": "Market order",
-      "text": "Trades right away at the best price on offer. In this game it never goes more than 3% past the last price. What does not fill then waits."
+      "text": "Trades right away at the best price on offer, whatever that is. A very large one uses up the offers, and each share after that costs more. What cannot trade at all is cancelled."
+    },
+    {
+      "id": "big_order",
+      "name": "Large orders",
+      "text": "Only so many shares are on offer near today's price. An order for more has to win over owners who did not plan to sell, and each of them wants a higher price. Selling a lot works the same way, downward.\nBuying a tenth of a small company can double its price. Afterwards it falls back part of the way, because the company itself earns no more than before.\nAt night and on weekends few people trade, so the same order moves the price much further. A price of your own, or several smaller orders on different days, keeps the cost down."
+    },
+    {
+      "id": "halt",
+      "name": "Trading halt",
+      "text": "Between the opening and the closing bell the exchange pauses a share for an hour when its price moves about 15% within an hour, or up to 30% for wild ones. Everyone gets time to think. Then all waiting orders meet at one price and trading goes on.\nThe SEC, which watches over the market, stops trading for two weeks when somebody's own orders have pushed a price to three times what it was, or to a third of it. There is no fine. You keep your shares, but nobody can trade them."
     },
     {
       "id": "limit_order",

@@ -89,9 +89,10 @@ namespace Tycoon.Sim.World
             return true;
         }
 
-        /// <summary>More than an order can cost. What is left over goes back at once.</summary>
+        /// <summary>At least as much as an order can cost. What is left over goes back at once.</summary>
         private Money CostAtMost(int listing, PlaceOrder order)
         {
+            if (order.Type == TradeType.Market) return EstimateOrder(listing, order).Value * Fix.Ratio(101, 100) + Money.FromUnits(1);
             long price = Math.Min(Markets.Exchange.HighestPrice, Math.Max(order.Price, Exchange.Listings[listing].Last));
             return order.Shares > long.MaxValue / 2 / price ? Money.FromCents(long.MaxValue / 2) : Money.FromCents(price / Markets.Exchange.Tick * order.Shares) + Money.FromCents(price / Markets.Exchange.Tick * order.Shares / 10) + Money.FromUnits(1);
         }

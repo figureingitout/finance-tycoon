@@ -80,6 +80,9 @@ namespace Tycoon.Sim.Core
         private const int MainSwing = 6_400;
         private static readonly Fix ClimbInMain = Fix.Ratio(6, 10);
 
+        /// <summary>How many of the owners who might sell, and people who might buy, are around to hear of a large order.</summary>
+        public static Fix CrowdIn(MarketSession session) => session == MarketSession.Main ? Fix.One : session == MarketSession.Night ? Fix.Ratio(1, 4) : Fix.Ratio(1, 2);
+
         private static readonly TradingStretch[] Weekday = Make();
         private static readonly TradingStretch BeforeBell = new TradingStretch(MarketSession.Early, 0, OpenMinute, Fix.Ratio(PaceBefore, 100), Root(SwingBefore), Fix.Zero);
         private static readonly TradingStretch AfterBell = Main(OpenMinute, PaceAtOpen, SwingAtOpen);

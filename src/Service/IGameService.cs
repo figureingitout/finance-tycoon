@@ -63,6 +63,9 @@ namespace Tycoon.Service
         /// <summary>What an order would change if all of it traded at a price. Null without a brokerage account.</summary>
         ValueTask<TradePreview?> GetTradePreviewAsync(string id, TradeSide side, long shares, long price);
 
+        /// <summary>What an order would do to the price, and what it would cost or bring in. Null if there is no such thing.</summary>
+        ValueTask<EstimateView?> GetEstimateAsync(PlaceOrder order);
+
         /// <summary>The other countries, or an empty list in runs without currencies.</summary>
         ValueTask<IReadOnlyList<ForeignCountryView>> GetCountriesAsync();
         ValueTask<GoodsView> GetGoodsAsync();

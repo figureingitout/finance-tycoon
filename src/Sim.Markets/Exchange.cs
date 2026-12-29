@@ -42,6 +42,20 @@ namespace Tycoon.Sim.Markets
         public int Weight { get; internal set; } = 1;
         public CandleSeries Candles { get; } = new CandleSeries();
 
+        /// <summary>The price when this hour began, or when trading last opened at one price. A move too far from it brings a pause.</summary>
+        public long HourStart { get; internal set; }
+
+        /// <summary>Trading is stopped until this minute, counted from the first day of the calendar, or 0.</summary>
+        public HaltKind Halted { get; internal set; }
+        public long HaltedUntil { get; internal set; }
+        public bool IsHalted => Halted != HaltKind.None;
+
+        /// <summary>How far players' own orders have moved the price lately, as a part of it. It fades over about two weeks.</summary>
+        public Fix Push { get; internal set; }
+
+        /// <summary>The price before that began, or 0.</summary>
+        public long PushedFrom { get; internal set; }
+
         /// <summary>Set for futures and currencies, and null for things that are paid for in full. Not saved: whoever lists contracts sets it again after loading.</summary>
         public ContractTerms? Terms { get; internal set; }
 
@@ -62,6 +76,11 @@ namespace Tycoon.Sim.Markets
             Shares = s.Value("shares", Shares);
             Shorted = s.Value("shorted", Shorted);
             Weight = s.Value("weight", Weight);
+            HourStart = s.Value("hour_start", HourStart);
+            Halted = (HaltKind)s.Value("halted", (int)Halted);
+            HaltedUntil = s.Value("halted_until", HaltedUntil);
+            Push = s.Value("push", Push);
+            PushedFrom = s.Value("pushed_from", PushedFrom);
             Buys.Sync(s, "buys");
             Sells.Sync(s, "sells");
             s.Group("candles", Candles.Sync);
@@ -141,7 +160,7 @@ namespace Tycoon.Sim.Markets
     /// The stock exchange. It keeps one order book for each share, matches buyers with sellers, and moves money and
     /// shares together. Prices exist only because trades happen here.
     /// </summary>
-    public sealed class Exchange
+    public sealed partial class Exchange
     {
         /// <summary>Prices move in whole cents.</summary>
         public const long Tick = 100;
@@ -181,7 +200,7 @@ namespace Tycoon.Sim.Markets
         public int AddListing(long price, long normalVolume, int weight = 1)
         {
             price = RoundPrice(price);
-            _listings.Add(new Listing { Last = price, PreviousClose = price, Close = price, Steady = price, Average = price, NormalVolume = Math.Max(1, normalVolume), Weight = weight });
+            _listings.Add(new Listing { Last = price, PreviousClose = price, Close = price, Steady = price, Average = price, HourStart = price, NormalVolume = Math.Max(1, normalVolume), Weight = weight });
             foreach (Trader trader in _traders) Array.Resize(ref trader.Shares, _listings.Count);
             return _listings.Count - 1;
         }
@@ -214,6 +233,8 @@ namespace Tycoon.Sim.Markets
             DropOrders(book);
             foreach (Trader trader in _traders) trader.Shares[listing] = 0;
             book.Shares = book.Shorted = book.VolumeToday = 0;
+            book.Halted = HaltKind.None;
+            book.HaltedUntil = 0;
         }
 
         /// <summary>The next future takes the place of one that ended, and keeps its chart.</summary>
@@ -223,7 +244,9 @@ namespace Tycoon.Sim.Markets
             price = RoundPrice(price);
             book.Candles.Roll(book.Last, price);
             book.Average = Math.Max(Tick, WideMath.MulDiv(book.Average, price, book.Last));
-            book.Last = book.PreviousClose = book.Close = book.Steady = price;
+            book.Last = book.PreviousClose = book.Close = book.Steady = book.HourStart = price;
+            book.Push = Fix.Zero;
+            book.PushedFrom = 0;
         }
 
         public int AddTrader(ActorId actor, AccountId cash, bool mayShort)
@@ -335,8 +358,9 @@ namespace Tycoon.Sim.Markets
             }
             var order = new BookOrder { Id = ++_lastOrder, Trader = trader, Price = price, Shares = shares, Lasting = lasting };
             Listing book = _listings[listing];
-            if (_open) Match(listing, book, ref order, buy);
-            if (order.Shares > 0 && (keep || !_open)) (buy ? book.Buys : book.Sells).Add(order);
+            bool trades = _open && !book.IsHalted;
+            if (trades) Match(listing, book, ref order, buy);
+            if (order.Shares > 0 && (keep || !trades)) (buy ? book.Buys : book.Sells).Add(order);
             return order.Id;
         }
 
@@ -577,6 +601,9 @@ namespace Tycoon.Sim.Markets
             {
                 book.PreviousClose = book.Close;
                 book.VolumeToday = 0;
+                if (book.PushedFrom == 0) continue;
+                book.Push *= PushStays;
+                TidyPush(book);
             }
         }
 
@@ -611,6 +638,8 @@ namespace Tycoon.Sim.Markets
             book.Last = Math.Max(Tick, RoundPrice(book.Last - perShare));
             book.PreviousClose = Math.Max(Tick, RoundPrice(book.PreviousClose - perShare));
             book.Close = Math.Max(Tick, RoundPrice(book.Close - perShare));
+            book.HourStart = Math.Max(Tick, RoundPrice(book.HourStart - perShare));
+            if (book.PushedFrom != 0) book.PushedFrom = Math.Max(Tick, RoundPrice(book.PushedFrom - perShare));
             book.Steady = Math.Max(Tick, book.Steady - perShare);
             book.Average = Math.Max(Tick, book.Average - perShare);
             return total;
@@ -637,6 +666,8 @@ namespace Tycoon.Sim.Markets
                 trader.Shares[listing] = 0;
             }
             book.Shares = book.Shorted = book.VolumeToday = 0;
+            book.Halted = HaltKind.None;
+            book.HaltedUntil = 0;
         }
 
         /// <summary>Most of an ended share's old prices are dropped, so that saves stay small.</summary>
@@ -647,7 +678,9 @@ namespace Tycoon.Sim.Markets
         {
             Listing book = _listings[listing];
             if (book.Shares != 0) throw new InvalidOperationException("The old bond is still held.");
-            book.Last = book.PreviousClose = book.Close = book.Steady = book.Average = RoundPrice(price);
+            book.Last = book.PreviousClose = book.Close = book.Steady = book.Average = book.HourStart = RoundPrice(price);
+            book.Push = Fix.Zero;
+            book.PushedFrom = 0;
             book.Candles.Clear();
             book.Candles.Add(_today, _hour, _minute, book.Last, 0);
         }
@@ -691,6 +724,8 @@ namespace Tycoon.Sim.Markets
             book.PreviousClose *= parts;
             book.Close *= parts;
             book.Steady *= parts;
+            book.HourStart *= parts;
+            book.PushedFrom *= parts;
             book.Average *= parts;
             book.Candles.Merge(parts);
         }
@@ -713,6 +748,8 @@ namespace Tycoon.Sim.Markets
             book.PreviousClose = RoundPrice(book.PreviousClose / parts);
             book.Close = RoundPrice(book.Close / parts);
             book.Steady = Math.Max(Tick, book.Steady / parts);
+            book.HourStart = RoundPrice(book.HourStart / parts);
+            if (book.PushedFrom != 0) book.PushedFrom = RoundPrice(book.PushedFrom / parts);
             book.Average = Math.Max(Tick, book.Average / parts);
             book.Candles.Split(parts);
         }

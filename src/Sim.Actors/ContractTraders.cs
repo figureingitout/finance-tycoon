@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Tycoon.Sim.Contracts;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Markets;
@@ -64,6 +65,10 @@ namespace Tycoon.Sim.Actors
             Cross(listing, value, _rng.NextBelow(2) == 0, Portion(WideMath.MulDiv(hourly, 10 + _rng.NextBelow(50), 100), part), step);
             if (held != 0) Cross(listing, value, held > 0, Math.Min(Math.Abs(held), Math.Max(1, Portion(hourly / 2, part))), step);
         }
+
+        /// <summary>For an order larger than what is on offer.</summary>
+        public void Others(int listing, Fix busy, List<HiddenOffer> offers) =>
+            offers.Add(new HiddenOffer(TraderCrowd.Public, Math.Max(1, WideMath.MulDiv(_exchange.Listings[listing].NormalVolume, busy.Raw, Fix.Scale))));
 
         private static long Portion(long contracts, Fix part) => part >= Fix.One ? contracts : Math.Max(1, WideMath.MulDiv(contracts, part.Raw, Fix.Scale));
 

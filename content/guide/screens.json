@@ -149,7 +149,7 @@
     {
       "id": "order",
       "title": "Placing an order",
-      "text": "Choose how many, then check the cost before you confirm. If your broker has too little money, one button moves what is missing from your bank.\nIf you own a business, you can choose it to pay instead of you.\nIf you borrow or trade on a deposit, you also see what you must keep and the price at which the broker steps in.\nA market order trades right away. A limit order waits for your price. A stop order sleeps until the price reaches your level.\nYou can note why you are trading. After you sell, the journal compares that with what happened.",
+      "text": "Choose how many, then check the cost before you confirm. If your broker has too little money, one button moves what is missing from your bank.\nIf you own a business, you can choose it to pay instead of you.\nIf you borrow or trade on a deposit, you also see what you must keep and the price at which the broker steps in.\nA market order trades right away, with no limit on the price. A large one moves it, and the page shows about where it lands. A limit order waits for your price. A stop order sleeps until the price reaches your level.\nYou can note why you are trading. After you sell, the journal compares that with what happened.",
       "terms": [
         {
           "id": "market_order"
@@ -159,6 +159,12 @@
         },
         {
           "id": "stop_order"
+        },
+        {
+          "id": "big_order"
+        },
+        {
+          "id": "halt"
         },
         {
           "id": "buying_power"

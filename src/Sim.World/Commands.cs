@@ -521,9 +521,11 @@ namespace Tycoon.Sim.World
     /// <summary>Buys, sells, sells short or covers a company's shares.</summary>
     public sealed class PlaceOrder : Command
     {
-        public PlaceOrder(string company, TradeSide side, TradeType type, long shares, long price, bool lasting, int firm = 0)
+        public PlaceOrder(string company, TradeSide side, TradeType type, long shares, long price, bool lasting, int firm = 0, long exitStop = 0, long exitTarget = 0)
         {
             Firm = firm;
+            ExitStop = exitStop;
+            ExitTarget = exitTarget;
             Company = company;
             Side = side;
             Type = type;
@@ -544,6 +546,10 @@ namespace Tycoon.Sim.World
 
         /// <summary>True to keep it until cancelled. Otherwise it ends at the next close.</summary>
         public bool Lasting { get; private set; }
+
+        /// <summary>Where to get out by itself at a loss and with a profit, or 0. For exit orders, and for orders that open a position.</summary>
+        public long ExitStop { get; private set; }
+        public long ExitTarget { get; private set; }
         public override string Kind => "place_order";
 
         public override void Sync(StateSync s)
@@ -555,6 +561,8 @@ namespace Tycoon.Sim.World
             Shares = s.Value("shares", Shares);
             Price = s.Value("price", Price);
             Lasting = s.Value("lasting", Lasting);
+            ExitStop = s.Value("exit_stop", ExitStop);
+            ExitTarget = s.Value("exit_target", ExitTarget);
         }
     }
 

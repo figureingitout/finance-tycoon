@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Tycoon.Sim.Assets;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Ledger;
@@ -97,6 +98,14 @@ namespace Tycoon.Sim.Actors
             // The holder takes over what the makers have too much of, and other people trade for reasons of their own.
             Cross(listing, holder, value, _rng.NextBelow(2) == 0, Portion(WideMath.MulDiv(hourly, 10 + _rng.NextBelow(50), 100), part), step);
             if (held != 0) Cross(listing, holder, value, held > 0, Math.Min(Math.Abs(held), Portion(hourly / 2, part)), step);
+        }
+
+        /// <summary>For an order larger than what is on offer. Fund companies make new units, so these are never short of anything.</summary>
+        public void Others(int listing, Fix busy, List<HiddenOffer> offers)
+        {
+            long part = Math.Max(1, WideMath.MulDiv(_exchange.Listings[listing].NormalVolume, busy.Raw, Fix.Scale));
+            offers.Add(new HiddenOffer(_assets.FundAt(listing) != null ? TraderCrowd.Public : TraderCrowd.PensionManagers, part));
+            if (_assets.FundAt(listing) != null) offers.Add(new HiddenOffer(0, part));
         }
 
         private static long Portion(long units, Fix part) => part >= Fix.One ? units : Math.Max(1, WideMath.MulDiv(units, part.Raw, Fix.Scale));

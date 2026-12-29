@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Threading.Tasks;
 using Tycoon.Service;
@@ -15,12 +16,19 @@ namespace Tycoon.Screens
         /// <summary>Below this, even all of someone's money in one company is a small lesson, not a disaster.</summary>
         private static readonly Money SmallOrder = Money.FromUnits(1_000);
 
+        /// <summary>From here on the page says where the price would land, and from here on it warns.</summary>
+        private static readonly Fix Noticed = Fix.Ratio(5, 1000), Large = Fix.Ratio(5, 100), VeryLarge = Fix.Ratio(10, 100);
+
         private readonly ScreenKit _kit;
         private string _about = "";
         private string _shares = "", _price = "", _note = "";
         private TradeType _type = TradeType.Market;
         private TradeReason _reason;
         private bool _lasting;
+
+        /// <summary>Where to get out by itself, for a position this order opens or one that is already there.</summary>
+        private bool _exits;
+        private string _stop = "", _target = "";
 
         /// <summary>The business that pays, or 0 for the player.</summary>
         private int _firm;
@@ -51,6 +59,8 @@ namespace Tycoon.Screens
             }
 
             long most = Most(company, side);
+            if (most > 0 && _type == TradeType.Market && (side == TradeSide.Buy || side == TradeSide.Short)) most = Math.Min(most, (await EstimateAsync(quote, side, most, 0))?.Shares ?? most);
+            if (quote.Halt.Length > 0) page.Text("halt", quote.Halt + " An order at your own price can wait for the first minute of trading.", Tone.Warning);
             page.Add("shares", new FieldItem { Label = "How many " + Words.UnitName(quote.Kind) + "s", Value = _shares, Hint = "0", Numeric = true, MostLetters = 15, Typed = text => _shares = text, Refreshes = true });
             AddAmounts(page, side, most, quote.Kind);
 
@@ -58,9 +68,12 @@ namespace Tycoon.Screens
             AddKind(kinds, "Now", "Market order, trades right away", TradeType.Market, quote.Price);
             AddKind(kinds, "At my price", "Limit order, waits for your price", TradeType.Limit, quote.Price);
             AddKind(kinds, "When it reaches", "Stop order, sleeps until a price is reached", TradeType.Stop, quote.Price);
-            page.Text("kind-means", _type == TradeType.Market ? "A market order. It trades right away, at most 3% from the last price."
+            bool opens = side == TradeSide.Buy || side == TradeSide.Short;
+            if (!opens) AddKind(kinds, "Stop and target", "Get out by itself at a loss or with a profit, whichever comes first", TradeType.Exit, quote.Price);
+            page.Text("kind-means", _type == TradeType.Exit ? "It waits until the price reaches one of the two, and then gets out by itself. Whichever comes first ends the other." : _type == TradeType.Market ? "A market order. It trades right away, for whatever others ask or offer. A very large one moves the price."
                 : _type == TradeType.Limit ? "A limit order. It trades only at your price or better, so it may never fill." : "A stop order. When the price reaches yours, it trades at once.");
-            if (_type != TradeType.Market)
+            if (_type == TradeType.Exit) AddExits(page, company, side, quote.Price);
+            else if (_type != TradeType.Market)
             {
                 page.Add("price", new FieldItem { Label = "Your price", Value = _price, Hint = Words.Typed(quote.Price), Numeric = true, MostLetters = 12, Typed = text => _price = text, Refreshes = true });
                 page.Add("lasting", new ToggleItem
@@ -72,18 +85,22 @@ namespace Tycoon.Screens
 
             bool counted = TryShares(out long shares);
             Money value = Money.Zero;
-            long at = _type != TradeType.Market && TryPrice(out long own) ? own : quote.Price;
+            long at = _type != TradeType.Market && _type != TradeType.Exit && TryPrice(_price, out long own) ? own : quote.Price;
             if (counted) value = quote.Cost(at, shares);
+            EstimateView? estimate = counted && quote.Halt.Length == 0 && (_type == TradeType.Market || _type == TradeType.Limit) ? await EstimateAsync(quote, side, shares, _type == TradeType.Limit ? at : 0) : null;
+            if (_type == TradeType.Market && estimate != null && estimate.Shares > 0) value = estimate.Value;
             bool spends = side == TradeSide.Buy || side == TradeSide.Cover;
             page.Add("cost", new FiguresItem()
                 .Add(quote.IsContract ? "Full value" : spends ? "Costs about" : "Brings in about", counted ? Words.Money(value) : "-", quote.IsContract ? _kit.Term("full_value") : null)
                 .Add(side == TradeSide.Buy || side == TradeSide.Short ? payer == null ? "Buying power" : "It can spend" : side == TradeSide.Cover ? "You are short" : payer == null ? "You own" : "It owns",
                     side == TradeSide.Buy || side == TradeSide.Short ? Words.Money(company.BuyingPower) : Words.Number(Math.Abs(quote.Held)),
                     (side == TradeSide.Buy || side == TradeSide.Short) && payer == null ? _kit.Term("buying_power") : null));
+            if (estimate != null) AddEstimate(page, estimate, shares, quote, spends);
             if (payer == null && (buys || side == TradeSide.Short))
             {
-                // A market order sets 3% extra aside, and a future or currency only needs its deposit.
-                Money needed = _type == TradeType.Market ? value * Fix.Ratio(103, 100) + Money.FromUnits(counted ? 1 : 0) : value;
+                // The price may move a little before the order goes out, and a future or currency only needs its deposit.
+                bool runsOut = estimate != null && estimate.Shares < shares;
+                Money needed = _type == TradeType.Market ? (runsOut ? quote.Cost(estimate!.LastPrice, shares) : value) * Fix.Ratio(101, 100) + Money.FromUnits(counted ? 1 : 0) : value;
                 if (company.Contract != null) needed = needed * company.Contract.ToOpenPart;
                 GroupScreens.AddTopUp(page, _kit, needed, company.BuyingPower, mine.BankCash);
             }
@@ -100,10 +117,89 @@ namespace Tycoon.Screens
             if ((await _kit.Game.GetClockAsync()).Session != MarketSession.Main)
                 page.Text("quiet", "Few people trade right now, so a big order moves the price more. Stop orders wait for the main hours, 9:30 AM to 4 PM on weekdays.");
 
+            if (opens)
+            {
+                page.Add("exits", new ToggleItem
+                {
+                    Title = "Get out by itself", Detail = _exits ? "With a stop-loss, a profit target, or both." : "Set a stop-loss and a profit target along with this order.", On = _exits,
+                    Tap = PageButton.Do("Get out by itself", "Add a stop-loss and a profit target", () => { _exits = !_exits; return ""; }),
+                });
+                if (_exits) AddExits(page, company, side, at);
+            }
             if (payer == null) AddReasons(page, side, quote);
             page.Text("disclaimer", Words.Disclaimer);
             page.Footer.Add(new PageButton(Words.SideName(side) + (counted ? " " + Words.Units(shares, quote.Kind) : ""), Words.SideName(side) + (counted ? " " + Words.Units(shares, quote.Kind) : "") + " of " + quote.Name,
                 () => SendAsync(quote, side, mine), ButtonStyle.Main));
+        }
+
+        /// <summary>The average price at the end of the last days, or 0 without enough of them.</summary>
+        private static long AverageClose(IReadOnlyList<Candle> days, int count)
+        {
+            if (days.Count < count) return 0;
+            long sum = 0;
+            for (int i = days.Count - count; i < days.Count; i++) sum += days[i].Close / count;
+            return sum;
+        }
+
+        /// <summary>The two prices at which to get out, with a few usual choices.</summary>
+        /// <param name="from">The price of the position: what an order would pay, or the last price.</param>
+        private void AddExits(Page page, CompanyView company, TradeSide side, long from)
+        {
+            bool rises = side == TradeSide.Buy || side == TradeSide.Sell;
+            page.Add("exit-stop", new FieldItem { Label = "Stop-loss", Value = _stop, Hint = Words.Typed(Away(from, rises ? -10 : 10)), Numeric = true, MostLetters = 12, Typed = text => _stop = text, Refreshes = true });
+            var stops = page.Add("exit-stops", new ChipsItem());
+            foreach (int percent in new[] { 5, 10, 20 })
+                Offer(stops, percent + "% " + (rises ? "below" : "above"), "Stop-loss " + percent + "% " + (rises ? "below" : "above") + " the price", Away(from, rises ? -percent : percent), true);
+            long average = AverageClose(company.Candles.Daily, 50);
+            if (average > 0 && (rises ? average < from : average > from)) Offer(stops, "50-day average", "Stop-loss at the average price of 50 days", average / Exchange.Tick * Exchange.Tick, true);
+
+            page.Add("exit-target", new FieldItem { Label = "Profit target", Value = _target, Hint = Words.Typed(Away(from, rises ? 20 : -20)), Numeric = true, MostLetters = 12, Typed = text => _target = text, Refreshes = true });
+            bool stopped = TryPrice(_stop, out long stop) && (rises ? stop < from : stop > from);
+            if (stopped)
+            {
+                var targets = page.Add("exit-targets", new ChipsItem());
+                foreach (int times in new[] { 1, 2, 3 })
+                {
+                    long at = from + (from - stop) * times;
+                    if (at > 0) Offer(targets, times + " to 1", "Aim to win " + times + " times what you risk", at, false);
+                }
+            }
+            page.Text("exits-mean", !stopped ? "The stop-loss gets you out when the price goes against you. The target takes your profit."
+                : "You risk " + Words.Price(Math.Abs(from - stop)) + " a " + Words.UnitName(company.Quote.Kind) + (TryPrice(_target, out long target) && (rises ? target > from : target < from) ? " to win " + Words.Price(Math.Abs(target - from)) : "") + ". After bad news the price can jump past a stop-loss, and then you get less.");
+
+            void Offer(ChipsItem chips, string label, string spoken, long at, bool isStop)
+            {
+                string typed = Words.Typed(at);
+                PageButton chip = PageButton.Do(label, spoken, () =>
+                {
+                    if (isStop) _stop = typed;
+                    else _target = typed;
+                    return "";
+                });
+                chip.Selected = (isStop ? _stop : _target) == typed;
+                chips.Choices.Add(chip);
+            }
+        }
+
+        private static long Away(long price, int percent) => Exchange.RoundPrice(price + price / 100 * percent);
+
+        private async Task<EstimateView?> EstimateAsync(QuoteView quote, TradeSide side, long shares, long limit) =>
+            await _kit.Game.GetEstimateAsync(new PlaceOrder(quote.Id, side, limit > 0 ? TradeType.Limit : TradeType.Market, shares, limit, _lasting, _firm));
+
+        /// <summary>Where the order leaves the price. A small one does not move it enough to speak of.</summary>
+        private void AddEstimate(Page page, EstimateView estimate, long shares, QuoteView quote, bool spends)
+        {
+            if (_type == TradeType.Market && estimate.Shares < shares)
+                page.Text("runs-out", "Only about " + Words.Units(estimate.Shares, quote.Kind) + " would trade. Then " + (spends ? "your money or the sellers run out." : "nobody buys any more."), Tone.Warning);
+            Fix moved = Fix.Max(estimate.Move, -estimate.Move);
+            if (moved < Noticed || estimate.Shares == 0) return;
+            page.Add("lands", new FiguresItem()
+                .Add("Price afterwards", "About " + Words.Price(estimate.LastPrice), _kit.Term("big_order"))
+                .Add("Your order moves it", Words.Move(estimate.Move), _kit.Term("big_order"), Words.ToneOf(estimate.Move)));
+            if (moved < Large && !estimate.Pauses && !estimate.Suspends) return;
+            string then = spends ? "Once you stop buying, it falls back part of the way." : "Once you stop selling, it climbs back part of the way.";
+            page.Text("moves", "This order is larger than what is on offer near today's price, so " + (spends ? "each share costs more than the last. " : "each share brings in less than the last. ") + then
+                + (estimate.Suspends ? " The SEC would stop all trading in it for two weeks." : estimate.Pauses ? " The exchange would pause trading in it for an hour." : ""), Tone.Warning);
         }
 
         private void AddReasons(Page page, TradeSide side, QuoteView quote)
@@ -130,14 +226,16 @@ namespace Tycoon.Screens
             _type = TradeType.Market;
             _reason = TradeReason.None;
             _lasting = false;
+            _exits = false;
+            _stop = _target = "";
         }
 
-        /// <summary>The most that would go through as a market order now, which sets 3% aside.</summary>
+        /// <summary>The most that the money buys at the last price.</summary>
         private static long Most(CompanyView company, TradeSide side)
         {
             QuoteView quote = company.Quote;
             if (side == TradeSide.Sell || side == TradeSide.Cover) return Math.Abs(quote.Held);
-            Money spend = Money.Max(Money.Zero, company.BuyingPower) * Fix.Ratio(96, 100);
+            Money spend = Money.Max(Money.Zero, company.BuyingPower);
             long most = Math.Min(Exchange.MostShares, WideMath.MulDiv(spend.Cents, 100, checked(Math.Max(1, quote.Price) * quote.Size)));
             return company.Contract == null ? most : Math.Max(0, Math.Min(most, company.Contract.Most - Math.Abs(quote.Held)));
         }
@@ -169,7 +267,7 @@ namespace Tycoon.Screens
             PageButton chip = PageButton.Do(label, spoken, () =>
             {
                 _type = type;
-                if (type != TradeType.Market && _price.Length == 0) _price = Words.Typed(last);
+                if (type != TradeType.Market && type != TradeType.Exit && _price.Length == 0) _price = Words.Typed(last);
                 return "";
             });
             chip.Selected = _type == type;
@@ -179,10 +277,10 @@ namespace Tycoon.Screens
         private bool TryShares(out long shares) =>
             long.TryParse(_shares.Replace(",", "").Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out shares) && shares > 0 && shares <= Exchange.MostShares;
 
-        private bool TryPrice(out long price)
+        private static bool TryPrice(string text, out long price)
         {
             price = 0;
-            if (!decimal.TryParse(_price.Replace("$", "").Replace(",", "").Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal typed)
+            if (!decimal.TryParse(text.Replace("$", "").Replace(",", "").Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal typed)
                 || typed <= 0 || typed > 10_000_000m) return false;
             price = (long)(typed * 10_000m);
             return true;
@@ -192,10 +290,19 @@ namespace Tycoon.Screens
         {
             if (!TryShares(out long shares)) return "Enter a whole number above zero.";
             long price = 0;
-            if (_type != TradeType.Market && !TryPrice(out price)) return "Enter a price such as 12.50.";
-            var order = new PlaceOrder(quote.Id, side, _type, shares, price, _lasting, _firm);
+            if (_type != TradeType.Market && _type != TradeType.Exit && !TryPrice(_price, out price)) return "Enter a price such as 12.50.";
+            long stop = 0, target = 0;
+            if (_type == TradeType.Exit || (_exits && (side == TradeSide.Buy || side == TradeSide.Short)))
+            {
+                if (_stop.Trim().Length > 0 && !TryPrice(_stop, out stop)) return "Enter a stop-loss such as 12.50, or leave it empty.";
+                if (_target.Trim().Length > 0 && !TryPrice(_target, out target)) return "Enter a profit target such as 12.50, or leave it empty.";
+                if (stop == 0 && target == 0) return "Enter a stop-loss, a profit target, or both.";
+            }
+            var order = new PlaceOrder(quote.Id, side, _type, shares, price, _lasting, _firm, stop, target);
             if (quote.IsContract && (side == TradeSide.Buy || side == TradeSide.Short)) return await _kit.AskAsync("contract", () => PlaceAsync(order));
             if (side == TradeSide.Short) return await _kit.AskAsync("short", () => PlaceAsync(order));
+            EstimateView? estimate = _type == TradeType.Stop || _type == TradeType.Exit || quote.Halt.Length > 0 ? null : await _kit.Game.GetEstimateAsync(order);
+            if (estimate != null && (estimate.Move >= VeryLarge || estimate.Move <= -VeryLarge)) return await _kit.AskAsync("moves_price", () => PlaceAsync(order));
             if (side != TradeSide.Buy) return await PlaceAsync(order);
 
             Money value = Exchange.Cost(quote.Price, shares), all = mine.BankCash + mine.Equity;

@@ -5,6 +5,9 @@
       "On a page about a share or anything else on the exchange, a game hour takes a minute, and its price moves every second.",
       "While the app is closed, a game day takes four hours, for up to 7 game days. You can still turn that off in Settings.",
       "The stock market never closes. Most people trade from 9:30 AM to 4 PM on weekdays, between the opening and the closing bell. Few trade early, late, at night and on weekends, so big orders move prices more then.",
+   "Market orders have no price limit any more, as in real life. A very large order drives the price up or down, and the order page shows about where it lands before you send it.",
+   "An order can bring its own stop-loss and profit target. Whichever price comes first gets you out.",
+   "The exchange pauses a share for an hour when its price moves too far too fast. After extreme moves caused by large orders, the SEC stops trading in it for two weeks.",
       "Half of all companies now publish their results after the closing bell, and prices react at once.",
       "The chart of one day shows every five minutes."
     ]},

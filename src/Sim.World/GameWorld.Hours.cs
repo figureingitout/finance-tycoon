@@ -56,7 +56,9 @@ namespace Tycoon.Sim.World
                     continue;
                 }
                 _clock.SetMinute(_clock.Minute + 1);
-                if (_exchange != null && IsOpeningBell(_clock.Minute)) RingOpeningBell();
+                if (_exchange == null) continue;
+                if (_watched.Count > 0) EndHalts(Now, true, true);
+                if (IsOpeningBell(_clock.Minute)) RingOpeningBell();
             }
         }
 
@@ -68,6 +70,7 @@ namespace Tycoon.Sim.World
             if (_exchange == null) return;
             if (IsOpeningBell(59)) RingOpeningBell();
             TradeUntil(60);
+            EndHalts(Today.DayNumber * (long)MinutesPerDay + (Hour + 1) * 60, false, true);
             _ahead.Clear();
             _allReached = _moodReached = 0;
         }
@@ -119,6 +122,7 @@ namespace Tycoon.Sim.World
             Exchange.SetMinute(minute - 1);
             _allReached = minute;
             Broker.StepHour(stretch.IsMain);
+            CheckMoves();
             _index.Update(Exchange.Listings, Today, Hour, minute - 1, 0);
         }
 
@@ -149,7 +153,7 @@ namespace Tycoon.Sim.World
             if (from >= minute || !IsListed(company.Listing)) return;
             int minutes = minute - from;
             Companies.StepCompany(company, stretch.MotionIn(minutes), minutes == stretch.Minutes ? stretch.Climb : stretch.Climb * Fix.Ratio(minutes, stretch.Minutes), Today);
-            _crowd!.Trade(company, stretch, Hour, from, minute);
+            if (!Exchange.Listings[company.Listing].IsHalted) _crowd!.Trade(company, stretch, Hour, from, minute);
         }
 
         private void TradeAsset(int listing, TradingStretch stretch, int minute)
@@ -216,7 +220,7 @@ namespace Tycoon.Sim.World
             if (Companies.At(listing) is Company company)
             {
                 Companies.StepCompany(company, stretch.MotionIn(1), stretch.Climb * part, Today);
-                _crowd!.TradeMinute(company, stretch, Hour, minute);
+                if (!Exchange.Listings[listing].IsHalted) _crowd!.TradeMinute(company, stretch, Hour, minute);
             }
             else
             {
@@ -230,7 +234,9 @@ namespace Tycoon.Sim.World
 
         private void AfterMinute()
         {
-            Broker.StepHour(MarketHours.SessionAt(Today.IsWeekend, Hour, Minute) == MarketSession.Main);
+            Broker.StepHour(Session == MarketSession.Main);
+            CheckMoves();
+            AnnounceCompanies();
             _index.Update(Exchange.Listings, Today, Hour, Minute, 0);
             HandleBrokerEvents();
             AnnounceNotices();
@@ -244,6 +250,7 @@ namespace Tycoon.Sim.World
             TradeUntil(MarketHours.OpenMinute);
             _crowd!.StartDay();
             Exchange.SetMinute(MarketHours.OpenMinute);
+            EndHalts(Today.DayNumber * (long)MinutesPerDay + MarketHours.OpenHour * 60 + MarketHours.OpenMinute, false, false);
             HoldAuction(null, Fix.One, MarketHours.OpenMinute);
             HandleBrokerEvents();
         }
@@ -260,9 +267,12 @@ namespace Tycoon.Sim.World
             Exchange.BeginAuction();
             foreach (Company company in Companies.Companies)
             {
-                if (company.State > CompanyState.Failing || (only != null && !only.Contains(company.Listing))) continue;
+                if (company.State > CompanyState.Failing || (only != null && !only.Contains(company.Listing)) || Exchange.Listings[company.Listing].IsHalted) continue;
                 _crowd!.LineUp(company, pace);
                 Exchange.OpenPart(company.Listing, 1);
+
+                // A price that everyone agreed on at once is a fresh start. Only what comes after it can bring a pause.
+                Exchange.StartHour(company.Listing);
             }
             if (_assets != null)
             {

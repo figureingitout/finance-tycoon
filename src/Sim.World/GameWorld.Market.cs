@@ -57,6 +57,7 @@ namespace Tycoon.Sim.World
             _companies = new CompanyEngine(settings, Rng.ForStream(Seed, "companies"), Rng.ForStream(Seed, "stories"), _ledger, _macro, OutsideAccount, GovernmentCash,
                 () => _taxes.Rules.Corporate, register, Today) { CanBeBought = CanBeBought, BuyerFor = BuyerFor };
             _exchange = new Exchange(_ledger);
+            _exchange.AskOthers = AskOthers;
             _crowd = new TraderCrowd(_exchange, _companies, _ledger, OutsideAccount, Rng.ForStream(Seed, "traders"), register);
             ActorId lender = register("Brokerage firm");
             _broker = new Broker(_ledger, _exchange, _ledger.Open(lender, AccountKind.Outside)) { ExtraBorrowFee = FeeForWeakness };
@@ -119,6 +120,7 @@ namespace Tycoon.Sim.World
         {
             if (_exchange == null) return;
             SetMarketTime();
+            Exchange.StartHour();
             bool weekday = !Today.IsWeekend;
             if (Hour == 0)
             {
@@ -166,7 +168,7 @@ namespace Tycoon.Sim.World
                 _index.Rebase(Exchange.Listings, IsShare);
                 foreach (Company company in Companies.Companies)
                 {
-                    if (company.State <= CompanyState.Failing) _crowd!.QuoteLate(company);
+                    if (company.State <= CompanyState.Failing && !Exchange.Listings[company.Listing].IsHalted) _crowd!.QuoteLate(company);
                 }
             }
             ReactToNews();
@@ -263,7 +265,7 @@ namespace Tycoon.Sim.World
                 if (item.Listing >= 0 && item.Kind != CompanyNewsKind.Moved && Companies.At(item.Listing) is Company named)
                 {
                     named.LastNews = Today;
-                    if (item.Kind != CompanyNewsKind.JoinedFund && item.Kind != CompanyNewsKind.LeftFund) _reactTo.Add(item.Listing);
+                    if (item.Kind != CompanyNewsKind.JoinedFund && item.Kind != CompanyNewsKind.LeftFund && item.Kind != CompanyNewsKind.Halted) _reactTo.Add(item.Listing);
                 }
                 string about = item.Text ?? NameOf(item.Listing);
                 if (item.Kind == CompanyNewsKind.BeingBought) about = (Companies.At(item.Listing)!.Buyer is int buyer && buyer >= 0 ? NameOf(buyer) : "A group of investors") + " is buying " + about;
@@ -334,7 +336,7 @@ namespace Tycoon.Sim.World
                         Tell(actor, NoticeKind.Income, NameOf(item.Listing) + " paid you a dividend of " + item.Amount + ".", NoticeTopic.Dividends, item.Amount, item.Listing);
                         break;
                     case BrokerEventKind.OrderFilled:
-                        Tell(actor, NoticeKind.Info, Describe(item.Order!, item.Order!.Filled) + ".", NoticeTopic.Orders, item.Order!.Value, item.Listing);
+                        Tell(actor, NoticeKind.Info, (item.Order!.Type != TradeType.Exit ? "" : item.Order.Limit > 0 ? "Profit target reached. " : "Stop-loss reached. ") + Describe(item.Order, item.Order.Filled) + ".", NoticeTopic.Orders, item.Order!.Value, item.Listing);
                         break;
                     case BrokerEventKind.OrderDropped:
                         PlayerOrder order = item.Order!;
@@ -431,7 +433,7 @@ namespace Tycoon.Sim.World
                 message = "That is not listed.";
                 return CommandCode.NotAvailable;
             }
-            if (command.Side < TradeSide.Buy || command.Side > TradeSide.Cover || command.Type < TradeType.Market || command.Type > TradeType.Stop)
+            if (command.Side < TradeSide.Buy || command.Side > TradeSide.Cover || command.Type < TradeType.Market || command.Type > TradeType.Exit)
             {
                 message = "That kind of order does not exist.";
                 return CommandCode.OutOfRange;
@@ -443,21 +445,31 @@ namespace Tycoon.Sim.World
             }
             if (MayNotTrade(person.Actor, listing, out message)) return CommandCode.NotAvailable;
             if (payer != null && command.Side == TradeSide.Buy && command.Shares > 0 && command.Shares <= Markets.Exchange.MostShares) SendToBroker(payer, account, CostAtMost(listing, command));
-            TradeOutcome outcome = Broker.Place(account, listing, command.Side, command.Type, command.Shares, command.Price, command.Lasting, out PlayerOrder? order);
+            TradeOutcome outcome = Broker.Place(account, listing, command.Side, command.Type, command.Shares, command.Price, command.Lasting, out PlayerOrder? order, command.ExitStop, command.ExitTarget);
             if (payer != null) BringBack(payer);
             if (outcome != TradeOutcome.Done) return Refuse(outcome, account, payer, listing, command, out message);
 
-            if (order!.Remaining == 0) message = Describe(order, order.Filled) + ".";
+            CheckMoves(listing);
+            bool now = order!.Type == TradeType.Market, buying = order.IsBuying;
+            if (order.Remaining == 0) message = Describe(order, order.Filled) + ".";
+            else if (now)
+                message = Describe(order, order.Filled) + ". The other " + Count(order.Remaining, listing) + " did not trade, because " + (!buying ? "nobody buys any more." : payer == null && order.Side == TradeSide.Buy && Broker.BuyingPower(account, listing) < Broker.ValueOf(listing, 2) ? "your money ran out." : payer != null ? "the money ran out or nobody sells any more." : "nobody sells any more.");
+            else if (order.Type == TradeType.Exit) message = "Set. " + ExitWords(order.ExitStop, order.ExitTarget);
             else if (order.IsAsleep) message = "Your stop order is set.";
             else if (order.Filled > 0) message = Describe(order, order.Filled) + ". The other " + Count(order.Remaining, order.Listing) + " are waiting for a price.";
             else message = "Your order is waiting for a price.";
+            if (order.IsOpening && (order.ExitStop > 0 || order.ExitTarget > 0)) message += (order.Filled > 0 ? " " : " Once it trades: ") + ExitWords(order.ExitStop, order.ExitTarget);
 
             // The answer already says what happened, so there is no need to say it again.
-            Broker.Events.RemoveAll(item => item.Kind == BrokerEventKind.OrderFilled && item.Order == order);
+            Broker.Events.RemoveAll(item => (item.Kind == BrokerEventKind.OrderFilled || (now && item.Kind == BrokerEventKind.OrderDropped)) && item.Order == order);
             HandleBrokerEvents();
+            AnnounceCompanies();
             AnnounceNotices();
             return CommandCode.Accepted;
         }
+
+        private static string ExitWords(long stop, long target) =>
+            (stop > 0 ? "The stop-loss waits at " + PriceText(stop) : "") + (stop > 0 && target > 0 ? " and the profit target at " + PriceText(target) + ". Whichever comes first ends the other." : target > 0 ? "The profit target waits at " + PriceText(target) + "." : ".");
 
         private CommandCode Refuse(TradeOutcome outcome, BrokerAccount account, Firm? payer, int listing, PlaceOrder command, out string message)
         {
@@ -473,8 +485,8 @@ namespace Tycoon.Sim.World
                     return CommandCode.OutOfRange;
                 case TradeOutcome.NotEnoughMoney:
                     message = account.State == MarginState.Called ? "Settle your margin call before opening new positions."
-                        : payer != null ? "That is more than " + payer.Name + " can pay. It has " + Firms.CashOf(payer) + " in the bank, and a market order sets aside 3% extra in case the price moves."
-                        : "That is more than your buying power of " + Broker.BuyingPower(account, listing) + ". A market order sets aside 3% extra in case the price moves.";
+                        : payer != null ? "That is more than " + payer.Name + " can pay. It has " + Firms.CashOf(payer) + " in the bank."
+                        : "That is more than your buying power of " + Broker.BuyingPower(account, listing) + ".";
                     return CommandCode.NotEnoughMoney;
                 case TradeOutcome.NotEnoughShares:
                     message = "You do not have that many free.";
@@ -490,6 +502,15 @@ namespace Tycoon.Sim.World
                     return CommandCode.NotAvailable;
                 case TradeOutcome.BrokerIsSelling:
                     message = "Your broker is closing positions. You can trade again when it is done.";
+                    return CommandCode.NotAvailable;
+                case TradeOutcome.Halted:
+                    message = HaltWords(listing) + " An order at your own price can wait until then.";
+                    return CommandCode.NotAvailable;
+                case TradeOutcome.BadExit:
+                    message = command.Side == TradeSide.Buy || command.Side == TradeSide.Sell ? "A stop-loss must be below the price and a profit target above it, in whole cents." : "When you are short, a stop-loss must be above the price and a profit target below it, in whole cents.";
+                    return CommandCode.OutOfRange;
+                case TradeOutcome.NobodyThere:
+                    message = command.Side == TradeSide.Buy || command.Side == TradeSide.Cover ? "Nobody sells any right now at a price you can pay." : "Nobody buys any right now.";
                     return CommandCode.NotAvailable;
                 case TradeOutcome.TooLarge:
                     message = "Nobody may hold more than " + Count(Broker.MostOf(listing), listing) + " of this at once.";

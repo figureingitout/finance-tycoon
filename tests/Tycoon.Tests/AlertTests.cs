@@ -75,11 +75,20 @@ public sealed class AlertTests : IDisposable
         {
             game.Step();
             long now = await PriceAsync(game, "peach");
-            high |= now >= up;
-            low |= now <= down;
-            Assert.Equal((high ? 0 : 1) + (low ? 0 : 1), (await game.GetPriceAlertsAsync()).Count);
+            Candle last = game.World.Exchange.Listings[game.World.Companies.Find("peach")!.Listing].Candles.Hourly[^1];
+            IReadOnlyList<AlertView> waiting = await game.GetPriceAlertsAsync();
+            Check(ref high, waiting.Any(alert => alert.Rises), now >= up, last.High >= up);
+            Check(ref low, waiting.Any(alert => !alert.Rises), now <= down, last.Low <= down);
         }
         Assert.True(high && low);
+
+        // It has spoken once the price is there, and never without the price having been there within the hour.
+        void Check(ref bool spoke, bool waits, bool isThere, bool wasThere)
+        {
+            Assert.False(waits && (spoke || isThere));
+            Assert.True(waits || spoke || wasThere);
+            spoke |= !waits;
+        }
         List<NewsItem> told = await ToldAsync(game);
         Assert.Equal(2, told.Count);
         Assert.Contains(told, item => item.Text.StartsWith("Medlarine rose to $") && item.Company == "peach" && item.Kind != NoticeKind.Quiet);
@@ -308,7 +317,9 @@ public sealed class AlertTests : IDisposable
         await Tap("Open settings");
         Assert.Equal(1, _phone.OpenedSettings);
         _phone.Permission = NotePermission.Allowed;
-        Assert.False(game.CatchUpAllowed);
+        Assert.True(game.CatchUpAllowed);
+        Assert.DoesNotContain((await Front()).Items, item => item is CardItem);
+        game.CatchUpAllowed = false;
         await Tap("Let time pass");
         Assert.True(game.CatchUpAllowed);
         Assert.DoesNotContain((await Front()).Items, item => item is CardItem);

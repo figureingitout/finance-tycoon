@@ -373,6 +373,9 @@ namespace Tycoon.Sim.Companies
 
         /// <summary>A share moved far on a day without news about it. The text says why. The size is the move.</summary>
         Moved = 30,
+
+        /// <summary>Trading stopped for a while after a wild move. The text says it. The size is the move.</summary>
+        Halted = 31,
     }
 
     public readonly struct CompanyNews

@@ -24,6 +24,12 @@ namespace Tycoon.Sim.Actors
         /// <summary>Stretches of trading between the opening bell and the closing bell.</summary>
         private const int MainStretches = GameClock.MarketCloseHour - GameClock.MarketOpenHour;
         private const int Steps = 6;
+        /// <summary>The part of all shares that changes hands for each percent that one large order moves the price.</summary>
+        private static readonly Fix PartPerStep = Fix.Ratio(16, 10_000);
+        private static readonly Fix FarFromValue = Fix.Ratio(5, 100);
+
+        /// <summary>How much of a push others take for a sign that somebody knows more.</summary>
+        private static readonly Fix Believed = Fix.Ratio(1, 2), MostBelieved = Fix.Ratio(1, 4);
         private const int BuybackDays = 55;
         private const int QuietTrades = 30;
 
@@ -254,7 +260,8 @@ namespace Tycoon.Sim.Actors
 
         // ---- Value funds -----------------------------------------------------------------------------------
 
-        private long Opinion(int listing, int fund) => Move(_companies.At(listing)!.Value, _opinions[listing * ValueFunds + fund]);
+        /// <summary>What one fund thinks a share is worth. When somebody buys or sells a great deal, it suspects a reason behind it.</summary>
+        private long Opinion(int listing, int fund) => Move(_companies.At(listing)!.Value, _opinions[listing * ValueFunds + fund] + Fix.Clamp(_exchange.Listings[listing].Push * Believed, -MostBelieved, MostBelieved));
 
         /// <summary>They hold more of what looks cheap and less of what looks dear.</summary>
         private long Wanted(int listing, int fund, long worth)
@@ -276,6 +283,23 @@ namespace Tycoon.Sim.Actors
             long last = _exchange.Listings[listing].Last;
             if (gap > 0) Send(listing, trader, true, Math.Min(Move(worth, -WantedMargin), Move(last, Hundredth * Four)), shares);
             else Send(listing, trader, false, Math.Max(Move(worth, WantedMargin), Move(last, -Hundredth * Four)), shares);
+        }
+
+        // ---- Owners who hear of a very large order ----------------------------------------------------------
+
+        /// <summary>
+        /// When a player wants more than is on offer, some owners sell at each step up, and some buyers come at each step
+        /// down. Fewer do when the price is already far on its way back to what the company is worth: nobody believes in it.
+        /// </summary>
+        /// <param name="selling">True for people who would sell to the player.</param>
+        /// <param name="busy">How many of them are around at this hour.</param>
+        public void Others(Company company, bool selling, long price, Fix busy, List<HiddenOffer> offers)
+        {
+            Fix part = PartPerStep * busy / FixMath.Sqrt(Fix.Max(Fix.One, company.Settings.Risk));
+            if (selling ? price < Move(company.Value, -FarFromValue) : price > Move(company.Value, FarFromValue)) part *= Fix.Ratio(1, 2);
+            long shares = Math.Max(1, Part(_exchange.Listings[company.Listing].Shares, part));
+            offers.Add(new HiddenOffer(SmallInvestors, Math.Max(1, shares / 2)));
+            for (int fund = 0; fund < ValueFunds; fund++) offers.Add(new HiddenOffer(FirstValueFund + fund, shares / 2 / ValueFunds));
         }
 
         // ---- Everyone else ---------------------------------------------------------------------------------
