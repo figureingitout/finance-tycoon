@@ -1,5 +1,12 @@
 {
   "versions": [
+    {"number": "0.26.0", "date": "2026-12-29", "changes": [
+      "250 companies on the stock market instead of 80, from penny stocks for a few cents to one that costs hundreds of thousands of dollars a share. A game you already play gets the new ones too.",
+      "Shares below a dollar move in hundredths of a cent, and small companies may stay penny stocks until a share costs less than two cents.",
+      "A few very dear shares never split.",
+      "Two new ways to look through the list of companies: Under $5 for penny stocks, and Busy for shares that change hands far more than usual. The long list opens forty at a time.",
+      "The game saves in the background now, without a pause, and saved games are smaller for what they hold."
+    ]},
     {"number": "0.25.0", "date": "2026-12-29", "changes": [
       "A new chart, 10D: ten trading days with a candle for every half hour between the opening and the closing bell.",
       "Prices move all day long now instead of mostly at the opening bell, and more of everything changes hands: shares, funds, futures and currencies.",

@@ -9,7 +9,7 @@
     {
       "id": "market",
       "title": "The market",
-      "text": "Companies, funds, bonds, futures and currencies on the exchange, and the goods that companies buy and make. Tap one to see its price and what you own of it.\nThe number at the top is the index: all companies together. It never closes. Most people trade from 9:30 AM to 4 PM on weekdays. Early, late, at night and on weekends few do, so big orders move prices more then.\nUse the buttons above the list to sort it, or type part of a name. Wild shares can multiply or collapse within weeks. Small companies swing more than large ones, and some fail or are bought.",
+      "text": "Companies, funds, bonds, futures and currencies on the exchange, and the goods that companies buy and make. Tap one to see its price and what you own of it.\nThe number at the top is the index: all companies together. It never closes. Most people trade from 9:30 AM to 4 PM on weekdays. Early, late, at night and on weekends few do, so big orders move prices more then.\nUse the buttons above the list to sort it, or type part of a name. Wild shares can multiply or collapse within weeks. Small companies swing more than large ones, and some fail or are bought. Under $5 shows the penny stocks, and Busy the shares that change hands far more than usual.",
       "terms": [
         {
           "id": "index"

@@ -406,6 +406,35 @@ public sealed class PageTests : IDisposable
     }
 
     [Fact]
+    public async Task The_long_list_of_companies_opens_a_part_at_a_time()
+    {
+        await Start();
+        _app.Show("market");
+        List<QuoteView> shares = (await _session.Game!.GetMarketAsync()).Quotes.FindAll(quote => quote.Kind == AssetKind.Share);
+        async Task<int> Shown() => (await Front()).Items.Count(item => shares.Exists(share => item.Key == "quote " + share.Id));
+        async Task Choose(string label) => await (await Item<ChipsItem>("order")).Choices.Find(chip => chip.Label == label)!.Run();
+        Assert.True(shares.Count > 200);
+        Assert.Equal(40, await Shown());
+        await (await Item<ButtonsItem>("rows")).Buttons.First().Run();
+        Assert.Equal(80, await Shown());
+
+        await Choose("Under $5");
+        int cheap = shares.Count(share => share.Price < 50_000);
+        Assert.True(cheap >= 10);
+        Assert.Equal(Math.Min(40, cheap), await Shown());
+        await Choose("Busy");
+        Assert.Equal(40, await Shown());
+        RowItem first = (RowItem)(await Front()).Items.First(item => shares.Exists(share => item.Key == "quote " + share.Id));
+        Assert.EndsWith("its usual trading", first.Detail);
+
+        // A search goes through all of them, also those further down.
+        QuoteView last = shares.OrderBy(share => share.Worth).First();
+        await Choose("Largest");
+        (await Item<FieldItem>("search")).Typed!(last.Name);
+        Assert.Contains((await Front()).Items, item => item.Key == "quote " + last.Id);
+    }
+
+    [Fact]
     public async Task Money_free_to_spend_is_on_every_screen_and_leaves_out_the_brokerage()
     {
         Assert.Null((await _app.BuildAsync()).Money);

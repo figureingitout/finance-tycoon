@@ -17,7 +17,7 @@ jobs:
         # Linux and Windows are Intel, macOS is Apple silicon like the iPhone. All must agree to the last digit.
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 75
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -31,97 +31,76 @@ jobs:
       - run: dotnet run --project tools/Cli -c Release -- lives content/eras/modern --seeds 300 --years 10
       - run: dotnet run --project tools/Cli -c Release -- goods content/eras/modern --seeds 12 --years 20
 
-  market:
-    # The market never closes, so every game takes a while. The tests above already prove that every system agrees.
-    name: market
+  checks:
+    # Many games are played to see that the economy stays sound and that no trick beats the market. With 250 companies whose
+    # shares trade day and night that takes hours, so the work is shared. The tests above already prove that every system agrees.
+    name: ${{ matrix.check.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        check:
+          - name: market 1
+            run: market --seeds 8 --years 4 --from-trick 2 --to-trick 11
+          - name: market 2
+            run: market --seeds 8 --years 4 --from-trick 12 --to-trick 18
+          - name: market 3
+            run: market --seeds 8 --years 4 --from-trick 20 --to-trick 26
+          - name: market 4
+            run: market --seeds 8 --years 4 --from-trick 27 --to-trick 33
+          - name: triple trend
+            run: market --seeds 40 --years 4 --from-trick 19 --to-trick 19
+          - name: futures
+            run: futures --seeds 6 --years 3
+          - name: trading
+            run: |
+              setups --seeds 12 --years 5
+              launches --seeds 6 --years 4
+              active --seeds 4 --days 12
+              funds --seeds 12 --years 15
+          - name: companies
+            run: |
+              firms --seeds 16 --years 8
+              traders --seeds 40 --years 5
+              companies --seeds 12 --years 8
+              worlds --seeds 4 --years 50
+          - name: founders
+            run: founders --seeds 48 --years 4
+          - name: property
+            run: |
+              cities --seeds 24 --years 50
+              landlords --seeds 64 --years 10
+              builders --seeds 8 --years 10
+          - name: banks
+            run: |
+              banks --seeds 60 --years 60
+              bankers --seeds 48 --years 10
+          # What a skilled boss adds is small next to luck, so this needs many games.
+          - name: bosses
+            run: bosses --seeds 80 --years 4
+          - name: groups
+            run: groups --seeds 16 --years 2
+          - name: goals
+            run: |
+              rich --seeds 8 --years 40
+              goals --seeds 5 --years 30
+              families --seeds 48 --years 160
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - run: dotnet run --project tools/Cli -c Release -- market content/eras/modern --seeds 8 --years 4
-      - run: dotnet run --project tools/Cli -c Release -- market content/eras/modern --seeds 40 --years 4 --from-trick 19 --to-trick 19
-
-  trading:
-    name: trading
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
-      - run: dotnet run --project tools/Cli -c Release -- futures content/eras/modern --seeds 6 --years 3
-      - run: dotnet run --project tools/Cli -c Release -- setups content/eras/modern --seeds 12 --years 5
-      - run: dotnet run --project tools/Cli -c Release -- launches content/eras/modern --seeds 6 --years 4
-      - run: dotnet run --project tools/Cli -c Release -- active content/eras/modern --seeds 4 --days 12
-      - run: dotnet run --project tools/Cli -c Release -- funds content/eras/modern --seeds 12 --years 15
-
-  companies:
-    name: companies
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
-      - run: dotnet run --project tools/Cli -c Release -- firms content/eras/modern --seeds 16 --years 8
-      - run: dotnet run --project tools/Cli -c Release -- traders content/eras/modern --seeds 40 --years 5
-      - run: dotnet run --project tools/Cli -c Release -- companies content/eras/modern --seeds 12 --years 8
-      - run: dotnet run --project tools/Cli -c Release -- founders content/eras/modern --seeds 48 --years 4
-      - run: dotnet run --project tools/Cli -c Release -- worlds content/eras/modern --seeds 4 --years 50
-
-  property:
-    # Months of the largest map take a while, and the tests above already prove that every system agrees.
-    name: property
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
-      - run: dotnet run --project tools/Cli -c Release -- cities content/eras/modern --seeds 24 --years 50
-      - run: dotnet run --project tools/Cli -c Release -- landlords content/eras/modern --seeds 64 --years 10
-      - run: dotnet run --project tools/Cli -c Release -- builders content/eras/modern --seeds 8 --years 10
-
-  banks:
-    name: banks
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
-      - run: dotnet run --project tools/Cli -c Release -- banks content/eras/modern --seeds 60 --years 60
-      - run: dotnet run --project tools/Cli -c Release -- bankers content/eras/modern --seeds 48 --years 10
-
-  bosses:
-    # What a skilled boss adds is small next to luck, so this needs many games.
-    name: bosses
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
-      - run: dotnet run --project tools/Cli -c Release -- bosses content/eras/modern --seeds 80 --years 4
-
-  goals:
-    name: goals
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
-      - run: dotnet run --project tools/Cli -c Release -- groups content/eras/modern --seeds 16 --years 2
-      - run: dotnet run --project tools/Cli -c Release -- rich content/eras/modern --seeds 8 --years 40
-      - run: dotnet run --project tools/Cli -c Release -- goals content/eras/modern --seeds 5 --years 30
-      - run: dotnet run --project tools/Cli -c Release -- families content/eras/modern --seeds 48 --years 160
+      - run: dotnet build tools/Cli -c Release
+      - name: Play
+        env:
+          CHECKS: ${{ matrix.check.run }}
+        # One failed check does not keep the others from being told.
+        run: |
+          result=0
+          while read -r check options; do
+            [ -z "$check" ] && continue
+            echo "== $check $options"
+            dotnet artifacts/bin/Cli/release/tycoon.dll $check content/eras/modern $options || result=1
+          done <<< "$CHECKS"
+          exit $result

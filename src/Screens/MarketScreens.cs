@@ -28,6 +28,8 @@ namespace Tycoon.Screens
             Ending = 7,
             Small = 8,
             Signs = 9,
+            Busy = 10,
+            Cheap = 11,
         }
 
         /// <summary>One way to sort or narrow the list, and the kinds of things it makes sense for.</summary>
@@ -40,6 +42,8 @@ namespace Tycoon.Screens
             (Order.Falling, "Down today", "Biggest fall today first", new[] { AssetKind.Share, AssetKind.Fund, AssetKind.Future, AssetKind.Currency }),
             (Order.Month, "Up this month", "Biggest rise this month first", new[] { AssetKind.Share, AssetKind.Fund, AssetKind.Future, AssetKind.Currency }),
             (Order.Signs, "Chart signs", "Only shares in which chart traders saw something in the last three days", new[] { AssetKind.Share }),
+            (Order.Busy, "Busy", "Those that changed hands far more than usual today or the day before first", new[] { AssetKind.Share }),
+            (Order.Cheap, "Under $5", "Only shares that cost less than $5, dearest first", new[] { AssetKind.Share }),
             (Order.Small, "Small", "Only small companies, which swing more and can fail", new[] { AssetKind.Share }),
             (Order.Wild, "Wild", "Only shares that crazes form around", new[] { AssetKind.Share }),
             (Order.Yield, "Earns most", "Highest yearly return first", new[] { AssetKind.Bond, AssetKind.Currency }),
@@ -58,6 +62,11 @@ namespace Tycoon.Screens
         private readonly StoryScreens _stories;
         private readonly EventScreens _events;
         private string _search = "";
+
+        /// <summary>How many rows of a long list are on the page.</summary>
+        private const int FirstRows = 40;
+        private const long CheapBelow = 50_000;
+        private int _rows = FirstRows;
 
         /// <summary>The desk that shows all of this at once.</summary>
         public DeskScreens Desk { get; }
@@ -79,6 +88,7 @@ namespace Tycoon.Screens
             _kind = AssetKind.Share;
             _goods = false;
             _search = "";
+            _rows = FirstRows;
         }
 
         // ---- The market -------------------------------------------------------------------------------------
@@ -116,7 +126,7 @@ namespace Tycoon.Screens
             {
                 AssetKind target = kind;
                 if (kind >= AssetKind.Future && !market.Quotes.Exists(quote => quote.Kind == kind)) continue;
-                PageButton chip = PageButton.Do(label, "Show " + label.ToLowerInvariant(), () => { _kind = target; _goods = false; _order = Order.Largest; _search = ""; return ""; });
+                PageButton chip = PageButton.Do(label, "Show " + label.ToLowerInvariant(), () => { _kind = target; _goods = false; _order = Order.Largest; _search = ""; _rows = FirstRows; return ""; });
                 chip.Selected = !_goods && _kind == kind;
                 kinds.Choices.Add(chip);
             }
@@ -135,19 +145,21 @@ namespace Tycoon.Screens
                 page.Text("kind-means", means);
                 page.Actions("kind-more", _kit.Sheet(how, how, "term:" + term, ButtonStyle.Quiet));
             }
-            page.Add("search", new FieldItem { Hint = _kind == AssetKind.Share ? "Find a company" : "Find a " + OneOf(_kind), Value = _search, Typed = text => _search = text, Refreshes = true });
+            page.Add("search", new FieldItem { Hint = _kind == AssetKind.Share ? "Find a company" : "Find a " + OneOf(_kind), Value = _search, Typed = text => { _search = text; _rows = FirstRows; }, Refreshes = true });
             var sort = page.Add("order", new ChipsItem());
             foreach ((Order order, string label, string spoken, AssetKind[] kindsFor) in Orders)
             {
                 if (Array.IndexOf(kindsFor, _kind) < 0) continue;
                 Order target = order;
-                PageButton chip = PageButton.Do(label, spoken, () => { _order = target; return ""; });
+                PageButton chip = PageButton.Do(label, spoken, () => { _order = target; _rows = FirstRows; return ""; });
                 chip.Selected = _order == order;
                 sort.Choices.Add(chip);
             }
             if (_order == Order.Wild)
                 page.Text("wild", "Now and then everyone wants one of these. They can multiply in weeks, and lose half in one morning.");
             if (_order == Order.Small) page.Text("small", "Small companies swing more than large ones. Some grow many times over, some are bought, and some go bankrupt.");
+            if (_order == Order.Cheap) page.Text("cheap", "Penny stocks. A few cents are a large part of such a price, so they jump, and some end at nothing. A large order alone can move one far.");
+            if (_order == Order.Busy) page.Text("busy", "When far more of a share changes hands than usual, something is going on. Its price often swings more on such days, either way.");
             if (_order == Order.Signs)
             {
                 page.Text("signs", "Seen by traders who read charts, in the last three days of trading. At best half of these trades reach their target, but a win brings about twice what a loss costs. Always use a stop-loss.");
@@ -155,7 +167,7 @@ namespace Tycoon.Screens
             }
             List<QuoteView> found = Find(market.Quotes);
             string group = "";
-            foreach (QuoteView quote in found)
+            foreach (QuoteView quote in found.GetRange(0, Math.Min(_rows, found.Count)))
             {
                 if (_kind == AssetKind.Future && _order == Order.Largest)
                 {
@@ -165,8 +177,14 @@ namespace Tycoon.Screens
                 }
                 AddQuote(page, _kit, quote, _order == Order.Month || _order == Order.Wild);
                 if (_order == Order.Signs) ((RowItem)page.Items[page.Items.Count - 1]).Detail = Words.SetupName(quote);
+                if (_order == Order.Busy) ((RowItem)page.Items[page.Items.Count - 1]).Detail = quote.Ticker + " \u00B7 " + Words.Times(quote.Busy) + " its usual trading";
             }
-            if (found.Count == 0) page.Text("none", _search.Length > 0 ? "Nothing matches that." : _order == Order.Signs ? "Nothing in the last three days. Look again tomorrow." : "You do not " + (_kind >= AssetKind.Future ? "hold" : "own") + " any " + (_kind == AssetKind.Share ? "shares" : _kind == AssetKind.Currency ? "currencies" : OneOf(_kind) + "s") + " yet.");
+            if (found.Count > _rows)
+            {
+                int more = Math.Min(FirstRows, found.Count - _rows);
+                page.Actions("rows", PageButton.Do("Show " + more + " more of " + found.Count, "Show " + more + " more", () => { _rows += FirstRows; return ""; }, ButtonStyle.Quiet));
+            }
+            if (found.Count == 0) page.Text("none", _search.Length > 0 ? "Nothing matches that." : _order == Order.Signs ? "Nothing in the last three days. Look again tomorrow." : _order != Order.Mine ? "None right now." : "You do not " + (_kind >= AssetKind.Future ? "hold" : "own") + " any " + (_kind == AssetKind.Share ? "shares" : _kind == AssetKind.Currency ? "currencies" : OneOf(_kind) + "s") + " yet.");
             page.Text("note", Words.Disclaimer);
         }
 
@@ -186,7 +204,7 @@ namespace Tycoon.Screens
         private List<QuoteView> Find(List<QuoteView> quotes)
         {
             string wanted = _search.Trim();
-            List<QuoteView> found = quotes.FindAll(quote => quote.Kind == _kind && (_order != Order.Wild || quote.IsWild) && (_order != Order.Small || quote.IsSmall) && (_order != Order.Signs || quote.Setup != SetupKind.None) && (_order != Order.Mine || quote.Held != 0)
+            List<QuoteView> found = quotes.FindAll(quote => quote.Kind == _kind && (_order != Order.Wild || quote.IsWild) && (_order != Order.Small || quote.IsSmall) && (_order != Order.Cheap || quote.Price < CheapBelow) && (_order != Order.Signs || quote.Setup != SetupKind.None) && (_order != Order.Mine || quote.Held != 0)
                 && (wanted.Length == 0 || Has(quote.Name, wanted) || Has(quote.Ticker, wanted) || Has(Words.KindName(quote), wanted))
                 && (quote.Kind != AssetKind.Future || quote.Held != 0 || !quotes.Exists(other => other.Contract == quote.Contract && other.Ticker.Split(' ')[0] == quote.Ticker.Split(' ')[0] && other.Kind == AssetKind.Future && other.Ends < quote.Ends)));
             bool grouped = _kind == AssetKind.Future && _order == Order.Largest;
@@ -195,6 +213,7 @@ namespace Tycoon.Screens
                 if (_order == Order.Signs && a.Setup != b.Setup) return b.Setup.CompareTo(a.Setup);
                 int order = grouped ? a.Contract != b.Contract ? a.Contract.CompareTo(b.Contract) : a.Ends != b.Ends && a.Subject == b.Subject ? a.Ends.CompareTo(b.Ends) : 0 : _order == Order.Rising ? b.Change.CompareTo(a.Change) : _order == Order.Falling ? a.Change.CompareTo(b.Change)
                     : _order == Order.Month || _order == Order.Wild ? b.MonthChange.CompareTo(a.MonthChange)
+                    : _order == Order.Busy ? b.Busy.CompareTo(a.Busy) : _order == Order.Cheap ? b.Price.CompareTo(a.Price)
                     : _order == Order.Yield ? b.Yield.CompareTo(a.Yield) : _order == Order.Ending ? a.Ends.CompareTo(b.Ends) : b.Worth.CompareTo(a.Worth);
                 return order != 0 ? order : string.CompareOrdinal(a.Name, b.Name);
             });
