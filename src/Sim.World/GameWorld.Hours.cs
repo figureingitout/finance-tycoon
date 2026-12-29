@@ -86,7 +86,11 @@ namespace Tycoon.Sim.World
             TradeUntil(60);
             TradeCoinsUntil(60);
             Exchange.SetMinute(59);
-            if (_coins != null) Broker.StepHour(false);
+            if (_coins != null)
+            {
+                Broker.StepWallets(_clock.Tick + 1);
+                Broker.StepHour(false);
+            }
             EndHalts(Today.DayNumber * (long)MinutesPerDay + (Hour + 1) * 60, false, true);
             _ahead.Clear();
             _allReached = _moodReached = _coinsMoved = _coinsTraded = 0;

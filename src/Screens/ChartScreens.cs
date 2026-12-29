@@ -19,7 +19,7 @@ namespace Tycoon.Screens
         public static Drawing Price(string title, CandleSeries series, ChartRange range, ChartTools tools, float width, float height, float textSize, bool bare = false)
         {
             ChartStudy study = Study(series, range, tools);
-            return ChartBuilder.Candles(title, Period(range), study, width, height, textSize, ToolWords.Latest(study), bare);
+            return ChartBuilder.Candles(title, Period(range, series), study, width, height, textSize, ToolWords.Latest(study), bare);
         }
 
         /// <summary>What the chosen tools make of a chart.</summary>
@@ -33,10 +33,10 @@ namespace Tycoon.Screens
         public static Drawing Everyday(string title, CandleSeries series, ChartRange range, float width, float height, float textSize)
         {
             List<ChartCandle> candles = Read(series, range, out int shown);
-            return ChartBuilder.Simple(title, Period(range), candles, shown, width, height, textSize);
+            return ChartBuilder.Simple(title, Period(range, series), candles, shown, width, height, textSize);
         }
 
-        private static string Period(ChartRange range) => range == ChartRange.All ? "all time" : range == ChartRange.Quarter ? "past 3 months" : range == ChartRange.TenDays ? "past 10 trading days" : "past " + range.ToString().ToLowerInvariant();
+        private static string Period(ChartRange range, CandleSeries series) => range == ChartRange.All ? "all time" : range == ChartRange.Quarter ? "past 3 months" : range == ChartRange.TenDays ? series.AroundTheClock ? "past 4 days" : "past 10 trading days" : "past " + range.ToString().ToLowerInvariant();
 
         private static List<ChartCandle> Read(CandleSeries series, ChartRange range, out int shown)
         {
@@ -46,6 +46,8 @@ namespace Tycoon.Screens
             IReadOnlyList<Candle> all = range == ChartRange.All ? wanted : range == ChartRange.Year ? series.Weekly : range >= ChartRange.Month ? series.Daily : range == ChartRange.TenDays ? series.Halves : range == ChartRange.Week ? series.Hourly : series.Fine;
             bool hourly = range < ChartRange.Month, halves = range == ChartRange.TenDays, weekly = range >= ChartRange.Year;
             var candles = new List<ChartCandle>(all.Count);
+            double unit = 10_000 * System.Math.Pow(10, series.Power);
+            bool always = series.AroundTheClock;
 
             // Evenings and weekends belong to the next day of trading, which may still be to come.
             GameDate today = series.Hourly.Count > 0 ? series.Hourly[series.Hourly.Count - 1].Date : GameDate.FromDayNumber(int.MaxValue);
@@ -54,11 +56,11 @@ namespace Tycoon.Screens
                 Candle c = all[i];
                 GameDate day = c.Date > today ? today : c.Date;
                 string time = range == ChartRange.Day ? Words.Minute(c.Hour / CandleSeries.SlotsPerHour, c.Hour % CandleSeries.SlotsPerHour * CandleSeries.MinutesInSlot) : halves ? Words.Minute(c.Hour / 2, c.Hour % 2 * 30) : Words.Hour(c.Hour);
-                string label = range == ChartRange.Day ? time : Label(day, weekly), from = halves && c.Hour == 0 ? "Since the closing bell" : hourly ? c.Date.Words + ", " + time : day.Words;
+                string label = range == ChartRange.Day ? time : Label(day, weekly), from = halves && c.Hour == 0 && !always ? "Since the closing bell" : hourly ? c.Date.Words + ", " + time : day.Words;
 
                 // A longer candle ends on the last day of trading before the next one begins on a Monday.
-                string when = !weekly ? from : (i + 1 < all.Count ? all[i + 1].Date.AddDays(-DaysToFriday) : LastDay(series, today)).Words;
-                candles.Add(new ChartCandle(label, c.Open / 10000.0, c.High / 10000.0, c.Low / 10000.0, c.Close / 10000.0, c.Volume, when, from, hourly, hourly && (i == 0 || all[i - 1].Date != c.Date)));
+                string when = !weekly ? from : (i + 1 < all.Count ? all[i + 1].Date.AddDays(always ? -1 : -DaysToFriday) : LastDay(series, today)).Words;
+                candles.Add(new ChartCandle(label, c.Open / unit, c.High / unit, c.Low / unit, c.Close / unit, c.Volume, when, from, hourly, hourly && (i == 0 || all[i - 1].Date != c.Date)));
             }
             return candles;
         }

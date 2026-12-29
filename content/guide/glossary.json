@@ -858,7 +858,37 @@
     {
       "id": "price_alert",
       "name": "Price alert",
-      "text": "A price you want to hear about. You are told once, when a share, fund, bond, future, currency or good gets there. It never buys or sells anything."
+      "text": "A price you want to hear about. You are told once, when a share, fund, bond, coin, future, currency or good gets there. It never buys or sells anything."
+    },
+    {
+      "id": "crypto",
+      "name": "Crypto",
+      "text": "Coins that exist only on computers. No country prints them and no company owes you anything for them, so the price is whatever others pay.\nThe market never closes, not even on weekends. A day that moves a share by 2% can move a coin by 5% or 10%. Every few years most of them lose more than half."
+    },
+    {
+      "id": "coin_worth",
+      "name": "All coins together",
+      "text": "The price of one coin times all the coins there are. It says how large a coin is. A low price for one says nothing: there may be billions of them."
+    },
+    {
+      "id": "new_coins",
+      "name": "New coins",
+      "text": "Many coins make more of themselves every day, as pay for those who keep the network running. The more new ones come, the more people must buy just to hold the price.\nFor some, fewer appear after a certain day. Everyone knows that day in advance, so the price often says so long before."
+    },
+    {
+      "id": "locking",
+      "name": "Locking up",
+      "text": "Some networks pay you for promising your coins to them. You get new coins every Monday, and they count as income for your tax.\nThe coins must be in your own wallet. While they are locked, you cannot sell them, and getting them free takes days. In a crash, those days can cost more than the rewards ever brought."
+    },
+    {
+      "id": "wallet",
+      "name": "Your own wallet",
+      "text": "Coins at your broker are ready to sell, but they lie in the broker's vault. If thieves get in, a part of everybody's coins is gone, and no insurance pays.\nIn your own wallet nobody can reach them. To sell them, you send them back first, which takes an hour. Your broker does not lend against them there."
+    },
+    {
+      "id": "small_coins",
+      "name": "Small coins",
+      "text": "Anyone can start a coin. New ones turn up every few weeks, and for a while one of them may climb tenfold.\nMost fade as people move on. Some are emptied: the makers sell all they kept at once, and the price falls to almost nothing in minutes. How much the makers still hold is public, but not what they plan."
     }
   ]
 }

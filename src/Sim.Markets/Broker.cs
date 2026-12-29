@@ -9,7 +9,7 @@ namespace Tycoon.Sim.Markets
     /// The players' broker. It checks that an order can be paid for, keeps lots for tax, lends money and shares, and
     /// closes positions when a loan is no longer safe. Its orders go into the same books as everyone else's.
     /// </summary>
-    public sealed class Broker
+    public sealed partial class Broker
     {
         public const int MostOrders = 50;
         public const int HistoryKept = 500;
@@ -165,20 +165,20 @@ namespace Tycoon.Sim.Markets
             Trader trader = _exchange.Traders[account.Trader];
             for (int i = 0; i < _exchange.Listings.Count; i++)
             {
-                long shares = trader.SharesOf(i);
+                long shares = Beside(account, i, trader.SharesOf(i));
                 if (shares != 0) total += SafeValueOf(i, shares) * ToOpenFor(i);
             }
             return total;
         }
 
-        /// <summary>Shares, funds and bonds only. Contracts are not owned and nothing was borrowed for them.</summary>
+        /// <summary>Shares, funds, bonds and coins at the broker. Contracts are not owned and nothing was borrowed for them.</summary>
         private void Positions(BrokerAccount account, out Money held, out Money shorted)
         {
             held = shorted = Money.Zero;
             Trader trader = _exchange.Traders[account.Trader];
             for (int i = 0; i < _exchange.Listings.Count; i++)
             {
-                long shares = trader.SharesOf(i);
+                long shares = Beside(account, i, trader.SharesOf(i));
                 if (shares == 0 || IsContract(i)) continue;
                 if (shares > 0) held += SafeValueOf(i, shares);
                 else shorted += SafeValueOf(i, shares);
@@ -212,7 +212,7 @@ namespace Tycoon.Sim.Markets
             Trader trader = _exchange.Traders[account.Trader];
             for (int i = 0; i < _exchange.Listings.Count; i++)
             {
-                long shares = trader.SharesOf(i);
+                long shares = Beside(account, i, trader.SharesOf(i));
                 if (shares != 0) total += SafeValueOf(i, shares) * ToKeepFor(i, shares < 0);
             }
             return total;
@@ -334,7 +334,7 @@ namespace Tycoon.Sim.Markets
                     if (held < 0) return TradeOutcome.WrongWay;
                     break;
                 case TradeSide.Sell:
-                    if (shares > held - waiting) return TradeOutcome.NotEnoughShares;
+                    if (shares > Beside(account, listing, held) - waiting) return TradeOutcome.NotEnoughShares;
                     break;
                 case TradeSide.Short:
                     if (!account.Margin && !IsContract(listing)) return TradeOutcome.NeedsMargin;
@@ -396,7 +396,7 @@ namespace Tycoon.Sim.Markets
             {
                 PlayerOrder order = account.Orders[i];
                 if (order.Type != TradeType.Exit) continue;
-                long held = SharesOf(account, order.Listing), left = order.Side == TradeSide.Sell ? held : -held;
+                long held = AtBroker(account, order.Listing), left = order.Side == TradeSide.Sell ? held : -held;
                 for (int newer = i + 1; newer < account.Orders.Count; newer++)
                 {
                     PlayerOrder other = account.Orders[newer];
@@ -844,6 +844,7 @@ namespace Tycoon.Sim.Markets
         public bool CloseEverything(BrokerAccount account)
         {
             foreach (PlayerOrder order in account.Orders.ToArray()) Cancel(account, order.Number);
+            EmptyWallet(account);
             TidyLoan(account);
             if (IsEmpty(account)) return false;
             account.ClosesAll = true;
@@ -880,7 +881,7 @@ namespace Tycoon.Sim.Markets
                 if (biggest < 0) return;
                 done[biggest] = true;
                 if (_exchange.Listings[biggest].IsHalted) continue;
-                long shares = SharesOf(account, biggest);
+                long shares = AtBroker(account, biggest);
                 Listing book = _exchange.Listings[biggest];
                 bool buying = shares < 0;
 
@@ -911,7 +912,7 @@ namespace Tycoon.Sim.Markets
             bool contracts = account.Contracts.Exists(item => !done[item.Listing]);
             for (int i = 0; i < _exchange.Listings.Count; i++)
             {
-                long shares = SharesOf(account, i);
+                long shares = AtBroker(account, i);
                 if (shares != 0 && !done[i] && IsContract(i) == contracts) values.Add(new KeyValuePair<long, int>(ValueOf(i, Math.Abs(shares)).Cents, i));
             }
             if (values.Count == 0) return -1;
@@ -1001,6 +1002,7 @@ namespace Tycoon.Sim.Markets
             account.GainsTaken += gain;
             account.History.Add(new TradeRecord { Date = _today, Hour = _hour, Listing = listing, Side = held > 0 ? TradeSide.Sell : TradeSide.Cover, Shares = Math.Abs(held), Value = amount, Gain = gain });
             if (account.History.Count > HistoryKept) account.History.RemoveAt(0);
+            if (repaid) account.Wallet.RemoveAll(item => item.Listing == listing);
             if (repaid) Events.Add(new BrokerEvent(account, BrokerEventKind.Repaid, listing, held < 0 ? -amount : amount));
         }
 
@@ -1024,6 +1026,8 @@ namespace Tycoon.Sim.Markets
         {
             foreach (BrokerAccount account in _accounts)
             {
+                WalletOf(account, listing)?.Join(parts);
+                Tidy(account);
                 if (_exchange.Listings[listing].NeverCloses) KeepOrders(account, listing, order => order.Join(parts));
                 else DropOrders(account, listing);
 
@@ -1096,6 +1100,7 @@ namespace Tycoon.Sim.Markets
         {
             foreach (BrokerAccount account in _accounts)
             {
+                WalletOf(account, listing)?.Split(parts);
                 foreach (Lot lot in account.Lots)
                 {
                     if (lot.Listing == listing) lot.Shares *= parts;

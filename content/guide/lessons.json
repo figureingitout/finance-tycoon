@@ -171,6 +171,21 @@
       ]
     },
     {
+      "id": "try_crypto",
+      "title": "Look at crypto",
+      "text": "What a coin is, how far it can fall, and where to keep it.",
+      "minutes": 1,
+      "offer": ["market:Crypto"],
+      "steps": [
+        { "at": "market", "points": "kinds", "text": "Tap Crypto. These coins trade day and night, on weekends too.", "until": "chosen:Crypto" },
+        { "at": "market", "points": "quote ", "text": "Open one of the first few. They are the largest and have been around the longest.", "until": "open:company" },
+        { "at": "company", "points": "figures", "text": "Look at a usual day. A coin moves several times as far as most shares, and no company earns money behind it." },
+        { "at": "company", "points": "chart", "text": "Tap All under the chart to see years. Falls of more than half have happened before, and will again." },
+        { "at": "company", "points": "@footer", "text": "You can buy a small part of a coin, even for $100. Only use money you could lose." },
+        { "at": "company", "text": "Your broker keeps your coins, and thieves could get at them. On this page you can move them to a wallet of your own." }
+      ]
+    },
+    {
       "id": "how_banks_work",
       "title": "How a bank works",
       "text": "What a bank lives from, and what can bring it down.",

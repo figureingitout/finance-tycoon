@@ -392,6 +392,16 @@ namespace Tycoon.Sim.Markets
             book.Shares += units;
         }
 
+        /// <summary>Moves units from one trader to another without a trade.</summary>
+        public void Hand(int listing, int from, int to, long units)
+        {
+            if (units <= 0 || units > _traders[from].Shares[listing]) throw new ArgumentOutOfRangeException(nameof(units));
+            CancelAll(listing, from);
+            _traders[from].Shares[listing] -= units;
+            _listings[listing].Shorted += ShortChange(_traders[to].Shares[listing], units);
+            _traders[to].Shares[listing] += units;
+        }
+
         public Money CashOf(int trader) => _ledger.Get(_traders[trader].Cash).Balance;
 
         // ---- Orders ----------------------------------------------------------------------------------------

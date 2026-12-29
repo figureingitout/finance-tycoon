@@ -27,7 +27,7 @@ namespace Tycoon.Sim.World
             Money total = _ledger.Get(person.Cash).Balance + _ledger.Get(person.TaxSavings).Balance + person.Credit.Deposits();
             total += QuickBusinessWorth(person) + QuickBankWorth(person) + GoodsWorth(person) + QuickEstateWorth(person);
             BrokerAccount? account = _broker?.AccountOf(person.Actor);
-            if (account != null) return total + Broker.Equity(account);
+            if (account != null) return total + Broker.Equity(account) + Broker.WalletValue(account);
             return person.HasBrokerage ? total + _ledger.Get(person.Brokerage).Balance : total;
         }
 

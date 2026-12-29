@@ -437,6 +437,7 @@ namespace Tycoon.Sim.World
                 case OpenBrokerage c: return ApplyOpenBrokerage(person, c, out message);
                 case PlaceOrder c: return ApplyOrder(person, c, out message);
                 case CancelOrder c: return ApplyCancel(person, c, out message);
+                case MoveCoins c: return ApplyMoveCoins(person, c, out message);
                 case MoveBrokerageCash c: return ApplyMoveCash(person, c, out message);
                 case SetMargin c: return ApplyMargin(person, c, out message);
                 case BidForLaunch c: return ApplyBid(person, c, out message);

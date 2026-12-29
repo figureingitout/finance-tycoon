@@ -58,6 +58,9 @@ namespace Tycoon.Sim.Actors
             return Math.Max(Exchange.Tick * 2, Math.Min(Exchange.HighestPrice / 10, worth));
         }
 
+        /// <summary>The least and the most that trades, against a usual week, and what a move as large as a usual day adds: over a week, and today.</summary>
+        private static readonly Fix Quiet = Fix.Ratio(40, 100), Wild = Fix.FromInt(4), PerWeek = Fix.Ratio(20, 100), PerDay = Fix.Ratio(35, 100);
+
         /// <summary>Everyone's orders in one coin for some minutes of an hour.</summary>
         /// <param name="turn">Decides which of the makers comes this time.</param>
         /// <param name="bustle">How much trades in this hour, where 1 is an average one.</param>
@@ -73,7 +76,7 @@ namespace Tycoon.Sim.Actors
                 held += _exchange.Traders[m].SharesOf(listing);
             }
 
-            long normal = _exchange.Listings[listing].NormalVolume, hourly = Math.Max(1, WideMath.MulDiv(normal, bustle.Raw, Fix.Scale * HoursPerDay)), limit = Math.Max(1, normal * HoursOfStock / HoursPerDay), value = Quoted(coin);
+            long normal = _exchange.Listings[listing].NormalVolume, hourly = Math.Max(1, WideMath.MulDiv(normal, (bustle * Buzz(coin)).Raw, Fix.Scale * HoursPerDay)), limit = Math.Max(1, normal * HoursOfStock / HoursPerDay), value = Quoted(coin);
             int maker = (turn + listing) % TraderCrowd.MakerCount;
             Fix day = _coins.DailySwing(coin), step = day * Step;
             for (int level = 0; level < 3; level++)
@@ -91,6 +94,17 @@ namespace Tycoon.Sim.Actors
             // Others take over what the makers have too much of, and trade for reasons of their own.
             Cross(listing, value, _rng.NextBelow(2) == 0, Portion(WideMath.MulDiv(hourly, 40 + _rng.NextBelow(130), 100), part), step);
             if (held != 0) Cross(listing, value, held > 0, Math.Min(Math.Abs(held), Portion(hourly / 2, part)), step);
+        }
+
+        /// <summary>People trade a coin that moves, and forget one that lies still. 1 is what a usual week brings.</summary>
+        private Fix Buzz(Coin coin)
+        {
+            Listing book = _exchange.Listings[coin.Listing];
+            IReadOnlyList<Candle> days = book.Candles.Daily;
+            Fix day = _coins.DailySwing(coin);
+            long before = days.Count > 7 ? days[days.Count - 8].Close : book.PreviousClose;
+            Fix week = Fix.Ratio(Math.Abs(book.Last - before), Math.Max(1, before)), today = Fix.Ratio(Math.Abs(book.Last - book.PreviousClose), Math.Max(1, book.PreviousClose));
+            return Fix.Clamp(Quiet + (week * PerWeek + today * PerDay) / day, Quiet, Wild);
         }
 
         /// <summary>

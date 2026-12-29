@@ -117,7 +117,7 @@ namespace Tycoon.Screens
                 QuoteView quote = position.Quote;
                 page.Add("position " + quote.Id, new RowItem
                 {
-                    Title = quote.Name, Detail = Words.Units(position.Shares, quote.Kind) + " at " + Words.Price(quote.Price), Value = Words.Money(position.Value), Note = Words.Money(Words.Size(position.Gain)) + (position.Gain < Money.Zero ? " loss" : " gain"), NoteTone = Words.ToneOf(position.Gain),
+                    Title = quote.Name, Detail = Words.Units(position.Shares, quote) + " at " + Words.Price(quote.Price, quote), Value = Words.Money(position.Value), Note = Words.Money(Words.Size(position.Gain)) + (position.Gain < Money.Zero ? " loss" : " gain"), NoteTone = Words.ToneOf(position.Gain),
                     Tap = _kit.Go("Open", "Open " + quote.Name, "company:" + quote.Id),
                 });
             }

@@ -5,6 +5,7 @@ using Tycoon.Sim.Actors;
 using Tycoon.Sim.Coins;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Life;
 using Tycoon.Sim.Macro;
 using Tycoon.Sim.Markets;
 
@@ -148,6 +149,8 @@ namespace Tycoon.Sim.World
             }
             AnnounceCoins();
             _coinsReact = true;
+            if (Today.Weekday == 1) PayCoinRewards();
+            MaybeRobVault();
         }
 
         private void ListNewCoin(Coin coin)
@@ -186,6 +189,97 @@ namespace Tycoon.Sim.World
             if (by != 0) Coins.ChangeUnits(coin, by);
             Coins.SetUnits(coin, Exchange.Listings[listing].Shares);
             Exchange.SetNormalVolume(listing, CoinEngine.VolumeOf(coin));
+        }
+
+        // ---- What owners do with them ----------------------------------------------------------------------
+
+        /// <summary>Thieves empty a part of the broker's vault about this often, and take this much: a part from the first up to the second.</summary>
+        private const int DaysBetweenThefts = 12 * 365;
+        private static readonly Fix SmallestTheft = Fix.Ratio(10, 100), TheftRange = Fix.Ratio(30, 100);
+
+        private void PayCoinRewards()
+        {
+            foreach (Coin coin in Coins.Coins)
+            {
+                if (coin.State != CoinState.Dead && coin.Settings.Reward > Fix.Zero) Broker.PayRewards(coin.Listing, coin.Settings.Reward * Fix.Ratio(7, 365));
+            }
+        }
+
+        private void MaybeRobVault()
+        {
+            if (!Rules.Surprises || !Rules.WorldEvents) return;
+            Rng luck = Rng.ForStream(Seed, "coin vault " + Today.DayNumber.ToString(CultureInfo.InvariantCulture));
+            if (luck.NextBelow(DaysBetweenThefts) != 0) return;
+            RobVault(SmallestTheft + TheftRange * Fix.Ratio(luck.NextBelow(1_000), 1_000));
+        }
+
+        /// <summary>The robbery itself. A run decides by itself when one happens; checks call it directly.</summary>
+        public void RobVault(Fix part)
+        {
+            HandleBrokerEvents();
+            foreach (Coin coin in Coins.Coins)
+            {
+                if (coin.State != CoinState.Dead) Broker.Rob(coin.Listing, part, TraderCrowd.Public);
+            }
+            _events.Add(new GameEvent(_clock.Tick, Today, GameEventKind.CoinNews, default, -1, "Thieves break into the vault of the largest broker and take " + Part(part) + " of all crypto kept there. Coins in people's own wallets are safe", default,
+                new CompanyNews(Coins.Coins[0].Listing, default, Fix.Zero)));
+            HandleBrokerEvents();
+        }
+
+        private CommandCode ApplyMoveCoins(Person person, MoveCoins command, out string message)
+        {
+            if (!FindAccount(person, out BrokerAccount account, out message)) return CommandCode.NotAvailable;
+            Coin? coin = _coins?.Find(command.Coin);
+            if (coin == null || coin.State == CoinState.Dead)
+            {
+                message = "Nobody trades that coin.";
+                return CommandCode.NotAvailable;
+            }
+            int listing = coin.Listing;
+            GameDate free = Today.AddDays(coin.Settings.DaysToLeave);
+            string words = Count(command.Units, listing) + " " + coin.Settings.Name;
+            if (command.Move == CoinMove.Lock && coin.Settings.Reward <= Fix.Zero)
+            {
+                message = coin.Settings.Name + " pays nothing for locking it up.";
+                return CommandCode.NotAvailable;
+            }
+            if (coin.DownUntil > 0)
+            {
+                message = "The network of " + coin.Settings.Name + " stands still. Nothing can be moved until it runs again.";
+                return CommandCode.NotAvailable;
+            }
+            TradeOutcome outcome;
+            switch (command.Move)
+            {
+                case CoinMove.ToWallet:
+                    outcome = Broker.ToWallet(account, listing, command.Units);
+                    message = words + " moved to your own wallet.";
+                    break;
+                case CoinMove.ToBroker:
+                    outcome = Broker.FromWallet(account, listing, command.Units, _clock.Tick + 1);
+                    message = words + " will be at your broker within the hour.";
+                    break;
+                case CoinMove.Lock:
+                    outcome = Broker.Lock(account, listing, command.Units);
+                    message = words + " locked up. New coins come every Monday.";
+                    break;
+                case CoinMove.Unlock:
+                    outcome = Broker.Unlock(account, listing, command.Units, free);
+                    message = words + " will be free on " + free.Words + ".";
+                    break;
+                default:
+                    message = "That cannot be done with a coin.";
+                    return CommandCode.OutOfRange;
+            }
+            HandleBrokerEvents();
+            AnnounceNotices();
+            if (outcome == TradeOutcome.Done) return CommandCode.Accepted;
+            message = outcome == TradeOutcome.BadAmount ? "Enter an amount above zero."
+                : outcome == TradeOutcome.StillBorrowing ? "These coins stand behind what you borrowed. Pay some of it back first."
+                : outcome == TradeOutcome.BrokerIsSelling ? "Settle your margin call first."
+                : outcome == TradeOutcome.TooManyOrders ? "Some are already on their way. Wait until they have arrived."
+                : command.Move == CoinMove.ToWallet ? "Your broker does not hold that many free." : command.Move == CoinMove.Unlock ? "You have not locked that many up." : "Your wallet does not hold that many free.";
+            return outcome == TradeOutcome.StillBorrowing || outcome == TradeOutcome.BrokerIsSelling ? CommandCode.NotAvailable : CommandCode.OutOfRange;
         }
 
         // ---- News ------------------------------------------------------------------------------------------

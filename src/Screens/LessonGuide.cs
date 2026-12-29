@@ -29,7 +29,7 @@ namespace Tycoon.Screens
     internal sealed class LessonGuide
     {
         /// <summary>Screens that are always about one thing, so nobody can be sent there without knowing which.</summary>
-        internal static readonly string[] AboutOneThing = { "company", "order", "city", "town", "lot", "firm", "firmplan", "bank", "trade" };
+        internal static readonly string[] AboutOneThing = { "company", "order", "wallet", "city", "town", "lot", "firm", "firmplan", "bank", "trade" };
 
         private readonly ScreenKit _kit;
 

@@ -53,18 +53,18 @@ namespace Tycoon.Screens
             page.Title = "Your desk";
             var desk = page.Add("desk", new DeskItem
             {
-                IsDark = clock.Hour < 7 || clock.Hour >= 18, Name = quote.Name, Ticker = quote.Ticker, Price = Words.Price(quote.Price), Change = Words.Move(quote.Change), Tone = Words.ToneOf(quote.Change),
+                IsDark = clock.Hour < 7 || clock.Hour >= 18, Name = quote.Name, Ticker = quote.Ticker, Price = Words.Price(quote.Price, quote), Change = Words.Move(quote.Change), Tone = Words.ToneOf(quote.Change),
                 OpenList = _kit.Sheet("Your list", "Open your list, and choose what the chart shows", "yourlist:" + id),
                 OpenNews = _kit.Sheet("News", "Open the news", "news"),
                 OpenChart = _kit.Go("Chart", "Open the large chart of " + quote.Name, "chart:" + id),
                 OpenOrders = _kit.Sheet("Buyers and sellers", "Show waiting orders of other traders", "book:" + id),
             });
             foreach (QuoteView item in await ListAsync(await _kit.Game.GetMarketAsync(), id, ListShown))
-                desk.List.Add(new DeskQuote { Name = item.Name, Ticker = item.Ticker, Price = Words.Price(item.Price).Replace("$", ""), Change = Words.Move(item.Change), Tone = Words.ToneOf(item.Change), IsShown = item.Id == id });
+                desk.List.Add(new DeskQuote { Name = item.Name, Ticker = item.Ticker, Price = Words.Price(item.Price, item).Replace("$", ""), Change = Words.Move(item.Change), Tone = Words.ToneOf(item.Change), IsShown = item.Id == id });
             await AddNewsAsync(desk, id);
             AddOrders(desk, company);
 
-            _market.AddRanges(desk.Ranges);
+            _market.AddRanges(desk.Ranges, quote.IsCoin);
             ChartRange range = _market.Range;
             ChartTools tools = _kit.Settings.Tools;
             desk.Draw = (width, height, text) => ChartScreens.Price(quote.Name, company.Candles, range, tools, width, height, text, true);
@@ -95,10 +95,10 @@ namespace Tycoon.Screens
             long most = 1;
             for (int i = 0; i < sells; i++) most = Math.Max(most, company.Sells[i].Shares);
             for (int i = 0; i < buys; i++) most = Math.Max(most, company.Buys[i].Shares);
-            DeskOrder Read(BookLevel level) => new DeskOrder { Price = Words.Price(level.Price).Replace("$", ""), Shares = Words.Number(level.Shares), Part = (float)level.Shares / most };
+            DeskOrder Read(BookLevel level) => new DeskOrder { Price = Words.Price(level.Price, company.Quote).Replace("$", ""), Shares = Words.Amount(level.Shares, company.Quote), Part = (float)level.Shares / most };
             for (int i = 0; i < sells; i++) desk.Sellers.Add(Read(company.Sells[i]));
             for (int i = 0; i < buys; i++) desk.Buyers.Add(Read(company.Buys[i]));
-            if (sells > 0 && buys > 0) desk.Apart = Words.Price(company.Sells[0].Price - company.Buys[0].Price, true) + " apart";
+            if (sells > 0 && buys > 0) desk.Apart = (company.Quote.IsCoin ? Words.Price(company.Sells[0].Price - company.Buys[0].Price, company.Quote) : Words.Price(company.Sells[0].Price - company.Buys[0].Price, true)) + " apart";
         }
 
         // ---- The list ---------------------------------------------------------------------------------------
@@ -169,7 +169,7 @@ namespace Tycoon.Screens
                     listed.Add(quote.Id);
                     page.Add("list " + quote.Id, new RowItem
                     {
-                        Title = quote.Name, Detail = quote.Ticker + " \u00B7 " + (quote.NotOpenYet ? "Not trading yet" : quote.Halt.Length > 0 ? "Trading stopped" : Words.KindName(quote)), Value = Words.Price(quote.Price), Note = Words.Move(quote.Change), NoteTone = Words.ToneOf(quote.Change),
+                        Title = quote.Name, Detail = quote.Ticker + " \u00B7 " + (quote.NotOpenYet ? "Not trading yet" : quote.Halt.Length > 0 ? "Trading stopped" : Words.KindName(quote)), Value = Words.Price(quote.Price, quote), Note = Words.Move(quote.Change), NoteTone = Words.ToneOf(quote.Change),
                         Chosen = quote.Id == shown, Tap = PageButton.Do("Show", "Show " + quote.Name + " on the chart", () => { _kit.Nav.Swap("desk:" + quote.Id); return ""; }),
                     });
                 }

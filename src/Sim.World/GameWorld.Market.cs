@@ -333,6 +333,7 @@ namespace Tycoon.Sim.World
         private void HandleBrokerEvents()
         {
             if (_broker == null) return;
+            Money stolen = Money.Zero;
             foreach (BrokerEvent item in Broker.Events)
             {
                 ActorId actor = item.Account.Actor;
@@ -383,6 +384,19 @@ namespace Tycoon.Sim.World
                             ? Describe(order, order.Filled) + ". The other " + Count(order.Remaining, order.Listing) + " did not trade, and the order has ended."
                             : "Your order for " + Count(order.Shares, order.Listing) + " " + NameOf(order.Listing) + " ended without trading.", NoticeTopic.Orders, order.Value, item.Listing);
                         break;
+                    case BrokerEventKind.CoinsArrived:
+                        Tell(actor, NoticeKind.Info, CoinWords(item) + " arrived at your broker. You can sell them now.", NoticeTopic.Orders, Money.Zero, item.Listing);
+                        break;
+                    case BrokerEventKind.CoinsUnlocked:
+                        Tell(actor, NoticeKind.Info, CoinWords(item) + " are free again in your wallet.", NoticeTopic.Orders, Money.Zero, item.Listing);
+                        break;
+                    case BrokerEventKind.Reward:
+                        year.Interest += item.Amount;
+                        Tell(actor, NoticeKind.Quiet, "You earned " + CoinWords(item) + ", worth " + item.Amount + ", for coins you locked up.", NoticeTopic.Interest, item.Amount, item.Listing);
+                        break;
+                    case BrokerEventKind.Stolen:
+                        if (actor == Player) stolen += item.Amount;
+                        break;
                     case BrokerEventKind.Repaid when IsCoin(item.Listing):
                         Tell(actor, NoticeKind.Info, NameOf(item.Listing) + " is dead and worth nothing. " + (item.Amount < Money.Zero ? "" : "The loss counts against your gains for tax."), NoticeTopic.Orders, item.Amount, item.Listing);
                         break;
@@ -416,6 +430,7 @@ namespace Tycoon.Sim.World
                 }
             }
             Broker.Events.Clear();
+            if (stolen < Money.Zero) Tell(Player, NoticeKind.Urgent, "Thieves broke into your broker's vault and took crypto of yours worth " + -stolen + ". No insurance pays for this. Coins in your own wallet are safe.", NoticeTopic.Orders, stolen);
         }
 
         private void Tell(ActorId actor, NoticeKind kind, string text, NoticeTopic topic, Money amount = default, int listing = -1)
@@ -436,6 +451,11 @@ namespace Tycoon.Sim.World
         private static string PriceText(long price) => price > 0 && price < Markets.Exchange.FinerBelow && price % Markets.Exchange.Tick != 0
             ? "$0." + price.ToString("D4", CultureInfo.InvariantCulture) : Money.FromCents((price + Markets.Exchange.Tick / 2) / Markets.Exchange.Tick).ToString();
 
+        /// <summary>The same for a listing whose price may stand for more or less than one of it.</summary>
+        private string PriceText(long price, int listing) => _coins?.At(listing) is Coin coin ? CoinEngine.PriceWords(price, coin.UnitPower) : PriceText(price);
+
+        private string CoinWords(BrokerEvent item) => Count(item.Units, item.Listing) + " " + NameOf(item.Listing);
+
         private string Describe(PlayerOrder order, long shares)
         {
             string did = order.Side == TradeSide.Buy ? "Bought " : order.Side == TradeSide.Sell ? "Sold " : order.Side == TradeSide.Short ? "Sold short " : "Bought back ";
@@ -449,7 +469,7 @@ namespace Tycoon.Sim.World
         {
             Money total = _life.NetWorth(person, Today) + BusinessWorth(person) + BankWorth(person) + GoodsWorth(person) + EstateWorth(person);
             BrokerAccount? account = _broker?.AccountOf(person.Actor);
-            return account == null ? total : total + Broker.HeldValue(account) - Broker.ShortValue(account) + Broker.Unsettled(account) - account.Loan;
+            return account == null ? total : total + Broker.HeldValue(account) + Broker.WalletValue(account) - Broker.ShortValue(account) + Broker.Unsettled(account) - account.Loan;
         }
 
         /// <summary>The player's own account with the broker, or null before it is opened.</summary>
@@ -485,7 +505,7 @@ namespace Tycoon.Sim.World
             }
             if (payer != null && (command.Side == TradeSide.Short || command.Side == TradeSide.Cover || IsContract(listing)))
             {
-                message = "A business can buy and sell shares, funds and bonds. It cannot sell short or trade futures and currencies.";
+                message = "A business can buy and sell shares, funds, bonds and crypto. It cannot sell short or trade futures and currencies.";
                 return CommandCode.NotAvailable;
             }
             if (MayNotTrade(person.Actor, listing, out message)) return CommandCode.NotAvailable;
@@ -499,11 +519,11 @@ namespace Tycoon.Sim.World
             if (order.Remaining == 0) message = Describe(order, order.Filled) + ".";
             else if (now)
                 message = Describe(order, order.Filled) + ". The other " + Count(order.Remaining, listing) + " did not trade, because " + (!buying ? "nobody buys any more." : payer == null && order.Side == TradeSide.Buy && Broker.BuyingPower(account, listing) < Broker.ValueOf(listing, 2) ? "your money ran out." : payer != null ? "the money ran out or nobody sells any more." : "nobody sells any more.");
-            else if (order.Type == TradeType.Exit) message = "Set. " + ExitWords(order.ExitStop, order.ExitTarget);
+            else if (order.Type == TradeType.Exit) message = "Set. " + ExitWords(order.ExitStop, order.ExitTarget, listing);
             else if (order.IsAsleep) message = "Your stop order is set.";
             else if (order.Filled > 0) message = Describe(order, order.Filled) + ". The other " + Count(order.Remaining, order.Listing) + " are waiting for a price.";
             else message = "Your order is waiting for a price.";
-            if (order.IsOpening && (order.ExitStop > 0 || order.ExitTarget > 0)) message += (order.Filled > 0 ? " " : " Once it trades: ") + ExitWords(order.ExitStop, order.ExitTarget);
+            if (order.IsOpening && (order.ExitStop > 0 || order.ExitTarget > 0)) message += (order.Filled > 0 ? " " : " Once it trades: ") + ExitWords(order.ExitStop, order.ExitTarget, listing);
 
             // The answer already says what happened, so there is no need to say it again.
             Broker.Events.RemoveAll(item => (item.Kind == BrokerEventKind.OrderFilled || (now && item.Kind == BrokerEventKind.OrderDropped)) && item.Order == order);
@@ -513,8 +533,8 @@ namespace Tycoon.Sim.World
             return CommandCode.Accepted;
         }
 
-        private static string ExitWords(long stop, long target) =>
-            (stop > 0 ? "The stop-loss waits at " + PriceText(stop) : "") + (stop > 0 && target > 0 ? " and the profit target at " + PriceText(target) + ". Whichever comes first ends the other." : target > 0 ? "The profit target waits at " + PriceText(target) + "." : ".");
+        private string ExitWords(long stop, long target, int listing) =>
+            (stop > 0 ? "The stop-loss waits at " + PriceText(stop, listing) : "") + (stop > 0 && target > 0 ? " and the profit target at " + PriceText(target, listing) + ". Whichever comes first ends the other." : target > 0 ? "The profit target waits at " + PriceText(target, listing) + "." : ".");
 
         private CommandCode Refuse(TradeOutcome outcome, BrokerAccount account, Firm? payer, int listing, PlaceOrder command, out string message)
         {
@@ -522,6 +542,15 @@ namespace Tycoon.Sim.World
             {
                 case TradeOutcome.BadAmount:
                     message = "Enter a whole number above zero.";
+                    return CommandCode.OutOfRange;
+                case TradeOutcome.BadPrice when IsCoin(listing):
+                    message = command.Type != TradeType.Stop ? "Enter a price above zero." : command.Side == TradeSide.Buy || command.Side == TradeSide.Cover ? "A stop to buy must be above the last price." : "A stop to sell must be below the last price.";
+                    return CommandCode.OutOfRange;
+                case TradeOutcome.BadExit when IsCoin(listing):
+                    message = command.Side == TradeSide.Buy || command.Side == TradeSide.Sell ? "A stop-loss must be below the price and a profit target above it." : "When you are short, a stop-loss must be above the price and a profit target below it.";
+                    return CommandCode.OutOfRange;
+                case TradeOutcome.NotEnoughShares when IsCoin(listing) && Broker.InWallet(account, listing) > 0:
+                    message = "Your broker does not hold that many. Send some back from your wallet first.";
                     return CommandCode.OutOfRange;
                 case TradeOutcome.BadPrice when Exchange.StepOf(FindListing(command.Company)) > Markets.Exchange.Tick:
                     message = "This price moves in steps of " + PriceText(Exchange.StepOf(FindListing(command.Company))) + ". A stop to buy must also be above the last price, and a stop to sell below it.";

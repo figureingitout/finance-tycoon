@@ -175,6 +175,9 @@ namespace Tycoon.Sim.Markets
             }
         }
 
+        /// <summary>For pages only: what a price is for, as a power of ten. See the coins.</summary>
+        public int Power { get; set; }
+
         private readonly CandleStrip _fine = new CandleStrip(FineKept);
         private readonly CandleStrip _hourly = new CandleStrip(HourlyKept);
         private CandleStrip _halves = new CandleStrip(HalvesKept);

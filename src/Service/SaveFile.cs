@@ -669,6 +669,7 @@ namespace Tycoon.Service
                 if (!(bool)CommandLog.Need(market, "open")) return;
                 foreach (JToken listing in (JArray)CommandLog.Need((JObject)CommandLog.Need(market, "exchange"), "listings")) listing["never_closes"] = 0;
                 market["coins"] = new JObject { ["open"] = 0 };
+                foreach (JToken account in (JArray)CommandLog.Need((JObject)CommandLog.Need(market, "broker"), "accounts")) account["wallet"] = new JArray();
             },
         };
 

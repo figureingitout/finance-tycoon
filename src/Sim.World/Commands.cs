@@ -55,6 +55,7 @@ namespace Tycoon.Sim.World
                 case "open_brokerage": return new OpenBrokerage(default);
                 case "place_order": return new PlaceOrder("", default, default, 0, 0, false);
                 case "cancel_order": return new CancelOrder(0);
+                case "move_coins": return new MoveCoins("", CoinMove.ToWallet, 0);
                 case "move_brokerage_cash": return new MoveBrokerageCash(default, false);
                 case "set_margin": return new SetMargin(false);
                 case "watch_market": return new WatchMarket();

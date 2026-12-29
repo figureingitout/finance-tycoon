@@ -163,6 +163,25 @@ namespace Tycoon.Sim.Coins
             return power < 0 ? text.TrimEnd('0').TrimEnd('.') : text;
         }
 
+        /// <summary>What one whole coin costs, in dollars.</summary>
+        /// <param name="price">For one unit, in ten-thousandths of a dollar.</param>
+        public static decimal CoinPrice(long price, int power)
+        {
+            decimal dollars = price / 10_000m;
+            for (int i = 0; i < power; i++) dollars /= 10;
+            for (int i = power; i < 0; i++) dollars *= 10;
+            return dollars;
+        }
+
+        /// <summary>The price of one coin with four figures that count, however small it is: "$23,412.00" or "$0.0000214".</summary>
+        public static string PriceWords(long price, int power)
+        {
+            decimal dollars = CoinPrice(price, power), size = Math.Abs(dollars);
+            int digits = 2;
+            for (decimal part = size; part > 0 && part < 1 && digits < 16; part *= 10) digits = digits == 2 ? 4 : digits + 1;
+            return (price < 0 ? "-$" : "$") + size.ToString("N" + digits, CultureInfo.InvariantCulture);
+        }
+
         /// <summary>What one unit is worth, in ten-thousandths of a dollar.</summary>
         public long PriceOf(Coin coin) => coin.State == CoinState.Dead ? 1 : Math.Max(1, WideMath.MulDiv(coin.Base, FixMath.Exp(coin.Log).Raw, Fix.Scale));
 

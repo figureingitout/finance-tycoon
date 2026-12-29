@@ -245,6 +245,9 @@ namespace Tycoon.Sim.Markets
         public List<ContractPosition> Contracts { get; } = new List<ContractPosition>();
         public List<TradeRecord> History { get; } = new List<TradeRecord>();
 
+        /// <summary>Coins the owner keeps where the broker cannot reach them.</summary>
+        public List<WalletCoins> Wallet { get; } = new List<WalletCoins>();
+
         /// <summary>Totals since the account opened.</summary>
         public Money GainsTaken { get; internal set; }
         public Money DividendsPaid { get; internal set; }
@@ -272,6 +275,7 @@ namespace Tycoon.Sim.Markets
             s.List("lots", Lots, Lot.Sync);
             s.List("contracts", Contracts, ContractPosition.Sync);
             s.List("history", History, TradeRecord.Sync);
+            s.List("wallet", Wallet, WalletCoins.Sync);
         }
     }
 
@@ -309,6 +313,16 @@ namespace Tycoon.Sim.Markets
 
         /// <summary>A future reached its last day. The amount is the whole gain or loss since it was opened.</summary>
         ContractEnded = 15,
+
+        /// <summary>Coins came back to the broker, or are no longer locked up.</summary>
+        CoinsArrived = 16,
+        CoinsUnlocked = 17,
+
+        /// <summary>New coins for coins that are locked up. The amount is what they were worth that day.</summary>
+        Reward = 18,
+
+        /// <summary>Thieves took coins that the broker kept.</summary>
+        Stolen = 19,
     }
 
     /// <summary>Something the rest of the game must hear about, such as a gain to tax.</summary>
@@ -320,8 +334,12 @@ namespace Tycoon.Sim.Markets
         public readonly Money Amount;
         public readonly PlayerOrder? Order;
 
-        public BrokerEvent(BrokerAccount account, BrokerEventKind kind, int listing, Money amount, PlayerOrder? order = null)
+        /// <summary>How many coins it is about. Zero for everything else.</summary>
+        public readonly long Units;
+
+        public BrokerEvent(BrokerAccount account, BrokerEventKind kind, int listing, Money amount, PlayerOrder? order = null, long units = 0)
         {
+            Units = units;
             Account = account;
             Kind = kind;
             Listing = listing;

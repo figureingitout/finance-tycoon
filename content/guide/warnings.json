@@ -269,6 +269,18 @@
       "title": "Close this office?",
       "text": "Everyone who works there leaves, and nobody bids for you or looks after your tenants in this state. Agents take over and keep 8% of the rent. Opening it again costs the setup once more.",
       "confirm": "Close the office"
+    },
+    {
+      "id": "coin",
+      "title": "Buy crypto?",
+      "text": "No company and no country stands behind it. It can lose most of its worth within a year, as it has before, and nobody pays you back. Only use money you can afford to lose.",
+      "confirm": "Buy it"
+    },
+    {
+      "id": "small_coin",
+      "title": "Buy a small coin?",
+      "text": "Most small coins are gone within months. The people who made this one can sell everything they hold at any moment, and then nobody buys yours. Expect to lose all of it.",
+      "confirm": "Buy it anyway"
     }
   ]
 }

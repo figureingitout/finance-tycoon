@@ -23,6 +23,10 @@ namespace Tycoon.Service
 
         /// <summary>True if it waits for the price to rise that far, false if it waits for a fall.</summary>
         public bool Rises;
+
+        /// <summary>For coins: prices are for ten to this power of coins.</summary>
+        public int Power;
+        public bool IsCoin;
     }
 
     /// <summary>
@@ -72,7 +76,7 @@ namespace Tycoon.Service
             if (_alerts.Count >= Most) return (false, "You have " + Most + " price alerts, which is the most. Delete one first.");
             var alert = new Alert { Number = ++_last, About = about, Price = price, Rises = price > now, Ends = ends };
             _alerts.Add(alert);
-            return (true, "You will hear when " + name + (alert.Rises ? " rises to " : " falls to ") + Dollars(price) + ".");
+            return (true, "You will hear when " + name + (alert.Rises ? " rises to " : " falls to ") + Dollars(world, about, price) + ".");
         }
 
         public bool Remove(int number) => _alerts.RemoveAll(item => item.Number == number) > 0;
@@ -83,7 +87,7 @@ namespace Tycoon.Service
             foreach (Alert alert in _alerts)
             {
                 long now = PriceOf(world, alert.About, out string name, out _);
-                found.Add(new PriceAlertView { Number = alert.Number, About = alert.About, Name = name, Price = alert.Price, Now = now, Rises = alert.Rises });
+                found.Add(new PriceAlertView { Number = alert.Number, About = alert.About, Name = name, Price = alert.Price, Now = now, Rises = alert.Rises, Power = PowerOf(world, alert.About), IsCoin = world.HasCoins && world.Coins.Find(alert.About) != null });
             }
             return found;
         }
@@ -103,8 +107,8 @@ namespace Tycoon.Service
                 Alert alert = _alerts[i];
                 long now = PriceOf(world, alert.About, out string name, out long ends);
                 string text;
-                if (now <= 0 || ends != alert.Ends) text = (now > 0 ? "What you watched has ended, and " + name + " takes its place" : (name.Length > 0 ? name : "Something you watched") + " has left the exchange") + ". Your price alert at " + Dollars(alert.Price) + " is gone.";
-                else if (alert.Rises ? now >= alert.Price : now <= alert.Price) text = name + (alert.Rises ? " rose to " : " fell to ") + Dollars(now) + ". You wanted to hear at " + Dollars(alert.Price) + ".";
+                if (now <= 0 || ends != alert.Ends) text = (now > 0 ? "What you watched has ended, and " + name + " takes its place" : (name.Length > 0 ? name : "Something you watched") + " has left the exchange") + ". Your price alert at " + Dollars(world, alert.About, alert.Price) + " is gone.";
+                else if (alert.Rises ? now >= alert.Price : now <= alert.Price) text = name + (alert.Rises ? " rose to " : " fell to ") + Dollars(world, alert.About, now) + ". You wanted to hear at " + Dollars(world, alert.About, alert.Price) + ".";
                 else continue;
                 news.Add(new NewsItem { Date = world.Today, Group = NewsGroup.You, Topic = NoticeTopic.PriceAlert, Company = alert.About, Text = text });
                 _alerts.RemoveAt(i--);
@@ -136,7 +140,7 @@ namespace Tycoon.Service
             int listing = world.HasMarket ? world.FindListing(about) : -1;
             if (listing < 0)
             {
-                name = world.HasMarket ? world.Companies.FindGone(about)?.Settings.Name ?? "" : "";
+                name = !world.HasMarket ? "" : world.Companies.FindGone(about)?.Settings.Name ?? (world.HasCoins ? world.Coins.Find(about)?.Settings.Name : null) ?? "";
                 return 0;
             }
             name = world.NameOf(listing);
@@ -146,7 +150,9 @@ namespace Tycoon.Service
             return world.Exchange.Listings[listing].Last;
         }
 
-        private static string Dollars(long price) => "$" + (price / 10_000m).ToString("N2", CultureInfo.InvariantCulture);
+        private static int PowerOf(GameWorld world, string about) => world.HasCoins && world.Coins.Find(about) is Sim.Coins.Coin coin ? coin.UnitPower : 0;
+
+        private static string Dollars(GameWorld world, string about, long price) => world.HasCoins && world.Coins.Find(about) is Sim.Coins.Coin coin ? Sim.Coins.CoinEngine.PriceWords(price, coin.UnitPower) : "$" + (price / 10_000m).ToString("N2", CultureInfo.InvariantCulture);
 
         public void Sync(StateSync s)
         {
