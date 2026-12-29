@@ -42,6 +42,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet run --project tools/Cli -c Release -- market content/eras/modern --seeds 8 --years 4
+      - run: dotnet run --project tools/Cli -c Release -- market content/eras/modern --seeds 40 --years 4 --from-trick 19 --to-trick 19
 
   trading:
     name: trading

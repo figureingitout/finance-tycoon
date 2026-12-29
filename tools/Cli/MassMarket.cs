@@ -177,7 +177,9 @@ namespace Tycoon.Cli
             {
                 // Buying slumps is known to win by 6% to 9% a year, as patient bargain hunting should. It must not grow into more.
                 // Owning all the wild shares wins by about 10%, for six times the swings of the market.
-                // The triple fund won by 1.7% a year over 24 worlds, anywhere from -14% to +47%, so a few worlds can look much better.
+                // Following the trend with the triple fund won by 5% a year over 40 worlds, anywhere from -23% to +57%. A few worlds
+                // say nothing about it, so it is only judged by many: "market --seeds 40 --years 4 --from-trick 19 --to-trick 19".
+                if (trick == Trick.TripleTrend && seeds < 32) continue;
                 // A careful reader of the news should do a little better than somebody who only waits.
                 double most = trick is Trick.Reader or Trick.EventReader ? 0.10 : trick is Trick.Slumps or Trick.TripleTrend ? 0.12 : trick == Trick.WildMix ? 0.16 : 0.05;
                 checks.Add(($"{trick} does not beat holding by more than {most:P0} a year", Mean(games, trick) < (trick == Trick.BestYield ? longHold : hold) + most));
