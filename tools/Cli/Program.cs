@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
 using Tycoon.AdminTools;
+using Tycoon.Charts;
 using Tycoon.Cli;
 using Tycoon.Content;
 using Tycoon.Screens;
@@ -223,10 +224,10 @@ static async Task RenderAsync(EraPack pack, string folder, ulong seed, int years
     var game = new LocalGameService(seed, pack);
     for (int quarter = 0; quarter < years * 4; quarter++) game.SkipToNextQuarter();
     CompanyView company = (await game.GetCompanyAsync((await game.GetMarketAsync()).Quotes[0].Id))!;
-    foreach (ChartRange range in new[] { ChartRange.Day, ChartRange.Week, ChartRange.Month, ChartRange.Year, ChartRange.All })
+    foreach (ChartRange range in new[] { ChartRange.Day, ChartRange.Week, ChartRange.Month, ChartRange.Quarter, ChartRange.Year, ChartRange.All })
     {
         File.WriteAllText(Path.Combine(folder, "price-" + range.ToString().ToLowerInvariant() + ".svg"),
-            SvgWriter.Write(ChartScreens.Price(company.Quote.Name, company.Candles, range, 390, 560, 13)));
+            SvgWriter.Write(ChartScreens.Price(company.Quote.Name, company.Candles, range, ChartTools.Default, 390, 560, 13)));
     }
     File.WriteAllText(Path.Combine(folder, "economy.svg"), SvgWriter.Write(ChartScreens.Economy((await game.GetClockAsync()).Date, await game.GetPublishedAsync(MacroNewsKind.RateDecision),
         await game.GetPublishedAsync(MacroNewsKind.Inflation), await game.GetPublishedAsync(MacroNewsKind.Jobs), 390, 360, 13)));

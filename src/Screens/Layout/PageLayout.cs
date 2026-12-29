@@ -271,6 +271,9 @@ namespace Tycoon.Screens.Layout
             {
                 PageItem item = page.Items[i];
                 if (item == shownElsewhere) continue;
+
+                // Sideways, a chart needs all the height there is.
+                if (shownElsewhere != null && item is TextItem) continue;
                 PageItem? after = i + 1 < page.Items.Count ? page.Items[i + 1] : null;
                 View view = Build(item, IsLine(after));
                 view.Key = item.Key;

@@ -117,13 +117,15 @@ namespace Tycoon.Sim.Markets
         Day = 1,
         Week = 2,
         Month = 3,
-        Year = 4,
+        Quarter = 4,
+        Year = 5,
+
         /// <summary>Everything that is kept: up to 50 years.</summary>
-        All = 5,
+        All = 6,
     }
 
     /// <summary>
-    /// Turns trades into candles for the 1D, 1W, 1M, 1Y and all-time charts. Old detail is dropped, so a 50-year run
+    /// Turns trades into candles for the 1D, 1W, 1M, 3M, 1Y and all-time charts. Old detail is dropped, so a 50-year run
     /// keeps the same small footprint per stock: a day of five-minute candles, 168 hourly, 504 daily and 2,600 weekly ones at most.
     /// </summary>
     public sealed class CandleSeries
@@ -178,7 +180,7 @@ namespace Tycoon.Sim.Markets
             Put(_weekly, day.AddDays(1 - day.Weekday), 0, price, volume);
         }
 
-        /// <summary>The candles to draw. 1D has five-minute candles, 1W is hourly, 1M is daily and 1Y is weekly. All time is grouped to about 130 candles at most.</summary>
+        /// <summary>The candles to draw. 1D has five-minute candles, 1W is hourly, 1M and 3M are daily and 1Y is weekly. All time is grouped to about 130 candles at most.</summary>
         public IReadOnlyList<Candle> For(ChartRange range)
         {
             switch (range)
@@ -186,6 +188,7 @@ namespace Tycoon.Sim.Markets
                 case ChartRange.Day: return LastDay();
                 case ChartRange.Week: return Since(_hourly, LastHour().AddDays(-6));
                 case ChartRange.Month: return Since(_daily, LastDate().AddDays(-30));
+                case ChartRange.Quarter: return Since(_daily, LastDate().AddDays(-90));
                 case ChartRange.Year: return Since(_weekly, LastDate().AddDays(-364));
                 case ChartRange.All: return Grouped(_weekly);
                 default: throw new ArgumentOutOfRangeException(nameof(range));

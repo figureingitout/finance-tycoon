@@ -212,13 +212,16 @@ namespace Tycoon.Screens
 
         // ---- Charts -----------------------------------------------------------------------------------------
 
-        /// <param name="larger">Opens the large chart, or null if this is it.</param>
-        private void AddRanges(Page page, PageButton? larger = null)
+        /// <summary>What the charts cover now.</summary>
+        public ChartRange Range => _range;
+
+        /// <param name="last">Opens the large chart, or its tools.</param>
+        private void AddRanges(Page page, PageButton last)
         {
             var ranges = page.Add("range", new ChipsItem());
             foreach ((string label, ChartRange range, string spoken) in new[]
             {
-                ("1D", ChartRange.Day, "Chart of one day"), ("1W", ChartRange.Week, "Chart of one week"), ("1M", ChartRange.Month, "Chart of one month"), ("1Y", ChartRange.Year, "Chart of one year"),
+                ("1D", ChartRange.Day, "Chart of one day"), ("1W", ChartRange.Week, "Chart of one week"), ("1M", ChartRange.Month, "Chart of one month"), ("3M", ChartRange.Quarter, "Chart of three months"), ("1Y", ChartRange.Year, "Chart of one year"),
                 ("All", ChartRange.All, "Chart of all time"),
             })
             {
@@ -227,7 +230,7 @@ namespace Tycoon.Screens
                 chip.Selected = _range == range;
                 ranges.Choices.Add(chip);
             }
-            if (larger != null) ranges.Choices.Add(larger);
+            ranges.Choices.Add(last);
         }
 
         /// <param name="id">A company, or empty for the whole market.</param>
@@ -244,9 +247,12 @@ namespace Tycoon.Screens
             }
             page.Title = name;
             page.Subtitle = "Turn your iPhone for more room";
-            AddRanges(page);
+            AddRanges(page, _kit.Sheet("Tools", "Choose what the chart draws over the prices", "tools:" + id));
             ChartRange range = _range;
-            page.Add("chart", new ChartItem { Fills = true, Draw = (width, height, text) => ChartScreens.Price(name, candles, range, width, height, text) });
+            ChartTools tools = _kit.Settings.Tools;
+            page.Add("chart", new ChartItem { Fills = true, Draw = (width, height, text) => ChartScreens.Price(name, candles, range, tools, width, height, text) });
+            string latest = ToolWords.Latest(ChartScreens.Study(candles, range, tools));
+            if (latest.Length > 0) page.Text("says", latest);
         }
 
         // ---- One company ------------------------------------------------------------------------------------

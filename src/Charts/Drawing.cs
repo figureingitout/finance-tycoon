@@ -17,7 +17,11 @@ namespace Tycoon.Charts
         FastAverage,
         SlowAverage,
         Level,
-        Volume,
+        UpVolume,
+        DownVolume,
+
+        /// <summary>The space between two bands.</summary>
+        BandFill,
         LineA,
         LineB,
         LineC,

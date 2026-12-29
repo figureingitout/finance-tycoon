@@ -9,6 +9,7 @@ using Tycoon.Content;
 using Tycoon.Screens;
 using Tycoon.Service;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Markets;
 using Tycoon.Sim.World;
 using Xunit;
 
@@ -71,12 +72,13 @@ public sealed class AlertTests : IDisposable
         Assert.True((await game.AddPriceAlertAsync("peach", down)).Accepted);
         Assert.Equal(new[] { true, false }, (await game.GetPriceAlertsAsync()).Select(alert => alert.Rises));
         bool high = false, low = false;
+        var told = new List<NewsItem>();
         for (int hour = 0; hour < 24 * 300 && !(high && low); hour++)
         {
-            game.Step();
+            told.AddRange(game.Step().Where(item => item.Topic == NoticeTopic.PriceAlert));
             long now = await PriceAsync(game, "peach");
             Candle last = game.World.Exchange.Listings[game.World.Companies.Find("peach")!.Listing].Candles.Hourly[^1];
-            IReadOnlyList<AlertView> waiting = await game.GetPriceAlertsAsync();
+            IReadOnlyList<PriceAlertView> waiting = await game.GetPriceAlertsAsync();
             Check(ref high, waiting.Any(alert => alert.Rises), now >= up, last.High >= up);
             Check(ref low, waiting.Any(alert => !alert.Rises), now <= down, last.Low <= down);
         }
@@ -89,7 +91,6 @@ public sealed class AlertTests : IDisposable
             Assert.True(waits || spoke || wasThere);
             spoke |= !waits;
         }
-        List<NewsItem> told = await ToldAsync(game);
         Assert.Equal(2, told.Count);
         Assert.Contains(told, item => item.Text.StartsWith("Medlarine rose to $") && item.Company == "peach" && item.Kind != NoticeKind.Quiet);
         Assert.Contains(told, item => item.Text.StartsWith("Medlarine fell to $"));

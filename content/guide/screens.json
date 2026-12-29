@@ -127,7 +127,7 @@
     {
       "id": "chart",
       "title": "The large chart",
-      "text": "Touch the chart and move your finger to read the date and the price anywhere on it.\nEach candle is one stretch of time. All goes back to the first day the price is known, or 50 years at most. The lines are average prices. The dashed lines are levels where the price turned around before.\nThe small chart at the bottom is RSI, which shows how fast the price has risen or fallen.\nTurn your iPhone sideways for more room. Everything here describes the past. It cannot say what comes next.",
+      "text": "Touch the chart and move your finger to read the date and the price anywhere on it.\nEach candle is one stretch of time. All goes back to the first day the price is known, or 50 years at most. The bars at the bottom are volume, how much changed hands.\nTools opens the lines you can draw over the prices: averages, Bollinger Bands, VWAP and a regression channel. Your choice stays for every chart. An arrow marks where two averages cross, a ring where the price reaches a band.\nTurn your iPhone sideways for more room. Everything here describes the past. It cannot say what comes next.",
       "terms": [
         {
           "id": "candle"
@@ -139,7 +139,13 @@
           "id": "support"
         },
         {
-          "id": "rsi"
+          "id": "bands"
+        },
+        {
+          "id": "vwap"
+        },
+        {
+          "id": "channel"
         },
         {
           "id": "volume"
@@ -149,7 +155,7 @@
     {
       "id": "order",
       "title": "Placing an order",
-      "text": "Choose how many, then check the cost before you confirm. If your broker has too little money, one button moves what is missing from your bank.\nIf you own a business, you can choose it to pay instead of you.\nIf you borrow or trade on a deposit, you also see what you must keep and the price at which the broker steps in.\nA market order trades right away, with no limit on the price. A large one moves it, and the page shows about where it lands. A limit order waits for your price. A stop order sleeps until the price reaches your level.\nYou can note why you are trading. After you sell, the journal compares that with what happened.",
+      "text": "Choose how many, then check the cost before you confirm. If your broker has too little money, one button moves what is missing from your bank.\nIf you own a business, you can choose it to pay instead of you.\nIf you borrow or trade on a deposit, you also see what you must keep and the price at which the broker steps in.\nA market order trades right away, with no limit on the price. A large one moves it, and the page shows about where it lands. A limit order waits for your price. A stop order sleeps until the price reaches your level.\nGet out by itself adds a stop-loss and a profit target.\nYou can note why you are trading. After you sell, the journal compares that with what happened.",
       "terms": [
         {
           "id": "market_order"
@@ -159,6 +165,9 @@
         },
         {
           "id": "stop_order"
+        },
+        {
+          "id": "exit_order"
         },
         {
           "id": "big_order"

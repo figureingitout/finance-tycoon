@@ -42,34 +42,59 @@ namespace Tycoon.Charts
             return result;
         }
 
-        /// <summary>Relative strength index with Wilder's smoothing, from 0 to 100. A flat market reads 50.</summary>
-        public static double?[] Rsi(IReadOnlyList<double> values, int period)
+        /// <summary>Bollinger Bands: the simple average, less and plus some standard deviations of the same prices.</summary>
+        public static (double?[] Lower, double?[] Upper) Bands(IReadOnlyList<double> values, int period, double width)
         {
-            RequirePeriod(period);
-            var result = new double?[values.Count];
-            if (values.Count <= period) return result;
-            double gain = 0, loss = 0;
-            for (int i = 1; i <= period; i++)
+            double?[] middle = Sma(values, period);
+            var lower = new double?[values.Count];
+            var upper = new double?[values.Count];
+            for (int i = period - 1; i < values.Count; i++)
             {
-                double change = values[i] - values[i - 1];
-                gain += Math.Max(change, 0) / period;
-                loss += Math.Max(-change, 0) / period;
+                double average = middle[i]!.Value, sum = 0;
+                for (int j = i - period + 1; j <= i; j++) sum += (values[j] - average) * (values[j] - average);
+                double half = Math.Sqrt(sum / period) * width;
+                lower[i] = average - half;
+                upper[i] = average + half;
             }
-            result[period] = Strength(gain, loss);
-            for (int i = period + 1; i < values.Count; i++)
+            return (lower, upper);
+        }
+
+        /// <summary>The average price of everything traded, weighted by volume. It starts again with each day on charts that show hours, or else where the chart starts.</summary>
+        public static double?[] Vwap(IReadOnlyList<ChartCandle> candles, int first)
+        {
+            var result = new double?[candles.Count];
+            double paid = 0, volume = 0;
+            for (int i = 0; i < candles.Count; i++)
             {
-                double change = values[i] - values[i - 1];
-                gain = (gain * (period - 1) + Math.Max(change, 0)) / period;
-                loss = (loss * (period - 1) + Math.Max(-change, 0)) / period;
-                result[i] = Strength(gain, loss);
+                ChartCandle candle = candles[i];
+                if (candle.StartsDay || (i == first && !candle.IsWithinDay)) paid = volume = 0;
+                paid += (candle.High + candle.Low + candle.Close) / 3 * candle.Volume;
+                volume += candle.Volume;
+                if (volume > 0) result[i] = paid / volume;
             }
             return result;
         }
 
-        private static double Strength(double gain, double loss)
+        /// <summary>The straight line that fits the newest prices best, with an edge on each side some standard deviations away. Null with too few prices.</summary>
+        public static PriceChannel? Channel(IReadOnlyList<double> values, int period, double width)
         {
-            if (gain + loss <= 0) return 50;
-            return 100 * gain / (gain + loss);
+            RequirePeriod(period);
+            int count = Math.Min(period, values.Count), first = values.Count - count;
+            if (count < 3) return null;
+            double middle = (count - 1) / 2.0, average = 0, along = 0, spread = 0, off = 0;
+            for (int i = 0; i < count; i++) average += values[first + i] / count;
+            for (int i = 0; i < count; i++)
+            {
+                along += (i - middle) * (values[first + i] - average);
+                spread += (i - middle) * (i - middle);
+            }
+            double slope = along / spread, start = average - slope * middle;
+            for (int i = 0; i < count; i++)
+            {
+                double away = values[first + i] - start - slope * i;
+                off += away * away;
+            }
+            return new PriceChannel(first, start, slope, Math.Sqrt(off / count) * width);
         }
 
         /// <summary>

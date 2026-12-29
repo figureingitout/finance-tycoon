@@ -216,6 +216,13 @@ namespace Tycoon.Cli
                 await Shoot("chart-sideways", new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
                 await Touch("chart-sideways-touched", 0.5f, new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
                 async Task Range(string label) => await (await app.BuildAsync()).Page.Items.OfType<ChipsItem>().First().Choices.First(chip => chip.Label == label).Run();
+                await Range("3M");
+                await Shoot("chart-quarter");
+                await Shoot("chart-quarter-sideways", new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
+                app.ShowSheet("tools:" + own);
+                await Shoot("tools");
+                await Shoot("tools-whole", new LayoutOptions { Width = 440, Height = 1900, Safe = new Edges(59, 0, 34, 0) });
+                await (await app.BuildAsync()).Sheet!.Help!.Run();
                 await Range("All");
                 await Shoot("chart-all");
                 await Shoot("chart-all-sideways", new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
@@ -250,6 +257,10 @@ namespace Tycoon.Cli
                     app.Show("company:" + own);
                 }
                 app.ShowSheet("order:" + own + ":buy");
+                await (await app.BuildAsync()).Sheet!.Items.OfType<ToggleItem>().First(item => item.Title == "Get out by itself").Tap.Run();
+                foreach (string label in new[] { "10% below", "2 to 1" }) await (await app.BuildAsync()).Sheet!.Items.OfType<ChipsItem>().SelectMany(item => item.Choices).First(chip => chip.Label == label).Run();
+                await Shoot("order-exits", new LayoutOptions { Width = 440, Height = 1400, Safe = new Edges(59, 0, 34, 0) });
+                await (await app.BuildAsync()).Sheet!.Items.OfType<ToggleItem>().First(item => item.Title == "Get out by itself").Tap.Run();
                 await Shoot("order-message", null, Message);
                 await Shoot("order-message-large-text", new LayoutOptions { Width = 375, Height = 812, TextScale = 1.9f, Safe = new Edges(50, 0, 34, 0) }, Message);
                 await (await app.BuildAsync()).Sheet!.Help!.Run();

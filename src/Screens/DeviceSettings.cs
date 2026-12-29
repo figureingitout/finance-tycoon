@@ -20,6 +20,7 @@ namespace Tycoon.Screens
         private bool _tips = true, _steps = true, _lessons = true, _movement = true, _taps = true, _notes;
         private ColorChoice _colors;
         private string _widgetRun = "";
+        private ChartTools _tools = ChartTools.Default;
 
         /// <summary>Which notifications the player wants, once they are on. Money in and out would come nearly every day, so it starts off.</summary>
         private readonly bool[] _tells = { true, true, true, false, true, true };
@@ -41,6 +42,9 @@ namespace Tycoon.Screens
 
         /// <summary>Whether the phone may tell the player what happens while the app is closed. Off until the player turns it on.</summary>
         public bool Notes { get => _notes; set => Set(ref _notes, value); }
+
+        /// <summary>What the large chart draws over the prices.</summary>
+        public ChartTools Tools { get => _tools; set => Set(ref _tools, value); }
 
         /// <summary>The run on the phone's widget, or empty.</summary>
         public string WidgetRun
@@ -153,6 +157,7 @@ namespace Tycoon.Screens
                 else if (key == "lessons") settings._lessons = value != "off";
                 else if (key == "movement") settings._movement = value != "off";
                 else if (key == "taps") settings._taps = value != "off";
+                else if (key == "tools") settings._tools = ChartTools.Read(value);
                 else if (key == "widget") settings._widgetRun = value;
                 else if (key == "notes") settings._notes = value == "on";
                 else if (key.StartsWith("tell ", StringComparison.Ordinal))
@@ -170,6 +175,7 @@ namespace Tycoon.Screens
             text.Append("tips=").Append(_tips ? "on" : "off").Append("\nsteps=").Append(_steps ? "on" : "off").Append("\nlessons=").Append(_lessons ? "on" : "off")
                 .Append("\nmovement=").Append(_movement ? "on" : "off").Append("\ntaps=").Append(_taps ? "on" : "off")
                 .Append("\ncolors=").Append(((int)_colors).ToString(CultureInfo.InvariantCulture)).Append('\n');
+            text.Append("tools=").Append(_tools.Write()).Append('\n');
             text.Append("widget=").Append(_widgetRun).Append('\n').Append("notes=").Append(_notes ? "on" : "off").Append('\n');
             foreach (NoteKind kind in Enum.GetValues(typeof(NoteKind))) text.Append("tell ").Append(kind).Append('=').Append(_tells[(int)kind] ? "on" : "off").Append('\n');
             foreach (string mark in _marks) text.Append("mark=").Append(mark).Append('\n');

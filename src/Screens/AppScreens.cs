@@ -89,6 +89,7 @@ namespace Tycoon.Screens
         private readonly AppTools _tools;
         private readonly StartScreens _start;
         private readonly MarketScreens _market;
+        private readonly ToolScreens _chartTools;
         private readonly GoodsScreens _goods;
         private readonly ContractScreens _contracts;
         private readonly FirmScreens _firms;
@@ -141,6 +142,7 @@ namespace Tycoon.Screens
             _contracts = new ContractScreens(_kit);
             _stories = new StoryScreens(_kit);
             _events = new EventScreens(_kit);
+            _chartTools = new ToolScreens(_kit);
             _market = new MarketScreens(_kit, _goods, _deals, _contracts, _stories, _events);
             _sheets = new SheetScreens(_kit);
             _orders = new OrderScreens(_kit);
@@ -331,7 +333,7 @@ namespace Tycoon.Screens
         }
 
         /// <summary>Pages about one thing on the exchange. Time runs slowly there, and prices move every minute.</summary>
-        private static readonly string[] StockPages = { "company", "chart", "book", "order", "alert", "statement", "sheet" };
+        private static readonly string[] StockPages = { "company", "chart", "book", "order", "alert", "statement", "sheet", "tools" };
 
         /// <summary>The newest thing the player should hear about that was not said before. A summary of the time away says it all itself.</summary>
         private async Task<NewsItem?> NewsAsync(LocalGameService game)
@@ -405,6 +407,7 @@ namespace Tycoon.Screens
                 case "event": await _events.AddEventAsync(page, about); break;
                 case "company": await _market.AddCompanyAsync(page, about); break;
                 case "chart": await _market.AddChartAsync(page, about); break;
+                case "tools": await _chartTools.AddAsync(page, about, _market.Range); break;
                 case "statement": await _market.AddStatementAsync(page, about); break;
                 case "sheet": await _sheets.AddCompanyAsync(page, about); break;
                 case "firmsheet": await _firms.AddSheetAsync(page, about, _sheets); break;

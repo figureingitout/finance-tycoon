@@ -15,10 +15,17 @@ namespace Tycoon.Screens
         private const int DaysToFriday = 3;
         private static readonly string[] MonthNames = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
 
-        public static Drawing Price(string title, CandleSeries series, ChartRange range, float width, float height, float textSize)
+        public static Drawing Price(string title, CandleSeries series, ChartRange range, ChartTools tools, float width, float height, float textSize)
+        {
+            ChartStudy study = Study(series, range, tools);
+            return ChartBuilder.Candles(title, Period(range), study, width, height, textSize, ToolWords.Latest(study));
+        }
+
+        /// <summary>What the chosen tools make of a chart.</summary>
+        public static ChartStudy Study(CandleSeries series, ChartRange range, ChartTools tools)
         {
             List<ChartCandle> candles = Read(series, range, out int shown);
-            return ChartBuilder.Candles(title, Period(range), candles, shown, width, height, textSize);
+            return new ChartStudy(candles, candles.Count - shown, tools);
         }
 
         /// <summary>The simpler chart on a company's own page.</summary>
@@ -28,27 +35,37 @@ namespace Tycoon.Screens
             return ChartBuilder.Simple(title, Period(range), candles, shown, width, height, textSize);
         }
 
-        private static string Period(ChartRange range) => range == ChartRange.All ? "all time" : "past " + range.ToString().ToLowerInvariant();
+        private static string Period(ChartRange range) => range == ChartRange.All ? "all time" : range == ChartRange.Quarter ? "past 3 months" : "past " + range.ToString().ToLowerInvariant();
 
         private static List<ChartCandle> Read(CandleSeries series, ChartRange range, out int shown)
         {
             // Earlier candles feed the averages, so lines start at the left edge when there is enough history.
             IReadOnlyList<Candle> wanted = series.For(range);
             shown = wanted.Count;
-            IReadOnlyList<Candle> all = range == ChartRange.All ? wanted : range == ChartRange.Year ? series.Weekly : range == ChartRange.Month ? series.Daily : range == ChartRange.Week ? series.Hourly : series.Fine;
+            IReadOnlyList<Candle> all = range == ChartRange.All ? wanted : range == ChartRange.Year ? series.Weekly : range >= ChartRange.Month ? series.Daily : range == ChartRange.Week ? series.Hourly : series.Fine;
             bool hourly = range <= ChartRange.Week, weekly = range >= ChartRange.Year;
             var candles = new List<ChartCandle>(all.Count);
+
+            // Evenings and weekends belong to the next day of trading, which may still be to come.
+            GameDate today = series.Hourly.Count > 0 ? series.Hourly[series.Hourly.Count - 1].Date : GameDate.FromDayNumber(int.MaxValue);
             for (int i = 0; i < all.Count; i++)
             {
                 Candle c = all[i];
+                GameDate day = c.Date > today ? today : c.Date;
                 string time = range == ChartRange.Day ? Words.Minute(c.Hour / CandleSeries.SlotsPerHour, c.Hour % CandleSeries.SlotsPerHour * CandleSeries.MinutesInSlot) : Words.Hour(c.Hour);
-                string label = range == ChartRange.Day ? time : Label(c.Date, weekly), from = hourly ? c.Date.Words + ", " + time : c.Date.Words;
+                string label = range == ChartRange.Day ? time : Label(day, weekly), from = hourly ? c.Date.Words + ", " + time : day.Words;
 
                 // A longer candle ends on the last day of trading before the next one begins on a Monday.
-                string when = !weekly ? from : (i + 1 < all.Count ? all[i + 1].Date.AddDays(-DaysToFriday) : series.Daily[series.Daily.Count - 1].Date).Words;
-                candles.Add(new ChartCandle(label, c.Open / 10000.0, c.High / 10000.0, c.Low / 10000.0, c.Close / 10000.0, c.Volume, when, from));
+                string when = !weekly ? from : (i + 1 < all.Count ? all[i + 1].Date.AddDays(-DaysToFriday) : LastDay(series, today)).Words;
+                candles.Add(new ChartCandle(label, c.Open / 10000.0, c.High / 10000.0, c.Low / 10000.0, c.Close / 10000.0, c.Volume, when, from, hourly, hourly && (i == 0 || all[i - 1].Date != c.Date)));
             }
             return candles;
+        }
+
+        private static GameDate LastDay(CandleSeries series, GameDate today)
+        {
+            GameDate last = series.Daily[series.Daily.Count - 1].Date;
+            return last > today ? today : last;
         }
 
         /// <summary>The end of each stretch of a chart as a line, for the space under a big figure.</summary>

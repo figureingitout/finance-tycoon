@@ -9,7 +9,8 @@
    "An order can bring its own stop-loss and profit target. Whichever price comes first gets you out.",
    "The exchange pauses a share for an hour when its price moves too far too fast. After extreme moves caused by large orders, the SEC stops trading in it for two weeks.",
       "Half of all companies now publish their results after the closing bell, and prices react at once.",
-      "The chart of one day shows every five minutes."
+      "The chart of one day shows every five minutes, and there is a chart of three months.",
+   "The large chart has real tools: average lines of any length, Bollinger Bands, VWAP and a regression channel. You choose which ones to see and set them. RSI is gone, and only volume stands at the bottom."
     ]},
     {"number": "0.23.1", "date": "2026-12-29", "changes": [
       "Looking for a place now feels like house hunting: photos from the street, the price, bedrooms, size and land of everything for sale.",

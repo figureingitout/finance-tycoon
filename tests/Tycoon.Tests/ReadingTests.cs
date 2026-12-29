@@ -28,13 +28,14 @@ public class ReadingTests
     [InlineData(ChartRange.Day)]
     [InlineData(ChartRange.Week)]
     [InlineData(ChartRange.Month)]
+    [InlineData(ChartRange.Quarter)]
     [InlineData(ChartRange.Year)]
     [InlineData(ChartRange.All)]
     public void Every_point_of_a_share_chart_says_the_price_at_the_end_of_that_time(ChartRange range)
     {
         CandleSeries series = SampleMarket.Create(3, GameDate.Of(2040, 1, 1), 365 * 12);
         IReadOnlyList<Candle> candles = series.For(range);
-        foreach (Drawing chart in new[] { ChartScreens.Price("Test", series, range, 390, 560, Text), ChartScreens.Everyday("Test", series, range, 390, 260, Text) })
+        foreach (Drawing chart in new[] { ChartScreens.Price("Test", series, range, ChartTools.Default, 390, 560, Text), ChartScreens.Everyday("Test", series, range, 390, 260, Text) })
         {
             Assert.Equal(candles.Count, chart.Moments!.Count);
             for (int i = 0; i < candles.Count; i++)
@@ -69,7 +70,7 @@ public class ReadingTests
         ReadableLine worth = ChartScreens.Worth(days, Money.FromUnits(2_000_000_000_000));
         Drawing[] charts =
         {
-            ChartScreens.Price("Test", series, ChartRange.Year, width, height, text), ChartScreens.Everyday("Test", series, ChartRange.Day, width, height, text), ChartBuilder.Spark("Line", worth, width, 64, text),
+            ChartScreens.Price("Test", series, ChartRange.Year, ChartTools.Default, width, height, text), ChartScreens.Everyday("Test", series, ChartRange.Day, width, height, text), ChartBuilder.Spark("Line", worth, width, 64, text),
             ChartBuilder.Dollars("Net worth", worth.When, worth, width, height, text),
         };
         foreach (Drawing chart in charts)
@@ -100,7 +101,7 @@ public class ReadingTests
         Assert.Contains("Mar 2, 2030 \u00B7 $2,000", ChartReader.Read(line, 150, 100)!.Labels.Select(label => label.Text));
         Assert.Contains("Mar 1, 2030", ChartReader.Read(line, -20, 100)!.Summary);
         Assert.Contains("Today", ChartReader.Read(line, 999, 100)!.Summary);
-        Assert.Null(ChartReader.Read(ChartScreens.Price("Test", new CandleSeries(), ChartRange.All, 390, 560, Text), 10, 0));
+        Assert.Null(ChartReader.Read(ChartScreens.Price("Test", new CandleSeries(), ChartRange.All, ChartTools.Default, 390, 560, Text), 10, 0));
     }
 
     [Fact]

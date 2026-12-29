@@ -90,7 +90,7 @@ namespace Tycoon.Cli
             else if (view.Kind == ViewKind.Chart)
             {
                 // Every chart is as wide as the page's text. One that fills the page gets what is left under the title.
-                float height = view.Height >= 0 ? view.Height : options.Height - options.Safe.Top - options.Safe.Bottom - (options.Sideways ? 62 : 236);
+                float height = view.Height >= 0 ? view.Height : options.Height - options.Safe.Top - options.Safe.Bottom - (options.Sideways ? 62 : 284);
                 Drawing drawing = view.Draw!(options.Width - 36 - options.Safe.Left - options.Safe.Right, height);
                 html.Append(SvgWriter.Write(drawing, choice).Replace("<svg ", "<svg style=\"display:block\" "));
                 if (Finger >= 0 && ChartReader.Read(drawing, drawing.Width * Finger, 400) is Drawing over)

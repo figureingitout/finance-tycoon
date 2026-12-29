@@ -31,6 +31,8 @@ namespace Tycoon.Charts
             Lines = lines;
         }
 
+        /// <summary>Which moment it is, for a header that says more about it.</summary>
+        public int Index;
         public string When { get; }
 
         /// <summary>How far it moved since the start of the chart, or empty.</summary>

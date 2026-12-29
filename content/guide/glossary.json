@@ -38,7 +38,7 @@
     {
       "id": "average_line",
       "name": "Average line",
-      "text": "The average price of the last 20 candles. It smooths out small jumps so the direction is easier to see."
+      "text": "The average price of the last candles, for example 10 or 50. It smooths out small jumps so the direction is easier to see. SMA counts every candle the same, EMA counts new ones for more.\nWhen a short average rises above a long one, the price has turned up lately. When it falls below, the price has turned down."
     },
     {
       "id": "volume",
@@ -51,9 +51,19 @@
       "text": "Price levels where the price has turned around before. Support is below the price and resistance above it. They describe the past and can break at any time."
     },
     {
-      "id": "rsi",
-      "name": "RSI",
-      "text": "A number from 0 to 100 that compares recent rises with recent falls. Above 70 means the price has risen fast. Below 30 means it has fallen fast. Neither says what comes next."
+      "id": "bands",
+      "name": "Bollinger Bands",
+      "text": "An average with a line above and a line below it. They move apart when the price swings more, and together when it calms down. The price stays between them most of the time.\nAt the lower band it is low compared with its last weeks, at the upper band it is high. In a strong move it can run along a band for a long time."
+    },
+    {
+      "id": "vwap",
+      "name": "VWAP",
+      "text": "The volume weighted average price: what everyone paid on average, with large trades counting for more. On charts of a day or a week it starts again each midnight, on longer ones at the left edge.\nAbove it, most people who bought are ahead. Below it, most of them are behind."
+    },
+    {
+      "id": "channel",
+      "name": "Regression channel",
+      "text": "The straight line that fits the last prices best, with an edge on each side. It shows which way a price leans and how steeply, and how far from the line it usually gets.\nThe line moves with every new price, so an old channel can look better than it was at the time."
     },
     {
       "id": "profit",
@@ -123,7 +133,12 @@
     {
       "id": "stop_order",
       "name": "Stop order",
-      "text": "Sleeps until the price reaches your level, then trades at once. People use it to limit a loss. After a sudden drop it can sell for less than your level."
+      "text": "Sleeps until the price reaches your level, then trades at once. People use it to limit a loss. After a sudden drop it can sell for less than your level.\nIt only wakes between the opening and the closing bell, when enough people trade."
+    },
+    {
+      "id": "exit_order",
+      "name": "Stop-loss and profit target",
+      "text": "Two prices at which you get out by yourself. The stop-loss ends a trade that goes wrong, and the profit target takes the gain. Whichever comes first cancels the other.\nSet both when you buy, and you know what you risk and what you can win. Aiming for twice the risk, one win pays for two losses. Like every stop order it only wakes between the opening and the closing bell."
     },
     {
       "id": "buying_power",
