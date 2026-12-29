@@ -460,7 +460,7 @@ namespace Tycoon.Sim.Life
             return score >= option.LowestScore ? LandlordAnswer.Yes : score >= option.LowestScore - RefusedBelow ? LandlordAnswer.Deposit : LandlordAnswer.No;
         }
 
-        public Money DepositFor(LivingOption option) => MonthlyCost(option) * Fix.FromInt(2);
+        public Money DepositFor(Person person, LivingOption option) => MonthlyCost(person, _settings.Living[HousingIndex], option) * Fix.FromInt(2);
 
         private void ReturnRentDeposit(Person person)
         {

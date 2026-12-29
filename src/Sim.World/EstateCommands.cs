@@ -217,16 +217,45 @@ namespace Tycoon.Sim.World
     /// <summary>Gives the job to one of the builders who named a price, or calls it off.</summary>
     public sealed class ChooseBuilder : EstateCommand
     {
-        public ChooseBuilder(int lot, int bid) : base(lot) { Bid = bid; }
+        public ChooseBuilder(int lot, int bid, int job = 0) : base(lot)
+        {
+            Bid = bid;
+            Job = job;
+        }
 
         /// <summary>The place of the bid on the list, or -1 to call the job off.</summary>
         public int Bid { get; private set; }
+
+        /// <summary>The number of the job, or 0 for the oldest one on the lot that can still be given away.</summary>
+        public int Job { get; private set; }
         public override string Kind => "choose_builder";
 
         public override void Sync(StateSync s)
         {
             base.Sync(s);
             Bid = s.Value("bid", Bid);
+            Job = s.Value("job", Job);
+        }
+    }
+
+    /// <summary>Pays a builder more to finish the rest of a job faster.</summary>
+    public sealed class RushJob : EstateCommand
+    {
+        public RushJob(int lot, int job, JobPace pace) : base(lot)
+        {
+            Job = job;
+            Pace = pace;
+        }
+
+        public int Job { get; private set; }
+        public JobPace Pace { get; private set; }
+        public override string Kind => "rush_job";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            Job = s.Value("job", Job);
+            Pace = (JobPace)s.Value("pace", (int)Pace);
         }
     }
 

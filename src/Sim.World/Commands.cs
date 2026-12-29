@@ -99,6 +99,7 @@ namespace Tycoon.Sim.World
                 case "upgrade_lot": return new UpgradeLot(0, default, 0);
                 case "order_building": return new OrderBuilding(0, 0);
                 case "choose_builder": return new ChooseBuilder(0, 0);
+                case "rush_job": return new RushJob(0, 0, default);
                 case "ask_reserve_for_firm": return new AskReserveForFirm(0, default);
                 case "ask_reserve_for_lot": return new AskReserveForLot(0, default);
                 case "owner_action": return new OwnerAction(default, null);
@@ -123,6 +124,12 @@ namespace Tycoon.Sim.World
                 case "set_trust": return new SetTrust(0, "", false);
                 case "take_from_trust": return new TakeFromTrust(0, default);
                 case "age_family": return new AgeFamily(default, 0);
+                case "move_to_city": return new MoveToCity("");
+                case "take_trip": return new TakeTrip("", default, 0);
+                case "go_home": return new GoHome();
+                case "open_office": return new OpenOffice("", 0);
+                case "staff_office": return new StaffOffice("", default, 0);
+                case "close_office": return new CloseOffice("");
                 case "apply_for_bank": return new ApplyForBank("", "", "", default);
                 case "apply_to_buy_bank": return new ApplyToBuyBank(0, default);
                 case "apply_for_bank_size": return new ApplyForBankSize(0);

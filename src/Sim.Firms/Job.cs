@@ -48,6 +48,18 @@ namespace Tycoon.Sim.Firms
         Building = 3,
     }
 
+    /// <summary>How much faster than usual a client wants the work done.</summary>
+    public enum JobPace
+    {
+        Usual = 0,
+
+        /// <summary>The crews work evenings and weekends.</summary>
+        Overtime = 1,
+
+        /// <summary>Several crews take turns and never stop.</summary>
+        DayAndNight = 2,
+    }
+
     /// <summary>What one builder asks for a job.</summary>
     public readonly struct JobBid
     {
@@ -127,6 +139,9 @@ namespace Tycoon.Sim.Firms
         public GameDate UnpaidSince { get; internal set; }
         public bool Unpaid { get; internal set; }
 
+        /// <summary>What the client pays extra for. The price already holds the extra money.</summary>
+        public JobPace Pace { get; internal set; }
+
         internal static Job Sync(StateSync s, Job j)
         {
             j ??= new Job();
@@ -160,6 +175,7 @@ namespace Tycoon.Sim.Firms
             j.Unpaid = s.Value("unpaid", j.Unpaid);
             j.IsResumed = s.Value("is_resumed", j.IsResumed);
             j.From = s.Value("from", j.From);
+            j.Pace = (JobPace)s.Value("pace", (int)j.Pace);
             return j;
         }
     }

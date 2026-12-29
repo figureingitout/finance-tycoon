@@ -11,7 +11,7 @@ namespace Tycoon.Sim.Firms
     /// </summary>
     public sealed partial class FirmEngine
     {
-        public const int BiddingDays = 12;
+        public const int BiddingDays = 5;
         public const int ChoosingDays = 45;
         public const int DaysUntilStopped = 60;
 
@@ -23,7 +23,7 @@ namespace Tycoon.Sim.Firms
         private static readonly Fix HurryPart = Fix.Ratio(115, 100);
         private static readonly Fix LateFine = Fix.Ratio(1, 2_000);
         private static readonly Fix MostFine = Fix.Ratio(10, 100);
-        private const int LowStoreDays = 12, DaysToResume = 7;
+        private const int LowStoreDays = 12, DaysToResume = 3;
 
         /// <summary>Finding out what somebody else did costs a little.</summary>
         private static readonly Fix ResumedCosts = Fix.Ratio(106, 100);
@@ -37,7 +37,36 @@ namespace Tycoon.Sim.Firms
         public List<JobEvent> JobEvents { get; } = new List<JobEvent>();
 
         public Job? FindJob(int number) => _jobs.Find(job => job.Number == number);
+
+        /// <summary>The oldest job on a lot, or null. A building that stands can have several.</summary>
         public Job? JobOn(int lot) => _jobs.Find(job => job.Lot == lot);
+
+        /// <summary>How much faster the work goes than usual.</summary>
+        public static Fix SpeedOf(JobPace pace) => pace == JobPace.DayAndNight ? Fix.FromInt(3) : pace == JobPace.Overtime ? Fix.Ratio(3, 2) : Fix.One;
+
+        /// <summary>What work at this pace costs, compared with the usual pace.</summary>
+        private static Fix CostOf(JobPace pace) => pace == JobPace.DayAndNight ? Fix.Ratio(160, 100) : pace == JobPace.Overtime ? Fix.Ratio(120, 100) : Fix.One;
+
+        /// <summary>True if the client's own company does the work.</summary>
+        private bool IsOwnWork(Job job) => job.Firm != 0 && job.Client != null && Find(job.Firm)?.Owner == job.Client;
+
+        /// <summary>What a builder wants on top for finishing the rest faster. An own company asks for nothing, but needs crews with time.</summary>
+        public Money RushPrice(Job job, JobPace pace) => IsOwnWork(job) || pace <= job.Pace ? Money.Zero : (job.Price - job.Paid) * (CostOf(pace) / CostOf(job.Pace) - Fix.One);
+
+        /// <summary>The day the work would be due at a faster pace.</summary>
+        public static GameDate DueAt(Job job, JobPace pace, GameDate today) => today >= job.Due ? job.Due : today.AddDays(Sooner((int)(job.Due.DayNumber - today.DayNumber), SpeedOf(pace) / SpeedOf(job.Pace)));
+
+        private static int Sooner(int days, Fix speed) => (int)(((Fix.FromInt(days) / speed).Raw + Fix.Scale - 1) / Fix.Scale);
+
+        /// <summary>The rest of the job goes faster for more money. The client pays it with the stages that are left.</summary>
+        public void Hurry(Job job, JobPace pace, GameDate today)
+        {
+            if (job.State < JobState.Permit || pace <= job.Pace) return;
+            job.Price += RushPrice(job, pace);
+            job.Due = DueAt(job, pace, today);
+            if (job.Next > today) job.Next = today.AddDays(Sooner((int)(job.Next.DayNumber - today.DayNumber), SpeedOf(pace) / SpeedOf(job.Pace)));
+            job.Pace = pace;
+        }
 
         /// <summary>True if this kind of business takes on buildings of this size.</summary>
         public static bool Suits(FirmKind kind, int area) => kind.Builds && area >= kind.SmallestJob && area <= kind.LargestJob;
@@ -154,7 +183,7 @@ namespace Tycoon.Sim.Firms
             {
                 if (other.Firm == firm.Number && other.State >= JobState.Permit) work += WideMath.MulDiv(WorkOf(firm.Kind, other), ((Fix.One - DoneOf(other)) * WorkFrom(other.First)).Raw, Fix.Scale);
             }
-            return DaysBefore(job) + (int)WideMath.MulDiv(Math.Min(4_000, Math.Max(job.UsualDays, work / perDay) * 11 / 10), LeftFrom(job).Raw, Fix.Scale) + 10;
+            return DaysBefore(job) + (int)WideMath.MulDiv(Math.Min(4_000, Math.Max(job.UsualDays, work / perDay) * 11 / 10), LeftFrom(job).Raw, Fix.Scale) + 5;
         }
 
         /// <summary>The whole job in thousandths of what this kind of business sells.</summary>
@@ -173,7 +202,7 @@ namespace Tycoon.Sim.Firms
         /// <summary>A second builder needs no new permit, and work inside needs none at all.</summary>
         private static int DaysBefore(Job job) => job.IsResumed || IsInside(job.Work) ? DaysToResume : PermitDays(job);
 
-        public static int PermitDays(Job job) => 20 + Math.Min(100, job.UsualDays / 8);
+        public static int PermitDays(Job job) => 7 + Math.Min(33, job.UsualDays / 8);
 
         // ---- Every day -------------------------------------------------------------------------------------
 
@@ -220,7 +249,7 @@ namespace Tycoon.Sim.Firms
                 for (long left = 2 + _rng.NextBelow(3); left > 0; left--)
                 {
                     Fix standing = Between(85, 118), price = mood * Between(98, 116) * (Fix.One + (standing - Fix.One) * Fix.Ratio(3, 10));
-                    job.Bids.Add(new JobBid(0, NewName(kind), Rounded(UsualPrice(job) * price), DaysBefore(job) + (int)WideMath.MulDiv(job.UsualDays * (100 + _rng.NextBelow(26)) / 100, LeftFrom(job).Raw, Fix.Scale) + 10, standing));
+                    job.Bids.Add(new JobBid(0, NewName(kind), Rounded(UsualPrice(job) * price), DaysBefore(job) + (int)WideMath.MulDiv(job.UsualDays * (100 + _rng.NextBelow(26)) / 100, LeftFrom(job).Raw, Fix.Scale) + 5, standing));
                 }
             }
             if (job.Bids.Count == 0)
@@ -308,6 +337,7 @@ namespace Tycoon.Sim.Firms
                 job.Done *= Half;
             }
             job.State = JobState.Bidding;
+            job.Pace = JobPace.Usual;
             job.Next = today.AddDays(BiddingDays);
             JobEvents.Add(new JobEvent(JobEventKind.BuilderBroke, job));
         }
@@ -316,20 +346,21 @@ namespace Tycoon.Sim.Firms
         private void AwaitMaterials(Job job, GameDate today)
         {
             BuildStage stage = _settings.Stages[job.Stage];
-            int days = stage.Uses.Count == 0 ? 0 : 3;
+            int days = stage.Uses.Count == 0 ? 0 : 1;
             foreach (int good in stage.Uses)
             {
-                if (_goods.DaysInStore(good) < Fix.FromInt(LowStoreDays)) days = Math.Max(days, 10 + (int)_rng.NextBelow(25));
+                if (_goods.DaysInStore(good) < Fix.FromInt(LowStoreDays)) days = Math.Max(days, 4 + (int)_rng.NextBelow(9));
             }
+            if (days > 1) days = Math.Max(1, Sooner(days, SpeedOf(job.Pace)));
             job.Next = today.AddDays(days);
-            if (days > 3) JobEvents.Add(new JobEvent(JobEventKind.Waiting, job, job.Firm));
+            if (days > 1) JobEvents.Add(new JobEvent(JobEventKind.Waiting, job, job.Firm));
         }
 
         /// <summary>What a builder outside the game gets done in a day, as a part of the whole job.</summary>
         private Fix OutsideStep(Job job, GameDate today)
         {
             if (today < job.Next) return Fix.Zero;
-            Fix step = Fix.Ratio(1, Math.Max(1, job.UsualDays)) * Between(85, 112) * (Half + job.Standing * Half);
+            Fix step = Fix.Ratio(1, Math.Max(1, job.UsualDays)) * Between(85, 112) * (Half + job.Standing * Half) * SpeedOf(job.Pace);
             FirmKind? kind = _settings.Kinds.Find(item => Suits(item, job.Area));
             if (kind == null) return step;
             long made = WideMath.MulDiv(WorkOf(kind, job), step.Raw, Fix.Scale);
@@ -370,7 +401,7 @@ namespace Tycoon.Sim.Firms
 
         private static bool IsMoving(Job job, GameDate today) => job.State == JobState.Building && !job.Unpaid && today >= job.Next;
 
-        private long MostToday(Firm firm, Job job) => Math.Max(1, WideMath.MulDiv(WorkOf(firm.Kind, job), HurryPart.Raw, Fix.Scale) / Math.Max(1, job.UsualDays));
+        private long MostToday(Firm firm, Job job) => Math.Max(1, WideMath.MulDiv(WorkOf(firm.Kind, job), (HurryPart * SpeedOf(job.Pace)).Raw, Fix.Scale) / Math.Max(1, job.UsualDays));
 
         /// <summary>Shares the day's work among a firm's jobs, oldest first, and notes what each takes from the store.</summary>
         private void WorkOnJobs(Firm firm, long made, long[] needs, GameDate today)
@@ -401,7 +432,7 @@ namespace Tycoon.Sim.Firms
 
         private Money StagePay(Job job, GameDate today)
         {
-            if (job.Stage + 1 < _settings.Stages.Count) return job.Price * (job.From == 0 ? _settings.Stages[job.Stage].Share : _settings.Stages[job.Stage].Share / LeftFrom(job));
+            if (job.Stage + 1 < _settings.Stages.Count) return (job.Price - job.Paid) * (_settings.Stages[job.Stage].Share / WorkFrom(job.Stage));
             Fix fine = Fix.Min(MostFine, LateFine * Fix.FromInt(Math.Max(0, today.DayNumber - job.Due.DayNumber)));
             return Money.Max(Money.Zero, job.Price - job.Paid - job.Price * fine);
         }
@@ -456,7 +487,12 @@ namespace Tycoon.Sim.Firms
                 if (job.Firm != firm.Number) continue;
                 if (job.Client == null && job.State != JobState.Building) _jobs.RemoveAt(i);
                 else if (broke && job.Client != null) LoseBuilder(job, today);
-                else job.Firm = 0;
+                else
+                {
+                    // Outside builders do nothing extra for free.
+                    if (firm.Owner == job.Client) job.Pace = JobPace.Usual;
+                    job.Firm = 0;
+                }
             }
         }
 

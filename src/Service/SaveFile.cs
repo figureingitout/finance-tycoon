@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 18;
+        public const int Format = 19;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -291,6 +291,24 @@ namespace Tycoon.Service
     /// <summary>Brings old saves up to date, one version at a time.</summary>
     internal static class SaveMigrations
     {
+        private static readonly (string Old, string New)[] PlacesSince19 =
+        {
+            ("New Yarrow", "New York"), ("Beanhaven", "Boston"), ("Libertyford", "Philadelphia"), ("Crabmoor", "Baltimore"), ("Hampstrand", "The Hamptons"),
+            ("Ivyborough", "New Haven"), ("Windychester", "Chicago"), ("Motorwick", "Detroit"), ("Twinford", "Minneapolis"), ("Girderford", "Pittsburgh"),
+            ("Lakeminster", "Cleveland"), ("Maplemouth", "Washington"), ("Flamingrove", "Miami"), ("Oilhurst", "Houston"), ("Spurridge", "Dallas"),
+            ("Twangville", "Nashville"), ("Bayoumere", "New Orleans"), ("Kudzuford", "Atlanta"), ("Los Anglers", "Los Angeles"), ("Fogminster", "San Francisco"),
+            ("Drizzlemouth", "Seattle"), ("Neonmere", "Las Vegas"), ("Highmile", "Denver"), ("Cactusford", "Phoenix"), ("Northland", "the Midwest"),
+            ("Eastmark", "the Northeast"), ("Southmere", "the South"), ("Westvale", "the West"),
+        };
+
+        private static readonly (string Old, string New)[] NamesSince18 =
+        {
+            ("Peach", "Medlarine"), ("Orinoco", "Okavine"), ("Oakshire Holdings", "Yewminster Holdings"), ("Goldenfry", "Crispindle"),
+            ("Moonbean Coffee", "Mugmarrow Coffee"), ("Palisade Defense", "Bulwarren Defense"), ("Hopalong Rides", "Hitchwren Rides"),
+            ("Ledgerloom", "Tallowdesk"), ("Vaultcoin Exchange", "Coffermint Exchange"), ("Sunspan Energy", "Solwhistle Energy"),
+            ("Cinderpeak Games", "Emberquoll Games"), ("Harborlight Property Trust", "Quaymantle Property Trust"),
+        };
+
         /// <summary>Step 0 turns format 1 into format 2, step 1 turns format 2 into format 3, and so on.</summary>
         internal static readonly Action<JObject, JObject>[] Steps =
         {
@@ -559,9 +577,9 @@ namespace Tycoon.Service
             // Twelve companies got new names after format 17. The player's own notes and actions stay as they were written.
             (header, body) =>
             {
-                Rename(CommandLog.Need(body, "state"));
+                Rename(CommandLog.Need(body, "state"), NamesSince18);
                 var record = (JObject)CommandLog.Need(body, "record");
-                foreach (string part in new[] { "companies", "yours", "economy" }) Rename(CommandLog.Need(record, part));
+                foreach (string part in new[] { "companies", "yours", "economy" }) Rename(CommandLog.Need(record, part), NamesSince18);
 
                 // Buildings could not be upgraded.
                 var state = (JObject)CommandLog.Need(body, "state");
@@ -570,23 +588,48 @@ namespace Tycoon.Service
                 if (CommandLog.Need(state, "firms")["jobs"] is JArray jobs)
                     foreach (JToken job in jobs) job["work"] = job["goal"] = job["first"] = 0;
             },
+
+            // Format 18 had an invented country, and nobody lived in a certain city. New cities open when the map is loaded, and
+            // everyone gets a home city then.
+            (header, body) =>
+            {
+                Rename(CommandLog.Need(body, "state"), PlacesSince19);
+                var record = (JObject)CommandLog.Need(body, "record");
+                foreach (string part in new[] { "companies", "yours", "economy" }) Rename(CommandLog.Need(record, part), PlacesSince19);
+                CommandLog.Need(body, "rules")["city"] = "";
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["offices"] = new JObject { ["offices"] = new JArray() };
+
+                // Building goes three times as fast now, also where the work has begun.
+                if (CommandLog.Need(state, "firms")["jobs"] is JArray jobs)
+                    foreach (JToken job in jobs)
+                    {
+                        job["usual_days"] = Math.Max(3, ((int)job["usual_days"]! + 1) / 3);
+                        job["pace"] = 0;
+                    }
+
+                // A lot could have only one job.
+                foreach (JToken entry in CommandLog.Need(body, "log"))
+                    if ((string)entry["kind"]! == "choose_builder") entry["data"]!["job"] = 0;
+                foreach (JToken person in CommandLog.Need((JObject)CommandLog.Need(state, "life"), "people"))
+                {
+                    person["city"] = -1;
+                    person["free_move"] = person["missed_days"] = person["days_away"] = 0;
+                    person["trip"] = new JObject { ["city"] = -1, ["way"] = 0, ["left"] = 0, ["arrives"] = 0, ["turns_back"] = 0, ["home"] = 0 };
+                }
+                foreach (JToken file in CommandLog.Need((JObject)CommandLog.Need(state, "tax"), "files")) file["local_share"] = file["year"]!["local_share"] = Fix.One.Raw;
+                if (CommandLog.Need(state, "estate")["holdings"] is JArray lots)
+                    foreach (JToken lot in lots) lot["has_office"] = lot["by_office"] = 0;
+            },
         };
 
-        private static readonly (string Old, string New)[] NamesSince18 =
-        {
-            ("Peach", "Medlarine"), ("Orinoco", "Okavine"), ("Oakshire Holdings", "Yewminster Holdings"), ("Goldenfry", "Crispindle"),
-            ("Moonbean Coffee", "Mugmarrow Coffee"), ("Palisade Defense", "Bulwarren Defense"), ("Hopalong Rides", "Hitchwren Rides"),
-            ("Ledgerloom", "Tallowdesk"), ("Vaultcoin Exchange", "Coffermint Exchange"), ("Sunspan Energy", "Solwhistle Energy"),
-            ("Cinderpeak Games", "Emberquoll Games"), ("Harborlight Property Trust", "Quaymantle Property Trust"),
-        };
-
-        private static void Rename(JToken part)
+        private static void Rename(JToken part, (string Old, string New)[] names)
         {
             foreach (JToken token in part is JContainer all ? new List<JToken>(all.DescendantsAndSelf()) : new List<JToken> { part })
             {
                 if (token.Type != JTokenType.String) continue;
                 string text = (string)token!;
-                foreach ((string old, string now) in NamesSince18) text = text.Replace(old, now);
+                foreach ((string old, string now) in names) text = text.Replace(old, now);
                 if (text != (string)token!) ((JValue)token).Value = text;
             }
         }

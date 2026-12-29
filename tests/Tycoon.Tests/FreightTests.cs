@@ -58,9 +58,9 @@ public class FreightTests
         Ok(new SendGoods("copper_wire", "north", "west", "rail", 15_000));
         Assert.Equal(before - offer.Cost, Cash);
         Assert.Equal(5_000, Kept("copper_wire", 0));
-        Assert.Contains(ComingUpReader.Read(World), item => item.Text == "Copper wire arrives in Westvale" && item.Date == offer.Arrives);
+        Assert.Contains(ComingUpReader.Read(World), item => item.Text == "Copper wire arrives in the West" && item.Date == offer.Arrives);
         LoadView load = Assert.Single(FreightReader.All(World).Loads);
-        Assert.Equal(("15 tons", "Northland", "Westvale", 0), (load.Amount, load.From, load.To, load.Late));
+        Assert.Equal(("15 tons", "Midwest", "West", 0), (load.Amount, load.From, load.To, load.Late));
         int west = Goods.Settings.FindRegion("west");
         while (World.Today < offer.Arrives)
         {
@@ -69,7 +69,7 @@ public class FreightTests
         }
         Run(1);
         Assert.Equal(15_000, Kept("copper_wire", west));
-        Assert.Contains(Told, text => text.StartsWith("Your copper wire arrived in Westvale"));
+        Assert.Contains(Told, text => text.StartsWith("Your copper wire arrived in the West"));
     }
 
     [Fact]
@@ -208,7 +208,7 @@ public class FreightTests
         room.Rent = Money.FromUnits(1_000_000);
         Run(1);
         Assert.Equal(0, Kept("crushed_stone", 0));
-        Assert.Contains(Told, text => text.StartsWith("You could not pay for storage in Northland"));
+        Assert.Contains(Told, text => text.StartsWith("You could not pay for storage in the Midwest"));
         Assert.Contains(Told, text => text.StartsWith("You still owe"));
         Assert.True(World.PlayerPerson.Credit.Accounts.Sum(account => account.Balance.Cents) > 50_000_000);
         Assert.Equal(owner, World.Player);

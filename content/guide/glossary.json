@@ -538,12 +538,42 @@
     {
       "id": "property_tax",
       "name": "Property tax",
-      "text": "What the city charges for land and buildings, a little over 1% of their value a year. You pay it each month, also when a building stands empty."
+      "text": "What a state charges for land and buildings each year, from about 0.3% to 2% of their value. The state the building stands in counts, not the one you live in. You pay it each month, also when a building stands empty."
+    },
+    {
+      "id": "state_tax",
+      "name": "State income tax",
+      "text": "Part of your pay and other income goes to the state you live in, on top of federal income tax. A few states take nothing.\nIf you move during a year, each state taxes the part of the year you lived there. The rates here are one simple number for each state, close to the real ones."
+    },
+    {
+      "id": "city_life",
+      "name": "Living costs",
+      "text": "What rent, food, transport and everything else cost in a city, and what jobs pay, compared with the whole country.\nExpensive cities usually pay more, but not always enough to make up for the rent."
+    },
+    {
+      "id": "deal_maker",
+      "name": "Deal maker",
+      "text": "Someone in your office who bids at auctions for you and sits down with owners. The better they are, the less you pay."
+    },
+    {
+      "id": "scout",
+      "name": "Scout",
+      "text": "Someone in your office who walks the streets and lists places that cost less than they are worth. The list is new every month."
+    },
+    {
+      "id": "property_manager",
+      "name": "Property manager",
+      "text": "Someone on your payroll who looks after your tenants. Without one, an agent does it and keeps 8% of the rent.\nA manager costs the same however many tenants there are, so they pay off once you own enough buildings in one state."
+    },
+    {
+      "id": "rush_job",
+      "name": "Rush job",
+      "text": "Work that is done faster than usual for more money. The crews work evenings and weekends, or several crews take turns day and night.\nYour own construction company asks nothing extra, but it needs crews that have no other work."
     },
     {
       "id": "job_stage",
       "name": "Stages of a building job",
-      "text": "A building goes up in stages, such as the ground, the frame, the walls and the inside. Each stage needs its own materials and people. The client pays after each one."
+      "text": "A building goes up in stages, such as the foundation, the frame, the walls and the inside. Each stage needs its own materials and people. The client pays after each one."
     },
     {
       "id": "money_supply",

@@ -116,6 +116,17 @@ namespace Tycoon.Cli
                 for (int day = 0; day < 900 && (await game.GetLotAsync(house.Number))!.Works != null; day++) Days(1);
             }
             await Show("lot:" + house.Number, "house-bigger");
+            foreach (UpgradeView plan in (await game.GetLotAsync(house.Number))!.Upgrades.Where(item => item.Name.Length > 0).Take(2).Append(new UpgradeView { Work = JobWork.Renovation, Goal = 4 }))
+                await game.SubmitAsync(new UpgradeLot(house.Number, plan.Work, plan.Goal));
+            Days(FirmEngine.BiddingDays + 1);
+            await Show("lot:" + house.Number, "several-bids", new LayoutOptions { Width = 440, Height = 1900, Safe = new Edges(59, 0, 34, 0) });
+            foreach (WorksView job in (await game.GetLotAsync(house.Number))!.Jobs) if (job.State == JobState.Choosing) await Must(new ChooseBuilder(house.Number, 0, job.Number));
+            Days(6);
+            WorksView first = (await game.GetLotAsync(house.Number))!.Jobs[0];
+            await Must(new RushJob(house.Number, first.Number, JobPace.Overtime));
+            await Show("lot:" + house.Number, "several-jobs");
+            await Sheet("rushjob:" + house.Number + "-" + (await game.GetLotAsync(house.Number))!.Jobs[1].Number, "rushjob");
+            await Sheet("upgrade:" + house.Number, "upgrade-more");
             for (int day = 0; day < 400 && ((await game.GetEstateAsync()).Auctions.Count == 0 || (await game.GetEstateAsync()).Leasebacks.Count == 0); day++) Days(1);
             await Show("auctions", "auctions");
             await Show("leasebacks", "leasebacks");

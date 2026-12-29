@@ -33,6 +33,9 @@ namespace Tycoon.Screens
 
         /// <summary>A dot with its name under it.</summary>
         Dot = 2,
+
+        /// <summary>Quiet letters around a point.</summary>
+        Label = 3,
     }
 
     /// <summary>A few words that keep their size when the map is zoomed.</summary>
@@ -57,7 +60,20 @@ namespace Tycoon.Screens
         }
     }
 
-    /// <summary>An area without dents that can be tapped, as x, y, x, y and so on.</summary>
+    /// <summary>A piece of land, as x, y, x, y and so on.</summary>
+    public readonly struct MapShape
+    {
+        public readonly float[] Corners;
+        public readonly Ink Fill;
+
+        public MapShape(float[] corners, Ink fill)
+        {
+            Corners = corners;
+            Fill = fill;
+        }
+    }
+
+    /// <summary>An area that can be tapped, as x, y, x, y and so on.</summary>
     public sealed class MapSpot
     {
         public readonly float[] Corners;
@@ -69,19 +85,17 @@ namespace Tycoon.Screens
             Tap = tap;
         }
 
+        /// <summary>A line from the point to the right crosses the edge of an area around it an odd number of times.</summary>
         public bool Holds(float x, float y)
         {
-            int side = 0;
+            bool inside = false;
             for (int i = 0; i < Corners.Length; i += 2)
             {
                 int next = (i + 2) % Corners.Length;
-                float turn = (Corners[next] - Corners[i]) * (y - Corners[i + 1]) - (Corners[next + 1] - Corners[i + 1]) * (x - Corners[i]);
-                int now = turn > 0 ? 1 : turn < 0 ? -1 : 0;
-                if (now == 0) continue;
-                if (side != 0 && now != side) return false;
-                side = now;
+                float fromY = Corners[i + 1], toY = Corners[next + 1];
+                if (fromY > y != toY > y && x < (Corners[next] - Corners[i]) * (y - fromY) / (toY - fromY) + Corners[i]) inside = !inside;
             }
-            return true;
+            return inside;
         }
     }
 
@@ -105,8 +119,8 @@ namespace Tycoon.Screens
         /// <summary>What it shows, for VoiceOver. Lists beside the map hold the details.</summary>
         public string Words = "";
 
-        /// <summary>The outline of the land, or empty.</summary>
-        public List<float> Land { get; } = new List<float>();
+        /// <summary>Land behind everything else, or none.</summary>
+        public List<MapShape> Shapes { get; } = new List<MapShape>();
         public List<MapSprite> Sprites { get; } = new List<MapSprite>();
         public List<MapPin> Pins { get; } = new List<MapPin>();
         public List<MapSpot> Spots { get; } = new List<MapSpot>();
@@ -134,7 +148,12 @@ namespace Tycoon.Screens
         {
             get
             {
-                foreach (MapSpot spot in Scene.Spots) yield return spot.Tap;
+                PageButton? last = null;
+                foreach (MapSpot spot in Scene.Spots)
+                {
+                    if (spot.Tap != last) yield return spot.Tap; // A state can have several islands.
+                    last = spot.Tap;
+                }
             }
         }
 
@@ -143,7 +162,7 @@ namespace Tycoon.Screens
             get
             {
                 var words = new List<string>();
-                foreach (MapPin pin in Scene.Pins) words.Add(pin.Text);
+                foreach (MapPin pin in Scene.Pins) if (pin.Text.Length > 0) words.Add(pin.Text);
                 return string.Join("\n", words);
             }
         }

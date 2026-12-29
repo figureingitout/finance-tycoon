@@ -137,7 +137,7 @@ namespace Tycoon.Sim.Life
                 // Pay for the rest of this billing month, so moving out just before the bill saves nothing.
                 int monthDays = GameDate.DaysInMonth(today.Year, today.Month);
                 int left = kind.Day > today.Day ? kind.Day - today.Day : kind.Day + monthDays - today.Day;
-                cost += MonthlyCost(option) * Fix.Ratio(Math.Min(left, monthDays), monthDays);
+                cost += MonthlyCost(person, kind, option) * Fix.Ratio(Math.Min(left, monthDays), monthDays);
             }
             Money tax = SalesTaxOn(kind, cost), deposit = Money.Zero;
             if (option.LowestScore > 0)
@@ -145,7 +145,7 @@ namespace Tycoon.Sim.Life
                 LandlordAnswer answer = AskLandlord(person, option, today);
                 if (answer == LandlordAnswer.No)
                     return Refuse("The landlord said no. They look for a credit score of " + option.LowestScore + ", and yours is " + ScoreOf(person, today).Value + ". A rented room needs no score.", out message);
-                if (answer == LandlordAnswer.Deposit) deposit = DepositFor(option);
+                if (answer == LandlordAnswer.Deposit) deposit = DepositFor(person, option);
             }
 
             // The old landlord's deposit comes back first and can go toward the new one.

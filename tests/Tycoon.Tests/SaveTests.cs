@@ -266,7 +266,7 @@ public class SaveTests
             if (file.Contains("format-5")) Assert.Contains(world.Firms.Firms, firm => firm.Owner == world.Player && firm.Debt > Money.Zero && firm.Contracts.Count > 0);
             if (file.Contains("format-6")) Assert.True(world.Storage.Rooms.Count > 0 && world.Goods.Sent.Count >= 2 && world.Goods.Sent.ToList().Exists(load => load.Firm > 0));
             if (file.Contains("format-7")) Assert.True(world.Offers.Count > 0 && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(company => company.Boss == world.Player.Value));
-            Assert.True(world.HasEstate && world.Estate.Map.Cities.Count == 24);
+            Assert.True(world.HasEstate && world.Estate.Map.Cities.Count == 60 && world.PlayerPerson.City >= 0);
             if (file.Contains("format-8"))
             {
                 List<Holding> mine = world.Estate.Holdings.Where(lot => lot.Owner == world.Player).ToList();
@@ -322,7 +322,7 @@ public class SaveTests
     [Fact]
     public void Old_saves_use_the_new_company_names()
     {
-        var old = new Regex("Peach|Orinoco|Oakshire|Goldenfry|Moonbean|Palisade|Hopalong|Ledgerloom|Vaultcoin|Sunspan|Cinderpeak|Harborlight");
+        var old = new Regex("Peach|Orinoco|Oakshire|Goldenfry|Moonbean|Palisade|Hopalong|Ledgerloom|Vaultcoin|Sunspan|Cinderpeak|Harborlight|New Yarrow|Libertyford|Windychester|Los Anglers|Northland|Westvale|Eastmark|Southmere");
         foreach (int format in new[] { 3, 9, 13, 17 })
         {
             byte[] file = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "golden", "saves", "format-" + format + ".tycoonsave"));
@@ -475,7 +475,8 @@ public class SaveTests
         byte[] bytes = SaveFile.Create(new SaveHeader { EraId = "modern" }, world, new RunRecord(), false).ToBytes();
         Assert.True(world.Log.Count > 2_000);
         // About 5.4 MB of text for some 90 companies and 30 banks, most of it price history. It was 4.8 MB without banks.
-        // The compression library of each system gets it down to between 2.7 and 3.5 MB.
-        Assert.True(bytes.Length < 3_800_000, bytes.Length + " bytes");
+        // The compression library of each system gets it down to between 3 and 3.9 MB. The 36 cities that came with the
+        // United States map take 70 KB of that, for the prices and rents of their neighborhoods, which does not grow.
+        Assert.True(bytes.Length < 3_900_000, bytes.Length + " bytes");
     }
 }

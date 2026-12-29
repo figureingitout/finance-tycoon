@@ -163,6 +163,12 @@
       "confirm": "Give them the job"
     },
     {
+      "id": "rush_job",
+      "title": "Pay for faster work?",
+      "text": "The extra money comes on top of the stages that are left. You cannot go back to the usual hours, but you can go faster still.",
+      "confirm": "Go faster"
+    },
+    {
       "id": "reserve_loan",
       "title": "Take this loan?",
       "text": "It must be paid back month by month, whether business is good or not. If you fall behind for long, what stands behind the loan can be lost.",
@@ -245,6 +251,18 @@
       "title": "Let its owner stand behind this loan?",
       "text": "If this business cannot pay, the business that owns it has to. That can pull both of them down.",
       "confirm": "Borrow"
+    },
+    {
+      "id": "move_city",
+      "title": "Move to another city?",
+      "text": "The moving costs are gone once you go. Rent, daily costs, pay and state tax follow the new city from today. Moving back costs the same again.",
+      "confirm": "Move"
+    },
+    {
+      "id": "close_office",
+      "title": "Close this office?",
+      "text": "Everyone who works there leaves, and nobody bids for you or looks after your tenants in this state. Agents take over and keep 8% of the rent. Opening it again costs the setup once more.",
+      "confirm": "Close the office"
     }
   ]
 }

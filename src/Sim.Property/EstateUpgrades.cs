@@ -52,7 +52,7 @@ namespace Tycoon.Sim.Property
         }
 
         /// <summary>A small step takes a month or two, and going from basic to the finest over half a year.</summary>
-        public static int FinishDays(Holding holding, int finish) => 30 + (int)((Fix.Max(Fix.Zero, FinishQuality[finish] - holding.Quality) * Fix.FromInt(300)).Raw / Fix.Scale);
+        public static int FinishDays(Holding holding, int finish) => 10 + (int)((Fix.Max(Fix.Zero, FinishQuality[finish] - holding.Quality) * Fix.FromInt(100)).Raw / Fix.Scale);
 
         /// <summary>The building gets a part of the way to a finish.</summary>
         /// <param name="standing">How well the builder works. 1 is usual.</param>
@@ -94,11 +94,11 @@ namespace Tycoon.Sim.Property
             KindOf(holding) is BuildingKind kind ? kind.BuildDays * 4 / 10 + kind.BuildDays * 8 * floors / (10 * kind.Floors) : 0;
 
         /// <summary>The new floors are as good as the ones below, and new.</summary>
-        public void RaiseHigher(Holding site, int floors)
+        /// <param name="planned">The floor space that was ordered. Other work may have made the building wider since. 0 works it out from the building.</param>
+        public void RaiseHigher(Holding site, int floors, int planned = 0)
         {
             if (!(KindOf(site) is BuildingKind kind)) return;
-            int added = FloorArea(site, floors);
-            Widen(site, added);
+            Widen(site, planned > 0 ? planned : FloorArea(site, floors));
             site.ExtraFloors += floors;
             site.Works = Money.Zero;
             site.LetRent = MarketRent(site);
@@ -158,10 +158,11 @@ namespace Tycoon.Sim.Property
         }
 
         /// <summary>It is there now. Tenants pay for new space only as their leases are renewed.</summary>
-        public void Attach(Holding site, int extra)
+        /// <param name="planned">The size of the building when it was ordered. Other work may have added floors since. 0 takes the size now.</param>
+        public void Attach(Holding site, int extra, int planned = 0)
         {
             int before = site.Area;
-            Widen(site, ExtraArea(site, extra));
+            Widen(site, planned > 0 ? (int)WideMath.MulDiv(planned, _map.Extras[extra].Area.Raw, Fix.Scale) : ExtraArea(site, extra));
             site.Extras |= 1 << extra;
             site.Works = Money.Zero;
             site.LetRent = site.Let > 0 ? site.LetRent * Fix.Ratio(before, site.Area) : MarketRent(site);

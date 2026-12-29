@@ -39,10 +39,10 @@ namespace Tycoon.Service
             if (news.Kind == GoodsNewsKind.RouteTrouble)
             {
                 RouteSettings route = goods.Freight.Routes[news.Region];
-                return goods.Freight.Ways[route.Way].Trouble + " between " + goods.Regions[route.From].Name + " and " + goods.Regions[route.To].Name + ". Loads arrive late";
+                return goods.Freight.Ways[route.Way].Trouble + " between the " + goods.Regions[route.From].Name + " and the " + goods.Regions[route.To].Name + ". Loads arrive late";
             }
             GoodSettings good = goods.Goods[news.Good];
-            if (news.Kind == GoodsNewsKind.Trouble) return goods.Groups[good.Group].Trouble + " in " + goods.Regions[news.Region].Name + ". " + good.Name + " may get scarce";
+            if (news.Kind == GoodsNewsKind.Trouble) return goods.Groups[good.Group].Trouble + " in the " + goods.Regions[news.Region].Name + ". " + good.Name + " may get scarce";
             string size = (Math.Abs(news.Size.ToDecimal()) * 100).ToString("0", CultureInfo.InvariantCulture) + "%";
             return good.Name + (Plural(good.Name) ? " cost " : " costs ") + size + (news.Size > Fix.Zero ? " more" : " less") + " than three months ago";
         }

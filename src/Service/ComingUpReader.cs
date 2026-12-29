@@ -44,6 +44,7 @@ namespace Tycoon.Service
             if (world.HasFirms) AddFirms(world, found);
             if (world.HasBanks) AddBanks(world, found);
             if (world.HasEstate) AddEstate(world, found);
+            if (world.HasEstate) AddPlaces(world, found);
             if (world.HasMarket) AddDeals(world, found);
             if (world.HasGoods) AddGoods(world, found);
             BrokerAccount? account = world.PlayerBroker;
@@ -52,6 +53,16 @@ namespace Tycoon.Service
             found.RemoveAll(item => item.Date.DayNumber - today.DayNumber > DaysAhead);
             Sort(found);
             return found;
+        }
+
+        private static void AddPlaces(GameWorld world, List<ComingUpView> found)
+        {
+            TravelView travel = PlaceReader.Travel(world);
+            void Add(GameDate day, NoticeTopic topic, string text, string about = "", Money amount = default) => found.Add(new ComingUpView { Date = day, Topic = topic, Text = text, Company = about, Amount = amount, IsPayment = amount > Money.Zero });
+            if (travel.IsBound) Add(travel.Arrives, NoticeTopic.Travel, "You arrive in " + travel.TripPlace);
+            if (travel.IsAway) Add(travel.BackHome, NoticeTopic.Travel, "You are back home");
+            GameDate today = world.Today, bill = GameDate.Of(today.Month == 12 ? today.Year + 1 : today.Year, today.Month % 12 + 1, 1);
+            foreach (OfficeView office in travel.Offices) Add(bill, NoticeTopic.Offices, "Your office in " + office.StateName, office.State.ToString(CultureInfo.InvariantCulture), office.Monthly);
         }
 
         private static void AddGoal(GameWorld world, List<ComingUpView> found)
@@ -71,7 +82,7 @@ namespace Tycoon.Service
             Money costs = Money.Zero;
             foreach (Relative child in family.Children())
             {
-                costs += world.CostOf(child);
+                costs += world.CostOf(world.PlayerPerson, child);
                 int next = child.AgeOn(today) + 1, year = child.Birthday.Year + next;
                 if (next == 5 || next == LifeEngine.GrownUp) Add(GameDate.Of(year, child.Birthday.Month, System.Math.Min(child.Birthday.Day, GameDate.DaysInMonth(year, child.Birthday.Month))), child.Name + (next == 5 ? " starts school" : " turns 18"));
             }
@@ -113,7 +124,7 @@ namespace Tycoon.Service
                 if (lot.Offer > Money.Zero) Add(lot.OfferUntil, "The offer for " + world.AddressOf(lot) + " ends");
                 if (lot.Repairing) Add(lot.RepairedOn, "Repairs done at " + world.AddressOf(lot));
                 if (lot.Tenant >= 0) Add(lot.LeaseUntil, lot.TenantName + "'s lease ends");
-                if (world.JobOn(lot.Lot) is Job { State: JobState.Choosing } job) Add(job.Next, "Last day to choose a builder");
+                foreach (Job job in world.JobsOn(lot.Lot)) if (job.State == JobState.Choosing) Add(job.Next, "Last day to choose a builder");
             }
             GameDate month = world.Today.AddDays(1);
             while (month.Day != 1) month = month.AddDays(1);
@@ -162,7 +173,7 @@ namespace Tycoon.Service
                 found.Add(new ComingUpView
                 {
                     Date = load.Arrives, Topic = firm == null ? NoticeTopic.Storage : NoticeTopic.OwnBusiness, Company = firm == null ? "" : firm.Number.ToString(CultureInfo.InvariantCulture),
-                    Text = firm == null ? good + " arrives in " + all.Regions[world.Goods.HeadedFor(load)].Name : good + " arrives for " + firm.Name,
+                    Text = firm == null ? good + " arrives in the " + all.Regions[world.Goods.HeadedFor(load)].Name : good + " arrives for " + firm.Name,
                 });
             }
             Money rent = Money.Zero;
@@ -195,7 +206,7 @@ namespace Tycoon.Service
             {
                 LivingKind kind = life.Living[i];
                 LivingOption option = world.Life.LivingChoice(person, i);
-                Money cost = world.Life.MonthlyCost(option);
+                Money cost = world.Life.MonthlyCost(person, kind, option);
                 if (kind.Weekly || cost <= Money.Zero) continue;
                 Money tax = kind.SalesTaxed ? cost * world.Taxes.Rules.Sales : Money.Zero;
                 found.Add(new ComingUpView { Date = NextDay(world, kind.Day), Topic = NoticeTopic.Living, Text = kind.Name, Amount = cost + tax, IsPayment = true });

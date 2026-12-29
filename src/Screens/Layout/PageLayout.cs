@@ -85,7 +85,7 @@ namespace Tycoon.Screens.Layout
         private LessonBar? _lesson;
         private Page? _taught;
 
-        /// <param name="toast">A sentence about what just happened, or null. Tapping it does what it says there, which is to put it away.</param>
+        /// <param name="toast">A sentence about what just happened, or null. Tapping it puts it away, or opens what it is about if it is a main button.</param>
         public View Screen(AppFrame frame, PageButton? toast = null)
         {
             Edges safe = _options.Safe;
@@ -339,10 +339,11 @@ namespace Tycoon.Screens.Layout
             return buttons;
         }
 
+        /// <summary>A sentence about what just happened. An arrow shows that a tap opens more.</summary>
         private View Toast(PageButton toast) => Tappable(new View
         {
-            Key = "toast", Fill = Ink.MainButton, Corner = Corner, Shrink = 0, MinHeight = Touch, Along = Place.Center, Padding = Edges.Of(12, 16), Margin = Edges.Of(8, Side),
-        }.Add(Text(toast.Label, Sized(14), Ink.MainButtonText, 500)), toast);
+            Key = "toast", Row = true, Across = Place.Center, Fill = Ink.MainButton, Corner = Corner, Shrink = 0, MinHeight = Touch, Padding = Edges.Of(12, 16), Margin = Edges.Of(8, Side),
+        }.Add(new View { Grow = 1, Shrink = 1 }.Add(Text(toast.Label, Sized(14), Ink.MainButtonText, 500)), toast.Style == ButtonStyle.Main ? Icon("next", 18, Ink.MainButtonText, 2) : null), toast);
 
         /// <summary>The top of a page: back, name, and help.</summary>
         private View? Title(Page page, ChipsItem? choices = null, AppFrame? frame = null)

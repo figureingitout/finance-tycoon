@@ -48,7 +48,7 @@ namespace Tycoon.Screens
             foreach (RegionPrice region in good.Regions)
             {
                 if (region.Trouble <= Fix.Zero) continue;
-                page.Add("trouble " + region.Region, new CardItem { Kind = CardKind.Alert, Title = "Less is made in " + region.Region, Detail = "Makers there are missing " + Words.Percent(region.Trouble, "0") + " of their usual output until about " + region.TroubleUntil.Words + "." });
+                page.Add("trouble " + region.Region, new CardItem { Kind = CardKind.Alert, Title = "Less is made in the " + region.Region, Detail = "Makers there are missing " + Words.Percent(region.Trouble, "0") + " of their usual output until about " + region.TroubleUntil.Words + "." });
             }
             bool year = _year;
             page.Add("chart", new ChartItem { Draw = (width, height, text) => ChartScreens.Goods(quote.Name, year ? good.Weeks : good.Days, year, good.PricedOn, width, height, text) });
@@ -80,7 +80,7 @@ namespace Tycoon.Screens
                 if (kept.Count > 0) page.Heading("Yours in store", _kit.Go("All", "Open freight and storage", "freight"));
                 foreach (KeptView item in kept)
                 {
-                    page.Add("kept " + item.RegionId, new RowItem { Title = item.Region, Detail = item.Amount, Value = Words.Money(item.Worth), Tap = _kit.Go("Open", "Open your " + item.Name + " in " + item.Region, "kept:" + id + ":" + item.RegionId) });
+                    page.Add("kept " + item.RegionId, new RowItem { Title = item.Region, Detail = item.Amount, Value = Words.Money(item.Worth), Tap = _kit.Go("Open", "Open your " + item.Name + " in the " + item.Region, "kept:" + id + ":" + item.RegionId) });
                 }
                 page.Footer.Add(_kit.Go("Buy to keep", "Buy " + quote.Name.ToLowerInvariant() + " to keep", "keep:" + id, ButtonStyle.Main));
             }

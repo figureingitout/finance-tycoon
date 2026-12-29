@@ -33,6 +33,9 @@ public class GrandTests
         return world.Estate.Find(lot.Lot)!;
     }
 
+    /// <summary>Version 0.23.0 added cities behind the 24 there were.</summary>
+    private const int NeighborhoodsBefore23 = 192;
+
     /// <summary>Saves hold only the lots that changed, so all others must come out of the seed exactly as in version 0.16.0. These two numbers come from that version and never change.</summary>
     [Theory]
     [InlineData(1, 14634473562216949330UL)]
@@ -43,7 +46,7 @@ public class GrandTests
         void Add(long value) { for (int i = 0; i < 8; i++) sum = unchecked((sum ^ (byte)(value >> (8 * i))) * 1099511628211); }
         void Text(string text) { foreach (char letter in text) Add(letter); }
         var lots = new LotMaker(Map, seed, 2027);
-        for (int n = 0; n < Map.Neighborhoods.Count; n++)
+        for (int n = 0; n < NeighborhoodsBefore23; n++)
         {
             foreach (Lot lot in lots.In(n).Where(lot => !lot.IsGrand))
             {
@@ -53,6 +56,25 @@ public class GrandTests
             }
         }
         Assert.Equal(expected, sum);
+    }
+
+    [Fact]
+    public void A_ranch_has_forty_acres_or_more_and_every_other_lot_a_part_of_its_block()
+    {
+        Estate estate = World().Estate;
+        int ranch = Map.FindBuilding("ranch"), house = Map.FindBuilding("ranch_house");
+        var acres = new List<long>();
+        for (int n = 0; n < Map.Neighborhoods.Count; n++)
+        {
+            foreach (Lot lot in estate.Lots.In(n))
+            {
+                long size = estate.SquareFeetOf(lot);
+                if (!lot.IsGrand || !Map.Characters[Map.Neighborhoods[n].Character].IsCountry) Assert.Equal(lot.Size * Estate.GroundPerQuarter, size);
+                else if (lot.Building == ranch) acres.Add(size / Estate.SquareFeetInAcre);
+                else if (lot.Building == house) Assert.InRange(size, 2 * Estate.SquareFeetInAcre, 25 * Estate.SquareFeetInAcre);
+            }
+        }
+        Assert.True(acres.Count > 50 && acres.Min() >= 40 && acres.Max() is > 300 and <= 400);
     }
 
     [Fact]

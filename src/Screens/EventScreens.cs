@@ -36,7 +36,7 @@ namespace Tycoon.Screens
             page.Add("world", new RowItem { Icon = "world", Title = "What is going on", Detail = detail, Tap = _kit.Go("Open", "Open what is going on in the world", "world") });
         }
 
-        /// <summary>Such as "Bank panic", "Signs of a recession" or "Property boom in New Yarrow".</summary>
+        /// <summary>Such as "Bank panic", "Signs of a recession" or "Property boom in New York".</summary>
         private static string Name(EventView item)
         {
             string name = item.Sector is Sector sector ? item.Title + ": " + Words.SectorName(sector).ToLowerInvariant() : item.CityName.Length > 0 ? item.Title + " in " + item.CityName : item.Title;

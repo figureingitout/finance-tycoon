@@ -225,8 +225,8 @@ namespace Tycoon.Content
             return texts;
         }
 
-        /// <summary>A list of whole numbers, each larger than the one before.</summary>
-        public List<int> WholeNumbers(string field, int fewest, int most, int low, int high)
+        /// <summary>A list of whole numbers, each larger than the one before unless <paramref name="rising"/> is off.</summary>
+        public List<int> WholeNumbers(string field, int fewest, int most, int low, int high, bool rising = true)
         {
             var numbers = new List<int>();
             JToken? token = Take(field);
@@ -240,7 +240,7 @@ namespace Tycoon.Content
             {
                 decimal? value = Number(item, field);
                 if (value == null || !InRange(item, field, value.Value, low, high)) continue;
-                if (decimal.Truncate(value.Value) != value.Value || (numbers.Count > 0 && value.Value <= numbers[numbers.Count - 1])) Report(item, field, "must hold whole numbers in rising order");
+                if (decimal.Truncate(value.Value) != value.Value || (rising && numbers.Count > 0 && value.Value <= numbers[numbers.Count - 1])) Report(item, field, "must hold whole numbers" + (rising ? " in rising order" : ""));
                 else numbers.Add((int)value.Value);
             }
             return numbers;

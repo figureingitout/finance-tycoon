@@ -13,7 +13,8 @@ namespace Tycoon.Sim.Property
     {
         /// <summary>Square feet of ground in a quarter of a block.</summary>
         public const int GroundPerQuarter = 12_500;
-        public const int RepairDays = 45;
+        public const int SquareFeetInAcre = 43_560;
+        public const int RepairDays = 15;
         private const int Months = 12;
         private const int DrawOneByOne = 12;
 
@@ -147,6 +148,23 @@ namespace Tycoon.Sim.Property
             return plain >= least ? value : least + value - plain;
         }
 
+        /// <summary>
+        /// How much ground belongs to a lot. In a street that follows from the block. Behind a country road the land goes on: a
+        /// ranch has 40 to 400 acres, more where land is cheap. The lot number decides, so it is the same in every game and stays
+        /// with the lot whatever is built there later.
+        /// </summary>
+        public long SquareFeetOf(Lot lot)
+        {
+            Neighborhood place = _map.Neighborhoods[lot.Neighborhood];
+            if (!lot.IsGrand || !_map.Characters[place.Character].IsCountry) return lot.Size * GroundPerQuarter;
+            Fix dear = Fix.Clamp((_map.Cities[place.City].Level - Fix.Ratio(6, 10)) / Fix.Ratio(12, 10), Fix.Zero, Fix.One);
+            Fix most = Fix.FromInt(400) - Fix.FromInt(320) * dear;
+            Fix luck = Fix.Ratio(lot.Number * 2_654_435_761L % 1_000, 1_000);
+            long acres = (Fix.FromInt(40) + (most - Fix.FromInt(40)) * luck).Raw / Fix.Scale;
+            bool small = lot.Planned >= 0 && _map.Buildings[lot.Planned].IsCountry && lot.Size < 4;
+            return acres * SquareFeetInAcre / (small ? 16 : 1);
+        }
+
         /// <summary>What empty ground is worth: most of what is left after building the best thing that may stand there.</summary>
         public Money LandValue(Lot lot)
         {
@@ -186,8 +204,8 @@ namespace Tycoon.Sim.Property
         /// <summary>A month's rent if every unit were let at the market's rent.</summary>
         public Money FullRent(Holding holding) => Total(MarketRent(holding) * Twelfth, holding.Area);
 
-        /// <summary>Units that may be let. A person who lives there needs one.</summary>
-        public int UnitsOf(Holding holding) => KindOf(holding) is BuildingKind kind ? UnitsIn(kind, holding) - (holding.IsHome ? 1 : 0) : 0;
+        /// <summary>Units that may be let. A person who lives there, or has an office there, needs one.</summary>
+        public int UnitsOf(Holding holding) => KindOf(holding) is BuildingKind kind ? UnitsIn(kind, holding) - (holding.IsHome || holding.HasOffice ? 1 : 0) : 0;
 
         /// <summary>A month's rent from the tenants there are.</summary>
         public Money RentNow(Holding holding)
@@ -198,7 +216,7 @@ namespace Tycoon.Sim.Property
             return kind == null || holding.Let == 0 ? Money.Zero : Total(holding.LetRent * Twelfth, holding.Area) * Fix.Ratio(holding.Let, UnitsIn(kind, holding));
         }
 
-        public Money MonthlyTax(Holding holding) => ValueOf(holding) * (_map.PropertyTax * Twelfth);
+        public Money MonthlyTax(Holding holding) => ValueOf(holding) * (Market.PropertyTaxIn(CityOf(holding.Lot)) * Twelfth);
 
         /// <summary>A month of upkeep and insurance at the owner's chosen level of care.</summary>
         public Money MonthlyKeep(Holding holding)
@@ -269,7 +287,7 @@ namespace Tycoon.Sim.Property
                 if (holding.Tenant >= 0) keep = tax = Money.Zero;
                 else if (holding.UsedBy == 0)
                 {
-                    if (holding.Managed) keep += rent * AgentFee;
+                    if (holding.Managed && !holding.ByOffice) keep += rent * AgentFee;
                     StepTenants(holding, owner, kind);
                 }
                 Fix wear = holding.Care == Care.Full || holding.Tenant >= 0 ? Fix.Zero : holding.Care == Care.Basic ? Fix.Ratio(3, 100) : Fix.Ratio(7, 100);
@@ -356,7 +374,7 @@ namespace Tycoon.Sim.Property
             holding.Paid = paid;
             holding.Works = holding.WrittenOff = holding.LossKept = holding.Asking = holding.Offer = Money.Zero;
             holding.Loan = 0;
-            holding.IsHome = holding.Repairing = holding.Renovating = false;
+            holding.IsHome = holding.Repairing = holding.Renovating = holding.HasOffice = holding.ByOffice = false;
             ClearUse(holding);
             holding.DaysLived = 0;
             if (to == null)

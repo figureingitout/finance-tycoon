@@ -82,6 +82,9 @@ namespace Tycoon.Sim.Tax
         /// <summary>True when money is set aside every week and bills are paid on time without asking.</summary>
         public bool SetAside;
         public Money Refund;
+
+        /// <summary>State income tax where the person lives now, compared with the country's average.</summary>
+        public Fix LocalShare = Fix.One;
         public TaxYear Year = new TaxYear();
         public List<TaxBill> Bills { get; } = new List<TaxBill>();
         public List<TaxReport> Reports { get; } = new List<TaxReport>();
@@ -100,6 +103,7 @@ namespace Tycoon.Sim.Tax
             Savings = new AccountId(s.Value("savings", Savings.Value));
             SetAside = s.Value("set_aside", SetAside);
             Refund = s.Value("refund", Refund);
+            LocalShare = s.Value("local_share", LocalShare);
             s.Group("year", Year.Sync);
             s.List("bills", Bills, (x, bill) =>
             {
@@ -161,6 +165,15 @@ namespace Tycoon.Sim.Tax
             throw new ArgumentOutOfRangeException(nameof(actor), "That person has no tax file.");
         }
 
+        /// <summary>The person lives in another state from today. This year's income is taxed by the days in each.</summary>
+        /// <param name="atStart">True if they never lived anywhere else.</param>
+        public void Move(TaxFile file, Fix share, GameDate today, bool atStart)
+        {
+            if (atStart) file.Year.LocalShare = share;
+            else file.Year.LocalShare += (share - file.LocalShare) * Fix.Ratio(Math.Max(0, DaysInYear - DayOfYear(today)), DaysInYear);
+            file.LocalShare = share;
+        }
+
         /// <summary>Changes a rate from now on. Income already earned this year is taxed at the new rate too.</summary>
         public bool TrySetRate(TaxRateKind kind, int bracket, Fix rate)
         {
@@ -176,7 +189,7 @@ namespace Tycoon.Sim.Tax
         /// <param name="paysPerYear">How many paychecks this size make a year.</param>
         public Money Withhold(TaxFile file, Money gross, Money retirement, int paysPerYear)
         {
-            var steady = new TaxYear { Wages = gross * Fix.FromInt(paysPerYear), RetirementPaidIn = retirement * Fix.FromInt(paysPerYear) };
+            var steady = new TaxYear { Wages = gross * Fix.FromInt(paysPerYear), RetirementPaidIn = retirement * Fix.FromInt(paysPerYear), LocalShare = file.LocalShare };
             TaxResult wholeYear = TaxMath.Work(_current, steady);
             Money tax = (wholeYear.Federal + wholeYear.Local) * Fix.Ratio(1, paysPerYear);
 
@@ -278,7 +291,7 @@ namespace Tycoon.Sim.Tax
             settled = result.Total - LessCleared(year, result.Total - settled);
             var report = new TaxReport(year.Year, result.Income, result.Federal, result.Local, result.Payroll, year.SalesTax, settled);
             file.Reports.Add(report);
-            file.Year = new TaxYear { Year = today.Year, LossCarriedIn = result.LossCarriedOut };
+            file.Year = new TaxYear { Year = today.Year, LossCarriedIn = result.LossCarriedOut, LocalShare = file.LocalShare };
 
             if (report.Balance > Money.Zero)
             {

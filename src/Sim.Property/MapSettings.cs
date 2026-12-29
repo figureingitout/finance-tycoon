@@ -130,6 +130,29 @@ namespace Tycoon.Sim.Property
         public int Character;
     }
 
+    /// <summary>A state with its taxes and its outline.</summary>
+    public sealed class State
+    {
+        /// <summary>Two letters, as on letters and number plates.</summary>
+        public string Id = "";
+        public string Name = "";
+
+        /// <summary>One rate for all income, close to what an ordinary earner pays there.</summary>
+        public Fix IncomeTax;
+
+        /// <summary>A part of a building's value each year.</summary>
+        public Fix PropertyTax;
+
+        /// <summary>False for islands that only planes and ships reach.</summary>
+        public bool ByRoad = true;
+
+        /// <summary>The largest piece of land first, each as x, y, x, y and so on, on the scale of the cities.</summary>
+        public List<List<int>> Land { get; } = new List<List<int>>();
+
+        /// <summary>Places in the list of cities.</summary>
+        public List<int> Cities { get; } = new List<int>();
+    }
+
     public sealed class City
     {
         public string Id = "";
@@ -137,7 +160,10 @@ namespace Tycoon.Sim.Property
         public string About = "";
         public int Region;
 
-        /// <summary>Its part of all the space in the country.</summary>
+        /// <summary>Its place in the list of states.</summary>
+        public int State;
+
+        /// <summary>Compared with all the space in the 24 largest cities.</summary>
         public Fix Size;
 
         /// <summary>Rent compared with an ordinary city.</summary>
@@ -152,8 +178,14 @@ namespace Tycoon.Sim.Property
         /// <summary>The first of its neighborhoods.</summary>
         public int First;
 
-        /// <summary>Where it lies, from the west (0 to 100) and from the north (0 to 130). Only pictures use it.</summary>
+        /// <summary>Where it lies on the picture of the map.</summary>
         public int X, Y;
+
+        /// <summary>Where it lies on the globe, in hundredths of a degree.</summary>
+        public int North, West;
+
+        /// <summary>What a home to rent, everything else for daily life, and work bring or cost here, compared with the country.</summary>
+        public Fix Rent = Fix.One, Prices = Fix.One, Pay = Fix.One;
     }
 
     /// <summary>What banks ask for a loan with a building behind it.</summary>
@@ -189,7 +221,6 @@ namespace Tycoon.Sim.Property
         public const int PerCity = 8;
 
         /// <summary>A part of the value each year.</summary>
-        public Fix PropertyTax;
         public Fix Insurance;
 
         /// <summary>Parts of the price, paid to agents, lawyers and the land office.</summary>
@@ -202,15 +233,39 @@ namespace Tycoon.Sim.Property
         /// <summary>Saves hold their places in this list, so new ones go at the end. There can be 30.</summary>
         public List<Extra> Extras { get; } = new List<Extra>();
         public List<Character> Characters { get; } = new List<Character>();
+        public List<State> States { get; } = new List<State>();
+
+        /// <summary>Lot numbers go by places in this list, so new ones go at the end.</summary>
         public List<City> Cities { get; } = new List<City>();
         public List<Neighborhood> Neighborhoods { get; } = new List<Neighborhood>();
 
-        /// <summary>The corners of the country as x, y, x, y and so on, on the scale of the cities.</summary>
-        public List<int> Coast { get; } = new List<int>();
+        /// <summary>Where someone lives who never chose a city. Rent, pay and prices there are about what they are in the whole country.</summary>
+        public int HomeCity;
         public List<string> Streets { get; } = new List<string>();
         public List<string> Owners { get; } = new List<string>();
 
         public Fix LevelOf(Neighborhood place, int use) => Cities[place.City].Level * Characters[place.Character].Levels[use];
+        public State StateOf(int city) => States[Cities[city].State];
+        /// <summary>A city with its state, such as "Dallas, TX".</summary>
+        public string PlaceName(int city) => Cities[city].Name + ", " + StateOf(city).Id;
+
+        /// <summary>Miles through the air between two cities, right to about one part in a hundred.</summary>
+        public int MilesBetween(int from, int to)
+        {
+            City a = Cities[from], b = Cities[to];
+            Fix up = Fix.Ratio((a.North - b.North) * 69L, 100), middle = Fix.Ratio((a.North + b.North) * 174_533L, 2 * 100 * 10_000_000L);
+            Fix across = Fix.Ratio((a.West - b.West) * 6_917L, 10_000) * Cosine(middle);
+            return (int)(FixMath.Sqrt(up * up + across * across).Raw / Fix.Scale);
+        }
+
+        // Good to five digits between the equator and the pole.
+        private static Fix Cosine(Fix angle)
+        {
+            Fix square = angle * angle;
+            return Fix.One - square * Fix.Ratio(1, 2) * (Fix.One - square * Fix.Ratio(1, 12) * (Fix.One - square * Fix.Ratio(1, 30) * (Fix.One - square * Fix.Ratio(1, 56))));
+        }
+
+        public int FindCity(string id) => Cities.FindIndex(city => city.Id == id);
         public int FindBuilding(string id) => Buildings.FindIndex(kind => kind.Id == id);
     }
 }

@@ -45,7 +45,7 @@ namespace Tycoon.Service
             return new BankApplicationView { Ask = item.Ask, Name = item.Name, Size = size.Name, Needed = needed, Answer = item.Answer, WaitsForMoney = item.WaitsForMoney };
         }
 
-        private static string RegionOf(GameWorld world, Bank bank) => bank.Region < 0 ? "the whole country" : world.Banks.Settings.Regions[bank.Region];
+        private static string RegionOf(GameWorld world, Bank bank) => bank.Region < 0 ? "whole country" : world.Banks.Settings.Regions[bank.Region];
 
         private static BankQuote Quote(GameWorld world, Bank bank)
         {

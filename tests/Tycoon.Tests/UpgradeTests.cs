@@ -81,14 +81,14 @@ public class UpgradeTests
         Must(world, new ChooseBuilder(lot.Lot, 0));
         Assert.InRange((double)job.Price.Cents / usual.Cents, 0.8, 1.3);
         Assert.True(lot.Renovating);
-        Assert.Contains("already a building job", Do(world, new UpgradeLot(lot.Lot, JobWork.Renovation, 4)).Message);
+        Assert.Contains("already a renovation", Do(world, new UpgradeLot(lot.Lot, JobWork.Renovation, 4)).Message);
         Assert.Equal(CommandCode.NotAvailable, Do(world, new RepairLot(lot.Lot)).Code);
         Must(world, new SetLetting(lot.Lot, true, Fix.One, Care.Full, true));
 
-        Days(world, 40);
+        Days(world, 15);
         Assert.InRange(world.Firms.DoneOf(job).ToDecimal(), 0.01m, 0.99m);
         Assert.InRange(lot.Let, 1, let);
-        Assert.InRange(Finish(world, lot), 20, 300);
+        Assert.InRange(Finish(world, lot), 7, 100);
         Assert.False(lot.Renovating);
         Assert.Equal(3, Estate.FinishOf(lot));
         Assert.Equal(area, lot.Area);
@@ -180,6 +180,10 @@ public class UpgradeTests
         Days(world, FirmEngine.BiddingDays + 1);
         Must(world, new ChooseBuilder(lot.Lot, job.Bids.FindIndex(bid => bid.Firm == firm.Number)));
         Money sales = firm.Reports.Aggregate(firm.Current.Sales, (sum, quarter) => sum + quarter.Sales);
+        Assert.Equal(Money.Zero, world.Firms.RushPrice(job, JobPace.DayAndNight));
+        Money price = job.Price;
+        Must(world, new RushJob(lot.Lot, job.Number, JobPace.DayAndNight));
+        Assert.Equal(price, job.Price);
         Finish(world, lot);
         Assert.Equal(3, Estate.FinishOf(lot));
         Assert.True(firm.Reports.Aggregate(firm.Current.Sales, (sum, quarter) => sum + quarter.Sales) - sales > job.Paid);
@@ -209,6 +213,116 @@ public class UpgradeTests
         Assert.Null(world.JobOn(other.Lot));
         Assert.False(other.Renovating);
         Days(world, 40);
+    }
+
+    [Fact]
+    public void Several_upgrades_go_on_at_the_same_time()
+    {
+        GameWorld world = World();
+        Estate estate = world.Estate;
+        Holding lot = Buy(world, "house");
+        Must(world, new MoveInto(lot.Lot));
+        int area = lot.Area, pool = Extra(world, "pool"), wing = Extra(world, "side_wing");
+        Fix comfort = world.PlayerPerson.HomeComfort;
+        Must(world, new UpgradeLot(lot.Lot, JobWork.Addition, pool));
+        Must(world, new UpgradeLot(lot.Lot, JobWork.Addition, wing));
+        Must(world, new UpgradeLot(lot.Lot, JobWork.Floors, 1));
+        Must(world, new UpgradeLot(lot.Lot, JobWork.Renovation, 4));
+        Assert.Contains("already on its way", Do(world, new UpgradeLot(lot.Lot, JobWork.Addition, pool)).Message);
+        Assert.Contains("already a renovation", Do(world, new UpgradeLot(lot.Lot, JobWork.Renovation, 3)).Message);
+        Assert.Contains("already plans for more floors", Do(world, new UpgradeLot(lot.Lot, JobWork.Floors, 1)).Message);
+        Assert.Equal(CommandCode.NotAvailable, Do(world, new OrderBuilding(lot.Lot, lot.Building)).Code);
+        Assert.Equal(4, world.JobsOn(lot.Lot).Count);
+
+        LotView view = EstateReader.One(world, lot.Lot)!;
+        Assert.Equal(4, view.Jobs.Count);
+        Assert.True(view.Upgrades.Single(item => item.Goal == pool && item.Name.Length > 0).Planned);
+        Assert.All(view.Upgrades.Where(item => item.Work == JobWork.Renovation), item => Assert.True(item.Blocked));
+        Assert.Contains(view.Upgrades, item => !item.Blocked);
+
+        Days(world, FirmEngine.BiddingDays + 1);
+        foreach (Job job in world.JobsOn(lot.Lot)) Must(world, new ChooseBuilder(lot.Lot, 0, job.Number));
+        Assert.Equal(CommandCode.NotAvailable, Do(world, new ChooseBuilder(lot.Lot, 0, 9_999)).Code);
+        for (int i = 0; i < 100 && world.JobsOn(lot.Lot).Any(job => job.State != JobState.Building); i++) Days(world, 1);
+        Assert.InRange((comfort - world.PlayerPerson.HomeComfort).ToDecimal(), 6, 11);
+        for (int i = 0; i < 1_500 && world.JobOn(lot.Lot) != null; i++)
+        {
+            foreach (Job job in world.JobsOn(lot.Lot)) if (job.State == JobState.Choosing) Must(world, new ChooseBuilder(lot.Lot, 0, job.Number));
+            Days(world, 1);
+        }
+        Assert.True(Estate.HasExtra(lot, pool) && Estate.HasExtra(lot, wing));
+        Assert.Equal(1, lot.ExtraFloors);
+        Assert.Equal(4, Estate.FinishOf(lot));
+        Assert.False(lot.Renovating);
+        Assert.Equal(Money.Zero, lot.Works);
+
+        // Each brings the space that was ordered: half of the house on top and 30% beside it, and not 30% of the taller house.
+        Assert.InRange(lot.Area, area * 179 / 100, area * 181 / 100);
+    }
+
+    [Fact]
+    public void Calling_off_or_losing_one_job_leaves_the_others_alone()
+    {
+        GameWorld world = World();
+        Holding lot = Buy(world, "house");
+        int pool = Extra(world, "pool"), solar = Extra(world, "solar");
+        Must(world, new UpgradeLot(lot.Lot, JobWork.Addition, pool));
+        Must(world, new UpgradeLot(lot.Lot, JobWork.Fitting, solar));
+        Job first = world.JobsOn(lot.Lot)[0], second = world.JobsOn(lot.Lot)[1];
+        Must(world, new ChooseBuilder(lot.Lot, -1, first.Number));
+        Assert.Equal(new[] { second }, world.JobsOn(lot.Lot));
+        Days(world, FirmEngine.BiddingDays + 1);
+        Must(world, new ChooseBuilder(lot.Lot, 0));
+        Must(world, new UpgradeLot(lot.Lot, JobWork.Addition, pool));
+        Must(world, new CloseSale(lot.Lot, QuickSale.Now));
+        Assert.Empty(world.JobsOn(lot.Lot));
+    }
+
+    [Theory]
+    [InlineData(JobPace.Overtime, 1.2, 1.5)]
+    [InlineData(JobPace.DayAndNight, 1.6, 3.0)]
+    public void More_money_gets_the_work_done_faster(JobPace pace, double cost, double speed)
+    {
+        (int Days, Job Job) Run(JobPace wanted)
+        {
+            GameWorld world = World();
+            Holding lot = Buy(world, "house");
+            Job job = Ask(world, lot, JobWork.Addition, Extra(world, "side_wing"));
+            Assert.Contains("Choose a builder", Do(world, new RushJob(lot.Lot, job.Number, JobPace.Overtime)).Message);
+            Must(world, new ChooseBuilder(lot.Lot, 0));
+            Money price = job.Price;
+            long due = job.Due.DayNumber - world.Today.DayNumber;
+            if (wanted != JobPace.Usual)
+            {
+                RushView offer = EstateReader.One(world, lot.Lot)!.Jobs.Single().Faster.Single(item => item.Pace == wanted);
+                Must(world, new RushJob(lot.Lot, job.Number, wanted));
+                Assert.Equal(offer.Due, job.Due);
+                Assert.Equal(price + offer.Extra, job.Price);
+                Assert.InRange(job.Price.Cents / (double)price.Cents, cost - 0.001, cost + 0.001);
+                Assert.InRange((job.Due.DayNumber - world.Today.DayNumber) / (double)due, 1 / speed, 1 / speed + 0.03);
+                Assert.Contains("already works that fast", Do(world, new RushJob(lot.Lot, job.Number, wanted)).Message);
+                Assert.Equal(CommandCode.NotAvailable, Do(world, new RushJob(lot.Lot, job.Number, (JobPace)7)).Code);
+            }
+            int days = Finish(world, lot);
+            Assert.InRange(job.Paid.Cents / (double)job.Price.Cents, 0.95, 1.0001);
+            return (days, job);
+        }
+        int usual = Run(JobPace.Usual).Days, fast = Run(pace).Days;
+        Assert.InRange(usual / (double)fast, speed * 0.8, speed * 1.15);
+    }
+
+    [Fact]
+    public void Going_faster_in_two_steps_costs_as_much_as_in_one()
+    {
+        GameWorld world = World();
+        Holding lot = Buy(world, "house");
+        Job job = Ask(world, lot, JobWork.Addition, Extra(world, "side_wing"));
+        Must(world, new ChooseBuilder(lot.Lot, 0));
+        Money price = job.Price;
+        Must(world, new RushJob(lot.Lot, job.Number, JobPace.Overtime));
+        Must(world, new RushJob(lot.Lot, job.Number, JobPace.DayAndNight));
+        Assert.InRange(job.Price.Cents / (double)price.Cents, 1.599, 1.601);
+        Assert.Empty(EstateReader.One(world, lot.Lot)!.Jobs.Single().Faster);
     }
 
     private static int Extra(GameWorld world, string id) => world.Estate.Map.Extras.FindIndex(extra => extra.Id == id);

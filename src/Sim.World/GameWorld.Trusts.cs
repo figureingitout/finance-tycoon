@@ -155,7 +155,9 @@ namespace Tycoon.Sim.World
             {
                 Number = ++family.LastNumber, Name = name, Actor = actor, Cash = _ledger.Open(actor, AccountKind.Cash), TaxSavings = _ledger.Open(actor, AccountKind.TaxSavings), Plan = plan.Id, Generation = family.Generation,
             };
-            _taxes.Register(actor, trust.Cash, trust.TaxSavings).SetAside = true;
+            Tax.TaxFile file = _taxes.Register(actor, trust.Cash, trust.TaxSavings);
+            file.SetAside = true;
+            _taxes.Move(file, _taxes.FileOf(person.Actor).LocalShare, Today, true);
             if (_broker != null)
             {
                 trust.Brokerage = _ledger.Open(actor, AccountKind.Brokerage);

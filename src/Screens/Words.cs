@@ -7,6 +7,7 @@ using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Credit;
 using Tycoon.Sim.Markets;
+using Tycoon.Sim.Property;
 
 namespace Tycoon.Screens
 {
@@ -17,7 +18,7 @@ namespace Tycoon.Screens
 
         private static CultureInfo Plain => CultureInfo.InvariantCulture;
 
-        private const int SquareFeetInAcre = 43_560;
+        private const int SquareFeetInAcre = Estate.SquareFeetInAcre;
 
         /// <summary>Money for lists: cents only below a thousand dollars.</summary>
         public static string Money(Money amount)
@@ -95,7 +96,7 @@ namespace Tycoon.Screens
         }
 
         /// <summary>What an acre costs if this much land costs that much.</summary>
-        public static Money AnAcre(Money price, int squareFeet) => Sim.Core.Money.FromCents(WideMath.MulDiv(price.Cents, SquareFeetInAcre, Math.Max(1, squareFeet)));
+        public static Money AnAcre(Money price, long squareFeet) => Sim.Core.Money.FromCents(WideMath.MulDiv(price.Cents, SquareFeetInAcre, Math.Max(1, squareFeet)));
 
         public static string Units(long number, AssetKind kind) => Count(Math.Abs(number), UnitName(kind));
         public static string UnitName(AssetKind kind) => kind == AssetKind.Bond ? "bond" : kind == AssetKind.Future || kind == AssetKind.Currency ? "contract" : "share";

@@ -91,7 +91,8 @@ namespace Tycoon.Sim.World
             if (kind == null) return No("There is no building to use.", out message);
             if (holding.Tenant >= 0) return No(holding.TenantName + " leases the whole building until " + holding.LeaseUntil.Words + ".", out message);
             if (holding.UsedBy == use) return No("Nothing changes.", out message);
-            if (JobOn(holding.Lot) is Job job && job.State >= JobState.Permit) return No("Builders are at work there.", out message);
+            if (IsWorkedOn(holding.Lot)) return No("Builders are at work there.", out message);
+            if (holding.HasOffice) return No("Your own office is there. Move it first.", out message);
             if (holding.UsedBy == 0 && holding.Let > 0) return No("There are still tenants. Stop looking for new ones and wait until they leave.", out message);
             string space = Estate.Map.Uses[kind.Use].Id;
             if (use == 0)

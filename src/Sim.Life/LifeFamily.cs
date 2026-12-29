@@ -48,7 +48,7 @@ namespace Tycoon.Sim.Life
         }
 
         /// <summary>Pay a job offers to somebody with ordinary bargaining skill.</summary>
-        public Money UsualPay(JobInfo job, SkillSet skills) => OfferedPay(new Person { Skills = skills }, job);
+        public Money UsualPay(JobInfo job, SkillSet skills, int city) => OfferedPay(new Person { Skills = skills, City = city }, job);
 
         /// <summary>
         /// Settles what a person owes when they die. If they owed more than they had, debts with nothing behind them are cleared.
@@ -116,6 +116,8 @@ namespace Tycoon.Sim.Life
             person.TurnedDown.Clear();
             person.SideJobs.Clear();
             person.IsMinor = person.AgeOn(today) < GrownUp;
+            person.Trip.End();
+            person.DaysAway = 0;
             if (heir.Credential.Length > 0)
             {
                 person.Credentials.Add(heir.Credential);
@@ -130,6 +132,7 @@ namespace Tycoon.Sim.Life
                 person.Job = job.Id;
                 person.YearlyPay = heir.YearlyPay;
                 person.JobStarted = person.PaidThrough = today;
+                person.MissedDays = 0;
                 if (heir.MonthsWorked > 0) person.Experience.Add(new Experience(job.Track, heir.MonthsWorked * 52 / 12));
             }
             if (heir.Savings > Money.Zero) _ledger.Transfer(_outside, person.Cash, heir.Savings);

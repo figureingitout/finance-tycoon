@@ -89,6 +89,15 @@ namespace Tycoon.Service
         /// <summary>One city and its neighborhoods, or null.</summary>
         ValueTask<CityView?> GetCityAsync(int city);
 
+        /// <summary>Where the player lives and is, their trip and their offices.</summary>
+        ValueTask<TravelView> GetTravelAsync();
+
+        /// <summary>What a trip to a city would take and cost, or null if the player cannot set out for it now.</summary>
+        ValueTask<TripPlanView?> GetTripPlanAsync(int city, int nights);
+
+        /// <summary>The player's office in a state, or what one would cost there, or null for a state that does not exist.</summary>
+        ValueTask<OfficeView?> GetOfficeAsync(int state);
+
         /// <summary>One neighborhood with every lot in it, or null.</summary>
         ValueTask<TownView?> GetTownAsync(int town);
 

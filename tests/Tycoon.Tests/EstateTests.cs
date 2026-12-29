@@ -59,7 +59,7 @@ public class EstateTests
     }
 
     [Fact]
-    public void The_same_seed_gives_the_same_30_000_lots()
+    public void The_same_seed_gives_the_same_80_000_lots()
     {
         MapSettings map = Settings.Map!;
         var first = new LotMaker(map, 7, 2027);
@@ -78,7 +78,7 @@ public class EstateTests
             count += first.In(n).Count;
             same += first.In(n).Zip(other.In(n)).Count(pair => pair.First.Building == pair.Second.Building && pair.First.Address == pair.Second.Address);
         }
-        Assert.InRange(count, 28_000, 33_000);
+        Assert.InRange(count, 78_000, 84_000);
         Assert.True(same < count / 20);
         Assert.Null(first.Find(-1));
         Assert.Null(first.Find(int.MaxValue));
@@ -105,7 +105,7 @@ public class EstateTests
         Assert.Equal(before - price - price * Settings.Map!.BuyingFee, Cash(world));
         Assert.Equal(0, lot.Let);
         Assert.Equal(CommandCode.Accepted, Do(world, new SetLetting(lot.Lot, true, Fix.One, Care.Full, true)).Code);
-        Days(world, 200);
+        Days(world, 100);
         Assert.Equal(1, lot.Let);
         Assert.True(lot.AllRent > Money.Zero && lot.LastRent > lot.LastCosts);
 
@@ -163,7 +163,7 @@ public class EstateTests
         Person me = world.PlayerPerson;
         Assert.True(lot.IsHome && me.HomeLot == lot.Lot);
         Assert.Equal(LifeEngine.OwnHomeId, world.Life.LivingChoice(me, 0).Id);
-        Assert.Equal(Money.Zero, world.Life.MonthlyCost(world.Life.LivingChoice(me, 0)));
+        Assert.Equal(Money.Zero, world.Life.MonthlyCost(me, world.Life.Settings.Living[0], world.Life.LivingChoice(me, 0)));
         Assert.True(world.Life.LivingChoice(me, 0).Comfort > Fix.FromInt(5));
         Days(world, 40);
         Assert.True(lot.DaysLived >= 39);
@@ -225,7 +225,15 @@ public class EstateTests
         GameWorld world = World(2_000_000_000);
         Estate estate = world.Estate;
         List<Auction> auctions = estate.Auctions.ToList();
-        Assert.InRange(auctions.Count, 20, 72);
+        Assert.InRange(auctions.Count, 50, 180);
+        Lot first = estate.Lots.Find(auctions.First(auction => !world.CanBidIn(world.PlayerPerson, estate.CityOf(auction.Lot))).Lot)!;
+        Assert.Contains("open an office", Do(world, new BidAtAuction(first.Number, Money.FromUnits(500_000_000))).Message);
+        foreach (int state in auctions.Select(auction => estate.Map.Cities[estate.CityOf(auction.Lot)].State).Distinct())
+        {
+            string city = estate.Map.Cities.First(item => item.State == state).Id;
+            Assert.Equal(CommandCode.Accepted, Do(world, new OpenOffice(city, -1)).Code);
+            Assert.Equal(CommandCode.Accepted, Do(world, new StaffOffice(estate.Map.States[state].Id, OfficeJob.DealMaker, 1)).Code);
+        }
         foreach (Auction auction in auctions) Assert.Equal(CommandCode.Accepted, Do(world, new BidAtAuction(auction.Lot, estate.ValueOf(estate.Find(auction.Lot)!) * Fix.FromInt(2))).Code);
         var values = auctions.ToDictionary(auction => auction.Lot, auction => estate.ValueOf(estate.Find(auction.Lot)!));
         Days(world, 32);

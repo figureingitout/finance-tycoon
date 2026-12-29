@@ -63,9 +63,15 @@ namespace Tycoon.Screens
             return share == 0 ? "0%" : share < 0.0001m ? "Under 0.0001% of it" : share.ToString(share < 0.01m ? "0.0000" : share < 1 ? "0.000" : "0.00", CultureInfo.InvariantCulture) + "% of it";
         }
 
-        public async Task AddNewsAsync(Page page)
+        /// <summary>All news, or only that of one day.</summary>
+        public async Task AddNewsAsync(Page page, string day)
         {
             page.Title = "News";
+            if (int.TryParse(day, NumberStyles.None, CultureInfo.InvariantCulture, out int number))
+            {
+                await AddDayAsync(page, number);
+                return;
+            }
             await _events.AddRowAsync(page, true);
             var groups = page.Add("group", new ChipsItem());
             foreach ((NewsGroup group, string label) in new[] { (NewsGroup.You, "For you"), (NewsGroup.Economy, "Economy and goods"), (NewsGroup.Companies, "Companies") })
@@ -85,12 +91,31 @@ namespace Tycoon.Screens
             if (shown == 0) page.Text("none", "Nothing yet. News arrives as time passes.");
         }
 
+        private async Task AddDayAsync(Page page, int day)
+        {
+            page.Title = GameDate.FromDayNumber(day).Words;
+            page.Subtitle = "What happened that day";
+            int shown = 0;
+            foreach ((NewsGroup group, string label) in new[] { (NewsGroup.You, "For you"), (NewsGroup.Companies, "Companies"), (NewsGroup.Economy, "Economy and goods") })
+            {
+                bool any = false;
+                foreach (NewsItem item in await _kit.Game.GetNewsAsync(group))
+                {
+                    if (item.Kind == NoticeKind.Quiet || item.Date.DayNumber != day) continue;
+                    if (!any) page.Heading(label);
+                    any = true;
+                    AddItem(page, _kit, "news " + shown++, item);
+                }
+            }
+            if (shown == 0) page.Text("none", "There is no news from this day.");
+            page.Row("all", "All news", "", "", _kit.Go("Open", "Open all news", "news"));
+        }
+
         public static void AddItem(Page page, ScreenKit kit, string key, NewsItem item)
         {
-            string place = Routes.For(item.Topic, item.Company);
-            if (item.Group == NewsGroup.Economy && item.Topic != NoticeTopic.Goods && item.Topic != NoticeTopic.Freight && item.Topic != NoticeTopic.Bank && item.Topic != NoticeTopic.Abroad && item.Topic != NoticeTopic.Rich && item.Topic != NoticeTopic.World) place = "economy";
-            if (item.Group == NewsGroup.Companies && place.Length == 0) place = item.Launch > 0 ? "launch:" + item.Launch : item.Listed.Length > 0 ? "company:" + item.Listed : "launches";
-            if (item.Company == NewsItem.WholeMarket) place = "chart:";
+            // News without a page of its own leads to its day, which is where the reader may be already.
+            string place = Routes.For(item);
+            if (place == Routes.NewsOf(item.Date)) place = "";
             page.Add(key, new RowItem
             {
                 Icon = item.Kind == NoticeKind.Urgent ? "alert" : Routes.Icon(item.Topic, item.Group), Title = item.Text, Detail = item.Date.Words,

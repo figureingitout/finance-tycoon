@@ -129,7 +129,8 @@
       "offer": ["property"],
       "unless": ["has_building"],
       "steps": [
-        { "at": "property", "points": "map", "text": "Pick a city on the map. Prices and rents differ a lot between them.", "until": "open:city" },
+        { "at": "property", "points": "map", "text": "Pick a state on the map. Taxes, prices and rents differ a lot between them.", "until": "open:state" },
+        { "at": "state", "points": "city ", "text": "Open one of its cities.", "until": "open:city" },
         { "at": "city", "points": "town ", "text": "Every neighborhood has its own prices. Open one.", "until": "open:town" },
         { "at": "town", "points": "picked", "text": "Drag to look around and pinch to zoom. Tap any building, then tap its address to open it.", "until": "open:lot" },
         { "at": "lot", "points": "left", "text": "This is what stays each month after empty space, upkeep and property tax. A mortgage and income tax still come off it." },

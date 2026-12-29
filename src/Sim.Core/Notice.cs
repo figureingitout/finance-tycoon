@@ -72,6 +72,12 @@ namespace Tycoon.Sim.Core
 
         /// <summary>A price the player wanted to hear about. Nobody gets a notice of it; it only sorts the news.</summary>
         PriceAlert = 22,
+
+        /// <summary>A trip to another city.</summary>
+        Travel = 23,
+
+        /// <summary>An office the person has. The notice's listing is the number of the state.</summary>
+        Offices = 24,
     }
 
     /// <summary>Something that happened to one person, in words ready to show. The simulation never reads these back.</summary>

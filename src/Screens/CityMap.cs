@@ -228,49 +228,5 @@ namespace Tycoon.Screens
             scene.Words = "Map of " + city.Quote.Name + " with its neighborhoods. The list below shows each of them.";
             return scene;
         }
-
-        // ---- The country -----------------------------------------------------------------------------------
-
-        private const float CountryScale = 3.8f;
-
-        public static MapScene Country(CountryView country, Func<CityQuote, PageButton> tap)
-        {
-            var scene = new MapScene { Width = 100 * CountryScale + 10, Height = 127 * CountryScale, Area = "country", Words = "Map of the country with its " + country.Cities.Count + " cities. The list below shows each of them." };
-            AddCoast(scene, country.Coast);
-            var key = new StringBuilder(scene.Area);
-            foreach (CityQuote city in country.Cities)
-            {
-                float x = city.X * CountryScale + 5, y = city.Y * CountryScale;
-                float dot = 7 + (float)Math.Sqrt((double)city.Size.ToDecimal()) * 30;
-                Ink ink = city.Mine > 0 ? Ink.Text : Ink.Accent;
-                scene.Pins.Add(new MapPin(city.Name, x, y, PinStyle.Dot, ink, dot));
-                scene.Spots.Add(new MapSpot(new[] { x - 38, y - 15, x + 38, y - 15, x + 38, y + 23, x - 38, y + 23 }, tap(city)));
-                key.Append(city.Mine > 0 ? '1' : '0');
-            }
-            scene.Key = key.ToString();
-            return scene;
-        }
-
-        /// <summary>Rounds the corners of the coast.</summary>
-        private static void AddCoast(MapScene scene, IReadOnlyList<int> corners)
-        {
-            const int steps = 6;
-            int count = corners.Count / 2;
-            for (int i = 0; i < count; i++)
-            {
-                for (int s = 0; s < steps; s++)
-                {
-                    float t = (float)s / steps;
-                    scene.Land.Add(Between(0, t) + 5);
-                    scene.Land.Add(Between(1, t));
-                }
-                float Between(int axis, float t)
-                {
-                    float P(int at) => corners[(at + count) % count * 2 + axis] * CountryScale;
-                    float a = P(i - 1), b = P(i), c = P(i + 1), d = P(i + 2);
-                    return 0.5f * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
-                }
-            }
-        }
     }
 }

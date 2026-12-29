@@ -88,6 +88,24 @@ namespace Tycoon.Sim.Property
             return listing.Asking;
         }
 
+        /// <summary>The same for someone who sits down with the owner. A company that sells its building names one price for all.</summary>
+        public Money PriceNow(Listing listing, Fix visit)
+        {
+            Money price = PriceNow(listing);
+            return visit == Fix.Zero || LeasebackOf(listing.Lot) != null ? price : Rounded(price * (Fix.One - visit));
+        }
+
+        private static Money LowestOf(Listing listing, Fix off) => Rounded(listing.Lowest * (Fix.One - off));
+
+        /// <summary>A price that the owner should say yes to, guessed from below by somebody who knows the owners there.</summary>
+        /// <param name="off">Everything that talking and visiting get off the price.</param>
+        /// <param name="guess">How far above the lowest price the guess lies.</param>
+        public Money LikelyPrice(Listing listing, Fix off, Fix guess)
+        {
+            Money price = PriceNow(listing, off);
+            return !IsTalking(listing.Lot) ? price : Money.Min(price, Rounded(LowestOf(listing, off) * (Fix.One + guess)));
+        }
+
         /// <summary>News moves all prices in a city overnight. Nobody stands by a price named before.</summary>
         public void MovePrices(int city, Fix move)
         {
@@ -97,25 +115,28 @@ namespace Tycoon.Sim.Property
             foreach (Holding holding in _holdings) if (CityOf(holding.Lot) == city) holding.Offer = Money.Zero;
         }
 
-        private int CityOf(int lot) => _map.Neighborhoods[LotMaker.PlaceOf(lot)].City;
+        public int CityOf(int lot) => _map.Neighborhoods[LotMaker.PlaceOf(lot)].City;
 
         public bool IsTalking(int lot) => !_refusals.Exists(item => item.Lot == lot);
 
         /// <summary>Puts an offer to an owner outside the game. After a no, or once a price was named, only that price or more will do for a while.</summary>
         /// <param name="talks">How much a good negotiator gets off, as a part of the price.</param>
-        public OfferAnswer Ask(Holding holding, Money offer, Fix talks, out Money wants)
+        /// <param name="visit">What the owner takes off for someone who sits down with them, as a part of the price.</param>
+        public OfferAnswer Ask(Holding holding, Money offer, Fix talks, Fix visit, out Money wants)
         {
             Listing listing = ListingOf(holding);
-            wants = PriceNow(listing);
+            wants = PriceNow(listing, visit);
             if (offer >= wants) return OfferAnswer.Accepted;
             if (!IsTalking(holding.Lot)) return OfferAnswer.NotTalking;
-            Money lowest = Money.Min(listing.Asking, Rounded(listing.Lowest * (Fix.One - talks)));
+            Money lowest = Money.Min(wants, LowestOf(listing, talks + visit));
             if (offer >= lowest) return OfferAnswer.Accepted;
 
             // A fair offer gets a price in return, between the lowest and the one asked.
             bool isFair = offer >= listing.Asking * Fix.Ratio(85, 100);
-            if (isFair) wants = Rounded((lowest + listing.Asking) * Half);
-            _refusals.Add(new Refusal(holding.Lot, _today.AddDays(QuietDays), wants));
+            if (isFair) wants = Rounded((lowest + wants) * Half);
+
+            // The price named is kept as it would be without a visit, so that it stays right for whoever comes later.
+            _refusals.Add(new Refusal(holding.Lot, _today.AddDays(QuietDays), isFair && visit > Fix.Zero && LeasebackOf(holding.Lot) == null ? wants * (Fix.One / (Fix.One - visit)) : isFair ? wants : listing.Asking));
             return isFair ? OfferAnswer.Counter : OfferAnswer.Refused;
         }
 

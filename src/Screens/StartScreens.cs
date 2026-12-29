@@ -4,6 +4,7 @@ using System.Globalization;
 using Tycoon.Service;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Life;
+using Tycoon.Sim.Property;
 using Tycoon.Sim.World;
 
 namespace Tycoon.Screens
@@ -37,6 +38,9 @@ namespace Tycoon.Screens
         private bool _aging = true;
         private Difficulty _difficulty = Difficulty.Normal;
 
+        /// <summary>The ID of the city to begin in, or empty for the map's ordinary one.</summary>
+        private string _city = "";
+
         public StartScreens(ScreenKit kit, AppTools tools)
         {
             _kit = kit;
@@ -65,6 +69,7 @@ namespace Tycoon.Screens
             var genders = page.Add("gender", new ChipsItem { Title = "You are a" });
             Choice(genders, "Man", "Play as a man", _gender == Gender.Man, () => _gender = Gender.Man);
             Choice(genders, "Woman", "Play as a woman", _gender == Gender.Woman, () => _gender = Gender.Woman);
+            AddHome(page);
             AddRules(page);
             page.Heading("Who you are at the start");
             foreach (StartInfo start in session.Pack.Settings.Life.Starts)
@@ -82,6 +87,49 @@ namespace Tycoon.Screens
                     : "waiting. It needs iCloud Drive to be on in Settings, and can take a minute to connect. Runs are always saved on this device."));
             page.Text("note", Words.Disclaimer);
             return page;
+        }
+
+        // ---- Choosing a home city ---------------------------------------------------------------------------
+
+        private MapSettings? Map => _kit.Session.Pack.Settings.Map;
+        private int City => Map == null ? -1 : _city.Length == 0 ? Map.HomeCity : Map.FindCity(_city);
+
+        private void AddHome(Page page)
+        {
+            if (Map == null) return;
+            page.Heading("Where you live");
+            City city = Map.Cities[City];
+            page.Add("home-city", new RowItem
+            {
+                Icon = "property", Title = city.Name + ", " + Map.StateOf(City).Name, Detail = "Rent " + StateScreens.Against(city.Rent).ToLowerInvariant() + ", pay " + StateScreens.Against(city.Pay).ToLowerInvariant() + "\n" + (Map.StateOf(City).IncomeTax == Fix.Zero ? "No state income tax" : "State income tax " + StateScreens.Tax(Map.StateOf(City).IncomeTax)),
+                Tap = _kit.Sheet("Change", "Pick another state and city to live in", "homecity"),
+            });
+        }
+
+        /// <summary>First the state, then the city.</summary>
+        public void AddHomeCity(Page page, string about)
+        {
+            CountryView country = FirstDay.Country(Map!, City);
+            PageButton Open(StateView state) => _kit.Sheet("Open", "See the cities of " + state.Name, "homecity:" + state.Index);
+            if (about.Length == 0)
+            {
+                page.Title = "Pick your state";
+                page.Add("map", new MapItem { Scene = CountryMap.Country(country, Open) });
+                page.Text("about", "Rent, pay, prices and taxes differ from place to place. You can buy property anywhere, and you can move later.");
+                foreach (StateView state in StateScreens.ByName(country.States))
+                    page.Add("state " + state.Index, new RowItem { Title = state.Name, Detail = string.Join(", ", new List<int>(state.Cities).ConvertAll(city => country.Cities[city].Name)), Value = StateScreens.Tax(state.IncomeTax), Note = "income tax", NoteTone = Tone.Quiet, Chosen = state.Index == country.Cities[country.Home].State, Tap = Open(state) });
+                return;
+            }
+            StateView picked = country.States[int.Parse(about, CultureInfo.InvariantCulture)];
+            page.Title = picked.Name;
+            PageButton Live(CityQuote city) => PageButton.Do("Live here", "Live in " + city.Place, () => { _city = city.Id; _kit.Nav.CloseAllSheets(); return ""; });
+            page.Add("map", new MapItem { Scene = CountryMap.State(country, picked, Live) });
+            page.Add("taxes", new FiguresItem().Add("Income tax", StateScreens.Tax(picked.IncomeTax)).Add("Property tax a year", StateScreens.Tax(picked.PropertyTax)));
+            foreach (int index in picked.Cities)
+            {
+                CityQuote city = country.Cities[index];
+                page.Add("city " + index, new RowItem { Title = city.Name, Detail = city.About + "\nRent " + StateScreens.Against(city.Rent).ToLowerInvariant() + "\nOther prices " + StateScreens.Against(city.Prices).ToLowerInvariant() + "\nPay " + StateScreens.Against(city.Pay).ToLowerInvariant(), Chosen = index == country.Home, Tap = Live(city) });
+            }
         }
 
         // ---- Choosing how to play ---------------------------------------------------------------------------
@@ -181,7 +229,7 @@ namespace Tycoon.Screens
         private string Start(string start)
         {
             string name = _name.Trim();
-            var rules = new RunRules { Mode = _mode, Start = start, PlayerName = name.Length == 0 ? "Player" : name, Gender = _gender, Aging = _aging };
+            var rules = new RunRules { Mode = _mode, Start = start, PlayerName = name.Length == 0 ? "Player" : name, Gender = _gender, Aging = _aging, City = _city };
             if (_mode == GameMode.TimeBased) rules.Years = _years;
             else if (_mode == GameMode.WealthTarget)
             {

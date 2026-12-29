@@ -34,6 +34,7 @@ namespace Tycoon.App
         private VisualElement _root = null!;
         private AppFrame? _frame;
         private string _toast = "";
+        private PageButton? _toastOpens;
         private float _toastUntil, _drawAgainAt, _milliseconds;
         private bool _busy, _drawing, _stale, _gameMoved, _canTurn;
         private (int Width, int Height, Rect Safe, float Text, bool Bold, float Keyboard) _phone;
@@ -318,18 +319,25 @@ namespace Tycoon.App
             Draw();
         }
 
-        private void Say(string message)
+        /// <param name="opens">What a tap opens, or null if a tap only puts the message away.</param>
+        private void Say(string message, PageButton? opens = null)
         {
             if (message.Length == 0) return;
             _toast = message;
+            _toastOpens = opens;
             _toastUntil = Time.unscaledTime + ShortestToast + message.Length * SecondsPerLetter;
             if (AssistiveSupport.isScreenReaderEnabled) AssistiveSupport.notificationDispatcher.SendAnnouncement(message);
         }
 
-        private string PutToastAway()
+        private PageButton? Toast()
         {
-            _toast = "";
-            return "";
+            if (_toast.Length == 0) return null;
+            PageButton? opens = _toastOpens;
+            return new PageButton(_toast, _toast, async () =>
+            {
+                _toast = "";
+                return opens == null ? "" : await opens.Run();
+            }, opens == null ? ButtonStyle.Second : ButtonStyle.Main);
         }
 
         // ---- Drawing ----------------------------------------------------------------------------------------
@@ -344,7 +352,7 @@ namespace Tycoon.App
             try
             {
                 _frame = await _screens.BuildAsync();
-                Say(_frame.News);
+                Say(_frame.News, _frame.NewsOpens);
                 if (_frame.CanTurn != _canTurn) Turn(_frame.CanTurn);
                 _panel.scale = Scale;
                 _root.style.paddingBottom = _phone.Keyboard / Scale;
@@ -352,7 +360,7 @@ namespace Tycoon.App
 
                 // VoiceOver asks where things are at once, so for a listener nothing moves.
                 _drawer.Moves = _settings.Movement && !PhoneFeel.ReducesMotion && !AssistiveSupport.isScreenReaderEnabled;
-                bool changed = _drawer.Show(new PageLayout(Options()).Screen(_frame, _toast.Length == 0 ? null : PageButton.Do(_toast, _toast, PutToastAway)));
+                bool changed = _drawer.Show(new PageLayout(Options()).Screen(_frame, Toast()));
                 DescribeForVoiceOver(changed);
             }
             catch (Exception error)

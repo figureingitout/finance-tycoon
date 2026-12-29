@@ -52,9 +52,11 @@ namespace Tycoon.Sim.Property
             site.Letting = false;
         }
 
-        public void AddWorks(Holding site, Money paid)
+        /// <summary>A client paid for a part of the work.</summary>
+        /// <param name="isNew">True for a new building. Only then does something half built stand on the lot.</param>
+        public void AddWorks(Holding site, Money paid, bool isNew)
         {
-            site.Works += paid;
+            if (isNew) site.Works += paid;
             site.Paid += paid;
         }
 

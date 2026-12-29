@@ -75,3 +75,15 @@ What a business may own, how trusts hold one, and which income is free of tax in
 - The amount that passes on without estate tax ($15,480,000 a person in 2027), the yearly gift allowance ($20,000) and the child tax credit ($2,300) are from the US Internal Revenue Service, release IR-2026-133 of November 5, 2026: https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2027-taxpayers-continue-to-benefit-from-the-working-families-tax-cuts . The estate and gift tax rate above that is 40%.
 - The chance to die at each age is rounded from the 2023 period life table of the US Social Security Administration, the average of men and women, up to age 90: https://www.ssa.gov/oact/STATS/table4c6.html . Below 65 nobody dies in the game, and the values above 90 are design choices.
 - What children, schools, weddings, adoption, trusts and court cases cost, how closeness grows and fades, the first names and the plans of the trusts are design choices. The rules for estates and trusts follow how US ones usually work, much simplified: gifts to a trust are final, a living trust avoids court, and shares count as bought on the day of death.
+
+## States and cities, in `states.json` and `map.json`
+
+The outlines of the states come from us-atlas (https://github.com/topojson/us-atlas, ISC license), which is made from public files of the U.S. Census Bureau. `tools/usa_map/make.mjs` simplifies them and writes both files from `tools/usa_map/places.json`.
+
+- **Income tax:** the rate that a person with ordinary pay owes on the next dollar, for 2026, after the Tax Foundation's table of state income taxes: https://taxfoundation.org/data/all/state/state-income-tax-rates/ . The game uses that one rate for all incomes. City income taxes and sales taxes are left out.
+- **Property tax:** what owners pay in a year as a part of the home's value, after the Census Bureau's American Community Survey 2020 to 2024. Rounded to a tenth of a percent.
+- **Rent:** compared across cities with the fair market rents of the Department of Housing and Urban Development for fiscal year 2026, and with median rents of the American Community Survey.
+- **Pay:** compared with the Bureau of Labor Statistics' wages by area, May 2025.
+- **Living costs, the level of home prices, growth and swings:** rounded by judgment from what is widely known about each city. They are game settings and not statistics.
+
+The names and places of states and cities are real. All neighborhoods, their homes and their owners are made up, and what happens to a city in the game says nothing about the real one.

@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
 using Tycoon.Sim.Life;
@@ -8,7 +10,7 @@ namespace Tycoon.Sim.World
     /// <summary>Building: what clients order on their lots, the jobs of other clients, and what both sides hear about them.</summary>
     public sealed partial class GameWorld
     {
-        private const int MostCityJobs = 40;
+        private const int MostCityJobs = 40, MostNoise = 10;
 
         /// <summary>What usual builders ask today for a building of this kind.</summary>
         public Money BuildPrice(Holding holding, int building)
@@ -17,8 +19,38 @@ namespace Tycoon.Sim.World
             return Firms.UsualPriceOf(BaseCost(kind), kind.Area, RegionOf(holding.Lot));
         }
 
-        /// <summary>The building job on a lot, or null.</summary>
+        /// <summary>The oldest building job on a lot, or null.</summary>
         public Job? JobOn(int lot) => _firms?.JobOn(lot);
+
+        /// <summary>All building jobs on a lot, the oldest first.</summary>
+        public List<Job> JobsOn(int lot)
+        {
+            var list = new List<Job>();
+            if (_firms == null) return list;
+            foreach (Job job in _firms.Jobs) if (job.Lot == lot) list.Add(job);
+            return list;
+        }
+
+        private bool AnyJob(int lot, Predicate<Job> such)
+        {
+            if (_firms == null) return false;
+            foreach (Job job in _firms.Jobs) if (job.Lot == lot && such(job)) return true;
+            return false;
+        }
+
+        /// <summary>True once a builder has any job on this lot.</summary>
+        public bool IsWorkedOn(int lot) => AnyJob(lot, job => job.State >= JobState.Permit);
+
+        /// <summary>True if nobody can move in because a building or new floors go up.</summary>
+        private bool MustStayEmpty(int lot) => AnyJob(lot, job => job.State >= JobState.Permit && (job.Work == JobWork.New || job.Work == JobWork.Floors));
+
+        /// <summary>The comfort a family loses. Builders are loud, and most of all when they open the roof or dig up the garden.</summary>
+        private int NoiseAt(int lot)
+        {
+            int noise = 0;
+            if (_firms != null) foreach (Job job in _firms.Jobs) if (job.Lot == lot && job.State == JobState.Building) noise += FirmEngine.IsInside(job.Work) ? 3 : 6;
+            return Math.Min(MostNoise, noise);
+        }
 
         public int RegionOf(int lot) => Estate.Map.Cities[Estate.Map.Neighborhoods[LotMaker.PlaceOf(lot)].City].Region;
 
@@ -110,7 +142,7 @@ namespace Tycoon.Sim.World
                         break;
                     case JobEventKind.StageDone:
                         string stage = Firms.Settings.Stages[job.Stage - 1].Name.ToLowerInvariant();
-                        if (job.Client != null) Estate.AddWorks(site, item.Amount);
+                        if (job.Client != null) Estate.AddWorks(site, item.Amount, job.Work == JobWork.New);
                         TellClient(job, NoticeKind.Info, "The " + stage + " of the " + job.Name + " is done. You paid " + job.Builder + " " + item.Amount + ".", -item.Amount);
                         if (firm != null && !own) TellOwner(firm, NoticeKind.Quiet, firm.Name + " finished the " + stage + " and was paid " + item.Amount + ": " + job.Name + ".", item.Amount);
                         break;
@@ -131,10 +163,10 @@ namespace Tycoon.Sim.World
                         TellClient(job, NoticeKind.Urgent, "Nobody was chosen to finish the " + job.Name + ". " + GiveUp(job, site));
                         break;
                     case JobEventKind.Finished:
-                        if (job.Client != null) Estate.AddWorks(site, item.Amount);
+                        if (job.Client != null) Estate.AddWorks(site, item.Amount, job.Work == JobWork.New);
                         if (job.Work == JobWork.Renovation) Estate.Improve(site, job.Goal, Fix.One, job.Standing);
-                        else if (job.Work == JobWork.Floors) Estate.RaiseHigher(site, job.Goal);
-                        else if (job.Work != JobWork.New) Estate.Attach(site, job.Goal);
+                        else if (job.Work == JobWork.Floors) Estate.RaiseHigher(site, job.Goal, job.Area);
+                        else if (job.Work != JobWork.New) Estate.Attach(site, job.Goal, job.Area);
                         else Estate.Raise(site, job.Building, job.Area, job.Standing);
                         TellClient(job, NoticeKind.Info, "The " + job.Name + " is finished. You paid the last " + item.Amount + ". " + (site.IsHome ? "Your home is worth more now." : job.Work == JobWork.New || job.Work == JobWork.Floors ? "You can now rent it out, use it or sell it." : "It is worth more now, and tenants pay more as their leases are renewed."), -item.Amount);
                         if (firm != null && !own) TellOwner(firm, NoticeKind.Income, firm.Name + " finished a job " + (Today <= job.Due ? "on time" : Today.DayNumber - job.Due.DayNumber + " days late") + ": " + job.Name + ". It brought in " + job.Paid + ".", item.Amount);
@@ -151,15 +183,13 @@ namespace Tycoon.Sim.World
             switch (job.Work)
             {
                 case JobWork.Renovation:
-                    bool any = site.Works > Money.Zero;
+                    bool any = job.Stage > job.First;
                     Estate.Improve(site, job.Goal, any ? Fix.Ratio(1, 2) : Fix.Zero, job.Standing);
                     return any ? "Half of the improvement is lost." : "Nothing changed in the building.";
                 case JobWork.Floors:
-                    site.Works = Money.Zero;
                     return "What was begun on the roof is taken down again. The building stands as before.";
                 case JobWork.Addition:
                 case JobWork.Fitting:
-                    site.Works = Money.Zero;
                     return "What was begun is taken away again. The building stands as before.";
                 default:
                     Estate.LoseWorks(site);
@@ -175,7 +205,7 @@ namespace Tycoon.Sim.World
         /// <summary>A lot that changes hands takes no builder along.</summary>
         private void StopWorks(Holding holding)
         {
-            if (JobOn(holding.Lot) is Job job) Firms.CallOff(job);
+            foreach (Job job in JobsOn(holding.Lot)) Firms.CallOff(job);
         }
 
         /// <summary>Why a building cannot be made taller now, or nothing.</summary>
@@ -191,11 +221,17 @@ namespace Tycoon.Sim.World
         public string WhyNoUpgrade(Holding holding)
         {
             if (_firms == null || holding.Building < 0) return "There is no building to upgrade.";
-            if (JobOn(holding.Lot) != null) return "There is already a building job on this lot.";
+            if (AnyJob(holding.Lot, job => job.Work == JobWork.New)) return "A new building is planned on this lot.";
             if (Estate.AuctionOf(holding.Lot) != null) return "This lot is going to auction.";
             if (holding.Tenant >= 0) return holding.TenantName + " leases the building until " + holding.LeaseUntil.Words + ".";
             return holding.Repairing ? "Wait until the repairs are done." : "";
         }
+
+        /// <summary>
+        /// True if this very work is planned or under way. Different work can go on side by side, but a building gets only one
+        /// renovation and one set of floors at a time.
+        /// </summary>
+        public bool IsPlanned(Holding holding, JobWork work, int goal) => AnyJob(holding.Lot, job => job.Work == work && (job.Goal == goal || work == JobWork.Renovation || work == JobWork.Floors));
 
         // ---- What a client can do --------------------------------------------------------------------------
 
@@ -203,6 +239,8 @@ namespace Tycoon.Sim.World
         {
             string why = WhyNoUpgrade(holding);
             if (why.Length == 0 && command.Work == JobWork.Floors) why = WhyNoFloors(holding);
+            if (why.Length == 0 && IsPlanned(holding, command.Work, command.Goal))
+                why = command.Work == JobWork.Renovation ? "There is already a renovation here. Wait until it is done." : command.Work == JobWork.Floors ? "There are already plans for more floors here. Wait until they are done." : "That is already on its way.";
             if (why.Length > 0) return No(why, out message);
             Job job;
             if (command.Work == JobWork.Renovation)
@@ -238,6 +276,7 @@ namespace Tycoon.Sim.World
             {
                 if (holding.IsHome) return No("You live there. Move out first.", out message);
                 if (holding.Tenant >= 0) return No(holding.TenantName + " leases the building until " + holding.LeaseUntil.Words + ".", out message);
+                if (holding.HasOffice) return No("Your own office is there. Move it first.", out message);
                 if (holding.UsedBy != 0) return No("You use this building yourself. Clear it out first.", out message);
                 if (holding.Let > 0) return No("There are still tenants. Stop looking for new ones and wait until they leave.", out message);
                 if (holding.Repairing) return No("Wait until the repairs are done.", out message);
@@ -251,8 +290,9 @@ namespace Tycoon.Sim.World
 
         private LifeOutcome Choose(Person person, Holding holding, ChooseBuilder command, out string message)
         {
-            Job? job = JobOn(holding.Lot);
-            if (job == null || job.Client != person.Actor) return No("There is no building job on this lot.", out message);
+            List<Job> jobs = JobsOn(holding.Lot);
+            Job? job = command.Job != 0 ? jobs.Find(item => item.Number == command.Job) : jobs.Find(item => item.State < JobState.Permit) ?? (jobs.Count > 0 ? jobs[0] : null);
+            if (job == null || job.Client != person.Actor) return No("There is no such building job on this lot.", out message);
             if (command.Bid < 0)
             {
                 if (job.State >= JobState.Permit) return No("You already gave the job to " + job.Builder + ".", out message);
@@ -281,6 +321,20 @@ namespace Tycoon.Sim.World
             holding.Letting = false;
             Firms.Give(job, command.Bid, Today);
             message = job.Builder + " builds it for " + job.Price + " and wants to be done by " + job.Due.Words + ". You pay after each of " + (Firms.Settings.Stages.Count - job.First) + " stages.";
+            return LifeOutcome.Done;
+        }
+
+        private LifeOutcome Rush(Person person, Holding holding, RushJob command, out string message)
+        {
+            Job? job = JobsOn(holding.Lot).Find(item => item.Number == command.Job);
+            if (job == null || job.Client != person.Actor) return No("There is no such building job on this lot.", out message);
+            if (job.State < JobState.Permit) return No("Choose a builder first.", out message);
+            if (job.Unpaid) return No(job.Builder + " wants to be paid for the last stage first.", out message);
+            if (command.Pace != JobPace.Overtime && command.Pace != JobPace.DayAndNight) return No("This version of the game does not know that action.", out message);
+            if (command.Pace <= job.Pace) return No(job.Builder + " already works that fast.", out message);
+            Money extra = Firms.RushPrice(job, command.Pace);
+            Firms.Hurry(job, command.Pace, Today);
+            message = job.Builder + (extra > Money.Zero ? " works faster for " + extra + " more" : " puts more crews on it, if it has any to spare") + " and wants to be done by " + job.Due.Words + ".";
             return LifeOutcome.Done;
         }
 

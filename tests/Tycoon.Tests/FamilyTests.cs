@@ -209,7 +209,7 @@ public class FamilyTests
         Assert.Contains("letters", No(new PlanChild(false, new string('x', 40))));
         Relative child = HaveBaby("Wren");
         Assert.Equal("Wren", child.Name);
-        Assert.Equal(_world.LivingCostOf(child), Me.FamilyCosts);
+        Assert.Equal(_world.LivingCostOf(Me, child), Me.FamilyCosts);
         Assert.True(Me.FamilyCosts > Money.Zero);
         Ok(new RenameChild(child.Number, "Robin"));
         Ok(new ChooseSchool(child.Number, "private"));
@@ -226,7 +226,7 @@ public class FamilyTests
         Age(5);
         Assert.Equal("degree", child.Credential);
         Assert.True(child.YearlyPay > Money.FromUnits(40_000));
-        Assert.Equal(Money.Zero, _world.CostOf(child));
+        Assert.Equal(Money.Zero, _world.CostOf(Me, child));
         Assert.Contains("grown up", No(new RenameChild(child.Number, "Kit")));
         Assert.Contains("already decided", No(new ChooseCollege(child.Number, "state")));
     }

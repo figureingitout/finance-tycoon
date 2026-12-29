@@ -80,7 +80,7 @@ namespace Tycoon.Sim.Life
         public Fix WageLevel { get; private set; } = Fix.One;
         public LifeSettings Settings => _settings;
 
-        public Person Add(ActorId actor, StartInfo start, GameDate today, AccountId cash, AccountId taxSavings, AccountId retirement)
+        public Person Add(ActorId actor, StartInfo start, GameDate today, AccountId cash, AccountId taxSavings, AccountId retirement, int city = -1)
         {
             var person = new Person
             {
@@ -93,6 +93,7 @@ namespace Tycoon.Sim.Life
                 Energy = Fix.FromInt(80),
                 Reputation = Fix.FromInt(50),
                 Skills = start.Skills,
+                City = city,
             };
             if (start.Credential.Length > 0) person.Credentials.Add(start.Credential);
             if (start.Debt > Money.Zero)
@@ -131,6 +132,7 @@ namespace Tycoon.Sim.Life
             if (today.Day == 1) person.Credit.StepMonth(today, person.Overdue.Count == 0, ScoreOf(person, today).Value);
             if (IsPayday(today)) PayWages(person, today, notices);
             AnswerApplications(person, today, notices);
+            CountAway(person, today);
             if (today.Weekday == 1) StepWeek(person, today, notices);
             CollectOverdue(person, today, notices);
             if (today > person.Arrived) PayMonthlyCosts(person, today, notices);
@@ -187,8 +189,7 @@ namespace Tycoon.Sim.Life
         public Money OfferedPay(Person person, JobInfo job)
         {
             Fix talks = Fix.Ratio(97, 100) + person.Skills.Negotiation * Fix.Ratio(1, 1_000);
-            Money pay = job.YearlyPay * WageLevel * talks;
-            return Money.FromCents(WideMath.MulDiv(pay.Cents, 1, 1_000) * 1_000);
+            return WholeTen(job.YearlyPay * WageLevel * talks * LifeIn(person.City).Pay);
         }
 
         private void AnswerApplications(Person person, GameDate today, List<Notice> notices)
@@ -210,6 +211,7 @@ namespace Tycoon.Sim.Life
                 person.Job = job.Id;
                 person.YearlyPay = OfferedPay(person, job);
                 person.JobStarted = person.PaidThrough = today;
+                person.MissedDays = 0;
                 person.Applications.Clear();
                 ShrinkPlans(person);
                 notices.Add(new Notice(person.Actor, NoticeKind.Info, "You got the job: " + job.Title + ", " + person.YearlyPay + " a year. You start today.", NoticeTopic.Work));
@@ -227,9 +229,11 @@ namespace Tycoon.Sim.Life
         /// <summary>Pay for the days since the last paycheck, which this counts as paid.</summary>
         private static Money EarnedPay(Person person, GameDate today)
         {
-            long days = today.DayNumber - person.PaidThrough.DayNumber;
+            // Seven days hold five workdays, and those spent away are not paid.
+            long fifths = Math.Max(0, (today.DayNumber - person.PaidThrough.DayNumber) * 5 - person.MissedDays * 7L);
             person.PaidThrough = today;
-            return person.YearlyPay * Fix.Ratio(days, PayPeriod * PaysPerYear);
+            person.MissedDays = 0;
+            return person.YearlyPay * Fix.Ratio(fifths, PayPeriod * PaysPerYear * 5);
         }
 
         /// <summary>Pays wages less tax and retirement saving. Returns what reached the person's cash.</summary>
@@ -261,7 +265,7 @@ namespace Tycoon.Sim.Life
         {
             JobInfo job = _settings.FindJob(person.Job)!;
             Money before = person.YearlyPay;
-            Money most = job.YearlyPay * WageLevel * HighestPayOverMarket;
+            Money most = job.YearlyPay * WageLevel * LifeIn(person.City).Pay * HighestPayOverMarket;
             Fix raise = Fix.Max(Fix.Zero, _macro.WageGrowth) + HighestRaise * FitFor(person, job) * Efficiency(person);
             person.YearlyPay = Money.Max(before, Money.Min(most, before * (Fix.One + raise)));
             if (person.YearlyPay > before) notices.Add(new Notice(person.Actor, NoticeKind.Info, "You got a raise. You now earn " + person.YearlyPay + " a year.", NoticeTopic.Work));
@@ -285,7 +289,7 @@ namespace Tycoon.Sim.Life
         {
             Fix regulars = Fix.Ratio(8, 10) + Fix.Ratio(Math.Min(hoursWorked, 1_000), 2_000);
             Fix skill = Fix.One + person.Skills.Of(work.Skill) * Fix.Ratio(1, 200);
-            return work.HourlyPay * _macro.PriceLevel * regulars * skill * Efficiency(person);
+            return work.HourlyPay * _macro.PriceLevel * LifeIn(person.City).Pay * regulars * skill * Efficiency(person);
         }
 
         /// <summary>Pays for side work and records it for tax. Returns what the person keeps before tax.</summary>
@@ -379,18 +383,19 @@ namespace Tycoon.Sim.Life
             for (int i = 0; i < person.SideJobs.Count; i++)
             {
                 SideJob side = person.SideJobs[i];
-                if (side.WeeklyHours == 0) continue;
+                int hours = side.WeeklyHours * (7 - Math.Min(7, person.DaysAway)) / 7;
+                if (hours == 0) continue;
                 SideWorkInfo work = _settings.FindSideWork(side.Id)!;
                 Fix luck = Fix.Clamp(Fix.One + _rng.NextNormal() * work.Swing, Fix.Ratio(3, 10), Fix.Ratio(17, 10));
-                earned += DoSideWork(person, i, side.WeeklyHours, luck);
-                load += Fix.FromInt(side.WeeklyHours) * work.Strain;
+                earned += DoSideWork(person, i, hours, luck);
+                load += Fix.FromInt(hours) * work.Strain;
             }
             if (earned > Money.Zero) notices.Add(new Notice(person.Actor, NoticeKind.Income, "Side work brought in " + earned + " this week.", NoticeTopic.Work, earned));
 
             Study(person, notices);
             Fix rested = Fix.Clamp((Fix.FromInt(WakingHours) - load) * EnergyPerFreeHour + comfort, Fix.FromInt(5), Hundred);
             person.Energy += (rested - person.Energy) * EnergySpeed;
-            person.ShiftHours = 0;
+            person.ShiftHours = person.DaysAway = 0;
 
             Fix standing = person.Overdue.Count > 0 ? Fix.Zero : person.Job.Length > 0 || person.BusinessHours >= 20 ? Fix.FromInt(85) : Fix.FromInt(50);
             person.Reputation += (standing - person.Reputation) * Fix.Ratio(1, 200);
@@ -474,9 +479,6 @@ namespace Tycoon.Sim.Life
 
         // ---- Bills ------------------------------------------------------------------------------------------
 
-        /// <summary>What a living option costs a month at today's prices, before sales tax.</summary>
-        public Money MonthlyCost(LivingOption option) => option.MonthlyCost * _macro.PriceLevel * _ease.Costs;
-
         private Money SalesTaxOn(LivingKind kind, Money cost) => kind.SalesTaxed ? cost * _taxes.Rules.Sales : Money.Zero;
 
         private void PayMonthlyCosts(Person person, GameDate today, List<Notice> notices)
@@ -500,7 +502,7 @@ namespace Tycoon.Sim.Life
         {
             if (person.IsMinor) return;
             LivingKind kind = _settings.Living[index];
-            Money cost = MonthlyCost(LivingChoice(person, index)) * share;
+            Money cost = MonthlyCost(person, kind, LivingChoice(person, index)) * share;
             if (cost > Money.Zero) Charge(person, kind.Name, kind.Id, cost, SalesTaxOn(kind, cost), today, notices);
         }
 
@@ -590,7 +592,7 @@ namespace Tycoon.Sim.Life
             Money total = (person.Accountant ? _settings.AccountantMonthlyCost * _macro.PriceLevel : Money.Zero) + person.FamilyCosts;
             for (int i = 0; i < _settings.Living.Count && !person.IsMinor; i++)
             {
-                Money cost = MonthlyCost(LivingChoice(person, i));
+                Money cost = MonthlyCost(person, _settings.Living[i], LivingChoice(person, i));
                 total += cost + SalesTaxOn(_settings.Living[i], cost);
             }
             foreach (CreditAccount account in person.Credit.Accounts)

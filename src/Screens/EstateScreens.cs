@@ -20,6 +20,7 @@ namespace Tycoon.Screens
         private static readonly Fix Twelve = Fix.FromInt(12);
 
         private readonly ScreenKit _kit;
+        private readonly StateScreens _places;
 
         // What the map shows, and what is picked on it.
         private MapLayer _layer;
@@ -43,7 +44,11 @@ namespace Tycoon.Screens
         private string _ownSort = "";
         private string _grand = "homes";
 
-        public EstateScreens(ScreenKit kit) { _kit = kit; }
+        public EstateScreens(ScreenKit kit, StateScreens places)
+        {
+            _kit = kit;
+            _places = places;
+        }
 
         public void Reset()
         {
@@ -93,19 +98,23 @@ namespace Tycoon.Screens
                 return;
             }
             if (estate.Mine.Count > 0) AddOwned(page, estate);
-            else page.Text("about", "Pick a city, look around its neighborhoods, and tap a building to see what it costs and what rent it brings.", Tone.Normal);
+            else page.Text("about", "Tap a state, pick a city and a neighborhood, and tap a building to see what it costs and what rent it brings.", Tone.Normal);
 
             CountryView country = await _kit.Game.GetCountryAsync();
-            if (estate.Mine.Count > 0) page.Heading("Look around", _kit.Go("All cities", "See all cities as a list", "cities"));
-            page.Add("map", new MapItem { Scene = CityMap.Country(country, city => _kit.Go("Open", "Open " + city.Name, "city:" + city.Index)) });
-            if (estate.Mine.Count == 0) page.Add("cities", new RowItem { Icon = "list", Title = "All cities", Detail = "Prices and rents side by side", Tap = _kit.Go("Open", "See all cities as a list", "cities") });
+            page.Heading("Look around", _kit.Go("All cities", "See all cities as a list", "cities"));
+            page.Add("map", new MapItem { Scene = CountryMap.Country(country, state => _kit.Go("Open", "Open " + state.Name, "state:" + state.Index)) });
+            page.Add("map-key", new LegendItem { Low = "You own property", High = "You live there", Inks = new List<Ink> { Ink.EdgeLow, Ink.EdgeMiddle } });
+            page.Add("states", new RowItem { Icon = "list", Title = "All states", Detail = "Cities and taxes side by side", Tap = _kit.Go("Open", "See all states as a list", "states") });
+            TravelView travel = await _kit.Game.GetTravelAsync();
+            page.Add("travel", new RowItem { Icon = "freight", Title = "Travel", Detail = travel.IsBound ? "On the way to " + travel.TripPlace : travel.IsThere ? "You are in " + travel.TripPlace + " until " + travel.Leaves.Words : travel.IsAway ? "On the way home" : "Visit other states to bid and to bargain in person", Tap = _kit.Go("Open", "Open travel", "travel") });
+            page.Add("offices", new RowItem { Icon = "companies", Title = "Your offices", Detail = travel.Offices.Count == 0 ? "People who work for you in other states" : string.Join(", ", travel.Offices.ConvertAll(office => office.StateName)), Value = travel.Offices.Count == 0 ? "" : Words.Number(travel.Offices.Count), Tap = _kit.Go("Open", "Open your offices", "offices") });
             page.Add("grand", new RowItem
             {
                 Icon = "property", Title = "Luxury homes and buildings", Detail = "Mansions, grand hotels and skyscrapers that are for sale", Tap = _kit.Go("Open", "Open luxury homes and buildings", "grand"),
             });
             page.Add("ranches", new RowItem
             {
-                Icon = "property", Title = "Ranches", Detail = "Low houses with wide lots, and land with a barn", Tap = _kit.Go("Open", "Open ranches", "ranches"),
+                Icon = "property", Title = "Ranches", Detail = "Forty acres or more, with a barn and animals", Tap = _kit.Go("Open", "Open ranches", "ranches"),
             });
             page.Add("auctions", new RowItem
             {
@@ -166,7 +175,8 @@ namespace Tycoon.Screens
             {
                 if (kind.Id != Housing) continue;
                 LivingOptionView home = kind.Options.Find(option => option.Chosen)!;
-                page.Add("home", new RowItem { Icon = "property", Title = home.Name, Detail = "Comfort " + Words.Whole(home.Comfort), Value = home.IsOwn ? "Yours" : home.MonthlyCost <= Money.Zero ? "Free" : Words.Money(home.MonthlyCost) + " a month", Tap = _kit.Go("Open", "Open where you live", "home") });
+                TravelView travel = await _kit.Game.GetTravelAsync();
+                page.Add("home", new RowItem { Icon = "property", Title = home.Name, Detail = "In " + travel.HomePlace + "\nComfort " + Words.Whole(home.Comfort), Value = home.IsOwn ? "Yours" : home.MonthlyCost <= Money.Zero ? "Free" : Words.Money(home.MonthlyCost) + " a month", Tap = _kit.Go("Open", "Open where you live", "home") });
             }
         }
 
@@ -183,7 +193,9 @@ namespace Tycoon.Screens
                 page.Add("home-figures", new FiguresItem().Add("Rent", home.IsOwn ? "None, it is yours" : home.MonthlyCost <= Money.Zero ? "Free" : Words.Money(home.MonthlyCost) + " a month").Add("Comfort", Words.Whole(home.Comfort), _kit.Term("comfort")));
                 LotQuote? own = (await _kit.Game.GetEstateAsync()).Mine.Find(item => item.IsHome);
                 if (own != null) page.Add("own-home", new RowItem { Title = own.Address, Detail = own.Kind + " in " + own.City, Value = Words.Money(own.Value), Tap = Open(own) });
-                page.Heading("Places to rent");
+                TravelView travel = await _kit.Game.GetTravelAsync();
+                if (travel.Exists) page.Add("city", new RowItem { Icon = "property", Title = travel.HomePlace, Detail = travel.FreeMove ? "You can move to another city once for free. Pick one on the map." : "Your home city. To move, open another city on the map.", Tap = _kit.Go("Open", "Open " + travel.HomePlace, "city:" + travel.Home) });
+                page.Heading(travel.Exists ? "Places to rent in " + travel.HomePlace : "Places to rent");
                 LifeScreens.AddOptions(page, _kit, kind, true);
                 page.Text("buy", "To own a home, open the map on the Property tab, pick a house and choose to live there when you buy it.");
             }
@@ -209,14 +221,7 @@ namespace Tycoon.Screens
                 int order = _sort == "price" ? a.HomePrice.CompareTo(b.HomePrice) : _sort == "yield" ? b.HomeYield.CompareTo(a.HomeYield) : _sort == "rise" ? b.YearChange.CompareTo(a.YearChange) : b.Size.CompareTo(a.Size);
                 return order != 0 ? order : a.Index.CompareTo(b.Index);
             });
-            foreach (CityQuote city in cities)
-            {
-                page.Add("city " + city.Index, new RowItem
-                {
-                    Title = city.Name, Detail = "Homes " + Words.Short(city.HomePrice) + " a square foot\nRent yield " + Words.Percent(city.HomeYield) + (city.Mine > 0 ? " \u00B7 " + Words.Count(city.Mine, "lot") + " of yours" : ""),
-                    Value = city.Region, Note = Words.Move(city.YearChange) + " in a year", NoteTone = Words.ToneOf(city.YearChange), Tap = _kit.Go("Open", "Open " + city.Name, "city:" + city.Index),
-                });
-            }
+            foreach (CityQuote city in cities) StateScreens.AddCityRow(page, _kit, city);
         }
 
         public async Task AddCityAsync(Page page, string about)
@@ -230,11 +235,12 @@ namespace Tycoon.Screens
             }
             CityView city = found;
             page.Title = city.Quote.Name;
-            page.Subtitle = city.Quote.Region + (city.Quote.Mine > 0 ? ", " + Words.Count(city.Quote.Mine, "lot") + " of yours" : "");
+            page.Subtitle = city.Quote.StateName + (city.Quote.Mine > 0 ? ", " + Words.Count(city.Quote.Mine, "lot") + " of yours" : "");
             page.Text("about", city.Quote.About + ".", Tone.Normal);
             page.Add("map", new MapItem { Scene = CityMap.City(city, town => _kit.Go("Open", "Open " + town.Name, "town:" + town.Index)) });
             page.Add("figures", new FiguresItem().Add("A square foot of home", Words.Short(city.Quote.HomePrice)).Add("Rent yield", Words.Percent(city.Quote.HomeYield), _kit.Term("rent_yield"))
                 .Add("Empty homes", Words.Percent(city.Quote.HomeEmpty), _kit.Term("vacancy")).Add("Prices in a year", Words.Move(city.Quote.YearChange), null, Words.ToneOf(city.Quote.YearChange)));
+            await _places.AddToCityAsync(page, city);
             page.Heading("Neighborhoods");
             foreach (TownQuote town in city.Towns)
             {
@@ -565,7 +571,7 @@ namespace Tycoon.Screens
             {
                 page.Row("empty", "Usually empty", Words.Percent(lot.Empty) + " of similar space here", "-" + Words.Money(empty));
                 page.Row("keep", "Upkeep and insurance", "", "-" + Words.Money(lot.Keep));
-                page.Row("tax", "Property tax", "", "-" + Words.Money(lot.Tax));
+                page.Row("tax", "Property tax", Words.Percent(lot.PropertyTax, "0.0#") + " of its value a year in " + StateOf(quote), "-" + Words.Money(lot.Tax));
             }
             page.Add("left", new RowItem { Title = "Left over", Detail = "Before a mortgage and income tax", Value = Words.Money(left), Note = price <= Money.Zero ? "" : Words.Percent(Fix.FromRaw(WideMath.MulDiv((left * Twelve).Cents, Fix.Scale, price.Cents))) + " a year of the price", NoteTone = Tone.Quiet });
         }
@@ -595,8 +601,33 @@ namespace Tycoon.Screens
                 }
                 page.Footer.Add(_kit.Sheet("Make an offer", "Make an offer for " + quote.Address, "buylot:" + number, ButtonStyle.Main));
             }
+            if (quote.Works < Fix.Zero && lot.Works == null) AddPresence(page, lot);
             AddEarnings(page, lot, quote.HasAuction ? quote.AuctionStart : lot.PriceNow);
             page.Row("owner", "Owner", "", lot.Owner);
+        }
+
+        private static string StateOf(LotQuote lot) => lot.City.Substring(lot.City.Length - 2);
+
+        /// <summary>What being there changes: who may bid, and what an owner takes off the price.</summary>
+        private void AddPresence(Page page, LotView lot)
+        {
+            LotQuote quote = lot.Quote;
+            PageButton trip = _kit.Sheet("Travel there", "Plan a trip to " + quote.City, "trip:" + lot.CityIndex), office = _kit.Go("Hire people there", "Open your office in that state", "office:" + quote.State);
+            if (quote.HasAuction)
+            {
+                if (lot.CanBid) return;
+                CardItem card = page.Add("away", new CardItem { Kind = CardKind.Alert, Title = "You are not in " + StateOf(quote), Detail = "Only people who are in the state can bid. Go there, or have a deal maker in an office there who bids for you." });
+                card.Actions.Add(trip);
+                card.Actions.Add(office);
+            }
+            else if (quote.Leaseback.Length > 0) return;
+            else if (lot.VisitGets > Fix.Zero) page.Text("near", (lot.IsNear && lot.VisitGets == GameWorld.VisitDiscount ? "You are in " + StateOf(quote) + " and can sit down with the owner" : "Your deal maker in " + StateOf(quote) + " sits down with the owner") + ". The price is already " + Words.Percent(lot.VisitGets, "0.#") + " lower for it.", Tone.Accent);
+            else
+            {
+                CardItem card = page.Add("away", new CardItem { Title = Words.Percent(GameWorld.VisitDiscount, "0") + " less if you come by", Detail = "Owners in " + StateOf(quote) + " take less from someone who sits down with them." });
+                card.Actions.Add(trip);
+                card.Actions.Add(office);
+            }
         }
 
         // ---- An own lot ------------------------------------------------------------------------------------
@@ -612,7 +643,7 @@ namespace Tycoon.Screens
                 Note = "You paid " + Words.Money(lot.Paid) + " so far" + (quote.Owed > Money.Zero ? "\nYou owe " + Words.Money(quote.Owed) + " on it" : ""),
             });
             AddNeeds(page, lot, number);
-            if (lot.Works != null) AddWorks(page, lot.Works, quote.Number);
+            foreach (WorksView works in lot.Jobs) AddWorks(page, works, quote.Number);
 
             bool leased = lot.TenantId.Length > 0 || lot.LeaseRent > Money.Zero;
             page.Heading("Last month");
@@ -630,8 +661,8 @@ namespace Tycoon.Screens
                 else if (lot.RepairCost > Money.Zero)
                     page.Add("repair", new RowItem { Title = "Repair it", Detail = "Now at " + Words.Percent(quote.Condition, "0") + ". Takes 45 days and brings more rent and a better price.", Value = Words.Money(lot.RepairCost), Tap = _kit.Risky("repair_lot", "Repair", "Repair it for " + Words.Money(lot.RepairCost), new RepairLot(quote.Number)) });
             }
-            if (quote.Building.Length > 0 && !leased && lot.Works == null && lot.Upgrades.Count > 0)
-                Row(page, "upgrade", number, "Upgrade it", "Make it nicer" + (lot.Upgrades.Exists(item => item.Work == JobWork.Floors) ? ", taller" : "") + (lot.Upgrades.Exists(item => item.Name.Length > 0) ? " or add on to it" : ""));
+            if (quote.Building.Length > 0 && !leased && !lot.Jobs.Exists(job => job.Work == JobWork.New) && lot.Upgrades.Exists(item => !item.Blocked))
+                Row(page, "upgrade", number, lot.Works == null ? "Upgrade it" : "Upgrade more", lot.Works != null ? "Several things can be done at the same time" : "Make it nicer" + (lot.Upgrades.Exists(item => item.Work == JobWork.Floors) ? ", taller" : "") + (lot.Upgrades.Exists(item => item.Name.Length > 0) ? " or add on to it" : ""));
             Row(page, "mortgage", number, "Mortgage", lot.Loan == 0 ? "None. Borrow on it" : Words.Money(quote.Owed) + " at " + Words.Percent(lot.Rate) + ", change it");
             if (lot.Works == null) Row(page, "build", number, quote.Building.Length == 0 ? "Build something" : "Tear down and build new", Words.Count(lot.Plans.Count, "kind") + " of building may stand here");
             Row(page, "selllot", number, "Sell it", quote.ForSale ? "For sale at " + Words.Money(quote.Asking) : "About " + Words.Money(quote.Value));
@@ -659,38 +690,78 @@ namespace Tycoon.Screens
 
         private void AddWorks(Page page, WorksView works, int lot)
         {
+            string id = " " + Text(works.Number);
             page.Heading(works.Name);
             if (works.State == JobState.Bidding)
             {
-                if (works.Resumed) page.Add("works-broke", new CardItem { Kind = CardKind.Alert, Title = "The first builder went bankrupt", Detail = works.Work != JobWork.New && works.Work != JobWork.Renovation ? "Choose somebody to finish the rest, or what was begun is taken down." : "What it did stays yours. Choose somebody to finish the rest, or half of it is lost.", Meter = (double)works.Done.ToDecimal() }).Actions.Add(_kit.Term("bankrupt_builder"));
-                page.Text("works-wait", "Builders name their prices until " + works.Next.Words + ". Expect about " + Words.Money(works.UsualPrice) + ".", Tone.Normal);
-                page.Actions("works-stop", _kit.Act("Call it off", "Call off the building", new ChooseBuilder(lot, -1), ButtonStyle.Quiet));
+                if (works.Resumed) page.Add("works-broke" + id, new CardItem { Kind = CardKind.Alert, Title = "The first builder went bankrupt", Detail = works.Work != JobWork.New && works.Work != JobWork.Renovation ? "Choose somebody to finish the rest, or what was begun is taken down." : "What it did stays yours. Choose somebody to finish the rest, or half of it is lost.", Meter = (double)works.Done.ToDecimal() }).Actions.Add(_kit.Term("bankrupt_builder"));
+                page.Text("works-wait" + id, "Builders name their prices until " + works.Next.Words + ". Expect about " + Words.Money(works.UsualPrice) + ".", Tone.Normal);
+                page.Actions("works-stop" + id, _kit.Act("Call it off", "Call off the " + works.Name, new ChooseBuilder(lot, -1, works.Number), ButtonStyle.Quiet));
                 return;
             }
             if (works.State == JobState.Choosing)
             {
-                page.Text("works-choose", "Choose a builder by " + works.Next.Words + ". " + (works.Work == JobWork.Floors ? "A better name is more often on time. The city's fee for building higher is due when you choose." : works.Work == JobWork.Addition ? "A better name is more often on time. If the city wants a fee, it is due when you choose." : "A better name does better work and is more often on time."), Tone.Normal);
+                page.Text("works-choose" + id, "Choose a builder by " + works.Next.Words + ". " + (works.Work == JobWork.Floors ? "A better name is more often on time. The city's fee for building higher is due when you choose." : works.Work == JobWork.Addition ? "A better name is more often on time. If the city wants a fee, it is due when you choose." : "A better name does better work and is more often on time."), Tone.Normal);
                 foreach (BidView bid in works.Bids)
                 {
-                    page.Add("bid " + bid.Index, new RowItem
+                    page.Add("bid" + id + "-" + bid.Index, new RowItem
                     {
                         Title = bid.Name + (bid.Mine ? " (yours)" : ""), Detail = Words.Count(bid.Days, "day") + " \u00B7 Quality and name " + Words.Percent(bid.Standing, "0") + " of usual", Value = Words.Money(bid.Price),
-                        Tap = _kit.Risky("choose_builder", "Choose", "Give the job to " + bid.Name + " for " + Words.Money(bid.Price), new ChooseBuilder(lot, bid.Index)),
+                        Tap = _kit.Risky("choose_builder", "Choose", "Give the job to " + bid.Name + " for " + Words.Money(bid.Price), new ChooseBuilder(lot, bid.Index, works.Number)),
                     });
                 }
-                page.Actions("works-stop", _kit.Act("Call it off", "Call off the building", new ChooseBuilder(lot, -1), ButtonStyle.Quiet));
+                page.Actions("works-stop" + id, _kit.Act("Call it off", "Call off the " + works.Name, new ChooseBuilder(lot, -1, works.Number), ButtonStyle.Quiet));
                 return;
             }
-            AddProgress(page, "works", works, works.Builder + (works.Work == JobWork.Renovation ? " renovates it" : works.Work == JobWork.New ? " builds it" : " does the work"));
+            CardItem card = AddProgress(page, "works" + id, works, works.Builder + (works.Work == JobWork.Renovation ? " renovates it" : works.Work == JobWork.New ? " builds it" : " does the work"));
+            if (works.Faster.Count > 0 && !works.Unpaid) card.Actions.Add(_kit.Sheet("Go faster", "Pay for faster work on the " + works.Name, "rushjob:" + Text(lot) + "-" + Text(works.Number)));
         }
 
-        private static void AddProgress(Page page, string key, WorksView works, string title)
+        private static CardItem AddProgress(Page page, string key, WorksView works, string title)
         {
             string stage = works.State == JobState.Permit ? (works.Work == JobWork.Renovation || works.Work == JobWork.Fitting ? "The crew comes around " : "Waiting for the city's permit until about ") + works.Next.Words : works.Unpaid ? "The work stands still, because a stage is not paid" : "Now: " + works.Stage.ToLowerInvariant();
-            page.Add(key, new CardItem
+            return page.Add(key, new CardItem
             {
-                Kind = works.Unpaid ? CardKind.Alert : CardKind.Step, Title = title, Detail = stage + ".\n" + Words.Money(works.Paid) + " of " + Words.Money(works.Price) + " paid. Due " + works.Due.Words + ".", Meter = (double)works.Done.ToDecimal(),
+                Kind = works.Unpaid ? CardKind.Alert : CardKind.Step, Title = title, Detail = stage + "." + (works.Pace == JobPace.Usual ? "" : works.Pace == JobPace.Overtime ? " The crews work overtime." : " Crews work day and night.") + "\n" + Words.Money(works.Paid) + " of " + Words.Money(works.Price) + " paid. Due " + works.Due.Words + ".", Meter = (double)works.Done.ToDecimal(),
             });
+        }
+
+        private static readonly string[] PaceNames = { "Usual hours", "Overtime", "Day and night" };
+        private static readonly string[] PaceTimes = { "", "One and a half times", "Three times" };
+        private static readonly string[] PaceMeans = { "", "Evenings and weekends too", "Several crews take turns" };
+
+        /// <summary>Paying a builder more to be done sooner.</summary>
+        public async Task AddRushAsync(Page page, string about)
+        {
+            string[] parts = about.Split('-');
+            LotView? lot = await FindAsync(page, parts[0], true);
+            if (lot == null) return;
+            page.Title = "Go faster";
+            WorksView? works = lot.Jobs.Find(job => job.Number == (parts.Length > 1 ? Number(parts[1]) : -1));
+            if (works == null || works.State < JobState.Permit)
+            {
+                page.Text("none", "This work is done, or nobody has begun it yet.");
+                return;
+            }
+            page.Subtitle = works.Name;
+            page.Add("now", new FiguresItem().Add("Now", PaceNames[(int)works.Pace]).Add("Due", works.Due.Words).Add("Still to pay", Words.Money(works.Price - works.Paid)));
+            if (works.Faster.Count == 0)
+            {
+                page.Text("most", "Nobody can build faster than this.");
+                return;
+            }
+            bool own = works.Faster.TrueForAll(item => item.Extra == Money.Zero);
+            page.Text("how", own ? "Your own company does this job and asks for nothing extra. It only gets faster if it has crews without other work." :
+                works.Unpaid ? "The builder wants to be paid for the last stage first." : "The extra money is paid with the stages that are left. The sooner you decide, the more time you save. You cannot go back to the usual hours.", Tone.Normal);
+            foreach (RushView item in works.Faster)
+            {
+                string name = PaceNames[(int)item.Pace], extra = own ? "nothing extra" : Words.Money(item.Extra) + " more";
+                page.Add("pace " + (int)item.Pace, new RowItem
+                {
+                    Title = name, Detail = PaceMeans[(int)item.Pace] + ". " + PaceTimes[(int)item.Pace] + " as fast\nDone around " + item.Due.Words, Value = own ? "Free" : "+" + Words.Money(item.Extra),
+                    Tap = works.Unpaid ? null : _kit.Risky("rush_job", "Choose", name + " for " + extra, new RushJob(lot.Quote.Number, works.Number, item.Pace)),
+                });
+            }
         }
 
         // ---- Buying ----------------------------------------------------------------------------------------
@@ -770,7 +841,7 @@ namespace Tycoon.Screens
             Money now = offer - borrow + offer * lot.BuyingFee + borrow * lot.LoanFee + (_live ? lot.MoveCost : Money.Zero);
             var sums = page.Add("sums", new FiguresItem().Add("You pay now", good && goodLoan ? Words.Money(now) : "\u2013").Add("In your bank account", Words.Money(lot.Cash)));
             if (borrow > Money.Zero) sums.Add("Interest", Words.Percent(loan.Rate, "0.00") + " a year", _kit.Term("interest_rate")).Add("Payment", Words.Money(loan.Payment) + " a month");
-            page.Text("fees", "Lawyers, agents and the land office cost " + Words.Percent(lot.BuyingFee, "0.#") + " of the price. A mortgage costs " + Words.Percent(lot.LoanFee, "0.#") + " to take out." + (_live ? " Moving costs " + Words.Money(lot.MoveCost) + "." : ""));
+            page.Text("fees", "Lawyers, agents and the land office cost " + Words.Percent(lot.BuyingFee, "0.#") + " of the price. A mortgage costs " + Words.Percent(lot.LoanFee, "0.#") + " to take out." + (_live ? " Moving costs " + Words.Money(lot.MoveCost) + (lot.IsOtherCity ? ", and your home city becomes " + quote.City : "") + "." : ""));
             if (good && now > lot.Cash) page.Text("cash", "You need " + Words.Money(now - lot.Cash) + " more in your bank account.", Tone.Warning);
             page.Footer.Add(new PageButton(good ? "Offer " + Words.Money(offer) : "Make the offer", "Make the offer for " + quote.Address, async () =>
             {
@@ -806,6 +877,7 @@ namespace Tycoon.Screens
                 page.Text("none", "This auction is over.");
                 return;
             }
+            if (!lot.CanBid) AddPresence(page, lot);
             Money start = lot.Quote.AuctionStart;
             if (IsNew("bidlot:" + about)) _amount = Words.Typed(lot.MyBid > Money.Zero ? lot.MyBid : start);
             page.Add("figures", new FiguresItem().Add("Starts at", Words.Money(start)).Add("Worth about", Words.Money(lot.Quote.Value)).Add("Auction", lot.Quote.AuctionDay.Words).Add("In your bank account", Words.Money(lot.Cash)));
@@ -813,7 +885,7 @@ namespace Tycoon.Screens
             AddChips(page, "amounts", _amount, text => _amount = text, ("The start", start), ("80% of value", Whole(lot.Quote.Value * Fix.Ratio(80, 100))), ("90% of value", Whole(lot.Quote.Value * Fix.Ratio(90, 100))), ("Full value", Whole(lot.Quote.Value)));
             page.Text("how", "If you win, you pay a little more than the second highest bidder, plus " + Words.Percent(lot.BuyingFee, "0.#") + " in fees. The whole amount must be in your bank account on that day. You can take out a mortgage afterwards.");
             if (lot.MyBid > Money.Zero) page.Footer.Add(_kit.Act("Take it back", "Take back your bid", new BidAtAuction(lot.Quote.Number, Money.Zero)));
-            page.Footer.Add(new PageButton("Place the bid", "Place the bid for " + lot.Quote.Address, async () =>
+            if (lot.CanBid) page.Footer.Add(new PageButton("Place the bid", "Place the bid for " + lot.Quote.Address, async () =>
                 Words.TryMoney(_amount, out Money most) ? (await _kit.SubmitAsync(new BidAtAuction(lot.Quote.Number, most))).Message : Words.BadMoney, ButtonStyle.Main));
         }
 
@@ -883,7 +955,7 @@ namespace Tycoon.Screens
             Fix usual = lot.Empty, dear = FixMath.Exp((_rent - Fix.One) * Fix.FromInt(10)), empty = Fix.Clamp(usual * dear, Fix.Ratio(1, 100), Fix.Ratio(95, 100));
             FirmScreens.Step(page, "rent", "Rent", "Against similar space nearby. Lower fills up sooner, higher earns more from each.", _rent, 50, 150, value => _rent = value);
             page.Add("figures", new FiguresItem().Add("A full month's rent", Words.Money(lot.FullRent * _rent)).Add("Expect empty", Words.Percent(empty), _kit.Term("vacancy")).Add("Let now", lot.Let + " of " + lot.CanLet).Add("Rent now", Words.Money(lot.RentNow) + " a month"));
-            page.Add("managed", new ToggleItem { Title = "An agent does the work", Detail = "Costs 8% of the rent. Without one, tenants take about half an hour of your week for each unit.", On = _managed, Tap = PageButton.Do("An agent does the work", _managed ? "Do the work yourself" : "Let an agent do the work", () => { _managed = !_managed; return ""; }) });
+            page.Add("managed", new ToggleItem { Title = "An agent does the work", Detail = lot.ByOffice ? "Your own property managers do it, so no agent takes a part of the rent." : "Costs 8% of the rent. Without one, tenants take about half an hour of your week for each unit.", On = _managed, Tap = PageButton.Do("An agent does the work", _managed ? "Do the work yourself" : "Let an agent do the work", () => { _managed = !_managed; return ""; }) });
             page.Heading("Upkeep", _kit.Term("condition"));
             foreach ((Care care, string name, string means) in Cares)
             {
@@ -910,11 +982,13 @@ namespace Tycoon.Screens
                 if (lot.Quote.IsHome) page.Text("home", "You live here. To move out, pick another home on the Property tab.", Tone.Normal);
                 else page.Add("live", new RowItem { Icon = "property", Title = "Live here", Detail = lot.Units == 1 ? "It must be empty" : "One home must be empty", Value = Words.Money(lot.MoveCost), Tap = _kit.Act("Move in", "Move in for " + Words.Money(lot.MoveCost), new MoveInto(number)) });
             }
+            if (lot.HasOffice) page.Text("office", "Your office for the whole state is in this building.", Tone.Normal);
+            else if (lot.CanHoldOffice) page.Add("office", new RowItem { Icon = "companies", Title = "Your office", Detail = "Hire people who bid, bargain and look after buildings all over the state", Tap = _kit.Go("Open", "Open your office in that state", "office:" + lot.Quote.State) });
             if (lot.CanStore)
                 page.Add("store", new RowItem { Icon = "goods", Title = "Store your goods here", Detail = "Room for " + Words.Count((long)lot.Area * Estate.KilogramsPerFoot / 1_000, "ton") + " without a storage fee", Chosen = lot.UsedBy < 0, Tap = _kit.Act("Use", "Store your goods here", new UseLot(number, Estate.ForStorage)) });
             foreach ((int firm, string name) in lot.Users)
                 page.Add("firm " + firm, new RowItem { Icon = "companies", Title = name, Detail = "It moves in and pays its rent to you", Chosen = lot.UsedBy == firm, Tap = _kit.Act("Use", "Move " + name + " in", new UseLot(number, firm)) });
-            if (!lot.CanLive && !lot.CanStore && lot.Users.Count == 0) page.Text("nobody", "None of your businesses in this region can work in this kind of building.", Tone.Normal);
+            if (!lot.CanLive && !lot.CanStore && lot.Users.Count == 0 && !lot.HasOffice && !lot.CanHoldOffice) page.Text("nobody", "None of your businesses in this region can work in this kind of building.", Tone.Normal);
             if (lot.UsedBy != 0) page.Actions("clear", _kit.Act("Clear it out", "Clear the building out", new UseLot(number, 0)));
             if (lot.Let > 0 && lot.UsedBy == 0) page.Text("tenants", "There are tenants now. Stop looking for new ones and wait until they leave.", Tone.Warning);
         }
@@ -949,10 +1023,10 @@ namespace Tycoon.Screens
             page.Subtitle = lot.Quote.Address;
             if (lot.Works != null)
             {
-                page.Text("busy", "There is already a building job on this lot.");
+                page.Text("busy", "Builders already have work on this lot. Wait until it is done.");
                 return;
             }
-            page.Text("how", "Builders name their prices within about two weeks. After you choose one, the city looks at the plans, and then you pay after each stage." + (lot.TearDown > Money.Zero ? " Tearing down what is there costs " + Words.Money(lot.TearDown) + "." : ""), Tone.Normal);
+            page.Text("how", "Builders name their prices within a week. After you choose one, the city looks at the plans, and then you pay after each stage." + (lot.TearDown > Money.Zero ? " Tearing down what is there costs " + Words.Money(lot.TearDown) + "." : ""), Tone.Normal);
             foreach (PlanView plan in lot.Plans)
             {
                 Money gain = plan.Worth - plan.Cost - lot.TearDown - lot.Quote.Value;
@@ -988,7 +1062,7 @@ namespace Tycoon.Screens
                 page.Text("none", lot.WhyNoUpgrade, Tone.Normal);
                 return;
             }
-            page.Text("how", "Builders name their prices within about two weeks. The figure on the right is what the work adds to the value today. Good neighborhoods pay it back, and cheap ones often do not.", Tone.Normal);
+            page.Text("how", "Order as many of these as you like, they can be done at the same time. Builders name their prices within a week. The figure on the right is what the work adds to the value today. Good neighborhoods pay it back, and cheap ones often do not.", Tone.Normal);
 
             // People who own a house think of another story first. A landlord thinks of nicer flats.
             if (IsHouse(lot)) AddFloors(page, lot);
@@ -1008,7 +1082,8 @@ namespace Tycoon.Screens
             {
                 if (plan.Work == JobWork.Renovation) AddUpgrade(page, lot, plan, "finish " + plan.Goal, Finishes[plan.Goal], FinishMeans[plan.Goal] + "\n", "Renovate it to " + Finishes[plan.Goal].ToLowerInvariant(), true);
             }
-            if (lot.IsLandWorthMore) page.Text("land-first", "The ground here is worth more than the building, so buyers pay little for nicer rooms. Tenants do pay for them.", Tone.Normal);
+            if (lot.IsLandWorthMore) page.Text("land-first", "The land here is worth more than the building, so buyers pay little for nicer rooms. Tenants do pay for them.", Tone.Normal);
+            if (lot.Jobs.Exists(job => job.Work == JobWork.Renovation)) page.Text("renovating", "Wait until the renovation is done before you plan the next one.");
             page.Text("stay", lot.Finish + 1 == Finishes.Length ? "It cannot get nicer than this." : "Repairs are part of the work. Tenants stay, but nobody new moves in until it is done.");
         }
 
@@ -1032,7 +1107,8 @@ namespace Tycoon.Screens
                 page.Text("no-floors", "The city allows no more floors here.");
                 return;
             }
-            if (lot.WhyNoFloors.Length > 0) page.Text("empty-first", "Floors go on top only while the building is empty. " + lot.WhyNoFloors, Tone.Normal);
+            if (lot.Jobs.Exists(job => job.Work == JobWork.Floors)) page.Text("growing", "Wait until the floors that are planned are done.");
+            else if (lot.WhyNoFloors.Length > 0) page.Text("empty-first", "Floors go on top only while the building is empty. " + lot.WhyNoFloors, Tone.Normal);
             foreach (UpgradeView plan in lot.Upgrades)
             {
                 if (plan.Work != JobWork.Floors) continue;
@@ -1049,9 +1125,9 @@ namespace Tycoon.Screens
             if ((IsHouse(lot) || lot.Quote.IsHome) && plan.Comfort >= Fix.One) brings += "\n+" + Words.Whole(plan.Comfort) + " comfort";
             page.Add(key, new RowItem
             {
-                Title = title, Detail = means + "About " + Words.Short(plan.Cost) + ", " + Words.Count((plan.Days + 29) / 30, "month") + brings, Value = "+" + Words.Money(plan.Gain),
+                Icon = plan.Planned ? "check" : "", Title = title, Detail = (plan.Planned ? "On its way\n" : means) + "About " + Words.Short(plan.Cost) + ", " + Words.Count((plan.Days + 29) / 30, "month") + brings, Value = "+" + Words.Money(plan.Gain),
                 Note = Words.Money(Words.Size(left)) + (left < Money.Zero ? " less than it costs" : " more than it costs"), NoteTone = Words.ToneOf(left),
-                Tap = can ? _kit.Risky("upgrade_lot", "Ask builders", "Ask builders for prices: " + says, new UpgradeLot(lot.Quote.Number, plan.Work, plan.Goal)) : null,
+                Tap = can && !plan.Blocked ? _kit.Risky("upgrade_lot", "Ask builders", "Ask builders for prices: " + says, new UpgradeLot(lot.Quote.Number, plan.Work, plan.Goal)) : null,
             });
         }
 

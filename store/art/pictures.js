@@ -6,7 +6,7 @@ const shots = [
   ['grand/grand-luxury_tower-map', 'Buy the skyline'],
   ['main/company-wild', 'Play the stock market'],
   ['main/worth', 'Turn a paycheck into a fortune'],
-  ['estate/town-0', 'Own 24 cities, lot by lot'],
+  ['states/map', 'Build an empire across America'],
   ['main/firm', 'Run your own businesses'],
   ['events/event-recession', 'Live through booms and slumps'],
   ['family/family', 'Raise a family and pass it on'],

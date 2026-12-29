@@ -59,7 +59,7 @@ namespace Tycoon.Screens
                 Money gain = item.Worth - item.Cost;
                 page.Add("kept " + item.Good + " " + item.RegionId, new RowItem
                 {
-                    Title = item.Name, Detail = item.Amount + " in " + item.Region, Value = Words.Money(item.Worth), Note = Gain(gain), NoteTone = Words.ToneOf(gain), Tap = _kit.Go("Open", "Open your " + item.Name + " in " + item.Region, "kept:" + item.Good + ":" + item.RegionId),
+                    Title = item.Name, Detail = item.Amount + " in the " + item.Region, Value = Words.Money(item.Worth), Note = Gain(gain), NoteTone = Words.ToneOf(gain), Tap = _kit.Go("Open", "Open your " + item.Name + " in the " + item.Region, "kept:" + item.Good + ":" + item.RegionId),
                 });
             }
             if (all.Loads.Count > 0) page.Heading("On the way");
@@ -83,7 +83,7 @@ namespace Tycoon.Screens
                 page.Add("route " + route.Id, new RowItem
                 {
                     Icon = route.Blocked > Fix.Zero ? "alert" : "", Title = route.From + " and " + route.To, Detail = Words.Count(route.Days, "day") + (route.Blocked > Fix.Zero ? " \u00B7 Loads are delayed" : " \u00B7 " + Words.Percent(route.Busy, "0") + " full"),
-                    Value = Words.Percent(route.Rate, "0"), Note = "of the usual price", NoteTone = Tone.Quiet, Tap = _kit.Go("Open", "Open the " + route.Way.ToLowerInvariant() + " route between " + route.From + " and " + route.To, "route:" + route.Id),
+                    Value = Words.Percent(route.Rate, "0"), Note = "of the usual price", NoteTone = Tone.Quiet, Tap = _kit.Go("Open", "Open the " + route.Way.ToLowerInvariant() + " route between the " + route.From + " and the " + route.To, "route:" + route.Id),
                 });
             }
         }
@@ -103,8 +103,8 @@ namespace Tycoon.Screens
             string arrives = load.Arrives <= today.AddDays(1) ? "Arrives tomorrow" : "Arrives " + load.Arrives.Words;
             page.Add("load " + load.Number, new RowItem
             {
-                Icon = load.Late > 0 ? "alert" : "freight", Title = load.Name + " to " + load.To,
-                Detail = load.Amount + " by " + load.Way.ToLowerInvariant() + " from " + load.From + (load.FirmName.Length > 0 ? "\nFor " + load.FirmName : "") + (load.CarriedBy.Length > 0 ? "\nCarried by your " + load.CarriedBy : "") + "\n" + arrives + (load.Late > 0 ? ", " + Words.Count(load.Late, "day") + " late" : ""),
+                Icon = load.Late > 0 ? "alert" : "freight", Title = load.Name + " to the " + load.To,
+                Detail = load.Amount + " by " + load.Way.ToLowerInvariant() + " from the " + load.From + (load.FirmName.Length > 0 ? "\nFor " + load.FirmName : "") + (load.CarriedBy.Length > 0 ? "\nCarried by your " + load.CarriedBy : "") + "\n" + arrives + (load.Late > 0 ? ", " + Words.Count(load.Late, "day") + " late" : ""),
                 Meter = (double)load.Progress.ToDecimal(), Tap = kit.Go("Open", "Open the route it is on", "route:" + load.Route),
             });
         }
@@ -196,7 +196,7 @@ namespace Tycoon.Screens
             foreach (RegionPrice item in keep.Regions)
             {
                 string target = item.Id;
-                page.Add("region " + item.Id, new RowItem { Title = item.Region, Detail = "A " + keep.Good.Unit, Value = Words.Money(item.Price), Chosen = target == region, Tap = PageButton.Do("Choose", "Buy in " + item.Region, () => { _pick = target; return ""; }) });
+                page.Add("region " + item.Id, new RowItem { Title = item.Region, Detail = "A " + keep.Good.Unit, Value = Words.Money(item.Price), Chosen = target == region, Tap = PageButton.Do("Choose", "Buy in the " + item.Region, () => { _pick = target; return ""; }) });
             }
             page.Heading("How much");
             AddAmount(page, keep.Units);
@@ -216,7 +216,7 @@ namespace Tycoon.Screens
             if (fits && keep.Cost > keep.Cash) page.Text("cash", "You need " + Words.Money(keep.Cost - keep.Cash) + " more in your bank account.", Tone.Warning);
             page.Text("note", "The price you pay includes the dealer's fee, and large amounts cost more. It only pays if the price rises by more than that, the fee when you sell, and the rent.");
             if (keep.Kept > 0) page.Actions("have", _kit.Go("You have " + keep.KeptWords + " here", "Open what you have here", "kept:" + good + ":" + region, ButtonStyle.Quiet));
-            page.Footer.Add(new PageButton(fits ? "Buy for " + Words.Money(keep.Cost) : "Buy", "Buy " + (typed ? keep.AmountWords + " of " : "") + keep.Good.Name.ToLowerInvariant() + " in " + keep.Region, async () =>
+            page.Footer.Add(new PageButton(fits ? "Buy for " + Words.Money(keep.Cost) : "Buy", "Buy " + (typed ? keep.AmountWords + " of " : "") + keep.Good.Name.ToLowerInvariant() + " in the " + keep.Region, async () =>
                 TryUnits(_amount, out long now) ? (await _kit.SubmitAsync(new BuyGoods(good, region, now))).Message : BadAmount, ButtonStyle.Main));
         }
 
@@ -229,7 +229,7 @@ namespace Tycoon.Screens
             if (first == null || first.Kept == 0)
             {
                 page.Title = first == null ? "Storage" : first.Good.Name;
-                page.Text("none", first == null ? "There is no such storage." : "You have none of it in " + first.Region + ".");
+                page.Text("none", first == null ? "There is no such storage." : "You have none of it in the " + first.Region + ".");
                 page.Actions("all", _kit.Go("Freight and storage", "Open freight and storage", "freight"));
                 return;
             }
@@ -241,7 +241,7 @@ namespace Tycoon.Screens
             bool typed = TryUnits(_amount, out long amount), has = typed && amount <= first.Kept;
             KeepView keep = (await _kit.Game.GetKeepAsync(good, region, amount))!;
             page.Title = keep.Good.Name;
-            page.Subtitle = "In store in " + keep.Region;
+            page.Subtitle = "In store in the " + keep.Region;
             Money gain = keep.KeptWorth - keep.KeptCost;
             page.Add("worth", new HeroItem { Label = "It would sell for", Value = Words.Money(keep.KeptWorth), Change = Gain(gain), ChangeTone = Words.ToneOf(gain), Note = "After the dealer's fee", Tap = _kit.Go("Prices", "Open " + keep.Good.Name, "good:" + good) });
             page.Add("figures", new FiguresItem().Add("You have", keep.KeptWords).Add("A " + keep.Good.Unit + " sells for", Words.Money(keep.Price)).Add("It cost", Words.Money(keep.KeptCost)).Add("Rent", Words.Money(keep.KeptRent) + " a month", _kit.Term("storage")));
@@ -286,13 +286,13 @@ namespace Tycoon.Screens
                 {
                     Icon = offer.IsBlocked ? "alert" : "", Title = offer.To + ", by " + offer.Way.ToLowerInvariant(), Value = Words.Money(offer.Cost), Chosen = chosen != null && key == Key(chosen),
                     Detail = "Arrives " + offer.Arrives.Words + ", " + Words.Count(offer.Days, "day") + "\nWould sell there for " + Words.Money(offer.WorthThere) + " today" + (offer.Fits ? "" : "\nToo much for this route today"),
-                    Tap = PageButton.Do("Choose", "Send to " + offer.To + " by " + offer.Way.ToLowerInvariant(), () => { _pick = key; return ""; }),
+                    Tap = PageButton.Do("Choose", "Send to the " + offer.To + " by " + offer.Way.ToLowerInvariant(), () => { _pick = key; return ""; }),
                 });
             }
             if (chosen == null) return;
             string to = chosen.ToId, way = chosen.WayId;
             page.Text("compare", "Selling it here brings " + Words.Money(keep.Sale) + ". Prices can change while it is on the way.");
-            page.Footer.Add(new PageButton("Send for " + Words.Money(chosen.Cost), "Send " + keep.AmountWords + " to " + chosen.To + " by " + chosen.Way.ToLowerInvariant() + " for " + Words.Money(chosen.Cost), async () =>
+            page.Footer.Add(new PageButton("Send for " + Words.Money(chosen.Cost), "Send " + keep.AmountWords + " to the " + chosen.To + " by " + chosen.Way.ToLowerInvariant() + " for " + Words.Money(chosen.Cost), async () =>
                 TryUnits(_amount, out long now) ? (await _kit.SubmitAsync(new SendGoods(good, region, to, way, now))).Message : BadAmount, ButtonStyle.Main));
         }
 
@@ -323,7 +323,7 @@ namespace Tycoon.Screens
                 chip.Selected = _days == count;
                 days.Choices.Add(chip);
             }
-            page.Add("here", new FiguresItem().Add("Amount", order.Amount).Add("In " + order.Region, Words.Money(order.CostHere)).Add("A " + order.Unit + " here", Words.Money(order.UnitCostHere)).Add("In its bank account", Words.Money(order.Cash)));
+            page.Add("here", new FiguresItem().Add("Amount", order.Amount).Add("In the " + order.Region, Words.Money(order.CostHere)).Add("A " + order.Unit + " here", Words.Money(order.UnitCostHere)).Add("In its bank account", Words.Money(order.Cash)));
             page.Heading("From other regions", _kit.Term("freight_price"));
             OrderOffer? chosen = order.Offers.Find(offer => Key(offer) == _pick) ?? order.Offers.Find(offer => offer.Fits);
             foreach (OrderOffer offer in order.Offers)
@@ -334,7 +334,7 @@ namespace Tycoon.Screens
                 {
                     Icon = offer.IsBlocked ? "alert" : "", Title = offer.From + ", by " + offer.Way.ToLowerInvariant(), Value = Words.Money(offer.Cost), Note = less == Money.Zero ? "Same as here" : Words.Money(Words.Size(less)) + (less > Money.Zero ? " less" : " more"),
                     NoteTone = Tone.Quiet, Chosen = chosen != null && key == Key(chosen), Detail = "Arrives " + offer.Arrives.Words + ", " + Words.Count(offer.Days, "day") + "\nThe trip is " + Words.Money(offer.Trip) + " of it" + (offer.Fits ? "" : "\nToo much for this route today"),
-                    Tap = PageButton.Do("Choose", "Order from " + offer.From + " by " + offer.Way.ToLowerInvariant(), () => { _pick = key; return ""; }),
+                    Tap = PageButton.Do("Choose", "Order from the " + offer.From + " by " + offer.Way.ToLowerInvariant(), () => { _pick = key; return ""; }),
                 });
             }
             if (chosen == null)
@@ -344,7 +344,7 @@ namespace Tycoon.Screens
             }
             string from = chosen.FromId, way = chosen.WayId;
             int wanted = _days;
-            page.Footer.Add(_kit.Act("Order for " + Words.Money(chosen.Cost), "Order " + order.Amount + " from " + chosen.From + " by " + chosen.Way.ToLowerInvariant() + " for " + Words.Money(chosen.Cost), new OrderMaterials(firm, good, from, way, wanted), ButtonStyle.Main));
+            page.Footer.Add(_kit.Act("Order for " + Words.Money(chosen.Cost), "Order " + order.Amount + " from the " + chosen.From + " by " + chosen.Way.ToLowerInvariant() + " for " + Words.Money(chosen.Cost), new OrderMaterials(firm, good, from, way, wanted), ButtonStyle.Main));
         }
 
         private static string Key(OrderOffer offer) => offer.WayId + " " + offer.FromId;

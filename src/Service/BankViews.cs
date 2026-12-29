@@ -42,7 +42,7 @@ namespace Tycoon.Service
         public string Name = "";
         public string Size = "";
 
-        /// <summary>The region, or "the whole country".</summary>
+        /// <summary>The region, or "whole country".</summary>
         public string Region = "";
 
         /// <summary>A family, a listed company, or "You".</summary>

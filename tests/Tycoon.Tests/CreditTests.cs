@@ -259,13 +259,13 @@ public class CreditTests
         Assert.Contains("680", Do(new ChooseLiving("housing", "townhouse")).Message, StringComparison.Ordinal);
         LivingOption flat = _world.Life.Settings.FindLiving("housing")!.Find("one_bedroom")!;
         Assert.Equal(LandlordAnswer.Deposit, _world.Life.AskLandlord(Me, flat, _world.Today));
-        Money worth = _world.Life.NetWorth(Me, _world.Today), deposit = _world.Life.DepositFor(flat);
+        Money worth = _world.Life.NetWorth(Me, _world.Today), deposit = _world.Life.DepositFor(Me, flat);
         CommandResult moved = Do(new ChooseLiving("housing", "one_bedroom"));
         Assert.True(moved.Accepted);
         Assert.Contains("deposit", moved.Message, StringComparison.Ordinal);
         Assert.Equal(deposit, Me.RentDeposit);
         Money cost = worth - _world.Life.NetWorth(Me, _world.Today);
-        Assert.Equal(flat.MoveCost * _world.Macro.PriceLevel + _world.Life.MonthlyCost(flat), cost);
+        Assert.Equal(flat.MoveCost * _world.Macro.PriceLevel + _world.Life.MonthlyCost(Me, _world.Life.Settings.FindLiving("housing")!, flat), cost);
         Ok(new ChooseLiving("housing", "couch"));
         Assert.Equal(Money.Zero, Me.RentDeposit);
         Assert.Equal(worth - cost, _world.Life.NetWorth(Me, _world.Today));

@@ -1,5 +1,17 @@
 {
   "versions": [
+    {"number": "0.23.0", "date": "2026-12-29", "changes": [
+      "The map is now the United States: all 50 states and Washington, D.C., with 60 cities. Everything you own stays yours.",
+      "Choose the state and the city you live in when you start, and move whenever you like. Rent, pay and living costs follow the city.",
+      "Every state has its own income tax and its own property tax.",
+      "Travel from state to state by car, by plane or by private charter. Bids at auctions are placed in the state itself, and owners take a little less when you come to see them.",
+      "Open offices in any state and hire people: deal makers who bid and visit owners for you, scouts who find places below their value, and property managers for a salary.",
+      "Ranches now have 40 to 400 acres, at the same prices as before.",
+      "Upgrades, repairs and new buildings are done in about a third of the time.",
+      "Do several upgrades on one building at the same time: a pool, a side wing, another story and nicer rooms all at once.",
+      "Pay a builder more to finish faster: overtime, or work day and night.",
+      "A tap on a notification opens what it is about, on your iPhone and inside the game."
+    ]},
     {"number": "0.22.1", "date": "2026-12-28", "changes": [
       "Touch any chart and move your finger from side to side to read the date and the value at each point: shares, net worth, goods, home prices, the economy and your credit score.",
       "On a company's page, the large chart now opens with the button Larger under the chart.",
