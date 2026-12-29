@@ -177,7 +177,7 @@ namespace Tycoon.Screens
                 }
                 AddQuote(page, _kit, quote, _order == Order.Month || _order == Order.Wild);
                 if (_order == Order.Signs) ((RowItem)page.Items[page.Items.Count - 1]).Detail = Words.SetupName(quote);
-                if (_order == Order.Busy) ((RowItem)page.Items[page.Items.Count - 1]).Detail = quote.Ticker + " \u00B7 " + Words.Times(quote.Busy) + " its usual trading";
+                if (_order == Order.Busy) ((RowItem)page.Items[page.Items.Count - 1]).Detail = quote.Ticker + " \u00B7 " + Words.Times(quote.Busy) + " times its usual trading";
             }
             if (found.Count > _rows)
             {
