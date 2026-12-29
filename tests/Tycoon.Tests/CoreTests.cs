@@ -53,6 +53,28 @@ public class CoreTests
     }
 
     [Fact]
+    public void Products_divided_by_a_billion_and_square_roots_are_exact()
+    {
+        var random = new Random(5);
+        for (int i = 0; i < 100_000; i++)
+        {
+            long a = random.NextInt64() >> random.Next(1, 62), b = random.NextInt64() >> random.Next(34, 62);
+            Assert.Equal((long)RoundedDivision(new BigInteger(a) * b, Fix.Scale), WideMath.MulDiv(a, b, Fix.Scale));
+            Assert.Equal((long)RoundedDivision(new BigInteger(-a) * b, Fix.Scale), WideMath.MulDiv(-a, b, Fix.Scale));
+
+            // Small numbers have a short way of their own. Halves must still go to the even side.
+            long c = random.Next(-9, 10), left = random.Next(-50, 50), right = random.Next(-50, 50);
+            if (c != 0) Assert.Equal((long)RoundedDivision(new BigInteger(left) * right, c), WideMath.MulDiv(left, right, c));
+            long d = random.NextInt64() >> random.Next(1, 62), e = random.NextInt64() >> random.Next(28, 62);
+            BigInteger other = RoundedDivision(new BigInteger(e) * -b, d + 1);
+            if (BigInteger.Abs(other) < long.MaxValue) Assert.Equal((long)other, WideMath.MulDiv(e, -b, d + 1));
+
+            long root = FixMath.Sqrt(Fix.FromRaw(a)).Raw;
+            Assert.True(BigInteger.Pow(Math.Max(0, root - 1), 2) <= new BigInteger(a) * Fix.Scale && BigInteger.Pow(root + 1, 2) >= new BigInteger(a) * Fix.Scale, $"The root of {a} came out as {root}.");
+        }
+    }
+
+    [Fact]
     public void MulDiv_refuses_division_by_zero() => Assert.Throws<DivideByZeroException>(() => WideMath.MulDiv(1, 1, 0));
 
     [Fact]

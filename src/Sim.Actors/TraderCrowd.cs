@@ -78,6 +78,10 @@ namespace Tycoon.Sim.Actors
         /// <summary>What analysts thought each share was worth when the makers last changed their prices, by place on the exchange. 0 for never.</summary>
         private readonly List<long> _seen = new List<long>();
 
+        /// <summary>What each company was worth in millions when its part of the makers' gap was last worked out. Not saved, because it can always be worked out again.</summary>
+        private readonly List<long> _worths = new List<long>();
+        private readonly List<Fix> _sizes = new List<Fix>();
+
         /// <summary>Extra shares of a company to hold for the funds on the exchange.</summary>
         public Func<int, long>? ForFunds;
 
@@ -447,11 +451,22 @@ namespace Tycoon.Sim.Actors
         public static Fix WiderIn(MarketSession session) => session == MarketSession.Main ? Fix.One : session == MarketSession.Night ? Fix.Ratio(25, 10) : Fix.Ratio(16, 10);
 
         /// <summary>Half the gap between buying and selling prices. Smaller and riskier companies have wider ones.</summary>
-        private static Fix StepOf(Company company, Listing book)
+        private Fix StepOf(Company company, Listing book)
         {
             long millions = Math.Max(1, Exchange.Cost(book.Last, book.Shares).Cents / 100_000_000);
-            Fix size = FixMath.Sqrt(Fix.Ratio(1_000_000, millions));
-            return company.Settings.Risk * (Fix.BasisPoints(3) + Fix.BasisPoints(1) * Fix.Min(size, Fix.FromInt(60)));
+
+            // Only worked out again when the company's worth changed by a million. It is asked for at every trade.
+            while (_worths.Count <= company.Listing)
+            {
+                _worths.Add(0);
+                _sizes.Add(Fix.Zero);
+            }
+            if (_worths[company.Listing] != millions)
+            {
+                _worths[company.Listing] = millions;
+                _sizes[company.Listing] = Fix.Min(FixMath.Sqrt(Fix.Ratio(1_000_000, millions)), Fix.FromInt(60));
+            }
+            return company.Settings.Risk * (Fix.BasisPoints(3) + Fix.BasisPoints(1) * _sizes[company.Listing]);
         }
 
         public void Sync(StateSync s)
