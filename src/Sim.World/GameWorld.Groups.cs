@@ -94,7 +94,7 @@ namespace Tycoon.Sim.World
         {
             if (order.Type == TradeType.Market) return EstimateOrder(listing, order).Value * Fix.Ratio(101, 100) + Money.FromUnits(1);
             long price = Math.Min(Markets.Exchange.HighestPrice, Math.Max(order.Price, Exchange.Listings[listing].Last));
-            return order.Shares > long.MaxValue / 2 / price ? Money.FromCents(long.MaxValue / 2) : Money.FromCents(price / Markets.Exchange.Tick * order.Shares) + Money.FromCents(price / Markets.Exchange.Tick * order.Shares / 10) + Money.FromUnits(1);
+            return order.Shares > long.MaxValue / 2 / price ? Money.FromCents(long.MaxValue / 2) : Markets.Exchange.Cost(price, order.Shares) + Money.FromCents(Markets.Exchange.Cost(price, order.Shares).Cents / 10) + Money.FromUnits(1);
         }
 
         private void SendToBroker(Firm firm, BrokerAccount account, Money needed)

@@ -468,7 +468,7 @@ namespace Tycoon.Charts
             double start = candles[first].Open, last = candles[candles.Count - 1].Close;
             double change = last - start;
             string sign = change >= 0 ? "\u25B2 +" : "\u25BC -";
-            string text = sign + Math.Abs(change).ToString("0.00", CultureInfo.InvariantCulture) + " (" + Percent(Math.Abs(change) / start) + ") " + period;
+            string text = sign + Math.Abs(change).ToString(start > 0 && start < 1 ? "0.00##" : "0.00", CultureInfo.InvariantCulture) + " (" + Percent(Math.Abs(change) / start) + ") " + period;
             Header(drawing, title, Price(last), text, change >= 0 ? Ink.Up : Ink.Down, left, top, textSize);
         }
 
@@ -567,7 +567,7 @@ namespace Tycoon.Charts
             for (double mark = Math.Ceiling(scale.Low / step) * step; mark <= scale.High + step * 1e-6; mark += step) yield return mark;
         }
 
-        private static string Price(double value) => "$" + value.ToString("#,##0.00", CultureInfo.InvariantCulture);
+        private static string Price(double value) => "$" + value.ToString(value > 0 && value < 1 ? "0.00##" : "#,##0.00", CultureInfo.InvariantCulture);
 
         private static string Percent(double fraction)
         {

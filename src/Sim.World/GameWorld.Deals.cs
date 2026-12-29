@@ -46,7 +46,7 @@ namespace Tycoon.Sim.World
                 Companies.BeginToBeBought(company, buyer, price, ends, Today);
                 _companyNews.Add(new CompanyNews(company.Listing, CompanyNewsKind.BeingBought, Fix.Ratio(price - last, last)));
                 if (PlayerHolds(company.Listing))
-                    Tell(Player, NoticeKind.Info, buyer.Settings.Name + " is buying " + company.Settings.Name + ". Everyone who owns its shares gets " + Money.FromCents(price / 100) + " for each one on " + ends.Words + ".", NoticeTopic.Orders, Money.Zero, company.Listing);
+                    Tell(Player, NoticeKind.Info, buyer.Settings.Name + " is buying " + company.Settings.Name + ". Everyone who owns its shares gets " + Dollars(price) + " for each one on " + ends.Words + ".", NoticeTopic.Orders, Money.Zero, company.Listing);
             }
             Companies.Agreed.Clear();
         }

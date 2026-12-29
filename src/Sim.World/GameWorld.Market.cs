@@ -19,13 +19,19 @@ namespace Tycoon.Sim.World
         private const int BillsHour = GameClock.MarketOpenHour + 1;
         private const int InterestHour = GameClock.MarketCloseHour + 1;
 
-        /// <summary>A share dearer than $1,500 is split, so that ordinary people can buy one.</summary>
+        /// <summary>A share dearer than $1,500 is split, so that ordinary people can buy one. Companies that began above this never do that.</summary>
         private const long SplitFrom = 15_000_000;
         private const long PriceAfterSplit = 2_000_000;
         private const int MovesExplained = 2, NewShareDays = 5;
         private static readonly Fix BigMove = Fix.Ratio(5, 100), BigDay = Fix.Ratio(25, 1000);
         private static readonly Fix ResultsMatter = Fix.Ratio(1, 2);
         private const long MergeSharesBelow = 10_000;
+
+        /// <summary>Small companies may stay penny stocks until a share costs less than two cents.</summary>
+        private const long MergePennyBelow = 200, PennyCompany = 300_000_000;
+
+        /// <summary>Below this a share that never splits stays as it is, so that no price can outgrow the exchange.</summary>
+        private const long NeverSplitBelow = 50_000_000_000;
 
         private CompanyEngine? _companies;
         private Exchange? _exchange;
@@ -239,8 +245,8 @@ namespace Tycoon.Sim.World
                 // In court it is already settled what one share will be worth, so their number must not change.
                 if (company.InCourt) continue;
                 long price = Exchange.Listings[i].Last;
-                if (price < MergeSharesBelow) MergeShares(company);
-                if (price < SplitFrom) continue;
+                if (price < MergeSharesBelow && (price < MergePennyBelow || Markets.Exchange.Cost(price, Exchange.Listings[i].Shares) >= Money.FromUnits(PennyCompany) * _macro.Size)) MergeShares(company);
+                if (price < SplitFrom || (company.Settings.Price >= SplitFrom && price < NeverSplitBelow)) continue;
                 int parts = (int)Math.Min(20, price / PriceAfterSplit);
                 Exchange.Split(i, parts);
                 Broker.RecordSplit(i, parts);
@@ -254,7 +260,7 @@ namespace Tycoon.Sim.World
             }
         }
 
-        /// <summary>A share below $1 is merged, ten into one, so that a cent is never a big part of its price.</summary>
+        /// <summary>Ten shares become one, as the exchange asks of companies whose shares have become too cheap.</summary>
         private void MergeShares(Company company)
         {
             int listing = company.Listing;
@@ -410,7 +416,8 @@ namespace Tycoon.Sim.World
             return shares.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + one + (shares == 1 ? "" : "s");
         }
 
-        private static string PriceText(long price) => Money.FromCents((price + Markets.Exchange.Tick / 2) / Markets.Exchange.Tick).ToString();
+        private static string PriceText(long price) => price > 0 && price < Markets.Exchange.FinerBelow && price % Markets.Exchange.Tick != 0
+            ? "$0." + price.ToString("D4", CultureInfo.InvariantCulture) : Money.FromCents((price + Markets.Exchange.Tick / 2) / Markets.Exchange.Tick).ToString();
 
         private string Describe(PlayerOrder order, long shares)
         {

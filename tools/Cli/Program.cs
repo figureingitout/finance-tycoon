@@ -53,8 +53,11 @@ const string Help = """
         Trade futures and currencies in many ways and check that none is a money machine.
     tycoon funds <pack folder> [--seeds 12] [--years 20]
         Measure what each fund earns a year when it is kept, with payouts put back in.
-    tycoon forecasts <pack folder> <file> [--seeds 40] [--years 20]
+    tycoon forecasts <pack folder> <file> [--seeds 200] [--years 10]
         Work out what public facts say about goods and interest rates to come. Futures are priced with the result.
+        Reads the games from the folder <file>.games if it is there.
+    tycoon forecast-games <pack folder> <output folder> [--seeds 200] [--years 10] [--part 1] [--parts 1]
+        Play some of the games for the forecasts, so that several computers can share the work.
     tycoon pulls <pack folder> <file> [--seeds 60]
         Work out what events do to interest rates, bonds, gold, currencies and goods. Their prices hold the result.
     tycoon sample-save <pack folder> <file>
@@ -110,7 +113,7 @@ static async Task<int> RunAsync(string[] args)
     }
 
     var places = new List<string>();
-    var options = new Dictionary<string, int> { ["--seeds"] = args[0] is "market" or "active" or "futures" or "setups" ? 8 : 200, ["--years"] = args[0] switch { "run" or "economy" => 30, "market" or "setups" => 5, "futures" => 6, "screens" => 4, _ => 10 }, ["--seed"] = 1, ["--days"] = 40, ["--only-estate"] = 0, ["--only-bank"] = 0, ["--only-banks"] = 0, ["--only-contracts"] = 0, ["--only-goals"] = 0, ["--only-family"] = 0, ["--only-groups"] = 0, ["--only-grand"] = 0, ["--only-events"] = 0, ["--only-lessons"] = 0, ["--only-alerts"] = 0, ["--only-states"] = 0, ["--from-trick"] = 0, ["--to-trick"] = 99 };
+    var options = new Dictionary<string, int> { ["--seeds"] = args[0] is "market" or "active" or "futures" or "setups" ? 8 : 200, ["--years"] = args[0] switch { "run" or "economy" => 30, "market" or "setups" => 5, "futures" => 6, "screens" => 4, _ => 10 }, ["--seed"] = 1, ["--days"] = 40, ["--only-estate"] = 0, ["--only-bank"] = 0, ["--only-banks"] = 0, ["--only-contracts"] = 0, ["--only-goals"] = 0, ["--only-family"] = 0, ["--only-groups"] = 0, ["--only-grand"] = 0, ["--only-events"] = 0, ["--only-lessons"] = 0, ["--only-alerts"] = 0, ["--only-states"] = 0, ["--part"] = 1, ["--parts"] = 1, ["--from-trick"] = 0, ["--to-trick"] = 99 };
     for (int i = 1; i < args.Length; i++)
     {
         if (!args[i].StartsWith("--", StringComparison.Ordinal))
@@ -124,7 +127,7 @@ static async Task<int> RunAsync(string[] args)
         options[args[i++]] = value;
     }
     int wanted = args[0] is "validate" or "groups" or "firms" or "run" or "economy" or "lives" or "market" or "active" or "funds" or "setups" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "futures" or "rich" or "goals" or "families" ? 1 : 2;
-    if (args[0] is not ("validate" or "groups" or "firms" or "run" or "economy" or "lives" or "market" or "active" or "funds" or "setups" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "check-launches" or "preview-launches" or "futures" or "rich" or "goals" or "families" or "forecasts" or "pulls" or "sample-save" or "record" or "replay" or "render" or "screens") || places.Count != wanted)
+    if (args[0] is not ("validate" or "groups" or "firms" or "run" or "economy" or "lives" or "market" or "active" or "funds" or "setups" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "check-launches" or "preview-launches" or "futures" or "rich" or "goals" or "families" or "forecasts" or "forecast-games" or "pulls" or "sample-save" or "record" or "replay" or "render" or "screens") || places.Count != wanted)
         throw new ArgumentException(Help);
 
     var files = new FolderPackFiles(places[0]);
@@ -202,6 +205,8 @@ static async Task<int> RunAsync(string[] args)
             return LaunchFiles.Preview(pack, places[1], (ulong)options["--seed"]);
         case "forecasts":
             return MakeForecasts.Run(pack, places[1], options["--seeds"], years);
+        case "forecast-games":
+            return MakeForecasts.PlayPart(pack, places[1], options["--seeds"], years, options["--part"], options["--parts"]);
         case "pulls":
             return MakePulls.Run(pack, places[1], options["--seeds"]);
         case "sample-save":
