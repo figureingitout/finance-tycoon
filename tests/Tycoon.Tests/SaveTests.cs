@@ -475,7 +475,8 @@ public class SaveTests
         byte[] bytes = SaveFile.Create(new SaveHeader { EraId = "modern" }, world, new RunRecord(), false).ToBytes();
         Assert.True(world.Log.Count > 2_000);
         // About 5.4 MB of text for some 90 companies and 30 banks, most of it price history. It was 4.8 MB without banks.
-        // The compression library of each system gets it down to between 2.7 and 3.5 MB.
-        Assert.True(bytes.Length < 3_800_000, bytes.Length + " bytes");
+        // The compression library of each system gets it down to between 3 and 3.9 MB. The 36 cities that came with the
+        // United States map take 70 KB of that, for the prices and rents of their neighborhoods, which does not grow.
+        Assert.True(bytes.Length < 3_900_000, bytes.Length + " bytes");
     }
 }
