@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Ledger;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tycoon.Tests")]
+
 namespace Tycoon.Sim.Companies
 {
     /// <summary>A company during a run. Everything named "True" is hidden from players and AI traders alike.</summary>

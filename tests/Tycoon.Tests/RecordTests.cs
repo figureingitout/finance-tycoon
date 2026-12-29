@@ -37,7 +37,8 @@ public class RecordTests
         while (game.World.Today < from || game.World.Today.IsWeekend || game.World.Hour != 11) game.Step();
     }
 
-    private static string Company(LocalGameService game, int index) => game.World.IdOf(index);
+    /// <summary>One of the shares that ordinary people can buy.</summary>
+    private static string Company(LocalGameService game, int index) => game.World.Companies.Companies.Where(c => c.Settings.Price is > 100_000 and < 8_000_000).ElementAt(index).Settings.Id;
     private static void Market(LocalGameService game, int index, TradeSide side, long shares) =>
         Do(game, new PlaceOrder(Company(game, index), side, TradeType.Market, shares, 0, false));
 

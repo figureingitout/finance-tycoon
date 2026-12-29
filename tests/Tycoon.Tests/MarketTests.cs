@@ -93,7 +93,7 @@ public class MarketTests
         _exchange.Place(0, owner, true, 100 * Dollar, 5);
         Assert.Equal((0, 1), (Book.SellOrders, Book.BuyOrders));
         Assert.Equal(29, Shares(owner));
-        foreach ((long price, long shares) in new[] { (0L, 1L), (150L, 1L), (Dollar, 0L), (Dollar, -1L), (Exchange.HighestPrice + 100, 1L), (Dollar, Exchange.MostShares + 1) })
+        foreach ((long price, long shares) in new[] { (0L, 1L), (99L, 1L), (Dollar + 50, 1L), (Dollar, 0L), (Dollar, -1L), (Exchange.HighestPrice + 100, 1L), (Dollar, Exchange.MostShares + 1) })
             Assert.Equal(0, _exchange.Place(0, rich, true, price, shares));
         _exchange.Close();
         Assert.Equal(0, Book.BuyOrders);
