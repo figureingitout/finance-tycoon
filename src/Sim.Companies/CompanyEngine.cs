@@ -22,7 +22,7 @@ namespace Tycoon.Sim.Companies
         private static readonly Fix HiddenMarginSwing = Fix.Ratio(12, 1000);
         private static readonly Fix GrowthSwing = Fix.Ratio(8, 1000);
         private static readonly Fix OutlookSwing = Fix.Ratio(10, 100);
-        private static readonly Fix MoodSwing = Fix.Ratio(17, 100);
+        private static readonly Fix MoodSwing = Fix.Ratio(16, 100);
         private static readonly Fix SectorSwing = Fix.Ratio(9, 100);
         private static readonly Fix MarketSwing = Fix.Ratio(20, 100);
 

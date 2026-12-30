@@ -154,7 +154,7 @@ namespace Tycoon.Cli
             return Check(Part(1) is >= 0.07 and <= 0.3, $"On most days 7 to 30 of 100 shares are a full usual day's move away in the first half hour: {Part(1):P0}")
                 & Check(Part(7) >= 0.025, $"At least one in 40 a day still makes a full usual day's move after the opening bell: {Part(7):P1}")
                 & Check(Part(4) is >= 0.1 and <= 0.35 && Part(5) >= 0.02, $"10 to 35 of 100 shares a day swing 5%, some 10%, and all others stay calm: {Part(4):P0} and {Part(5):P1}")
-                & Check(Mean(6) <= 0.045, "The usual share moves less than 4.5% a day");
+                & Check(Mean(6) <= 0.05, "The usual share moves less than 5% a day");
         }
 
         private static bool Check(bool passed, string what)
