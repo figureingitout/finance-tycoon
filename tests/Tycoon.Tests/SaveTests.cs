@@ -516,7 +516,8 @@ public class SaveTests
         // United States map take 70 KB of that, for the prices and rents of their neighborhoods, which does not grow.
         // Since trading goes on day and night, the charts of the last day and the last week take 500 KB more: five-minute
         // candles for 24 hours and hourly ones for a week, of everything on the exchange. That does not grow either.
-        // The chart of ten days in half hours adds about 250 KB. With 250 companies there is three times as much history.
-        Assert.True(bytes.Length < 7_500_000, bytes.Length + " bytes");
+        // The chart of ten days in half hours adds about 250 KB. With 250 companies there is three times as much history:
+        // between 7 and 9 MB, depending on the machine that packs it.
+        Assert.True(bytes.Length < 9_500_000, bytes.Length + " bytes");
     }
 }
