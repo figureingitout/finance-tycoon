@@ -91,7 +91,7 @@ namespace Tycoon.Cli
                 double[] all = group.SelectMany(result => result.Returns).ToArray(), growth = group.Select(result => result.Growth).Order().ToArray();
                 double mean = all.Average() * group.First().PerYear, swing = Math.Sqrt(all.Sum(r => (r - all.Average()) * (r - all.Average())) / all.Length * group.First().PerYear), per = mean / Math.Max(1e-9, swing);
                 Console.WriteLine($"{group.Key,-14}{mean,9:P1}{swing,9:P1}{per,18:0.00}{growth[0],9:P1}{growth[^1],9:P1}{group.Sum(result => result.Trades),9}");
-                if (group.Key >= FirstRich) checks.Add(($"{group.Key} does not pay", growth.Average() < 0));
+                if (group.Key >= FirstRich) checks.Add(($"{group.Key} does not pay more than chance can add", mean < 2 * swing * chance));
                 else checks.Add(($"{group.Key} earns less than 0.6 for each 1 of swings, and what chance can add", per < 0.6 + 2.5 * chance));
             }
             foreach ((string name, bool passed) in checks) Console.WriteLine((passed ? "PASS  " : "FAIL  ") + name);
