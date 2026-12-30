@@ -243,7 +243,13 @@ namespace Tycoon.Sim.World
                     FirmOutcome done = Firms.SetBoss(firm, c.Level, c.WeeklyHours, out message);
                     Firms.SetOwnerSkill(person.Actor, person.Skills.Management * Fix.Ratio(1, 100));
                     return done;
-                case MoveFirmMoney c: return c.IntoFirm ? Firms.PutMoneyIn(firm, c.Amount, Today, out message) : Firms.TakeMoneyOut(firm, c.Amount, out message);
+                case MoveFirmMoney c:
+                    if (c.IntoFirm && WhyTrustKeeps(person, firm, c.Amount) is string kept)
+                    {
+                        message = kept;
+                        return FirmOutcome.NotEnoughMoney;
+                    }
+                    return c.IntoFirm ? Firms.PutMoneyIn(firm, c.Amount, Today, out message) : Firms.TakeMoneyOut(firm, c.Amount, out message);
                 case BorrowForFirm c:
                     if (c.Guaranteed && WhyNoPromise(person, firm, c.Amount) is string why)
                     {

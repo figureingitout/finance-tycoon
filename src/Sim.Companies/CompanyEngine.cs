@@ -538,7 +538,7 @@ namespace Tycoon.Sim.Companies
         private const int Followed = 60;
 
         // For each kind of setup, how far it carries a share of ordinary risk, and how far back it falls when it fails.
-        private static readonly int[] PullsPerMille = { 0, 18, 28, 58 }, LetsDownPerMille = { 0, 9, 14, 24 };
+        private static readonly int[] PullsPerMille = { 0, 14, 22, 48 }, LetsDownPerMille = { 0, 9, 14, 26 };
 
         private static Fix MoveTrend(Fix trend, Fix yearlyGrowth, Fix swing) =>
             Fix.Clamp(trend * (Fix.One + PerDay(yearlyGrowth) + swing), SmallestTrend, LargestTrend);
