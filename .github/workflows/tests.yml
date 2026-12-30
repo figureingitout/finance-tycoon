@@ -57,6 +57,10 @@ jobs:
               launches --seeds 6 --years 4
               active --seeds 4 --days 12
               funds --seeds 12 --years 15
+          - name: coins
+            run: |
+              coins --seeds 12 --years 6
+              coin-tricks --seeds 6 --years 2
           - name: companies
             run: |
               firms --seeds 16 --years 8

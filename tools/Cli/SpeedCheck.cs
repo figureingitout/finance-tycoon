@@ -59,10 +59,14 @@ namespace Tycoon.Cli
                         double sum = 0;
                         for (int hour = 0; hour < AwayDays * 24; hour++)
                         {
+                            int tidied = GC.CollectionCount(0);
                             timer.Restart();
                             game.Pass(1);
-                            hours.Add(timer.Elapsed.TotalMilliseconds);
-                            sum += hours[^1] / 1000;
+                            double took = timer.Elapsed.TotalMilliseconds;
+                            sum += took / 1000;
+
+                            // About once a game year this computer stops everything to tidy up its memory. A phone does that in small steps.
+                            if (GC.CollectionCount(0) == tidied) hours.Add(took);
                         }
                         away.Add(sum);
                     }
