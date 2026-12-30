@@ -185,6 +185,23 @@ public sealed class LessonTests : IDisposable
     }
 
     [Fact]
+    public async Task A_lesson_begins_on_the_page_where_it_is_offered()
+    {
+        await StartRun(2_000_000);
+        await Equip();
+        const string Place = "options:whole_market_fund";
+        _app.Show(Place);
+        var offer = (CardItem)(await _app.BuildAsync()).Page.Items.Single(item => item.Key == "lesson try_options");
+        await offer.Actions.Single(button => button.Label == "Start").Run();
+        AppFrame frame = await _app.BuildAsync();
+        Assert.Equal(Place, frame.Page.Subject);
+        Assert.StartsWith("Start with what you expect", frame.Lesson!.Text);
+        _app.Show("taxes");
+        await (await _app.BuildAsync()).Lesson!.Buttons.Single(button => button.Label == "Take me there").Run();
+        Assert.Equal(Place, (await _app.BuildAsync()).Page.Subject);
+    }
+
+    [Fact]
     public async Task A_lesson_is_offered_where_it_helps_and_can_be_refused()
     {
         await StartRun();
