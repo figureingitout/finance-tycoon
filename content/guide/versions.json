@@ -1,5 +1,11 @@
 {
   "versions": [
+    {"number": "1.3.0", "date": "2026-12-30", "changes": [
+      "Crypto: eight made-up coins that trade day and night, every day of the year, with charts, limit orders, alerts and loans like shares.",
+      "Your own wallet: coins in it are safe from thieves at the broker, and some can be locked up to earn more of them.",
+      "Small joke coins come and go. A few go up tenfold, and nearly all of them end worthless.",
+      "A new lesson: Look at crypto."
+    ]},
     {"number": "0.26.0", "date": "2026-12-29", "changes": [
       "250 companies on the stock market instead of 80, from penny stocks for a few cents to one that costs hundreds of thousands of dollars a share. A game you already play gets the new ones too.",
       "Shares below a dollar move in hundredths of a cent, and small companies may stay penny stocks until a share costs less than two cents.",

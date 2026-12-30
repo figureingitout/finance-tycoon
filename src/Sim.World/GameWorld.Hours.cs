@@ -299,6 +299,8 @@ namespace Tycoon.Sim.World
         /// <summary>9:30 on workdays. What is left of the early trading comes first, then everything opens at one price.</summary>
         private void RingOpeningBell()
         {
+            // Coins look at what shares did, so they always go first, whether the bell rings on time or with the rest of the hour.
+            TradeCoinsUntil(MarketHours.OpenMinute / CoinPartMinutes * CoinPartMinutes);
             TradeUntil(MarketHours.OpenMinute);
             _crowd!.StartDay();
             Exchange.SetMinute(MarketHours.OpenMinute);

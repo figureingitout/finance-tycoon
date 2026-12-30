@@ -130,7 +130,7 @@ public class CoinWalletTests
         long units = Exchange.Affordable(Money.FromUnits(150_000), world.Exchange.Listings[coin.Listing].Last);
         Buy(world, "bytenugget", units);
         Listing peach = world.Exchange.Listings[world.Companies.Find("peach")!.Listing];
-        Buy(world, "peach", Exchange.Affordable(Money.FromUnits(88_000), peach.Last));
+        Buy(world, "peach", Exchange.Affordable(Money.FromUnits(96_000), peach.Last));
         Assert.True(world.PlayerBroker!.Loan > Money.Zero);
         // Once the shares have lost some of their worth, the coins are part of what stands behind the loan.
         long paid = peach.Last;
