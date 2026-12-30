@@ -158,7 +158,7 @@ namespace Tycoon.Screens
             Toggle(page, "taps", "Light knock when you tap", "The iPhone answers each button with a very small vibration.", settings.Taps, on => settings.Taps = on);
 
             page.Heading("Time");
-            page.Text("time-about", "A game day takes one minute. On the page of a share, or anything else on the exchange, a game hour takes a minute, so you have time to trade.");
+            page.Text("time-about", "A game day takes one minute. On the page of a share, or anything else on the exchange, a game hour takes a minute while the market is open, so you have time to trade. Nights and weekends pass quickly there.");
             Toggle(page, "away", "Let time pass while the app is closed", game.CatchUpAllowed
                     ? "A game day takes four hours then, for up to " + LocalGameService.LongestCatchUpDays + " game days. Time stops if something needs you, and you get a summary."
                     : "Off. The game waits exactly where you left it.", game.CatchUpAllowed, on =>

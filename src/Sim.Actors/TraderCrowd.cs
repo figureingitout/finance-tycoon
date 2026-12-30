@@ -30,6 +30,8 @@ namespace Tycoon.Sim.Actors
 
         /// <summary>How much of a push others take for a sign that somebody knows more.</summary>
         private static readonly Fix Believed = Fix.Ratio(1, 2), MostBelieved = Fix.Ratio(1, 4);
+        /// <summary>How far makers shade their prices to get rid of what they hold too much of, in steps for each time they hold their usual limit.</summary>
+        private static readonly Fix LeanSteps = Fix.FromInt(7), MostLean = Fix.FromInt(2);
         private static readonly Fix MostAway = Fix.Ratio(3, 100);
         private static readonly Fix ReachesMakers = Fix.Ratio(13, 10);
         private static readonly Fix MostNews = Fix.Ratio(25, 100);
@@ -55,7 +57,7 @@ namespace Tycoon.Sim.Actors
         };
 
         private static readonly Fix MostForFunds = Fix.Ratio(45, 100);
-        private static readonly Fix DailyTurnover = Fix.Ratio(35, 10_000);
+        private static readonly Fix DailyTurnover = Fix.Ratio(55, 10_000);
         private static readonly Fix Eagerness = Fix.FromInt(3);
         private static readonly Fix OpinionSwing = Fix.Ratio(3, 1000);
         private static readonly Fix OpinionStays = Fix.Ratio(97, 100);
@@ -419,19 +421,22 @@ namespace Tycoon.Sim.Actors
             Fix step = StepOf(company, book) * WiderIn(session);
             long limit = Hourly(listing, Fix.One) * 6; // What they bought while the market was busy is not too much just because it is night.
             long held = _exchange.Traders[maker].SharesOf(listing) - Part(book.Shares, Owns[maker]);
-            Fix lean = Fix.Clamp(Fix.Ratio(held, limit), -Fix.One, Fix.One);
+            Fix lean = Fix.Clamp(Fix.Ratio(held, limit), -MostLean, MostLean);
             long middle = book.Steady + (book.Last - book.Steady) / 3;
-            middle = Move(middle, -lean * step * Fix.FromInt(3));
+            middle = Move(middle, -lean * step * LeanSteps);
             _exchange.DropStale(listing, middle);
             for (int level = 0; level < 3; level++)
             {
                 Fix distance = step * Fix.FromInt(1 + 2 * level);
                 long size = WideMath.MulDiv(hourly, 30 + 30 * level, 100);
                 long away = Math.Max(Exchange.StepAt(middle) * (1 + 2 * level) / 2, WideMath.MulDiv(middle, distance.Raw, Fix.Scale));
-                if (held < limit) Send(listing, maker, true, middle - away, size);
-                if (held > -limit) Send(listing, maker, false, middle + away, size);
+                Send(listing, maker, true, middle - away, Offered(size, held, limit));
+                Send(listing, maker, false, middle + away, Offered(size, -held, limit));
             }
         }
+
+        /// <summary>Makers with too many shares buy fewer more, but never stop: a share nobody makes prices for costs a fortune to trade.</summary>
+        private static long Offered(long size, long tooMany, long limit) => tooMany < limit ? size : tooMany < limit * 2 ? size / 3 + 1 : size / 12 + 1;
 
         /// <summary>
         /// Makers read the same news as everyone else and move their prices before anybody can trade at the old ones. Otherwise a
@@ -466,7 +471,7 @@ namespace Tycoon.Sim.Actors
                 _worths[company.Listing] = millions;
                 _sizes[company.Listing] = Fix.Min(FixMath.Sqrt(Fix.Ratio(1_000_000, millions)), Fix.FromInt(60));
             }
-            return company.Settings.Risk * (Fix.BasisPoints(3) + Fix.BasisPoints(1) * _sizes[company.Listing]);
+            return company.Settings.Risk * (Fix.Ratio(15, 100_000) + Fix.Ratio(4, 100_000) * _sizes[company.Listing]);
         }
 
         public void Sync(StateSync s)

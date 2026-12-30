@@ -22,26 +22,26 @@ namespace Tycoon.Sim.Companies
         private static readonly Fix HiddenMarginSwing = Fix.Ratio(12, 1000);
         private static readonly Fix GrowthSwing = Fix.Ratio(8, 1000);
         private static readonly Fix OutlookSwing = Fix.Ratio(10, 100);
-        private static readonly Fix MoodSwing = Fix.Ratio(9, 100);
-        private static readonly Fix SectorSwing = Fix.Ratio(7, 100);
-        private static readonly Fix MarketSwing = Fix.Ratio(14, 100);
+        private static readonly Fix MoodSwing = Fix.Ratio(17, 100);
+        private static readonly Fix SectorSwing = Fix.Ratio(9, 100);
+        private static readonly Fix MarketSwing = Fix.Ratio(20, 100);
 
         // Quiet weeks and wild ones: how much livelier the whole market is, as a power of e.
         private static readonly Fix WeatherStays = Fix.Ratio(90, 100), WeatherSwing = Fix.Ratio(19, 100), AverageWeather = Fix.Ratio(19, 100), MostMarketStir = Fix.Ratio(18, 10);
 
         // One share in eleven swings two and a half to six times as far each day. The others make up for part of that.
-        private static readonly Fix StirChance = Fix.Ratio(1, 11), LeastStir = Fix.Ratio(25, 10), MostStir = Fix.FromInt(6), AfterTheBell = Fix.Ratio(25, 10), StirStays = Fix.Ratio(35, 100), OrdinaryDay = Fix.Ratio(82, 100);
+        private static readonly Fix StirChance = Fix.Ratio(1, 11), LeastStir = Fix.Ratio(25, 10), MostStir = Fix.FromInt(6), AfterTheBell = Fix.Ratio(25, 10), WildestBurst = Fix.FromInt(8), BurstLean = Fix.Ratio(70, 100), StirStays = Fix.Ratio(35, 100), OrdinaryDay = Fix.Ratio(82, 100);
 
         // How much of each gap closes in a year.
         private static readonly Fix GrowthFade = Fix.Ratio(15, 100);
         private static readonly Fix MarginFade = Fix.Ratio(25, 100);
         private static readonly Fix OutlookFade = Fix.Ratio(7, 100);
-        private static readonly Fix MoodFade = Fix.FromInt(2);
+        private static readonly Fix MoodFade = Fix.Ratio(4, 10);
 
         /// <summary>The part of what is left of a pull that happens in a day, before the hours are counted, which add up to 0.6.</summary>
         private static readonly Fix PullSpeed = Fix.Ratio(20, 100);
         private static readonly Fix WildestPull = Fix.FromInt(3);
-        private static readonly Fix MarketFade = Fix.Ratio(7, 10);
+        private static readonly Fix MarketFade = Fix.Ratio(14, 10);
 
         private static readonly Fix RootDays = Fix.FromRaw(19_104_973_174); // The square root of 365.
         private static readonly Fix Quarter = Fix.Ratio(1, 4);
@@ -316,7 +316,7 @@ namespace Tycoon.Sim.Companies
                 if (c.State != CompanyState.Listed) continue;
                 if (newQuarter && !IsClosed(c, today.AddDays(-1))) CloseQuarter(c, today.AddDays(-1));
                 MoveCompany(c);
-                MoveFeelings(c, MarketHours.MorningMotion, Fix.One);
+                MoveFeelings(c, MarketHours.MorningMotion, Fix.One, Fix.Zero);
                 if (!today.IsWeekend && _rng.Chance(DisasterChance)) Suffer(c, today, news);
                 if (c.Settings.Hype > Fix.Zero && !today.IsWeekend) MoveCraze(c, news);
                 if (c.Waiting != null && today >= c.NextReport && (!ReportsLate(c) || today > c.NextReport)) Publish(c, today, news);
@@ -468,12 +468,15 @@ namespace Tycoon.Sim.Companies
             news.Add(new CompanyNews(c.Listing, CompanyNewsKind.CrazeEnded, FixMath.Exp(-lost) - Fix.One, CrazeText(c, false)));
         }
 
-        private void MoveFeelings(Company c, Fix part, Fix stir)
+        private void MoveFeelings(Company c, Fix part, Fix stir, Fix lean)
         {
             Fix risk = c.Settings.Risk * part * stir * OrdinaryDay;
             if (c.IsHot) risk *= HotSwing;
             c.Outlook += Daily(OutlookSwing * risk);
-            c.Mood += Daily(MoodSwing * risk);
+            // Half of what wide swings would add to the average price is taken out again. The other half goes as moods fade.
+            Fix usual = MoodSwing * risk;
+            c.Mood += Daily(usual) - PerDay(usual * usual) * Quarter;
+            if (lean != Fix.Zero) c.Mood += usual / RootDays * FixMath.Sqrt(Fix.Max(lean, -lean)) * (lean > Fix.Zero ? BurstLean : -BurstLean);
         }
 
         /// <summary>About half of all companies wait for the closing bell before they say how the quarter went. The others do it early in the morning.</summary>
@@ -508,7 +511,9 @@ namespace Tycoon.Sim.Companies
         /// <summary>One company's own news and feelings in some minutes of a stretch of trading.</summary>
         /// <param name="climb">The part of a craze's daily climb that happens now. Whoever follows a chart buys and sells at the same hours.</param>
         /// <param name="firstHour">True in the hour after the opening bell. What the night's news is worth is fought out then, one candle at a time, and nobody knows who wins.</param>
-        public void StepCompany(Company c, Fix motion, Fix climb, GameDate today, bool firstHour)
+        /// <param name="burst">How lively this quarter of an hour is. A share that everybody talks about anyway hardly gets wilder.</param>
+        /// <param name="lean">How much of a quarter of an hour passes, above zero if the burst leans to a rise and below for a fall.</param>
+        public void StepCompany(Company c, Fix motion, Fix climb, GameDate today, bool firstHour, Fix burst, Fix lean)
         {
             if (c.State != CompanyState.Listed) return;
             if (c.Pull != Fix.Zero && climb > Fix.Zero)
@@ -517,7 +522,8 @@ namespace Tycoon.Sim.Companies
                 c.Pull -= carried;
                 c.Mood += carried;
             }
-            if (motion > Fix.Zero) MoveFeelings(c, motion, firstHour ? Fix.One + (c.Stir - Fix.One) * AfterTheBell : c.Stir);
+            Fix stir = firstHour ? Fix.One + (c.Stir - Fix.One) * AfterTheBell : c.Stir;
+            if (motion > Fix.Zero) MoveFeelings(c, motion, Fix.Min(stir * burst, Fix.Max(stir, WildestBurst)), lean);
             if (c.IsHot) c.Heat += c.HeatSpeed * climb;
             c.Value = ValueNow(c, today);
         }

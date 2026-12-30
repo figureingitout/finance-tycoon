@@ -1,5 +1,11 @@
 {
   "versions": [
+    {"number": "0.27.0", "date": "2026-12-30", "changes": [
+      "Livelier stocks. Prices swing further during the day, and far more shares change hands.",
+      "Bursts of trading: a share suddenly runs or drops for 15 to 45 minutes with a jump in volume. Getting in early pays a bit more often than not, but never for sure.",
+      "Buying and selling costs less, because the gap between the two prices is much smaller.",
+      "On the page of a share, nights and weekends now pass quickly. Time slows down again five minutes before the opening bell."
+    ]},
     {"number": "0.26.0", "date": "2026-12-29", "changes": [
       "250 companies on the stock market instead of 80, from penny stocks for a few cents to one that costs hundreds of thousands of dollars a share. A game you already play gets the new ones too.",
       "Shares below a dollar move in hundredths of a cent, and small companies may stay penny stocks until a share costs less than two cents.",

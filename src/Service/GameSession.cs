@@ -50,8 +50,8 @@ namespace Tycoon.Service
         public string RunId => Game?.RunId ?? "";
         public int Slot => _saver == null ? 0 : _saver.Slot;
 
-        /// <summary>Changes whenever something on the pages may have: every game minute while time runs slowly, or else every game hour.</summary>
-        public long Moment => Game == null ? 0 : Game.World.CurrentTick * 60 + (Game.IsSlow ? Game.World.Minute : 0);
+        /// <summary>Changes whenever something on the pages may have: every game minute while time runs slowly, every quarter of an hour while it hurries to the opening bell, or else every game hour.</summary>
+        public long Moment => Game == null ? 0 : Game.World.CurrentTick * 60 + (Game.IsSlow ? Game.World.Minute : Game.IsHurrying ? Game.World.Minute / 15 * 15 : 0);
 
         /// <summary>What went wrong with the latest save, or empty if it worked.</summary>
         public string SaveProblem { get; private set; } = "";

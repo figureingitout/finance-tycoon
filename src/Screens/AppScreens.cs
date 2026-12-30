@@ -590,8 +590,15 @@ namespace Tycoon.Screens
         private async Task<ClockBar> ClockAsync(LocalGameService game)
         {
             ClockView clock = await game.GetClockAsync();
-            string time = clock.IsSlow ? Words.Minute(clock.Hour, clock.Minute) : Words.Hour(clock.Hour);
-            return new ClockBar { Date = Words.Day(clock.Date), Time = time, Note = Words.SessionName(clock.Session, clock.Date.IsWeekend), Countdown = QuarterEnd(clock.Date) };
+            string time = clock.IsSlow || clock.IsHurrying ? Words.Minute(clock.Hour, clock.Minute) : Words.Hour(clock.Hour);
+            return new ClockBar { Date = Words.Day(clock.Date), Time = time, Note = clock.IsHurrying ? HurriesUntil(clock.Date, clock.Hour) : Words.SessionName(clock.Session, clock.Date.IsWeekend), Countdown = QuarterEnd(clock.Date) };
+        }
+
+        /// <summary>When time slows down again for someone who looks at a share: "Fast until 9:25 AM", or "Fast until Monday".</summary>
+        private static string HurriesUntil(GameDate today, int hour)
+        {
+            GameDate next = MarketHours.TradingDay(today, hour);
+            return "Fast until " + (next.DayNumber - today.DayNumber > 1 ? "Monday" : Words.Minute(MarketHours.SitDownMinute / 60, MarketHours.SitDownMinute % 60));
         }
 
         /// <summary>Such as "Q4 ends in 12 days". The last day of a quarter still belongs to it.</summary>
