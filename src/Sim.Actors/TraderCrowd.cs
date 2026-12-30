@@ -199,8 +199,7 @@ namespace Tycoon.Sim.Actors
         {
             int i = company.Listing;
             _exchange.DropCrowdOrders(i);
-            while (_seen.Count <= i) _seen.Add(0);
-            _seen[i] = company.Value;
+            HearNews(company);
             long hourly = Hourly(i, pace);
 
             // News moves the price from where it was. If the auction also brought it back to what it should be, it would

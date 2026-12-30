@@ -23,8 +23,9 @@ namespace Tycoon.Sim.Companies
         private static readonly Fix GrowthSwing = Fix.Ratio(8, 1000);
         private static readonly Fix OutlookSwing = Fix.Ratio(10, 100);
         private static readonly Fix MoodSwing = Fix.Ratio(14, 100);
-        private static readonly Fix SectorSwing = Fix.Ratio(8, 100);
-        private static readonly Fix MarketSwing = Fix.Ratio(16, 100);
+        private static readonly Fix FromMoreRisk = Fix.Ratio(40, 100);
+        private static readonly Fix SectorSwing = Fix.Ratio(7, 100);
+        private static readonly Fix MarketSwing = Fix.Ratio(13, 100);
 
         // Quiet weeks and wild ones: how much livelier the whole market is, as a power of e.
         private static readonly Fix WeatherStays = Fix.Ratio(90, 100), WeatherSwing = Fix.Ratio(19, 100), AverageWeather = Fix.Ratio(19, 100), MostMarketStir = Fix.Ratio(18, 10);
@@ -56,6 +57,9 @@ namespace Tycoon.Sim.Companies
         private static readonly Fix CrowdedShare = Fix.Ratio(3, 100);
         private static readonly Fix WorstCrowding = Fix.Ratio(10, 100);
         private static readonly Fix SmallestEarnings = Fix.Ratio(5, 1000);
+
+        /// <summary>The most of itself a company buys back in one quarter.</summary>
+        private static readonly Fix MostBoughtBack = Fix.Ratio(2, 100);
         private static readonly Fix Half = Fix.Ratio(1, 2);
         private static readonly Fix ShareOfRunAtNight = Fix.Ratio(4, 10);
         private static readonly Fix NormalBurst = Fix.Ratio(60, 100);
@@ -470,8 +474,13 @@ namespace Tycoon.Sim.Companies
 
         private void MoveFeelings(Company c, Fix part, Fix stir, Fix lean)
         {
-            Fix risk = c.Settings.Risk * part * stir * OrdinaryDay;
-            if (c.IsHot) risk *= HotSwing;
+            Fix lively = part * stir * OrdinaryDay;
+            if (c.IsHot) lively *= HotSwing;
+            // Risk above the usual adds less than half as much. Feelings come back, so whoever evens out a mix of the wildest shares
+            // every month is paid for their swings alone, without any skill.
+            Fix risk = c.Settings.Risk;
+            if (risk > Fix.One) risk = Fix.One + (risk - Fix.One) * FromMoreRisk;
+            risk *= lively;
             c.Outlook += Daily(OutlookSwing * risk);
             // Half of what wide swings would add to the average price is taken out again. The other half goes as moods fade.
             Fix usual = MoodSwing * risk;
@@ -833,11 +842,12 @@ namespace Tycoon.Sim.Companies
                 news.Add(new CompanyNews(c.Listing, CompanyNewsKind.Dividend, Fix.Ratio(c.Dividend - before, before)));
             c.NextDividend = today.AddDays(DaysFromReportToDividend).NextWorkday();
 
-            // Cash beyond what the business needs buys back shares, spread over the coming quarter.
+            // Cash beyond what the business needs buys back shares, spread over the coming quarter. However cheap the shares are, only so many come up for sale.
             Money revenue = c.StartRevenue * c.SeenTrend;
             Money needed = revenue * Share(c.Settings.Cash, c.Settings.Revenue) + DividendCost(c);
             Money spare = q.Cash - needed;
-            c.BuybackBudget = spare > Money.Zero && q.Profit > Money.Zero && !c.PaysNothingOut ? Money.Min(spare, revenue * Fix.Ratio(1, 5)) * (c.HasPlan ? c.Plan.Buybacks : Fix.One) : Money.Zero;
+            Money most = Money.Min(revenue * Fix.Ratio(1, 5), Money.FromCents(WideMath.MulDiv(c.Shares, c.Value, 100)) * MostBoughtBack);
+            c.BuybackBudget = spare > Money.Zero && q.Profit > Money.Zero && !c.PaysNothingOut ? Money.Min(spare, most) * (c.HasPlan ? c.Plan.Buybacks : Fix.One) : Money.Zero;
         }
 
         private long WantedDividend(Company c)

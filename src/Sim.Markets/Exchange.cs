@@ -565,6 +565,17 @@ namespace Tycoon.Sim.Markets
             book.Steady = Math.Max(Tick, book.Steady + WideMath.MulDiv(book.Steady, by.Raw, Fix.Scale));
         }
 
+        /// <summary>
+        /// Brings the price that makers go by close to the last one. After weeks without trading it could be far off, and would
+        /// drag the price back to where it was.
+        /// </summary>
+        public void KeepSteadyNear(int listing, Fix most)
+        {
+            Listing book = _listings[listing];
+            long room = WideMath.MulDiv(book.Last, most.Raw, Fix.Scale);
+            book.Steady = Math.Max(book.Last - room, Math.Min(book.Last + room, book.Steady));
+        }
+
         private void Auction(int index, Listing book)
         {
             // Orders that turn out not to be good are dropped on the way, so buyers and sellers may be left who still

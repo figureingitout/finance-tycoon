@@ -63,6 +63,21 @@ public sealed class GoalTests : IDisposable
         Assert.Contains(list, p => p.Person.Stakes.Count > 0);
     }
 
+    /// <summary>A cheap company can buy back most of its own shares over the years. The family has to sell some of its shares too.</summary>
+    [Fact]
+    public void A_family_never_keeps_more_of_a_company_than_there_is()
+    {
+        GameWorld world = TestPack.NewWorld(7);
+        RichPerson owner = world.RichList().First(place => place.Person.Stakes.Count > 0).Person;
+        int listing = owner.Stakes[0].Listing;
+        owner.Stakes[0].Shares = world.Companies.At(listing)!.Shares * 5;
+        Money other = owner.Other;
+        TestPack.Run(world, 1);
+        long family = world.RichList().Sum(place => place.Person.Stakes.Where(s => s.Listing == listing).Sum(s => s.Shares));
+        Assert.InRange(family, 1, world.Companies.At(listing)!.Shares * 3 / 4 + 1);
+        Assert.True(owner.Other > other);
+    }
+
     [Fact]
     public void The_richest_people_never_react_to_the_player()
     {

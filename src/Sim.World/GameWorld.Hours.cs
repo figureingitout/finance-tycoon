@@ -94,6 +94,9 @@ namespace Tycoon.Sim.World
             _allReached = _moodReached = 0;
         }
 
+        /// <summary>What counted as the usual price before an auction is forgotten when it lies further from the new one than this.</summary>
+        private static readonly Fix FarFromAuction = Fix.Ratio(3, 100);
+
         private int ReachedBy(int listing)
         {
             for (int i = 0; i < _ahead.Count; i += 2)
@@ -316,6 +319,7 @@ namespace Tycoon.Sim.World
                 _crowd!.LineUp(company, pace);
                 Exchange.OpenPart(company.Listing, 1);
                 _crowd.Remember(company.Listing);
+                Exchange.KeepSteadyNear(company.Listing, FarFromAuction);
 
                 // A price that everyone agreed on at once is a fresh start. Only what comes after it can bring a pause.
                 Exchange.StartHour(company.Listing);
