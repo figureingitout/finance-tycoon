@@ -93,9 +93,10 @@ namespace Tycoon.Sim.Markets
     /// </summary>
     public sealed class ContractTerms
     {
-        public ContractTerms(int size, Fix toOpen, Fix toKeep, long mark)
+        public ContractTerms(int size, long step, Fix toOpen, Fix toKeep, long mark)
         {
             Size = size;
+            Step = step;
             ToOpen = toOpen;
             ToKeep = toKeep;
             Mark = mark;
@@ -103,6 +104,9 @@ namespace Tycoon.Sim.Markets
 
         /// <summary>One contract is worth this many times its price.</summary>
         public int Size { get; }
+
+        /// <summary>Prices move in steps of this many ten-thousandths of a dollar.</summary>
+        public long Step { get; }
 
         /// <summary>The part of its value that a new position needs, and what must stay.</summary>
         public Fix ToOpen { get; }
@@ -165,6 +169,9 @@ namespace Tycoon.Sim.Markets
         /// <summary>Prices move in whole cents.</summary>
         public const long Tick = 100;
 
+        /// <summary>Below this price, one dollar, a price moves in hundredths of a cent. Otherwise one cent would be a big part of a penny stock.</summary>
+        public const long FinerBelow = 10_000;
+
         /// <summary>The highest price an order can name, $10 million a share.</summary>
         public const long HighestPrice = 100_000_000_000;
         public const long MostShares = 1_000_000_000_000;
@@ -194,8 +201,20 @@ namespace Tycoon.Sim.Markets
         /// <summary>The first trader whose fills are reported. AI traders come before it and look after themselves.</summary>
         public int ReportFrom = int.MaxValue;
 
-        public static Money Cost(long price, long shares) => Money.FromCents(checked(price / Tick * shares));
-        public static long RoundPrice(long price) => Math.Max(Tick, (price + Tick / 2) / Tick * Tick);
+        public static Money Cost(long price, long shares) => Money.FromCents(price % Tick == 0 ? checked(price / Tick * shares) : WideMath.MulDiv(price, shares, Tick));
+
+        /// <summary>How many shares this money pays for.</summary>
+        public static long Affordable(Money cash, long price)
+        {
+            if (price % Tick == 0) return cash.Cents / (price / Tick);
+            if (cash.Cents <= 0) return 0;
+            long shares = WideMath.MulDiv(cash.Cents, Tick, price);
+            return Cost(price, shares) > cash ? shares - 1 : shares;
+        }
+
+        /// <summary>The smallest move of a share at some price.</summary>
+        public static long StepAt(long price) => price < FinerBelow ? 1 : Tick;
+        public static long RoundPrice(long price) => price < FinerBelow ? Math.Max(Tick, price) : (price + Tick / 2) / Tick * Tick;
 
         public int AddListing(long price, long normalVolume, int weight = 1)
         {
@@ -209,13 +228,31 @@ namespace Tycoon.Sim.Markets
         public int AddContract(long price, long normalVolume, ContractTerms terms)
         {
             int listing = AddListing(price, normalVolume);
-            _listings[listing].Terms = terms;
+            Listing book = _listings[listing];
+            book.Terms = terms;
+            book.Last = book.PreviousClose = book.Close = book.Steady = book.Average = book.HourStart = RoundPrice(book, price);
             return listing;
         }
 
         /// <summary>After loading a save.</summary>
         public void SetTerms(int listing, ContractTerms terms) => _listings[listing].Terms = terms;
-        public void SetMark(int listing, long price) => _listings[listing].Terms!.Mark = RoundPrice(price);
+        public void SetMark(int listing, long price) => _listings[listing].Terms!.Mark = RoundPrice(_listings[listing], price);
+
+        /// <summary>The smallest move of a price now: a cent, a hundredth of a cent below one dollar, or a future's own step.</summary>
+        public long StepOf(int listing) => StepOf(_listings[listing], _listings[listing].Last);
+
+        /// <summary>The smallest move at a price that an order names.</summary>
+        public long StepOf(int listing, long price) => StepOf(_listings[listing], price);
+        private static long StepOf(Listing book, long price) => book.Terms?.Step ?? StepAt(price);
+        private static long RoundPrice(Listing book, long price) => book.Terms != null ? RoundTo(book.Terms.Step, price) : RoundPrice(price);
+        public static long RoundTo(long step, long price) => Math.Max(step, (price + step / 2) / step * step);
+
+        /// <summary>The nearest price that can be traded at and is no worse for whoever sends the order.</summary>
+        public long Fit(int listing, bool buy, long price)
+        {
+            long step = StepOf(listing, price);
+            return Math.Max(IsContract(listing) ? step : Tick, (buy ? price : price + step - 1) / step * step);
+        }
         public bool IsContract(int listing) => _listings[listing].Terms != null;
 
         /// <summary>What players hold together, with contracts sold short counted below zero.</summary>
@@ -241,7 +278,7 @@ namespace Tycoon.Sim.Markets
         public void RollContract(int listing, long price)
         {
             Listing book = _listings[listing];
-            price = RoundPrice(price);
+            price = RoundPrice(book, price);
             book.Candles.Roll(book.Last, price);
             book.Average = Math.Max(Tick, WideMath.MulDiv(book.Average, price, book.Last));
             book.Last = book.PreviousClose = book.Close = book.Steady = book.HourStart = price;
@@ -349,7 +386,7 @@ namespace Tycoon.Sim.Markets
         /// <param name="keep">False to drop whatever does not trade at once.</param>
         public long Place(int listing, int trader, bool buy, long price, long shares, bool lasting = false, bool keep = true)
         {
-            if (shares <= 0 || shares > MostShares || price < Tick || price > HighestPrice || price % Tick != 0) return 0;
+            if (shares <= 0 || shares > MostShares || price < Tick || price > HighestPrice || price % StepOf(listing, price) != 0) return 0;
             Trader who = _traders[trader];
             if (!buy && !who.MayShort && _listings[listing].Terms == null)
             {
@@ -408,7 +445,7 @@ namespace Tycoon.Sim.Markets
             if (_listings[listing].Terms != null) return shares;
             if (!from.MayShort) shares = Math.Min(shares, from.Shares[listing]);
             if (shares <= 0 || buyer >= ReportFrom) return shares;
-            long affordable = CashOf(buyer).Cents / (price / Tick);
+            long affordable = Affordable(CashOf(buyer), price);
             if (affordable >= shares) return shares;
             buyerShort = affordable <= 0;
             return Math.Max(0, affordable);
@@ -513,6 +550,21 @@ namespace Tycoon.Sim.Markets
             book.Sells.RemoveOf(0, ReportFrom);
         }
 
+        /// <summary>Everyone but the players takes back orders that the news left on the wrong side of the price.</summary>
+        public void DropStale(int listing, long price)
+        {
+            Listing book = _listings[listing];
+            while (book.Buys.Count > 0 && book.Buys[0].Price > price && book.Buys[0].Trader < ReportFrom) book.Buys.RemoveFirst();
+            while (book.Sells.Count > 0 && book.Sells[0].Price < price && book.Sells[0].Trader < ReportFrom) book.Sells.RemoveFirst();
+        }
+
+        /// <summary>News changed what something is worth, so recent trades count as if they had been made at the new price.</summary>
+        public void MoveSteady(int listing, Fix by)
+        {
+            Listing book = _listings[listing];
+            book.Steady = Math.Max(Tick, book.Steady + WideMath.MulDiv(book.Steady, by.Raw, Fix.Scale));
+        }
+
         private void Auction(int index, Listing book)
         {
             // Orders that turn out not to be good are dropped on the way, so buyers and sellers may be left who still
@@ -572,7 +624,7 @@ namespace Tycoon.Sim.Markets
             // The next buyer or seller in line narrows the range.
             if (buy < book.Buys.Count) low = Math.Max(low, Math.Min(high, book.Buys[buy].Price));
             if (sell < book.Sells.Count) high = Math.Min(high, Math.Max(low, book.Sells[sell].Price));
-            return RoundPrice(low + (high - low) / 2);
+            return Math.Max(low, Math.Min(high, RoundPrice(book, low + (high - low) / 2)));
         }
 
         /// <summary>

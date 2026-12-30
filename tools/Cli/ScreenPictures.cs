@@ -21,7 +21,7 @@ namespace Tycoon.Cli
     /// <summary>Plays a sensible life for a few years, then writes every screen of the app as a web page.</summary>
     internal static class ScreenPictures
     {
-        public static async Task WriteAsync(EraPack pack, GuideBook guide, string repository, string folder, ulong seed, int years, bool onlyEstate, bool onlyBank, bool onlyBanks, bool onlyContracts, bool onlyGoals, bool onlyFamily, bool onlyGroups, bool onlyGrand, bool onlyEvents, bool onlyLessons, bool onlyAlerts, bool onlyStates)
+        public static async Task WriteAsync(EraPack pack, GuideBook guide, string repository, string folder, ulong seed, int years, bool onlyEstate, bool onlyBank, bool onlyBanks, bool onlyContracts, bool onlyGoals, bool onlyFamily, bool onlyGroups, bool onlyGrand, bool onlyEvents, bool onlyLessons, bool onlyAlerts, bool onlyStates, bool onlyStocks)
         {
             Directory.CreateDirectory(folder);
             string saves = Path.Combine(Path.GetTempPath(), "tycoon-screens-" + Guid.NewGuid().ToString("N"));
@@ -83,6 +83,11 @@ namespace Tycoon.Cli
                 if (onlyAlerts)
                 {
                     await AlertPictures.ShootAsync(app, game, settings, phone, folder, (name, other) => Shoot(name, other));
+                    return;
+                }
+                if (onlyStocks)
+                {
+                    await StockPictures.ShootAsync(app, game, (name, other) => Shoot(name, other));
                     return;
                 }
                 if (onlyFamily)
@@ -218,6 +223,9 @@ namespace Tycoon.Cli
                 await Shoot("chart-sideways", new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
                 await Touch("chart-sideways-touched", 0.5f, new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
                 async Task Range(string label) => await (await app.BuildAsync()).Page.Items.OfType<ChipsItem>().First().Choices.First(chip => chip.Label == label).Run();
+                await Range("10D");
+                await Shoot("chart-ten-days");
+                await Shoot("chart-ten-days-sideways", new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
                 await Range("3M");
                 await Shoot("chart-quarter");
                 await Shoot("chart-quarter-sideways", new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
@@ -453,7 +461,7 @@ namespace Tycoon.Cli
             }
             await KeepGoodsAsync(game);
             QuoteView waiting = (await game.GetMarketAsync()).Quotes.Where(quote => quote.Kind == AssetKind.Share).OrderBy(quote => quote.Price).First();
-            await game.SubmitAsync(new PlaceOrder(waiting.Id, TradeSide.Buy, TradeType.Limit, 1, waiting.Price * 8 / 10 / 100 * 100, true));
+            await game.SubmitAsync(new PlaceOrder(waiting.Id, TradeSide.Buy, TradeType.Limit, 1, Exchange.RoundPrice(waiting.Price * 8 / 10), true));
         }
     }
 }

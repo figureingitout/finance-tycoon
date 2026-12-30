@@ -81,7 +81,7 @@ public class ReserveTests
 
     /// <summary>The listed company with the most debt for its size.</summary>
     private static Company Deepest(GameWorld world, bool bonds) => world.Companies.Companies
-        .Where(c => c.State == CompanyState.Listed && c.Debt > Money.Zero && world.IsImportant(c) && HasBonds(world, c) == bonds)
+        .Where(c => c.State == CompanyState.Listed && c.Debt > Money.Zero && c.Rating < CreditRating.B && world.IsImportant(c) && HasBonds(world, c) == bonds)
         .OrderByDescending(c => (double)c.Debt.Cents / Exchange.Cost(c.Value, c.Shares).Cents).First();
 
     private static long Buy(GameWorld world, string id, long shares)

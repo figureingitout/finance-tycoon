@@ -272,7 +272,7 @@ namespace Tycoon.Screens
                 Fix gain = position.Cost <= Money.Zero ? Fix.Zero : Ratio(position.Gain, position.Cost);
                 page.Add("position " + quote.Id, new RowItem
                 {
-                    Title = quote.Name, Detail = (position.Shares < 0 ? "Short " : "") + Words.Units(position.Shares, quote.Kind) + " at " + Words.Price(quote.Price),
+                    Title = quote.Name, Detail = (position.Shares < 0 ? "Short " : "") + Words.Units(position.Shares, quote) + " at " + Words.Price(quote.Price),
                     Value = Words.Money(position.Value), Note = Words.Money(Words.Size(position.Gain)) + " (" + Words.Move(gain) + ")", NoteTone = Words.ToneOf(position.Gain),
                     Tap = _kit.Go("Open", "Open " + quote.Name, "company:" + quote.Id),
                 });
@@ -289,7 +289,7 @@ namespace Tycoon.Screens
                 if (!quote.IsContract) continue;
                 page.Add("position " + quote.Id, new RowItem
                 {
-                    Title = quote.Name, Detail = (position.Shares < 0 ? "Short " : "") + Words.Units(position.Shares, quote.Kind) + " at " + Words.Price(quote.Price), Value = Words.Money(position.Value),
+                    Title = quote.Name, Detail = (position.Shares < 0 ? "Short " : "") + Words.Units(position.Shares, quote) + " at " + Words.Price(quote.Price), Value = Words.Money(position.Value),
                     Note = Words.Money(Words.Size(position.Gain)), NoteTone = Words.ToneOf(position.Gain), Tap = _kit.Go("Open", "Open " + quote.Name, "company:" + quote.Id),
                 });
             }
@@ -377,9 +377,9 @@ namespace Tycoon.Screens
         {
             var card = page.Add("waiting " + order.Number, new CardItem
             {
-                Kind = CardKind.Step, Title = Words.SideName(order.Side) + " " + Words.Units(order.Shares, order.Kind) + " of " + order.Company,
+                Kind = CardKind.Step, Title = Words.SideName(order.Side) + " " + Words.Units(order.Shares, order.Kind, order.Full) + " of " + order.Company,
                 Detail = order.Type == TradeType.Exit ? Exits(order) + ". Whichever comes first." : (order.Type == TradeType.Stop ? "When the price reaches " : "At ") + Words.Price(order.Price) + (order.Type == TradeType.Stop ? "" : " or better")
-                    + (order.Filled > 0 ? ". " + Words.Number(order.Filled) + " done" : "") + (order.Lasting ? ". Waits until you cancel it." : ". Ends at the next close.")
+                    + (order.Filled > 0 ? ". " + (order.Full > 1 ? Words.Units(order.Filled, order.Kind, order.Full) : Words.Number(order.Filled)) + " done" : "") + (order.Lasting ? ". Waits until you cancel it." : ". Ends at the next close.")
                     + (order.ExitStop > 0 || order.ExitTarget > 0 ? " Then: " + Exits(order) + "." : ""),
             });
             card.Actions.Add(kit.Act("Cancel order", "Cancel the order for " + order.Company, new CancelOrder(order.Number, firm)));

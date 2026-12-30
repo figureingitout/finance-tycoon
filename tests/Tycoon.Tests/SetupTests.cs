@@ -99,4 +99,20 @@ public class SetupTests
         Assert.True(signs >= 6, signs + " signs in " + days + " days");
         Assert.Equal(signs, shown);
     }
+
+    /// <summary>A penny stock whose company fails can lose nearly everything within the days that count.</summary>
+    [Theory]
+    [InlineData(50_000, 1)]
+    [InlineData(100_000_000_000, 1)]
+    [InlineData(1, 100_000_000_000)]
+    public void A_price_that_collapses_or_explodes_is_still_read(long before, long after)
+    {
+        var days = new List<Candle>();
+        for (int day = 0; day < 260; day++)
+        {
+            long price = day < 240 ? before + day % 3 * Math.Max(1, before / 100) : after;
+            days.Add(new Candle(GameDate.Of(2030, 1, 1).AddDays(day), 0, price, Math.Max(price, day == 240 ? before : price), Math.Min(price, day == 240 ? before : price), price, 1000));
+        }
+        for (int day = 200; day < days.Count; day++) ChartSetup.Find(days, day);
+    }
 }

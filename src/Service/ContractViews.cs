@@ -10,11 +10,14 @@ namespace Tycoon.Service
     {
         public ContractKind Kind;
 
-        /// <summary>What the price is for, such as "barrel", and what one contract covers, such as "100 barrels".</summary>
+        /// <summary>What the price is for, such as "barrel", and what one micro contract covers, such as "100 barrels".</summary>
         public string PricedPer = "";
         public string Covers = "";
 
-        /// <summary>The full value of one contract, what a new one needs as a deposit, and what must stay.</summary>
+        /// <summary>What a contract of the usual size covers. The other figures here are for one micro contract.</summary>
+        public string FullCovers = "";
+
+        /// <summary>The full value of one micro contract, what a new one needs as a deposit, and what must stay.</summary>
         public Money Full;
         public Money ToOpen;
         public Money ToKeep;

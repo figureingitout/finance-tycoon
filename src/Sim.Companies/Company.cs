@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Ledger;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tycoon.Tests")]
+
 namespace Tycoon.Sim.Companies
 {
     /// <summary>A company during a run. Everything named "True" is hidden from players and AI traders alike.</summary>
@@ -94,6 +96,9 @@ namespace Tycoon.Sim.Companies
 
         /// <summary>Passing enthusiasm or gloom about this one share.</summary>
         internal Fix Mood;
+
+        /// <summary>How many times livelier than usual the share is traded today. 1 on an ordinary day, and up to 6 after big news.</summary>
+        public Fix Stir { get; internal set; } = Fix.One;
 
         /// <summary>How far people who read charts will still carry the price in the next weeks, up or down.</summary>
         internal Fix Pull;
@@ -235,6 +240,7 @@ namespace Tycoon.Sim.Companies
             SeenGrowth = s.Value("seen_growth", SeenGrowth);
             Outlook = s.Value("outlook", Outlook);
             Mood = s.Value("mood", Mood);
+            Stir = s.Value("stir", Stir);
             Pull = s.Value("pull", Pull);
             BuysAt = s.Value("buys_at", BuysAt);
             SellsAt = s.Value("sells_at", SellsAt);

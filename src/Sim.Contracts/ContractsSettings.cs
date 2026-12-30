@@ -75,8 +75,9 @@ namespace Tycoon.Sim.Contracts
         /// <summary>What the price is for, such as "10 barrels" or "100 florins".</summary>
         public string PricedPer = "";
 
-        /// <summary>What one contract covers in all, such as "100 barrels".</summary>
+        /// <summary>What one micro contract covers in all, such as "100 barrels", and what a contract of the usual size covers.</summary>
         public string Covers = "";
+        public string FullCovers = "";
         public ContractKind Kind;
 
         /// <summary>The good or the country, by its place in the era pack.</summary>
@@ -91,8 +92,14 @@ namespace Tycoon.Sim.Contracts
         /// <summary>The first price of a currency or a fund index, in ten-thousandths of a dollar.</summary>
         public long Price;
 
-        /// <summary>How many times the price one contract is worth.</summary>
+        /// <summary>How many times the price one micro contract is worth.</summary>
         public int Size = 1;
+
+        /// <summary>A contract of the usual size is this many micro contracts. Everything is counted in micro contracts.</summary>
+        public int Full = 1;
+
+        /// <summary>The price moves in steps of this many ten-thousandths of a dollar. Traders call one step a tick.</summary>
+        public long Step = 100;
 
         /// <summary>How many end dates trade at once. 0 for something that never ends.</summary>
         public int Months;

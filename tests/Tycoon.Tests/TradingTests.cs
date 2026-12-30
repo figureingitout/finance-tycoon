@@ -187,8 +187,12 @@ public class TradingTests
             world.Submit(world.CentralBank, i + 1, command);
         }
         CheckEverything(world);
-        // Dear shares split. Futures and currencies never do.
-        Assert.All(world.Exchange.Listings, l => Assert.InRange(l.Last, Exchange.Tick, l.Terms == null ? 15_000_000 * 2 : Exchange.HighestPrice / 2));
+        // Dear shares split, unless the company never does that. Futures and currencies never do.
+        Assert.All(Enumerable.Range(0, world.Exchange.Listings.Count), i =>
+        {
+            Listing l = world.Exchange.Listings[i];
+            Assert.InRange(l.Last, Exchange.Tick, l.Terms == null && !(world.Companies.At(i)?.Settings.Price >= 15_000_000) ? 15_000_000 * 2 : Exchange.HighestPrice / 2);
+        });
         Assert.True(world.Index.Value > 0);
     }
 
@@ -236,12 +240,12 @@ public class TradingTests
     }
 
     [Fact]
-    public void Eighty_fictional_companies_have_their_own_names_tickers_and_sectors()
+    public void Two_hundred_and_fifty_fictional_companies_have_their_own_names_tickers_and_sectors()
     {
         var all = TestPack.Modern.Settings.Companies!.Companies;
-        Assert.Equal(80, all.Count);
-        Assert.Equal(80, all.Select(c => c.Name).Distinct().Count());
-        Assert.Equal(80, all.Select(c => c.Ticker).Distinct().Count());
+        Assert.Equal(250, all.Count);
+        Assert.Equal(250, all.Select(c => c.Name).Distinct().Count());
+        Assert.Equal(250, all.Select(c => c.Ticker).Distinct().Count());
         Assert.True(all.Select(c => c.Sector).Distinct().Count() >= 10);
     }
 }

@@ -8,6 +8,27 @@ namespace Tycoon.Sim.Core
         /// <summary>Returns a * b / c, rounded half to even. Throws if the result does not fit in 64 bits.</summary>
         public static long MulDiv(long a, long b, long c)
         {
+            // Most numbers are small enough for the product to fit in 64 bits. This is half of all the work of a game, so it is kept short.
+            unchecked
+            {
+                long signA = a >> 63, signB = b >> 63;
+                ulong first = (ulong)((a ^ signA) - signA), second = (ulong)((b ^ signB) - signB);
+                if ((first | second) >> 32 == 0 && c > 0)
+                {
+                    ulong product = first * second, by = (ulong)c, whole = by == Billion ? product / Billion : product / by, rest = product - whole * by, missing = by - rest;
+                    if (whole >> 62 == 0)
+                    {
+                        if (rest > missing || (rest == missing && (whole & 1) == 1)) whole++;
+                        long sign = signA ^ signB;
+                        return ((long)whole ^ sign) - sign;
+                    }
+                }
+            }
+            return MulDivWide(a, b, c);
+        }
+
+        private static long MulDivWide(long a, long b, long c)
+        {
             if (c == 0) throw new DivideByZeroException();
             bool negative = (a < 0) ^ (b < 0) ^ (c < 0);
             ulong divisor = Magnitude(c);
@@ -41,21 +62,39 @@ namespace Tycoon.Sim.Core
             }
         }
 
+        private const ulong Billion = 1_000_000_000;
+
         private static ulong Divide(ulong high, ulong low, ulong divisor, out ulong remainder)
         {
-            if (high == 0)
-            {
-                remainder = low % divisor;
-                return low / divisor;
-            }
             unchecked
             {
+                if (divisor == Billion)
+                {
+                    // The same as below. A compiler divides much faster by a number that it knows.
+                    if (high == 0)
+                    {
+                        ulong whole = low / Billion;
+                        remainder = low - whole * Billion;
+                        return whole;
+                    }
+                    ulong top32 = (high << 32) | (low >> 32), one = top32 / Billion;
+                    ulong rest32 = ((top32 - one * Billion) << 32) | (uint)low, two = rest32 / Billion;
+                    remainder = rest32 - two * Billion;
+                    return (one << 32) | two;
+                }
+                if (high == 0)
+                {
+                    ulong whole = low / divisor;
+                    remainder = low - whole * divisor;
+                    return whole;
+                }
                 if (divisor >> 32 == 0)
                 {
-                    // Nearly every division is by a billion, which is one digit. Two steps of short division do it.
+                    // A divisor of one digit. Two steps of short division do it.
                     ulong upper = (high << 32) | (low >> 32), lower = ((upper % divisor) << 32) | (uint)low;
-                    remainder = lower % divisor;
-                    return (upper / divisor << 32) | (lower / divisor);
+                    ulong digit = lower / divisor;
+                    remainder = lower - digit * divisor;
+                    return (upper / divisor << 32) | digit;
                 }
 
                 // Long division with 32-bit digits, as on paper. The divisor is shifted so that its top bit is set,
@@ -79,7 +118,7 @@ namespace Tycoon.Sim.Core
         {
             unchecked
             {
-                ulong digit = top / dHigh, left = top % dHigh;
+                ulong digit = top / dHigh, left = top - digit * dHigh;
                 while (digit >> 32 != 0 || digit * dLow > ((left << 32) | next))
                 {
                     digit--;

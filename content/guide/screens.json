@@ -9,7 +9,7 @@
     {
       "id": "market",
       "title": "The market",
-      "text": "Companies, funds, bonds, futures and currencies on the exchange, and the goods that companies buy and make. Tap one to see its price and what you own of it.\nThe number at the top is the index: all companies together. It never closes. Most people trade from 9:30 AM to 4 PM on weekdays. Early, late, at night and on weekends few do, so big orders move prices more then.\nUse the buttons above the list to sort it, or type part of a name. Wild shares can multiply or collapse within weeks. Small companies swing more than large ones, and some fail or are bought.",
+      "text": "Companies, funds, bonds, futures and currencies on the exchange, and the goods that companies buy and make. Tap one to see its price and what you own of it.\nThe number at the top is the index: all companies together. It never closes. Most people trade from 9:30 AM to 4 PM on weekdays. Early, late, at night and on weekends few do, so big orders move prices more then.\nUse the buttons above the list to sort it, or type part of a name. Wild shares can multiply or collapse within weeks. Small companies swing more than large ones, and some fail or are bought. Under $5 shows the penny stocks, and Busy the shares that change hands far more than usual.",
       "terms": [
         {
           "id": "index"
@@ -43,7 +43,7 @@
     {
       "id": "company",
       "title": "One investment",
-      "text": "The price is at the top, with how far it has moved since the last close. The chart shows how it got there. The buttons under it go from one day to all time. Touch the chart and move your finger to read the price on any day. Larger opens it large, with more lines.\nBelow are key figures and what you own. A company also shows its results every quarter and any story that is going on around it, a fund shows what is inside, and a bond shows what it pays and when. A future or currency shows what one contract covers and the deposit it takes. Tap a figure to read what it means.\nBuy and Sell stay at the bottom. Nothing is bought until you confirm.",
+      "text": "The price is at the top, with how far it has moved since the last close. The chart shows how it got there. The buttons under it go from one day to all time. Touch the chart and move your finger to read the price on any day. Larger opens it large, with more lines.\nBelow are key figures and what you own. A company also shows its results every quarter and any story that is going on around it, a fund shows what is inside, and a bond shows what it pays and when. A future or currency shows what one contract covers, what a tick is worth and the deposit it takes. Tap a figure to read what it means.\nBuy and Sell stay at the bottom. Nothing is bought until you confirm.",
       "terms": [
         {
           "id": "candle"
@@ -146,7 +146,7 @@
     {
       "id": "chart",
       "title": "The large chart",
-      "text": "Touch the chart and move your finger to read the date and the price anywhere on it.\nEach candle is one stretch of time. All goes back to the first day the price is known, or 50 years at most. The bars at the bottom are volume, how much changed hands.\nTools opens the lines you can draw over the prices: averages, Bollinger Bands, VWAP and a regression channel. Your choice stays for every chart. An arrow marks where two averages cross, a ring where the price reaches a band.\nTurn your iPhone sideways for more room. Everything here describes the past. Many traders act on the same lines, so they say a little about what may come next, and never for sure.",
+      "text": "Touch the chart and move your finger to read the date and the price anywhere on it.\nEach candle is one stretch of time. 10D has ten trading days, half an hour a candle, from the opening to the closing bell. After the closing bell its last candle shows what has happened since. All goes back to the first day the price is known, or 50 years at most. The bars at the bottom are volume, how much changed hands.\nTools opens the lines you can draw over the prices: averages, Bollinger Bands, VWAP and a regression channel. Your choice stays for every chart. An arrow marks where two averages cross, a ring where the price reaches a band.\nTurn your iPhone sideways for more room. Everything here describes the past. Many traders act on the same lines, so they say a little about what may come next, and never for sure.",
       "terms": [
         {
           "id": "candle"
@@ -174,7 +174,7 @@
     {
       "id": "order",
       "title": "Placing an order",
-      "text": "Choose how many, then check the cost before you confirm. If your broker has too little money, one button moves what is missing from your bank.\nIf you own a business, you can choose it to pay instead of you.\nIf you borrow or trade on a deposit, you also see what you must keep and the price at which the broker steps in.\nA market order trades right away, with no limit on the price. A large one moves it, and the page shows about where it lands. A limit order waits for your price. A stop order sleeps until the price reaches your level.\nGet out by itself adds a stop-loss and a profit target.\nYou can note why you are trading. After you sell, the journal compares that with what happened.",
+      "text": "Choose how many, then check the cost before you confirm. If your broker has too little money, one button moves what is missing from your bank.\nFutures and currencies trade in whole contracts or in micros. The page says what each tick of the price wins or loses.\nIf you own a business, you can choose it to pay instead of you.\nIf you borrow or trade on a deposit, you also see what you must keep and the price at which the broker steps in.\nA market order trades right away, with no limit on the price. A large one moves it, and the page shows about where it lands. A limit order waits for your price. A stop order sleeps until the price reaches your level.\nGet out by itself adds a stop-loss and a profit target.\nYou can note why you are trading. After you sell, the journal compares that with what happened.",
       "terms": [
         {
           "id": "market_order"

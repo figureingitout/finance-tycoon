@@ -83,7 +83,7 @@ namespace Tycoon.Sim.Markets
             long start = book.Last;
             if (buy && book.Buys.Count > 0) start = Math.Max(start, book.Buys[0].Price);
             if (!buy && book.Sells.Count > 0) start = Math.Min(start, book.Sells[0].Price);
-            long worst = buy ? Math.Min(HighestPrice, start > HighestPrice / FurthestTimes ? HighestPrice : start * FurthestTimes) : Math.Max(Tick, RoundPrice(start / FurthestTimes));
+            long worst = buy ? Math.Min(HighestPrice, start > HighestPrice / FurthestTimes ? HighestPrice : start * FurthestTimes) : RoundPrice(book, start / FurthestTimes);
             if (limit > 0) worst = buy ? Math.Min(worst, limit) : Math.Max(worst, limit);
 
             long left = shares, last = 0;
@@ -119,14 +119,14 @@ namespace Tycoon.Sim.Markets
                     }
                     if (!more || left == 0 || (empty >= EmptySteps && next >= side.Count)) break;
                 }
-                price = buy ? Math.Max(price + Tick, RoundPrice(price + price / 100)) : Math.Min(price - Tick, RoundPrice(price - price / 100));
+                price = buy ? Math.Max(price + StepOf(book, price), RoundPrice(book, price + price / 100)) : Math.Min(price - StepOf(book, price - 1), RoundPrice(book, price - price / 100));
             }
             return new SweepPlan(shares - left, value, last);
 
             bool Take(long at, long many)
             {
                 long part = Math.Min(many, left);
-                if (budget is Money most && book.Terms == null) part = Math.Min(part, (most - value).Cents / (at / Tick));
+                if (budget is Money most && book.Terms == null) part = Math.Min(part, Affordable(most - value, at));
                 if (part <= 0) return false;
                 value += Cost(at, part) * Fix.FromInt(book.Terms?.Size ?? 1);
                 left -= part;
@@ -141,7 +141,7 @@ namespace Tycoon.Sim.Markets
             if (book.Terms != null) return MostShares;
             Trader who = _traders[trader];
             if (buy) return who.MayShort ? MostShares : Math.Max(0, who.Shares[listing]);
-            return Math.Max(0, CashOf(trader).Cents / (price / Tick));
+            return Math.Max(0, Affordable(CashOf(trader), price));
         }
 
         private long UsedBy(int trader)

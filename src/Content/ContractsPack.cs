@@ -95,7 +95,7 @@ namespace Tycoon.Content
             var contract = new ContractSettings
             {
                 Id = item.NewId("id", ids), Name = item.Text("name"), Ticker = item.Text("ticker"), PricedPer = item.Text("priced_per"), Covers = item.Text("covers"),
-                Size = item.WholeNumber("size", 1, 10_000), Swing = item.Rate("swing", 0.0001m, 2m), ToOpen = item.Rate("to_open", 0.005m, 1m), ToKeep = item.Rate("to_keep", 0.003m, 1m),
+                Size = item.WholeNumber("size", 1, 10_000), Step = item.Amount("tick", 0.01m, 1_000m).Cents * 100, Full = item.WholeNumber("full", 1, 1_000), FullCovers = item.Text("full_covers"), Swing = item.Rate("swing", 0.0001m, 2m), ToOpen = item.Rate("to_open", 0.005m, 1m), ToKeep = item.Rate("to_keep", 0.003m, 1m),
                 Daily = item.Amount("daily", 1_000m, 10_000_000_000_000m),
             };
             if (contract.Ticker.Length > 0 && !Regex.IsMatch(contract.Ticker, "^[A-Z][A-Z0-9]{0,5}$")) item.Problem("ticker", "must be 1 to 6 capital letters or numbers, starting with a letter");

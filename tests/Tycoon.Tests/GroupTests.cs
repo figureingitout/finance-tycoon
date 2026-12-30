@@ -361,6 +361,21 @@ public class GroupTests
     }
 
     [Fact]
+    public void A_trust_cannot_hide_the_tax_it_owes_in_its_business()
+    {
+        Trust trust = NewTrust();
+        Firm firm = BuyWithCash(3_000_000);
+        Run(100);
+        Ok(new MoveFirm(firm.Number, -trust.Number));
+        Ok(new MoveFirmMoney(firm.Number, Firms.MostOut(firm), false));
+        Money cash = _world.GetAccount(trust.Cash).Balance, worth = _world.TrustWorth(trust);
+        Assert.True(_world.TrustMoney(trust) < cash, "No tax is owed on " + cash);
+        Assert.Contains("for tax", No(new MoveFirmMoney(firm.Number, cash, true)));
+        Ok(new MoveFirmMoney(firm.Number, cash * Fix.Ratio(1, 10), true));
+        Assert.True(_world.TrustWorth(trust) <= worth + Money.FromUnits(1), _world.TrustWorth(trust) + " after " + worth);
+    }
+
+    [Fact]
     public void A_manager_who_takes_over_adds_no_value()
     {
         Firm small = Firms.Firms.First(f => f.IsForSale && f.RunByOwner);

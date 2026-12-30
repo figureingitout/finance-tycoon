@@ -70,6 +70,8 @@ namespace Tycoon.Sim.Markets
         /// <summary>One share became several, so the remembered base has to match.</summary>
         public void Split(int listing, int parts)
         {
+            // What was listed since the last close counts from the next one on.
+            if (listing >= _shares.Count) return;
             _shares[listing] *= parts;
             _prices[listing] /= parts;
         }
@@ -77,6 +79,7 @@ namespace Tycoon.Sim.Markets
         /// <summary>Several shares became one.</summary>
         public void Merge(int listing, int parts)
         {
+            if (listing >= _shares.Count) return;
             _shares[listing] /= parts;
             _prices[listing] *= parts;
         }

@@ -11,6 +11,10 @@ namespace Tycoon.Sim.Core
         private static readonly Fix Three = Fix.FromInt(3);
         private static readonly Fix Third = Fix.Ratio(1, 3);
 
+        /// <summary>One divided by 0 (never used), 1, 2, 3, 4 and 5.</summary>
+        private static readonly Fix[] PartOf = { Fix.Zero, Fix.One, Half, Third, Fix.Ratio(1, 4), Fix.Ratio(1, 5) };
+        private const int BitsOfScale = 30;
+
         /// <summary>The exponential function. Inputs beyond plus or minus 8 are treated as 8.</summary>
         public static Fix Exp(Fix x)
         {
@@ -19,7 +23,7 @@ namespace Tycoon.Sim.Core
             Fix term = Fix.One, sum = Fix.One;
             for (int i = 1; i <= 5; i++)
             {
-                term = term * small * Fix.Ratio(1, i);
+                term = term * small * PartOf[i];
                 sum += term;
             }
             for (int i = 0; i < 8; i++) sum *= sum;
@@ -46,14 +50,18 @@ namespace Tycoon.Sim.Core
         public static Fix Sqrt(Fix x)
         {
             if (x <= Fix.Zero) return Fix.Zero;
-            Fix guess = Fix.Max(x, Fix.One);
-            for (int i = 0; i < 60; i++)
+
+            // Newton's method from a power of two just above the root, so that five rounds are enough.
+            int bits = 0;
+            for (long left = x.Raw; left != 0; left >>= 1) bits++;
+            long guess = 1L << ((bits + BitsOfScale + 1) / 2);
+            while (true)
             {
-                Fix next = (guess + x / guess) * Fix.Ratio(1, 2);
-                if (next >= guess) break;
+                long sum = guess + WideMath.MulDiv(x.Raw, Fix.Scale, guess), next = sum >> 1;
+                if ((sum & 1) == 1 && (next & 1) == 1) next++;
+                if (next >= guess) return Fix.FromRaw(guess);
                 guess = next;
             }
-            return guess;
         }
     }
 }

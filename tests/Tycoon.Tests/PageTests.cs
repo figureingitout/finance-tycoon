@@ -386,6 +386,54 @@ public sealed class PageTests : IDisposable
         await AddsUp();
     }
 
+    [Theory]
+    [InlineData(812, 375, 50)]
+    [InlineData(844, 390, 47)]
+    [InlineData(956, 440, 59)]
+    public async Task Above_a_sideways_chart_the_name_stays_on_one_line(float width, float height, float notch)
+    {
+        await Start();
+        QuoteView longest = (await _session.Game!.GetMarketAsync()).Quotes.Where(quote => quote.Kind == AssetKind.Share).OrderByDescending(quote => quote.Name.Length).First();
+        _app.Show("chart:" + longest.Id);
+        var options = new LayoutOptions { Width = width, Height = height, Safe = new Edges(0, notch, 21, notch) };
+        View title = new PageLayout(options).Screen(await _app.BuildAsync()).All().First(view => view.Key == "title");
+        View name = title.All().Single(view => view.Words == longest.Name && view.Kind == ViewKind.Text);
+
+        // The back arrow, eight choices with their gaps and the help leave this much. A letter is a little over half as wide as it is tall.
+        Assert.True(name.Words.Length * name.Size * 0.55f <= width - 2 * notch - 540, longest.Name + " is " + name.Size + " tall");
+        View beside = title.Children.Single(view => view.All().Contains(name));
+        Assert.Contains(beside.All(), view => view.Words.EndsWith(" to spend", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task The_long_list_of_companies_opens_a_part_at_a_time()
+    {
+        await Start();
+        _app.Show("market");
+        List<QuoteView> shares = (await _session.Game!.GetMarketAsync()).Quotes.FindAll(quote => quote.Kind == AssetKind.Share);
+        async Task<int> Shown() => (await Front()).Items.Count(item => shares.Exists(share => item.Key == "quote " + share.Id));
+        async Task Choose(string label) => await (await Item<ChipsItem>("order")).Choices.Find(chip => chip.Label == label)!.Run();
+        Assert.True(shares.Count > 200);
+        Assert.Equal(40, await Shown());
+        await (await Item<ButtonsItem>("rows")).Buttons.First().Run();
+        Assert.Equal(80, await Shown());
+
+        await Choose("Under $5");
+        int cheap = shares.Count(share => share.Price < 50_000);
+        Assert.True(cheap >= 10);
+        Assert.Equal(Math.Min(40, cheap), await Shown());
+        await Choose("Busy");
+        Assert.Equal(40, await Shown());
+        RowItem first = (RowItem)(await Front()).Items.First(item => shares.Exists(share => item.Key == "quote " + share.Id));
+        Assert.EndsWith("its usual trading", first.Detail);
+
+        // A search goes through all of them, also those further down.
+        QuoteView last = shares.OrderBy(share => share.Worth).First();
+        await Choose("Largest");
+        (await Item<FieldItem>("search")).Typed!(last.Name);
+        Assert.Contains((await Front()).Items, item => item.Key == "quote " + last.Id);
+    }
+
     [Fact]
     public async Task Money_free_to_spend_is_on_every_screen_and_leaves_out_the_brokerage()
     {
@@ -424,6 +472,29 @@ public sealed class PageTests : IDisposable
         _app.Show("market");
         await (await _app.BuildAsync()).Money!.Tap.Run();
         Assert.Equal("free", (await Front()).Screen);
+    }
+
+    [Fact]
+    public async Task A_future_is_ordered_in_whole_contracts_or_micros_and_says_what_a_tick_is_worth()
+    {
+        await Start();
+        GameWorld world = _session.Game!.World;
+        world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(900_000)));
+        Assert.True((await _session.Game.SubmitAsync(new OpenBrokerage(Money.FromUnits(800_000)))).Accepted);
+        while (world.Hour != 11 || world.Today.IsWeekend) world.Tick();
+        _app.ShowSheet("order:market_future_1:buy");
+        Page page = await Front();
+        ChipsItem sizes = (ChipsItem)page.Items.Find(item => item.Key == "size")!;
+        Assert.Equal(new[] { "Contract: $12.50 a tick", "Micro: $1.25 a tick" }, sizes.Choices.ConvertAll(chip => chip.Label));
+        Assert.True(sizes.Choices[0].Selected);
+        ((FieldItem)page.Items.Find(item => item.Key == "shares")!).Typed!("3");
+        page = await Front();
+        Assert.Contains(((FiguresItem)page.Items.Find(item => item.Key == "deposit")!).Figures, figure => figure.Value == "$37.50");
+        Assert.Contains(page.Footer, button => button.Label == "Buy 3 contracts");
+        await ((ChipsItem)page.Items.Find(item => item.Key == "size")!).Choices[1].Run();
+        ((FieldItem)(await Front()).Items.Find(item => item.Key == "shares")!).Typed!("12");
+        page = await Front();
+        Assert.Equal("Buy 1 contract and 2 micros", page.Footer[^1].Label);
     }
 
     [Fact]

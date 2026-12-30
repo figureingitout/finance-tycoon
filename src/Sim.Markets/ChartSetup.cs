@@ -87,8 +87,10 @@ namespace Tycoon.Sim.Markets
         /// <summary>1 if this price is at the lower band of a day or below it, and -1 at the upper one or above.</summary>
         private static int AtBand(IReadOnlyList<Candle> days, int day, long price)
         {
-            // Counted from the last price in steps that keep the squares small.
-            long from = days[day].Close, step = Math.Max(1, from / 100_000), sum = 0, squares = 0;
+            // Counted from the last price in steps that keep the squares small, also after a share has lost nearly everything.
+            long from = days[day].Close, highest = price, sum = 0, squares = 0;
+            for (int i = day - BandDays + 1; i <= day; i++) highest = Math.Max(highest, days[i].Close);
+            long step = Math.Max(1, Math.Max(from, highest / 100) / 100_000);
             for (int i = day - BandDays + 1; i <= day; i++)
             {
                 long away = (days[i].Close - from) / step;

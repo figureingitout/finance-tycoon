@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 
 namespace Tycoon.Sim.Core
 {
@@ -68,40 +69,76 @@ namespace Tycoon.Sim.Core
         }
     }
 
-    /// <summary>Whole numbers as text. Each is stored in as few bytes as it needs.</summary>
-    internal static class PackedNumbers
+    /// <summary>
+    /// Whole numbers as text, five bits to a letter and as few letters as each number needs. Numbers start at a letter of
+    /// their own, so that compression finds what repeats. Saves up to format 22 have them in bytes, written as Base64.
+    /// </summary>
+    public static class PackedNumbers
     {
-        public static string Pack(List<long> values)
+        private const char Mark = '~';
+        private const string Letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        private const int Bits = 5, More = 1 << Bits;
+        private static readonly int[] Meaning = Meanings();
+
+        private static int[] Meanings()
         {
-            var bytes = new List<byte>(values.Count * 3);
-            foreach (long value in values)
+            var meaning = new int[128];
+            for (int i = 0; i < meaning.Length; i++) meaning[i] = Letters.IndexOf((char)i);
+            return meaning;
+        }
+
+        public static string Pack(IReadOnlyList<long> values)
+        {
+            var text = new StringBuilder(values.Count * 2 + 1);
+            text.Append(Mark);
+            for (int i = 0; i < values.Count; i++)
             {
-                ulong left = unchecked((ulong)((value << 1) ^ (value >> 63)));
-                while (left >= 0x80)
+                ulong left = unchecked((ulong)((values[i] << 1) ^ (values[i] >> 63)));
+                while (left >= More)
                 {
-                    bytes.Add((byte)((left & 0x7F) | 0x80));
-                    left >>= 7;
+                    text.Append(Letters[(int)(left & (More - 1)) | More]);
+                    left >>= Bits;
                 }
-                bytes.Add((byte)left);
+                text.Append(Letters[(int)left]);
             }
-            return Convert.ToBase64String(bytes.ToArray());
+            return text.ToString();
         }
 
         public static void Unpack(string text, List<long> values)
         {
+            if (text.Length == 0 || text[0] != Mark)
+            {
+                UnpackBytes(text, values);
+                return;
+            }
             ulong value = 0;
             int shift = 0;
-            foreach (byte part in Convert.FromBase64String(text))
+            for (int i = 1; i < text.Length; i++)
             {
-                if (shift > 63) throw new FormatException("A packed number is too long.");
-                value |= (ulong)(part & 0x7F) << shift;
-                shift += 7;
-                if ((part & 0x80) != 0) continue;
-                values.Add(unchecked((long)(value >> 1) ^ -(long)(value & 1)));
-                value = 0;
-                shift = 0;
+                int part = text[i] < Meaning.Length ? Meaning[text[i]] : -1;
+                if (part < 0) throw new FormatException("A packed number has a letter that means nothing.");
+                Take(values, (ulong)(part & (More - 1)), Bits, (part & More) != 0, ref value, ref shift);
             }
             if (shift != 0) throw new FormatException("A packed number is cut off.");
+        }
+
+        private static void UnpackBytes(string text, List<long> values)
+        {
+            ulong value = 0;
+            int shift = 0;
+            foreach (byte part in Convert.FromBase64String(text)) Take(values, (ulong)(part & 0x7F), 7, (part & 0x80) != 0, ref value, ref shift);
+            if (shift != 0) throw new FormatException("A packed number is cut off.");
+        }
+
+        private static void Take(List<long> values, ulong part, int bits, bool more, ref ulong value, ref int shift)
+        {
+            if (shift > 63) throw new FormatException("A packed number is too long.");
+            value |= part << shift;
+            shift += bits;
+            if (more) return;
+            values.Add(unchecked((long)(value >> 1) ^ -(long)(value & 1)));
+            value = 0;
+            shift = 0;
         }
     }
 

@@ -291,16 +291,17 @@ namespace Tycoon.Sim.Markets
         {
             order = null;
             if (shares <= 0 || shares > Exchange.MostShares) return TradeOutcome.BadAmount;
-            if (type != TradeType.Market && type != TradeType.Exit && (price < Exchange.Tick || price > Exchange.HighestPrice || price % Exchange.Tick != 0)) return TradeOutcome.BadPrice;
+            if (type != TradeType.Market && type != TradeType.Exit && (price < Exchange.Tick || price > Exchange.HighestPrice || price % _exchange.StepOf(listing, price) != 0)) return TradeOutcome.BadPrice;
             if (account.State == MarginState.Selling) return TradeOutcome.BrokerIsSelling;
             if (account.Orders.Count >= MostOrders) return TradeOutcome.TooManyOrders;
 
             long last = _exchange.Listings[listing].Last;
             bool buying = side == TradeSide.Buy || side == TradeSide.Cover;
             if (type == TradeType.Stop && (buying ? price <= last : price >= last)) return TradeOutcome.BadPrice;
+            if (exitStop % _exchange.StepOf(listing, exitStop) != 0 || exitTarget % _exchange.StepOf(listing, exitTarget) != 0) return TradeOutcome.BadPrice;
             if (!ExitsFit(side, type, type == TradeType.Limit || type == TradeType.Stop ? price : last, exitStop, exitTarget)) return TradeOutcome.BadExit;
             if (type == TradeType.Market && _exchange.Listings[listing].IsHalted) return TradeOutcome.Halted;
-            long limit = type == TradeType.Limit ? price : type == TradeType.Market || type == TradeType.Exit ? 0 : Reach(price, buying, StopReach);
+            long limit = type == TradeType.Limit ? price : type == TradeType.Market || type == TradeType.Exit ? 0 : Reach(listing, price, buying, StopReach);
             var wanted = new PlayerOrder
             {
                 Listing = listing,
@@ -368,7 +369,7 @@ namespace Tycoon.Sim.Markets
             if (stop == 0 && target == 0) return type != TradeType.Exit;
             bool opens = side == TradeSide.Buy || side == TradeSide.Short;
             if (opens == (type == TradeType.Exit)) return false;
-            if (stop < 0 || target < 0 || stop > Exchange.HighestPrice || target > Exchange.HighestPrice || stop % Exchange.Tick != 0 || target % Exchange.Tick != 0) return false;
+            if (stop < 0 || target < 0 || stop > Exchange.HighestPrice || target > Exchange.HighestPrice) return false;
             return IsLong(side) ? stop < price && (target == 0 || target > price) : (stop == 0 || stop > price) && target < price;
         }
 
@@ -408,10 +409,10 @@ namespace Tycoon.Sim.Markets
 
         private static bool IsLong(TradeSide side) => side == TradeSide.Buy || side == TradeSide.Sell;
 
-        private static long Reach(long price, bool buying, Fix distance)
+        private long Reach(int listing, long price, bool buying, Fix distance)
         {
             long moved = WideMath.MulDiv(price, (buying ? Fix.One + distance : Fix.One - distance).Raw, Fix.Scale);
-            return Math.Min(Exchange.HighestPrice, Exchange.RoundPrice(moved));
+            return Math.Min(Exchange.HighestPrice, Exchange.RoundTo(_exchange.StepOf(listing, moved), moved));
         }
 
         private void Send(BrokerAccount account, PlayerOrder order)
@@ -419,6 +420,7 @@ namespace Tycoon.Sim.Markets
             // An order with a price waits for it. Any other order trades now, for as much as there is, and never waits.
             bool waits = order.Type == TradeType.Limit;
             if (order.Type == TradeType.Stop) order.Limit = 0;
+            else if (order.Limit > 0) order.Limit = _exchange.Fit(order.Listing, order.IsBuying, order.Limit); // An older game may have placed it between two steps.
             _placing = order;
             order.BookId = _exchange.Sweep(order.Listing, account.Trader, order.IsBuying, order.Limit, order.Remaining, BudgetFor(account, order.Listing, order.Side, waits), order.Lasting, waits);
             _placing = null;
@@ -892,7 +894,7 @@ namespace Tycoon.Sim.Markets
                     Side = buying ? TradeSide.Cover : TradeSide.Sell,
                     Type = TradeType.Market,
                     Shares = Math.Min(Math.Abs(shares), most),
-                    Limit = Reach(book.Last, buying, ForcedReach),
+                    Limit = Reach(biggest, book.Last, buying, ForcedReach),
                     Placed = _today,
                 };
                 account.Orders.Add(order);

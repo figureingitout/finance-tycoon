@@ -8,6 +8,7 @@ using Tycoon.Service;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Macro;
 using Tycoon.Sim.Markets;
+using Tycoon.Sim.World;
 using Xunit;
 
 namespace Tycoon.Tests;
@@ -37,6 +38,54 @@ public class ChartTests
     }
 
     private static (long, long, long, long, long) Shape(Candle c) => (c.Open, c.High, c.Low, c.Close, c.Volume);
+
+    [Fact]
+    public void Half_hours_count_between_the_bells_only()
+    {
+        var series = new CandleSeries();
+        series.Add(Monday, 7, 5, 100, 5);
+        Assert.Equal((0, 100L), (series.Halves.Single().Hour, series.Halves.Single().Close));
+        series.Add(Monday, 9, 30, 110, 5);
+        series.Add(Monday, 9, 59, 130, 5);
+        series.Add(Monday, 10, 5, 90, 5);
+        series.Add(Monday, 15, 59, 95, 5);
+
+        // The night goes when the bell rings. Within a day each half hour begins where the last one ended.
+        Assert.Equal(new[] { 19, 20, 31 }, series.Halves.Select(candle => candle.Hour));
+        Assert.Equal((110L, 130L, 110L, 130L, 10L), Shape(series.Halves[0]));
+        Assert.Equal((130L, 130L, 90L, 90L, 5L), Shape(series.Halves[1]));
+
+        // After the closing bell one more candle shows what happens until the next morning, also over a weekend.
+        GameDate friday = Monday.AddDays(4);
+        series.Add(friday, 15, 0, 100, 5);
+        series.Add(friday, 17, 0, 140, 5);
+        series.Add(friday.AddDays(1), 13, 0, 150, 5);
+        Assert.Equal((Monday.AddDays(7), 0), (series.Halves[^1].Date, series.Halves[^1].Hour));
+        Assert.Equal((140L, 150L, 140L, 150L, 10L), Shape(series.Halves[^1]));
+        series.Add(Monday.AddDays(7), 9, 30, 160, 5);
+        Assert.Equal((160L, 160L, 160L, 160L, 5L), Shape(series.Halves[^1]));
+        Assert.Equal(5, series.For(ChartRange.TenDays).Count);
+    }
+
+    [Fact]
+    public void The_chart_of_ten_days_is_full_from_the_first_day_and_stays_so()
+    {
+        GameWorld world = TestPack.NewWorld(5, new RunRules { Surprises = false });
+        for (int day = 0; day < 30; day++)
+        {
+            foreach (Listing listing in world.Exchange.Listings.Where(item => !item.IsHalted && item.Shares > 0).Take(40))
+            {
+                IReadOnlyList<Candle> candles = listing.Candles.For(ChartRange.TenDays);
+                Assert.Equal(CandleSeries.DaysOfHalves, candles.Where(candle => candle.Hour > 0).Select(candle => candle.Date).Distinct().Count());
+                Assert.True(candles.Count <= CandleSeries.DaysOfHalves * CandleSeries.HalvesInSession + 1);
+                for (int i = 1; i < candles.Count; i++)
+                    if (candles[i].Date == candles[i - 1].Date && candles[i - 1].Hour > 0) Assert.Equal(candles[i - 1].Close, candles[i].Open);
+            }
+            for (int hour = 0; hour < GameClock.TicksPerDay; hour++) world.Tick();
+        }
+        IReadOnlyList<Candle> index = world.Index.Candles.For(ChartRange.TenDays);
+        Assert.InRange(index.Count, 10 * CandleSeries.HalvesInSession, 10 * CandleSeries.HalvesInSession + 1);
+    }
 
     [Fact]
     public void Old_candles_are_dropped_so_long_games_stay_small()

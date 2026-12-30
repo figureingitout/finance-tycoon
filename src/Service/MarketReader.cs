@@ -42,10 +42,19 @@ namespace Tycoon.Service
             {
                 Id = company.Id, Name = company.Name, Ticker = company.Ticker, Sector = company.Sector, Price = listing.Last,
                 PreviousClose = listing.PreviousClose, Worth = Exchange.Cost(listing.Last, listing.Shares),
-                IsHot = issuer.IsHot, IsWild = company.Hype > Fix.Zero, MonthChange = MonthChange(listing), Setup = setup.Kind, SetupSide = setup.Side, SetupDay = seen,
+                IsHot = issuer.IsHot, IsWild = company.Hype > Fix.Zero, MonthChange = MonthChange(listing), Busy = Busy(listing), Setup = setup.Kind, SetupSide = setup.Side, SetupDay = seen,
                 Held = Held(world, index), IsSmall = world.Companies.IsSmall(issuer), State = issuer.State,
                 Halt = listing.IsHalted ? world.HaltWords(index) : "", NotOpenYet = listing.Halted == HaltKind.NotOpenYet, CountsAs = CountsAs(world, index),
             };
+        }
+
+        /// <summary>The busier of the last two days of trading, so that a quiet morning does not hide a wild day before it.</summary>
+        private static Fix Busy(Listing listing)
+        {
+            System.Collections.Generic.IReadOnlyList<Candle> days = listing.Candles.Daily;
+            long most = 0;
+            for (int i = System.Math.Max(0, days.Count - 2); i < days.Count; i++) most = System.Math.Max(most, days[i].Volume);
+            return Fix.Ratio(most, System.Math.Max(1, listing.NormalVolume));
         }
 
         /// <summary>How many days of trading a sign on a chart stays worth a look.</summary>
@@ -352,7 +361,7 @@ namespace Tycoon.Service
             {
                 view.Orders.Add(new OrderView
                 {
-                    Number = order.Number, CompanyId = world.IdOf(order.Listing), Company = world.NameOf(order.Listing), Kind = KindOf(world, order.Listing), Side = order.Side, Type = order.Type, Shares = order.Shares,
+                    Number = order.Number, CompanyId = world.IdOf(order.Listing), Company = world.NameOf(order.Listing), Kind = KindOf(world, order.Listing), Full = ContractReader.FullOf(world, order.Listing), Side = order.Side, Type = order.Type, Shares = order.Shares,
                     Filled = order.Filled, Price = order.Type == TradeType.Stop ? order.Stop : order.Limit, Lasting = order.Lasting, ExitStop = order.ExitStop, ExitTarget = order.ExitTarget,
                 });
             }

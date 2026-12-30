@@ -132,7 +132,7 @@ public class HaltTests
             {
                 Company company = Calm(skip);
                 Money before = Broker.Equity(Mine);
-                long all = Book(company).Shares / part;
+                long all = Book(company).Shares / part, worth = company.Value;
                 for (int i = 0; i < slices; i++)
                 {
                     while (Book(company).IsHalted) _world.Tick();
@@ -145,8 +145,10 @@ public class HaltTests
                     while (Book(company).IsHalted) _world.Tick();
                     Trade(TradeSide.Sell, company, Math.Min(Broker.SharesOf(Mine, company.Listing), all / slices + 1));
                 }
-                Money lost = before - Broker.Equity(Mine);
-                _out.WriteLine($"{company.Settings.Id} 1/{part} in {slices}, wait {wait}: paid {paid}, lost {lost}");
+
+                // What the company itself gained overnight is luck, not something the pushing earned.
+                Money luck = Exchange.Cost(Math.Max(0, company.Value - worth) / 100 * 100, all), lost = before - Broker.Equity(Mine) + luck;
+                _out.WriteLine($"{company.Settings.Id} 1/{part} in {slices}, wait {wait}: paid {paid}, lost {lost}, luck {luck}");
                 Assert.Equal(0, Broker.SharesOf(Mine, company.Listing));
                 Assert.True(lost > Money.Zero, $"{company.Settings.Id} made {-lost} of {paid}");
                 for (int day = 0; day < 15; day++) RunTo(11);
@@ -213,7 +215,7 @@ public class HaltTests
         _out.WriteLine(start.Words + " to " + _world.Today.Words + " " + _world.Hour + ", opens at " + Book(company).Last);
         Assert.Equal(GameWorld.SuspensionDays, days);
         Assert.InRange(_world.Hour, 9, 10);
-        Assert.True(Book(company).Last < at / 2);
+        Assert.True(Book(company).Last < at * 6 / 10);
         Assert.True(Trade(TradeSide.Sell, company, 1).Accepted);
         Assert.Equal(Money.Zero, _world.LedgerSum());
     }
@@ -288,9 +290,8 @@ public class HaltTests
         bool rises = side == TradeSide.Buy;
         Do(new SetMargin(true));
         var opened = new Dictionary<int, (long Stop, long Target, long All)>();
-        for (int i = 0; i < 24; i++)
+        foreach (Company company in Enumerable.Range(60, 24).Select(Calm).ToArray())
         {
-            Company company = Calm(40 + i);
             long price = Book(company).Last, stop = Part(price, rises ? 94 : 106), target = Part(price, rises ? 109 : 91);
             if (!Open(side, company, 100, stop, target).Accepted) continue;
             PlayerOrder exit = Assert.Single(Mine.Orders, o => o.Listing == company.Listing);

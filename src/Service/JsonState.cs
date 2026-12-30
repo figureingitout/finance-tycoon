@@ -10,7 +10,14 @@ namespace Tycoon.Service
     {
         private readonly Stack<JContainer> _open = new Stack<JContainer>();
 
-        public JsonStateWriter(JObject target) { _open.Push(target); }
+        private readonly List<PackLater>? _later;
+
+        /// <param name="later">If given, long rows of numbers are only copied into it, and turned into text by <see cref="PackLater.Pack"/>.</param>
+        public JsonStateWriter(JObject target, List<PackLater>? later = null)
+        {
+            _open.Push(target);
+            _later = later;
+        }
 
         public override bool Loading => false;
 
@@ -24,6 +31,18 @@ namespace Tycoon.Service
         {
             ((JObject)_open.Peek()).Add(name, value);
             return value;
+        }
+
+        public override void Packed(string name, List<long> values)
+        {
+            if (_later == null)
+            {
+                base.Packed(name, values);
+                return;
+            }
+            var place = new JValue("");
+            ((JObject)_open.Peek()).Add(name, place);
+            _later.Add(new PackLater(place, values.ToArray()));
         }
 
         protected override void Open(string name) => Push(name, new JObject());
@@ -44,6 +63,24 @@ namespace Tycoon.Service
             else parent.Add(child);
             _open.Push(child);
         }
+    }
+
+    /// <summary>
+    /// A row of numbers on its way into a save. Copying it takes no time, so the game can go on at once while another
+    /// thread turns it into text.
+    /// </summary>
+    internal readonly struct PackLater
+    {
+        private readonly JValue _place;
+        private readonly long[] _values;
+
+        public PackLater(JValue place, long[] values)
+        {
+            _place = place;
+            _values = values;
+        }
+
+        public void Pack() => _place.Value = PackedNumbers.Pack(_values);
     }
 
     /// <summary>Reads what <see cref="JsonStateWriter"/> wrote. Throws <see cref="InvalidDataException"/> if a field is missing.</summary>

@@ -344,20 +344,23 @@ namespace Tycoon.Screens.Layout
             if (page.Title.Length == 0 && page.Back == null && page.Help == null) return null;
             var row = new View { Key = "title", Row = true, Across = Place.Center, Shrink = 0, Margin = new Edges(page.Subtitle.Length > 0 ? 6 : 2, Side - 10, page.Subtitle.Length > 0 ? 8 : 4, page.Back == null ? Side : Side - 14), MinHeight = Touch };
             if (page.Back != null) row.Add(Tappable(new View { Width = Touch, Height = Touch, Along = Place.Center, Across = Place.Center }.Add(Icon("back", 24, Ink.Text, 2)), page.Back));
+            View name = Text(page.Title, choices == null ? Sized(page.Back == null ? 24 : 19) : BesideChoices(page.Title), Ink.Text, 600);
             var words = new View { Grow = 1, Shrink = 1 }.Add(
-                Text(page.Title, Sized(page.Back == null ? 24 : 19), Ink.Text, 600), page.Subtitle.Length == 0 || choices != null ? null : Text(page.Subtitle, Sized(13), Ink.QuietText));
+                name, page.Subtitle.Length == 0 || choices != null ? null : Text(page.Subtitle, Sized(13), Ink.QuietText));
             Speak(words, Sentence(page.Title, choices != null ? "" : page.Subtitle), Role.Heading);
-            row.Add(words);
+            var beside = new View { Grow = 1, Shrink = 1 };
+            row.Add(choices == null ? words : beside.Add(words));
             if (frame?.Money is MoneyTag money)
             {
-                var side = new View { Padding = Edges.Of(0, 10) }.Add(Text(money.Amount + " to spend", Math.Min(Sized(13), 18), Ink.QuietText, 500));
+                // The choices take most of the row, so the money goes under the name instead of beside it.
+                var side = new View { Padding = choices == null ? Edges.Of(0, 10) : default }.Add(Text(money.Amount + " to spend", Math.Min(Sized(13), 18), Ink.QuietText, 500));
                 string spoken = money.Amount + " free to spend";
                 if (frame.Clock != null)
                 {
                     side.Add(Text(DateAndTime(frame.Clock), Math.Min(Sized(12), 16), Ink.QuietText));
                     spoken += ". " + DateAndTime(frame.Clock);
                 }
-                row.Add(Speak(side, spoken, Role.Text));
+                (choices == null ? row : beside).Add(Speak(side, spoken, Role.Text));
             }
             if (choices != null) row.Add(Chips(choices));
             if (page.Option != null)
@@ -375,6 +378,13 @@ namespace Tycoon.Screens.Layout
             }
             return row;
         }
+
+        /// <summary>The name of a chart that is held sideways fits on one line in what its choices leave free.</summary>
+        private float BesideChoices(string name) =>
+            Math.Max(SmallestText, Math.Min(19, (_options.Width - _options.Safe.Left - _options.Safe.Right - RoomForChoices) / (Math.Max(1, name.Length) * 0.58f)));
+
+        /// <summary>About how wide the choices above a chart are, with the arrow back and the help.</summary>
+        private const float RoomForChoices = 555;
 
         private static float SpaceBetween(PageItem before, PageItem item)
         {

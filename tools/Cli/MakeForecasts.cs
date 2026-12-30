@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -99,7 +100,12 @@ namespace Tycoon.Cli
         public static int Run(EraPack pack, string file, int seeds, int years)
         {
             var games = new Game[seeds];
-            Parallel.For(0, seeds, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, i => games[i] = Play(pack, (ulong)(10_001 + i), years));
+            string folder = file + ".games";
+            if (Directory.Exists(folder))
+            {
+                for (int i = 0; i < seeds; i++) games[i] = Read(Path.Combine(folder, i + ".game"));
+            }
+            else Parallel.For(0, seeds, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, i => games[i] = Play(pack, (ulong)(10_001 + i), years));
             ContractsSettings settings = pack.Settings.Contracts!;
             var text = new StringBuilder("{\n  \"goods\": {\n");
             var parts = new List<string>();
@@ -175,6 +181,94 @@ namespace Tycoon.Cli
             text.Append(string.Join(",\n", parts)).Append("\n  }\n}\n");
             File.WriteAllText(file, text.ToString());
             return 0;
+        }
+
+        /// <summary>
+        /// Plays some of the games and writes down what is read from them, so that several computers can share the work.
+        /// With all files in the folder FILE.games, <see cref="Run"/> reads them and does not play.
+        /// </summary>
+        public static int PlayPart(EraPack pack, string folder, int seeds, int years, int part, int parts)
+        {
+            if (part > parts) throw new ArgumentException("There is no part " + part + " of " + parts + ".");
+            Directory.CreateDirectory(folder);
+            int[] mine = Enumerable.Range(0, seeds).Where(i => i % parts == part - 1).ToArray();
+            Parallel.ForEach(mine, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, i =>
+            {
+                Write(Play(pack, (ulong)(10_001 + i), years), Path.Combine(folder, i + ".game"));
+                Console.WriteLine("Game " + i + " is done.");
+            });
+            return 0;
+        }
+
+        private static void Write(Game game, string file)
+        {
+            using var to = new BinaryWriter(new GZipStream(File.Create(file), CompressionLevel.Fastest));
+            void Row(IReadOnlyCollection<double> row)
+            {
+                to.Write(row.Count);
+                foreach (double x in row) to.Write(x);
+            }
+            void Rows(List<double[]> rows)
+            {
+                to.Write(rows.Count);
+                foreach (double[] row in rows) Row(row);
+            }
+            Rows(game.Rates);
+            Row(game.BaseRates);
+            Row(game.LongRates);
+            to.Write(game.Decisions.Count);
+            foreach (int day in game.Decisions) to.Write(day);
+            to.Write(game.Goods.Count);
+            foreach ((int good, (List<double[]> facts, List<double> prices)) in game.Goods)
+            {
+                to.Write(good);
+                Rows(facts);
+                Row(prices);
+            }
+            to.Write(game.Shares.Count);
+            foreach ((int contract, (List<(float Value, float Lately)> facts, List<double> levels, List<double> closes)) in game.Shares)
+            {
+                to.Write(contract);
+                to.Write(facts.Count);
+                foreach ((float value, float lately) in facts)
+                {
+                    to.Write(value);
+                    to.Write(lately);
+                }
+                Row(levels);
+                Row(closes);
+            }
+        }
+
+        private static Game Read(string file)
+        {
+            using var from = new BinaryReader(new GZipStream(File.OpenRead(file), CompressionMode.Decompress));
+            List<double> Row()
+            {
+                var row = new List<double>(from.ReadInt32());
+                for (int i = row.Capacity; i > 0; i--) row.Add(from.ReadDouble());
+                return row;
+            }
+            List<double[]> Rows()
+            {
+                var rows = new List<double[]>();
+                for (int i = from.ReadInt32(); i > 0; i--) rows.Add(Row().ToArray());
+                return rows;
+            }
+            var game = new Game();
+            game.Rates.AddRange(Rows());
+            game.BaseRates.AddRange(Row());
+            game.LongRates.AddRange(Row());
+            for (int i = from.ReadInt32(); i > 0; i--) game.Decisions.Add(from.ReadInt32());
+            for (int i = from.ReadInt32(); i > 0; i--) game.Goods[from.ReadInt32()] = (Rows(), Row());
+            for (int i = from.ReadInt32(); i > 0; i--)
+            {
+                int contract = from.ReadInt32();
+                var facts = new List<(float, float)>();
+                for (int n = from.ReadInt32(); n > 0; n--) facts.Add((from.ReadSingle(), from.ReadSingle()));
+                game.Shares[contract] = (facts, Row(), Row());
+            }
+            return game;
         }
 
         private static string Line(string name, double[] w) => "    \"" + name + "\": [" + string.Join(", ", w.Select(x => Math.Round(x, 6).ToString("0.######", CultureInfo.InvariantCulture))) + "]";

@@ -34,7 +34,7 @@ Experience, study time, course prices, side work, events and the odds of being h
 
 ## Companies, in `companies.json`
 
-All eighty companies are fictional, with made-up names. To give them believable proportions, the starting share price, number of shares, yearly sales and profit margin of 35 of them were set from rounded public figures for large companies in the same kind of business, collected in December 2026 from [Stock Analysis](https://stockanalysis.com), [ChartRow](https://chartrow.com/lists/biggest-companies-by-net-income) and [DataHub](https://datahub.io). A few of those were estimated where no recent figure was found. The rest, including the twenty small companies, were made up from nothing.
+All two hundred and fifty companies are fictional, with made-up names. To give them believable proportions, the starting share price, number of shares, yearly sales and profit margin of 35 of them were set from rounded public figures for large companies in the same kind of business, collected in December 2026 from [Stock Analysis](https://stockanalysis.com), [ChartRow](https://chartrow.com/lists/biggest-companies-by-net-income) and [DataHub](https://datahub.io). A few of those were estimated where no recent figure was found. The rest, from penny stocks to one that costs hundreds of thousands of dollars a share, were made up from nothing.
 
 Everything else about them is a design choice: how costs split into materials, wages, research and selling, and their cash, debt, property, growth, risk and dividends. From the first day of a game each company goes its own way.
 

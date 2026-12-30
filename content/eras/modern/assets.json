@@ -1,5 +1,5 @@
 {
-  "gold_swing": 0.14,
+  "gold_swing": 0.17,
   "funds": [
     {"id": "whole_market_fund", "name": "Whole Market Fund", "ticker": "WHLMK", "about": "Owns a small part of every company on the exchange, larger companies more than smaller ones.", "kind": "shares", "fee": 0.0003, "price": 250, "units": 2000000000},
     {"id": "big_30_fund", "name": "Big 30 Fund", "ticker": "BIGTH", "about": "Owns the 30 largest companies, larger ones more than smaller ones.", "kind": "shares", "largest": 30, "most_in_one": 0.25, "news": true, "fee": 0.0005, "price": 400, "units": 1250000000},

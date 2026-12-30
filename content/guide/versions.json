@@ -3,6 +3,21 @@
     {"number": "1.0", "date": "2026-12-29", "changes": [
       "The first version in the App Store. Everything from the test versions below is in it."
     ]},
+    {"number": "0.26.0", "date": "2026-12-29", "changes": [
+      "250 companies on the stock market instead of 80, from penny stocks for a few cents to one that costs hundreds of thousands of dollars a share. A game you already play gets the new ones too.",
+      "Shares below a dollar move in hundredths of a cent, and small companies may stay penny stocks until a share costs less than two cents.",
+      "A few very dear shares never split.",
+      "Two new ways to look through the list of companies: Under $5 for penny stocks, and Busy for shares that change hands far more than usual. The long list opens forty at a time.",
+      "The game saves in the background now, without a pause, and saved games are smaller for what they hold."
+    ]},
+    {"number": "0.25.0", "date": "2026-12-29", "changes": [
+      "A new chart, 10D: ten trading days with a candle for every half hour between the opening and the closing bell.",
+      "Prices move all day long now instead of mostly at the opening bell, and more of everything changes hands: shares, funds, futures and currencies.",
+      "Every day a few shares swing several times as far as usual, most of all in the first hour after the opening bell, over several candles. Some keep going and some turn back. News makes a share swing harder until the next day.",
+      "Whole markets have quiet weeks and wild ones, and news about interest rates, prices and jobs shakes everything.",
+      "Futures have real contract sizes and move in ticks. A contract on the All shares index is for 50 times the index, and each tick of 0.25 is worth $12.50. A micro contract is a tenth of that.",
+      "The page of a future and the order page say what a tick wins or loses. What you already held counts as micro contracts, so nothing you own has changed."
+    ]},
     {"number": "0.24.0", "date": "2026-12-29", "changes": [
       "Time always goes on. A game day takes a minute, and there is no pause, no faster speed and no skipping ahead.",
       "On a page about a share or anything else on the exchange, a game hour takes a minute, and its price can move every second.",
