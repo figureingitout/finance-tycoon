@@ -248,6 +248,11 @@ namespace Tycoon.Sim.Markets
         /// <summary>Coins the owner keeps where the broker cannot reach them.</summary>
         public List<WalletCoins> Wallet { get; } = new List<WalletCoins>();
 
+        /// <summary>Options held, and options sold that the player still answers for.</summary>
+        public List<OptionPosition> Options { get; } = new List<OptionPosition>();
+        public List<OptionOrder> OptionOrders { get; } = new List<OptionOrder>();
+        public List<OptionRecord> OptionHistory { get; } = new List<OptionRecord>();
+
         /// <summary>Totals since the account opened.</summary>
         public Money GainsTaken { get; internal set; }
         public Money DividendsPaid { get; internal set; }
@@ -276,6 +281,9 @@ namespace Tycoon.Sim.Markets
             s.List("contracts", Contracts, ContractPosition.Sync);
             s.List("history", History, TradeRecord.Sync);
             s.List("wallet", Wallet, WalletCoins.Sync);
+            s.List("options", Options, OptionPosition.Sync);
+            s.List("option_orders", OptionOrders, OptionOrder.Sync);
+            s.List("option_history", OptionHistory, OptionRecord.Sync);
         }
     }
 
@@ -323,6 +331,13 @@ namespace Tycoon.Sim.Markets
 
         /// <summary>Thieves took coins that the broker kept.</summary>
         Stolen = 19,
+
+        /// <summary>An order for options found its price, or was dropped.</summary>
+        OptionsFilled = 20,
+        OptionsDropped = 21,
+
+        /// <summary>Options were used or paid out, or ended worthless.</summary>
+        OptionsEnded = 22,
     }
 
     /// <summary>Something the rest of the game must hear about, such as a gain to tax.</summary>
@@ -337,8 +352,14 @@ namespace Tycoon.Sim.Markets
         /// <summary>How many coins it is about. Zero for everything else.</summary>
         public readonly long Units;
 
-        public BrokerEvent(BrokerAccount account, BrokerEventKind kind, int listing, Money amount, PlayerOrder? order = null, long units = 0)
+        /// <summary>For orders of options, and for options that ended.</summary>
+        public readonly OptionOrder? Options;
+        public readonly OptionRecord? Record;
+
+        public BrokerEvent(BrokerAccount account, BrokerEventKind kind, int listing, Money amount, PlayerOrder? order = null, long units = 0, OptionOrder? options = null, OptionRecord? record = null)
         {
+            Options = options;
+            Record = record;
             Units = units;
             Account = account;
             Kind = kind;
@@ -380,5 +401,8 @@ namespace Tycoon.Sim.Markets
 
         /// <summary>A stop-loss or profit target on the wrong side of the price.</summary>
         BadExit = 15,
+
+        /// <summary>The shares stand behind calls that the player sold.</summary>
+        BehindOptions = 16,
     }
 }

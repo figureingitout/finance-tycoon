@@ -55,6 +55,9 @@ namespace Tycoon.Sim.World
                 case "open_brokerage": return new OpenBrokerage(default);
                 case "place_order": return new PlaceOrder("", default, default, 0, 0, false);
                 case "cancel_order": return new CancelOrder(0);
+                case "trade_options": return new TradeOptions("", 0, null, false);
+                case "cancel_option_order": return new CancelOptionOrder(0);
+                case "use_options": return new UseOptions("", false, 0, default, 0);
                 case "move_coins": return new MoveCoins("", CoinMove.ToWallet, 0);
                 case "move_brokerage_cash": return new MoveBrokerageCash(default, false);
                 case "set_margin": return new SetMargin(false);
@@ -584,6 +587,92 @@ namespace Tycoon.Sim.World
         {
             Order = s.Value("order", Order);
             Firm = s.Value("firm", Firm);
+        }
+    }
+
+    /// <summary>Buys or sells one to four kinds of options on one share or fund, at one price for all together.</summary>
+    public sealed class TradeOptions : Command
+    {
+        /// <summary>Each part of the order is this many numbers.</summary>
+        public const int NumbersEach = 4;
+
+        /// <param name="limit">The most to pay for one set, or below zero for the least to get. Null for today's price.</param>
+        public TradeOptions(string company, long sets, Money? limit, bool lasting)
+        {
+            Company = company;
+            Sets = sets;
+            HasLimit = limit != null;
+            Limit = limit ?? Money.Zero;
+            Lasting = lasting;
+        }
+
+        /// <summary>Adds a part to one set: so many contracts, below zero to sell them.</summary>
+        public TradeOptions Add(bool call, long strike, GameDate lastDay, long contracts)
+        {
+            Legs.Add(call ? 1 : 0);
+            Legs.Add(strike);
+            Legs.Add(lastDay.DayNumber);
+            Legs.Add(contracts);
+            return this;
+        }
+
+        public string Company { get; private set; }
+
+        /// <summary>For each part: 1 for a call or 0 for a put, the strike in ten-thousandths of a dollar, the last day and the contracts.</summary>
+        public List<long> Legs { get; } = new List<long>();
+        public long Sets { get; private set; }
+        public bool HasLimit { get; private set; }
+        public Money Limit { get; private set; }
+
+        /// <summary>True to keep it until cancelled. Otherwise it ends at the next close.</summary>
+        public bool Lasting { get; private set; }
+        public override string Kind => "trade_options";
+
+        public override void Sync(StateSync s)
+        {
+            Company = s.Value("company", Company);
+            s.Packed("legs", Legs);
+            Sets = s.Value("sets", Sets);
+            HasLimit = s.Value("has_limit", HasLimit);
+            Limit = s.Value("limit", Limit);
+            Lasting = s.Value("lasting", Lasting);
+        }
+    }
+
+    public sealed class CancelOptionOrder : Command
+    {
+        public CancelOptionOrder(long order) { Order = order; }
+        public long Order { get; private set; }
+        public override string Kind => "cancel_option_order";
+        public override void Sync(StateSync s) => Order = s.Value("order", Order);
+    }
+
+    /// <summary>Uses options that the player holds, before their last day.</summary>
+    public sealed class UseOptions : Command
+    {
+        public UseOptions(string company, bool call, long strike, GameDate lastDay, long contracts)
+        {
+            Company = company;
+            Call = call;
+            Strike = strike;
+            LastDay = lastDay;
+            Contracts = contracts;
+        }
+
+        public string Company { get; private set; }
+        public bool Call { get; private set; }
+        public long Strike { get; private set; }
+        public GameDate LastDay { get; private set; }
+        public long Contracts { get; private set; }
+        public override string Kind => "use_options";
+
+        public override void Sync(StateSync s)
+        {
+            Company = s.Value("company", Company);
+            Call = s.Value("call", Call);
+            Strike = s.Value("strike", Strike);
+            LastDay = s.Value("last_day", LastDay);
+            Contracts = s.Value("contracts", Contracts);
         }
     }
 

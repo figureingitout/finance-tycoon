@@ -124,6 +124,7 @@ namespace Tycoon.Sim.Markets
         public int Hour { get; internal set; }
         public OptionAct Act { get; internal set; }
         public OptionSeries Series { get; internal set; }
+        /// <summary>When options end, below zero for options that the player had sold.</summary>
         public long Contracts { get; internal set; }
 
         /// <summary>What was paid, or got when below zero.</summary>
@@ -131,6 +132,9 @@ namespace Tycoon.Sim.Markets
 
         /// <summary>Profit or loss on whatever this closed.</summary>
         public Money Gain { get; internal set; }
+
+        /// <summary>True if money changed hands in place of the shares.</summary>
+        public bool InMoney { get; internal set; }
 
         internal static OptionRecord Sync(StateSync s, OptionRecord r)
         {
@@ -142,6 +146,7 @@ namespace Tycoon.Sim.Markets
             r.Contracts = s.Value("contracts", r.Contracts);
             r.Paid = s.Value("paid", r.Paid);
             r.Gain = s.Value("gain", r.Gain);
+            r.InMoney = s.Value("in_money", r.InMoney);
             return r;
         }
     }
@@ -175,6 +180,8 @@ namespace Tycoon.Sim.Markets
             PriceAfter = priceAfter;
             Deposit = deposit;
         }
+
+        internal OptionDeal With(OptionOutcome outcome) => new OptionDeal(outcome, Net, Push, Hedge, PriceAfter, Deposit);
     }
 
     public enum OptionOutcome

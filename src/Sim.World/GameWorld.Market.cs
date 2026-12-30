@@ -17,6 +17,8 @@ namespace Tycoon.Sim.World
     /// <summary>The stock market's place in the world: its daily timetable, and what a player's orders do.</summary>
     public sealed partial class GameWorld
     {
+        /// <summary>The last hour of trading, when professionals bring their shares in line with the options they answer for.</summary>
+        private const int HedgeHour = GameClock.MarketCloseHour - 1;
         private const int BillsHour = GameClock.MarketOpenHour + 1;
         private const int InterestHour = GameClock.MarketCloseHour + 1;
 
@@ -51,11 +53,17 @@ namespace Tycoon.Sim.World
         // Everybody wants to bet against a company that may fail, so its shares are dear to borrow: ratings CCC, CC and C.
         private static readonly Fix[] WeakFees = { Fix.Ratio(65, 100), Fix.Ratio(170, 100), Fix.Ratio(300, 100) };
 
+        /// <summary>A year of them, for fees that are worked out for each day.</summary>
+        private static readonly Fix Workdays = Fix.FromInt(250);
+
+        /// <summary>Weak companies, and shares in a craze: lenders ask about what everybody expects them to lose.</summary>
         private Fix FeeForWeakness(int listing)
         {
             Company? company = _companies!.At(listing);
             if (company == null && _coins?.At(listing) is Coin coin) return coin.IsSmall ? SmallCoinFee : Fix.Zero;
-            return company == null || company.Rating < CreditRating.CCC ? Fix.Zero : WeakFees[Math.Min((int)(company.Rating - CreditRating.CCC), WeakFees.Length - 1)];
+            if (company == null) return Fix.Zero;
+            Fix weak = company.Rating < CreditRating.CCC ? Fix.Zero : WeakFees[Math.Min((int)(company.Rating - CreditRating.CCC), WeakFees.Length - 1)];
+            return weak + CompanyEngine.CrazeFalls(company) * Workdays;
         }
 
         private static InvalidOperationException NoMarket() => new InvalidOperationException("This world has no stock market.");
@@ -69,7 +77,7 @@ namespace Tycoon.Sim.World
             _exchange.AskOthers = AskOthers;
             _crowd = new TraderCrowd(_exchange, _companies, _ledger, OutsideAccount, Rng.ForStream(Seed, "traders"), register);
             ActorId lender = register("Brokerage firm");
-            _broker = new Broker(_ledger, _exchange, _ledger.Open(lender, AccountKind.Outside)) { ExtraBorrowFee = FeeForWeakness };
+            _broker = WithOptions(new Broker(_ledger, _exchange, _ledger.Open(lender, AccountKind.Outside)) { ExtraBorrowFee = FeeForWeakness });
             _index = new MarketIndex();
             PriceHistory.Fill(_exchange, _companies, _index, Rng.ForStream(Seed, "history"), Today);
             _assets = null;
@@ -167,6 +175,7 @@ namespace Tycoon.Sim.World
                 CountHiring();
                 AnnounceCompanies();
                 Broker.StartDay();
+                _usualMoves.Clear();
                 _allReact = true;
             }
             else if (Hour == InterestHour)
@@ -179,6 +188,7 @@ namespace Tycoon.Sim.World
                 if (weekday) Companies.StepEvening(Today, _companyNews);
                 AnnounceCompanies();
             }
+            else if (weekday && Hour == HedgeHour) Broker.HedgeOptions();
             else if (weekday && Hour == BillsHour) SellForBills();
             else if (weekday && Hour == GameClock.MarketCloseHour)
             {
@@ -191,6 +201,7 @@ namespace Tycoon.Sim.World
                     Companies.Follow(company, (int)setup.Kind, setup.Side);
                 }
                 Broker.EndDay();
+                CloseOptions();
                 CloseContracts();
                 CloseAssets();
                 EndShares();
@@ -198,6 +209,7 @@ namespace Tycoon.Sim.World
                 CloseOffers();
                 AnnounceCompanies();
                 _index.Rebase(Exchange.Listings, IsShare);
+                _usualMoves.Clear();
                 foreach (Company company in Companies.Companies)
                 {
                     if (company.State <= CompanyState.Failing && !Exchange.Listings[company.Listing].IsHalted) _crowd!.QuoteLate(company);
@@ -277,6 +289,7 @@ namespace Tycoon.Sim.World
         {
             int listing = company.Listing;
             bool holds = PlayerBroker != null && Broker.SharesOf(PlayerBroker, listing) != 0;
+            Broker.PayOutOptions(listing, null);
             Exchange.Merge(listing, MergeParts, OutsideAccount, (trader, held, amount) => Broker.RecordClosing(trader, listing, held, amount, false));
             Broker.RecordMerge(listing, MergeParts);
             Companies.RecordMerge(company, MergeParts, Exchange.Listings[listing].Shares);
@@ -384,6 +397,15 @@ namespace Tycoon.Sim.World
                             ? Describe(order, order.Filled) + ". The other " + Count(order.Remaining, order.Listing) + " did not trade, and the order has ended."
                             : "Your order for " + Count(order.Shares, order.Listing) + " " + NameOf(order.Listing) + " ended without trading.", NoticeTopic.Orders, order.Value, item.Listing);
                         break;
+                    case BrokerEventKind.OptionsFilled:
+                        Tell(actor, NoticeKind.Info, OptionWords(item.Options!.Legs, item.Options.Sets, true) + (item.Amount < Money.Zero ? ", which brought in " + -item.Amount : " for " + item.Amount) + ".", NoticeTopic.Orders, item.Amount, item.Listing);
+                        break;
+                    case BrokerEventKind.OptionsDropped:
+                        Tell(actor, NoticeKind.Info, "Your order for " + OptionWords(item.Options!.Legs, item.Options.Sets, false) + " ended without trading.", NoticeTopic.Orders, Money.Zero, item.Listing);
+                        break;
+                    case BrokerEventKind.OptionsEnded:
+                        Tell(actor, NoticeKind.Info, EndWords(item.Record!), NoticeTopic.Orders, item.Record!.Gain, item.Listing);
+                        break;
                     case BrokerEventKind.CoinsArrived:
                         Tell(actor, NoticeKind.Info, CoinWords(item) + " arrived at your broker. You can sell them now.", NoticeTopic.Orders, Money.Zero, item.Listing);
                         break;
@@ -469,7 +491,7 @@ namespace Tycoon.Sim.World
         {
             Money total = _life.NetWorth(person, Today) + BusinessWorth(person) + BankWorth(person) + GoodsWorth(person) + EstateWorth(person);
             BrokerAccount? account = _broker?.AccountOf(person.Actor);
-            return account == null ? total : total + Broker.HeldValue(account) + Broker.WalletValue(account) - Broker.ShortValue(account) + Broker.Unsettled(account) - account.Loan;
+            return account == null ? total : total + Broker.HeldValue(account) + Broker.WalletValue(account) - Broker.ShortValue(account) + Broker.OptionValue(account) + Broker.Unsettled(account) - account.Loan;
         }
 
         /// <summary>The player's own account with the broker, or null before it is opened.</summary>
@@ -568,11 +590,14 @@ namespace Tycoon.Sim.World
                 case TradeOutcome.NotEnoughShares:
                     message = "You do not have that many free.";
                     return CommandCode.OutOfRange;
+                case TradeOutcome.BehindOptions:
+                    message = "Those shares stand behind calls that you sold. Buy the calls back first.";
+                    return CommandCode.NotAvailable;
                 case TradeOutcome.NeedsMargin:
                     message = "Selling short needs a margin account. You can turn it on from the Portfolio page.";
                     return CommandCode.NotAvailable;
                 case TradeOutcome.NothingToBorrow:
-                    message = "Only " + Count(Broker.SharesToBorrow(listing), listing) + " can be borrowed right now.";
+                    message = Broker.SharesToBorrow(listing) == 0 ? "Nobody lends these shares right now." : "Only " + Count(Broker.SharesToBorrow(listing), listing) + " can be borrowed right now.";
                     return CommandCode.OutOfRange;
                 case TradeOutcome.WrongWay:
                     message = "Close or cancel what you have in " + NameOf(listing) + " before betting the other way.";
@@ -634,7 +659,7 @@ namespace Tycoon.Sim.World
             if (!FindAccount(person, out BrokerAccount account, out message)) return CommandCode.NotAvailable;
             if (Broker.SetMargin(account, command.On) != TradeOutcome.Done)
             {
-                message = account.Contracts.Count > 0 ? "Pay back your loan and close short positions first, and keep enough cash for your futures and currencies." : "Pay back your loan and close short positions first.";
+                message = account.Contracts.Count > 0 || account.Options.Count > 0 ? "Pay back your loan and close short positions first, and keep enough cash for your futures, your currencies and the options you sold." : "Pay back your loan and close short positions first.";
                 return CommandCode.NotAvailable;
             }
             HandleBrokerEvents();

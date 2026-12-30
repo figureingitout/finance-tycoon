@@ -276,7 +276,7 @@ namespace Tycoon.Sim.Markets
         public long HeldByPlayers(int listing)
         {
             long held = 0;
-            for (int i = ReportFrom; i < _traders.Count; i++) held += _traders[i].Shares[listing];
+            for (int i = ReportFrom; i < _traders.Count; i++) if (i != OptionMaker) held += _traders[i].Shares[listing];
             return held;
         }
 
@@ -317,6 +317,16 @@ namespace Tycoon.Sim.Markets
 
         /// <summary>A trader that only holds shares for a while and does not trade like the others, or -1.</summary>
         public int Keeper = -1;
+
+        /// <summary>The trader who takes the other side of all options, or -1. It comes after the players, but is none of them.</summary>
+        public int OptionMaker = -1;
+
+        /// <summary>Halfway between the best offers of both sides, or the last price if one of them is missing.</summary>
+        public long Middle(int listing)
+        {
+            Listing book = _listings[listing];
+            return book.Buys.Count == 0 || book.Sells.Count == 0 ? book.Last : (book.Buys[0].Price + book.Sells[0].Price) / 2;
+        }
 
         /// <summary>Shares that players do not hold. AI traders share out these among themselves, and do not try to win back the rest.</summary>
         public long SharesAround(int listing)
@@ -400,6 +410,15 @@ namespace Tycoon.Sim.Markets
             _traders[from].Shares[listing] -= units;
             _listings[listing].Shorted += ShortChange(_traders[to].Shares[listing], units);
             _traders[to].Shares[listing] += units;
+        }
+
+        /// <summary>Moves shares between two traders who may both owe shares, or back if the number is below zero.</summary>
+        public void Deliver(int listing, int from, int to, long shares)
+        {
+            _listings[listing].Shorted += ShortChange(_traders[from].Shares[listing], -shares);
+            _traders[from].Shares[listing] -= shares;
+            _listings[listing].Shorted += ShortChange(_traders[to].Shares[listing], shares);
+            _traders[to].Shares[listing] += shares;
         }
 
         public Money CashOf(int trader) => _ledger.Get(_traders[trader].Cash).Balance;

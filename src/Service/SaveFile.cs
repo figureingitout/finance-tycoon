@@ -671,6 +671,21 @@ namespace Tycoon.Service
                 market["coins"] = new JObject { ["open"] = 0 };
                 foreach (JToken account in (JArray)CommandLog.Need((JObject)CommandLog.Need(market, "broker"), "accounts")) account["wallet"] = new JArray();
             },
+
+            // Format 24 had no options.
+            (header, body) =>
+            {
+                var market = (JObject)CommandLog.Need((JObject)CommandLog.Need(body, "state"), "market");
+                if (!(bool)CommandLog.Need(market, "open")) return;
+                var broker = (JObject)CommandLog.Need(market, "broker");
+                broker["option_maker"] = -1;
+                foreach (JToken account in (JArray)CommandLog.Need(broker, "accounts"))
+                {
+                    account["options"] = new JArray();
+                    account["option_orders"] = new JArray();
+                    account["option_history"] = new JArray();
+                }
+            },
         };
 
         private static void AddHalfHours(JObject market)
