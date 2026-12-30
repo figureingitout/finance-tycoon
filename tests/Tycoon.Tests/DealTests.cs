@@ -360,10 +360,11 @@ public class DealTests
         plan.Payout = Fix.One;
         Ok(world, new SetCompanyPlan(company.Settings.Id, plan, false));
         long before = world.Companies.StaffOf(company);
+        Fix sold = company.SeenTrend;
         int quarter = world.Today.Quarter;
         Until(world, () => world.Today.Quarter != quarter, 100);
         Days(world, 3);
-        Assert.InRange(world.Companies.StaffOf(company) / (double)before, 0.75, 0.86);
+        Assert.InRange(world.Companies.StaffOf(company) / (double)before / (double)(company.SeenTrend / sold).ToDecimal(), 0.75, 0.86); // A small company's sales may change a lot in a quarter.
         Assert.Equal(Fix.Ratio(80, 100), company.Plan.Staff);
         Days(world, 500);
         Assert.False(company.Automatic); // Nobody takes over from an owner who does nothing.
@@ -453,7 +454,7 @@ public class DealTests
         {
             GameWorld world = TestPack.NewWorld(seed);
             int before = world.Companies.Companies.Count;
-            Assert.Equal(80, before);
+            Assert.Equal(250, before);
             for (int year = 0; year < 5; year++)
             {
                 TestPack.Run(world, 365);
@@ -464,6 +465,6 @@ public class DealTests
             joined += world.Companies.Companies.Count + world.Companies.Gone.Count - before;
             Assert.All(world.Companies.Gone, c => Assert.Equal(0, world.Exchange.CountShares(c.Listing)));
         }
-        Assert.True(bought > 0 && joined > 20 && failed + bought < 60, $"{failed} failed, {bought} bought, {joined} joined");
+        Assert.True(bought > 0 && joined > 20 && failed + bought < 190, $"{failed} failed, {bought} bought, {joined} joined");
     }
 }

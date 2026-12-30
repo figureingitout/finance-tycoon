@@ -99,6 +99,9 @@ namespace Tycoon.Service
         /// <summary>The price of the whole company, or of all units of a fund or bond. For contracts: what changes hands on a normal day.</summary>
         public Money Worth;
 
+        /// <summary>How much of it changed hands on the busier of the last two days of trading, where 1 is usual. Only for company shares.</summary>
+        public Fix Busy;
+
         /// <summary>The player's shares, below zero if sold short.</summary>
         public long Held;
 

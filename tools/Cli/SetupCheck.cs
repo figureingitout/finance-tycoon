@@ -231,7 +231,7 @@ namespace Tycoon.Cli
                 today++;
                 for (int i = 0; i < count; i++)
                 {
-                    if (!world.IsListed(i) || world.Companies.Companies[i].Settings.Hype > Fix.Zero) continue;
+                    if (!world.IsListed(i) || world.Companies.At(i) is not { } company || company.Settings.Hype > Fix.Zero) continue;
                     CandleSeries series = world.Exchange.Listings[i].Candles;
                     int last = series.Daily.Count - 1;
 

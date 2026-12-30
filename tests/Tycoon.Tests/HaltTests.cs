@@ -290,9 +290,8 @@ public class HaltTests
         bool rises = side == TradeSide.Buy;
         Do(new SetMargin(true));
         var opened = new Dictionary<int, (long Stop, long Target, long All)>();
-        for (int i = 0; i < 24; i++)
+        foreach (Company company in Enumerable.Range(60, 24).Select(Calm).ToArray())
         {
-            Company company = Calm(40 + i);
             long price = Book(company).Last, stop = Part(price, rises ? 94 : 106), target = Part(price, rises ? 109 : 91);
             if (!Open(side, company, 100, stop, target).Accepted) continue;
             PlayerOrder exit = Assert.Single(Mine.Orders, o => o.Listing == company.Listing);

@@ -52,9 +52,9 @@ namespace Tycoon.Content
                 else if (c.Ticker.Length > 0 && !tickers.Add(c.Ticker)) item.Problem("ticker", "is already used above");
                 c.Sector = SectorOf(item);
 
-                Money price = item.Amount("price", 0.01m, 100_000m);
+                Money price = item.Amount("price", 0.01m, 1_000_000m);
                 c.Price = price.Cents * 100;
-                c.Shares = item.Amount("shares", 1_000_000m, 100_000_000_000m).Cents / 100;
+                c.Shares = item.Amount("shares", 100_000m, 100_000_000_000m).Cents / 100;
                 c.Revenue = item.Amount("revenue", 1_000_000m, Most);
                 FieldReader? costs = item.Section("costs");
                 if (costs != null)

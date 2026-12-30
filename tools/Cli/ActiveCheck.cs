@@ -78,9 +78,10 @@ namespace Tycoon.Cli
             double Mean(int i) => found.Average(world => world[i]);
             Console.WriteLine($"Of {Mean(0):0} shares on an average day: {Mean(1):0.0} are a full usual day's move away by 10 AM, {Mean(2):0.0} two of them; {Mean(3):0.0} end the day two away; {Mean(4):0.0} swing 5% between the bells and {Mean(5):0.0} swing 10%. The usual day's move is {Mean(6):P2}.");
             Console.WriteLine($"After the opening price, {Mean(7):0.0} a day still move by a full usual day's move before 10:30 AM: {Mean(8):0.0} keep it, the others turn back, and {Mean(9):0.0} need several candles. {Mean(10):0.0} move by 5%.");
-            return Check(Mean(1) >= 6 && Mean(1) <= 25, "On most days 6 to 25 shares are a full usual day's move away in the first half hour")
-                & Check(Mean(7) >= 2, "At least two a day still make a full usual day's move after the opening bell")
-                & Check(Mean(4) >= 4 && Mean(4) <= 16 && Mean(5) >= 0.4, "4 to 16 shares a day swing 5%, some 10%, and all others stay calm")
+            double Part(int i) => Mean(i) / Mean(0);
+            return Check(Part(1) is >= 0.07 and <= 0.3, $"On most days 7 to 30 of 100 shares are a full usual day's move away in the first half hour: {Part(1):P0}")
+                & Check(Part(7) >= 0.025, $"At least one in 40 a day still makes a full usual day's move after the opening bell: {Part(7):P1}")
+                & Check(Part(4) is >= 0.05 and <= 0.2 && Part(5) >= 0.005, $"5 to 20 of 100 shares a day swing 5%, some 10%, and all others stay calm: {Part(4):P0} and {Part(5):P1}")
                 & Check(Mean(6) <= 0.035, "The usual share moves less than 3.5% a day");
         }
 

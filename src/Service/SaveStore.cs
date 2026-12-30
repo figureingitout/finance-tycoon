@@ -138,9 +138,11 @@ namespace Tycoon.Service
             return 0;
         }
 
-        public void Save(int slot, SaveFile save)
+        public void Save(int slot, SaveFile save) => Save(slot, save.ToBytes());
+
+        /// <param name="bytes">From <see cref="SaveFile.ToBytes"/>.</param>
+        internal void Save(int slot, byte[] bytes)
         {
-            byte[] bytes = save.ToBytes();
             _disk.Write(Next(slot), bytes);
             byte[]? check = _disk.Read(Next(slot));
             if (check == null || !Same(check, bytes)) throw new IOException("The game could not be saved. Your last save is still there.");

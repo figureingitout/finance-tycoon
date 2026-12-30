@@ -53,10 +53,10 @@ namespace Tycoon.Screens
 
         /// <param name="price">In ten-thousandths of a dollar.</param>
         public static string Price(long price, bool exact = false) =>
-            (price < 0 ? "-$" : "$") + (Math.Abs(price) / 10_000m).ToString(exact ? "#,0.00##" : "N2", Plain);
+            (price < 0 ? "-$" : "$") + (Math.Abs(price) / 10_000m).ToString(exact || Math.Abs(price) < 10_000 ? "#,0.00##" : "N2", Plain);
 
         /// <summary>A price without the sign, as a player would type it.</summary>
-        public static string Typed(long price) => (price / 10_000m).ToString("0.00", Plain);
+        public static string Typed(long price) => (price / 10_000m).ToString(price < 10_000 ? "0.00##" : "0.00", Plain);
         public static string Typed(Money amount) => (amount.Cents / 100m).ToString(amount.Cents % 100 == 0 ? "0" : "0.00", Plain);
 
         /// <summary>Reads an amount the player typed, such as 500 or $1,250.50.</summary>

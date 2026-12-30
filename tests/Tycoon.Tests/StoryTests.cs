@@ -45,8 +45,8 @@ public class StoryTests
                 ended++;
             }
         }
-        Assert.InRange(began, 130, 500);
-        Assert.InRange(began - ended, 0, 60);
+        Assert.InRange(began, 400, 1_100);
+        Assert.InRange(began - ended, 0, 130);
         Assert.True(kinds.Count >= 12, kinds.Count + " kinds");
         Assert.Equal(Money.Zero, world.LedgerSum());
     }
@@ -126,7 +126,7 @@ public class StoryTests
             }
             days++;
         }
-        Assert.InRange(told, days, days * 5);
+        Assert.InRange(told, days * 3, days * 9);
     }
 
     [Fact]

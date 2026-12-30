@@ -383,16 +383,16 @@ namespace Tycoon.Charts
 
         // Room for the longest price label. A letter is a little over half as wide as it is tall.
         private static float AxisWidth(float textSize, double low, double high) =>
-            textSize * (1f + 0.52f * Math.Max(Short(low).Length, Short(high).Length));
+            textSize * (1f + 0.52f * Math.Max(low < 1 ? "$0.0532".Length : 0, Math.Max(Short(low).Length, Short(high).Length)));
 
-        /// <summary>Dollars in as few letters as stay exact enough for a chart, such as $187.42 or $1.28M.</summary>
+        /// <summary>Dollars in as few letters as stay exact enough for a chart, such as $187.42 or $1.28M. Prices below a dollar move in hundredths of a cent.</summary>
         private static string Short(double value)
         {
             double size = Math.Abs(value);
             string text = size >= 1e12 ? (size / 1e12).ToString("0.00", CultureInfo.InvariantCulture) + "T"
                 : size >= 1e9 ? (size / 1e9).ToString("0.00", CultureInfo.InvariantCulture) + "B"
                 : size >= 1e6 ? (size / 1e6).ToString("0.00", CultureInfo.InvariantCulture) + "M"
-                : size >= 1000 ? size.ToString("N0", CultureInfo.InvariantCulture) : size.ToString("0.00", CultureInfo.InvariantCulture);
+                : size >= 1000 ? size.ToString("N0", CultureInfo.InvariantCulture) : size.ToString(size < 1 ? "0.00##" : "0.00", CultureInfo.InvariantCulture);
             return (value < 0 ? "-$" : "$") + text;
         }
 
@@ -468,7 +468,7 @@ namespace Tycoon.Charts
             double start = candles[first].Open, last = candles[candles.Count - 1].Close;
             double change = last - start;
             string sign = change >= 0 ? "\u25B2 +" : "\u25BC -";
-            string text = sign + Math.Abs(change).ToString("0.00", CultureInfo.InvariantCulture) + " (" + Percent(Math.Abs(change) / start) + ") " + period;
+            string text = sign + Math.Abs(change).ToString(start > 0 && start < 1 ? "0.00##" : "N2", CultureInfo.InvariantCulture) + " (" + Percent(Math.Abs(change) / start) + ") " + period;
             Header(drawing, title, Price(last), text, change >= 0 ? Ink.Up : Ink.Down, left, top, textSize);
         }
 
@@ -567,7 +567,7 @@ namespace Tycoon.Charts
             for (double mark = Math.Ceiling(scale.Low / step) * step; mark <= scale.High + step * 1e-6; mark += step) yield return mark;
         }
 
-        private static string Price(double value) => "$" + value.ToString("#,##0.00", CultureInfo.InvariantCulture);
+        private static string Price(double value) => "$" + value.ToString(value > 0 && value < 1 ? "0.00##" : "#,##0.00", CultureInfo.InvariantCulture);
 
         private static string Percent(double fraction)
         {
