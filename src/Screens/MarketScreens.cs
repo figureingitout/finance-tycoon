@@ -61,6 +61,7 @@ namespace Tycoon.Screens
         private readonly DealScreens _deals;
         private readonly ContractScreens _contracts;
         private readonly CoinScreens _coins;
+        private readonly OptionScreens _options;
         private readonly StoryScreens _stories;
         private readonly EventScreens _events;
         private string _search = "";
@@ -73,12 +74,13 @@ namespace Tycoon.Screens
         /// <summary>The desk that shows all of this at once.</summary>
         public DeskScreens Desk { get; }
 
-        public MarketScreens(ScreenKit kit, GoodsScreens goods, DealScreens deals, ContractScreens contracts, CoinScreens coins, StoryScreens stories, EventScreens events)
+        public MarketScreens(ScreenKit kit, GoodsScreens goods, DealScreens deals, ContractScreens contracts, CoinScreens coins, OptionScreens options, StoryScreens stories, EventScreens events)
         {
             _stories = stories;
             _events = events;
             _contracts = contracts;
             _coins = coins;
+            _options = options;
             _deals = deals;
             _kit = kit;
             _goodsList = goods;
@@ -353,6 +355,7 @@ namespace Tycoon.Screens
             {
                 if (order.CompanyId == id) PortfolioScreens.AddOrder(page, _kit, order);
             }
+            _options.AddRows(page, mine, quote);
             foreach ((int firm, string name, long shares) in company.HeldByFirms)
                 page.Add("held " + firm, new RowItem { Icon = "companies", Title = name + " owns " + Words.Units(shares, quote), Detail = "One of your businesses", Value = Words.Money(quote.Cost(quote.Price, shares)), Tap = _kit.Sheet("Sell", "Sell what " + name + " owns", "order:" + id + ":sell:" + firm) });
 

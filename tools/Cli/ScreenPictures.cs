@@ -21,7 +21,7 @@ namespace Tycoon.Cli
     /// <summary>Plays a sensible life for a few years, then writes every screen of the app as a web page.</summary>
     internal static class ScreenPictures
     {
-        public static async Task WriteAsync(EraPack pack, GuideBook guide, string repository, string folder, ulong seed, int years, bool onlyEstate, bool onlyBank, bool onlyBanks, bool onlyContracts, bool onlyGoals, bool onlyFamily, bool onlyGroups, bool onlyGrand, bool onlyEvents, bool onlyLessons, bool onlyAlerts, bool onlyStates, bool onlyStocks, bool onlyCoins)
+        public static async Task WriteAsync(EraPack pack, GuideBook guide, string repository, string folder, ulong seed, int years, bool onlyEstate, bool onlyBank, bool onlyBanks, bool onlyContracts, bool onlyGoals, bool onlyFamily, bool onlyGroups, bool onlyGrand, bool onlyEvents, bool onlyLessons, bool onlyAlerts, bool onlyStates, bool onlyStocks, bool onlyCoins, bool onlyOptions)
         {
             Directory.CreateDirectory(folder);
             string saves = Path.Combine(Path.GetTempPath(), "tycoon-screens-" + Guid.NewGuid().ToString("N"));
@@ -93,6 +93,11 @@ namespace Tycoon.Cli
                 if (onlyCoins)
                 {
                     await CoinPictures.ShootAsync(app, game, (name, other) => Shoot(name, other));
+                    return;
+                }
+                if (onlyOptions)
+                {
+                    await OptionPictures.ShootAsync(app, game, (name, other) => Shoot(name, other));
                     return;
                 }
                 if (onlyFamily)

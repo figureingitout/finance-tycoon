@@ -186,6 +186,22 @@
       ]
     },
     {
+      "id": "try_options",
+      "title": "Understand options",
+      "text": "What a call and a put are, what they cost and what they can win.",
+      "minutes": 2,
+      "offer": ["options"],
+      "steps": [
+        { "at": "options", "points": "side", "text": "Start with what you expect. A call gains when the share rises, and a put gains when it falls." },
+        { "at": "options", "points": "days", "text": "An option ends on its last day. More time costs more, and the price of an option melts away as that day comes closer." },
+        { "at": "options", "points": "swing", "text": "This is how far the share usually moves up to then. You only win if it moves further than people expect, in your direction." },
+        { "at": "options", "points": "strike ", "text": "Each line is a fixed price, the strike. Cheap ones pay a lot, but rarely. Open one to see what could come of it.", "until": "open:option" },
+        { "at": "option", "points": "cost", "text": "The most you can lose when you buy is what you pay. Look at the chance of a profit too. It is usually below half." },
+        { "at": "option", "points": "results", "text": "Touch the picture. It shows what you win or lose at each price of the share on the last day. You can also sell on any day before." },
+        { "text": "Selling options is the other side: a little money now, and sometimes a large loss. Nothing is traded until you tap the button at the bottom." }
+      ]
+    },
+    {
       "id": "how_banks_work",
       "title": "How a bank works",
       "text": "What a bank lives from, and what can bring it down.",

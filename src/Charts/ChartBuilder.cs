@@ -347,6 +347,53 @@ namespace Tycoon.Charts
             });
         }
 
+        /// <summary>What a trade brings at each price a share could have: green above nothing, red below, with today's price marked.</summary>
+        /// <param name="line">The results, and for each one the price it is for.</param>
+        /// <param name="now">Where today's price lies, from 0 at the first price to 1 at the last.</param>
+        public static Drawing Results(string title, ReadableLine line, double now, float width, float height, float textSize)
+        {
+            RequireSize(width, height, textSize);
+            IReadOnlyList<double> values = line.Values;
+            int count = values.Count;
+            if (count < 2) return Empty(title, width, height, textSize);
+            (double low, double high) = Range(values);
+            low = Math.Min(low, 0);
+            high = Math.Max(high, 0);
+            var drawing = new Drawing(width, height, title + ". " + line.Say(values[0]) + " at " + line.When[0] + ", " + line.Say(values[count - 1]) + " at " + line.When[count - 1] + ".");
+            float right = width - AxisWidth(textSize, low, high), step = right / (count - 1);
+            var scale = new Scale(low, high, textSize * 0.6f, height - textSize * 2f);
+            float zero = scale.Y(0);
+            foreach (double mark in Marks(scale))
+            {
+                drawing.Lines.Add(new LineShape(0, scale.Y(mark), right, scale.Y(mark), 1, Ink.Grid));
+                if (Math.Abs(scale.Y(mark) - zero) > textSize * 1.2f) drawing.Labels.Add(new LabelShape(right + textSize * 0.5f, scale.Y(mark), textSize * 0.85f, Short(mark), Ink.QuietText, TextAlign.Left));
+            }
+            drawing.Lines.Add(new LineShape(0, zero, right, zero, 1.5f, Ink.QuietText));
+            drawing.Labels.Add(new LabelShape(right + textSize * 0.5f, zero, textSize * 0.85f, "$0", Ink.Text, TextAlign.Left));
+            for (int i = 1; i < count; i++)
+            {
+                float fromX = step * (i - 1), toX = step * i, fromY = scale.Y(values[i - 1]), toY = scale.Y(values[i]);
+                bool up = values[i - 1] > 0, stays = up == values[i] > 0;
+                if (stays)
+                {
+                    drawing.Lines.Add(new LineShape(fromX, fromY, toX, toY, 2.5f, up ? Ink.Up : Ink.Down));
+                    continue;
+                }
+                float meets = fromX + step * (float)(values[i - 1] / (values[i - 1] - values[i]));
+                drawing.Lines.Add(new LineShape(fromX, fromY, meets, zero, 2.5f, up ? Ink.Up : Ink.Down));
+                drawing.Lines.Add(new LineShape(meets, zero, toX, toY, 2.5f, up ? Ink.Down : Ink.Up));
+            }
+            float today = right * (float)Math.Max(0, Math.Min(1, now)), edge = textSize * 2.5f;
+            drawing.Lines.Add(new LineShape(today, scale.Top, today, scale.Bottom, 1.25f, Ink.Level));
+            float words = height - textSize * 0.6f;
+            drawing.Labels.Add(new LabelShape(Math.Max(edge, Math.Min(right - edge, today)), words, textSize * 0.85f, "Now", Ink.Text, TextAlign.Center));
+            if (today > textSize * 8) drawing.Labels.Add(new LabelShape(0, words, textSize * 0.85f, line.When[0], Ink.QuietText, TextAlign.Left));
+            if (today < right - textSize * 8) drawing.Labels.Add(new LabelShape(right, words, textSize * 0.85f, line.When[count - 1], Ink.QuietText, TextAlign.Right));
+            drawing.Moments = new Moments(count, 0, step, scale.Top, scale.Bottom, textSize, i =>
+                new Reading("At " + line.When[i], "", ChartReader.InkOf(values[i]), new ReadingLine(scale.Y(values[i]), line.Say(values[i]), values[i] >= 0 ? Ink.Up : Ink.Down)));
+            return drawing;
+        }
+
         /// <summary>A small line with no marks, shown under a big figure that already gives the numbers.</summary>
         /// <param name="textSize">How large the words are when a finger reads it.</param>
         public static Drawing Spark(string summary, ReadableLine line, float width, float height, float textSize)

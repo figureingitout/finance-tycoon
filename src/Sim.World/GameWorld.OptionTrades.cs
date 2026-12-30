@@ -155,6 +155,14 @@ namespace Tycoon.Sim.World
             return Broker.EstimateOptions(PlayerBroker, legs, command.Sets);
         }
 
+        /// <summary>Why an order for options would be refused now, or nothing if it would not.</summary>
+        public string WhyNoOptions(TradeOptions command, OptionDeal deal)
+        {
+            if (PlayerBroker == null || deal.Outcome <= OptionOutcome.Waiting) return "";
+            Refuse(deal.Outcome, PlayerBroker, FindListing(command.Company), deal, out string message);
+            return message;
+        }
+
         private bool FindOptions(Person person, string company, out BrokerAccount account, out int listing, out string message)
         {
             listing = FindListing(company);
@@ -256,8 +264,9 @@ namespace Tycoon.Sim.World
         public static string StrikeText(long strike) => strike % (100 * Markets.Exchange.Tick) == 0 ? "$" + (strike / (100 * Markets.Exchange.Tick)).ToString("N0", CultureInfo.InvariantCulture) : PriceText(strike);
 
         /// <summary>For example "3 Medlarine $150 calls to January 16".</summary>
-        public string OptionWords(OptionSeries series, long contracts) =>
-            contracts.ToString("N0", CultureInfo.InvariantCulture) + " " + NameOf(series.Listing) + " " + StrikeText(series.Strike) + (series.Call ? " call" : " put") + (contracts == 1 ? "" : "s") + " to " + series.LastDay.Words;
+        /// <param name="dated">False if the last day is said some other way.</param>
+        public string OptionWords(OptionSeries series, long contracts, bool dated = true) =>
+            contracts.ToString("N0", CultureInfo.InvariantCulture) + " " + NameOf(series.Listing) + " " + StrikeText(series.Strike) + (series.Call ? " call" : " put") + (contracts == 1 ? "" : "s") + (dated ? " to " + series.LastDay.Words : "");
 
         private string OptionWords(IReadOnlyList<OptionLeg> legs, long sets, bool done)
         {

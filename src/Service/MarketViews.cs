@@ -435,5 +435,10 @@ namespace Tycoon.Service
         public Money CostsPaid;
         public List<PositionView> Positions { get; } = new List<PositionView>();
         public List<OrderView> Orders { get; } = new List<OrderView>();
+
+        /// <summary>What options the player holds are worth, what it would take to buy back the ones sold, and what stands behind those.</summary>
+        public Money OptionsOwned, OptionsOwed, OptionDeposit;
+        public List<OptionHoldingView> Options { get; } = new List<OptionHoldingView>();
+        public List<OptionOrderView> OptionOrders { get; } = new List<OptionOrderView>();
     }
 }

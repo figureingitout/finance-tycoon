@@ -374,6 +374,7 @@ namespace Tycoon.Service
                     Filled = order.Filled, Price = order.Type == TradeType.Stop ? order.Stop : order.Limit, Lasting = order.Lasting, ExitStop = order.ExitStop, ExitTarget = order.ExitTarget,
                 });
             }
+            OptionReader.Add(world, account, view);
             return view;
         }
     }

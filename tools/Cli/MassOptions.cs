@@ -116,6 +116,48 @@ namespace Tycoon.Cli
                 || Tycoon.Sim.Macro.MacroCalendar.HasGdpRelease(day.Month) && day == Tycoon.Sim.Macro.MacroCalendar.GdpDay(day.Year, day.Month) || Tycoon.Sim.Macro.MacroCalendar.HasRateDecision(day.Month) && day == Tycoon.Sim.Macro.MacroCalendar.RateDecisionDay(day.Year, day.Month);
         }
 
+        /// <summary>How far funds and shares go from each hour of a day to its closing bell, against what the makers of options expect.</summary>
+        public static int LastDay(EraPack pack, int seeds, int years)
+        {
+            var sums = new double[seeds, 2, 24, 3];
+            Parallel.For(0, seeds, new ParallelOptions { MaxDegreeOfParallelism = 4 }, seed =>
+            {
+                var world = new GameWorld((ulong)seed + 1, pack.Settings, new RunRules { Surprises = false });
+                var open = new List<(int Listing, int Kind, int Hour, double Price, double Expected)>();
+                for (long hour = 0; hour < years * 365L * 24; hour++)
+                {
+                    world.Tick();
+                    if (world.Today.IsWeekend) continue;
+                    if (world.Hour == 16)
+                    {
+                        foreach (var item in open)
+                        {
+                            double move = Math.Log(Now(world, item.Listing) / item.Price);
+                            sums[seed, item.Kind, item.Hour, 0]++;
+                            sums[seed, item.Kind, item.Hour, 1] += item.Expected * item.Expected;
+                            sums[seed, item.Kind, item.Hour, 2] += move * move;
+                        }
+                        open.Clear();
+                    }
+                    if (world.Hour is < 6 or > 15) continue;
+                    for (int listing = 0; listing < world.Exchange.Listings.Count; listing++)
+                    {
+                        if (world.NoOptionsBecause(listing).Length > 0) continue;
+                        Company? company = world.Companies.At(listing);
+                        if (company == null ? !world.OptionDays(listing).Contains(world.Today) : company.IsHot || listing % 5 != 0) continue;
+                        open.Add((listing, company == null ? 0 : 1, world.Hour, Now(world, listing), D(world.LifeOf(listing, world.Today).Swing.Typical)));
+                    }
+                }
+            });
+            for (int kind = 0; kind < 2; kind++)
+                for (int hour = 6; hour < 16; hour++)
+                {
+                    double Sum(int what) => Enumerable.Range(0, seeds).Sum(seed => sums[seed, kind, hour, what]);
+                    Console.WriteLine($"{(kind == 0 ? "funds" : "shares"),-7} from {hour,2} o'clock: expected {Math.Sqrt(Sum(1) / Sum(0)),7:P3}, went {Math.Sqrt(Sum(2) / Sum(0)),7:P3}, {Math.Sqrt(Sum(2) / Sum(1)),5:0.00} of it");
+                }
+            return 0;
+        }
+
         private static List<(string, bool, double, double)> Choose(GameWorld world, int listing, OptionLife life)
         {
             var list = new List<(string, bool, double, double)>();

@@ -889,6 +889,71 @@
       "id": "small_coins",
       "name": "Small coins",
       "text": "Anyone can start a coin. New ones turn up every few weeks, and for a while one of them may climb tenfold.\nMost fade as people move on. Some are emptied: the makers sell all they kept at once, and the price falls to almost nothing in minutes. How much the makers still hold is public, but not what they plan."
+    },
+    {
+      "id": "option",
+      "name": "Option",
+      "text": "The right to buy or sell 100 shares at a fixed price up to a last day. You pay for it once.\nIt can end up worth many times what it cost, or nothing at all. Whoever only buys options can never lose more than that price."
+    },
+    {
+      "id": "call",
+      "name": "Call",
+      "text": "An option to buy shares at a fixed price. It gains when the share rises.\nIf the share is above that price on the last day, the call is worth the difference. If not, it is worth nothing."
+    },
+    {
+      "id": "put",
+      "name": "Put",
+      "text": "An option to sell shares at a fixed price. It gains when the share falls.\nWhoever owns the shares can buy a put as insurance: however far the price falls, they can still sell at the strike."
+    },
+    {
+      "id": "strike",
+      "name": "Strike",
+      "text": "The fixed price of an option. A call lets you buy the shares at it, and a put lets you sell them at it.\nThe further the share has to go to reach the strike, the less the option costs and the less often it pays."
+    },
+    {
+      "id": "contract_option",
+      "name": "Option contract",
+      "text": "Options trade in contracts of 100 shares. The list shows the price for one share, so an option at $2.50 costs $250 a contract."
+    },
+    {
+      "id": "option_end",
+      "name": "Last day of an option",
+      "text": "Options end at 4 PM on their last day. One that is worth something is used for you, or settled in money if your account cannot take or give the shares. The others end worthless.\nEvery day that passes takes a little from the price of an option, and more each day toward the end."
+    },
+    {
+      "id": "option_moves",
+      "name": "What a dollar does",
+      "text": "How much the option gains or loses at once when the share rises by a dollar.\nIt grows as the share moves in your favor. That is why an option can speed up, and also why it can fade so fast."
+    },
+    {
+      "id": "option_chance",
+      "name": "Chance of a profit",
+      "text": "How often an order like this ends with a gain if you keep it to the last day, judged by how far the share usually moves.\nA high chance is not a gift. Orders that win often win little, and lose much more when they go wrong."
+    },
+    {
+      "id": "option_loss",
+      "name": "The most you can lose",
+      "text": "The worst result on the last day.\nIf you buy options, it is what you paid. If you sell a call without owning the shares, there is no limit, because a share can climb without end."
+    },
+    {
+      "id": "break_even",
+      "name": "Break-even price",
+      "text": "Where the share must be on the last day for you to get back exactly what you put in. Beyond it you win."
+    },
+    {
+      "id": "option_deposit",
+      "name": "Money kept back for options",
+      "text": "Whoever sells an option may have to pay up later. So your broker keeps back enough of your money for a large move, and more if the share moves against you.\nShares you own can stand behind calls you sell. Then no money is kept back for them."
+    },
+    {
+      "id": "covered_call",
+      "name": "Covered call",
+      "text": "Selling a call on shares you own. You keep the money you get for it. In return you must sell the shares at the strike if they rise above it.\nIt is a way to earn something on shares that you would sell at that price anyway."
+    },
+    {
+      "id": "spread",
+      "name": "Spread",
+      "text": "Buying one option and selling another of the same kind at a different strike. What you sell pays for a part of what you buy, and both the loss and the gain have a limit."
     }
   ]
 }

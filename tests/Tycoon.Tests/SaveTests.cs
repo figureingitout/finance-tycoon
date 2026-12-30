@@ -311,6 +311,9 @@ public class SaveTests
                 Assert.True(wallet.Locked > 0 && wallet.Leaving > 0 && wallet.Free > 0 && wallet.Earned > Money.Zero);
             }
             else Assert.True(world.PlayerBroker == null || world.PlayerBroker.Wallet.Count == 0);
+            BrokerAccount? account = world.PlayerBroker;
+            if (format >= 25) Assert.True(account!.Options.Exists(item => item.Contracts > 0) && account.Options.Exists(item => item.Contracts < 0) && account.OptionOrders.Exists(order => order.Legs.Count == 2) && account.OptionHistory.Count >= 3);
+            else Assert.True(account == null || account.Options.Count + account.OptionOrders.Count + account.OptionHistory.Count == 0);
             Assert.Equal(50, world.RichList().Count);
             Assert.Equal(44, world.Contracts.Contracts.Count);
             Assert.True(world.Banks.Banks.Count >= 15);

@@ -127,8 +127,11 @@ namespace Tycoon.Service
 
         private static Command MarketAction(GameWorld world, Rng choices)
         {
-            switch (choices.NextBelow(12))
+            switch (choices.NextBelow(15))
             {
+                case 12:
+                case 13:
+                case 14: return OptionAction(world, choices);
                 case 0: return new SetMargin(choices.NextBelow(4) != 0);
                 case 1: return new CancelOrder(choices.NextBelow(100));
                 case 2: return new MoveBrokerageCash(Money.FromCents(choices.NextBelow(300_000)), false);
@@ -147,6 +150,28 @@ namespace Tycoon.Service
                     bool exits = type == TradeType.Exit || choices.NextBelow(4) == 0, rises = side == TradeSide.Buy || side == TradeSide.Sell;
                     return new PlaceOrder(world.IdOf(listing), side, type, count, price, choices.NextBelow(2) == 0, 0, !exits ? 0 : rises ? lower : higher, !exits ? 0 : rises ? higher : lower);
             }
+        }
+
+        /// <summary>Opens options on a share or a fund, or does something with the ones there are.</summary>
+        private static Command OptionAction(GameWorld world, Rng choices)
+        {
+            BrokerAccount? account = world.PlayerBroker;
+            if (account != null && account.OptionOrders.Count > 0 && choices.NextBelow(6) == 0) return new CancelOptionOrder(account.OptionOrders[0].Number);
+            if (account != null && account.Options.Count > 0 && choices.NextBelow(3) == 0)
+            {
+                OptionPosition held = Pick(account.Options, choices);
+                OptionSeries series = held.Series;
+                string id = world.IdOf(series.Listing);
+                return held.Contracts > 0 && choices.NextBelow(3) == 0 ? (Command)new UseOptions(id, series.Call, series.Strike, series.LastDay, 1)
+                    : new TradeOptions(id, 1, null, false).Add(series.Call, series.Strike, series.LastDay, held.Contracts > 0 ? -1 : 1);
+            }
+            int listing = choices.NextBelow(3) == 0 && world.HasAssets ? world.Assets.Find("big_30_fund") : (int)choices.NextBelow(5);
+            GameDate last = Pick(world.OptionDays(listing), choices);
+            List<long> strikes = world.OptionStrikes(listing, last);
+            Money? limit = choices.NextBelow(3) == 0 ? Money.FromUnits(choices.NextBelow(600) - 200) : (Money?)null;
+            var order = new TradeOptions(world.IdOf(listing), 1 + choices.NextBelow(3), limit, choices.NextBelow(2) == 0);
+            for (long parts = 1 + choices.NextBelow(3) / 2; parts > 0; parts--) order.Add(choices.NextBelow(2) == 0, Pick(strikes, choices), last, choices.NextBelow(3) == 0 ? -1 : 1);
+            return order;
         }
 
         /// <summary>Buys the cheapest business when there is none, and then does something with it.</summary>

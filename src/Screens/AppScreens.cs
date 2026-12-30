@@ -93,6 +93,7 @@ namespace Tycoon.Screens
         private readonly GoodsScreens _goods;
         private readonly ContractScreens _contracts;
         private readonly CoinScreens _coins;
+        private readonly OptionScreens _options;
         private readonly FirmScreens _firms;
         private readonly GroupScreens _groups;
         private readonly FreightScreens _freight;
@@ -142,13 +143,14 @@ namespace Tycoon.Screens
             _deals = new DealScreens(_kit);
             _contracts = new ContractScreens(_kit);
             _coins = new CoinScreens(_kit);
+            _options = new OptionScreens(_kit);
             _stories = new StoryScreens(_kit);
             _events = new EventScreens(_kit);
             _chartTools = new ToolScreens(_kit);
-            _market = new MarketScreens(_kit, _goods, _deals, _contracts, _coins, _stories, _events);
+            _market = new MarketScreens(_kit, _goods, _deals, _contracts, _coins, _options, _stories, _events);
             _sheets = new SheetScreens(_kit);
             _orders = new OrderScreens(_kit);
-            _portfolio = new PortfolioScreens(_kit);
+            _portfolio = new PortfolioScreens(_kit, _options);
             _journal = new JournalScreens(_kit);
             _life = new LifeScreens(_kit);
             _credit = new CreditScreens(_kit);
@@ -240,6 +242,7 @@ namespace Tycoon.Screens
                 _orders.Reset();
                 _alerts.Reset();
                 _coins.Reset();
+                _options.Reset();
                 _sheets.Reset();
                 _credit.Reset();
                 _family.Reset();
@@ -336,7 +339,7 @@ namespace Tycoon.Screens
         }
 
         /// <summary>Pages about one thing on the exchange. Time runs slowly there, and prices move every minute.</summary>
-        private static readonly string[] StockPages = { "company", "chart", "desk", "yourlist", "book", "order", "wallet", "alert", "statement", "sheet", "tools" };
+        private static readonly string[] StockPages = { "company", "chart", "desk", "yourlist", "book", "order", "options", "option", "optionown", "wallet", "alert", "statement", "sheet", "tools" };
 
         /// <summary>The newest thing the player should hear about that was not said before. A summary of the time away says it all itself.</summary>
         private async Task<NewsItem?> NewsAsync(LocalGameService game)
@@ -374,6 +377,7 @@ namespace Tycoon.Screens
             switch (name)
             {
                 case "company": return await game.GetCompanyAsync(about) != null;
+                case "options": return await game.GetOptionsAsync(about, true, default) != null;
                 case "good": return await game.GetGoodAsync(about) != null;
                 case "route": return await game.GetRouteAsync(about) != null;
                 case "lot": return await game.GetLotAsync(number) != null;
@@ -435,6 +439,10 @@ namespace Tycoon.Screens
                 case "banksell": await _banks.AddSellAsync(page, about); break;
                 case "bankbooks": await _banks.AddReportAsync(page, about); break;
                 case "bankfailure": await _banks.AddFailureAsync(page, about); break;
+                case "options": await _options.AddChainAsync(page, about); break;
+                case "option": await _options.AddOrderAsync(page, about); break;
+                case "optionown": await _options.AddOwnAsync(page, about); break;
+                case "optionpast": await _options.AddPastAsync(page); break;
                 case "wallet": await _coins.AddWalletAsync(page, about); break;
                 case "alert": await _alerts.AddSheetAsync(page, about); break;
                 case "alerts": await _alerts.AddListAsync(page); break;

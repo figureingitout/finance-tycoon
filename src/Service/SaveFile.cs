@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 24;
+        public const int Format = 25;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;

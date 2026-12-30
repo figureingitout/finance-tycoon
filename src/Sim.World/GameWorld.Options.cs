@@ -34,6 +34,11 @@ namespace Tycoon.Sim.World
         // squared move that counts at once, and the part that comes with time.
         private static readonly Fix AtOnce = Fix.Ratio(66, 100), WithTime = Fix.Ratio(30, 100), TrendStays = Fix.Ratio(85, 100), FundTrend = Fix.Ratio(75, 100), FundTrendStays = Fix.Ratio(90, 100);
 
+        // The biggest moves of a day come in its morning, and the last hours are quieter than their share of it: the part of an
+        // expected squared move that is left once the morning's news is out, for shares, and for funds, where it shrinks to the bell.
+        private const int NewsIsOut = 7;
+        private static readonly Fix RestOfDay = Fix.Ratio(83, 100), FundRestOfDay = Fix.Ratio(70, 100), FundLastMinutes = Fix.Ratio(42, 100), FundRestGrows = Fix.Ratio(65, 100);
+
         /// <summary>A craze usually keeps a share this many days in the wildest trading.</summary>
         private static readonly Fix HotFor = Fix.FromInt(12);
 
@@ -136,6 +141,7 @@ namespace Tycoon.Sim.World
             Fix days = SwingDaysTo(last), usual = UsualSquared(listing);
             long calendar = Math.Max(0, last.DayNumber - Today.DayNumber);
             if (days <= Fix.Zero || usual <= Fix.Zero) return default;
+            if (last <= Today && Hour >= NewsIsOut) usual *= Companies.At(listing) != null ? RestOfDay : Fix.Min(FundRestOfDay, FundLastMinutes + FundRestGrows * days);
             Fix lively = Companies.Liveliness * Companies.Liveliness;
             if (!(Companies.At(listing) is Company company))
             {

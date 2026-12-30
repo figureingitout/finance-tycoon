@@ -271,8 +271,9 @@ namespace Tycoon.Sim.Markets
             }
             if (account.Options.Count + added > MostOptionPositions) return new OptionDeal(OptionOutcome.TooManyPositions);
             Listing book = _exchange.Listings[listing];
-            if (book.IsHalted) return new OptionDeal(OptionOutcome.Halted);
-            if (wish == OptionWish.Asked && !OptionsTrade!(listing)) return new OptionDeal(OptionOutcome.MarketClosed);
+
+            // Even while nobody trades, it says what the order would cost at the last prices.
+            OptionOutcome stopped = book.IsHalted ? OptionOutcome.Halted : wish == OptionWish.Asked && !OptionsTrade!(listing) ? OptionOutcome.MarketClosed : OptionOutcome.Done;
             if (!closing)
             {
                 long most = Math.Max(1, book.NormalVolume / OptionChain.SharesEach * MostDaysOfTrade), all = 0;
@@ -288,7 +289,7 @@ namespace Tycoon.Sim.Markets
                 bool buys = leg.Contracts > 0;
                 OptionQuote quote = QuoteFor(leg.Series, !buys);
                 long each = buys ? AskOf(quote) : BidOf(quote);
-                if (each == 0 && !forced) return new OptionDeal(OptionOutcome.NobodyThere);
+                if (each == 0 && !forced) return new OptionDeal(stopped == OptionOutcome.Done ? OptionOutcome.NobodyThere : stopped);
                 net += buys ? Exchange.Cost(each, shares) : -Exchange.Cost(each, shares);
                 long move = WideMath.MulDiv(shares, quote.Delta.Raw, Fix.Scale);
                 hedge += buys ? move : -move;
@@ -297,7 +298,7 @@ namespace Tycoon.Sim.Markets
             // Whoever takes the other side buys or sells shares at once, and passes on what that costs.
             Money push = Money.Zero;
             long lands = book.Last;
-            if (hedge != 0)
+            if (hedge != 0 && stopped == OptionOutcome.Done)
             {
                 SweepPlan plan = _exchange.Plan(listing, _maker, hedge > 0, 0, Math.Abs(hedge));
                 if (plan.Shares < Math.Abs(hedge) && !forced) return new OptionDeal(OptionOutcome.NobodyThere);
@@ -315,6 +316,7 @@ namespace Tycoon.Sim.Markets
             OptionNeeds before = NeedsOf(account, account.Options, listing, held), then = NeedsOf(account, after, listing, held);
             Money deposit = then.Keep - before.Keep;
             var deal = new OptionDeal(OptionOutcome.Done, net, push, hedge, lands, deposit);
+            if (stopped != OptionOutcome.Done) return deal.With(stopped);
             if (forced) return deal;
             if (!account.Margin && then.Bare > before.Bare) return deal.With(OptionOutcome.NeedsMargin);
             if (closing && deposit <= Money.Zero) return account.Margin || net <= Cash(account) ? deal : deal.With(OptionOutcome.NotEnoughMoney);

@@ -406,4 +406,66 @@ public class OptionTradingTests
         Assert.NotNull(hot);
         Assert.True(highest > Fix.One, "The highest fee was " + highest);
     }
+
+    /// <summary>Months of careless trading in everything that has options, through splits, takeovers, crazes and failures.</summary>
+    [Theory]
+    [InlineData(11, false)]
+    [InlineData(12, true)]
+    public void Careless_trading_never_loses_track_of_money_or_shares(int seed, bool margin)
+    {
+        var game = new LocalGameService((ulong)seed, TestPack.Modern, new RunRules { StartingCash = Money.FromUnits(6_000_000) });
+        GameWorld world = game.World;
+        Ok(world, new OpenBrokerage(Money.FromUnits(3_000_000)));
+        if (margin) Ok(world, new SetMargin(true));
+        Rng choices = Rng.ForStream((ulong)seed, "careless");
+        var acts = new Dictionary<OptionAct, int>();
+        int accepted = 0, seen = 0;
+        GameDate end = world.Today.AddDays(500);
+        while (world.Today < end)
+        {
+            game.Step();
+            if (world.PlayerBroker == null) break;
+            if (world.Hour is < 9 or > 16 || choices.NextBelow(3) != 0) continue;
+            int listing = (int)choices.NextBelow(world.Exchange.Listings.Count);
+            foreach (Company company in world.Companies.Companies) if (company.IsHot && choices.NextBelow(4) == 0) listing = company.Listing;
+            if (Mine(world).Options.Count > 0 && choices.NextBelow(3) == 0)
+            {
+                OptionPosition item = Mine(world).Options[(int)choices.NextBelow(Mine(world).Options.Count)];
+                string held = world.IdOf(item.Series.Listing);
+                bool uses = item.Contracts > 0 && choices.NextBelow(3) == 0;
+                if (Do(world, uses ? new UseOptions(held, item.Series.Call, item.Series.Strike, item.Series.LastDay, 1 + choices.NextBelow(item.Contracts))
+                    : Order(held, 1 + choices.NextBelow(Math.Abs(item.Contracts))).Add(item.Series.Call, item.Series.Strike, item.Series.LastDay, -Math.Sign(item.Contracts))).Accepted) accepted++;
+                continue;
+            }
+            if (world.NoOptionsBecause(listing).Length > 0) continue;
+            string id = world.IdOf(listing);
+            List<GameDate> days = world.OptionDays(listing);
+            GameDate last = days[(int)choices.NextBelow(choices.NextBelow(2) == 0 ? 2 : days.Count)];
+            List<long> strikes = world.OptionStrikes(listing, last);
+            Money? limit = choices.NextBelow(4) == 0 ? Money.FromUnits(choices.NextBelow(2_000) - 700) : null;
+            TradeOptions order = Order(id, 1 + choices.NextBelow(30), limit, choices.NextBelow(2) == 0);
+            for (long parts = 1 + choices.NextBelow(6) / 3 * choices.NextBelow(4); parts > 0; parts--)
+                order.Add(choices.NextBelow(2) == 0, strikes[(int)choices.NextBelow(strikes.Count)], last, (choices.NextBelow(2) == 0 ? -1 : 1) * (1 + choices.NextBelow(2)));
+            if (Do(world, order).Accepted) accepted++;
+            if (choices.NextBelow(20) == 0) Do(world, new PlaceOrder(id, choices.NextBelow(2) == 0 ? TradeSide.Buy : TradeSide.Sell, TradeType.Market, 100 * (1 + choices.NextBelow(5)), 0, false));
+            if (choices.NextBelow(50) != 0) continue;
+            Check(world);
+            Assert.True(world.NetWorthOf(world.PlayerPerson).Cents < 6_000_000_00L * 5);
+            if (accepted < 60 * (seen + 1)) continue;
+
+            // Opening a saved game gives exactly the same world.
+            LocalGameService copy = LocalGameService.Open(SaveFile.FromBytes(game.Save("phone", 1).ToBytes()), TestPack.Modern);
+            Assert.Equal(world.StateHash(), copy.World.StateHash());
+            for (int i = 0; i < 24; i++)
+            {
+                world.Tick();
+                copy.World.Tick();
+            }
+            Assert.Equal(world.StateHash(), copy.World.StateHash());
+            seen++;
+        }
+        foreach (OptionRecord record in Mine(world).OptionHistory) acts[record.Act] = acts.GetValueOrDefault(record.Act) + 1;
+        Check(world);
+        Assert.True(accepted > 150 && seen >= 2 && acts.Count >= 4, accepted + " trades, " + seen + " saves, " + string.Join(", ", acts));
+    }
 }

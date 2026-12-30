@@ -25,9 +25,14 @@ namespace Tycoon.Screens
         private const int FewestPoints = 8;
 
         private readonly ScreenKit _kit;
+        private readonly OptionScreens _options;
         private string _amount = "500";
 
-        public PortfolioScreens(ScreenKit kit) { _kit = kit; }
+        public PortfolioScreens(ScreenKit kit, OptionScreens options)
+        {
+            _kit = kit;
+            _options = options;
+        }
 
         public async Task AddPortfolioAsync(Page page)
         {
@@ -85,7 +90,7 @@ namespace Tycoon.Screens
             page.Add("journal", new RowItem { Icon = "journal", Title = "Trade journal", Detail = "Every trade, and how it turned out", Tap = _kit.Go("Open", "Open the trade journal", "journal") });
             page.Add("orders", new RowItem
             {
-                Icon = "orders", Title = "Waiting orders", Detail = mine.Orders.Count == 0 ? "None" : Words.Count(mine.Orders.Count, "order") + " not finished", Tap = _kit.Go("Open", "Open waiting orders", "orders"),
+                Icon = "orders", Title = "Waiting orders", Detail = mine.Orders.Count + mine.OptionOrders.Count == 0 ? "None" : Words.Count(mine.Orders.Count + mine.OptionOrders.Count, "order") + " not finished", Tap = _kit.Go("Open", "Open waiting orders", "orders"),
             });
             if (life.Goods > Money.Zero) page.Add("goods", new RowItem { Icon = "goods", Title = "Your goods", Detail = "In store and on the way", Value = Words.Money(life.Goods), Tap = _kit.Go("Open", "Open freight and storage", "freight") });
             page.Add("debts", new RowItem { Icon = "savings", Title = "Savings and debts", Detail = "Retirement, loans and paying extra", Tap = _kit.Go("Open", "Open savings and debts", "debts") });
@@ -210,7 +215,7 @@ namespace Tycoon.Screens
         {
             var parts = new List<(string Label, Money Amount)>
             {
-                ("Shares", HeldIn(mine, AssetKind.Share)), ("Funds", HeldIn(mine, AssetKind.Fund)), ("Bonds", HeldIn(mine, AssetKind.Bond)), ("Crypto", HeldIn(mine, AssetKind.Coin)), ("Your businesses", life.Businesses), ("Your banks", life.Banks), ("Property", life.Property), ("Goods", life.Goods), ("Cash", Money.Max(Money.Zero, mine.HasAccount ? mine.BankCash + mine.Cash : life.Cash)), ("Set aside for tax", life.TaxSavings), ("Retirement", life.Retirement),
+                ("Shares", HeldIn(mine, AssetKind.Share)), ("Funds", HeldIn(mine, AssetKind.Fund)), ("Bonds", HeldIn(mine, AssetKind.Bond)), ("Crypto", HeldIn(mine, AssetKind.Coin)), ("Options", mine.OptionsOwned), ("Your businesses", life.Businesses), ("Your banks", life.Banks), ("Property", life.Property), ("Goods", life.Goods), ("Cash", Money.Max(Money.Zero, mine.HasAccount ? mine.BankCash + mine.Cash : life.Cash)), ("Set aside for tax", life.TaxSavings), ("Retirement", life.Retirement),
             };
             AddSplit(page, "split", "", parts);
         }
@@ -250,6 +255,7 @@ namespace Tycoon.Screens
         {
             Money open = Money.Zero;
             foreach (PositionView position in mine.Positions) open += position.Quote.IsContract ? position.Unsettled : position.Gain;
+            foreach (OptionHoldingView option in mine.Options) open += option.Gain;
             var figures = page.Add("account", new FiguresItem()
                 .Add("Brokerage account", Words.Money(mine.Equity), _kit.Term("brokerage"))
                 .Add("Buying power", Words.Money(mine.BuyingPower), _kit.Term("buying_power"))
@@ -279,6 +285,7 @@ namespace Tycoon.Screens
             }
             if (mine.Positions.Exists(position => position.Quote.CountsAs != 0))
                 page.Text("counts-as", "Your own large orders moved some of these prices. Your account and your net worth count the prices from before, until the new ones have held for about two weeks.");
+            _options.AddOwn(page, mine);
             AddSectors(page, mine);
             if (mine.ContractValue <= Money.Zero) return;
             page.Heading("Futures and currencies");
@@ -342,6 +349,7 @@ namespace Tycoon.Screens
                     Money held = HeldIn(mine, kind);
                     if (held > Money.Zero || kind == AssetKind.Share) page.Row("held " + kind, label, kind == AssetKind.Coin && mine.WalletValue > Money.Zero ? Words.Money(mine.WalletValue) + " of it in your own wallet" : "", Words.Money(held), _kit.Go("Open", "Open your portfolio", "portfolio"));
                 }
+                if (mine.OptionsOwned > Money.Zero) page.Row("options", "Options", "", Words.Money(mine.OptionsOwned), _kit.Go("Open", "Open your portfolio", "portfolio"));
                 page.Row("broker-cash", "Cash in the brokerage account", "", Words.Money(mine.Cash));
                 if (mine.Unsettled > Money.Zero) page.Row("unsettled", "Gains on contracts, paid this evening", "", Words.Money(mine.Unsettled));
             }
@@ -353,11 +361,12 @@ namespace Tycoon.Screens
             if (life.Retirement > Money.Zero) page.Row("retirement", "Retirement savings", "", Words.Money(life.Retirement), _kit.Go("Open", "Open savings and debts", "debts"));
             if (life.Deposits > Money.Zero) page.Row("deposits", "Deposits that come back to you", "", Words.Money(life.Deposits));
             if (life.TaxDue < Money.Zero) page.Row("refund", "Tax that comes back to you", "", Words.Money(-life.TaxDue), _kit.Go("Open", "Open taxes", "taxes"));
-            if (life.Debts.Count == 0 && life.TaxDue <= Money.Zero && mine.Loan <= Money.Zero && mine.ShortValue <= Money.Zero && mine.Unsettled >= Money.Zero && life.OverdueBills <= Money.Zero) return;
+            if (life.Debts.Count == 0 && life.TaxDue <= Money.Zero && mine.Loan <= Money.Zero && mine.ShortValue <= Money.Zero && mine.OptionsOwed <= Money.Zero && mine.Unsettled >= Money.Zero && life.OverdueBills <= Money.Zero) return;
             page.Heading("You owe");
             for (int i = 0; i < life.Debts.Count; i++) page.Row("debt " + i, life.Debts[i].Name, "", Words.Money(life.Debts[i].Balance), _kit.Go("Open", "Open savings and debts", "debts"));
             if (mine.Loan > Money.Zero) page.Row("loan", "Broker loan", "", Words.Money(mine.Loan));
             if (mine.ShortValue > Money.Zero) page.Row("short", "Sold short, to buy back", "", Words.Money(mine.ShortValue));
+            if (mine.OptionsOwed > Money.Zero) page.Row("options-sold", "Options you sold, to buy back", "", Words.Money(mine.OptionsOwed), _kit.Go("Open", "Open your portfolio", "portfolio"));
             if (mine.Unsettled < Money.Zero) page.Row("unsettled", "Losses on contracts, taken this evening", "", Words.Money(-mine.Unsettled));
             if (life.TaxDue > Money.Zero) page.Row("tax-due", "Tax so far, not paid yet", "", Words.Money(life.TaxDue), _kit.Go("Open", "Open taxes", "taxes"));
             if (life.OverdueBills > Money.Zero) page.Row("overdue", "Unpaid bills", "", Words.Money(life.OverdueBills));
@@ -370,7 +379,8 @@ namespace Tycoon.Screens
             page.Title = "Waiting orders";
             PortfolioView mine = await _kit.Game.GetPortfolioAsync();
             foreach (OrderView order in mine.Orders) AddOrder(page, _kit, order);
-            if (mine.Orders.Count == 0) page.Text("none", "No orders are waiting. Finished trades are in the trade journal.");
+            foreach (OptionOrderView order in mine.OptionOrders) _options.AddWaiting(page, order);
+            if (mine.Orders.Count + mine.OptionOrders.Count == 0) page.Text("none", "No orders are waiting. Finished trades are in the trade journal.");
         }
 
         public static void AddOrder(Page page, ScreenKit kit, OrderView order, int firm = 0)

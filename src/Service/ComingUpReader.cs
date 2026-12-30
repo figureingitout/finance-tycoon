@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Tycoon.Sim.Assets;
@@ -84,7 +85,7 @@ namespace Tycoon.Service
             {
                 costs += world.CostOf(world.PlayerPerson, child);
                 int next = child.AgeOn(today) + 1, year = child.Birthday.Year + next;
-                if (next == 5 || next == LifeEngine.GrownUp) Add(GameDate.Of(year, child.Birthday.Month, System.Math.Min(child.Birthday.Day, GameDate.DaysInMonth(year, child.Birthday.Month))), child.Name + (next == 5 ? " starts school" : " turns 18"));
+                if (next == 5 || next == LifeEngine.GrownUp) Add(GameDate.Of(year, child.Birthday.Month, Math.Min(child.Birthday.Day, GameDate.DaysInMonth(year, child.Birthday.Month))), child.Name + (next == 5 ? " starts school" : " turns 18"));
             }
             if (costs <= Money.Zero || family.Trusts.Exists(trust => trust.PaysForChildren)) return;
             GameDate bill = today.AddDays(1);
@@ -240,7 +241,7 @@ namespace Tycoon.Service
 
                 // Results can still change a later dividend, so only a declared one is listed.
                 if (company.Dividend <= 0 || company.NextDividend >= results) continue;
-                Money amount = Money.FromCents(WideMath.MulDiv(System.Math.Abs(shares), company.Dividend, Exchange.Tick));
+                Money amount = Money.FromCents(WideMath.MulDiv(Math.Abs(shares), company.Dividend, Exchange.Tick));
                 found.Add(new ComingUpView
                 {
                     Date = company.NextDividend, Topic = NoticeTopic.Dividends, Company = company.Settings.Id, Amount = amount, IsPayment = shares < 0,
@@ -248,6 +249,11 @@ namespace Tycoon.Service
                 });
             }
             if (world.HasAssets) AddAssets(world, account, found);
+            foreach (OptionPosition item in account.Options)
+            {
+                string id = world.IdOf(item.Series.Listing), text = "Last day of " + world.OptionWords(item.Series, Math.Abs(item.Contracts), false) + (item.Contracts > 0 ? "" : " you sold");
+                found.Add(new ComingUpView { Date = item.Series.LastDay, Topic = NoticeTopic.Orders, Company = id, Text = text });
+            }
             foreach (ContractPosition item in account.Contracts)
             {
                 Contract contract = world.Contracts.At(item.Listing)!;
@@ -271,7 +277,7 @@ namespace Tycoon.Service
                 found.Add(new ComingUpView
                 {
                     Date = fund.NextPayout, Topic = interest ? NoticeTopic.Interest : NoticeTopic.Dividends, Company = fund.Settings.Id, IsPayment = units < 0,
-                    Amount = Money.FromCents(WideMath.MulDiv(System.Math.Abs(units), fund.Collected, Exchange.Tick)),
+                    Amount = Money.FromCents(WideMath.MulDiv(Math.Abs(units), fund.Collected, Exchange.Tick)),
                     Text = fund.Settings.Name + (interest ? " interest" : " dividend") + (units < 0 ? " you owe" : "") + ", built up so far",
                 });
             }
@@ -283,13 +289,13 @@ namespace Tycoon.Service
                 found.Add(new ComingUpView
                 {
                     Date = day, Topic = NoticeTopic.Interest, Company = bond.Settings.Id, IsPayment = units < 0,
-                    Amount = Money.FromCents(WideMath.MulDiv(System.Math.Abs(units), bond.Payment, Exchange.Tick)),
+                    Amount = Money.FromCents(WideMath.MulDiv(Math.Abs(units), bond.Payment, Exchange.Tick)),
                     Text = bond.Settings.Name + (units < 0 ? " interest you owe" : " interest"),
                 });
                 if (bond.PaymentsLeft > 1) continue;
                 found.Add(new ComingUpView
                 {
-                    Date = day, Topic = NoticeTopic.Orders, Company = bond.Settings.Id, IsPayment = units < 0, Amount = Exchange.Cost(Bond.Face, System.Math.Abs(units)),
+                    Date = day, Topic = NoticeTopic.Orders, Company = bond.Settings.Id, IsPayment = units < 0, Amount = Exchange.Cost(Bond.Face, Math.Abs(units)),
                     Text = bond.Settings.Name + (units < 0 ? " ends and you pay it back" : " ends and pays you back"),
                 });
             }

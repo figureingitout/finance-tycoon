@@ -1825,6 +1825,91 @@
           "id": "crypto"
         }
       ]
+    },
+    {
+      "id": "options",
+      "title": "Options",
+      "text": "First pick what you expect. Calls gain when the price rises, and puts gain when it falls. Then pick the last day.\nEach line is one fixed price, the strike, with what the option costs and how often one like it is still worth something at the end. Tap a line to buy or sell it.\nThe page says how far the price usually moves up to that day. An option pays only if the price moves further than that in your direction. Around results and during a craze, options cost much more.",
+      "terms": [
+        {
+          "id": "option"
+        },
+        {
+          "id": "call"
+        },
+        {
+          "id": "put"
+        },
+        {
+          "id": "strike"
+        },
+        {
+          "id": "option_end"
+        }
+      ]
+    },
+    {
+      "id": "option",
+      "title": "An order for options",
+      "text": "One contract is for 100 shares. The page shows what it costs, the most you can lose or win, how often it ends with a profit, and where the share must be for that.\nThe picture shows the result at each price of the share on the last day.\nYou can trade an option together with a second one. Another strike makes a spread, which costs less and wins less. A call and a put together win when the price moves far either way.\nIf you sell an option, you get the money now and may have to pay much more later. Your broker keeps some of your money back for that.",
+      "terms": [
+        {
+          "id": "contract_option"
+        },
+        {
+          "id": "break_even"
+        },
+        {
+          "id": "option_chance"
+        },
+        {
+          "id": "option_moves"
+        },
+        {
+          "id": "option_loss"
+        },
+        {
+          "id": "option_deposit"
+        },
+        {
+          "id": "spread"
+        },
+        {
+          "id": "covered_call"
+        }
+      ]
+    },
+    {
+      "id": "optionown",
+      "title": "Your options",
+      "text": "What you have, what it is worth now, and what happens on the last day.\nYou can sell on any day before. You can also use an option early, but selling usually brings more, because somebody still pays for the time that is left.\nOptions you sold can be bought back. If the buyer uses them, you must buy or sell the shares at the strike.",
+      "terms": [
+        {
+          "id": "option_end"
+        },
+        {
+          "id": "strike"
+        },
+        {
+          "id": "option_moves"
+        },
+        {
+          "id": "option_deposit"
+        }
+      ]
+    },
+    {
+      "id": "optionpast",
+      "title": "Finished options",
+      "text": "Every trade in options and how each of them ended, newest first: sold, used, paid out in money, or worthless.",
+      "terms": [
+        {
+          "id": "option"
+        },
+        {
+          "id": "option_end"
+        }
+      ]
     }
   ]
 }
