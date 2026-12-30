@@ -76,9 +76,23 @@ namespace Tycoon.Sim.Actors
                 held += _exchange.Traders[m].SharesOf(listing);
             }
 
-            long normal = _exchange.Listings[listing].NormalVolume, hourly = Math.Max(1, WideMath.MulDiv(normal, (bustle * Buzz(coin)).Raw, Fix.Scale * HoursPerDay)), limit = Math.Max(1, normal * HoursOfStock / HoursPerDay), value = Quoted(coin);
+            // Never more on offer than in an average hour, however much trades. Otherwise somebody could push the price up slowly
+            // and find more buyers in the rush than it took to push it.
+            Fix busy = bustle * Buzz(coin);
+            long normal = _exchange.Listings[listing].NormalVolume, limit = Math.Max(1, normal * HoursOfStock / HoursPerDay), value = Quoted(coin);
+            long hourly = Hourly(normal, Fix.Min(busy, Fix.One)), rush = busy > Fix.One ? Portion(Hourly(normal, busy) - hourly, part) : 0;
             int maker = (turn + listing) % TraderCrowd.MakerCount;
             Fix day = _coins.DailySwing(coin), step = day * Step;
+            if (rush > 0)
+            {
+                // What a busy hour adds changes hands through the makers right away, about as much each way.
+                long one = Math.Max(1, WideMath.MulDiv(rush, 30 + _rng.NextBelow(41), 100)), other = Math.Max(1, rush - one);
+                Buy(listing, maker, Move(value, -step), one);
+                Sell(listing, maker, Move(value, step), other);
+                Cross(listing, value, false, one, step);
+                Cross(listing, value, true, other, step);
+                _exchange.CancelAll(listing, maker);
+            }
             for (int level = 0; level < 3; level++)
             {
                 long size = Math.Max(1, hourly * (1 + level) / 2);
@@ -95,6 +109,8 @@ namespace Tycoon.Sim.Actors
             Cross(listing, value, _rng.NextBelow(2) == 0, Portion(WideMath.MulDiv(hourly, 40 + _rng.NextBelow(130), 100), part), step);
             if (held != 0) Cross(listing, value, held > 0, Math.Min(Math.Abs(held), Portion(hourly / 2, part)), step);
         }
+
+        private static long Hourly(long normal, Fix busy) => Math.Max(1, WideMath.MulDiv(normal, busy.Raw, Fix.Scale * HoursPerDay));
 
         /// <summary>People trade a coin that moves, and forget one that lies still. 1 is what a usual week brings.</summary>
         private Fix Buzz(Coin coin)
