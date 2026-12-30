@@ -10,6 +10,7 @@ using Newtonsoft.Json.Linq;
 using Tycoon.Service;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
+using Tycoon.Sim.Markets;
 using Tycoon.Sim.Property;
 using Tycoon.Sim.World;
 using Xunit;
@@ -303,6 +304,13 @@ public class SaveTests
                 Assert.True(mine.Exists(world.Firms.HasShares) && mine.Exists(firm => firm.Parent != 0) && mine.Exists(firm => firm.Trust >= 0));
             }
             else Assert.DoesNotContain(world.Firms.Firms, firm => firm.Parent != 0 || firm.Trust >= 0 || world.Firms.HasShares(firm));
+            Assert.True(world.HasCoins && world.Coins.Coins.Count >= 8 && world.Coins.Coins.All(coin => coin.Listing >= 0));
+            if (format >= 24)
+            {
+                WalletCoins wallet = Broker.WalletOf(world.PlayerBroker!, world.FindListing("vaporloom"))!;
+                Assert.True(wallet.Locked > 0 && wallet.Leaving > 0 && wallet.Free > 0 && wallet.Earned > Money.Zero);
+            }
+            else Assert.True(world.PlayerBroker == null || world.PlayerBroker.Wallet.Count == 0);
             Assert.Equal(50, world.RichList().Count);
             Assert.Equal(44, world.Contracts.Contracts.Count);
             Assert.True(world.Banks.Banks.Count >= 15);

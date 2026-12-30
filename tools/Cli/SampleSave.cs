@@ -3,6 +3,7 @@ using System.Linq;
 using Tycoon.Content;
 using Tycoon.Service;
 using Tycoon.Sim.Banks;
+using Tycoon.Sim.Coins;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
@@ -29,9 +30,9 @@ namespace Tycoon.Cli
                     && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("gold_fund")) > 0 && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("peach_bond")) > 0
                     && FirmOf(world) is Firm firm && firm.Contracts.Count > 0 && firm.Debt > Money.Zero && firm.Reports.Count > 4
                     && world.Storage.Rooms.Count > 0 && world.Goods.Sent.Any(load => load.Firm == 0) && world.Goods.Sent.Any(load => load.Firm == firm.Number)
-                    && world.Offers.Any(offer => offer.SetAside > Money.Zero) && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(c => c.Boss == world.Player.Value) && HasEveryKindOfLot(world) && HasBankWork(world) && HasBanks(world) && HasContracts(world) && HasStory(world) && HasFamily(world) && HasGroup(world) && HasEvent(world) && world.Firms.Firms.Any(item => item.HasIdea) && world.Goal.IsDone && game.Record.Marks.Earned.Count >= 10) return Pack(pack, game);
+                    && world.Offers.Any(offer => offer.SetAside > Money.Zero) && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(c => c.Boss == world.Player.Value) && HasEveryKindOfLot(world) && HasBankWork(world) && HasBanks(world) && HasContracts(world) && HasCoins(world) && HasStory(world) && HasFamily(world) && HasGroup(world) && HasEvent(world) && world.Firms.Firms.Any(item => item.HasIdea) && world.Goal.IsDone && game.Record.Marks.Earned.Count >= 10) return Pack(pack, game);
                 System.Console.WriteLine($"seed {seed}: {world.PlayerPerson.Job}, {world.PlayerBroker?.Lots.Count} lots, {world.PlayerBroker?.Orders.Count} orders, {world.PlayerPerson.Credit.Accounts.Count} accounts, " +
-                    $"{world.Offers.Count} offers, {world.Launches.Count} launches, {world.Companies.Companies.Count(c => c.Boss == world.Player.Value)} companies, {FirmOf(world)?.Contracts.Count} contracts, {world.Goods.Sent.Count} loads, {(HasEveryKindOfLot(world) ? "all" : "not all")} kinds of lots: {Lots(world)}; builders {world.Firms.Firms.Count(firm => firm.Owner == world.Player && firm.Kind.Builds)}, {world.Estate.Auctions.Count} auctions, {world.GetAccount(world.PlayerCash).Balance}, bank work {HasBankWork(world)}: {world.Reserve.Stakes.Count} stakes, {world.Reserve.Loans.Count} loans, {world.Companies.Companies.Count(c => c.InCourt)} in court, group {HasGroup(world)}, family {HasFamily(world)}, banks {HasBanks(world)}: {string.Join(", ", world.Banks.Banks.Where(bank => bank.Owner == world.Player).Select(bank => bank.Name + " " + bank.OwnerLoans))}");
+                    $"{world.Offers.Count} offers, {world.Launches.Count} launches, {world.Companies.Companies.Count(c => c.Boss == world.Player.Value)} companies, {FirmOf(world)?.Contracts.Count} contracts, {world.Goods.Sent.Count} loads, {(HasEveryKindOfLot(world) ? "all" : "not all")} kinds of lots: {Lots(world)}; builders {world.Firms.Firms.Count(firm => firm.Owner == world.Player && firm.Kind.Builds)}, {world.Estate.Auctions.Count} auctions, {world.GetAccount(world.PlayerCash).Balance}, bank work {HasBankWork(world)}: {world.Reserve.Stakes.Count} stakes, {world.Reserve.Loans.Count} loans, {world.Companies.Companies.Count(c => c.InCourt)} in court, group {HasGroup(world)}, family {HasFamily(world)}, coins {HasCoins(world)}, banks {HasBanks(world)}: {string.Join(", ", world.Banks.Banks.Where(bank => bank.Owner == world.Player).Select(bank => bank.Name + " " + bank.OwnerLoans))}");
             }
         }
 
@@ -112,6 +113,7 @@ namespace Tycoon.Cli
             if (world.Today.Year == 2028 && world.Today.Month == 10 && !world.Today.IsWeekend) BuildGroup(world);
             if (world.Today.Year == 2028 && world.Today.Month == 12) RunTheBank(world);
             if (world.Today.Year == 2028 && world.Today.Month == 12) TradeContracts(world);
+            if (world.Today.Year == 2028 && world.Today.Month == 12) KeepCoins(world);
             if (world.Today.Year == 2028 && world.Today.Month >= 7) RunBanks(world);
             if (world.Today.Day != 5) return;
             if (world.PlayerPerson.Job != "office_clerk" && world.PlayerPerson.Applications.Count == 0) Do(world, new ApplyForJob("office_clerk"));
@@ -141,6 +143,30 @@ namespace Tycoon.Cli
             foreach ((string id, TradeSide side) in new[] { ("ryn", TradeSide.Buy), ("mirra", TradeSide.Short), ("crude_oil_future_2", TradeSide.Buy), ("base_rate_future_3", TradeSide.Short) })
             {
                 if (world.Broker.SharesOf(world.PlayerBroker, world.FindListing(id)) == 0) Do(world, new PlaceOrder(id, side, TradeType.Market, 1, 0, false));
+            }
+        }
+
+        private static bool HasCoins(GameWorld world)
+        {
+            WalletCoins? mine = Broker.WalletOf(world.PlayerBroker!, world.FindListing("vaporloom"));
+            return mine != null && mine.Locked > 0 && mine.Units > mine.Locked && mine.Leaving > 0 && world.PlayerBroker!.Orders.Any(order => world.Exchange.Listings[order.Listing].NeverCloses) && world.Coins.Coins.Any(coin => coin.State == CoinState.Dead);
+        }
+
+        /// <summary>Coins at the broker and in a wallet, some locked up, some on their way out of both, and an order that waits.</summary>
+        private static void KeepCoins(GameWorld world)
+        {
+            int day = world.Today.Day;
+            if (day == 1)
+            {
+                Do(world, new PlaceOrder("vaporloom", TradeSide.Buy, TradeType.Market, 5_000, 0, false));
+                Do(world, new PlaceOrder("bytenugget", TradeSide.Buy, TradeType.Market, 700, 0, false));
+                Do(world, new MoveCoins("vaporloom", CoinMove.ToWallet, 4_000));
+                Do(world, new MoveCoins("vaporloom", CoinMove.Lock, 3_000));
+            }
+            if (day == 29)
+            {
+                Do(world, new PlaceOrder("wobblegoose", TradeSide.Buy, TradeType.Limit, 100, 500, true));
+                Do(world, new MoveCoins("vaporloom", CoinMove.Unlock, 500));
             }
         }
 
