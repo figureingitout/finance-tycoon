@@ -64,8 +64,8 @@ namespace Tycoon.Sim.Companies
         private static readonly Fix JumpWorth = Fix.Ratio(30, 100);
         private static readonly Fix ColdestHeat = -Half;
 
-        /// <summary>One would make each morning of a craze a fair bet. Slightly more, or owning all of these shares at once would pay too reliably.</summary>
-        private static readonly Fix CrazeOdds = Fix.Ratio(105, 100);
+        /// <summary>One would make each morning of a craze a fair bet. More than that, or owning all of these shares at once would pay too reliably.</summary>
+        private static readonly Fix CrazeOdds = Fix.Ratio(120, 100);
         private static readonly Fix HotSwing = Fix.Ratio(16, 10);
         private static readonly Fix HottestHeat = Fix.Ratio(22, 10);
         private static readonly Fix CashYield = Fix.Ratio(8, 10);
