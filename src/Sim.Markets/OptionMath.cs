@@ -18,17 +18,51 @@ namespace Tycoon.Sim.Markets
         /// <summary>How likely it is that something big happens in that time, from 0 to 1.</summary>
         public readonly Fix WildChance;
 
-        public SwingAhead(Fix usual, Fix wild, Fix wildChance)
+        /// <summary>
+        /// Which way something big usually goes, as a part of the price, such as a fall by 0.4 when a craze ends. Without the
+        /// event the price then does a little better, so that today's price stays a fair bet.
+        /// </summary>
+        public readonly Fix WildMove;
+
+        /// <summary>What becomes of the price on average without the event, as a part of today's.</summary>
+        internal readonly Fix UsualTimes;
+
+        /// <summary>A price that is a fair bet: it stays where it is on average.</summary>
+        public SwingAhead(Fix usual, Fix wild, Fix wildChance, Fix wildMove = default)
         {
             Usual = Fix.Clamp(usual, Fix.Zero, OptionMath.WidestSwing);
             Wild = Fix.Clamp(wild, Usual, OptionMath.WidestSwing);
-            WildChance = Fix.Clamp(wildChance, Fix.Zero, Fix.One);
+            WildMove = Fix.Clamp(wildMove, -Fix.Ratio(9, 10), Fix.One);
+            WildChance = Fix.Clamp(wildChance, Fix.Zero, WildMove == Fix.Zero ? Fix.One : Fix.Ratio(WildMove > Fix.Zero ? 45 : 95, 100));
+            UsualTimes = WildMove == Fix.Zero ? Fix.One : (Fix.One - WildChance * (Fix.One + WildMove)) / (Fix.One - WildChance);
         }
 
-        public SwingAhead(Fix usual) : this(usual, usual, Fix.Zero) { }
+        /// <summary>A price that most likely loses, such as one that a craze has driven up.</summary>
+        /// <param name="usualMove">Where it goes on average while nothing big happens, as a part of the price.</param>
+        /// <param name="left">What is left of today's price on average, with everything that may happen.</param>
+        public static SwingAhead Losing(Fix usual, Fix wild, Fix wildChance, Fix usualMove, Fix left)
+        {
+            Fix chance = Fix.Clamp(wildChance, Fix.Ratio(1, 1000), Fix.One), without = Fix.One + usualMove;
+            Fix times = Fix.Clamp((left - (Fix.One - chance) * without) / chance, Fix.Ratio(1, 20), Fix.FromInt(20));
+            return new SwingAhead(usual, wild, chance, times - Fix.One, without);
+        }
+
+        private SwingAhead(Fix usual, Fix wild, Fix wildChance, Fix wildMove, Fix usualTimes)
+        {
+            Usual = Fix.Clamp(usual, Fix.Zero, OptionMath.WidestSwing);
+            Wild = Fix.Clamp(wild, Usual, OptionMath.WidestSwing);
+            WildMove = wildMove;
+            WildChance = wildChance;
+            UsualTimes = usualTimes;
+        }
+
+        public SwingAhead(Fix usual) : this(usual, usual, Fix.Zero, Fix.Zero, Fix.One) { }
+
+        /// <summary>What is left of today's price on average. One for a fair bet.</summary>
+        public Fix Left => WildChance == Fix.Zero ? UsualTimes : UsualTimes + (Fix.One + WildMove - UsualTimes) * WildChance;
 
         /// <summary>One number for both together.</summary>
-        public Fix Typical => FixMath.Sqrt(Usual * Usual * (Fix.One - WildChance) + Wild * Wild * WildChance);
+        public Fix Typical => FixMath.Sqrt(Usual * Usual * (Fix.One - WildChance) + (Wild * Wild + WildMove * WildMove) * WildChance);
     }
 
     /// <summary>What lies ahead for a share until an option's last day.</summary>
@@ -90,6 +124,7 @@ namespace Tycoon.Sim.Markets
         /// <summary>Beyond this a price could be anywhere, and more swing no longer matters to an option.</summary>
         public static readonly Fix WidestSwing = Fix.FromInt(6);
 
+        private static readonly Fix NearlyAll = Fix.One - Fix.Ratio(1, 1_000_000);
         private static readonly Fix Half = Fix.Ratio(1, 2), Surest = Fix.FromInt(6);
         private static readonly Fix Bend = Fix.FromRaw(231_641_900);
         private static readonly long[] Curve = { Fine / 1_000_000_000 * 319_381_530, Fine / 1_000_000_000 * -356_563_782, Fine / 1_000_000_000 * 1_781_477_937, Fine / 1_000_000_000 * -1_821_255_978, Fine / 1_000_000_000 * 1_330_274_429 };
@@ -131,10 +166,11 @@ namespace Tycoon.Sim.Markets
         {
             if (level <= 0) return Fix.One;
             if (price <= 0) return Fix.Zero;
-            Fix distance = Distance(price, level) + interest;
-            Fix usual = Above(distance, swing.Usual);
-            return swing.WildChance == Fix.Zero ? usual : usual + (Above(distance, swing.Wild) - usual) * swing.WildChance;
+            Fix usual = Above(Times(price, swing.UsualTimes), level, swing.Usual, interest);
+            return swing.WildChance == Fix.Zero ? usual : usual + (Above(Times(price, Fix.One + swing.WildMove), level, swing.Wild, interest) - usual) * swing.WildChance;
         }
+
+        private static long Times(long price, Fix times) => times == Fix.One ? price : Math.Max(1, WideMath.MulDiv(price, times.Raw, Fix.Scale));
 
         private const long Farthest = 1_000_000;
 
@@ -143,8 +179,11 @@ namespace Tycoon.Sim.Markets
             price / Farthest >= level ? FixMath.Ln(Fix.FromInt(Farthest)) : level / Farthest >= price ? -FixMath.Ln(Fix.FromInt(Farthest)) :
             price >= level ? FixMath.Ln(Fix.Ratio(price, level)) : -FixMath.Ln(Fix.Ratio(level, price));
 
-        private static Fix Above(Fix distance, Fix swing) =>
-            swing <= Fix.Zero ? (distance > Fix.Zero ? Fix.One : Fix.Zero) : Normal(Steps(distance, swing) - swing * Half);
+        private static Fix Above(long price, long level, Fix swing, Fix interest)
+        {
+            Fix distance = Distance(price, level) + interest;
+            return swing <= Fix.Zero ? (distance > Fix.Zero ? Fix.One : Fix.Zero) : Normal(Steps(distance, swing) - swing * Half);
+        }
 
         private static Fix Steps(Fix distance, Fix swing) => Fix.Clamp(distance, -Surest * swing * Fix.FromInt(2), Surest * swing * Fix.FromInt(2)) / swing;
 
@@ -152,27 +191,32 @@ namespace Tycoon.Sim.Markets
         public static OptionValue AtTheEnd(bool call, long price, long strike, SwingAhead swing, Fix interest)
         {
             if (price <= 0 || strike <= 0) return new OptionValue(call ? 0 : Math.Max(0, strike - price), call ? Fix.Zero : -Fix.One);
-            Fix distance = Distance(price, strike) + interest;
             long later = WideMath.MulDiv(strike, Shrunk(Fix.Clamp(interest, -Fix.One, Fix.FromInt(8))), Fine);
-            OptionValue usual = Call(distance, price, later, swing.Usual);
+            Fix times = swing.UsualTimes, left = Fix.Clamp(swing.Left, Fix.Zero, Fix.FromInt(2));
+            if (left > NearlyAll) left = Fix.One;
+            OptionValue usual = Call(Times(price, times), strike, later, swing.Usual, interest);
             long worth = usual.Price;
-            Fix delta = usual.Delta;
+            Fix delta = usual.Delta * times;
             if (swing.WildChance > Fix.Zero)
             {
-                OptionValue wild = Call(distance, price, later, swing.Wild);
+                times = Fix.One + swing.WildMove;
+                OptionValue wild = Call(Times(price, times), strike, later, swing.Wild, interest);
                 worth += WideMath.MulDiv(wild.Price - worth, swing.WildChance.Raw, Fix.Scale);
-                delta += (wild.Delta - delta) * swing.WildChance;
+                delta += (wild.Delta * times - delta) * swing.WildChance;
             }
+            delta = Fix.Clamp(delta, Fix.Zero, Fix.One);
+            long average = Times(price, left);
+            worth = Math.Max(worth, average - later);
 
             // A put is a call without the share: whoever owns the share and a put has the same as with money and a call.
-            return call ? new OptionValue(worth, delta) : new OptionValue(Math.Max(0, worth - price + later), delta - Fix.One);
+            return call ? new OptionValue(worth, delta) : new OptionValue(Math.Max(0, worth - average + later), Fix.Clamp(delta - left, -Fix.One, Fix.Zero));
         }
 
-        private static OptionValue Call(Fix distance, long price, long strikeNow, Fix swing)
+        private static OptionValue Call(long price, long strike, long strikeNow, Fix swing, Fix interest)
         {
             long least = Math.Max(0, price - strikeNow);
             if (swing <= Fix.Zero) return new OptionValue(least, price > strikeNow ? Fix.One : Fix.Zero);
-            Fix steps = Steps(distance, swing);
+            Fix steps = Steps(Distance(price, strike) + interest, swing);
             Fix held = Normal(steps + swing * Half), used = Normal(steps - swing * Half);
             long worth = WideMath.MulDiv(price, held.Raw, Fix.Scale) - WideMath.MulDiv(strikeNow, used.Raw, Fix.Scale);
             return new OptionValue(Math.Min(price, Math.Max(least, worth)), held);

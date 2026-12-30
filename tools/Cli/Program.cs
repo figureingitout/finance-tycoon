@@ -130,8 +130,8 @@ static async Task<int> RunAsync(string[] args)
             throw new ArgumentException(args[i] + " needs a whole number from 1 to 1000000.");
         options[args[i++]] = value;
     }
-    int wanted = args[0] is "validate" or "groups" or "firms" or "run" or "economy" or "lives" or "market" or "active" or "funds" or "setups" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "futures" or "rich" or "goals" or "families" or "coins" or "coin-tricks" ? 1 : 2;
-    if (args[0] is not ("validate" or "groups" or "firms" or "run" or "economy" or "lives" or "market" or "active" or "funds" or "setups" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "check-launches" or "preview-launches" or "futures" or "rich" or "goals" or "families" or "coins" or "coin-tricks" or "forecasts" or "forecast-games" or "pulls" or "sample-save" or "record" or "replay" or "render" or "screens") || places.Count != wanted)
+    int wanted = args[0] is "validate" or "groups" or "firms" or "run" or "economy" or "lives" or "market" or "active" or "funds" or "setups" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "futures" or "rich" or "goals" or "families" or "coins" or "options" or "coin-tricks" ? 1 : 2;
+    if (args[0] is not ("validate" or "groups" or "firms" or "run" or "economy" or "lives" or "market" or "active" or "funds" or "setups" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "check-launches" or "preview-launches" or "futures" or "rich" or "goals" or "families" or "coins" or "options" or "coin-tricks" or "forecasts" or "forecast-games" or "pulls" or "sample-save" or "record" or "replay" or "render" or "screens") || places.Count != wanted)
         throw new ArgumentException(Help);
 
     var files = new FolderPackFiles(places[0]);
@@ -177,6 +177,8 @@ static async Task<int> RunAsync(string[] args)
             return MassMarket.Run(pack, options["--seeds"], years, options["--from-trick"], options["--to-trick"]);
         case "coins":
             return MassCoins.Run(pack, options["--seeds"], years);
+        case "options":
+            return options["--part"] == 3 ? MassOptions.Crazes(pack, options["--seeds"], years) : MassOptions.Moves(pack, options["--seeds"], years, options["--part"] == 2);
         case "coin-tricks":
             return MassCoinTraders.Run(pack, options["--seeds"], years);
         case "funds":
