@@ -8,6 +8,8 @@ using Tycoon.Content;
 using Tycoon.Screens;
 using Tycoon.Screens.Layout;
 using Tycoon.Service;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Markets;
 using Tycoon.Sim.Property;
 using Tycoon.Sim.World;
 
@@ -103,6 +105,7 @@ namespace Tycoon.Cli
                     Console.WriteLine($"A {kind} map takes {times[times.Count / 2]:0} ms, {times[^1]:0} ms at worst");
                 }
 
+                await OptionsAsync(game, app, layout);
                 bool smooth = usual <= UsualHour && worst <= WorstHour, back = worstAway <= WorstAway;
                 Console.WriteLine((smooth ? "PASS  " : "FAIL  ") + $"An hour takes at most {UsualHour} ms here, and never more than {WorstHour} ms");
                 Console.WriteLine((back ? "PASS  " : "FAIL  ") + $"Coming back after a week away takes at most {WorstAway} s here");
@@ -112,6 +115,52 @@ namespace Tycoon.Cli
             finally
             {
                 Directory.Delete(folder, true);
+            }
+        }
+
+        /// <summary>The same for somebody who holds as many different options as anyone may.</summary>
+        private static async Task OptionsAsync(LocalGameService game, AppScreens app, PageLayout layout)
+        {
+            GameWorld world = game.World;
+            world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(2_000_000_000)));
+            await game.SubmitAsync(new OpenBrokerage(Money.FromUnits(1_000_000_000)));
+            await game.SubmitAsync(new SetMargin(true));
+            var timer = new Stopwatch();
+            await Pages("Without options, the");
+            do game.Pass(1); while (world.Hour != 11 || world.Today.IsWeekend);
+            for (int listing = 0; listing < world.Exchange.Listings.Count && world.PlayerBroker!.Options.Count < Broker.MostOptionPositions; listing++)
+            {
+                if (world.NoOptionsBecause(listing).Length > 0) continue;
+                GameDate last = world.OptionDays(listing)[^1];
+                foreach (long strike in world.OptionStrikes(listing, last)) await game.SubmitAsync(new TradeOptions(world.IdOf(listing), 1, null, false).Add(world.PlayerBroker!.Options.Count % 2 == 0, strike, last, listing % 2 == 0 ? 1 : -1));
+            }
+            var hours = new List<double>();
+            for (int hour = 0; hour < 24 * 14; hour++)
+            {
+                timer.Restart();
+                game.Pass(1);
+                hours.Add(timer.Elapsed.TotalMilliseconds);
+            }
+            hours.Sort();
+            Console.WriteLine($"With {world.PlayerBroker!.Options.Count} kinds of options an hour takes {hours[hours.Count / 2]:0.0} ms, {hours[^2]:0.0} ms at worst");
+            await Pages("With them, the");
+
+            async Task Pages(string start)
+            {
+                foreach (string place in new[] { "options:whole_market_fund", "company:whole_market_fund", "portfolio" })
+                {
+                    var times = new List<double>();
+                    for (int i = 0; i < 20; i++)
+                    {
+                        game.Pass(1);
+                        app.Show(place);
+                        timer.Restart();
+                        layout.Screen(await app.BuildAsync());
+                        times.Add(timer.Elapsed.TotalMilliseconds);
+                    }
+                    times.Sort();
+                    Console.WriteLine($"{start} page {place} takes {times[times.Count / 2]:0.0} ms, {times[^1]:0.0} ms at worst");
+                }
             }
         }
     }
