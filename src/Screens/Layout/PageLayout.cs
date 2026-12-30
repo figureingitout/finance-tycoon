@@ -706,7 +706,10 @@ namespace Tycoon.Screens.Layout
                 map.Zoom = StripZoom;
             }
             else map.Height = _options.Width / scene.Width * scene.Height;
-            return Speak(map, scene.Words, Role.Image);
+            Speak(map, scene.Words, Role.Image);
+            if (!item.Fills || scene.TurnRight == null) return map;
+            var round = new View { Width = Touch, Height = Touch, Corner = Touch / 2, Fill = Ink.Background, FillStrength = 0.82f, Along = Place.Center, Across = Place.Center }.Add(Icon("turn", 23, Ink.Text, 1.9f));
+            return new View { Grow = 1, Shrink = 1, MinHeight = 160 }.Add(map, new View { Covers = true, Along = Place.End, Across = Place.End, Padding = new Edges(12, 12, 12 + GripOver, 12) }.Add(Tappable(round, scene.TurnRight)));
         }
 
         // ---- Things for sale --------------------------------------------------------------------------------

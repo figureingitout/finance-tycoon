@@ -3,7 +3,7 @@ import json, math, sys
 from PIL import Image, ImageDraw, ImageFilter
 L, PX, AA = 14.6, 14.6, 4
 r, d = math.sqrt(2) / 2 * PX, math.sqrt(2) / 2 * math.sin(math.radians(36)) * PX
-for name, w, deep in (('edge-1', L, L), ('edge-2', 2 * L, L), ('edge-4', 2 * L, 2 * L)):
+for name, w, deep in (('edge-1', L, L), ('edge-2', 2 * L, L), ('edge-2_turned', L, 2 * L), ('edge-4', 2 * L, 2 * L)):
     left, top = 30, 30 + (deep) * d
     width, height = round(30 + (w + deep) * r + 30), round(top + w * d + 30)
     P = lambda x, y: ((left + (x + y) * r) * AA, (top + (x - y) * d) * AA)

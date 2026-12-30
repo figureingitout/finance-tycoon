@@ -60,6 +60,13 @@ namespace Tycoon.Cli
             {
                 await Show("town:" + town.Quote.Index, "town-" + towns.IndexOf(town));
                 await Show("townmap:" + town.Quote.Index, "townmap-" + towns.IndexOf(town));
+
+                // The same neighborhood from its other three sides, and back.
+                for (int turn = 1; turn <= 4; turn++)
+                {
+                    await (await app.BuildAsync()).Page.AllButtons().First(button => button.Spoken.Contains("quarter to the left")).Run();
+                    if (turn < 4) await shoot("townmap-" + towns.IndexOf(town) + "-turned-" + turn, null);
+                }
             }
             await Pick(rental, "rental");
             await Sheet("layers:" + towns.First(town => town.Quote.Name == rental.Town).Quote.Index, "layers");

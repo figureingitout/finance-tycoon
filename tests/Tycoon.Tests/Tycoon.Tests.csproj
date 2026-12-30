@@ -22,6 +22,9 @@
     <None Include="../../src/**/*.csproj;../../src/**/*.asmdef;../../src/**/csc.rsp" LinkBase="projects" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../app/Unity/Assets/Resources/Art/*.png" LinkBase="art" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../app/Unity/Assets/Resources/Art/city/*.png" LinkBase="art/city" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../app/Unity/Assets/Resources/Art/city1/*.png" LinkBase="art/city1" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../app/Unity/Assets/Resources/Art/city2/*.png" LinkBase="art/city2" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../app/Unity/Assets/Resources/Art/city3/*.png" LinkBase="art/city3" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../app/Unity/Assets/Resources/Art/photo/*.jpg" LinkBase="art/photo" CopyToOutputDirectory="PreserveNewest" />
     <None Include="golden/**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

@@ -1,0 +1,29 @@
+# Version 0.27.0: livelier stocks, and a map that turns
+
+## What Justin asked for (December 30, 2026)
+
+- "I still feel like the stock trading needs some work. Like I don't feel like there's good movement on there. Maybe it's because lack of volume."
+- "Remember this is a game. I like realism but it still needs to have enough fake to be fun."
+- "Maybe like you already have it when trading time slows but the volatility and volume are high. I want it easier to trade but not to easy." (chosen: quiet hours fly by)
+- "On the map I should be able to rotate or twist the screen so I can more easily click smaller properties behind larger ones."
+
+## Stocks
+
+**Time.** Four fifths of the time on a share's page used to pass in nights, weekends and early or late trading, with hardly a trade. Those hours now pass at the usual fast pace. Five minutes before the opening bell the clock slows down again (`LocalGameService`, `ClockView.IsHurrying`).
+
+**Bursts** (`Bursts.cs`). About once a day a share gets lively for 15 to 45 minutes. It swings several times as far as usual, far more shares change hands, and it leans up or down. The whole market has bursts of its own. When one comes depends only on the number of the game, the share and the day, so nothing is saved.
+
+**Swings** (`CompanyEngine`). A share's own mood swings further, the market's and the sectors' a little further.
+
+**Costs** (`TraderCrowd`). Market makers keep a much smaller gap between their prices and always offer both sides.
+
+**Prices follow news at once.** At the end of an hour, prices used to lack more than a third of that hour's news. The rest came the next day, so whoever bought what had just turned up earned far too much. Two causes: makers still counted on the last trade from before the news, and in many quarters of an hour nobody traded after the news at all. Now makers count the last trade at its price after the news, and somebody always trades a few shares right away.
+
+**Checks.** `tycoon active` measures movement, volume and what joining a burst earns. `tycoon setups`, `tycoon market` and `tycoon funds` see to it that no trick is a sure thing and that funds still grow.
+
+## The map
+
+- Twist with two fingers, or tap the round button. The map turns in quarters. A twist first leans the map a little and lets go if it was not meant.
+- Every building has real pictures from its other three sides (`Art/city1` to `city3`), drawn by the same scripts in `art` as the first side, at four fifths of the size. The workflow "Pictures" draws them on 18 computers.
+- Pictures of a side are loaded when the map turns there, and the others are dropped again.
+- `CityMap` works everything out for a turn: where lots stand, which one is in front, and where a tap lands (`TurnTests`).

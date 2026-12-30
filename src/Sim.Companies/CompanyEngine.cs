@@ -22,15 +22,15 @@ namespace Tycoon.Sim.Companies
         private static readonly Fix HiddenMarginSwing = Fix.Ratio(12, 1000);
         private static readonly Fix GrowthSwing = Fix.Ratio(8, 1000);
         private static readonly Fix OutlookSwing = Fix.Ratio(10, 100);
-        private static readonly Fix MoodSwing = Fix.Ratio(16, 100);
-        private static readonly Fix SectorSwing = Fix.Ratio(9, 100);
-        private static readonly Fix MarketSwing = Fix.Ratio(20, 100);
+        private static readonly Fix MoodSwing = Fix.Ratio(14, 100);
+        private static readonly Fix SectorSwing = Fix.Ratio(8, 100);
+        private static readonly Fix MarketSwing = Fix.Ratio(16, 100);
 
         // Quiet weeks and wild ones: how much livelier the whole market is, as a power of e.
         private static readonly Fix WeatherStays = Fix.Ratio(90, 100), WeatherSwing = Fix.Ratio(19, 100), AverageWeather = Fix.Ratio(19, 100), MostMarketStir = Fix.Ratio(18, 10);
 
         // One share in eleven swings two and a half to six times as far each day. The others make up for part of that.
-        private static readonly Fix StirChance = Fix.Ratio(1, 11), LeastStir = Fix.Ratio(25, 10), MostStir = Fix.FromInt(6), AfterTheBell = Fix.Ratio(25, 10), WildestBurst = Fix.FromInt(8), BurstLean = Fix.Ratio(70, 100), StirStays = Fix.Ratio(35, 100), OrdinaryDay = Fix.Ratio(82, 100);
+        private static readonly Fix StirChance = Fix.Ratio(1, 11), LeastStir = Fix.Ratio(25, 10), MostStir = Fix.FromInt(6), AfterTheBell = Fix.Ratio(25, 10), WildestBurst = Fix.FromInt(8), BurstLean = Fix.Ratio(90, 100), StirStays = Fix.Ratio(35, 100), OrdinaryDay = Fix.Ratio(82, 100);
 
         // How much of each gap closes in a year.
         private static readonly Fix GrowthFade = Fix.Ratio(15, 100);
@@ -41,7 +41,7 @@ namespace Tycoon.Sim.Companies
         /// <summary>The part of what is left of a pull that happens in a day, before the hours are counted, which add up to 0.6.</summary>
         private static readonly Fix PullSpeed = Fix.Ratio(20, 100);
         private static readonly Fix WildestPull = Fix.FromInt(3);
-        private static readonly Fix MarketFade = Fix.Ratio(14, 10);
+        private static readonly Fix MarketFade = Fix.Ratio(9, 10);
 
         private static readonly Fix RootDays = Fix.FromRaw(19_104_973_174); // The square root of 365.
         private static readonly Fix Quarter = Fix.Ratio(1, 4);
@@ -544,7 +544,7 @@ namespace Tycoon.Sim.Companies
         private const int Followed = 60;
 
         // For each kind of setup, how far it carries a share of ordinary risk, and how far back it falls when it fails.
-        private static readonly int[] PullsPerMille = { 0, 14, 22, 48 }, LetsDownPerMille = { 0, 9, 14, 26 };
+        private static readonly int[] PullsPerMille = { 0, 10, 16, 46 }, LetsDownPerMille = { 0, 9, 12, 27 };
 
         private static Fix MoveTrend(Fix trend, Fix yearlyGrowth, Fix swing) =>
             Fix.Clamp(trend * (Fix.One + PerDay(yearlyGrowth) + swing), SmallestTrend, LargestTrend);

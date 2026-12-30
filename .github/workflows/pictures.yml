@@ -2,7 +2,7 @@ name: Pictures
 
 # Draws every building from its other three sides, for the map that turns. One computer needs most of a day for that, so
 # eighteen share it. Run it after a change to the scripts in art: by hand, or by pushing to a branch whose name starts with
-# claude/pictures. The folders city1, city2 and city3 are at the bottom of the run's page. They go to app/Unity/Assets/Resources/Art.
+# claude/pictures. All pictures end up on the branch claude/drawn-pictures, in app/Unity/Assets/Resources/Art/city1, city2 and city3.
 on:
   workflow_dispatch:
   push:
@@ -45,3 +45,26 @@ jobs:
           name: city${{ matrix.turn }}-${{ matrix.part }}
           path: city${{ matrix.turn }}
           retention-days: 7
+
+  together:
+    needs: draw
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: drawn
+      - name: Put them on a branch
+        run: |
+          for turn in 1 2 3; do
+            folder=app/Unity/Assets/Resources/Art/city$turn
+            mkdir -p $folder
+            cp drawn/city$turn-*/*.png $folder/
+          done
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f app/Unity/Assets/Resources/Art/city[123]
+          git commit -qm 'Buildings from their other three sides'
+          git push -f origin HEAD:refs/heads/claude/drawn-pictures

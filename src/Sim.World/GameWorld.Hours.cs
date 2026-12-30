@@ -74,7 +74,14 @@ namespace Tycoon.Sim.World
         private void FinishHour()
         {
             if (_exchange == null) return;
-            if (IsOpeningBell(59)) RingOpeningBell();
+            if (IsOpeningBell(59))
+            {
+                _clock.SetMinute(MarketHours.OpenMinute);
+                RingOpeningBell();
+            }
+
+            // Pauses count from the clock, so it must show the same whether the hour went by at once or minute by minute.
+            _clock.SetMinute(59);
 
             // Between the bells an hour goes by in parts, so that charts of half hours show what happened.
             if (MarketHours.SessionAt(Today.IsWeekend, Hour, 59) == MarketSession.Main)

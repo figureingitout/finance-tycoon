@@ -721,7 +721,7 @@
     {
       "id": "townmap",
       "title": "From above",
-      "text": "Drag the map to move and pinch to zoom. Tap a building to see its price and rent. The color of the lot edges shows the rent yield, and the button at the top right changes that to price or condition. White edges are yours or the one you tapped.\nTap the bar at the bottom to go back to the list with photos.",
+      "text": "Drag the map to move and pinch to zoom. To see what stands behind a tall building, twist with two fingers or tap the round button: the map turns a quarter each time. Tap a building to see its price and rent. The color of the lot edges shows the rent yield, and the button at the top right changes that to price or condition. White edges are yours or the one you tapped.\nTap the bar at the bottom to go back to the list with photos.",
       "terms": [
         {
           "id": "rent_yield"

@@ -100,7 +100,7 @@
       "id": "map",
       "screen": "town",
       "title": "Find your way",
-      "text": "Pull the page down to see the whole neighborhood from above. There, drag with one finger and pinch to zoom."
+      "text": "Pull the page down to see the whole neighborhood from above. There, drag with one finger, pinch to zoom and twist to turn the map."
     },
     {
       "id": "first_buy",

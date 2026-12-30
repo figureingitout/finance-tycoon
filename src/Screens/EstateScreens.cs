@@ -25,6 +25,7 @@ namespace Tycoon.Screens
         // What the map shows, and what is picked on it.
         private MapLayer _layer;
         private int _picked = -1;
+        private int _turn;
         private TownView? _town;
         private long _townStamp;
 
@@ -65,6 +66,7 @@ namespace Tycoon.Screens
             _lotSort = _ownSort = _kind = _listed = "";
             _photoOf = -1;
             _picked = -1;
+            _turn = 0;
             _town = null;
         }
 
@@ -300,7 +302,7 @@ namespace Tycoon.Screens
             TownView town = found;
             page.Subtitle = town.Quote.CityName;
             page.Option = page.Pulled = ToMap(town.Quote, "Map");
-            page.Add("map", new MapItem { Scene = CityMap.Town(town, _layer, -1, true, lot => _kit.Go("Open", lot.Address + ", " + lot.Kind, "lot:" + lot.Number), out _, out _), Height = StripHeight });
+            page.Add("map", new MapItem { Scene = CityMap.Town(town, _layer, -1, _turn, true, lot => _kit.Go("Open", lot.Address + ", " + lot.Kind, "lot:" + lot.Number), out _, out _), Height = StripHeight });
             page.Add("grip", new GripItem { Tap = ToMap(town.Quote, "The whole neighborhood") });
             var chips = page.Add("show", new ChipsItem());
             bool hasGrand = town.Lots.Exists(lot => lot.IsGrand);
@@ -339,12 +341,20 @@ namespace Tycoon.Screens
             TownView town = found;
             page.Subtitle = town.Quote.CityName;
             page.Option = _kit.Sheet(Layers[(int)_layer].Name, "The edges of the lots show " + Layers[(int)_layer].Name.ToLowerInvariant() + ". Change it or see a list", "layers:" + town.Quote.Index);
-            MapScene scene = CityMap.Town(town, _layer, _picked, false, lot => PageButton.Do("Look", lot.Address + ", " + lot.Kind, () => { _picked = _picked == lot.Number ? -1 : lot.Number; return ""; }), out string low, out string high);
+            MapScene scene = CityMap.Town(town, _layer, _picked, _turn, false, lot => PageButton.Do("Look", lot.Address + ", " + lot.Kind, () => { _picked = _picked == lot.Number ? -1 : lot.Number; return ""; }), out string low, out string high);
+            scene.TurnLeft = PageButton.Do("Turn", "Turn the map a quarter to the left", () => Turn(1));
+            scene.TurnRight = PageButton.Do("Turn", "Turn the map a quarter to the right, to see what stands behind tall buildings", () => Turn(3));
             page.Add("legend", new LegendItem { Low = "Lot edge: " + low, High = high, Inks = new List<Ink> { Ink.EdgeLow, Ink.EdgeMiddle, Ink.EdgeHigh, Ink.EdgeTop } });
             page.Add("map", new MapItem { Scene = scene, Fills = true });
             LotQuote? picked = town.Lots.Find(lot => lot.Number == _picked);
             if (picked != null) page.Add("picked", await PanelAsync(picked));
             else page.Add("grip", new GripItem { IsDown = true, Tap = _kit.Go(Words.Count(town.Lots.FindAll(IsOffered).Count, "place") + " for sale", "See what is for sale in " + town.Quote.Name + " with photos", "town:" + town.Quote.Index) });
+        }
+
+        private string Turn(int quarters)
+        {
+            _turn = (_turn + quarters) % 4;
+            return "";
         }
 
         /// <summary>Everything for sale in a city.</summary>
