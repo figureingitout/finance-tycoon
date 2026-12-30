@@ -67,6 +67,7 @@ def P():
 FH=3.3
 ADDED=set() # 'wide' for a side wing and 'pool' for a pool, set by tall.py
 WORN=[False] # set by worn.py: some windows are dark or boarded up
+BACK=[None] # set by city.py for a building that is seen from another side: a random generator for the windows on its back and left walls
 MORE=[0] # floors that tall.py adds, for the parts that stand on a roof at a fixed height
 def facade(G,m,R,o,u,n,ln,z0,fl,st,wall,fr,lit=.28,skip0=False):
     """detailed wall. o corner at base, u along (to viewer's right), n outward."""
@@ -113,16 +114,24 @@ def facade(G,m,R,o,u,n,ln,z0,fl,st,wall,fr,lit=.28,skip0=False):
             a=i*w;q(m['shopl'],a+.35,a+w-.35,zb+.55,zb+2.75,-.35);bx(m['dark'],a-.0,a+.35,zb,zb+FH,-.35,.04);bx(m['dark'],a+w-.35,a+w,zb,zb+FH,-.35,.04);bx(m['dark'],a+.35,a+w-.35,zb,zb+.55,-.35,-.02);bx(m['dark'],a+.35,a+w-.35,zb+2.75,zb+FH,-.35,.05)
             for j in (1,2): bx(m['frame'],a+.35+(w-.7)*j/3-.04,a+.35+(w-.7)*j/3+.04,zb+.55,zb+2.75,-.35,-.28)
             G.quad(aw,p(a+.2,zb+2.45,1.35),p(a+w-.2,zb+2.45,1.35),p(a+w-.2,zb+3.05,.05),p(a+.2,zb+3.05,.05));G.quad(aw,p(a+.2,zb+2.2,1.35),p(a+w-.2,zb+2.2,1.35),p(a+w-.2,zb+2.45,1.35),p(a+.2,zb+2.45,1.35))
+def backs(G,m,x,y,w,d,z,fl,st,wall,fr='frame',lit=.28,shop=False,left=True):
+    """The two walls that nobody sees from the usual side."""
+    facade(G,m,BACK[0],(x+w,y+d,0),(-1,0,0),(0,1,0),w,z,fl,st,wall,fr,lit,shop)
+    if left: facade(G,m,BACK[0],(x,y+d,0),(0,-1,0),(-1,0,0),d,z,fl,st,wall,fr,lit,shop)
 def bldg(G,m,R,x,y,w,d,fl,st,wall,fr='frame',shop=None,roof='ac',top=0,rm='bitumen',lit=.28,z=0,door=False):
     H=fl*FH;x1,y1=x+w,y+d
     facade(G,m,R,(x,y,0),(1,0,0),(0,-1,0),w,z,fl,st,wall,fr,lit,shop);facade(G,m,R,(x1,y,0),(0,1,0),(1,0,0),d,z,fl,st,wall,fr,lit,shop)
     wm=m[wall] if st not in('cw','cwg','cwb') else m['mull']
-    G.quad(wm,(x1,y1,z),(x,y1,z),(x,y1,z+H),(x1,y1,z+H),[(0,0),(w,0),(w,H),(0,H)]);G.quad(wm,(x,y1,z),(x,y,z),(x,y,z+H),(x,y1,z+H),[(0,0),(d,0),(d,H),(0,H)])
+    if BACK[0]: backs(G,m,x,y,w,d,z,fl,st,wall,fr,lit,shop)
+    else: G.quad(wm,(x1,y1,z),(x,y1,z),(x,y1,z+H),(x1,y1,z+H),[(0,0),(w,0),(w,H),(0,H)]);G.quad(wm,(x,y1,z),(x,y,z),(x,y,z+H),(x,y1,z+H),[(0,0),(d,0),(d,H),(0,H)])
     T=z+H
     if st=='punch':
         G.box(m['trim'],x-.15,y-.15,T,x1+.15,y1+.15,T+.22,True);G.box(m['trim'],x-.4,y-.4,T+.22,x1+.4,y1+.4,T+.5,True)
         for k in range(int(w/.8)): G.box(m['trim'],x+.25+k*.8,y-.34,T-.12,x+.5+k*.8,y,T+.22,True)
         for k in range(int(d/.8)): G.box(m['trim'],x1,y+.25+k*.8,T-.12,x1+.34,y+.5+k*.8,T+.22,True)
+        if BACK[0]:
+            for k in range(int(w/.8)): G.box(m['trim'],x+.25+k*.8,y1,T-.12,x+.5+k*.8,y1+.34,T+.22,True)
+            for k in range(int(d/.8)): G.box(m['trim'],x-.34,y+.25+k*.8,T-.12,x,y+.5+k*.8,T+.22,True)
         c=m['trim'];b=T+.5;e=.4
     else: c=m['mulld'] if st=='cwb' else m['mull'] if st in('cw','cwg') else m['concrete'];b=T;e=.06;G.box(c,x-e,y-e,T,x1+e,y1+e,T+.25,True);b=T+.25
     # parapet ring + roof surface

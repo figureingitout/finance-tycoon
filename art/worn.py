@@ -70,11 +70,13 @@ def worn_gable(G, m, x0, y0, x1, y1, z, h, roof, wall, over=.5, along='x'):
         else:
             c = (x0 + x1) / 2; f = lambda u, v: (x1 + (c - x1) * v, y0 + (y1 - y0) * u, z + h * v + .21 + k * .012)
         G.quad(mt, f(s, t), f(s + a, t), f(s + a, t + b), f(s, t + b))
+        if kit.BACK[0]: o = lambda u, v: f(1 - u, 2 - v)[:2] + (f(1 - u, v)[2],); G.quad(mt, o(s, t), o(s + a, t), o(s + a, t + b), o(s, t + b))
 city.gable = ranch.gable = worn_gable
 def weeds(G, m, w, d):
     r = random.Random(G.seed + 9)
     for k in range(int(w * d / 9)):
         x, y = (r.uniform(.5, w - .5), r.uniform(.4, 1.3)) if k % 2 else (r.uniform(w - 1.3, w - .5), r.uniform(.5, d - .5))
+        if kit.BACK[0] and k % 4 > 1: x, y = w - x, d - y
         for _ in range(4): a, b, h = x + r.uniform(-.25, .25), y + r.uniform(-.25, .25), r.uniform(.25, .7); G.cyl(m['weed'], a, b, .15, .2 + h, .16, 5, .02)
 def broken(G, m, w):
     # patched and cracked roads, and slabs of the sidewalk that were replaced
@@ -95,7 +97,7 @@ def draw(n, f, w, d):
 def name_of(n): kind, k = n.rsplit('-', 1); return kind + '_worn-' + k
 if __name__ == '__main__':
     folder = os.path.abspath(sys.argv[1]); part, parts = int(sys.argv[2]), int(sys.argv[3])
-    skip = ('land-', 'site', 'front-')
+    skip = ('land-', 'site', 'front-') + (('street-',) if os.environ.get('TURNS', '0') != '0' else ())
     names = sys.argv[4:] or sorted((n for n in city.T if not n.startswith(skip)), key=lambda n: -city.T[n][0] * city.T[n][1] * (city.T[n][2] + 10))
     for i, n in enumerate(names):
         if i % parts != part or os.path.exists('%s/%s.json' % (folder, name_of(n))): continue
