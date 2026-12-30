@@ -64,8 +64,8 @@ namespace Tycoon.Sim.Companies
         private static readonly Fix JumpWorth = Fix.Ratio(30, 100);
         private static readonly Fix ColdestHeat = -Half;
 
-        /// <summary>One would make each morning of a craze a fair bet. Slightly more, or owning all of these shares at once would pay too reliably.</summary>
-        private static readonly Fix CrazeOdds = Fix.Ratio(105, 100);
+        /// <summary>One would make each morning of a craze a fair bet. More than that, or owning all of these shares at once would pay too reliably.</summary>
+        private static readonly Fix CrazeOdds = Fix.Ratio(120, 100);
         private static readonly Fix HotSwing = Fix.Ratio(16, 10);
         private static readonly Fix HottestHeat = Fix.Ratio(22, 10);
         private static readonly Fix CashYield = Fix.Ratio(8, 10);
@@ -538,7 +538,7 @@ namespace Tycoon.Sim.Companies
         private const int Followed = 60;
 
         // For each kind of setup, how far it carries a share of ordinary risk, and how far back it falls when it fails.
-        private static readonly int[] PullsPerMille = { 0, 18, 28, 58 }, LetsDownPerMille = { 0, 9, 14, 24 };
+        private static readonly int[] PullsPerMille = { 0, 14, 22, 48 }, LetsDownPerMille = { 0, 9, 14, 26 };
 
         private static Fix MoveTrend(Fix trend, Fix yearlyGrowth, Fix swing) =>
             Fix.Clamp(trend * (Fix.One + PerDay(yearlyGrowth) + swing), SmallestTrend, LargestTrend);

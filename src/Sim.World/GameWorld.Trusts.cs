@@ -55,6 +55,15 @@ namespace Tycoon.Sim.World
             return file.Owed() + Money.Max(Money.Zero, _taxes.OwedSoFar(file, Today)) - file.Refund;
         }
 
+        /// <summary>Why a trust cannot put this amount into its business: what it owes in tax stays with it. Null if it can.</summary>
+        private string? WhyTrustKeeps(Person person, Firm firm, Money amount)
+        {
+            if (firm.Trust <= 0 || FamilyOf(person.Actor).Trusts.Find(item => item.Actor.Value == firm.Trust) is not { } trust) return null;
+            Money tax = Money.Max(Money.Zero, TrustTax(trust) - _ledger.Get(trust.TaxSavings).Balance), cash = _ledger.Get(trust.Cash).Balance;
+            if (tax == Money.Zero || amount <= cash - tax || amount > cash) return null;
+            return trust.Name + " needs " + tax + " of its cash for tax. It can put in up to " + Money.Max(Money.Zero, cash - tax) + ".";
+        }
+
         // ---- The trustee -----------------------------------------------------------------------------------
 
         private void InvestTrusts(Family family, Person person)
