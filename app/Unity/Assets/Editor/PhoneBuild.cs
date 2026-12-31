@@ -62,6 +62,8 @@ namespace Tycoon.App.Editor
             PlayerSettings.iOS.buildNumber = buildNumber;
             PlayerSettings.iOS.targetOSVersionString = "15.0";
             PlayerSettings.iOS.appleEnableAutomaticSigning = false;
+            PlayerSettings.iOS.sdkVersion = iOSSdkVersion.SimulatorSDK;
+            PlayerSettings.iOS.simulatorSdkArchitecture = AppleMobileArchitectureSimulator.ARM64;
 
             // The time, the signal and the battery stay visible, in white because the game is dark.
             PlayerSettings.statusBarHidden = false;
