@@ -1,7 +1,5 @@
-#if UNITY_EDITOR
 using System;
 using System.Collections;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -16,29 +14,23 @@ namespace Tycoon.App
     public sealed class TurnTry : MonoBehaviour
     {
         private const BindingFlags All = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
-        private string _folder = "";
-        private RenderTexture _target = null!;
-        private int _number;
-        private MapView? _map;
+        private string _file = "";
+        private int _errors;
+        private MapView _map = null!;
+        private Label _label = null!;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void Begin()
-        {
-            if (!Application.isBatchMode) return;
-            var holder = new GameObject("try");
-            DontDestroyOnLoad(holder);
-            holder.AddComponent<TurnTry>();
-        }
+        private static void Begin() => DontDestroyOnLoad(new GameObject("try", typeof(TurnTry)));
 
-        private void Log(string text) => File.AppendAllText(Path.Combine(_folder, "log.txt"), Time.realtimeSinceStartup.ToString("0") + " " + text + "\n");
-
+        private void Log(string text) => File.AppendAllText(_file, Time.realtimeSinceStartup.ToString("0.000") + " " + text + "\n");
         private static object? Get(object of, string name) => of.GetType().GetField(name, All)!.GetValue(of);
         private static void Set(object of, string name, object? value) => of.GetType().GetField(name, All)!.SetValue(of, value);
 
         private void Awake()
         {
-            _folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Try"));
-            Application.logMessageReceived += (text, trace, kind) => { if (kind != LogType.Log) Log(kind + ": " + text + "\n" + trace); };
+            _file = Path.Combine(Application.persistentDataPath, "try.txt");
+            File.WriteAllText(_file, "");
+            Application.logMessageReceived += (text, trace, kind) => { if (kind != LogType.Log && _errors++ < 60) Log(kind + ": " + text + "\n" + trace); };
             StartCoroutine(Guard(Play()));
         }
 
@@ -59,139 +51,88 @@ namespace Tycoon.App
                 }
                 yield return now;
             }
-            UnityEditor.EditorApplication.Exit(0);
-        }
-
-        private static void Panels(string name, params object[] with) => typeof(VisualElement).Assembly.GetType("UnityEngine.UIElements.UIElementsRuntimeUtility").GetMethod(name, All)!.Invoke(null, with);
-
-        private void Shoot(string name)
-        {
-            Panels("RepaintPanels", true);
-            Panels("RenderOffscreenPanels");
-            RenderTexture before = RenderTexture.active;
-            RenderTexture.active = _target;
-            var picture = new Texture2D(_target.width, _target.height, TextureFormat.RGB24, false);
-            picture.ReadPixels(new Rect(0, 0, _target.width, _target.height), 0, 0);
-            RenderTexture.active = before;
-            File.WriteAllBytes(Path.Combine(_folder, (_number++).ToString("000") + "-" + name + ".png"), (byte[])Type.GetType("UnityEngine.ImageConversion, UnityEngine.ImageConversionModule")!.GetMethod("EncodeToPNG")!.Invoke(null, new object[] { picture })!);
-            Destroy(picture);
+            Log("DONE");
         }
 
         private void Send<T>(TouchPhase phase, int finger, Vector2 at) where T : PointerEventBase<T>, new()
         {
-            var touch = new Touch { fingerId = finger, phase = phase, position = _map!.LocalToWorld(at), tapCount = 1, pressure = 1, maximumPossiblePressure = 1 };
+            var touch = new Touch { fingerId = finger, phase = phase, position = _map.LocalToWorld(at), tapCount = 1, pressure = 1, maximumPossiblePressure = 1 };
             using T sent = PointerEventBase<T>.GetPooled(touch);
             sent.target = _map;
             _map.SendEvent(sent);
         }
 
-        private string State() => "turn " + ((MapScene)Get(_map!, "_scene")!).Turn + " angle " + Get(_map!, "_angle") + " rest " + Get(_map!, "_rest") + " turns " + Get(_map!, "_turns") + " told " + Get(_map!, "_told")
-            + " zoom " + Get(_map!, "_zoom") + " center " + Get(_map!, "_center") + " middle " + Get(_map!, "_middle");
-
         private IEnumerator Play()
         {
-            for (int i = 0; i < 5; i++) yield return null;
+            yield return new WaitForSecondsRealtime(3);
             GameApp app = FindFirstObjectByType<GameApp>();
-            _target = new RenderTexture(804, 1748, 24, RenderTextureFormat.ARGB32);
-            ((PanelSettings)Get(app, "_panel")!).targetTexture = _target;
-            Log("app " + app + " " + SystemInfo.graphicsDeviceType);
-            for (int i = 0; i < 5; i++) yield return null;
-            Shoot("start");
+            Log(SystemInfo.graphicsDeviceType + " " + SystemInfo.graphicsDeviceName + " " + SystemInfo.graphicsDeviceVersion + " " + Screen.width + "x" + Screen.height + " threaded " + SystemInfo.graphicsMultiThreaded);
             var session = (GameSession)Get(app, "_session")!;
             session.Start(1, new RunRules { Start = "graduate", PlayerName = "Alex Reed" });
             Set(app, "_stale", true);
-            for (int i = 0; i < 20; i++) yield return null;
-            Shoot("home");
+            yield return new WaitForSecondsRealtime(4);
             var screens = (AppScreens)Get(app, "_screens")!;
-            screens.Show("townmap:0");
-            Set(app, "_stale", true);
-            for (int i = 0; i < 10; i++) yield return null;
             var root = (VisualElement)Get(app, "_root")!;
-            _map = root.Query<MapView>().ToList().FirstOrDefault(map => map.layout.height > 300);
-            Log("at " + Time.realtimeSinceStartup);
-            Log("map " + _map + " " + _map?.layout);
-            Shoot("map");
-            float from = Time.realtimeSinceStartup;
-            var ways = (TurningMap?[])Get(_map!, "_ways")!;
-            while (ways.Count(way => way != null) < 2 && Time.realtimeSinceStartup - from < 60) yield return null;
-            Log("ready after " + (Time.realtimeSinceStartup - from) + " s, " + ways.Count(way => way != null) + " ways");
+            _label = new Label { pickingMode = PickingMode.Ignore };
+            _label.style.position = Position.Absolute;
+            _label.style.top = 60;
+            _label.style.left = 150;
+            _label.style.color = Color.white;
+            _label.style.backgroundColor = Color.red;
+            _label.style.fontSize = 22;
+            foreach (int town in new[] { 112, 0 })
+            {
+                screens.Show("townmap:" + town);
+                Set(app, "_stale", true);
+                yield return new WaitForSecondsRealtime(3);
+                _map = root.Query<MapView>().ToList().First(map => map.layout.height > 300);
+                if (_label.parent == null) root.Add(_label);
+                float from = Time.realtimeSinceStartup;
+                var ways = (TurningMap?[])Get(_map, "_ways")!;
+                while (ways.Count(way => way != null) < 2 && Time.realtimeSinceStartup - from < 20) yield return null;
+                Log("map " + _map.layout + ", " + ways.Count(way => way != null) + " ways after " + (Time.realtimeSinceStartup - from));
+                foreach (int trial in town == 0 ? new[] { 0 } : new[] { 0, 1, 2, 3, 4, 5, 0 })
+                {
+                    foreach (float zoom in new[] { 0.65f, 1.2f })
+                    {
+                        _map.SetTrial(trial);
+                        Set(_map, "_zoom", zoom);
+                        yield return new WaitForSecondsRealtime(0.5f);
+                        yield return Twist("t" + trial + " z" + zoom);
+                    }
+                }
+            }
+        }
 
-            // Two fingers twist to the left, 3 degrees a frame, rest, and let go at 55 degrees.
-            Vector2 middle = _map!.layout.size / 2 + new Vector2(20, 30);
+        private IEnumerator Twist(string name)
+        {
+            Vector2 middle = _map.layout.size / 2 + new Vector2(20, 30);
             Vector2 At(float degrees, float side) => middle + new Vector2(Mathf.Cos(-degrees * Mathf.Deg2Rad), Mathf.Sin(-degrees * Mathf.Deg2Rad)) * 110 * side;
-            Send<PointerDownEvent>(TouchPhase.Began, 0, At(20, 1));
-            Send<PointerDownEvent>(TouchPhase.Began, 1, At(20, -1));
-            yield return null;
-            for (int degrees = 0; degrees <= 55; degrees += 6)
-            {
-                Send<PointerMoveEvent>(TouchPhase.Moved, 0, At(20 + degrees, 1));
-                Send<PointerMoveEvent>(TouchPhase.Moved, 1, At(20 + degrees, -1));
-                yield return null;
-                if (degrees % 18 == 0) Shoot("twist-" + degrees);
-                Log("twist " + degrees + " " + State());
-            }
-            yield return new WaitForSecondsRealtime(0.2f);
-            Send<PointerUpEvent>(TouchPhase.Ended, 0, At(75, 1));
-            Send<PointerUpEvent>(TouchPhase.Ended, 1, At(75, -1));
-            for (int i = 0; i < 22; i++)
-            {
-                yield return null;
-                if (i > 5 && i < 16 || i == 21) Shoot("glide-" + i);
-                Log("glide " + i + " " + State());
-            }
-            Log("page turn " + Get(Get(screens, "_estate") ?? screens, "_turn"));
-
-            // How long one moment takes to work out and to draw, on this slow machine.
-            var watch = Stopwatch.StartNew();
-
-            // The round button, to the right.
-            var scene = (MapScene)Get(_map, "_scene")!;
-            ((Action<PageButton>)Get(_map, "_tapped")!)(scene.TurnRight!);
-            for (int i = 0; i < 24; i++)
-            {
-                yield return null;
-                if (i % 6 == 0) Shoot("button-" + i);
-                Log("button " + i + " " + State());
-            }
-            Log("24 frames with pictures " + watch.ElapsedMilliseconds + " ms");
-
-            // More than half way around in one go, with a pinch, then a quick look at a building.
+            (MapView.Nulls, MapView.Painted) = (0, 0);
             Send<PointerDownEvent>(TouchPhase.Began, 0, At(0, 1));
             Send<PointerDownEvent>(TouchPhase.Began, 1, At(0, -1));
-            yield return null;
-            for (int degrees = 0; degrees <= 200; degrees += 10)
-            {
-                Send<PointerMoveEvent>(TouchPhase.Moved, 0, At(-degrees, 1 + degrees / 250f));
-                Send<PointerMoveEvent>(TouchPhase.Moved, 1, At(-degrees, -1 - degrees / 250f));
-                yield return null;
-                if (degrees % 40 == 0) Shoot("around-" + degrees);
-                Log("around " + degrees + " " + State());
-            }
-            Send<PointerUpEvent>(TouchPhase.Ended, 1, At(-200, -1.8f));
-            Send<PointerUpEvent>(TouchPhase.Ended, 0, At(-200, 1.8f));
-            for (int i = 0; i < 25; i++) yield return null;
-            Log("after around " + State());
-            Shoot("around-done");
-            Send<PointerDownEvent>(TouchPhase.Began, 0, middle);
-            Send<PointerUpEvent>(TouchPhase.Ended, 0, middle);
-            for (int i = 0; i < 15; i++) yield return null;
-            Log("after tap " + State());
-            Shoot("tapped");
-
-            // Without movement.
-            ((DeviceSettings)Get(app, "_settings")!).Movement = false;
-            Set(app, "_stale", true);
-            for (int i = 0; i < 5; i++) yield return null;
-            scene = (MapScene)Get(_map, "_scene")!;
-            ((Action<PageButton>)Get(_map, "_tapped")!)(scene.TurnLeft!);
-            for (int i = 0; i < 12; i++)
+            float from = Time.realtimeSinceStartup, worst = 0;
+            int frames = 0, most = 0, least = int.MaxValue;
+            while (Time.realtimeSinceStartup - from < 4)
             {
                 yield return null;
-                if (i % 3 == 0) Shoot("calm-" + i);
-                Log("calm " + i + " " + State() + " " + Get(_map, "_calm"));
+                float degrees = 80 * Mathf.Sin((Time.realtimeSinceStartup - from) * Mathf.PI / 4) + 12 * Mathf.Sin((Time.realtimeSinceStartup - from) * 5);
+                Send<PointerMoveEvent>(TouchPhase.Moved, 0, At(degrees, 1));
+                Send<PointerMoveEvent>(TouchPhase.Moved, 1, At(degrees, -1));
+                frames++;
+                worst = Mathf.Max(worst, Time.unscaledDeltaTime);
+                int count = ((TurningMap?)Get(_map, "_way"))?.Count ?? 0;
+                if (count > 0) (most, least) = (Math.Max(most, count), Math.Min(least, count));
+                _label.text = name + " " + degrees.ToString("0") + " " + count;
             }
-            Log("DONE");
+            float last = 80 * Mathf.Sin(Mathf.PI);
+            Send<PointerUpEvent>(TouchPhase.Ended, 0, At(last, 1));
+            Send<PointerUpEvent>(TouchPhase.Ended, 1, At(last, -1));
+            Log(name + ": " + frames + " frames in 4 s, slowest " + (worst * 1000).ToString("0") + " ms, " + least + " to " + most + " pieces, painted " + MapView.Painted + ", missing pictures " + MapView.Nulls + ", angle " + Get(_map, "_angle"));
+            float wait = Time.realtimeSinceStartup;
+            while ((bool)Get(_map, "_turns")! && Time.realtimeSinceStartup - wait < 4) yield return null;
+            _label.text = name + " rests";
+            yield return new WaitForSecondsRealtime(0.5f);
         }
     }
 }
-#endif

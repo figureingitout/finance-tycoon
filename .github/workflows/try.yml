@@ -1,24 +1,24 @@
 name: Try the turning map
 on:
   push:
-    branches: [claude/try-turning]
+    branches: [claude/try-turning-mac]
 permissions:
   contents: write
   actions: read
 jobs:
   unity:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Free disk space for Unity
         run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache@v4
         with:
           path: app/Unity/Library
-          key: try-b-${{ github.run_id }}
+          key: try-sim-${{ github.run_id }}
           restore-keys: |
-            try-b-
+            try-sim-
             unity-ios-
       - uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00 # v4.8.2
         env:
@@ -28,22 +28,57 @@ jobs:
         with:
           projectPath: app/Unity
           targetPlatform: iOS
-          buildMethod: Tycoon.App.Editor.TurnTryStart.Run
+          buildMethod: Tycoon.App.Editor.PhoneBuild.Run
           versioning: Custom
           version: 0.27.1
-          manualExit: true
-          enableGpu: true
+          customParameters: -bundleId com.figureingitout.financetycoon -buildNumber 1 -ownerMenu false
           allowDirtyBuild: true
-      - uses: actions/cache/save@v4
-        if: always()
+      - run: tar -czf xcode-project.tar.gz -C build/iOS iOS
+      - uses: actions/upload-artifact@v4
         with:
-          path: app/Unity/Library
-          key: try-b-${{ github.run_id }}
+          name: xcode-project
+          path: xcode-project.tar.gz
+          retention-days: 1
+          compression-level: 0
+  phone:
+    needs: unity
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: xcode-project
+      - name: Compile for the simulator
+        run: |
+          tar -xzf xcode-project.tar.gz
+          xcrun simctl list devices available | head -40
+          xcodebuild build -project iOS/Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath dd ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO -quiet
+          ls dd/Build/Products/*
+      - name: Play
+        run: |
+          mkdir -p /tmp/out/Try
+          id=$(xcrun simctl list devices available | grep -E 'iPhone [0-9]+ Pro Max' | tail -1 | grep -oE '[0-9A-F-]{36}')
+          echo "phone $id"
+          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id"
+          app=$(ls -d dd/Build/Products/*-iphonesimulator/*.app | head -1)
+          xcrun simctl install "$id" "$app"
+          xcrun simctl io "$id" recordVideo --codec hevc --force /tmp/out/Try/play.mp4 & video=$!
+          sleep 3
+          xcrun simctl launch --stdout=/tmp/out/Try/stdout.txt --stderr=/tmp/out/Try/stderr.txt "$id" com.figureingitout.financetycoon
+          data=$(xcrun simctl get_app_container "$id" com.figureingitout.financetycoon data)
+          for i in $(seq 1 90); do sleep 5; grep -q '^[0-9.]* DONE' "$data/Documents/try.txt" 2>/dev/null && break; done
+          kill -INT $video; wait $video || true
+          cp "$data/Documents/try.txt" /tmp/out/Try/ || true
+          xcrun simctl io "$id" screenshot /tmp/out/Try/end.png || true
+          cat /tmp/out/Try/try.txt; ls -la /tmp/out/Try
       - name: Keep the pictures
         if: always()
         run: |
-          sudo chown -R "$USER" app/Unity/Try
-          mkdir /tmp/out && cp -r app/Unity/Try /tmp/out/ && cd /tmp/out
+          cd /tmp/out
+          if [ "$(stat -f%z Try/play.mp4)" -gt 90000000 ]; then avconvert --preset PresetHEVC1920x1080 --source Try/play.mp4 --output small.mp4 && mv small.mp4 Try/play.mp4; fi
+          for f in Try/*.txt; do tail -c 2000000 "$f" > x && mv x "$f"; done
           git init -q . && git config user.name 'github-actions[bot]' && git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -A && git commit -qm 'What the turning map looks like in Unity'
+          git add -A && git commit -qm 'What the turning map looks like in a simulator'
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/claude/tried-turning

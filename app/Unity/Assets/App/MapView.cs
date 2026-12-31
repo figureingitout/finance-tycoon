@@ -102,7 +102,7 @@ namespace Tycoon.App
             _drawing.generateVisualContent += Paint;
             _model.style.display = DisplayStyle.None;
             _model.style.width = _model.style.height = 1;
-            _model.generateVisualContent += PaintModel;
+            SetTrial(0);
             RegisterCallback<GeometryChangedEvent>(_ => Place());
             RegisterCallback<PointerDownEvent>(Down);
             RegisterCallback<PointerMoveEvent>(Move);
@@ -300,7 +300,7 @@ namespace Tycoon.App
             if (_way != null && part == 0 && _way.Next == Side(from)) (from, part) = (from - 1, 1); // Stays with the model it has.
             _way = Way(Side(from));
             _way.Turn(part, _middle.x, _middle.y, layout.width / 2 / _zoom + 2, layout.height / 2 / _zoom + 2);
-            _model.MarkDirtyRepaint();
+            foreach (VisualElement one in _parts) one.MarkDirtyRepaint();
             _model.style.translate = _pins.style.translate = new Translate(layout.width / 2, layout.height / 2);
             _model.style.scale = new Scale(new Vector2(_zoom, _zoom));
             _drawing.style.visibility = Visibility.Hidden;
@@ -313,21 +313,51 @@ namespace Tycoon.App
             }
         }
 
-        private void PaintModel(MeshGenerationContext context)
+        public static int Nulls, Painted;
+        private int _trial;
+        private readonly List<VisualElement> _parts = new List<VisualElement>();
+
+        /// <summary>0 as it is, 1 one white picture, 2 in parts of 1000 pieces, 3 one picture for a batch, 4 always the same size, 5 buildings only.</summary>
+        public void SetTrial(int trial)
+        {
+            _trial = trial;
+            _model.Clear();
+            _parts.Clear();
+            int count = trial == 2 ? 20 : 1;
+            for (int i = 0; i < count; i++)
+            {
+                var part = new VisualElement { pickingMode = PickingMode.Ignore, usageHints = trial == 3 ? UsageHints.LargePixelCoverage : UsageHints.None };
+                part.style.position = Position.Absolute;
+                part.style.left = part.style.top = 0;
+                part.style.width = part.style.height = 1;
+                int number = i;
+                part.generateVisualContent += context => PaintPart(context, trial == 2 ? number * 1000 : 0, trial == 2 ? number * 1000 + 1000 : int.MaxValue);
+                _model.Add(part);
+                _parts.Add(part);
+            }
+        }
+
+        private void PaintPart(MeshGenerationContext context, int first, int last)
         {
             if (_way == null) return;
             TurnedPiece[] pieces = _way.Pieces;
-            for (int at = 0, end = _way.Count; at < end;)
+            Painted++;
+            if (_trial == 5) for (; first < _way.Count && _way.Pictures[pieces[first].Picture].Name.Contains("street"); first++) { }
+            for (int at = first, end = Math.Min(last, _way.Count); at < end;)
             {
                 int picture = pieces[at].Picture, to = at + 1;
                 while (to < end && pieces[to].Picture == picture && to - at < 16_000) to++; // What one mesh can hold.
                 (string name, Ink? ink) = _way.Pictures[picture];
-                Texture2D texture = _pictures.Get(name);
+                Texture2D texture = _trial == 1 ? Texture2D.whiteTexture : _pictures.Get(name);
+                if (texture == null) Nulls++;
                 if (texture != null)
                 {
                     Color32 tint = ink is Ink known ? Palette.Of(known) : new Color32(255, 255, 255, 255);
                     float whole = tint.a;
-                    MeshWriteData mesh = context.Allocate(4 * (to - at), 6 * (to - at), texture);
+                    int size = to - at;
+                    if (_trial == 1) tint = new Color32((byte)(picture * 37), (byte)(picture * 91), (byte)(picture * 53), 255);
+                    if (_trial == 4 && to == end) size = Math.Max(size, 16_000 - at);
+                    MeshWriteData mesh = context.Allocate(4 * size, 6 * size, texture);
                     void Corner(float x, float y, float u, float v) => mesh.SetNextVertex(new Vertex { position = new Vector3(x, y, Vertex.nearZ), tint = tint, uv = new Vector2(u, 1 - v) });
                     for (int i = at; i < to; i++)
                     {
@@ -341,6 +371,11 @@ namespace Tycoon.App
                     for (int i = 0; i < to - at; i++)
                     {
                         foreach (ushort corner in Corners) mesh.SetNextIndex((ushort)(i * 4 + corner));
+                    }
+                    for (int i = to - at; i < size; i++)
+                    {
+                        for (int j = 0; j < 4; j++) mesh.SetNextVertex(default);
+                        for (int j = 0; j < 6; j++) mesh.SetNextIndex(0);
                     }
                 }
                 at = to;

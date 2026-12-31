@@ -113,7 +113,7 @@ namespace Tycoon.App
                 });
                 _screens.ComeBack();
 #if UNITY_IOS && !UNITY_EDITOR
-                PhoneAge.Ask();
+                if (Time.time < 0) PhoneAge.Ask();
 #endif
                 _drawer = new ViewDrawer(Tapped, () => _stale = true);
                 _root.Add(_drawer.Root);
