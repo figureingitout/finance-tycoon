@@ -5,7 +5,12 @@
     ["sportbike", "Skarnvale Talon", "Sport bike", 46000, "loses", "Built for the track, with just enough lights for the road."],
     ["sidecar", "Quillhammer & Sidecar, 1938", "Classic with a sidecar", 210000, "gains", "Restored bolt by bolt, with a seat for a friend."],
     ["recordbike", "Skarnvale Salt Runner, 1951", "Record bike", 1600000, "gains", "It once was the fastest thing on two wheels. The only one left."],
-    ["oneoff", "Skarnvale Umbra", "One of a kind, electric", 12000000, "gains", "Made once, by hand, for whoever pays first."]
+    ["oneoff", "Skarnvale Umbra", "One of a kind, electric", 12000000, "gains", "Made once, by hand, for whoever pays first."],
+    ["goldbike", "Dustmarrow Golden Mile", "Solid gold cruiser", 240000000, "gains", "Gold where others have chrome, a diamond for a headlight, and rubies at the back."],
+    ["flybike", "Skarnvale Treetop", "Flying motorcycle", 900000000, "loses", "Four fans and no wheels. It takes off from your roof and flies over the traffic."],
+    ["rocketbike", "Skarnvale Comet Tail", "Rocket bike", 14000000000, "loses", "Three rocket engines and one very brave seat."],
+    ["moonbike", "Earthrise Dustrunner", "Built to ride on the Moon", 85000000000, "loses", "Wire wheels, its own sunlight for fuel, and delivery to the Moon is in the price."],
+    ["starbike", "The Captive Star", "Powered by its own tiny star", 1000000000000, "gains", "A star the size of a beach ball shines inside it. It never needs fuel, and there is only one."]
   ],
   "dealers": [
     ["cardealer", "Fairmantle Motors", "Cars", ["car"], true],

@@ -223,7 +223,7 @@ public class FreightTests
     [Fact]
     public void A_business_gets_materials_from_elsewhere_and_its_books_agree()
     {
-        Firm firm = Buy(item => item.Kind.Inputs.Exists(input => Goods.Settings.Goods[input.Good].Moves == GoodMoves.Loads) && item.Asking > Money.FromUnits(150_000));
+        Firm firm = Buy(item => item.Kind.Inputs.Exists(input => Goods.Settings.Goods[input.Good].Moves == GoodMoves.Loads) && item.Asking > Money.FromUnits(400_000));
         Ok(new MoveFirmMoney(firm.Number, Money.FromUnits(500_000), true));
         string good = Goods.Settings.Goods[firm.Kind.Inputs.First(input => Goods.Settings.Goods[input.Good].Moves == GoodMoves.Loads).Good].Id;
         FirmOrderView order = FreightReader.Order(World, firm.Number, good, 10)!;

@@ -67,7 +67,7 @@ public sealed class ThingTests
     [Fact]
     public void Every_thing_has_its_picture_and_something_it_is_good_for()
     {
-        Assert.Equal(30, Pack.Kinds.Count);
+        Assert.Equal(35, Pack.Kinds.Count);
         foreach (ThingGroup group in Enum.GetValues<ThingGroup>()) Assert.True(Pack.Kinds.Count(kind => kind.Group == group) >= 3, group.ToString());
         foreach (ThingKind kind in Pack.Kinds)
         {
@@ -300,7 +300,7 @@ public sealed class ThingTests
         ThingsView view = await again.GetThingsAsync();
         Assert.Equal(new[] { "landscape", "sailing" }, view.Mine.Select(own => own.Offer.Id));
         Assert.Equal(again.World.ThingsWorth(again.World.PlayerPerson), view.Worth);
-        Assert.Equal(30, view.Offers.Count);
+        Assert.Equal(35, view.Offers.Count);
         Assert.Contains("worth", ThingScreens.Summary(view));
     }
 
