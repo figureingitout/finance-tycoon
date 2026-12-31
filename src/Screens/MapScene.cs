@@ -94,8 +94,12 @@ namespace Tycoon.Screens
         public readonly Ink Ink;
         public readonly float Dot;
 
-        public MapPin(string text, float x, float y, PinStyle style, Ink ink = Ink.Text, float dot = 0)
+        /// <summary>The lot it stands on, to find it on the same map from another side. -1 for none.</summary>
+        public readonly int Lot;
+
+        public MapPin(string text, float x, float y, PinStyle style, Ink ink = Ink.Text, float dot = 0, int lot = -1)
         {
+            Lot = lot;
             Text = text;
             X = x;
             Y = y;
@@ -170,6 +174,9 @@ namespace Tycoon.Screens
         /// <summary>The same map from another side, 0 to 3, for the way there. None if it does not turn.</summary>
         public Func<int, MapScene>? Side;
 
+        /// <summary>Tells the page that the map was turned to a side, 0 to 3, by hand.</summary>
+        public Func<int, PageButton>? TurnedTo;
+
         // How the ground lies on the drawing: its size in meters, where its nearest left corner is, and points for each meter.
         private float _wide, _deep, _left, _top, _across, _down;
         internal float Wide => _wide;
@@ -201,6 +208,16 @@ namespace Tycoon.Screens
             if (_across <= 0) return (groundX, groundY);
             (float x, float y) = Lie(groundX, groundY);
             return OnMap(x, y);
+        }
+
+        /// <summary>How far apart two places on the ground are, as it lies when nothing is turned, that are this far apart on the drawing while it is on its way.</summary>
+        /// <param name="quarters">How far it is turned to the left from side 0, with parts of a quarter.</param>
+        public (float X, float Y) Apart(float quarters, float pointsX, float pointsY)
+        {
+            if (_across <= 0) return (pointsX, pointsY);
+            double angle = quarters * Math.PI / 2;
+            float cos = (float)Math.Cos(angle), sin = (float)Math.Sin(angle), across = pointsX / _across, down = pointsY / _down, sum = across * cos - down * sin, off = across * sin + down * cos;
+            return ((sum + off) / 2, (sum - off) / 2);
         }
 
         /// <summary>Where a place on the ground lies from this side, in meters.</summary>

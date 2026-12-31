@@ -27,8 +27,7 @@ namespace Tycoon.App
         private readonly Action<PageButton> _tapped;
         private readonly Action _typed;
         private readonly Dictionary<int, FontDefinition> _fonts = new Dictionary<int, FontDefinition>();
-        private readonly Dictionary<string, Texture2D> _pictures = new Dictionary<string, Texture2D>();
-        private int _turn;
+        private readonly Pictures _pictures = new Pictures();
         private readonly Dictionary<string, Vector2> _places = new Dictionary<string, Vector2>();
         private Node? _top;
         private string _revealed = "";
@@ -149,7 +148,7 @@ namespace Tycoon.App
         {
             var node = new Node { View = view };
             node.Element = view.Kind == ViewKind.Text ? new Label { enableRichText = false } : view.Kind == ViewKind.Icon ? new IconView() : view.Kind == ViewKind.Chart ? new ChartView()
-                : view.Kind == ViewKind.Map ? new MapView(view.Moves, Picture, _tapped) : view.Kind == ViewKind.Field ? MakeField(node) : view.Scrolls ? MakeScroller(node) : new VisualElement();
+                : view.Kind == ViewKind.Map ? new MapView(view.Moves, _pictures, () => Moves, _tapped) : view.Kind == ViewKind.Field ? MakeField(node) : view.Scrolls ? MakeScroller(node) : new VisualElement();
             Style(node, null, view);
             if (view.Tap != null) Press(node);
             foreach (View child in view.Children)
@@ -404,16 +403,11 @@ namespace Tycoon.App
                     break;
                 case ViewKind.Map:
                     ((MapView)element).Show(view.Map!, view.Zoom);
-                    if (_turn != view.Map!.Turn)
-                    {
-                        _turn = view.Map.Turn;
-                        Root.schedule.Execute(DropOtherSides).StartingIn(1_500);
-                    }
                     break;
                 case ViewKind.Picture:
                     if (old == null || old.Name != view.Name)
                     {
-                        style.backgroundImage = new StyleBackground(Picture(view.Name));
+                        style.backgroundImage = new StyleBackground(_pictures.Get(view.Name));
                         style.backgroundSize = new BackgroundSize(view.Crops ? BackgroundSizeType.Cover : BackgroundSizeType.Contain);
                         style.backgroundRepeat = new BackgroundRepeat(Repeat.NoRepeat, Repeat.NoRepeat);
                         style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Center);
@@ -432,27 +426,6 @@ namespace Tycoon.App
                     }
                     if (old == null || old.Name != view.Name) box.textEdition.placeholder = view.Name;
                     break;
-            }
-        }
-
-        private Texture2D Picture(string name)
-        {
-            if (!_pictures.TryGetValue(name, out Texture2D picture)) _pictures[name] = picture = Resources.Load<Texture2D>("Art/" + name);
-            return picture;
-        }
-
-        /// <summary>The city from its other sides takes much memory, so only the side that is shown stays.</summary>
-        private void DropOtherSides()
-        {
-            var others = new List<string>();
-            foreach (string name in _pictures.Keys)
-            {
-                if (name.Length > 5 && name[5] == '/' && name.StartsWith("city", StringComparison.Ordinal) && name[4] - '0' != _turn) others.Add(name);
-            }
-            foreach (string name in others)
-            {
-                if (_pictures[name] != null) Resources.UnloadAsset(_pictures[name]);
-                _pictures.Remove(name);
             }
         }
 

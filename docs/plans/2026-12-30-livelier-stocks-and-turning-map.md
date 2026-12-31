@@ -29,7 +29,7 @@
 
 ## The map
 
-- Twist with two fingers, or tap the round button. The map turns in quarters. A twist first leans the map a little and lets go if it was not meant.
+- Twist with two fingers, or tap the round button. The map turns in quarters. A twist first leaned the map a little (changed in version 0.27.1, see 2026-12-31-smooth-turning.md).
 - Every building has real pictures from its other three sides (`Art/city1` to `city3`), drawn by the same scripts in `art` as the first side, at four fifths of the size. The workflow "Pictures" draws them on 18 computers.
 - Pictures of a side are loaded when the map turns there, and the others are dropped again.
 - `CityMap` works everything out for a turn: where lots stand, which one is in front, and where a tap lands (`TurnTests`).

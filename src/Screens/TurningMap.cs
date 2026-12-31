@@ -91,7 +91,14 @@ namespace Tycoon.Screens
             public Thing[] Ordered = new Thing[0];
         }
 
+        /// <summary>Where a price tag is from the point in the middle of the drawing, from both sides. What is to the right from the next side is in front from the first one.</summary>
+        private struct Tag
+        {
+            public float Right, Front, High, NextHigh;
+        }
+
         private readonly MapScene _from, _next;
+        private readonly SortedDictionary<int, Tag> _tags = new SortedDictionary<int, Tag>();
         private readonly float _scale;
         private readonly List<Block> _blocks = new List<Block>();
         private TurnedPiece[] _pieces = new TurnedPiece[4096];
@@ -118,6 +125,15 @@ namespace Tycoon.Screens
                 foreach (Thing lot in block.Lots.Values) Build(lot, shapes);
                 block.Ordered = new List<Thing>(block.Lots.Values).ToArray();
                 _blocks.Add(block);
+            }
+            foreach (MapPin pin in from.Pins)
+            {
+                int at = pin.Lot < 0 ? -1 : next.Pins.FindIndex(other => other.Lot == pin.Lot);
+                if (at < 0) continue;
+                (float x, float y) = from.OnMap(from.Wide / 2, from.Deep / 2);
+                (float nextX, float nextY) = next.OnMap(next.Wide / 2, next.Deep / 2);
+                float right = pin.X - x, front = next.Pins[at].X - nextX;
+                _tags[pin.Lot] = new Tag { Right = right, Front = front, High = front * Sine - (pin.Y - y), NextHigh = -right * Sine - (next.Pins[at].Y - nextY) };
             }
         }
 
@@ -325,6 +341,20 @@ namespace Tycoon.Screens
                 view.Takes = all;
                 DrawFront(block, view, true);
             }
+        }
+
+        /// <summary>Where the price tag of a lot stands, in points from the place the map turns around.</summary>
+        public bool Finds(int lot, float part, float aroundX, float aroundY, out float x, out float y)
+        {
+            bool known = _tags.TryGetValue(lot, out Tag tag);
+            double angle = part * Math.PI / 2;
+            float cos = (float)Math.Cos(angle), sin = (float)Math.Sin(angle);
+            (float atX, float atY) = _from.Lie(aroundX, aroundY);
+            (atX, atY) = (atX - _from.Wide / 2, atY - _from.Deep / 2);
+            float right = tag.Right - (atX + atY) * _from.Across, front = tag.Front - (atX - atY) * _from.Across;
+            x = right * cos + front * sin;
+            y = (front * cos - right * sin) * Sine - tag.High - (tag.NextHigh - tag.High) * Soft(part);
+            return known;
         }
 
         private static float Soft(float part)

@@ -153,7 +153,7 @@ namespace Tycoon.Screens
                         scene.LookX = pinX;
                         scene.LookY = pinY + Math.Max(40, Math.Min(rise * 0.5f, 165)); // A tower shows as much of itself as fits, with its price on top.
                     }
-                    if (words.Length > 0) pins.Add(new MapPin(words, pinX, pinY, isPicked ? PinStyle.Light : PinStyle.Dark));
+                    if (words.Length > 0) pins.Add(new MapPin(words, pinX, pinY, isPicked ? PinStyle.Light : PinStyle.Dark, lot: lot.Number));
                     key.Append('|').Append(picture).Append(isPicked || lot.Mine ? 9 : step).Append(words);
                 }
                 draw.Put(CitySprites.Pick("front", block * 5 + town.Quote.Index), x, y, null, new SpritePlace(SpriteKind.Front, block, 0, x, y, Block, Block));

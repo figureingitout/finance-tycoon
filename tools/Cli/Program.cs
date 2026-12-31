@@ -92,6 +92,8 @@ const string Help = """
         Draw the charts as SVG files.
     tycoon screens <pack folder> <output folder> [--seed 1] [--years 4] [--only-estate 1] [--only-bank 1] [--only-banks 1] [--only-contracts 1] [--only-goals 1] [--only-family 1] [--only-groups 1] [--only-grand 1] [--only-events 1] [--only-lessons 1] [--only-alerts 1] [--only-states 1] [--only-stocks 1]
         Play a sensible life, then write every screen as a web page. Run it from the repository folder.
+    tycoon turning <pack folder> <output file> [--seed 1] [--part 1]
+        Write how a neighborhood, counted from 1, turns from side to side, for tools/shoot-turning.js. Run it from the repository folder.
     """;
 
 try

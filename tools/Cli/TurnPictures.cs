@@ -12,7 +12,7 @@ using Tycoon.Sim.World;
 
 namespace Tycoon.Cli
 {
-    /// <summary>Writes how a neighborhood turns from each side to the next, moment by moment, for tools/turning.html, which plays it.</summary>
+    /// <summary>Writes how a neighborhood turns from each side to the next, moment by moment. tools/shoot-turning.js makes pictures of it.</summary>
     internal static class TurnPictures
     {
         private const int Steps = 45;
@@ -46,7 +46,7 @@ namespace Tycoon.Cli
                 {
                     turning.Turn(step / (float)Steps, x, y, 220, 330);
                     most = Math.Max(most, turning.Count);
-                    { int now = Enumerable.Range(1, turning.Count - 1).Count(i => turning.Pieces[i].Picture != turning.Pieces[i - 1].Picture); changes = Math.Max(changes, now); if (step % 5 == 0) Console.Write(now + " "); }
+                    changes = Math.Max(changes, Enumerable.Range(1, turning.Count - 1).Count(i => turning.Pieces[i].Picture != turning.Pieces[i - 1].Picture));
                     text.Append(step > 0 ? ",[" : "[");
                     for (int i = 0; i < turning.Count; i++)
                     {
