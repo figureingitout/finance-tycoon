@@ -333,7 +333,7 @@ namespace Tycoon.Sim.Markets
             long waiting = 0;
             foreach (PlayerOrder other in account.Orders)
             {
-                if (other.Listing != listing) continue;
+                if (other.Listing != listing || other.Type == TradeType.Roll) continue;
                 if (other.Side == side)
                 {
                     // Exit orders give way when the player gets out by hand, so they only count among themselves.
@@ -380,7 +380,7 @@ namespace Tycoon.Sim.Markets
         {
             int at = account.Orders.FindIndex(item => item.Number == number);
             order = at < 0 ? null : account.Orders[at];
-            if (order == null || order.Type == TradeType.Market) return TradeOutcome.NoSuchOrder;
+            if (order == null || order.Type == TradeType.Market || order.Type == TradeType.Roll) return TradeOutcome.NoSuchOrder;
 
             // The money and the shares it holds back are free for its new form.
             account.Orders.RemoveAt(at);
@@ -453,6 +453,7 @@ namespace Tycoon.Sim.Markets
             for (int i = account.Orders.Count - 1; i >= 0; i--)
             {
                 PlayerOrder order = account.Orders[i];
+                if (order.Type == TradeType.Roll && order.Side != ClosingSide(SharesOf(account, order.Listing))) account.Orders.RemoveAt(i);
                 if (order.Type != TradeType.Exit) continue;
                 long held = SharesOf(account, order.Listing), left = order.Side == TradeSide.Sell ? held : -held;
                 for (int newer = i + 1; newer < account.Orders.Count; newer++)
@@ -728,6 +729,7 @@ namespace Tycoon.Sim.Markets
         {
             foreach (BrokerAccount account in _accounts)
             {
+                account.Orders.RemoveAll(order => order.Listing == listing && order.Type == TradeType.Roll);
                 DropOrders(account, listing);
                 ContractPosition? item = ContractOf(account, listing);
                 if (item == null) continue;
@@ -741,6 +743,98 @@ namespace Tycoon.Sim.Markets
                 TidyLoan(account);
             }
             _exchange.EndContract(listing);
+        }
+
+        // ---- Moving a future to a later last day -----------------------------------------------------------
+
+        /// <summary>The side that closes a position, or 0 when there is none.</summary>
+        private static TradeSide ClosingSide(long shares) => shares == 0 ? 0 : shares > 0 ? TradeSide.Sell : TradeSide.Cover;
+
+        /// <summary>True if the broker moves this position into the next future by itself.</summary>
+        public bool Rolls(BrokerAccount account, int listing) => account.Orders.Exists(item => item.Listing == listing && item.Type == TradeType.Roll);
+
+        /// <summary>Has the broker move a position into the next future by itself before the last day, or no longer.</summary>
+        public TradeOutcome SetRolls(BrokerAccount account, int listing, bool on)
+        {
+            long held = SharesOf(account, listing);
+            if (held == 0) return TradeOutcome.NotEnoughShares;
+            if (Rolls(account, listing) == on) return TradeOutcome.Done;
+            if (!on) account.Orders.RemoveAll(item => item.Listing == listing && item.Type == TradeType.Roll);
+            else if (account.State == MarginState.Selling) return TradeOutcome.BrokerIsSelling;
+            else account.Orders.Add(new PlayerOrder { Number = ++account.LastOrder, Listing = listing, Side = ClosingSide(held), Type = TradeType.Roll, Shares = 1, Lasting = true, Placed = _today });
+            return TradeOutcome.Done;
+        }
+
+        /// <summary>What moving a position would take, and whether it can be done.</summary>
+        /// <param name="closing">What the old future is worth, with what players hold of it.</param>
+        /// <param name="opening">What the new one will be worth once this position is in it, so that nobody gains by moving.</param>
+        public RollResult PlanRoll(BrokerAccount account, int from, int to, long closing, long opening)
+        {
+            long held = SharesOf(account, from), size = Math.Abs(held), there = SharesOf(account, to);
+            // As with any two trades, each costs a tick.
+            closing = _exchange.Fit(from, held < 0, Math.Max(Exchange.Tick, closing + (held < 0 ? 1 : -1) * _exchange.StepOf(from)));
+            opening = _exchange.Fit(to, held > 0, Math.Max(Exchange.Tick, opening + (held < 0 ? -1 : 1) * _exchange.StepOf(to)));
+            Money needed = CostOf(to, opening, size) * ToOpenFor(to), room = RoomToOpen(account) + ValueOf(from, size) * ToOpenFor(from) - Ordered(account, false);
+            return new RollResult(Outcome(), held, closing, opening, needed, room);
+
+            TradeOutcome Outcome()
+            {
+                if (held == 0) return TradeOutcome.NotEnoughShares;
+                if (account.State == MarginState.Selling) return TradeOutcome.BrokerIsSelling;
+                if (there != 0 && there > 0 != held > 0) return TradeOutcome.WrongWay;
+                long most = MostOf(to) - Math.Abs(there);
+                foreach (PlayerOrder order in account.Orders)
+                {
+                    if (order.Listing != to) continue;
+                    if (IsLong(order.Side) != held > 0) return TradeOutcome.WrongWay;
+                    if (order.IsOpening) most -= order.Remaining;
+                }
+                if (size > most) return TradeOutcome.TooLarge;
+                return account.State == MarginState.Called || needed > room ? TradeOutcome.NotEnoughMoney : TradeOutcome.Done;
+            }
+        }
+
+        /// <summary>
+        /// Closes a position in one future and opens the same in another, at once and at the going prices, as traders do with
+        /// each other when a last day comes near. A stop-loss and a target move along. Other orders that would close it end.
+        /// </summary>
+        /// <param name="other">The trader who takes the other side of both.</param>
+        public RollResult Roll(BrokerAccount account, int from, int to, long closing, long opening, int other)
+        {
+            RollResult plan = PlanRoll(account, from, to, closing, opening);
+            if (plan.Outcome != TradeOutcome.Done) return plan;
+            for (int i = account.Orders.Count - 1; i >= 0; i--)
+            {
+                PlayerOrder order = account.Orders[i];
+                if (order.Listing != from || (order.IsOpening && order.Type != TradeType.Exit)) continue;
+                if (order.Type != TradeType.Exit && order.Type != TradeType.Roll)
+                {
+                    Cancel(account, order.Number);
+                    Events.Add(new BrokerEvent(account, BrokerEventKind.OrderDropped, from, order.Value, order));
+                    continue;
+                }
+                if (order.BookId != 0) _exchange.Cancel(from, order.BookId);
+                order.BookId = 0;
+                order.Listing = to;
+                order.ExitStop = Along(order.ExitStop);
+                order.ExitTarget = Along(order.ExitTarget);
+            }
+            bool rises = plan.Shares > 0;
+            Cross(from, !rises, rises ? TradeSide.Sell : TradeSide.Cover, plan.Closed);
+            Cross(to, rises, rises ? TradeSide.Buy : TradeSide.Short, plan.Opened);
+            FinishOrders(account);
+            TidyLoan(account);
+            return plan;
+
+            long Along(long price) => price == 0 ? 0 : _exchange.Fit(to, false, Math.Max(_exchange.StepOf(to), price + plan.Opened - plan.Closed));
+
+            void Cross(int listing, bool buys, TradeSide side, long price)
+            {
+                long size = Math.Abs(plan.Shares);
+                _placing = new PlayerOrder { Number = ++account.LastOrder, Listing = listing, Side = side, Type = TradeType.Market, Shares = size, Placed = _today };
+                _exchange.Cross(listing, buys ? account.Trader : other, buys ? other : account.Trader, price, size);
+                _placing = null;
+            }
         }
 
         private void FinishOrders(BrokerAccount account)

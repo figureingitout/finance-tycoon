@@ -5,6 +5,8 @@
       "A world map. Find it under Property, next to the map of the United States, with closer views of Europe, Asia with Australia, and the Americas.",
       "Prices and rents abroad follow each country's own money, so a building can gain in yen and still lose in dollars. Every country has its own taxes.",
       "Fly there to bid at auctions and to bargain in person, or open an office so that your people look after things.",
+      "Goods from and to other countries. Buy them there and ship them home, sell yours where people pay more, or order materials for your businesses from abroad, by ship, plane or truck.",
+      "Customs, the trip and time cost money, and full ports can hold loads up. Follow every load on the world map.",
       "The currencies you can trade are now those of these countries."
     ]},
     {"number": "0.33.0", "date": "2026-12-31", "changes": [
@@ -39,9 +41,10 @@
       "Work: the jobs you can get come first. Jobs that need more study or experience wait below, with the ones within reach on top.",
       "The market shows fewer buttons at the beginning. Tap More to see all the ways to look through the list.",
       "Plainer words, such as what a loan costs you a year, and how much comfort a home adds.",
+      "The page of a company shows how many shares it has in total, next to what it is worth.",
       "Easier reading: with large text on your iPhone, no page cuts off or breaks words anymore, from the money at the top to the trading desk.",
       "The bills listed for the days ahead no longer show rent for your first day, which was never charged."
-    ]},
+    ], "tests": "The game reports cover every part of the game now: what brought money in, how your trades ended, how each business, bank and building does, your work, debts, family and goals, and what happened in the world. Numbers that look wrong come first."},
     {"number": "0.28.0", "date": "2026-12-31", "changes": [
       "Sounds: the bell when the market opens and closes while you look at a share, a click when your order is filled, a sound for new property and for price alerts, and the quiet city on the map. Turn them off under Settings, Feel. The silent switch of your iPhone turns them off too.",
       "Three big moments have a scene of their own with piano music: your first million, your first skyscraper, and taking a business public. Each comes once in a run, and a tap ends it.",
@@ -49,7 +52,10 @@
       "A trade that made or lost a lot is shown large, in gold for a win.",
       "A new achievement for owning a skyscraper.",
       "If you run a listed company, you decide when its shares split: 2, 3, 5, 10 or 20 for one, or several into one. You find it on the page where you run the company.",
-      "Every other company now decides for itself too, instead of all of them splitting at $1,500. Most do it earlier, some wait, and a few let one share climb to many thousands of dollars."
+      "Every other company now decides for itself too, instead of all of them splitting at $1,500. Most do it earlier, some wait, and a few let one share climb to many thousands of dollars.",
+      "Large orders no longer throw the price of futures, currencies, funds, bonds and shares around. More people stand ready to trade, by day and at night, and several small orders no longer cost more than one large one.",
+      "Set your own price with buttons: a little lower or higher, the last price, or a few percent away. What you type stays in sight above the keyboard, and a price between two ticks moves to the nearest one.",
+      "Futures roll over: with one tap you move a position into the next one, or you switch it on and your broker does it before each last day."
     ], "tests": "The owner's menu gives or lends up to $100 trillion at a time."},
     {"number": "0.27.1", "date": "2026-12-31", "changes": [
       "Turning the map is smooth now. The ground stays level and follows your two fingers like a model on a table, and when you let go it glides softly to the nearest side. Nothing tilts or jumps.",

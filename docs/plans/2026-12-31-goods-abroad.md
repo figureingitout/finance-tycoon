@@ -1,6 +1,6 @@
-# Other countries, part 2: goods by ship and plane (proposal)
+# Other countries, part 2: goods by ship and plane 
 
-Not started. Justin decides after seeing part 1.
+Approved by Justin on December 31, 2026 and built. Not in a released version yet.
 
 ## What the player can do
 
@@ -28,3 +28,9 @@ Not started. Justin decides after seeing part 1.
 ## Check
 
 A trader who looks at every deal every day, with $100,000, $10 million and $1 billion. Trading abroad may not beat running a business, and larger sums must earn less.
+
+`tycoon shipping` plays that trader. Over 8 games of 6 years, $100,000 grows 36% a year with other countries and 66% with trips at home alone, $10 million 29% and 40%, and $1 billion loses 5%. Other traders close a gap that pays too well, which keeps it from being free money.
+
+## Reports
+
+`RunReport` says what the player owns in each country and which loads are on their way. `RunWatch` counts loads sent, on time and late, and lists a load that never arrives, a load that is very late, and prices or money in a country that run away.

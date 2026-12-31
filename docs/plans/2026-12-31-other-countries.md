@@ -37,4 +37,4 @@ Format 28. The eight made-up currencies become euro, yen, pound, Swiss franc, Au
 
 ## Next
 
-Part 2: goods by ship and plane. Part 3: businesses there. Then more countries.
+Part 2, goods by ship and plane, is built: see `2026-12-31-goods-abroad.md`. Part 3: businesses there. Then more countries.

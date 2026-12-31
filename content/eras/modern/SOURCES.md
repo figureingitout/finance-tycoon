@@ -96,4 +96,6 @@ The outlines come from world-atlas (https://github.com/topojson/world-atlas, ISC
 - **Taxes and fees:** one rate each for rent, for a gain, for owning and for buying, rounded from what an owner from abroad usually pays, after the Global Property Guide's comparisons: https://www.globalpropertyguide.com/transaction-costs . Real rules have many steps and exceptions. Bans and extra charges for buyers from abroad (such as in Singapore, Canada and Australia) are left out on purpose.
 - **Prices, rents, pay, building costs, growth and extra yield:** rounded by judgment from what is widely known about each city. They are game settings and not statistics.
 
+**Trade, in `trade.json`.** What each country makes and needs, how large its market is, customs, the days a ship takes and what a ton by plane costs are rounded estimates for the game, set so that a usual trip about breaks even. They are not official rates, and no list of a country's customs was copied. Ports stand near the country's largest harbor. The lines of the ships are worked out by `tools/world_map/lanes.py` over open water on the map and are not real shipping routes.
+
 The names and places of countries and cities are real. All neighborhoods, streets as they are used here, homes, owners and builders are made up, and what happens to a country in the game says nothing about the real one.

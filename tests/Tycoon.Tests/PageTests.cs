@@ -1006,6 +1006,7 @@ public sealed class PageTests : IDisposable
         for (int days = 0; days < 3; days++)
         {
             Pass(48);
+            if ((await _app.BuildAsync()).Sheet is Page { Title: "You reached your goal" }) await Tap("Close"); // The money given above reaches it.
             await Look("shipping");
             foreach (string part in new[] { "World", "Europe", "Asia and Australia", "The Americas" })
             {

@@ -26,6 +26,11 @@
       "text": "The price of one share times the number of shares. It is what the market thinks the whole company is worth now.\nPeople also call it market cap."
     },
     {
+      "id": "total_shares",
+      "name": "Total shares",
+      "text": "All shares of the company, no matter who owns them. Own more than half of them and you run it.\nA split, new shares or shares the company buys back change the number. People also call them outstanding shares."
+    },
+    {
       "id": "index",
       "name": "Market index",
       "text": "One number for all listed companies together, with bigger companies counting for more. Compare your own results with it to see whether picking shares paid off."
@@ -763,7 +768,12 @@
     {
       "id": "last_day",
       "name": "Last day",
-      "text": "The day a future ends. It closes by itself at 4 PM, at what the good, index or rate really costs then. For goods that is the average of the last five days.\nIf you want to go on, open the next one. Also called the expiry date."
+      "text": "The day a future ends. It closes by itself at 4 PM, at what the good, index or rate really costs then. For goods that is the average of the last five days.\nIf you want to go on, roll it over into the next one. Also called the expiry date."
+    },
+    {
+      "id": "roll_over",
+      "name": "Rolling over",
+      "text": "Moving a future into the same one with a later last day, so that your bet goes on. The old one closes and the new one opens at the same moment, both at the going price. Your gain or loss until then is paid out, and the average price starts again.\nIt costs a tick on each side, and the new one needs its own deposit. The two prices can differ, because each is for its own last day. A stop-loss and a profit target move along.\nIf you switch it on, your broker does it by itself at 3 PM on the workday before each last day. If your money is too short for the deposit, it tells you and tries once more on the last day."
     },
     {
       "id": "spot_price",
