@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using Tycoon.Charts;
+using Tycoon.Service;
 
 namespace Tycoon.Screens
 {
@@ -17,7 +18,7 @@ namespace Tycoon.Screens
 
         private readonly SortedDictionary<string, long> _counts = new SortedDictionary<string, long>(StringComparer.Ordinal);
         private readonly SortedSet<string> _marks = new SortedSet<string>(StringComparer.Ordinal);
-        private bool _tips = true, _steps = true, _lessons = true, _movement = true, _taps = true, _notes;
+        private bool _tips = true, _steps = true, _lessons = true, _movement = true, _taps = true, _sounds = true, _notes;
         private ColorChoice _colors;
         private string _widgetRun = "";
         private ChartTools _tools = ChartTools.Default;
@@ -39,6 +40,9 @@ namespace Tycoon.Screens
 
         /// <summary>Whether the phone answers a tap with a very light knock.</summary>
         public bool Taps { get => _taps; set => Set(ref _taps, value); }
+
+        /// <summary>Whether bells, orders, big moments and the city can be heard.</summary>
+        public bool Sounds { get => _sounds; set => Set(ref _sounds, value); }
 
         /// <summary>Whether the phone may tell the player what happens while the app is closed. Off until the player turns it on.</summary>
         public bool Notes { get => _notes; set => Set(ref _notes, value); }
@@ -84,10 +88,19 @@ namespace Tycoon.Screens
         public bool IsWarningOff(string id) => _marks.Contains("warning " + id);
         public void TurnWarningOff(string id) => Mark("warning " + id);
 
+        /// <summary>True if this phone keeps track of the big moments of this run.</summary>
+        public bool KnowsMoments(string run) => _marks.Contains(Moments + run);
+        public void KnowMoments(string run) => Mark(Moments + run);
+
+        /// <summary>True for a big moment whose scene was shown, or that lay behind the player before this phone kept track.</summary>
+        public bool HasSeenMoment(string run, MomentKind kind) => _marks.Contains(Moments + run + " " + kind);
+        public void SeeMoment(string run, MomentKind kind) => Mark(Moments + run + " " + kind);
+        private const string Moments = "moments ";
+
         /// <summary>Brings back every tip, lesson, first step and warning.</summary>
         public void ResetHelp()
         {
-            _marks.Clear();
+            _marks.RemoveWhere(mark => !mark.StartsWith(Moments, StringComparison.Ordinal));
             _tips = _steps = _lessons = Changed = true;
         }
 
@@ -157,6 +170,7 @@ namespace Tycoon.Screens
                 else if (key == "lessons") settings._lessons = value != "off";
                 else if (key == "movement") settings._movement = value != "off";
                 else if (key == "taps") settings._taps = value != "off";
+                else if (key == "sounds") settings._sounds = value != "off";
                 else if (key == "tools") settings._tools = ChartTools.Read(value);
                 else if (key == "widget") settings._widgetRun = value;
                 else if (key == "notes") settings._notes = value == "on";
@@ -173,7 +187,7 @@ namespace Tycoon.Screens
         {
             var text = new StringBuilder();
             text.Append("tips=").Append(_tips ? "on" : "off").Append("\nsteps=").Append(_steps ? "on" : "off").Append("\nlessons=").Append(_lessons ? "on" : "off")
-                .Append("\nmovement=").Append(_movement ? "on" : "off").Append("\ntaps=").Append(_taps ? "on" : "off")
+                .Append("\nmovement=").Append(_movement ? "on" : "off").Append("\ntaps=").Append(_taps ? "on" : "off").Append("\nsounds=").Append(_sounds ? "on" : "off")
                 .Append("\ncolors=").Append(((int)_colors).ToString(CultureInfo.InvariantCulture)).Append('\n');
             text.Append("tools=").Append(_tools.Write()).Append('\n');
             text.Append("widget=").Append(_widgetRun).Append('\n').Append("notes=").Append(_notes ? "on" : "off").Append('\n');

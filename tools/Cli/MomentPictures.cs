@@ -1,0 +1,93 @@
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using Tycoon.Screens;
+using Tycoon.Screens.Layout;
+using Tycoon.Service;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
+using Tycoon.Sim.Markets;
+using Tycoon.Sim.World;
+
+namespace Tycoon.Cli
+{
+    /// <summary>Pictures of the scenes for big moments, and of trades that made or lost a lot.</summary>
+    internal static class MomentPictures
+    {
+        public static async Task ShootAsync(AppScreens app, LocalGameService game, Func<string, LayoutOptions?, Task> shoot)
+        {
+            GameWorld world = game.World;
+            var small = new LayoutOptions { Width = 390, Height = 844, Safe = new Edges(47, 0, 34, 0), TextScale = 1.9f, Bold = true };
+            void Give(long dollars) => world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(dollars)));
+            async Task Do(Command command)
+            {
+                CommandResult result = await game.SubmitAsync(command);
+                if (!result.Accepted) throw new InvalidOperationException(result.Message);
+            }
+            async Task Scene(string name)
+            {
+                await shoot(name, null);
+                await shoot(name + "-large", small);
+                AppFrame frame = await app.BuildAsync();
+                if (frame.Moment == null) throw new InvalidOperationException("There was no scene for " + name + ". Over the page: " + (frame.Sheet?.Screen ?? "nothing") + ".");
+                await frame.Moment.Done.Run();
+            }
+
+            app.Show("portfolio");
+            Give(1_006_000);
+            game.Pass(24);
+            await Scene("moment-million");
+            await game.SeeResultAsync();
+
+            Give(30_000_000);
+            await Do(world.PlayerBroker == null ? new OpenBrokerage(Money.FromUnits(20_000_000)) : (Command)new MoveBrokerageCash(Money.FromUnits(20_000_000), true));
+            // A share that goes up a lot, and one that goes down a lot.
+            void ToNoon()
+            {
+                while (world.Today.IsWeekend || world.Hour != 12) game.Pass(1);
+            }
+            foreach (bool up in new[] { true, false })
+            {
+                ToNoon();
+                string id = world.Companies.Companies[up ? 4 : 9].Settings.Id;
+                await Do(new PlaceOrder(id, TradeSide.Buy, TradeType.Market, 2_000, 0, false));
+                for (int day = 0; day < 700; day++)
+                {
+                    game.Pass(24);
+                    PositionView position = (await game.GetPortfolioAsync()).Positions.First(item => item.Quote.Id == id);
+                    if (up ? position.Gain > position.Value * Fix.Ratio(20, 100) : position.Gain < position.Value * Fix.Ratio(-20, 100)) break;
+                }
+                ToNoon();
+                app.Show("company:" + id);
+                await app.BuildAsync();
+                await Do(new PlaceOrder(id, TradeSide.Sell, TradeType.Market, 2_000, 0, false));
+                await shoot(up ? "result-win" : "result-loss", null);
+            }
+
+            Give(30_000_000_000);
+            LotQuote? tower = null;
+            for (int day = 0; day < 1_000 && tower == null; day++)
+            {
+                game.Pass(24);
+                tower = (await game.GetGrandAsync()).FirstOrDefault(lot => lot.Building == "skyscraper" && lot.ForSale && !lot.HasAuction && lot.Leaseback.Length == 0);
+            }
+            if (tower == null) throw new InvalidOperationException("No skyscraper is for sale.");
+            await Do(new BuyLot(tower.Number, (await game.GetLotAsync(tower.Number))!.PriceNow, Money.Zero, 0, false));
+            await Scene("moment-tower");
+
+            Firm firm = world.Firms.Firms.Where(f => f.IsForSale && f.LastYear(q => q.Profit) > f.Asking * Fix.Ratio(12, 100)).OrderByDescending(f => f.Asking).First();
+            await Do(new BuyFirm(firm.Number, firm.Asking));
+            await Do(new SetFirmBoss(firm.Number, 3, 0));
+            await Do(new MoveFirmMoney(firm.Number, firm.LastYear(q => q.Sales) * Fix.FromInt(3), true));
+            string own = "own_" + firm.Number;
+            for (int day = 0; day < 2_500 && world.Companies.Find(own) == null; day++)
+            {
+                if (world.WhyNotPublic(firm) == null) await Do(new GoPublic(firm.Number, "MINE", Fix.Ratio(30, 100), -1));
+                game.Pass(24);
+            }
+            if (world.Companies.Find(own) == null) throw new InvalidOperationException("The business did not go public: " + world.WhyNotPublic(firm));
+            app.Show("portfolio");
+            await Scene("moment-public");
+        }
+    }
+}

@@ -49,6 +49,18 @@ namespace Tycoon.Screens.Layout
 
         /// <summary>From below the edge of the screen.</summary>
         Slides,
+
+        /// <summary>A picture from the ground up, with a soft edge.</summary>
+        Rises,
+
+        /// <summary>Comes a little nearer all the time. What is in it comes in by itself.</summary>
+        Nears,
+
+        /// <summary>A little too large at first, with a light that runs over it.</summary>
+        Shines,
+
+        /// <summary>From a little above, slowly.</summary>
+        Sinks,
     }
 
     public readonly struct Edges
@@ -121,6 +133,9 @@ namespace Tycoon.Screens.Layout
         /// <summary>How it comes in when it was not there before.</summary>
         public Entrance Enters;
 
+        /// <summary>How long it waits before it comes in, and how long that takes, in milliseconds. 0 for what is usual.</summary>
+        public int After, Lasts;
+
         // ---- Text ----
         public string Words = "";
         public float Size;
@@ -130,6 +145,18 @@ namespace Tycoon.Screens.Layout
         public Ink Ink = Ink.Text;
         public Place Align;
         public bool OneLine;
+
+        /// <summary>For text that is an amount: when it changes, the text runs through the amounts in between.</summary>
+        public long? Amount;
+
+        /// <summary>What it runs from when it comes in, or null to be there at once.</summary>
+        public long? AmountFrom;
+
+        /// <summary>How long it runs, in milliseconds, or 0 for what is usual.</summary>
+        public int AmountTakes;
+
+        /// <summary>The text for an amount. It gives <see cref="Words"/> for <see cref="Amount"/>.</summary>
+        public Func<long, string>? Reads;
 
         // ---- Special kinds ----
         public Func<float, float, Drawing>? Draw;

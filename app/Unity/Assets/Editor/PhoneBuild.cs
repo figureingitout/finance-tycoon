@@ -22,6 +22,7 @@ namespace Tycoon.App.Editor
                 ApplySettings(Argument("-bundleId"), Argument("-buildVersion"), Argument("-buildNumber"));
                 PreparePlugins();
                 PreparePictures();
+                PrepareSounds();
                 CopyData();
                 MakeScene();
                 BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
@@ -47,6 +48,7 @@ namespace Tycoon.App.Editor
         public static void Prepare()
         {
             PreparePictures();
+            PrepareSounds();
             CopyData();
             MakeScene();
         }
@@ -121,6 +123,24 @@ namespace Tycoon.App.Editor
                 else if (picture.assetPath.StartsWith("Assets/Resources/Art/city", StringComparison.Ordinal) && !picture.assetPath.StartsWith("Assets/Resources/Art/city/", StringComparison.Ordinal))
                     Squeeze(picture, 4096, TextureImporterFormat.ASTC_6x6);
                 picture.SaveAndReimport();
+            }
+        }
+
+        /// <summary>Short sounds wait ready in the memory, long ones are read while they play.</summary>
+        private static void PrepareSounds()
+        {
+            string[] sounds = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Resources/Sound" });
+            if (sounds.Length == 0) throw new BuildFailedException("The sounds are missing.");
+            foreach (string id in sounds)
+            {
+                var sound = (AudioImporter)AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(id));
+                AudioImporterSampleSettings settings = sound.defaultSampleSettings;
+                string name = Path.GetFileNameWithoutExtension(sound.assetPath);
+                settings.loadType = name == "order" ? AudioClipLoadType.DecompressOnLoad : name.StartsWith("city", StringComparison.Ordinal) ? AudioClipLoadType.Streaming : AudioClipLoadType.CompressedInMemory;
+                settings.compressionFormat = AudioCompressionFormat.Vorbis;
+                settings.quality = 0.5f;
+                sound.defaultSampleSettings = settings;
+                sound.SaveAndReimport();
             }
         }
 

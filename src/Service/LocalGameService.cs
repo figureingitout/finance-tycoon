@@ -369,6 +369,8 @@ namespace Tycoon.Service
         public ValueTask<RichListView> GetRichListAsync() => new ValueTask<RichListView>(GoalReader.List(World));
         public ValueTask<RichPersonView?> GetRichPersonAsync(int number) => new ValueTask<RichPersonView?>(GoalReader.Person(World, number));
         public ValueTask<IReadOnlyList<AchievementView>> GetAchievementsAsync() => new ValueTask<IReadOnlyList<AchievementView>>(GoalReader.Achievements(Record.Marks));
+        public ValueTask<PulseView> GetPulseAsync() => new ValueTask<PulseView>(PulseReader.Read(World, Record.Marks));
+        public ValueTask<MomentView?> GetMomentAsync(MomentKind kind) => new ValueTask<MomentView?>(PulseReader.Moment(World, kind));
 
         public ValueTask SeeResultAsync()
         {

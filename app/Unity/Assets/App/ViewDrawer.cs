@@ -16,7 +16,15 @@ namespace Tycoon.App
     public sealed class ViewDrawer
     {
         private const float Pressed = 0.6f, Settling = 10;
-        private const int EnterFor = 170, SlideFor = 260;
+        private const int EnterFor = 170, SlideFor = 260, RunFor = 600;
+
+        /// <summary>How much larger something is at the end when it comes nearer, and at the start when it shines.</summary>
+        private const float Nearer = 0.05f, Swelling = 0.12f;
+
+        /// <summary>The place of the pictures for scenes. They are large and rarely shown, so they stay small files in the app and leave the memory afterwards.</summary>
+        private const string Scenes = "moment/";
+        private const int LeaveFor = 450;
+        private bool _scenesShown;
 
         /// <summary>How long a finger must stay before a tap repeats, and how often it then does, in milliseconds.</summary>
         private const float RoomAbove = 70, RoomBelow = 60;
@@ -31,6 +39,9 @@ namespace Tycoon.App
         private int _turn;
         private readonly Dictionary<string, Vector2> _places = new Dictionary<string, Vector2>();
         private Node? _top;
+
+        /// <summary>Texts whose amount has just changed, until their view is the new one.</summary>
+        private readonly List<(Node Node, double From)> _runs = new List<(Node, double)>();
         private string _revealed = "";
 
         /// <param name="typed">Called when something was typed that the page depends on.</param>
@@ -66,6 +77,11 @@ namespace Tycoon.App
                 Root.Add(_top.Element);
             }
             Reveal(_top);
+            if (_scenesShown && !HasScene())
+            {
+                _scenesShown = false;
+                Root.schedule.Execute(DropScenes).ExecuteLater(2 * LeaveFor);
+            }
             return changed;
         }
 
@@ -139,17 +155,21 @@ namespace Tycoon.App
 
             /// <summary>What was last typed or shown in a text box.</summary>
             public string Typed = "";
+
+            /// <summary>The amount that a text shows right now, while it runs to the one of its view.</summary>
+            public double Shown;
+            public ValueAnimation<float>? Running;
         }
 
         /// <summary>True if an element made for one view can show the other.</summary>
         private static bool Fits(View old, View next) =>
-            old.Kind == next.Kind && old.Key == next.Key && old.Scrolls == next.Scrolls && (old.Tap == null) == (next.Tap == null) && old.Field?.Numeric == next.Field?.Numeric && old.Field?.Long == next.Field?.Long && old.Moves == next.Moves;
+            old.Kind == next.Kind && old.Key == next.Key && old.Scrolls == next.Scrolls && (old.Tap == null) == (next.Tap == null) && old.Field?.Numeric == next.Field?.Numeric && old.Field?.Long == next.Field?.Long && old.Moves == next.Moves && (old.Enters == Entrance.Rises) == (next.Enters == Entrance.Rises);
 
         private Node Make(View view)
         {
             var node = new Node { View = view };
             node.Element = view.Kind == ViewKind.Text ? new Label { enableRichText = false } : view.Kind == ViewKind.Icon ? new IconView() : view.Kind == ViewKind.Chart ? new ChartView()
-                : view.Kind == ViewKind.Map ? new MapView(view.Moves, Picture, _tapped) : view.Kind == ViewKind.Field ? MakeField(node) : view.Scrolls ? MakeScroller(node) : new VisualElement();
+                : view.Kind == ViewKind.Map ? new MapView(view.Moves, Picture, _tapped) : view.Kind == ViewKind.Field ? MakeField(node) : view.Scrolls ? MakeScroller(node) : view.Kind == ViewKind.Picture && view.Enters == Entrance.Rises ? new RisingPicture() : new VisualElement();
             Style(node, null, view);
             if (view.Tap != null) Press(node);
             foreach (View child in view.Children)
@@ -166,6 +186,8 @@ namespace Tycoon.App
             bool changed = false;
             Style(node, node.View, next);
             node.View = next;
+            foreach ((Node running, double from) in _runs) Run(running, from);
+            _runs.Clear();
             for (int i = 0; i < next.Children.Count; i++)
             {
                 if (i < node.Children.Count && Fits(node.Children[i].View, next.Children[i]))
@@ -202,34 +224,128 @@ namespace Tycoon.App
         private static void Enter(Node node)
         {
             VisualElement element = node.Element;
-            switch (node.View.Enters)
+            View view = node.View;
+            if (view.AmountFrom is long from) Run(node, from);
+            switch (view.Enters)
             {
                 case Entrance.Fades:
                 case Entrance.Settles:
-                    float way = node.View.Enters == Entrance.Settles ? Settling : 0;
-                    Put(0);
-                    element.experimental.animation.Start(0, 1, EnterFor, (_, part) => Put(part)).Ease(Easing.OutCubic).OnCompleted(() => Put(1));
-                    void Put(float part)
+                case Entrance.Sinks:
+                    float way = view.Enters == Entrance.Settles ? Settling : view.Enters == Entrance.Sinks ? -2 * Settling : 0;
+                    Animate(element, view.After, view.Lasts > 0 ? view.Lasts : view.Enters == Entrance.Sinks ? 3 * EnterFor : EnterFor, part =>
                     {
                         element.style.opacity = part;
                         element.style.translate = part >= 1 ? new StyleTranslate(StyleKeyword.Null) : new Translate(0, way * (1 - part));
-                    }
-                    return;
+                    });
+                    break;
                 case Entrance.Slides:
-                    Slide(0);
-                    element.experimental.animation.Start(0, 1, SlideFor, (_, part) => Slide(part)).Ease(Easing.OutCubic).OnCompleted(() => Slide(1));
-                    void Slide(float part) => element.style.translate = part >= 1 ? new StyleTranslate(StyleKeyword.Null) : new Translate(0, Length.Percent(100 * (1 - part)));
+                    Animate(element, view.After, view.Lasts > 0 ? view.Lasts : SlideFor, part => element.style.translate = part >= 1 ? new StyleTranslate(StyleKeyword.Null) : new Translate(0, Length.Percent(100 * (1 - part))));
                     return;
+                case Entrance.Rises:
+                    var picture = (RisingPicture)element;
+                    Animate(element, view.After, view.Lasts, picture.Rise, false);
+                    return;
+                case Entrance.Nears:
+                    // It stays nearer. Going back at the end would be seen.
+                    Animate(element, view.After, view.Lasts, part => element.style.scale = new Scale(Vector2.one * (1 + Nearer * part)));
+                    foreach (Node child in node.Children) Enter(child);
+                    return;
+                case Entrance.Shines:
+                    Shine(element);
+                    break;
                 default:
                     foreach (Node child in node.Children) Enter(child);
                     return;
             }
+
+            // Whatever comes in as one still lets its amounts run.
+            foreach (Node child in node.Children) RunAll(child);
         }
 
-        private static void Remove(Node node, int index)
+        private static void RunAll(Node node)
         {
-            node.Children[index].Element.RemoveFromHierarchy();
+            if (node.View.AmountFrom is long from) Run(node, from);
+            foreach (Node child in node.Children) RunAll(child);
+        }
+
+        /// <param name="put">Shows a part of the way, from 0 to 1. It is called at once, so that nothing flashes up before it starts.</param>
+        private static void Animate(VisualElement element, int after, int lasts, Action<float> put, bool eases = true)
+        {
+            put(0);
+            void Start() => element.experimental.animation.Start(0, 1, lasts, (_, part) => put(part)).Ease(eases ? Easing.OutCubic : Easing.Linear).OnCompleted(() => put(1));
+            if (after > 0) element.schedule.Execute(Start).ExecuteLater(after);
+            else Start();
+        }
+
+        /// <summary>A little too large at first, and a light runs over it once.</summary>
+        private static void Shine(VisualElement element)
+        {
+            const int settles = 320, lightAfter = 180, lightTakes = 750;
+            Animate(element, 0, settles, part =>
+            {
+                element.style.opacity = Mathf.Min(1, part * 2);
+                element.style.scale = part >= 1 ? new StyleScale(StyleKeyword.Null) : new Scale(Vector2.one * (1 + Swelling * (1 - part)));
+            });
+            var light = new VisualElement { pickingMode = PickingMode.Ignore };
+            light.style.position = Position.Absolute;
+            light.style.top = light.style.bottom = -30;
+            light.style.width = 46;
+            light.style.rotate = new Rotate(18);
+            light.style.backgroundColor = new Color(1, 1, 1, 0.45f);
+            element.Add(light);
+            Animate(light, lightAfter, lightTakes, part =>
+            {
+                light.style.left = Length.Percent(-25 + 150 * part);
+                if (part >= 1) light.RemoveFromHierarchy();
+            });
+        }
+
+        /// <summary>Runs a text from an amount to the one of its view, wherever that is by then.</summary>
+        private static void Run(Node node, double from)
+        {
+            View view = node.View;
+            var label = (Label)node.Element;
+            node.Running?.Stop();
+            node.Running = null;
+            void Put(float part)
+            {
+                long to = node.View.Amount!.Value;
+                node.Shown = part >= 1 ? to : from + (to - from) * part;
+                label.text = part >= 1 ? node.View.Words : node.View.Reads!((long)node.Shown);
+            }
+            void Start()
+            {
+                ValueAnimation<float> running = label.experimental.animation.Start(0, 1, view.AmountTakes > 0 ? view.AmountTakes : RunFor, (_, part) => Put(part)).Ease(Easing.OutCubic).KeepAlive();
+                node.Running = running;
+                running.OnCompleted(() =>
+                {
+                    Put(1);
+                    if (node.Running == running) node.Running = null;
+                });
+            }
+            Put(0);
+            if (view.After > 0) label.schedule.Execute(Start).ExecuteLater(view.After);
+            else Start();
+        }
+
+        private void Remove(Node node, int index)
+        {
+            Node gone = node.Children[index];
             node.Children.RemoveAt(index);
+            if (!Moves || !IsScene(gone.View))
+            {
+                gone.Element.RemoveFromHierarchy();
+                return;
+            }
+
+            // A scene fades away, over everything else and without catching touches.
+            gone.Element.BringToFront();
+            foreach (VisualElement part in gone.Element.Query().ToList()) part.pickingMode = PickingMode.Ignore;
+            Animate(gone.Element, 0, LeaveFor, part =>
+            {
+                gone.Element.style.opacity = 1 - part;
+                if (part >= 1) gone.Element.RemoveFromHierarchy();
+            });
         }
 
         private void Press(Node node)
@@ -273,7 +389,7 @@ namespace Tycoon.App
                     }).Every(HoldEvery);
                     holding.ExecuteLater(HoldAfter);
                 }
-                if (node.View.Key != "scrim") element.style.opacity = Pressed;
+                if (node.View.Key != "scrim" && !IsScene(node.View)) element.style.opacity = Pressed;
             }, TrickleDown.TrickleDown);
             element.RegisterCallback<PointerUpEvent>(_ => Release(), TrickleDown.TrickleDown);
             element.RegisterCallback<PointerCancelEvent>(_ => Release(), TrickleDown.TrickleDown);
@@ -389,7 +505,12 @@ namespace Tycoon.App
             {
                 case ViewKind.Text:
                     var label = (Label)element;
-                    if (label.text != view.Words) label.text = view.Words;
+                    if (view.Amount is long amount && old?.Amount is long before && Moves)
+                    {
+                        // While it already runs, it goes on from where it is.
+                        if (amount != before) _runs.Add((node, node.Running != null ? node.Shown : before));
+                    }
+                    else if (label.text != view.Words) label.text = view.Words;
                     style.color = (Color)Palette.Of(view.Ink);
                     if (old == null || old.Size != view.Size) style.fontSize = view.Size;
                     if (old == null || old.Weight != view.Weight) style.unityFontDefinition = _fonts[view.Weight];
@@ -411,7 +532,9 @@ namespace Tycoon.App
                     }
                     break;
                 case ViewKind.Picture:
-                    if (old == null || old.Name != view.Name)
+                    if (old != null && old.Name == view.Name) break;
+                    if (element is RisingPicture rising) rising.Show(Picture(view.Name));
+                    else
                     {
                         style.backgroundImage = new StyleBackground(Picture(view.Name));
                         style.backgroundSize = new BackgroundSize(view.Crops ? BackgroundSizeType.Cover : BackgroundSizeType.Contain);
@@ -437,8 +560,33 @@ namespace Tycoon.App
 
         private Texture2D Picture(string name)
         {
-            if (!_pictures.TryGetValue(name, out Texture2D picture)) _pictures[name] = picture = Resources.Load<Texture2D>("Art/" + name);
+            if (!_pictures.TryGetValue(name, out Texture2D picture)) _pictures[name] = picture = name.StartsWith(Scenes, StringComparison.Ordinal) ? Scene(name) : Resources.Load<Texture2D>("Art/" + name);
             return picture;
+        }
+
+        private Texture2D Scene(string name)
+        {
+            TextAsset file = Resources.Load<TextAsset>("Art/" + name + ".jpg");
+            _scenesShown = true;
+            var picture = new Texture2D(2, 2, TextureFormat.RGB24, false) { wrapMode = TextureWrapMode.Clamp };
+            picture.LoadImage(file.bytes, true);
+            Resources.UnloadAsset(file);
+            return picture;
+        }
+
+        private static bool IsScene(View view) => view.Key.StartsWith(PageLayout.MomentKey, StringComparison.Ordinal);
+        private bool HasScene() => _top != null && _top.Children.Exists(child => IsScene(child.View));
+
+        private void DropScenes()
+        {
+            if (HasScene()) return;
+            var shown = new List<string>();
+            foreach (string name in _pictures.Keys) if (name.StartsWith(Scenes, StringComparison.Ordinal)) shown.Add(name);
+            foreach (string name in shown)
+            {
+                UnityEngine.Object.Destroy(_pictures[name]);
+                _pictures.Remove(name);
+            }
         }
 
         /// <summary>The city from its other sides takes much memory, so only the side that is shown stays.</summary>
