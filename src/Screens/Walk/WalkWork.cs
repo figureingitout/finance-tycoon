@@ -25,6 +25,8 @@ namespace Tycoon.Screens
             WalkTrade.Clothes => (plan.Class == 2 ? 12.6f : 10.6f, 11, plan.Class == 2 ? 3.9f : 3.4f),
             WalkTrade.Books => (10.2f, 11, 3.5f),
             WalkTrade.Jeweler => (11.2f, 9.6f, 3.9f),
+            WalkTrade.Cars => (26, 10.8f, 4.6f),
+            WalkTrade.Bikes => (12.8f, 10.6f, 4),
             _ => (13.2f, 11.8f, plan.Class == 2 ? 3.1f : 2.9f),
         };
 
@@ -44,6 +46,8 @@ namespace Tycoon.Screens
                 case WalkTrade.Grocer: Grocer(); break;
                 case WalkTrade.Clothes: Clothes(); break;
                 case WalkTrade.Books: BookShop(); break;
+                case WalkTrade.Cars: CarDealer(); break;
+                case WalkTrade.Bikes: BikeDealer(); break;
                 default: Jeweler(); break;
             }
         }

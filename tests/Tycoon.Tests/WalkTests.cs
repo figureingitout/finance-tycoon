@@ -136,6 +136,7 @@ public class WalkTests
         }
     }
 
+    private static readonly WalkBikes Bikes = new(File.ReadAllBytes(Path.Combine(Repository(), "app/Unity/Assets/Resources/Art/city-rides.bytes")));
     private static readonly WalkPeople People = new(File.ReadAllBytes(Path.Combine(Repository(), "app/Unity/Assets/Resources/Art/city-people.bytes")));
 
     private static List<Vector3> Places(WalkCrowd.Person one, WalkRide? ride = null)
@@ -153,10 +154,12 @@ public class WalkTests
         return places;
     }
 
-    [Fact]
-    public void Hands_are_on_the_handlebar_and_feet_on_the_pegs()
+    [Theory]
+    [MemberData(nameof(BikeKinds))]
+    public void Hands_are_on_the_handlebar_and_feet_on_the_pegs(WalkRideKind which)
     {
-        var ride = new WalkRide("a", WalkRideKind.Motorcycle, 0) { X = 0, Y = 0, Angle = MathF.PI / 2 };
+        var ride = new WalkRide("a", which, 0) { X = 0, Y = 0, Angle = MathF.PI / 2 };
+        WalkBike bike = ride.Bike;
         for (int kind = 0; kind < WalkPeople.Kinds; kind++)
         {
             var joints = new Matrix4x4[WalkCrowd.Joints];
@@ -166,8 +169,8 @@ public class WalkTests
             {
                 int way = side * 2 - 1, upper = side * 4 + (int)WalkJoint.LeftUpper, foot = side + (int)WalkJoint.LeftFoot;
                 Vector3 wrist = Vector3.Transform(rest[upper + 1] + Vector3.Normalize(rest[upper + 1] - rest[upper]) * 0.25f, joints[upper + 1]), ankle = Vector3.Transform(rest[foot], joints[foot]);
-                Assert.InRange(Vector3.Distance(wrist, new Vector3(way * 0.267f, 1.047f, 0.188f)), 0, 0.03f);
-                Assert.InRange(Vector3.Distance(ankle, new Vector3(way * 0.205f, 0.298f, -0.045f)), 0, 0.03f);
+                Assert.InRange(Vector3.Distance(wrist, new Vector3(bike.Side + way * (bike.GripAside - 0.07f), bike.GripHigh + 0.02f, bike.GripAhead - 0.11f)), 0, 0.03f);
+                Assert.InRange(Vector3.Distance(ankle, new Vector3(bike.Side + way * bike.PegAside, bike.PegHigh + 0.11f, bike.PegAhead - 0.06f)), 0, 0.03f);
             }
         }
     }
@@ -327,11 +330,12 @@ public class WalkTests
         Assert.Null(walk.RideAt(0.5f, 0.02f, 0.5f));
         foreach (WalkRideKind kind in Enum.GetValues<WalkRideKind>())
         {
-            WalkShape shape = WalkShapes.Ride(kind);
+            WalkShape shape = kind > WalkRideKind.Motorcycle ? Bikes[kind] : WalkShapes.Ride(kind);
             var one = new WalkRide("", kind, 0);
             Assert.All(shape.Normals, normal => Assert.InRange(normal.Length(), 0.99f, 1.01f));
             Assert.InRange(shape.Places.Max(place => MathF.Abs(place.Z)), one.LongHalf - 0.25f, one.LongHalf + 0.1f);
-            Assert.InRange(shape.Places.Min(place => place.Y), -0.06f, 0.03f);
+            if (kind > WalkRideKind.Motorcycle) Assert.InRange(shape.Places.Max(place => MathF.Abs(place.X)), one.WideHalf - 0.01f, one.WideHalf + 0.01f);
+            Assert.InRange(shape.Places.Min(place => place.Y), -0.06f, 0.07f);
             Assert.InRange(shape.Places.Count, 500, 9000);
         }
     }
@@ -349,6 +353,16 @@ public class WalkTests
         {
             var data = new TheoryData<WalkTrade, int>();
             foreach (WalkTrade trade in Enum.GetValues<WalkTrade>()) for (int kind = 0; kind < 3; kind++) if (trade != WalkTrade.Home) data.Add(trade, kind);
+            return data;
+        }
+    }
+
+    public static TheoryData<WalkRideKind> BikeKinds
+    {
+        get
+        {
+            var data = new TheoryData<WalkRideKind>();
+            foreach (WalkRideKind kind in Enum.GetValues<WalkRideKind>()) if (kind >= WalkRideKind.Motorcycle) data.Add(kind);
             return data;
         }
     }

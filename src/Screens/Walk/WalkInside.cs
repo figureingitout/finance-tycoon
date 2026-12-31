@@ -25,6 +25,9 @@ namespace Tycoon.Screens
 
         /// <summary>Who works here or looks around.</summary>
         public readonly List<WalkCrowd.Person> People = new List<WalkCrowd.Person>();
+
+        /// <summary>What stands on the floor of a dealer.</summary>
+        public readonly List<WalkRide> Rides = new List<WalkRide>();
         private readonly bool[] _free;
         private readonly int _wide, _deep;
 
@@ -39,6 +42,11 @@ namespace Tycoon.Screens
             {
                 (float atX, float atY) = Out(x, z);
                 People.Add(WalkCrowd.Someone(kind, (uint)(lot.Number * 7 + People.Count + 1), atX, atY, Z, angle + (Back ? MathF.PI : 0)));
+            }
+            foreach ((WalkRideKind kind, uint paint, float x, float up, float z, float angle) in home.Rides)
+            {
+                (float atX, float atY) = Out(x, z);
+                Rides.Add(new WalkRide("shown " + Rides.Count, kind, paint) { X = atX, Y = atY, Angle = angle + (Back ? MathF.PI : 0), Ground = Z + up });
             }
             (_wide, _deep) = ((int)(home.Wide / Step) + 1, (int)(home.Deep / Step) + 1);
             _free = new bool[_wide * _deep];

@@ -11,6 +11,17 @@ namespace Tycoon.Screens
         Sedan = 2,
         Classic = 3,
         Motorcycle = 4,
+        Scooter = 5,
+        CruiseBike = 6,
+        SportBike = 7,
+        SideCar = 8,
+        RecordBike = 9,
+        OneOff = 10,
+        GoldBike = 11,
+        FlyBike = 12,
+        RocketBike = 13,
+        MoonBike = 14,
+        StarBike = 15,
     }
 
     /// <summary>
@@ -53,15 +64,24 @@ namespace Tycoon.Screens
             (Id, Kind, Paint) = (id, kind, paint);
         }
 
-        public bool IsBike => Kind == WalkRideKind.Motorcycle;
+        public bool IsBike => Kind >= WalkRideKind.Motorcycle;
+
+        /// <summary>Its size and its seat, if it is a motorcycle.</summary>
+        internal WalkBike Bike => WalkBike.Of(Kind);
+
+        /// <summary>How high the floor under it is. One in a shop stands on that floor.</summary>
+        public float Ground = 0.02f;
+
+        /// <summary>One that flies stays a little over the street.</summary>
+        public float Hovers => Kind == WalkRideKind.FlyBike && Speed != 0 ? MathF.Min(1, MathF.Abs(Speed) / 3) * 0.3f : 0;
 
         /// <summary>Half its length and half its width, in meters.</summary>
-        public float LongHalf => IsBike ? 1.05f : Kind == WalkRideKind.Sedan ? 2.6f : 2.2f;
-        public float WideHalf => IsBike ? 0.4f : 0.97f;
-        public float High => IsBike ? 1.1f : Kind == WalkRideKind.Sedan ? 1.52f : 1.25f;
+        public float LongHalf => IsBike ? Bike.LongHalf : Kind == WalkRideKind.Sedan ? 2.6f : 2.2f;
+        public float WideHalf => IsBike ? Bike.WideHalf : 0.97f;
+        public float High => IsBike ? Bike.High : Kind == WalkRideKind.Sedan ? 1.52f : 1.25f;
 
         /// <summary>From where the driver looks: how high, how far ahead of the middle and how far to the left. In meters.</summary>
-        internal (float Up, float Ahead, float Left) Seat => IsBike ? (1.62f, 0.05f, 0) : Kind == WalkRideKind.Sedan ? (1.36f, 0.25f, 0.36f) : (1.14f, 0.1f, 0.34f);
+        internal (float Up, float Ahead, float Left) Seat => IsBike ? (Bike.SeatHigh + 0.83f + Hovers, Bike.SeatAhead + 0.39f, -Bike.Side) : Kind == WalkRideKind.Sedan ? (1.36f, 0.25f, 0.36f) : (1.14f, 0.1f, 0.34f);
 
         /// <summary>True if a place is inside of it, or closer to it than the room.</summary>
         public bool Covers(float x, float y, float room = 0)
@@ -95,7 +115,7 @@ namespace Tycoon.Screens
             float turn = Speed * bend * seconds, angle = Angle + turn, length = Speed * seconds;
             (float x, float y) = (X + MathF.Cos(Angle + turn / 2) * length, Y + MathF.Sin(Angle + turn / 2) * length);
             if (length != 0 && !Go(x, y, angle, length, seconds, town, traffic)) Speed = 0;
-            float leans = IsBike ? MathF.Max(-0.42f, MathF.Min(0.42f, Speed * Speed * bend / 9.8f)) : 0;
+            float leans = IsBike && Kind != WalkRideKind.SideCar ? MathF.Max(-0.42f, MathF.Min(0.42f, Speed * Speed * bend / 9.8f)) : 0;
             Lean += (leans - Lean) * MathF.Min(1, seconds * 5);
         }
 

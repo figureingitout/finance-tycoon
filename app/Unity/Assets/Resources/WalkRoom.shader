@@ -144,6 +144,15 @@ Shader "Tycoon/WalkRoom"
                 float grain = tex2D(_Spots, float2(lies.x * 0.22, lies.y * 2.6) + 0.3).r, fine = tex2D(_Spots, float2(lies.x, lies.y * 13)).r;
                 paint *= lerp(0.62, 1.38, grain) * lerp(0.88, 1.12, fine);
             }
+            else if (stuff == 12)
+            {
+                float2 brick = at / float2(0.23, 0.085);
+                brick.x += 0.5 * fmod(abs(floor(brick.y)), 2);
+                float2 off = abs(frac(brick) - 0.5) * float2(0.23, 0.085);
+                float joint = max(smoothstep(0.1085, 0.1115, off.x), smoothstep(0.036, 0.039, off.y));
+                paint *= (0.62 + 0.7 * Hash(floor(brick))) * lerp(0.85, 1.15, tex2D(_Spots, at * 1.7).r);
+                paint = lerp(paint, float3(0.33, 0.30, 0.26), joint * lerp(0.5, 0.9, close));
+            }
             else if (stuff == 7) { paint = Art(at, rough, paint); rough = 0.5; }
             else if (stuff == 10) metal = 1;
             else if (stuff == 14)

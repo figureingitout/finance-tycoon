@@ -62,7 +62,7 @@ Shader "Tycoon/WalkThings"
             pixel.place = mul(UNITY_MATRIX_VP, float4(pixel.world, 1));
             pixel.normal = Turned(Leaning(corner.normal, _Sizes[copy].z), _Where[copy].w);
             pixel.part = corner.color;
-            pixel.color = (corner.color.a > 0.5 && corner.color.a < 1.5) || corner.color.a > 3.5 ? float4(_Paints[copy].rgb, 1) : corner.color;
+            pixel.color = (corner.color.a > 0.5 && corner.color.a < 1.5) || (corner.color.a > 3.5 && corner.color.a < 5.5) ? float4(_Paints[copy].rgb, 1) : corner.color;
             pixel.spot = corner.spot;
             return pixel;
         }
@@ -110,6 +110,21 @@ Shader "Tycoon/WalkThings"
             return saturate((value - low) / soft + 0.5) * saturate((high - value) / soft + 0.5);
         }
 
+        // What stands in a shop gets the light of that room, and shows its lamps, its walls and the window. The last number of _Flat is how high the ceiling is.
+        float3 Shown(float3 paint, float rough, float metal, float3 normal, float3 toEye, float3 world)
+        {
+            if (_Flat.a <= 0) return Lit(paint, rough, metal, normal, toEye, world);
+            float3 back = reflect(-toEye, normal), plain = paint * (1 - metal), mirror = lerp(float3(0.04, 0.04, 0.04), paint, metal);
+            float high = max(_Flat.a - world.y, 0.1), up = max(back.y, 0.001), away = length(back.xz) * high / up, soft = 0.03 + rough * 1.2;
+            float strip = abs(frac((world.x + back.x * high / up) / 3) - 0.5) * 3; // Rows of lamps, three meters apart.
+            float lamps = (1 - smoothstep(0.08, 0.1 + soft, strip)) * saturate(0.1 / (0.1 + soft) * 1.6);
+            float3 there = lerp(0.35, 0.75, smoothstep(-0.1, 0.25, back.y)) * _Flat.rgb;
+            there = lerp(there * (0.55 + 0.45 * smoothstep(-1, -0.05, back.y)), _Flat.rgb * (0.8 + 7 * lamps), smoothstep(14, 7, away) * step(0.001, back.y));
+            float grazing = 1 - saturate(dot(normal, toEye)), grazing2 = grazing * grazing;
+            float3 shine = mirror + (max((1 - rough).xxx, mirror) - mirror) * grazing2 * grazing2 * grazing;
+            return plain * _Flat.rgb * (0.68 + 0.38 * normal.y) + shine * there * (1 - 0.5 * rough);
+        }
+
         // The body and the windows of a car, with everything on them that needs no shape of its own.
         float4 ColorCar(Pixel pixel, float3 toEye)
         {
@@ -150,17 +165,18 @@ Shader "Tycoon/WalkThings"
                 rough = lerp(rough, 0.08, lamps);
                 shines = front > 0.5 ? float3(3.6, 3.1, 2.3) * lamps * Within(lamp, -0.012, 0.03) : float3(2.6, 0.07, 0.035) * step(from, 0.34) * max(Within(aside, 0.54, 2) * Within(lamp, -0.03, 0.03), Within(aside, -1, 0.6) * Within(lamp, -0.008, 0.008) * 0.6);
             }
-            return Seen(Lit(paint, rough, metal, normal, toEye, pixel.world) + shines, pixel.world);
+            return Seen(Shown(paint, rough, metal, normal, toEye, pixel.world) + shines, pixel.world);
         }
 
         float4 ColorSolid(Pixel pixel) : SV_Target
         {
             float3 toEye = normalize(_Eye - pixel.world);
+            if (pixel.part.a > 5.5) return Seen(Shown(pixel.color.rgb, 0.2, 0.92, Facing(pixel, toEye), toEye, pixel.world), pixel.world);
             if (pixel.color.a > 2.5) return Seen(pixel.color.rgb * 3, pixel.world);
             if (pixel.part.a > 3.5) return ColorCar(pixel, toEye);
-            if (pixel.color.a < 0.5) pixel.color.rgb *= lerp(0.7, 1.25, tex2D(_Spots, float2(pixel.world.x + pixel.world.z, pixel.world.y * 0.22) * 1.3).r); // Bark, and used rubber.
+            if (pixel.color.a < 0.2) pixel.color.rgb *= lerp(0.7, 1.25, tex2D(_Spots, float2(pixel.world.x + pixel.world.z, pixel.world.y * 0.22) * 1.3).r); // Bark, and used rubber.
             bool isPaint = pixel.color.a > 0.5 && pixel.color.a < 1.5, isGlass = pixel.color.a > 1.5;
-            return Seen(Lit(pixel.color.rgb, isPaint ? 0.28 : isGlass ? 0.07 : 0.7, isPaint ? 0.35 : 0, Facing(pixel, toEye), toEye, pixel.world), pixel.world);
+            return Seen(Shown(pixel.color.rgb, isPaint ? 0.28 : isGlass ? 0.07 : 0.7, isPaint ? 0.35 : 0, Facing(pixel, toEye), toEye, pixel.world), pixel.world);
         }
 
         float4 ColorCloth(Pixel pixel) : SV_Target

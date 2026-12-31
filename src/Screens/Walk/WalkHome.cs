@@ -6,10 +6,10 @@ using Tycoon.Sim.Core;
 
 namespace Tycoon.Screens
 {
-    /// <summary>What a place is for. The rooms of a home are in WalkHome.cs, all others in WalkWork.cs.</summary>
+    /// <summary>What a place is for. The rooms of a home are in WalkHome.cs, those of the dealers in WalkDealer.cs, all others in WalkWork.cs.</summary>
     public enum WalkTrade
     {
-        Home = 0, Cafe = 1, Grocer = 2, Clothes = 3, Books = 4, Jeweler = 5, Office = 6,
+        Home = 0, Cafe = 1, Grocer = 2, Clothes = 3, Books = 4, Jeweler = 5, Office = 6, Cars = 7, Bikes = 8,
     }
 
     /// <summary>What a home, a shop or an office is like, before anybody has built it.</summary>
@@ -165,10 +165,12 @@ namespace Tycoon.Screens
                     WalkTrade.Clothes => (0xd6d1c7u, Any(0x4b4540u, 0x4a5560u), rich == 2 ? 0xd4cfc6u : 0xa98a62u, rich == 2 ? 0x5d3d28u : 0x9a7048u),
                     WalkTrade.Books => (0xc9bea8u, Any(0x2f4a40u, 0x5b2f2au), 0x7f5b3cu, 0x6d4a31u),
                     WalkTrade.Jeweler => (0xcfc8bbu, Any(0x1e3a34u, 0x1f2d46u), 0xd8d3cau, 0x4a3022u),
+                    WalkTrade.Cars => (0xcfccc5u, Any(0x23292fu, 0x232d3au), 0xb9b6b0u, 0x7b5536u),
+                    WalkTrade.Bikes => (0x7a5344u, 0x24272bu, 0x6b4a33u, 0x7b5536u),
                     _ => (0xcfcfcau, Any(0x33506bu, 0x3f5a50u), rich == 2 ? 0x6d5a45u : 0x5f666du, 0x9a7048u),
                 };
-                bool isStone = plan.Trade == WalkTrade.Grocer || plan.Trade == WalkTrade.Jeweler || plan.Trade == WalkTrade.Clothes && rich == 2;
-                (_wall, _accent, _wood) = (new Look(wall, .92f), new Look(accent, .85f), new Look(wood, .45f, Stuff.Wood));
+                bool isStone = plan.Trade == WalkTrade.Grocer || plan.Trade == WalkTrade.Jeweler || plan.Trade == WalkTrade.Cars || plan.Trade == WalkTrade.Clothes && rich == 2;
+                (_wall, _accent, _wood) = (new Look(wall, .92f, plan.Trade == WalkTrade.Bikes ? Stuff.Brick : Stuff.Plain), new Look(accent, .85f), new Look(wood, .45f, Stuff.Wood));
                 _floor = plan.Trade == WalkTrade.Office && rich < 2 ? new Look(floor, .95f, Stuff.Cloth) : new Look(floor, isStone ? .22f : .4f, isStone ? rich == 2 ? Stuff.Marble : Stuff.Tiles : Stuff.Planks);
                 _counter = new Look(rich == 0 ? 0x8f8a80u : 0xdcd8d0u, .16f, rich == 0 ? Stuff.Plain : Stuff.Marble);
                 Work();

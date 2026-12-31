@@ -41,6 +41,7 @@ namespace Tycoon.App
 
         private static WalkModels? _models;
         private static WalkPeople? _people;
+        private static WalkBikes? _bikes;
 
         /// <summary>The last walk, for the way back to it.</summary>
         private static (int Town, int Visit, int Goes, Walk Walk)? _last;
@@ -143,7 +144,7 @@ namespace Tycoon.App
         /// <summary>Unpacks the buildings on another thread.</summary>
         private static Task<WalkTown> Open(TownView town)
         {
-            byte[]? file = null, people = null;
+            byte[]? file = null, people = null, bikes = null;
             if (_models == null)
             {
                 var packed = Resources.Load<TextAsset>("Art/city-models");
@@ -152,10 +153,14 @@ namespace Tycoon.App
                 packed = Resources.Load<TextAsset>("Art/city-people");
                 people = packed.bytes;
                 Resources.UnloadAsset(packed);
+                packed = Resources.Load<TextAsset>("Art/city-rides");
+                bikes = packed.bytes;
+                Resources.UnloadAsset(packed);
             }
             return Task.Run(() =>
             {
                 _people ??= new WalkPeople(people!);
+                _bikes ??= new WalkBikes(bikes!);
                 WalkModels models = _models ??= new WalkModels(file!);
                 var walked = new WalkTown(town, models);
                 _ = walked.Air; // Worked out here, so that no picture has to wait for it.
@@ -200,7 +205,7 @@ namespace Tycoon.App
         {
             if (_coming == null || !_coming.IsCompleted) return;
             WalkTown town = _coming.Result;
-            _painter ??= new WalkPainter(_models!, _people!);
+            _painter ??= new WalkPainter(_models!, _people!, _bikes!);
             if (!_painter.Prepare(town, 5)) return;
             _painter.Keep(ModelsOf(town));
             _coming = null;

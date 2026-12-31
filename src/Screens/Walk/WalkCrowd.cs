@@ -157,19 +157,24 @@ namespace Tycoon.Screens
         private static void Sit(WalkRide ride, Vector3[] rest, Matrix4x4[] now)
         {
             const int hips = (int)WalkJoint.Hips, trunk = (int)WalkJoint.Trunk, head = (int)WalkJoint.Head;
-            const float lean = 0.3f;
-            Matrix4x4 root = now[hips] = Matrix4x4.CreateTranslation(0, 0.88f, -0.34f) * Matrix4x4.CreateRotationZ(ride.Lean) * Matrix4x4.CreateRotationY(MathF.PI / 2 - ride.Angle) * Matrix4x4.CreateTranslation(ride.X, 0.02f, ride.Y);
+            WalkBike bike = ride.Bike;
+            var seat = new Vector3(bike.Side, bike.SeatHigh + 0.09f, bike.SeatAhead);
+            Vector3 grip = new Vector3(bike.Side, bike.GripHigh, bike.GripAhead - 0.11f) - seat, peg = new Vector3(bike.Side, bike.PegHigh + 0.09f, bike.PegAhead - 0.06f) - seat;
+            float lean = 0.12f, arm = (Vector3.Distance(rest[(int)WalkJoint.LeftUpper], rest[(int)WalkJoint.LeftUpper + 1]) + LowerArm) * 0.96f;
+            Vector3 Shoulder(int upper) => Vector3.Transform(rest[upper] - rest[trunk], Limb(Matrix4x4.Identity, rest[trunk] - rest[hips], lean));
+            while (lean < 1.35f && Vector3.Distance(Shoulder((int)WalkJoint.LeftUpper), grip - Vector3.UnitX * (bike.GripAside - 0.07f)) > arm) lean += 0.04f; // As far as the arms need.
+            Matrix4x4 root = now[hips] = Matrix4x4.CreateTranslation(seat) * Matrix4x4.CreateRotationZ(ride.Lean) * Matrix4x4.CreateRotationY(MathF.PI / 2 - ride.Angle) * Matrix4x4.CreateTranslation(ride.X, ride.Ground + ride.Hovers, ride.Y);
             now[trunk] = Limb(root, rest[trunk] - rest[hips], lean);
             now[head] = Limb(now[trunk], rest[head] - rest[trunk], -lean * 0.8f);
             for (int side = 0; side < 2; side++)
             {
                 int way = side == 0 ? -1 : 1, thigh = side * 4 + (int)WalkJoint.LeftThigh, shin = thigh + 1, upper = thigh + 2, fore = thigh + 3, foot = side + (int)WalkJoint.LeftFoot;
-                Vector3 hip = rest[thigh] - rest[hips], shoulder = Vector3.Transform(rest[upper] - rest[hips] - (rest[trunk] - rest[hips]), Limb(Matrix4x4.Identity, rest[trunk] - rest[hips], lean));
-                (float outward, float first, float second) = Reaching(new Vector3(way * 0.205f, -0.602f, 0.295f) - hip, Vector3.Distance(rest[thigh], rest[shin]), Vector3.Distance(rest[shin], rest[foot]), true);
+                Vector3 hip = rest[thigh] - rest[hips], shoulder = Shoulder(upper);
+                (float outward, float first, float second) = Reaching(peg + Vector3.UnitX * (way * bike.PegAside) - hip, Vector3.Distance(rest[thigh], rest[shin]), Vector3.Distance(rest[shin], rest[foot]), true);
                 now[thigh] = Limb(root, hip, first, outward);
                 now[shin] = Limb(now[thigh], new Vector3(0, -Vector3.Distance(rest[thigh], rest[shin]), 0), second);
                 now[foot] = Limb(now[shin], new Vector3(0, -Vector3.Distance(rest[shin], rest[foot]), 0), 0.1f - first - second);
-                (outward, first, second) = Reaching(new Vector3(way * 0.267f, 0.147f, 0.528f) - shoulder, Vector3.Distance(rest[upper], rest[fore]), LowerArm, false);
+                (outward, first, second) = Reaching(grip + Vector3.UnitX * (way * (bike.GripAside - 0.07f)) - shoulder, Vector3.Distance(rest[upper], rest[fore]), LowerArm, false);
                 now[upper] = Limb(root, shoulder, first, outward);
                 now[fore] = Limb(now[upper], new Vector3(0, -Vector3.Distance(rest[upper], rest[fore]), 0), second);
             }

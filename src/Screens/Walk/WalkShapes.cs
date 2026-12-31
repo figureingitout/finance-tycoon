@@ -20,6 +20,9 @@ namespace Tycoon.Screens
         /// </summary>
         public const float Body = 4, Panes = 5;
 
+        /// <summary>Polished metal, and something that is neither rubber nor paint.</summary>
+        public const float Metal = 6, Smooth = 0.4f;
+
         public readonly List<Vector3> Places = new List<Vector3>(), Normals = new List<Vector3>();
         public readonly List<Vector4> Colors = new List<Vector4>();
 
@@ -201,7 +204,7 @@ namespace Tycoon.Screens
             for (int i = 0; i < rows; i++)
             {
                 (float low, float high) = (glass[i + 1, 2], glass[i + 1, 3]);
-                (roof[i, 0], roof[i, 1], roof[i, 2], roof[i, 3]) = (glass[i + 1, 0], glass[i + 1, 1] * 1.004f, low + (high - low) * .72f, high + .016f);
+                (roof[i, 0], roof[i, 1], roof[i, 2], roof[i, 3]) = (glass[i + 1, 0], glass[i + 1, 1] * 1.004f, i == 0 || i == rows - 1 ? high - .035f : low + (high - low) * .72f, high + (i == 0 || i == rows - 1 ? .004f : .016f)); // Thin at both ends, or it would look like a cap.
             }
             Loft(car, roof, isNear ? 28 : 16, isNear ? 16 : 9, 2.8f, 2.8f, InPaint);
             int round = isNear ? 26 : 16;
@@ -211,6 +214,7 @@ namespace Tycoon.Screens
                 {
                     float outer = side * wide;
                     Wheel(car, outer - side * .12f, z, radius, .27f, round, Color(0x101113), radius);
+                    if (isNear) Fender(car, side, outer, z, radius);
                     Wheel(car, outer - side * .115f, z, radius * .72f, .27f, round - 4, Color(rim), radius);
                     if (!isNear)
                     {
@@ -230,6 +234,22 @@ namespace Tycoon.Screens
                 float mirror = glass[glass.GetLength(0) - 1, 0] - .5f;
                 Loft(car, new[,] { { -.07f, .02f, -.02f, .02f }, { 0f, .09f, -.06f, .06f }, { .09f, .07f, -.05f, .05f }, { .13f, .01f, -.01f, .01f } }, isNear ? 12 : 8, isNear ? 8 : 4, 2.6f, 2.6f, InPaint, new Vector3(side * (Ease(body, 1, mirror) + .05f), Ease(glass, 2, mirror) + .1f, mirror));
             }
+        }
+
+        /// <summary>The body around a wheel, so that the wheel stands in it and not beside it.</summary>
+        private static void Fender(WalkShape car, int side, float outer, float z, float radius)
+        {
+            // From the inside over the round edge to the top: how far out, and how far from the middle of the wheel.
+            (float Out, float Far, float X, float Y)[] edge = { (.006f, .03f, .5f, -.85f), (.018f, .042f, 1, 0), (.012f, .07f, .85f, .5f), (-.03f, .1f, .35f, .93f), (-.34f, .115f, 0, 1) };
+            const int steps = 22;
+            int first = car.Places.Count;
+            for (int i = 0; i <= steps; i++)
+            {
+                float angle = (-.05f + 1.1f * i / steps) * MathF.PI;
+                var way = new Vector3(0, MathF.Sin(angle), MathF.Cos(angle));
+                foreach ((float out_, float far, float x, float y) in edge) car.Add(new Vector3(outer + side * out_, radius, z) + way * (radius + far), Vector3.Normalize(new Vector3(side * x, 0, 0) + way * y), InPaint, default);
+            }
+            for (int i = 0; i < steps; i++) for (int k = 0; k + 1 < edge.Length; k++) car.Quad(first + i * edge.Length + k, first + i * edge.Length + k + 1, first + (i + 1) * edge.Length + k + 1, first + (i + 1) * edge.Length + k);
         }
 
         /// <summary>Tells the corners of a car where they are on it, see <see cref="WalkShape.Body"/>.</summary>

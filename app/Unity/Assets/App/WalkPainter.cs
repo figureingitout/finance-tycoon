@@ -74,6 +74,7 @@ namespace Tycoon.App
         private readonly Dictionary<WalkRideKind, Mesh> _rides = new Dictionary<WalkRideKind, Mesh>();
         private readonly Mesh[] _crowns = new Mesh[WalkShapes.Trees], _people = new Mesh[WalkPeople.Kinds], _distant = new Mesh[WalkPeople.Kinds], _near = new Mesh[WalkShapes.Cars], _far = new Mesh[WalkShapes.Cars];
         private readonly WalkPeople _bodies;
+        private readonly WalkBikes _bikes;
         private readonly Texture2D _spots, _leaves;
         private readonly List<Seen> _seen = new List<Seen>();
         private readonly List<(float Far, WalkTree Tree)>[] _trees = new List<(float, WalkTree)>[WalkShapes.Trees];
@@ -102,9 +103,9 @@ namespace Tycoon.App
         /// <summary>What the player sees now.</summary>
         public RenderTexture? Picture { get; private set; }
 
-        public WalkPainter(WalkModels models, WalkPeople people)
+        public WalkPainter(WalkModels models, WalkPeople people, WalkBikes bikes)
         {
-            _bodies = people;
+            (_bodies, _bikes) = (people, bikes);
             for (int i = 0; i < _crowns.Length; i++) (_crowns[i], _trees[i]) = (MeshOf(WalkShapes.Crown(i), Copies), new List<(float, WalkTree)>());
             for (int i = 0; i < _people.Length; i++) (_people[i], _distant[i]) = (MeshOf(people.Near[i].Corners, people.Near[i].Order), MeshOf(people.Far[i].Corners, people.Far[i].Order));
             for (int i = 0; i < _near.Length; i++) (_near[i], _far[i]) = (MeshOf(WalkShapes.Car(i, true), 3), MeshOf(WalkShapes.Car(i, false), Copies));
@@ -150,7 +151,7 @@ namespace Tycoon.App
                     int at = copy * count + i;
                     System.Numerics.Vector4 color = shape.Colors[i];
                     (places[at], normals[at], spots[at]) = (Of(shape.Places[i]), Of(shape.Normals[i]), new Vector2(shape.Spots[i].X, shape.Spots[i].Y));
-                    colors[at] = isReady || color.W >= WalkShape.Body ? new Vector4(color.X, color.Y, color.Z, color.W) : new Vector4(Mathf.GammaToLinearSpace(color.X), Mathf.GammaToLinearSpace(color.Y), Mathf.GammaToLinearSpace(color.Z), color.W);
+                    colors[at] = isReady || color.W >= WalkShape.Body && color.W < WalkShape.Metal ? new Vector4(color.X, color.Y, color.Z, color.W) : new Vector4(Mathf.GammaToLinearSpace(color.X), Mathf.GammaToLinearSpace(color.Y), Mathf.GammaToLinearSpace(color.Z), color.W);
                     numbers[at] = new Vector2(copy, 0);
                 }
                 for (int i = 0; i < shape.Triangles.Count; i++) order[copy * shape.Triangles.Count + i] = copy * count + shape.Triangles[i];
@@ -317,7 +318,11 @@ namespace Tycoon.App
                 _commands.DrawMesh(_home!, PlaceOf(_inside), _room, 0, 0);
                 if (walk.Sight != WalkSight.Above) _commands.DrawMesh(_ceiling!, PlaceOf(_inside), _room, 0, 0);
             }
-            if (_inside != null) foreach (WalkCrowd.Person one in _inside.People) if (camera.MaySee(one.X, one.Y, 1, 1.2f, aspect)) DrawPerson(one, true);
+            if (_inside != null)
+            {
+                foreach (WalkCrowd.Person one in _inside.People) if (camera.MaySee(one.X, one.Y, 1, 1.2f, aspect)) DrawPerson(one, true);
+                foreach (WalkRide ride in _inside.Rides) if (camera.MaySee(ride.X, ride.Y, ride.Ground + 0.7f, 3, aspect)) DrawRide(ride);
+            }
             if (_inside == null || walk.Sight != WalkSight.Above) DrawCity(walk, camera, aspect);
             DrawFeet(walk, camera, aspect);
             if (picked != null && _inside == null) DrawEdge(walk, picked);
@@ -414,13 +419,19 @@ namespace Tycoon.App
         }
 
         /// <summary>What the player owns has a shape of its own, so it is not drawn with the other cars.</summary>
-        private void DrawRide(WalkRide ride)
+        private void DrawRide(WalkRide ride, int pass = Solid)
         {
-            if (!_rides.TryGetValue(ride.Kind, out Mesh mesh)) _rides[ride.Kind] = mesh = MeshOf(WalkShapes.Ride(ride.Kind), 1);
+            if (!_rides.TryGetValue(ride.Kind, out Mesh mesh)) _rides[ride.Kind] = mesh = MeshOf(ride.Kind > WalkRideKind.Motorcycle ? _bikes[ride.Kind] : WalkShapes.Ride(ride.Kind), 1);
             Array.Clear(_sizes, 0, Copies);
-            (_where[0], _sizes[0]) = (new Vector4(ride.X, 0.02f, ride.Y, Mathf.PI / 2 - ride.Angle), new Vector4(1, 1, ride.Lean, 0));
+            (_where[0], _sizes[0]) = (new Vector4(ride.X, ride.Ground + ride.Hovers, ride.Y, Mathf.PI / 2 - ride.Angle), new Vector4(1, 1, ride.Lean, 0));
             _paints[0] = Linear((ride.Paint >> 16 & 255) / 255f, (ride.Paint >> 8 & 255) / 255f, (ride.Paint & 255) / 255f);
-            DrawCopies(mesh, Solid);
+            Vector4 light = default;
+            if (_inside != null && _inside.Rides.Contains(ride))
+            {
+                System.Numerics.Vector3 here = _inside.LightAt(ride.X, ride.Y, 1.6f);
+                light = new Vector4(here.X, here.Y, here.Z, _inside.Z + _inside.Home.High);
+            }
+            DrawCopies(mesh, pass, light);
         }
 
         private void DrawPerson(WalkCrowd.Person one, bool isNear, WalkRide? ride = null)
@@ -490,12 +501,13 @@ namespace Tycoon.App
             }
         }
 
-        private void DrawCopies(Mesh mesh, int pass)
+        private void DrawCopies(Mesh mesh, int pass, Vector4 light = default)
         {
             MaterialPropertyBlock block = Block();
             block.SetVectorArray(Where, _where);
             block.SetVectorArray(Sizes, _sizes);
             block.SetVectorArray(Paints, _paints);
+            if (light.w > 0) block.SetVector(Flat, light);
             _commands.DrawMesh(mesh, Matrix4x4.identity, _things, 0, pass, block);
         }
 
@@ -513,6 +525,7 @@ namespace Tycoon.App
             if (_inside != null)
             {
                 foreach (WalkCrowd.Person one in _inside.People) Under(one.X, one.Y, one.Ground + 0.022f, 0.42f, 0.42f, 0);
+                foreach (WalkRide ride in _inside.Rides) Under(ride.X, ride.Y, ride.Ground + 0.012f, ride.WideHalf * 1.4f, ride.LongHalf * 1.15f, Mathf.PI / 2 - ride.Angle, true);
                 return;
             }
             foreach (WalkCrowd.Person one in walk.Crowd.People) if (camera.MaySee(one.X, one.Y, 0.2f, 0.5f, aspect) && Near(one.X, one.Y, camera, 40)) Under(one.X, one.Y, 0.19f, 0.42f, 0.42f, 0);
@@ -577,6 +590,7 @@ namespace Tycoon.App
                 }
             }
             if (_inside != null) foreach (Mesh mesh in new[] { _home!, _ceiling! }) _commands.DrawMesh(mesh, PlaceOf(_inside), _room, 0, 1);
+            if (_inside != null) foreach (WalkRide ride in _inside.Rides) DrawRide(ride, DeepSolid);
             DrawTrees(DeepSolid, DeepLeafy);
             DrawCars(DeepSolid, at.x, at.y, 0);
         }
