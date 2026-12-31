@@ -28,6 +28,7 @@
     <None Include="../../app/Unity/Assets/Resources/Art/city2/*.png" LinkBase="art/city2" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../app/Unity/Assets/Resources/Art/city3/*.png" LinkBase="art/city3" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../app/Unity/Assets/Resources/Art/photo/*.jpg" LinkBase="art/photo" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../app/Unity/Assets/App/*.cs" LinkBase="app-code" CopyToOutputDirectory="PreserveNewest" />
     <None Include="golden/**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
