@@ -93,6 +93,9 @@ namespace Tycoon.Sim.Core
 
         /// <summary>Boats, cars and other fancy things.</summary>
         Things = 29,
+
+        /// <summary>A visit to a casino.</summary>
+        Casino = 30,
     }
 
     /// <summary>Something that happened to one person, in words ready to show. The simulation never reads these back.</summary>

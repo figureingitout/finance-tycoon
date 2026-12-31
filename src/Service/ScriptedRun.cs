@@ -87,6 +87,10 @@ namespace Tycoon.Service
                     case 23:
                         if (world.HasThings) world.Submit(world.Player, ++playerNumber, ThingAction(world, choices));
                         break;
+                    case 24:
+                        if (!world.HasCasinos) break;
+                        for (int i = 0; i < 12; i++) world.Submit(world.Player, ++playerNumber, CasinoAction(world, choices));
+                        break;
                     default:
                         world.Submit(world.Player, ++playerNumber, LifeAction(settings.Life, choices));
                         break;
@@ -138,6 +142,30 @@ namespace Tycoon.Service
                 case 2: return new ThrowParty(number);
                 case 3: return new GiveThing(number);
                 default: return new BuyThing(Pick(world.Settings.Things!.Kinds, choices).Id);
+            }
+        }
+
+        /// <summary>An evening at a casino, chosen without looking at the cards.</summary>
+        private static Command CasinoAction(GameWorld world, Rng choices)
+        {
+            CasinoGuest? guest = world.GuestOf(world.Player);
+            if (guest == null || !guest.IsThere)
+            {
+                Firm? own = null;
+                if (world.HasFirms) foreach (Firm firm in world.Firms.Firms) if (firm.Owner == world.Player && firm.Kind.IsCasino) own = firm;
+                if (own != null && choices.NextBelow(4) == 0) return new SetTableLimits(own.Number, (TableLimits)choices.NextBelow(5));
+                return own != null && choices.NextBelow(2) == 0 ? new VisitCasino("", own.Number) : new VisitCasino(Pick(world.Settings.Casinos!.Places, choices).Id);
+            }
+            if (guest.IsPlaying) return new PlayBlackjack((BlackjackMove)(1 + choices.NextBelow(4)));
+            Money stake = world.BetsFor(guest).Lowest;
+            switch (choices.NextBelow(8))
+            {
+                case 0: return new LeaveCasino();
+                case 1:
+                case 2: return new SpinRoulette(new RouletteBet((RouletteSpot)(2 + choices.NextBelow(6)), 0, stake), new RouletteBet(RouletteSpot.Number, (int)choices.NextBelow(38), stake));
+                case 3:
+                case 4: return new PullSlots(stake);
+                default: return new DealBlackjack(stake);
             }
         }
 

@@ -76,7 +76,11 @@ namespace Tycoon.Sim.Firms
         /// <summary>The most sites a business has when it comes up for sale.</summary>
         public int MostSites;
 
-        /// <summary>How common it is among businesses for sale.</summary>
+        /// <summary>The share of sales that comes from guests who bet and lose, or zero for a business that is no casino.</summary>
+        public Fix Gambling;
+        public bool IsCasino => Gambling > Fix.Zero;
+
+        /// <summary>How common it is among businesses for sale. Zero for one that can only be built.</summary>
         public int Weight;
         public List<string> NameEndings { get; } = new List<string>();
     }
