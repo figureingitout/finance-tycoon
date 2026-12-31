@@ -2,7 +2,7 @@
 # Usage: real.py <script> <arguments of that script>, such as real.py photos out 0 1 house-0
 # It changes kit.py from outside, so without it every script draws as before.
 # LIGHT=gold draws the street photos in the late afternoon.
-import math, os, random, runpy, sys
+import math, os, random, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 import numpy as np
@@ -11,7 +11,7 @@ import kit
 from kit import hexc
 
 GOLD = os.environ.get('LIGHT') == 'gold'
-STREET = [False]  # a photo from the street, with a sky, grass one can see and air in the distance
+STREET = [False]; ROOM = [False]; SCRIPT = ['']  # a photo from the street, with a sky, grass one can see and air in the distance
 
 # ---- Surfaces ---------------------------------------------------------------------------------------------------------
 HEAD = '''
@@ -21,7 +21,7 @@ color vary(color c, float hue, float light) { vector h = transformc("rgb", "hsv"
 '''
 WALL = HEAD + '''
 // Uv is in meters along the wall. Pos is in meters in the world.
-shader wall(string kind = "brick", color Base = .5, float Rough = .8, float Wide = .23, float High = .085, point Uv = 0, point Pos = 0, vector Dir = 0,
+shader wall(string kind = "brick", color Base = .5, float Rough = .8, float Wide = .23, float High = .085, float Inside = 0, point Uv = 0, point Pos = 0, vector Dir = 0,
             output color Col = 0, output float Roughness = .8, output float Height = 0)
 {
     float big = fbm(Pos * .35), mid = fbm(Pos * 1.7 + 9), fine = fbm(Pos * 14);
@@ -59,7 +59,7 @@ shader wall(string kind = "brick", color Base = .5, float Rough = .8, float Wide
     } else if (kind == "plaster") { c = Base * (.95 + .1 * fine); Height = fine * .003 + mid * .004; }
     else if (kind == "metal") { float f = mod(side > .5 ? Pos[0] + Pos[1] : Pos[0], .3) / .3; float rib = smoothstep(.0, .12, f) * (1 - smoothstep(.38, .5, f)); c = Base * (.86 + .14 * rib); Height = rib * .03; streak = mix(streak, .5, .3); }
     // Weather: rain streaks, a darker foot, and large soft patches.
-    if (side > .5) { c *= 1 - .30 * smoothstep(.52, .78, streak); c *= .74 + .26 * smoothstep(.1, 1.3, Pos[2] + (mid - .5) * .9); }
+    if (side > .5 && Inside < .5) { c *= 1 - .30 * smoothstep(.52, .78, streak); c *= .74 + .26 * smoothstep(.1, 1.3, Pos[2] + (mid - .5) * .9); }
     c *= .86 + .28 * big; Col = c; Roughness = clamp(Roughness + (mid - .5) * .15, .05, 1);
 }
 '''.replace('''    } else if (kind == "rubble") {
@@ -89,6 +89,10 @@ shader ground(string kind = "grass", color Base = .5, point Pos = 0, float Pick 
         float bend = fbm(q * .6); float ring = .5 + .5 * sin((q[1] + q[2] + bend * 5) * 7); float pore = fbm(point(Pos[0] * 6, Pos[1] * 130, Pos[2] * 130)); c = vary(Base, (a - .5) * .02, .78 + .44 * a) * (.80 + .28 * ring * bend) * (.84 + .32 * pore); Height = pore * .0006; Roughness = .34 + .25 * pore; }
     else if (kind == "cloth") { float wa = sin(Pos[0] * 900) * sin((Pos[1] + Pos[2]) * 900); float soft = fbm(Pos * 5); c = Base * (.82 + .3 * soft) * (.9 + .2 * fbm(Pos * 90)); Height = fbm(Pos * 7) * .012 + wa * .0004 + fbm(Pos * 120) * .0012; Roughness = .95; }
     else if (kind == "hide") { float g = fbm(Pos * 55), wear = fbm(Pos * 4); c = Base * (.75 + .45 * wear) * (.93 + .14 * g); Height = g * .0012 + fbm(Pos * 9) * .009; Roughness = .42 + .25 * wear; }
+    else if (kind == "woven") { // a border, and rows of diamonds in two more tones
+        float s = .52; point q = Pos / s; float u = mod(q[0], 1) - .5, v = mod(q[1], 1) - .5, d = (abs(u) + abs(v)); d = floor(d * 14) / 14; float pile = fbm(Pos * 90); c = Base;
+        if (d > .36 && d < .46) c = mix(Base, color(.62, .56, .46), .55); else if (d < .16) c = mix(Base, color(.50, .20, .12), .5); else if (d > .8) c = Base * .5;
+        c *= (.7 + .5 * pile) * (.84 + .32 * fbm(Pos * 2.3)) * (.94 + .06 * sin(Pos[1] * 320)); Height = pile * .008; Roughness = 1; }
     else if (kind == "carpet") { float pile = fbm(Pos * 150); c = Base * (.72 + .5 * pile) * (.85 + .3 * fbm(Pos * 3)); Height = pile * .009; Roughness = 1; }
     else if (kind == "veined") { float n = fbm(Pos * 1.6); float v = 1 - smoothstep(0, .05, abs(noise("perlin", Pos * 2.2 + n * 2.4))); c = Base * (.95 + .1 * n) * (1 - .38 * v * n); Roughness = .14; }
     else { c = Base * (.7 + .6 * fine); Height = fine * .03; }
@@ -154,9 +158,11 @@ shader heaven(vector Dir = 0, vector Sun = 0, float Gold = 0, output color Col =
 LEAF = HEAD + 'shader leaf(color Base = .3, float Pick = 0, float Tree = 0, output color Col = 0) { Col = vary(Base, (Pick - .5) * .05 + (Tree - .5) * .05, (.55 + .8 * Pick) * (.85 + .3 * Tree)); }'
 FAR = HEAD + '''
 shader far(color Base = .1, point Pos = 0, output color Col = 0)
-{   // houses across the river at dusk: rows of small windows, some of them lit
-    float w = .026, h = .034; float k = floor(Pos[1] / w), r = floor(Pos[2] / h), a = cell(point(k, r, 1)), b = cell(point(k, r, 2)); float fx = Pos[1] / w - k, fy = Pos[2] / h - r; float on = (fx > .22 && fx < .8 && fy > .25 && fy < .78) ? 1 : 0;
-    Col = Base * 1.6 + color(.05, .07, .11) * smoothstep(.4, 2.4, Pos[2]); if (on > .5) Col = a > .62 ? mix(color(1.6, .95, .45), color(1.5, 1.25, .95), b) * (.35 + .8 * b) : Col * 1.7;
+{   // houses across the river at dusk: rows of windows, some of them lit, and a paler foot where the air is thick
+    float w = .050, h = .064; float k = floor(Pos[1] / w), r = floor(Pos[2] / h), a = cell(point(k, r, 1)), b = cell(point(k, r, 2)), floor_ = cell(point(7, r, floor(Pos[1] / .3))); float fx = Pos[1] / w - k, fy = Pos[2] / h - r;
+    float on = smoothstep(.16, .26, fx) * smoothstep(.16, .26, 1 - fx) * smoothstep(.2, .3, fy) * smoothstep(.2, .3, 1 - fy);
+    color wall = Base * 1.5 + color(.020, .024, .036) * exp(-Pos[2] * .6); color glass = wall * 1.3 + color(.002, .006, .014);
+    if (a > .87 - .25 * step(.88, floor_)) glass = mix(color(1.0, .56, .24), color(.95, .78, .55), b) * (.35 + .5 * b); Col = mix(wall, glass, on);
 }'''
 MADE = {}
 SOCKETS = dict(color='Color', point='Vector', vector='Vector', normal='Vector', float='Float', int='Int', string='String')
@@ -182,7 +188,7 @@ surf('siding', 'clap', 'clapb', 'clapy', High=.16)
 surf('roof', 'shingle', 'slate', 'slated', 'R', Wide=.26, High=.17); surf('tile', 'tile', Wide=.26, High=.36)
 surf('stone', 'lime', Wide=.85, High=.42); surf('stone', 'stone', 'ashlar', 'gray', 'fieldstone', Wide=.5, High=.26); surf('panel', 'concrete', Wide=1.8, High=1.1)
 surf('plaster', 'white', 'terra', 'sage', 'bluegray', 'teal', 'marble', 'trim', 'W', 'snowy'); surf('metal', 'metal', 'metalb', 'metalw', 'tin')
-GROUNDS = dict(grass='grass', lawn='grass', asphalt='asphalt', walk='slabs', curb='slabs', path='pavers', pave='pavers', bitumen='roofing', gravel='gravel', dirt='gravel', deck='planks', hedge='gravel', flo='boards', oak='wood', walnut='wood', leather='hide', tanl='hide', duv='cloth', lin='cloth', duvg='cloth', wool='cloth', rug='carpet', rug2='carpet', rug3='carpet')
+GROUNDS = dict(grass='grass', lawn='grass', asphalt='asphalt', walk='slabs', curb='slabs', path='pavers', pave='pavers', bitumen='roofing', gravel='gravel', dirt='gravel', deck='planks', hedge='gravel', flo='boards', oak='wood', walnut='wood', leather='hide', tanl='hide', duv='cloth', lin='cloth', duvg='cloth', wool='cloth', drape='cloth', rug='woven', rug2='carpet', rug3='carpet')
 MARBLE = [False]
 PANES = dict(l1=(1.0, 0, 0), l2=(.62, 0, 0), l3=(.32, 0, 0), gd=(0, 0, 0), gb=(0, 0, 0), shopl=(1.0, 1, 0), cw=(0, 0, 1), cwg=(0, 0, 1), cwb=(0, 0, 1), cwd=(0, 0, 1))
 TINT = dict(cw='#7fb2da', cwg='#74bcb2', cwb='#c49c6c', cwd='#6f9fd0')
@@ -198,7 +204,7 @@ def dress(m):
     def bumped(height, strength=1.0):
         p = add('ShaderNodeBump'); p.inputs['Strength'].default_value = strength; p.inputs['Distance'].default_value = 1; L(height, p.inputs['Height']); return p.outputs[0]
     if name in KINDS:
-        kind, k = KINDS[name]; n = osl(nt, 'wall', WALL, kind=kind, Base=base[:3] + (1,), Rough=b.inputs['Roughness'].default_value, **k); g = add('ShaderNodeNewGeometry')
+        kind, k = KINDS[name]; n = osl(nt, 'wall', WALL, kind=kind, Base=base[:3] + (1,), Rough=b.inputs['Roughness'].default_value, Inside=float(ROOM[0]), **k); g = add('ShaderNodeNewGeometry')
         L(uvs('UVMap'), n.inputs['Uv']); L(co(), n.inputs['Pos']); L(g.outputs['Normal'], n.inputs['Dir'])
         L(n.outputs['Col'], b.inputs['Base Color']); L(n.outputs['Roughness'], b.inputs['Roughness']); L(bumped(n.outputs['Height']), b.inputs['Normal'])
     elif name in GROUNDS:
@@ -213,9 +219,11 @@ def dress(m):
         f = add('ShaderNodeFresnel'); f.inputs['IOR'].default_value = 1.52; r = add('ShaderNodeMapRange'); L(f.outputs[0], r.inputs['Value']); r.inputs['From Min'].default_value = .04; r.inputs['To Min'].default_value = .80 if office else .10; r.inputs['To Max'].default_value = 1
         s = add('ShaderNodeMixShader'); L(r.outputs[0], s.inputs[0]); L(inside.outputs[0], s.inputs[1]); L(gl.outputs[0], s.inputs[2]); L(s.outputs[0], out.inputs[0])
     elif name in ('leaf', 'leaf2'):
-        n = osl(nt, 'leaf', LEAF, Base=hexc('#5d7a36' if name == 'leaf' else '#7b9447')); g = add('ShaderNodeNewGeometry'); o = add('ShaderNodeObjectInfo'); L(g.outputs['Random Per Island'], n.inputs['Pick']); L(o.outputs['Random'], n.inputs['Tree'])
+        n = osl(nt, 'leaf', LEAF, Base=hexc(('#5d7a36' if name == 'leaf' else '#7b9447') if STREET[0] else ('#46803c' if name == 'leaf' else '#62994c'))); g = add('ShaderNodeNewGeometry'); o = add('ShaderNodeObjectInfo'); L(g.outputs['Random Per Island'], n.inputs['Pick']); L(o.outputs['Random'], n.inputs['Tree'])
         d = add('ShaderNodeBsdfDiffuse'); t = add('ShaderNodeBsdfTranslucent'); s = add('ShaderNodeMixShader'); s.inputs[0].default_value = .38; y = add('ShaderNodeHueSaturation'); y.inputs['Value'].default_value = 1.7; y.inputs['Hue'].default_value = .485
         L(n.outputs['Col'], d.inputs[0]); L(n.outputs['Col'], y.inputs['Color']); L(y.outputs[0], t.inputs[0]); L(d.outputs[0], s.inputs[1]); L(t.outputs[0], s.inputs[2]); L(s.outputs[0], out.inputs[0])
+    elif name == 'flame':
+        n = osl(nt, 'flame', FLAME); L(co(), n.inputs['Pos']); e = add('ShaderNodeEmission'); L(n.outputs['Col'], e.inputs[0]); t = add('ShaderNodeBsdfTransparent'); s = add('ShaderNodeMixShader'); L(n.outputs['Seen'], s.inputs[0]); L(t.outputs[0], s.inputs[1]); L(e.outputs[0], s.inputs[2]); L(s.outputs[0], out.inputs[0])
     elif name[:2] == 'bk' and name[2:].isdigit():
         n = osl(nt, 'far', FAR, Base=base[:3] + (1,)); L(co(), n.inputs['Pos']); e = add('ShaderNodeEmission'); L(n.outputs['Col'], e.inputs[0]); L(e.outputs[0], out.inputs[0])
     if STREET[0]: # air: what is far away is paler
@@ -229,11 +237,40 @@ def mat(name, col, *a, **k):
     m = old_mat(name, col, *a, **k); m['col'] = hexc(col); return m
 def build(s, name='g'):
     """As before, but every surface also knows its own corners and how large it is."""
+    if ROOM[0] or SCRIPT[0] == 'rooms': furnish(s)
     for k, (m, vs, fs, uv) in s.d.items():
         me = bpy.data.meshes.new(name + k); me.from_pydata(vs, [], fs); l = me.uv_layers.new(name='UVMap'); l.data.foreach_set('uv', [c for u in uv for c in u])
         n = len(fs); p = np.array(vs, dtype=np.float32).reshape(n, 4, 3); w = np.linalg.norm(p[:, 1] - p[:, 0], axis=1); h = np.linalg.norm(p[:, 2] - p[:, 1], axis=1)
         me.uv_layers.new(name='unit').data.foreach_set('uv', np.tile(np.array([0, 0, 1, 0, 1, 1, 0, 1], dtype=np.float32), n)); me.uv_layers.new(name='size').data.foreach_set('uv', np.repeat(np.stack([w, h], 1), 4, axis=0).ravel())
         me.materials.append(m); me.update(); o = bpy.data.objects.new(name + k, me); bpy.context.scene.collection.objects.link(o)
+FLAME = HEAD + '''
+shader flame(point Pos = 0, output color Col = 0, output float Seen = 0)
+{   // tongues of fire over the logs: hot below, thin and red above
+    float x = Pos[0], z = Pos[2] - .14; float bend = noise("perlin", point(x * 3, z * 3, 2)) * .10 * z * 3; float n = noise("perlin", point((x + bend) * 7.5, z * 2.2, 5)) + .5 * noise("perlin", point((x + bend) * 17, z * 5, 9));
+    float tall = .30 + .30 * n - .55 * pow(abs(x - 3.6) / .55, 2) * .3; float t = clamp(1 - z / max(tall, .02), 0, 1); Seen = smoothstep(0, .35, t);
+    Col = mix(color(2.2, .32, .03), mix(color(5, 1.5, .2), color(7, 4.2, 1.6), smoothstep(.45, .95, t)), smoothstep(.1, .5, t));
+}'''
+def cloth_wave(m, y0, y1, z0, z1, x=.075):
+    n = 90; vs, fs = [], []
+    for i in range(n + 1):
+        y = y0 + (y1 - y0) * i / n; q = i / n * 2 * math.pi * max(3, round((y1 - y0) / .13))
+        for z, k in ((z0, 1.15), (z1, .8)): vs.append((x + .035 * k * math.sin(q) + .008 * math.sin(q * .37), y, z))
+    for i in range(n): fs.append((2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1))
+    me = bpy.data.meshes.new('curtain'); me.from_pydata(vs, [], fs); me.materials.append(m)
+    for p in me.polygons: p.use_smooth = True
+    bpy.context.scene.collection.objects.link(bpy.data.objects.new('curtain', me))
+def furnish(s):
+    """Curtains beside large windows, and a real fire."""
+    if 'dusk1' in s.d:
+        v = s.d['dusk1'][1]; a, b, c, d = min(p[1] for p in v) + .05, max(p[1] for p in v) - .05, min(p[2] for p in v) + .05, max(p[2] for p in v) - .05
+        if b - a > 2.1:
+            m = kit.mat('drape', '#b9b2a4', .95)
+            for y0, y1 in ((max(.04, a - .22), a + .30), (b - .30, b + .22)): cloth_wave(m, y0, y1, .04, min(2.84, d + .12))
+            s.box(kit.mat('black', '#15171a', .5), .05, max(.02, a - .3), min(2.84, d + .12), .09, b + .3, min(2.84, d + .12) + .025)
+    if 'fire' in s.d:
+        v = s.d.pop('fire')[1]; x0, x1, y = min(p[0] for p in v) - .06, max(p[0] for p in v) + .06, min(p[1] for p in v); f = kit.mat('flame', '#ff9a45', .5)
+        s.quad(f, (x0, y, .14), (x1, y, .14), (x1, y, .8), (x0, y, .8)); s.quad(f, (x0 + .1, y - .05, .14), (x1 - .1, y - .05, .14), (x1 - .1, y - .05, .8), (x0 + .1, y - .05, .8))
+        for k in range(4): me = kit.mat('log', '#2c1d14', .9); s.box(me, x0 + .12 + k * .07, y - .03 + .02 * k, .13 + .05 * (k % 2), x1 - .25 + k * .05, y + .02 + .02 * k, .19 + .05 * (k % 2))
 kit.Geo.build = build; kit.mat = mat
 
 def tree_mesh(m, seed, leaves=36000):
@@ -368,7 +405,7 @@ def lawns(cam, near=46):
 old_light, old_render = kit.light, kit.render
 SUN = [V((1, 0, .5))]
 def light(sun=2.6, sunc='#ffd2a1', elev=30, az=18, sky='#6f93bd', skys=.55, ang=3):
-    STREET[0] = sys.argv[0].startswith('photos')
+    what = SCRIPT[0]; STREET[0], ROOM[0] = what.startswith('photos'), what.startswith('rooms')
     CARS.clear(); BUSH.clear()
     if STREET[0]: sun, sunc, elev, az, ang = (4.6, '#ffb070', 11, -62, .8) if GOLD else (5.6, '#fff0dc', 40, -52, .6)
     old_light(sun, sunc, elev, az, sky, skys, ang); e, a = math.radians(elev), math.radians(az); SUN[0] = V((math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e)))
@@ -406,5 +443,7 @@ def homes_too():
         G.box(m['trim'], x + bw - .16, y - .1, .3, x + bw - .06, y, H - .1)
     city.home = home
 if __name__ == '__main__':
-    script = sys.argv[1]; sys.argv = sys.argv[1:]; here = os.path.dirname(os.path.abspath(__file__)); os.chdir(here); homes_too(); import grand; grand.palm = palm; import city, ranch
-    runpy.run_path(os.path.join(here, script + '.py'), run_name='__main__')
+    script = SCRIPT[0] = sys.argv[1]; sys.argv = sys.argv[1:]; here = os.path.dirname(os.path.abspath(__file__)); os.chdir(here); homes_too(); import grand; grand.palm = palm; import city, ranch
+    path = os.path.join(here, script + '.py'); code = open(path).read()
+    if script == 'grand': code = code.replace('def palm(', 'def old_palm(')  # it would otherwise bring its own back
+    sys.modules['__main__'].__dict__.update(palm=palm); exec(compile(code, path, 'exec'), dict(__name__='__main__', __file__=path, palm=palm))
