@@ -38,6 +38,12 @@ namespace Tycoon.Screens
         /// <summary>Whatever is weaker than this is left out.</summary>
         private const float Unseen = 0.004f;
 
+        /// <summary>
+        /// So close to a side its own pictures lie over the models. They bring what no model has, such as lamps and the shadows of trees, and
+        /// at the end of the way they look exactly like the drawing of that side.
+        /// </summary>
+        private const float Settles = 0.03f;
+
         /// <summary>Walls that are nearly seen from their side are left out, in square meters.</summary>
         private const float Thin = 0.02f;
 
@@ -80,6 +86,7 @@ namespace Tycoon.Screens
         private sealed class Cover
         {
             public Print Print;
+            public Whole Whole;
             public readonly List<Face> Faces = new List<Face>();
             public readonly List<Leaf> Leaves = new List<Leaf>();
         }
@@ -91,8 +98,16 @@ namespace Tycoon.Screens
             public Spots At;
         }
 
+        /// <summary>A whole picture that stands upright: the middle of the ground it belongs to, and where it lies from there, in meters.</summary>
+        private struct Whole
+        {
+            public float Sum, Off, Left, Top, Wide, High;
+            public int Picture;
+        }
+
         private sealed class Thing
         {
+            public Whole LastWhole, NextWhole;
             public SpriteKind Kind;
             public float Sum, Off, Order, Starts;
             public Print Last = new Print { Picture = -1 }, Next = new Print { Picture = -1 };
@@ -183,7 +198,7 @@ namespace Tycoon.Screens
                     if (sprite.Coat != Coat.None)
                     {
                         Thing? under = place.Kind == SpriteKind.Street ? isNext ? block.NextStreet : block.Street : isNext ? block.NextFront : block.Front;
-                        if (under != null) (isNext ? under.NextCoats : under.Coats).Add(new Cover { Print = print });
+                        if (under != null) (isNext ? under.NextCoats : under.Coats).Add(new Cover { Print = print, Whole = All(print, place, isNext) });
                         continue;
                     }
                     // Roads lie on the right and in front of the blocks from every side, so each side has its own.
@@ -192,7 +207,8 @@ namespace Tycoon.Screens
                     if (shapes.Of(sprite.Name) is SpriteShapes.Model model) Take(thing, model, 0, 0, (x, y) => InFirst(x, y, place, isNext), (x, y) => (x, y), (x, y) => (x, y));
                     if (place.Kind == SpriteKind.Street) (block.Street, block.NextStreet) = isNext ? (block.Street, thing) : (thing, block.NextStreet);
                     else (block.Front, block.NextFront) = isNext ? (block.Front, thing) : (thing, block.NextFront);
-                    if (!isNext) (block.Sum, block.Off) = Middle(place);
+                    if (!isNext) (block.Sum, block.Off) = Middle(place, false);
+                    (thing.LastWhole, thing.NextWhole) = (All(print, place, isNext), All(print, place, isNext));
                     continue;
                 }
                 if (!block.Lots.TryGetValue(place.Lot, out Thing? lot)) block.Lots[place.Lot] = lot = new Thing { Kind = SpriteKind.Lot, Starts = Starts + (place.Block * 7 + place.Lot * 5) % 13 / 12f * (Ends - Starts - Fade) };
@@ -203,7 +219,7 @@ namespace Tycoon.Screens
                 }
                 if (place.Kind == SpriteKind.Lot && sprite.Coat != Coat.None)
                 {
-                    (isNext ? lot.NextCoats : lot.Coats).Add(new Cover { Print = print });
+                    (isNext ? lot.NextCoats : lot.Coats).Add(new Cover { Print = print, Whole = All(print, place, isNext) });
                     continue;
                 }
                 if (place.Kind == SpriteKind.Edge)
@@ -213,20 +229,29 @@ namespace Tycoon.Screens
                     else (lot.Edge, lot.EdgePicture) = (edge, print.Picture);
                     continue;
                 }
-                Face shadow = Level(print, print.Left, 0, place, isNext);
-                if (isNext) (lot.Next, lot.NextPlace, lot.NextShadow) = (print, place, shadow);
+                if (isNext) (lot.Next, lot.NextPlace, lot.NextWhole) = (print, place, All(print, place, isNext));
                 else
                 {
-                    (lot.Last, lot.LastPlace, lot.Shadow) = (print, place, shadow);
-                    (lot.Sum, lot.Off) = Middle(place);
+                    (lot.Last, lot.LastPlace, lot.LastWhole) = (print, place, All(print, place, isNext));
+                    (lot.Sum, lot.Off) = Middle(place, false);
                 }
             }
         }
 
-        private (float Sum, float Off) Middle(SpritePlace place)
+        private (float Sum, float Off) Middle(SpritePlace place, bool isNext)
         {
-            (float x, float y) = InFirst(place.Wide / 2, place.Deep / 2, place, false);
+            (float x, float y) = InFirst(place.Wide / 2, place.Deep / 2, place, isNext);
             return (x + y, x - y);
+        }
+
+        private Whole All(Print print, SpritePlace place, bool isNext)
+        {
+            (float sum, float off) = Middle(place, isNext);
+            return new Whole
+            {
+                Sum = sum, Off = off, Left = print.Left - (place.Wide + place.Deep) / 2 * Diagonal, Top = print.Top - (place.Wide - place.Deep) / 2 * Diagonal * Sine,
+                Wide = print.Wide, High = print.High, Picture = print.Picture,
+            };
         }
 
         /// <summary>A place beside a lot's corner, as it lies from the first side around the middle of the land.</summary>
@@ -288,6 +313,24 @@ namespace Tycoon.Screens
                 (x, y) = Turned(x, y, wide, deep, From);
                 return InFirst(x, y, lot.LastPlace, false);
             }, (x, y) => Turned(x, y, wide, deep, From), (x, y) => Turned(x, y, wide, deep, Next));
+            lot.Shadow = Level(lot.Last, lot.Last.Left, WallOf(lot, false), lot.LastPlace, false);
+            lot.NextShadow = Level(lot.Next, lot.Next.Left, WallOf(lot, true), lot.NextPlace, true);
+        }
+
+        /// <summary>Shadows fall to the left. This is where the left wall of the high part of a building is, in meters to the right of the lot's nearest left corner.</summary>
+        private static float WallOf(Thing lot, bool isNext)
+        {
+            float highest = 0, wall = float.PositiveInfinity;
+            foreach (Face[] top in lot.Tops) highest = Math.Max(highest, top[top.Length - 1].High0);
+            foreach (Face[] top in lot.Tops)
+            {
+                Face roof = top[top.Length - 1];
+                if (roof.High0 < highest * 0.4f) continue;
+                Spots at = isNext ? roof.Next : roof.Last;
+                wall = Math.Min(wall, Math.Min(Math.Min(at.U0, at.U1), Math.Min(at.U2, at.U3)));
+            }
+            Print print = isNext ? lot.Next : lot.Last;
+            return wall > 1 ? 0 : Math.Max(0, print.Left + wall * print.Wide);
         }
 
         /// <summary>Where a place on a lot lies beside its nearest left corner after some quarters to the left.</summary>
@@ -481,11 +524,17 @@ namespace Tycoon.Screens
             // The new roads come up over the old ones, which then go.
             foreach (Block block in _blocks) DrawStreet(block.Street, false, view, 1 - view.Goes);
             foreach (Block block in _blocks) DrawStreet(block.NextStreet, true, view, view.Takes);
+            float settled = 1 - Soft(part / Settles), next = 1 - Soft((1 - part) / Settles);
             foreach (Block block in _blocks)
             {
                 // Snow and lamps on the road.
                 if (block.Street != null) DrawCoats(block.Street.Coats, view, 1 - view.Takes);
                 if (block.NextStreet != null) DrawCoats(block.NextStreet.NextCoats, view, view.Takes);
+            }
+            foreach (Block block in _blocks)
+            {
+                if (block.Street != null) PutAll(block.Street.LastWhole, block.Street.Coats, view, settled);
+                if (block.NextStreet != null) PutAll(block.NextStreet.NextWhole, block.NextStreet.NextCoats, view, next);
             }
             foreach (Block block in _blocks)
             {
@@ -495,8 +544,8 @@ namespace Tycoon.Screens
                 foreach (Thing lot in block.Ordered)
                 {
                     view.Takes = Soft((part - lot.Starts) / Fade);
-                    Put(lot.Shadow, lot.Shadow.Last, lot.Last.Picture, view, 1 - Soft(part / Starts));
-                    Put(lot.NextShadow, lot.NextShadow.Next, lot.Next.Picture, view, Soft((part - Ends) / (1 - Ends)));
+                    Put(lot.Shadow, lot.Shadow.Last, lot.Last.Picture, view, (1 - Soft(part / Starts)) * (1 - settled));
+                    Put(lot.NextShadow, lot.NextShadow.Next, lot.Next.Picture, view, Soft((part - Ends) / (1 - Ends)) * (1 - next));
                     if (lot.EdgePicture >= 0) Put(lot.Edge, lot.Edge.Last, lot.EdgePicture, view, 1 - view.Takes);
                     if (lot.NextEdgePicture >= 0) Put(lot.NextEdge, lot.NextEdge.Next, lot.NextEdgePicture, view, view.Takes);
                     if (lot.Tops.Length == 0) continue;
@@ -505,9 +554,17 @@ namespace Tycoon.Screens
                     DrawCoats(lot.NextCoats, view, view.Takes);
                     foreach ((Face face, int picture) in lot.Signs) Put(face, face.Last, picture, view, 1 - view.Takes);
                     foreach ((Face face, int picture) in lot.NextSigns) Put(face, face.Next, picture, view, view.Takes);
+                    PutAll(lot.LastWhole, lot.Coats, view, settled);
+                    PutAll(lot.NextWhole, lot.NextCoats, view, next);
+                    foreach ((Face face, int picture) in lot.Signs) Put(face, face.Last, picture, view, settled);
+                    foreach ((Face face, int picture) in lot.NextSigns) Put(face, face.Next, picture, view, next);
+                    if (lot.EdgePicture >= 0) Put(lot.Edge, lot.Edge.Last, lot.EdgePicture, view, settled);
+                    if (lot.NextEdgePicture >= 0) Put(lot.NextEdge, lot.NextEdge.Next, lot.NextEdgePicture, view, next);
                 }
                 view.Takes = all;
                 DrawFront(block, view, true);
+                if (block.Front != null) PutAll(block.Front.LastWhole, block.Front.Coats, view, settled);
+                if (block.NextFront != null) PutAll(block.NextFront.NextWhole, block.NextFront.NextCoats, view, next);
             }
         }
 
@@ -618,6 +675,22 @@ namespace Tycoon.Screens
             view.Put(face.Sum3, face.Off3, face.High3, out piece.X3, out piece.Y3);
             if ((piece.X2 - piece.X0) * (piece.Y3 - piece.Y1) - (piece.X3 - piece.X1) * (piece.Y2 - piece.Y0) < 2 * Thin * _scale * _scale) return false;
             return Add(piece, view);
+        }
+
+        /// <summary>A whole picture with its lights, snow and leaves.</summary>
+        private void PutAll(in Whole whole, List<Cover> coats, Look view, float strength)
+        {
+            if (strength <= Unseen) return;
+            Put(whole, view, strength);
+            foreach (Cover coat in coats) Put(coat.Whole, view, strength);
+        }
+
+        private void Put(in Whole whole, Look view, float strength)
+        {
+            if (strength <= Unseen) return;
+            view.Put(whole.Sum, whole.Off, 0, out float x, out float y);
+            float left = x + whole.Left * _scale, top = y + whole.Top * _scale, right = left + whole.Wide * _scale, bottom = top + whole.High * _scale;
+            Add(new TurnedPiece { X0 = left, Y0 = top, X1 = right, Y1 = top, X2 = right, Y2 = bottom, X3 = left, Y3 = bottom, U1 = 1, U2 = 1, V2 = 1, V3 = 1, Picture = whole.Picture, Strength = strength }, view);
         }
 
         private void Put(in Tree tree, float u, float v, Print print, Look view, float strength)
