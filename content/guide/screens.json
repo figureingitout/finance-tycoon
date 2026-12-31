@@ -1714,6 +1714,9 @@
           "id": "new_shares"
         },
         {
+          "id": "share_split"
+        },
+        {
           "id": "majority"
         },
         {
