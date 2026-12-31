@@ -92,6 +92,8 @@ const string Help = """
         Draw the charts as SVG files.
     tycoon screens <pack folder> <output folder> [--seed 1] [--years 4] [--only-estate 1] [--only-bank 1] [--only-banks 1] [--only-contracts 1] [--only-goals 1] [--only-family 1] [--only-groups 1] [--only-grand 1] [--only-events 1] [--only-lessons 1] [--only-alerts 1] [--only-states 1] [--only-stocks 1] [--only-moments 1] [--only-first 1] [--only-sky 1] [--only-years 1] [--large 1]
         Play a sensible life, then write every screen as a web page. Run it from the repository folder.
+    tycoon turning <pack folder> <output file> [--seed 1] [--part 1]
+        Write how a neighborhood, counted from 1, turns from side to side, for tools/shoot-turning.js. Run it from the repository folder.
     """;
 
 try
@@ -127,7 +129,7 @@ static async Task<int> RunAsync(string[] args)
         options[args[i++]] = value;
     }
     int wanted = args[0] is "validate" or "groups" or "firms" or "run" or "economy" or "lives" or "market" or "active" or "funds" or "setups" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "futures" or "rich" or "goals" or "families" ? 1 : 2;
-    if (args[0] is not ("validate" or "groups" or "firms" or "run" or "economy" or "lives" or "market" or "active" or "funds" or "setups" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "check-launches" or "preview-launches" or "futures" or "rich" or "goals" or "families" or "forecasts" or "forecast-games" or "pulls" or "sample-save" or "record" or "replay" or "render" or "screens") || places.Count != wanted)
+    if (args[0] is not ("validate" or "groups" or "firms" or "run" or "economy" or "lives" or "market" or "active" or "funds" or "setups" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "check-launches" or "preview-launches" or "futures" or "rich" or "goals" or "families" or "forecasts" or "forecast-games" or "pulls" or "sample-save" or "record" or "replay" or "render" or "screens" or "turning") || places.Count != wanted)
         throw new ArgumentException(Help);
 
     var files = new FolderPackFiles(places[0]);
@@ -226,6 +228,8 @@ static async Task<int> RunAsync(string[] args)
             Console.WriteLine(outcome.Message);
             return outcome.Matched ? 0 : 1;
         }
+        case "turning":
+            return await TurnPictures.WriteAsync(pack, GuideBook.Load(new FolderPackFiles("content/guide")), places[1], (ulong)options["--seed"], options["--part"], options["--parts"] == 2);
         case "screens":
             await ScreenPictures.WriteAsync(pack, GuideBook.Load(new FolderPackFiles("content/guide")), ".", places[1], (ulong)options["--seed"], years, options["--only-estate"] == 1, options["--only-bank"] == 1, options["--only-banks"] == 1, options["--only-contracts"] == 1, options["--only-goals"] == 1, options["--only-family"] == 1, options["--only-groups"] == 1, options["--only-grand"] == 1, options["--only-events"] == 1, options["--only-lessons"] == 1, options["--only-alerts"] == 1, options["--only-states"] == 1, options["--only-stocks"] == 1, options["--only-moments"] == 1, options["--only-first"] == 1, options["--only-sky"] == 1, options["--only-years"] == 1, options["--large"] == 1);
             return 0;

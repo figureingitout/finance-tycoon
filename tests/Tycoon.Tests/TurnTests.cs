@@ -16,7 +16,7 @@ public class TurnTests
     private static readonly GameWorld World = new(3, TestPack.Modern.Settings.WithoutMarket(), new RunRules { Surprises = false });
     private static readonly List<TownView> Towns = Enumerable.Range(0, World.Settings.Map!.Neighborhoods.Count).Select(n => EstateReader.Town(World, n)!).ToList();
 
-    private static MapScene Scene(TownView town, int turn, int picked = -1) => CityMap.Town(town, Sky.Plain, MapLayer.Price, picked, turn, false, lot => PageButton.Do("Look", lot.Number.ToString(), () => ""), out _, out _);
+    private static MapScene Scene(TownView town, int turn, int picked = -1, Sky? sky = null) => CityMap.Town(town, sky ?? Sky.Plain, MapLayer.Price, picked, turn, false, lot => PageButton.Do("Look", lot.Number.ToString(), () => ""), out _, out _);
 
     private static (float X, float Y) Middle(float[] outline) => ((outline[0] + outline[4]) / 2, (outline[1] + outline[5]) / 2);
 
@@ -127,5 +127,141 @@ public class TurnTests
             }
         }
         Assert.True(missing.Count == 0, missing.Count + " missing: " + string.Join(", ", missing.Take(20)));
+    }
+
+    private static readonly Sky WinterNight = new() { Night = 1, Snow = 1, Winter = 1 };
+
+    // ---- On the way from side to side ----------------------------------------------------------------------
+
+    private static readonly SpriteShapes Shapes = new(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "art", "city-shapes.bytes")), File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "art", "city-coats.bytes")));
+
+    [Fact]
+    public void Every_picture_of_a_building_has_a_model_to_turn()
+    {
+        List<string> missing = CitySprites.Names.Where(name => !name.StartsWith("edge", StringComparison.Ordinal) && Shapes.Of("city/" + name) == null).ToList();
+        Assert.True(missing.Count == 0, "No model: " + string.Join(", ", missing));
+        foreach (string name in CitySprites.Names)
+        {
+            if (Shapes.Of("city/" + name) is not { } model) continue;
+            foreach (byte[] order in model.Orders) Assert.Equal(Enumerable.Range(0, model.Tops.Length), order.Select(top => (int)top).OrderBy(top => top));
+        }
+    }
+
+    [Fact]
+    public void A_turn_starts_and_ends_exactly_on_the_two_sides()
+    {
+        // Also in a winter night, when lights, snow and names lie over everything.
+        foreach ((TownView town, Sky sky) in Towns.Where((_, i) => i % 24 == 0).Select((town, i) => (town, i % 2 == 0 ? Sky.Plain : WinterNight)))
+        {
+            foreach (LotQuote lot in town.Lots.Where(lot => lot.Building.Contains("office"))) lot.Sign = "MILLER & CO.";
+            for (int side = 0; side < 4; side++)
+            {
+                MapScene from = Scene(town, side, sky: sky), next = Scene(town, (side + 1) % 4, sky: sky);
+                var way = new TurningMap(from, next, Shapes);
+                (float groundX, float groundY) = from.Ground(from.LookX, from.LookY - 60);
+                for (int end = 0; end < 2; end++)
+                {
+                    MapScene scene = end == 0 ? from : next;
+                    way.Turn(end, groundX, groundY, 250, 400);
+                    (float x, float y) = scene.Point(groundX, groundY);
+                    Assert.True(way.Count > 500);
+                    int first = end == 0 ? 0 : from.Sprites.Count, seen = 0;
+                    for (int i = 0; i < way.Count; i++)
+                    {
+                        TurnedPiece piece = way.Pieces[i];
+                        if (piece.Strength < 0.99f || piece.Picture < first || piece.Picture >= first + scene.Sprites.Count) continue;
+                        seen++;
+                        MapSprite sprite = scene.Sprites[piece.Picture - first];
+                        Assert.InRange(piece.X0 + x - (sprite.X + piece.U0 * sprite.Width), -0.2f, 0.2f);
+                        Assert.InRange(piece.Y0 + y - (sprite.Y + piece.V0 * sprite.Height), -0.2f, 0.2f);
+                        Assert.InRange(piece.X2 + x - (sprite.X + piece.U2 * sprite.Width), -0.2f, 0.2f);
+                        Assert.InRange(piece.Y2 + y - (sprite.Y + piece.V2 * sprite.Height), -0.2f, 0.2f);
+                    }
+                    Assert.True(seen > way.Count * 0.9, seen + " of " + way.Count + " pieces are from the side that is shown.");
+                    foreach (MapPin pin in scene.Pins)
+                    {
+                        Assert.True(way.Finds(pin.Lot, end, groundX, groundY, out float pinX, out float pinY));
+                        Assert.InRange(pinX + x - pin.X, -0.2f, 0.2f);
+                        Assert.InRange(pinY + y - pin.Y, -0.2f, 0.2f);
+                    }
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void Nothing_jumps_on_the_way()
+    {
+        TownView town = Towns[0];
+        var way = new TurningMap(Scene(town, 0), Scene(town, 1), Shapes);
+        MapScene from = Scene(town, 0);
+        (float groundX, float groundY) = from.Ground(from.LookX, from.LookY);
+        foreach (MapPin pin in from.Pins)
+        {
+            (float lastX, float lastY) = (0, 0);
+            for (int step = 0; step <= 90; step++)
+            {
+                way.Finds(pin.Lot, step / 90f, groundX, groundY, out float x, out float y);
+                float far = MathF.Sqrt((pin.X - from.LookX) * (pin.X - from.LookX) + (pin.Y - from.LookY) * (pin.Y - from.LookY) * 3) + 400;
+                if (step > 0) Assert.True(Math.Abs(x - lastX) + Math.Abs(y - lastY) < far * 0.05f);
+                (lastX, lastY) = (x, y);
+            }
+        }
+
+        // Even at the smallest size there is not much more to draw than usual.
+        int most = 0;
+        for (int step = 0; step <= 20; step++)
+        {
+            way.Turn(step / 20f, groundX, groundY, 220 / 0.6f, 440 / 0.6f);
+            most = Math.Max(most, way.Count);
+        }
+        Assert.InRange(most, 5_000, 60_000);
+    }
+
+    [Fact]
+    public void Lights_snow_and_leaves_come_along()
+    {
+        string art = Path.Combine(AppContext.BaseDirectory, "art");
+        TownView town = Towns[0];
+        for (int side = 0; side < 4; side++)
+        {
+            MapScene from = Scene(town, side, sky: WinterNight), next = Scene(town, (side + 1) % 4, sky: WinterNight);
+            var way = new TurningMap(from, next, Shapes);
+            (float x, float y) = from.Ground(from.LookX, from.LookY);
+            for (int step = 0; step <= 10; step++)
+            {
+                way.Turn(step / 10f, x, y, 5_000, 5_000);
+                var seen = new HashSet<Coat>();
+                for (int i = 0; i < way.Count; i++)
+                {
+                    TurnedPiece piece = way.Pieces[i];
+                    MapSprite sprite = way.Pictures[piece.Picture];
+                    seen.Add(sprite.Coat);
+                    if (sprite.Coat < Coat.Lamps) continue;
+                    // Nothing sticks out of a picture, whose last pixels would be drawn on and on.
+                    foreach (float at in new[] { piece.U0, piece.V0, piece.U1, piece.V1, piece.U2, piece.V2, piece.U3, piece.V3 }) Assert.InRange(at, -0.001f, 1.001f);
+                }
+                Assert.Superset(new HashSet<Coat> { Coat.None, Coat.Lamps, Coat.Snow, Coat.Leaves }, seen);
+            }
+            foreach (MapSprite sprite in from.Sprites.Where(sprite => sprite.Coat >= Coat.Lamps)) Assert.True(Shapes.Knows(sprite.Name), sprite.Name + " is missing in city-coats.bytes.");
+        }
+    }
+
+    [Fact]
+    public void The_ground_follows_the_fingers()
+    {
+        TownView town = Towns[5];
+        for (int side = 0; side < 4; side++)
+        {
+            MapScene scene = Scene(town, side);
+            (float x, float y) = scene.Ground(300, 400);
+            (float toX, float toY) = scene.Ground(340, 385);
+            for (int around = -4; around <= 4; around += 4)
+            {
+                (float overX, float overY) = scene.Apart(side + around, 40, -15);
+                Assert.InRange(overX - (toX - x), -0.01f, 0.01f);
+                Assert.InRange(overY - (toY - y), -0.01f, 0.01f);
+            }
+        }
     }
 }

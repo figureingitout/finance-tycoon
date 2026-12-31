@@ -7,6 +7,8 @@ namespace Tycoon.App.Editor
     /// The pictures of buildings end in the middle of their shadow. Next to black nobody saw that, but on a page with a
     /// color it leaves a box. So the shadow fades out before the edge. The building itself is never touched.
     /// The files stay as Blender made them. art/soften.py does the same for the screenshots.
+    /// It also makes all pictures but the photos about nine times smaller. Unity leaves pictures as large as they are if their sides are not
+    /// powers of two and they come in several sizes, whatever their import settings say, and does not mention it.
     /// </summary>
     internal sealed class SoftEdges : AssetPostprocessor
     {
@@ -14,8 +16,15 @@ namespace Tycoon.App.Editor
 
         private void OnPostprocessTexture(Texture2D picture)
         {
+            if (!assetPath.StartsWith("Assets/Resources/Art/", System.StringComparison.Ordinal) || assetPath.StartsWith("Assets/Resources/Art/photo/", System.StringComparison.Ordinal)) return;
+
             // The folder city and, for the map that turns, city1 to city3.
-            if (!assetPath.StartsWith("Assets/Resources/Art/city", System.StringComparison.Ordinal)) return;
+            if (assetPath.StartsWith("Assets/Resources/Art/city", System.StringComparison.Ordinal)) Soften(picture);
+            EditorUtility.CompressTexture(picture, TextureFormat.ASTC_6x6, 100);
+        }
+
+        private static void Soften(Texture2D picture)
+        {
             int width = picture.width, height = picture.height;
             Color32[] all = picture.GetPixels32();
             for (int y = 0; y < height; y++)
@@ -34,6 +43,6 @@ namespace Tycoon.App.Editor
             picture.Apply(true);
         }
 
-        public override uint GetVersion() => 2;
+        public override uint GetVersion() => 3;
     }
 }

@@ -350,9 +350,19 @@ namespace Tycoon.Screens
             Sky sky = await SkyAsync(town.Quote.Sky);
             page.Subtitle = town.Quote.CityName + (_kit.Settings.LivingSky ? " \u00B7 " + sky.Words : "");
             page.Option = _kit.Sheet(Layers[(int)_layer].Name, "The edges of the lots show " + Layers[(int)_layer].Name.ToLowerInvariant() + ". Change it or see a list", "layers:" + town.Quote.Index);
-            MapScene scene = CityMap.Town(town, sky, _layer, _picked, _turn, false, lot => PageButton.Do("Look", lot.Address + ", " + lot.Kind, () => { _picked = _picked == lot.Number ? -1 : lot.Number; return ""; }), out string low, out string high);
-            scene.TurnLeft = PageButton.Do("Turn", "Turn the map a quarter to the left", () => Turn(1));
-            scene.TurnRight = PageButton.Do("Turn", "Turn the map a quarter to the right, to see what stands behind tall buildings", () => Turn(3));
+            PageButton Look(LotQuote lot) => PageButton.Do("Look", lot.Address + ", " + lot.Kind, () => { _picked = _picked == lot.Number ? -1 : lot.Number; return ""; });
+            (MapLayer layer, int looked) = (_layer, _picked);
+            (string low, string high) = ("", "");
+            MapScene From(int side)
+            {
+                MapScene one = CityMap.Town(town, sky, layer, looked, side, false, Look, out low, out high);
+                one.Side = From;
+                one.TurnedTo = to => PageButton.Do("Turn", "Turn the map", () => Turn(to - _turn + 4));
+                one.TurnLeft = PageButton.Do("Turn", "Turn the map a quarter to the left", () => Turn(1));
+                one.TurnRight = PageButton.Do("Turn", "Turn the map a quarter to the right, to see what stands behind tall buildings", () => Turn(3));
+                return one;
+            }
+            MapScene scene = From(_turn);
             page.Add("legend", new LegendItem { Low = "Lot edge: " + low, High = high, Inks = new List<Ink> { Ink.EdgeLow, Ink.EdgeMiddle, Ink.EdgeHigh, Ink.EdgeTop } });
             page.Add("map", new MapItem { Scene = scene, Fills = true });
             LotQuote? picked = town.Lots.Find(lot => lot.Number == _picked);

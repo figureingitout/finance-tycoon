@@ -21,6 +21,12 @@
       "A trade that made or lost a lot is shown large, in gold for a win.",
       "A new achievement for owning a skyscraper."
     ]},
+    {"number": "0.27.1", "date": "2026-12-31", "changes": [
+      "Turning the map is smooth now. The ground stays level and follows your two fingers like a model on a table, and when you let go it glides softly to the nearest side. Nothing tilts or jumps.",
+      "The round button turns the map in one calm move. If your iPhone is set to reduce motion, the next side fades in instead.",
+      "Zooming and turning no longer get in each other's way: the map only zooms when your fingers clearly come together or go apart.",
+      "The app takes far less space on your iPhone."
+    ]},
     {"number": "0.27.0", "date": "2026-12-30", "changes": [
       "Livelier stocks. Prices swing further during the day, and far more shares change hands.",
       "Bursts of trading: a share suddenly runs or drops for 15 to 45 minutes with a jump in volume. Getting in early pays a bit more often than not, but never for sure.",

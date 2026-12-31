@@ -74,9 +74,12 @@ namespace Tycoon.Screens
             public readonly float X, Y, Up, Size;
             public readonly Cut Cut;
 
-            public Letter(string picture, float x, float y, float up, float size, Cut cut)
+            /// <summary>On the front edge to the right instead of the left one.</summary>
+            public readonly bool IsRight;
+
+            public Letter(string picture, float x, float y, float up, float size, Cut cut, bool isRight)
             {
-                (Picture, X, Y, Up, Size, Cut) = (picture, x, y, up, size, cut);
+                (Picture, X, Y, Up, Size, Cut, IsRight) = (picture, x, y, up, size, cut, isRight);
             }
         }
 
@@ -106,7 +109,7 @@ namespace Tycoon.Screens
                 if (c == ' ') { at += Space * size; continue; }
                 if (!Letters.TryGetValue(on + NameOf(c), out var letter)) continue;
                 float part = at / edge.Length;
-                letters.Add(new Letter("letter/" + on + NameOf(c), edge.X + (edge.ToX - edge.X) * part, edge.Y + (edge.ToY - edge.Y) * part, edge.Height, size, letter.Cut));
+                letters.Add(new Letter("letter/" + on + NameOf(c), edge.X + (edge.ToX - edge.X) * part, edge.Y + (edge.ToY - edge.Y) * part, edge.Height, size, letter.Cut, isRight));
                 at += letter.Step * size;
             }
             if (isRight) letters.Reverse(); // The nearest one is drawn last.

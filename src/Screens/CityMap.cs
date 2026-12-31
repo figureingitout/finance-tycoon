@@ -45,40 +45,41 @@ namespace Tycoon.Screens
             public float X(float x, float y) => _left + (x + y) * Across * _scale;
             public float Y(float x, float y) => _top + (x - y) * Down * _scale;
 
-            public void Put(string name, float x, float y, Ink? tint = null) => Put("city/", CitySprites.Of(name), name, x, y, tint);
+            public void Put(string name, float x, float y, Ink? tint = null, SpritePlace place = default) => Put("city/", CitySprites.Of(name), name, x, y, tint, place);
 
             /// <summary>A lot seen from the side that the map is turned to.</summary>
-            public void PutTurned(string name, float x, float y, int size, int turn, int hue = 0, string sign = "")
+            public void PutTurned(string name, float x, float y, int size, int turn, int hue = 0, string sign = "", SpritePlace place = default)
             {
-                Put(turn == 0 ? "city/" : "city" + turn + "/", CitySprites.Of(name, size, turn), name, x, y, null);
-                Dress(name, x, y, turn, hue);
+                Put(turn == 0 ? "city/" : "city" + turn + "/", CitySprites.Of(name, size, turn), name, x, y, null, place);
+                Dress(name, x, y, turn, hue, place);
                 foreach (CityCoats.Letter letter in CityCoats.Write(sign, name, turn))
                 {
                     float size1 = letter.Size * CitySprites.Pixels * _scale, atX = X(x + letter.X, y + letter.Y), atY = Y(x + letter.X, y + letter.Y) - letter.Up * Upward * _scale;
-                    _scene.Sprites.Add(new MapSprite(letter.Picture, atX + letter.Cut.Left * size1, atY + letter.Cut.Top * size1, letter.Cut.Width * size1, letter.Cut.Height * size1, null, Coat.Bright));
+                    _scene.Sprites.Add(new MapSprite(letter.Picture, atX + letter.Cut.Left * size1, atY + letter.Cut.Top * size1, letter.Cut.Width * size1, letter.Cut.Height * size1, null,
+                        new SpritePlace(SpriteKind.Sign, place.Block, place.Lot, x + letter.X, y + letter.Y, letter.IsRight ? 0 : 1, letter.IsRight ? 1 : 0, letter.Up), Coat.Bright));
                 }
             }
 
             /// <summary>Something of the street, with its lamps and trees.</summary>
-            public void PutDressed(string name, float x, float y, int hue = 0)
+            public void PutDressed(string name, float x, float y, int hue = 0, SpritePlace place = default)
             {
-                Put(name, x, y);
-                Dress(name, x, y, 0, hue);
+                Put(name, x, y, null, place);
+                Dress(name, x, y, 0, hue, place);
             }
 
             /// <summary>Leaves, snow and lights. A sky that shows none of them costs nothing.</summary>
-            private void Dress(string name, float x, float y, int turn, int hue)
+            private void Dress(string name, float x, float y, int turn, int hue, SpritePlace place)
             {
                 foreach ((Coat coat, string folder) in CityCoats.Kinds)
                 {
                     if (!_scene.Sky.Shows(coat)) continue;
                     if (!(CityCoats.Of(folder, turn, name) is CityCoats.Cut cut)) continue;
-                    _scene.Sprites.Add(new MapSprite(folder + turn + "/" + name, X(x, y) + cut.Left * _scale, Y(x, y) + cut.Top * _scale, cut.Width * _scale, cut.Height * _scale, null, coat, hue));
+                    _scene.Sprites.Add(new MapSprite(folder + turn + "/" + name, X(x, y) + cut.Left * _scale, Y(x, y) + cut.Top * _scale, cut.Width * _scale, cut.Height * _scale, null, place, coat, hue));
                 }
             }
 
-            private void Put(string folder, CitySprite sprite, string name, float x, float y, Ink? tint) =>
-                _scene.Sprites.Add(new MapSprite(folder + name, X(x, y) - sprite.X * _scale, Y(x, y) - sprite.Y * _scale, sprite.Width * _scale, sprite.Height * _scale, tint));
+            private void Put(string folder, CitySprite sprite, string name, float x, float y, Ink? tint, SpritePlace place) =>
+                _scene.Sprites.Add(new MapSprite(folder + name, X(x, y) - sprite.X * _scale, Y(x, y) - sprite.Y * _scale, sprite.Width * _scale, sprite.Height * _scale, tint, place));
 
             /// <summary>Points from a lot's nearest left corner up to the top of its picture.</summary>
             public float Rise(string name, int size = 1, int turn = 0) => CitySprites.Of(name, size, turn).Y * _scale;
@@ -156,13 +157,13 @@ namespace Tycoon.Screens
             for (int i = 0; i < blocks.Length; i++) blocks[i] = new List<LotQuote>();
             foreach (LotQuote lot in town.Lots) blocks[lot.Block].Add(lot);
             List<(int Block, float X, float Y)> order = BackToFront(hasGrand, turn);
-            foreach ((int block, float x, float y) in order) draw.PutDressed(CitySprites.Pick("street", block * 7 + town.Quote.Index, worn: town.Quote.IsPoor), x, y, block);
+            foreach ((int block, float x, float y) in order) draw.PutDressed(CitySprites.Pick("street", block * 7 + town.Quote.Index, worn: town.Quote.IsPoor), x, y, block, new SpritePlace(SpriteKind.Street, block, 0, x, y, Block, Block));
             var pins = new List<MapPin>();
             var key = new StringBuilder(scene.Area).Append(sky.Shown).Append(':').Append(picked).Append(':').Append((int)layer).Append(':').Append(turn);
             int signs = 0;
             foreach ((int block, float x, float y) in order)
             {
-                if (blocks[block].Count == 0) draw.PutTurned(CitySprites.Pick("park", block, worn: town.Quote.IsPoor), x, y, 4, turn, block);
+                if (blocks[block].Count == 0) draw.PutTurned(CitySprites.Pick("park", block, worn: town.Quote.IsPoor), x, y, 4, turn, block, place: new SpritePlace(SpriteKind.Lot, block, 0, x, y, Block, Block));
                 var lots = new List<(LotQuote Lot, (float X, float Y, float Wide, float Deep) At)>();
                 foreach (LotQuote lot in blocks[block])
                 {
@@ -176,8 +177,8 @@ namespace Tycoon.Screens
                     string picture = PictureOf(lot);
                     bool isPicked = lot.Number == picked;
                     int step = StepOf(ValueOf(lot, layer), least, most);
-                    draw.PutTurned(picture, atX, atY, lot.Size, turn, lot.Number, lot.Sign);
-                    draw.Put("edge-" + lot.Size + (lot.Size == 2 && turn % 2 == 1 ? "_turned" : ""), atX, atY, isPicked || lot.Mine ? Ink.Text : lot.Building.Length == 0 && layer != MapLayer.Price ? Ink.Track : Edges[step]);
+                    draw.PutTurned(picture, atX, atY, lot.Size, turn, lot.Number, lot.Sign, new SpritePlace(SpriteKind.Lot, block, lot.Number, atX, atY, wide, deep));
+                    draw.Put("edge-" + lot.Size + (lot.Size == 2 && turn % 2 == 1 ? "_turned" : ""), atX, atY, isPicked || lot.Mine ? Ink.Text : lot.Building.Length == 0 && layer != MapLayer.Price ? Ink.Track : Edges[step], new SpritePlace(SpriteKind.Edge, block, lot.Number, atX, atY, wide, deep));
                     float rise = Math.Max(4, draw.Rise(picture, lot.Size, turn) - deep * Down * TownScale);
                     scene.Spots.Add(new MapSpot(draw.Outline(atX, atY, wide, deep, rise * 0.92f), tap(lot)));
                     float pinX = draw.X(atX + wide / 2, atY + deep / 2), pinY = draw.Y(atX + wide / 2, atY + deep / 2) - rise;
@@ -189,10 +190,10 @@ namespace Tycoon.Screens
                         scene.LookX = pinX;
                         scene.LookY = pinY + Math.Max(40, Math.Min(rise * 0.5f, 165)); // A tower shows as much of itself as fits, with its price on top.
                     }
-                    if (words.Length > 0) pins.Add(new MapPin(words, pinX, pinY, isPicked ? PinStyle.Light : PinStyle.Dark));
+                    if (words.Length > 0) pins.Add(new MapPin(words, pinX, pinY, isPicked ? PinStyle.Light : PinStyle.Dark, lot: lot.Number));
                     key.Append('|').Append(picture).Append(isPicked || lot.Mine ? 9 : step).Append(words).Append(lot.Sign);
                 }
-                draw.PutDressed(CitySprites.Pick("front", block * 5 + town.Quote.Index), x, y, block + 1);
+                draw.PutDressed(CitySprites.Pick("front", block * 5 + town.Quote.Index), x, y, block + 1, new SpritePlace(SpriteKind.Front, block, 0, x, y, Block, Block));
             }
 
             if (strip) LookAtSigns(scene, pins);
