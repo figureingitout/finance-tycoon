@@ -456,5 +456,63 @@ namespace Tycoon.Sim.World
             message = company.Settings.Name + " sold " + Count(shares, company.Listing) + " for " + raised + ". You now own " + Percent(PartOf(person.Actor, company).RoundTo(Fix.Ratio(1, 1000))) + ".";
             return CommandCode.Accepted;
         }
+
+        /// <summary>Between two splits decided by a boss there must be this many days.</summary>
+        private const int DaysBetweenSplits = 90;
+
+        /// <summary>Into how many parts a boss can split a share, or how many can become one.</summary>
+        public static readonly IReadOnlyList<int> SplitParts = new[] { 2, 3, 5, 10, 20 };
+
+        /// <summary>What a share costs after a split, or after several became one.</summary>
+        public static long PriceAfter(long price, int parts, bool merge) => merge ? checked(price * parts) : price / parts;
+
+        /// <summary>A company needs at least this many shares, so that people can trade them.</summary>
+        private const long FewestShares = 100_000;
+
+        /// <summary>Why a boss cannot do this, or nothing.</summary>
+        public string WhyNoSplit(Company company, int parts, bool merge)
+        {
+            if (company.InCourt) return "Its debts are being settled until " + company.CourtUntil.Words + ". The number of its shares cannot change before then.";
+            if (OfferFor(company.Listing) != null) return "Not while an offer for the company is open.";
+            GameDate from = MaySplitFrom(company);
+            if (from > Today) return "The company can do this again from " + from.Words + ".";
+            long after = PriceAfter(Exchange.Listings[company.Listing].Last, parts, merge);
+            if (!merge && (after < MergeSharesBelow || company.Shares > Markets.Exchange.MostShares / parts)) return "A share would cost less than " + Dollars(MergeSharesBelow) + ". That is too cheap for the exchange.";
+            if (merge && (after >= NeverSplitBelow / 2 || company.Shares / parts < FewestShares)) return "There would be too few shares left for people to trade.";
+            return "";
+        }
+
+        /// <summary>From when a boss may split the shares again. The log of what was decided knows when that was last done.</summary>
+        public GameDate MaySplitFrom(Company company)
+        {
+            for (int i = _log.Count - 1; i >= 0 && _clock.Tick - _log[i].Tick < DaysBetweenSplits * (long)GameClock.TicksPerDay; i--)
+            {
+                if (_log[i].Code == CommandCode.Accepted && _log[i].Command is SplitShares last && last.Company == company.Settings.Id)
+                    return Today.AddDays((int)(DaysBetweenSplits - (_clock.Tick - _log[i].Tick) / GameClock.TicksPerDay));
+            }
+            return Today;
+        }
+
+        private CommandCode ApplySplit(Person person, SplitShares command, out string message)
+        {
+            Company? company = RunBy(person, command.Company);
+            if (company == null) return NotTheBoss(out message);
+            bool known = false;
+            foreach (int parts in SplitParts) known |= parts == command.Parts;
+            if (!known)
+            {
+                message = "A share can become 2, 3, 5, 10 or 20, or as many can become one.";
+                return CommandCode.OutOfRange;
+            }
+            message = WhyNoSplit(company, command.Parts, command.Merge);
+            if (message.Length > 0) return CommandCode.NotAvailable;
+            if (command.Merge) MergeShares(company, command.Parts);
+            else SplitShares(company, command.Parts);
+            AnnounceCompanies();
+            ReactToNews();
+            HandleBrokerEvents();
+            message = (command.Merge ? "Every " + command.Parts + " shares of " + company.Settings.Name + " are now one" : "Every share of " + company.Settings.Name + " is now " + command.Parts) + ", for about " + Dollars(Exchange.Listings[company.Listing].Last) + " each.";
+            return CommandCode.Accepted;
+        }
     }
 }

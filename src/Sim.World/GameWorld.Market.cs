@@ -19,9 +19,9 @@ namespace Tycoon.Sim.World
         private const int BillsHour = GameClock.MarketOpenHour + 1;
         private const int InterestHour = GameClock.MarketCloseHour + 1;
 
-        /// <summary>A share dearer than $1,500 is split, so that ordinary people can buy one. Companies that began above this never do that.</summary>
-        private const long SplitFrom = 15_000_000;
-        private const long PriceAfterSplit = 2_000_000;
+        /// <summary>A share dearer than this is a rare thing. Companies that began above it are proud of it and never split their shares.</summary>
+        private const long RareFrom = 15_000_000;
+        private const long PriceAfterSplit = 1_500_000;
         private const int MovesExplained = 2, NewShareDays = 5;
         private static readonly Fix BigMove = Fix.Ratio(5, 100), BigDay = Fix.Ratio(25, 1000);
         private static readonly Fix ResultsMatter = Fix.Ratio(1, 2);
@@ -245,34 +245,63 @@ namespace Tycoon.Sim.World
                 // In court it is already settled what one share will be worth, so their number must not change.
                 if (company.InCourt) continue;
                 long price = Exchange.Listings[i].Last;
-                if (price < MergeSharesBelow && (price < MergePennyBelow || Markets.Exchange.Cost(price, Exchange.Listings[i].Shares) >= Money.FromUnits(PennyCompany) * _macro.Size)) MergeShares(company);
-                if (price < SplitFrom || (company.Settings.Price >= SplitFrom && price < NeverSplitBelow)) continue;
-                int parts = (int)Math.Min(20, price / PriceAfterSplit);
-                Exchange.Split(i, parts);
-                Broker.RecordSplit(i, parts);
-                Companies.RecordSplit(company, parts);
-                _index.Split(i, parts);
-                SplitStakes(i, parts, false);
-                _assets?.RecordCompanySplit(i, parts);
-                _companyNews.Add(new CompanyNews(i, CompanyNewsKind.Split, Fix.FromInt(parts)));
-                if (PlayerBroker != null && Broker.SharesOf(PlayerBroker, i) != 0)
-                    Tell(Player, NoticeKind.Info, "Each of your " + NameOf(i) + " shares became " + parts + " shares, each worth that much less. Your total is the same.", NoticeTopic.Orders, Money.Zero, i);
+                if (price < MergeSharesBelow && (price < MergePennyBelow || (!DecidesAlone(company) && Markets.Exchange.Cost(price, Exchange.Listings[i].Shares) >= Money.FromUnits(PennyCompany) * _macro.Size))) MergeShares(company);
+                if (price < NeverSplitBelow && (DecidesAlone(company) || !BoardMeets(company) || price < SplitsFrom(company))) continue;
+                int parts = SplitParts[0];
+                foreach (int more in SplitParts) if (price / more >= PriceAfterSplit) parts = more;
+                SplitShares(company, parts);
             }
         }
 
-        /// <summary>Ten shares become one, as the exchange asks of companies whose shares have become too cheap.</summary>
-        private void MergeShares(Company company)
+        /// <summary>A player who runs a company decides about its shares, unless they left it to its managers.</summary>
+        private static bool DecidesAlone(Company company) => company.Boss >= 0 && !company.Automatic;
+
+        /// <summary>A number that belongs to one company in this game, the same every time.</summary>
+        private long HabitOf(Company company, string about, long below) => Rng.ForStream(Seed, about + " " + company.Settings.Id).NextBelow(below);
+
+        /// <summary>Whether to split shares comes up once a month, at each company on a day of its own.</summary>
+        private bool BoardMeets(Company company) => Today.Day == 1 + HabitOf(company, "board", 28);
+
+        /// <summary>
+        /// The price from which a company splits its shares, in its own judgment. Most do it well before $1,500, so that ordinary
+        /// people can buy one. Some wait longer, and a few let the price climb for many years.
+        /// </summary>
+        public long SplitsFrom(Company company)
+        {
+            if (company.Settings.Price >= RareFrom) return NeverSplitBelow;
+            long kind = HabitOf(company, "splits", 100), low = 4_000_000, high = 12_000_000;
+            if (kind >= 94) (low, high) = (30_000_000, 120_000_000);
+            else if (kind >= 80) (low, high) = (12_000_000, 25_000_000);
+            return Math.Max(company.Settings.Price * 2, low + (high - low) * HabitOf(company, "splits at", 100) / 100);
+        }
+
+        private void SplitShares(Company company, int parts)
+        {
+            int listing = company.Listing;
+            Exchange.Split(listing, parts);
+            Broker.RecordSplit(listing, parts);
+            Companies.RecordSplit(company, parts);
+            _index.Split(listing, parts);
+            SplitStakes(listing, parts, false);
+            _assets?.RecordCompanySplit(listing, parts);
+            _companyNews.Add(new CompanyNews(listing, CompanyNewsKind.Split, Fix.FromInt(parts)));
+            if (PlayerBroker != null && Broker.SharesOf(PlayerBroker, listing) != 0)
+                Tell(Player, NoticeKind.Info, "Each of your " + NameOf(listing) + " shares became " + parts + " shares, each worth that much less. Your total is the same.", NoticeTopic.Orders, Money.Zero, listing);
+        }
+
+        /// <summary>Several shares become one. The exchange asks for ten to one from companies whose shares have become too cheap.</summary>
+        private void MergeShares(Company company, int parts = MergeParts)
         {
             int listing = company.Listing;
             bool holds = PlayerBroker != null && Broker.SharesOf(PlayerBroker, listing) != 0;
-            Exchange.Merge(listing, MergeParts, OutsideAccount, (trader, held, amount) => Broker.RecordClosing(trader, listing, held, amount, false));
-            Broker.RecordMerge(listing, MergeParts);
-            Companies.RecordMerge(company, MergeParts, Exchange.Listings[listing].Shares);
-            _index.Merge(listing, MergeParts);
-            SplitStakes(listing, MergeParts, true);
-            _assets?.RecordCompanyMerge(listing, MergeParts);
-            _companyNews.Add(new CompanyNews(listing, CompanyNewsKind.Merged, Fix.FromInt(MergeParts)));
-            if (holds) Tell(Player, NoticeKind.Info, "Every " + MergeParts + " of your " + NameOf(listing) + " shares became 1 share worth " + MergeParts + " times as much. Any left over were paid out.", NoticeTopic.Orders, Money.Zero, listing);
+            Exchange.Merge(listing, parts, OutsideAccount, (trader, held, amount) => Broker.RecordClosing(trader, listing, held, amount, false));
+            Broker.RecordMerge(listing, parts);
+            Companies.RecordMerge(company, parts, Exchange.Listings[listing].Shares);
+            _index.Merge(listing, parts);
+            SplitStakes(listing, parts, true);
+            _assets?.RecordCompanyMerge(listing, parts);
+            _companyNews.Add(new CompanyNews(listing, CompanyNewsKind.Merged, Fix.FromInt(parts)));
+            if (holds) Tell(Player, NoticeKind.Info, "Every " + parts + " of your " + NameOf(listing) + " shares became 1 share worth " + parts + " times as much. Any left over were paid out.", NoticeTopic.Orders, Money.Zero, listing);
         }
 
         /// <summary>False once a company's shares have ended.</summary>
@@ -476,9 +505,17 @@ namespace Tycoon.Sim.World
             TradeOutcome outcome = Broker.Place(account, listing, command.Side, command.Type, command.Shares, command.Price, command.Lasting, out PlayerOrder? order, command.ExitStop, command.ExitTarget);
             if (payer != null) BringBack(payer);
             if (outcome != TradeOutcome.Done) return Refuse(outcome, account, payer, listing, command, out message);
+            message = AnswerFor(order!, account, payer);
+            return CommandCode.Accepted;
+        }
 
+        /// <summary>Says what became of an order that was just placed or changed, and tells everything else that came of it.</summary>
+        private string AnswerFor(PlayerOrder order, BrokerAccount account, Firm? payer)
+        {
+            int listing = order.Listing;
+            string message;
             CheckMoves(listing);
-            bool now = order!.Type == TradeType.Market, buying = order.IsBuying;
+            bool now = order.Type == TradeType.Market, buying = order.IsBuying;
             if (order.Remaining == 0) message = Describe(order, order.Filled) + ".";
             else if (now)
                 message = Describe(order, order.Filled) + ". The other " + Count(order.Remaining, listing) + " did not trade, because " + (!buying ? "nobody buys any more." : payer == null && order.Side == TradeSide.Buy && Broker.BuyingPower(account, listing) < Broker.ValueOf(listing, 2) ? "your money ran out." : payer != null ? "the money ran out or nobody sells any more." : "nobody sells any more.");
@@ -493,6 +530,30 @@ namespace Tycoon.Sim.World
             HandleBrokerEvents();
             AnnounceCompanies();
             AnnounceNotices();
+            return message;
+        }
+
+        private CommandCode ApplyChange(Person person, ChangeOrder command, out string message)
+        {
+            if (!FindPayer(person, command.Firm, false, out BrokerAccount account, out Firm? payer, out message)) return CommandCode.NotAvailable;
+            PlayerOrder? order = account.Orders.Find(item => item.Number == command.Order);
+            if (order == null)
+            {
+                message = "That order is already finished.";
+                return CommandCode.NotAvailable;
+            }
+            int listing = order.Listing;
+            if (MayNotTrade(person.Actor, listing, out message)) return CommandCode.NotAvailable;
+            var asked = new PlaceOrder(IdOf(listing), order.Side, order.Type, command.Shares, command.Price, command.Lasting, command.Firm, command.ExitStop, command.ExitTarget);
+            if (payer != null && order.Side == TradeSide.Buy)
+            {
+                if (!MayBuyShares(payer, out message)) return CommandCode.NotAvailable;
+                if (command.Shares > 0 && command.Shares <= Markets.Exchange.MostShares) SendToBroker(payer, account, CostAtMost(listing, asked));
+            }
+            TradeOutcome outcome = Broker.Change(account, command.Order, command.Shares, command.Price, command.Lasting, command.ExitStop, command.ExitTarget, out _);
+            if (payer != null) BringBack(payer);
+            if (outcome != TradeOutcome.Done) return Refuse(outcome, account, payer, listing, asked, out message);
+            message = "Changed. " + AnswerFor(order, account, payer);
             return CommandCode.Accepted;
         }
 
@@ -540,6 +601,9 @@ namespace Tycoon.Sim.World
                 case TradeOutcome.BadExit:
                     message = command.Side == TradeSide.Buy || command.Side == TradeSide.Sell ? "A stop-loss must be below the price and a profit target above it, in whole cents." : "When you are short, a stop-loss must be above the price and a profit target below it, in whole cents.";
                     return CommandCode.OutOfRange;
+                case TradeOutcome.NoSuchOrder:
+                    message = "That order is already finished.";
+                    return CommandCode.NotAvailable;
                 case TradeOutcome.NobodyThere:
                     message = command.Side == TradeSide.Buy || command.Side == TradeSide.Cover ? "Nobody sells any right now at a price you can pay." : "Nobody buys any right now.";
                     return CommandCode.NotAvailable;

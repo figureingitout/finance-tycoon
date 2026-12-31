@@ -191,6 +191,9 @@ namespace Tycoon.Screens.Layout
         /// <summary>For something that scrolls: what pulling it down past its top does, or null.</summary>
         public PageButton? Pulled;
 
+        /// <summary>What flicking it up or to a side does, or null if it stays put. It follows the finger until then.</summary>
+        public PageButton? Swiped;
+
         /// <summary>True if dragging it up or down is the same as a tap.</summary>
         public bool Drags;
 
