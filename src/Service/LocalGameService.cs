@@ -75,6 +75,10 @@ namespace Tycoon.Service
 
         /// <summary>The player's own orders that moved a price a lot, for the game report.</summary>
         public OwnMoves Moves { get; }
+
+        /// <summary>What a game report wants to know about every part of the run. Nobody looks until a report asks for it.</summary>
+        public RunWatch Watcher => _watcher ??= new RunWatch(World);
+        private RunWatch? _watcher;
         internal RunRecord Record { get; }
         internal string RunId => _header.RunId;
 
@@ -311,7 +315,11 @@ namespace Tycoon.Service
         public ValueTask<CommandResult> SubmitAsync(Command command)
         {
             CommandResult result = World.Submit(World.Player, World.Actors.LastNumber(World.Player) + 1, command);
-            if (result.Accepted) ActionCount++;
+            if (result.Accepted)
+            {
+                ActionCount++;
+                _watcher?.Acted();
+            }
             Record.Watch(World);
             Deliver();
             return new ValueTask<CommandResult>(result);
@@ -388,7 +396,7 @@ namespace Tycoon.Service
         internal RunResult Result(long now) => GoalReader.Result(World, Record.Marks, RunId, now);
 
         /// <summary>How the run and its world are doing, for the game report. It names nobody.</summary>
-        public string GetRunReport() => RunReport.Make(World, PlayMilliseconds);
+        public string GetRunReport() => RunReport.Make(World, Record.Marks, PlayMilliseconds);
 
         /// <summary>The most the player ever owned in this run.</summary>
         public Money BestWorth => Result(0).BestWorth;
@@ -562,6 +570,11 @@ namespace Tycoon.Service
         {
             List<NewsItem> news = Record.TakeFresh();
             List<GameEvent> events = World.TakeEvents();
+            if (_watcher != null)
+            {
+                foreach (GameEvent item in events) _watcher.Happened(item);
+                _watcher.Look();
+            }
             if (events.Count == 0) return news;
             foreach (GameEvent item in events)
             {
