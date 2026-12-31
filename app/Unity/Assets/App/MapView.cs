@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Tycoon.Charts;
 using Tycoon.Screens;
+using Unity.Collections;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -11,7 +12,7 @@ namespace Tycoon.App
     /// Shows a map. One that moves follows a finger, glides on when it is let go, and zooms with two fingers.
     /// Two fingers that twist turn the ground like a model on a table: it stays level and follows them, and once they let go it glides to the nearest side.
     /// The pictures are drawn once as one mesh. After that only their place and size change, which costs almost nothing. While the map turns, a
-    /// simple model with the pictures laid over it is drawn afresh for every frame.
+    /// simple model with the pictures laid over it is drawn afresh for every frame, see <see cref="TurnPainter"/>.
     /// </summary>
     public sealed class MapView : VisualElement
     {
@@ -44,7 +45,7 @@ namespace Tycoon.App
         private readonly Func<bool> _mayMove;
         private readonly bool _moves;
         private readonly VisualElement _drawing = new VisualElement { pickingMode = PickingMode.Ignore, usageHints = UsageHints.DynamicTransform };
-        private readonly VisualElement _model = new VisualElement { pickingMode = PickingMode.Ignore, usageHints = UsageHints.DynamicTransform };
+        private readonly VisualElement _model = new VisualElement { pickingMode = PickingMode.Ignore };
         private readonly VisualElement _pins = new VisualElement { pickingMode = PickingMode.Ignore, usageHints = UsageHints.DynamicTransform };
 
         /// <summary>Lies over the map in the color of the page. A map that fades itself would show the houses behind the houses.</summary>
@@ -77,6 +78,10 @@ namespace Tycoon.App
         private readonly MapScene?[] _sides = new MapScene?[4];
         private readonly TurningMap?[] _ways = new TurningMap?[4];
         private TurningMap? _way;
+        private TurnPainter? _painter;
+
+        /// <summary>The last frame in which a map was turning.</summary>
+        internal static int TurnedOn { get; private set; } = -10;
 
         /// <summary>The side the map was turned to by hand, until the page knows it, or -1.</summary>
         private int _told = -1;
@@ -101,7 +106,7 @@ namespace Tycoon.App
             if (moves) Add(_cover);
             _drawing.generateVisualContent += Paint;
             _model.style.display = DisplayStyle.None;
-            _model.style.width = _model.style.height = 1;
+            _model.style.right = _model.style.bottom = 0;
             _model.generateVisualContent += PaintModel;
             RegisterCallback<GeometryChangedEvent>(_ => Place());
             RegisterCallback<PointerDownEvent>(Down);
@@ -112,6 +117,8 @@ namespace Tycoon.App
             RegisterCallback<DetachFromPanelEvent>(_ =>
             {
                 _fingers.Clear();
+                _painter?.Dispose();
+                _painter = null;
                 if (!_moves || _scene == null) return;
                 Left[_scene.Area] = (_turns ? _middle : GroundAt(_scene, _target ?? _center), _zoom, _scene.Place);
                 int turn = _scene.Turn;
@@ -260,7 +267,6 @@ namespace Tycoon.App
             _middle = middle;
             _placeBefore = from.Place;
             (_target, _speed) = (null, Vector2.zero);
-            _model.style.display = DisplayStyle.Flex;
         }
 
         /// <summary>The map rests on a side. The drawing of it takes over from the model.</summary>
@@ -300,9 +306,12 @@ namespace Tycoon.App
             if (_way != null && part == 0 && _way.Next == Side(from)) (from, part) = (from - 1, 1); // Stays with the model it has.
             _way = Way(Side(from));
             _way.Turn(part, _middle.x, _middle.y, layout.width / 2 / _zoom + 2, layout.height / 2 / _zoom + 2);
-            _model.MarkDirtyRepaint();
-            _model.style.translate = _pins.style.translate = new Translate(layout.width / 2, layout.height / 2);
-            _model.style.scale = new Scale(new Vector2(_zoom, _zoom));
+            TurnedOn = Time.frameCount;
+            _painter ??= new TurnPainter();
+            if (_painter.Fit(Mathf.RoundToInt(layout.width * scaledPixelsPerPoint), Mathf.RoundToInt(layout.height * scaledPixelsPerPoint))) _model.MarkDirtyRepaint();
+            _painter.Draw(_way, _pictures, layout.width / _zoom, layout.height / _zoom);
+            _pins.style.translate = new Translate(layout.width / 2, layout.height / 2);
+            _model.style.display = DisplayStyle.Flex; // Only now, so the page never shows an old picture.
             _drawing.style.visibility = Visibility.Hidden;
             for (int i = 0; i < _pins.childCount; i++)
             {
@@ -313,38 +322,19 @@ namespace Tycoon.App
             }
         }
 
+        /// <summary>The page shows one picture, whose content changes from frame to frame.</summary>
         private void PaintModel(MeshGenerationContext context)
         {
-            if (_way == null) return;
-            TurnedPiece[] pieces = _way.Pieces;
-            for (int at = 0, end = _way.Count; at < end;)
-            {
-                int picture = pieces[at].Picture, to = at + 1;
-                while (to < end && pieces[to].Picture == picture && to - at < 16_000) to++; // What one mesh can hold.
-                (string name, Ink? ink) = _way.Pictures[picture];
-                Texture2D texture = _pictures.Get(name);
-                if (texture != null)
-                {
-                    Color32 tint = ink is Ink known ? Palette.Of(known) : new Color32(255, 255, 255, 255);
-                    float whole = tint.a;
-                    MeshWriteData mesh = context.Allocate(4 * (to - at), 6 * (to - at), texture);
-                    void Corner(float x, float y, float u, float v) => mesh.SetNextVertex(new Vertex { position = new Vector3(x, y, Vertex.nearZ), tint = tint, uv = new Vector2(u, 1 - v) });
-                    for (int i = at; i < to; i++)
-                    {
-                        ref TurnedPiece piece = ref pieces[i];
-                        tint.a = (byte)(whole * piece.Strength + 0.5f);
-                        Corner(piece.X0, piece.Y0, piece.U0, piece.V0);
-                        Corner(piece.X1, piece.Y1, piece.U1, piece.V1);
-                        Corner(piece.X2, piece.Y2, piece.U2, piece.V2);
-                        Corner(piece.X3, piece.Y3, piece.U3, piece.V3);
-                    }
-                    for (int i = 0; i < to - at; i++)
-                    {
-                        foreach (ushort corner in Corners) mesh.SetNextIndex((ushort)(i * 4 + corner));
-                    }
-                }
-                at = to;
-            }
+            if (_painter?.Picture == null) return;
+            context.AllocateTempMesh(4, 6, out NativeSlice<Vertex> corners, out NativeSlice<ushort> order);
+            Rect all = _model.contentRect;
+            Vertex At(float x, float y, float u, float v) => new Vertex { position = new Vector3(x, y, Vertex.nearZ), tint = new Color32(255, 255, 255, 255), uv = new Vector2(u, v) };
+            corners[0] = At(0, all.height, 0, 0);
+            corners[1] = At(0, 0, 0, 1);
+            corners[2] = At(all.width, 0, 1, 1);
+            corners[3] = At(all.width, all.height, 1, 0);
+            for (int i = 0; i < 6; i++) order[i] = Corners[i];
+            context.DrawMesh(corners, order, _painter.Picture, TextureOptions.PremultipliedAlpha | TextureOptions.SkipDynamicAtlas);
         }
 
         // ---- Drawing ----------------------------------------------------------------------------------------

@@ -14,6 +14,12 @@ namespace Tycoon.App
             return new Color32((byte)(color >> 16), (byte)((color >> 8) & 255), (byte)(color & 255), 255);
         }
 
+        /// <summary>
+        /// One part of a color from a number that was worked out, 0 to 255. Never turn such a number into a byte directly:
+        /// 255.5 becomes 255 on a computer, but is an overflow on an iPhone, and what was being drawn is lost.
+        /// </summary>
+        public static byte Level(float value) => (byte)Mathf.Clamp(Mathf.RoundToInt(value), 0, 255);
+
         private static Texture2D? _sky;
         private static (Color32 Top, Color32 Bottom) _skyColors;
 
