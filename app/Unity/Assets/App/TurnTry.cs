@@ -16,6 +16,7 @@ namespace Tycoon.App
         private const BindingFlags All = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
         private string _file = "";
         private int _errors;
+        private float _full = 255;
         private MapView _map = null!;
         private Label _label = null!;
 
@@ -30,7 +31,7 @@ namespace Tycoon.App
         {
             _file = Path.Combine(Application.persistentDataPath, "try.txt");
             File.WriteAllText(_file, "");
-            Application.logMessageReceived += (text, trace, kind) => { if (kind != LogType.Log && _errors++ < 60) Log(kind + ": " + text + "\n" + trace); };
+            Application.logMessageReceived += (text, trace, kind) => { if (kind != LogType.Log && _errors++ < 12) Log(kind + ": " + text + "\n" + trace); };
             StartCoroutine(Guard(Play()));
         }
 
@@ -65,6 +66,11 @@ namespace Tycoon.App
         private IEnumerator Play()
         {
             yield return new WaitForSecondsRealtime(3);
+            foreach (float value in new[] { 254.5f, 255f, 255.4f, 255.5f, _full + 0.5f })
+            {
+                try { Log(value + " as a byte is " + (byte)value); }
+                catch (OverflowException) { Log(value + " as a byte is an overflow"); }
+            }
             GameApp app = FindFirstObjectByType<GameApp>();
             Log(SystemInfo.graphicsDeviceType + " " + SystemInfo.graphicsDeviceName + " " + SystemInfo.graphicsDeviceVersion + " " + Screen.width + "x" + Screen.height + " threaded " + SystemInfo.graphicsMultiThreaded);
             var session = (GameSession)Get(app, "_session")!;
@@ -80,7 +86,7 @@ namespace Tycoon.App
             _label.style.color = Color.white;
             _label.style.backgroundColor = Color.red;
             _label.style.fontSize = 22;
-            foreach (int town in new[] { 112, 0 })
+            foreach (int town in new[] { 0, 112 })
             {
                 screens.Show("townmap:" + town);
                 Set(app, "_stale", true);
@@ -91,7 +97,7 @@ namespace Tycoon.App
                 var ways = (TurningMap?[])Get(_map, "_ways")!;
                 while (ways.Count(way => way != null) < 2 && Time.realtimeSinceStartup - from < 20) yield return null;
                 Log("map " + _map.layout + ", " + ways.Count(way => way != null) + " ways after " + (Time.realtimeSinceStartup - from));
-                foreach (int trial in town == 0 ? new[] { 0, 6 } : new[] { 0, 6, 1, 2, 3, 4, 5, 0 })
+                foreach (int trial in town == 0 ? new[] { 6 } : new[] { 6, 7, 0 })
                 {
                     foreach (float zoom in new[] { 0.65f, 1.2f })
                     {

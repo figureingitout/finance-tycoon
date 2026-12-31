@@ -393,7 +393,7 @@ namespace Tycoon.App
                     for (int i = at; i < to; i++)
                     {
                         ref TurnedPiece piece = ref pieces[i];
-                        tint.a = (byte)(whole * piece.Strength + 0.5f);
+                        tint.a = _trial == 7 ? Palette.Level(whole * piece.Strength) : (byte)(whole * piece.Strength + 0.5f);
                         Corner(piece.X0, piece.Y0, piece.U0, piece.V0);
                         Corner(piece.X1, piece.Y1, piece.U1, piece.V1);
                         Corner(piece.X2, piece.Y2, piece.U2, piece.V2);

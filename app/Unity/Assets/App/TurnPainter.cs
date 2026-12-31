@@ -96,7 +96,7 @@ namespace Tycoon.App
                     before = piece.Picture;
                 }
                 Color32 tint = _tints[piece.Picture];
-                tint.a = (byte)(tint.a * piece.Strength + 0.5f);
+                tint.a = Palette.Level(tint.a * piece.Strength);
                 int corner = 4 * at++;
                 _corners[corner] = new Corner { X = piece.X0, Y = piece.Y0, Tint = tint, U = piece.U0, V = 1 - piece.V0, Slot = slot };
                 _corners[corner + 1] = new Corner { X = piece.X1, Y = piece.Y1, Tint = tint, U = piece.U1, V = 1 - piece.V1, Slot = slot };
