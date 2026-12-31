@@ -307,7 +307,14 @@ namespace Tycoon.Screens
 
         public async Task AddCompanyAsync(Page page, string id)
         {
-            CompanyView company = (await _kit.Game.GetCompanyAsync(id))!;
+            CompanyView? found = await _kit.Game.GetCompanyAsync(id);
+            if (found == null)
+            {
+                page.Title = "Not found";
+                page.Text("gone", "There is nothing by this name on the exchange any more.");
+                return;
+            }
+            CompanyView company = found;
             PortfolioView mine = await _kit.Game.GetPortfolioAsync();
             QuoteView quote = company.Quote;
             page.Title = quote.Name;
