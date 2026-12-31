@@ -261,7 +261,7 @@ namespace Tycoon.Cli
         private static bool HasEveryKindOfLot(GameWorld world)
         {
             List<Holding> mine = world.Estate.Holdings.Where(lot => lot.Owner == world.Player).ToList();
-            return mine.Exists(lot => lot.IsHome) && mine.Exists(lot => lot.Loan != 0 && lot.Let > 0) && mine.Exists(lot => lot.Tenant >= 0) && mine.Exists(lot => lot.UsedBy == Estate.ForStorage)
+            return mine.Exists(lot => lot.IsHome) && mine.Exists(lot => !lot.Paint.IsOriginal) && mine.Exists(lot => lot.Loan != 0 && lot.Let > 0) && mine.Exists(lot => lot.Tenant >= 0) && mine.Exists(lot => lot.UsedBy == Estate.ForStorage)
                 && mine.Exists(lot => world.JobOn(lot.Lot) is { State: JobState.Building, Work: JobWork.New })
                 && mine.Exists(lot => world.JobOn(lot.Lot) is { State: JobState.Building, Work: JobWork.Floors }) && mine.Exists(lot => lot.Extras != 0) && mine.Exists(lot => world.JobsOn(lot.Lot).Count > 1 && world.JobsOn(lot.Lot).Exists(job => job.Pace != JobPace.Usual)) && mine.Exists(lot => lot.Renovating && world.JobOn(lot.Lot)?.Work == JobWork.Renovation) && mine.Exists(lot => world.Estate.AuctionOf(lot.Lot) != null)
                 && world.Firms.Firms.Any(firm => firm.Owner == world.Player && firm.Kind.Builds);
@@ -288,7 +288,11 @@ namespace Tycoon.Cli
             }
             bool Is(Holding lot, string id) => world.Estate.KindOf(lot)?.Id == id;
             if (Buy(lot => Is(lot, "house"), false, true) is Holding house) Do(world, new UpgradeLot(house.Lot, JobWork.Addition, world.Estate.Map.Extras.FindIndex(extra => extra.Id == "pool")));
-            if (Buy(lot => Is(lot, "townhouse"), true, false) is Holding let) Do(world, new SetLetting(let.Lot, true, Fix.Ratio(95, 100), Care.Basic, true));
+            if (Buy(lot => Is(lot, "townhouse"), true, false) is Holding let)
+            {
+                Do(world, new SetLetting(let.Lot, true, Fix.Ratio(95, 100), Care.Basic, true));
+                Do(world, new PaintLot(let.Lot, new HomePaint(3, 4, 5)));
+            }
             if (Buy(lot => Is(lot, "warehouse"), false, false) is Holding hall) Do(world, new UseLot(hall.Lot, Estate.ForStorage));
             if (Buy(lot => Is(lot, "shop"), false, false) is Holding shop) Do(world, new SellLot(shop.Lot, world.Estate.ValueOf(shop) * Fix.Ratio(3, 2)));
             if (Buy(lot => Is(lot, "shop") && lot.Let == 0 && lot.Tenant < 0, false, false) is Holding taller) Do(world, new SetLetting(taller.Lot, false, Fix.One, Care.Basic, true));
