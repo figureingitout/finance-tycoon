@@ -119,6 +119,8 @@ namespace Tycoon.Sim.World
 
         private RichPerson? RichOf(Rival rival) => rival.Rich == 0 ? null : _rich.Find(person => person.Number == rival.Rich);
 
+        public bool IsOnRichList(Rival rival) => RichOf(rival) != null;
+
         public Money WorthOf(Rival rival) => RichOf(rival) is RichPerson person ? WorthOf(person) : rival.Worth;
 
         /// <summary>The rival whose name is on a building, or null.</summary>
