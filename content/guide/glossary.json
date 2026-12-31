@@ -26,6 +26,11 @@
       "text": "The price of one share times the number of shares. It is what the market thinks the whole company is worth now.\nPeople also call it market cap."
     },
     {
+      "id": "total_shares",
+      "name": "Total shares",
+      "text": "All shares of the company, no matter who owns them. Own more than half of them and you run it.\nA split, new shares or shares the company buys back change the number. People also call them outstanding shares."
+    },
+    {
       "id": "index",
       "name": "Market index",
       "text": "One number for all listed companies together, with bigger companies counting for more. Compare your own results with it to see whether picking shares paid off."
