@@ -1,6 +1,6 @@
 name: More fancy things
 
-# Draws the boats, cars, aircraft, watches, jewelry and art, one computer for each. Run it after a change to art/fancy_more.py: by hand,
+# Draws the boats, cars, aircraft, watches, jewelry, art and collectibles, one computer for each. Run it after a change to art/fancy_more.py, art/collect.py or art/collect2.py: by hand,
 # or by pushing to a branch whose name starts with claude/more-fancy-pictures. All pictures end up on the branch claude/drawn-more-fancy.
 on:
   workflow_dispatch:
@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        thing: [waterbike, runabout, catamaran, threemaster, explorer, submarine, palaceship, offroader, convertible, hypercar, racer, coachbuilt, propplane, seaplane, bighelicopter, supersonic, skypalace, rocket, island, station, moonhouse, moonwatch, crown, dinosaur]
+        thing: [waterbike, runabout, catamaran, threemaster, explorer, submarine, palaceship, offroader, convertible, hypercar, racer, coachbuilt, propplane, seaplane, bighelicopter, supersonic, skypalace, rocket, island, station, moonhouse, moonwatch, crown, dinosaur, smallbatch, oldtamsin, pellhollow, barrelone, winecase, bigbottle, silverdollar, goldpiece, firstdollar, lighthousestamp, airshipstamp, rookiecard, comic, oldcard, jukebox, acousticguitar, electricguitar, violin, ammonite, chess, atlas, marsstone, jeweledegg]
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -34,7 +34,8 @@ jobs:
         run: |
           set -o pipefail
           cd art
-          python fancy_more.py ../drawn ${{ matrix.thing }} | tail -3
+          file=fancy_more.py; grep -q '^def ${{ matrix.thing }}()' fancy_more.py || file=collect2.py
+          python $file ../drawn ${{ matrix.thing }} | tail -3
           test -s ../drawn/${{ matrix.thing }}.png
       - uses: actions/upload-artifact@v4
         with:
