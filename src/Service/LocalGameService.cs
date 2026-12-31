@@ -382,6 +382,12 @@ namespace Tycoon.Service
         /// <summary>What this run has reached so far, for the table of best runs.</summary>
         internal RunResult Result(long now) => GoalReader.Result(World, Record.Marks, RunId, now);
 
+        /// <summary>How the run and its world are doing, for the game report. It names nobody.</summary>
+        public string GetRunReport() => RunReport.Make(World, PlayMilliseconds);
+
+        /// <summary>The most the player ever owned in this run.</summary>
+        public Money BestWorth => Result(0).BestWorth;
+
         public ValueTask<FamilyView> GetFamilyAsync() => new ValueTask<FamilyView>(FamilyReader.Read(World));
         public ValueTask<LifeView> GetLifeAsync() => new ValueTask<LifeView>(LifeReader.Life(World));
         public ValueTask<IReadOnlyList<JobView>> GetJobsAsync() => new ValueTask<IReadOnlyList<JobView>>(LifeReader.Jobs(World));

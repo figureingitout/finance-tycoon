@@ -385,6 +385,7 @@ namespace Tycoon.Screens
                     + (order.Filled > 0 ? ". " + (order.Full > 1 ? Words.Units(order.Filled, order.Kind, order.Full) : Words.Number(order.Filled)) + " done" : "") + (order.Lasting ? ". Waits until you cancel it." : ". Ends at the next close.")
                     + (order.ExitStop > 0 || order.ExitTarget > 0 ? " Then: " + Exits(order) + "." : ""),
             });
+            card.Actions.Add(kit.Sheet("Change", "Change the order for " + order.Company, "change:" + order.Number + (firm == 0 ? "" : ":" + firm)));
             card.Actions.Add(kit.Act("Cancel order", "Cancel the order for " + order.Company, new CancelOrder(order.Number, firm)));
         }
 
