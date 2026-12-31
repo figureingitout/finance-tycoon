@@ -835,6 +835,15 @@ public sealed class PageTests : IDisposable
                 File.WriteAllText(Path.Combine(_folder, "shared", "good.csv"), LaunchPack.Example);
                 File.WriteAllText(Path.Combine(_folder, "shared", "bad.csv"), LaunchPack.Example.Replace("EXRO", "?"));
             }
+            if (step % 200 == 190 && target != null && target.State != CompanyState.Listed && !seen.Contains("boss"))
+            {
+                // Somebody else bought it first, so another one is tried.
+                GameWorld world = _session.Game!.World;
+                Send(world.CentralBank, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(20_000_000_000)));
+                await _session.Game.SubmitAsync(new MoveBrokerageCash(Money.FromUnits(20_000_000_000), true));
+                target = world.Companies.Companies.First(c => world.Companies.IsSmall(c) && c.State == CompanyState.Listed);
+                await _session.Game.SubmitAsync(new MakeOffer(target.Settings.Id, world.BoardPrice(target) * 2 / 100 * 100, Fix.Ratio(80, 100)));
+            }
             if (step % 60 == 45 && target != null) _app.Show((target.Boss == _session.Game!.World.Player.Value && choices.NextBelow(4) > 0 ? "boss:" : "company:") + target.Settings.Id);
             if (step % 150 == 75) _app.Show("offer:" + _session.Game!.World.Companies.Companies[(int)choices.NextBelow(_session.Game.World.Companies.Companies.Count)].Settings.Id);
             if (step % 30 == 16 && _session.Game!.World.Launches is { Count: > 0 } launches) _app.Show("launch:" + launches[0].Number);

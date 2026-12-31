@@ -1,5 +1,12 @@
 {
   "versions": [
+    {"number": "0.33.1", "date": "2026-12-31", "changes": [
+      "Other countries. Buy, build, rent out and sell property in 23 countries and 54 of their cities, from London and Tokyo to Shanghai and Dubai.",
+      "A world map. Find it under Property, next to the map of the United States, with closer views of Europe, Asia with Australia, and the Americas.",
+      "Prices and rents abroad follow each country's own money, so a building can gain in yen and still lose in dollars. Every country has its own taxes.",
+      "Fly there to bid at auctions and to bargain in person, or open an office so that your people look after things.",
+      "The currencies you can trade are now those of these countries."
+    ]},
     {"number": "0.33.0", "date": "2026-12-31", "changes": [
       "Boats, cars, aircraft, watches, jewelry and art. Twenty-four things to buy, from a watch for $9,000 to the largest yacht for $450 million. Find them under Profile.",
       "Take a week off on your yacht, or give a party that people talk about. A watch or a jewel makes a present for the person you are married to.",
