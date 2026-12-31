@@ -37,9 +37,7 @@ namespace Tycoon.Screens
         }
 
         /// <summary>True if somebody can stand here now.</summary>
-        public bool IsFree(float x, float y) => IsInside(x, y) && HasRoom(x, y, Body) && !_traffic.Blocks(x, y);
-
-        private bool IsInside(float x, float y) => x > -20 && y > -20 && x < WalkTown.Pitch * Sim.Property.LotMaker.Side + 20 && y < WalkTown.Pitch * _town.Rows + 6;
+        public bool IsFree(float x, float y) => HasRoom(x, y, Body) && !_traffic.Blocks(x, y);
 
         /// <summary>True if there is room all along a straight line. It looks close enough together to notice a thin fence.</summary>
         private bool IsClear(float fromX, float fromY, float toX, float toY)
@@ -105,7 +103,7 @@ namespace Tycoon.Screens
                 for (int i = 0; i < 9; i++)
                 {
                     int acrossBy = i % 3 - 1, upBy = i / 3 - 1, nextColumn = column + acrossBy, nextRow = row + upBy;
-                    if (i == 4 || nextColumn < 0 || nextRow < 0 || nextColumn >= size || nextRow >= size || !IsInside(left + nextColumn, near + nextRow)) continue;
+                    if (i == 4 || nextColumn < 0 || nextRow < 0 || nextColumn >= size || nextRow >= size) continue;
                     int next = nextRow * size + nextColumn;
                     float total = cost[at] + Far(acrossBy, upBy) * (IsRoad(left + nextColumn, near + nextRow) ? Road : 1);
                     if (total >= cost[next] - 1e-4f || !IsClear(left + column, near + row, left + nextColumn, near + nextRow)) continue;

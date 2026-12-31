@@ -153,7 +153,8 @@ namespace Tycoon.Screens
         public bool IsSolid(float x, float y)
         {
             (int column, int row) = BlockAt(x, y);
-            if (!_known.TryGetValue((column, row), out byte[]? known)) _known[(column, row)] = known = new byte[FineSide * FineSide];
+            (int, int) block = (Wrap(column, LotMaker.Side), Wrap(row, Rows));
+            if (!_known.TryGetValue(block, out byte[]? known)) _known[block] = known = new byte[FineSide * FineSide];
             int across = Math.Min(FineSide - 1, (int)((x - column * Pitch) / Fine)), down = Math.Min(FineSide - 1, (int)((y - row * Pitch) / Fine)), at = down * FineSide + across;
             if (known[at] == 0) known[at] = (byte)(Stands(Things(column, row), (across + 0.5f) * Fine, (down + 0.5f) * Fine) ? 2 : 1);
             return known[at] == 2;
