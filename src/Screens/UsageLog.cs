@@ -67,7 +67,7 @@ namespace Tycoon.Screens
             new GamePart("years", "the year in review", 0, "year years"),
             new GamePart("rivals", "your rivals", 0, "rival rivals"),
             new GamePart("choices", "story choices and weekly goals", 0, "choice choices weekly"),
-            new GamePart("things", "boats, cars and art", 50_000, "things thing"),
+            new GamePart("things", "boats, cars and art", 50_000, "things thing dealer"),
             new GamePart("portfolio", "your portfolio and orders", 0, "portfolio worth coming orders change free money"),
             new GamePart("phone", "notifications, widgets and suggestions", 0, "notifications widgets feedback"),
             new GamePart("help", "lessons and help", 0, "lessons help glossary howtoplay"),

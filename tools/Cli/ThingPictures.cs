@@ -27,10 +27,10 @@ namespace Tycoon.Cli
             game.Pass(24 * 95);
             app.Show("things");
             await shoot("things-mine", Tall(1_700));
-            foreach (string label in new[] { "Cars", "Aircraft", "Watches", "Jewelry", "Art" })
+            foreach (DealerKind dealer in world.Settings.Things!.Dealers)
             {
-                await (await app.PageAsync()).Page.AllButtons().First(button => button.Label == label).Run();
-                await shoot("things-" + label.ToLowerInvariant(), Tall(2_300));
+                app.Show("dealer:" + dealer.Id);
+                await shoot("dealer-" + dealer.Id, Tall(2_900));
             }
             foreach (string id in new[] { "superyacht", "longjet", "rarewatch", "abstract", "bluediamond" })
             {

@@ -1,0 +1,19 @@
+{
+  "motorcycles": [
+    ["scooter", "Zefirella 200", "Town scooter", 7500, "loses", "Light, simple, and it parks anywhere."],
+    ["cruisebike", "Dustmarrow Longroad", "Big cruiser", 38000, "loses", "A deep engine, a low seat and room for a week of luggage."],
+    ["sportbike", "Skarnvale Talon", "Sport bike", 46000, "loses", "Built for the track, with just enough lights for the road."],
+    ["sidecar", "Quillhammer & Sidecar, 1938", "Classic with a sidecar", 210000, "gains", "Restored bolt by bolt, with a seat for a friend."],
+    ["recordbike", "Skarnvale Salt Runner, 1951", "Record bike", 1600000, "gains", "It once was the fastest thing on two wheels. The only one left."],
+    ["oneoff", "Skarnvale Umbra", "One of a kind, electric", 12000000, "gains", "Made once, by hand, for whoever pays first."]
+  ],
+  "dealers": [
+    ["cardealer", "Fairmantle Motors", "Cars", ["car"], true],
+    ["bikedealer", "Kickstand Row", "Motorcycles", ["motorcycle"], true],
+    ["boatdealer", "Longpier Yachts", "Boats and yachts", ["boat"], true],
+    ["aircraftdealer", "Cloudbarn Aircraft", "Planes, jets and helicopters", ["aircraft"], true],
+    ["jeweler", "Tallowmere", "Watches and jewelry", ["watch", "jewelry"], true],
+    ["auctionhouse", "Pemberwick's", "Auction house for art, bottles, coins, cards, music and rare finds", ["art", "bourbon", "wine", "coins", "cards", "music", "finds"], true],
+    ["privateoffice", "The Quiet Floor", "Private office for the island, the rocket, the space home and the house on the Moon", ["place"], false]
+  ]
+}

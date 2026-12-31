@@ -1841,6 +1841,16 @@
       ]
     },
     {
+      "id": "dealer",
+      "title": "A dealer",
+      "text": "What this dealer has for sale, with today's prices.\nMost dealers are a kind of business that you can own too. While yours is open, you pay for most things what the maker asks of dealers, about a tenth less. A business in a trust or below another business does not count, and what exists only once costs the same for everybody.",
+      "terms": [
+        {
+          "id": "net_worth"
+        }
+      ]
+    },
+    {
       "id": "thing",
       "title": "One fancy thing",
       "text": "What it costs to buy and to keep, and what happens to its value.\nWhat you can do with it depends on what it is: a week off or a party on a yacht, trips with your own jet, a present for the person you are married to.",

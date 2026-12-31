@@ -591,6 +591,7 @@ namespace Tycoon.Screens
                 case "choices": await _choices.AddChoicesAsync(page); break;
                 case "choice": await _choices.AddChoiceAsync(page, about); break;
                 case "things": await _things.AddThingsAsync(page); break;
+                case "dealer": await _things.AddDealerAsync(page, about); break;
                 case "thing": await _things.AddThingAsync(page, about); break;
                 case "weekly": await _weekly.AddWeeklyAsync(page); break;
                 case "result": await _goals.AddResultAsync(page); break;
