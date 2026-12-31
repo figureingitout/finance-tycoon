@@ -260,12 +260,13 @@ namespace Tycoon.App
         {
             get
             {
+                if (Application.isBatchMode) return 2;
                 float narrow = Mathf.Min(Screen.width, Screen.height);
                 return narrow / 3 >= 340 && narrow / 3 <= 480 ? 3 : narrow / DesignWidth;
             }
         }
 
-        private static (int, int, Rect, float, bool, float) LookAtPhone() => (Screen.width, Screen.height, Screen.safeArea, AccessibilitySettings.fontScale, AccessibilitySettings.isBoldTextEnabled,
+        private static (int, int, Rect, float, bool, float) LookAtPhone() => Application.isBatchMode ? (804, 1748, new Rect(0, 68, 804, 1556), 1f, false, 0f) : (Screen.width, Screen.height, Screen.safeArea, AccessibilitySettings.fontScale, AccessibilitySettings.isBoldTextEnabled,
             TouchScreenKeyboard.visible ? TouchScreenKeyboard.area.height : 0);
 
         private LayoutOptions Options()
