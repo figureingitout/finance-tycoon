@@ -191,28 +191,27 @@ namespace Tycoon.App
         private Mesh MeshOf(WalkModel model)
         {
             if (_meshes.TryGetValue(model, out Mesh known)) return known;
-            int count = model.Corners.Length, faces = count / 4;
+            int count = model.Corners.Length, faces = count / 4, all = 6 * faces, large = 6 * model.FarFaces;
             var mesh = new Mesh { name = model.Name, hideFlags = HideFlags.HideAndDontSave };
             mesh.SetVertexBufferParams(count, Layout);
             mesh.SetVertexBufferData(model.Corners, 0, 0, count, 0, Unchecked);
             bool isSmall = count <= 65_536;
-            mesh.SetIndexBufferParams(6 * faces, isSmall ? IndexFormat.UInt16 : IndexFormat.UInt32);
+
+            // The largest faces come first. They are listed once more after all the others, for models that are far away.
+            mesh.SetIndexBufferParams(all + large, isSmall ? IndexFormat.UInt16 : IndexFormat.UInt32);
             if (isSmall)
             {
-                var order = new ushort[6 * faces];
-                for (int i = 0; i < order.Length; i++) order[i] = (ushort)(i / 6 * 4 + CornerOf(i % 6));
+                var order = new ushort[all + large];
+                for (int i = 0; i < order.Length; i++) order[i] = (ushort)(i % all / 6 * 4 + CornerOf(i % 6));
                 mesh.SetIndexBufferData(order, 0, 0, order.Length, Unchecked);
             }
             else
             {
-                var order = new int[6 * faces];
-                for (int i = 0; i < order.Length; i++) order[i] = i / 6 * 4 + CornerOf(i % 6);
+                var order = new int[all + large];
+                for (int i = 0; i < order.Length; i++) order[i] = i % all / 6 * 4 + CornerOf(i % 6);
                 mesh.SetIndexBufferData(order, 0, 0, order.Length, Unchecked);
             }
-
-            // The largest faces come first, so the first part of the list is enough from far away.
-            int large = 6 * model.FarFaces;
-            mesh.SetSubMeshes(new[] { new SubMeshDescriptor(0, large) { vertexCount = count }, new SubMeshDescriptor(large, 6 * faces - large) { vertexCount = count } }, Unchecked);
+            mesh.SetSubMeshes(new[] { new SubMeshDescriptor(0, all) { vertexCount = count }, new SubMeshDescriptor(all, large) { vertexCount = count } }, Unchecked);
             mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 2);
             mesh.UploadMeshData(true);
             return _meshes[model] = mesh;
@@ -274,7 +273,7 @@ namespace Tycoon.App
                 float gone = isOpen && !seen.Thing.IsStreet ? WalkTown.GoneOf(walk.Player.Y - seen.Back, seen.Thing.Model.High) : 0;
                 MaterialPropertyBlock? cut = null;
                 if (gone > 0) (cut = Block()).SetFloat(Gone, gone);
-                _commands.DrawMesh(MeshOf(seen.Thing.Model), seen.Place, _city, isFar ? 0 : -1, gone > 0 ? OpenWalls : Walls, cut);
+                _commands.DrawMesh(MeshOf(seen.Thing.Model), seen.Place, _city, isFar ? 1 : 0, gone > 0 ? OpenWalls : Walls, cut);
             }
             DrawTrees(Solid, Leafy);
             _commands.DrawMesh(_sheet, Matrix4x4.TRS(new Vector3(camera.X, -0.03f, camera.Y), Quaternion.identity, new Vector3(700, 1, 700)), _things, 0, Ground);
@@ -383,7 +382,7 @@ namespace Tycoon.App
                     if (from + i >= _cars.Count) continue;
                     (float x, float y, float angle, byte color) = _cars[from + i];
                     uint paint = CarPaints[color % CarPaints.Length];
-                    (_where[i], _sizes[i], _paints[i]) = (new Vector4(x, 0.02f, y, angle), Vector4.one, Linear((paint >> 16 & 255) / 255f, (paint >> 8 & 255) / 255f, (paint & 255) / 255f));
+                    (_where[i], _sizes[i], _paints[i]) = (new Vector4(x, 0.02f, y, angle), new Vector4(1, 1, 0, 0), Linear((paint >> 16 & 255) / 255f, (paint >> 8 & 255) / 255f, (paint & 255) / 255f));
                 }
                 DrawCopies(_car, pass);
             }
@@ -482,7 +481,7 @@ namespace Tycoon.App
                         Vector3 center = new Vector3(left + thing.X + thing.Model.Wide / 2, 0, near + thing.Y + thing.Model.Deep / 2) - middle;
                         float half = Shaded + 21, rise = thing.IsStreet ? 0 : thing.Model.High, low = Vector3.Dot(center, up);
                         if (Mathf.Abs(Vector3.Dot(center, across)) > half || low > half || low + rise * up.y < -half) continue;
-                        if (!thing.IsStreet) _commands.DrawMesh(MeshOf(thing.Model), PlaceOf(thing, left, near), _city, -1, DeepWalls);
+                        if (!thing.IsStreet) _commands.DrawMesh(MeshOf(thing.Model), PlaceOf(thing, left, near), _city, 0, DeepWalls);
                         foreach (WalkTree tree in thing.Trees) _trees[KindOf(tree)].Add((0, new WalkTree(left + tree.X, near + tree.Y, tree.Z, tree.Wide, tree.High, tree.Angle)));
                         foreach (WalkCar car in thing.Cars) _cars.Add((left + car.X, near + car.Y, car.GoesNorth ? 0 : Mathf.PI / 2, car.Color));
                     }

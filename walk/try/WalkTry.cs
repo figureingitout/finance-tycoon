@@ -141,15 +141,15 @@ namespace Tycoon.App
         private IEnumerator Measure(string name, float seconds)
         {
             int frames = 0;
-            float from = Time.realtimeSinceStartup, worst = 0;
+            float from = Time.realtimeSinceStartup, worst = 0, when = 0;
             while (Time.realtimeSinceStartup - from < seconds)
             {
                 yield return null;
                 frames++;
-                worst = Mathf.Max(worst, Time.unscaledDeltaTime);
+                if (Time.unscaledDeltaTime > worst) (worst, when) = (Time.unscaledDeltaTime, Time.realtimeSinceStartup - from);
             }
             var picture = ((WalkPainter)Get(_view, "_painter")!).Picture!;
-            Log(name + ": " + (frames / (Time.realtimeSinceStartup - from)).ToString("0.0") + " frames a second, slowest " + (worst * 1000).ToString("0") + " ms, " + picture.width + "x" + picture.height + ", memory " + (UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong() >> 20) + " MB, at " + Now.Player.X.ToString("0.0") + ", " + Now.Player.Y.ToString("0.0"));
+            Log(name + ": " + (frames / (Time.realtimeSinceStartup - from)).ToString("0.0") + " frames a second, slowest " + (worst * 1000).ToString("0") + " ms after " + when.ToString("0.0") + " s, " + picture.width + "x" + picture.height + ", memory " + (UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong() >> 20) + " MB, at " + Now.Player.X.ToString("0.0") + ", " + Now.Player.Y.ToString("0.0"));
         }
 
         private IEnumerator Play()

@@ -133,7 +133,7 @@ namespace Tycoon.Screens
         {
             (float x, float y) = PlaceOf(lot);
             float wide = lot.Size == 1 ? Lot : Block;
-            return lot.Size < 4 && lot.Corner < 2 ? (x + wide / 2, y + Lot + Street - 1, -MathF.PI / 2) : (x + wide / 2, y - Street + 1, MathF.PI / 2);
+            return lot.Size < 4 && lot.Corner < 2 ? (x + wide / 2, y + Lot + Street - 1.7f, -MathF.PI / 2) : (x + wide / 2, y - Street + 1.7f, MathF.PI / 2);
         }
 
         /// <summary>The lot at a place, with its nearest left corner, or null.</summary>
