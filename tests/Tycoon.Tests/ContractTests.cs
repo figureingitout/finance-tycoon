@@ -93,7 +93,7 @@ public class ContractTests
     [Fact]
     public void Prices_follow_what_they_stand_for_and_meet_it_on_the_last_day()
     {
-        Assert.Equal(44, _world.Contracts.Contracts.Count);
+        Assert.Equal(53, _world.Contracts.Contracts.Count);
         int ended = 0;
         for (int day = 0; day < 200; day++)
         {
@@ -324,7 +324,7 @@ public class ContractTests
             copy.Step();
         }
         Assert.Equal(world.StateHash(), copy.World.StateHash());
-        Assert.Equal(8, (await copy.GetCountriesAsync()).Count);
+        Assert.Equal(19, (await copy.GetCountriesAsync()).Count);
     }
 
     [Fact]

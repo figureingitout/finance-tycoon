@@ -929,6 +929,67 @@ public sealed class PageTests : IDisposable
         Assert.Equal(Money.Zero, _session.Game!.World.LedgerSum());
     }
 
+    /// <summary>The world map, every country and city, and what can be done with a building in another country.</summary>
+    [Theory]
+    [InlineData(375, 1.0f)]
+    [InlineData(440, 1.35f)]
+    public async Task Every_page_about_another_country_fits_and_names_its_place(float width, float scale)
+    {
+        await Start();
+        LocalGameService game = _session.Game!;
+        GameWorld world = game.World;
+        world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(200_000_000)));
+        var layout = new PageLayout(new LayoutOptions { Width = width, TextScale = scale });
+        async Task<Page> Look(string place)
+        {
+            _app.Show("property");
+            if (place != "property") _app.Show(place);
+            AppFrame frame = await _app.BuildAsync();
+            Check(layout, frame);
+            return frame.Sheet ?? frame.Page;
+        }
+
+        await Look("property");
+        foreach (string part in new[] { "World", "Europe", "Asia and Australia", "The Americas", "United States" })
+        {
+            await Tap(part);
+            Check(layout, await _app.BuildAsync());
+            MapScene scene = (await Front()).Items.OfType<MapItem>().Single().Scene;
+            Assert.All(scene.Pins, pin => Assert.True(pin.X >= 0 && pin.X <= scene.Width && pin.Y >= 0 && pin.Y <= scene.Height, part + " " + pin.Text));
+            Assert.All(scene.Shapes, shape => Assert.True(shape.Corners.Length >= 6, part));
+        }
+        CountryView country = await game.GetCountryAsync();
+        Assert.Equal(23, country.Abroad.Count);
+        Page list = await Look("nations");
+        foreach (StateView nation in country.Abroad)
+        {
+            Assert.Contains(list.Items.OfType<RowItem>(), row => row.Title == nation.Name);
+            Page page = await Look("state:" + nation.Index);
+            Assert.Equal(nation.Name, page.Title);
+            Assert.DoesNotContain(page.Items.OfType<TextItem>(), text => text.Text.Contains(".."));
+            foreach (int city in nation.Cities) Assert.Equal(country.Cities[city].Name, (await Look("city:" + city)).Title);
+            await Look("trip:" + nation.Cities[0]);
+        }
+        await Look("offices");
+        await Look("travel");
+
+        CityQuote munich = country.Cities.First(city => city.Id == "munich");
+        LotQuote? lot = null;
+        foreach (TownQuote town in (await game.GetCityAsync(munich.Index))!.Towns)
+            lot ??= (await game.GetTownAsync(town.Index))!.Lots.FirstOrDefault(item => item.Building.Length > 0 && !item.HasAuction && item.Asking < Money.FromUnits(20_000_000));
+        await Look("buylot:" + lot!.Number);
+        await Look("townmap:" + (await game.GetCityAsync(munich.Index))!.Towns[0].Index);
+        Assert.True((await game.SubmitAsync(new BuyLot(lot.Number, (await game.GetLotAsync(lot.Number))!.PriceNow, Money.Zero, 0, false))).Accepted);
+        Assert.True((await game.SubmitAsync(new OpenOffice("munich", -1))).Accepted);
+        foreach (string place in new[] { "lot:", "rentout:", "uselot:", "mortgage:", "selllot:", "upgrade:", "build:", "sign:" }) await Look(place + lot.Number);
+        Page there = await Look("lot:" + lot.Number);
+        Assert.Contains(there.Items.OfType<HeadingItem>(), item => item.Title == "In Germany");
+        Assert.DoesNotContain(there.AllButtons(), button => button.Label.StartsWith("Live", StringComparison.Ordinal));
+        await Look("office:" + munich.State);
+        await Look("offices");
+        await Look("state:" + munich.State);
+    }
+
     private void Pass(int hours)
     {
         _session.Game!.Pass(hours);

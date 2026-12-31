@@ -300,8 +300,9 @@ namespace Tycoon.Screens
             page.Text("about", "An office in a state or a country has people who bid at auctions, sit down with owners, find bargains and look after your buildings, so you do not have to be there. One office is enough for all of it.", Tone.Normal);
             foreach (OfficeView office in travel.Offices)
                 page.Add("office " + office.State, new RowItem { Icon = "companies", Title = office.StateName, Detail = office.Place + "\n" + People(office), Value = Words.Money(office.Monthly), Note = "a month", NoteTone = Tone.Quiet, Tap = _kit.Go("Open", "Open your office in " + office.StateName, "office:" + office.State) });
-            page.Actions("new", _kit.Go(travel.Offices.Count == 0 ? "Pick a state" : "Open another one", "Pick a state for an office", "states", travel.Offices.Count == 0 ? ButtonStyle.Main : ButtonStyle.Second));
-            if ((await _kit.Game.GetCountryAsync()).Abroad.Count > 0) page.Actions("new", _kit.Go("Pick a country", "Pick another country for an office", "nations"));
+            PageButton state = _kit.Go("Pick a state", "Pick a state for an office", "states", travel.Offices.Count == 0 ? ButtonStyle.Main : ButtonStyle.Second);
+            if ((await _kit.Game.GetCountryAsync()).Abroad.Count > 0) page.Actions("new", state, _kit.Go("Pick a country", "Pick another country for an office", "nations"));
+            else page.Actions("new", state);
         }
 
         private static string People(OfficeView office)

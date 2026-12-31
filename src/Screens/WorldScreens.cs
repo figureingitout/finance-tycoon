@@ -104,7 +104,7 @@ namespace Tycoon.Screens
                 NationView nation = state.Abroad!;
                 page.Add("nation " + state.Index, new RowItem
                 {
-                    Title = state.Name, Detail = Cities(country, state) + "\nHomes " + Words.Short(PriceOf(country, state)) + " a square foot \u00B7 Tax on rent " + StateScreens.Tax(nation.RentTax)
+                    Title = state.Name, Detail = Cities(country, state) + "\nHomes " + Words.Short(PriceOf(country, state)) + " a square foot \u00B7 " + (nation.RentTax == Fix.Zero ? "No tax on rent" : "Tax on rent " + StateScreens.Tax(nation.RentTax))
                         + (state.Mine > 0 ? "\n" + Words.Count(state.Mine, "lot") + " of yours" : "") + (state.HasOffice ? "\nYou have an office here" : ""),
                     Value = Words.Percent(YieldOf(country, state)), Note = "rent yield", NoteTone = Tone.Quiet, Tap = _kit.Go("Open", "Open " + state.Name, "state:" + state.Index),
                 });
