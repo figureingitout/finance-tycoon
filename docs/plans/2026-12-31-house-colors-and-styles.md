@@ -43,3 +43,9 @@ What has to stay true:
 ## Saves
 
 Format 28 on this branch. Versions 0.34.0 to 0.36.0 bring formats of their own, so it gets the next free number, probably 30, when it joins them (`SaveFile.AddPaint`), and the sample in `tests/Tycoon.Tests/golden/saves` is made then.
+
+## Still to do when this joins 0.36.0
+
+- Game reports (`RunReport.cs`, `RunWatch.cs`, there since 0.29.0): styles ordered, homes painted, and as odd things paint charged twice or painters who never finish. The pages `style` and `paint` are in `UsageLog.Parts` already.
+- The next save format number, the reference game and the sample save again.
+- Remove `paint/` and the workflows `paint.yml`, `paint-tests.yml` and `paint-pictures.yml`.
