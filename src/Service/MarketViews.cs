@@ -348,6 +348,12 @@ namespace Tycoon.Service
         public Money Cost;
         public Money Gain;
 
+        /// <summary>What one share or contract cost on average, or brought in if sold short, in ten-thousandths of a dollar.</summary>
+        public long AveragePrice => Shares == 0 ? 0 : WideMath.MulDiv(Cost.Cents, 100, checked(System.Math.Abs(Shares) * Quote.Size));
+
+        /// <summary>The gain at the last price. The broker counts contracts at a price it sets once an hour, so for those <see cref="Gain"/> can differ a little.</summary>
+        public Money GainNow => Shares < 0 ? Cost - Quote.Cost(Quote.Price, -Shares) : Quote.Cost(Quote.Price, Shares) - Cost;
+
         /// <summary>The part of the gain that is on shares held for more than a year.</summary>
         public Money LongTermGain;
 
@@ -413,6 +419,10 @@ namespace Tycoon.Service
         public Money GainsTaken;
         public Money Dividends;
         public Money CostsPaid;
+
+        /// <summary>What prices and trades have won or lost since midnight: all together, and for each thing held or traded today.</summary>
+        public Money GainToday;
+        public List<(string Id, Money Gain)> Today { get; } = new List<(string Id, Money Gain)>();
         public List<PositionView> Positions { get; } = new List<PositionView>();
         public List<OrderView> Orders { get; } = new List<OrderView>();
     }

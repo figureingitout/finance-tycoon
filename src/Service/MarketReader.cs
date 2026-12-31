@@ -357,6 +357,7 @@ namespace Tycoon.Service
                 position.Gain = shares > 0 ? position.Value - position.Cost : position.Cost - position.Value;
                 view.Positions.Add(position);
             }
+            AddToday(world, account, view);
             foreach (PlayerOrder order in account.Orders)
             {
                 view.Orders.Add(new OrderView
@@ -367,5 +368,36 @@ namespace Tycoon.Service
             }
             return view;
         }
+
+        /// <summary>
+        /// Today's result of one thing: what is held is worth now, less what was held at the start of the day at that price,
+        /// and all that was paid and received in between. So it does not matter what was sold when.
+        /// </summary>
+        private static void AddToday(GameWorld world, BrokerAccount account, PortfolioView view)
+        {
+            for (int i = 0; i < world.Exchange.Listings.Count; i++)
+            {
+                long now = world.Broker.SharesOf(account, i), before = now;
+                Money gain = Money.Zero;
+                bool traded = false;
+                for (int t = account.History.Count - 1; t >= 0 && account.History[t].Date == world.Today; t--)
+                {
+                    TradeRecord trade = account.History[t];
+                    if (trade.Listing != i) continue;
+                    traded = true;
+                    bool paid = trade.Side == TradeSide.Buy || trade.Side == TradeSide.Cover;
+                    before += paid ? -trade.Shares : trade.Shares;
+                    gain += paid ? -trade.Value : trade.Value;
+                }
+                if (now == 0 && !traded) continue;
+                QuoteView quote = Quote(world, i);
+                gain += Worth(quote, quote.Price, now) - Worth(quote, quote.PreviousClose, before);
+                view.Today.Add((quote.Id, gain));
+                view.GainToday += gain;
+            }
+        }
+
+        /// <summary>What is owed for shares sold short counts below zero.</summary>
+        private static Money Worth(QuoteView quote, long price, long shares) => shares < 0 ? -quote.Cost(price, -shares) : quote.Cost(price, shares);
     }
 }
