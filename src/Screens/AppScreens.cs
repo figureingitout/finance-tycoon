@@ -80,6 +80,9 @@ namespace Tycoon.Screens
         /// <summary>Notes to the maker of the game, or null where they cannot be sent.</summary>
         public FeedbackBox? Feedback;
 
+        /// <summary>What the app tells the maker of the game about itself. Null in builds for players, which send nothing by themselves.</summary>
+        public ReportBook? Reports;
+
         /// <summary>Opens a page of the game's website, or null where there is no browser.</summary>
         public Action<string>? OpenLink;
 
@@ -150,7 +153,7 @@ namespace Tycoon.Screens
 
         public AppScreens(GameSession session, DeviceSettings settings, GuideBook guide, AppTools tools)
         {
-            _kit = new ScreenKit(session, settings, guide);
+            _kit = new ScreenKit(session, settings, guide, tools.Reports);
             _tools = tools;
             _start = new StartScreens(_kit, tools);
             _goods = new GoodsScreens(_kit);
@@ -201,6 +204,7 @@ namespace Tycoon.Screens
 
         private void Count(int milliseconds)
         {
+            _kit.Usage.Pass(milliseconds);
             _millisecondsPlayed += milliseconds;
             if (_millisecondsPlayed < 10_000) return;
             string speed = _kit.Session.Game == null ? "start screen" : HoldsTime ? "paused" : _kit.Game.IsSlow ? "slow" : "normal";
@@ -213,6 +217,8 @@ namespace Tycoon.Screens
         public async Task LeaveAsync(long now)
         {
             GameSession session = _kit.Session;
+            _kit.Usage.Leave();
+            _tools.Reports?.Left(session.Game);
             session.Pause();
             DeviceSettings settings = _kit.Settings;
             if (_tools.Notes == null && _tools.Widget == null) return;
@@ -253,10 +259,14 @@ namespace Tycoon.Screens
             return "";
         }
 
+        /// <summary>The page or sheet that is open now, such as "company", without what it is about.</summary>
+        public string Open => _kit.Usage.Page;
+
         /// <summary>Opens a place from outside, for tests and pictures.</summary>
         public void Show(string place) => _kit.Nav.Go(place);
         public void ShowSheet(string sheet) => _kit.Nav.Open(sheet);
         public void HideSheets() => _kit.Nav.CloseAllSheets();
+        internal ScreenKit Kit => _kit;
         internal string Here => _kit.Nav.Sheet.Length > 0 ? _kit.Nav.Sheet : _kit.Nav.Here;
 
         public async Task<AppFrame> BuildAsync()
@@ -377,7 +387,7 @@ namespace Tycoon.Screens
         }
 
         /// <summary>Pages about one thing on the exchange. Time runs slowly there, and prices move every minute.</summary>
-        private static readonly string[] StockPages = { "company", "chart", "desk", "yourlist", "book", "order", "alert", "statement", "sheet", "tools" };
+        private static readonly string[] StockPages = { "company", "chart", "desk", "yourlist", "book", "order", "change", "alert", "statement", "sheet", "tools" };
 
         /// <summary>Pages with a map of streets, where the city can be heard.</summary>
         private static readonly string[] CityPages = { "city", "town", "townmap" };
@@ -413,6 +423,7 @@ namespace Tycoon.Screens
             string at = (frame.Sheet != null ? "sheet " : "") + open + " " + Here;
             if (at == _counted) return;
             _counted = at;
+            _kit.Usage.Open(open, frame.Sheet != null);
             _kit.Settings.Count((frame.Sheet != null && (open == "term" || open == "explain" || open == "glossary") ? "help " : "screen ") + open);
         }
 
@@ -494,6 +505,7 @@ namespace Tycoon.Screens
                 case "widgets": _help.AddWidgets(page); break;
                 case "privacy": _help.AddPrivacy(page); break;
                 case "order": await _orders.AddAsync(page, about); break;
+                case "change": await _orders.AddChangeAsync(page, about); break;
                 case "portfolio": await _portfolio.AddPortfolioAsync(page); break;
                 case "worth": await _portfolio.AddWorthAsync(page); break;
                 case "coming": await _portfolio.AddComingAsync(page); break;
@@ -606,6 +618,7 @@ namespace Tycoon.Screens
                 case "feedback": _help.AddFeedback(page, about); break;
                 case "versions": _help.AddVersions(page); break;
                 case "statistics": _help.AddStatistics(page); break;
+                case "report": _help.AddReport(page); break;
                 case "lessons": _help.AddLessons(page); break;
                 case "help": await _help.AddHelpAsync(page); break;
                 case "glossary": _help.AddGlossary(page); break;
