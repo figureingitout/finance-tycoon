@@ -29,7 +29,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install bpy==4.5.18 numpy pillow
-      - run: sudo apt-get update && sudo apt-get install -y libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6
+      - run: sudo apt-get update && sudo apt-get install -y libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 fonts-liberation
       - name: Draw
         run: |
           set -o pipefail
