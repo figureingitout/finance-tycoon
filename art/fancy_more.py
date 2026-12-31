@@ -51,13 +51,13 @@ def sailcloth():
 @thing
 def waterbike():
     sea(24, .10, 4, view=(-.7, .8)); M = boat_mats(); red = paint('hullpaint', '#c2341d', .14, 0); L = 3.4; before = set(bpy.data.objects)
-    tree, edge, at = hull(L, 1.25, .48, .18, red, .55, .16, .40, .92, M['dark'], .10, .75, M['white'])
-    loft('deck', [(.15, .42, .36, .50), (.7, .46, .36, .66), (1.5, .44, .38, .74), (2.1, .42, .42, .92), (2.6, .34, .48, .86), (3.05, .16, .56, .72), (3.25, .04, .62, .68)], M['white'], 56, 60, 3.2)
-    loft('nose', [(1.75, .24, .74, .98), (2.1, .33, .70, 1.10), (2.5, .27, .66, 1.00), (2.95, .10, .62, .76)], red, 48, 40, 2.6); loft('seat', [(.35, .18, .6, .84), (.6, .22, .6, .93), (1.2, .21, .66, .96), (1.75, .17, .72, 1.00)], M['dark'], 48, 40, 3.5); block((.95, 0, .945), (.9, .06, .02), red, edge=.008)
+    tree, edge, at = hull(L, 1.15, .26, .16, red, .80, .16, .40, .92, M['dark'], .10, .75, M['white'])
+    loft('deck', [(.10, .44, .16, .42), (.7, .47, .16, .60), (1.5, .45, .17, .72), (2.1, .42, .20, .90), (2.6, .33, .24, .80), (3.05, .17, .30, .60), (3.28, .04, .38, .50)], M['white'], 56, 60, 3.2)
+    loft('nose', [(1.75, .24, .74, .98), (2.1, .33, .70, 1.10), (2.5, .27, .66, 1.00), (2.98, .10, .50, .66)], red, 48, 40, 2.6); loft('seat', [(.35, .18, .6, .84), (.6, .22, .6, .93), (1.2, .21, .66, .96), (1.75, .17, .72, 1.00)], M['dark'], 48, 40, 3.5); block((.95, 0, .945), (.9, .06, .02), red, edge=.008)
     tube([V((2.1, 0, 1.05)), V((1.92, 0, 1.22))], .045, M['dark']); tube([V((1.78, -.36, 1.24)), V((1.92, -.12, 1.24)), V((1.92, .12, 1.24)), V((1.78, .36, 1.24))], .018, M['chrome']); [cylinder((1.76, s * .33, 1.24), .026, .14, M['dark'], 'Y') for s in (-1, 1)]
     loft('screen', [(2.0, .16, 1.04, 1.24), (2.12, .18, 1.02, 1.24), (2.35, .14, .98, 1.08)], M['glass'], 32, 16, 3); block((-.02, 0, .30), (.35, .8, .05), M['dark'], edge=.02)
-    for s in (-1, 1): tube([V((2.3, s * .30, 1.02)), V((2.2, s * .44, 1.08))], .015, M['dark']); block((2.18, s * .47, 1.09), (.05, .12, .08), M['white'], edge=.02); patch(tree, .3, 3.0, .25, .34, s, M['white'], up=.14, round_=0, nx=50, out=.006)
-    grouped(set(bpy.data.objects) - before, (0, math.radians(-4), 0), (0, 0, .02)); lamp(*SUN); look_at_boat(L, .55, lens=84, eye=.24); bloom(.2)
+    for s in (-1, 1): tube([V((2.3, s * .30, 1.02)), V((2.2, s * .44, 1.08))], .015, M['dark']); block((2.18, s * .47, 1.09), (.05, .12, .08), M['white'], edge=.02); patch(tree, .3, 2.9, .12, .17, s, M['white'], up=.12, round_=0, nx=50, out=.006)
+    grouped(set(bpy.data.objects) - before, (0, math.radians(-3), 0), (0, 0, -.04)); lamp(*SUN); look_at_boat(L, .52, lens=86, eye=.34); bloom(.2)
 
 @thing
 def runabout():
@@ -83,7 +83,7 @@ def runabout():
     tube([V((L * .985, 0, at(L * .95)[1] + .1)), V((L * .97, 0, .35))], .022, M['chrome']); cylinder((L * .90, 0, at(L * .9)[1] + .17), .05, .10, M['chrome'], 'Z', .02); o = ball((6.3, 0, at(6.3)[1] + .22), .10, M['chrome']); o.scale = (1.5, 1, 1); [tube([V((x, 0, at(x)[1] + .1)), V((x, 0, at(x)[1] + h))], .014, M['chrome']) for x, h in ((L * .955, .45), (.25, .8))]
     for s in (-1, 1): patch(tree, .02, L * .96, .30, .345, s, M['white'], round_=0, up=.10, nx=80, out=.006); tube(edge[(s + 1) // 2], .022, M['chrome'])
     flag = mat('flag', '#1f3f86', .8); mesh('flag', [(.24, 0, 1.35), (-.35, .06, 1.33), (-.35, -.04, 1.68), (.24, 0, 1.70)], [(0, 1, 2, 3)], flag, False)
-    lamp(*SUN); look_at_boat(L, .75, lens=82, eye=.20); bloom(.2)
+    lamp(*SUN); look_at_boat(L, .55, lens=84, eye=.46); bloom(.2)
 
 @thing
 def catamaran():
@@ -132,7 +132,7 @@ def explorer():
     d = at(18)[1]; block((11, 0, d + .35), (22, 17.4, .5), M['dark'], edge=.1); ring((11, 0, d + .64), 6.2, .14, M['white'], squash=.2); [block((11, y, d + .62), (4.6, .5, .04), M['white'], edge=0) for y in (-1.5, 1.5)]; block((11, 0, d + .62), (.5, 3, .04), M['white'], edge=0); chopper((11, 0, d + .62), .5, M, 1.25)
     tube([V((28, -6, d)), V((28, -6, d + 7))], .55, orange); tube([V((28, -6, d + 6.8)), V((17, -7.4, d + 12))], .34, orange); tube([V((17, -7.4, d + 12)), V((17, -7.4, d + 6))], .05, M['dark'])
     block((33, -7.0, d + 1.2), (7, 2.6, 1.6), orange, edge=.5); block((33, -7.0, d + 2.2), (3, 2.0, .9), M['glass'], edge=.3); rail(edge[0][56:] + edge[1][:55:-1], 1.1, M['white'], 2.4, 3, .03)
-    lamp(*SUN); look_at_boat(L, 9.5, lens=88, eye=.15); bloom(.25)
+    lamp(*SUN); look_at_boat(L, 9.5, lens=76, eye=.15); bloom(.25)
 
 @thing
 def submarine():
@@ -214,7 +214,7 @@ def convertible():
 
 @thing
 def hypercar():
-    car_room(at=(6.0, -5.6, 1.05), look=(-.1, 0, .52), lens=84); M = boat_mats()
+    car_room(at=(6.0, -5.6, 1.05), look=(.12, 0, .55), lens=74); M = boat_mats()
     car([(-2.35, .82, .30, .72), (-2.15, .98, .16, .84), (-1.45, 1.02, .09, .90), (-.8, .90, .08, .74), (-.1, .84, .08, .62), (.6, .90, .08, .66), (1.35, 1.01, .08, .76), (1.85, .96, .08, .58), (2.25, .82, .09, .36), (2.45, .62, .11, .22)],
         [(-1.95, .28, .66, .86), (-1.2, .50, .62, .98), (-.45, .60, .56, 1.05), (.2, .60, .52, 1.02), (.85, .52, .48, .80), (1.35, .38, .44, .56)], (-1.45, 1.40), .36, '#0f1d38', '#c8a45a', .95, 12, (-1.15, -.70, .36, .64), (-.35, .72), .55, .48, .98, (-1.0, .05), front=2.2, tail_z=.70)
     gold = paint('goldline', '#c8a45a', .2, .8); foil('fin', (-1.05, 0, .92), (-1.75, 0, 1.28), 1.15, .35, .3, mat('trimblack', '#0b0c0e', .45), .05); block((2.32, 0, .085), (.55, 1.70, .03), gold, edge=.008); [block((-.1, s * .97, .10), (1.9, .10, .035), gold, edge=.01) for s in (-1, 1)]; [cylinder((-2.36, y, .56), .075, .16, M['chrome'], 'X', .015) for y in (-.14, .14)]
@@ -329,7 +329,7 @@ def supersonic():
     v = []
     for y in range(-8, 9):
         for k in range(5): h = tree.ray_cast(V((90, y / 8 * r * .52, z + r * (.22 + .075 * k))), V((-1, 0, 0)))[0]; v.append(h + V((.03, 0, .02)) if h else V((40, 0, z)))
-    mesh('screen', v, [(i * 5 + k, (i + 1) * 5 + k, (i + 1) * 5 + k + 1, i * 5 + k + 1) for i in range(16) for k in range(4)], M['glass']); foil('fin', (13, 0, z + .8), (6.4, 0, z + 7.2), 11, 3.4, 0, line, .05); gear(40, 0, .45, z - 1.1, M); jet_view(L, 4.5, 80, eye=.07)
+    mesh('screen', v, [(i * 5 + k, (i + 1) * 5 + k, (i + 1) * 5 + k + 1, i * 5 + k + 1) for i in range(16) for k in range(4)], M['glass']); foil('fin', (13, 0, z + .8), (6.4, 0, z + 7.2), 11, 3.4, 0, line, .05); gear(40, 0, .45, z - 1.1, M); jet_view(L, 4.5, 72, eye=.13)
 
 @thing
 def skypalace():
@@ -338,18 +338,18 @@ def skypalace():
     for s in (-1, 1):
         for i in range(30): x = 32 + i * 1.08; patch(tree, x - .30, x + .30, z + 3.7, z + 4.5, s, M['glass'], out=.02, nx=8, nz=8, round_=.45); i % 4 != 1 and patch(tree, x - .2, x + .2, z + 3.8, z + 4.4, s, shine, out=.03, nx=8, nz=8, round_=.45)
         patch(tree, 26, 66, z + 3.0, z + 3.16, s, gold, out=.02, nx=120, nz=1, round_=0)
-    jet_view(74, 9.5, 82, eye=.06)
+    jet_view(74, 9.5, 68, eye=.06)
 
 # ---- For trillionaires -----------------------------------------------------------------------------------
 
 @thing
 def rocket():
-    dusk('#ffa66e', '#7a78b4', '#152550', 1.0, True, False); M = boat_mats(); steel = mat('steel', '#cfd4da', .22, metal=1, noise=.10, nscale=.25); ground = mat('pad', '#3a4150', .7, noise=.2); R = random.Random(3); H = 58; r = 4.5
-    turned((0, 0, 6), [(r, 0), (r, H * .70), (r * .97, H * .76), (r * .84, H * .85), (r * .60, H * .93), (r * .32, H * .98), (.0, H)], steel); [ring((0, 0, 6 + z), r * 1.002, .035, mat('seam2', '#8b929b', .4, metal=1)) for z in range(3, 41, 3)]; turned((0, 0, 6), [(r * 1.015, .0), (r * 1.015, 4.5), (r, 4.6)], M['dark'])
-    for a in (.35, .35 + math.pi / 2, .35 + math.pi, .35 + 1.5 * math.pi): # Fins and small wings
+    dusk('#ffa66e', '#7a78b4', '#152550', 1.0, True, False); M = boat_mats(); steel = mat('shipwhite', '#e6e9ee', .30, noise=.04, nscale=.25); blue = paint('shipblue', '#1c3f86', .25, .1); ground = mat('pad', '#3a4150', .7, noise=.2); R = random.Random(3); H = 58; r = 4.5
+    turned((0, 0, 6), [(r * .80, 0), (r * .94, H * .10), (r, H * .30), (r * .98, H * .50), (r * .84, H * .70), (r * .60, H * .84), (r * .44, H * .90)], steel); turned((0, 0, 6), [(r * .445, H * .90), (r * .26, H * .96), (r * .10, H * 1.01), (.25, H * 1.03), (.12, H * 1.10), (0, H * 1.10)], blue); [turned((0, 0, 6), [(r * k0 * 1.004, z0), (r * k1 * 1.004, z1)], blue) for k0, z0, k1, z1 in ((.995, H * .34, .997, H * .37), (.995, H * .385, .99, H * .395))]; None
+    for a in (-1.45, -1.45 + math.pi * 2 / 3, -1.45 + math.pi * 4 / 3): # Three swept fins
         d = V((math.cos(a), math.sin(a), 0)); n = V((-math.sin(a), math.cos(a), 0)) * .22
-        for lo, hi, out in ((0, 15, 4.6), (H * .70, H * .82, 2.6)): v = [d * r * .95 + V((0, 0, 6 + lo)), d * (r + out) + V((0, 0, 6 + lo)), d * (r + out * .72) + V((0, 0, 6 + lo + (hi - lo) * .45)), d * r * .80 + V((0, 0, 6 + hi))]; mesh('fin', [p - n for p in v] + [p + n for p in v], [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], M['dark'], False)
-    for i in range(12): a = -1.35 + i * .20; c = V((math.cos(a) * r * .985, math.sin(a) * r * .985, 6 + H * .735)); o = cylinder(c, .42, .12, M['warm'], 'X'); o.rotation_euler = (0, math.pi / 2, a); o = ring(c, .46, .07, M['chrome'], 'X'); o.rotation_euler = (0, math.pi / 2, a)
+        for lo, hi, out in ((2, 20, 5.6),): v = [d * r * .80 + V((0, 0, 6 + lo)), d * (r + out) + V((0, 0, 6 - 4)), d * (r + out) + V((0, 0, 6 + 5)), d * r * .92 + V((0, 0, 6 + hi))]; mesh('fin', [p - n for p in v] + [p + n for p in v], [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], blue, False)
+    for i in range(12): a = -1.35 + i * .20; c = V((math.cos(a) * r * .905, math.sin(a) * r * .905, 6 + H * .635)); o = cylinder(c, .42, .12, M['warm'], 'X'); o.rotation_euler = (0, math.pi / 2, a); o = ring(c, .46, .07, M['chrome'], 'X'); o.rotation_euler = (0, math.pi / 2, a)
     for i in range(6): a = math.pi / 3 * i; q = turned((math.cos(a) * 2.6, math.sin(a) * 2.6, 6), [(1.35, -2.4), (.95, -1.0), (.5, 0)], M['dark'], 40)
     turned((0, 0, 0), [(7.6, 0), (7.4, 3.2), (5.6, 3.4), (5.6, 0)], ground, 64); [block((math.cos(a) * 5.6, math.sin(a) * 5.6, 4.8), (.8, .8, 3.2), M['dark'], a, .05) for a in (math.pi / 4 * i for i in range(8))]
     x = -13; beam = mat('beam', '#9b2f22', .5, metal=.3)
@@ -406,7 +406,7 @@ def station():
             for t in (-1, 1): block((x + t * 4.4, 0, s * 34 if x < 0 else s * 33), (7.6, .14, 15), panel_, 0, 0); [block((x + t * 4.4, -.1, (s * 34 if x < 0 else s * 33) - 7.5 + 1.5 * k), (7.6, .06, .07), M['chrome'], 0, 0) for k in range(11)]; [block((x + t * 4.4 - 3.8 + 1.9 * k, -.1, s * 34 if x < 0 else s * 33), (.07, .06, 15), M['chrome'], 0, 0) for k in range(5)]
     for i in range(9): a = 2 * math.pi * i / 9; ball((-15.4, math.cos(a) * 3.6, math.sin(a) * 3.6), 1.05, gold)
     ship = set(bpy.data.objects); loft('shuttle', [(-5, .9, -.6, 1.0), (-3, 1.3, -.9, 1.3), (2, 1.3, -.9, 1.25), (4.2, .8, -.8, .6), (5.4, .1, -.5, -.2)], white, 48, 50, 2.6); loft('win', [(2.2, .9, .5, 1.27), (3.0, .85, .4, 1.1), (3.7, .6, .2, .72)], M['glass'], 32, 20, 3); [foil('w', (0, s * .8, -.5), (0, s * 4.4, -.4), 5, 1.4, 3.2, M['dark'], .08) for s in (-1, 1)]; grouped(set(bpy.data.objects) - ship, (.25, -.12, math.pi + .5), (33, -9, -9))
-    grouped([o for o in set(bpy.data.objects) - before], (math.radians(12), math.radians(-14), math.radians(-8))); lamp('SUN', (0, 0, 0), (-3.2, 2.6, -1.3), 6.5, '#fff3e0'); lamp('AREA', (-60, 40, -90), (0, 0, 0), 90000, '#6fa8ff', 90); camera_at((74, -104, 26), (0, 0, 1), 48); bloom(.35)
+    grouped([o for o in set(bpy.data.objects) - before], (math.radians(12), math.radians(-14), math.radians(-8))); lamp('SUN', (0, 0, 0), (-3.2, 2.6, -1.3), 6.5, '#fff3e0'); lamp('AREA', (-60, 40, -90), (0, 0, 0), 90000, '#6fa8ff', 90); [setattr(o, 'visible_shadow', o.dimensions.length < 14) for o in bpy.data.objects if o.type == 'MESH']; camera_at((74, -104, 26), (0, 0, 1), 48); bloom(.35)
 
 @thing
 def moonhouse():
@@ -446,7 +446,7 @@ def moonwatch():
     table('#1a1424', kind='velvet'); R = 2.05; made = watch('#e4e7eb', '#0d1c44', '#e9d9a8', '#14213f', R=R, gems=True, subs=((0, -.78, .50),)); before = set(bpy.data.objects); top = .85; gold = mat('moongold', '#f0cf86', .15, metal=1); night = mat('nightblue', '#0a1a4c', .2)
     cylinder((0, .72, top + .012), .46, .012, night); ring((0, .72, top + .02), .47, .022, gold); ball((-.10, .74, top + .01), .20, gold).scale = (1, 1, .2); S = random.Random(4); star = mat('dialstar', '#f6e6b4', .2, metal=1, emit=.4)
     for _ in range(46): a, q = S.uniform(0, 6.283), S.uniform(.25, .74) * R; x, y = math.cos(a) * q, math.sin(a) * q; (abs(x) < .56 and abs(y) > .2) or cylinder((x, y, top + .01), S.uniform(.010, .026), .012, star)
-    for s in (-1, 1): sapphire = gem_mat('#2f6df0'); step_cut((s * R * .60, R * 1.18, .76), .12, .17, sapphire); step_cut((s * R * .60, -R * 1.18, .76), .12, .17, sapphire)
+    pass
     watch_view(made | (set(bpy.data.objects) - before))
 
 @thing

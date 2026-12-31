@@ -64,27 +64,23 @@ def bar(warm=1.0, seed=9, top='#2a160c'):
     sky('#6d5a63', '#27365c', '#0b1530', .55); R = random.Random(seed); m = wood('bartop', top, '#5b3218', .16); mesh('top', [(-90, -60, 0), (90, -60, 0), (90, 22, 0), (-90, 22, 0)], [(0, 1, 2, 3)], m, False)
     for i in range(230):
         c = R.choice(('#ffb060', '#ffd29a', '#9fc0ff', '#ff8f4a')); g = mat('spark' + c, c, .5, emit=6); block((R.uniform(-110, 110), 150, R.uniform(-30, 75)), (R.uniform(.8, 1.9),) * 3, g, edge=0)
-    lamp('AREA', (-22, -20, 34), (0, 0, 12), 9000 * warm, '#fff1df', 16, 24); lamp('AREA', (26, 6, 26), (0, 0, 13), 9000 * warm, '#ffd9b0', 8, 26); lamp('AREA', (-14, 26, 22), (0, 0, 13), 9000 * warm, '#ffcf98', 26, 26)
+    lamp('AREA', (-22, -20, 34), (0, 0, 12), 9000 * warm, '#fff1df', 16, 24); lamp('AREA', (26, 6, 26), (0, 0, 13), 9000 * warm, '#ffd9b0', 8, 26); o = lamp('AREA', (-14, 26, 22), (0, 0, 13), 9000 * warm, '#ffcf98', 26, 26); o.visible_glossy = False
+    w = mesh('glowwall', [(-13, 13, 1), (13, 13, 1), (13, 13, 40), (-13, 13, 40)], [(0, 1, 2, 3)], mat('glowwall', '#ffbf7a', .5, emit=.65 * warm), False); w.visible_camera = w.visible_glossy = w.visible_shadow = w.visible_diffuse = False
 
 def ornate(d, w, h, ink, inset=26):
     for k, t in ((0, 5), (13, 2)): d.rectangle((inset + k, inset + k, w - inset - k, h - inset - k), outline=ink, width=t)
     for x in (inset + 13, w - inset - 13):
         for y in (inset + 13, h - inset - 13): d.ellipse((x - 13, y - 13, x + 13, y + 13), fill=ink)
 
-def glass_of(at, drink='#b5561a', r=3.9, h=8.6, fill=2.6, ice=False):
-    g = mat('tumbler', '#ffffff', .01, trans=1); g.node_tree.nodes['Principled BSDF'].inputs['IOR'].default_value = 1.47; turned(at, [(0, .02), (r * .92, .02), (r * .95, .3), (r, h), (r - .22, h), (r - .30, 1.3), (0, 1.1)], g)
-    for i in range(22): a = 2 * math.pi * i / 22; tube([V((at[0] + math.cos(a) * r * .955, at[1] + math.sin(a) * r * .955, .4)), V((at[0] + math.cos(a) * r * .975, at[1] + math.sin(a) * r * .975, 4.0))], .13, g)
-    l = mat('dram', drink, 0, trans=1); turned(at, [(0, 1.12), (r - .33, 1.32), (r - .31, fill + 1.1), (0, fill + 1.1)], l)
-
 def cork(at, z, r, wood_='#3a2112', h=2.6): turned(at, [(0, z), (r * .7, z), (r * .7, z + .5), (r, z + .6), (r, z + h - .15), (r - .15, z + h), (0, z + h)], wood('stopper' + wood_, wood_, '#6b4022', .3))
 
-def shot(z, lens=70, at=(5, -66, 19), stop=1.6, x=0): camera_at(at, (x, 0, z), lens, focus=(0, -4, z), stop=stop * 9); bloom(.25)
+def shot(z, lens=70, at=(5, -66, 19), stop=1.6, x=0): camera_at(at, (x, 0, z), lens, focus=(0, -4, z), stop=stop * .035); bloom(.25)
 
 @thing
 def smallbatch():
     bar(); bottle([(4.6, .1), (4.95, .6), (5.0, 13.5), (4.7, 15.6), (3.0, 17.4), (1.75, 18.6), (1.6, 22.5), (1.85, 22.7), (1.85, 23.6), (1.5, 23.7)], 17.6, '#fff8ec', '#c4641c', square=5); cork((0, 0, 0), 23.4, 1.9)
     w, h = 1100, 900; im = paper(w, h, '#e9dcc0'); d = ImageDraw.Draw(im); ink = '#3b1f12'; ornate(d, w, h, ink); middle(d, w / 2, 150, 'KENTUCKY STRAIGHT BOURBON', 44, ink, wide=6); middle(d, w / 2, 330, 'Cobblewick', 176, '#7b2415'); d.line((180, 445, w - 180, 445), fill=ink, width=4); middle(d, w / 2, 520, 'SMALL BATCH', 84, ink, wide=14); middle(d, w / 2, 640, 'aged twelve years in oak', 52, ink, 'Serif-Italic'); middle(d, w / 2, 760, 'BATCH 41   BOTTLE 188', 38, ink, 'Serif-Regular', 4)
-    around(im, 'cobble', 5.0, 2.4, 11.2, 1.62, square=5); around(Image.new('RGB', (400, 60), '#7b2415'), 'cobbleband', 1.62, 20.2, 21.6, 6.28, out=.04); glass_of((10.5, -2.5, 0)); shot(12.2, 62, (6, -66, 18), x=3)
+    around(im, 'cobble', 5.0, 2.4, 11.2, 1.62, square=5); around(Image.new('RGB', (400, 60), '#7b2415'), 'cobbleband', 1.62, 20.2, 21.6, 6.28, out=.04); shot(12.2, 64, (6, -66, 18))
 
 @thing
 def oldtamsin():
@@ -92,7 +88,7 @@ def oldtamsin():
     w, h = 1000, 1200; im = paper(w, h, '#1d2a24', 3, .05); d = ImageDraw.Draw(im); g = '#d8b66a'; ornate(d, w, h, g); middle(d, w / 2, 190, 'Old', 110, g, 'Serif-Italic'); middle(d, w / 2, 330, 'TAMSIN', 180, g, wide=6); d.ellipse((w / 2 - 190, 440, w / 2 + 190, 820), outline=g, width=8); middle(d, w / 2, 630, '23', 250, '#f0dba4'); middle(d, w / 2, 900, 'YEARS IN THE BARREL', 56, g, wide=5); middle(d, w / 2, 1010, 'Straight Bourbon Whiskey', 58, g, 'Serif-Italic')
     around(im, 'tamsin', 4.5, 3.4, 13.4, 1.75, taper=.45); wax = mat('wax', '#6d1512', .22, noise=.1, nscale=.6); turned((0, 0, 0), [(1.62, 25), (1.7, 25.2), (1.66, 28), (1.95, 28.2), (1.95, 29.4), (1.3, 29.5)], wax)
     for i, n in enumerate((1.6, .7, 1.2, .5, 1.9, .9)): a = i * 1.05 - 2.4; loft('drip', [(-n, .06, -.06, .06), (-n * .8, .2, -.12, .12), (.3, .3, -.12, .12)], wax, 20, 14).location = (math.cos(a) * 1.6, math.sin(a) * 1.6, 25.1); bpy.context.scene.collection.objects[-1].rotation_euler = (0, -math.pi / 2, a)
-    crate = wood('case', '#3d2415', '#75492a', .4); block((12.5, 4, 6), (8.5, 12, 12), crate, .25, .15); glass_of((-10.5, -3, 0), '#a04a14'); shot(14.6, 56, (-5, -68, 20))
+    crate = wood('case', '#3d2415', '#75492a', .4); block((12.5, 4, 6), (8.5, 12, 12), crate, .25, .15); shot(14.6, 56, (-5, -68, 20))
 
 @thing
 def pellhollow():
@@ -115,7 +111,7 @@ def barrelone():
         for s in (-1, 1): tube([V((math.cos(2 * math.pi * k / 18 + s * t * .7) * (4.93 + .25 * t), math.sin(2 * math.pi * k / 18 + s * t * .7) * (4.93 + .25 * t), 2.2 + 5.6 * t)) for t in [i / 14 for i in range(15)]], .09, g)
     turned((0, 0, 0), [(1.78, 18.6), (2.0, 18.7), (2.0, 19.6), (1.78, 19.7)], gold); o = brilliant((0, 0, 23.6), 2.5, gem_mat('#ffffff'), 12); turned((0, 0, 0), [(0, 21.2), (1.5, 21.2), (1.6, 21.6), (.9, 22.0), (1.2, 22.6), (0, 22.6)], gold)
     w, h = 900, 420; im = Image.new('RGB', (w, h), '#d9b468'); d = ImageDraw.Draw(im); ink = '#2a1a0c'; ornate(d, w, h, ink, 18); middle(d, w / 2, 130, 'THORNQUILL', 104, ink, wide=6); middle(d, w / 2, 245, 'Barrel No. 1', 84, ink, 'Serif-BoldItalic'); middle(d, w / 2, 340, 'THE ONLY BOTTLE LEFT', 38, ink, wide=6); around(im, 'thorn', 5.12, 8.6, 12.6, 1.5, rough=.25, metal=.9, taper=-.4)
-    box = paint('casebox', '#4a1016', .12, 0); block((0, 2.5, -.4), (20, 17, 3), box, 0, .3); block((0, 11.2, 12), (20, 1.2, 25), box, 0, .3); sheet('silk', lambda u, v: ((u - .5) * 18, 10.5 - .15 * math.sin(u * 40), 1.4 + v * 21), 120, 4, mat('silk', '#c9a978', .45)); sparkle((0, 0, 23.6), 4, 7)
+    box = paint('casebox', '#4a1016', .12, 0); block((0, 2.5, -.4), (20, 17, 3), box, 0, .3); block((0, 11.2, 12), (20, 1.2, 25), box, 0, .3); sheet('silk', lambda u, v: ((u - .5) * 18, 10.5 - .12 * math.sin(u * 60), 1.4 + v * 21), 120, 4, mat('silk', '#e3c791', .5, emit=.35)); sparkle((0, 0, 23.6), 4, 7)
     shot(12.8, 62, (7, -66, 19))
 
 def wine(at, label, name, r=3.75, h=30, glass='#24361c', cap='#5a1420', big=1, dust=0):
@@ -141,8 +137,7 @@ def winecase():
 @thing
 def bigbottle():
     bar(.8, 16, '#161010'); im = wine_label('Clos Merevant', '1945', 'SIX LITERS', '#d9c79c', seed=6, spots=.10); wine((0, 0, 1.6), im, 'merev', r=8.6, h=56, glass='#1c2a18', cap='#8c6a2a', dust=.10); wine((-17.5, 3, 0), im, 'merev2', r=3.8, h=30, glass='#1c2a18', cap='#8c6a2a', dust=.08)
-    st = wood('stand', '#3a2114', '#6b4226', .3); turned((0, 0, 0), [(0, 0), (11, 0), (11.2, .4), (11, 1.4), (10.4, 1.7), (0, 1.7)], st); g = mat('flute', '#ffffff', .01, trans=1); red = mat('redwine', '#5a0a18', .0, trans=.9)
-    turned((17, -3, 0), [(0, .05), (3.6, .05), (3.6, .2), (.5, .5), (.4, 9.5), (1.6, 10.6), (4.3, 14), (4.6, 17), (3.6, 21.5), (3.45, 21.5), (4.4, 17), (4.1, 14.1), (1.4, 10.9), (0, 10.4)], g); turned((17, -3, 0), [(0, 10.45), (1.4, 10.95), (4.05, 14.1), (4.1, 14.6), (0, 14.6)], red)
+    st = wood('stand', '#3a2114', '#6b4226', .3); turned((0, 0, 0), [(0, 0), (11, 0), (11.2, .4), (11, 1.4), (10.4, 1.7), (0, 1.7)], st)
     shot(28, 60, (14, -124, 34), stop=3)
 
 # ---- Coins and stamps --------------------------------------------------------------------------------------------
@@ -196,7 +191,7 @@ def coin_scene(front, back, R, m, top='#14203a', tilt=58, lens=100):
     table(top, kind='velvet', warm=.55); a = coin(front, R, .16, m); a.rotation_euler = (math.radians(tilt), 0, math.radians(-10)); a.location = (-.7, .5, .12 + R * math.sin(math.radians(tilt)) * .985)
     b = coin(back, R, .16, m); b.rotation_euler = (math.radians(3), 0, .35); b.location = (R * 1.15, -R * .85, .1); st = mat('standbrass', '#c9a35c', .22, metal=1)
     for x in (-.8, .8): tube([V((-.7 + x * R * .6, -.35, .06)), V((-.7 + x * R * .6, -.05, .10)), V((-.7 + x * R * .6, 1.5, .10)), V((-.7 + x * R * .6, 1.75, R * 1.25))], .07, st)
-    lamp('AREA', (-9, -3, 5), (-.5, .5, 1.8), 420, '#fff3e0', 1.2, 5); lamp('AREA', (5, -8, 8), (0, 0, 1.5), 160, '#ffffff', 4); camera_at((1.2, -15, 7.2), (.35, -.2, R * .72), lens, focus=(-.6, 0, R * .8), stop=8); bloom(.2, threshold=1.6)
+    lamp('AREA', (-9, -3, 5), (-.5, .5, 1.8), 700, '#fff3e0', 1.6, 5); lamp('AREA', (5, -8, 8), (0, 0, 1.5), 420, '#ffffff', 5); camera_at((1.2, -15, 7.2), (.75, -.2, R * .66), lens * .86, focus=(-.6, 0, R * .8), stop=8); bloom(.2, threshold=1.6)
 
 N = 900
 def P_(pts, s=1, dx=0, dy=0): return [(N / 2 + (x * s + dx) * N / 2, N / 2 - (y * s + dy) * N / 2) for x, y in pts]
@@ -230,15 +225,15 @@ def comet(x, y, a, size): c, s = math.cos(a), math.sin(a); return [('dot', E_(x,
 @thing
 def goldpiece():
     waves = [('line', P_([(-.75 + i * .03, -.42 - .09 * k + .022 * math.sin(i * .75 + k)) for i in range(51) if math.hypot(-.75 + i * .03, .42 + .09 * k) < .78]), 9) for k in range(4)]
-    front = relief([(layer_(N, *comet(.30, .26, .75, 1.15)), 1.0), (layer_(N, *comet(-.02, -.02, .75, .8)), .8), (layer_(N, *waves), .45), (round_text(N, 'TWIN COMETS', N * .40, 74, 90, 130), .55), (round_text(N, '1811', N * .40, 74, 270, 28, True), .55)])
+    front = relief([(layer_(N, *comet(.44, .34, .35, 1.05)), 1.0), (layer_(N, *comet(.12, -.10, .35, .72)), .8), (layer_(N, *waves), .45), (round_text(N, 'TWIN COMETS', N * .40, 74, 90, 130), .55), (round_text(N, '1811', N * .40, 74, 270, 28, True), .55)])
     num = layer_(N); d = ImageDraw.Draw(num); d.text((N / 2, N * .43), '20', font=font(280), fill=255, anchor='mm'); d.text((N / 2, N * .63), 'DOLLARS', font=font(84), fill=255, anchor='mm'); back = relief([(num, .8), (layer_(N, *wreath()), .7), (layer_(N, *stars(5, .72, .055, 60, 120)), .6)]); coin_scene(front, back, 1.75, coin_metal('#e9b64e', '#6b4210', .2), '#331318')
 
 @thing
 def firstdollar():
     rays = [('poly', P_([(math.cos(a - .035) * .30, -.18 + math.sin(a - .035) * .30), (math.cos(a) * r, -.18 + math.sin(a) * r), (math.cos(a + .035) * .30, -.18 + math.sin(a + .035) * .30)])) for a, r in ((math.radians(8 + i * 164 / 16), .74 if i % 2 == 0 else .55) for i in range(17))]
     sun = Image.new('L', (N, N), 0); d = ImageDraw.Draw(sun); d.pieslice(E_(0, -.18, .24), 180, 360, fill=255); hills = [('poly', P_([(-.80, -.20)] + [(-.80 + i * .04, -.20 + .05 * math.sin(i * .35)) for i in range(41)] + [(.6, -.5), (0, -.6), (-.6, -.5)]))]; rows = [('line', P_([(-.62 + .02 * k, -.30 - .055 * k), (.62 - .02 * k, -.30 - .055 * k)]), 6) for k in range(5)]
-    front = relief([(sun, 1.0), (layer_(N, *rays), .65), (layer_(N, *hills), .30), (layer_(N, *rows), .55), (round_text(N, 'FIRST SUNRISE', N * .41, 64, 90, 118), .5), (round_text(N, '1793', N * .40, 84, 270, 34, True), .6)]); rng = np.random.default_rng(3); worn = np.asarray(Image.fromarray((rng.random((60, 60)) * 255).astype('uint8')).resize((N, N), Image.BICUBIC), float) / 255; front = np.clip(front * (.72 + .35 * worn), 0, 1)
-    chain = [('dot', E_(math.cos(a) * .62, math.sin(a) * .62, .085)) for a in (2 * math.pi * i / 13 for i in range(13))]; one = layer_(N, *chain); holes = layer_(N, *[('dot', E_(math.cos(a) * .62, math.sin(a) * .62, .055)) for a in (2 * math.pi * i / 13 for i in range(13))]); one = ImageChops.subtract(one, holes); d = ImageDraw.Draw(one); d.text((N / 2, N * .46), 'ONE', font=font(180), fill=255, anchor='mm'); d.text((N / 2, N * .59), 'DOLLAR', font=font(88), fill=255, anchor='mm'); coin_scene(front, relief([(one, .75)]), 2.0, coin_metal('#c3bdb2', '#3a332c', .30), '#0f2a2a')
+    front = relief([(sun, 1.0), (layer_(N, *rays), .65), (layer_(N, *hills), .30), (layer_(N, *rows), .55), (round_text(N, 'FIRST SUNRISE', N * .41, 64, 90, 118), .5), (round_text(N, '1791', N * .40, 84, 270, 34, True), .6)]); rng = np.random.default_rng(3); worn = np.asarray(Image.fromarray((rng.random((60, 60)) * 255).astype('uint8')).resize((N, N), Image.BICUBIC), float) / 255; front = np.clip(front * (.72 + .35 * worn), 0, 1)
+    one = layer_(N, *stars(14, .66, .075, 90, 90 + 360 * 13 / 14)); d = ImageDraw.Draw(one); d.text((N / 2, N * .46), 'ONE', font=font(180), fill=255, anchor='mm'); d.text((N / 2, N * .59), 'DOLLAR', font=font(88), fill=255, anchor='mm'); coin_scene(front, relief([(one, .75)]), 2.0, coin_metal('#c3bdb2', '#3a332c', .30), '#0f2a2a')
 
 def stamp(im, name, w, h, holes=13):
     """A stamp with its small round teeth."""
@@ -259,13 +254,13 @@ def stamp_frame(shade, words, value):
     w, h = shade.size; d = ImageDraw.Draw(shade); d.rectangle((40, 40, w - 40, h - 40), outline=0, width=16); d.rectangle((66, 66, w - 66, h - 66), outline=0, width=5); d.rectangle((66, 66, w - 66, 180), fill=0); d.rectangle((66, h - 190, w - 66, h - 66), fill=0); middle(d, w / 2, 124, words, 78, 255, wide=8); middle(d, w / 2, h - 128, value, 88, 255, wide=8); return shade
 
 def album(props=True):
-    table('#1a1410', .35); page = mat('albumpage', '#17191d', .75, noise=.05, nscale=3); block((0, .6, .06), (13, 10, .12), page, 0, .03); steel = mat('steel', '#cfd4da', .18, metal=1)
+    table('#1a1410', .35); lamp('AREA', (-3, -6, 9), (0, 0, 0), 520, '#fff6ea', 5); page = mat('albumpage', '#2a3548', .8, noise=.05, nscale=3); block((0, .6, .06), (13, 10, .12), page, 0, .03); steel = mat('steel', '#cfd4da', .18, metal=1)
     if props:
         for s in (-1, 1): tube([V((4.9 + s * .02, -3.0, .42)), V((5.2 + s * .28, -.6, .42)), V((5.5 + s * .20, 1.8, .42)), V((5.6, 2.6, .42))], .07, steel)
-        o = ring((-4.6, 1.8, .7), 1.5, .16, mat('standbrass', '#c9a35c', .22, metal=1)); g = mat('lens', '#ffffff', 0, trans=1); g.node_tree.nodes['Principled BSDF'].inputs['IOR'].default_value = 1.3; turned((-4.6, 1.8, .7), [(0, -.14), (.8, -.10), (1.45, 0), (.8, .10), (0, .14)], g); tube([V((-5.7, 2.9, .7)), V((-7.2, 4.4, .7))], .22, wood('handle', '#2a130a', '#5a2f18'))
+        o = ring((-3.9, 1.9, .5), 1.5, .16, mat('standbrass', '#c9a35c', .22, metal=1)); g = mat('lens', '#ffffff', 0, trans=1); g.node_tree.nodes['Principled BSDF'].inputs['IOR'].default_value = 1.3; turned((-3.9, 1.9, .5), [(0, -.14), (.8, -.10), (1.45, 0), (.8, .10), (0, .14)], g); tube([V((-5.0, 3.0, .5)), V((-6.5, 4.5, .5))], .22, wood('handle', '#2a130a', '#5a2f18'))
 
 def corner(x, y, w, h):
-    m = mat('mount', '#ffffff', .02, alpha=.12, spec=1); block((x, y, .15), (w + .35, h + .35, .02), m, 0, 0)
+    m = mat('mount', '#ffffff', .05, alpha=.05, spec=.6); block((x, y, .15), (w + .35, h + .35, .02), m, 0, 0)
 
 @thing
 def lighthousestamp():
@@ -277,12 +272,8 @@ def lighthousestamp():
 
 @thing
 def airshipstamp():
-    album(); w, h = 1300, 1060; s = Image.new('L', (w, h), 240); y, x = np.mgrid[0:h, 0:w]; a = np.clip(238 - 70 * (np.sin(x / 90 + np.sin(y / 50) * 1.2) * np.sin(y / 38 + 1) > .45), 0, 255); s = Image.fromarray(a.astype('uint8')); red = engraved(stamp_frame(s, 'AIR MAIL', '50 CENTS'), '#a4252c', '#f0e7d3')
+    album(); w, h = 1300, 1060; s = Image.new('L', (w, h), 240); y, x = np.mgrid[0:h, 0:w]; a = np.clip(238 - 70 * (np.sin(x / 90 + np.sin(y / 50) * 1.2) * np.sin(y / 38 + 1) > .45), 0, 255); s = Image.fromarray(a.astype('uint8')); red = engraved(stamp_frame(s, 'AIR MAIL', '40 CENTS'), '#a4252c', '#f0e7d3')
     b = Image.new('L', (w, h), 255); d = ImageDraw.Draw(b); body = [(w / 2 + 430 * math.cos(q), 500 + 135 * math.sin(q) * (1 - .18 * math.cos(q))) for q in (2 * math.pi * i / 90 for i in range(90))]; d.polygon(body, fill=150)
     for k in range(-4, 5): d.arc((w / 2 - 430, 500 - 135 * abs(k) / 4.4, w / 2 + 430, 500 + 135 * abs(k) / 4.4), 180 if k > 0 else 0, 360 if k > 0 else 180, fill=40, width=5)
-    d.polygon([(300, 500), (180, 380), (210, 500), (180, 620)], fill=30); d.rounded_rectangle((560, 640, 780, 690), 20, fill=20); [d.rectangle((580 + i * 38, 650, 600 + i * 38, 668), fill=250) for i in range(5)]; d.line(body + body[:1], fill=10, width=7); b = b.rotate(180, center=(w / 2, 510)); mask = b.point(lambda q: 0 if q > 250 else 255); im = Image.composite(engraved(b, '#1c3b70', '#f0e7d3'), red, mask); o = stamp(im, 'airship', 5.0, 4.08, 17); o.location = (0, .3, .19); corner(0, .3, 5.0, 4.08); camera_at((-1.0, -10.5, 11.5), (0, .3, .1), 82, focus=(0, .3, .2), stop=8); bloom(.15)
+    d.polygon([(300, 500), (180, 380), (210, 500), (180, 620)], fill=30); d.rounded_rectangle((560, 640, 780, 690), 20, fill=20); [d.rectangle((580 + i * 38, 650, 600 + i * 38, 668), fill=250) for i in range(5)]; d.line(body + body[:1], fill=10, width=7); b = b.rotate(180, center=(w / 2, 510)); mask = b.point(lambda q: 0 if q > 250 else 255); md = ImageDraw.Draw(mask); [md.rectangle(q, fill=0) for q in ((0, 0, w, 200), (0, h - 200, w, h))]; im = Image.composite(engraved(b, '#1c3b70', '#f0e7d3'), red, mask); o = stamp(im, 'airship', 5.0, 4.08, 17); o.location = (0, .3, .19); corner(0, .3, 5.0, 4.08); camera_at((-1.0, -10.5, 11.5), (0, .3, .1), 82, focus=(0, .3, .2), stop=8); bloom(.15)
 
-if __name__ == '__main__':
-    import collect2
-    folder = sys.argv[1]; os.makedirs(folder, exist_ok=True); every = {**THINGS, **collect2.THINGS} if __name__ != '__main__' else {**globals()['THINGS'], **collect2.THINGS}
-    for name in sys.argv[2:] or list(every): reset(); MATS.clear(); every[name](); finish(os.path.join(folder, name + '.png')); print('drew', name, flush=True)
