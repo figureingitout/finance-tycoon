@@ -52,6 +52,8 @@ namespace Tycoon.Screens
             else Link(page, "goal", "This run", "A sandbox run, without a goal");
             Link(page, "economy", "Rich list", goal.Place <= 0 ? "The richest people in the world" : "You are number " + Words.Number(goal.Place) + " in the world", "richlist");
             Link(page, "medal", "Achievements", goal.Earned + " of " + goal.AllAchievements, "achievements");
+            IReadOnlyList<YearView> years = await _kit.Game.GetYearsAsync();
+            Link(page, "journal", "Your years", years.Count == 0 ? "The first one comes on January 1" : "Look back at " + years[0].Year.ToString(System.Globalization.CultureInfo.InvariantCulture) + (years.Count == 1 ? "" : " and before"), "years");
             Link(page, "list", "Best runs", "Your records on this iPhone", "records");
 
             page.Heading("The app");

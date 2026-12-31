@@ -52,8 +52,19 @@ namespace Tycoon.App
         private float _twist;
         private int _asked;
 
-        public MapView(bool moves, Func<string, Texture2D> picture, Action<PageButton> tapped)
+        // The light that is drawn now. It follows the light of the scene softly, ten times a second and only while there is a difference that can be seen.
+        private const long LightStep = 100;
+        private const float Follows = 0.16f, Seen = 0.01f;
+        private readonly Func<bool> _animates;
+        private readonly IVisualElementScheduledItem _light;
+        private readonly FallingView _falling;
+        private Sky _sky = Sky.Plain, _painted = Sky.Plain;
+
+        /// <param name="animates">False while the phone is set to reduce motion: then the light jumps and nothing falls.</param>
+        public MapView(bool moves, Func<string, Texture2D> picture, Action<PageButton> tapped, Func<bool> animates)
         {
+            _animates = animates;
+            _falling = new FallingView();
             _moves = moves;
             _picture = picture;
             _tapped = tapped;
@@ -65,6 +76,7 @@ namespace Tycoon.App
                 layer.style.transformOrigin = new TransformOrigin(0, 0);
                 Add(layer);
             }
+            Insert(1, _falling);
             _drawing.generateVisualContent += Paint;
             RegisterCallback<GeometryChangedEvent>(_ => Place());
             RegisterCallback<PointerDownEvent>(Down);
@@ -79,6 +91,21 @@ namespace Tycoon.App
             });
             _motion = schedule.Execute(Step).Every(0);
             _motion.Pause();
+            _light = schedule.Execute(Brighten).Every(LightStep);
+            _light.Pause();
+        }
+
+        private void Brighten()
+        {
+            if (_scene == null) return;
+            _sky = _sky.Toward(_scene.Sky, Follows);
+            if (_sky.Apart(_scene.Sky) < Seen)
+            {
+                _sky = _scene.Sky;
+                _light.Pause();
+            }
+            if (_sky.Apart(_painted) >= Seen || _sky == _scene.Sky) _drawing.MarkDirtyRepaint();
+            _falling.Show(_sky);
         }
 
         /// <param name="still">Points on the screen for one of the scene, for a map that stands still but shows only a part. 0 shows all of it.</param>
@@ -95,6 +122,13 @@ namespace Tycoon.App
                 _drawing.MarkDirtyRepaint();
                 MakePins(scene);
             }
+            if (old == null || old.Area != scene.Area || !_animates())
+            {
+                if (_sky.Apart(scene.Sky) > 0) _drawing.MarkDirtyRepaint();
+                _sky = scene.Sky;
+                _falling.Show(_animates() ? _sky : Sky.Plain);
+            }
+            else if (_sky.Apart(scene.Sky) > 0) _light.Resume();
             var look = new Vector2(scene.LookX, scene.LookY);
             if (old == null || old.Area != scene.Area)
             {
@@ -130,12 +164,20 @@ namespace Tycoon.App
         private void Paint(MeshGenerationContext context)
         {
             if (_scene == null) return;
+            _painted = _sky;
             foreach (MapShape shape in _scene.Shapes) PaintLand(context.painter2D, shape);
             foreach (MapSprite sprite in _scene.Sprites)
             {
+                Color32 tint;
+                if (sprite.Tint is Ink ink) tint = Palette.Of(ink);
+                else
+                {
+                    (float r, float g, float b, float a) = _sky.Of(sprite.Coat, sprite.Hue);
+                    if (a <= 0) continue;
+                    tint = new Color(r, g, b, a);
+                }
                 Texture2D picture = _picture(sprite.Name);
                 if (picture == null) continue;
-                Color32 tint = sprite.Tint is Ink ink ? Palette.Of(ink) : new Color32(255, 255, 255, 255);
                 MeshWriteData mesh = context.Allocate(4, 6, picture);
                 float right = sprite.X + sprite.Width, bottom = sprite.Y + sprite.Height;
                 void Corner(float x, float y, float u, float v) => mesh.SetNextVertex(new Vertex
@@ -202,6 +244,86 @@ namespace Tycoon.App
                 if (pin.Text.Length > 0) holder.Add(words);
                 if (!dot && !label) holder.Add(new Pointer(plate));
                 _pins.Add(holder);
+            }
+        }
+
+        /// <summary>Rain or snow in front of the map. It draws thirty times a second, but only while something falls.</summary>
+        private sealed class FallingView : VisualElement
+        {
+            private const long FallStep = 33;
+
+            /// <summary>In points: a part of the map this large holds as many drops as <see cref="SkyFall.Most"/> says.</summary>
+            private const float Usual = 390 * 500;
+            private const int MostQuads = 900;
+            private readonly IVisualElementScheduledItem _falls;
+            private float _strength;
+            private bool _snow;
+
+            public FallingView()
+            {
+                pickingMode = PickingMode.Ignore;
+                style.position = Position.Absolute;
+                style.left = style.top = style.right = style.bottom = 0;
+                generateVisualContent += Paint;
+                _falls = schedule.Execute(() => MarkDirtyRepaint()).Every(FallStep);
+                _falls.Pause();
+            }
+
+            public void Show(Sky sky)
+            {
+                bool falls = (sky.Weather == Weather.Rain || sky.Weather == Weather.Snow) && sky.Strength > 0.02f, fell = _strength > 0;
+                _strength = falls ? sky.Strength : 0;
+                _snow = sky.Weather == Weather.Snow;
+                if (falls) _falls.Resume();
+                else if (fell)
+                {
+                    _falls.Pause();
+                    MarkDirtyRepaint();
+                }
+            }
+
+            private void Paint(MeshGenerationContext context)
+            {
+                float wide = layout.width, high = layout.height;
+                if (_strength <= 0 || !(wide > 1) || !(high > 1)) return;
+                int count = Mathf.Min(MostQuads, (int)(SkyFall.Most(_snow) * _strength * wide * high / Usual));
+                if (count == 0) return;
+                MeshWriteData mesh = context.Allocate(count * 4, count * 6);
+                float time = Time.unscaledTime;
+                for (int i = 0; i < count; i++)
+                {
+                    // Each has a place, a speed and a size of its own, which it always keeps.
+                    float a = Part(i * 0.7548777f), b = Part(i * 0.5698403f), near = Part(i * 0.3819660f), x, y;
+                    if (_snow)
+                    {
+                        y = Part(b + time * (34 + 38 * near) / high) * (high + 8) - 4;
+                        x = Part(a + time * 0.012f * (near - 0.3f)) * (wide + 20) - 10 + Mathf.Sin(time * (0.7f + near) + i) * 6;
+                        float half = 0.8f + 1.3f * near;
+                        Quad(mesh, i, new Vector2(x - half, y), new Vector2(x, y - half), new Vector2(x + half, y), new Vector2(x, y + half), new Color32(255, 255, 255, (byte)(100 + 130 * near)));
+                    }
+                    else
+                    {
+                        float length = 8 + 10 * near, slant = -0.22f;
+                        y = Part(b + time * (560 + 260 * near) / high) * (high + 40) - 20;
+                        x = a * (wide + 60) + slant * y;
+                        var tip = new Vector2(slant * length, length);
+                        var from = new Vector2(x, y);
+                        var side = new Vector2(0.5f, 0);
+                        Quad(mesh, i, from - side, from + side, from + tip + side, from + tip - side, new Color32(223, 232, 245, (byte)(42 + 62 * near)));
+                    }
+                }
+            }
+
+            private static float Part(float value) => value - Mathf.Floor(value);
+
+            private static void Quad(MeshWriteData mesh, int number, Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color32 color)
+            {
+                void Corner(Vector2 at) => mesh.SetNextVertex(new Vertex { position = new Vector3(at.x, at.y, Vertex.nearZ), tint = color });
+                Corner(a);
+                Corner(b);
+                Corner(c);
+                Corner(d);
+                foreach (ushort corner in Corners) mesh.SetNextIndex((ushort)(number * 4 + corner));
             }
         }
 

@@ -83,6 +83,9 @@ namespace Tycoon.Screens
         /// <summary>Opens a page of the game's website, or null where there is no browser.</summary>
         public Action<string>? OpenLink;
 
+        /// <summary>Shares a part of the screen as a picture: the key of the part, and a line to go with it. Null where that cannot be done.</summary>
+        public Action<string, string>? Share;
+
         /// <summary>The phone's notifications, or null where there are none.</summary>
         public IPhoneNotes? Notes;
 
@@ -124,6 +127,7 @@ namespace Tycoon.Screens
         private readonly HelpScreens _help;
         private readonly AwayScreens _away;
         private readonly GoalScreens _goals;
+        private readonly YearScreens _years;
         private readonly AlertScreens _alerts;
         private readonly NoteScreens _notes;
         private readonly Pulse _pulse;
@@ -171,6 +175,7 @@ namespace Tycoon.Screens
             _help = new HelpScreens(_kit, tools);
             _away = new AwayScreens(_kit);
             _goals = new GoalScreens(_kit);
+            _years = new YearScreens(_kit, tools.Share);
             _alerts = new AlertScreens(_kit);
             _notes = new NoteScreens(_kit, tools);
             _pulse = new Pulse(_kit);
@@ -512,6 +517,7 @@ namespace Tycoon.Screens
                 case "townmap": await _estate.AddTownMapAsync(page, about); break;
                 case "citylots": await _estate.AddCityLotsAsync(page, about); break;
                 case "savedlots": await _estate.AddSavedAsync(page); break;
+                case "sign": await _estate.AddSignAsync(page, about); break;
                 case "sortlots": _estate.AddSortSheet(page, about); break;
                 case "auctions": await _estate.AddAuctionsAsync(page); break;
                 case "leasebacks": await _estate.AddLeasebacksAsync(page); break;
@@ -556,6 +562,8 @@ namespace Tycoon.Screens
                 case "news": await _places.AddNewsAsync(page, about); break;
                 case "profile": await _life.AddProfileAsync(page); break;
                 case "goal": await _goals.AddGoalAsync(page); break;
+                case "years": await _years.AddYearsAsync(page); break;
+                case "year": await _years.AddYearAsync(page, about); break;
                 case "result": await _goals.AddResultAsync(page); break;
                 case "richlist": await _goals.AddRichListAsync(page); break;
                 case "rich": await _goals.AddRichPersonAsync(page, about); break;

@@ -12,8 +12,14 @@ namespace Tycoon.Screens
         /// <summary>For a white picture: the color to give it.</summary>
         public readonly Ink? Tint;
 
-        public MapSprite(string name, float x, float y, float width, float height, Ink? tint = null)
+        /// <summary>What the light of the hour does to it, and for leaves which of the autumn colors they get.</summary>
+        public readonly Coat Coat;
+        public readonly int Hue;
+
+        public MapSprite(string name, float x, float y, float width, float height, Ink? tint = null, Coat coat = Coat.None, int hue = 0)
         {
+            Coat = tint == null ? coat : Coat.Bright;
+            Hue = hue;
             Name = name;
             X = x;
             Y = y;
@@ -155,6 +161,9 @@ namespace Tycoon.Screens
             }
             return (_left + (x + y) * _across, _top + (x - y) * _down);
         }
+
+        /// <summary>The light and the weather over it. Only the colors follow it, so it is not a part of the key.</summary>
+        public Sky Sky = Sky.Plain;
 
         /// <summary>What it shows, for VoiceOver. Lists beside the map hold the details.</summary>
         public string Words = "";

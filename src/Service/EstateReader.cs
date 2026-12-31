@@ -60,7 +60,7 @@ namespace Tycoon.Service
             CityLife life = world.Life.LifeIn(index);
             return new CityQuote
             {
-                Index = index, Id = city.Id, Name = city.Name, State = city.State, StateId = state.Id, StateName = state.Name, Rent = life.Rent, Prices = life.Prices, Pay = life.Pay, Mine = mine, Region = world.Goods.Settings.Regions[city.Region].Name, About = city.About, X = city.X, Y = city.Y, Size = city.Size,
+                Index = index, Id = city.Id, Name = city.Name, State = city.State, StateId = state.Id, StateName = state.Name, Rent = life.Rent, Prices = life.Prices, Pay = life.Pay, Mine = mine, Sky = SkyOver(world, index), Region = world.Goods.Settings.Regions[city.Region].Name, About = city.About, X = city.X, Y = city.Y, Size = city.Size,
                 HomePrice = PerFoot(price), HomeYield = rent / price, HomeEmpty = empty, YearChange = prices.Count < 4 ? Fix.Zero : now / Fix.FromInt(Math.Max(1, prices[prices.Count - 4])) - Fix.One,
             };
         }
@@ -93,6 +93,9 @@ namespace Tycoon.Service
             return view;
         }
 
+        private static SkyPlace SkyOver(GameWorld world, int city) =>
+            new SkyPlace { State = world.Estate.Map.States[world.Estate.Map.Cities[city].State].Id, City = city, North = world.Estate.Map.Cities[city].North, Seed = world.Seed };
+
         private static TownQuote TownQuoteOf(GameWorld world, int town, int mine)
         {
             MapSettings map = world.Estate.Map;
@@ -100,7 +103,7 @@ namespace Tycoon.Service
             Space homes = world.Estate.Market.Of(town, Homes);
             return new TownQuote
             {
-                Mine = mine, Index = town, Name = place.Name, About = map.Characters[place.Character].About, City = place.City, CityName = map.PlaceName(place.City), HomePrice = PerFoot(homes.Price), HomeYield = homes.RentYield, HomeEmpty = homes.Empty,
+                Mine = mine, Index = town, Name = place.Name, About = map.Characters[place.Character].About, City = place.City, CityName = map.PlaceName(place.City), Sky = SkyOver(world, place.City), HomePrice = PerFoot(homes.Price), HomeYield = homes.RentYield, HomeEmpty = homes.Empty,
                 IsPoor = map.LevelOf(place, Homes) < Fix.Ratio(80, 100), IsCountry = map.Characters[place.Character].IsCountry,
             };
         }

@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 23;
+        public const int Format = 24;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -661,6 +661,13 @@ namespace Tycoon.Service
 
             // Format 22 had long rows of numbers in bytes and candles one by one. Both can still be read as they are.
             (header, body) => { },
+
+            // Format 23 had no names on roofs and no reviews of the years.
+            (header, body) =>
+            {
+                CommandLog.Need(body, "record")["signs"] = "";
+                CommandLog.Need(body, "record")["book"] = new JObject { ["years"] = new JArray(), ["seen"] = 0, ["open"] = 0 };
+            },
         };
 
         private static void AddHalfHours(JObject market)

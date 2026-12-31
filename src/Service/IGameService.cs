@@ -176,6 +176,15 @@ namespace Tycoon.Service
         /// <summary>What the player's own bank would lend them, or null if it is not the player's.</summary>
         ValueTask<OwnerLoanView?> GetOwnerLoanAsync(int bank);
 
+        /// <summary>The player's years that are over, the newest first.</summary>
+        ValueTask<IReadOnlyList<YearView>> GetYearsAsync();
+
+        /// <summary>The newest year that ended and was not looked at yet, or 0.</summary>
+        ValueTask<int> GetFreshYearAsync();
+
+        /// <summary>The player looked at this year, or does not want to.</summary>
+        ValueTask SeeYearAsync(int year);
+
         /// <summary>One kind of news, newest first.</summary>
         ValueTask<IReadOnlyList<NewsItem>> GetNewsAsync(NewsGroup group);
 
@@ -187,6 +196,10 @@ namespace Tycoon.Service
 
         /// <returns>False if there is no such lot, or too many are saved already.</returns>
         ValueTask<bool> SaveLotAsync(int lot, bool saved);
+
+        /// <summary>Puts a name on the roof of an own building, or takes it down if it is empty. Only the map shows it.</summary>
+        /// <returns>What stands there now, or null if the lot is not the player's.</returns>
+        ValueTask<string?> PutSignAsync(int lot, string text);
 
         /// <summary>The IDs of what the player keeps an eye on, the oldest first.</summary>
         ValueTask<IReadOnlyList<string>> GetPinnedAsync();

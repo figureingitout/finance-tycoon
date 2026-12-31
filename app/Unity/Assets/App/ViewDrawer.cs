@@ -169,7 +169,7 @@ namespace Tycoon.App
         {
             var node = new Node { View = view };
             node.Element = view.Kind == ViewKind.Text ? new Label { enableRichText = false } : view.Kind == ViewKind.Icon ? new IconView() : view.Kind == ViewKind.Chart ? new ChartView()
-                : view.Kind == ViewKind.Map ? new MapView(view.Moves, Picture, _tapped) : view.Kind == ViewKind.Field ? MakeField(node) : view.Scrolls ? MakeScroller(node) : view.Kind == ViewKind.Picture && view.Enters == Entrance.Rises ? new RisingPicture() : new VisualElement();
+                : view.Kind == ViewKind.Map ? new MapView(view.Moves, Picture, _tapped, () => Moves) : view.Kind == ViewKind.Field ? MakeField(node) : view.Scrolls ? MakeScroller(node) : view.Kind == ViewKind.Picture && view.Enters == Entrance.Rises ? new RisingPicture() : new VisualElement();
             Style(node, null, view);
             if (view.Tap != null) Press(node);
             foreach (View child in view.Children)
@@ -595,7 +595,10 @@ namespace Tycoon.App
             var others = new List<string>();
             foreach (string name in _pictures.Keys)
             {
-                if (name.Length > 5 && name[5] == '/' && name.StartsWith("city", StringComparison.Ordinal) && name[4] - '0' != _turn) others.Add(name);
+                // Such as "city2/house-1" and "snow2/house-1". Streets look the same from every side.
+                int end = name.IndexOf('/');
+                if (end <= 0 || name[end - 1] < '0' || name[end - 1] > '3' || name[end - 1] - '0' == _turn) continue;
+                if (string.CompareOrdinal(name, end + 1, "street", 0, 6) != 0 && string.CompareOrdinal(name, end + 1, "front", 0, 5) != 0) others.Add(name);
             }
             foreach (string name in others)
             {

@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Markets;
+using Tycoon.Sim.Property;
 using Tycoon.Sim.World;
 
 namespace Tycoon.Service
@@ -41,6 +43,7 @@ namespace Tycoon.Service
 
         public RunMarks Marks { get; } = new RunMarks();
         public PriceAlerts Alerts { get; } = new PriceAlerts();
+        public YearBook Book { get; } = new YearBook();
 
         /// <summary>Lots the player wants to look at again, the oldest first.</summary>
         private readonly List<long> _savedLots = new List<long>();
@@ -76,6 +79,46 @@ namespace Tycoon.Service
             return true;
         }
 
+        /// <summary>Names the player put on the roofs of their buildings, by lot. Only the map shows them.</summary>
+        private readonly SortedDictionary<int, string> _signs = new SortedDictionary<int, string>();
+        public const int LongestSign = 14;
+
+        public string SignOn(int lot) => _signs.TryGetValue(lot, out string text) ? text : "";
+
+        /// <summary>What can stand on a roof: capital letters, numbers, spaces and four marks. Anything else is left out.</summary>
+        public static string SignFrom(string typed)
+        {
+            var text = new StringBuilder();
+            foreach (char c in typed.Trim().Normalize(NormalizationForm.FormD).ToUpperInvariant())
+            {
+                char letter = c == '\u2019' ? '\'' : c == '\u2013' ? '-' : c;
+                bool space = letter == ' ';
+                if (space ? text.Length > 0 && text[text.Length - 1] != ' ' : (letter >= 'A' && letter <= 'Z') || (letter >= '0' && letter <= '9') || letter == '&' || letter == '\'' || letter == '-' || letter == '.') text.Append(letter);
+            }
+            return text.ToString(0, Math.Min(LongestSign, text.Length)).TrimEnd();
+        }
+
+        /// <param name="text">Empty takes the letters down.</param>
+        /// <returns>False if nothing changed.</returns>
+        public bool PutSign(int lot, string text)
+        {
+            if (SignOn(lot) == text) return false;
+            if (text.Length == 0) _signs.Remove(lot);
+            else _signs[lot] = text;
+            return true;
+        }
+
+        /// <summary>Whoever buys the building takes the letters down.</summary>
+        private void TakeSignsDown(GameWorld world)
+        {
+            if (_signs.Count == 0) return;
+            foreach (int lot in new List<int>(_signs.Keys))
+            {
+                Holding? holding = world.Estate.Find(lot);
+                if (holding == null || holding.Owner != world.Player || world.Estate.KindOf(holding) == null) _signs.Remove(lot);
+            }
+        }
+
         // ---- Watching the game ------------------------------------------------------------------------------
 
         /// <summary>Call after every hour and every action.</summary>
@@ -88,14 +131,24 @@ namespace Tycoon.Service
 
         private void AddDay(GameWorld world)
         {
+            TakeSignsDown(world);
             long day = world.Today.DayNumber, worth = world.NetWorthOf(world.PlayerPerson).Cents;
             bool first = _days.Count == 0;
+            YearView? year = Book.Look(world, Money.FromCents(worth), Marks, WorthOn);
+            if (year != null) Keep(new NewsItem { Date = world.Today, Group = NewsGroup.You, Topic = NoticeTopic.Year, Text = year.Year + " is over. Look back at your year" });
             Append(_days, day, DaysKept);
             Append(_dayWorth, worth, DaysKept);
             Announce(world.Today, Marks.Look(world, Money.FromCents(worth)));
             if (!first && world.Today.Day != 1) return;
             Append(_months, day, MonthsKept);
             Append(_monthWorth, worth, MonthsKept);
+        }
+
+        /// <summary>Net worth on an earlier day, or null if it was not kept.</summary>
+        private Money? WorthOn(GameDate day)
+        {
+            for (int i = _days.Count - 1; i >= 0 && _days[i] >= day.DayNumber; i--) if (_days[i] == day.DayNumber) return Money.FromCents(_dayWorth[i]);
+            return null;
         }
 
         private void Announce(GameDate today, List<Achievement> earned)
@@ -233,10 +286,20 @@ namespace Tycoon.Service
             s.List("order_notes", _orders, OrderNote.Sync);
             s.Group("marks", Marks.Sync);
             s.Group("alerts", Alerts.Sync);
+            s.Group("book", Book.Sync);
             s.Packed("saved_lots", _savedLots);
             string pinned = s.Value("pinned", string.Join(",", _pinned));
             _pinned.Clear();
             _pinned.AddRange(pinned.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
+            var signs = new List<string>();
+            foreach (KeyValuePair<int, string> sign in _signs) signs.Add(sign.Key.ToString(CultureInfo.InvariantCulture) + "=" + sign.Value);
+            string put = s.Value("signs", string.Join(",", signs)); // Neither "=" nor "," can be in a name.
+            _signs.Clear();
+            foreach (string sign in put.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                int at = sign.IndexOf('=');
+                if (at > 0 && int.TryParse(sign.Substring(0, at), NumberStyles.None, CultureInfo.InvariantCulture, out int lot)) _signs[lot] = SignFrom(sign.Substring(at + 1));
+            }
         }
     }
 

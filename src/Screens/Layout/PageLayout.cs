@@ -521,6 +521,7 @@ namespace Tycoon.Screens.Layout
                 case PhotoItem photo: return Photo(photo);
                 case ListingItem listing: return Listing(listing);
                 case SummaryItem summary: return Summary(summary);
+                case PosterItem poster: return Poster(poster);
                 case GripItem grip: return Grip(grip);
                 case TextItem text: return Speak(Text(text.Text, Sized(14), InkOf(text.Tone)), text.Text, Role.Text);
                 case CardItem card: return Card(card);

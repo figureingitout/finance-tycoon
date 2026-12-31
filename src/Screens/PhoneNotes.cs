@@ -169,6 +169,7 @@ namespace Tycoon.Screens
                 case NoticeTopic.Rich: return "The rich list";
                 case NoticeTopic.Goal: return "Your goal";
                 case NoticeTopic.Achievement: return "Achievement";
+                case NoticeTopic.Year: return "Your year";
                 case NoticeTopic.Family: return "Your family";
                 default: return "Your game";
             }

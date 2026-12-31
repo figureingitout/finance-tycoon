@@ -40,6 +40,9 @@ namespace Tycoon.Service
         public string Region = "";
         public string About = "";
 
+        /// <summary>Where it lies, for the weather and the hours of the day.</summary>
+        public SkyPlace Sky = new SkyPlace();
+
         /// <summary>Where it lies on the map of the country.</summary>
         public int X, Y;
 
@@ -72,6 +75,20 @@ namespace Tycoon.Service
         public int Now;
     }
 
+    /// <summary>What decides how light it is over a city and what the weather is like there.</summary>
+    public sealed class SkyPlace
+    {
+        /// <summary>The two letters of the state.</summary>
+        public string State = "";
+        public int City;
+
+        /// <summary>How far north it lies, in hundredths of a degree.</summary>
+        public int North = 4_000;
+
+        /// <summary>The number the run began with, so that every run has weather of its own.</summary>
+        public ulong Seed;
+    }
+
     public sealed class TownQuote
     {
         public int Index;
@@ -83,6 +100,9 @@ namespace Tycoon.Service
         public Fix HomeYield;
         public Fix HomeEmpty;
         public int Mine;
+
+        /// <summary>Where it lies, for the weather and the hours of the day.</summary>
+        public SkyPlace Sky = new SkyPlace();
 
         /// <summary>True where money is short. The streets there have seen better days.</summary>
         public bool IsPoor;
@@ -112,6 +132,9 @@ namespace Tycoon.Service
     {
         public int Number;
         public string Address = "";
+
+        /// <summary>The name the player put on the roof, or empty.</summary>
+        public string Sign = "";
         public string Town = "";
         public string City = "";
         public int CityIndex;
