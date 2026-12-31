@@ -406,6 +406,7 @@ namespace Tycoon.Screens
             page.Heading("Key figures");
             page.Add("figures", new FiguresItem()
                 .Add("Company worth", Words.Short(company.Quote.Worth), _kit.Term("company_worth"))
+                .Add("Total shares", Words.Number(company.Shares), _kit.Term("total_shares"))
                 .Add("Price to profit", company.PriceToProfit <= Fix.Zero ? "No profit" : Words.Times(company.PriceToProfit), _kit.Term("price_to_profit"))
                 .Add("Dividend yield", company.Dividend == 0 ? "None" : Words.Percent(company.DividendYield, "0.0#") + " a year", _kit.Term("dividend_yield"))
                 .Add("Dividend", company.Dividend == 0 ? "None" : Words.Price(company.Dividend, true) + " a quarter", _kit.Term("dividend"))
