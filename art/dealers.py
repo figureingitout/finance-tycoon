@@ -4,7 +4,7 @@ import fancy, fancy_more, motorcycles, collect
 from motorcycles import *
 from PIL import Image, ImageDraw
 fancy.THINGS.clear()
-FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../app/Unity/Assets/Resources/Fonts/Inter-SemiBold.ttf'); SERIF = collect.FONTS + 'Serif-Bold.ttf'
+FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts/SignLetters.ttf'); SERIF = collect.FONTS + 'Serif-Bold.ttf'
 
 QUIET = ('car_room', 'bike_room', 'camera_focus', 'lamp', 'camera_at', 'bloom', 'sea', 'look_at_boat', 'dusk', 'apron', 'jet_view', 'stars', 'sky', 'earth')
 def put(module, name, at=(0, 0, 0), turn=0, size=1):
