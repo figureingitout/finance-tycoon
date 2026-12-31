@@ -31,8 +31,8 @@ namespace Tycoon.App
         /// <summary>The part of a quarter after which the map goes on to the next side by itself, and how far ahead a quick twist counts, in seconds.</summary>
         private const float Enough = 0.36f, Ahead = 0.12f;
 
-        /// <summary>In seconds: how softly the map comes to rest after a twist, how long the button takes for a quarter, and how long the model needs to give way to the drawing.</summary>
-        private const float Rests = 0.15f, ButtonTakes = 0.8f, FadeTakes = 0.16f;
+        /// <summary>In seconds: how softly the map comes to rest after a twist, and how long the button takes for a quarter.</summary>
+        private const float Rests = 0.15f, ButtonTakes = 0.8f;
 
         /// <summary>Without movement: how far fingers twist for the next side, in degrees, and how long it takes to appear.</summary>
         private const float CalmTurn = 40, CalmTakes = 0.3f;
@@ -47,6 +47,9 @@ namespace Tycoon.App
         private readonly VisualElement _drawing = new VisualElement { pickingMode = PickingMode.Ignore, usageHints = UsageHints.DynamicTransform };
         private readonly VisualElement _model = new VisualElement { pickingMode = PickingMode.Ignore, usageHints = UsageHints.DynamicTransform };
         private readonly VisualElement _pins = new VisualElement { pickingMode = PickingMode.Ignore, usageHints = UsageHints.DynamicTransform };
+
+        /// <summary>Lies over the map in the color of the page. A map that fades itself would show the houses behind the houses.</summary>
+        private readonly VisualElement _cover = new VisualElement { pickingMode = PickingMode.Ignore };
         private readonly Dictionary<int, Vector2> _fingers = new Dictionary<int, Vector2>();
         private readonly IVisualElementScheduledItem _motion, _prepares;
         private MapScene? _scene;
@@ -67,7 +70,7 @@ namespace Tycoon.App
 
         // The way to another side. The angle is in quarters to the left from side 0, and goes on past 4 and below 0. The middle is a place on the ground.
         private bool _turns;
-        private float _angle, _angleSpeed, _rest, _glideFrom, _glideTime = -1, _fade, _calm = 1;
+        private float _angle, _angleSpeed, _rest, _glideFrom, _glideTime = -1, _calm = 1;
         private float _twisted, _pinched, _twistedAt;
         private bool _twists, _pinches, _isStale;
         private Vector2 _middle;
@@ -103,6 +106,10 @@ namespace Tycoon.App
                 if (layer != _model || moves) Add(layer);
             }
             Insert(IndexOf(_pins), _falling);
+            _cover.style.position = Position.Absolute;
+            _cover.style.left = _cover.style.top = _cover.style.right = _cover.style.bottom = 0;
+            _cover.style.display = DisplayStyle.None;
+            if (moves) Add(_cover);
             _drawing.generateVisualContent += Paint;
             _model.style.display = DisplayStyle.None;
             _model.style.width = _model.style.height = 1;
@@ -150,7 +157,7 @@ namespace Tycoon.App
             bool isNew = old == null || old.Area != scene.Area;
             if (isNew)
             {
-                (_told, _turns, _twists, _fade) = (-1, false, false, 0);
+                (_told, _turns, _twists) = (-1, false, false);
                 _model.style.display = DisplayStyle.None;
                 _drawing.style.visibility = Visibility.Visible;
             }
@@ -309,8 +316,7 @@ namespace Tycoon.App
             (_angle, _rest, _angleSpeed, _glideTime) = (from.Turn, from.Turn, 0, -1);
             _middle = middle;
             _placeBefore = from.Place;
-            (_target, _speed, _fade) = (null, Vector2.zero, 1);
-            _model.style.opacity = 1;
+            (_target, _speed) = (null, Vector2.zero);
             _model.style.display = DisplayStyle.Flex;
         }
 
@@ -328,7 +334,8 @@ namespace Tycoon.App
             if (scene.Place.Length > 0 && scene.Place != _placeBefore) _target = new Vector2(scene.LookX, scene.LookY);
             DrawAll();
             _pinZoom = 0;
-            _drawing.style.visibility = Visibility.Visible;
+            _drawing.style.visibility = Visibility.Visible; // At the end of the way the model looks just like it.
+            _model.style.display = DisplayStyle.None;
             if (!isByHand) return;
             _told = side;
             Tell();
@@ -641,7 +648,7 @@ namespace Tycoon.App
             _target = null;
             (_twisted, _pinched, _twists, _pinches) = (0, 0, _turns && _fingers.Count > 1, false);
             if (_twists) (_glideTime, _angleSpeed) = (-1, 0); // The fingers hold a map that is still on its way.
-            if (!_turns && _fade <= 0 && _calm >= 1) _motion.Pause();
+            if (!_turns && _calm >= 1) _motion.Pause();
             this.CapturePointer(change.pointerId);
             change.StopPropagation();
         }
@@ -793,7 +800,9 @@ namespace Tycoon.App
             if (_calm < 1)
             {
                 _calm = Mathf.Min(1, _calm + time / CalmTakes);
-                _drawing.style.opacity = _pins.style.opacity = _calm;
+                _cover.style.display = _calm < 1 ? DisplayStyle.Flex : DisplayStyle.None;
+                _cover.style.backgroundColor = (Color)Palette.Of(Ink.Background);
+                _cover.style.opacity = 1 - _calm;
             }
             if (_turns && !_twists) Glide(time);
             if (_target is Vector2 target && !_turns)
@@ -817,17 +826,8 @@ namespace Tycoon.App
                 if (_isStale) ShowModel();
                 return;
             }
-            if (_fade > 0)
-            {
-                _fade = Mathf.Max(0, _fade - time / FadeTakes);
-                _model.style.opacity = _fade;
-                if (_fade <= 0) _model.style.display = DisplayStyle.None;
-                Vector2 corner = layout.size / 2 + (PointOf(_scene!, _middle) - _center) * _zoom;
-                _model.style.translate = new Translate(corner.x, corner.y);
-                _model.style.scale = new Scale(new Vector2(_zoom, _zoom));
-            }
             Place();
-            if (_target == null && _fade <= 0 && _calm >= 1 && (_speed == Vector2.zero || _fingers.Count > 0)) _motion.Pause();
+            if (_target == null && _calm >= 1 && (_speed == Vector2.zero || _fingers.Count > 0)) _motion.Pause();
         }
 
         /// <summary>Brings the map to rest on a side, softly and never past it.</summary>
