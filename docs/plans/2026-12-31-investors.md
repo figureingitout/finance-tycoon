@@ -24,6 +24,7 @@ People only see what a player sees too, except that value pickers and profession
 
 - What the private investors own by their own count is what their trader owns on the exchange, minus a remainder of zero or more
   from splits, dividends and shares that end. The remainder is never below zero, and it is sold off.
+- What the hedge funds saw in the morning is saved too. Without it a game that was opened again would go on differently that day.
 - Money: savings come from the outside account and go back there. No money is made or lost anywhere else.
 - They use their own random numbers. They only trade at once with whoever offers a price, so no order of theirs ever waits.
 - One order is at most a fiftieth of a normal day in that share. A hedge fund trades at most a twelfth of an hour's trading.
@@ -47,5 +48,6 @@ that place, their waiting orders, the keeper and the players' accounts. Save for
 
 - "Investors": how many there are, what they buy and sell today, the best of this year, the largest hedge funds, how each kind does.
 - One investor or fund: what they own, their gain, their way of trading, their last trades.
-- On a stock: who traded it last, which funds own it, and how much of it is sold short.
+- On a company: everyone who owns more than 5% of it, by name: people, hedge funds, the Central Bank, the player and the player's
+  businesses, trusts and fund. One tap further: who traded it last, which funds bet on its fall, and how much of it is sold short.
 - "Your hedge fund": size, investors, fees, results, starting and closing it.
