@@ -1,0 +1,19 @@
+name: Count crashes in the test builds
+on:
+  push:
+    branches: [claude/count-crashes]
+permissions:
+  contents: read
+env:
+  BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'com.figureingitout.financetycoon' }}
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/count_crashes.py
