@@ -130,6 +130,20 @@ public sealed class CityTests : IDisposable
         Assert.Null(await later.PutSignAsync(tower.Number, "MINE"));
     }
 
+    /// <summary>Ten times this much would be more than an amount can hold.</summary>
+    [Fact]
+    public async Task The_largest_fortune_can_look_back_at_a_year_too()
+    {
+        LocalGameService game = Rich();
+        GameWorld world = game.World;
+        while (world.Submit(world.GameOwner, world.Actors.LastNumber(world.GameOwner) + 1, new OwnerAction(OwnerReason.Test, new GiveMoney(world.Player, GameWorld.MostByHand))).Accepted) game.Pass(24);
+        while (world.Today.Year < 2029) game.Pass(24);
+        IReadOnlyList<YearView> years = await game.GetYearsAsync();
+        Assert.Equal(new[] { 2028, 2027 }, years.Select(year => year.Year));
+        Assert.True(years[0].Start > Money.FromUnits(9_500_000_000_000_000), years[0].Start.ToString());
+        Assert.Equal(YearKind.Steady, years[0].Kind);
+    }
+
     [Fact]
     public async Task Each_year_can_be_looked_back_at_and_shared()
     {
