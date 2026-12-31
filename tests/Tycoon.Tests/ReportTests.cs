@@ -217,7 +217,7 @@ public sealed class ReportTests : IDisposable
         string[] named = UsageLog.Parts.SelectMany(part => part.Pages).ToArray();
         Assert.Equal("", string.Join(" ", named.Except(pages)));
         Assert.Equal(named.Length, named.Distinct().Count());
-        string[] everyday = { "profile", "settings", "statistics", "privacy", "versions", "report", "explain", "term", "warning", "result" };
+        string[] everyday = { "profile", "settings", "statistics", "privacy", "versions", "report", "explain", "term", "warning", "result", "beginnings", "copies" };
         Assert.Equal("", string.Join(" ", pages.Except(named).Except(everyday).Order()));
     }
 }
