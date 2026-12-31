@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
 using Tycoon.Sim.Property;
+using Tycoon.Sim.World;
 
 namespace Tycoon.Service
 {
@@ -193,6 +194,9 @@ namespace Tycoon.Service
 
         /// <summary>For a sign outside: how many days it has been up, and what the owner took off the first price since.</summary>
         public int DaysForSale;
+
+        /// <summary>True if the owner has to sell and will take less.</summary>
+        public bool Hurries;
         public Money PriceCut;
         public bool HasAuction;
         public GameDate AuctionDay;
@@ -346,6 +350,15 @@ namespace Tycoon.Service
         /// <summary>What homes cost to rent in this neighborhood, compared with an ordinary one in the same city.</summary>
         public Fix TownLevel;
         public string Owner = "";
+
+        /// <summary>The private investor or hedge fund that owns it, or null.</summary>
+        public LotOwnerView? KnownOwner;
+
+        /// <summary>Why they sell, if a sign is up.</summary>
+        public LotReason Why;
+
+        /// <summary>Who made the offer for the player's lot, if they are known by name.</summary>
+        public string OfferFrom = "";
 
         /// <summary>Rivals who will bid at the auction because the player does.</summary>
         public List<string> Bidders { get; } = new List<string>();

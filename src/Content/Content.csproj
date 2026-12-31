@@ -5,6 +5,7 @@
     <RootNamespace>Tycoon.Content</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Sim.Actors/Sim.Actors.csproj" />
     <ProjectReference Include="../Sim.Assets/Sim.Assets.csproj" />
     <ProjectReference Include="../Sim.Contracts/Sim.Contracts.csproj" />
     <ProjectReference Include="../Sim.Companies/Sim.Companies.csproj" />

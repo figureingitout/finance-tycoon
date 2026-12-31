@@ -22,9 +22,6 @@ namespace Tycoon.Sim.Contracts
         private const long PerDollar = 10_000;
         private const long Hundred = 100 * PerDollar;
 
-        /// <summary>Players together can hold this many days of normal trade in one contract.</summary>
-        public const int MostDays = 20;
-
         /// <summary>Weekends are like this hour of a weekday night.</summary>
         private const int QuietHour = 3;
 
@@ -444,10 +441,32 @@ namespace Tycoon.Sim.Contracts
         public static Fix DailySwing(ContractSettings item) => item.Swing / RootWorkdays;
 
         /// <summary>
-        /// What players' own positions do to the price: a normal day's move for every day of normal trade they hold.
-        /// It works the same way in and out, so nobody gains by pushing.
+        /// What players' own positions do to the price, for as long as they hold them. It works the same way in and out, so
+        /// nobody gains by pushing.
         /// </summary>
-        private Fix Pressure(Contract contract) => DailySwing(contract.Settings) * Fix.Clamp(Fix.Ratio(_exchange.HeldByPlayers(contract.Listing), _exchange.Listings[contract.Listing].NormalVolume), -Fix.FromInt(MostDays), Fix.FromInt(MostDays));
+        private Fix Pressure(Contract contract, long more = 0) => DailySwing(contract.Settings) * LargeOrders.Pressure(Fix.Ratio(_exchange.HeldByPlayers(contract.Listing) + more, _exchange.Listings[contract.Listing].NormalVolume));
+
+        /// <summary>What a contract is quoted at once players hold this much more of it than now.</summary>
+        public long QuotedWith(Contract contract, long more) => Move(contract.Value, Pressure(contract, more));
+
+        /// <summary>Counts a large position that has just come or gone, instead of waiting for the next hour.</summary>
+        public void Requote(Contract contract)
+        {
+            contract.Quoted = QuotedWith(contract, 0);
+            _exchange.SetMark(contract.Listing, contract.Quoted);
+        }
+
+        /// <summary>The same future with the next later last day, or null when none trades yet.</summary>
+        public Contract? After(Contract contract)
+        {
+            Contract? next = null;
+            if (!contract.HasEnd) return null;
+            foreach (Contract other in _contracts)
+            {
+                if (other.Settings == contract.Settings && other.Ends > contract.Ends && (next == null || other.Ends < next.Ends)) next = other;
+            }
+            return next;
+        }
 
         /// <summary>After each close. Funds start the next day from today's level.</summary>
         public void Close()

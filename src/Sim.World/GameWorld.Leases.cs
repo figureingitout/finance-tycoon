@@ -32,7 +32,7 @@ namespace Tycoon.Sim.World
             }
             if (pick == null) return;
             Fix extra = pick.Rating < CreditRating.BB ? Fix.Zero : Fix.Ratio((pick.Rating - CreditRating.BBB) * 12, 1_000) * _companies.SpreadLevel;
-            Estate.OfferLeaseback(pick.Listing, pick.Settings.Name, extra, Money.Min(pick.Property * Fix.Ratio(1, 5), LargestLeaseback * _macro.PriceLevel), lot => JobOn(lot) != null);
+            Estate.OfferLeaseback(pick.Listing, pick.Settings.Name, extra, Money.Min(pick.Property * Fix.Ratio(1, 5), LargestLeaseback * _macro.PriceLevel), lot => JobOn(lot) != null || IsKnownOwner(lot));
         }
 
         private string BeginLease(Holding holding, Leaseback deal)

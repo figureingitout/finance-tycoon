@@ -7,7 +7,10 @@ using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using Tycoon.Screens;
 using Tycoon.Service;
+using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Markets;
+using Tycoon.Sim.World;
 using Xunit;
 
 namespace Tycoon.Tests;
@@ -25,8 +28,11 @@ public sealed class ReportTests : IDisposable
     private AppScreens _app;
     private ulong _seed = 5;
 
-    public ReportTests()
+    private readonly Xunit.Abstractions.ITestOutputHelper _output;
+
+    public ReportTests(Xunit.Abstractions.ITestOutputHelper output)
     {
+        _output = output;
         _session = new GameSession(TestPack.Modern, new SaveStore(Path.Combine(_folder, "saves")), "phone", () => 1_000_000, Path.Combine(_folder, "shared"));
         _box = new FeedbackBox(Path.Combine(_folder, "feedback.json"), _mail, () => 1_000_000, "0.27.1", "iPhone, iOS");
         _book = new ReportBook(() => _today, "0.27.1");
@@ -127,6 +133,124 @@ public sealed class ReportTests : IDisposable
         Assert.DoesNotContain("  the stock market\n", unused);
         Assert.Matches("1x BuyLot on credit: [A-Z]", text);
         Assert.DoesNotMatch("BuyLot on credit: [^\n]*[0-9]", text);
+    }
+
+    [Fact]
+    public async Task Every_part_of_the_run_is_watched_and_what_looks_wrong_stands_first()
+    {
+        await Front();
+        await StartRun();
+        await Front(); // The run opens on its first page.
+        LocalGameService game = _session.Game!;
+        GameWorld world = game.World;
+        Assert.Contains("LOOKS WRONG (times, the largest one)\n  nothing\n", _book.SoFar(game));
+
+        game.Pass(24 * 40);
+        Assert.True(world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(5_000_000))).Accepted);
+        game.Pass(24);
+        Company company = world.Companies.Companies.First(c => c.State == CompanyState.Listed && c.Settings.Risk <= Fix.One);
+        foreach (Command command in new Command[] { new OpenBrokerage(Money.FromUnits(1_000_000)), new PlaceOrder(company.Settings.Id, TradeSide.Buy, TradeType.Market, 100, 0, false) }) Assert.True((await game.SubmitAsync(command)).Accepted);
+        game.Pass(24 * 3);
+        Assert.True((await game.SubmitAsync(new PlaceOrder(company.Settings.Id, TradeSide.Sell, TradeType.Market, 100, 0, false))).Accepted);
+        game.Pass(24 * 3);
+        string text = _book.SoFar(game);
+        _output.WriteLine(text);
+        Assert.Contains("\nDAYS ON WHICH THE NET WORTH CHANGED BY 20% OR MORE", text);
+        Assert.Matches("to \\$5[^\n]* million, most of it cash, savings and debts", text);
+        Assert.Matches("  money out: Living \\$[1-9]", text);
+        Assert.Contains("  trades: Share, Buy 1; ", text);
+        Assert.Matches("closed with a (gain|loss) 1", text);
+        Assert.Matches("game days 47", text);
+        Assert.Matches("inflation, least -?[0-9.]+%", text);
+        foreach (string title in new[] { "WHAT THE PLAYER OWNS", "THE PLAYER'S LIFE", "THE WORLD", "WHAT HAPPENED IN THE RUN" }) Assert.Contains("\n" + title, text);
+
+        // The same things are still known after the app was closed.
+        string kept = ReportBook.Read(_book.Write(), () => _today, "0.27.1").SoFar(null);
+        Assert.Equal(text, kept);
+        Assert.True(text.Length < 16_000, text.Length + " letters");
+    }
+
+    [Fact]
+    public async Task Fancy_things_and_dealerships_are_in_the_report_and_it_stays_short()
+    {
+        await Front();
+        await StartRun();
+        await Front(); // The run opens on its first page.
+        LocalGameService game = _session.Game!;
+        GameWorld world = game.World;
+        _book.SoFar(game);
+        CommandResult gift = world.Submit(world.GameOwner, world.Actors.LastNumber(world.GameOwner) + 1, new OwnerAction(OwnerReason.Test, new GiveMoney(world.Player, GameWorld.MostByHand)));
+        Assert.True(gift.Accepted, gift.Message);
+        game.Pass(24);
+        async Task Do(Command command)
+        {
+            CommandResult result = await game.SubmitAsync(command);
+            Assert.True(result.Accepted, result.Message);
+        }
+        foreach (DealerKind dealer in world.Settings.Things!.Dealers)
+            if (dealer.Business.Length > 0) await Do(new FoundFirm(dealer.Business, world.Goods.Settings.Regions[0].Id, "Zebra " + dealer.Id, world.Firms.Settings.Find(dealer.Business)!.SiteCost * Fix.FromInt(4), 0));
+        await Do(new BuyThing("smallbatch"));
+        foreach (ThingKind kind in world.Settings.Things.Kinds) await Do(new BuyThing(kind.Id));
+        await Do(new SellThing(world.Things.First(thing => thing.Kind == "scooter").Number));
+        await Do(new RestOnBoard(world.Things.First(thing => thing.Kind == "moonhouse").Number));
+        await Do(new ThrowParty(world.Things.First(thing => thing.Kind == "island").Number));
+        for (int i = 0; i < 14; i++)
+        {
+            game.Pass(24 * 30);
+            _book.SoFar(game);
+        }
+        await Do(new BuyThing("sports"));
+
+        string text = _book.SoFar(game);
+        _output.WriteLine(text);
+        Assert.Contains("boats, cars and other things, 83 of 81 kinds: moonhouse $", text);
+        Assert.Contains("and 51 more kinds", text);
+        Assert.Contains("pays what dealers pay at: cardealer, bikedealer, boatdealer, aircraftdealer, jeweler, auctionhouse", text);
+        foreach (string fact in new[] { "Motorcycle, bought 11", "Motorcycle, sold 1", "Bottle, bought 7", "weeks off on them 1", "parties on them 1", "bought for what dealers pay 1", "car_dealer, sales $", "car_dealer, profit " }) Assert.Contains(fact, text);
+        Assert.DoesNotContain("sold for more than it cost", text);
+        Assert.DoesNotContain("sold nothing for a quarter", text);
+        Assert.DoesNotContain("Zebra", text);
+        Assert.True(text.Length < 16_000, text.Length + " letters");
+    }
+
+    [Fact]
+    public async Task The_players_own_orders_that_move_a_price_a_lot_are_listed_the_furthest_first()
+    {
+        await Front();
+        await StartRun();
+        await Front(); // The run opens on its first page.
+        LocalGameService game = _session.Game!;
+        GameWorld world = game.World;
+        Assert.DoesNotContain("OWN ORDERS", _book.SoFar(game));
+        var gift = new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(900_000_000_000));
+        Assert.True(world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, gift).Accepted);
+        Do(new OpenBrokerage(Money.FromUnits(900_000_000_000)));
+        do world.Tick();
+        while (world.Hour != 11 || world.Today.IsWeekend);
+
+        Company[] calm = world.Companies.Companies.Where(c => c.State == CompanyState.Listed && c.Settings.Risk <= Fix.FromInt(2)).OrderBy(c => Exchange.Cost(Book(c).Last, Book(c).Shares).Cents).ToArray();
+        long large = Book(calm[^1]).NormalVolume / 1_000, some = Book(calm[^2]).NormalVolume * 3, many = Book(calm[5]).NormalVolume * 3;
+        Buy(calm[^1], large);
+        Buy(calm[^2], some);
+        Buy(calm[5], many);
+        _app.Played(16);
+
+        string text = _book.SoFar(game);
+        string[] lines = text[text.IndexOf("\nOWN ORDERS", StringComparison.Ordinal)..].Split('\n')[2..4];
+        Assert.Matches("^  [A-Z][a-z]{2} [0-9]+, 2[0-9]{3} 11:00, .+, bought [0-9,]+ \\([0-9.]+ usual days\\), [0-9.]+ to [0-9.]+, \\+[0-9.]+%$", lines[0]);
+        foreach (Company moved in new[] { calm[5], calm[^2] }) Assert.Single(lines, line => line.Contains(moved.Settings.Name + ", bought"));
+        Assert.True(Percent(lines[0]) >= Percent(lines[1]) && Percent(lines[1]) >= 1, string.Join("\n", lines));
+        Assert.DoesNotContain(calm[^1].Settings.Name + ", bought", text);
+        Assert.Contains("orders that moved a price 1% or more: 2\n", text);
+        Assert.Empty(game.Moves.Take());
+
+        // They are still there after the app was closed.
+        Assert.Contains(lines[0], ReportBook.Read(_book.Write(), () => _today, "0.28.0").SoFar(null));
+
+        static double Percent(string line) => double.Parse(line[(line.LastIndexOf('+') + 1)..^1], System.Globalization.CultureInfo.InvariantCulture);
+        Listing Book(Company company) => world.Exchange.Listings[company.Listing];
+        void Do(Command command) => Assert.True(world.Submit(world.Player, world.Actors.LastNumber(world.Player) + 1, command).Accepted);
+        void Buy(Company company, long shares) => Do(new PlaceOrder(company.Settings.Id, TradeSide.Buy, TradeType.Market, shares, 0, false));
     }
 
     [Fact]

@@ -148,6 +148,10 @@ namespace Tycoon.Sim.Property
             return plain >= least ? value : least + value - plain;
         }
 
+        /// <summary>What a building is worth for its size, its place and its shape. Quick, and close enough for people who only look around.</summary>
+        public Money RoughValueOf(Holding holding) =>
+            KindOf(holding) is BuildingKind kind ? Total(Market.Of(LotMaker.PlaceOf(holding.Lot), kind.Use).Price * kind.Luxury, holding.Area) * GradeOf(holding) : Money.Zero;
+
         /// <summary>
         /// How much ground belongs to a lot. In a street that follows from the block. Behind a country road the land goes on: a
         /// ranch has 40 to 400 acres, more where land is cheap. The lot number decides, so it is the same in every game and stays
@@ -385,9 +389,14 @@ namespace Tycoon.Sim.Property
                 holding.OwnerName = _map.Owners[(int)_rng.NextBelow(_map.Owners.Count)] + " Partners";
                 holding.Let = 0;
             }
+            holding.OfferBy = 0;
             _auctions.RemoveAll(item => item.Lot == holding.Lot);
+            HandedOver?.Invoke(holding.Lot);
             return holding;
         }
+
+        /// <summary>Hears of every lot that somebody in the books got or gave away. The world sets this.</summary>
+        public Action<int>? HandedOver { get; set; }
 
         public void StartRepairs(Holding holding, Money cost)
         {

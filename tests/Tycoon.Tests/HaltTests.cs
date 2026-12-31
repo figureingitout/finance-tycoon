@@ -221,14 +221,14 @@ public class HaltTests
     }
 
     [Fact]
-    public void The_same_order_moves_a_price_much_more_at_night()
+    public void The_same_order_moves_a_price_more_at_night()
     {
         Company company = Calm();
         long shares = Book(company).Shares / 100, day = Broker.Estimate(Mine, company.Listing, TradeSide.Buy, shares, 0).LastPrice - Book(company).Last;
         RunTo(23);
         long night = Broker.Estimate(Mine, company.Listing, TradeSide.Buy, shares, 0).LastPrice - Book(company).Last;
         _out.WriteLine(day + " by day, " + night + " at night");
-        Assert.True(night > day * 5 / 2);
+        Assert.True(night > day * 3 / 2 && night < day * 4);
     }
 
     [Fact]

@@ -127,7 +127,7 @@
     {
       "id": "desk",
       "title": "Your desk",
-      "text": "Everything a trader watches at once. Tap a monitor and what it shows fills your iPhone.\nYour list has what you chose to keep an eye on and what you own, filled up with the biggest moves of the day. Tap it to choose what the chart shows.\nTrade right here: choose how many, then tap Buy, Sell or Sell short. It trades at once at the best price on offer, and no page opens. The small line under a button says what it costs or brings in. More opens the page for your own price, a stop-loss or a target.\nAbove the buttons stands what you have won or lost on the one you hold, and on all your trades today. The dashed line on the chart is your average price.\nTurn your iPhone sideways for three monitors. The one on the right shows who waits to buy and to sell, and at which price.\nTime runs slowly while you sit here, so prices can move every second.",
+      "text": "Everything a trader watches at once. Tap a monitor and what it shows fills your iPhone.\nYour list has what you chose to keep an eye on and what you own, filled up with the biggest moves of the day. Tap it to choose what the chart shows.\nTrade right here: choose how many, then tap Buy, Sell or Sell short. It trades at once at the best price on offer, and no page opens. The small line under a button says what it costs or brings in. More opens the page for your own price, a stop-loss or a target.\nAbove the buttons stands what you have won or lost on the one you hold, and on all your trades today. The dashed line on the chart is your average price. If you run a hedge fund, tap the result of today to trade for the fund, and tap again to trade for yourself.\nTurn your iPhone sideways for three monitors. The one on the right shows who waits to buy and to sell, and at which price.\nTime runs slowly while you sit here, so prices can move every second.",
       "terms": [
         {
           "id": "candle"
@@ -174,7 +174,7 @@
     {
       "id": "order",
       "title": "Placing an order",
-      "text": "Choose how many, then check the cost before you confirm. If your broker has too little money, one button moves what is missing from your bank.\nFutures and currencies trade in whole contracts or in micros. The page says what each tick of the price wins or loses.\nIf you own a business, you can choose it to pay instead of you.\nIf you borrow or trade on a deposit, you also see what you must keep and the price at which the broker steps in.\nA market order trades right away, with no limit on the price. A large one moves it, and the page shows about where it lands. A limit order waits for your price. A stop order sleeps until the price reaches your level.\nGet out by itself adds a stop-loss and a profit target.\nYou can note why you are trading. After you sell, the journal compares that with what happened.",
+      "text": "Choose how many, then check the cost before you confirm. If your broker has too little money, one button moves what is missing from your bank.\nFutures and currencies trade in whole contracts or in micros. The page says what each tick of the price wins or loses.\nIf you own a business or run a hedge fund, you can choose it to pay instead of you.\nIf you borrow or trade on a deposit, you also see what you must keep and the price at which the broker steps in.\nA market order trades right away, with no limit on the price. A large one moves it, and the page shows about where it lands. A limit order waits for your price. A stop order sleeps until the price reaches your level.\nGet out by itself adds a stop-loss and a profit target.\nYou can note why you are trading. After you sell, the journal compares that with what happened.",
       "terms": [
         {
           "id": "market_order"
@@ -893,6 +893,16 @@
         },
         {
           "id": "condition"
+        }
+      ]
+    },
+    {
+      "id": "citysales",
+      "title": "Who buys here",
+      "text": "The private investors and hedge funds from the stock market own homes and buildings too. Here you see what they bought and sold in this city lately, and what each kind of buyer looks for.\nThey sell when they made a good profit, when prices fall and they get scared, or when they lost too much on the stock market. Somebody who has to sell asks less and takes less, so look for that on the page of a home.\nWhat they own in cities counts apart from their account on the stock market.",
+      "terms": [
+        {
+          "id": "rent_yield"
         }
       ]
     },
@@ -1926,6 +1936,87 @@
       "title": "Suggestions and problems",
       "text": "Write down what you would like to see in the game, or what went wrong. The note goes to the maker of the game.\nIt works without internet too. Then the note waits on this iPhone and is sent later by itself.\nOnly your words, the screen you came from, the version of the game and the kind of phone are sent. Nobody can write back, because the game does not know who you are.",
       "terms": []
+    },
+    {
+      "id": "investors",
+      "title": "Who else trades",
+      "text": "Thousands of people and forty hedge funds trade the same shares as you, with their own money and by the same rules. When they buy, prices rise, just as when you buy.\nThe hedge funds move billions. Tap one to see what it has bet on.\nSome kinds of investors do better than others. Look at how each kind did this year, and why.",
+      "terms": [
+        {
+          "id": "hedge_fund"
+        },
+        {
+          "id": "index"
+        },
+        {
+          "id": "short_selling"
+        }
+      ]
+    },
+    {
+      "id": "investor",
+      "title": "An investor",
+      "text": "One of the people who trade here. You see what they own, what they put in and what became of it. They decide by themselves, every few days or every few months, each in their own way.",
+      "terms": [
+        {
+          "id": "index"
+        }
+      ]
+    },
+    {
+      "id": "hedgefund",
+      "title": "A hedge fund",
+      "text": "What the fund has, how it did and what it has bet on. Shares it sold short are bets on a fall.\nYou can bet the same way, or against it. A fund that is wrong for long has to get out, and that moves prices too.",
+      "terms": [
+        {
+          "id": "hedge_fund"
+        },
+        {
+          "id": "short_selling"
+        }
+      ]
+    },
+    {
+      "id": "traders",
+      "title": "Who owns and trades it",
+      "text": "Which hedge funds own this company or bet on its fall, and what private investors bought and sold last, and why.\nIf many have sold it short and the price climbs, they have to buy it back, and that can push it up fast.",
+      "terms": [
+        {
+          "id": "hedge_fund"
+        },
+        {
+          "id": "short_selling"
+        }
+      ]
+    },
+    {
+      "id": "myfund",
+      "title": "Your own hedge fund",
+      "text": "Trade with your own money and with the money of clients. To trade for the fund, choose it as the buyer of an order, or switch to it at your desk by tapping today's result.\nYou earn a fee every month, and a part of what clients gain at the end of the year. Office and staff cost money every month.\nClients come after good months and leave after a loss. When they want their money back, the fund has two weeks to have the cash ready.\nThe fund borrows and sells short at the broker by the same rules as you. If it loses everything it closes, and you owe nothing.",
+      "terms": [
+        {
+          "id": "hedge_fund"
+        },
+        {
+          "id": "fund_cut"
+        },
+        {
+          "id": "margin"
+        },
+        {
+          "id": "short_selling"
+        }
+      ]
+    },
+    {
+      "id": "fundmoney",
+      "title": "Your money in the fund",
+      "text": "Move money between your bank account and the fund. While clients are in, part of your own money has to stay, so that you share their risk.",
+      "terms": [
+        {
+          "id": "hedge_fund"
+        }
+      ]
     }
   ]
 }

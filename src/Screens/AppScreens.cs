@@ -207,6 +207,7 @@ namespace Tycoon.Screens
         private void Count(int milliseconds)
         {
             _kit.Usage.Pass(milliseconds);
+            _tools.Reports?.Watch(_kit.Session.Game);
             _millisecondsPlayed += milliseconds;
             if (_millisecondsPlayed < 10_000) return;
             string speed = _kit.Session.Game == null ? "start screen" : HoldsTime ? "paused" : _kit.Game.IsSlow ? "slow" : "normal";
@@ -477,6 +478,12 @@ namespace Tycoon.Screens
                 case "company": await _market.AddCompanyAsync(page, about); break;
                 case "chart": await _market.AddChartAsync(page, about); break;
                 case "desk": await _market.Desk.AddDeskAsync(page, about); break;
+                case "investors": await _market.Investors.AddInvestorsAsync(page); break;
+                case "investor": await _market.Investors.AddInvestorAsync(page, about); break;
+                case "hedgefund": await _market.Investors.AddHedgeFundAsync(page, about); break;
+                case "traders": await _market.Investors.AddTradersAsync(page, about); break;
+                case "myfund": await _market.Investors.AddOwnFundAsync(page); break;
+                case "fundmoney": await _market.Investors.AddMoneyAsync(page); break;
                 case "yourlist": await _market.Desk.AddListAsync(page, about); break;
                 case "tools": await _chartTools.AddAsync(page, about, _market.Range); break;
                 case "statement": await _market.AddStatementAsync(page, about); break;
@@ -519,6 +526,7 @@ namespace Tycoon.Screens
                 case "property": await _estate.AddPropertyAsync(page); break;
                 case "home": await _estate.AddHomeAsync(page); break;
                 case "lots": await _estate.AddOwnListAsync(page); break;
+                case "citysales": await _estate.AddCitySalesAsync(page, about); break;
                 case "grand": await _estate.AddGrandAsync(page); break;
                 case "ranches": await _estate.AddRanchesAsync(page); break;
                 case "cities": await _estate.AddCitiesAsync(page); break;
