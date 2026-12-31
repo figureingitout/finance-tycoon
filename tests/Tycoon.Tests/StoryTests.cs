@@ -81,6 +81,9 @@ public class StoryTests
             foreach (Company c in world.Companies.Companies)
             {
                 if (c.Story is not { Kind: "contest", IsOver: false } story || world.Companies.At(story.Rival) is not { } other) continue;
+
+                // If one of them fails, the other goes on alone.
+                if (c.State != CompanyState.Listed || other.State != CompanyState.Listed) continue;
                 Assert.Equal("contest", other.Story!.Kind);
                 Assert.Equal(c.Listing, other.Story.Rival);
                 Assert.Equal(1m, story.Chance.ToDecimal() + other.Story.Chance.ToDecimal());
