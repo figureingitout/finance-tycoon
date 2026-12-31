@@ -1,0 +1,223 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
+using Tycoon.Screens;
+using Tycoon.Service;
+using Tycoon.Sim.Core;
+using Xunit;
+
+namespace Tycoon.Tests;
+
+/// <summary>The reports that a test build sends by itself: at the right time, about the right time, and without a name.</summary>
+public sealed class ReportTests : IDisposable
+{
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), "tycoon-" + Guid.NewGuid().ToString("N"));
+    private readonly FeedbackTests.FakeMail _mail = new();
+    private readonly DeviceSettings _settings = new() { Tips = false };
+    private readonly FeedbackBox _box;
+    private readonly GameSession _session;
+    private GameDate _today = GameDate.Of(2027, 1, 13); // A Wednesday.
+    private ReportBook _book;
+    private AppScreens _app;
+    private ulong _seed = 5;
+
+    public ReportTests()
+    {
+        _session = new GameSession(TestPack.Modern, new SaveStore(Path.Combine(_folder, "saves")), "phone", () => 1_000_000, Path.Combine(_folder, "shared"));
+        _box = new FeedbackBox(Path.Combine(_folder, "feedback.json"), _mail, () => 1_000_000, "0.27.1", "iPhone, iOS");
+        _book = new ReportBook(() => _today, "0.27.1");
+        _app = NewApp();
+    }
+
+    private AppScreens NewApp() => new(_session, _settings, PageTests.Guide, new AppTools { NewSeed = () => _seed++, Feedback = _box, Reports = _book, Version = "0.27.1" });
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
+    }
+
+    private string[] Waiting() => _box.Waiting.Select(note => note.Text).ToArray();
+
+    private async Task<Page> Front()
+    {
+        AppFrame frame = await _app.BuildAsync();
+        return frame.Sheet ?? frame.Page;
+    }
+
+    private async Task<string> Tap(string label, string? key = null)
+    {
+        Page page = await Front();
+        return await (key == null ? page.AllButtons() : page.Items.Single(item => item.Key == key).Buttons).First(button => button.Label == label).Run();
+    }
+
+    private async Task Visit(string place, int milliseconds)
+    {
+        _app.Show(place);
+        await Front();
+        _app.Played(milliseconds);
+    }
+
+    [Fact]
+    public async Task Each_day_week_and_month_gets_a_report_of_its_own_and_only_once()
+    {
+        _book.Opened();
+        await Front();
+        await Tap("Start", "start fresh_start");
+        await Front(); // The run opens on its first page.
+        await Visit("market", 60_000);
+        await _app.LeaveAsync(1_000_000);
+        Assert.False(_book.Update(_box, true));
+        Assert.Empty(Waiting());
+
+        _today = GameDate.Of(2027, 1, 14);
+        Assert.True(_book.Update(_box, true));
+        Assert.False(_book.Update(_box, true));
+        string day = Assert.Single(Waiting());
+        Assert.StartsWith("DAILY REPORT, Jan 13, 2027\nVersion 0.27.1\n", day);
+        Assert.Contains("the stock market: 1, 60, 0, 0, 0", day);
+        Assert.Contains("seed: 5", day);
+        Assert.Contains("began as: fresh_start", day);
+        Assert.Contains("shares listed, gone, halted: ", day);
+        Assert.DoesNotContain(_session.Game!.World.Actors.NameOf(_session.Game.World.Player), day);
+
+        // Nobody played on Thursday, so there is nothing to tell about it.
+        _today = GameDate.Of(2027, 1, 18);
+        _book.Update(_box, true);
+        Assert.Equal(2, Waiting().Length);
+        Assert.StartsWith("WEEKLY REPORT, Jan 13, 2027 to Jan 17, 2027\n", Waiting()[1]);
+
+        _today = GameDate.Of(2027, 2, 1);
+        _book.Update(_box, true);
+        Assert.Equal(3, Waiting().Length);
+        Assert.StartsWith("MONTHLY REPORT, Jan 13, 2027 to Jan 31, 2027\n", Waiting()[2]);
+        Assert.Contains("the stock market: 1, 60, 0, 0, 0", Waiting()[2]);
+
+        await _box.UpdateAsync();
+        Assert.Equal("report", (string?)Assert.Single(_mail.Sent)["kind"]);
+    }
+
+    [Fact]
+    public async Task It_tells_what_is_used_what_is_not_and_what_got_in_the_way()
+    {
+        await Front();
+        await Tap("Start", "start fresh_start");
+        await Front(); // The run opens on its first page.
+        await Visit("market", 30_000);
+        await Visit("journal", 1_500);
+        await Visit("credit", 9_000);
+        Assert.False((await _app.Kit.SubmitAsync(new Sim.World.BuyLot(-1, Money.FromUnits(5), Money.Zero, 0, false))).Accepted);
+        string text = _book.SoFar(_session.Game);
+        string used = text[text.IndexOf("\nUSED", StringComparison.Ordinal)..text.IndexOf("\nNOT OPENED", StringComparison.Ordinal)], unused = text[text.IndexOf("\nNOT OPENED", StringComparison.Ordinal)..text.IndexOf("\nREFUSED", StringComparison.Ordinal)];
+        Assert.Contains("the stock market: 1, 30, 0, 0, 0", used);
+        Assert.Contains("your trade journal: 1, 1, 0, 1, 0", used);
+        Assert.True(used.IndexOf("the stock market", StringComparison.Ordinal) < used.IndexOf("your trade journal", StringComparison.Ordinal));
+        Assert.Contains("  the news\n", unused);
+        Assert.Matches("owning a bank \\(out of reach, it takes about ", unused);
+        Assert.DoesNotContain("  the stock market\n", unused);
+        Assert.Matches("1x BuyLot on credit: [A-Z]", text);
+        Assert.DoesNotMatch("BuyLot on credit: [^\n]*[0-9]", text);
+    }
+
+    [Fact]
+    public void Slow_frames_and_faults_are_counted_and_everything_survives_a_restart()
+    {
+        for (int i = 0; i < 9; i++) _book.Frame("town", 16.6);
+        _book.Frame("town", 80);
+        _book.Time("page market", 12, 33);
+        _book.Broke("town", "It broke.\nin MapView");
+        _book.Broke("town", "It broke.\nin MapView");
+        _book.Most("most memory, MB", 700);
+        _book.Most("most memory, MB", 500);
+        _book.Opened();
+        string text = _book.SoFar(null);
+        Assert.Contains("  town: 10, 22.9, 80, 1\n", text);
+        Assert.Contains("  market: 1, 12.0, 12, 0\n", text);
+        Assert.Contains("  2x on town: It broke.\n    in MapView\n", text);
+        Assert.Contains("  most memory, MB: 700\n", text);
+
+        // It was never left, so it must have crashed.
+        _book = ReportBook.Read(_book.Write(), () => _today, "0.28.0");
+        Assert.Equal(text.Replace("Version 0.27.1", "Version 0.28.0"), _book.SoFar(null));
+        _book.Opened();
+        Assert.Contains("closed by a crash or by the phone: 1\n", _book.SoFar(null));
+        Assert.Contains("opened with version 0.27.1: 1\n", _book.SoFar(null));
+
+        // Whatever is in the file, the app starts.
+        foreach (string broken in new[] { "", "\n\n", "since\t", "since\tx\nuse\ta\nfault\t\t\t\ntime\ta\t1\t1\tNaN\t", "since\t99999999999999999999\n", string.Join("\n", Enumerable.Repeat("since\t5", 9)) })
+            Assert.StartsWith("WEEKLY REPORT", ReportBook.Read(broken, () => _today, "1.0").SoFar(null));
+    }
+
+    [Fact]
+    public async Task Nothing_is_sent_for_a_child_or_by_a_player_who_turned_it_off_or_from_a_build_for_players()
+    {
+        await Front();
+        await Tap("Start", "start fresh_start");
+        await Front(); // The run opens on its first page.
+        await Visit("settings", 10_000);
+        await Tap("Open", "report");
+        Assert.True((await Front()).Items.OfType<ToggleItem>().Single().On);
+        await Tap("Send reports by itself");
+        Assert.False(_settings.Reports);
+        Assert.False(DeviceSettings.Read(_settings.Write()).Reports);
+        _today = _today.AddDays(1);
+        Assert.True(_book.Update(_box, _settings.Reports));
+        Assert.Empty(Waiting());
+
+        await Tap("Send now");
+        Assert.StartsWith("WEEKLY REPORT", Assert.Single(Waiting()));
+        _box.Delete(_box.Waiting[0].Id);
+
+        await Visit("market", 10_000);
+        _box.IsClosed = true;
+        _today = _today.AddDays(1);
+        Assert.True(_book.Update(_box, true));
+        _box.IsClosed = false;
+        Assert.Empty(Waiting());
+
+        var plain = new AppScreens(_session, new DeviceSettings(), PageTests.Guide, new AppTools { Feedback = _box });
+        plain.Show("settings");
+        Assert.DoesNotContain((await plain.BuildAsync()).Page.Items, item => item.Key == "report");
+        plain.Show("report");
+        Assert.DoesNotContain((await plain.BuildAsync()).Page.AllButtons(), button => button.Label == "Send now");
+    }
+
+    [Fact]
+    public void A_long_time_without_internet_never_crowds_out_the_players_own_notes()
+    {
+        _box.Add(FeedbackKind.Idea, "More boats, please.", "", out _);
+        for (int day = 0; day < 40; day++)
+        {
+            _book.Use("screen market");
+            _today = _today.AddDays(1);
+            _book.Update(_box, true);
+        }
+        Assert.Equal(ReportBook.MostWaiting, _box.Waiting.Count(note => note.Kind == FeedbackKind.Report));
+        Assert.Equal(FeedbackKind.Idea, _box.Waiting[0].Kind);
+        Assert.Contains("Feb 21, 2027", _box.Waiting[^1].Text);
+
+        // A clock that was far ahead and is set right again must not stop the reports.
+        _today = GameDate.Of(2027, 1, 20);
+        Assert.True(_book.Update(_box, true));
+        _book.Use("screen market");
+        _today = GameDate.Of(2027, 1, 21);
+        Assert.True(_book.Update(_box, true));
+        Assert.StartsWith("DAILY REPORT, Jan 20, 2027\n", _box.Waiting[^1].Text);
+    }
+
+    /// <summary>A page that belongs to no part would look unused for ever.</summary>
+    [Fact]
+    public void Every_page_named_in_a_part_exists_and_belongs_to_one_part_only()
+    {
+        string source = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "AppScreens.txt"));
+        var pages = new HashSet<string>(Regex.Matches(source, "case \"([a-z]+)\"").Select(match => match.Groups[1].Value));
+        string[] named = UsageLog.Parts.SelectMany(part => part.Pages).ToArray();
+        Assert.Equal("", string.Join(" ", named.Except(pages)));
+        Assert.Equal(named.Length, named.Distinct().Count());
+        string[] everyday = { "profile", "settings", "statistics", "privacy", "versions", "report", "explain", "term", "warning", "result", "beginnings", "copies" };
+        Assert.Equal("", string.Join(" ", pages.Except(named).Except(everyday).Order()));
+    }
+}

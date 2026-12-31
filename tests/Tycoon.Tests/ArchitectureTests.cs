@@ -99,4 +99,21 @@ public class ArchitectureTests
             Assert.Equal("-checked+\n-nullable:enable\n", File.ReadAllText(Path.Combine(folder, "csc.rsp")).ReplaceLineEndings("\n"));
         }
     }
+
+    /// <summary>
+    /// A number with a fraction may be cut to a byte on a computer when it is just above 255, but an iPhone calls that an
+    /// overflow and draws nothing at all. That is how the buildings vanished from the turning map. Only the palette, which
+    /// rounds and limits first, turns numbers into bytes.
+    /// </summary>
+    [Fact]
+    public void Only_the_palette_turns_numbers_into_parts_of_a_color()
+    {
+        string[] files = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "app-code"), "*.cs");
+        Assert.True(files.Length > 10);
+        foreach (string file in files.Where(file => Path.GetFileName(file) != "Palette.cs"))
+        {
+            string code = File.ReadAllText(file);
+            Assert.All(new[] { "(byte)", "(sbyte)", "(short)" }, cast => Assert.False(code.Contains(cast, StringComparison.Ordinal), Path.GetFileName(file) + " has " + cast + ", use Palette.Level"));
+        }
+    }
 }

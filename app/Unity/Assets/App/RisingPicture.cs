@@ -42,7 +42,7 @@ namespace Tycoon.App
             MeshWriteData mesh = context.Allocate(heights.Length * 2, (heights.Length - 1) * 6, _picture);
             foreach (float height in heights)
             {
-                byte alpha = (byte)Mathf.RoundToInt(255 * Mathf.Clamp01((gone - height) / Soft));
+                byte alpha = Palette.Level(255 * Mathf.Clamp01((gone - height) / Soft));
                 var tint = new Color32(255, 255, 255, alpha);
                 for (int side = 0; side < 2; side++)
                 {
