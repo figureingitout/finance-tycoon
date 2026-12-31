@@ -12,7 +12,19 @@ namespace Tycoon.Tests;
 
 public class FirmTests
 {
-    private readonly GameWorld _world = TestPack.NewBusinessWorld(4, new RunRules { Surprises = false, StartingCash = Money.FromUnits(3_000_000) });
+    private readonly GameWorld _world = NewWorld();
+
+    /// <summary>Not every world has a fitting business for sale at the start.</summary>
+    private static GameWorld NewWorld()
+    {
+        for (ulong seed = 4; ; seed++)
+        {
+            GameWorld world = TestPack.NewBusinessWorld(seed, new RunRules { Surprises = false, StartingCash = Money.FromUnits(3_000_000) });
+            if (world.Firms.Firms.Any(Fits) || seed == 40) return world;
+        }
+    }
+
+    private static bool Fits(Firm f) => f.IsForSale && f.Kind.Inputs.Count > 0 && f.Asking < Money.FromUnits(2_000_000) && f.Asking > Money.FromUnits(150_000) && f.Kind.SiteCost < Money.FromUnits(700_000) && f.LastYear(q => q.Profit) > Money.Zero;
 
     private Money Cash => _world.GetAccount(_world.PlayerCash).Balance;
     private FirmEngine Firms => _world.Firms;
@@ -38,7 +50,7 @@ public class FirmTests
     /// <summary>Buys the most profitable business for its price, with a store of materials.</summary>
     private Firm Buy()
     {
-        Firm firm = Firms.Firms.Where(f => f.IsForSale && f.Kind.Inputs.Count > 0 && f.Asking < Money.FromUnits(2_000_000) && f.Asking > Money.FromUnits(150_000)).OrderByDescending(f => (double)f.LastYear(q => q.Profit).Cents / f.Asking.Cents).First();
+        Firm firm = Firms.Firms.Where(Fits).OrderByDescending(f => (double)f.LastYear(q => q.Profit).Cents / f.Asking.Cents).First();
         Ok(new BuyFirm(firm.Number, firm.Asking));
         return firm;
     }
