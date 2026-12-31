@@ -128,7 +128,7 @@ namespace Tycoon.Sim.World
             int listing = fund.Listing;
             long price = Exchange.Listings[listing].Last;
             bool holds = PlayerBroker != null && Broker.SharesOf(PlayerBroker, listing) != 0;
-            if (price >= SplitFrom)
+            if (price >= RareFrom)
             {
                 int parts = (int)Math.Min(20, price / PriceAfterSplit);
                 Exchange.Split(listing, parts);

@@ -23,6 +23,7 @@ namespace Tycoon.Screens
         private string _region = "";
         private int _hours, _asking;
         private Fix _part;
+        private (int Parts, bool Merge) _split = (2, false);
 
         /// <summary>The business that pays, or 0 for the player.</summary>
         private int _payer;
@@ -479,6 +480,7 @@ namespace Tycoon.Screens
             {
                 _plan = control.NextPlan;
                 _part = Fix.Ratio(5, 100);
+                _split = (2, false);
             }
             page.Add("figures", new FiguresItem().Add("You own", Words.Percent(company.MyPart), _kit.Term("majority")).Add("Staff", "About " + Words.Number(Rounded(control.Staff))).Add("Profit last year", Words.Short(company.YearProfit), _kit.Term("profit"), company.YearProfit < Money.Zero ? Tone.Down : Tone.Normal).Add("Credit rating", Words.RatingName(company.Rating), _kit.Term("rating")));
             if (control.OnlyAsFounder)
@@ -523,8 +525,32 @@ namespace Tycoon.Screens
                 page.Text("issue-means", "Investors pay " + Words.Price(control.IssuePrice) + " each, which brings the company about " + Words.Short(Exchange.Cost(control.IssuePrice, shares)) + ". You would then own " + Words.Percent(after) + "." + (company.MyPart > Fix.Ratio(1, 2) && after <= Fix.Ratio(1, 2) ? " That is not more than half, so you could lose control." : ""), Tone.Normal);
                 page.Actions("issue", _kit.Risky("new_shares", "Sell new shares", "Sell new shares to investors", new IssueShares(id, _part)));
             }
+            AddSplits(page, id, company, control);
             page.Text("note", Words.Disclaimer);
             page.Footer.Add(new PageButton("Use this plan", "Use this plan from next quarter", async () => (await _kit.SubmitAsync(new SetCompanyPlan(id, _plan, false))).Message, ButtonStyle.Main));
+        }
+
+        /// <summary>Turning each share into several, or several into one.</summary>
+        private void AddSplits(Page page, string id, CompanyView company, ControlView control)
+        {
+            page.Heading("Split the shares", _kit.Term("share_split"));
+            page.Text("split-about", "One share costs " + Words.Price(company.Quote.Price) + " now. " + (control.Automatic ? "The company's managers split shares when they think it is time." : "This only happens when you decide it."), Tone.Normal);
+            if (control.WhyNoSplits.Length > 0)
+            {
+                page.Text("split-later", control.WhyNoSplits);
+                return;
+            }
+            if (!control.Splits.Exists(item => (item.Parts, item.Merge) == _split)) _split = (control.Splits[0].Parts, control.Splits[0].Merge);
+            var ways = page.Add("split-ways", new ChipsItem());
+            foreach ((int parts, bool merge, long price) in control.Splits)
+            {
+                PageButton chip = PageButton.Do(merge ? "1 for " + parts : parts + " for 1", merge ? "Turn " + parts + " shares into 1" : "Turn 1 share into " + parts, () => { _split = (parts, merge); return ""; });
+                chip.Selected = _split == (parts, merge);
+                ways.Choices.Add(chip);
+                if (!chip.Selected) continue;
+                page.Text("split-means", (merge ? "Every " + parts + " shares become one" : "Every share becomes " + parts) + ", for about " + Words.Price(price) + " each. What you and everyone else own stays worth the same" + (merge ? ", and shares left over are paid out." : "."), Tone.Normal);
+            }
+            page.Actions("split", new PageButton(_split.Merge ? "Merge the shares" : "Split the shares", _split.Merge ? "Turn every " + _split.Parts + " shares into one" : "Split every share into " + _split.Parts, async () => (await _kit.SubmitAsync(new SplitShares(id, _split.Parts, _split.Merge))).Message));
         }
 
         private static long Rounded(long staff) => staff < 100 ? staff : staff < 10_000 ? staff / 10 * 10 : staff / 1_000 * 1_000;

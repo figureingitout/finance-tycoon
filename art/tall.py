@@ -30,5 +30,6 @@ if __name__ == '__main__':
         now[:] = TALL[kind] if tall else (99, 0); city.MORE[0] = now[1]; city.ADDED.clear(); city.ADDED.update(['wide'] * wide + ['pool'] * pool)
         t = time.time(); w, d, h, f = city.T[n]; own = '%s/part%d' % (folder, part); os.makedirs(own, exist_ok=True)
         city.shot(own, n, w, d, h + now[1] * city.FH, f, int(os.environ.get('SAMPLES', '48')))
-        for e in ('png', 'json'): os.replace('%s/%s.%s' % (own, n, e), '%s/%s.%s' % (folder, name, e))
+        for e in ('png', 'json'):
+            if os.path.exists('%s/%s.%s' % (own, n, e)): os.replace('%s/%s.%s' % (own, n, e), '%s/%s.%s' % (folder, name, e))
         print('DONE', name, round(time.time() - t, 1), flush=True)

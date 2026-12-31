@@ -345,7 +345,7 @@ namespace Tycoon.Sim.World
                 }
             }
             if (count > 0) comfort += (children * Fix.Ratio(1, count) - Fix.FromInt(50)) * Fix.Ratio(1, 25);
-            person.FamilyComfort = person.IsMinor ? Fix.Zero : comfort;
+            person.FamilyComfort = person.IsMinor ? Fix.Zero : comfort + ThingComfort(person);
             Money costs = Money.Zero;
             if (!family.Trusts.Exists(trust => trust.PaysForChildren))
             {

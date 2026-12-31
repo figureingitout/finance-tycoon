@@ -3,3 +3,5 @@
 *.jpg binary
 *.ttf binary
 *.tycoonsave binary
+*.ogg binary
+*.bytes binary

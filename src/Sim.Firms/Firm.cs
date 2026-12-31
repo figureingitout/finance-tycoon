@@ -155,6 +155,13 @@ namespace Tycoon.Sim.Firms
         public Fix Reputation { get; internal set; } = Fix.One;
         public Fix Morale { get; internal set; } = Fix.One;
 
+        /// <summary>Something happened there that customers and staff talk about.</summary>
+        public void Feel(Fix reputation, Fix morale)
+        {
+            Reputation = reputation;
+            Morale = morale;
+        }
+
         /// <summary>Good and bad runs of customers.</summary>
         internal Fix Luck;
 

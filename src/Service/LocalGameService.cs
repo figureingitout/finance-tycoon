@@ -369,6 +369,8 @@ namespace Tycoon.Service
         public ValueTask<RichListView> GetRichListAsync() => new ValueTask<RichListView>(GoalReader.List(World));
         public ValueTask<RichPersonView?> GetRichPersonAsync(int number) => new ValueTask<RichPersonView?>(GoalReader.Person(World, number));
         public ValueTask<IReadOnlyList<AchievementView>> GetAchievementsAsync() => new ValueTask<IReadOnlyList<AchievementView>>(GoalReader.Achievements(Record.Marks));
+        public ValueTask<PulseView> GetPulseAsync() => new ValueTask<PulseView>(PulseReader.Read(World, Record.Marks));
+        public ValueTask<MomentView?> GetMomentAsync(MomentKind kind) => new ValueTask<MomentView?>(PulseReader.Moment(World, kind));
 
         public ValueTask SeeResultAsync()
         {
@@ -409,14 +411,60 @@ namespace Tycoon.Service
         public ValueTask<KeepView?> GetKeepAsync(string good, string region, long amount) => new ValueTask<KeepView?>(FreightReader.Keep(World, good, region, amount));
         public ValueTask<FirmOrderView?> GetFirmOrderAsync(int firm, string good, int days) => new ValueTask<FirmOrderView?>(FreightReader.Order(World, firm, good, days));
         public ValueTask<CountryView> GetCountryAsync() => new ValueTask<CountryView>(EstateReader.Country(World));
-        public ValueTask<CityView?> GetCityAsync(int city) => new ValueTask<CityView?>(EstateReader.City(World, city));
+        public ValueTask<CityView?> GetCityAsync(int city) => new ValueTask<CityView?>(WithSigns(EstateReader.City(World, city)));
+
+        private CityView? WithSigns(CityView? city)
+        {
+            if (city != null) foreach (TownQuote town in city.Towns) PutSigns(town.Middle);
+            return city;
+        }
+
+        private void PutSigns(List<LotQuote> lots)
+        {
+            foreach (LotQuote lot in lots) lot.Sign = SignOf(lot);
+        }
+
+        /// <summary>The player chose the name on a building of theirs. A rival puts up the last name.</summary>
+        private string SignOf(LotQuote lot)
+        {
+            if (lot.Rival.Length == 0) return Record.SignOn(lot.Number);
+            return RunRecord.SignFrom(lot.Rival.Substring(lot.Rival.LastIndexOf(' ') + 1));
+        }
+
+        public const int LongestSign = RunRecord.LongestSign;
+
+        /// <summary>What of a typed name can stand on a roof.</summary>
+        public static string SignFrom(string typed) => RunRecord.SignFrom(typed);
+
+        public ValueTask<string?> PutSignAsync(int lot, string text)
+        {
+            Sim.Property.Holding? holding = World.HasEstate ? World.Estate.Find(lot) : null;
+            if (holding == null || holding.Owner != World.Player) return new ValueTask<string?>((string?)null);
+            if (Record.PutSign(lot, RunRecord.SignFrom(text))) ActionCount++; // So that it is saved.
+            return new ValueTask<string?>(Record.SignOn(lot));
+        }
+
         public ValueTask<TravelView> GetTravelAsync() => new ValueTask<TravelView>(PlaceReader.Travel(World));
         public ValueTask<TripPlanView?> GetTripPlanAsync(int city, int nights) => new ValueTask<TripPlanView?>(PlaceReader.Trip(World, city, nights));
         public ValueTask<OfficeView?> GetOfficeAsync(int state) => new ValueTask<OfficeView?>(PlaceReader.OfficeIn(World, state));
-        public ValueTask<TownView?> GetTownAsync(int town) => new ValueTask<TownView?>(EstateReader.Town(World, town));
+        public ValueTask<TownView?> GetTownAsync(int town) => new ValueTask<TownView?>(WithSigns(EstateReader.Town(World, town)));
+
+        private TownView? WithSigns(TownView? town)
+        {
+            if (town != null) PutSigns(town.Lots);
+            return town;
+        }
+
         public ValueTask<IReadOnlyList<LotQuote>> GetGrandAsync() => new ValueTask<IReadOnlyList<LotQuote>>(EstateReader.Grand(World));
         public ValueTask<IReadOnlyList<LotQuote>> GetForSaleAsync(int city) => new ValueTask<IReadOnlyList<LotQuote>>(EstateReader.ForSale(World, city));
-        public ValueTask<LotView?> GetLotAsync(int lot) => new ValueTask<LotView?>(EstateReader.One(World, lot));
+        public ValueTask<LotView?> GetLotAsync(int lot) => new ValueTask<LotView?>(WithSign(EstateReader.One(World, lot)));
+
+        private LotView? WithSign(LotView? lot)
+        {
+            if (lot != null) lot.Quote.Sign = SignOf(lot.Quote);
+            return lot;
+        }
+
         public ValueTask<EstateView> GetEstateAsync() => new ValueTask<EstateView>(EstateReader.All(World));
         public ValueTask<IReadOnlyList<MortgageView>> GetMortgagesAsync(int lot, Money price, Money borrow, bool live) => new ValueTask<IReadOnlyList<MortgageView>>(EstateReader.Mortgages(World, lot, price, borrow, live));
         public ValueTask<JobsView?> GetBuildingJobsAsync(int firm) => new ValueTask<JobsView?>(EstateReader.Jobs(World, firm));
@@ -441,6 +489,72 @@ namespace Tycoon.Service
             (bool set, string message) = Record.Alerts.Add(World, about, price);
             if (set) ActionCount++; // So that it is saved.
             return new ValueTask<CommandResult>(new CommandResult(set ? CommandCode.Accepted : CommandCode.NotAvailable, message, -1));
+        }
+
+        /// <summary>What the clock of the phone says, in milliseconds since 1970. Only weekly goals go by it.</summary>
+        internal void UseClock(Func<long> clock)
+        {
+            Record.Clock = clock;
+            Record.Watch(World);
+            Deliver();
+        }
+
+        public ValueTask<WeeklyView> GetWeeklyAsync() => new ValueTask<WeeklyView>(Record.Weekly.Read(World, Record.Marks, Record.Clock()));
+
+        public ValueTask<bool> PickWeeklyAsync(string id)
+        {
+            bool done = Record.Weekly.Pick(World, Record.Marks, id);
+            if (done) ActionCount++;
+            return new ValueTask<bool>(done);
+        }
+
+        public ValueTask SkipWeeklyAsync()
+        {
+            Record.Weekly.Skip(World, Record.Marks);
+            ActionCount++;
+            return default;
+        }
+
+        public ValueTask OtherWeeklyAsync()
+        {
+            Record.Weekly.Others(World, Record.Marks);
+            ActionCount++;
+            return default;
+        }
+
+        public ValueTask<ChoicesView> GetChoicesAsync() => new ValueTask<ChoicesView>(ChoiceReader.All(World));
+
+        public ValueTask<ThingsView> GetThingsAsync() => new ValueTask<ThingsView>(ThingReader.All(World));
+
+        public ValueTask<RivalsView> GetRivalsAsync()
+        {
+            RivalsView rivals = RivalReader.All(World);
+            foreach (RivalView rival in rivals.All) PutSigns(rival.Lots);
+            return new ValueTask<RivalsView>(rivals);
+        }
+
+        public ValueTask<IReadOnlyList<YearView>> GetYearsAsync()
+        {
+            var newestFirst = new List<YearView>(Record.Book.Years);
+            newestFirst.Reverse();
+            return new ValueTask<IReadOnlyList<YearView>>(newestFirst);
+        }
+
+        public ValueTask<int> GetFreshYearAsync()
+        {
+            IReadOnlyList<YearView> years = Record.Book.Years;
+            int last = years.Count == 0 ? 0 : years[years.Count - 1].Year;
+            return new ValueTask<int>(last > Record.Book.Seen ? last : 0);
+        }
+
+        public ValueTask SeeYearAsync(int year)
+        {
+            if (year > Record.Book.Seen)
+            {
+                Record.Book.Seen = year;
+                ActionCount++; // So that it is saved.
+            }
+            return default;
         }
 
         public ValueTask<IReadOnlyList<int>> GetSavedLotsAsync() => new ValueTask<IReadOnlyList<int>>(Record.SavedLots());

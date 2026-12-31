@@ -36,7 +36,7 @@ public sealed class PageTests : IDisposable
     {
         _session = NewSession();
         _box = new FeedbackBox(Path.Combine(_folder, "feedback.json"), _mail, () => _now, "1.0", "Test phone");
-        _app = new AppScreens(_session, _settings, Guide, new AppTools { NewSeed = () => ++_seed, Feedback = _box, OpenLink = _links.Add });
+        _app = new AppScreens(_session, _settings, Guide, new AppTools { NewSeed = () => ++_seed, Feedback = _box, OpenLink = _links.Add, Share = (_, _) => { } });
     }
 
     public void Dispose()
@@ -64,7 +64,9 @@ public sealed class PageTests : IDisposable
 
     private async Task<string> Start(string start = "fresh_start")
     {
-        string message = await Tap("Start", "start " + start);
+        await Tap("Change", "beginning");
+        await Tap("Pick", "start " + start);
+        string message = await Tap("Start playing");
         await Front();
         return message;
     }
@@ -414,13 +416,13 @@ public sealed class PageTests : IDisposable
         // The heart keeps a place, also after saving and loading, and takes it off again.
         string key = (await Front()).Items.OfType<ListingItem>().First().Key;
         int number = int.Parse(key[4..], System.Globalization.CultureInfo.InvariantCulture);
-        await cards[0].Heart.Run();
-        Assert.True((await Item<ListingItem>(key)).Heart.Selected);
+        await cards[0].Heart!.Run();
+        Assert.True((await Item<ListingItem>(key)).Heart!.Selected);
         Assert.Equal(new[] { number }, await game.GetSavedLotsAsync());
         _app.Show("property");
         await Tap("Open", "saved");
         Assert.Equal("savedlots", (await Front()).Screen);
-        await (await Item<ListingItem>(key)).Heart.Run();
+        await (await Item<ListingItem>(key)).Heart!.Run();
         Assert.Empty(await game.GetSavedLotsAsync());
         Assert.Contains((await Front()).Items, item => item.Key == "none");
 
@@ -563,6 +565,10 @@ public sealed class PageTests : IDisposable
         await (await Item<ButtonsItem>("rows")).Buttons.First().Run();
         Assert.Equal(80, await Shown());
 
+        // What a beginner does not need waits behind "More", until it was opened once.
+        Assert.DoesNotContain((await Item<ChipsItem>("order")).Choices, chip => chip.Label == "Under $5");
+        await Choose("More");
+        Assert.DoesNotContain((await Item<ChipsItem>("order")).Choices, chip => chip.Label == "More");
         await Choose("Under $5");
         int cheap = shares.Count(share => share.Price < 50_000);
         Assert.True(cheap >= 10);
@@ -668,7 +674,7 @@ public sealed class PageTests : IDisposable
                 else _app.Show(place);
                 AppFrame frame = await _app.BuildAsync();
                 string answer = "";
-                View screen = new PageLayout(new LayoutOptions { Width = sideways ? 844 : 390, Height = sideways ? 390 : 844 }).Screen(frame, PageButton.Do("Done.", "Done.", () => answer = "away"), PageButton.Do("Put away", "Put away", () => ""));
+                View screen = new PageLayout(new LayoutOptions { Width = sideways ? 844 : 390, Height = sideways ? 390 : 844 }).Screen(frame, PageButton.Do("Done.", "Done.", () => answer = "away"), dismiss: PageButton.Do("Put away", "Put away", () => ""));
                 Assert.Equal("Put away", screen.All().Single(view => view.Key == "toast").Swiped!.Label);
                 View toast = Assert.Single(screen.All(), view => view.Key == "toast");
                 await toast.Tap!.Run();
@@ -699,6 +705,7 @@ public sealed class PageTests : IDisposable
         await Tap("Open", "runs");
         Assert.Null(_session.Game);
 
+        await Tap("Open", "copies");
         Assert.Equal("Added Ana/Lu:'s run.", await Tap("Add", "copy AnaLu 2027-01-01.tycoonsave"));
         Assert.Equal("", await Tap("Open", "slot 2"));
         Assert.Equal(hash, _session.Game!.World.StateHash());
@@ -715,10 +722,10 @@ public sealed class PageTests : IDisposable
 
     /// <summary>Wanders through the app for years, tapping and typing at random, and checks every screen on the way.</summary>
     [Theory]
-    [InlineData("fresh_start", 1.0f, 440)]
-    [InlineData("graduate", 2.2f, 375)]
-    [InlineData("trade_school", 1.4f, 390)]
-    public async Task Every_button_works_or_says_why_not(string start, float scale, float width)
+    [InlineData("fresh_start", 1.0f, 440, false)]
+    [InlineData("graduate", 2.2f, 375, false)]
+    [InlineData("trade_school", 1.4f, 390, true)]
+    public async Task Every_button_works_or_says_why_not(string start, float scale, float width, bool richest)
     {
         Rng choices = Rng.ForStream(3, "taps " + start);
         await Start(start);
@@ -735,14 +742,30 @@ public sealed class PageTests : IDisposable
             return world.Submit(actor, world.Actors.LastNumber(actor) + 1, command);
         }
 
+        // One of the three plays with the largest fortune the owner's menu can hand out, and types amounts to match.
+        if (richest)
+        {
+            GameWorld world = _session.Game!.World;
+            int gifts = 0;
+            CommandResult gift;
+            for (; (gift = Send(world.GameOwner, new OwnerAction(OwnerReason.Test, new GiveMoney(world.Player, GameWorld.MostByHand)))).Accepted; gifts++) Pass(24);
+            Assert.Contains("count every cent", gift.Message);
+            Assert.InRange(gifts, 99, 100);
+            Assert.True((await _session.Game.SubmitAsync(new OpenBrokerage(Money.FromUnits(3_000_000_000_000_000)))).Accepted);
+        }
+        string[] amounts = richest
+            ? new[] { "1", "3000", "12.5", "", "250000000", "100000000000000", "2500000000000000", "99999999999999999999" }
+            : new[] { "1", "25", "3000", "12.5", "", "abc", "99999999999999999999" };
+
         for (int step = 0; step < 6_000; step++)
         {
             AppFrame frame = await _app.BuildAsync();
             Page page = frame.Sheet ?? frame.Page;
-            if (seen.Add(page.Screen) || step % 10 == 0) Check(layout, frame);
+            if (seen.Add(page.Screen) || step % 10 == 0 || frame.Moment != null || frame.Result != null) Check(layout, frame);
+            if (frame.Moment != null) await frame.Moment.Done.Run();
             foreach (FieldItem field in page.Items.OfType<FieldItem>())
             {
-                if (choices.NextBelow(2) == 0) field.Typed(field.Numeric ? new[] { "1", "25", "3000", "12.5", "", "abc", "99999999999999999999" }[choices.NextBelow(7)] : "a");
+                if (choices.NextBelow(2) == 0) field.Typed(field.Numeric ? amounts[choices.NextBelow(amounts.Length)] : "a");
             }
 
             List<PageButton> buttons = page.AllButtons().ToList();
@@ -755,7 +778,7 @@ public sealed class PageTests : IDisposable
             string Name(PageButton b) => page.Screen + " " + (b.Label);
             PageButton button = Enumerable.Range(0, 3).Select(_ => buttons[(int)choices.NextBelow(buttons.Count)]).MinBy(b => tapped.GetValueOrDefault(Name(b)))!;
             string message = await button.Run();
-            Assert.True(message.Length == 0 || message.EndsWith('.'), button.Spoken + ": " + message);
+            Assert.True(message.Length == 0 || message[^1] is '.' or '\u201d', button.Spoken + ": " + message);
             tapped[Name(button)] = tapped.GetValueOrDefault(Name(button)) + 1;
             if (step % 4 == 0) Pass(24);
             if (step == 20)
@@ -785,6 +808,15 @@ public sealed class PageTests : IDisposable
             }
             if (step % 150 == 95 && (await _session.Game!.GetLaunchesAsync()).Coming is { Count: > 0 } coming) _app.Show("soon:" + coming[0].Name);
             if (step % 300 == 140) _app.Show("feedback");
+            if (step % 400 == 250) _app.Show("years");
+            if (step % 200 == 130) _app.Show("rivals");
+            if (step % 200 == 135 && (await _session.Game!.GetRivalsAsync()).All is { Count: > 0 } rivals) _app.ShowSheet("rival:" + rivals[0].Number);
+            if (step % 200 == 40) _app.Show("weekly");
+            if (step % 200 == 70) _app.Show("things");
+            if (step % 100 == 72) _app.Show("thing:" + new[] { "dayboat", "goldwatch", "landscape", "superyacht", "lightjet" }[choices.NextBelow(5)]);
+            if (step % 200 == 45) _app.Show("choices");
+            if (step % 50 == 25 && _session.Game!.World.Choices is { Count: > 0 } stories) _app.ShowSheet("choice:" + stories[^1].Number);
+            if (step % 400 == 330 && (await _session.Game!.GetYearsAsync()) is { Count: > 0 } years) _app.ShowSheet("year:" + years[0].Year);
             if (step % 200 == 110) _app.ShowSheet("statistics");
             if (step % 200 == 160) _app.ShowSheet("privacy");
             if (step % 200 == 190 && _session.Game!.World.Banks.Failures is { Count: > 0 } failures) _app.ShowSheet("bankfailure:" + failures[^1].Bank + ":" + failures[^1].Date.DayNumber);
@@ -838,6 +870,7 @@ public sealed class PageTests : IDisposable
             if (step % 20 == 8 && (await _session.Game!.GetBanksAsync()).Mine is { Count: > 0 } myBanks)
                 _app.Show(new[] { "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell" }[step / 20 % 8] + ":" + myBanks[0].Number);
             if (step % 40 == 21) _app.Show("stories");
+            if (step % 200 == 117) _app.Show("worth");
             if (step % 120 == 101) _app.Show(new[] { "desk:peach", "desk:vantree" }[step / 120 % 2]);
             if (step % 200 == 115) _app.ShowSheet("yourlist:peach");
             if (step % 40 == 6) _app.Show(new[] { "town:0", "townmap:3", "citylots:0", "savedlots", "town:9", "lot:12" }[step / 40 % 6]);
@@ -889,7 +922,7 @@ public sealed class PageTests : IDisposable
             "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks", "firmshares", "firmowner", "soon", "feedback", "freight", "route", "keep", "kept", "firmorder",
             "stories", "launches", "launch", "launchpack", "founding", "gopublic", "offer", "boss", "reserve", "cases", "case", "askreserve",
             "banks", "openbank", "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell", "bankbooks", "bankfailure", "goal", "result", "richlist", "rich", "achievements", "records",
-            "desk", "yourlist", "family", "partner", "relative", "newchild", "passing", "trusts", "trust", "newtrust", "farewell",
+            "desk", "yourlist", "rivals", "rival", "choices", "choice", "things", "thing", "weekly", "years", "year", "family", "partner", "relative", "newchild", "passing", "trusts", "trust", "newtrust", "farewell",
         };
         Assert.Empty(expected.Except(seen));
         Assert.True(tapped.Count > 150, tapped.Count + " different buttons");
@@ -910,16 +943,16 @@ public sealed class PageTests : IDisposable
             Assert.True(page.Title.Length > 0, page.Screen);
             foreach (PageButton button in page.AllButtons()) Assert.True(button.Label.Length > 0 && button.Spoken.Length > 0, page.Screen + " " + button.Label);
         }
-        View screen = layout.Screen(frame, PageButton.Do("Done.", "Done.", () => ""));
+        View screen = layout.Screen(frame, PageButton.Do("Done.", "Done.", () => ""), frame.Result);
         foreach (View view in screen.All())
         {
             string where = frame.Page.Screen + " " + frame.Sheet?.Screen + ": " + view.Words + view.Spoken;
             if (view.Kind == ViewKind.Text) Assert.True(view.Size >= PageLayout.SmallestText && view.Words.Length > 0, "Text is too small or empty on " + where);
             if (view.Kind == ViewKind.Icon) Assert.NotEmpty(Icons.Steps(view.Name));
-            if (view.Kind == ViewKind.Picture) Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "art", view.Name + (view.Name.StartsWith("photo/", StringComparison.Ordinal) ? ".jpg" : ".png"))), view.Name);
+            if (view.Kind == ViewKind.Picture) Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "art", view.Name + (view.Name.StartsWith("photo/", StringComparison.Ordinal) ? ".jpg" : view.Name.StartsWith("moment/", StringComparison.Ordinal) ? ".jpg.bytes" : ".png"))), view.Name);
             if (view.Tap == null) continue;
             Assert.True(view.Spoken.Length > 0, "VoiceOver has nothing to say on " + where);
-            if (view.Key != "scrim") Assert.True(Math.Max(view.Height, view.MinHeight) >= PageLayout.Touch, "Too low to tap: " + where);
+            if (view.Key != "scrim" && !view.Covers) Assert.True(Math.Max(view.Height, view.MinHeight) >= PageLayout.Touch, "Too low to tap: " + where);
             Assert.DoesNotContain(view.Children.SelectMany(child => child.All()), inner => inner.Tap != null);
         }
     }
@@ -1084,12 +1117,16 @@ public sealed class PageTests : IDisposable
     {
         await Start();
         _settings.Tips = false;
+        _settings.Lessons = false;
         _app.Show("portfolio");
-        Assert.Contains((await Front()).Items, item => item.Key == "brokerage");
+        Assert.Contains((await Front()).Items, item => item.Key == "step"); // First a job, then the account.
+        Assert.DoesNotContain((await Front()).Items, item => item.Key == "brokerage");
         LocalGameService game = _session.Game!;
         game.World.Submit(game.World.CentralBank, 1, new TransferMoney(game.World.MoneyIssuer, game.World.PlayerCash, Money.FromUnits(5_000)));
+        _app.ShowSheet("order:peach:buy"); // Buying something asks for it too.
         await Tap("Open account", "brokerage");
         TestPack.Run(game.World, 1);
+        _app.HideSheets();
         while (!game.World.IsStockMarketOpen) game.World.Tick();
         await game.SubmitAsync(new MoveBrokerageCash(Money.FromUnits(3_000), true));
 
@@ -1211,7 +1248,9 @@ public sealed class PageTests : IDisposable
         Assert.Equal("This slot is empty.", _session.Open(4));
         Directory.CreateDirectory(Path.Combine(_folder, "shared"));
         File.WriteAllText(Path.Combine(_folder, "shared", "bad.tycoonsave"), "hello");
+        await Tap("Open", "copies");
         Assert.Contains("not a save from this game", await Tap("Add", "copy bad.tycoonsave"));
+        await (await Front()).Help!.Run();
         for (int i = 0; i < SaveStore.Slots; i++)
         {
             Assert.Equal("", await Start());

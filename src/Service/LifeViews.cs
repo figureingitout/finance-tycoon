@@ -121,6 +121,9 @@ namespace Tycoon.Service
         /// <summary>What the player's land and buildings would bring, before mortgages.</summary>
         public Money Property;
 
+        /// <summary>What boats, cars and other fancy things are worth.</summary>
+        public Money Things;
+
         /// <summary>What the player's stored goods and loads would bring today.</summary>
         public Money Goods;
 

@@ -10,6 +10,9 @@ namespace Tycoon.Sim.Life
 
         /// <summary>A small jet, for this trip only.</summary>
         Charter = 3,
+
+        /// <summary>The traveler's own jet or helicopter.</summary>
+        Own = 4,
     }
 
     /// <summary>A journey to another city and back. All moments are in game hours since the start of the run.</summary>

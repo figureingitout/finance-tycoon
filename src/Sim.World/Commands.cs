@@ -85,6 +85,7 @@ namespace Tycoon.Sim.World
                 case "withdraw_offer": return new WithdrawOffer("");
                 case "set_company_plan": return new SetCompanyPlan("", default, false);
                 case "issue_shares": return new IssueShares("", default);
+                case "split_shares": return new SplitShares("", 2, false);
                 case "go_public": return new GoPublic(0, "", default, 0);
                 case "move_firm": return new MoveFirm(0, 0);
                 case "rename_firm": return new RenameFirm(0, "");
@@ -132,6 +133,14 @@ namespace Tycoon.Sim.World
                 case "open_office": return new OpenOffice("", 0);
                 case "staff_office": return new StaffOffice("", default, 0);
                 case "close_office": return new CloseOffice("");
+                case "answer_rival": return new AnswerRival(0, RivalAnswer.None);
+                case "race_rivals": return new RaceRivals(false);
+                case "buy_thing": return new BuyThing("");
+                case "sell_thing": return new SellThing(0);
+                case "rest_on_board": return new RestOnBoard(0);
+                case "throw_party": return new ThrowParty(0);
+                case "give_thing": return new GiveThing(0);
+                case "decide": return new Decide(0, 0);
                 case "apply_for_bank": return new ApplyForBank("", "", "", default);
                 case "apply_to_buy_bank": return new ApplyToBuyBank(0, default);
                 case "apply_for_bank_size": return new ApplyForBankSize(0);

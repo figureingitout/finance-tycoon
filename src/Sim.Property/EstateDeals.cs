@@ -71,9 +71,12 @@ namespace Tycoon.Sim.Property
             long at = _today.DayNumber + holding.Lot * 37L % SaleDays;
             int days = (int)(at % SaleDays);
             Rng rng = Rng.ForStream(_seed, "sale:" + holding.Lot + ":" + at / SaleDays);
-            bool newOwner = holding.Since != default && _today.DayNumber - holding.Since.DayNumber < 365;
+            KnownOwner? known = OwnerKnown?.Invoke(holding.Lot);
+            GameDate since = known?.Since ?? holding.Since;
+            bool newOwner = since != default && _today.DayNumber - since.DayNumber < 365;
             bool forSale = rng.Chance(OnMarket) && days < DaysOnMarket && !newOwner;
             Fix ask = forSale ? Fix.Ratio(97 + rng.NextBelow(16), 100) : Fix.Ratio(118 + rng.NextBelow(35), 100);
+            if (known != null) ask *= known.Value.Asks;
             Fix give = Fix.Ratio(930 + rng.NextBelow(71), 1_000);
             Money value = ValueOf(holding), asking = Rounded(value * ask), lowest = Rounded(asking * give);
             if (!forSale) return new Listing(holding.Lot, false, asking, lowest);
@@ -157,6 +160,9 @@ namespace Tycoon.Sim.Property
 
         public int CityOf(int lot) => _map.Neighborhoods[LotMaker.PlaceOf(lot)].City;
 
+        /// <summary>A new owner does not know what the last one said.</summary>
+        public void ForgetTalks(int lot) => _refusals.RemoveAll(item => item.Lot == lot);
+
         public bool IsTalking(int lot) => !_refusals.Exists(item => item.Lot == lot);
 
         /// <summary>Puts an offer to an owner outside the game. After a no, or once a price was named, only that price or more will do for a while.</summary>
@@ -223,7 +229,7 @@ namespace Tycoon.Sim.Property
                     IReadOnlyList<Lot> lots = Lots.In(city.First + (int)_rng.NextBelow(MapSettings.PerCity));
                     Holding holding = Of(lots[(int)_rng.NextBelow(lots.Count)]);
                     int day = FirstAuctionDay + (int)_rng.NextBelow(AuctionDays);
-                    if (holding.Owner != null || AuctionOf(holding.Lot) != null || LeasebackOf(holding.Lot) != null || day <= _today.Day) continue;
+                    if (holding.Owner != null || AuctionOf(holding.Lot) != null || LeasebackOf(holding.Lot) != null || day <= _today.Day || OwnerKnown?.Invoke(holding.Lot) != null) continue;
                     _auctions.Add(new Auction { Lot = holding.Lot, Day = GameDate.Of(_today.Year, _today.Month, day), Start = Rounded(ValueOf(holding) * Fix.Ratio(65, 100)), Forced = true });
                 }
             }
@@ -249,6 +255,12 @@ namespace Tycoon.Sim.Property
         /// <summary>True if the person can pay what they bid. The world sets this.</summary>
         public Func<ActorId, Money, bool>? CanPay { get; set; }
 
+        /// <summary>Somebody known by name who owns a lot, or null. The world sets this.</summary>
+        public Func<int, KnownOwner?>? OwnerKnown { get; set; }
+
+        /// <summary>What rivals bid where a person bids. The world sets this.</summary>
+        public Func<Auction, Holding, List<NamedBid>>? RivalBids { get; set; }
+
         private void HoldAuctions()
         {
             for (int i = 0; i < _auctions.Count; i++)
@@ -265,11 +277,21 @@ namespace Tycoon.Sim.Property
             Holding holding = Find(auction.Lot)!;
             Money value = ValueOf(holding), best = Money.Zero, second = Money.Zero;
             ActorId? winner = null;
+            int rival = 0, beaten = 0;
+            Money strongest = Money.Zero;
             for (long left = 2 + _rng.NextBelow(4); left > 0; left--)
                 Take(null, value * (Fix.Ratio(87, 100) + MoodAt(holding) + _rng.NextNormal() * Fix.Ratio(6, 100)));
             foreach (Bid bid in auction.Bids)
             {
                 if (bid.Person != holding.Owner && (CanPay == null || CanPay(bid.Person, bid.Most))) Take(bid.Person, bid.Most);
+            }
+            if (auction.Bids.Count > 0 && RivalBids != null)
+            {
+                foreach (NamedBid bid in RivalBids(auction, holding))
+                {
+                    if (bid.Most >= auction.Start && bid.Most > strongest) (strongest, beaten) = (bid.Most, bid.Rival);
+                    Take(null, bid.Most, bid.Rival);
+                }
             }
             Money price = Money.Min(best, Money.Max(auction.Start, second + best * Fix.Ratio(1, 200)));
             bool sold = best >= auction.Start;
@@ -278,11 +300,12 @@ namespace Tycoon.Sim.Property
                 // The bank keeps what nobody wants, at the starting price.
                 sold = true;
                 winner = null;
+                rival = 0;
                 price = auction.Start;
             }
             foreach (Bid bid in auction.Bids)
             {
-                if (!sold || bid.Person != winner) Events.Add(new EstateEvent(EstateEventKind.AuctionLost, holding, bid.Person, sold ? price : Money.Zero));
+                if (!sold || bid.Person != winner) Events.Add(new EstateEvent(EstateEventKind.AuctionLost, holding, bid.Person, sold ? price : Money.Zero, rival: sold ? rival : 0));
             }
             if (!sold)
             {
@@ -290,15 +313,16 @@ namespace Tycoon.Sim.Property
                 return;
             }
             if (holding.Owner is ActorId owner) Events.Add(new EstateEvent(EstateEventKind.SaleAgreed, holding, owner, price));
-            if (winner is ActorId person) Events.Add(new EstateEvent(EstateEventKind.AuctionWon, holding, person, price));
+            if (winner is ActorId person) Events.Add(new EstateEvent(EstateEventKind.AuctionWon, holding, person, price, rival: beaten));
 
-            void Take(ActorId? who, Money most)
+            void Take(ActorId? who, Money most, int named = 0)
             {
                 if (most > best)
                 {
                     second = best;
                     best = most;
                     winner = who;
+                    rival = named;
                 }
                 else if (most > second) second = most;
             }

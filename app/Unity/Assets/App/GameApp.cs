@@ -39,6 +39,8 @@ namespace Tycoon.App
         private AppFrame? _frame;
         private string _toast = "";
         private PageButton? _toastOpens;
+        private TradeResult? _result;
+        private PhoneSound _sound = null!;
         private long _moment;
         private float _toastUntil, _drawAgainAt, _milliseconds;
         private bool _busy, _drawing, _stale, _gameMoved, _canTurn;
@@ -132,6 +134,7 @@ namespace Tycoon.App
             Application.targetFrameRate = 60;
             Turn(false);
             BuildPanel();
+            _sound = new PhoneSound(gameObject);
             _notes = NewNotes();
             try
             {
@@ -144,7 +147,7 @@ namespace Tycoon.App
                 _feedback = new FeedbackBox(Path.Combine(PrivateFolder, "feedback.json"), new PhoneMail(), () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Application.version, SystemInfo.deviceModel + ", " + SystemInfo.operatingSystem);
                 _screens = new AppScreens(_session, _settings, guide, new AppTools
                 {
-                    NewSeed = () => (ulong)DateTime.UtcNow.Ticks, SelfTest = SelfTest, Version = Application.version, Extra = NewExtra(), Feedback = _feedback, Reports = _reports, Notes = _notes, Widget = NewWidget(), OpenLink = Application.OpenURL,
+                    NewSeed = () => (ulong)DateTime.UtcNow.Ticks, SelfTest = SelfTest, Version = Application.version, Extra = NewExtra(), Feedback = _feedback, Reports = _reports, Notes = _notes, Widget = NewWidget(), OpenLink = Application.OpenURL, Share = (poster, words) => SharedPicture.Make(PageLayout.Shared(poster), PageLayout.PosterWidth, PageLayout.PosterHeight, picture => PhoneFeel.Share(picture, words)),
                 });
                 _screens.ComeBack();
                 NoticeOpened();
@@ -286,7 +289,8 @@ namespace Tycoon.App
             _milliseconds += Time.unscaledDeltaTime * 1000;
             int whole = (int)_milliseconds;
             _milliseconds -= whole;
-            _screens.Played(whole);
+            _stale |= _screens.Played(whole);
+            _sound.Update();
             int synced = _session.SyncCount;
 
             // With nothing passing, the session still keeps saves and the cloud in step.
@@ -427,6 +431,7 @@ namespace Tycoon.App
         {
             if (message.Length == 0) return;
             _toast = message;
+            _result = null;
             _toastOpens = opens;
             _toastUntil = Time.unscaledTime + ShortestToast + message.Length * SecondsPerLetter;
             if (AssistiveSupport.isScreenReaderEnabled) AssistiveSupport.notificationDispatcher.SendAnnouncement(message);
@@ -457,6 +462,12 @@ namespace Tycoon.App
             {
                 _frame = await _screens.BuildAsync();
                 Say(_frame.News, _frame.NewsOpens);
+                if (_frame.Result != null)
+                {
+                    Say(_frame.Result.Words, _frame.NewsOpens);
+                    _result = _frame.Result;
+                }
+                _sound.Show(_frame, _settings.Sounds);
                 if (_frame.CanTurn != _canTurn) Turn(_frame.CanTurn);
                 _panel.scale = Scale;
                 _root.style.paddingBottom = _phone.Keyboard / Scale;
@@ -464,7 +475,7 @@ namespace Tycoon.App
 
                 // VoiceOver asks where things are at once, so for a listener nothing moves.
                 _drawer.Moves = _settings.Movement && !PhoneFeel.ReducesMotion && !AssistiveSupport.isScreenReaderEnabled;
-                bool changed = _drawer.Show(new PageLayout(Options()).Screen(_frame, Toast(), PageButton.Do("Put away", "Put the message away", () => { _toast = ""; return ""; })));
+                bool changed = _drawer.Show(new PageLayout(Options()).Screen(_frame, Toast(), _toast.Length > 0 ? _result : null, PageButton.Do("Put away", "Put the message away", () => { _toast = ""; return ""; })));
                 DescribeForVoiceOver(changed);
                 _reports?.Time("page " + _screens.Open, _watch.Elapsed.TotalMilliseconds, 33);
             }

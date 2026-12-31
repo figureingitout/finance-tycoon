@@ -80,7 +80,7 @@ jobs:
           targetPlatform: iOS
           buildMethod: Tycoon.App.Editor.PhoneBuild.Run
           versioning: Custom
-          version: 0.27.1
+          version: 0.33.0
           customParameters: -bundleId ${{ env.BUNDLE_ID }} -buildNumber ${{ github.run_number }}.${{ github.run_attempt }} -ownerMenu ${{ inputs.owner_menu }}
       - name: Check that the owner's menu is only in test builds
         env:
@@ -143,6 +143,8 @@ jobs:
           plutil -replace CFBundleDisplayName -string 'Bricks & Tickers' iOS/Info.plist
           # The app has no encryption of its own, so Apple does not need to ask about it on every build.
           plutil -replace ITSAppUsesNonExemptEncryption -bool NO iOS/Info.plist
+          # Asked once, when the player saves a shared picture among their photos. Without it iOS closes the app.
+          plutil -replace NSPhotoLibraryAddUsageDescription -string 'To save the picture of your year among your photos.' iOS/Info.plist
           # Lets the player reach copies of their saves in the Files app.
           plutil -replace UIFileSharingEnabled -bool YES iOS/Info.plist
           plutil -replace LSSupportsOpeningDocumentsInPlace -bool YES iOS/Info.plist

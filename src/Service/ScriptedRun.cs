@@ -84,6 +84,9 @@ namespace Tycoon.Service
                         if (cheapest != null) world.Submit(world.CentralBank, ++bankNumber, new TransferMoney(world.MoneyIssuer, world.PlayerCash, world.Banks.WantedFor(cheapest) * Fix.Ratio(3, 2)));
                         world.Submit(world.Player, ++playerNumber, mine != null ? BankAction(world, mine, choices) : cheapest != null ? new ApplyToBuyBank(cheapest.Number, world.Banks.WantedFor(cheapest)) : (Command)new WithdrawBankApplication());
                         break;
+                    case 23:
+                        if (world.HasThings) world.Submit(world.Player, ++playerNumber, ThingAction(world, choices));
+                        break;
                     default:
                         world.Submit(world.Player, ++playerNumber, LifeAction(settings.Life, choices));
                         break;
@@ -122,6 +125,19 @@ namespace Tycoon.Service
                 case 19: return choices.NextBelow(3) == 0 ? (Command)new FileBankruptcy() : new CloseCard((int)choices.NextBelow(8));
                 default: return choices.NextBelow(2) == 0 ? (Command)new PayDebt((int)choices.NextBelow(8), Money.FromCents(choices.NextBelow(100_000)))
                     : new OpenBrokerage(Money.FromCents(choices.NextBelow(500_000)));
+            }
+        }
+
+        private static Command ThingAction(GameWorld world, Rng choices)
+        {
+            int number = world.Things.Count == 0 ? 0 : world.Things[(int)choices.NextBelow(world.Things.Count)].Number;
+            switch (choices.NextBelow(6))
+            {
+                case 0: return new SellThing(number);
+                case 1: return new RestOnBoard(number);
+                case 2: return new ThrowParty(number);
+                case 3: return new GiveThing(number);
+                default: return new BuyThing(Pick(world.Settings.Things!.Kinds, choices).Id);
             }
         }
 
@@ -255,7 +271,7 @@ namespace Tycoon.Service
         {
             Company company = world.Companies.Companies[world.Companies.Companies.Count - 1 - (int)choices.NextBelow(10)];
             string id = company.Settings.Id;
-            switch (choices.NextBelow(8))
+            switch (choices.NextBelow(9))
             {
                 case 0:
                 case 1:
@@ -267,6 +283,7 @@ namespace Tycoon.Service
                 case 4: return new MakeOffer(id, Exchange.RoundPrice(world.Exchange.Listings[company.Listing].Last * (100 + choices.NextBelow(40)) / 100), Fix.Ratio(51 + choices.NextBelow(50), 100));
                 case 5: return new WithdrawOffer(id);
                 case 6: return new IssueShares(id, Fix.Ratio(1 + choices.NextBelow(20), 100));
+                case 7: return new SplitShares(id, GameWorld.SplitParts[(int)choices.NextBelow(GameWorld.SplitParts.Count)], choices.NextBelow(2) == 0);
                 default: return new SetCompanyPlan(id, company.NextPlan, choices.NextBelow(2) == 0);
             }
         }

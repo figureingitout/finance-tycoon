@@ -157,6 +157,9 @@ namespace Tycoon.Screens
             Toggle(page, "movement", "Smooth movement", "Pages fade in and sheets slide up. It stays off while your iPhone is set to reduce motion.", settings.Movement, on => settings.Movement = on);
             Toggle(page, "taps", "Light knock when you tap", "The iPhone answers each button with a very small vibration.", settings.Taps, on => settings.Taps = on);
 
+            Toggle(page, "sounds", "Sounds", "The bell when the market opens and closes, your orders, price alerts, big moments and the city on the map. The silent switch of your iPhone turns them off too.", settings.Sounds, on => settings.Sounds = on);
+            Toggle(page, "sky", "Day, night and weather on the maps", "Cities follow the hour, the seasons and the weather. Off shows them in bright daylight all the time. It is only for the looks.", settings.LivingSky, on => settings.LivingSky = on);
+
             page.Heading("Time");
             page.Text("time-about", "A game day takes one minute. On the page of a share, or anything else on the exchange, a game hour takes a minute while the market is open, so you have time to trade. Nights and weekends pass quickly there.");
             Toggle(page, "away", "Let time pass while the app is closed", game.CatchUpAllowed

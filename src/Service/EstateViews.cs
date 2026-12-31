@@ -40,6 +40,9 @@ namespace Tycoon.Service
         public string Region = "";
         public string About = "";
 
+        /// <summary>Where it lies, for the weather and the hours of the day.</summary>
+        public SkyPlace Sky = new SkyPlace();
+
         /// <summary>Where it lies on the map of the country.</summary>
         public int X, Y;
 
@@ -72,6 +75,20 @@ namespace Tycoon.Service
         public int Now;
     }
 
+    /// <summary>What decides how light it is over a city and what the weather is like there.</summary>
+    public sealed class SkyPlace
+    {
+        /// <summary>The two letters of the state.</summary>
+        public string State = "";
+        public int City;
+
+        /// <summary>How far north it lies, in hundredths of a degree.</summary>
+        public int North = 4_000;
+
+        /// <summary>The number the run began with, so that every run has weather of its own.</summary>
+        public ulong Seed;
+    }
+
     public sealed class TownQuote
     {
         public int Index;
@@ -83,6 +100,9 @@ namespace Tycoon.Service
         public Fix HomeYield;
         public Fix HomeEmpty;
         public int Mine;
+
+        /// <summary>Where it lies, for the weather and the hours of the day.</summary>
+        public SkyPlace Sky = new SkyPlace();
 
         /// <summary>True where money is short. The streets there have seen better days.</summary>
         public bool IsPoor;
@@ -112,6 +132,13 @@ namespace Tycoon.Service
     {
         public int Number;
         public string Address = "";
+
+        /// <summary>The name the player put on the roof, or empty.</summary>
+        public string Sign = "";
+
+        /// <summary>The name of the rival who owns it, or empty, and their number.</summary>
+        public string Rival = "";
+        public int RivalNumber;
         public string Town = "";
         public string City = "";
         public int CityIndex;
@@ -319,6 +346,9 @@ namespace Tycoon.Service
         /// <summary>What homes cost to rent in this neighborhood, compared with an ordinary one in the same city.</summary>
         public Fix TownLevel;
         public string Owner = "";
+
+        /// <summary>Rivals who will bid at the auction because the player does.</summary>
+        public List<string> Bidders { get; } = new List<string>();
 
         /// <summary>The year of the last sale, or 0, and the price, or zero if nobody noted it.</summary>
         public int SoldIn;

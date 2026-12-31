@@ -256,7 +256,11 @@ public class SaveTests
             GameWorld world = game.World;
             int format = int.Parse(Path.GetFileNameWithoutExtension(file).Substring("format-".Length));
             Assert.Equal(format >= 17 ? new[] { "good:structural_steel", "peach" } : new string[0], (await game.GetPriceAlertsAsync()).Select(alert => alert.About).Order(StringComparer.Ordinal));
-            Assert.Equal(format >= 20 ? new[] { 345, 12 } : new int[0], await game.GetSavedLotsAsync());
+
+            // The city of the sample for format 27 has no lot 345.
+            Assert.Equal(format >= 20 ? format == 27 ? new[] { 12 } : new[] { 345, 12 } : new int[0], await game.GetSavedLotsAsync());
+            Assert.Equal(format >= 24 ? 2 : 0, world.Estate.Holdings.Count(lot => game.Record.SignOn(lot.Lot) == "RILEY & CO."));
+            Assert.Equal(format >= 24 ? new[] { 2028, 2027 } : new int[0], (await game.GetYearsAsync()).Select(year => year.Year));
             Assert.Equal("Riley", world.Actors.NameOf(world.Player));
             Assert.Equal("office_clerk", world.PlayerPerson.Job);
             Assert.Equal(GameDate.Of(2029, 1, 1), world.Today);
@@ -303,6 +307,13 @@ public class SaveTests
                 Assert.True(mine.Exists(world.Firms.HasShares) && mine.Exists(firm => firm.Parent != 0) && mine.Exists(firm => firm.Trust >= 0));
             }
             else Assert.DoesNotContain(world.Firms.Firms, firm => firm.Parent != 0 || firm.Trust >= 0 || world.Firms.HasShares(firm));
+            if (format >= 25) Assert.True(world.PastRivals.Count > 0 && world.Rivals.Any(rival => rival.Lots.Count > 0) && world.Rivals.Any(rival => rival.Remarks.Exists(item => item.Answer == RivalAnswer.Tease)));
+            else Assert.True(world.RivalsRace && world.Rivals.Count == 0);
+            WeeklyView week = await game.GetWeeklyAsync();
+            if (format >= 26) Assert.True(week.Picked != null && world.Choices.Any(choice => choice.IsWaiting) && world.Choices.Any(choice => choice.IsOver && choice.End >= 0 && world.EndOf(choice).Length > 0));
+            else Assert.True(week.Offers.Count == 3 && week.DoneEver == 0 && world.HasChoices && world.Choices.Count == 0);
+            Assert.Equal(format >= 27 ? 2 : 0, world.Things.Count);
+            if (format >= 27) Assert.Contains(world.Things, thing => thing.GivenTo.Length > 0);
             Assert.Equal(50, world.RichList().Count);
             Assert.Equal(44, world.Contracts.Contracts.Count);
             Assert.True(world.Banks.Banks.Count >= 15);
@@ -311,6 +322,8 @@ public class SaveTests
             Assert.Equal(14, world.Assets.Funds.Count);
             Assert.InRange(world.Life.ScoreOf(world.PlayerPerson, world.Today).Value, 500, 850);
             TestPack.Run(world, 400);
+            Assert.NotEmpty(world.Rivals);
+            Assert.NotEmpty(world.Choices);
             Assert.True(world.Goods.Loads.Count > 100, Path.GetFileName(file) + " has only " + world.Goods.Loads.Count + " loads on the way.");
             Assert.Empty(world.Goods.Goods.Where(good => good.Missing != 0).Select(good => Path.GetFileName(file) + " " + good.Settings.Id + " " + good.Missing));
             Assert.Equal(Money.Zero, world.LedgerSum());

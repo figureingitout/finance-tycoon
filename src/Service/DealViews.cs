@@ -139,6 +139,12 @@ namespace Tycoon.Service
         public GameDate MayIssueFrom;
         public long IssuePrice;
 
+        /// <summary>The ways in which shares can be split or merged now, with what one would cost then.</summary>
+        public List<(int Parts, bool Merge, long Price)> Splits { get; } = new List<(int Parts, bool Merge, long Price)>();
+
+        /// <summary>Why there are none, or empty.</summary>
+        public string WhyNoSplits = "";
+
         /// <summary>True while the player only runs it as its founder, without more than half of the shares.</summary>
         public bool OnlyAsFounder;
         public int LossQuarters;
