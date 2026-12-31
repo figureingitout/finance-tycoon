@@ -19,7 +19,7 @@ namespace Tycoon.Sim.World
         private static readonly Fix KeptOfSale = Fix.Ratio(80, 100), KeptOfDividend = Fix.Ratio(75, 100);
         private static readonly Fix MostOfCompany = Fix.Ratio(75, 100);
         private static readonly Fix PrivateTail = Fix.Ratio(10, 12), NewcomerTail = Fix.Ratio(10, 15);
-        private static readonly Fix WorstMonth = Fix.Ratio(-50, 100), BestMonth = Fix.One, ClearLead = Fix.Ratio(105, 100);
+        private static readonly Fix WorstMonth = Fix.Ratio(-50, 100), BestMonth = Fix.One, ClearLead = Fix.Ratio(115, 100);
         private static readonly Money MostOther = Money.FromUnits(10_000_000_000_000_000);
         private static readonly Money Trillion = Money.FromUnits(1_000_000_000_000);
         private static readonly int[] PlacesToTell = { 1, 2, 3, 10, 25, 50 };
