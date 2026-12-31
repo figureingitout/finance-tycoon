@@ -56,6 +56,7 @@ namespace Tycoon.Sim.World
                 case "place_order": return new PlaceOrder("", default, default, 0, 0, false);
                 case "cancel_order": return new CancelOrder(0);
                 case "change_order": return new ChangeOrder(0, 0, 0, false);
+                case "roll_future": return new RollFuture("", default);
                 case "move_brokerage_cash": return new MoveBrokerageCash(default, false);
                 case "set_margin": return new SetMargin(false);
                 case "watch_market": return new WatchMarket();
@@ -631,6 +632,36 @@ namespace Tycoon.Sim.World
         {
             Order = s.Value("order", Order);
             Firm = s.Value("firm", Firm);
+        }
+    }
+
+    public enum RollChoice
+    {
+        /// <summary>Move the whole position into the next one now.</summary>
+        Now = 0,
+
+        /// <summary>Have the broker do it by itself before each last day, or no longer.</summary>
+        Always = 1,
+        Never = 2,
+    }
+
+    /// <summary>Moves a position in a future into the same one with a later last day.</summary>
+    public sealed class RollFuture : Command
+    {
+        public RollFuture(string contract, RollChoice choice)
+        {
+            Contract = contract;
+            Choice = choice;
+        }
+
+        public string Contract { get; private set; }
+        public RollChoice Choice { get; private set; }
+        public override string Kind => "roll_future";
+
+        public override void Sync(StateSync s)
+        {
+            Contract = s.Value("contract", Contract);
+            Choice = (RollChoice)s.Value("choice", (int)Choice);
         }
     }
 

@@ -94,6 +94,7 @@ namespace Tycoon.Screens
             else if (_type != TradeType.Market)
             {
                 page.Add("price", new FieldItem { Label = "Your price", Value = _price, Hint = Words.Typed(quote.Price), Numeric = true, MostLetters = 12, Typed = text => _price = text, Refreshes = true });
+                AddPrices(page, side, quote);
                 page.Add("lasting", new ToggleItem
                 {
                     Title = "Keep waiting", Detail = _lasting ? "It waits until you cancel it." : "It ends at the next close.", On = _lasting,
@@ -195,6 +196,7 @@ namespace Tycoon.Screens
             if (_type != TradeType.Exit)
             {
                 page.Add("price", new FieldItem { Label = _type == TradeType.Stop ? "When the price reaches" : "Your price", Value = _price, Hint = Words.Typed(quote.Price), Numeric = true, MostLetters = 12, Typed = text => _price = text, Refreshes = true });
+                AddPrices(page, side, quote);
                 page.Add("lasting", new ToggleItem
                 {
                     Title = "Keep waiting", Detail = _lasting ? "It waits until you cancel it." : "It ends at the next close.", On = _lasting,
@@ -227,17 +229,17 @@ namespace Tycoon.Screens
             }
             page.Text("disclaimer", Words.Disclaimer);
             page.Footer.Add(new PageButton("Cancel order", "Cancel the order for " + order.Company, () => EndAsync(new CancelOrder(number, firm))));
-            page.Footer.Add(new PageButton("Save changes", "Save the changes to your order for " + order.Company, () => SaveAsync(number, firm, side, unit), ButtonStyle.Main));
+            page.Footer.Add(new PageButton("Save changes", "Save the changes to your order for " + order.Company, () => SaveAsync(number, firm, side, unit, quote), ButtonStyle.Main));
         }
 
-        private async Task<string> SaveAsync(long number, int firm, TradeSide side, int unit)
+        private async Task<string> SaveAsync(long number, int firm, TradeSide side, int unit, QuoteView quote)
         {
             if (!TryShares(unit, out long shares)) return "Enter a whole number above zero.";
             long price = 0;
             if (_type != TradeType.Exit && !TryPrice(_price, out price)) return "Enter a price such as 12.50.";
             string wrong = ReadExits(side, out long stop, out long target);
             if (wrong.Length > 0) return wrong;
-            return await EndAsync(new ChangeOrder(number, shares, price, _lasting, firm, stop, target));
+            return await EndAsync(new ChangeOrder(number, shares, Tradable(quote, price), _lasting, firm, Tradable(quote, stop), Tradable(quote, target)));
         }
 
         /// <summary>Changes or cancels the order, and goes back to where the player came from.</summary>
@@ -268,6 +270,31 @@ namespace Tycoon.Screens
             for (int i = days.Count - count; i < days.Count; i++) sum += days[i].Close / count;
             return sum;
         }
+
+        /// <summary>Ways to set the price without typing: a little lower or higher, and a few usual choices.</summary>
+        private void AddPrices(Page page, TradeSide side, QuoteView quote)
+        {
+            // Whoever waits for a better price sells higher or buys lower. Whoever waits for a sign does it the other way round.
+            bool above = (side == TradeSide.Buy || side == TradeSide.Cover) == (_type == TradeType.Stop);
+            long typed = TryPrice(_price, out long own) ? own : quote.Price, small = Math.Max(quote.Step, Exchange.RoundTo(quote.Step, typed / 1_000));
+            var prices = page.Add("prices", new ChipsItem());
+            Offer("- " + Words.Price(small), "Lower the price by " + Words.Price(small), typed - small, false);
+            Offer("+ " + Words.Price(small), "Raise the price by " + Words.Price(small), typed + small, false);
+            if (_type == TradeType.Limit) Offer("Last price", "The last price, " + Words.Price(quote.Price), quote.Price, true);
+            foreach (int percent in new[] { 1, 2, 5 })
+                Offer(percent + "% " + (above ? "above" : "below"), percent + "% " + (above ? "above" : "below") + " the last price", Away(quote.Price, quote.Step, above ? percent : -percent), true);
+
+            void Offer(string label, string spoken, long price, bool marks)
+            {
+                string words = Words.Typed(Tradable(quote, Math.Max(quote.Step, price)));
+                PageButton chip = PageButton.Do(label, spoken, () => { _price = words; return ""; });
+                chip.Selected = marks && _price == words;
+                prices.Choices.Add(chip);
+            }
+        }
+
+        /// <summary>The nearest price that can be traded at. Futures move in ticks of their own, and shares in cents.</summary>
+        private static long Tradable(QuoteView quote, long price) => price <= 0 ? price : quote.IsContract ? Exchange.RoundTo(quote.Step, price) : Exchange.RoundPrice(price);
 
         /// <summary>The two prices at which to get out, with a few usual choices.</summary>
         /// <param name="from">The price of the position: what an order would pay, or the last price.</param>
@@ -455,7 +482,7 @@ namespace Tycoon.Screens
             if (_type != TradeType.Market && _type != TradeType.Exit && !TryPrice(_price, out price)) return "Enter a price such as 12.50.";
             string wrong = ReadExits(side, out long stop, out long target);
             if (wrong.Length > 0) return wrong;
-            var order = new PlaceOrder(quote.Id, side, _type, shares, price, _lasting, _firm, stop, target);
+            var order = new PlaceOrder(quote.Id, side, _type, shares, Tradable(quote, price), _lasting, _firm, Tradable(quote, stop), Tradable(quote, target));
             if (quote.IsContract && (side == TradeSide.Buy || side == TradeSide.Short)) return await _kit.AskAsync("contract", () => PlaceAsync(order));
             if (side == TradeSide.Short) return await _kit.AskAsync("short", () => PlaceAsync(order));
             EstimateView? estimate = _type == TradeType.Stop || _type == TradeType.Exit || quote.Halt.Length > 0 ? null : await _kit.Game.GetEstimateAsync(order);

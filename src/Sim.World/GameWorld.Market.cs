@@ -65,6 +65,7 @@ namespace Tycoon.Sim.World
                 () => _taxes.Rules.Corporate, register, Today) { CanBeBought = CanBeBought, BuyerFor = BuyerFor };
             _exchange = new Exchange(_ledger);
             _exchange.AskOthers = AskOthers;
+            _exchange.StepAway = StepAway;
             _crowd = new TraderCrowd(_exchange, _companies, _ledger, OutsideAccount, Rng.ForStream(Seed, "traders"), register);
             ActorId lender = register("Brokerage firm");
             _broker = new Broker(_ledger, _exchange, _ledger.Open(lender, AccountKind.Outside)) { ExtraBorrowFee = FeeForWeakness };
@@ -169,6 +170,7 @@ namespace Tycoon.Sim.World
                 if (weekday) Companies.StepEvening(Today, _companyNews);
                 AnnounceCompanies();
             }
+            else if (weekday && Hour == RollHour) RollOver();
             else if (weekday && Hour == BillsHour) SellForBills();
             else if (weekday && Hour == GameClock.MarketCloseHour)
             {
