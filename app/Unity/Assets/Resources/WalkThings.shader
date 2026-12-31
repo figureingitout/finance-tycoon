@@ -309,7 +309,7 @@ Shader "Tycoon/WalkThings"
         Pass // 2: leaves
         {
             Cull Off
-            ColorMask RGB
+            Blend One Zero, Zero Zero // How solid a leaf is says how many dots it gets. What it leaves there is 0, so that WalkLens.shader puts no shade of the wall behind on it.
             AlphaToMask On
             CGPROGRAM
             #pragma vertex PlaceCopy

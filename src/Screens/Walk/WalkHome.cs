@@ -61,7 +61,7 @@ namespace Tycoon.Screens
         /// <summary>What a surface is, for WalkRoom.shader.</summary>
         internal enum Stuff
         {
-            Plain = 0, Planks = 1, Tiles = 2, Marble = 3, Cloth = 4, Wood = 5, Rug = 6, Painting = 7, Screen = 8, Lamp = 9, Metal = 10, Books = 11, Brick = 12, Drape = 13, Leaf = 14, Mirror = 15,
+            Plain = 0, Planks = 1, Tiles = 2, Marble = 3, Cloth = 4, Wood = 5, Rug = 6, Painting = 7, Screen = 8, Lamp = 9, Metal = 10, Books = 11, Brick = 12, Drape = 13, Leaf = 14, Mirror = 15, Fire = 16,
         }
 
         /// <summary>A paint: its color as it looks on a page, how rough it is (or how much a lamp shines), and what it is.</summary>
@@ -795,12 +795,11 @@ namespace Tycoon.Screens
         {
             Put(_counter, x - 1.05f, 0, 0, x + 1.05f, High - .14f, .32f);
             Put(new Look(0x08080a, .6f), x - .62f, .32f, .3f, x + .62f, .86f, .325f, false);
-            for (int i = 0; i < 11; i++)
-            {
-                float at = x - .5f + i * .1f, high = .12f + _luck.Next() * .2f;
-                Turnery(new Look(i % 3 == 0 ? 0xffc36au : 0xff8a35u, 1.6f, Stuff.Lamp), at, .34f, 8, (.035f, .36f), (.045f, .36f + high * .35f), (.0f, .36f + high));
-            }
-            Put(_dark, x - .62f, .32f, .3f, x + .62f, .36f, .36f, false);
+            Soft(_dark, x - .4f, .36f, .335f, x + .34f, .43f, .4f, .03f, false);
+            Soft(_dark, x - .28f, .42f, .33f, x + .42f, .48f, .375f, .028f, false);
+            Sheet(new Look(0xff8a35, 1.2f, Stuff.Fire), x - .5f, .37f, x + .5f, .85f, .345f);
+            Sheet(new Look(0xff8a35, .4f, Stuff.Fire), x - .42f, .37f, x + .46f, .78f, .405f);
+            Put(_dark, x - .62f, .32f, .3f, x + .62f, .36f, .42f, false);
             Lamp(x, .7f, .75f, 1.3f);
             Put(_wood, x - 1.15f, 1.12f, .3f, x + 1.15f, 1.2f, .5f, false);
             Pictures(x, 1.95f, .33f, 1.4f, .8f);

@@ -103,6 +103,16 @@ Shader "Tycoon/WalkRoom"
             float3 facing = mul((float3x3)unity_ObjectToWorld, normal);
             if (dot(facing, toEye) < 0 && (stuff == 13 || stuff == 14)) { normal = -normal; facing = -facing; }
             if (stuff == 9) return Seen(paint * rough * 3.2, pixel.world);
+            if (stuff == 16)
+            {
+                // Tongues of fire: hot below, thin and red above. They rise all the time.
+                float2 fire = float2((at.x - 0.5) * 1.1 + rough, at.y * 0.48);
+                float bend = (tex2D(_Spots, fire * 0.4 + float2(0.2, -_Time.y * 0.11)).r - 0.5) * fire.y * 1.6;
+                float tongue = tex2D(_Spots, float2((fire.x + bend) * 0.9, fire.y * 0.25 - _Time.y * 0.13)).r * 0.7 + tex2D(_Spots, float2((fire.x + bend) * 2.1, fire.y * 0.6 - _Time.y * 0.29)).r * 0.3;
+                float side = (at.x - 0.5) * 2, tall = 0.48 * saturate(0.1 + (tongue - 0.3) * 2.2) * (1 - side * side), hot = saturate(1 - fire.y / max(tall, 0.01));
+                if (hot < 0.08) discard;
+                return Seen(lerp(float3(1.6, 0.24, 0.02), lerp(float3(3.4, 1.0, 0.13), float3(4.6, 2.7, 1.0), smoothstep(0.45, 0.95, hot)), smoothstep(0.08, 0.5, hot)), pixel.world);
+            }
             if (stuff == 8) return Seen(Chart(at) * rough * 1.4, pixel.world);
             if (stuff == 1)
             {
@@ -131,9 +141,11 @@ Shader "Tycoon/WalkRoom"
                 paint *= lerp(0.8, 1.2, wide) * lerp(1, 0.75 + 0.5 * thread, close);
                 if (stuff == 6)
                 {
-                    float2 figure = abs(frac(at * 1.6) - 0.5);
-                    float drawn = Line(figure.x + figure.y, 0.5, 0.03) + Line(figure.x + figure.y, 0.25, 0.018);
-                    paint = lerp(paint, paint * 0.35 + 0.02, saturate(drawn) * 0.8);
+                    // Woven: rows of diamonds in steps, with a border and a heart in two more tones.
+                    float2 figure = abs(frac(at / 0.52) - 0.5);
+                    float around = floor((figure.x + figure.y) * 14 + 0.5) / 14, sharp = smoothstep(0.03, 0.01, fwidth(at.x) + fwidth(at.y));
+                    float3 drawn = around > 0.36 && around < 0.46 ? lerp(paint, float3(0.62, 0.56, 0.46), 0.55) : around < 0.16 ? lerp(paint, float3(0.50, 0.20, 0.12), 0.5) : around > 0.8 ? paint * 0.5 : paint * 0.85;
+                    paint = lerp(paint * 0.95, drawn * (0.94 + 0.06 * sin(at.y * 320) * close), sharp);
                 }
                 float edge = 1 - saturate(dot(facing, toEye));
                 paint *= 1 + 0.6 * edge * edge; // Soft cloth is lighter where one looks along it.

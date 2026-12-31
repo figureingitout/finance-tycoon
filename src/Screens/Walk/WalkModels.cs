@@ -14,8 +14,8 @@ namespace Tycoon.Screens
         /// <summary>In centimeters.</summary>
         public short X, Y, Z, Nothing;
 
-        /// <summary>Which way the face looks, 127 for all of it.</summary>
-        public sbyte NormalX, NormalY, NormalZ, NoNormal;
+        /// <summary>Which way the face looks, 127 for all of it. Then a chance for the face from 0 to 127, so that no two windows show the same room.</summary>
+        public sbyte NormalX, NormalY, NormalZ, Chance;
 
         /// <summary>The number of its look, which of the four corners it is, and how wide and high the face is in tenths of a meter.</summary>
         public byte Look, Corner, Wide, High;
@@ -125,7 +125,7 @@ namespace Tycoon.Screens
                     Corners[4 * i + corner] = new WalkCorner
                     {
                         X = checked((short)Read(face, corner, 0)), Y = checked((short)Read(face, corner, 2)), Z = checked((short)Read(face, corner, 1)),
-                        NormalX = normals[face].X, NormalY = normals[face].Y, NormalZ = normals[face].Z,
+                        NormalX = normals[face].X, NormalY = normals[face].Y, NormalZ = normals[face].Z, Chance = (sbyte)(face * 53 % 128),
                         Look = body[24 * faces + face], Corner = (byte)corner, Wide = wideOf, High = highOf,
                     };
                 }

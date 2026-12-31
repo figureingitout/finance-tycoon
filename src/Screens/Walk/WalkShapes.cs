@@ -392,16 +392,16 @@ namespace Tycoon.Screens
                 float angle = blob * 2.4f + luck.Next(), far = isLarge ? .35f + luck.Next() * .45f : 1.05f + luck.Next() * .45f, radius = isLarge ? 1f + luck.Next() * .3f : .55f + luck.Next() * .3f;
                 var middle = new Vector3(MathF.Cos(angle) * far, (isLarge ? 3.5f : 3.1f) + luck.Next() * 2f, MathF.Sin(angle) * far);
                 float light = .85f + luck.Next() * .3f;
-                for (int i = 0; i < (isLarge ? 30 : 18); i++)
+                for (int i = 0; i < (isLarge ? 34 : 24); i++)
                 {
                     Vector3 way = Vector3.Normalize(new Vector3(luck.Next() - .5f, luck.Next() - .42f, luck.Next() - .5f)), place = middle + way * radius * (.45f + luck.Next() * .55f);
                     Vector3 shade = Vector3.Normalize(way + Vector3.Normalize(place - new Vector3(0, 3.6f, 0)) * .8f);
                     Quaternion turn = Quaternion.CreateFromYawPitchRoll(luck.Next() * 6, luck.Next() * 6, luck.Next() * 6);
-                    float half = .32f + luck.Next() * .2f;
+                    float half = .38f + luck.Next() * .22f;
 
                     // Darker toward the middle and below, where less of the sky gets in.
                     float open = Math.Clamp((place - new Vector3(0, 4.1f, 0)).Length() / 1.9f, 0, 1), dark = light * (.42f + .58f * open * open) * (.8f + .2f * Math.Clamp((place.Y - 2.6f) / 2, 0, 1));
-                    Vector4 color = Color(luck.Next() < .5f ? 0x638249u : 0x54764au) * new Vector4(dark, dark, dark, 1);
+                    Vector4 color = Color(luck.Next() < .5f ? 0x557a38u : 0x658844u) * new Vector4(dark, dark, dark, 1);
                     int first = crown.Places.Count;
                     foreach ((int u, int v) in new[] { (0, 0), (1, 0), (1, 1), (0, 1) }) crown.Add(place + Vector3.Transform(new Vector3((u * 2 - 1) * half, (v * 2 - 1) * half, 0), turn), shade, color, new Vector2(u, v));
                     crown.Quad(first, first + 1, first + 2, first + 3);
@@ -417,19 +417,32 @@ namespace Tycoon.Screens
             var dots = new byte[2 * side * side];
             for (int i = 0; i < side * side; i++) dots[2 * i] = 170;
             float scale = side / 256f;
-            for (int leaf = 0; leaf < 620; leaf++)
+
+            // Twigs that grow out from the middle, each with leaves to both sides and one at its end, so that the edge of a crown is feathery.
+            for (int twig = 0; twig < 26; twig++)
             {
-                float angle = luck.Next() * 2 * MathF.PI, far = MathF.Sqrt(luck.Next()) * 104 * scale, x = side / 2f + MathF.Cos(angle) * far, y = side / 2f + MathF.Sin(angle) * far, lies = luck.Next() * 2 * MathF.PI;
-                byte light = (byte)(120 + luck.Below(110));
+                float angle = (twig + luck.Next() * .8f) * 2.4f, reach = (twig < 9 ? 60 : 88 + luck.Next() * 26) * scale, bend = (luck.Next() - .5f) * .9f;
+                for (float far = (6 + luck.Next() * 8) * scale; far < reach; far += (6.5f + luck.Next() * 3) * scale)
+                {
+                    float lies = angle + bend * far / reach, x = side / 2f + MathF.Cos(lies) * far, y = side / 2f + MathF.Sin(lies) * far, small = 1.15f - .35f * far / reach;
+                    Leaf(x, y, lies + .75f + luck.Next() * .4f, small);
+                    Leaf(x, y, lies - .75f - luck.Next() * .4f, small);
+                    if (far + 8 * scale >= reach) Leaf(x, y, lies, small);
+                }
+            }
+
+            void Leaf(float x, float y, float lies, float size)
+            {
+                float light = 120 + luck.Below(95), length = 17 * scale * size, half = 4.6f * scale * size;
                 (float along, float across) = (MathF.Cos(lies), MathF.Sin(lies));
-                int reach = (int)(9 * scale) + 1;
+                int reach = (int)length + 2;
                 for (int row = Math.Max(0, (int)y - reach); row <= Math.Min(side - 1, (int)y + reach); row++)
                 {
                     for (int column = Math.Max(0, (int)x - reach); column <= Math.Min(side - 1, (int)x + reach); column++)
                     {
-                        float u = ((column + .5f - x) * along + (row + .5f - y) * across) / (8 * scale), v = ((row + .5f - y) * along - (column + .5f - x) * across) / (3 * scale);
-                        if (u * u + MathF.Abs(v) > 1) continue;
-                        dots[2 * (row * side + column)] = light;
+                        float u = ((column + .5f - x) * along + (row + .5f - y) * across) / length, v = ((row + .5f - y) * along - (column + .5f - x) * across) / half;
+                        if (u < 0 || u > 1 || MathF.Abs(v) > 2.6f * MathF.Sqrt(u) * (1 - u)) continue;
+                        dots[2 * (row * side + column)] = (byte)Math.Min(255, light * (MathF.Abs(v) < .14f ? 1.2f : v > 0 ? 1.06f : .9f)); // A rib, and one half that lies in its own shade.
                         dots[2 * (row * side + column) + 1] = 255;
                     }
                 }

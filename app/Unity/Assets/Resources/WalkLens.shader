@@ -41,7 +41,7 @@ Shader "Tycoon/WalkLens"
         float4 Shade(Pixel pixel) : SV_Target
         {
             float3 here = Point(pixel.at);
-            if (here.z > 70) return 1;
+            if (here.z > 70 || here.z < 0.2) return 1; // The sky, and leaves.
             float3 left = here - Point(pixel.at - float2(_Dot.x, 0)), right = Point(pixel.at + float2(_Dot.x, 0)) - here;
             float3 down = here - Point(pixel.at - float2(0, _Dot.y)), up = Point(pixel.at + float2(0, _Dot.y)) - here;
             float3 normal = normalize(cross(abs(up.z) < abs(down.z) ? up : down, abs(right.z) < abs(left.z) ? right : left));
