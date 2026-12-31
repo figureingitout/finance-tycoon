@@ -12,7 +12,7 @@ Shader "Tycoon/WalkLens"
         sampler2D _From; // What a pass works on.
         sampler2D _Shade, _Spill;
         float4 _Dot; // The size of a dot of what it reads.
-        float4 _Lens; // How far the picture reaches to the right and up, one meter ahead. Then its height in dots.
+        float4 _Lens; // How far the picture reaches to the right and up, one meter ahead. Then its height in dots, and how large a place shades another, 1 outside and less in a room.
 
         struct Pixel
         {
@@ -47,7 +47,7 @@ Shader "Tycoon/WalkLens"
             float3 normal = normalize(cross(abs(up.z) < abs(down.z) ? up : down, abs(right.z) < abs(left.z) ? right : left));
             if (dot(normal, here) > 0) normal = -normal;
             float2 cell = floor(pixel.place.xy);
-            float turn = frac(52.9829189 * frac(dot(cell, float2(0.06711056, 0.00583715)))) * 6.2831853, reach = 0.85 / here.z;
+            float turn = frac(52.9829189 * frac(dot(cell, float2(0.06711056, 0.00583715)))) * 6.2831853, reach = 0.85 * _Lens.w / here.z;
             float dark = 0;
             for (int i = 0; i < 8; i++)
             {
@@ -55,9 +55,9 @@ Shader "Tycoon/WalkLens"
                 float2 to = pixel.at + float2(cos(angle), sin(angle)) * far * min(reach, 0.16) / (_Lens.xy * 2);
                 float3 way = Point(to) - here;
                 float size = dot(way, way);
-                dark += max(0, dot(way, normal) - 0.012 - here.z * 0.0016) / (size + 0.03) * saturate(1.6 - size);
+                dark += max(0, dot(way, normal) - 0.012 - here.z * 0.0016) / (size + 0.03) * saturate(1.6 - size / _Lens.w);
             }
-            float light = saturate(1 - dark * 0.3);
+            float light = saturate(1 - dark * 0.3 * _Lens.w);
             return lerp(light, 1, smoothstep(45, 70, here.z));
         }
 

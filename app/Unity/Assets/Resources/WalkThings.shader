@@ -162,6 +162,11 @@ Shader "Tycoon/WalkThings"
         float4 ColorCloth(Pixel pixel) : SV_Target
         {
             float3 toEye = normalize(_Eye - pixel.world);
+            if (_Flat.a > 0) // In a home, by the light at that place. See WalkGlow.cs.
+            {
+                float3 normal = Facing(pixel, toEye);
+                return Seen(pixel.color.rgb * _Flat.rgb * (0.72 + 0.4 * normal.y + 0.25 * normal.x), pixel.world);
+            }
             return Seen(Lit(pixel.color.rgb, 0.85, 0, Facing(pixel, toEye), toEye, pixel.world), pixel.world);
         }
 

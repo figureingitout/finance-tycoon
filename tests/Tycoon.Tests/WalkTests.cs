@@ -263,4 +263,101 @@ public class WalkTests
             Assert.InRange(shape.Places.Count, 500, 9000);
         }
     }
+
+    public static TheoryData<int, int, bool> Homes
+    {
+        get
+        {
+            var data = new TheoryData<int, int, bool>();
+            for (int kind = 0; kind < 3; kind++) for (int beds = 0; beds <= 5; beds++) foreach (bool isHouse in new[] { false, true }) if (beds > 0 || !isHouse) data.Add(kind, beds, isHouse);
+            return data;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Homes))]
+    public void Every_room_of_a_home_can_be_reached(int kind, int beds, bool isHouse)
+    {
+        for (int seed = 1; seed <= 6; seed++)
+        {
+            var home = new WalkHome(new WalkHomePlan(kind, beds, seed, isHouse));
+            string about = $"{kind}, {beds} beds, house {isHouse}, seed {seed}: ";
+            Assert.Equal(0, home.Shape.Triangles.Count % 3);
+            Assert.All(home.Shape.Normals, normal => Assert.InRange(normal.Length(), .99f, 1.01f));
+            foreach (Vector3 place in home.Shape.Places)
+            {
+                Assert.InRange(place.X, -.4f, home.Wide + .4f);
+                Assert.InRange(place.Y, -.21f, home.High + .01f);
+                Assert.InRange(place.Z, -.4f, home.Deep + .4f);
+            }
+            foreach (bool back in new[] { false, true })
+            {
+                var lot = new LotQuote { Corner = back ? 0 : 2, Size = home.Wide < 14 ? 1 : 4 };
+                var inside = new WalkInside(home, null!, lot, 100, 200, .5f);
+                (float x, float y, _) = inside.Start;
+                Assert.True(inside.IsFree(x, y), about + "the start is taken");
+                foreach (WalkHome.Room room in home.Rooms)
+                {
+                    (float toX, float toY) = inside.Out(room.Middle.X, room.Middle.Z);
+                    List<(float X, float Y)> way = inside.Find(x, y, toX, toY);
+                    (float X, float Y) end = way.Count > 0 ? way[^1] : (x, y);
+                    (float inX, float inZ) = inside.Into(end.X, end.Y);
+                    Assert.True(inX > room.Left - .1f && inX < room.Right + .1f && inZ > room.Near - .1f && inZ < room.Far + .1f, about + "no way to the " + room.Name + ", only to " + inX + ", " + inZ + "\n" + PlanOf(home, inside));
+                }
+            }
+        }
+    }
+
+    /// <summary>What is free, seen from above, with the street at the bottom.</summary>
+    private static string PlanOf(WalkHome home, WalkInside inside)
+    {
+        var text = new System.Text.StringBuilder();
+        for (float z = home.Deep; z >= 0; z -= .3f)
+        {
+            for (float x = 0; x <= home.Wide; x += .15f) text.Append(inside.Out(x, z) is var (atX, atY) && inside.IsFree(atX, atY) ? '.' : '#');
+            text.Append('\n');
+        }
+        return text.ToString();
+    }
+
+    [Fact]
+    public void One_can_go_inside_and_out_again()
+    {
+        TownView town = Towns[0];
+        var walk = new Walk(new WalkTown(town, Models));
+        List<LotQuote> homes = town.Lots.FindAll(WalkHomePlan.Has);
+        Assert.NotEmpty(homes);
+        foreach (LotQuote lot in homes.Take(6))
+        {
+            var home = new WalkHome(WalkHomePlan.Of(lot));
+            var glow = new WalkGlow(home);
+            Assert.Contains(glow.Light.Where((_, i) => i % 4 < 3), light => light > 60);
+            var inside = new WalkInside(home, glow, lot, walk);
+            (float left, float near) = walk.PlaceOf(lot);
+            Assert.InRange(inside.West, left, left + WalkTown.Block);
+            walk.GoIn(inside);
+            Assert.Same(inside, walk.Inside);
+            var luck = new WalkLuck((uint)lot.Number);
+            for (int i = 0; i < 900; i++)
+            {
+                if (i % 40 == 0) (walk.PushAhead, walk.PushRight) = (luck.Next() * 2 - 1, luck.Next() * 2 - 1);
+                walk.Step(1 / 30f);
+                Assert.True(inside.IsFree(walk.Player.X, walk.Player.Y), lot.Address + ": walked into something");
+                foreach (WalkSight sight in new[] { WalkSight.Behind, WalkSight.Eyes })
+                {
+                    walk.See(sight);
+                    WalkCamera camera = walk.Camera(.5f);
+                    (float x, float z) = inside.Into(camera.X, camera.Y);
+                    Assert.True(x > 0 && z > 0 && x < home.Wide && z < home.Deep && camera.Z < inside.Z + home.High, lot.Address + ": sees through a wall from " + x + ", " + z);
+                }
+            }
+            (walk.PushAhead, walk.PushRight) = (0, 0);
+            walk.GoOut();
+            Assert.Null(walk.Inside);
+            (float outX, float outY, _) = WalkTown.InFrontOf(lot);
+            (float startX, float startY) = WalkTown.PlaceOf(lot);
+            Assert.InRange(MathF.Abs(walk.Player.X - (left + outX - startX)), 0, 3);
+            Assert.InRange(MathF.Abs(walk.Player.Y - (near + outY - startY)), 0, WalkTown.Street);
+        }
+    }
 }

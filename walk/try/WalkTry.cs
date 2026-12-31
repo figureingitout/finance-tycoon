@@ -172,6 +172,40 @@ namespace Tycoon.App
             Destroy(dot);
         }
 
+        /// <summary>Goes into homes for sale and out again.</summary>
+        private IEnumerator Rooms()
+        {
+            var tapped = (Action<PageButton>)Get(_view, "_tapped")!;
+            var town = ((WalkScene)Get(_view, "_scene")!).Town;
+            foreach (LotQuote lot in town.Lots.Where(one => one.ForSale && WalkHomePlan.Has(one)).Take(2))
+            {
+                tapped(((WalkScene)Get(_view, "_scene")!).Tap(lot));
+                yield return Frames(4);
+                Set(Get(_screens, "_estate")!, "_inside", lot.Number);
+                Set(_app, "_stale", true);
+                float from = Time.realtimeSinceStartup;
+                while (Now.Inside == null && Time.realtimeSinceStartup - from < 60) yield return null;
+                Log("inside " + lot.Address + " after " + (Time.realtimeSinceStartup - from).ToString("0.00") + " s, " + (Now.Inside == null ? "nothing" : Now.Inside.Home.Wide + "x" + Now.Inside.Home.Deep));
+                yield return new WaitForSecondsRealtime(1);
+                foreach (string sight in new[] { "Behind", "Eyes", "Above" })
+                {
+                    yield return Sight(sight);
+                    yield return Shoot("inside-" + sight.ToLowerInvariant());
+                }
+                yield return Sight("Behind");
+                Now.PushAhead = 0.7f;
+                yield return Measure("inside", 4);
+                Cost("inside");
+                Now.PushAhead = 0;
+                yield return Shoot("inside-walked");
+                Set(Get(_screens, "_estate")!, "_inside", -1);
+                Set(_app, "_stale", true);
+                yield return new WaitForSecondsRealtime(2);
+                Log(Now.Inside == null ? "outside again" : "STILL INSIDE");
+                yield return Shoot("outside-again");
+            }
+        }
+
         private IEnumerator Play()
         {
             yield return new WaitForSecondsRealtime(2);
@@ -270,6 +304,7 @@ namespace Tycoon.App
             yield return Shoot("house");
             yield return Sight("Eyes");
             yield return Shoot("house-eyes");
+            yield return Rooms();
             ((Action<PageButton>)Get(_view, "_tapped")!)(((WalkScene)Get(_view, "_scene")!).Leave!);
             yield return Frames(4);
             Tap(_view.layout.size * new Vector2(0.5f, 0.4f));

@@ -22,6 +22,9 @@ namespace Tycoon.App
         /// <summary>In seconds, for a tap.</summary>
         private const float TapTime = 0.6f;
 
+        /// <summary>In seconds, for it to get dark at a door, and as long again to get light.</summary>
+        private const float DoorTime = 0.3f;
+
         /// <summary>The part of the width that belongs to the thumb that walks, and how far the view turns for each point a finger moves.</summary>
         private const float WalkingSide = 0.46f, TurnsFor = 0.0052f, TiltsFor = 0.0042f;
 
@@ -57,6 +60,11 @@ namespace Tycoon.App
         private readonly Dictionary<int, (WalkSign Sign, VisualElement Plate)> _signs = new Dictionary<int, (WalkSign, VisualElement)>();
         private readonly IVisualElementScheduledItem _motion;
         private Task<WalkTown>? _coming;
+
+        /// <summary>The home that was furnished last, and the dark between the street and the rooms: how dark it is from 0 to 1.</summary>
+        private static (string Key, Task<(WalkHome Home, WalkGlow Glow)> Work)? _furnished;
+        private readonly VisualElement _dark = new VisualElement { pickingMode = PickingMode.Ignore };
+        private float _darkness;
         private WalkPainter? _painter;
         private WalkScene? _scene;
         private Walk? _walk;
@@ -75,6 +83,11 @@ namespace Tycoon.App
                 Add(layer);
             }
             _picture.generateVisualContent += Paint;
+            _dark.style.position = Position.Absolute;
+            _dark.style.left = _dark.style.top = _dark.style.right = _dark.style.bottom = 0;
+            _dark.style.backgroundColor = new Color(0.03f, 0.04f, 0.06f, 1);
+            _dark.style.display = DisplayStyle.None;
+            Add(_dark);
             _waits.style.position = Position.Absolute;
             _waits.style.left = _waits.style.right = 0;
             _waits.style.top = Length.Percent(45);
@@ -108,7 +121,6 @@ namespace Tycoon.App
         {
             WalkScene? old = _scene;
             _scene = scene;
-            _waits.style.color = (Color)Palette.Of(Ink.QuietText);
             string key = WalkTown.KeyOf(scene.Town);
             if (old == null || WalkTown.KeyOf(old.Town) != key) _coming = Open(scene.Town);
             if (old != null && (old.Town.Quote.Index != scene.Town.Quote.Index || old.Visit != scene.Visit))
@@ -117,6 +129,11 @@ namespace Tycoon.App
                 _isReady = false;
                 _coming ??= Open(scene.Town);
                 _waits.style.display = DisplayStyle.Flex;
+            }
+            if (!_isReady)
+            {
+                _waits.style.color = (Color)Palette.Of(Ink.QuietText);
+                _waits.text = "Opening the street";
             }
             if (_walk != null) Follow(scene);
             _platesIn = 0;
@@ -161,6 +178,8 @@ namespace Tycoon.App
         {
             _walk!.See(scene.Sight);
             _walk.Bring(scene.Owned.ConvertAll(one => new WalkRide(one.Id, one.Kind, one.Paint)));
+            if (scene.Inside != null) Furnish(scene.Inside);
+            else if (scene.Picked != null && WalkHomePlan.Has(scene.Picked) && scene.Drives.Length == 0) Furnish(scene.Picked); // So that nobody has to wait at the door.
             string now = (_walk.Riding ?? _walk.GoingTo)?.Id ?? "";
             if (scene.Drives.Length == 0) _walk.GetOut();
             else if (now != scene.Drives)
@@ -193,6 +212,47 @@ namespace Tycoon.App
             _waits.style.display = DisplayStyle.None;
         }
 
+        // ---- Through the door -------------------------------------------------------------------------------
+
+        private static Task<(WalkHome Home, WalkGlow Glow)> Furnish(LotQuote lot)
+        {
+            WalkHomePlan plan = WalkHomePlan.Of(lot);
+            string key = plan.Class + "," + plan.Bedrooms + "," + plan.Seed + "," + plan.IsHouse;
+            if (_furnished is { } last && last.Key == key && !last.Work.IsFaulted) return last.Work;
+            Task<(WalkHome, WalkGlow)> work = Task.Run(() =>
+            {
+                var home = new WalkHome(plan);
+                return (home, new WalkGlow(home));
+            });
+            _furnished = (key, work);
+            return work;
+        }
+
+        /// <summary>Gets dark, changes places and gets light again. A cut would make one lose track, and flying through a wall makes one dizzy.</summary>
+        private void Enter(float seconds)
+        {
+            LotQuote? to = _scene!.Inside;
+            bool isThere = _walk!.Inside?.Lot.Number == to?.Number;
+            if (isThere && _darkness <= 0) return;
+            _darkness = Mathf.Clamp01(_darkness + (isThere ? -seconds : seconds) / DoorTime);
+            bool waits = false;
+            if (!isThere && _darkness >= 1)
+            {
+                if (to == null) _walk.GoOut();
+                else
+                {
+                    Task<(WalkHome Home, WalkGlow Glow)> work = Furnish(to);
+                    waits = !work.IsCompleted;
+                    if (!waits) _walk.GoIn(new WalkInside(work.Result.Home, work.Result.Glow, to, _walk));
+                }
+            }
+            _dark.style.display = _darkness > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            _dark.style.opacity = _darkness;
+            _waits.text = "Opening the door";
+            _waits.style.color = Color.white;
+            _waits.style.display = waits ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
         // ---- From frame to frame ----------------------------------------------------------------------------
 
         private void Step(TimerState timer)
@@ -202,6 +262,7 @@ namespace Tycoon.App
             if (!_isReady || !(layout.width > 1) || !(layout.height > 1)) return;
             float seconds = Mathf.Clamp(Time.unscaledDeltaTime, 0.001f, 0.05f);
             bool wasGoing = _walk!.GoingTo != null;
+            Enter(seconds);
             _walk.Step(seconds);
             if (wasGoing && _walk.GoingTo == null && _walk.Riding == null && _scene.GetOut != null) _tapped(_scene.GetOut); // The player walked off instead.
             WalkedOn = Time.frameCount;

@@ -28,6 +28,9 @@ namespace Tycoon.Screens
             public float Pace;
             public float Size = 1;
 
+            /// <summary>How high the ground is. The sidewalk is a little higher than the street.</summary>
+            public float Ground = 0.18f;
+
             /// <summary>Which of the shapes in <see cref="WalkShapes.Person"/>.</summary>
             public int Kind;
 
@@ -122,7 +125,7 @@ namespace Tycoon.Screens
                 return;
             }
             float swing = MathF.Min(1, one.Pace / 1.3f), beat = MathF.Sin(one.Stride), hip = 0.918f + MathF.Abs(MathF.Cos(one.Stride)) * 0.012f * swing;
-            Matrix4x4 root = Matrix4x4.CreateScale(one.Size) * Matrix4x4.CreateRotationY(MathF.PI / 2 - one.Angle) * Matrix4x4.CreateTranslation(one.X, 0.18f + hip * one.Size, one.Y);
+            Matrix4x4 root = Matrix4x4.CreateScale(one.Size) * Matrix4x4.CreateRotationY(MathF.PI / 2 - one.Angle) * Matrix4x4.CreateTranslation(one.X, one.Ground + hip * one.Size, one.Y);
 
             // Somebody looks towards z. Bending forward turns around x.
             static Matrix4x4 Limb(in Matrix4x4 from, float x, float y, float z, float bend, float outward = 0) =>

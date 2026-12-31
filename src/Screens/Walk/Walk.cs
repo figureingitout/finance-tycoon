@@ -59,7 +59,7 @@ namespace Tycoon.Screens
     /// </summary>
     public sealed class Walk
     {
-        private const float Eyes = 1.86f;
+        private const float Eyes = 1.68f, Sidewalk = 0.18f;
 
         /// <summary>In meters a second.</summary>
         private const float Stroll = 2.1f, Hurry = 3.1f;
@@ -75,6 +75,9 @@ namespace Tycoon.Screens
 
         /// <summary>How far away one can still read a sign, in meters.</summary>
         private const float SignsTo = 62;
+
+        /// <summary>The same in a home: how far behind, how far above and how steep.</summary>
+        private const float BackInside = 2.4f, InsideFar = 17, InsideTilt = 1.08f, InsideDown = -0.17f;
 
         private readonly WalkPaths _paths;
         private List<(float X, float Y)> _way = new List<(float X, float Y)>();
@@ -107,6 +110,9 @@ namespace Tycoon.Screens
         /// <summary>What stands at the side of the road and belongs to the player.</summary>
         public IReadOnlyList<WalkRide> Rides => Traffic.Rides;
 
+        /// <summary>The home the player is in, or null outside.</summary>
+        public WalkInside? Inside { get; private set; }
+
         /// <summary>True while the player goes to a place that was tapped.</summary>
         public bool IsOnTheWay => _way.Count > 0;
 
@@ -129,7 +135,7 @@ namespace Tycoon.Screens
             Traffic = before.Traffic;
             Crowd = before.Crowd;
             _paths = new WalkPaths(town, Traffic);
-            (Riding, _brought) = (before.Riding, before._brought);
+            (Riding, _brought, Inside) = (before.Riding, before._brought, before.Inside);
             (_look, _lookGoal, _tilt, _tiltGoal, _far, Sight) = (before._look, before._lookGoal, before._tilt, before._tiltGoal, before._far, before.Sight);
         }
 
@@ -155,6 +161,47 @@ namespace Tycoon.Screens
             _tiltGoal = MathF.Max(-0.7f, MathF.Min(1.1f, _tiltGoal + up));
             _faces = float.NaN;
         }
+
+        // ---- Going inside -----------------------------------------------------------------------------------
+
+        public void GoIn(WalkInside inside)
+        {
+            if (Riding != null) return;
+            Inside = inside;
+            (float x, float y, float angle) = inside.Start;
+            Stand(x, y, angle, inside.Z);
+            _far = 1.4f;
+        }
+
+        /// <summary>Back to the sidewalk in front of the building.</summary>
+        public void GoOut()
+        {
+            if (Inside == null) return;
+            LotQuote lot = Inside.Lot;
+            Inside = null;
+            (float x, float y, float angle) = WalkTown.InFrontOf(lot);
+            (float startX, float startY) = WalkTown.PlaceOf(lot);
+            (float nearX, float nearY) = PlaceOf(lot);
+            float ahead = angle > 0 ? 1 : -1; // This side of the street, looking away from the building.
+            (x, y) = (nearX + x - startX, nearY + y - startY + ahead * (WalkTown.Street - 3.2f));
+            Stand(x, y, -angle, Sidewalk);
+            _paths.Find(ref Player.X, ref Player.Y, x, y, false);
+            _far = Back;
+        }
+
+        private void Stand(float x, float y, float angle, float high)
+        {
+            (Player.X, Player.Y, Player.Angle, Player.Pace, Player.Ground) = (x, y, angle, 0, high);
+            _look = _lookGoal = angle;
+            _tilt = _tiltGoal = Inside != null ? InsideDown : 0.02f;
+            (_shiftX, _shiftY, _shiftUp, _faces) = (0, 0, 0, float.NaN);
+            _way.Clear();
+            GoingTo = null;
+        }
+
+        private bool IsFree(float x, float y) => Inside != null ? Inside.IsFree(x, y) : _paths.IsFree(x, y);
+
+        private List<(float X, float Y)> WayTo(float x, float y, bool again) => Inside != null ? Inside.Find(Player.X, Player.Y, x, y) : _paths.Find(ref Player.X, ref Player.Y, x, y, again);
 
         // ---- Driving ---------------------------------------------------------------------------------------
 
@@ -268,7 +315,7 @@ namespace Tycoon.Screens
             float nearest = float.MaxValue;
             foreach (WalkRide ride in Rides)
             {
-                if (ride == Riding) continue;
+                if (ride == Riding || Inside != null) continue;
                 for (float far = 0; far < MathF.Min(nearest, 90); far += 0.2f)
                 {
                     float up = camera.Z + z * far;
@@ -286,7 +333,7 @@ namespace Tycoon.Screens
         {
             far = MathF.Sqrt((ride.X - Player.X) * (ride.X - Player.X) + (ride.Y - Player.Y) * (ride.Y - Player.Y));
             (across, down) = (0, 0);
-            return Riding == null && far < 30 && Camera(aspect).Shows(ride.X, ride.Y, ride.High + 0.35f, aspect, out across, out down) && across > 0 && across < 1 && down > 0 && down < 1;
+            return Riding == null && Inside == null && far < 30 && Camera(aspect).Shows(ride.X, ride.Y, ride.High + 0.35f, aspect, out across, out down) && across > 0 && across < 1 && down > 0 && down < 1;
         }
 
         // ---- Walking ---------------------------------------------------------------------------------------
@@ -298,7 +345,7 @@ namespace Tycoon.Screens
             _goal = (x, y);
             GoingTo = null;
             (_stuck, _tries, _faces) = (0, 0, float.NaN);
-            _way = _paths.Find(ref Player.X, ref Player.Y, x, y, false);
+            _way = WayTo(x, y, false);
         }
 
         /// <summary>Goes to the sidewalk in front of a lot and looks at it.</summary>
@@ -318,6 +365,12 @@ namespace Tycoon.Screens
             WalkCamera camera = Camera(aspect);
             (float x, float y, float z) = camera.Way(across, down, aspect);
             ground = null;
+            if (Inside != null)
+            {
+                float down_ = (camera.Z - Inside.Z) / MathF.Max(0.05f, -z);
+                if (z < -0.05f) ground = (camera.X + x * down_, camera.Y + y * down_);
+                return null;
+            }
             if (!Town.Meets(camera.X, camera.Y, camera.Z, x, y, z, Sight == WalkSight.Above ? Player.Y : float.NaN, out LotQuote? lot, out float atX, out float atY)) return null;
             if (lot == null) ground = (atX, atY);
             return lot;
@@ -343,7 +396,7 @@ namespace Tycoon.Screens
             if (Sight == WalkSight.Above) (x, y) = (x + (lot.Size == 1 ? WalkTown.Lot : WalkTown.Block) / 2, y + (lot.Size == 4 ? WalkTown.Block : WalkTown.Lot) / 2);
             else (x, y) = (x + frontX - startX, y + frontY - startY);
             far = MathF.Sqrt((x - Player.X) * (x - Player.X) + (y - Player.Y) * (y - Player.Y));
-            if (far > SignsTo) return false;
+            if (far > SignsTo || Inside != null) return false;
             float z = Sight != WalkSight.Above ? 3.5f : (WalkTown.GoneOf(Player.Y - y - (lot.Size == 4 ? WalkTown.Block : WalkTown.Lot) / 2, Town.HighOf(lot)) > 0.5f ? WalkTown.CutAt : MathF.Min(Town.HighOf(lot), 24)) + 1;
             if (!camera.Shows(x, y, z, aspect, out across, out down) || across < 0 || across > 1 || down < 0 || down > 1) return false;
             if (Sight == WalkSight.Above) return true;
@@ -406,7 +459,7 @@ namespace Tycoon.Screens
                         // A car stands in the way.
                         _stuck = 0;
                         if (++_tries > 8) _way.Clear();
-                        else _way = _paths.Find(ref Player.X, ref Player.Y, _goal.X, _goal.Y, true);
+                        else _way = WayTo(_goal.X, _goal.Y, true);
                     }
                 }
                 Player.Angle += WalkCrowd.Shortest(heading - Player.Angle) * MathF.Min(1, seconds * 9);
@@ -422,13 +475,13 @@ namespace Tycoon.Screens
         /// <summary>Slides along what is in the way.</summary>
         private bool Move(float x, float y)
         {
-            if (_paths.IsFree(Player.X + x, Player.Y + y)) (Player.X, Player.Y) = (Player.X + x, Player.Y + y);
-            else if (MathF.Abs(x) > 1e-4f && _paths.IsFree(Player.X + x, Player.Y)) Player.X += x;
-            else if (MathF.Abs(y) > 1e-4f && _paths.IsFree(Player.X, Player.Y + y)) Player.Y += y;
+            if (IsFree(Player.X + x, Player.Y + y)) (Player.X, Player.Y) = (Player.X + x, Player.Y + y);
+            else if (MathF.Abs(x) > 1e-4f && IsFree(Player.X + x, Player.Y)) Player.X += x;
+            else if (MathF.Abs(y) > 1e-4f && IsFree(Player.X, Player.Y + y)) Player.Y += y;
             else
             {
                 // Never stays inside something that drove up.
-                if (!_paths.IsFree(Player.X, Player.Y)) (Player.X, Player.Y) = (Player.X + x, Player.Y + y);
+                if (!IsFree(Player.X, Player.Y)) (Player.X, Player.Y) = (Player.X + x, Player.Y + y);
                 return false;
             }
             return true;
@@ -471,9 +524,9 @@ namespace Tycoon.Screens
         /// <summary>How far back there is no wall, from where the player will be.</summary>
         private float Room(float turn, float ahead)
         {
-            float back = Riding == null ? Back : Riding.IsBike ? BackDriving - 2 : BackDriving;
+            float back = Inside != null ? BackInside : Riding == null ? Back : Riding.IsBike ? BackDriving - 2 : BackDriving;
             float backX = -MathF.Cos(_look + turn), backY = -MathF.Sin(_look + turn), x = Player.X + MathF.Cos(Player.Angle) * ahead + MathF.Sin(_look) * 0.45f, y = Player.Y + MathF.Sin(Player.Angle) * ahead - MathF.Cos(_look) * 0.45f;
-            for (float far = 0.4f; far <= back + 0.2f; far += 0.1f) if (Town.IsWall(x + backX * far, y + backY * far)) return MathF.Max(Nearest, far - 0.35f);
+            for (float far = 0.4f; far <= back + 0.2f; far += 0.1f) if (Inside != null ? Inside.Hides(x + backX * far, y + backY * far, 1.8f) : Town.IsWall(x + backX * far, y + backY * far)) return MathF.Max(Inside != null ? 0.5f : Nearest, far - 0.35f);
             return back;
         }
 
@@ -488,7 +541,10 @@ namespace Tycoon.Screens
         private WalkCamera Watch(float aspect)
         {
             bool isUpright = aspect < 1;
+            static float Between(float at, float low, float high, float half) => high - low <= 2 * half ? (low + high) / 2 : MathF.Max(low + half, MathF.Min(high - half, at)); // Stays over the rooms.
             float Degrees(float value) => value * MathF.PI / 180;
+            if (Sight == WalkSight.Above && Inside != null)
+                return new WalkCamera { X = Between(Player.X, Inside.West, Inside.East, InsideFar * MathF.Tan(Degrees(isUpright ? 23 : 15)) * aspect - 0.5f), Y = Between(Player.Y, Inside.South, Inside.North, InsideFar * MathF.Tan(Degrees(isUpright ? 23 : 15)) / MathF.Sin(InsideTilt) - 0.5f) - MathF.Cos(InsideTilt) * InsideFar, Z = Inside.Z + 1 + MathF.Sin(InsideTilt) * InsideFar, Angle = MathF.PI / 2, Tilt = -InsideTilt, Opening = Degrees(isUpright ? 46 : 30) };
             if (Sight == WalkSight.Above)
                 return new WalkCamera { X = Player.X, Y = Player.Y - MathF.Cos(AboveTilt) * AboveFar, Z = 1 + MathF.Sin(AboveTilt) * AboveFar, Angle = MathF.PI / 2, Tilt = -AboveTilt, Opening = Degrees(isUpright ? 44 : 28) };
             float opening = Degrees(isUpright ? 74 : 56);
@@ -500,12 +556,24 @@ namespace Tycoon.Screens
                 float down = _tilt - 0.2f, off = MathF.Cos(down) * _far;
                 return new WalkCamera { X = Riding.X - MathF.Cos(_look) * off, Y = Riding.Y - MathF.Sin(_look) * off, Z = MathF.Max(0.6f, 1.35f - MathF.Sin(down) * _far), Angle = _look, Tilt = down, Opening = opening };
             }
-            if (Sight == WalkSight.Eyes) return new WalkCamera { X = Player.X, Y = Player.Y, Z = Eyes, Angle = _look, Tilt = _tilt, Opening = opening };
+            if (Sight == WalkSight.Eyes) return new WalkCamera { X = Player.X, Y = Player.Y, Z = Player.Ground + Eyes, Angle = _look, Tilt = _tilt, Opening = opening };
             float tilt = _tilt - 0.16f, level = MathF.Cos(tilt) * _far;
+            if (Inside != null) return Behind(tilt, opening);
             return new WalkCamera
             {
                 X = Player.X + MathF.Sin(_look) * 0.45f - MathF.Cos(_look) * level, Y = Player.Y - MathF.Cos(_look) * 0.45f - MathF.Sin(_look) * level,
-                Z = MathF.Max(0.5f, Eyes + 0.12f - MathF.Sin(tilt) * _far), Angle = _look, Tilt = tilt, Opening = opening,
+                Z = Player.Ground + MathF.Max(0.32f, Eyes + 0.12f - MathF.Sin(tilt) * _far), Angle = _look, Tilt = tilt, Opening = opening,
+            };
+        }
+
+        /// <summary>Behind the player in a home, but always on the same side of the walls.</summary>
+        private WalkCamera Behind(float tilt, float opening)
+        {
+            float level = MathF.Cos(tilt) * _far, offX = MathF.Sin(_look) * 0.35f - MathF.Cos(_look) * level, offY = -MathF.Cos(_look) * 0.35f - MathF.Sin(_look) * level, share = 0;
+            for (int i = 1; i <= 24 && !Inside!.Hides(Player.X + offX * i / 24, Player.Y + offY * i / 24, 1.8f); i++) share = i / 24f;
+            return new WalkCamera
+            {
+                X = Player.X + offX * share, Y = Player.Y + offY * share, Z = Player.Ground + MathF.Max(0.32f, MathF.Min(Inside!.Home.High - 0.25f, Eyes + 0.12f - MathF.Sin(tilt) * _far * share)), Angle = _look, Tilt = tilt, Opening = opening,
             };
         }
     }

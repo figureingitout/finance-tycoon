@@ -381,7 +381,7 @@ namespace Tycoon.Screens
             {
                 int thigh = side + (int)WalkJoint.LeftThigh, shin = side + (int)WalkJoint.LeftShin, upper = side + (int)WalkJoint.LeftUpper, fore = side + (int)WalkJoint.LeftFore;
                 float arm = isSlim ? .84f : kind == 2 ? 1.1f : 1, leg = isSlim ? .84f : kind == 2 ? .94f : 1;
-                Rings(one, upper, Coat, 14, new[,] { { .052f, .016f, .02f, 0 }, { .042f, .04f * arm, .042f * arm, 0 }, { .015f, .056f * arm, .06f * arm, 0 }, { -.04f, .06f * arm, .064f * arm, 0 }, { -.14f, .052f * arm, .056f * arm, 0 }, { -.29f, .044f * arm, .048f * arm, 0 } });
+                Rings(one, upper, Coat, 14, new[,] { { .03f, .01f, .016f, 0 }, { .02f, .028f * arm, .036f * arm, 0 }, { -.012f, .044f * arm, .053f * arm, 0 }, { -.06f, .051f * arm, .058f * arm, 0 }, { -.14f, .05f * arm, .056f * arm, 0 }, { -.29f, .044f * arm, .048f * arm, 0 } });
                 Rings(one, fore, Coat, 14, new[,] { { .03f, .042f * arm, .045f * arm, 0 }, { -.02f, .046f * arm, .049f * arm, 0 }, { -.12f, .042f * arm, .045f * arm, 0 }, { -.235f, .036f * arm, .039f * arm, 0 }, { -.245f, .026f, .03f, 0 } });
                 if (kind == 0) Rings(one, fore, Shirt, 12, new[,] { { -.235f, .03f, .034f, 0 }, { -.255f, .03f, .034f, 0 } });
                 Rings(one, fore, SkinColor, 10, new[,] { { -.24f, .021f, .027f, 0 }, { -.285f, .02f, .036f, .004f }, { -.33f, .021f, .041f, .009f }, { -.37f, .019f, .034f, .012f }, { -.41f, .014f, .024f, .014f }, { -.425f, .006f, .012f, .014f } });

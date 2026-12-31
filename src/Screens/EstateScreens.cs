@@ -32,6 +32,7 @@ namespace Tycoon.Screens
         private int _visit;
         private int _goes;
         private string _drives = "";
+        private int _inside = -1;
 
         /// <summary>The cars and motorcycles that wait in the street.</summary>
         private List<WalkOwned> _owned = new List<WalkOwned>(); // Filled once the game sells them. The trial of a walk puts some in.
@@ -74,7 +75,7 @@ namespace Tycoon.Screens
             _grand = "homes";
             _lotSort = _ownSort = _kind = _listed = "";
             _photoOf = -1;
-            _picked = -1;
+            _picked = _inside = -1;
             _turn = 0;
             _sight = WalkSight.Behind;
             _visit++;
@@ -380,6 +381,7 @@ namespace Tycoon.Screens
         {
             if (lot >= 0) _picked = lot;
             _visit++;
+            _inside = -1;
             _drives = "";
             _kit.Nav.Go("walk:" + town);
             return "";
@@ -410,10 +412,10 @@ namespace Tycoon.Screens
                 chip.Selected = _sight == sight;
                 sights.Choices.Add(chip);
             }
-            LotQuote? picked = town.Lots.Find(lot => lot.Number == _picked);
+            LotQuote? picked = town.Lots.Find(lot => lot.Number == _picked), inside = town.Lots.Find(lot => lot.Number == _inside && WalkHomePlan.Has(lot));
             var scene = new WalkScene
             {
-                Town = town, Visit = _visit, Start = picked, Picked = picked, Sight = _sight, Goes = _goes,
+                Town = town, Visit = _visit, Start = picked, Picked = picked, Sight = _sight, Goes = _goes, Inside = inside,
                 Tap = lot => PageButton.Do("Look", lot.Address + ", " + lot.Kind, () => { _picked = lot.Number; return ""; }), Leave = picked == null ? null : PageButton.Do("Close", "Put the card away", () => { _picked = -1; return ""; }),
             };
             scene.Owned.AddRange(_owned);
@@ -430,6 +432,14 @@ namespace Tycoon.Screens
             }
             scene.Words = "A street in " + town.Quote.Name + ". " + Words.Count(signs, "place") + " for sale. The list of the neighborhood shows each of them.";
             page.Add("walk", new WalkItem { Scene = scene });
+            if (inside != null)
+            {
+                // The rooms need the whole page, so there is only a way out and one to the price.
+                page.Subtitle = inside.Address;
+                scene.Words = "Inside " + inside.Address + ".";
+                page.Actions("inside", PageButton.Do("Go out", "Go back out to the street", () => { _inside = -1; return ""; }), _kit.Go(inside.Mine ? "Manage it" : "Details", "See everything about " + inside.Address, "lot:" + inside.Number));
+                return;
+            }
             if (picked == null)
             {
                 if (scene.GetOut != null) page.Actions("drive", scene.GetOut);
@@ -437,6 +447,8 @@ namespace Tycoon.Screens
             }
             PanelItem panel = await PanelAsync(picked);
             panel.Actions.Insert(0, driven != null ? scene.GetOut! : PageButton.Do("Walk there", "Walk to " + picked.Address, () => { _goes++; return ""; }));
+            if (driven == null && WalkHomePlan.Has(picked) && (picked.Mine || picked.IsHome || IsOffered(picked)))
+                panel.Actions.Insert(1, PageButton.Do("Go inside", "Look at the rooms of " + picked.Address, () => { _inside = picked.Number; return ""; }));
             page.Add("picked", panel);
         }
 

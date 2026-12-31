@@ -66,6 +66,9 @@ namespace Tycoon.Screens
         /// <summary>What a tap on a building does.</summary>
         public Func<LotQuote, PageButton> Tap = null!;
 
+        /// <summary>The home the player looks at from inside, or null in the street.</summary>
+        public LotQuote? Inside;
+
         /// <summary>What a tap on the ground does, if a building was picked before.</summary>
         public PageButton? Leave;
         public string Words = "";
