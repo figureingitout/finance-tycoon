@@ -98,7 +98,7 @@ namespace Tycoon.Service
             for (int i = 0; i < kind.Inputs.Count; i++) view.Materials.Add(Material(world, firm, i));
             view.OnTheWay = firm.OnTheWay;
             view.ExtraRoom = firms.ExtraRoom(firm) * Fix.FromInt(30);
-            FreightReader.AddLoads(world, view.Loads, load => load.Firm == firm.Number);
+            FreightReader.AddLoads(world, view.Loads, firm.Number);
             GoodsEngine goods = world.Goods;
             if (kind.Way >= 0)
             {

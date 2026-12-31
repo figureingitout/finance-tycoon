@@ -45,6 +45,9 @@ namespace Tycoon.Sim.Goods
         /// <summary>Days to each region at home for each way, or null where a way does not go.</summary>
         public List<int[]?> Days { get; } = new List<int[]?>();
 
+        /// <summary>For each region at home, the way of a ship from there to this country on the map of the world, as x, y, x, y and so on.</summary>
+        public List<int[]> Lanes { get; } = new List<int[]>();
+
         /// <summary>1 for a good it makes more of than it needs, -1 for one it must buy abroad, 0 for the rest.</summary>
         public int[] Makes = new int[0];
     }

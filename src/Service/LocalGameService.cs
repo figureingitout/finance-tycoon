@@ -409,6 +409,10 @@ namespace Tycoon.Service
         public ValueTask<FreightView> GetFreightAsync() => new ValueTask<FreightView>(FreightReader.All(World));
         public ValueTask<RouteView?> GetRouteAsync(string id) => new ValueTask<RouteView?>(FreightReader.One(World, id));
         public ValueTask<KeepView?> GetKeepAsync(string good, string region, long amount) => new ValueTask<KeepView?>(FreightReader.Keep(World, good, region, amount));
+        public ValueTask<TradeView> GetTradeWithAsync() => new ValueTask<TradeView>(TradeReader.All(World));
+        public ValueTask<NationTradeView?> GetNationTradeAsync(string country) => new ValueTask<NationTradeView?>(TradeReader.Nation(World, country));
+        public ValueTask<GoodAbroadView?> GetGoodAbroadAsync(string good) => new ValueTask<GoodAbroadView?>(TradeReader.Good(World, good));
+        public ValueTask<ImportView?> GetImportAsync(string good, string country, string region, string way, long amount) => new ValueTask<ImportView?>(TradeReader.Import(World, good, country, region, way, amount));
         public ValueTask<FirmOrderView?> GetFirmOrderAsync(int firm, string good, int days) => new ValueTask<FirmOrderView?>(FreightReader.Order(World, firm, good, days));
         public ValueTask<CountryView> GetCountryAsync() => new ValueTask<CountryView>(EstateReader.Country(World));
         public ValueTask<CityView?> GetCityAsync(int city) => new ValueTask<CityView?>(WithSigns(EstateReader.City(World, city)));

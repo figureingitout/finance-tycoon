@@ -468,7 +468,7 @@ namespace Tycoon.Screens
                     Title = "In store for " + Words.Count(material.Days, "day"), Detail = "Cost " + Words.Money(material.InStore) + (material.DaysComing > 0 ? "\n" + Words.Count(material.DaysComing, "more day") + " on the way" : ""),
                     Tap = _kit.Act("Buy 30 days for " + Words.Money(material.MonthCost), "Buy 30 more days of " + material.Name + " for " + Words.Money(material.MonthCost), new StockUp(id, material.Good, 30)),
                 });
-                if (material.CanOrder) page.Add("order " + material.Good, new RowItem { Icon = "freight", Title = "Order from another region", Detail = "Compare prices with the trip", Tap = _kit.Go("Compare", "Order " + material.Name + " from another region", "firmorder:" + number + ":" + material.Good) });
+                if (material.CanOrder) page.Add("order " + material.Good, new RowItem { Icon = "freight", Title = "Order from somewhere else", Detail = "Compare other regions and countries, with the trip", Tap = _kit.Go("Compare", "Order " + material.Name + " from somewhere else", "firmorder:" + number + ":" + material.Good) });
                 if (material.HasContract)
                 {
                     page.Row("contract " + material.Good, "Fixed price", "Until " + material.ContractUntil.Words, Words.Money(material.ContractPrice));

@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Threading.Tasks;
 using Tycoon.Service;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.World;
 
 namespace Tycoon.Screens
@@ -11,7 +12,8 @@ namespace Tycoon.Screens
     /// <summary>Routes and storage, goods that the player keeps, and orders of materials from other regions.</summary>
     internal sealed class FreightScreens
     {
-        private const string BadAmount = "Enter an amount such as 100.";
+        internal const string BadAmount = "Enter an amount such as 100.";
+        private const int CountriesShown = 5;
         private readonly ScreenKit _kit;
 
         // What is being typed or picked, and for which screen.
@@ -19,6 +21,10 @@ namespace Tycoon.Screens
         private string _amount = "";
         private string _pick = "";
         private bool _send;
+        private bool _abroad;
+
+        /// <summary>Shows every country and not only the best few.</summary>
+        private bool _all;
         private int _days = 30;
 
         public FreightScreens(ScreenKit kit) { _kit = kit; }
@@ -53,6 +59,7 @@ namespace Tycoon.Screens
             else page.Text("about", "You can buy goods, keep them in rented storage and sell them later, or send them to a region that pays more. Rent, trips and dealers all cost money, so a price has to move well before it pays.", Tone.Normal);
             page.Actions("find", _kit.Go("Find goods to buy", "Open the list of goods", "market"), _kit.Sheet("How storage works", "How storage works", "term:storage", ButtonStyle.Quiet));
 
+            if (all.HasTrade) page.Add("abroad", new RowItem { Icon = "world", Title = "Trade with other countries", Detail = "Buy goods there and ship them home, or sell yours there", Tap = _kit.Go("Open", "Open trade with other countries", "shipping") });
             if (all.Kept.Count > 0) page.Heading("In store");
             foreach (KeptView item in all.Kept)
             {
@@ -101,11 +108,11 @@ namespace Tycoon.Screens
         public static void AddLoad(Page page, ScreenKit kit, LoadView load, GameDate today)
         {
             string arrives = load.Arrives <= today.AddDays(1) ? "Arrives tomorrow" : "Arrives " + load.Arrives.Words;
-            page.Add("load " + load.Number, new RowItem
+            page.Add("load " + (load.State >= 0 ? "abroad " : "") + load.Number, new RowItem
             {
-                Icon = load.Late > 0 ? "alert" : "freight", Title = load.Name + " to the " + load.To,
-                Detail = load.Amount + " by " + load.Way.ToLowerInvariant() + " from the " + load.From + (load.FirmName.Length > 0 ? "\nFor " + load.FirmName : "") + (load.CarriedBy.Length > 0 ? "\nCarried by your " + load.CarriedBy : "") + "\n" + arrives + (load.Late > 0 ? ", " + Words.Count(load.Late, "day") + " late" : ""),
-                Meter = (double)load.Progress.ToDecimal(), Tap = kit.Go("Open", "Open the route it is on", "route:" + load.Route),
+                Icon = load.Late > 0 ? "alert" : load.By == "ship" ? "ship" : load.By == "plane" ? "plane" : "freight", Title = load.Name + " to " + (load.IsExport ? "" : "the ") + load.To,
+                Detail = load.Amount + " by " + load.Way.ToLowerInvariant() + " from " + (load.State >= 0 && !load.IsExport ? "" : "the ") + load.From + (load.FirmName.Length > 0 ? "\nFor " + load.FirmName : "") + (load.CarriedBy.Length > 0 ? "\nCarried by your " + load.CarriedBy : "") + "\n" + arrives + (load.Late > 0 ? ", " + Words.Count(load.Late, "day") + " late" : ""),
+                Meter = (double)load.Progress.ToDecimal(), Tap = load.State >= 0 ? kit.Go("Open", "Follow it on the map of the world", "shipping") : kit.Go("Open", "Open the route it is on", "route:" + load.Route),
             });
         }
 
@@ -150,12 +157,13 @@ namespace Tycoon.Screens
 
         private static string Typed(long amount) => (amount / 1_000m).ToString("0.###", CultureInfo.InvariantCulture);
 
-        private void AddAmount(Page page, string units)
-        {
-            page.Add("amount", new FieldItem { Label = "Amount in " + units, Value = _amount, Hint = "0", Numeric = true, MostLetters = 14, Typed = text => _amount = text, Refreshes = true });
-        }
+        private void AddAmount(Page page, string units) => AddAmount(page, units, _amount, text => _amount = text);
+        private void AddAmounts(Page page, IEnumerable<(string Label, long Amount)> choices) => AddAmounts(page, choices, _amount, text => _amount = text);
 
-        private void AddAmounts(Page page, IEnumerable<(string Label, long Amount)> choices)
+        internal static void AddAmount(Page page, string units, string now, Action<string> set) =>
+            page.Add("amount", new FieldItem { Label = "Amount in " + units, Value = now, Hint = "0", Numeric = true, MostLetters = 14, Typed = set, Refreshes = true });
+
+        internal static void AddAmounts(Page page, IEnumerable<(string Label, long Amount)> choices, string now, Action<string> set)
         {
             var chips = page.Add("amounts", new ChipsItem());
             foreach ((string label, long amount) in choices)
@@ -163,8 +171,8 @@ namespace Tycoon.Screens
                 if (amount <= 0) continue;
                 string typed = Typed(amount);
                 if (chips.Choices.Exists(other => other.Label == label)) continue;
-                PageButton chip = PageButton.Do(label, "Choose " + label, () => { _amount = typed; return ""; });
-                chip.Selected = _amount == typed;
+                PageButton chip = PageButton.Do(label, "Choose " + label, () => { set(typed); return ""; });
+                chip.Selected = now == typed;
                 chips.Choices.Add(chip);
             }
         }
@@ -216,7 +224,7 @@ namespace Tycoon.Screens
             if (fits && keep.Cost > keep.Cash) page.Text("cash", "You need " + Words.Money(keep.Cost - keep.Cash) + " more in your bank account.", Tone.Warning);
             page.Text("note", "The price you pay includes the dealer's fee, and large amounts cost more. It only pays if the price rises by more than that, the fee when you sell, and the rent.");
             if (keep.Kept > 0) page.Actions("have", _kit.Go("You have " + keep.KeptWords + " here", "Open what you have here", "kept:" + good + ":" + region, ButtonStyle.Quiet));
-            page.Footer.Add(new PageButton(fits ? "Buy for " + Words.Money(keep.Cost) : "Buy", "Buy " + (typed ? keep.AmountWords + " of " : "") + keep.Good.Name.ToLowerInvariant() + " in the " + keep.Region, async () =>
+            page.Footer.Add(new PageButton(fits ? "Buy for " + Words.Money(keep.Cost) : "Buy", "Buy " + (typed ? FreightWords.Of(keep.AmountWords, keep.Good.Name.ToLowerInvariant()) : keep.Good.Name.ToLowerInvariant()) + " in the " + keep.Region, async () =>
                 TryUnits(_amount, out long now) ? (await _kit.SubmitAsync(new BuyGoods(good, region, now))).Message : BadAmount, ButtonStyle.Main));
         }
 
@@ -236,7 +244,7 @@ namespace Tycoon.Screens
             if (IsNew("kept:" + about))
             {
                 _amount = Typed(first.Kept);
-                _send = false;
+                _send = _abroad = _all = false;
             }
             bool typed = TryUnits(_amount, out long amount), has = typed && amount <= first.Kept;
             KeepView keep = (await _kit.Game.GetKeepAsync(good, region, amount))!;
@@ -247,10 +255,12 @@ namespace Tycoon.Screens
             page.Add("figures", new FiguresItem().Add("You have", keep.KeptWords).Add("A " + keep.Good.Unit + " sells for", Words.Money(keep.Price)).Add("It cost", Words.Money(keep.KeptCost)).Add("Rent", Words.Money(keep.KeptRent) + " a month", _kit.Term("storage")));
 
             var mode = page.Add("mode", new ChipsItem());
-            foreach ((string label, bool send) in new[] { ("Sell here", false), ("Send to another region", true) })
+            var modes = new List<(string Label, bool Send, bool Abroad)> { ("Sell here", false, false), ("Send to another region", true, false) };
+            if (keep.SendsAbroad.Count > 0 || _abroad) modes.Add(("Sell in another country", true, true));
+            foreach ((string label, bool send, bool abroad) in modes)
             {
-                PageButton chip = PageButton.Do(label, label, () => { _send = send; return ""; });
-                chip.Selected = _send == send;
+                PageButton chip = PageButton.Do(label, label, () => { (_send, _abroad) = (send, abroad); return ""; });
+                chip.Selected = _send == send && _abroad == abroad;
                 mode.Choices.Add(chip);
             }
             AddAmount(page, keep.Units);
@@ -262,38 +272,49 @@ namespace Tycoon.Screens
                 bool sells = has && amount <= keep.MostToSell;
                 if (has && !sells) page.Text("most", keep.MostToSell == 0 ? "Buyers there have had enough for today." : "Buyers there take at most " + keep.MostToSellWords + " more today.", Tone.Warning);
                 if (sells) page.Text("gain", "You would get " + Words.Money(keep.Sale) + " after the dealer's fee: " + (keep.SaleGain == Money.Zero ? "no gain or loss." : "a " + (keep.SaleGain < Money.Zero ? "loss" : "gain") + " of " + Words.Money(Words.Size(keep.SaleGain)) + "."), Tone.Normal);
-                page.Footer.Add(new PageButton(sells ? "Sell for " + Words.Money(keep.Sale) : "Sell", "Sell " + (typed ? keep.AmountWords + " of " : "") + keep.Good.Name.ToLowerInvariant(), async () =>
+                page.Footer.Add(new PageButton(sells ? "Sell for " + Words.Money(keep.Sale) : "Sell", "Sell " + (typed ? FreightWords.Of(keep.AmountWords, keep.Good.Name.ToLowerInvariant()) : keep.Good.Name.ToLowerInvariant()), async () =>
                     TryUnits(_amount, out long now) ? (await _kit.SubmitAsync(new SellGoods(good, region, now))).Message : BadAmount, ButtonStyle.Main));
                 return;
             }
             if (!has) return;
             page.Heading("Ways to send it", _kit.Term("freight_price"));
-            SendOffer? chosen = keep.Sends.Find(offer => Key(offer) == _pick);
+            List<SendOffer> offers = _abroad ? keep.SendsAbroad : keep.Sends;
+            SendOffer? chosen = offers.Find(offer => Key(offer) == _pick);
             if (chosen == null)
             {
-                foreach (SendOffer offer in keep.Sends) if (offer.Fits && (chosen == null || offer.WorthThere - offer.Cost > chosen.WorthThere - chosen.Cost)) chosen = offer;
+                foreach (SendOffer offer in offers) if (offer.Fits && (chosen == null || offer.WorthThere - offer.Cost > chosen.WorthThere - chosen.Cost)) chosen = offer;
             }
-            var sends = new List<SendOffer>(keep.Sends);
+            var sends = new List<SendOffer>(offers);
             sends.Sort((a, b) =>
             {
                 Money left = a.WorthThere - a.Cost, right = b.WorthThere - b.Cost;
                 return a.Fits != b.Fits ? (a.Fits ? -1 : 1) : left != right ? right.CompareTo(left) : string.CompareOrdinal(Key(a), Key(b));
             });
+            int shown = 0;
             foreach (SendOffer offer in sends)
             {
+                if (_abroad && !_all && shown++ >= CountriesShown && offer != chosen) continue;
                 string key = Key(offer);
                 page.Add("send " + key, new RowItem
                 {
                     Icon = offer.IsBlocked ? "alert" : "", Title = offer.To + ", by " + offer.Way.ToLowerInvariant(), Value = Words.Money(offer.Cost), Chosen = chosen != null && key == Key(chosen),
-                    Detail = "Arrives " + offer.Arrives.Words + ", " + Words.Count(offer.Days, "day") + "\nWould sell there for " + Words.Money(offer.WorthThere) + " today" + (offer.Fits ? "" : "\nToo much for this route today"),
-                    Tap = PageButton.Do("Choose", "Send to the " + offer.To + " by " + offer.Way.ToLowerInvariant(), () => { _pick = key; return ""; }),
+                    Detail = "Arrives " + offer.Arrives.Words + ", " + Words.Count(offer.Days, "day") + "\nWould sell there for " + Words.Money(offer.WorthThere) + " today" + (offer.IsAbroad ? ", after customs" : "") + (offer.Fits ? "" : offer.IsAbroad ? "\nBuyers there do not take that much" : "\nToo much for this route today"),
+                    Tap = PageButton.Do("Choose", "Send to " + (offer.IsAbroad ? "" : "the ") + offer.To + " by " + offer.Way.ToLowerInvariant(), () => { _pick = key; return ""; }),
                 });
             }
+            AddAll(page, sends.Count);
             if (chosen == null) return;
             string to = chosen.ToId, way = chosen.WayId;
-            page.Text("compare", "Selling it here brings " + Words.Money(keep.Sale) + ". Prices can change while it is on the way.");
-            page.Footer.Add(new PageButton("Send for " + Words.Money(chosen.Cost), "Send " + keep.AmountWords + " to the " + chosen.To + " by " + chosen.Way.ToLowerInvariant() + " for " + Words.Money(chosen.Cost), async () =>
-                TryUnits(_amount, out long now) ? (await _kit.SubmitAsync(new SendGoods(good, region, to, way, now))).Message : BadAmount, ButtonStyle.Main));
+            bool there = chosen.IsAbroad;
+            page.Text("compare", (keep.Sale > Money.Zero ? "Selling it here brings " + Words.Money(keep.Sale) + ". " : "") + (there ? "There it is sold on the day it arrives, at the price of that day." : "Prices can change while it is on the way."));
+            page.Footer.Add(new PageButton("Send for " + Words.Money(chosen.Cost), "Send " + keep.AmountWords + " to " + (there ? "" : "the ") + chosen.To + " by " + chosen.Way.ToLowerInvariant() + " for " + Words.Money(chosen.Cost), async () =>
+                TryUnits(_amount, out long now) ? (await _kit.SubmitAsync(there ? new SendAbroad(good, region, to, way, now) : (Command)new SendGoods(good, region, to, way, now))).Message : BadAmount, ButtonStyle.Main));
+        }
+
+        /// <summary>The button that shows all countries, where only the best few are listed.</summary>
+        private void AddAll(Page page, int count)
+        {
+            if (_abroad && !_all && count > CountriesShown) page.Actions("all", PageButton.Do("All " + count + " countries", "Show all countries", () => { _all = true; return ""; }, ButtonStyle.Quiet));
         }
 
         private static string Key(SendOffer offer) => offer.WayId + " " + offer.ToId;
@@ -305,7 +326,11 @@ namespace Tycoon.Screens
         {
             string[] parts = about.Split(':');
             string good = parts.Length > 1 ? parts[1] : "";
-            if (IsNew("firmorder:" + about)) _days = 30;
+            if (IsNew("firmorder:" + about))
+            {
+                _days = 30;
+                _abroad = _all = false;
+            }
             FirmOrderView? order = int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int firm) ? await _kit.Game.GetFirmOrderAsync(firm, good, _days) : null;
             if (order == null)
             {
@@ -324,27 +349,41 @@ namespace Tycoon.Screens
                 days.Choices.Add(chip);
             }
             page.Add("here", new FiguresItem().Add("Amount", order.Amount).Add("In the " + order.Region, Words.Money(order.CostHere)).Add("A " + order.Unit + " here", Words.Money(order.UnitCostHere)).Add("In its bank account", Words.Money(order.Cash)));
-            page.Heading("From other regions", _kit.Term("freight_price"));
-            OrderOffer? chosen = order.Offers.Find(offer => Key(offer) == _pick) ?? order.Offers.Find(offer => offer.Fits);
-            foreach (OrderOffer offer in order.Offers)
+            page.Heading("From somewhere else", _kit.Term("freight_price"));
+            if (order.Offers.Exists(offer => offer.IsAbroad))
             {
+                var where = page.Add("where", new ChipsItem());
+                foreach ((string label, bool abroad) in new[] { ("Other regions", false), ("Other countries", true) })
+                {
+                    PageButton chip = PageButton.Do(label, "Order from " + label.ToLowerInvariant(), () => { _abroad = abroad; return ""; });
+                    chip.Selected = _abroad == abroad;
+                    where.Choices.Add(chip);
+                }
+            }
+            List<OrderOffer> offers = order.Offers.FindAll(offer => offer.IsAbroad == _abroad);
+            OrderOffer? chosen = offers.Find(offer => Key(offer) == _pick) ?? offers.Find(offer => offer.Fits);
+            int shown = 0;
+            foreach (OrderOffer offer in offers)
+            {
+                if (_abroad && !_all && shown++ >= CountriesShown && offer != chosen) continue;
                 string key = Key(offer);
                 Money less = order.CostHere - offer.Cost;
                 page.Add("offer " + key, new RowItem
                 {
                     Icon = offer.IsBlocked ? "alert" : "", Title = offer.From + ", by " + offer.Way.ToLowerInvariant(), Value = Words.Money(offer.Cost), Note = less == Money.Zero ? "Same as here" : Words.Money(Words.Size(less)) + (less > Money.Zero ? " less" : " more"),
-                    NoteTone = Tone.Quiet, Chosen = chosen != null && key == Key(chosen), Detail = "Arrives " + offer.Arrives.Words + ", " + Words.Count(offer.Days, "day") + "\nThe trip is " + Words.Money(offer.Trip) + " of it" + (offer.Fits ? "" : "\nToo much for this route today"),
-                    Tap = PageButton.Do("Choose", "Order from the " + offer.From + " by " + offer.Way.ToLowerInvariant(), () => { _pick = key; return ""; }),
+                    NoteTone = Tone.Quiet, Chosen = chosen != null && key == Key(chosen), Detail = "Arrives " + offer.Arrives.Words + ", " + Words.Count(offer.Days, "day") + "\nThe trip is " + Words.Money(offer.Trip) + " of it" + (offer.Customs > Money.Zero ? ", customs " + Words.Money(offer.Customs) : "") + (offer.Fits ? "" : offer.IsAbroad ? "\nSellers there do not have that much" : "\nToo much for this route today"),
+                    Tap = PageButton.Do("Choose", "Order from " + (offer.IsAbroad ? "" : "the ") + offer.From + " by " + offer.Way.ToLowerInvariant(), () => { _pick = key; return ""; }),
                 });
             }
+            AddAll(page, offers.Count);
             if (chosen == null)
             {
-                page.Text("none", order.Offers.Count == 0 ? "It cannot be sent from another region." : "Every route is too full for this much today.");
+                page.Text("none", offers.Count == 0 ? "It cannot be sent from another region." : _abroad ? "No country has this much for sale today." : "Every route is too full for this much today.");
                 return;
             }
             string from = chosen.FromId, way = chosen.WayId;
             int wanted = _days;
-            page.Footer.Add(_kit.Act("Order for " + Words.Money(chosen.Cost), "Order " + order.Amount + " from the " + chosen.From + " by " + chosen.Way.ToLowerInvariant() + " for " + Words.Money(chosen.Cost), new OrderMaterials(firm, good, from, way, wanted), ButtonStyle.Main));
+            page.Footer.Add(_kit.Act("Order for " + Words.Money(chosen.Cost), "Order " + order.Amount + " from " + (chosen.IsAbroad ? "" : "the ") + chosen.From + " by " + chosen.Way.ToLowerInvariant() + " for " + Words.Money(chosen.Cost), new OrderMaterials(firm, good, from, way, wanted), ButtonStyle.Main));
         }
 
         private static string Key(OrderOffer offer) => offer.WayId + " " + offer.FromId;

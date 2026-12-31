@@ -402,8 +402,8 @@
     },
     {
       "id": "import_price",
-      "name": "Price from abroad",
-      "text": "What a foreign seller asks, with shipping. Buyers turn to imports when goods at home cost more than this, so it keeps prices from rising without end."
+      "name": "What importers ask",
+      "text": "What an importer asks for a load that is here at once, with everything done for you. It is more than you pay when you buy in another country yourself. Buyers turn to imports when goods at home cost more than this, so it keeps prices from rising without end."
     },
     {
       "id": "days_in_store",
@@ -424,6 +424,16 @@
       "id": "spoils",
       "name": "Goes bad",
       "text": "Some goods lose a small part every month in store. Cement, paint and microchips go out of date fastest, and food does not keep forever. Most metals and stone keep for years."
+    },
+    {
+      "id": "customs",
+      "name": "Customs",
+      "text": "A tax that a country takes on goods when they come in from another country, as a part of their price. Some goods come in free, others cost a lot: here steel costs 10% and most goods 2.5%.\nYou pay it at once when you buy in another country. When you sell there, the buyer pays that country's customs and offers you less for it."
+    },
+    {
+      "id": "trade_abroad",
+      "name": "Trade between countries",
+      "text": "Each country sells what it makes well and buys what it lacks. Its prices follow the world, its own money and its own needs, so they drift away from the prices at home and come back.\nYou earn when the gap is larger than customs, the trip and the dealers together. Ships are cheap but take weeks, and full ports can hold them up. Planes take days and only pay for light, dear goods.\nLarge amounts push the price against you, and other traders close good gaps quickly. A gain counts as income for tax."
     },
     {
       "id": "freight_price",

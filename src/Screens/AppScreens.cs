@@ -112,6 +112,7 @@ namespace Tycoon.Screens
         private readonly FirmScreens _firms;
         private readonly GroupScreens _groups;
         private readonly FreightScreens _freight;
+        private readonly TradeScreens _abroad;
         private readonly DealScreens _deals;
         private readonly SheetScreens _sheets;
         private readonly OrderScreens _orders;
@@ -162,6 +163,7 @@ namespace Tycoon.Screens
             _groups = new GroupScreens(_kit);
             _firms = new FirmScreens(_kit, _groups);
             _freight = new FreightScreens(_kit);
+            _abroad = new TradeScreens(_kit);
             _deals = new DealScreens(_kit);
             _contracts = new ContractScreens(_kit);
             _stories = new StoryScreens(_kit);
@@ -295,6 +297,7 @@ namespace Tycoon.Screens
                 _states.Reset();
                 _world.Reset();
                 _freight.Reset();
+                _abroad.Reset();
                 _reserve.Reset();
                 _banks.Reset();
                 _pulse.Reset();
@@ -565,6 +568,9 @@ namespace Tycoon.Screens
                 case "route": await _freight.AddRouteAsync(page, about); break;
                 case "keep": await _freight.AddKeepAsync(page, about); break;
                 case "kept": await _freight.AddKeptAsync(page, about); break;
+                case "shipping": await _abroad.AddTradeAsync(page); break;
+                case "goodabroad": await _abroad.AddGoodAsync(page, about); break;
+                case "import": await _abroad.AddImportAsync(page, about); break;
                 case "firmorder": await _freight.AddOrderAsync(page, about); break;
                 case "launches": await _deals.AddLaunchesAsync(page); break;
                 case "soon": await _deals.AddSoonAsync(page, about); break;

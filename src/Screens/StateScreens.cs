@@ -97,6 +97,7 @@ namespace Tycoon.Screens
             page.Heading(state.Cities.Count == 1 ? "City" : "Cities");
             foreach (int city in state.Cities) AddCityRow(page, _kit, country.Cities[city]);
 
+            if (nation != null) await TradeScreens.AddToNationAsync(page, _kit, state);
             EstateView estate = await _kit.Game.GetEstateAsync();
             page.Heading("What you can do here");
             TravelView travel = await _kit.Game.GetTravelAsync();

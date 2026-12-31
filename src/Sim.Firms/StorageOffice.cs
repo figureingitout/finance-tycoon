@@ -152,10 +152,15 @@ namespace Tycoon.Sim.Firms
         {
             Good item = _goods.Goods[good];
             if (item.Settings.Moves != GoodMoves.Loads) return 0;
+            return Math.Max(0, Math.Min(RoomFor(owner, good, region), Math.Min(item.Markets[region].Stock / 2, _goods.LeftToBuy(good, region))));
+        }
+
+        /// <summary>How much more of a good somebody can store in a region: rented room and what is left in halls of their own.</summary>
+        private long RoomFor(ActorId owner, int good, int region)
+        {
             StorageRoom? room = RoomOf(owner, region);
             long ownRoom = Math.Max(0, OwnHalls(owner, region) - (room == null ? 0 : Kilograms(room)));
-            long most = Math.Min(item.Markets[region].Stock / 2, _goods.LeftToBuy(good, region));
-            return Math.Max(0, Math.Min(most, WideMath.MulDiv(FreeKilograms(region) + ownRoom, Fix.Scale, item.Settings.Weight.Raw)));
+            return WideMath.MulDiv(FreeKilograms(region) + ownRoom, Fix.Scale, _goods.Goods[good].Settings.Weight.Raw);
         }
 
         /// <summary>What one person's stored goods and loads would bring today.</summary>
@@ -201,7 +206,7 @@ namespace Tycoon.Sim.Firms
             _ledger.Transfer(account, _outside, cost);
             _goods.TakeToKeep(good, region, amount);
             Add(owner, account, good, region, amount, cost);
-            message = "Bought " + Units(good, amount) + " of " + item.Name.ToLowerInvariant() + " for " + cost + ". It is stored in the " + _goods.Settings.Regions[region].Name + ".";
+            message = "Bought " + FreightWords.Of(Units(good, amount), item.Name.ToLowerInvariant()) + " for " + cost + ". It is stored in the " + _goods.Settings.Regions[region].Name + ".";
             return FirmOutcome.Done;
         }
 
@@ -424,6 +429,9 @@ namespace Tycoon.Sim.Firms
                 : (amount / 1_000m).ToString("#,##0.###", System.Globalization.CultureInfo.InvariantCulture);
             return number + " " + (amount == 1_000 ? good.Unit : Many(good.Unit));
         }
+
+        /// <summary>Such as "40 tons of grain", but "40 motors" for motors.</summary>
+        public static string Of(string units, string name) => units.EndsWith(" " + name, StringComparison.Ordinal) ? units : units + " of " + name;
 
         public static string Many(string unit)
         {

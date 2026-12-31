@@ -23,20 +23,18 @@ namespace Tycoon.Sim.Firms
         /// <summary>What goods would bring in another country today, after its customs and the dealer's fee.</summary>
         public Money SaleAbroad(int good, int country, long amount) => Trade!.SaleOf(country, good, amount) * (Fix.One - DealersFee);
 
+        /// <summary>How much one person can buy there today: what sellers have, and what fits into storage at home.</summary>
+        public long MostFromAbroad(ActorId owner, int good, int country, int region) => Trade == null || !Trade.Moves(good) ? 0 : Math.Min(Trade.LeftToBuy(country, good), RoomFor(owner, good, region));
+
         public FirmOutcome BuyAbroad(ActorId owner, AccountId account, int good, int country, int region, int way, long amount, GameDate today, out string message)
         {
             if (!KnownTrip(good, country, region, way, amount, out message)) return FirmOutcome.OutOfRange;
             GoodSettings item = _goods.Settings.Goods[good];
             string there = Trade!.Settings.Countries[country].Name;
-            long most = Trade.LeftToBuy(country, good);
+            long most = MostFromAbroad(owner, good, country, region);
             if (amount > most)
             {
-                message = most == 0 ? "Sellers there can do no more today." : "Sellers there can do at most " + Units(good, most) + " today.";
-                return FirmOutcome.OutOfRange;
-            }
-            if (_goods.Kilograms(good, amount) > FreeKilograms(region))
-            {
-                message = "Halls in the " + _goods.Settings.Regions[region].Name + " have no room for that much.";
+                message = "Sellers there and halls in the " + _goods.Settings.Regions[region].Name + " can do " + (most == 0 ? "no more" : "at most " + Units(good, most)) + " today.";
                 return FirmOutcome.OutOfRange;
             }
             Money cost = CostFromAbroad(good, country, region, way, amount), cash = _ledger.Get(account).Balance;
@@ -49,7 +47,7 @@ namespace Tycoon.Sim.Firms
             Trade.Bought(country, good, amount);
             _goods.BringIn(good, amount, true);
             TradeLoad load = Trade.Send(good, amount, country, region, way, false, owner, account.Value, 0, cost, today);
-            message = "Bought " + Units(good, amount) + " of " + item.Name.ToLowerInvariant() + " in " + there + " for " + cost + ", with customs and the trip. Arrives in the " + _goods.Settings.Regions[region].Name + " " + load.Arrives.Words + ".";
+            message = "Bought " + FreightWords.Of(Units(good, amount), item.Name.ToLowerInvariant()) + " in " + there + " for " + cost + ", with customs and the trip. Arrives in the " + _goods.Settings.Regions[region].Name + " on " + load.Arrives.Words + ".";
             return FirmOutcome.Done;
         }
 
@@ -82,7 +80,7 @@ namespace Tycoon.Sim.Firms
             _goods.TakeOut(good, amount);
             TradeLoad load = Trade.Send(good, amount, country, region, way, true, owner, account.Value, 0, cost + price, today);
             Tidy();
-            message = "On its way to " + Trade.Settings.Countries[country].Name + " for " + price + ". It is sold there when it arrives, " + load.Arrives.Words + ".";
+            message = "On its way to " + Trade.Settings.Countries[country].Name + " for " + price + ". It is sold there when it arrives on " + load.Arrives.Words + ".";
             return FirmOutcome.Done;
         }
 

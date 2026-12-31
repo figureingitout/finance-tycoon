@@ -23,7 +23,7 @@ namespace Tycoon.Screens
 
         /// <param name="open">What a touch on a country does. The map of the whole world shows a part larger instead where countries are small.</param>
         /// <param name="zoom">Shows a part larger.</param>
-        public static MapScene Draw(CountryView country, string view, Func<StateView, PageButton> open, Func<string, PageButton> zoom, PageButton home)
+        public static MapScene Draw(CountryView country, string view, Func<StateView, PageButton> open, Func<string, PageButton> zoom, PageButton home, IReadOnlyList<LoadView>? loads = null)
         {
             (float left, float top, float right, float bottom) = BoxOf(view);
             float scale = (Wide - 2 * Side) / (right - left);
@@ -85,10 +85,62 @@ namespace Tycoon.Screens
                 }
                 if (land != null && nation.Part == view) names.Add((nation.Name, CountryMap.Middle(land, 0), CountryMap.Middle(land, 1), shapes.Count - 1));
             }
+            if (loads != null) AddLoads(scene, loads, key, left, right, X, Y);
             scene.Spots.AddRange(small);
             if (view != World) AddNames(scene, names, shapes);
             scene.Key = key.Append(country.Now).ToString();
             return scene;
+        }
+
+        /// <summary>The way of each load as a line, brighter where it has been, and the load where it is today.</summary>
+        private static void AddLoads(MapScene scene, IReadOnlyList<LoadView> loads, StringBuilder key, float left, float right, Func<float, float> across, Func<float, float> down)
+        {
+            const float around = Sim.Property.WorldMap.Wide, thin = 0.7f;
+            foreach (LoadView load in loads)
+            {
+                IReadOnlyList<int> lane = load.Lane;
+                float all = 0;
+                for (int i = 2; i < lane.Count; i += 2) all += Long(lane, i);
+                float gone = (float)load.Progress.ToDecimal() * all;
+                for (int i = 2; i < lane.Count; i += 2)
+                {
+                    float fromX = lane[i - 2], fromY = lane[i - 1], stepX = Step(lane, i), stepY = lane[i + 1] - fromY, size = Long(lane, i);
+
+                    // A ship that leaves the map on one side comes back on the other, so such a piece is drawn twice.
+                    float share = size <= 0 ? 1 : Math.Max(0, Math.Min(1, gone / size));
+                    foreach (float turn in fromX + stepX < 0 ? new[] { 0, around } : fromX + stepX > around ? new[] { 0, -around } : new[] { 0f })
+                    {
+                        Line(fromX + turn, fromY, fromX + turn + stepX * share, fromY + stepY * share, Ink.Gold);
+                        Line(fromX + turn + stepX * share, fromY + stepY * share, fromX + turn + stepX, fromY + stepY, Ink.QuietText);
+                    }
+                    if (gone >= 0 && gone <= size)
+                    {
+                        float x = (fromX + stepX * share + around) % around, y = fromY + stepY * share;
+                        if (x >= left && x <= right && down(y) >= 4 && down(y) <= scene.Height - 4) scene.Pins.Add(new MapPin("", across(x), down(y), PinStyle.Dot, load.Late > 0 ? Ink.Warning : Ink.Gold, 8));
+                        gone = -1;
+                    }
+                    else if (gone >= 0) gone -= size;
+                }
+                key.Append('|').Append(load.State).Append(load.IsExport ? 'x' : 'i').Append(load.Number).Append(' ').Append(load.Progress.Raw);
+            }
+
+            float Step(IReadOnlyList<int> lane, int i)
+            {
+                float step = lane[i] - lane[i - 2];
+                return step > around / 2 ? step - around : step < -around / 2 ? step + around : step;
+            }
+
+            float Long(IReadOnlyList<int> lane, int i) => (float)Math.Sqrt(Step(lane, i) * Step(lane, i) + (float)(lane[i + 1] - lane[i - 1]) * (lane[i + 1] - lane[i - 1]));
+
+            void Line(float ax, float ay, float bx, float by, Ink ink)
+            {
+                (ax, ay, bx, by) = (across(ax), down(ay), across(bx), down(by));
+                float dx = bx - ax, dy = by - ay, size = (float)Math.Sqrt(dx * dx + dy * dy);
+                if (size < 0.2f) return;
+                (dx, dy) = (dx / size * thin, dy / size * thin);
+                float[] corners = Clip(new List<(float X, float Y)> { (ax - dy, ay + dx), (bx - dy, by + dx), (bx + dy, by - dx), (ax + dy, ay - dx) }, 0, 0, Wide, scene.Height);
+                if (corners.Length >= 6) scene.Shapes.Add(new MapShape(corners, ink));
+            }
         }
 
         private static float Size(IReadOnlyList<List<int>> pieces, float scale)
@@ -133,6 +185,11 @@ namespace Tycoon.Screens
         {
             var now = new List<(float X, float Y)>();
             for (int i = 0; i < piece.Count; i += 2) now.Add((piece[i], piece[i + 1]));
+            return Clip(now, left, top, right, bottom);
+        }
+
+        private static float[] Clip(List<(float X, float Y)> now, float left, float top, float right, float bottom)
+        {
             for (int side = 0; side < 4 && now.Count > 0; side++)
             {
                 // How far a point lies inside the side.

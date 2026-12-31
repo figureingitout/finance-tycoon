@@ -47,6 +47,7 @@ namespace Tycoon.Screens
             new GamePart("news", "the news", 0, "news event world"),
             new GamePart("economy", "the economy and the Central Bank", 0, "economy reserve countries cases case askreserve"),
             new GamePart("goods", "goods, shipping and storage", 0, "good freight route keep kept companies"),
+            new GamePart("trade", "buying from and selling to other countries", 5_000, "shipping goodabroad import"),
             new GamePart("journal", "your trade journal", 0, "journal trade"),
             new GamePart("map", "the city map", 0, "town townmap layers"),
             new GamePart("homes", "looking for a home or building", 0, "property home lots lot city cities citylots savedlots buylot selllot sortlots"),

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Goods;
@@ -8,6 +9,8 @@ namespace Tycoon.Content
     /// <summary>Reads what other countries make and need, their customs, and the trips there.</summary>
     internal static class TradePack
     {
+        private const int NearPort = 500;
+
         public static TradeSettings? Read(IPackFiles files, string name, GoodsSettings goods, MapSettings map, List<PackProblem> problems)
         {
             FieldReader? file = FieldReader.Open(files, name, problems);
@@ -50,6 +53,9 @@ namespace Tycoon.Content
                 item.RejectUnknownFields();
                 all.Ways.Add(way);
             }
+            var seas = new Dictionary<string, List<int>>();
+            FieldReader? points = file.Section("seas");
+            if (points != null) foreach (string id in points.Names()) seas[id] = points.WholeNumbers(id, 2, 2, 0, WorldMap.Wide, rising: false);
             foreach (FieldReader item in file.Items("countries", 1, 250))
             {
                 string id = item.Text("id");
@@ -78,6 +84,7 @@ namespace Tycoon.Content
                     trips.RejectUnknownFields();
                     country.Days.Add(days);
                 }
+                ReadLanes(item, country, goods, seas);
                 Mark(item, "makes", 1, country, goods);
                 Mark(item, "needs", -1, country, goods);
                 item.RejectUnknownFields();
@@ -86,6 +93,28 @@ namespace Tycoon.Content
             if (problems.Count == before && all.Countries.Count != map.Nations.Count) file.Problem("countries", "must have every country of the world map once");
             file.RejectUnknownFields();
             return problems.Count == before ? all : null;
+        }
+
+        /// <summary>The ways of ships are made with tools/world_map/lanes.py, never by hand.</summary>
+        private static void ReadLanes(FieldReader item, TradeCountry country, GoodsSettings goods, Dictionary<string, List<int>> seas)
+        {
+            List<int> port = item.WholeNumbers("port", 2, 2, 0, WorldMap.Wide, rising: false);
+            FieldReader? lanes = item.Section("lanes");
+            if (lanes == null || port.Count != 2) return;
+            foreach (RegionSettings region in goods.Regions)
+            {
+                var lane = new List<int>();
+                foreach (string id in lanes.Text(region.Id).Split(' '))
+                {
+                    if (seas.TryGetValue(id, out List<int>? at) && at.Count == 2) lane.AddRange(at);
+                    else lanes.Problem(region.Id, "names \"" + id + "\", which is not one of the seas");
+                }
+
+                // Some countries have a port on each side. Ships to the other one end at sea in front of it.
+                if (lane.Count >= 2 && Math.Abs(lane[lane.Count - 2] - port[0]) + Math.Abs(lane[lane.Count - 1] - port[1]) < NearPort) lane.AddRange(port);
+                country.Lanes.Add(lane.ToArray());
+            }
+            lanes.RejectUnknownFields();
         }
 
         private static void Mark(FieldReader item, string field, int mark, TradeCountry country, GoodsSettings goods)

@@ -1422,6 +1422,54 @@
       ]
     },
     {
+      "id": "shipping",
+      "title": "Trade with other countries",
+      "text": "Goods that you buy in other countries or sell there. The map follows each of your loads. Gold shows how far it has come.\nThe list names loads that would pay at today's prices, after customs, the trip and dealers. Nothing is certain: prices move while a load is on the way.\nTouch a country to see what it makes and what it needs.",
+      "terms": [
+        {
+          "id": "trade_abroad"
+        },
+        {
+          "id": "customs"
+        },
+        {
+          "id": "freight_price"
+        }
+      ]
+    },
+    {
+      "id": "goodabroad",
+      "title": "One good in all countries",
+      "text": "Compare what a good costs or brings in every other country. The large number already counts customs and the cheapest good trip, so you can hold it against the price at home.\nTo sell in another country, buy the goods at home and keep them, then send them from your store.",
+      "terms": [
+        {
+          "id": "trade_abroad"
+        },
+        {
+          "id": "customs"
+        }
+      ]
+    },
+    {
+      "id": "import",
+      "title": "Buy in another country",
+      "text": "Pick an amount, a region to bring it to, and a ship, a plane or a truck.\nYou see every cost before you buy: the goods, customs and the trip. The goods go into your store on the day they arrive. Then you can sell them, keep them, or send them on.",
+      "terms": [
+        {
+          "id": "customs"
+        },
+        {
+          "id": "freight_price"
+        },
+        {
+          "id": "dealers_fee"
+        },
+        {
+          "id": "storage"
+        }
+      ]
+    },
+    {
       "id": "firms",
       "title": "Businesses for sale",
       "text": "Each row shows the asking price and last year's profit. Open one to see its books, what it needs and who runs it.\nCompare the price with the profit. A business that costs four times its yearly profit earns its price back in about four years, if nothing changes.\nYou can buy it yourself, or let one of your businesses buy it.",

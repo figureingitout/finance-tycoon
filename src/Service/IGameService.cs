@@ -92,6 +92,22 @@ namespace Tycoon.Service
         /// <summary>What some days of a material would cost from every other region, or null if the business is not the player's or does not use it.</summary>
         ValueTask<FirmOrderView?> GetFirmOrderAsync(int firm, string good, int days);
 
+        /// <summary>Goods between countries: what pays today, and what each country makes and needs.</summary>
+        ValueTask<TradeView> GetTradeWithAsync();
+
+        /// <summary>What another country makes and needs, or null for a state at home and in runs without trade between countries.</summary>
+        /// <param name="country">The ID of its state, such as "DEU".</param>
+        ValueTask<NationTradeView?> GetNationTradeAsync(string country);
+
+        /// <summary>What one good costs in every other country, or null for one that does not exist or cannot travel.</summary>
+        ValueTask<GoodAbroadView?> GetGoodAbroadAsync(string good);
+
+        /// <summary>What it would cost to buy this much in another country and bring it home, or null if there is no such good or country.</summary>
+        /// <param name="region">The region at home, or empty for the best one.</param>
+        /// <param name="way">Such as "ship", or empty for the best one.</param>
+        /// <param name="amount">Thousandths of a unit.</param>
+        ValueTask<ImportView?> GetImportAsync(string good, string country, string region, string way, long amount);
+
         /// <summary>The map of the country, with how homes are doing in each city.</summary>
         ValueTask<CountryView> GetCountryAsync();
 
