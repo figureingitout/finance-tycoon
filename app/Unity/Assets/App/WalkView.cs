@@ -136,6 +136,7 @@ namespace Tycoon.App
             {
                 WalkModels models = _models ??= new WalkModels(file!);
                 var walked = new WalkTown(town, models);
+                _ = walked.Air; // Worked out here, so that no picture has to wait for it.
                 models.Keep(Names(walked));
                 return walked;
             });

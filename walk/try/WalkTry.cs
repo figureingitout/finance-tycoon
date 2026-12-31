@@ -152,6 +152,26 @@ namespace Tycoon.App
             Log(name + ": " + (frames / (Time.realtimeSinceStartup - from)).ToString("0.0") + " frames a second, slowest " + (worst * 1000).ToString("0") + " ms after " + when.ToString("0.0") + " s, " + picture.width + "x" + picture.height + ", memory " + (UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong() >> 20) + " MB, at " + Now.Player.X.ToString("0.0") + ", " + Now.Player.Y.ToString("0.0"));
         }
 
+        /// <summary>The screen never shows more than 60 pictures a second. This finds out how long one really takes.</summary>
+        private void Cost(string name)
+        {
+            var painter = (WalkPainter)Get(_view, "_painter")!;
+            var dot = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+            float Paint(int times)
+            {
+                float from = Time.realtimeSinceStartup;
+                for (int i = 0; i < times; i++) painter.Draw(Now, null);
+                RenderTexture.active = painter.Picture;
+                dot.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); // Waits until all of it is painted.
+                RenderTexture.active = null;
+                return (Time.realtimeSinceStartup - from) * 1000;
+            }
+            Paint(30);
+            float few = Paint(5), many = Paint(45);
+            Log(name + ": one picture takes " + ((many - few) / 40).ToString("0.00") + " ms");
+            Destroy(dot);
+        }
+
         private IEnumerator Play()
         {
             yield return new WaitForSecondsRealtime(2);
@@ -193,6 +213,7 @@ namespace Tycoon.App
                 Send<PointerDownEvent>(TouchPhase.Began, 0, thumb);
                 Send<PointerMoveEvent>(TouchPhase.Moved, 0, thumb + new Vector2(3, -50));
                 yield return Measure("walking", play);
+                Cost("walking");
                 Send<PointerDownEvent>(TouchPhase.Began, 1, other);
                 for (int i = 1; i <= (Application.isEditor ? 3 : 20); i++)
                 {

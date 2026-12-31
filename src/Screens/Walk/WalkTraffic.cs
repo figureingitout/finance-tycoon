@@ -8,7 +8,7 @@ namespace Tycoon.Screens
     public sealed class WalkTraffic
     {
         /// <summary>Kinds of paint for a car.</summary>
-        public const int Paints = 6;
+        public const int Paints = 9;
         private const int Count = 16;
         private const float Block = WalkTown.Block, Street = WalkTown.Street, Pitch = WalkTown.Pitch, Around = Pitch * LotMaker.Side;
 
@@ -25,6 +25,8 @@ namespace Tycoon.Screens
 
             /// <summary>1, or -1 on a street that leads the other way.</summary>
             public int Way;
+
+            /// <summary>The kind of car times <see cref="Paints"/>, and its paint.</summary>
             public byte Color;
             internal int Lane;
             internal float At, Speed, Fast;
@@ -40,7 +42,7 @@ namespace Tycoon.Screens
         {
             for (int i = 0; i < Count; i++)
             {
-                Cars[i] = new Car { GoesNorth = i % 2 == 1, Lane = i / 2 - 4, At = luck.Next() * Around, Color = (byte)luck.Below(Paints), Fast = 6.5f + luck.Next() * 2, X = -1000, Y = -1000 };
+                Cars[i] = new Car { GoesNorth = i % 2 == 1, Lane = i / 2 - 4, At = luck.Next() * Around, Color = (byte)luck.Below(Paints * WalkShapes.Cars), Fast = 6.5f + luck.Next() * 2, X = -1000, Y = -1000 };
             }
         }
 

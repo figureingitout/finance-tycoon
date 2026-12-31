@@ -28,6 +28,9 @@ namespace Tycoon.Screens
             public float Pace;
             public float Size = 1;
 
+            /// <summary>Which of the shapes in <see cref="WalkShapes.Person"/>.</summary>
+            public int Kind;
+
             /// <summary>Red, green and blue from 0 to 1 as they look on a page: skin, hair, coat, trousers, shoes, shirt.</summary>
             public readonly Vector3[] Colors = new Vector3[WalkCrowd.Colors];
             internal float Stride, At, Speed, Off;
@@ -35,7 +38,7 @@ namespace Tycoon.Screens
         }
 
         private static readonly uint[] Skins = { 0xe0ac8a, 0xc98d68, 0x9a6243, 0x6d4430, 0xefc3a4 }, Hairs = { 0x1d1714, 0x3a2a1f, 0x6b4a2e, 0x8b8782, 0xa98352 };
-        private static readonly uint[] Coats = { 0x20293a, 0x3b3f45, 0x5a4636, 0x2f3e36, 0x6b2f33, 0x8a7a62, 0x1b1c20, 0x58677a }, Trousers = { 0x1d2129, 0x2c3038, 0x3d3a36, 0x27364d }, Shirts = { 0xe8e6e0, 0xc5d3e3, 0xd9d0bc };
+        private static readonly uint[] Coats = { 0x20293a, 0x3b3f45, 0x5a4636, 0x2f3e36, 0x6b2f33, 0x8a7a62, 0x1b1c20, 0x58677a, 0xa88d68, 0x7d2a2a, 0x2c4a5e }, Trousers = { 0x1d2129, 0x2c3038, 0x3d3a36, 0x27364d }, Shirts = { 0xe8e6e0, 0xc5d3e3, 0xd9d0bc };
 
         public readonly Person[] People = new Person[Count];
         public readonly Person Player = new Person { Stride = 1 };
@@ -45,7 +48,7 @@ namespace Tycoon.Screens
             uint Any(uint[] list) => list[luck.Below(list.Length)];
             for (int i = 0; i < Count; i++)
             {
-                var one = new Person { Size = 0.94f + luck.Next() * 0.1f, Stride = luck.Next() * 6, Speed = 1.05f + luck.Next() * 0.45f, Column = luck.Below(LotMaker.Side), Row = luck.Below(LotMaker.Side), At = luck.Next() * 4 * Block, Way = luck.Next() < 0.5f ? 1 : -1, Off = 0.55f + luck.Next() * 0.4f, X = float.NaN };
+                var one = new Person { Kind = i % WalkShapes.People, Size = 0.94f + luck.Next() * 0.1f, Stride = luck.Next() * 6, Speed = 1.05f + luck.Next() * 0.45f, Column = luck.Below(LotMaker.Side), Row = luck.Below(LotMaker.Side), At = luck.Next() * 4 * Block, Way = luck.Next() < 0.5f ? 1 : -1, Off = 0.55f + luck.Next() * 0.4f, X = float.NaN };
                 one.Pace = one.Speed;
                 Dress(one, Any(Skins), Any(Hairs), Any(Coats), Any(Trousers), Any(Shirts));
                 People[i] = one;
@@ -89,7 +92,7 @@ namespace Tycoon.Screens
         internal static float Shortest(float angle) => MathF.Atan2(MathF.Sin(angle), MathF.Cos(angle));
 
         /// <summary>Hands on the handlebar, feet on the pegs, leaning along in a turn.</summary>
-        private static void Sit(WalkRide ride, Matrix4x4[] joints)
+        private static void Sit(WalkRide ride, Matrix4x4[] joints, float shoulder)
         {
             Matrix4x4 Limb(in Matrix4x4 from, float x, float y, float z, float bend, float outward = 0) =>
                 Matrix4x4.CreateRotationZ(outward) * Matrix4x4.CreateRotationX(bend) * Matrix4x4.CreateTranslation(x, y, z) * from;
@@ -100,7 +103,7 @@ namespace Tycoon.Screens
                 int way = side == 0 ? -1 : 1, first = side * 4;
                 Matrix4x4 thigh = joints[first + (int)WalkJoint.LeftThigh] = Limb(root, way * 0.1f, -0.02f, 0, -1.12f, way * 0.2f);
                 joints[first + (int)WalkJoint.LeftShin] = Limb(thigh, 0, -0.42f, 0, 1.3f);
-                Matrix4x4 upper = joints[first + (int)WalkJoint.LeftUpper] = Limb(trunk, way * 0.212f, 0.425f, -0.005f, -1.0f, way * 0.16f);
+                Matrix4x4 upper = joints[first + (int)WalkJoint.LeftUpper] = Limb(trunk, way * shoulder, 0.425f, -0.005f, -1.0f, way * 0.16f);
                 joints[first + (int)WalkJoint.LeftFore] = Limb(upper, 0, -0.27f, 0, -0.55f);
             }
         }
@@ -112,9 +115,10 @@ namespace Tycoon.Screens
         /// <param name="ride">The motorcycle somebody sits on, or null for somebody on foot.</param>
         public static void Pose(Person one, Matrix4x4[] joints, WalkRide? ride = null)
         {
+            float shoulder = WalkShapes.Shoulder(one.Kind);
             if (ride != null)
             {
-                Sit(ride, joints);
+                Sit(ride, joints, shoulder);
                 return;
             }
             float swing = MathF.Min(1, one.Pace / 1.3f), beat = MathF.Sin(one.Stride), hip = 0.918f + MathF.Abs(MathF.Cos(one.Stride)) * 0.012f * swing;
@@ -129,9 +133,9 @@ namespace Tycoon.Screens
             {
                 int way = side == 0 ? -1 : 1, first = side * 4;
                 float sway = beat * way * swing, knee = MathF.Max(0.04f, (0.5f - 0.5f * MathF.Cos(one.Stride + (way > 0 ? 0 : MathF.PI) + 1.2f)) * 0.95f * swing);
-                Matrix4x4 thigh = joints[first + (int)WalkJoint.LeftThigh] = Limb(root, way * 0.092f, -0.02f, 0, -sway * 0.44f);
+                Matrix4x4 thigh = joints[first + (int)WalkJoint.LeftThigh] = Limb(root, way * 0.084f, -0.02f, 0, -sway * 0.44f);
                 joints[first + (int)WalkJoint.LeftShin] = Limb(thigh, 0, -0.42f, 0, knee);
-                Matrix4x4 upper = joints[first + (int)WalkJoint.LeftUpper] = Limb(trunk, way * 0.212f, 0.425f, -0.005f, sway * 0.4f, way * 0.07f);
+                Matrix4x4 upper = joints[first + (int)WalkJoint.LeftUpper] = Limb(trunk, way * shoulder, 0.425f, -0.005f, sway * 0.4f, way * 0.035f);
                 joints[first + (int)WalkJoint.LeftFore] = Limb(upper, 0, -0.27f, 0, -0.16f - 0.22f * swing - MathF.Max(0, -sway) * 0.2f);
             }
         }

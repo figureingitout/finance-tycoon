@@ -45,6 +45,9 @@ namespace Tycoon.Screens
         private readonly List<WalkThing>[] _blocks;
         private readonly Dictionary<(int Column, int Row), byte[]> _known = new Dictionary<(int, int), byte[]>();
 
+        private readonly WalkModels _models;
+        private WalkAir? _air;
+
         public readonly TownView View;
         public readonly int Rows;
 
@@ -53,6 +56,7 @@ namespace Tycoon.Screens
 
         public WalkTown(TownView town, WalkModels models)
         {
+            _models = models;
             View = town;
             Key = KeyOf(town);
             Rows = town.Lots.Exists(lot => lot.IsGrand) ? LotMaker.Side + 1 : LotMaker.Side;
@@ -75,6 +79,9 @@ namespace Tycoon.Screens
                 foreach (WalkThing thing in things) Furnish(thing);
             }
         }
+
+        /// <summary>The light between the buildings. It takes a moment the first time.</summary>
+        public WalkAir Air => _air ??= new WalkAir(this, _models);
 
         /// <summary>How high the building on a lot is, in meters.</summary>
         internal float HighOf(LotQuote lot) => _blocks[lot.Block].Find(thing => thing.Lot?.Number == lot.Number)?.Model.High ?? 0;

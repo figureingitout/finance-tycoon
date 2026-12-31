@@ -15,6 +15,9 @@ namespace Tycoon.App
         /// <summary>The passes of WalkCity.shader and WalkThings.shader.</summary>
         private const int Walls = 0, OpenWalls = 1, DeepWalls = 2, Solid = 0, Cloth = 1, Leafy = 2, Ground = 3, Dome = 4, Soft = 5, Plain = 6, DeepSolid = 7, DeepLeafy = 8;
 
+        /// <summary>The passes of WalkLens.shader.</summary>
+        private const int Shade = 0, Softer = 1, Bright = 2, Smaller = 3, Larger = 4, Together = 5;
+
         /// <summary>So many trees or cars are drawn at once. The same as in the shader.</summary>
         private const int Copies = 12;
 
@@ -23,6 +26,13 @@ namespace Tycoon.App
 
         /// <summary>In meters around the player: where there are shadows, and after how many steps they are drawn again.</summary>
         private const float Shaded = 62, Redrawn = 9;
+
+        /// <summary>For what shines: the street around the player in four pictures of so many dots, drawn again after so many meters. The new ones come up within so many steps.</summary>
+        private const int RoundDots = 192, RoundSteps = 24;
+        private const float RoundRedrawn = 7, RoundSees = 150;
+
+        /// <summary>How often the light that spills over is made half as large.</summary>
+        private const int Spills = 4;
         private const int SunDots = 2048;
 
         private const int LooksAtMost = 256;
@@ -34,11 +44,13 @@ namespace Tycoon.App
             new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4),
         };
 
-        private static readonly uint[] CarPaints = { 0x15171a, 0xc9ccce, 0x8b9198, 0x22364f, 0x5c1f22, 0xe4e3df };
+        private static readonly uint[] CarPaints = { 0x15171a, 0xc9ccce, 0x8b9198, 0x22364f, 0x5c1f22, 0xe4e3df, 0x4a5157, 0x7c1518, 0x24382f };
 
         private static readonly int Eye = Shader.PropertyToID("_Eye"), Clear = Shader.PropertyToID("_Clear"), Gone = Shader.PropertyToID("_Gone"), SunAcross = Shader.PropertyToID("_SunAcross"), SunUp = Shader.PropertyToID("_SunUp"), SunDeep = Shader.PropertyToID("_SunDeep"),
             SunDepths = Shader.PropertyToID("_SunDepths"), SunSide = Shader.PropertyToID("_SunSide"), Spots = Shader.PropertyToID("_Spots"), Leaves = Shader.PropertyToID("_Leaves"), Flat = Shader.PropertyToID("_Flat"),
-            Where = Shader.PropertyToID("_Where"), Sizes = Shader.PropertyToID("_Sizes"), Paints = Shader.PropertyToID("_Paints"), Joints = Shader.PropertyToID("_Joints"), Clothes = Shader.PropertyToID("_Clothes");
+            Where = Shader.PropertyToID("_Where"), Sizes = Shader.PropertyToID("_Sizes"), Paints = Shader.PropertyToID("_Paints"), Joints = Shader.PropertyToID("_Joints"), Clothes = Shader.PropertyToID("_Clothes"), Air = Shader.PropertyToID("_Air"), AirSize = Shader.PropertyToID("_AirSize"),
+            RoundNow = Shader.PropertyToID("_RoundNow"), RoundBefore = Shader.PropertyToID("_RoundBefore"), RoundMix = Shader.PropertyToID("_RoundMix"),
+            Light = Shader.PropertyToID("_Light"), From = Shader.PropertyToID("_From"), ShadeAt = Shader.PropertyToID("_Shade"), Spill = Shader.PropertyToID("_Spill"), Dot = Shader.PropertyToID("_Dot"), Lens = Shader.PropertyToID("_Lens");
 
         private readonly struct Seen
         {
@@ -55,12 +67,12 @@ namespace Tycoon.App
             }
         }
 
-        private readonly Material _city = Make("WalkCity"), _things = Make("WalkThings");
+        private readonly Material _city = Make("WalkCity"), _things = Make("WalkThings"), _lens = Make("WalkLens");
         private readonly CommandBuffer _commands = new CommandBuffer { name = "Walk" };
         private readonly Dictionary<WalkModel, Mesh> _meshes = new Dictionary<WalkModel, Mesh>();
-        private readonly Mesh _car = MeshOf(WalkShapes.Car(), Copies), _trunk = MeshOf(WalkShapes.Trunk(), Copies), _person = MeshOf(WalkShapes.Person(), 1), _dome = MakeDome(), _sheet = MakeSheet();
+        private readonly Mesh _trunk = MeshOf(WalkShapes.Trunk(), Copies), _dome = MakeDome(), _sheet = MakeSheet();
         private readonly Dictionary<WalkRideKind, Mesh> _rides = new Dictionary<WalkRideKind, Mesh>();
-        private readonly Mesh[] _crowns = new Mesh[WalkShapes.Trees];
+        private readonly Mesh[] _crowns = new Mesh[WalkShapes.Trees], _people = new Mesh[WalkShapes.People], _near = new Mesh[WalkShapes.Cars], _far = new Mesh[WalkShapes.Cars];
         private readonly Texture2D _spots, _leaves;
         private readonly List<Seen> _seen = new List<Seen>();
         private readonly List<(float Far, WalkTree Tree)>[] _trees = new List<(float, WalkTree)>[WalkShapes.Trees];
@@ -70,7 +82,14 @@ namespace Tycoon.App
         private readonly Matrix4x4[] _limbs = new Matrix4x4[WalkCrowd.Joints];
         private readonly System.Numerics.Matrix4x4[] _joints = new System.Numerics.Matrix4x4[WalkCrowd.Joints];
         private int _block;
-        private RenderTexture? _sun;
+        private RenderTexture? _sun, _light, _shade, _soft;
+        private readonly RenderTexture?[] _spill = new RenderTexture?[Spills], _round = new RenderTexture?[2];
+        private Texture2D? _air;
+        private WalkTown? _airOf, _roundOf;
+
+        /// <summary>Which of the two pictures of the street around is the newer one, how many of its sides are still missing, and how long ago it was finished.</summary>
+        private int _newer, _missing, _shown = RoundSteps;
+        private Vector2 _roundAt;
         private Vector2 _shadedAt;
         private WalkTown? _shadedTown;
 
@@ -80,6 +99,8 @@ namespace Tycoon.App
         public WalkPainter(WalkModels models)
         {
             for (int i = 0; i < _crowns.Length; i++) (_crowns[i], _trees[i]) = (MeshOf(WalkShapes.Crown(i), Copies), new List<(float, WalkTree)>());
+            for (int i = 0; i < _people.Length; i++) _people[i] = MeshOf(WalkShapes.Person(i), 1);
+            for (int i = 0; i < _near.Length; i++) (_near[i], _far[i]) = (MeshOf(WalkShapes.Car(i, true), 3), MeshOf(WalkShapes.Car(i, false), Copies));
             _spots = MakePicture(WalkShapes.Spots(256), TextureWrapMode.Repeat);
             _leaves = MakePicture(WalkShapes.Leaves(256), TextureWrapMode.Clamp);
             foreach (Material material in new[] { _city, _things }) material.SetTexture(Spots, _spots);
@@ -122,7 +143,7 @@ namespace Tycoon.App
                     int at = copy * count + i;
                     System.Numerics.Vector4 color = shape.Colors[i];
                     (places[at], normals[at], spots[at]) = (Of(shape.Places[i]), Of(shape.Normals[i]), new Vector2(shape.Spots[i].X, shape.Spots[i].Y));
-                    colors[at] = new Vector4(Mathf.GammaToLinearSpace(color.X), Mathf.GammaToLinearSpace(color.Y), Mathf.GammaToLinearSpace(color.Z), color.W);
+                    colors[at] = color.W >= WalkShape.Body ? new Vector4(color.X, color.Y, color.Z, color.W) : new Vector4(Mathf.GammaToLinearSpace(color.X), Mathf.GammaToLinearSpace(color.Y), Mathf.GammaToLinearSpace(color.Z), color.W);
                     numbers[at] = new Vector2(copy, 0);
                 }
                 for (int i = 0; i < shape.Triangles.Count; i++) order[copy * shape.Triangles.Count + i] = copy * count + shape.Triangles[i];
@@ -235,9 +256,19 @@ namespace Tycoon.App
         {
             if (Picture != null && Picture.width == width && Picture.height == height) return false;
             Free();
-            Picture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear) { name = "Walk", hideFlags = HideFlags.HideAndDontSave, useMipMap = false, antiAliasing = 4, filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-            Picture.Create();
+            Picture = Screen("Walk", width, height, RenderTextureFormat.ARGB32);
+            _light = Screen("Light", width, height, RenderTextureFormat.ARGBHalf, 24, 4);
+            _shade = Screen("Shade", (width + 1) / 2, (height + 1) / 2, RenderTextureFormat.R8);
+            _soft = Screen("Soft", (width + 1) / 2, (height + 1) / 2, RenderTextureFormat.R8);
+            for (int i = 0; i < Spills; i++) _spill[i] = Screen("Spill", Mathf.Max(2, width >> (i + 2)), Mathf.Max(2, height >> (i + 2)), RenderTextureFormat.ARGBHalf);
             return true;
+        }
+
+        private static RenderTexture Screen(string name, int width, int height, RenderTextureFormat format, int depth = 0, int smooth = 1)
+        {
+            var screen = new RenderTexture(width, height, depth, format, RenderTextureReadWrite.Linear) { name = name, hideFlags = HideFlags.HideAndDontSave, useMipMap = false, antiAliasing = smooth, filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            screen.Create();
+            return screen;
         }
 
         // ---- Drawing ----------------------------------------------------------------------------------------
@@ -250,7 +281,9 @@ namespace Tycoon.App
             WalkCamera camera = walk.Camera(aspect);
             _commands.Clear();
             _block = 0;
+            Breathe(walk.Town);
             DrawShadows(walk);
+            DrawRound(walk);
             Collect(walk, camera, aspect);
 
             float level = Mathf.Cos(camera.Tilt);
@@ -258,14 +291,14 @@ namespace Tycoon.App
             Quaternion turn = Quaternion.LookRotation(new Vector3(Mathf.Cos(camera.Angle) * level, Mathf.Sin(camera.Tilt), Mathf.Sin(camera.Angle) * level), Vector3.up);
             _commands.SetGlobalVector(Eye, eye);
             _commands.SetGlobalFloat(Clear, walk.Sight == WalkSight.Above ? 55 : 0);
-            _commands.SetRenderTarget(Picture);
-            _commands.ClearRenderTarget(true, true, Color.black);
+            _commands.SetRenderTarget(_light);
+            _commands.ClearRenderTarget(true, true, new Color(0, 0, 0, 1000));
             _commands.SetViewProjectionMatrices(Matrix4x4.Scale(new Vector3(1, 1, -1)) * Matrix4x4.TRS(eye, turn, Vector3.one).inverse, Matrix4x4.Perspective(camera.Opening * Mathf.Rad2Deg, aspect, walk.Sight == WalkSight.Above ? 4 : 0.12f, 700));
 
             if (walk.Sight != WalkSight.Eyes && (walk.Riding == null || walk.Riding.IsBike)) DrawPerson(walk.Player, walk.Riding);
             foreach (WalkRide ride in walk.Rides) if ((ride != walk.Riding || walk.Sight != WalkSight.Eyes) && Near(ride.X, ride.Y, camera, CarsTo) && camera.MaySee(ride.X, ride.Y, 0.7f, 3, aspect)) DrawRide(ride);
             foreach (WalkCrowd.Person one in walk.Crowd.People) if (camera.MaySee(one.X, one.Y, 1, 1.2f, aspect) && Near(one.X, one.Y, camera, PeopleTo)) DrawPerson(one);
-            DrawCars(Solid);
+            DrawCars(Solid, camera.X, camera.Y, 16);
             bool isOpen = walk.Sight == WalkSight.Above;
             foreach (Seen seen in _seen)
             {
@@ -280,6 +313,7 @@ namespace Tycoon.App
             _commands.DrawMesh(_dome, Matrix4x4.identity, _things, 0, Dome);
             DrawFeet(walk, camera, aspect);
             if (picked != null) DrawEdge(walk, picked);
+            LookThroughLens(Mathf.Tan(camera.Opening / 2), aspect);
             Graphics.ExecuteCommandBuffer(_commands);
         }
 
@@ -314,7 +348,7 @@ namespace Tycoon.App
                             float away = Mathf.Sqrt((treeX - x) * (treeX - x) + (treeY - y) * (treeY - y));
                             if (away < TreesTo && camera.MaySee(treeX, treeY, tree.Z + 3.2f * tree.High, 4 * Mathf.Max(tree.High, tree.Wide), aspect)) _trees[KindOf(tree)].Add((away, new WalkTree(treeX, treeY, tree.Z, tree.Wide, tree.High, tree.Angle)));
                         }
-                        foreach (WalkCar car in thing.Cars) AddCar(left + car.X, near + car.Y, car.GoesNorth ? 0 : Mathf.PI / 2, car.Color, camera, aspect);
+                        foreach (WalkCar car in thing.Cars) AddCar(left + car.X, near + car.Y, car.GoesNorth ? 0 : Mathf.PI / 2, Parked(car, column, row, town.Rows), camera, aspect);
                     }
                 }
             }
@@ -325,6 +359,13 @@ namespace Tycoon.App
         private void AddCar(float x, float y, float angle, byte color, in WalkCamera camera, float aspect)
         {
             if (Near(x, y, camera, CarsTo) && camera.MaySee(x, y, 0.7f, 2.6f, aspect)) _cars.Add((x, y, angle, color));
+        }
+
+        /// <summary>Which car is parked here. The plan of a street is the same for many blocks, but the cars should not be.</summary>
+        private static byte Parked(in WalkCar car, int column, int row, int rows)
+        {
+            int block = (column % WalkTown.Columns + WalkTown.Columns) % WalkTown.Columns * 31 + (row % rows + rows) % rows * 17;
+            return (byte)((block + Mathf.RoundToInt(car.X * 3) * 5 + Mathf.RoundToInt(car.Y * 3) * 11 & 0x7fff) * 7919 % 1000 % (WalkTraffic.Paints * WalkShapes.Cars));
         }
 
         private static int KindOf(in WalkTree tree) => (int)(Mathf.Abs(tree.X * 7.3f + tree.Y * 3.1f) % WalkShapes.Trees);
@@ -367,24 +408,31 @@ namespace Tycoon.App
             MaterialPropertyBlock block = Block();
             block.SetMatrixArray(Joints, _limbs);
             block.SetVectorArray(Clothes, _clothes);
-            _commands.DrawMesh(_person, Matrix4x4.identity, _things, 0, Cloth, block);
+            _commands.DrawMesh(_people[one.Kind], Matrix4x4.identity, _things, 0, Cloth, block);
         }
 
         private static Vector4 Linear(float red, float green, float blue) => new Vector4(Mathf.GammaToLinearSpace(red), Mathf.GammaToLinearSpace(green), Mathf.GammaToLinearSpace(blue), 1);
 
-        private void DrawCars(int pass)
+        /// <summary>Those that are near have all of their details.</summary>
+        private void DrawCars(int pass, float x, float y, float near)
         {
-            for (int from = 0; from < _cars.Count; from += Copies)
+            for (int kind = 0; kind < 2 * WalkShapes.Cars; kind++)
             {
-                for (int i = 0; i < Copies; i++)
+                bool isNear = kind >= WalkShapes.Cars;
+                int most = isNear ? 3 : Copies, count = 0;
+                Mesh mesh = (isNear ? _near : _far)[kind % WalkShapes.Cars];
+                foreach ((float carX, float carY, float angle, byte color) in _cars)
                 {
-                    _sizes[i] = default;
-                    if (from + i >= _cars.Count) continue;
-                    (float x, float y, float angle, byte color) = _cars[from + i];
-                    uint paint = CarPaints[color % CarPaints.Length];
-                    (_where[i], _sizes[i], _paints[i]) = (new Vector4(x, 0.02f, y, angle), new Vector4(1, 1, 0, 0), Linear((paint >> 16 & 255) / 255f, (paint >> 8 & 255) / 255f, (paint & 255) / 255f));
+                    if (color / WalkTraffic.Paints % WalkShapes.Cars != kind % WalkShapes.Cars || (carX - x) * (carX - x) + (carY - y) * (carY - y) < near * near != isNear) continue;
+                    uint paint = CarPaints[color % WalkTraffic.Paints];
+                    (_where[count], _sizes[count], _paints[count]) = (new Vector4(carX, 0.02f, carY, angle), new Vector4(1, 1, 0, 0), Linear((paint >> 16 & 255) / 255f, (paint >> 8 & 255) / 255f, (paint & 255) / 255f));
+                    if (++count < most) continue;
+                    DrawCopies(mesh, pass);
+                    count = 0;
                 }
-                DrawCopies(_car, pass);
+                if (count == 0) continue;
+                Array.Clear(_sizes, count, Copies - count);
+                DrawCopies(mesh, pass);
             }
         }
 
@@ -422,13 +470,15 @@ namespace Tycoon.App
         private void DrawFeet(Walk walk, in WalkCamera camera, float aspect)
         {
             MaterialPropertyBlock feet = Block();
-            feet.SetVector(Flat, new Vector4(0, 0, 0, 0.55f));
-            void Under(float x, float y, float high, float wide, float length, float angle) =>
-                _commands.DrawMesh(_sheet, Matrix4x4.TRS(new Vector3(x, high, y), Quaternion.Euler(0, angle * Mathf.Rad2Deg, 0), new Vector3(wide, 1, length)), _things, 0, Soft, feet);
-            foreach (WalkRide ride in walk.Rides) if (Near(ride.X, ride.Y, camera, 60)) Under(ride.X, ride.Y, 0.03f, ride.WideHalf * 1.45f, ride.LongHalf * 1.2f, Mathf.PI / 2 - ride.Angle);
+            feet.SetVector(Flat, new Vector4(0, 0, 0, 0.5f));
+            MaterialPropertyBlock wheels = Block();
+            wheels.SetVector(Flat, new Vector4(0, 0, 0, 0.85f));
+            void Under(float x, float y, float high, float wide, float length, float angle, bool isCar = false) =>
+                _commands.DrawMesh(_sheet, Matrix4x4.TRS(new Vector3(x, high, y), Quaternion.Euler(0, angle * Mathf.Rad2Deg, 0), new Vector3(wide, 1, length)), _things, 0, Soft, isCar ? wheels : feet);
+            foreach (WalkRide ride in walk.Rides) if (Near(ride.X, ride.Y, camera, 60)) Under(ride.X, ride.Y, 0.03f, ride.WideHalf * 1.45f, ride.LongHalf * 1.2f, Mathf.PI / 2 - ride.Angle, true);
             if (walk.Sight != WalkSight.Eyes && walk.Riding == null) Under(walk.Player.X, walk.Player.Y, 0.19f, 0.42f, 0.42f, 0);
             foreach (WalkCrowd.Person one in walk.Crowd.People) if (camera.MaySee(one.X, one.Y, 0.2f, 0.5f, aspect) && Near(one.X, one.Y, camera, 40)) Under(one.X, one.Y, 0.19f, 0.42f, 0.42f, 0);
-            foreach ((float x, float y, float angle, _) in _cars) if (Near(x, y, camera, 60)) Under(x, y, 0.03f, 1.35f, 2.9f, angle);
+            foreach ((float x, float y, float angle, _) in _cars) if (Near(x, y, camera, 60)) Under(x, y, 0.03f, 1.35f, 2.9f, angle, true);
         }
 
         private void DrawEdge(Walk walk, Tycoon.Service.LotQuote picked)
@@ -437,7 +487,7 @@ namespace Tycoon.App
             float wide = picked.Size == 1 ? WalkTown.Lot : WalkTown.Block, deep = picked.Size == 4 ? WalkTown.Block : WalkTown.Lot;
             const float thick = 0.09f, high = 0.36f;
             MaterialPropertyBlock gold = Block();
-            gold.SetVector(Flat, (Vector4)(Color)Palette.Of(Tycoon.Charts.Ink.Gold));
+            gold.SetVector(Flat, new Vector4(2.2f, 1.05f, 0.2f, 1)); // It glows, and becomes the gold of the pages.
             void Side(float x, float y, float halfWide, float halfDeep) => _commands.DrawMesh(_sheet, Matrix4x4.TRS(new Vector3(x, high, y), Quaternion.identity, new Vector3(halfWide, 1, halfDeep)), _things, 0, Plain, gold);
             Side(left + wide / 2, near + thick, wide / 2, thick);
             Side(left + wide / 2, near + deep - thick, wide / 2, thick);
@@ -483,35 +533,143 @@ namespace Tycoon.App
                         if (Mathf.Abs(Vector3.Dot(center, across)) > half || low > half || low + rise * up.y < -half) continue;
                         if (!thing.IsStreet) _commands.DrawMesh(MeshOf(thing.Model), PlaceOf(thing, left, near), _city, 0, DeepWalls);
                         foreach (WalkTree tree in thing.Trees) _trees[KindOf(tree)].Add((0, new WalkTree(left + tree.X, near + tree.Y, tree.Z, tree.Wide, tree.High, tree.Angle)));
-                        foreach (WalkCar car in thing.Cars) _cars.Add((left + car.X, near + car.Y, car.GoesNorth ? 0 : Mathf.PI / 2, car.Color));
+                        foreach (WalkCar car in thing.Cars) _cars.Add((left + car.X, near + car.Y, car.GoesNorth ? 0 : Mathf.PI / 2, Parked(car, c, r, walk.Town.Rows)));
                     }
                 }
             }
             DrawTrees(DeepSolid, DeepLeafy);
-            DrawCars(DeepSolid);
+            DrawCars(DeepSolid, at.x, at.y, 0);
+        }
+
+        // ---- What shines and glows --------------------------------------------------------------------------
+
+        /// <summary>Hands the light between the buildings to the graphics chip.</summary>
+        private void Breathe(WalkTown town)
+        {
+            if (_airOf == town && _air != null) return;
+            _airOf = town;
+            if (_air != null) UnityEngine.Object.Destroy(_air);
+            WalkAir air = town.Air;
+            _air = new Texture2D(air.Wide, air.Deep, TextureFormat.RGBA32, false, true) { hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
+            _air.SetPixelData(air.Dots, 0);
+            _air.Apply(false, true);
+            _city.SetTexture(Air, _air);
+            _things.SetTexture(Air, _air);
+            var size = new Vector4(1 / (WalkTown.Columns * WalkTown.Pitch), 1 / (town.Rows * WalkTown.Pitch), 0, 0);
+            _city.SetVector(AirSize, size);
+            _things.SetVector(AirSize, size);
+        }
+
+        /// <summary>Paints the street around the player for windows and cars to mirror, one of its four sides in a frame.</summary>
+        private void DrawRound(Walk walk)
+        {
+            var at = new Vector2(walk.Player.X, walk.Player.Y);
+            bool isNew = _roundOf != walk.Town || _round[0] == null || !_round[0]!.IsCreated();
+            for (int i = 0; i < 2; i++) if (_round[i] == null || !_round[i]!.IsCreated()) _round[i] = Screen("Round", 4 * RoundDots, RoundDots, RenderTextureFormat.ARGBHalf, 24);
+            if (isNew || (_missing == 0 && _shown >= RoundSteps && (at - _roundAt).sqrMagnitude > RoundRedrawn * RoundRedrawn))
+            {
+                _newer = 1 - _newer;
+                (_roundAt, _roundOf, _missing, _shown) = (at, walk.Town, 4, 0);
+            }
+            RenderTexture now = _round[_newer]!, before = _round[1 - _newer]!;
+            _commands.SetGlobalTexture(RoundBefore, before);
+            _commands.SetGlobalTexture(RoundNow, before); // Never the one that is being painted.
+            _commands.SetGlobalFloat(RoundMix, 0);
+            if (isNew)
+            {
+                _commands.SetRenderTarget(before);
+                _commands.ClearRenderTarget(true, true, new Color(0.16f, 0.16f, 0.18f, 1));
+            }
+            for (int most = isNew ? 4 : 1; most > 0 && _missing > 0; most--)
+            {
+                int side = 4 - _missing--;
+                _commands.SetRenderTarget(now);
+                _commands.SetViewport(new Rect(0, 0, 4 * RoundDots, RoundDots));
+                if (side == 0) _commands.ClearRenderTarget(true, true, Color.black);
+                _commands.SetViewport(new Rect(side * RoundDots, 0, RoundDots, RoundDots));
+                float angle = Mathf.PI / 2 - side * Mathf.PI / 2;
+                var eye = new Vector3(_roundAt.x, 2.6f, _roundAt.y);
+                var ahead = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
+                _commands.SetGlobalVector(Eye, eye);
+                _commands.SetGlobalFloat(Clear, 0);
+                _commands.SetViewProjectionMatrices(Matrix4x4.Scale(new Vector3(1, 1, -1)) * Matrix4x4.TRS(eye, Quaternion.LookRotation(ahead, Vector3.up), Vector3.one).inverse, Matrix4x4.Perspective(90, 1, 0.5f, 700));
+                int column = Mathf.FloorToInt(_roundAt.x / WalkTown.Pitch), row = Mathf.FloorToInt(_roundAt.y / WalkTown.Pitch), reach = Mathf.CeilToInt(RoundSees / WalkTown.Pitch);
+                for (int r = row - reach; r <= row + reach; r++)
+                {
+                    for (int c = column - reach; c <= column + reach; c++)
+                    {
+                        (float left, float near) = (c * WalkTown.Pitch, r * WalkTown.Pitch);
+                        foreach (WalkThing thing in walk.Town.Things(c, r))
+                        {
+                            (float wide, float deep) = thing.IsStreet ? (WalkTown.Pitch, WalkTown.Pitch) : (thing.Model.Wide, thing.Model.Deep);
+                            Vector3 off = new Vector3(left + thing.X + wide / 2, 0, near + thing.Y + (thing.IsStreet ? deep / 2 - WalkTown.Street : deep / 2)) - eye;
+                            float round = (wide + deep) * 0.36f, forward = off.x * ahead.x + off.z * ahead.z, aside = Mathf.Abs(off.x * ahead.z - off.z * ahead.x);
+                            if (forward < -round || aside > forward + round * 1.5f || forward > RoundSees) continue;
+                            _commands.DrawMesh(MeshOf(thing.Model), PlaceOf(thing, left, near), _city, 1, Walls);
+                        }
+                    }
+                }
+                _commands.DrawMesh(_sheet, Matrix4x4.TRS(new Vector3(eye.x, -0.03f, eye.z), Quaternion.identity, new Vector3(700, 1, 700)), _things, 0, Ground);
+                _commands.DrawMesh(_dome, Matrix4x4.identity, _things, 0, Dome);
+            }
+            if (_missing > 0) return;
+            _shown = isNew ? RoundSteps : _shown + 1;
+            _commands.SetGlobalTexture(RoundNow, now);
+            _commands.SetGlobalFloat(RoundMix, Mathf.Clamp01((float)_shown / RoundSteps));
+        }
+
+        /// <summary>From the light of the walk to the picture on the page.</summary>
+        private void LookThroughLens(float high, float aspect)
+        {
+            _commands.SetGlobalTexture(Light, _light!);
+            _commands.SetGlobalVector(Lens, new Vector4(high * aspect, high, _light!.height, 0));
+            Through(_light, _shade!, Shade);
+            Through(_shade!, _soft!, Softer);
+            Through(_light, _spill[0]!, Bright);
+            for (int i = 1; i < Spills; i++) Through(_spill[i - 1]!, _spill[i]!, Smaller);
+            for (int i = Spills - 1; i > 0; i--) Through(_spill[i]!, _spill[i - 1]!, Larger);
+            _commands.SetGlobalTexture(ShadeAt, _soft!);
+            _commands.SetGlobalTexture(Spill, _spill[0]!);
+            Through(_light, Picture!, Together);
+        }
+
+        private void Through(RenderTexture from, RenderTexture to, int pass)
+        {
+            _commands.SetGlobalTexture(From, from);
+            _commands.SetGlobalVector(Dot, new Vector4(1f / from.width, 1f / from.height, 0, 0));
+            _commands.SetRenderTarget(to);
+            _commands.DrawMesh(_sheet, Matrix4x4.identity, _lens, 0, pass);
+        }
+
+        private static void Drop(ref RenderTexture? screen)
+        {
+            if (screen == null) return;
+            screen.Release();
+            UnityEngine.Object.Destroy(screen);
+            screen = null;
         }
 
         private void Free()
         {
-            if (Picture == null) return;
-            Picture.Release();
-            UnityEngine.Object.Destroy(Picture);
+            RenderTexture? picture = Picture;
+            Drop(ref picture);
             Picture = null;
+            Drop(ref _light);
+            Drop(ref _shade);
+            Drop(ref _soft);
+            for (int i = 0; i < Spills; i++) Drop(ref _spill[i]);
         }
 
         public void Dispose()
         {
             Free();
-            if (_sun != null)
-            {
-                _sun.Release();
-                UnityEngine.Object.Destroy(_sun);
-                _sun = null;
-            }
+            Drop(ref _sun);
+            for (int i = 0; i < _round.Length; i++) Drop(ref _round[i]);
+            if (_air != null) UnityEngine.Object.Destroy(_air);
             Keep(Array.Empty<WalkModel>());
             foreach (Mesh mesh in _rides.Values) UnityEngine.Object.Destroy(mesh);
-            foreach (Mesh mesh in _crowns) UnityEngine.Object.Destroy(mesh);
-            foreach (UnityEngine.Object one in new UnityEngine.Object[] { _car, _trunk, _person, _dome, _sheet, _spots, _leaves, _city, _things }) UnityEngine.Object.Destroy(one);
+            foreach (Mesh[] meshes in new[] { _crowns, _people, _near, _far }) foreach (Mesh mesh in meshes) UnityEngine.Object.Destroy(mesh);
+            foreach (UnityEngine.Object one in new UnityEngine.Object[] { _trunk, _dome, _sheet, _spots, _leaves, _city, _things, _lens }) UnityEngine.Object.Destroy(one);
             _commands.Release();
         }
     }

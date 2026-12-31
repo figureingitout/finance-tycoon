@@ -13,6 +13,13 @@ namespace Tycoon.Screens
         /// <summary>For the fourth number of a color: painted as it is, painted in the color the thing got, glass, or shining by itself.</summary>
         public const float Plain = 0, Painted = 1, Glass = 2, Light = 3;
 
+        /// <summary>
+        /// The body and the windows of a car. The gaps around the doors, the lamps, the grille and the frames of the windows are painted onto them, so
+        /// these corners say where they are instead of a color: how far out from -1 to 1, how far over the lamps, and how far from the nose (more than 0)
+        /// or the tail (less than 0). Their spot is how far they are in front of the rear axle, and how high. A tenth of the distance between the axles is added.
+        /// </summary>
+        public const float Body = 4, Panes = 5;
+
         public readonly List<Vector3> Places = new List<Vector3>(), Normals = new List<Vector3>();
         public readonly List<Vector4> Colors = new List<Vector4>();
 
@@ -85,43 +92,30 @@ namespace Tycoon.Screens
 
         // ---- A car -----------------------------------------------------------------------------------------
 
+        /// <summary>Kinds of cars of other people: a sedan, a high one and a short one.</summary>
+        public const int Cars = 3;
+
         /// <summary>A car that drives towards z.</summary>
-        public static WalkShape Car()
+        /// <param name="isNear">With all of the details, for those one could touch.</param>
+        public static WalkShape Car(int kind, bool isNear)
         {
             var car = new WalkShape();
-            Vector4 paint = new Vector4(1, 1, 1, WalkShape.Painted);
-            Hull(car, 28, 7, paint, new[,] { { -2.3f, .7f, .42f, .8f }, { -2.27f, .78f, .34f, .9f }, { -2.18f, .84f, .27f, .97f }, { -1.95f, .885f, .22f, 1f }, { -1.4f, .905f, .2f, 1.005f }, { -.6f, .91f, .2f, .98f }, { .3f, .91f, .2f, .96f }, { 1f, .905f, .2f, .94f }, { 1.6f, .89f, .21f, .89f }, { 1.98f, .86f, .23f, .83f }, { 2.18f, .81f, .26f, .77f }, { 2.27f, .74f, .32f, .7f }, { 2.3f, .66f, .38f, .62f } });
-            Hull(car, 24, 6, Color(0x0a1016, WalkShape.Glass), new[,] { { -1.85f, .7f, .9f, .98f }, { -1.6f, .74f, .88f, 1.08f }, { -1.3f, .735f, .88f, 1.22f }, { -1f, .71f, .88f, 1.345f }, { -.7f, .69f, .88f, 1.41f }, { -.3f, .68f, .88f, 1.44f }, { .05f, .68f, .88f, 1.435f }, { .35f, .69f, .88f, 1.38f }, { .65f, .71f, .88f, 1.25f }, { .95f, .735f, .87f, 1.09f }, { 1.25f, .75f, .85f, .93f } });
-            Hull(car, 20, 6, paint, new[,] { { -1f, .62f, 1.33f, 1.365f }, { -.7f, .645f, 1.36f, 1.43f }, { -.3f, .65f, 1.38f, 1.462f }, { .05f, .65f, 1.38f, 1.457f }, { .36f, .63f, 1.33f, 1.395f } });
-            foreach (float z in new[] { -1.38f, 1.4f })
+            switch (kind)
             {
-                foreach (float x in new[] { -.76f, .76f })
-                {
-                    Wheel(car, x, z, .33f, .22f, 20, Color(0x08090a));
-                    Wheel(car, x, z, .21f, .235f, 14, Color(0x8d9298));
-                    if (z < 0) Box(car, new Vector3(x * .74f / .76f, .72f, -2.2f), new Vector3(.18f, .05f, .05f), Color(0xa01512, WalkShape.Light));
-                    else Box(car, new Vector3(x * .72f / .76f, .62f, 2.17f), new Vector3(.16f, .05f, .06f), Color(0xffe6bd, WalkShape.Light));
-                }
+                case 0:
+                    Coach(car, new[,] { { -2.3f, .72f, .4f, .92f }, { -2.15f, .85f, .26f, 1f }, { -1.5f, .9f, .2f, 1.01f }, { -.5f, .9f, .18f, .98f }, { .5f, .9f, .18f, .96f }, { 1.4f, .9f, .19f, .93f }, { 1.95f, .87f, .2f, .86f }, { 2.22f, .78f, .23f, .77f }, { 2.33f, .64f, .3f, .66f } },
+                        new[,] { { -1.85f, .58f, .9f, 1f }, { -1.2f, .7f, .88f, 1.3f }, { -.45f, .72f, .87f, 1.44f }, { .15f, .71f, .86f, 1.42f }, { .8f, .67f, .85f, 1.15f }, { 1.2f, .6f, .84f, .93f } }, -1.38f, 1.4f, .33f, .89f, 0x9ba0a6, .62f, .78f, isNear);
+                    break;
+                case 1:
+                    Coach(car, new[,] { { -2.28f, .76f, .45f, 1.02f }, { -2.15f, .88f, .3f, 1.1f }, { -1.5f, .92f, .24f, 1.12f }, { 0, .92f, .23f, 1.1f }, { 1.4f, .92f, .24f, 1.08f }, { 2f, .89f, .26f, 1.02f }, { 2.22f, .8f, .3f, .92f }, { 2.3f, .7f, .36f, .8f } },
+                        new[,] { { -2.1f, .66f, 1f, 1.12f }, { -1.8f, .72f, 1f, 1.55f }, { -.8f, .76f, .98f, 1.72f }, { .2f, .74f, .97f, 1.68f }, { .85f, .7f, .96f, 1.35f }, { 1.25f, .62f, .94f, 1.06f } }, -1.36f, 1.4f, .37f, .92f, 0x6d7177, .76f, .9f, isNear);
+                    break;
+                default:
+                    Coach(car, new[,] { { -2.02f, .72f, .4f, .95f }, { -1.88f, .84f, .26f, 1.02f }, { -1.3f, .88f, .2f, 1.02f }, { 0, .88f, .19f, .98f }, { 1.2f, .88f, .2f, .94f }, { 1.75f, .84f, .22f, .86f }, { 1.98f, .74f, .27f, .74f }, { 2.05f, .62f, .32f, .64f } },
+                        new[,] { { -1.85f, .6f, .94f, 1.08f }, { -1.5f, .68f, .92f, 1.38f }, { -.6f, .72f, .9f, 1.49f }, { .1f, .71f, .88f, 1.45f }, { .75f, .67f, .86f, 1.15f }, { 1.15f, .6f, .85f, .94f } }, -1.25f, 1.3f, .32f, .87f, 0xb4b8bd, .6f, .82f, isNear);
+                    break;
             }
             return car;
-        }
-
-        /// <summary>A body from cross sections: how far along, half its width, its lower and its upper edge.</summary>
-        private static void Hull(WalkShape shape, int sides, float square, Vector4 color, float[,] sections)
-        {
-            var rings = new List<Vector3[]>();
-            for (int s = 0; s < sections.GetLength(0); s++)
-            {
-                var ring = new Vector3[sides];
-                float half = sections[s, 1], low = sections[s, 2], high = sections[s, 3];
-                for (int i = 0; i < sides; i++)
-                {
-                    float angle = i * 2 * MathF.PI / sides, across = MathF.Cos(angle), up = MathF.Sin(angle);
-                    ring[i] = new Vector3(MathF.Sign(across) * MathF.Pow(MathF.Abs(across), 2 / square) * half, (low + high) / 2 + MathF.Sign(up) * MathF.Pow(MathF.Abs(up), 2 / square) * (high - low) / 2, sections[s, 0]);
-                }
-                rings.Add(ring);
-            }
-            Skin(shape, rings, color, default);
         }
 
         private static void Wheel(WalkShape shape, float x, float z, float radius, float thick, int sides, Vector4 color, float high = .33f)
@@ -169,19 +163,19 @@ namespace Tycoon.Screens
             {
                 case WalkRideKind.Supercar:
                     Coach(ride, new[,] { { -2.22f, 0.8f, 0.32f, 0.82f }, { -2.05f, 0.95f, 0.2f, 0.92f }, { -1.45f, 1f, 0.13f, 0.97f }, { -0.7f, 0.95f, 0.12f, 0.86f }, { 0.1f, 0.92f, 0.12f, 0.74f }, { 0.9f, 0.96f, 0.12f, 0.79f }, { 1.35f, 0.99f, 0.12f, 0.83f }, { 1.8f, 0.94f, 0.13f, 0.68f }, { 2.1f, 0.8f, 0.15f, 0.47f }, { 2.24f, 0.6f, 0.19f, 0.34f } },
-                        new[,] { { -1.75f, 0.5f, 0.72f, 0.9f }, { -1.1f, 0.68f, 0.7f, 1.03f }, { -0.45f, 0.71f, 0.66f, 1.14f }, { 0.15f, 0.7f, 0.62f, 1.11f }, { 0.75f, 0.66f, 0.6f, 0.9f }, { 1.2f, 0.55f, 0.56f, 0.68f } }, -1.38f, 1.32f, 0.35f, 1f, 0x8d939b, 0.57f, 0.74f, 2.0f);
+                        new[,] { { -1.75f, 0.5f, 0.72f, 0.9f }, { -1.1f, 0.68f, 0.7f, 1.03f }, { -0.45f, 0.71f, 0.66f, 1.14f }, { 0.15f, 0.7f, 0.62f, 1.11f }, { 0.75f, 0.66f, 0.6f, 0.9f }, { 1.2f, 0.55f, 0.56f, 0.68f } }, -1.38f, 1.32f, 0.35f, 1f, 0x8d939b, 0.57f, 0.74f, true);
                     break;
                 case WalkRideKind.Sports:
                     Coach(ride, new[,] { { -2.05f, 0.7f, 0.34f, 0.84f }, { -1.9f, 0.86f, 0.22f, 0.92f }, { -1.4f, 0.93f, 0.17f, 0.94f }, { -0.6f, 0.9f, 0.16f, 0.86f }, { 0.3f, 0.88f, 0.16f, 0.83f }, { 1f, 0.92f, 0.16f, 0.84f }, { 1.45f, 0.92f, 0.17f, 0.81f }, { 1.9f, 0.8f, 0.18f, 0.64f }, { 2.1f, 0.57f, 0.24f, 0.48f } },
-                        new[,] { { -1.55f, 0.55f, 0.8f, 0.92f }, { -1f, 0.68f, 0.78f, 1.14f }, { -0.45f, 0.72f, 0.76f, 1.25f }, { 0.05f, 0.71f, 0.74f, 1.24f }, { 0.6f, 0.67f, 0.72f, 1.02f }, { 0.95f, 0.58f, 0.7f, 0.82f } }, -1.28f, 1.3f, 0.335f, 0.93f, 0xc4c8cd, 0.6f, 0.76f, 1.93f);
+                        new[,] { { -1.55f, 0.55f, 0.8f, 0.92f }, { -1f, 0.68f, 0.78f, 1.14f }, { -0.45f, 0.72f, 0.76f, 1.25f }, { 0.05f, 0.71f, 0.74f, 1.24f }, { 0.6f, 0.67f, 0.72f, 1.02f }, { 0.95f, 0.58f, 0.7f, 0.82f } }, -1.28f, 1.3f, 0.335f, 0.93f, 0xc4c8cd, 0.6f, 0.76f, true);
                     break;
                 case WalkRideKind.Sedan:
                     Coach(ride, new[,] { { -2.62f, 0.74f, 0.42f, 0.98f }, { -2.45f, 0.9f, 0.28f, 1.06f }, { -1.7f, 0.96f, 0.2f, 1.06f }, { -0.6f, 0.95f, 0.19f, 1.02f }, { 0.6f, 0.95f, 0.19f, 1f }, { 1.5f, 0.96f, 0.2f, 1f }, { 2.1f, 0.93f, 0.22f, 0.97f }, { 2.45f, 0.84f, 0.25f, 0.88f }, { 2.58f, 0.7f, 0.32f, 0.76f } },
-                        new[,] { { -2f, 0.62f, 0.98f, 1.1f }, { -1.35f, 0.74f, 0.96f, 1.4f }, { -0.5f, 0.77f, 0.94f, 1.52f }, { 0.2f, 0.76f, 0.92f, 1.5f }, { 0.85f, 0.72f, 0.9f, 1.24f }, { 1.25f, 0.64f, 0.88f, 1f } }, -1.62f, 1.74f, 0.37f, 0.94f, 0xc9cdd3, 0.72f, 0.88f, 2.44f);
+                        new[,] { { -2f, 0.62f, 0.98f, 1.1f }, { -1.35f, 0.74f, 0.96f, 1.4f }, { -0.5f, 0.77f, 0.94f, 1.52f }, { 0.2f, 0.76f, 0.92f, 1.5f }, { 0.85f, 0.72f, 0.9f, 1.24f }, { 1.25f, 0.64f, 0.88f, 1f } }, -1.62f, 1.74f, 0.37f, 0.94f, 0xc9cdd3, 0.72f, 0.88f, true);
                     break;
                 case WalkRideKind.Classic:
                     Coach(ride, new[,] { { -2f, 0.4f, 0.52f, 0.74f }, { -1.85f, 0.66f, 0.36f, 0.88f }, { -1.3f, 0.86f, 0.24f, 0.98f }, { -0.6f, 0.84f, 0.2f, 0.88f }, { 0.1f, 0.8f, 0.19f, 0.84f }, { 0.8f, 0.84f, 0.2f, 0.88f }, { 1.35f, 0.88f, 0.22f, 0.9f }, { 1.85f, 0.74f, 0.28f, 0.78f }, { 2.15f, 0.46f, 0.38f, 0.64f } },
-                        new[,] { { -1.35f, 0.42f, 0.84f, 0.94f }, { -0.95f, 0.6f, 0.82f, 1.12f }, { -0.45f, 0.64f, 0.8f, 1.2f }, { -0.05f, 0.62f, 0.78f, 1.1f }, { 0.25f, 0.54f, 0.76f, 0.9f } }, -1.22f, 1.32f, 0.345f, 0.86f, 0xd8dade, 0.62f, 0.72f, 1.9f);
+                        new[,] { { -1.35f, 0.42f, 0.84f, 0.94f }, { -0.95f, 0.6f, 0.82f, 1.12f }, { -0.45f, 0.64f, 0.8f, 1.2f }, { -0.05f, 0.62f, 0.78f, 1.1f }, { 0.25f, 0.54f, 0.76f, 0.9f } }, -1.22f, 1.32f, 0.345f, 0.86f, 0xd8dade, 0.62f, 0.72f, true);
                     break;
                 default:
                     Motorcycle(ride);
@@ -192,10 +186,14 @@ namespace Tycoon.Screens
 
         private static readonly Vector4 InPaint = new Vector4(1, 1, 1, WalkShape.Painted);
 
-        private static void Coach(WalkShape car, float[,] body, float[,] glass, float back, float front, float radius, float wide, uint rim, float lamps, float tail, float nose)
+        private static void Coach(WalkShape car, float[,] body, float[,] glass, float back, float front, float radius, float wide, uint rim, float lamps, float tail, bool isNear)
         {
-            Loft(car, body, 32, 34, 3.1f, 4.5f, InPaint);
-            Loft(car, glass, 28, 22, 2.8f, 2.8f, Color(0x05080c, WalkShape.Glass));
+            int first = car.Places.Count;
+            Loft(car, body, isNear ? 36 : 20, isNear ? 40 : 22, 3.4f, 4.5f, InPaint);
+            Detail(car, first, body, back, front, lamps, tail, WalkShape.Body);
+            first = car.Places.Count;
+            Loft(car, glass, isNear ? 32 : 16, isNear ? 22 : 13, 2.8f, 2.8f, InPaint);
+            Detail(car, first, glass, back, front, lamps, tail, WalkShape.Panes);
 
             // The roof is a thin shell over the glass.
             int rows = glass.GetLength(0) - 2;
@@ -205,32 +203,46 @@ namespace Tycoon.Screens
                 (float low, float high) = (glass[i + 1, 2], glass[i + 1, 3]);
                 (roof[i, 0], roof[i, 1], roof[i, 2], roof[i, 3]) = (glass[i + 1, 0], glass[i + 1, 1] * 1.004f, low + (high - low) * .72f, high + .016f);
             }
-            Loft(car, roof, 28, 16, 2.8f, 2.8f, InPaint);
+            Loft(car, roof, isNear ? 28 : 16, isNear ? 16 : 9, 2.8f, 2.8f, InPaint);
+            int round = isNear ? 26 : 16;
             foreach (int side in new[] { -1, 1 })
             {
                 foreach (float z in new[] { back, front })
                 {
                     float outer = side * wide;
-                    Wheel(car, outer - side * .035f, z, radius * 1.1f, .06f, 26, Color(0x050506), radius); // The dark arch over it.
-                    Wheel(car, outer - side * .12f, z, radius, .27f, 26, Color(0x101113), radius);
-                    Wheel(car, outer - side * .115f, z, radius * .72f, .27f, 22, Color(rim), radius);
-                    Wheel(car, outer - side * .111f, z, radius * .6f, .27f, 22, Color(0x2a2c30), radius);
+                    Wheel(car, outer - side * .12f, z, radius, .27f, round, Color(0x101113), radius);
+                    Wheel(car, outer - side * .115f, z, radius * .72f, .27f, round - 4, Color(rim), radius);
+                    if (!isNear)
+                    {
+                        Wheel(car, outer - side * .111f, z, radius * .5f, .27f, 10, Color(0x3a3d42), radius);
+                        continue;
+                    }
+                    Wheel(car, outer - side * .111f, z, radius * .64f, .27f, 22, Color(0x17181b), radius);
+                    Wheel(car, outer - side * .107f, z, radius * .13f, .27f, 12, Color(rim), radius);
                     for (int spoke = 0; spoke < 5; spoke++)
                     {
                         float angle = spoke * 2 * MathF.PI / 5;
                         var way = new Vector3(0, MathF.Cos(angle), MathF.Sin(angle));
                         var hub = new Vector3(outer + side * .026f, radius, z);
-                        Tube(car, hub, hub + way * radius * .66f, .024f, 6, Color(rim));
+                        Tube(car, hub, hub + way * radius * .68f, .021f, 6, Color(rim));
                     }
                 }
-                float ahead = nose - .08f, behind = body[0, 0] + .07f;
-                Box(car, new Vector3(side * Ease(body, 1, ahead) * .74f, lamps, ahead), new Vector3(.12f, .022f, .13f), Color(0xeaf3ff, WalkShape.Light));
-                Box(car, new Vector3(side * Ease(body, 1, behind) * .62f, tail, behind), new Vector3(Ease(body, 1, behind) * .24f, .02f, .08f), Color(0xb01712, WalkShape.Light));
                 float mirror = glass[glass.GetLength(0) - 1, 0] - .5f;
-                Loft(car, new[,] { { -.07f, .02f, -.02f, .02f }, { 0f, .09f, -.06f, .06f }, { .09f, .07f, -.05f, .05f }, { .13f, .01f, -.01f, .01f } }, 12, 8, 2.6f, 2.6f, InPaint, new Vector3(side * wide * .98f, lamps + .3f, mirror));
+                Loft(car, new[,] { { -.07f, .02f, -.02f, .02f }, { 0f, .09f, -.06f, .06f }, { .09f, .07f, -.05f, .05f }, { .13f, .01f, -.01f, .01f } }, isNear ? 12 : 8, isNear ? 8 : 4, 2.6f, 2.6f, InPaint, new Vector3(side * (Ease(body, 1, mirror) + .05f), Ease(glass, 2, mirror) + .1f, mirror));
             }
-            int end = body.GetLength(0) - 1;
-            Box(car, new Vector3(0, body[end, 2] + (body[end, 3] - body[end, 2]) * .3f, body[end, 0] - .05f), new Vector3(body[end, 1] * .62f, .035f, .06f), Color(0x0b0c0e));
+        }
+
+        /// <summary>Tells the corners of a car where they are on it, see <see cref="WalkShape.Body"/>.</summary>
+        private static void Detail(WalkShape car, int first, float[,] table, float back, float front, float lamps, float tail, float what)
+        {
+            int last = table.GetLength(0) - 1;
+            for (int i = first; i < car.Places.Count; i++)
+            {
+                Vector3 place = car.Places[i];
+                float nose = table[last, 0] - place.Z, end = place.Z - table[0, 0];
+                car.Colors[i] = new Vector4(place.X / Ease(table, 1, place.Z), place.Y - (nose < end ? lamps : tail), nose < end ? nose + .001f : -end - .001f, what + (front - back) / 10);
+                car.Spots[i] = new Vector2(place.Z - back, place.Y);
+            }
         }
 
         private static void Motorcycle(WalkShape bike)
@@ -328,32 +340,61 @@ namespace Tycoon.Screens
 
         private const int SkinColor = 0, Hair = 1, Coat = 2, Trousers = 3, Shoes = 4, Shirt = 5;
 
+        /// <summary>Kinds of people: somebody in a suit, somebody in a long coat with long hair, and somebody with a short jacket and a bag on the back.</summary>
+        public const int People = 3;
+
+        /// <summary>How far out the arms hang.</summary>
+        internal static float Shoulder(int kind) => kind == 1 ? .166f : .19f;
+
         /// <summary>A person who looks towards z. Everything hangs from a joint at height 0, and its spot says from which and in which color.</summary>
-        public static WalkShape Person()
+        public static WalkShape Person(int kind)
         {
             var one = new WalkShape();
             const int trunk = (int)WalkJoint.Trunk;
-            Rings(one, trunk, Coat, 18, new[,] { { .545f, .05f, .055f, .005f }, { .5f, .07f, .065f, 0 }, { .475f, .15f, .085f, -.005f }, { .43f, .2f, .105f, -.005f }, { .33f, .205f, .122f, .005f }, { .18f, .185f, .12f, .01f }, { .05f, .17f, .115f, .005f }, { -.08f, .185f, .125f, 0 }, { -.22f, .195f, .132f, 0 }, { -.3f, .197f, .134f, 0 } });
-            Rings(one, trunk, Shirt, 10, new[,] { { .555f, .058f, .062f, .006f }, { .44f, .06f, .05f, .062f } });
-            Rings(one, trunk, SkinColor, 10, new[,] { { .63f, .05f, .055f, .01f }, { .52f, .056f, .06f, 0 } });
-            Rings(one, trunk, SkinColor, 16, new[,] { { .875f, .02f, .025f, 0 }, { .865f, .055f, .07f, 0 }, { .835f, .076f, .094f, .002f }, { .785f, .083f, .104f, .006f }, { .735f, .08f, .104f, .01f }, { .69f, .072f, .096f, .018f }, { .655f, .058f, .08f, .03f }, { .632f, .036f, .05f, .036f } });
-            Rings(one, trunk, SkinColor, 8, new[,] { { .775f, .008f, .012f, .108f }, { .735f, .016f, .02f, .12f }, { .725f, .012f, .012f, .116f } });
-            Rings(one, trunk, Hair, 16, new[,] { { .895f, .03f, .035f, -.006f }, { .882f, .066f, .08f, -.008f }, { .845f, .087f, .103f, -.01f }, { .8f, .092f, .1f, -.02f }, { .75f, .089f, .082f, -.036f }, { .71f, .078f, .066f, -.046f }, { .69f, .06f, .05f, -.046f } });
+            bool isSlim = kind == 1;
+            switch (kind)
+            {
+                case 0:
+                    Rings(one, trunk, Coat, 22, new[,] { { .505f, .056f, .056f, -.012f }, { .478f, .112f, .078f, -.012f }, { .452f, .165f, .092f, -.01f }, { .41f, .192f, .108f, -.005f }, { .33f, .196f, .124f, .005f }, { .2f, .178f, .118f, .01f }, { .08f, .166f, .112f, .006f }, { -.05f, .177f, .12f, 0 }, { -.17f, .19f, .13f, 0 }, { -.205f, .19f, .13f, 0 } });
+                    Rings(one, trunk, Shirt, 10, new[,] { { .545f, .058f, .062f, .004f }, { .49f, .056f, .05f, .03f }, { .4f, .042f, .03f, .09f }, { .3f, .008f, .012f, .122f } });
+                    Rings(one, trunk, Shoes, 8, new[,] { { .5f, .015f, .012f, .076f }, { .4f, .016f, .012f, .113f }, { .3f, .012f, .01f, .127f } });
+                    break;
+                case 1:
+                    Rings(one, trunk, Coat, 22, new[,] { { .505f, .058f, .058f, -.008f }, { .47f, .1f, .07f, -.008f }, { .44f, .14f, .084f, -.006f }, { .38f, .158f, .1f, .004f }, { .3f, .156f, .117f, .015f }, { .2f, .138f, .1f, .006f }, { .1f, .13f, .096f, 0 }, { 0, .154f, .112f, 0 }, { -.1f, .176f, .13f, 0 }, { -.24f, .195f, .15f, 0 }, { -.4f, .212f, .17f, 0 } });
+                    Rings(one, trunk, Shoes, 20, new[,] { { .125f, .137f, .102f, 0 }, { .085f, .137f, .102f, 0 } }); // The belt.
+                    Rings(one, trunk, Shirt, 10, new[,] { { .555f, .06f, .064f, 0 }, { .49f, .066f, .062f, .01f } });
+                    break;
+                default:
+                    Rings(one, trunk, Coat, 22, new[,] { { .54f, .064f, .066f, -.012f }, { .5f, .09f, .08f, -.014f }, { .465f, .15f, .092f, -.012f }, { .41f, .192f, .112f, -.005f }, { .3f, .198f, .13f, .005f }, { .15f, .188f, .128f, .008f }, { 0, .182f, .126f, .004f }, { -.08f, .18f, .124f, 0 }, { -.105f, .165f, .112f, 0 } });
+                    Rings(one, trunk, Shoes, 14, new[,] { { .45f, .07f, .03f, -.13f }, { .43f, .125f, .06f, -.15f }, { .33f, .14f, .08f, -.165f }, { .14f, .145f, .092f, -.17f }, { .06f, .135f, .08f, -.165f }, { .035f, .1f, .05f, -.155f } }); // The bag.
+                    foreach (int side in new[] { -1, 1 }) Rings(one, trunk, Shoes, 8, new[,] { { .478f, .02f, .09f, -.03f }, { .44f, .02f, .1f, -.008f }, { .3f, .02f, .085f, .055f }, { .16f, .018f, .06f, .075f } }, side * .115f);
+                    break;
+            }
+            Rings(one, trunk, SkinColor, 12, new[,] { { .66f, .05f, .056f, .006f }, { .6f, .05f, .055f, .002f }, { .5f, .06f, .062f, -.006f } });
+            Rings(one, trunk, SkinColor, 18, new[,] { { .875f, .02f, .025f, 0 }, { .865f, .055f, .07f, 0 }, { .835f, .076f, .094f, .002f }, { .785f, .083f, .102f, .006f }, { .735f, .079f, .102f, .01f }, { .69f, .068f, .094f, .018f }, { .655f, .05f, .076f, .03f }, { .634f, .028f, .044f, .044f } });
+            Rings(one, trunk, SkinColor, 8, new[,] { { .775f, .008f, .012f, .108f }, { .735f, .015f, .02f, .118f }, { .725f, .012f, .012f, .114f } });
+            foreach (int side in new[] { -1, 1 }) if (!isSlim) Rings(one, trunk, SkinColor, 8, new[,] { { .782f, .008f, .014f, -.004f }, { .765f, .012f, .02f, -.006f }, { .735f, .011f, .016f, -.002f }, { .718f, .005f, .008f, .002f } }, side * .087f);
+            Rings(one, trunk, Hair, 18, isSlim
+                ? new[,] { { .9f, .03f, .035f, -.006f }, { .888f, .07f, .085f, -.008f }, { .848f, .092f, .108f, -.01f }, { .8f, .098f, .105f, -.024f }, { .74f, .1f, .088f, -.044f }, { .66f, .104f, .07f, -.056f }, { .56f, .106f, .054f, -.062f }, { .47f, .08f, .034f, -.078f }, { .455f, .05f, .02f, -.08f } }
+                : new[,] { { .897f, .03f, .035f, -.006f }, { .884f, .066f, .08f, -.008f }, { .848f, .086f, .102f, -.01f }, { .805f, .09f, .098f, -.02f }, { .765f, .086f, .08f, -.036f }, { .72f, .074f, .064f, -.046f }, { .67f, .058f, .044f, -.044f }, { .655f, .04f, .03f, -.04f } });
             foreach (int side in new[] { 0, 4 })
             {
                 int thigh = side + (int)WalkJoint.LeftThigh, shin = side + (int)WalkJoint.LeftShin, upper = side + (int)WalkJoint.LeftUpper, fore = side + (int)WalkJoint.LeftFore;
-                Rings(one, upper, Coat, 10, new[,] { { .03f, .035f, .035f, 0 }, { 0, .056f, .058f, 0 }, { -.12f, .053f, .056f, 0 }, { -.29f, .045f, .048f, 0 } });
-                Rings(one, fore, Coat, 10, new[,] { { .02f, .044f, .046f, 0 }, { -.12f, .042f, .044f, 0 }, { -.25f, .037f, .04f, 0 }, { -.26f, .03f, .032f, 0 } });
-                Rings(one, fore, SkinColor, 8, new[,] { { -.25f, .022f, .028f, 0 }, { -.3f, .024f, .04f, .004f }, { -.36f, .02f, .036f, .01f }, { -.41f, .013f, .024f, .014f } });
-                Rings(one, thigh, Trousers, 12, new[,] { { .06f, .07f, .085f, 0 }, { -.05f, .088f, .098f, 0 }, { -.25f, .074f, .082f, 0 }, { -.44f, .06f, .066f, 0 } });
-                Rings(one, shin, Trousers, 12, new[,] { { .03f, .058f, .062f, 0 }, { -.12f, .058f, .064f, -.008f }, { -.3f, .05f, .056f, -.004f }, { -.42f, .052f, .06f, 0 } });
-                Rings(one, shin, Shoes, 12, new[,] { { -.38f, .042f, .05f, 0 }, { -.42f, .046f, .1f, .04f }, { -.455f, .048f, .135f, .06f }, { -.475f, .048f, .138f, .062f } });
+                float arm = isSlim ? .84f : kind == 2 ? 1.1f : 1, leg = isSlim ? .84f : kind == 2 ? .94f : 1;
+                Rings(one, upper, Coat, 14, new[,] { { .052f, .016f, .02f, 0 }, { .042f, .04f * arm, .042f * arm, 0 }, { .015f, .056f * arm, .06f * arm, 0 }, { -.04f, .06f * arm, .064f * arm, 0 }, { -.14f, .052f * arm, .056f * arm, 0 }, { -.29f, .044f * arm, .048f * arm, 0 } });
+                Rings(one, fore, Coat, 14, new[,] { { .03f, .042f * arm, .045f * arm, 0 }, { -.02f, .046f * arm, .049f * arm, 0 }, { -.12f, .042f * arm, .045f * arm, 0 }, { -.235f, .036f * arm, .039f * arm, 0 }, { -.245f, .026f, .03f, 0 } });
+                if (kind == 0) Rings(one, fore, Shirt, 12, new[,] { { -.235f, .03f, .034f, 0 }, { -.255f, .03f, .034f, 0 } });
+                Rings(one, fore, SkinColor, 10, new[,] { { -.24f, .021f, .027f, 0 }, { -.285f, .02f, .036f, .004f }, { -.33f, .021f, .041f, .009f }, { -.37f, .019f, .034f, .012f }, { -.41f, .014f, .024f, .014f }, { -.425f, .006f, .012f, .014f } });
+                Rings(one, fore, SkinColor, 6, new[,] { { -.275f, .01f, .012f, .03f }, { -.31f, .011f, .013f, .046f }, { -.35f, .006f, .008f, .05f } });
+                Rings(one, thigh, Trousers, 16, new[,] { { .06f, .07f * leg, .085f * leg, 0 }, { -.05f, .088f * leg, .1f * leg, 0 }, { -.25f, .074f * leg, .084f * leg, 0 }, { -.4f, .062f * leg, .069f * leg, 0 }, { -.45f, .056f * leg, .06f * leg, 0 } });
+                Rings(one, shin, Trousers, 16, new[,] { { .04f, .054f * leg, .058f * leg, .002f }, { 0, .061f * leg, .067f * leg, 0 }, { -.13f, .058f * leg, .068f * leg, -.012f }, { -.3f, .049f * leg, .056f * leg, -.004f }, { -.4f, .051f * leg, .06f * leg, .004f }, { -.415f, .046f * leg, .052f * leg, .004f } });
+                Rings(one, shin, Shoes, 14, new[,] { { -.38f, .038f, .046f, 0 }, { -.415f, .042f, .075f, .02f }, { -.44f, .046f, .11f, .045f }, { -.46f, .048f, .134f, .06f }, { -.475f, .047f, .136f, .062f } });
             }
             return one;
         }
 
         /// <summary>A rounded limb from top to bottom: height, half its width, half its depth, how far forward.</summary>
-        private static void Rings(WalkShape shape, int joint, int color, int sides, float[,] list)
+        private static void Rings(WalkShape shape, int joint, int color, int sides, float[,] list, float aside = 0)
         {
             var rings = new List<Vector3[]>();
             for (int r = 0; r < list.GetLength(0); r++)
@@ -362,7 +403,7 @@ namespace Tycoon.Screens
                 for (int i = 0; i < sides; i++)
                 {
                     float angle = i * 2 * MathF.PI / sides;
-                    ring[i] = new Vector3(MathF.Cos(angle) * list[r, 1], list[r, 0], MathF.Sin(angle) * list[r, 2] + list[r, 3]);
+                    ring[i] = new Vector3(aside + MathF.Cos(angle) * list[r, 1], list[r, 0], MathF.Sin(angle) * list[r, 2] + list[r, 3]);
                 }
                 rings.Add(ring);
             }
@@ -377,10 +418,10 @@ namespace Tycoon.Screens
         public static WalkShape Trunk()
         {
             var tree = new WalkShape();
-            static List<Vector3[]> Round(float low, float high, float length, int sides)
+            static List<Vector3[]> Round(int sides, params (float Radius, float Y)[] list)
             {
                 var rings = new List<Vector3[]>();
-                foreach ((float radius, float y) in new[] { (low, 0f), (high, length) })
+                foreach ((float radius, float y) in list)
                 {
                     var ring = new Vector3[sides];
                     for (int i = 0; i < sides; i++) ring[i] = new Vector3(MathF.Cos(i * 2 * MathF.PI / sides) * radius, y, MathF.Sin(i * 2 * MathF.PI / sides) * radius);
@@ -388,8 +429,8 @@ namespace Tycoon.Screens
                 }
                 return rings;
             }
-            Skin(tree, Round(.17f, .1f, 3.2f, 9), Color(0x4a3a2d), default);
-            for (int i = 0; i < 4; i++) Skin(tree, Round(.085f, .035f, 1.9f, 6), Color(0x4a3a2d), default, Matrix4x4.CreateRotationZ(.55f) * Matrix4x4.CreateRotationY(i * 1.7f) * Matrix4x4.CreateTranslation(0, 2.5f + i * .16f, 0));
+            Skin(tree, Round(10, (.27f, -.05f), (.2f, .12f), (.165f, .45f), (.145f, 1.4f), (.12f, 2.6f), (.07f, 4f)), Color(0x4d4035), default);
+            for (int i = 0; i < 5; i++) Skin(tree, Round(7, (.085f, 0), (.06f, .9f), (.03f, 2f)), Color(0x4d4035), default, Matrix4x4.CreateRotationZ(.5f + i % 2 * .22f) * Matrix4x4.CreateRotationY(i * 2.4f) * Matrix4x4.CreateTranslation(0, 2.2f + i * .24f, 0));
             return tree;
         }
 
@@ -398,17 +439,25 @@ namespace Tycoon.Screens
         {
             var luck = new WalkLuck((uint)(77 * (kind + 1)));
             var crown = new WalkShape();
-            for (int blob = 0; blob < 9; blob++)
+            for (int blob = 0; blob < 11; blob++)
             {
-                var middle = new Vector3((luck.Next() - .5f) * 2.1f, 3.3f + luck.Next() * 2.1f, (luck.Next() - .5f) * 2.1f);
-                float radius = 1.05f + luck.Next() * .55f;
-                for (int i = 0; i < 15; i++)
+                // A few larger clumps around the middle, and smaller ones that stick out of them.
+                bool isLarge = blob < 5;
+                float angle = blob * 2.4f + luck.Next(), far = isLarge ? .35f + luck.Next() * .45f : 1.05f + luck.Next() * .45f, radius = isLarge ? 1f + luck.Next() * .3f : .55f + luck.Next() * .3f;
+                var middle = new Vector3(MathF.Cos(angle) * far, (isLarge ? 3.5f : 3.1f) + luck.Next() * 2f, MathF.Sin(angle) * far);
+                float light = .85f + luck.Next() * .3f;
+                for (int i = 0; i < (isLarge ? 30 : 18); i++)
                 {
-                    Vector3 place = middle + Vector3.Normalize(new Vector3(luck.Next() - .5f, luck.Next() - .42f, luck.Next() - .5f)) * radius * (.55f + luck.Next() * .4f), shade = Vector3.Normalize(place - new Vector3(0, 3.7f, 0));
+                    Vector3 way = Vector3.Normalize(new Vector3(luck.Next() - .5f, luck.Next() - .42f, luck.Next() - .5f)), place = middle + way * radius * (.45f + luck.Next() * .55f);
+                    Vector3 shade = Vector3.Normalize(way + Vector3.Normalize(place - new Vector3(0, 3.6f, 0)) * .8f);
                     Quaternion turn = Quaternion.CreateFromYawPitchRoll(luck.Next() * 6, luck.Next() * 6, luck.Next() * 6);
-                    float half = .5f + luck.Next() * .28f;
+                    float half = .32f + luck.Next() * .2f;
+
+                    // Darker toward the middle and below, where less of the sky gets in.
+                    float open = Math.Clamp((place - new Vector3(0, 4.1f, 0)).Length() / 1.9f, 0, 1), dark = light * (.42f + .58f * open * open) * (.8f + .2f * Math.Clamp((place.Y - 2.6f) / 2, 0, 1));
+                    Vector4 color = Color(luck.Next() < .5f ? 0x638249u : 0x54764au) * new Vector4(dark, dark, dark, 1);
                     int first = crown.Places.Count;
-                    foreach ((int u, int v) in new[] { (0, 0), (1, 0), (1, 1), (0, 1) }) crown.Add(place + Vector3.Transform(new Vector3((u * 2 - 1) * half, (v * 2 - 1) * half, 0), turn), shade, Color(0x93b064), new Vector2(u, v));
+                    foreach ((int u, int v) in new[] { (0, 0), (1, 0), (1, 1), (0, 1) }) crown.Add(place + Vector3.Transform(new Vector3((u * 2 - 1) * half, (v * 2 - 1) * half, 0), turn), shade, color, new Vector2(u, v));
                     crown.Quad(first, first + 1, first + 2, first + 3);
                 }
             }

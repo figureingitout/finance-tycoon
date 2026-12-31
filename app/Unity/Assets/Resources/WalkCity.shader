@@ -7,7 +7,6 @@ Shader "Tycoon/WalkCity"
         Pass
         {
             Cull Off
-            ColorMask RGB
             CGPROGRAM
             #pragma target 3.5
             #pragma vertex Place
@@ -18,7 +17,6 @@ Shader "Tycoon/WalkCity"
         Pass
         {
             Cull Off
-            ColorMask RGB
             CGPROGRAM
             #pragma target 3.5
             #define SEES_THROUGH 1

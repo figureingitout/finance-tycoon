@@ -15,7 +15,7 @@ Shader "Tycoon/WalkThings"
         float4 _Paints[COPIES]; // The color of a car.
         float4x4 _Joints[9];
         float4 _Clothes[6];
-        float4 _Flat; // For plain colors, as a page has them.
+        float4 _Flat; // For plain colors.
 
         struct Corner
         {
@@ -33,6 +33,7 @@ Shader "Tycoon/WalkThings"
             float3 normal : TEXCOORD1;
             float4 color : TEXCOORD2;
             float2 spot : TEXCOORD3;
+            float4 part : TEXCOORD4; // Of a car, see WalkShape.Body.
         };
 
         float3 Turned(float3 way, float angle)
@@ -60,7 +61,8 @@ Shader "Tycoon/WalkThings"
             pixel.world = Standing(corner, copy);
             pixel.place = mul(UNITY_MATRIX_VP, float4(pixel.world, 1));
             pixel.normal = Turned(Leaning(corner.normal, _Sizes[copy].z), _Where[copy].w);
-            pixel.color = corner.color.a > 0.5 && corner.color.a < 1.5 ? float4(_Paints[copy].rgb, 1) : corner.color;
+            pixel.part = corner.color;
+            pixel.color = (corner.color.a > 0.5 && corner.color.a < 1.5) || corner.color.a > 3.5 ? float4(_Paints[copy].rgb, 1) : corner.color;
             pixel.spot = corner.spot;
             return pixel;
         }
@@ -74,6 +76,7 @@ Shader "Tycoon/WalkThings"
             pixel.place = mul(UNITY_MATRIX_VP, float4(pixel.world, 1));
             pixel.normal = mul((float3x3)_Joints[(int)(corner.spot.x + 0.5)], corner.normal);
             pixel.color = float4(_Clothes[(int)(corner.spot.y + 0.5)].rgb, 0);
+            pixel.part = 0;
             pixel.spot = corner.spot;
             return pixel;
         }
@@ -85,6 +88,7 @@ Shader "Tycoon/WalkThings"
             pixel.place = mul(UNITY_MATRIX_VP, float4(pixel.world, 1));
             pixel.normal = corner.normal;
             pixel.color = 1;
+            pixel.part = 0;
             pixel.spot = corner.spot;
             return pixel;
         }
@@ -95,10 +99,62 @@ Shader "Tycoon/WalkThings"
             return dot(normal, toEye) < 0 ? -normal : normal;
         }
 
+        // 1 between two edges, with a soft border as wide as a dot of the screen.
+        float Within(float value, float low, float high)
+        {
+            float soft = fwidth(value) + 0.0005;
+            return saturate((value - low) / soft + 0.5) * saturate((high - value) / soft + 0.5);
+        }
+
+        // The body and the windows of a car, with everything on them that needs no shape of its own.
+        float4 ColorCar(Pixel pixel, float3 toEye)
+        {
+            float apart = frac(pixel.part.a) * 10, along = pixel.spot.x, high = pixel.spot.y, aside = abs(pixel.part.x), lamp = pixel.part.y, end = pixel.part.z, share = along / apart;
+            float3 normal = Facing(pixel, toEye), paint = pixel.color.rgb, shines = 0;
+            float rough = 0.22, metal = 0.3;
+            if (pixel.part.a > 4.95)
+            {
+                // Frames: beside the windshield and the rear window, and between the doors.
+                float frame = Within(aside, 0.885, 0.955) * step(high, 10);
+                frame = max(frame, step(0.9, aside) * max(Within(share, 0.44, 0.475), Within(share, 0.02, 0.055)));
+                paint = lerp(float3(0.004, 0.006, 0.008), paint * 0.9, frame * step(0.02, frame));
+                rough = lerp(0.05, 0.25, frame);
+                metal *= frame;
+            }
+            else
+            {
+                float side = step(0.93, aside), front = step(0, end), from = abs(end);
+                float gap = side * step(0.3, high) * max(max(Within(share, 0.085, 0.09), Within(share, 0.45, 0.455)), Within(share, 0.84, 0.845));
+                gap = max(gap, step(0.32, from) * step(aside, 0.93) * step(0.55, normal.y) * Within(aside, 0.80, 0.812));
+                gap = max(gap, front < 0.5 ? step(aside, 0.8) * Within(lamp, 0.07, 0.078) * step(from, 0.3) : step(aside, 0.8) * Within(from, 0.17, 0.178) * step(0.5, normal.y));
+                float handle = side * Within(high, 0.80, 0.822) * max(Within(share, 0.12, 0.18), Within(share, 0.485, 0.545));
+                paint = lerp(paint, paint * 0.12, saturate(gap + handle * 0.7));
+
+                float2 wheel = float2(min(abs(along), abs(along - apart)), high - 0.34);
+                float arch = side * (1 - smoothstep(0.395, 0.402 + fwidth(length(wheel)), length(wheel)));
+                float low = max(1 - smoothstep(0.285, 0.295, high), step(from, 0.45) * step(aside, 0.86) * (1 - smoothstep(-0.29, -0.28, lamp))), grille = front * step(from, 0.3) * Within(aside, -1, 0.62) * Within(lamp, -0.24, -0.075);
+                float dark = max(max(arch, low), grille);
+                paint = lerp(paint, float3(0.006, 0.006, 0.007) * (1 + grille * 5 * step(0.5, frac(high * 36))), dark);
+                rough = lerp(rough, 0.6, dark);
+                metal *= 1 - dark;
+
+                // A plate at the back, and lamps around the corners.
+                float plate = (1 - front) * step(from, 0.25) * Within(aside, -1, 0.3) * Within(lamp, -0.24, -0.13);
+                paint = lerp(paint, float3(0.5, 0.5, 0.47), plate);
+                float lamps = step(from, 0.34) * Within(aside, 0.52, 2) * Within(lamp, -0.045, 0.045);
+                paint = lerp(paint, front > 0.5 ? float3(0.25, 0.25, 0.26) : float3(0.10, 0.004, 0.003), lamps);
+                rough = lerp(rough, 0.08, lamps);
+                shines = front > 0.5 ? float3(3.6, 3.1, 2.3) * lamps * Within(lamp, -0.012, 0.03) : float3(2.6, 0.07, 0.035) * step(from, 0.34) * max(Within(aside, 0.54, 2) * Within(lamp, -0.03, 0.03), Within(aside, -1, 0.6) * Within(lamp, -0.008, 0.008) * 0.6);
+            }
+            return Seen(Lit(paint, rough, metal, normal, toEye, pixel.world) + shines, pixel.world);
+        }
+
         float4 ColorSolid(Pixel pixel) : SV_Target
         {
             float3 toEye = normalize(_Eye - pixel.world);
-            if (pixel.color.a > 2.5) return Seen(pixel.color.rgb * 1.6, pixel.world);
+            if (pixel.color.a > 2.5) return Seen(pixel.color.rgb * 3, pixel.world);
+            if (pixel.part.a > 3.5) return ColorCar(pixel, toEye);
+            if (pixel.color.a < 0.5) pixel.color.rgb *= lerp(0.7, 1.25, tex2D(_Spots, float2(pixel.world.x + pixel.world.z, pixel.world.y * 0.22) * 1.3).r); // Bark, and used rubber.
             bool isPaint = pixel.color.a > 0.5 && pixel.color.a < 1.5, isGlass = pixel.color.a > 1.5;
             return Seen(Lit(pixel.color.rgb, isPaint ? 0.28 : isGlass ? 0.07 : 0.7, isPaint ? 0.35 : 0, Facing(pixel, toEye), toEye, pixel.world), pixel.world);
         }
@@ -116,10 +172,13 @@ Shader "Tycoon/WalkThings"
         {
             float2 leaf = tex2D(_Leaves, pixel.spot).rg;
             float edge = max(fwidth(leaf.g), 0.001), solid = saturate((leaf.g - 0.45) / edge + 0.5);
+            float3 lies = normalize(cross(ddx(pixel.world), ddy(pixel.world)));
+            solid *= smoothstep(0.1, 0.34, abs(dot(lies, normalize(_Eye - pixel.world)))); // Seen from its edge a flat piece would look like a stroke.
             clip(solid - 0.05);
             float3 normal = normalize(pixel.normal), paint = pixel.color.rgb * leaf.r * leaf.r;
-            float sun = (saturate(dot(normal, Sun)) * 0.75 + 0.25) * SunShare(pixel.world, normal);
-            return float4(Seen(paint * (SunLight / UNITY_PI * sun + Around(normal) * 0.8), pixel.world).rgb, solid);
+            float sun = (saturate(dot(normal, Sun)) * 0.7 + 0.3) * SunShare(pixel.world, normal);
+            float2 air = Air(pixel.world, float3(0, 1, 0));
+            return float4(Seen(paint * (SunLight / UNITY_PI * sun + Around(normal) * air.x + float3(1, 0.52, 0.2) * air.y), pixel.world).rgb, solid);
         }
 
         float4 ColorGround(Pixel pixel) : SV_Target { return Seen(Lit(float3(0.024, 0.026, 0.031), 0.9, 0, float3(0, 1, 0), normalize(_Eye - pixel.world), pixel.world), pixel.world); }
@@ -129,7 +188,7 @@ Shader "Tycoon/WalkThings"
         {
             float2 off = pixel.spot * 2 - 1;
             float dark = saturate(1 - dot(off, off));
-            return float4(0, 0, 0, dark * _Flat.a);
+            return float4(0, 0, 0, smoothstep(0, 0.75, dark) * _Flat.a);
         }
 
         struct Dome
@@ -155,11 +214,13 @@ Shader "Tycoon/WalkThings"
         {
             float3 way = normalize(pixel.way), color = Sky(way);
             float sun = max(dot(way, Sun), 0);
-            color += float3(1, 0.62, 0.32) * pow(sun, 60) * 0.5 + float3(1, 0.85, 0.6) * smoothstep(0.9993, 0.9997, sun) * 6;
+            color += float3(1, 0.55, 0.24) * pow(sun, 60) * 0.7 + float3(1, 0.8, 0.5) * smoothstep(0.9993, 0.9997, sun) * 10;
             float2 at = way.xz / (max(way.y, 0) + 0.18) * 0.09;
             float cloud = tex2D(_Spots, at).r * 0.6 + tex2D(_Spots, at * 3.1).r * 0.4;
-            color = lerp(color, float3(1, 0.86, 0.74), smoothstep(0.52, 0.78, cloud) * smoothstep(0.03, 0.25, way.y) * 0.55);
-            return Shown(color);
+            float thick = tex2D(_Spots, at + Sun.xz * 0.012).r * 0.6 + tex2D(_Spots, (at + Sun.xz * 0.012) * 3.1).r * 0.4; // More cloud toward the sun means shade on this side.
+            float3 lit = lerp(float3(0.36, 0.33, 0.40), float3(1.15, 0.72, 0.46), saturate(0.55 + (cloud - thick) * 7 + sun * 0.3));
+            color = lerp(color, lit, smoothstep(0.47, 0.72, cloud) * smoothstep(0.02, 0.22, way.y) * 0.8);
+            return float4(min(color, 12), 1000);
         }
 
         Deep DeepCopy(Corner corner)
@@ -196,7 +257,6 @@ Shader "Tycoon/WalkThings"
         Pass // 0: cars and trunks
         {
             Cull Off
-            ColorMask RGB
             CGPROGRAM
             #pragma vertex PlaceCopy
             #pragma fragment ColorSolid
@@ -205,7 +265,6 @@ Shader "Tycoon/WalkThings"
         Pass // 1: people
         {
             Cull Off
-            ColorMask RGB
             CGPROGRAM
             #pragma vertex PlacePerson
             #pragma fragment ColorCloth
@@ -223,7 +282,6 @@ Shader "Tycoon/WalkThings"
         }
         Pass // 3: the ground beyond the city
         {
-            ColorMask RGB
             Cull Off
             CGPROGRAM
             #pragma vertex PlacePlain
@@ -232,7 +290,6 @@ Shader "Tycoon/WalkThings"
         }
         Pass // 4: the sky, behind everything
         {
-            ColorMask RGB
             Cull Off
             ZWrite Off
             CGPROGRAM
@@ -254,7 +311,6 @@ Shader "Tycoon/WalkThings"
         }
         Pass // 6: plain colors
         {
-            ColorMask RGB
             Cull Off
             CGPROGRAM
             #pragma vertex PlacePlain

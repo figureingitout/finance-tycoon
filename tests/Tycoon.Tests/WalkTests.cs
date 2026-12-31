@@ -142,16 +142,31 @@ public class WalkTests
         var one = new WalkCrowd.Person { X = 5, Y = 7, Angle = MathF.PI / 2 };
         var joints = new Matrix4x4[WalkCrowd.Joints];
         WalkCrowd.Pose(one, joints);
-        WalkShape shape = WalkShapes.Person();
+        WalkShape shape = WalkShapes.Person(0);
         List<Vector3> places = shape.Places.Select((place, i) => Vector3.Transform(place, joints[(int)shape.Spots[i].X])).ToList();
         Assert.InRange(places.Min(place => place.Y), 0.1f, 0.24f);
         Assert.InRange(places.Max(place => place.Y), 1.75f, 2.05f);
         Vector3 nose = places[shape.Places.FindIndex(place => place.Z > 0.13f && place.Y > 0.6f)];
         Assert.True(nose.Z > 7.1f && MathF.Abs(nose.X - 5) < 0.05f);
-        foreach (WalkShape any in new[] { shape, WalkShapes.Car(), WalkShapes.Trunk(), WalkShapes.Crown(0) })
+        foreach (WalkShape any in new[] { shape, WalkShapes.Person(1), WalkShapes.Person(2), WalkShapes.Car(0, true), WalkShapes.Car(1, false), WalkShapes.Car(2, true), WalkShapes.Trunk(), WalkShapes.Crown(0) })
         {
             Assert.All(any.Normals, normal => Assert.InRange(normal.Length(), 0.99f, 1.01f));
             Assert.All(any.Triangles, corner => Assert.InRange(corner, 0, any.Places.Count - 1));
+        }
+    }
+
+    [Fact]
+    public void There_is_less_sky_between_buildings_than_on_a_crossing()
+    {
+        foreach (TownView view in Some)
+        {
+            var town = new WalkTown(view, Models);
+            WalkAir air = town.Air;
+            Assert.Equal(4 * air.Wide * air.Deep, air.Dots.Length);
+            float[] open = Enumerable.Range(0, air.Wide * air.Deep).Select(i => air.Dots[4 * i] / 255f).ToArray();
+            Assert.True(open.Min() < open.Max() - 0.15f);
+            Assert.True(open.Average() > 0.2f);
+            Assert.Contains(Enumerable.Range(0, air.Wide * air.Deep), i => air.Dots[4 * i + 1] > 20);
         }
     }
 
