@@ -33,6 +33,23 @@ namespace Tycoon.Charts
         }
     }
 
+    /// <summary>A price that matters to the player, such as what they paid on average.</summary>
+    public readonly struct PriceMark
+    {
+        public readonly string Name;
+        public readonly double Price;
+
+        /// <summary>True while the player is winning there.</summary>
+        public readonly bool IsGain;
+
+        public PriceMark(string name, double price, bool isGain)
+        {
+            Name = name;
+            Price = price;
+            IsGain = isGain;
+        }
+    }
+
     public sealed class ChartLine
     {
         public ChartLine(string name, Ink ink, IReadOnlyList<double> values)
@@ -80,7 +97,7 @@ namespace Tycoon.Charts
         /// <param name="study">The candles with what the tools say about them. Candles before its first one only feed the tools.</param>
         /// <param name="said">What the tools say in words, for someone who listens to the chart.</param>
         /// <param name="bare">True for only the chart, on the background: the names of the lines and the price stand elsewhere, and a finger does not read it.</param>
-        public static Drawing Candles(string title, string period, ChartStudy study, float width, float height, float textSize, string said = "", bool bare = false)
+        public static Drawing Candles(string title, string period, ChartStudy study, float width, float height, float textSize, string said = "", bool bare = false, PriceMark? own = null)
         {
             RequireSize(width, height, textSize);
             IReadOnlyList<ChartCandle> candles = study.Candles;
@@ -107,8 +124,9 @@ namespace Tycoon.Charts
                 Copy(study.Average(ChartTool.ThirdAverage)), Copy(study.Average(ChartTool.SecondAverage)), Copy(study.Average(ChartTool.FirstAverage)),
             };
             KeepNear(ref low, ref high, first, lines);
+            KeepNear(ref low, ref high, own);
 
-            var drawing = new Drawing(width, height, Describe(title, period, candles, first, study.Support, study.Resistance) + (said.Length > 0 ? " " + said : ""));
+            var drawing = new Drawing(width, height, Describe(title, period, candles, first, study.Support, study.Resistance) + (said.Length > 0 ? " " + said : "") + Describe(own));
             float gap = textSize, small = textSize * 0.85f;
             float left = gap, right = width - AxisWidth(textSize, low, high) - textSize * 0.4f;
 
@@ -130,11 +148,11 @@ namespace Tycoon.Charts
             }
 
             double last = candles[candles.Count - 1].Close;
-            float lastY = price.Y(last), slot = (right - left) / count, bar = Math.Max(1f, slot * 0.62f);
+            float lastY = price.Y(last), slot = (right - left) / count, bar = Math.Max(1f, slot * 0.62f), ownY = TagY(own, price, lastY, textSize);
             foreach (double mark in Marks(price))
             {
                 drawing.Lines.Add(new LineShape(left, price.Y(mark), right, price.Y(mark), 1, Ink.Grid));
-                if (Math.Abs(price.Y(mark) - lastY) > textSize * 1.5f)
+                if (Math.Abs(price.Y(mark) - lastY) > textSize * 1.5f && Math.Abs(price.Y(mark) - ownY) > textSize * 1.5f)
                     drawing.Labels.Add(new LabelShape(right + textSize * 0.5f, price.Y(mark), small, Short(mark), Ink.QuietText, TextAlign.Left));
             }
             for (int i = first; i < study.LowerBand.Length; i++)
@@ -159,6 +177,7 @@ namespace Tycoon.Charts
                 if (!bare) drawing.Labels.Add(new LabelShape(left, volumeTop - textSize * 0.7f, small, study.VolumeAverage.Length > 0 ? "Volume, with its average" : "Volume", Ink.QuietText, TextAlign.Left));
             }
             foreach (ChartSign sign in study.Signs) Sign(drawing, study, sign, left + slot * (sign.Index - first + 0.5f), price, textSize);
+            Mark(drawing, own, price, left, right, right + textSize * 0.2f, width, ownY, textSize);
 
             float tag = textSize * 1.6f, tagLeft = right + textSize * 0.2f;
             drawing.Boxes.Add(new BoxShape(tagLeft, lastY - tag / 2, width - tagLeft, tag, Ink.MainButton));
@@ -245,7 +264,7 @@ namespace Tycoon.Charts
         /// The everyday price chart: candles, one average, volume and the last price. It has no title, because the
         /// page around it already says what it shows.
         /// </summary>
-        public static Drawing Simple(string title, string period, IReadOnlyList<ChartCandle> candles, int shown, float width, float height, float textSize)
+        public static Drawing Simple(string title, string period, IReadOnlyList<ChartCandle> candles, int shown, float width, float height, float textSize, PriceMark? own = null)
         {
             RequireSize(width, height, textSize);
             int count = Math.Min(shown, candles.Count);
@@ -262,22 +281,24 @@ namespace Tycoon.Charts
                 busiest = Math.Max(busiest, candles[i].Volume);
             }
             KeepNear(ref low, ref high, first, average);
+            KeepNear(ref low, ref high, own);
 
-            var drawing = new Drawing(width, height, Describe(title, period, candles, first, null, null));
+            var drawing = new Drawing(width, height, Describe(title, period, candles, first, null, null) + Describe(own));
             double last = closes[closes.Length - 1];
             float small = textSize * 0.85f, right = width - AxisWidth(textSize, low, high);
             float bottom = height - textSize * 2f;
             var price = new Scale(low, high, textSize * 0.6f, bottom * 0.78f);
-            float lastY = price.Y(last);
+            float lastY = price.Y(last), ownY = TagY(own, price, lastY, textSize);
             foreach (double mark in Marks(price))
             {
                 drawing.Lines.Add(new LineShape(0, price.Y(mark), right, price.Y(mark), 1, Ink.Grid));
-                if (Math.Abs(price.Y(mark) - lastY) > textSize * 1.5f)
+                if (Math.Abs(price.Y(mark) - lastY) > textSize * 1.5f && Math.Abs(price.Y(mark) - ownY) > textSize * 1.5f)
                     drawing.Labels.Add(new LabelShape(right + textSize * 0.5f, price.Y(mark), small, Short(mark), Ink.QuietText, TextAlign.Left));
             }
             float slot = right / count, bar = Math.Max(1f, slot * 0.62f);
             for (int i = first; i < candles.Count; i++) Bar(drawing, candles[i], slot * (i - first + 0.5f), bar, price, busiest, bottom, bottom * 0.17f);
             Average(drawing, average, first, 0, slot, price, Ink.FastAverage);
+            Mark(drawing, own, price, 0, right, right + 2, width, ownY, textSize);
 
             float tag = textSize * 1.6f;
             drawing.Boxes.Add(new BoxShape(right + 2, lastY - tag / 2, width - right - 2, tag, Ink.MainButton));
@@ -508,6 +529,51 @@ namespace Tycoon.Charts
                 }
             }
         }
+
+        /// <summary>Makes room for the player's own price, unless that would squeeze the candles.</summary>
+        private static void KeepNear(ref double low, ref double high, PriceMark? own)
+        {
+            if (!(own is PriceMark mark)) return;
+            double room = Math.Max((high - low) * 0.7, high * 0.002);
+            if (mark.Price < low - room || mark.Price > high + room) return;
+            low = Math.Min(low, mark.Price);
+            high = Math.Max(high, mark.Price);
+        }
+
+        private const float TagHeight = 1.6f;
+
+        /// <summary>Where the player's own price stands beside the chart: next to the last price, never over it. Far away without one on the chart.</summary>
+        private static float TagY(PriceMark? own, Scale price, float lastY, float textSize)
+        {
+            if (!(own is PriceMark mark) || mark.Price < price.Low || mark.Price > price.High) return float.MinValue / 4;
+            float y = price.Y(mark.Price), tag = textSize * TagHeight;
+            if (Math.Abs(y - lastY) >= tag) return y;
+            bool above = y < lastY || (y == lastY && lastY - tag >= price.Top);
+            if (above && lastY - tag * 1.5f < 0) above = false;
+            return lastY + (above ? -tag : tag);
+        }
+
+        /// <summary>A dashed line at the player's own price, with the figure beside it. If the price is outside the chart, words at that edge say where.</summary>
+        private static void Mark(Drawing drawing, PriceMark? own, Scale price, float left, float right, float tagLeft, float width, float tagY, float textSize)
+        {
+            if (!(own is PriceMark mark)) return;
+            Ink ink = mark.IsGain ? Ink.Up : Ink.Down;
+            float small = textSize * 0.85f, tag = textSize * TagHeight;
+            if (mark.Price < price.Low || mark.Price > price.High)
+            {
+                bool over = mark.Price > price.High;
+                drawing.Labels.Add(new LabelShape(left, over ? price.Top + textSize * 0.7f : price.Bottom - textSize * 0.7f, small, (over ? "\u25B2 " : "\u25BC ") + mark.Name + " " + Price(mark.Price), ink, TextAlign.Left, true));
+                return;
+            }
+            float y = price.Y(mark.Price);
+            drawing.Lines.Add(new LineShape(left, y, right, y, 1.5f, ink, true));
+            drawing.Labels.Add(new LabelShape(left, y + (y - textSize * 1.4f < price.Top ? 1 : -1) * textSize * 0.75f, small, mark.Name, ink, TextAlign.Left, true));
+            drawing.Boxes.Add(new BoxShape(tagLeft, tagY - tag / 2 + 0.5f, width - tagLeft, tag - 1, ink));
+            drawing.Boxes.Add(new BoxShape(tagLeft + 1.5f, tagY - tag / 2 + 2, width - tagLeft - 3, tag - 4, Ink.Panel));
+            drawing.Labels.Add(new LabelShape(tagLeft + (width - tagLeft) / 2, tagY, small, Short(mark.Price), ink, TextAlign.Center));
+        }
+
+        private static string Describe(PriceMark? own) => own is PriceMark mark ? " " + mark.Name + " is " + Price(mark.Price) + "." : "";
 
         private static void Average(Drawing drawing, double?[] values, int first, float left, float slot, Scale scale, Ink ink, float thickness = 1.75f)
         {

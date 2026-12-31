@@ -18,6 +18,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="../../.github/workflows/iphone.yml" Link="iphone.yml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/Screens/AppScreens.cs" Link="AppScreens.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../content/**" LinkBase="content" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../src/**/*.csproj;../../src/**/*.asmdef;../../src/**/csc.rsp" LinkBase="projects" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../app/Unity/Assets/Resources/Art/*.bytes" LinkBase="art" CopyToOutputDirectory="PreserveNewest" />
@@ -28,6 +29,7 @@
     <None Include="../../app/Unity/Assets/Resources/Art/city3/*.png" LinkBase="art/city3" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../app/Unity/Assets/Resources/Art/photo/*.jpg" LinkBase="art/photo" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../app/Unity/Assets/Resources/Art/moment/*.bytes" LinkBase="art/moment" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../app/Unity/Assets/App/*.cs" LinkBase="app-code" CopyToOutputDirectory="PreserveNewest" />
     <None Include="golden/**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
