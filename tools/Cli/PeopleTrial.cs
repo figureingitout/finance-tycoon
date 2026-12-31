@@ -20,22 +20,45 @@ namespace Tycoon.Cli
             Report(world, "at the start");
             var hours = new List<double>();
             long trades = 0;
+            int closed = 0;
             for (int i = 0; i < days * 24; i++)
             {
                 timer.Restart();
                 world.Tick();
                 hours.Add(timer.Elapsed.TotalMilliseconds);
                 if (world.Hour == 23) trades += world.Investors.TradesToday;
+                if (days >= 700)
+                {
+                    foreach (FundNews news in world.HedgeFunds.News) if (news.Kind == FundNewsKind.Closing) closed++;
+                    if (world.Hour == 23 && world.Today.Month == 12 && world.Today.Day == 31) Year(world, closed);
+                }
                 foreach (FundNews news in world.HedgeFunds.News)
                     if (days <= 120) Console.WriteLine($"{world.Today} {world.HedgeFunds.NameOf(news.Fund)} {news.Kind} {(news.Listing >= 0 ? world.Companies.At(news.Listing)?.Settings.Name : "")} {news.Part.ToDecimal():0.0%}");
                 world.HedgeFunds.News.Clear();
-                if (days >= 700 && world.Hour == 23 && world.Today.Month == 12 && world.Today.Day == 31) Report(world, world.Today.ToString());
             }
             double week = hours.Chunk(168).Skip(1).Select(h => h.Sum()).Order().ToArray()[^2];
             hours.Sort();
             Console.WriteLine($"hour {hours[hours.Count / 2]:0.00} ms, slowest in a hundred {hours[hours.Count * 99 / 100]:0.0} ms, slowest in a thousand {hours[hours.Count - 1 - hours.Count / 1000]:0.0} ms, week {week:0} ms, trades a day {trades / days}");
             Report(world, "at the end");
             return 0;
+        }
+
+        /// <summary>One line for a year: how large the market is, what the funds have together, and the largest of them.</summary>
+        private static void Year(GameWorld world, int closed)
+        {
+            decimal market = 0, all = 0, together = 0;
+            foreach (var company in world.Companies.Companies) market += Tycoon.Sim.Markets.Exchange.Cost(world.Exchange.Listings[company.Listing].Last, company.Shares).Cents / 100_000_000_000m;
+            var open = world.HedgeFunds.Funds.Where(fund => fund.IsOpen).OrderByDescending(fund => world.HedgeFunds.WorthOf(fund).Cents).ToList();
+            foreach (HedgeFund fund in open) all += world.HedgeFunds.WorthOf(fund).Cents / 100_000_000_000m;
+            foreach (HedgeFund fund in open) foreach (FundBet bet in fund.Bets) together += Tycoon.Sim.Markets.Exchange.Cost(world.Exchange.Listings[bet.Listing].Last, Math.Abs(world.HedgeFunds.SharesOf(fund, bet.Listing))).Cents / 100_000_000_000m;
+            decimal most = 0;
+            string where = "";
+            foreach (var company in world.Companies.Companies)
+            {
+                decimal part = (decimal)world.HedgeFunds.HeldTogether(company.Listing) / company.Shares;
+                if (Math.Abs(part) > Math.Abs(most)) (most, where) = (part, company.Settings.Name);
+            }
+            Console.WriteLine($"{world.Today.Year}  they own at most {most:0%} of {where}  market {market:0}B  funds {all:0}B in {open.Count}, bets {together:0}B, closed so far {closed}  largest " + string.Join(", ", open.Take(4).Select(fund => $"{world.HedgeFunds.WorthOf(fund).Cents / 100_000_000_000m:0}B {world.HedgeFunds.StyleOf(fund).Kind} ({fund.Dollar.ToDecimal():0.0}x since {fund.Since.Year})")));
         }
 
         private static void Report(GameWorld world, string when)
@@ -61,7 +84,7 @@ namespace Tycoon.Cli
             {
                 if (!fund.IsOpen) continue;
                 int up = fund.Bets.Count(bet => bet.Target > 0), down = fund.Bets.Count(bet => bet.Target < 0);
-                Console.WriteLine($"   {world.HedgeFunds.NameOf(fund),-26} {world.HedgeFunds.StyleOf(fund).Name,-15} {world.HedgeFunds.WorthOf(fund).Cents / 100_000_000_000m,8:0.00}B  a dollar is {fund.Dollar.ToDecimal():0.00}  {up} up {down} down{(fund.IsClosing ? "  closing" : "")}");
+                Console.WriteLine($"   {world.HedgeFunds.NameOf(fund),-26} {world.HedgeFunds.StyleOf(fund).Kind,-30} {world.HedgeFunds.WorthOf(fund).Cents / 100_000_000_000m,8:0.00}B  a dollar is {fund.Dollar.ToDecimal():0.00}  {up} up {down} down{(fund.IsClosing ? "  closing" : "")}");
             }
         }
     }

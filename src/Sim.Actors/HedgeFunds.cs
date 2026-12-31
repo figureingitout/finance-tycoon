@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Ledger;
+using Tycoon.Sim.Macro;
 using Tycoon.Sim.Markets;
 
 namespace Tycoon.Sim.Actors
@@ -30,9 +31,11 @@ namespace Tycoon.Sim.Actors
         /// <summary>Its place on the exchange.</summary>
         public int Trader { get; internal set; }
 
-        /// <summary>Its place among all the names, first those of the start and then the later ones.</summary>
-        public int Name { get; internal set; }
-        public int Style { get; internal set; }
+        /// <summary>Its place among the funds of the era.</summary>
+        public int Number { get; internal set; }
+
+        /// <summary>1 at first. A founder whose fund had to close may start another one later.</summary>
+        public int Round { get; internal set; } = 1;
         public GameDate Since { get; internal set; }
 
         /// <summary>False between the end of one fund and the start of the next in the same place.</summary>
@@ -48,6 +51,8 @@ namespace Tycoon.Sim.Actors
         public Fix DollarAtNewYear { get; internal set; } = Fix.One;
         public List<FundBet> Bets { get; } = new List<FundBet>();
 
+        /// <summary>How far off its estimates are, compared with what is usual for it. Good people come and go.</summary>
+        internal Fix Clumsy = Fix.One;
         internal Money Counted; // What it had when a dollar in it was last counted.
     }
 
@@ -84,26 +89,32 @@ namespace Tycoon.Sim.Actors
     /// </summary>
     public sealed class HedgeFunds
     {
-        private const int WorkEvery = 2, ReviewDays = 4, ComparesAtOnce = 60, PartOfHour = 12, HoursOfTrade = 10, DaysOfVolume = 4, NewAtOnce = 6, PublicKeeps = 6;
-        private static readonly Fix MostOfCompany = Fix.Ratio(2, 100), MostShorted = Fix.Ratio(8, 100), WorthTelling = Fix.Ratio(6, 1000);
+        private const int WorkEvery = 2, ComparesAtOnce = 60, PartOfHour = 5, HoursOfTrade = 10, NewAtOnce = 6, PublicKeeps = 6, MostBets = 90, TimesBets = 4, Giants = 5;
+        private const int OpinionDays = 90;
+        private static readonly Fix MostShorted = Fix.Ratio(8, 100), WorthTelling = Fix.Ratio(6, 1000), Idle = Fix.Ratio(70, 100);
         private static readonly Fix Reach = Fix.Ratio(1, 100), Enough = Fix.Ratio(3, 100), ClosesBelow = Fix.Ratio(45, 100);
         private static readonly Fix FeeAYear = Fix.Ratio(2, 100), PartOfGains = Fix.Ratio(20, 100), BorrowsAt = Fix.Ratio(1, 100), RiskyCosts = Fix.Ratio(3, 100);
-        private static readonly Fix MostComes = Fix.Ratio(4, 100), MostGoes = Fix.Ratio(12, 100);
+        private static readonly Fix MostComes = Fix.Ratio(4, 100), MostGoes = Fix.Ratio(12, 100), EasyToRun = Fix.Ratio(5, 1000);
 
         private readonly InvestorsSettings _settings;
         private readonly Exchange _exchange;
         private readonly CompanyEngine _companies;
+        private readonly MacroEngine _macro;
         private readonly LedgerBook _ledger;
         private readonly AccountId _outside;
         private readonly Rng _rng;
         private readonly List<HedgeFund> _funds = new List<HedgeFund>();
-        private int _named;
 
-        public HedgeFunds(InvestorsSettings settings, Exchange exchange, CompanyEngine companies, LedgerBook ledger, AccountId outside, Rng rng)
+        /// <summary>How far prices are above or below the average of the last 100 days, and what all companies are worth. Worked out each workday.</summary>
+        private Fix _mood;
+        private Money _market;
+
+        public HedgeFunds(InvestorsSettings settings, Exchange exchange, CompanyEngine companies, MacroEngine macro, LedgerBook ledger, AccountId outside, Rng rng)
         {
             _settings = settings;
             _exchange = exchange;
             _companies = companies;
+            _macro = macro;
             _ledger = ledger;
             _outside = outside;
             _rng = rng;
@@ -114,8 +125,8 @@ namespace Tycoon.Sim.Actors
         /// <summary>What the news should tell. Whoever reads it clears it.</summary>
         public List<FundNews> News { get; } = new List<FundNews>();
 
-        public string NameOf(HedgeFund fund) => fund.Name < _settings.Funds.Count ? _settings.Funds[fund.Name].Name : _settings.Later[fund.Name - _settings.Funds.Count];
-        public FundStyle StyleOf(HedgeFund fund) => _settings.Styles[fund.Style];
+        public string NameOf(HedgeFund fund) => StyleOf(fund).Name + (fund.Round <= 1 ? "" : fund.Round == 2 ? " II" : fund.Round == 3 ? " III" : " " + fund.Round);
+        public FundSettings StyleOf(HedgeFund fund) => _settings.Funds[fund.Number];
         public long SharesOf(HedgeFund fund, int listing) => _exchange.Traders[fund.Trader].SharesOf(listing);
 
         /// <summary>What the fund would have left if it sold everything and bought back what it sold short, at the last prices.</summary>
@@ -141,20 +152,20 @@ namespace Tycoon.Sim.Actors
         /// <param name="first">The place of the first fund on the exchange.</param>
         public void Begin(int first, GameDate today)
         {
+            LookAround();
             for (int i = 0; i < _settings.Funds.Count; i++)
             {
-                var fund = new HedgeFund { Trader = first + i };
+                var fund = new HedgeFund { Trader = first + i, Number = i };
                 _funds.Add(fund);
-                Open(fund, i, _settings.Funds[i].Style, _settings.Funds[i].Size, today);
+                Open(fund, _settings.Funds[i].Size, today);
                 TakeOver(fund, today);
             }
-            _named = _settings.Funds.Count;
         }
 
         /// <summary>A fund that has been at work for years when the game begins already owns shares. Small investors had them before.</summary>
         private void TakeOver(HedgeFund fund, GameDate today)
         {
-            for (int n = 0; n < NewAtOnce / 2; n++) Review(fund, today);
+            for (int n = 0; n < NewAtOnce; n++) Review(fund, today);
             foreach (FundBet bet in fund.Bets)
             {
                 Listing book = _exchange.Listings[bet.Listing];
@@ -169,16 +180,36 @@ namespace Tycoon.Sim.Actors
             }
         }
 
-        private void Open(HedgeFund fund, int name, int style, Money size, GameDate today)
+        private void Open(HedgeFund fund, Money size, GameDate today)
         {
-            fund.Name = name;
-            fund.Style = style;
+            fund.Clumsy = Talent();
             fund.Since = today;
             fund.IsOpen = true;
             fund.IsClosing = false;
             fund.AtNewYear = fund.Counted = size;
             fund.Best = fund.Dollar = fund.DollarAtNewYear = Fix.One;
             _ledger.Transfer(_outside, _exchange.Traders[fund.Trader].Cash, size);
+        }
+
+        /// <summary>A few are half as far off as usual, a few twice as far.</summary>
+        private Fix Talent() => Fix.Ratio(50 + _rng.NextBelow(75) + _rng.NextBelow(75), 100);
+
+        /// <summary>What the whole market is worth, and how it has been doing.</summary>
+        private void LookAround()
+        {
+            Fix sum = Fix.Zero;
+            long all = 0;
+            int count = 0;
+            foreach (Company company in _companies.Companies)
+            {
+                if (company.State != CompanyState.Listed || company.Listing < 0) continue;
+                Listing book = _exchange.Listings[company.Listing];
+                sum += Fix.Clamp(Fix.Ratio(book.Last - book.Average, book.Average), -Fix.One, Fix.One);
+                all += Exchange.Cost(book.Last, book.Shares).Cents;
+                count++;
+            }
+            _mood = count == 0 ? Fix.Zero : sum * Fix.Ratio(1, count);
+            _market = Money.FromCents(all);
         }
 
         private void Close(HedgeFund fund)
@@ -194,6 +225,7 @@ namespace Tycoon.Sim.Actors
         /// <summary>Before trading starts on a workday: every few days each fund looks over its bets and thinks of new ones.</summary>
         public void StartDay(GameDate today)
         {
+            LookAround();
             for (int i = 0; i < _funds.Count; i++)
             {
                 HedgeFund fund = _funds[i];
@@ -208,7 +240,7 @@ namespace Tycoon.Sim.Actors
                     if (fund.Bets.Count == 0) Close(fund);
                     continue;
                 }
-                if ((today.DayNumber + i) % ReviewDays == 0 || fund.Bets.Count == 0) Review(fund, today);
+                if ((today.DayNumber + i) % StyleOf(fund).Every == 0) Review(fund, today);
             }
         }
 
@@ -220,8 +252,7 @@ namespace Tycoon.Sim.Actors
             {
                 HedgeFund fund = _funds[i];
                 if (!fund.IsOpen || fund.Bets.Count == 0) continue;
-                if (fund.IsClosing || (tick + i) % WorkEvery == 0) Work(fund, fund.Bets[(int)((tick / WorkEvery + i) % fund.Bets.Count)], pace);
-                for (int k = fund.Bets.Count - 1; k >= 0; k--) if (fund.Bets[k].IsLeaving) Work(fund, fund.Bets[k], pace);
+                for (int k = fund.Bets.Count - 1; k >= 0; k--) if (fund.Bets[k].IsLeaving || (tick + i + k) % WorkEvery == 0) Work(fund, fund.Bets[k], pace);
             }
         }
 
@@ -271,7 +302,7 @@ namespace Tycoon.Sim.Actors
         /// <summary>Bets that lost too much, or whose time is up, have to go.</summary>
         private void CheckLosses(HedgeFund fund, GameDate today)
         {
-            FundStyle style = StyleOf(fund);
+            FundSettings style = StyleOf(fund);
             for (int k = fund.Bets.Count - 1; k >= 0; k--)
             {
                 FundBet bet = fund.Bets[k];
@@ -298,30 +329,37 @@ namespace Tycoon.Sim.Actors
         /// <summary>Gives up bets that it no longer believes in, and takes the best new ones.</summary>
         private void Review(HedgeFund fund, GameDate today)
         {
-            FundStyle style = StyleOf(fund);
-            Money each = WorthOf(fund) * style.Borrows * Fix.Ratio(1, style.Bets);
+            FundSettings style = StyleOf(fund);
+            Money wanted = WorthOf(fund) * style.Borrows * (style.Waits ? Fix.Clamp(-_mood * Fix.FromInt(12), Fix.Ratio(1, 10), Fix.One) : Fix.One), each = wanted * Fix.Ratio(1, style.Bets);
             if (each <= Money.Zero) return;
             int staying = 0;
+            long placed = 0;
             foreach (FundBet bet in fund.Bets)
             {
                 if (bet.IsLeaving) continue;
                 Company company = _companies.At(bet.Listing)!;
-                Fix likes = Likes(style, company);
+                Fix likes = Likes(fund, style, company, today);
                 bool down = bet.Target < 0;
                 if (today.DayNumber - bet.Since.DayNumber > style.Shortest && (down ? likes > -Enough : likes < Enough)) Leave(bet);
                 else
                 {
-                    bet.Target = SizeOf(fund, company, each, down);
+                    bet.Target = SizeOf(fund, style, company, each, down);
                     if (bet.Target == 0) Leave(bet);
-                    else staying++;
+                    else
+                    {
+                        staying++;
+                        placed += Math.Abs(Value(bet.Listing, bet.Target));
+                    }
                 }
             }
 
-            for (int n = 0, most = Math.Max(1, style.Bets / NewAtOnce); n < most && staying < style.Bets && FindBet(fund, style, each, today); n++) staying++;
+            // A fund that has grown too large for its few ideas needs more of them.
+            int most = placed < (wanted * Idle).Cents ? Math.Min(MostBets, style.Bets * TimesBets) : style.Bets;
+            for (int n = 0, news = Math.Max(1, most / NewAtOnce); n < news && staying < most && FindBet(fund, style, each, today); n++) staying++;
         }
 
         /// <summary>One new bet, the best of those it looks at. False if it likes none.</summary>
-        private bool FindBet(HedgeFund fund, FundStyle style, Money each, GameDate today)
+        private bool FindBet(HedgeFund fund, FundSettings style, Money each, GameDate today)
         {
             Company? best = null;
             Fix most = Enough;
@@ -329,37 +367,74 @@ namespace Tycoon.Sim.Actors
             for (int n = 0; n < ComparesAtOnce; n++)
             {
                 Company company = _companies.Companies[(int)_rng.NextBelow(_companies.Companies.Count)];
-                if (company.State != CompanyState.Listed || company.Listing < 0 || fund.Bets.Exists(bet => bet.Listing == company.Listing)) continue;
-                Fix likes = Likes(style, company), size = likes < Fix.Zero ? -likes : likes;
+                if (company.State != CompanyState.Listed || company.Listing < 0 || !LooksAt(style, company) || fund.Bets.Exists(bet => bet.Listing == company.Listing)) continue;
+                Fix likes = Likes(fund, style, company, today), size = likes < Fix.Zero ? -likes : likes;
                 if (size <= most || (likes > Fix.Zero ? !style.Buys : !style.Shorts)) continue;
                 most = size;
                 best = company;
                 falls = likes < Fix.Zero;
             }
-            long target = best == null ? 0 : SizeOf(fund, best, each, falls);
+            long target = best == null ? 0 : SizeOf(fund, style, best, each, falls);
             if (target == 0) return false;
             fund.Bets.Add(new FundBet { Listing = best!.Listing, Target = target, Since = today });
             return true;
         }
 
-        /// <summary>How much a fund likes a share. Below zero if it expects a fall.</summary>
-        private Fix Likes(FundStyle style, Company company)
+        /// <summary>Whether a share is of the kind that the fund knows about.</summary>
+        private bool LooksAt(FundSettings style, Company company)
         {
             Listing book = _exchange.Listings[company.Listing];
-            Fix likes = style.Error * _rng.NextNormal();
-            if (style.Cheap != Fix.Zero) likes += style.Cheap * Fix.Ratio(company.Value - book.Last, book.Last);
+            if (style.Wild && company.Settings.Hype <= Fix.Zero || style.DearestPrice > 0 && book.Last > style.DearestPrice) return false;
+            if ((style.Sectors.Count > 0 || style.Companies.Count > 0) && !style.Sectors.Contains(company.Settings.Sector) && !style.Companies.Contains(company.Settings.Id)) return false;
+            if (style.Smallest <= Money.Zero && style.Largest <= Money.Zero) return true;
+            Money worth = Exchange.Cost(book.Last, book.Shares) * (Fix.One / _macro.PriceLevel);
+            return worth >= style.Smallest && (style.Largest <= Money.Zero || worth <= style.Largest);
+        }
+
+        /// <summary>How much a fund likes a share. Below zero if it expects a fall.</summary>
+        private Fix Likes(HedgeFund fund, FundSettings style, Company company, GameDate today)
+        {
+            Listing book = _exchange.Listings[company.Listing];
+
+            // It keeps its opinion of a company for a few months, right or wrong, and the opinion moves a little every time.
+            Fix likes = style.Error * fund.Clumsy * (Opinion(fund.Number, company.Listing, (int)(today.DayNumber / OpinionDays)) + _rng.NextNormal() * Fix.Ratio(1, 4));
+            if (style.Cheap != Fix.Zero) likes += style.Cheap * Fix.Clamp(Fix.Ratio(company.Value - book.Last, book.Last), -Fix.One, Fix.One);
             if (style.Trend != Fix.Zero) likes += style.Trend * Fix.Clamp(Fix.Ratio(book.Last - book.Average, book.Average), -Fix.One, Fix.One);
             if (style.Talk != Fix.Zero) likes += style.Talk * company.Heat;
+            if (style.Pays != Fix.Zero) likes += style.Pays * Fix.Min(Fix.Ratio(12, 100), Fix.Ratio(company.Dividend * 4, book.Last));
+            if (style.Economy != Fix.Zero) likes += style.Economy * (company.Settings.Cyclicality - Fix.One) * Fix.Clamp(_macro.ExpectedMove * Fix.FromInt(-50), -Fix.One, Fix.One);
             if (style.Weak != Fix.Zero && company.Rating >= CreditRating.B) likes -= style.Weak * Fix.FromInt(1 + (company.Rating - CreditRating.B));
+            if (style.Copies != Fix.Zero)
+            {
+                for (int i = 0; i < _funds.Count && i < Giants; i++) if (_funds[i].Number != fund.Number && SharesOf(_funds[i], company.Listing) > 0) likes += style.Copies;
+            }
             return likes;
         }
 
+        /// <summary>About as a normal number, always the same one for the same fund, company and season.</summary>
+        private static Fix Opinion(int fund, int listing, int season)
+        {
+            unchecked
+            {
+                ulong x = ((ulong)fund << 40) ^ ((ulong)listing << 20) ^ (ulong)season;
+                long sum = 0;
+                for (int i = 0; i < 4; i++)
+                {
+                    x += 0x9E3779B97F4A7C15UL;
+                    ulong z = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9UL;
+                    z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
+                    sum += (long)((z ^ (z >> 31)) % 2001) - 1000;
+                }
+                return Fix.Ratio(sum, 1155); // Four even numbers from -1000 to 1000 swing by 1155 together.
+            }
+        }
+
         /// <summary>The number of shares for a bet: its part of the fund's money, but never so much that the fund could not get out again.</summary>
-        private long SizeOf(HedgeFund fund, Company company, Money each, bool falls)
+        private long SizeOf(HedgeFund fund, FundSettings style, Company company, Money each, bool falls)
         {
             Listing book = _exchange.Listings[company.Listing];
-            long shares = Math.Min(Exchange.Affordable(each, book.Last), WideMath.MulDiv(book.Shares, MostOfCompany.Raw, Fix.Scale));
-            shares = Math.Min(shares, checked(book.NormalVolume * DaysOfVolume));
+            long shares = Math.Min(Exchange.Affordable(each, book.Last), WideMath.MulDiv(book.Shares, style.Most.Raw, Fix.Scale));
+            shares = Math.Min(shares, checked(book.NormalVolume * Math.Max(1, Math.Min(30, style.Longest / 10))));
             if (!falls) return shares;
             long own = Math.Max(0, -SharesOf(fund, company.Listing)), left = WideMath.MulDiv(book.Shares, MostShorted.Raw, Fix.Scale) - (book.Shorted - own);
             return -Math.Max(0, Math.Min(shares, left));
@@ -391,16 +466,21 @@ namespace Tycoon.Sim.Actors
             {
                 if (!fund.IsOpen)
                 {
-                    if (_rng.NextBelow(6) == 0 && _named < _settings.Funds.Count + _settings.Later.Count) Renew(fund, today);
+                    if (_rng.NextBelow(18) == 0) Renew(fund, today);
                     continue;
                 }
                 CountDollar(fund);
                 Move(fund, -CostsOf(fund));
-                if (today.Month == 1) TakeFees(fund);
+                if (today.Month == 1)
+                {
+                    TakeFees(fund);
+                    if (_rng.NextBelow(8) == 0) fund.Clumsy = Talent();
+                }
                 if (!fund.IsClosing)
                 {
                     Fix year = Fix.Ratio(fund.Dollar.Raw - fund.DollarAtNewYear.Raw, fund.DollarAtNewYear.Raw), fall = fund.Best > Fix.Zero ? Fix.One - fund.Dollar / fund.Best : Fix.Zero;
                     Fix part = fall > Fix.Ratio(15, 100) ? -Fix.Min(MostGoes, (fall - Fix.Ratio(10, 100)) * Fix.Ratio(1, 3)) : Fix.Clamp(year * Fix.Ratio(1, 8), -Fix.Ratio(2, 100), MostComes);
+                    if (part > Fix.Zero) part = part * RoomFor(fund);
                     Move(fund, fund.Counted * part);
                 }
                 if (today.Month == 1)
@@ -411,25 +491,37 @@ namespace Tycoon.Sim.Actors
             }
         }
 
+        /// <summary>How gladly a fund takes new money: not while much of what it has lies idle, and less the larger it is.</summary>
+        private Fix RoomFor(HedgeFund fund)
+        {
+            long at = 0;
+            foreach (FundBet bet in fund.Bets) at += Math.Abs(Value(bet.Listing, SharesOf(fund, bet.Listing)));
+            if (at < (fund.Counted * Fix.Ratio(1, 2)).Cents) return Fix.Zero;
+            Money easy = _market * EasyToRun;
+            return easy <= Money.Zero ? Fix.Zero : Fix.Ratio(easy.Cents, checked(easy.Cents + fund.Counted.Cents));
+        }
+
+        /// <summary>A founder whose fund closed finds people who trust them again.</summary>
         private void Renew(HedgeFund fund, GameDate today)
         {
-            FundSettings like = _settings.Funds[(int)_rng.NextBelow(_settings.Funds.Count)];
-            Open(fund, _named++, like.Style, like.Size * Fix.Ratio(1, 4), today);
+            fund.Round++;
+            Open(fund, Money.Min(StyleOf(fund).Size, Money.FromUnits(2_000_000_000)) * Fix.Ratio(1, 4) * _macro.PriceLevel, today);
             News.Add(new FundNews(FundNewsKind.Opened, fund, -1, Fix.Zero));
         }
 
-        /// <summary>A month of paying for borrowed shares.</summary>
+        /// <summary>A month of paying for borrowed shares, less the interest on money that lies idle.</summary>
         private Money CostsOf(HedgeFund fund)
         {
-            Money all = Money.Zero;
+            Money all = Money.Zero, idle = _exchange.CashOf(fund.Trader);
             foreach (FundBet bet in fund.Bets)
             {
                 long held = SharesOf(fund, bet.Listing);
                 if (held >= 0) continue;
+                idle += Money.FromCents(Value(bet.Listing, held));
                 Company? company = _companies.At(bet.Listing);
                 all += Money.FromCents(-Value(bet.Listing, held)) * (company != null && company.Rating >= CreditRating.B ? RiskyCosts : BorrowsAt) * Fix.Ratio(1, 12);
             }
-            return all;
+            return idle > Money.Zero ? all - idle * _macro.BaseRate * Fix.Ratio(1, 12) : all;
         }
 
         /// <summary>Two percent of everything, and a fifth of what was gained above the best there ever was.</summary>
@@ -464,13 +556,13 @@ namespace Tycoon.Sim.Actors
         public void Sync(StateSync s)
         {
             s.Group("random", _rng.Sync);
-            _named = s.Value("named", _named);
             s.List("funds", _funds, (x, fund) =>
             {
                 fund ??= new HedgeFund();
                 fund.Trader = x.Value("trader", fund.Trader);
-                fund.Name = x.Value("name", fund.Name);
-                fund.Style = x.Value("style", fund.Style);
+                fund.Number = x.Value("number", fund.Number);
+                fund.Round = x.Value("round", fund.Round);
+                fund.Clumsy = x.Value("clumsy", fund.Clumsy);
                 fund.Since = x.Value("since", fund.Since);
                 fund.IsOpen = x.Value("open", fund.IsOpen);
                 fund.IsClosing = x.Value("closing", fund.IsClosing);
@@ -490,7 +582,7 @@ namespace Tycoon.Sim.Actors
                     bet.IsKnown = y.Value("known", bet.IsKnown);
                     return bet;
                 });
-                if (fund.Name >= _settings.Funds.Count + _settings.Later.Count || fund.Style >= _settings.Styles.Count) throw new ArgumentException("A hedge fund is damaged.");
+                if (fund.Number < 0 || fund.Number >= _settings.Funds.Count) throw new ArgumentException("A hedge fund is damaged.");
                 return fund;
             });
         }

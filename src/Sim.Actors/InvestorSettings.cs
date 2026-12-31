@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 
 namespace Tycoon.Sim.Actors
@@ -9,13 +10,8 @@ namespace Tycoon.Sim.Actors
         /// <summary>How many private investors there are.</summary>
         public int People;
         public List<InvestorStyle> Kinds { get; } = new List<InvestorStyle>();
-        public List<FundStyle> Styles { get; } = new List<FundStyle>();
-
         /// <summary>The hedge funds there are at the start, the largest first.</summary>
         public List<FundSettings> Funds { get; } = new List<FundSettings>();
-
-        /// <summary>Names for funds that open when another one closes.</summary>
-        public List<string> Later { get; } = new List<string>();
     }
 
     /// <summary>How one kind of private investor picks, holds and gives up shares.</summary>
@@ -56,18 +52,51 @@ namespace Tycoon.Sim.Actors
         public Fix TooDear;
     }
 
-    /// <summary>How one kind of hedge fund works.</summary>
-    public sealed class FundStyle
+    /// <summary>One hedge fund, and how it works. What is zero or empty does not matter to it.</summary>
+    public sealed class FundSettings
     {
-        public string Id = "";
         public string Name = "";
-        public string About = "";
+        public string Founder = "";
+
+        /// <summary>What it is known for, in a few words and in a sentence.</summary>
+        public string Kind = "", About = "";
+
+        /// <summary>What clients had in it when the era began.</summary>
+        public Money Size;
 
         /// <summary>Whether it buys shares that it likes, and sells short what it does not.</summary>
         public bool Buys, Shorts;
 
-        /// <summary>What it looks for: a price below what it thinks a share is worth, a rise over months, talk and news, a weak company.</summary>
-        public Fix Cheap, Trend, Talk, Weak;
+        /// <summary>What it looks for: a price below what it thinks a share is worth, talk and news, dividends.</summary>
+        public Fix Cheap, Talk, Pays;
+
+        /// <summary>A rise over months. Below zero for a fund that goes the other way.</summary>
+        public Fix Trend;
+
+        /// <summary>A company in trouble, which it sells short, or buys if this is below zero.</summary>
+        public Fix Weak;
+
+        /// <summary>What the largest funds own.</summary>
+        public Fix Copies;
+
+        /// <summary>Businesses that follow the economy, when it expects lower interest rates.</summary>
+        public Fix Economy;
+
+        /// <summary>It keeps its money until the whole market has fallen.</summary>
+        public bool Waits;
+
+        /// <summary>It only looks at these kinds of business and these companies.</summary>
+        public List<Sector> Sectors { get; } = new List<Sector>();
+        public List<string> Companies { get; } = new List<string>();
+
+        /// <summary>It only looks at companies worth at least and at most this much, in the money of the first year. 0 for no limit.</summary>
+        public Money Smallest, Largest;
+
+        /// <summary>It only looks at shares below this price, in ten-thousandths of a dollar. 0 for no limit.</summary>
+        public long DearestPrice;
+
+        /// <summary>It only looks at shares that people go crazy about.</summary>
+        public bool Wild;
 
         /// <summary>How far its own estimate is off, usually.</summary>
         public Fix Error;
@@ -76,17 +105,14 @@ namespace Tycoon.Sim.Actors
         public int Bets;
         public Fix Borrows;
 
-        /// <summary>Workdays it stays in a bet, at least and at most, unless it loses too much.</summary>
+        /// <summary>The largest part of a company that it takes.</summary>
+        public Fix Most;
+
+        /// <summary>It thinks about its bets once in this many days.</summary>
+        public int Every;
+
+        /// <summary>Days it stays in a bet, at least and at most, unless it loses too much.</summary>
         public int Shortest, Longest;
         public Fix GivesUp;
-    }
-
-    public sealed class FundSettings
-    {
-        public string Name = "";
-
-        /// <summary>The place of its style in the list.</summary>
-        public int Style;
-        public Money Size;
     }
 }

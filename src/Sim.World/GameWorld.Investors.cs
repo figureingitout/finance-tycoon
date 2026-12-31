@@ -42,7 +42,7 @@ namespace Tycoon.Sim.World
         private void MakeInvestors(InvestorsSettings settings)
         {
             _investors = new Investors(settings, Exchange, Companies, _ledger, OutsideAccount, Rng.ForStream(Seed, "investors"));
-            _funds = new HedgeFunds(settings, Exchange, Companies, _ledger, OutsideAccount, Rng.ForStream(Seed, "hedge funds"));
+            _funds = new HedgeFunds(settings, Exchange, Companies, Macro, _ledger, OutsideAccount, Rng.ForStream(Seed, "hedge funds"));
             Exchange.ForHolders = (change, listing, parts) =>
             {
                 _investors.Hear(change, listing, parts);

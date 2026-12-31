@@ -155,7 +155,7 @@ namespace Tycoon.Content
                 file = PlainName(list, "choices");
                 if (file != null) choices = ChoicesPack.Read(files, file, problems);
                 file = PlainName(list, "investors");
-                if (file != null) investors = InvestorsPack.Read(files, file, problems);
+                if (file != null) investors = InvestorsPack.Read(files, file, companies, problems);
                 file = PlainName(list, "look");
                 if (file != null) look = EraLook.Read(files, file, companies, problems);
                 list.RejectUnknownFields();

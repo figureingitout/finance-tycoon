@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Tycoon.Sim.Actors;
+using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 
 namespace Tycoon.Content
@@ -9,7 +10,7 @@ namespace Tycoon.Content
     {
         private const int WholeShare = 1000;
 
-        public static InvestorsSettings? Read(IPackFiles files, string name, List<PackProblem> problems)
+        public static InvestorsSettings? Read(IPackFiles files, string name, CompaniesSettings? companies, List<PackProblem> problems)
         {
             FieldReader? file = FieldReader.Open(files, name, problems);
             if (file == null) return null;
@@ -33,34 +34,43 @@ namespace Tycoon.Content
                 all.Kinds.Add(kind);
             }
             if (shares != WholeShare) file.Problem("kinds", "must have shares that add up to " + WholeShare);
-            ids.Clear();
-            foreach (FieldReader item in file.Items("fund_styles", 1, 20))
-            {
-                var style = new FundStyle
-                {
-                    Id = item.NewId("id", ids), Name = item.Text("name"), About = item.Text("about"), Buys = item.Flag("buys"), Shorts = item.Flag("shorts"),
-                    Cheap = item.Rate("cheap", 0m, 20m), Trend = item.Rate("trend", 0m, 20m), Talk = item.Rate("talk", 0m, 20m), Weak = item.Rate("weak", 0m, 1m), Error = item.Rate("error", 0m, 1m),
-                    Bets = item.WholeNumber("bets", 1, 40), Borrows = item.Rate("borrows", 0.1m, 3m), Shortest = item.WholeNumber("shortest", 1, 1000), Longest = item.WholeNumber("longest", 1, 3000), GivesUp = item.Rate("gives_up", 0.01m, 1m),
-                };
-                if (!style.Buys && !style.Shorts) item.Problem("buys", "must be true if shorts is not");
-                if (style.Longest < style.Shortest) item.Problem("longest", "must not be before shortest");
-                item.RejectUnknownFields();
-                all.Styles.Add(style);
-            }
             var names = new HashSet<string>();
             foreach (FieldReader item in file.Items("funds", 1, 100))
             {
-                string id = item.Text("style"), called = item.Text("name");
-                int style = all.Styles.FindIndex(one => one.Id == id);
-                if (style < 0) item.Problem("style", "is not one of fund_styles");
-                if (!names.Add(called)) item.Problem("name", "is there twice");
-                all.Funds.Add(new FundSettings { Name = called, Style = style, Size = item.Amount("size", 1_000_000m, 1_000_000_000_000m) });
+                Fix Maybe(string field, decimal low, decimal high) => item.Has(field) ? item.Rate(field, low, high) : Fix.Zero;
+                bool Is(string field) => item.Has(field) && item.Flag(field);
+                var fund = new FundSettings
+                {
+                    Name = item.Text("name"), Founder = item.Text("founder"), Kind = item.Text("kind"), About = item.Text("about"), Size = item.Amount("size", 1_000_000m, 1_000_000_000_000m),
+                    Buys = item.Flag("buys"), Shorts = item.Flag("shorts"), Cheap = Maybe("cheap", 0m, 20m), Talk = Maybe("talk", 0m, 20m), Pays = Maybe("pays", 0m, 20m), Trend = Maybe("trend", -20m, 20m),
+                    Weak = Maybe("weak", -1m, 1m), Copies = Maybe("copies", 0m, 20m), Economy = Maybe("economy", 0m, 20m), Waits = Is("waits"), Wild = Is("wild"),
+                    Smallest = item.Has("smallest") ? item.Amount("smallest", 1m, 10_000_000_000_000m) : Money.Zero, Largest = item.Has("largest") ? item.Amount("largest", 1m, 10_000_000_000_000m) : Money.Zero,
+                    DearestPrice = item.Has("dearest_price") ? item.Amount("dearest_price", 0.01m, 1_000_000m).Cents * 100 : 0,
+                    Error = item.Rate("error", 0m, 1m), Bets = item.WholeNumber("bets", 1, 60), Borrows = item.Rate("borrows", 0.1m, 3m), Most = item.Rate("most", 0.001m, 0.2m), Every = item.WholeNumber("every", 1, 400),
+                    Shortest = item.WholeNumber("shortest", 1, 1000), Longest = item.WholeNumber("longest", 1, 3000), GivesUp = item.Rate("gives_up", 0.01m, 1m),
+                };
+                if (!names.Add(fund.Name)) item.Problem("name", "is there twice");
+                if (!names.Add(fund.Founder)) item.Problem("founder", "is there twice");
+                if (!fund.Buys && !fund.Shorts) item.Problem("buys", "must be true if shorts is not");
+                if (fund.Longest < fund.Shortest) item.Problem("longest", "must not be before shortest");
+                if (item.Has("sectors"))
+                {
+                    foreach (string id in item.Texts("sectors"))
+                    {
+                        if (CompaniesPack.Sectors.TryGetValue(id, out Sector sector)) fund.Sectors.Add(sector);
+                        else item.Problem("sectors", "has " + id + ", which is not a kind of business");
+                    }
+                }
+                if (item.Has("companies"))
+                {
+                    foreach (string id in item.Texts("companies"))
+                    {
+                        if (companies == null || companies.Companies.Exists(one => one.Id == id)) fund.Companies.Add(id);
+                        else item.Problem("companies", "has " + id + ", which is not a company of this era");
+                    }
+                }
                 item.RejectUnknownFields();
-            }
-            foreach (string later in file.Texts("later_funds"))
-            {
-                if (!names.Add(later)) file.Problem("later_funds", "has " + later + " twice");
-                all.Later.Add(later);
+                all.Funds.Add(fund);
             }
             file.RejectUnknownFields();
             return all;
