@@ -222,7 +222,7 @@ namespace Tycoon.App
         private static Task<(WalkHome Home, WalkGlow Glow)> Furnish(LotQuote lot)
         {
             WalkHomePlan plan = WalkHomePlan.Of(lot);
-            string key = plan.Class + "," + plan.Bedrooms + "," + plan.Seed + "," + plan.IsHouse;
+            string key = plan.Class + "," + plan.Bedrooms + "," + plan.Seed + "," + plan.IsHouse + "," + plan.Trade;
             if (_furnished is { } last && last.Key == key && !last.Work.IsFaulted) return last.Work;
             Task<(WalkHome, WalkGlow)> work = Task.Run(() =>
             {

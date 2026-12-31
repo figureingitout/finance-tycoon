@@ -448,8 +448,8 @@ namespace Tycoon.Screens
             PanelItem panel = await PanelAsync(picked, true);
             panel.Actions.Insert(0, driven != null ? scene.GetOut! : PageButton.Do("Walk there", "Walk to " + picked.Address, () => { _goes++; return ""; }));
             if (panel.Actions.Count > 2) panel.Actions.RemoveAt(1); // A tap on the name shows the details too.
-            if (driven == null && WalkHomePlan.Has(picked) && (picked.Mine || picked.IsHome || IsOffered(picked)))
-                panel.Actions.Insert(1, PageButton.Do("Go inside", "Look at the rooms of " + picked.Address, () => { _inside = picked.Number; return ""; }));
+            if (driven == null && WalkHomePlan.Has(picked) && (picked.Mine || picked.IsHome || IsOffered(picked) || picked.Space == "shops")) // Everybody may look around in a shop.
+                panel.Actions.Insert(1, PageButton.Do("Go inside", (picked.Space == "homes" ? "Look at the rooms of " : "Look around inside ") + picked.Address, () => { _inside = picked.Number; return ""; }));
             page.Add("picked", panel);
         }
 

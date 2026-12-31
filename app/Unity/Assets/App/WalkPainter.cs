@@ -317,6 +317,7 @@ namespace Tycoon.App
                 _commands.DrawMesh(_home!, PlaceOf(_inside), _room, 0, 0);
                 if (walk.Sight != WalkSight.Above) _commands.DrawMesh(_ceiling!, PlaceOf(_inside), _room, 0, 0);
             }
+            if (_inside != null) foreach (WalkCrowd.Person one in _inside.People) if (camera.MaySee(one.X, one.Y, 1, 1.2f, aspect)) DrawPerson(one, true);
             if (_inside == null || walk.Sight != WalkSight.Above) DrawCity(walk, camera, aspect);
             DrawFeet(walk, camera, aspect);
             if (picked != null && _inside == null) DrawEdge(walk, picked);
@@ -509,7 +510,11 @@ namespace Tycoon.App
                 _commands.DrawMesh(_sheet, Matrix4x4.TRS(new Vector3(x, high, y), Quaternion.Euler(0, angle * Mathf.Rad2Deg, 0), new Vector3(wide, 1, length)), _things, 0, Soft, isCar ? wheels : feet);
             foreach (WalkRide ride in walk.Rides) if (_inside == null && Near(ride.X, ride.Y, camera, 60)) Under(ride.X, ride.Y, 0.03f, ride.WideHalf * 1.45f, ride.LongHalf * 1.2f, Mathf.PI / 2 - ride.Angle, true);
             if (walk.Sight != WalkSight.Eyes && walk.Riding == null) Under(walk.Player.X, walk.Player.Y, walk.Player.Ground + 0.022f, 0.42f, 0.42f, 0);
-            if (_inside != null) return;
+            if (_inside != null)
+            {
+                foreach (WalkCrowd.Person one in _inside.People) Under(one.X, one.Y, one.Ground + 0.022f, 0.42f, 0.42f, 0);
+                return;
+            }
             foreach (WalkCrowd.Person one in walk.Crowd.People) if (camera.MaySee(one.X, one.Y, 0.2f, 0.5f, aspect) && Near(one.X, one.Y, camera, 40)) Under(one.X, one.Y, 0.19f, 0.42f, 0.42f, 0);
             foreach ((float x, float y, float angle, _) in _cars) if (Near(x, y, camera, 60)) Under(x, y, 0.03f, 1.35f, 2.9f, angle, true);
         }

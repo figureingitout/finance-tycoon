@@ -22,6 +22,9 @@ namespace Tycoon.Screens
 
         /// <summary>True if the street is in the north, so that everything is turned around.</summary>
         public readonly bool Back;
+
+        /// <summary>Who works here or looks around.</summary>
+        public readonly List<WalkCrowd.Person> People = new List<WalkCrowd.Person>();
         private readonly bool[] _free;
         private readonly int _wide, _deep;
 
@@ -32,6 +35,11 @@ namespace Tycoon.Screens
             float wide = lot.Size == 1 ? WalkTown.Lot : WalkTown.Block, deep = lot.Size == 4 ? WalkTown.Block : WalkTown.Lot;
             Back = lot.Size < 4 && lot.Corner < 2;
             (X, Y) = Back ? (left + (wide + home.Wide) / 2, near + deep - Behind) : (left + (wide - home.Wide) / 2, near + Behind);
+            foreach ((float x, float z, float angle, int kind) in home.People)
+            {
+                (float atX, float atY) = Out(x, z);
+                People.Add(WalkCrowd.Someone(kind, (uint)(lot.Number * 7 + People.Count + 1), atX, atY, Z, angle + (Back ? MathF.PI : 0)));
+            }
             (_wide, _deep) = ((int)(home.Wide / Step) + 1, (int)(home.Deep / Step) + 1);
             _free = new bool[_wide * _deep];
             for (int i = 0; i < _free.Length; i++) _free[i] = Free(i % _wide * Step, i / _wide * Step);

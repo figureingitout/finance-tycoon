@@ -61,15 +61,28 @@ namespace Tycoon.Screens
 
         public WalkCrowd(WalkLuck luck)
         {
-            uint Any(uint[] list) => list[luck.Below(list.Length)];
             for (int i = 0; i < Count; i++)
             {
                 var one = new Person { Kind = i % WalkPeople.Kinds, Size = 0.94f + luck.Next() * 0.1f, Stride = luck.Next() * 6, Speed = 1.05f + luck.Next() * 0.45f, Column = luck.Below(LotMaker.Side), Row = luck.Below(LotMaker.Side), At = luck.Next() * 4 * Block, Way = luck.Next() < 0.5f ? 1 : -1, Off = 0.55f + luck.Next() * 0.4f, X = float.NaN };
                 one.Pace = one.Speed;
-                Dress(one, Any(Skins), Any(one.Kind == 4 ? Gray : Hairs), Any(Coats[one.Kind]), Any(Trousers), Shoes[one.Kind], Any(Shirts), Any(Accents[one.Kind]));
+                Dress(one, luck);
                 People[i] = one;
             }
             Dress(Player, Skins[0], Hairs[2], Coats[0][0], Trousers[0], Shoes[0], Shirts[0], Accents[0][0]);
+        }
+
+        /// <summary>Somebody who stands in a shop or an office.</summary>
+        internal static Person Someone(int kind, uint seed, float x, float y, float high, float angle)
+        {
+            var one = new Person { Kind = kind, X = x, Y = y, Ground = high, Angle = angle };
+            Dress(one, new WalkLuck(seed));
+            return one;
+        }
+
+        private static void Dress(Person one, WalkLuck luck)
+        {
+            uint Any(uint[] list) => list[luck.Below(list.Length)];
+            Dress(one, Any(Skins), Any(one.Kind == 4 ? Gray : Hairs), Any(Coats[one.Kind]), Any(Trousers), Shoes[one.Kind], Any(Shirts), Any(Accents[one.Kind]));
         }
 
         private static void Dress(Person one, params uint[] all)

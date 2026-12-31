@@ -6,7 +6,13 @@ using Tycoon.Sim.Core;
 
 namespace Tycoon.Screens
 {
-    /// <summary>What a home is like, before anybody has built it.</summary>
+    /// <summary>What a place is for. The rooms of a home are in WalkHome.cs, all others in WalkWork.cs.</summary>
+    public enum WalkTrade
+    {
+        Home = 0, Cafe = 1, Grocer = 2, Clothes = 3, Books = 4, Jeweler = 5, Office = 6,
+    }
+
+    /// <summary>What a home, a shop or an office is like, before anybody has built it.</summary>
     public readonly struct WalkHomePlan
     {
         /// <summary>0 for a simple home, 1 for a good one, 2 for a luxurious one.</summary>
@@ -18,18 +24,26 @@ namespace Tycoon.Screens
 
         /// <summary>A house has its door at the street, and windows on its sides.</summary>
         public readonly bool IsHouse;
+        public readonly WalkTrade Trade;
 
-        public WalkHomePlan(int class_, int bedrooms, int seed, bool isHouse)
+        public WalkHomePlan(int class_, int bedrooms, int seed, bool isHouse, WalkTrade trade = WalkTrade.Home)
         {
-            (Class, Bedrooms, Seed, IsHouse) = (class_, bedrooms, seed, isHouse);
+            (Class, Bedrooms, Seed, IsHouse, Trade) = (class_, bedrooms, seed, isHouse, trade);
         }
 
-        /// <summary>True if there is a home to look at behind the door.</summary>
-        public static bool Has(LotQuote lot) => lot.Building.Length > 0 && lot.Space == "homes" && lot.Units > 0 && lot.Works < Fix.Zero;
+        /// <summary>True if there are rooms to look at behind the door.</summary>
+        public static bool Has(LotQuote lot) => lot.Building.Length > 0 && (lot.Space == "homes" || lot.Space == "shops" || lot.Space == "offices") && lot.Units > 0 && lot.Works < Fix.Zero;
 
-        /// <summary>The home on a lot, or one of them if there are several.</summary>
+        /// <summary>The home, shop or office on a lot, or one of them if there are several.</summary>
         public static WalkHomePlan Of(LotQuote lot)
         {
+            if (lot.Space == "shops")
+            {
+                bool isFine = lot.IsLuxury || lot.IsGrand;
+                WalkTrade[] trades = isFine ? new[] { WalkTrade.Jeweler, WalkTrade.Clothes } : new[] { WalkTrade.Cafe, WalkTrade.Grocer, WalkTrade.Clothes, WalkTrade.Books };
+                return new WalkHomePlan(lot.Worn ? 0 : isFine ? 2 : 1, 0, lot.Number, true, trades[lot.Number % trades.Length]);
+            }
+            if (lot.Space == "offices") return new WalkHomePlan(lot.Worn ? 0 : lot.IsLuxury || lot.Area > 200_000 ? 2 : 1, 0, lot.Number, false, WalkTrade.Office);
             int area = lot.Area / Math.Max(1, lot.Units), kind = lot.Worn ? 0 : lot.IsLuxury || lot.IsGrand || area > 3_200 ? 2 : area < 700 ? 0 : 1;
             int beds = Math.Min(5, area <= 3_000 ? Math.Max(area < 450 ? 0 : 1, (area + 300) / 600) : 5 + (area - 3_000) / 2_700);
             float most = (lot.Size == 1 ? WalkTown.Lot : WalkTown.Block) - 1;
@@ -42,7 +56,7 @@ namespace Tycoon.Screens
     /// The inside of a home: rooms, furniture and lamps, all worked out from its plan. x is to the right as seen from the street, y up and z away
     /// from the street, in meters. The street side is at z = 0.
     /// </summary>
-    public sealed class WalkHome
+    public sealed partial class WalkHome
     {
         /// <summary>What a surface is, for WalkRoom.shader.</summary>
         internal enum Stuff
@@ -139,6 +153,28 @@ namespace Tycoon.Screens
             _tile = new Look(rich == 0 ? 0xcfd3d0u : rich == 1 ? 0xc3cccfu : 0xe0ddd7u, .16f, rich == 2 ? Stuff.Marble : Stuff.Tiles);
             _tileFloor = new Look(rich == 0 ? 0x8f9290u : rich == 1 ? 0x6f767cu : 0xcfcac1u, .2f, rich == 2 ? Stuff.Marble : Stuff.Tiles);
             _ceilingLook = new Look(0xe9e6df, .95f);
+
+            if (plan.Trade != WalkTrade.Home)
+            {
+                (Wide, Deep, High) = SizeOf(plan);
+                uint wall, accent, floor, wood;
+                (wall, accent, floor, wood) = plan.Trade switch
+                {
+                    WalkTrade.Cafe => (0xcfc4b0u, Any(0x2f4a40u, 0x3b2c24u, 0x27405au), 0x9a7048u, 0x7b5536u),
+                    WalkTrade.Grocer => (0xd3d2cbu, 0x56604eu, 0xa9aba6u, 0xa97f54u),
+                    WalkTrade.Clothes => (0xd6d1c7u, Any(0x4b4540u, 0x4a5560u), rich == 2 ? 0xd4cfc6u : 0xa98a62u, rich == 2 ? 0x5d3d28u : 0x9a7048u),
+                    WalkTrade.Books => (0xc9bea8u, Any(0x2f4a40u, 0x5b2f2au), 0x7f5b3cu, 0x6d4a31u),
+                    WalkTrade.Jeweler => (0xcfc8bbu, Any(0x1e3a34u, 0x1f2d46u), 0xd8d3cau, 0x4a3022u),
+                    _ => (0xcfcfcau, Any(0x33506bu, 0x3f5a50u), rich == 2 ? 0x6d5a45u : 0x5f666du, 0x9a7048u),
+                };
+                bool isStone = plan.Trade == WalkTrade.Grocer || plan.Trade == WalkTrade.Jeweler || plan.Trade == WalkTrade.Clothes && rich == 2;
+                (_wall, _accent, _wood) = (new Look(wall, .92f), new Look(accent, .85f), new Look(wood, .45f, Stuff.Wood));
+                _floor = plan.Trade == WalkTrade.Office && rich < 2 ? new Look(floor, .95f, Stuff.Cloth) : new Look(floor, isStone ? .22f : .4f, isStone ? rich == 2 ? Stuff.Marble : Stuff.Tiles : Stuff.Planks);
+                _counter = new Look(rich == 0 ? 0x8f8a80u : 0xdcd8d0u, .16f, rich == 0 ? Stuff.Plain : Stuff.Marble);
+                Work();
+                (StartX, StartZ, StartAngle) = plan.IsHouse ? (DoorAt, .85f, MathF.PI / 2 - .35f) : (.8f, 1.6f, .55f);
+                return;
+            }
 
             // The street side has the living room and the kitchen, then comes a hall, and behind it the bedrooms and the bathroom.
             High = rich == 0 ? 2.55f : rich == 1 ? 2.75f : 3.25f;
@@ -374,20 +410,20 @@ namespace Tycoon.Screens
                 if (low > 0)
                 {
                     // A window: its frame, bars and board. The curtains hang inside.
-                    Look frame = Plan.Class == 0 ? _trim : Black;
+                    Look frame = Plan.Class == 0 && Plan.Trade == WalkTrade.Home ? _trim : Black;
                     const float bar = .05f;
                     float near = into > 0 ? -.03f : -.03f;
                     Part(frame, a, low, near, b, low + bar, near + .06f, false);
                     Part(frame, a, high - bar, near, b, high, near + .06f, false);
-                    int panes = Math.Max(1, (int)MathF.Round((b - a) / .95f));
+                    int panes = Math.Max(1, (int)MathF.Round((b - a) / (Plan.Trade == WalkTrade.Home ? .95f : 1.9f)));
                     for (int i = 0; i <= panes; i++)
                     {
                         float x = Math.Clamp(a + (b - a) * i / panes, a + bar / 2, b - bar / 2);
                         Part(frame, x - bar / 2, low, near, x + bar / 2, high, near + .06f, false);
                     }
-                    if (Plan.Class == 0) Part(frame, a, (low + high) / 2 - .02f, near, b, (low + high) / 2 + .02f, near + .05f, false);
+                    if (Plan.Class == 0 && Plan.Trade == WalkTrade.Home) Part(frame, a, (low + high) / 2 - .02f, near, b, (low + high) / 2 + .02f, near + .05f, false);
                     if (low > .3f) Part(_trim, a - .06f, low - .04f, into > 0 ? half - .16f : -half - .05f, b + .06f, low, into > 0 ? half + .05f : -half + .16f, false);
-                    if (b - a > 1 && low < 1) Curtains(along, across + into * (half + .07f), a, b, high + .12f, low > .7f && Plan.Class == 0 ? low - .15f : .02f);
+                    if (Plan.Trade == WalkTrade.Home && b - a > 1 && low < 1) Curtains(along, across + into * (half + .07f), a, b, high + .12f, low > .7f && Plan.Class == 0 ? low - .15f : .02f);
                 }
                 else
                 {
@@ -403,7 +439,8 @@ namespace Tycoon.Screens
                     if (hasFrontDoor)
                     {
                         At((a + b) / 2, across + half - .06f, 0);
-                        Door(0, 0, true);
+                        if (Plan.Trade == WalkTrade.Home) Door(0, 0, true);
+                        else GlassDoor((b - a) / 2, high);
                         At(0, 0, 0);
                     }
                 }

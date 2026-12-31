@@ -336,6 +336,23 @@ public class WalkTests
         }
     }
 
+    [Theory]
+    [MemberData(nameof(Trades))]
+    public void Every_corner_of_a_shop_or_an_office_can_be_reached(WalkTrade trade, int kind)
+    {
+        for (int seed = 1; seed <= 6; seed++) CanReach(new WalkHomePlan(kind, 0, seed, trade != WalkTrade.Office, trade), $"{trade}, {kind}, seed {seed}: ");
+    }
+
+    public static TheoryData<WalkTrade, int> Trades
+    {
+        get
+        {
+            var data = new TheoryData<WalkTrade, int>();
+            foreach (WalkTrade trade in Enum.GetValues<WalkTrade>()) for (int kind = 0; kind < 3; kind++) if (trade != WalkTrade.Home) data.Add(trade, kind);
+            return data;
+        }
+    }
+
     public static TheoryData<int, int, bool> Homes
     {
         get
@@ -350,33 +367,53 @@ public class WalkTests
     [MemberData(nameof(Homes))]
     public void Every_room_of_a_home_can_be_reached(int kind, int beds, bool isHouse)
     {
-        for (int seed = 1; seed <= 6; seed++)
+        for (int seed = 1; seed <= 6; seed++) CanReach(new WalkHomePlan(kind, beds, seed, isHouse), $"{kind}, {beds} beds, house {isHouse}, seed {seed}: ");
+    }
+
+    private static void CanReach(WalkHomePlan plan, string about)
+    {
+        var home = new WalkHome(plan);
+        Assert.Equal(0, home.Shape.Triangles.Count % 3);
+        Assert.All(home.Shape.Normals, normal => Assert.InRange(normal.Length(), .99f, 1.01f));
+        foreach (Vector3 place in home.Shape.Places)
         {
-            var home = new WalkHome(new WalkHomePlan(kind, beds, seed, isHouse));
-            string about = $"{kind}, {beds} beds, house {isHouse}, seed {seed}: ";
-            Assert.Equal(0, home.Shape.Triangles.Count % 3);
-            Assert.All(home.Shape.Normals, normal => Assert.InRange(normal.Length(), .99f, 1.01f));
-            foreach (Vector3 place in home.Shape.Places)
+            Assert.InRange(place.X, -.4f, home.Wide + .4f);
+            Assert.InRange(place.Y, -.21f, home.High + .01f);
+            Assert.InRange(place.Z, -.4f, home.Deep + .4f);
+        }
+        foreach (bool back in new[] { false, true })
+        {
+            var lot = new LotQuote { Corner = back ? 0 : 2, Size = home.Wide < 14 ? 1 : 4 };
+            var inside = new WalkInside(home, null!, lot, 100, 200, .5f);
+            (float x, float y, _) = inside.Start;
+            Assert.True(inside.IsFree(x, y), about + "the start is taken");
+            foreach (WalkHome.Room room in home.Rooms)
             {
-                Assert.InRange(place.X, -.4f, home.Wide + .4f);
-                Assert.InRange(place.Y, -.21f, home.High + .01f);
-                Assert.InRange(place.Z, -.4f, home.Deep + .4f);
+                (float toX, float toY) = inside.Out(room.Middle.X, room.Middle.Z);
+                List<(float X, float Y)> way = inside.Find(x, y, toX, toY);
+                (float X, float Y) end = way.Count > 0 ? way[^1] : (x, y);
+                (float inX, float inZ) = inside.Into(end.X, end.Y);
+                Assert.True(inX > room.Left - .1f && inX < room.Right + .1f && inZ > room.Near - .1f && inZ < room.Far + .1f, about + "no way to the " + room.Name + ", only to " + inX + ", " + inZ + "\n" + PlanOf(home, inside));
             }
-            foreach (bool back in new[] { false, true })
+            if (plan.Trade == WalkTrade.Home) continue;
+
+            // Nearly every free place can be reached, but for the one behind a counter. Nobody stands in a table.
+            const float step = .15f;
+            var open = new Queue<(int, int)>();
+            var seen = new HashSet<(int, int)>();
+            bool Free(int i, int k) => inside.Out(i * step, k * step) is var (atX, atY) && inside.IsFree(atX, atY);
+            int free = 0;
+            for (int i = 0; i * step < home.Wide; i++) for (int k = 0; k * step < home.Deep; k++) if (Free(i, k)) free++;
+            open.Enqueue(((int)(home.StartX / step), (int)(home.StartZ / step)));
+            while (open.Count > 0)
             {
-                var lot = new LotQuote { Corner = back ? 0 : 2, Size = home.Wide < 14 ? 1 : 4 };
-                var inside = new WalkInside(home, null!, lot, 100, 200, .5f);
-                (float x, float y, _) = inside.Start;
-                Assert.True(inside.IsFree(x, y), about + "the start is taken");
-                foreach (WalkHome.Room room in home.Rooms)
-                {
-                    (float toX, float toY) = inside.Out(room.Middle.X, room.Middle.Z);
-                    List<(float X, float Y)> way = inside.Find(x, y, toX, toY);
-                    (float X, float Y) end = way.Count > 0 ? way[^1] : (x, y);
-                    (float inX, float inZ) = inside.Into(end.X, end.Y);
-                    Assert.True(inX > room.Left - .1f && inX < room.Right + .1f && inZ > room.Near - .1f && inZ < room.Far + .1f, about + "no way to the " + room.Name + ", only to " + inX + ", " + inZ + "\n" + PlanOf(home, inside));
-                }
+                (int i, int k) = open.Dequeue();
+                if (i < 0 || k < 0 || !Free(i, k) || !seen.Add((i, k))) continue;
+                foreach ((int a, int b) in new[] { (i + 1, k), (i - 1, k), (i, k + 1), (i, k - 1) }) open.Enqueue((a, b));
             }
+            Assert.True(seen.Count > free * .8f, about + seen.Count + " of " + free + "\n" + PlanOf(home, inside));
+            Assert.NotEmpty(home.People);
+            foreach ((float atX, float atZ, _, _) in home.People) Assert.Equal(1, home.Blocks.Count(block => block.Stops && atX > block.Low.X - .12f && atX < block.High.X + .12f && atZ > block.Low.Z - .12f && atZ < block.High.Z + .12f));
         }
     }
 

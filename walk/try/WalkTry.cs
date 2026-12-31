@@ -189,12 +189,13 @@ namespace Tycoon.App
             Cost("among people");
         }
 
-        /// <summary>Goes into homes for sale and out again.</summary>
+        /// <summary>Goes into a home, two shops and an office, and out again.</summary>
         private IEnumerator Rooms()
         {
             var tapped = (Action<PageButton>)Get(_view, "_tapped")!;
             var town = ((WalkScene)Get(_view, "_scene")!).Town;
-            foreach (LotQuote lot in town.Lots.Where(one => one.ForSale && WalkHomePlan.Has(one)).Take(2))
+            var all = town.Lots.Where(WalkHomePlan.Has).ToList();
+            foreach (LotQuote lot in all.Where(one => one.ForSale && one.Space == "homes").Take(1).Concat(all.Where(one => one.Space == "shops").Take(2)).Concat(all.Where(one => one.Space == "offices").Take(1)))
             {
                 tapped(((WalkScene)Get(_view, "_scene")!).Tap(lot));
                 yield return Frames(4);
@@ -202,7 +203,7 @@ namespace Tycoon.App
                 Set(_app, "_stale", true);
                 float from = Time.realtimeSinceStartup;
                 while (Now.Inside == null && Time.realtimeSinceStartup - from < 60) yield return null;
-                Log("inside " + lot.Address + " after " + (Time.realtimeSinceStartup - from).ToString("0.00") + " s, " + (Now.Inside == null ? "nothing" : Now.Inside.Home.Wide + "x" + Now.Inside.Home.Deep));
+                Log("inside " + WalkHomePlan.Of(lot).Trade + " " + lot.Address + " after " + (Time.realtimeSinceStartup - from).ToString("0.00") + " s, " + (Now.Inside == null ? "nothing" : Now.Inside.Home.Wide + "x" + Now.Inside.Home.Deep));
                 yield return new WaitForSecondsRealtime(1);
                 foreach (string sight in new[] { "Behind", "Eyes", "Above" })
                 {
