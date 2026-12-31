@@ -493,6 +493,12 @@ namespace Tycoon.Sim.Markets
             return Math.Max(0, affordable);
         }
 
+        /// <summary>Two traders agreed on a price for a contract between themselves. It counts as a trade like any other.</summary>
+        public void Cross(int listing, int buyer, int seller, long price, long shares) => Settle(listing, Unlisted, Unlisted, buyer, seller, price, shares);
+
+        /// <summary>The number of an order that never stood in the book.</summary>
+        private const long Unlisted = -1;
+
         private void Settle(int listing, long buyOrder, long sellOrder, int buyer, int seller, long price, long shares)
         {
             Trader to = _traders[buyer], from = _traders[seller];

@@ -20,7 +20,7 @@ namespace Tycoon.Sim.Companies
         public int Number { get; internal set; }
 
         /// <summary>True for a company that is not in the era pack, so its settings are saved with the game.</summary>
-        internal bool OwnSettings;
+        public bool OwnSettings { get; internal set; }
         public CompanyState State { get; internal set; }
 
         /// <summary>The player who took it public, or -1.</summary>
