@@ -147,6 +147,8 @@ namespace Tycoon.Service
         }
 
         public int Streak => _streak;
+        public int BestStreak => _bestStreak;
+        public int DoneEver => _doneEver;
 
         /// <returns>False if it is not one of the three.</returns>
         public bool Pick(GameWorld world, RunMarks marks, string id)

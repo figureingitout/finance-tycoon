@@ -133,7 +133,7 @@ namespace Tycoon.Service
                     told.Add(choice.Story + (choice.IsOpen ? " open" : choice.Picked == Choice.Passed ? " not answered" : " " + Whole(choice.Picked + 1)) + (choice.IsWaiting ? ", goes on" : ""));
                 Line(text, "story choices and the answer picked", string.Join("; ", told));
             }
-            Line(text, "weekly goals reached in a row, best", Whole(week.Streak) + ", " + Whole(week.BestStreak));
+            Line(text, "weekly goals reached, in a row, best", Whole(week.DoneEver) + ", " + Whole(week.Streak) + ", " + Whole(week.BestStreak));
             Line(text, "goal", GoalReader.Short(world).Length == 0 ? "none" : GoalReader.Short(world) + (world.Goal.IsDone ? ", over" : ""));
             var earned = new List<string>();
             foreach (EarnedAchievement item in marks.Earned) earned.Add(item.Id);
