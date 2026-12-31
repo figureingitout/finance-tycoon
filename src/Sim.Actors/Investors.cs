@@ -132,12 +132,14 @@ namespace Tycoon.Sim.Actors
             return (held.Place - 1, held.Shares, Money.FromCents(held.Paid));
         }
 
+        public long SharesOf(int listing) => _trader < 0 ? 0 : _exchange.Traders[_trader].SharesOf(listing);
+
         /// <summary>How many people hold a share, and how much of it together.</summary>
         public (int People, long Shares) HoldersOf(int listing)
         {
             int people = 0;
             foreach (Holding held in _holdings) if (held.Place == listing + 1) people++;
-            return (people, _exchange.Traders[_trader].SharesOf(listing));
+            return (people, SharesOf(listing));
         }
 
         /// <summary>The last trades in a share, the newest first.</summary>
@@ -179,6 +181,7 @@ namespace Tycoon.Sim.Actors
                     if (_ledger.Transfer(_exchange.Traders[_trader].Cash, _exchange.Traders[TraderCrowd.Public].Cash, cost) != TransferOutcome.Done) continue;
                     _exchange.TakeBack(listing, TraderCrowd.Public, shares);
                     _exchange.Issue(listing, _trader, shares);
+                    _cash -= cost.Cents;
                     Record(i, listing, shares, -cost.Cents);
                 }
             }

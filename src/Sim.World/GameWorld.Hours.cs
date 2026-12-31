@@ -68,25 +68,6 @@ namespace Tycoon.Sim.World
             }
         }
 
-        public Investors? Trial;
-        public void StartTrial(int people)
-        {
-            Fix P(int percent) => Fix.Ratio(percent, 100);
-            var styles = new List<InvestorStyle>
-            {
-                new InvestorStyle { Name = "Beginner", Share = 330, Least = 300, Most = 40_000, Soonest = 24, Latest = 400, Compares = 6, Today = P(300), Talk = P(100), Whim = P(20), Part = P(40), GivesUp = P(12), TakesGain = P(15) },
-                new InvestorStyle { Name = "Saver", Share = 250, Least = 2_000, Most = 1_500_000, Soonest = 300, Latest = 1500, Compares = 4, Pays = P(200), Whim = P(20), Part = P(25) },
-                new InvestorStyle { Name = "Meme chaser", Share = 120, Least = 200, Most = 60_000, Soonest = 8, Latest = 120, Compares = 40, Talk = P(300), Today = P(300), Whim = P(5), Part = P(60), GivesUp = P(45), TakesGain = P(120) },
-                new InvestorStyle { Name = "Swing trader", Share = 90, Least = 5_000, Most = 900_000, Soonest = 12, Latest = 80, Compares = 25, Trend = P(100), Whim = P(5), Part = P(30), GivesUp = P(6), TakesGain = P(14) },
-                new InvestorStyle { Name = "Day trader", Share = 60, Least = 25_000, Most = 2_000_000, Soonest = 1, Latest = 5, Compares = 20, Today = P(200), Whim = P(5), Part = P(30), GivesUp = P(1), TakesGain = P(2) },
-                new InvestorStyle { Name = "Dividends", Share = 90, Least = 10_000, Most = 5_000_000, Soonest = 200, Latest = 1000, Compares = 25, Pays = P(1000), Whim = P(5), Part = P(25) },
-                new InvestorStyle { Name = "Value picker", Share = 40, Least = 20_000, Most = 40_000_000, Soonest = 60, Latest = 400, Compares = 25, Cheap = P(300), Whim = P(5), Part = P(25), TooDear = P(4) },
-                new InvestorStyle { Name = "Professional", Share = 20, Least = 500_000, Most = 900_000_000, Soonest = 6, Latest = 40, Compares = 30, Cheap = P(300), Trend = P(20), Whim = P(3), Part = P(20), GivesUp = P(15), TooDear = P(3) },
-            };
-            Trial = new Investors(Exchange, Companies, _ledger, OutsideAccount, Rng.ForStream(Seed, "investors"), _actors.Add("Private investors", Role.Ai), styles, people);
-            Trial.Begin((int)CurrentTick);
-        }
-
         private bool IsOpeningBell(int minute) => Hour == MarketHours.OpenHour && minute >= MarketHours.OpenMinute && _allReached < MarketHours.OpenMinute && !Today.IsWeekend;
 
         /// <summary>Works out what is left of this hour's trading.</summary>
@@ -167,7 +148,7 @@ namespace Tycoon.Sim.World
                 foreach (Contract contract in _contracts.Contracts) TradeContract(contract, stretch, minute);
             }
             Exchange.SetMinute(minute - 1);
-            if (minute == 60 && Trial != null && stretch.IsMain) Trial.StepHour((int)CurrentTick);
+            if (minute == 60) TradePeople(stretch);
             _allReached = minute;
             _tradedMood = Companies.MarketMood;
             Broker.StepHour(stretch.IsMain);

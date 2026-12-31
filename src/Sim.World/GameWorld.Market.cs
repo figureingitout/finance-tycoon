@@ -76,6 +76,7 @@ namespace Tycoon.Sim.World
             if (Settings.Assets != null) OpenAssets(Settings.Assets);
             if (HasAssets && HasGoods && Settings.Contracts != null) OpenContracts(Settings.Contracts);
             SetMarketTime();
+            OpenInvestors(Exchange.Traders.Count);
             if (_life.IsPerson(Player) && PlayerPerson.HasBrokerage) _broker.Open(Player, PlayerPerson.Brokerage);
             HoldAuction(null, MarketHours.NewsPace, Minute);
         }
@@ -99,6 +100,7 @@ namespace Tycoon.Sim.World
             s.Group("deals", SyncDeals);
             s.Group("contracts", SyncContracts);
             s.Group("hours", SyncHours);
+            s.Group("investors", SyncInvestors);
             if (s.Loading) ListMissing();
         }
 
@@ -142,6 +144,7 @@ namespace Tycoon.Sim.World
             {
                 Exchange.StartDay();
                 if (Today.Day == 1) _crowd!.StepMonth();
+                PeopleMorning();
             }
             else if (Hour == CompanyEngine.ResultsHour)
             {

@@ -84,7 +84,7 @@ namespace Tycoon.Sim.Actors
     /// </summary>
     public sealed class HedgeFunds
     {
-        private const int WorkEvery = 2, ReviewDays = 4, ComparesAtOnce = 60, PartOfHour = 12, HoursOfTrade = 10, DaysOfVolume = 4;
+        private const int WorkEvery = 2, ReviewDays = 4, ComparesAtOnce = 60, PartOfHour = 12, HoursOfTrade = 10, DaysOfVolume = 4, NewAtOnce = 6, PublicKeeps = 6;
         private static readonly Fix MostOfCompany = Fix.Ratio(2, 100), MostShorted = Fix.Ratio(8, 100), WorthTelling = Fix.Ratio(6, 1000);
         private static readonly Fix Reach = Fix.Ratio(1, 100), Enough = Fix.Ratio(3, 100), ClosesBelow = Fix.Ratio(45, 100);
         private static readonly Fix FeeAYear = Fix.Ratio(2, 100), PartOfGains = Fix.Ratio(20, 100), BorrowsAt = Fix.Ratio(1, 100), RiskyCosts = Fix.Ratio(3, 100);
@@ -146,8 +146,27 @@ namespace Tycoon.Sim.Actors
                 var fund = new HedgeFund { Trader = first + i };
                 _funds.Add(fund);
                 Open(fund, i, _settings.Funds[i].Style, _settings.Funds[i].Size, today);
+                TakeOver(fund, today);
             }
             _named = _settings.Funds.Count;
+        }
+
+        /// <summary>A fund that has been at work for years when the game begins already owns shares. Small investors had them before.</summary>
+        private void TakeOver(HedgeFund fund, GameDate today)
+        {
+            for (int n = 0; n < NewAtOnce / 2; n++) Review(fund, today);
+            foreach (FundBet bet in fund.Bets)
+            {
+                Listing book = _exchange.Listings[bet.Listing];
+                long shares = Math.Min(bet.Target, _exchange.Traders[TraderCrowd.Public].SharesOf(bet.Listing) / PublicKeeps);
+                Money cost = shares > 0 ? Exchange.Cost(book.Last, shares) : Money.Zero;
+                bet.IsKnown = true;
+                if (shares <= 0 || cost > _exchange.CashOf(fund.Trader)) continue;
+                _ledger.Transfer(_exchange.Traders[fund.Trader].Cash, _exchange.Traders[TraderCrowd.Public].Cash, cost);
+                _exchange.TakeBack(bet.Listing, TraderCrowd.Public, shares);
+                _exchange.Issue(bet.Listing, fund.Trader, shares);
+                bet.Paid = cost;
+            }
         }
 
         private void Open(HedgeFund fund, int name, int style, Money size, GameDate today)
@@ -183,6 +202,9 @@ namespace Tycoon.Sim.Actors
                 CheckLosses(fund, today);
                 if (fund.IsClosing)
                 {
+                    // Whoever lent it shares has to pay for what it cannot buy back any more.
+                    Money missing = -WorthOf(fund);
+                    if (missing > Money.Zero) _ledger.Transfer(_outside, _exchange.Traders[fund.Trader].Cash, missing * Fix.Ratio(11, 10));
                     if (fund.Bets.Count == 0) Close(fund);
                     continue;
                 }
@@ -295,8 +317,12 @@ namespace Tycoon.Sim.Actors
                 }
             }
 
-            // One new bet at a time, the best of those it looks at.
-            if (staying >= style.Bets) return;
+            for (int n = 0, most = Math.Max(1, style.Bets / NewAtOnce); n < most && staying < style.Bets && FindBet(fund, style, each, today); n++) staying++;
+        }
+
+        /// <summary>One new bet, the best of those it looks at. False if it likes none.</summary>
+        private bool FindBet(HedgeFund fund, FundStyle style, Money each, GameDate today)
+        {
             Company? best = null;
             Fix most = Enough;
             bool falls = false;
@@ -310,9 +336,10 @@ namespace Tycoon.Sim.Actors
                 best = company;
                 falls = likes < Fix.Zero;
             }
-            if (best == null) return;
-            long target = SizeOf(fund, best, each, falls);
-            if (target != 0) fund.Bets.Add(new FundBet { Listing = best.Listing, Target = target, Since = today });
+            long target = best == null ? 0 : SizeOf(fund, best, each, falls);
+            if (target == 0) return false;
+            fund.Bets.Add(new FundBet { Listing = best!.Listing, Target = target, Since = today });
+            return true;
         }
 
         /// <summary>How much a fund likes a share. Below zero if it expects a fall.</summary>

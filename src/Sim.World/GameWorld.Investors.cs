@@ -1,0 +1,96 @@
+using System;
+using Tycoon.Sim.Actors;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Ledger;
+using Tycoon.Sim.Markets;
+
+namespace Tycoon.Sim.World
+{
+    /// <summary>Thousands of private investors and the hedge funds: when they come, when they trade, and what the news says of them.</summary>
+    public sealed partial class GameWorld
+    {
+        private Investors? _investors;
+        private HedgeFunds? _funds;
+
+        /// <summary>By how many places everyone behind them moved up on the exchange while an old game was opened.</summary>
+        private int _moved;
+
+        public bool HasInvestors => _investors != null;
+        public Investors Investors => _investors ?? throw new InvalidOperationException("This world has no private investors.");
+        public HedgeFunds HedgeFunds => _funds ?? throw new InvalidOperationException("This world has no hedge funds.");
+
+        /// <summary>They come when the market opens, or when a game from before them is opened again.</summary>
+        /// <param name="at">Their first place on the exchange. Players' accounts are always behind them.</param>
+        private void OpenInvestors(int at)
+        {
+            _investors = null;
+            _funds = null;
+            InvestorsSettings? settings = Settings.Investors;
+            if (settings == null) return;
+            int count = 1 + settings.Funds.Count;
+            Exchange.MakeRoom(at, count);
+            for (int i = 0; i < count; i++)
+            {
+                ActorId actor = _actors.Add(i == 0 ? "Private investors" : settings.Funds[i - 1].Name, Role.Ai);
+                Exchange.TakePlace(at + i, actor, _ledger.Open(actor, AccountKind.Cash), i > 0);
+            }
+            MakeInvestors(settings);
+            _investors!.Begin(at, CurrentTick);
+            _funds!.Begin(at + 1, Today);
+        }
+
+        private void MakeInvestors(InvestorsSettings settings)
+        {
+            _investors = new Investors(settings, Exchange, Companies, _ledger, OutsideAccount, Rng.ForStream(Seed, "investors"));
+            _funds = new HedgeFunds(settings, Exchange, Companies, _ledger, OutsideAccount, Rng.ForStream(Seed, "hedge funds"));
+            Exchange.ForHolders = (change, listing, parts) =>
+            {
+                _investors.Hear(change, listing, parts);
+                _funds.Hear(change, listing, parts);
+            };
+            _crowd!.HeldByOthers = listing => _investors.SharesOf(listing) + _funds.HeldTogether(listing);
+        }
+
+        private void SyncInvestors(StateSync s)
+        {
+            bool open = s.Value("open", HasInvestors);
+            if (!open)
+            {
+                if (!s.Loading || Settings.Investors == null) return;
+
+                // A game saved before them. They get their places in front of the players' accounts.
+                int at = Math.Min(Exchange.ReportFrom, Exchange.Traders.Count);
+                if (Exchange.Keeper >= 0) at = Math.Min(at, Exchange.Keeper);
+                int before = Exchange.Traders.Count;
+                OpenInvestors(at);
+                _moved = Exchange.Traders.Count - before;
+                Broker.MovePlaces(_moved);
+                return;
+            }
+            if (!HasInvestors) throw new ArgumentException("This save has private investors, but these settings have none.");
+            s.Group("people", Investors.Sync);
+            s.Group("funds", HedgeFunds.Sync);
+        }
+
+        /// <summary>After an hour in which most people trade. They act one after the other, once the hour's prices are settled.</summary>
+        private void TradePeople(TradingStretch stretch)
+        {
+            if (_investors == null || !stretch.IsMain) return;
+            _investors.StepHour(CurrentTick);
+            _funds!.StepHour(CurrentTick, stretch.Pace);
+        }
+
+        /// <summary>Midnight: savings and fees on the first of the month, and new plans before each workday.</summary>
+        private void PeopleMorning()
+        {
+            if (_investors == null) return;
+            _investors.StartDay();
+            if (Today.Day == 1)
+            {
+                _investors.StepMonth(CurrentTick);
+                _funds!.StepMonth(Today);
+            }
+            if (!Today.IsWeekend) _funds!.StartDay(Today);
+        }
+    }
+}

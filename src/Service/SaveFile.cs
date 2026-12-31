@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 26;
+        public const int Format = 27;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -681,6 +681,13 @@ namespace Tycoon.Service
                     ["week"] = -1, ["counted_week"] = -1, ["picked"] = "", ["skipped"] = 0, ["drawn"] = 0, ["done_this_week"] = 0, ["done_ever"] = 0, ["streak"] = 0, ["best_streak"] = 0, ["offers"] = "", ["lately"] = "", ["titles"] = "",
                     ["state"] = new JObject { ["from"] = 0, ["to"] = 0, ["picked_at"] = 0, ["last_order"] = 0, ["subject"] = -1, ["name"] = "", ["seen"] = "" },
                 };
+            },
+
+            // Format 26 had only the nine large traders on the stock market. Private investors and hedge funds join when the save is loaded.
+            (header, body) =>
+            {
+                var market = (JObject)CommandLog.Need((JObject)CommandLog.Need(body, "state"), "market");
+                if (market["companies"] is JObject) market["investors"] = new JObject { ["open"] = 0 };
             },
         };
 

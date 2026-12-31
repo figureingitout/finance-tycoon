@@ -87,6 +87,9 @@ namespace Tycoon.Sim.Actors
         /// <summary>Extra shares of a company to hold for the funds on the exchange.</summary>
         public Func<int, long>? ForFunds;
 
+        /// <summary>What traders with an account of their own hold, whose shares the small investors here do not try to win back.</summary>
+        public Func<int, long>? HeldByOthers;
+
         /// <summary>Traders that also deal in funds and bonds.</summary>
         public const int PensionManagers = FirstValueFund + 1;
         public const int Public = SmallInvestors;
@@ -349,7 +352,7 @@ namespace Tycoon.Sim.Actors
         {
             Listing book = _exchange.Listings[listing];
             long held = _exchange.Traders[SmallInvestors].SharesOf(listing);
-            long around = _exchange.SharesAround(listing), wanted = Math.Max(1, around - Part(around, Fix.Ratio(654, 1000)));
+            long around = _exchange.SharesAround(listing), wanted = Math.Max(1, around - Part(around, Fix.Ratio(654, 1000)) - (HeldByOthers == null ? 0 : HeldByOthers(listing)));
             Fix missing = Fix.Ratio(wanted - held, wanted);
             Fix trend = Fix.Clamp(Fix.Ratio(book.Last - book.Average, book.Average), -Fix.Ratio(1, 5), Fix.Ratio(1, 5));
             bool buy = _rng.Chance(Fix.Clamp(Fix.Ratio(1, 2) + missing * Fix.Ratio(8, 10) + trend * Fix.Ratio(1, 4), Fix.Ratio(1, 10), Fix.Ratio(9, 10)));

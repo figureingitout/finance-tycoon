@@ -180,7 +180,7 @@ static async Task<int> RunAsync(string[] args)
         case "funds":
             return FundCheck.Run(pack, options["--seeds"], years);
         case "people":
-            return PeopleTrial.Run(pack, (ulong)options["--seed"], options["--seeds"], options["--days"]);
+            return PeopleTrial.Run(pack, (ulong)options["--seed"], options["--days"]);
         case "active":
             return ActiveCheck.Run(pack, options["--seeds"], options["--days"], options["--part"]);
         case "setups":

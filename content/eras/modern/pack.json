@@ -29,6 +29,7 @@
     "pulls": "pulls.json",
     "rivals": "rivals.json",
     "choices": "choices.json",
+    "investors": "investors.json",
     "look": "look.json"
   }
 }
