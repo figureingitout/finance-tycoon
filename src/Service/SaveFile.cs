@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 27;
+        public const int Format = 28;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -683,7 +683,10 @@ namespace Tycoon.Service
                 };
             },
 
-            // Format 26 had only the nine large traders on the stock market. Private investors and hedge funds join when the save is loaded.
+            // Format 26 had no boats, cars and other fancy things. The shops open when the save is loaded.
+            (header, body) => ((JObject)CommandLog.Need(body, "state"))["things"] = new JObject { ["open"] = 0 },
+
+            // Format 27 had only the nine large traders on the stock market. Private investors and hedge funds join when the save is loaded.
             (header, body) =>
             {
                 var market = (JObject)CommandLog.Need((JObject)CommandLog.Need(body, "state"), "market");

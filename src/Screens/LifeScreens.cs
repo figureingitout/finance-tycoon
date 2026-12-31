@@ -41,6 +41,8 @@ namespace Tycoon.Screens
             Link(page, "work", "Work", life.JobTitle.Length == 0 ? "Find a job or do side work" : life.JobTitle + ", " + Words.Money(life.YearlyPay) + " a year");
             Link(page, "study", "Study", life.Course.Length == 0 ? "Courses that open better jobs" : life.Course + ", " + Words.Percent(life.CourseProgress, "0") + " done");
             Link(page, "living", "Daily life", "Spending about " + Words.Money(life.MonthlySpending) + " a month");
+            ThingsView things = await _kit.Game.GetThingsAsync();
+            if (things.Exist) Link(page, "things", "Boats, cars and art", ThingScreens.Summary(things));
             Link(page, "savings", "Savings and debts", life.Debts.Count == 0 ? "No debts" : Words.Count(life.Debts.Count, "debt"), "debts");
             CreditView credit = await _kit.Game.GetCreditAsync();
             Link(page, "score", "Credit report", "Your score is " + credit.Score + ", " + Words.BandName(credit.Band).ToLowerInvariant(), "credit");

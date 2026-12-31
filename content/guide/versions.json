@@ -1,5 +1,12 @@
 {
   "versions": [
+    {"number": "0.33.0", "date": "2026-12-31", "changes": [
+      "Boats, cars, aircraft, watches, jewelry and art. Twenty-four things to buy, from a watch for $9,000 to the largest yacht for $450 million. Find them under Profile.",
+      "Take a week off on your yacht, or give a party that people talk about. A watch or a jewel makes a present for the person you are married to.",
+      "Your own helicopter or jet takes you to another city in an hour, at any time.",
+      "They cost money to keep, and most lose value every year. Rare watches, an old racing car, jewels and art can gain value, and art follows the economy.",
+      "Everything counts toward your net worth, and your family inherits it."
+    ]},
     {"number": "0.32.0", "date": "2026-12-31", "changes": [
       "Choices with a story. A few times a year somebody asks you for something, or something falls into your lap: a friend with an idea, a locked safe behind a wall, a piano on the third floor.",
       "What you decide is remembered. Something may come of it weeks later, or years later, and some stories go on. How a choice turns out is never told before.",
@@ -35,7 +42,8 @@
       "A trade that made or lost a lot is shown large, in gold for a win.",
       "A new achievement for owning a skyscraper.",
       "If you run a listed company, you decide when its shares split: 2, 3, 5, 10 or 20 for one, or several into one. You find it on the page where you run the company.",
-      "Every other company now decides for itself too, instead of all of them splitting at $1,500. Most do it earlier, some wait, and a few let one share climb to many thousands of dollars."
+      "Every other company now decides for itself too, instead of all of them splitting at $1,500. Most do it earlier, some wait, and a few let one share climb to many thousands of dollars.",
+      "Test versions only: the owner's menu gives or lends a player up to $100 trillion at a time."
     ]},
     {"number": "0.27.1", "date": "2026-12-31", "changes": [
       "Turning the map is smooth now. The ground stays level and follows your two fingers like a model on a table, and when you let go it glides softly to the nearest side. Nothing tilts or jumps.",

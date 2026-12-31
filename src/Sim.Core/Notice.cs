@@ -90,6 +90,9 @@ namespace Tycoon.Sim.Core
 
         /// <summary>The player reached a weekly goal. Never comes from the simulation.</summary>
         Weekly = 28,
+
+        /// <summary>Boats, cars and other fancy things.</summary>
+        Things = 29,
     }
 
     /// <summary>Something that happened to one person, in words ready to show. The simulation never reads these back.</summary>

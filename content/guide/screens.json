@@ -1828,6 +1828,32 @@
       ]
     },
     {
+      "id": "things",
+      "title": "Boats, cars and art",
+      "text": "Everything money can buy for the joy of it. What is yours comes first, with what it is worth today.\nMost things lose value and cost money every month for crews, insurance and repairs. Rare watches, jewels and art can gain value, but their prices swing, and a dealer keeps a part when you sell.",
+      "terms": [
+        {
+          "id": "net_worth"
+        },
+        {
+          "id": "reputation"
+        }
+      ]
+    },
+    {
+      "id": "thing",
+      "title": "One fancy thing",
+      "text": "What it costs to buy and to keep, and what happens to its value.\nWhat you can do with it depends on what it is: a week off or a party on a yacht, trips with your own jet, a present for the person you are married to.",
+      "terms": [
+        {
+          "id": "net_worth"
+        },
+        {
+          "id": "reputation"
+        }
+      ]
+    },
+    {
       "id": "rivals",
       "title": "Rivals",
       "text": "People who race you, and what they said last. Say something kind, tease them back, or let it pass. They remember.\nA friend stops bidding against you and sells to you for less. An angry rival bids more often, and sometimes too much. Passing a rival who is ahead of you ends that race, and somebody new turns up.\nIf you would rather play alone, turn them off at the bottom.",

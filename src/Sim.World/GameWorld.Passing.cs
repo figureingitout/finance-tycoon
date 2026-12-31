@@ -145,6 +145,7 @@ namespace Tycoon.Sim.World
             if (_broker?.AccountOf(person.Actor) is BrokerAccount account) Broker.StepUp(account);
             if (_firms != null) foreach (Firm firm in _firms.Firms) if (firm.Owner == person.Actor && firm.IsHeldDirectly) _firms.StepUp(firm);
             if (_banks != null) foreach (Bank bank in _banks.Banks) if (bank.Owner == person.Actor) _banks.StepUp(bank);
+            foreach (Thing thing in _things) if (thing.Owner == person.Actor) thing.Paid = Money.Max(thing.Paid, ValueOf(thing));
             if (_estate == null) return;
             foreach (Holding holding in _estate.Holdings)
             {
@@ -192,6 +193,7 @@ namespace Tycoon.Sim.World
             family.Gifts = Money.Zero;
             family.LastOuting = default;
             foreach (Trust trust in family.Trusts) trust.PaysForChildren = false;
+            foreach (Thing thing in _things) if (thing.Owner == person.Actor) thing.GivenTo = "";
             MakeTime(family, person);
             family.Candidates.Clear();
             if (family.Partner == null && !person.IsMinor) MeetPeople(family, person);
