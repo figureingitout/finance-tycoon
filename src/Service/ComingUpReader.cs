@@ -209,7 +209,7 @@ namespace Tycoon.Service
                 Money cost = world.Life.MonthlyCost(person, kind, option);
                 if (kind.Weekly || cost <= Money.Zero) continue;
                 Money tax = kind.SalesTaxed ? cost * world.Taxes.Rules.Sales : Money.Zero;
-                found.Add(new ComingUpView { Date = NextDay(world, kind.Day), Topic = NoticeTopic.Living, Text = kind.Name, Amount = cost + tax, IsPayment = true });
+                found.Add(new ComingUpView { Date = NextDay(world, kind.Day, person.Arrived), Topic = NoticeTopic.Living, Text = kind.Name, Amount = cost + tax, IsPayment = true });
             }
             foreach (CreditAccount account in person.Credit.Accounts)
             {
@@ -297,9 +297,11 @@ namespace Tycoon.Service
 
         private static GameDate FirstDay(GameWorld world) => world.Hour < LifeEngine.StepHour ? world.Today : world.Today.AddDays(1);
 
-        private static GameDate NextDay(GameWorld world, int dayOfMonth)
+        /// <param name="after">The first day of a life is free, so nothing is due until the day after this one.</param>
+        private static GameDate NextDay(GameWorld world, int dayOfMonth, GameDate after = default)
         {
             GameDate day = FirstDay(world);
+            if (day <= after) day = after.AddDays(1);
             while (day.Day != dayOfMonth) day = day.AddDays(1);
             return day;
         }

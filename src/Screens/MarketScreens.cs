@@ -51,6 +51,10 @@ namespace Tycoon.Screens
             (Order.Mine, "Mine", "Only what you own", new[] { AssetKind.Share, AssetKind.Fund, AssetKind.Bond, AssetKind.Future, AssetKind.Currency }),
         };
 
+        /// <summary>For shares these stay behind "More" until the player has opened them once.</summary>
+        private static readonly Order[] Special = { Order.Month, Order.Signs, Order.Cheap, Order.Small, Order.Mine };
+        private const string MoreOrders = "more orders";
+
         private readonly ScreenKit _kit;
         private ChartRange _range = ChartRange.Year;
         private Order _order;
@@ -130,9 +134,9 @@ namespace Tycoon.Screens
                 chip.Selected = !_goods && _kind == kind;
                 kinds.Choices.Add(chip);
             }
-            PageButton all = PageButton.Do("Goods", "Show goods", () => { _goods = true; _search = ""; return ""; });
-            all.Selected = _goods;
-            kinds.Choices.Add(all);
+            PageButton goods = PageButton.Do("Goods", "Show goods", () => { _goods = true; _search = ""; return ""; });
+            goods.Selected = _goods;
+            kinds.Choices.Add(goods);
             if (_goods)
             {
                 page.Add("search", new FieldItem { Hint = "Find a good", Value = _search, Typed = text => _search = text, Refreshes = true });
@@ -147,14 +151,16 @@ namespace Tycoon.Screens
             }
             page.Add("search", new FieldItem { Hint = _kind == AssetKind.Share ? "Find a company" : "Find a " + OneOf(_kind), Value = _search, Typed = text => { _search = text; _rows = FirstRows; }, Refreshes = true });
             var sort = page.Add("order", new ChipsItem());
+            bool all = _kind != AssetKind.Share || Array.IndexOf(Special, _order) >= 0 || _kit.Settings.CountOf(MoreOrders) > 0;
             foreach ((Order order, string label, string spoken, AssetKind[] kindsFor) in Orders)
             {
-                if (Array.IndexOf(kindsFor, _kind) < 0) continue;
+                if (Array.IndexOf(kindsFor, _kind) < 0 || (!all && Array.IndexOf(Special, order) >= 0)) continue;
                 Order target = order;
                 PageButton chip = PageButton.Do(label, spoken, () => { _order = target; _rows = FirstRows; return ""; });
                 chip.Selected = _order == order;
                 sort.Choices.Add(chip);
             }
+            if (!all) sort.Choices.Add(PageButton.Do("More", "Show more ways to look at the list", () => { _kit.Settings.Count(MoreOrders); return ""; }));
             if (_order == Order.Wild)
                 page.Text("wild", "Now and then everyone wants one of these. They can multiply in weeks, and lose half in one morning.");
             if (_order == Order.Small) page.Text("small", "Small companies swing more than large ones. Some grow many times over, some are bought, and some go bankrupt.");

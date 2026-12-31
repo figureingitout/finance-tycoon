@@ -245,6 +245,7 @@ namespace Tycoon.Screens
         /// <summary>Opens a place from outside, for tests and pictures.</summary>
         public void Show(string place) => _kit.Nav.Go(place);
         public void ShowSheet(string sheet) => _kit.Nav.Open(sheet);
+        public void HideSheets() => _kit.Nav.CloseAllSheets();
         internal string Here => _kit.Nav.Sheet.Length > 0 ? _kit.Nav.Sheet : _kit.Nav.Here;
 
         public async Task<AppFrame> BuildAsync()
@@ -495,6 +496,9 @@ namespace Tycoon.Screens
                 case "ranches": await _estate.AddRanchesAsync(page); break;
                 case "cities": await _estate.AddCitiesAsync(page); break;
                 case "city": await _estate.AddCityAsync(page, about); break;
+                case "beginnings": _start.AddBeginnings(page); break;
+                case "howtoplay": _start.AddRules(page); break;
+                case "copies": _start.AddCopies(page); break;
                 case "homecity": _start.AddHomeCity(page, about); break;
                 case "states": await _states.AddStatesAsync(page); break;
                 case "state": await _states.AddStateAsync(page, about); break;

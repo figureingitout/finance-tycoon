@@ -23,6 +23,9 @@ namespace Tycoon.Screens
         private const int HoldForRichest = 90;
 
         private string _name = "";
+
+        /// <summary>The ID of the way to begin, or empty for the ordinary one.</summary>
+        private string _start = "";
         private Gender _gender = Gender.Man;
         private int _deleting;
         private GameMode _mode = GameMode.WealthTarget;
@@ -62,31 +65,53 @@ namespace Tycoon.Screens
             }
             if (any || session.Records().HasAny)
                 page.Add("records", new RowItem { Icon = "medal", Title = "Best runs", Detail = "Your records on this iPhone, for each way to play", Tap = _kit.Sheet("Open", "Open your best runs", "records") });
-            if (!any) page.Text("welcome", "Start with a rented room and a few hundred dollars. Work, save, buy your first share, and see how far you get.", Tone.Normal);
-
-            page.Heading("New run");
+            if (any) page.Heading("New run");
+            else
+            {
+                page.Add("room", new PictureItem { Name = "home-room", Shows = "Your rented room at night" });
+                page.Text("welcome", "You are 21, you rent a room, and you have a few hundred dollars. Work, save, buy your first share or your first building, and see how far you get.", Tone.Normal);
+            }
             page.Add("name", new FieldItem { Label = "Your name", Hint = "Player", Value = _name, MostLetters = RunRules.LongestName, Typed = text => _name = text });
             var genders = page.Add("gender", new ChipsItem { Title = "You are a" });
             Choice(genders, "Man", "Play as a man", _gender == Gender.Man, () => _gender = Gender.Man);
             Choice(genders, "Woman", "Play as a woman", _gender == Gender.Woman, () => _gender = Gender.Woman);
+
+            // Everything here has a good answer already, so a new player can start at once.
+            StartInfo beginning = Beginning;
+            page.Add("beginning", new RowItem { Icon = "study", Title = beginning.Name, Detail = beginning.About, Tap = _kit.Sheet("Change", "Pick who you are at the start. Now: " + beginning.Name, "beginnings") });
             AddHome(page);
-            AddRules(page);
-            page.Heading("Who you are at the start");
-            foreach (StartInfo start in session.Pack.Settings.Life.Starts)
+            page.Add("rules", new RowItem { Icon = "goal", Title = Rules(), Detail = RulesDetail(), Tap = _kit.Sheet("Change", "Pick how to play. Now: " + Rules(), "howtoplay") });
+            page.Add("begin", new ButtonsItem()).All.Add(PageButton.Do("Start playing", "Start a new run", Start, ButtonStyle.Main));
+
+            if (session.CloudProblem.Length > 0) page.Add("cloud-problem", new CardItem { Kind = CardKind.Alert, Title = "iCloud sync has a problem", Detail = session.CloudProblem });
+            page.Add("copies", new RowItem { Icon = "runs", Title = "Copies and iCloud", Detail = "Add a run from the Files app", Tap = _kit.Sheet("Open", "Open copies and iCloud", "copies") });
+            page.Text("note", Words.Disclaimer);
+            return page;
+        }
+
+        /// <summary>The first way to begin is the ordinary one.</summary>
+        private StartInfo Beginning => _kit.Session.Pack.Settings.Life.Starts.Find(start => start.Id == _start) ?? _kit.Session.Pack.Settings.Life.Starts[0];
+
+        public void AddBeginnings(Page page)
+        {
+            page.Title = "Who you are at the start";
+            foreach (StartInfo start in _kit.Session.Pack.Settings.Life.Starts)
             {
                 string id = start.Id;
-                page.Add("start " + id, new RowItem { Title = start.Name, Detail = start.About, Tap = PageButton.Do("Start", "Start a new run: " + start.Name, () => Start(id)) });
+                page.Add("start " + id, new RowItem { Title = start.Name, Detail = start.About, Chosen = start == Beginning, Tap = PageButton.Do("Pick", "Begin as: " + start.Name, () => { _start = id; _kit.Nav.CloseAllSheets(); return ""; }) });
             }
+        }
 
+        public void AddCopies(Page page)
+        {
+            GameSession session = _kit.Session;
+            page.Title = "Copies and iCloud";
             IReadOnlyList<string> copies = session.Copies();
-            page.Heading("Copies");
             foreach (string copy in copies) page.Row("copy " + copy, copy, "Tap to add it as a run", "", PageButton.Do("Add", "Add the run in " + copy, () => session.Import(copy)));
-            if (copies.Count == 0) page.Text("no-copies", "To add a copied run, put its " + GameSession.FileEnding + " file in this game's folder in the Files app, under On My iPhone.");
+            page.Text("about", (copies.Count == 0 ? "There are no copies here yet. " : "") + "To add a copied run, put its " + GameSession.FileEnding + " file in this game's folder in the Files app, under On My iPhone.");
             if (session.HasCloud)
                 page.Text("cloud", "iCloud sync: " + (session.CloudProblem.Length > 0 ? "problem. " + session.CloudProblem : session.CloudReady ? "on. Runs stay the same on all your devices."
                     : "waiting. It needs iCloud Drive to be on in Settings, and can take a minute to connect. Runs are always saved on this device."));
-            page.Text("note", Words.Disclaimer);
-            return page;
         }
 
         // ---- Choosing a home city ---------------------------------------------------------------------------
@@ -97,7 +122,6 @@ namespace Tycoon.Screens
         private void AddHome(Page page)
         {
             if (Map == null) return;
-            page.Heading("Where you live");
             City city = Map.Cities[City];
             page.Add("home-city", new RowItem
             {
@@ -134,9 +158,20 @@ namespace Tycoon.Screens
 
         // ---- Choosing how to play ---------------------------------------------------------------------------
 
-        private void AddRules(Page page)
+        /// <summary>The choice as it stands, such as "Reach $1 million".</summary>
+        private string Rules()
         {
-            page.Heading("How to play");
+            if (_mode == GameMode.Sandbox) return "Play without a goal";
+            if (_mode == GameMode.TimeBased) return "Get rich in " + Words.Count(_years, "year");
+            if (_target == 0) return "Become the richest in the world";
+            return "Reach " + (_target > 0 ? Money.FromUnits(_target).Said : Words.TryMoney(_typedTarget, out Money typed) ? Words.Money(typed) : "an amount you type");
+        }
+
+        private string RulesDetail() => (_mode == GameMode.WealthTarget ? (_holdDays == 0 ? "As fast as you can" : "And hold it for " + (_holdDays == 365 ? "a year" : _holdDays + " days")) + ". " : "") + (_aging ? "You grow old, and your children play on." : "Nobody grows old.");
+
+        public void AddRules(Page page)
+        {
+            page.Title = "How to play";
             var modes = page.Add("mode", new ChipsItem());
             Choice(modes, "Money goal", "Play for a money goal", _mode == GameMode.WealthTarget, () => _mode = GameMode.WealthTarget);
             Choice(modes, "Years", "Play a number of years", _mode == GameMode.TimeBased, () => _mode = GameMode.TimeBased);
@@ -198,7 +233,7 @@ namespace Tycoon.Screens
         private void AddSandbox(Page page)
         {
             page.Text("mode-about", "No goal and no end. You can change how the run begins.");
-            page.Add("cash", new FieldItem { Label = "Cash at the start", Value = _cash, Hint = "As below", Numeric = true, Typed = text => _cash = text });
+            page.Add("cash", new FieldItem { Label = "Cash at the start", Value = _cash, Hint = "The usual amount", Numeric = true, Typed = text => _cash = text });
             page.Add("surprises", new ToggleItem
             {
                 Title = "Surprises", On = _surprises, Detail = _surprises ? "Surprise bills and layoffs can happen." : "No surprise bills and no layoffs.",
@@ -226,8 +261,9 @@ namespace Tycoon.Screens
             chips.Choices.Add(button);
         }
 
-        private string Start(string start)
+        private string Start()
         {
+            string start = Beginning.Id;
             string name = _name.Trim();
             var rules = new RunRules { Mode = _mode, Start = start, PlayerName = name.Length == 0 ? "Player" : name, Gender = _gender, Aging = _aging, City = _city };
             if (_mode == GameMode.TimeBased) rules.Years = _years;

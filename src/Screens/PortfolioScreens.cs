@@ -63,8 +63,9 @@ namespace Tycoon.Screens
                 var card = page.Add("bank trouble " + bank.Number, new CardItem { Kind = CardKind.Alert, Title = bank.IsRun ? "People take their money out of " + bank.Name : bank.Stage == BankStage.Managed ? "The Central Bank runs " + bank.Name : bank.Name + " has too little capital or cash", Detail = "Its capital is " + Words.Percent(bank.Ratio) + ", and " + Words.Percent(bank.Needed) + " is needed." });
                 card.Actions.Add(_kit.Go("Look at it", "Open " + bank.Name, "bank:" + bank.Number, ButtonStyle.Main));
             }
+            // One thing at a time: the account comes when no other first step is waiting.
             await AddStepAsync(page, life, mine);
-            if (!mine.HasAccount) await OrderScreens.AddAccountAsync(page, _kit, false);
+            if (!mine.HasAccount && !page.Items.Exists(item => item.Key == "step")) await OrderScreens.AddAccountAsync(page, _kit, false);
 
             IReadOnlyList<ComingUpView> coming = await _kit.Game.GetComingUpAsync();
             if (coming.Count > 0)

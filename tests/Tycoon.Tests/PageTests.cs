@@ -64,7 +64,9 @@ public sealed class PageTests : IDisposable
 
     private async Task<string> Start(string start = "fresh_start")
     {
-        string message = await Tap("Start", "start " + start);
+        await Tap("Change", "beginning");
+        await Tap("Pick", "start " + start);
+        string message = await Tap("Start playing");
         await Front();
         return message;
     }

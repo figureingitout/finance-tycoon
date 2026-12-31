@@ -14,7 +14,12 @@ namespace Tycoon.Screens
     {
         private const string Housing = "housing";
 
+        /// <summary>With at least this chance a job counts as one the player can get now.</summary>
+        private static readonly Fix GoodChance = Fix.Ratio(20, 100);
+        private const int LaterShown = 4;
+
         private readonly ScreenKit _kit;
+        private bool _allJobs;
 
         public LifeScreens(ScreenKit kit) { _kit = kit; }
 
@@ -78,6 +83,43 @@ namespace Tycoon.Screens
                 card.Actions.Add(_kit.Risky("quit", "Quit", "Quit your job", new QuitJob()));
             }
 
+            var open = new List<JobView>();
+            var later = new List<JobView>();
+            foreach (JobView job in jobs) if (job.Status != JobStatus.Current) (job.Status == JobStatus.Open && job.Chance < GoodChance ? later : open).Add(job);
+            if (life.JobTitle.Length == 0) AddOpenJobs(page, open, "Jobs you can get");
+            await AddSideWorkAsync(page);
+            if (life.JobTitle.Length > 0) AddOpenJobs(page, open, "Other jobs you can get");
+            if (later.Count == 0) return;
+            page.Heading("Jobs for later");
+            page.Text("later", "Study and months of work raise your chance. You can apply for these now, but they will most likely say no.");
+            // The ones within reach come first.
+            later.Sort((a, b) => a.Chance != b.Chance ? b.Chance.CompareTo(a.Chance) : a.YearlyPay.CompareTo(b.YearlyPay));
+            int shown = _allJobs ? later.Count : Math.Min(LaterShown, later.Count);
+            for (int i = 0; i < shown; i++) AddJob(page, later[i]);
+            if (shown < later.Count) page.Add("more-jobs", new ButtonsItem()).All.Add(PageButton.Do("Show all " + later.Count, "Show all " + later.Count + " jobs for later", () => { _allJobs = true; return ""; }));
+        }
+
+        private void AddOpenJobs(Page page, List<JobView> open, string title)
+        {
+            page.Heading(title);
+            page.Text("apply", open.Count == 0 ? "None right now." : "Tap a job to apply. Applying is free.");
+            foreach (JobView job in open) AddJob(page, job);
+        }
+
+        private void AddJob(Page page, JobView job)
+        {
+            string state = job.Status == JobStatus.Applied ? "Applied. They answer by " + job.Day.Words
+                : job.Status == JobStatus.Waiting ? "They chose someone else. Open again on " + job.Day.Words : job.Improve;
+            page.Add("job " + job.Id, new RowItem
+            {
+                Title = job.Title, Detail = job.WeeklyHours + " hours a week" + (state.Length == 0 ? "" : "\n" + state), Value = Words.Money(job.YearlyPay),
+                Note = job.Status == JobStatus.Open ? Words.Chance(job.Chance) + " chance" : "", NoteTone = Tone.Quiet,
+                Tap = job.Status == JobStatus.Open ? _kit.Act("Apply", "Apply to be " + job.Title, new ApplyForJob(job.Id)) : null,
+            });
+        }
+
+        private async Task AddSideWorkAsync(Page page)
+        {
             page.Heading("Side work");
             var shifts = new ChipsItem();
             foreach (SideWorkView work in await _kit.Game.GetSideWorkAsync())
@@ -92,21 +134,6 @@ namespace Tycoon.Screens
             }
             page.Text("shift", "Or work one 4 hour shift now:");
             page.Add("shifts", shifts);
-
-            page.Heading(life.JobTitle.Length == 0 ? "Jobs" : "Other jobs");
-            foreach (JobView job in jobs)
-            {
-                if (job.Status == JobStatus.Current) continue;
-                string state = job.Status == JobStatus.Applied ? "Applied. They answer by " + job.Day.Words
-                    : job.Status == JobStatus.Waiting ? "They chose someone else. Open again on " + job.Day.Words : job.Improve;
-                page.Add("job " + job.Id, new RowItem
-                {
-                    Title = job.Title, Detail = job.WeeklyHours + " hours a week" + (state.Length == 0 ? "" : "\n" + state), Value = Words.Money(job.YearlyPay),
-                    Note = job.Status == JobStatus.Open ? Words.Chance(job.Chance) + " chance" : "", NoteTone = Tone.Quiet,
-                    Tap = job.Status == JobStatus.Open ? _kit.Act("Apply", "Apply to be " + job.Title, new ApplyForJob(job.Id)) : null,
-                });
-            }
-            page.Text("apply", "Tap a job to apply. Applying is free.");
         }
 
         public async Task AddStudyAsync(Page page)
