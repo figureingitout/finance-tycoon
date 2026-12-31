@@ -30,9 +30,9 @@ namespace Tycoon.Cli
             foreach (DealerKind dealer in world.Settings.Things!.Dealers)
             {
                 app.Show("dealer:" + dealer.Id);
-                await shoot("dealer-" + dealer.Id, Tall(2_900));
+                await shoot("dealer-" + dealer.Id, Tall(4_600));
             }
-            foreach (string id in new[] { "superyacht", "longjet", "rarewatch", "abstract", "bluediamond" })
+            foreach (string id in new[] { "superyacht", "longjet", "rarewatch", "abstract", "bluediamond", "moonhouse", "smallbatch" })
             {
                 app.Show("thing:" + id);
                 await shoot("thing-" + id, Tall(1_250));

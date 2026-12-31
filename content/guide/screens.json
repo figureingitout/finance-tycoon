@@ -1830,7 +1830,7 @@
     {
       "id": "things",
       "title": "Boats, cars and art",
-      "text": "Everything money can buy for the joy of it. What is yours comes first, with what it is worth today.\nMost things lose value and cost money every month for crews, insurance and repairs. Rare watches, jewels and art can gain value, but their prices swing, and a dealer keeps a part when you sell.",
+      "text": "Everything money can buy for the joy of it. What is yours comes first, with what it is worth today.\nMost things lose value and cost money every month for crews, insurance and repairs. Rare watches, jewels, old bottles, coins, cards and art can gain value, but their prices swing, and a dealer keeps a part when you sell.",
       "terms": [
         {
           "id": "net_worth"
@@ -1843,7 +1843,7 @@
     {
       "id": "dealer",
       "title": "A dealer",
-      "text": "What this dealer has for sale, with today's prices.\nMost dealers are a kind of business that you can own too. While yours is open, you pay for most things what the maker asks of dealers, about a tenth less. A business in a trust or below another business does not count, and what exists only once costs the same for everybody.",
+      "text": "What this dealer has for sale, with today's prices. An auction house sells many sorts of things, so pick one sort at the top.\nMost dealers are a kind of business that you can own too. While yours is open, you pay for most things what the maker asks of dealers, about a tenth less. A business in a trust or below another business does not count, and what exists only once costs the same for everybody.",
       "terms": [
         {
           "id": "net_worth"

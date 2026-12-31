@@ -149,7 +149,7 @@ namespace Tycoon.Sim.World
         public Fix ThingComfort(Person person)
         {
             int all = 0;
-            for (ThingGroup group = ThingGroup.Boat; group <= ThingGroup.Motorcycle; group++)
+            for (ThingGroup group = ThingGroup.Boat; group <= ThingGroup.Find; group++)
             {
                 int best = 0;
                 foreach (Thing thing in _things)
@@ -289,9 +289,12 @@ namespace Tycoon.Sim.World
             bool works = person.Job.Length > 0;
             if (works) person.MissedDays += WorkdaysOff;
             bool together = Closer(person, CloserInAWeek);
-            message = "A week on " + kind.Name + (together ? " with your family" : "") + ". You feel rested." + (works ? " Your employer does not pay for the week." : "");
+            message = "A week " + On(kind) + (together ? " with your family" : "") + ". You feel rested." + (works ? " Your employer does not pay for the week." : "");
             return CommandCode.Accepted;
         }
+
+        /// <summary>People are on a yacht, but at a house or a rocket.</summary>
+        private static string On(ThingKind kind) => (kind.Group == ThingGroup.Place ? "at " : "on ") + kind.Name;
 
         private CommandCode Invite(Person person, ThingKind kind, out string message)
         {
@@ -305,7 +308,7 @@ namespace Tycoon.Sim.World
             _lastParty = Today;
             person.Reputation = LifeEngine.Grow(person.Reputation, Fix.FromInt(kind.PartyFame));
             Closer(person, CloserAtAParty);
-            message = "Your party on " + kind.Name + " cost " + cost + ", and everybody who matters was there. Your reputation grew.";
+            message = "Your party " + On(kind) + " cost " + cost + ", and everybody who matters was there. Your reputation grew.";
             return CommandCode.Accepted;
         }
 

@@ -8,10 +8,13 @@ using Tycoon.Sim.World;
 
 namespace Tycoon.Screens
 {
-    /// <summary>Boats, cars, aircraft, watches, jewelry and art: who sells them, and what the player owns.</summary>
+    /// <summary>Boats, cars, art and other fancy things: who sells them, and what the player owns.</summary>
     internal sealed class ThingScreens
     {
+        /// <summary>A dealer with more than this many things shows one sort at a time, so that nobody has to scroll for long.</summary>
+        private const int MostAtOnce = 16;
         private readonly ScreenKit _kit;
+        private ThingGroup _group;
 
         public ThingScreens(ScreenKit kit) { _kit = kit; }
 
@@ -20,7 +23,7 @@ namespace Tycoon.Screens
 
         /// <summary>One line for the profile.</summary>
         public static string Summary(ThingsView things) =>
-            things.Mine.Count == 0 ? "Yachts, sports cars, jets, watches and paintings" : Words.Count(things.Mine.Count, "thing") + " worth " + Words.Money(things.Worth);
+            things.Mine.Count == 0 ? "Yachts, sports cars, jets, paintings, and a house on the Moon" : Words.Count(things.Mine.Count, "thing") + " worth " + Words.Money(things.Worth);
 
         // ---- All of them ------------------------------------------------------------------------------------
 
@@ -68,10 +71,19 @@ namespace Tycoon.Screens
             page.Subtitle = dealer.Sells;
             page.Add("photo", new PhotoItem { Name = PhotoOf(dealer), Shows = dealer.Name + ", seen from outside" });
             page.Text("about", dealer.About);
-            page.Heading("For sale");
-            foreach (ThingOffer offer in things.Offers)
+            List<ThingOffer> offers = things.Offers.FindAll(offer => offer.Dealer == dealer);
+            bool several = offers.Exists(offer => offer.Group != offers[0].Group);
+            if (offers.Count > MostAtOnce && several)
             {
-                if (offer.Dealer != dealer) continue;
+                if (!offers.Exists(offer => offer.Group == _group)) _group = offers[0].Group;
+                AddGroups(page, offers);
+                offers = offers.FindAll(offer => offer.Group == _group);
+            }
+            else if (!several) page.Heading("For sale");
+            for (int i = 0; i < offers.Count; i++)
+            {
+                ThingOffer offer = offers[i];
+                if (several && (i == 0 || offers[i - 1].Group != offer.Group)) page.Heading(NameOf(offer.Group));
                 page.Add("thing " + offer.Id, new ListingItem
                 {
                     Photo = PhotoOf(offer), IsTall = true, Tag = things.Mine.Exists(own => own.Offer == offer) ? "Yours" : offer.OnlyOne ? "The only one" : "", Price = Words.Money(offer.OwnPrice), Facts = offer.Name + "\n" + offer.Kind, Place = offer.OwnPrice < offer.Price ? "Others pay " + Words.Money(offer.Price) : InShort(offer),
@@ -84,9 +96,45 @@ namespace Tycoon.Screens
             else page.Add("start", new RowItem { Title = "Own a business like this", Detail = dealer.BusinessName + ". It earns money like any other business, and you pay less for most of what you buy here once it is open.", Tap = _kit.Go("Start one", "Start your own " + InSentence(dealer.BusinessName), "founding:" + dealer.Business) });
         }
 
+        private void AddGroups(Page page, List<ThingOffer> offers)
+        {
+            var chips = page.Add("groups", new ChipsItem());
+            for (int i = 0; i < offers.Count; i++)
+            {
+                ThingGroup group = offers[i].Group;
+                if (i > 0 && offers[i - 1].Group == group) continue;
+                PageButton chip = PageButton.Do(NameOf(group), "Show " + InSentence(NameOf(group)), () => { _group = group; return ""; });
+                chip.Selected = _group == group;
+                chips.Choices.Add(chip);
+            }
+        }
+
+        private static string NameOf(ThingGroup group)
+        {
+            switch (group)
+            {
+                case ThingGroup.Boat: return "Boats";
+                case ThingGroup.Car: return "Cars";
+                case ThingGroup.Aircraft: return "Aircraft";
+                case ThingGroup.Watch: return "Watches";
+                case ThingGroup.Jewel: return "Jewelry";
+                case ThingGroup.Art: return "Art";
+                case ThingGroup.Motorcycle: return "Motorcycles";
+                case ThingGroup.Place: return "Places";
+                case ThingGroup.Bottle: return "Old bottles";
+                case ThingGroup.Coin: return "Coins and stamps";
+                case ThingGroup.Card: return "Cards and comics";
+                case ThingGroup.Music: return "Instruments and music";
+                default: return "Rare finds";
+            }
+        }
+
+        /// <summary>People are on a yacht, but at a house or a rocket.</summary>
+        private static string On(ThingOffer offer) => (offer.Group == ThingGroup.Place ? "at " : "on ") + offer.Name;
+
         private static string InSentence(string name) => char.ToLowerInvariant(name[0]) + name.Substring(1);
 
-        private static string InShort(ThingOffer offer) => offer.IsCollected ? "Collectors want it. May gain or lose value" : "Loses about " + Words.Percent(offer.LosesAYear, "0.#") + " of its value a year";
+        private static string InShort(ThingOffer offer) => offer.IsCollected ? (offer.Group == ThingGroup.Place ? "" : "Collectors want it. ") + "May gain or lose value" : "Loses about " + Words.Percent(offer.LosesAYear, "0.#") + " of its value a year";
 
         // ---- One of them ------------------------------------------------------------------------------------
 
@@ -136,7 +184,7 @@ namespace Tycoon.Screens
                 page.Add("week " + key, new RowItem
                 {
                     Title = "Take a week off", Detail = "You come back rested, and closer to your family. An employer does not pay for the week." + (can ? "" : " The next one can be from " + things.NextWeekOff.Words + "."),
-                    Tap = can ? _kit.Act("Go", "Take a week off on " + offer.Name, new RestOnBoard(own.Number)) : null,
+                    Tap = can ? _kit.Act("Go", "Take a week off " + On(offer), new RestOnBoard(own.Number)) : null,
                 });
             }
             if (offer.HasParties)
@@ -145,7 +193,7 @@ namespace Tycoon.Screens
                 page.Add("party " + key, new RowItem
                 {
                     Title = "Give a party", Detail = "Everybody who matters comes, and your reputation grows." + (can ? "" : " The next one can be from " + things.NextParty.Words + "."), Value = Words.Money(offer.Party),
-                    Tap = can ? _kit.Act("Invite", "Give a party on " + offer.Name + " for " + Words.Money(offer.Party), new ThrowParty(own.Number)) : null,
+                    Tap = can ? _kit.Act("Invite", "Give a party " + On(offer) + " for " + Words.Money(offer.Party), new ThrowParty(own.Number)) : null,
                 });
             }
             if (own.GivenTo.Length > 0) page.Text("given " + key, "A present for " + own.GivenTo + ".");
@@ -163,15 +211,15 @@ namespace Tycoon.Screens
         private static string ValueWords(ThingOffer offer)
         {
             if (!offer.IsCollected) return "It loses " + Words.Percent(offer.LosesAtOnce, "0") + " of its value the moment it is yours, and about " + Words.Percent(offer.LosesAYear, "0.#") + " a year after that. You buy it for the joy of it.";
-            return "In a usual year its price rises " + Words.Percent(offer.Growth, "0.#") + " more than other prices, but it can also fall." + (offer.FollowsEconomy ? " When the economy does well, buyers pay much more. In a recession they stay away." : "") + " A dealer keeps " + Words.Percent(offer.SellingFee, "0") + " when you sell.";
+            return (offer.Growth > Fix.Zero ? "In a usual year its price rises " + Words.Percent(offer.Growth, "0.#") + " more than other prices, but it can also fall." : "In a usual year its price only keeps up with other prices, and it can also fall.") + (offer.FollowsEconomy ? " When the economy does well, buyers pay much more. In a recession they stay away." : "") + " A dealer keeps " + Words.Percent(offer.SellingFee, "0") + " when you sell.";
         }
 
         private static string UseWords(ThingOffer offer)
         {
             var all = new List<string>();
             if (offer.Miles > 0) all.Add("Your own aircraft takes you up to " + Words.Number(offer.Miles) + " miles away in an hour, at any time. A mile costs " + Words.Cents(offer.PerMile) + ".");
-            if (offer.HasWeeksOff && offer.HasParties) all.Add("You can take a week off on it, or give a party.");
-            else if (offer.HasParties) all.Add("You can give a party on it.");
+            if (offer.HasWeeksOff && offer.HasParties) all.Add("You can take a week off " + (offer.Group == ThingGroup.Place ? "there" : "on it") + ", or give a party.");
+            else if (offer.HasParties) all.Add("You can give a party " + (offer.Group == ThingGroup.Place ? "there." : "on it."));
             if (offer.IsPresent) all.Add("It makes a fine present for the person you are married to.");
             if (offer.Comfort > 0) all.Add("It makes everyday life a little better. Only your best one of each sort counts.");
             return string.Join(" ", all);
