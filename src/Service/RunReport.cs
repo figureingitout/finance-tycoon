@@ -112,6 +112,11 @@ namespace Tycoon.Service
                 Family family = world.FamilyOf(world.Player);
                 Line(text, "partner, children, trusts, generations before", (family.Partner == null ? "none" : family.Partner.Tie.ToString()) + ", " + Whole(family.Children().Count) + ", " + Whole(family.Trusts.Count) + ", " + Whole(family.Ancestors.Count));
             }
+            if (world.HasRivals)
+            {
+                foreach (Rival rival in world.Rivals)
+                    Line(text, "rival " + rival.Name + ", worth, mood, won, lost, remarks", world.WorthOf(rival).Said + ", " + Whole(rival.Mood) + ", " + Whole(rival.Won) + ", " + Whole(rival.Lost) + ", " + Whole(rival.Remarks.Count));
+            }
             Line(text, "goal", GoalReader.Short(world).Length == 0 ? "none" : GoalReader.Short(world) + (world.Goal.IsDone ? ", over" : ""));
             var earned = new List<string>();
             foreach (EarnedAchievement item in marks.Earned) earned.Add(item.Id);
