@@ -7,7 +7,7 @@ from mathutils import Vector as V
 from mathutils.bvhtree import BVHTree
 import kit
 from kit import hexc, reset, MATS, mat, Geo
-from moments import sky, lamp, camera_at, bloom, soft, block, turned, SAMPLES
+from moments import wood, sky, lamp, camera_at, bloom, soft, block, turned, SAMPLES
 import moments
 
 def paint(name, color, rough=.25, metal=.55, coat=1):
@@ -479,7 +479,7 @@ def table(top='#101c30', rough=.35, kind='stone', warm=1.0):
     """A dark table at night: soft lights above, blurred city lights behind."""
     sky('#6d5a63', '#27365c', '#0b1530', .5); R = random.Random(9)
     m = mat('tabletop', top, rough, noise=.35, nscale=.35, bump=.02) if kind == 'stone' else mat('velvet', top, .95, noise=.12, nscale=9, bump=.12)
-    if kind == 'velvet': m.node_tree.nodes['Principled BSDF'].inputs['Sheen Weight'].default_value = .8
+    if kind == 'velvet': m.node_tree.nodes['Principled BSDF'].inputs['Sheen Weight'].default_value = .25
     mesh('top', [(-60, -60, 0), (60, -60, 0), (60, 26, 0), (-60, 26, 0)], [(0, 1, 2, 3)], m, False)
     for i in range(130):
         c = R.choice(('#ffb060', '#ffd29a', '#9fc0ff', '#ff8f4a')); g = mat('spark' + c, c, .5, emit=7); x, z = R.uniform(-60, 60), R.uniform(-28, 24); block((x, 95, z), (R.uniform(.5, 1.1),) * 3, g, edge=0)
@@ -546,7 +546,7 @@ def watch(metal, dial, marks, strap, bezel=None, subs=(), R=2.0, gems=False, tic
     return set(bpy.data.objects) - before
 
 def watch_view(made, turn=-.42):
-    grouped(made, (math.radians(4), 0, turn)); camera_at((1.2, -12.5, 11.2), (.1, .15, .5), 92, focus=(0, -.4, .9), stop=5.6); bloom(.18, threshold=1.6)
+    grouped(made, (math.radians(4), 0, turn)); lamp('AREA', (-7, -9, 9), (0, 0, .5), 520, '#ffffff', 6, 4); camera_at((1.2, -11.5, 12.6), (.1, .05, .5), 96, focus=(0, -.4, .9), stop=5.6); bloom(.18, threshold=1.6)
 
 @thing
 def divewatch():
@@ -561,7 +561,7 @@ def rarewatch():
     table('#141a26'); watch_view(watch('#e6c3a5', '#e9ebee', '#b98a63', '#15171c', '#10141c', ((-.78, 0, .42), (.78, 0, .42), (0, -.80, .42)), gems=False))
 
 def gem_mat(color, dense=0):
-    m = mat('gem' + color, '#ffffff', 0, trans=1); b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = hexc(color); b.inputs['IOR'].default_value = 2.0 if color == '#ffffff' else 1.8; b.inputs['Specular IOR Level'].default_value = .9; return m
+    m = mat('gem' + color, '#ffffff', 0, trans=1); b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = hexc(color); b.inputs['IOR'].default_value = 2.1 if color == '#ffffff' else 1.8; b.inputs['Specular IOR Level'].default_value = .9; b.inputs['Emission Color'].default_value = hexc('#cfdcf5' if color == '#ffffff' else color); b.inputs['Emission Strength'].default_value = .10 if color == '#ffffff' else .05; return m
 
 def brilliant(at, r, m, seg=8, tall=1.0, wide=1.0, turn=0):
     """A round cut stone with its flat table on top."""
@@ -593,7 +593,7 @@ def diamondring():
     for i in range(6): a = math.pi / 3 * i + .26; tube([V((math.cos(a) * .12, math.sin(a) * .12, 2.0)), V((math.cos(a) * .52, math.sin(a) * .52, 2.36)), V((math.cos(a) * .50, math.sin(a) * .50, 2.50))], .035, me)
     for s in (-1, 1):
         for i in range(8): a = math.pi / 2 - s * (.32 + i * .16); o = brilliant((math.cos(a) * 1.06, 0, 1.0 + math.sin(a) * 1.06), .085, ice, 6); o.rotation_euler = (0, math.pi / 2 - a, 0)
-    grouped(set(bpy.data.objects) - before, (math.radians(0), 0, math.radians(32)), (0, 0, .06)); camera_at((0, -13, 6.2), (0, 0, 1.38), 118, focus=(0, -.3, 2.3), stop=4); lamp('SPOT', (3, -6, 9), (0, 0, 2.3), 2500, '#ffffff', 14); lamp('SPOT', (-5, -3, 8), (0, 0, 2.3), 1800, '#cfe0ff', 14); bloom(.4, threshold=1.8)
+    grouped(set(bpy.data.objects) - before, (math.radians(0), 0, math.radians(32)), (0, 0, .06)); camera_at((0, -13, 6.2), (0, 0, 1.38), 118, focus=(0, -.3, 2.3), stop=4); sparkle((0, 0, 2.4), 1.0, 11); lamp('SPOT', (3, -6, 9), (0, 0, 1.6), 1500, '#ffffff', 30); bloom(.4, threshold=1.8)
 
 def necklace(stones, gold, big, sway=3.6, long=5.2, n=34):
     """Stones on a curve that hangs like a necklace lying on velvet."""
@@ -608,14 +608,14 @@ def emeralds():
         a, b = way[max(i - 1, 0)], way[min(i + 1, len(way) - 1)]; turn = math.atan2(b[1] - a[1], b[0] - a[0]); k = 1 - .55 * abs(t); size = .30 * k + .06
         if i % 2 == 0: step_cut((x, y, .36), size, size * 1.25, green, turn); o = ring((x, y, .30), size * 1.22, .04, me); o.scale = (1, 1.2, 1); o.rotation_euler = (0, 0, turn)
         else: brilliant((x, y, .30), size * .55, ice, 8); ring((x, y, .27), size * .58, .03, me)
-    y = min(w[1] for w in way); step_cut((0, y - 1.35, .60), .62, .82, green); 
+    y = min(w[1] for w in way); step_cut((0, y - 1.42, .60), .62, .82, green); 
     for i in range(22): a = 2 * math.pi * i / 22; brilliant((math.cos(a) * .86, y - 1.35 + math.sin(a) * 1.06, .42), .105, ice, 6)
     o = ring((0, y - 1.35, .34), .86, .10, me); o.scale = (1, 1.23, 1); tube([V((0, y - .2, .3)), V((0, y - .36, .36))], .06, me)
-    grouped(set(bpy.data.objects) - before, (0, 0, -.10)); camera_at((0, -14, 15), (0, -.75, .2), 74, focus=(0, -3, .5), stop=8); lamp('SPOT', (4, -7, 10), (0, -2, 0), 3200, '#ffffff', 40); bloom(.35, threshold=1.8)
+    grouped(set(bpy.data.objects) - before, (0, 0, -.10)); camera_at((0, -14, 15), (0, -.95, .2), 84, focus=(0, -3, .5), stop=8); sparkle((0, -2, .4), 2.6, 9); lamp('AREA', (0, -9, 10), (0, 0, 0), 700, '#ffffff', 6); bloom(.35, threshold=1.8)
 
 @thing
 def bluediamond():
-    table('#d8d4cc', kind='velvet', warm=.35); before = set(bpy.data.objects); me = mat('platinum', '#dfe2e6', .10, metal=1); ice = gem_mat('#ffffff'); blue = gem_mat('#2f74e8')
+    table('#8f98ad', kind='velvet', warm=.3); before = set(bpy.data.objects); me = mat('platinum', '#dfe2e6', .10, metal=1); ice = gem_mat('#ffffff'); blue = gem_mat('#2f74e8')
     brilliant((0, 0, .95), 1.05, blue, 10, 1.18)
     for i in range(26): a = 2 * math.pi * i / 26; brilliant((math.cos(a) * 1.24, math.sin(a) * 1.42, .86), .145, ice, 6)
     for z in (.74, .62): o = ring((0, 0, z), 1.24, .07, me); o.scale = (1, 1.145, 1)
@@ -624,7 +624,130 @@ def bluediamond():
         last = None
         for i in range(30): t = i / 29; x, y = s * (.12 + 3.6 * t ** .8 + .3 * math.sin(t * 5)), 1.75 + 4.6 * t; brilliant((x, y, .20), .115, ice, 6); p = V((x, y, .13)); last and tube([last, p], .035, me); last = p
     brilliant((0, 1.72, .5), .22, ice, 8); ring((0, 1.72, .46), .24, .04, me); grouped(set(bpy.data.objects) - before, (0, 0, .12)); camera_at((0, -11, 12.5), (0, .55, .5), 92, focus=(0, -.4, 1), stop=8)
-    lamp('SPOT', (4, -6, 9), (0, 0, .8), 1500, '#ffffff', 26); lamp('SPOT', (-5, 2, 8), (0, 0, .8), 1200, '#cfe0ff', 26); bloom(.4, threshold=1.8)
+    sparkle((0, 0, .9), 1.3, 11); lamp('AREA', (0, -8, 9), (0, 0, 0), 260, '#ffffff', 5); bloom(.4, threshold=1.8)
+
+def sparkle(at, wide, n=9):
+    """Small bright lights around a stone, only for the stone to reflect."""
+    R = random.Random(4)
+    for i in range(n): a = 2 * math.pi * i / n; r = wide * R.uniform(3, 5); lamp('AREA', (at[0] + math.cos(a) * r, at[1] + math.sin(a) * r, at[2] + wide * R.uniform(3.5, 7)), at, 60 * wide * wide, R.choice(('#ffffff', '#fff0d8', '#d8e6ff')), wide * .5)
+
+# ---- Art -----------------------------------------------------------------------------------------------------
+
+def canvas(name, pixels):
+    from PIL import Image
+    p = os.path.join('/tmp', 'fancy-' + name + '.png'); pixels.save(p); return bpy.data.images.load(p)
+
+def strokes(im, n, size, color, angle, seed, long=3.2, over=None):
+    """Paint laid on in short strokes. The color and the angle depend on the place."""
+    import numpy as np
+    from PIL import Image, ImageDraw
+    R = random.Random(seed); d = ImageDraw.Draw(im); W, H = im.size
+    for _ in range(n):
+        x, y = R.uniform(-10, W + 10), R.uniform(-10, H + 10)
+        if over and not over(x / W, y / H): continue
+        c = color(min(max(x / W, 0), 1), min(max(y / H, 0), 1), R); a = angle(x / W, y / H) + R.gauss(0, .22); w = size * R.uniform(.55, 1.3); l = w * long * R.uniform(.6, 1.3); dx, dy = math.cos(a), math.sin(a)
+        for k in range(5):
+            o = (k - 2) / 5 * w; e = R.uniform(-9, 9); cc = tuple(int(min(255, max(0, v + e))) for v in c); d.line([(x - dx * l / 2 - dy * o, y - dy * l / 2 + dx * o), (x + dx * l / 2 - dy * o, y + dy * l / 2 + dx * o)], fill=cc, width=max(1, int(w / 4)))
+    return im
+
+def mix(a, b, t): t = min(max(t, 0), 1); return tuple(x + (y - x) * t for x, y in zip(a, b))
+
+def paint_river():
+    """A river in the morning, in short thick strokes."""
+    from PIL import Image
+    W, H = 1500, 1080; im = Image.new('RGB', (W, H), (120, 130, 150)); hill = lambda x: .40 - .07 * math.sin(x * 5 + .6) - .03 * math.sin(x * 13)
+    def color(x, y, R):
+        sky_ = mix((250, 205, 150), (120, 150, 200), (hill(x) - y) / .42); sky_ = mix(sky_, (255, 236, 190), max(0, 1 - math.hypot(x - .66, (y - .20) * .8) / .16)); n = R.random()
+        if y < hill(x): return mix(sky_, (255, 235, 225), .5 if n < .15 else 0)
+        if y < .50 + .02 * math.sin(x * 9): return mix((70, 90, 110), (120, 110, 130), n) if y < hill(x) + .05 else mix((58, 92, 62), (150, 150, 70), n)
+        if abs(x - .55) > .07 + .62 * (y - .48) + .02 * math.sin(y * 30) and y > .47: return mix((60, 100, 50), (190, 160, 60), n) if n < .86 else (200, 90, 80)
+        shine = max(0, 1 - abs(x - .64) / .10); return mix(mix((90, 120, 165), (205, 170, 150), n * .8), (255, 225, 160), shine * (n > .35))
+    angle = lambda x, y: -.25 if y < .4 else 0 if abs(x - .55) < .07 + .62 * (y - .48) else 1.2
+    strokes(im, 9000, 30, color, angle, 1); strokes(im, 16000, 15, color, angle, 2)
+    trunk = lambda x, y, R: mix((40, 34, 40), (90, 66, 60), R.random()); leaf = lambda x, y, R: mix((50, 84, 48), (214, 170, 70), R.random() ** 1.4)
+    for cx, top in ((.10, .12), (.19, .20), (.90, .17)): strokes(im, 26000, 14, trunk, lambda x, y: 1.5, 3, 3, lambda x, y: abs(x - cx - .01 * math.sin(y * 12)) < .008 and top < y < .74); strokes(im, 30000, 17, leaf, lambda x, y: .8, 4, 2, lambda x, y: ((x - cx) / .075) ** 2 + ((y - top - .14) / .20) ** 2 < 1)
+    return im
+
+def paint_fields():
+    """Large quiet fields of color with bold bars, scraped at the edges."""
+    from PIL import Image
+    W, H = 1300, 1300; im = Image.new('RGB', (W, H), (228, 216, 194)); areas = [((.05, .05, .95, .40), (186, 58, 36)), ((.07, .43, .62, .93), (20, 52, 96)), ((.65, .43, .94, .70), (226, 164, 52)), ((.65, .73, .94, .93), (24, 26, 32))]
+    for k, ((x0, y0, x1, y1), c) in enumerate(areas): strokes(im, 9000, 46, lambda x, y, R: mix(c, (255, 235, 210), R.random() ** 5 * .45), lambda x, y: 0 if k % 2 == 0 else 1.57, k + 5, 4, lambda x, y: x0 + .015 * math.sin(y * 40) < x < x1 - .012 * math.sin(y * 33) and y0 + .010 * math.sin(x * 45) < y < y1)
+    R = random.Random(8)
+    for i in range(5): y = .12 + i * .06; strokes(im, 14000, 9, lambda x, y_, R: (244, 226, 196), lambda x, y_: 0, 20 + i, 9, lambda x, y_: abs(y_ - y - .012 * math.sin(x * 7 + i)) < .005 and .12 < x < .5 + .08 * i)
+    return im
+
+def paint_storm():
+    """Ships in a storm by the light that breaks through, the way it was painted centuries ago."""
+    from PIL import Image, ImageFilter
+    W, H = 1600, 1120; im = Image.new('RGB', (W, H), (40, 34, 28)); wave = lambda x: .60 + .045 * math.sin(x * 9 + 1) + .02 * math.sin(x * 23)
+    def color(x, y, R):
+        n = R.random(); light = max(0, 1 - math.hypot((x - .60) * 1.15, y - .30) / .42) ** 1.2
+        if y < wave(x): swirl = .5 + .5 * math.sin(x * 11 + 5 * math.sin(y * 8 + x * 4)); return mix(mix((36, 36, 40), (92, 84, 76), swirl * .8 + n * .2), (246, 214, 150), light * (.55 + .45 * n))
+        crest = .5 + .5 * math.sin(x * 26 + y * 40 + 3 * math.sin(x * 7)); return mix(mix((16, 30, 32), (44, 74, 72), crest * .8 + n * .2), (232, 214, 170), light * .75 * (n > .5) + (.7 if crest > .93 and n > .4 else 0))
+    angle = lambda x, y: .9 * math.sin(x * 11 + 5 * math.sin(y * 8 + x * 4)) if y < wave(x) else .5 * math.cos(x * 9 + 1) - .1
+    strokes(im, 12000, 30, color, angle, 1); strokes(im, 26000, 12, color, angle, 2); im = im.filter(ImageFilter.GaussianBlur(1.6))
+    dark = lambda x, y, R: mix((22, 15, 11), (70, 46, 28), R.random() ** 2); cream = lambda x, y, R: mix((176, 150, 108), (250, 228, 180), R.random())
+    for cx, k in ((.42, 1.0), (.80, .42)):
+        base = wave(cx) + .015; tilt = .16
+        def inside(x, y): u, v_ = (x - cx) / k, (base - y) / k; return u - v_ * tilt, v_
+        def body(x, y): u, v_ = inside(x, y); return -.13 - .10 * v_ < u < .13 + .28 * v_ and -.035 < v_ < .055 + (.03 if u < -.09 else 0)
+        strokes(im, int(60000 * k ** .4), 9 * k ** .6, dark, lambda x, y: -tilt, 3, 3, body)
+        for m, tall in ((-.085, .24), (.0, .33), (.085, .27)):
+            strokes(im, 60000, 4.5, dark, lambda x, y: 1.41, 4, 5, lambda x, y: abs(inside(x, y)[0] - m) < .003 and .03 < inside(x, y)[1] < tall + .05)
+            for lo, hi, w in ((.08, tall * .55, .046), (tall * .60, tall * .94, .034)): strokes(im, 46000, 10 * k ** .6, cream, lambda x, y: -.1, 5, 2.4, lambda x, y: lo < inside(x, y)[1] < hi and abs(inside(x, y)[0] - m - .018 * math.sin((inside(x, y)[1] - lo) / (hi - lo) * math.pi)) < w * (1.1 - .3 * (inside(x, y)[1] - lo) / (hi - lo)))
+    strokes(im, 5000, 13, lambda x, y, R: mix((200, 200, 180), (250, 244, 224), R.random()), lambda x, y: -.3, 6, 2.6, lambda x, y: wave(x) + .015 < y < wave(x) + .05 and abs(x - .42) < .19)
+    return im.filter(ImageFilter.GaussianBlur(.7))
+
+def gallery(wall='#38455e', floor='#4a3423'):
+    sky('#26304a', '#26304a', '#26304a', .55); mesh('wall', [(-9, 0, 0), (9, 0, 0), (9, 0, 7), (-9, 0, 7)], [(0, 1, 2, 3)], mat('gallerywall', wall, .9, noise=.05, nscale=3, bump=.04), False); m = wood('parquet', floor, '#6a4a30', .22); mesh('floor', [(-9, -14, 0), (9, -14, 0), (9, 0, 0), (-9, 0, 0)], [(0, 1, 2, 3)], m, False)
+    block((0, -.02, .07), (18, .04, .14), mat('skirting', '#e6e2da', .5), edge=.006); lamp('AREA', (0, -6, 5.5), (0, 0, 1), 260, '#cddcff', 6, 3)
+
+def hang(im, name, w, h, z, frame, wide, deep, fancy_=False):
+    m = bpy.data.materials.new('canvas'); m.use_nodes = True; t = m.node_tree; tx, bp = t.nodes.new('ShaderNodeTexImage'), t.nodes.new('ShaderNodeBump'); tx.image = canvas(name, im); b = t.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .5; b.inputs['Coat Weight'].default_value = .15; bp.inputs['Strength'].default_value = .35; bp.inputs['Distance'].default_value = .01
+    t.links.new(tx.outputs[0], b.inputs['Base Color']); t.links.new(tx.outputs[0], bp.inputs['Height']); t.links.new(bp.outputs[0], b.inputs['Normal'])
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(0, -deep * .62, z), rotation=(math.pi / 2, 0, 0)); o = bpy.context.object; o.scale = (w, h, 1); o.data.materials.append(m)
+    # The frame, from its outline
+    shape = [(0, .55), (.10, .72), (.22, .66), (.42, 1.0), (.62, .92), (.80, .98), (1, .70), (1, 0)] if fancy_ else [(0, .5), (0, 1), (1, 1), (1, 0)]
+    v, f = [], []
+    for cx, cz in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+        for a, d in shape: v.append((cx * (w / 2 + a * wide), -d * deep, z + cz * (h / 2 + a * wide)))
+    n = len(shape)
+    for c in range(4):
+        for k in range(n - 1): f.append((c * n + k, c * n + k + 1, (c + 1) % 4 * n + k + 1, (c + 1) % 4 * n + k))
+    mesh('frame', v, f, frame, False)
+    if fancy_:
+        R = random.Random(2)
+        for side, long in ((0, w), (1, h)):
+            for s in (-1, 1):
+                n = int((long + wide) / .075)
+                for i in range(n + 1): u = (i / n - .5) * (long + wide * 1.1); q = s * ((h if side == 0 else w) / 2 + wide * .52); bpy.ops.mesh.primitive_uv_sphere_add(radius=.027, location=(u if side == 0 else q, -deep * .98, z + (q if side == 0 else u)), segments=12, ring_count=8); bpy.context.object.data.materials.append(frame)
+    lamp('SPOT', (0, -2.6, z + 3.0), (0, 0, z), 420, '#ffe3bd', 46); lamp('AREA', (-2.6, -3.4, z + .6), (0, 0, z), 34, '#fff4e4', 1.2)
+
+@thing
+def landscape():
+    gallery(); hang(paint_river(), 'river', 1.25, .90, 1.62, mat('gilt', '#c99b4e', .32, metal=1, noise=.18, nscale=14, bump=.1), .15, .09, True); camera_at((-1.15, -4.3, 1.55), (0, 0, 1.58), 82); bloom(.15)
+
+@thing
+def abstract():
+    gallery('#c9c6bf', '#5a4632'); hang(paint_fields(), 'fields', 1.9, 1.9, 1.85, mat('blackframe', '#15161a', .4), .035, .07); camera_at((1.9, -6.4, 1.5), (0, 0, 1.66), 76); bloom(.15)
+
+@thing
+def oldmaster():
+    gallery('#4a1c22'); hang(paint_storm(), 'storm', 1.75, 1.22, 1.72, mat('gilt', '#c08f3e', .30, metal=1, noise=.2, nscale=14, bump=.12), .24, .15, True); camera_at((-1.5, -5.4, 1.6), (0, 0, 1.66), 78); bloom(.15); rope = mat('rope', '#6a1a20', .9); br = mat('brasspole', '#d0a558', .2, metal=1)
+    for x in (-1.5, 0, 1.5): cylinder((x, -1.3, .02), .15, .04, br, 'Z', .01); cylinder((x, -1.3, .45), .02, .9, br); bpy.ops.mesh.primitive_uv_sphere_add(radius=.04, location=(x, -1.3, .92)); bpy.context.object.data.materials.append(br)
+    for x in (-1.5, 0): tube([V((x + 1.5 * t / 20, -1.3, .84 - .22 * math.sin(math.pi * t / 20))) for t in range(21)], .022, rope)
+
+@thing
+def sculpture():
+    gallery('#3a4150'); bronze = mat('bronze', '#b07a3c', .2, metal=1, noise=.25, nscale=2.2); block((0, -1.6, .5), (.72, .72, 1.0), mat('plinth', '#e4e1da', .6), edge=.008); v, f = [], []; n, k = 300, 28
+    for i in range(n):
+        a = 2 * math.pi * i / n; r = .30 + .115 * math.cos(1.5 * 2 * a); c = V((r * math.cos(2 * a) * 1.05, r * math.sin(2 * a) * .8, 1.60 + .20 * math.sin(3 * a) + .20 * math.cos(2 * a))); a2 = a + .001; r2 = .30 + .115 * math.cos(1.5 * 2 * a2); q = V((r2 * math.cos(2 * a2) * 1.05, r2 * math.sin(2 * a2) * .8, 1.60 + .20 * math.sin(3 * a2) + .20 * math.cos(2 * a2))); t = (q - c).normalized(); u = t.cross(V((0, 0, 1))).normalized(); w = t.cross(u)
+        for j in range(k): b = 2 * math.pi * j / k + a * 1.0; thick = .075 + .025 * math.sin(3 * a + 1); p = c + (u * math.cos(b) * thick * 1.35 + w * math.sin(b) * thick * .7); v.append(p + V((0, -1.6, 0)))
+    for i in range(n):
+        for j in range(k): f.append((i * k + j, i * k + (j + 1) % k, (i + 1) % n * k + (j + 1) % k, (i + 1) % n * k + j))
+    foot = min(v, key=lambda p: p.z); v = [p + V((-foot.x * .75, (-1.6 - foot.y) * .75, 0)) for p in v]; mesh('knot', v, f, bronze); foot = min(v, key=lambda p: p.z); low = foot.z; cylinder((foot.x, foot.y, (1.0 + low) / 2 + .02), .022, low - 1.0 + .06, mat('blackframe', '#15161a', .4)); cylinder((foot.x, foot.y, 1.015), .17, .03, mat('blackframe', '#15161a', .4), 'Z', .006)
+    lamp('SPOT', (1.2, -4.0, 4.2), (0, -1.6, 1.6), 520, '#ffe3bd', 34); lamp('AREA', (-2.2, -2.6, 2.4), (0, -1.6, 1.6), 70, '#bcd2ff', .5, 1.8); lamp('AREA', (1.8, -.6, 1.9), (0, -1.6, 1.6), 50, '#ffd2a0', .4, 1.4); camera_at((-1.0, -6.0, 1.72), (0, -1.6, 1.46), 84, focus=(0, -1.8, 1.6), stop=2); bloom(.2)
 
 def path(): return sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else sys.argv[1]
 
