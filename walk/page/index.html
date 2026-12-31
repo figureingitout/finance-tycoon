@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Walk the city</title>
+<meta name="claude:search" content="A first trial of a walking mode for a finance and property game. Walk through a 3D neighborhood at dusk with streets, cars and people, see it through your own eyes, from behind or from above, and tap any building to see its price, rent and owner.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--sheet:#16243e;--panel:#1f3152;--text:#f5f7fb;--quiet:#b1bfd6;--gold:#ffc266;--ink:#14213a}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{margin:0;background:#101b30;color:var(--text);font:16px/1.45 Inter,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#soft{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 38%,#0c1424 96%)}
+button{font:inherit;font-weight:500;color:var(--text);background:none;border:0;min-height:44px;padding:0 14px;border-radius:12px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+header>*{pointer-events:auto}
+#go{background:#16243ee6;padding:8px 14px;text-align:left;line-height:1.25}#go b{display:block;font-weight:600;font-size:17px}#go span{color:var(--quiet);font-size:14px}
+#towns{position:fixed;top:78px;left:12px;background:var(--sheet);border-radius:16px;padding:6px;display:grid;width:min(300px,calc(100% - 24px));box-shadow:0 12px 32px #0008}
+#towns button{text-align:left;padding:8px 12px}#towns small{display:block;color:var(--quiet);font-size:14px;font-weight:400}
+[aria-pressed=true]{background:var(--gold);color:var(--ink)}#towns [aria-pressed=true] small{color:var(--ink)}
+#gentle{background:#16243ee6;color:var(--text);font-size:15px}#gentle[aria-pressed=true]::before{content:"✓ "}
+#ways{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;display:flex;background:#16243ef2;border-radius:16px;padding:4px;gap:2px;white-space:nowrap;box-shadow:0 8px 24px #0006}
+#stick{position:fixed;left:0;top:0;width:120px;height:120px;border-radius:50%;border:2px solid #fff7;background:#16243e55;pointer-events:none}
+#stick i{position:absolute;left:34px;top:34px;width:48px;height:48px;border-radius:50%;background:#fffc}
+#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:86px;width:min(360px,calc(100% - 32px));text-align:center;background:#16243ee6;border-radius:14px;padding:10px 14px;font-size:15px;pointer-events:none}
+#card{position:fixed;left:50%;transform:translateX(-50%);bottom:82px;width:min(420px,calc(100% - 24px));background:var(--sheet);border-radius:20px;padding:16px 18px 14px;box-shadow:0 16px 40px #0009}
+#card h2{margin:0;font-size:20px;line-height:1.25;font-weight:600;padding-right:44px}#card p{margin:2px 0 0;color:var(--quiet);font-size:15px}
+#sale{display:inline-block;margin-top:8px;background:var(--gold);color:var(--ink);font-weight:600;font-size:14px;border-radius:8px;padding:2px 9px}
+#facts{margin:10px 0 12px}#facts div{display:flex;justify-content:space-between;gap:16px;padding:6px 0;border-top:1px solid #31466c}dt{color:var(--quiet)}dd{margin:0;font-weight:500;text-align:right}
+#there{width:100%;background:var(--gold);color:var(--ink);font-weight:600;min-height:48px}
+#close{position:absolute;top:8px;right:8px;width:44px;padding:0;font-size:22px;color:var(--quiet)}
+#wait{position:fixed;inset:0;display:grid;place-content:center;gap:16px;background:#101b30;text-align:center;padding:24px}
+#wait h1{font-size:34px;line-height:1.05;margin:0;font-weight:600}#wait p{margin:0;color:var(--quiet)}#wait div{height:6px;border-radius:3px;background:var(--panel);overflow:hidden;width:240px;justify-self:center}#bar{display:block;height:100%;width:0;background:var(--gold)}
+@media(min-width:760px){#card{left:auto;right:16px;transform:none}}
+@media(max-height:520px){#card{bottom:12px;left:auto;right:12px;transform:none;width:340px;padding:10px 14px}#facts{margin:6px 0}#facts div{padding:2px 0}#ways{bottom:10px}#hint{bottom:70px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="A street of the city. Tap a building to see what it is."></canvas>
+<div id="soft"></div>
+<header>
+  <button id="go" aria-expanded="false"><b id="place">The city</b><span id="street"></span></button>
+  <button id="gentle" aria-pressed="true">Gentle turning</button>
+</header>
+<div id="towns" hidden>
+  <button data-town="cobble-village">Cobble Village<small>Brick rows and small shops</small></button>
+  <button data-town="exchange-row">Exchange Row<small>Towers, offices and hotels</small></button>
+  <button data-town="park-crest">Park Crest<small>Large homes and quiet streets</small></button>
+</div>
+<div id="stick" hidden><i></i></div>
+<p id="hint">Tap the ground to walk there, or slide your left thumb. Slide your right thumb to look around. Tap a building to see what it is.</p>
+<section id="card" hidden aria-live="polite">
+  <button id="close" aria-label="Close">×</button>
+  <h2 id="address"></h2><p id="kind"></p><span id="sale" hidden>For sale</span>
+  <dl id="facts"></dl>
+  <button id="there">Walk there</button>
+</section>
+<nav id="ways" aria-label="How you see the city">
+  <button data-way="eyes">Your eyes</button><button data-way="behind">Behind you</button><button data-way="above">From above</button>
+</nav>
+<div id="wait"><h1>Walk the city</h1><p id="note">Building the streets</p><div><i id="bar"></i></div></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
