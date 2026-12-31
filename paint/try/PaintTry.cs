@@ -198,4 +198,4 @@ namespace Tycoon.App
         }
     }
 }
-// Second try: 2026-12-31
+// Third try, with the styles: 2026-12-31
