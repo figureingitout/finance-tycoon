@@ -74,6 +74,7 @@ jobs:
             mkdir -p "$art/$layer"
             cp drawn/$layer/*.png "$art/$layer/"
           done
+          python art/coats_to_file.py "$art" "$art/city-coats.bytes"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -f app/Unity/Assets/Resources/Art src/Screens/CityLayers.cs
