@@ -182,7 +182,14 @@ namespace Tycoon.Screens
             Note = Words.Short(Words.Size(held.Gain)) + (held.Gain < Money.Zero ? " lost" : " gained"), NoteTone = Words.ToneOf(held.Gain), Tap = _kit.Go("Open", "Open " + held.Quote.Name, "company:" + held.Quote.Id),
         });
 
-        private static string PartOf(HeldView held) => Words.Percent(held.Part < Fix.Zero ? -held.Part : held.Part, "0.0#") + " of the company";
+        private static string PartOf(HeldView held) => Small(held.Part) + " of the company";
+
+        /// <summary>A part of a company, however small.</summary>
+        private static string Small(Fix part)
+        {
+            Fix size = part < Fix.Zero ? -part : part;
+            return size > Fix.Zero && size < Fix.Ratio(1, 10_000) ? "under 0.01%" : Words.Percent(size, "0.0#");
+        }
 
         // ---- Who trades one share ---------------------------------------------------------------------------
 
@@ -200,13 +207,13 @@ namespace Tycoon.Screens
                 return;
             }
             page.Subtitle = traders.Quote.Name;
-            page.Add("figures", new FiguresItem().Add("Private investors with it", Words.Number(traders.People)).Add("They own together", Words.Percent(traders.PeoplePart, "0.0#")).Add("Hedge funds own", Words.Percent(traders.FundsPart, "0.0#")).Add("Hedge funds sold short", Words.Percent(traders.ShortPart, "0.0#"), _kit.Term("short_selling")));
+            page.Add("figures", new FiguresItem().Add("Private investors with it", Words.Number(traders.People)).Add("They own together", Small(traders.PeoplePart)).Add("Hedge funds own", Small(traders.FundsPart)).Add("Hedge funds sold short", Small(traders.ShortPart), _kit.Term("short_selling")));
             page.Heading("Hedge funds");
             if (traders.Funds.Count == 0) page.Text("no-funds", "No hedge fund has a bet on it now.");
             foreach ((HedgeFundQuote fund, HeldView held) in traders.Funds)
             {
                 PersonItem item = page.Add("fund " + Text(fund.Number), Fund(fund));
-                item.Detail = held.Shares < 0 ? "Bets on a fall" : "Owns " + Words.Percent(held.Part, "0.0#");
+                item.Detail = held.Shares < 0 ? "Bets on a fall" : "Owns " + Small(held.Part);
                 item.Value = Words.Short(held.Value);
                 item.Note = Words.Short(Words.Size(held.Gain)) + (held.Gain < Money.Zero ? " lost" : " gained");
                 item.NoteTone = Words.ToneOf(held.Gain);
@@ -237,6 +244,7 @@ namespace Tycoon.Screens
                 case InvestorReason.Dividend: return "For the dividend";
                 case InvestorReason.Loss: return "Had lost enough";
                 case InvestorReason.Gain: return "Took the gain";
+                case InvestorReason.More: return "Adds to what they have";
                 case InvestorReason.TooDear: return "Costs too much to them";
                 default: return "On a whim";
             }
@@ -311,7 +319,7 @@ namespace Tycoon.Screens
             page.Add("worth", new HeroItem
             {
                 Label = "The fund has", Value = Words.Money(fund.Worth), Amount = fund.Worth, Change = Result(fund.Year) + (fund.Months.Count < 12 ? " since it began" : " in twelve months"), ChangeTone = Words.ToneOf(fund.Year),
-                Note = "A dollar from the first day is " + Words.Cents(Money.FromCents((long)(fund.Dollar.ToDecimal() * 100))) + " now", Line = fund.Months.Count < 3 ? null : LineOf(fund), LineWords = "Line of what a dollar in the fund became",
+                Note = "A dollar from the first day is " + Words.Cents(Money.FromCents((long)Math.Round(fund.Dollar.ToDecimal() * 100))) + " now", Line = fund.Months.Count < 3 ? null : LineOf(fund), LineWords = "Line of what a dollar in the fund became",
             });
             if (fund.IsClosing) page.Add("closing", new CardItem { Kind = CardKind.Alert, Title = "The fund is closing", Detail = "Everything is being sold. Then clients get their part, and you get yours." });
             else if (fund.Asked > Money.Zero)

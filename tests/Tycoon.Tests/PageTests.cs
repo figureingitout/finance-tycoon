@@ -816,7 +816,7 @@ public sealed class PageTests : IDisposable
             if (step % 200 == 15) _app.Show("investors");
             if (step % 200 == 16 && _session.Game!.HasInvestors) _app.Show(new[] { "investor:7", "hedgefund:3", "traders:peach" }[choices.NextBelow(3)]);
             if (step % 100 == 85) _app.Show("myfund");
-            if (step % 200 == 86) _app.ShowSheet("fundmoney");
+            if (step % 200 == 89) _app.ShowSheet("fundmoney");
             if (step % 100 == 72) _app.Show("thing:" + new[] { "dayboat", "goldwatch", "landscape", "superyacht", "lightjet" }[choices.NextBelow(5)]);
             if (step % 200 == 45) _app.Show("choices");
             if (step % 50 == 25 && _session.Game!.World.Choices is { Count: > 0 } stories) _app.ShowSheet("choice:" + stories[^1].Number);
@@ -838,6 +838,13 @@ public sealed class PageTests : IDisposable
                 Assert.StartsWith("Saved as", await Tap("Save an example file"));
                 File.WriteAllText(Path.Combine(_folder, "shared", "good.csv"), LaunchPack.Example);
                 File.WriteAllText(Path.Combine(_folder, "shared", "bad.csv"), LaunchPack.Example.Replace("EXRO", "?"));
+            }
+            if (step % 200 == 35 && target is { State: CompanyState.Bought })
+            {
+                // Somebody else was quicker, so the next one it is.
+                GameWorld world = _session.Game!.World;
+                target = world.Companies.Companies.First(c => world.Companies.IsSmall(c) && c.State == CompanyState.Listed);
+                await _session.Game.SubmitAsync(new MakeOffer(target.Settings.Id, world.BoardPrice(target) * 2 / 100 * 100, Fix.Ratio(80, 100)));
             }
             if (step % 60 == 45 && target != null) _app.Show((target.Boss == _session.Game!.World.Player.Value && choices.NextBelow(4) > 0 ? "boss:" : "company:") + target.Settings.Id);
             if (step % 150 == 75) _app.Show("offer:" + _session.Game!.World.Companies.Companies[(int)choices.NextBelow(_session.Game.World.Companies.Companies.Count)].Settings.Id);

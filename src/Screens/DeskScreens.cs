@@ -59,7 +59,9 @@ namespace Tycoon.Screens
         public async Task AddDeskAsync(Page page, string id)
         {
             OwnFundView fund = await _kit.Game.GetOwnFundAsync();
-            if (!fund.Exists || fund.IsClosing) _firm = 0;
+            bool hasFund = fund.Exists && !fund.IsClosing, hasAccount = !hasFund || (await _kit.Game.GetPortfolioAsync()).HasAccount;
+            if (!hasFund) _firm = 0;
+            else if (!hasAccount) _firm = GameWorld.FundNumber; // Someone without an account of their own has only the fund to trade for.
             CompanyView company = (await _kit.Game.GetCompanyAsync(id, _firm))!;
             QuoteView quote = company.Quote;
             ClockView clock = await _kit.Game.GetClockAsync();
@@ -83,7 +85,7 @@ namespace Tycoon.Screens
             PortfolioView mine = await _kit.Game.GetPortfolioAsync(_firm);
             PositionView? position = mine.Positions.Find(item => item.Quote.Id == id);
             desk.Draw = (width, height, text) => ChartScreens.Price(quote.Name, company.Candles, range, tools, width, height, text, true, position);
-            if (mine.HasAccount && company.State != CompanyState.Failed && company.State != CompanyState.Bought) desk.Pad = await PadAsync(company, mine, position, fund);
+            if (mine.HasAccount && company.State != CompanyState.Failed && company.State != CompanyState.Bought) desk.Pad = await PadAsync(company, mine, position, hasFund && hasAccount ? fund : null);
             else await _market.AddFooterAsync(page, company);
         }
 
@@ -110,7 +112,7 @@ namespace Tycoon.Screens
 
         // ---- Trading at once --------------------------------------------------------------------------------
 
-        private async Task<DeskPad> PadAsync(CompanyView company, PortfolioView mine, PositionView? position, OwnFundView fund)
+        private async Task<DeskPad> PadAsync(CompanyView company, PortfolioView mine, PositionView? position, OwnFundView? fund)
         {
             QuoteView quote = company.Quote;
             bool chooses = quote.IsContract && quote.Full > 1;
@@ -125,7 +127,7 @@ namespace Tycoon.Screens
             int unit = chooses && !_micro ? quote.Full : 1;
             var pad = new DeskPad
             {
-                Held = position == null ? "You have none" : (position.Shares < 0 ? "Short " : quote.IsContract ? "You hold " : "You own ") + (quote.IsContract ? Words.Units(position.Shares, quote) : Words.Number(Math.Abs(position.Shares))) + " at " + Words.Price(position.AveragePrice),
+                Held = position == null ? (_firm == 0 ? "You have none" : "It has none") : (position.Shares < 0 ? "Short " : quote.IsContract ? (_firm == 0 ? "You hold " : "It holds ") : _firm == 0 ? "You own " : "It owns ") + (quote.IsContract ? Words.Units(position.Shares, quote) : Words.Number(Math.Abs(position.Shares))) + " at " + Words.Price(position.AveragePrice),
                 Unit = chooses ? _micro ? "Micros" : "Contracts" : char.ToUpperInvariant(Words.UnitName(quote.Kind)[0]) + Words.UnitName(quote.Kind).Substring(1) + "s",
                 Amount = new FieldItem { Label = "How many", Value = _amount, Hint = "0", Numeric = true, MostLetters = 11, Typed = text => _amount = text, Refreshes = true },
             };
@@ -139,7 +141,7 @@ namespace Tycoon.Screens
             pad.Today = Words.Money(Words.Size(mine.GainToday));
             pad.TodayTone = Words.ToneOf(mine.GainToday);
 
-            if (fund.Exists && !fund.IsClosing)
+            if (fund != null)
             {
                 int other = _firm == 0 ? GameWorld.FundNumber : 0;
                 pad.TodayOf = _firm == 0 ? "You, today" : "Fund, today";

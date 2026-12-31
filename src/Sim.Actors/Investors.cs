@@ -19,6 +19,9 @@ namespace Tycoon.Sim.Actors
         Loss,
         Gain,
         TooDear,
+
+        /// <summary>More of what somebody has already.</summary>
+        More,
     }
 
     /// <summary>One trade of a private investor.</summary>
@@ -181,7 +184,7 @@ namespace Tycoon.Sim.Actors
             _people = new Person[_settings.People];
             _holdings = new Holding[_people.Length * Slots];
             long all = 0;
-            for (int i = 0; i < _people.Length; i++) all += Arrive(i, tick);
+            for (int i = 0; i < _people.Length; i++) all += Arrive(i, SomeKind(), tick);
             _ledger.Transfer(_outside, _exchange.Traders[_trader].Cash, Money.FromCents(all));
             _cash += all;
             for (int i = 0; i < _people.Length; i++)
@@ -212,17 +215,20 @@ namespace Tycoon.Sim.Actors
             }
         }
 
-        /// <summary>Somebody new with fresh savings. The caller moves the money.</summary>
-        private long Arrive(int person, long tick)
+        private int SomeKind()
         {
-            int at = (int)_rng.NextBelow(1000), style = 0;
+            int at = (int)_rng.NextBelow(1000);
             for (int i = 0; i < _settings.Kinds.Count; i++)
             {
                 at -= _settings.Kinds[i].Share;
-                if (at >= 0) continue;
-                style = i;
-                break;
+                if (at < 0) return i;
             }
+            return 0;
+        }
+
+        /// <summary>Somebody new with fresh savings. The caller moves the money.</summary>
+        private long Arrive(int person, int style, long tick)
+        {
             InvestorStyle kind = _settings.Kinds[style];
 
             // Most have little and a few have a lot.
@@ -274,9 +280,9 @@ namespace Tycoon.Sim.Actors
                 {
                     added -= who.Cash;
                     for (int k = i * Slots, end = k + Slots; k < end; k++) _holdings[k] = default;
-                    long brought = Arrive(i, tick);
+                    long brought = Arrive(i, who.Kind, tick); // Of the same kind, or there would soon be no day traders left.
                     added += brought;
-                    has[_people[i].Kind] += brought;
+                    has[who.Kind] += brought;
                     GaveUp++;
                     continue;
                 }
@@ -314,10 +320,10 @@ namespace Tycoon.Sim.Actors
                 }
                 if (_holdings[k].Place == 0) free++;
             }
-            if (free == 0) return;
             Money ready = CashOf(person) * kind.Part;
             if (ready < TooLittle) return;
-            int choice = Choose(kind, out InvestorReason reason);
+            InvestorReason reason = InvestorReason.More;
+            int choice = free > 0 ? Choose(kind, out reason) : Smallest(person);
             if (choice >= 0) Send(person, choice, true, Exchange.Affordable(ready, _exchange.Listings[choice].Last), tick, reason);
         }
 
@@ -331,6 +337,14 @@ namespace Tycoon.Sim.Actors
             if (kind.TakesGain > Fix.Zero && gain > kind.TakesGain) return true;
             why = InvestorReason.TooDear;
             return kind.TooDear > Fix.Zero && _companies.At(held.Place - 1) is Company company && Fix.Ratio(book.Last - company.Value, Math.Max(1, company.Value)) > kind.TooDear;
+        }
+
+        /// <summary>The share that somebody has put the least into. Savings go there once every place is taken.</summary>
+        private int Smallest(int person)
+        {
+            int best = person * Slots;
+            for (int k = best + 1, end = best + Slots; k < end; k++) if (_holdings[k].Paid < _holdings[best].Paid) best = k;
+            return _holdings[best].Place - 1;
         }
 
         /// <summary>The share that somebody likes best among a few they happen to look at, or -1.</summary>

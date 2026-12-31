@@ -63,7 +63,7 @@ namespace Tycoon.Sim.World
             if (person.IsMinor) return "You can do that when you are 18.";
             if (person.Credit.Filing) return "Not while you are going through bankruptcy.";
             if (_lastFundEnded.DayNumber > 0 && Today < _lastFundEnded.AddDays(DaysBetweenFunds)) return "Your last fund ended not long ago. You can start another one from " + _lastFundEnded.AddDays(DaysBetweenFunds).Words + ".";
-            if (NetWorthOf(person) < FundRules.LeastWorth) return "You need a net worth of " + FundRules.LeastWorth + ". Clients want a founder who has made money before.";
+            if (NetWorthOf(person) < FundRules.LeastWorth) return "You need a net worth of " + FundRules.LeastWorth.Said + ". Clients want a founder who has made money before.";
             return "";
         }
 
@@ -109,7 +109,7 @@ namespace Tycoon.Sim.World
             string name = command.Name;
             if (name.Trim() != name || name.Length < 2 || name.Length > LongestFundName || !IsPlain(name)) return Deny("Choose a name of 2 to " + LongestFundName + " letters.", out message, CommandCode.OutOfRange);
             if (Settings.Investors!.Funds.Exists(fund => fund.Name == name)) return Deny("There is a hedge fund with that name.", out message);
-            if (command.Amount < FundRules.LeastMoney) return Deny("Put in at least " + FundRules.LeastMoney + " of your own money.", out message, CommandCode.InvalidAmount);
+            if (command.Amount < FundRules.LeastMoney) return Deny("Put in at least " + FundRules.LeastMoney.Said + " of your own money.", out message, CommandCode.InvalidAmount);
             Money setup = FundSetup, cash = _ledger.Get(person.Cash).Balance;
             if (command.Amount > cash - setup) return Deny("That needs " + (command.Amount + setup) + " in the bank, with " + setup + " for lawyers. You have " + cash + ".", out message, CommandCode.NotEnoughMoney);
             _ledger.Transfer(person.Cash, OutsideAccount, setup);
