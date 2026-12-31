@@ -221,7 +221,11 @@ namespace Tycoon.Sim.Actors
             if (left > Money.Zero) _ledger.Transfer(_exchange.Traders[fund.Trader].Cash, _outside, left);
             fund.Bets.Clear();
             fund.IsOpen = fund.IsClosing = false;
+            Closed?.Invoke(fund.Number);
         }
+
+        /// <summary>Hears of every fund that is gone, by its place among the funds.</summary>
+        public Action<int>? Closed { get; set; }
 
         // ---- Trading ---------------------------------------------------------------------------------------
 

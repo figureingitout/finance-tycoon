@@ -185,6 +185,9 @@ namespace Tycoon.Sim.Property
             for (int i = _map.Cities[city].First * _map.Uses.Count; i < (_map.Cities[city].First + MapSettings.PerCity) * _map.Uses.Count; i++) _spaces[i].Price *= times;
         }
 
+        /// <summary>Many buyers, or many sellers, move what a city's buildings cost a little.</summary>
+        public void Pull(int city, Fix move) => MovePrices(city, move);
+
         /// <summary>Jobs begin to come to a city, or to leave it below zero.</summary>
         public void MoveJobs(int city, Fix push) => _cities[city].Push += push;
 

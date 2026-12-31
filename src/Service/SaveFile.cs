@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 28;
+        public const int Format = 29;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -693,6 +693,15 @@ namespace Tycoon.Service
                 state["own_funds"] = new JObject { ["last_ended"] = 0, ["funds"] = new JArray() };
                 var market = (JObject)CommandLog.Need(state, "market");
                 if (market["companies"] is JObject) market["investors"] = new JObject { ["open"] = 0 };
+            },
+
+            // In format 28 investors and hedge funds owned no homes and buildings, and nobody noted who made an offer for one.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["buyers"] = new JObject { ["open"] = 0 };
+                if (CommandLog.Need(state, "estate")["holdings"] is JArray lots)
+                    foreach (JToken lot in lots) lot["offer_by"] = 0;
             },
         };
 

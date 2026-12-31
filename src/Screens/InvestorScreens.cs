@@ -144,6 +144,7 @@ namespace Tycoon.Screens
             page.Heading("Owns now");
             if (person.Held.Count == 0) page.Text("nothing", "Nothing right now.");
             foreach (HeldView held in person.Held) AddHeld(page, held, false);
+            AddLots(page, person.Lots, "Homes and buildings", "They count apart from the account above.");
             page.Text("note", Words.Disclaimer);
         }
 
@@ -173,7 +174,27 @@ namespace Tycoon.Screens
             bool all = _allOf == about || fund.Bets.Count <= BetsShown + 2;
             for (int i = 0; i < fund.Bets.Count && (all || i < BetsShown); i++) AddHeld(page, fund.Bets[i], true);
             if (!all) page.Add("more", new ButtonsItem()).All.Add(PageButton.Do("Show all " + fund.Bets.Count, "Show all " + fund.Bets.Count + " bets", () => { _allOf = about; return ""; }));
+            AddLots(page, fund.Lots, "Buildings it owns", "They count apart from the fund above.");
             page.Text("note", Words.Disclaimer);
+        }
+
+        /// <summary>What somebody owns in the cities.</summary>
+        private void AddLots(Page page, List<HeldLotView> lots, string heading, string means)
+        {
+            if (lots.Count == 0) return;
+            Money worth = Money.Zero;
+            foreach (HeldLotView lot in lots) worth += lot.Quote.Value;
+            page.Heading(heading);
+            page.Text("lots", (lots.Count == 1 ? "Worth " : Words.Count(lots.Count, "place") + " worth ") + Words.Short(worth) + ". " + means);
+            foreach (HeldLotView lot in lots)
+            {
+                Money gain = lot.Quote.Value - lot.Paid;
+                page.Add("lot " + Text(lot.Quote.Number), new RowItem
+                {
+                    Title = lot.Quote.Address, Detail = lot.Quote.Kind + " in " + lot.Quote.City + (lot.Quote.ForSale ? "\nFor sale at " + Words.Money(lot.Quote.Asking) : "") + "\nBought in " + Text(lot.Since.Year), Value = Words.Short(lot.Quote.Value),
+                    Note = Words.Short(Words.Size(gain)) + (gain < Money.Zero ? " lost" : " gained"), NoteTone = Words.ToneOf(gain), Tap = _kit.Go("Open", "Open " + lot.Quote.Address, "lot:" + Text(lot.Quote.Number)),
+                });
+            }
         }
 
         private void AddHeld(Page page, HeldView held, bool withPart) => page.Add("held " + held.Quote.Id, new RowItem

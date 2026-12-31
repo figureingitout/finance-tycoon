@@ -120,6 +120,13 @@ namespace Tycoon.Sim.Actors
         // ---- What others can see ---------------------------------------------------------------------------
 
         public InvestorStyle KindOf(int person) => _settings.Kinds[_people[person].Kind];
+        public int StyleOf(int person) => _people[person].Kind;
+
+        /// <summary>What they had when they came.</summary>
+        public Money StartOf(int person) => Money.FromCents(_people[person].Start);
+
+        /// <summary>Hears of everybody who gives up. Somebody new has their place at once.</summary>
+        public Action<int>? Left { get; set; }
         public int NameOf(int person) => _people[person].Name;
         public Money CashOf(int person) => Money.FromCents(_people[person].Cash);
         public Money PutInBy(int person) => Money.FromCents(_people[person].PutIn);
@@ -283,6 +290,7 @@ namespace Tycoon.Sim.Actors
                 {
                     added -= who.Cash;
                     for (int k = i * Slots, end = k + Slots; k < end; k++) _holdings[k] = default;
+                    Left?.Invoke(i);
                     long brought = Arrive(i, who.Kind, tick); // Of the same kind, or there would soon be no day traders left.
                     added += brought;
                     has[who.Kind] += brought;

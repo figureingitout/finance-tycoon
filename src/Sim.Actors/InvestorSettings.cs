@@ -76,6 +76,44 @@ namespace Tycoon.Sim.Actors
 
         /// <summary>They sell once the price is this far above what analysts think. 0 for never.</summary>
         public Fix TooDear;
+
+        /// <summary>How such people buy homes and buildings, or null if they never do.</summary>
+        public LotStyle? Lots;
+    }
+
+    /// <summary>What somebody who buys a home or a building looks for.</summary>
+    public enum LotLook
+    {
+        /// <summary>A house to live in, where they are.</summary>
+        Home,
+
+        /// <summary>A city where prices rise.</summary>
+        Hot,
+
+        /// <summary>A city where prices are low.</summary>
+        Cheap,
+
+        /// <summary>A lot of rent for the price.</summary>
+        Rent,
+    }
+
+    /// <summary>How one kind of private investor buys, holds and sells homes and buildings.</summary>
+    public sealed class LotStyle
+    {
+        public LotLook Looks;
+
+        /// <summary>The part of them who own any, and how many one of them owns at most.</summary>
+        public Fix Owns;
+        public int Most;
+
+        /// <summary>What the poorest and the richest of them can pay for one, in the money of the first year.</summary>
+        public Money Least, Dearest;
+
+        /// <summary>They like to sell after a gain this large, or once prices around it fell this much in a year. 0 for never.</summary>
+        public Fix TakesGain, Fears;
+
+        /// <summary>Years they keep one if nothing else happens.</summary>
+        public int Years;
     }
 
     /// <summary>One hedge fund, and how it works. What is zero or empty does not matter to it.</summary>
@@ -126,6 +164,9 @@ namespace Tycoon.Sim.Actors
 
         /// <summary>How far its own estimate is off, usually.</summary>
         public Fix Error;
+
+        /// <summary>How many large buildings it likes to own.</summary>
+        public int Buildings;
 
         /// <summary>How many bets it has at once, and how much they add up to compared with its money.</summary>
         public int Bets;

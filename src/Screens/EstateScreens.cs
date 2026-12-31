@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Threading.Tasks;
 using Tycoon.Charts;
 using Tycoon.Service;
+using Tycoon.Sim.Actors;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
 using Tycoon.Sim.Property;
@@ -253,6 +254,8 @@ namespace Tycoon.Screens
             page.Add("figures", new FiguresItem().Add("A square foot of home", Words.Short(city.Quote.HomePrice)).Add("Rent yield", Words.Percent(city.Quote.HomeYield), _kit.Term("rent_yield"))
                 .Add("Empty homes", Words.Percent(city.Quote.HomeEmpty), _kit.Term("vacancy")).Add("Prices in a year", Words.Move(city.Quote.YearChange), null, Words.ToneOf(city.Quote.YearChange)));
             page.Add("for-sale", new RowItem { Icon = "property", Title = "For sale in " + city.Quote.Name, Detail = "Homes, buildings and land with photos and prices", Tap = _kit.Go("Open", "See everything for sale in " + city.Quote.Name, "citylots:" + city.Quote.Index) });
+            if (await _kit.Game.GetCitySalesAsync(city.Quote.Index) is CitySalesView sales)
+                page.Add("sales", new RowItem { Icon = "investors", Title = "Who buys here", Detail = sales.Sales.Count == 0 ? "Investors and hedge funds that own homes and buildings here" : "The last sales, and the investors and hedge funds behind them", Tap = _kit.Go("Open", "See who buys in " + city.Quote.Name, "citysales:" + city.Quote.Index) });
             await _places.AddToCityAsync(page, city);
             page.Heading("Neighborhoods");
             foreach (TownQuote town in city.Towns)
@@ -840,9 +843,69 @@ namespace Tycoon.Screens
             page.Heading("What it is worth", isLand ? null : _kit.Term("rent_yield"));
             page.Row("worth", "Our estimate of its value", price > quote.Value ? "The price is above it" : price < quote.Value ? "The price is below it" : "", Words.Money(quote.Value));
             if (lot.SoldIn > 0) page.Row("sold", "Last sold", "", lot.SoldFor > Money.Zero ? Words.Money(lot.SoldFor) + " in " + Text(lot.SoldIn) : "In " + Text(lot.SoldIn));
-            if (quote.RivalNumber == 0) page.Row("owner", "Owner", "", lot.Owner);
+            if (lot.KnownOwner is LotOwnerView known) page.Add("owner", new RowItem { Title = "Owner", Detail = known.About, Value = known.Name, Tap = ToOwner(known) });
+            else if (quote.RivalNumber == 0) page.Row("owner", "Owner", "", lot.Owner);
             else page.Add("owner", new RowItem { Title = "Owner", Detail = "Your rival", Value = lot.Owner, Tap = _kit.Go("Open", "Open " + lot.Owner, "rival:" + quote.RivalNumber.ToString(System.Globalization.CultureInfo.InvariantCulture)) });
         }
+
+        private PageButton? ToOwner(LotOwnerView owner) => owner.Number < 0 ? null : _kit.Go("Open", "Open " + owner.Name, (owner.Kind == LotOwnerKind.HedgeFund ? "hedgefund:" : "investor:") + Text(owner.Number));
+
+        /// <summary>What a talk with the owner tells about why they sell.</summary>
+        private static string ReasonOf(LotReason why)
+        {
+            switch (why)
+            {
+                case LotReason.Moves: return "The owner has had it for years and wants something new.";
+                case LotReason.Gain: return "The owner has made a good profit and wants to take it.";
+                case LotReason.Fear: return "Prices are falling here and the owner is afraid. They may take less.";
+                case LotReason.Broke: return "The owner lost a lot of money on the stock market and has to sell. They may take less.";
+                default: return "";
+            }
+        }
+
+        // ---- Who buys in a city ----------------------------------------------------------------------------
+
+        private const int SalesShown = 20;
+
+        public async Task AddCitySalesAsync(Page page, string about)
+        {
+            CitySalesView? city = await _kit.Game.GetCitySalesAsync(Number(about));
+            page.Title = "Who buys here";
+            if (city == null)
+            {
+                page.Text("none", "Nothing is known about sales here.");
+                return;
+            }
+            page.Subtitle = city.Name;
+            page.Add("figures", new FiguresItem().Add("They own", Words.Number(city.Owned) + " of " + Words.Number(city.Lots)).Add("Want to sell", Words.Number(city.Selling)));
+            page.Text("about", "The people and hedge funds you meet on the stock market buy homes and buildings too. They can outbid you, sell to you, and buy from you.", Tone.Normal);
+            page.Heading("The last sales");
+            if (city.Sales.Count == 0) page.Text("no-sales", "None of them bought or sold here lately.");
+            for (int i = 0; i < city.Sales.Count && i < SalesShown; i++)
+            {
+                LotSaleView sale = city.Sales[i];
+                page.Add("sale " + Text(i), new RowItem
+                {
+                    Title = sale.Address, Detail = sale.Kind + ", " + sale.Town + "\n" + WordsOf(sale), Value = Words.Money(sale.Price), Note = sale.Date.Words, NoteTone = Tone.Quiet, Tap = _kit.Go("Open", "Open " + sale.Address, "lot:" + Text(sale.Lot)),
+                });
+            }
+            page.Heading("Who they are");
+            foreach (LotBuyersView kind in city.Buyers)
+            {
+                page.Add("kind " + kind.Name, new RowItem
+                {
+                    Title = kind.Name, Detail = LooksFor(kind) + (kind.Here == 0 ? "" : " " + Words.Number(kind.Here) + " here."), Value = Words.Number(kind.Owned), Note = Words.Short(kind.Worth) + " in all", NoteTone = Tone.Quiet,
+                });
+            }
+        }
+
+        private static string WordsOf(LotSaleView sale) =>
+            sale.Buyer.Kind == LotOwnerKind.Nobody ? "Sold by " + (sale.Seller.Kind == LotOwnerKind.You ? "you" : sale.Seller.Name)
+            : "Bought by " + (sale.Buyer.Kind == LotOwnerKind.You ? "you" : sale.Buyer.Name) + (sale.Seller.Kind == LotOwnerKind.Nobody ? "" : ", from " + (sale.Seller.Kind == LotOwnerKind.You ? "you" : sale.Seller.Name));
+
+        private static string LooksFor(LotBuyersView kind) =>
+            kind.IsFunds ? "The largest buildings they can pay for, for the rent." : kind.Looks == LotLook.Home ? "A house to live in, where they are." : kind.Looks == LotLook.Hot ? "Goes where prices rise, and sells when they fall."
+            : kind.Looks == LotLook.Rent ? "A lot of rent for the price." : "Large buildings in cities where prices are low.";
 
         private static MortgageView? LongestOf(IReadOnlyList<MortgageView> loans)
         {
@@ -872,6 +935,7 @@ namespace Tycoon.Screens
             }
             else if (!lot.IsTalking) page.Text("answer", "The owner named this price in answer to your offer, and stands by it for a while.", Tone.Accent);
             else if (!quote.ForSale) page.Text("answer", "There is no sign outside, so the owner wants more than it is worth. You can still ask.");
+            else if (lot.Why != LotReason.None) page.Text("reason", ReasonOf(lot.Why), quote.Hurries ? Tone.Accent : Tone.Normal);
             if (!isBusy) AddPresence(page, lot);
             if (quote.HasAuction) page.Footer.Add(_kit.Sheet(lot.MyBid > Money.Zero ? "Change your bid" : "Bid", "Bid for " + quote.Address, "bidlot:" + number, ButtonStyle.Main));
             else if (!isBusy) page.Footer.Add(_kit.Sheet("Make an offer", "Make an offer for " + quote.Address, "buylot:" + number, ButtonStyle.Main));
@@ -946,7 +1010,7 @@ namespace Tycoon.Screens
             LotQuote quote = lot.Quote;
             if (quote.Offer > Money.Zero)
             {
-                var card = page.Add("offer", new CardItem { Kind = CardKind.Alert, Title = "Somebody offers " + Words.Money(quote.Offer), Detail = "The offer stands until " + lot.OfferUntil.Words + ". You ask " + Words.Money(quote.Asking) + "." });
+                var card = page.Add("offer", new CardItem { Kind = CardKind.Alert, Title = (lot.OfferFrom.Length > 0 ? lot.OfferFrom : "Somebody") + " offers " + Words.Money(quote.Offer), Detail = "The offer stands until " + lot.OfferUntil.Words + ". You ask " + Words.Money(quote.Asking) + "." });
                 card.Actions.Add(_kit.Risky("sell_lot", "Take it", "Sell for " + Words.Money(quote.Offer), new CloseSale(quote.Number, QuickSale.TakeOffer), ButtonStyle.Main));
                 card.Actions.Add(_kit.Sheet("Change the price", "Change the price you ask", "selllot:" + number));
             }

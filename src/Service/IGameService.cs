@@ -110,6 +110,9 @@ namespace Tycoon.Service
         /// <summary>One neighborhood with every lot in it, or null.</summary>
         ValueTask<TownView?> GetTownAsync(int town);
 
+        /// <summary>The last sales in a city and who buys there. Null for no such city, and in a world where nobody known by name buys homes.</summary>
+        ValueTask<CitySalesView?> GetCitySalesAsync(int city);
+
         /// <summary>The luxury and landmark buildings of the whole country that are for sale now, the cheapest first.</summary>
         ValueTask<IReadOnlyList<LotQuote>> GetGrandAsync();
 

@@ -49,7 +49,7 @@ namespace Tycoon.Screens
             new GamePart("goods", "goods, shipping and storage", 0, "good freight route keep kept companies"),
             new GamePart("journal", "your trade journal", 0, "journal trade"),
             new GamePart("map", "the city map", 0, "town townmap layers"),
-            new GamePart("homes", "looking for a home or building", 0, "property home lots lot city cities citylots savedlots buylot selllot sortlots"),
+            new GamePart("homes", "looking for a home or building", 0, "property home lots lot city cities citylots citysales savedlots buylot selllot sortlots"),
             new GamePart("grand", "luxury homes and ranches", 2_000_000, "grand ranches"),
             new GamePart("auctions", "property auctions", 20_000, "auctions bidlot leasebacks"),
             new GamePart("landlord", "renting out property", 20_000, "rentout uselot mortgage"),

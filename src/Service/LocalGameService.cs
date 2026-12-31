@@ -447,6 +447,8 @@ namespace Tycoon.Service
         public ValueTask<TravelView> GetTravelAsync() => new ValueTask<TravelView>(PlaceReader.Travel(World));
         public ValueTask<TripPlanView?> GetTripPlanAsync(int city, int nights) => new ValueTask<TripPlanView?>(PlaceReader.Trip(World, city, nights));
         public ValueTask<OfficeView?> GetOfficeAsync(int state) => new ValueTask<OfficeView?>(PlaceReader.OfficeIn(World, state));
+        public ValueTask<CitySalesView?> GetCitySalesAsync(int city) => new ValueTask<CitySalesView?>(BuyersReader.City(World, city));
+
         public ValueTask<TownView?> GetTownAsync(int town) => new ValueTask<TownView?>(WithSigns(EstateReader.Town(World, town)));
 
         private TownView? WithSigns(TownView? town)

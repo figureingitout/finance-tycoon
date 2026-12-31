@@ -14,6 +14,29 @@ namespace Tycoon.Cli
     /// <summary>Private investors, hedge funds, and a hedge fund of the player's own from the first day on.</summary>
     internal static class InvestorPictures
     {
+        /// <summary>What they own in the cities, and who sells to whom.</summary>
+        private static async Task HomesAsync(AppScreens app, LocalGameService game, Func<string, LayoutOptions?, Task> shoot, Func<int, LayoutOptions> tall)
+        {
+            GameWorld world = game.World;
+            int city = world.PlayerPerson.City;
+            app.Show("city:" + city);
+            await shoot("buyers-city", tall(1_300));
+            app.Show("citysales:" + city);
+            await shoot("buyers-sales", tall(2_600));
+            OwnedLot Some(Predicate<OwnedLot> wanted) => world.Buyers.Owned.First(item => wanted(item));
+            app.Show("lot:" + Some(item => item.Sign != 0 && item.Why == LotReason.Gain && HomeBuyers.IsPerson(item.Who)).Lot);
+            await shoot("buyers-lot", tall(2_300));
+            if (world.Buyers.Owned.Any(item => item.Sign != 0 && (item.Why == LotReason.Fear || item.Why == LotReason.Broke)))
+            {
+                app.Show("lot:" + Some(item => item.Sign != 0 && (item.Why == LotReason.Fear || item.Why == LotReason.Broke)).Lot);
+                await shoot("buyers-hurry", tall(2_300));
+            }
+            app.Show("investor:" + HomeBuyers.PersonOf(world.Buyers.Owned.Where(item => HomeBuyers.IsPerson(item.Who)).GroupBy(item => item.Who).First(all => all.Count() == 4).Key));
+            await shoot("buyers-investor", tall(1_500));
+            app.Show("hedgefund:" + HomeBuyers.FundOf(Some(item => HomeBuyers.IsFund(item.Who)).Who));
+            await shoot("buyers-fund", tall(3_600));
+        }
+
         public static async Task ShootAsync(AppScreens app, GameSession session, Func<string, LayoutOptions?, Task> shoot)
         {
             LocalGameService game = session.Game!;
@@ -55,6 +78,8 @@ namespace Tycoon.Cli
             await shoot("owners", Tall(3_000));
             app.Show("traders:peach");
             await shoot("traders", Tall(1_500));
+
+            await HomesAsync(app, game, shoot, Tall);
 
             app.Show("myfund");
             await shoot("fund-start", Tall(1_300));

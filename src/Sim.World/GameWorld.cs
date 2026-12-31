@@ -105,7 +105,10 @@ namespace Tycoon.Sim.World
         private readonly List<MacroNews> _news = new List<MacroNews>();
         private readonly List<GameEvent> _events = new List<GameEvent>();
 
-        public GameWorld(ulong seed, WorldSettings settings, RunRules? rules = null)
+        public GameWorld(ulong seed, WorldSettings settings, RunRules? rules = null) : this(seed, settings, rules, false) { }
+
+        /// <param name="isLoading">True if a save fills this world next, so that slow work nobody would see is left out.</param>
+        private GameWorld(ulong seed, WorldSettings settings, RunRules? rules, bool isLoading)
         {
             Seed = seed;
             Settings = settings ?? throw new ArgumentNullException(nameof(settings));
@@ -156,13 +159,14 @@ namespace Tycoon.Sim.World
             if (settings.Rivals != null) OpenRivals();
             if (settings.Choices != null) OpenChoices();
             if (settings.Things != null) OpenThings();
+            if (!isLoading) OpenBuyers();
         }
 
         /// <summary>Rebuilds a world from a save. The log is checked against its own chain of fingerprints.</summary>
         /// <exception cref="ArgumentException">The log was changed, or the save names something the era pack no longer has.</exception>
         public static GameWorld Load(ulong seed, WorldSettings settings, RunRules rules, StateSync saved, IEnumerable<LoggedCommand> log)
         {
-            var world = new GameWorld(seed, settings, rules);
+            var world = new GameWorld(seed, settings, rules, true);
             world.Sync(saved);
             foreach (LoggedCommand entry in log)
             {
@@ -200,6 +204,7 @@ namespace Tycoon.Sim.World
             s.Group("choices", SyncChoices);
             s.Group("things", SyncThings);
             s.Group("own_funds", SyncOwnFunds);
+            s.Group("buyers", SyncBuyers);
         }
 
         public ulong Seed { get; }

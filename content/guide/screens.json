@@ -897,6 +897,16 @@
       ]
     },
     {
+      "id": "citysales",
+      "title": "Who buys here",
+      "text": "The private investors and hedge funds from the stock market own homes and buildings too. Here you see what they bought and sold in this city lately, and what each kind of buyer looks for.\nThey sell when they made a good profit, when prices fall and they get scared, or when they lost too much on the stock market. Somebody who has to sell asks less and takes less, so look for that on the page of a home.\nWhat they own in cities counts apart from their account on the stock market.",
+      "terms": [
+        {
+          "id": "rent_yield"
+        }
+      ]
+    },
+    {
       "id": "grand",
       "title": "Luxury homes and buildings",
       "text": "Villas, mansions, luxury towers, grand hotels, resorts, malls and skyscrapers that you can buy now. Tap the words on the right to sort them by price, rent yield, size, condition or city.\nThey stand on the grand streets of the best neighborhoods. They bring more rent than others, and their upkeep and tax are higher too. Only a street like this may have them, and each lot keeps its purpose: an office stays an office.",

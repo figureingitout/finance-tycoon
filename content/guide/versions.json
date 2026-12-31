@@ -1,5 +1,12 @@
 {
   "versions": [
+    {"number": "0.35.0", "date": "2026-12-31", "changes": [
+      "The people and hedge funds from the stock market buy homes and buildings too. Thousands of places now belong to somebody you can look up, from a beginner with a first flat to a fund with office towers.",
+      "They sell for a reason: a good profit, falling prices, or heavy losses on the stock market. Somebody who has to sell asks less and takes less.",
+      "They compete with you. One of them may buy the house you were haggling over, win the auction you bid at, or make an offer for a building of yours.",
+      "Every city shows who bought and sold there last. You hear it when a home on your saved list is gone.",
+      "The page of an investor or a hedge fund shows the homes and buildings they own, what they paid and what they gained."
+    ]},
     {"number": "0.34.0", "date": "2026-12-31", "changes": [
       "Ten thousand private investors trade next to you now, from beginners who follow the talk to patient savers. Each has their own money, their own shares and their own reasons.",
       "Forty hedge funds move billions. See what each one has bet on, bet against it, and watch what happens when it has to get out. A few may grow to trillions, and some lose everything.",

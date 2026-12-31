@@ -46,6 +46,9 @@ namespace Tycoon.Service
 
         /// <summary>The largest first.</summary>
         public List<HeldView> Held { get; } = new List<HeldView>();
+
+        /// <summary>Homes and buildings, the most valuable first. They are not part of what the account is worth.</summary>
+        public List<HeldLotView> Lots { get; } = new List<HeldLotView>();
     }
 
     /// <summary>How everyone of one kind does.</summary>
@@ -92,6 +95,9 @@ namespace Tycoon.Service
 
         /// <summary>The largest bets first.</summary>
         public List<HeldView> Bets { get; } = new List<HeldView>();
+
+        /// <summary>Its buildings, the most valuable first. They are not part of what the fund is worth.</summary>
+        public List<HeldLotView> Lots { get; } = new List<HeldLotView>();
     }
 
     /// <summary>A trade of a private investor.</summary>
@@ -241,18 +247,11 @@ namespace Tycoon.Service
 
         private static GameDate DayOf(GameWorld world, long tick) => world.Today.AddDays(tick / GameClock.TicksPerDay - world.CurrentTick / GameClock.TicksPerDay);
 
-        private static string NameOf(GameWorld world, int number)
-        {
-            RichSettings? names = world.Settings.Rich;
-            if (names == null || names.FirstNames.Count == 0 || names.LastNames.Count == 0) return "Investor " + number;
-            return names.FirstNames[number % names.FirstNames.Count] + " " + names.LastNames[number / names.FirstNames.Count % names.LastNames.Count];
-        }
-
         private static InvestorQuote Quote(GameWorld world, int person)
         {
             Investors all = world.Investors;
             Money worth = all.WorthOf(person), putIn = all.PutInBy(person);
-            return new InvestorQuote { Number = person, Name = NameOf(world, all.NameOf(person)), Kind = all.KindOf(person).Name, Worth = worth, PutIn = putIn, Gain = Part(worth - putIn, putIn), Since = DayOf(world, all.SinceOf(person)) };
+            return new InvestorQuote { Number = person, Name = world.InvestorName(all.NameOf(person)), Kind = all.KindOf(person).Name, Worth = worth, PutIn = putIn, Gain = Part(worth - putIn, putIn), Since = DayOf(world, all.SinceOf(person)) };
         }
 
         private static HedgeFundQuote Quote(GameWorld world, HedgeFund fund)
@@ -288,6 +287,7 @@ namespace Tycoon.Service
                 if (listing >= 0 && shares > 0) view.Held.Add(Held(world, listing, shares, paid));
             }
             view.Held.Sort(Larger);
+            BuyersReader.AddLots(world, HomeBuyers.CodeOfPerson(person), view.Lots);
             return view;
         }
 
@@ -308,6 +308,7 @@ namespace Tycoon.Service
                 else view.Shorts += held.Value;
             }
             view.Bets.Sort(Larger);
+            BuyersReader.AddLots(world, HomeBuyers.CodeOfFund(number), view.Lots);
             return view;
         }
 
