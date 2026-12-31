@@ -69,6 +69,9 @@ namespace Tycoon.Screens
         /// <summary>Notes to the maker of the game, or null where they cannot be sent.</summary>
         public FeedbackBox? Feedback;
 
+        /// <summary>What the app tells the maker of the game about itself. Null in builds for players, which send nothing by themselves.</summary>
+        public ReportBook? Reports;
+
         /// <summary>Opens a page of the game's website, or null where there is no browser.</summary>
         public Action<string>? OpenLink;
 
@@ -131,7 +134,7 @@ namespace Tycoon.Screens
 
         public AppScreens(GameSession session, DeviceSettings settings, GuideBook guide, AppTools tools)
         {
-            _kit = new ScreenKit(session, settings, guide);
+            _kit = new ScreenKit(session, settings, guide, tools.Reports);
             _tools = tools;
             _start = new StartScreens(_kit, tools);
             _goods = new GoodsScreens(_kit);
@@ -170,6 +173,7 @@ namespace Tycoon.Screens
         /// <summary>Call every frame, for the play statistics.</summary>
         public void Played(int milliseconds)
         {
+            _kit.Usage.Pass(milliseconds);
             _millisecondsPlayed += milliseconds;
             if (_millisecondsPlayed < 10_000) return;
             string speed = _kit.Session.Game == null ? "start screen" : HoldsTime ? "paused" : _kit.Game.IsSlow ? "slow" : "normal";
@@ -182,6 +186,8 @@ namespace Tycoon.Screens
         public async Task LeaveAsync(long now)
         {
             GameSession session = _kit.Session;
+            _kit.Usage.Leave();
+            _tools.Reports?.Left(session.Game);
             session.Pause();
             DeviceSettings settings = _kit.Settings;
             if (_tools.Notes == null && _tools.Widget == null) return;
@@ -222,9 +228,13 @@ namespace Tycoon.Screens
             return "";
         }
 
+        /// <summary>The page or sheet that is open now, such as "company", without what it is about.</summary>
+        public string Open => _kit.Usage.Page;
+
         /// <summary>Opens a place from outside, for tests and pictures.</summary>
         public void Show(string place) => _kit.Nav.Go(place);
         public void ShowSheet(string sheet) => _kit.Nav.Open(sheet);
+        internal ScreenKit Kit => _kit;
         internal string Here => _kit.Nav.Sheet.Length > 0 ? _kit.Nav.Sheet : _kit.Nav.Here;
 
         public async Task<AppFrame> BuildAsync()
@@ -359,6 +369,7 @@ namespace Tycoon.Screens
             string at = (frame.Sheet != null ? "sheet " : "") + open + " " + Here;
             if (at == _counted) return;
             _counted = at;
+            _kit.Usage.Open(open, frame.Sheet != null);
             _kit.Settings.Count((frame.Sheet != null && (open == "term" || open == "explain" || open == "glossary") ? "help " : "screen ") + open);
         }
 
@@ -539,6 +550,7 @@ namespace Tycoon.Screens
                 case "feedback": _help.AddFeedback(page, about); break;
                 case "versions": _help.AddVersions(page); break;
                 case "statistics": _help.AddStatistics(page); break;
+                case "report": _help.AddReport(page); break;
                 case "lessons": _help.AddLessons(page); break;
                 case "help": await _help.AddHelpAsync(page); break;
                 case "glossary": _help.AddGlossary(page); break;

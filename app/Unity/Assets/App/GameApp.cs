@@ -21,12 +21,16 @@ namespace Tycoon.App
     {
         private const float DesignWidth = 390;
         private const float SecondsBetweenDrawings = 0.25f;
-        private const float ShortestToast = 2.5f, SecondsPerLetter = 0.05f;
+        private const float ShortestToast = 2.5f, SecondsPerLetter = 0.05f, SecondsBetweenReportSaves = 120;
 
         private GameSession _session = null!;
         private AppScreens _screens = null!;
         private DeviceSettings _settings = null!;
         private FeedbackBox _feedback = null!;
+        private ReportBook? _reports;
+        private readonly System.Diagnostics.Stopwatch _watch = new System.Diagnostics.Stopwatch();
+        private float _keepReportsAt, _battery;
+        private bool _wasAway = true;
         private IPhoneNotes? _notes;
         private NotePermission _mayNotify;
         private ViewDrawer _drawer = null!;
@@ -51,6 +55,8 @@ namespace Tycoon.App
             : Path.Combine(Application.persistentDataPath, "Private");
 
         private static string SettingsFile => Path.Combine(PrivateFolder, "settings.txt");
+
+        private static string ReportsFile => Path.Combine(PrivateFolder, "reports.txt");
 
         // A short code made from Apple's per-app ID. Saves can be shared, so the ID itself stays out of them.
         private static string DeviceName => Hash128.Compute("tycoon " + SystemInfo.deviceUniqueIdentifier).ToString().Substring(0, 12);
@@ -92,8 +98,37 @@ namespace Tycoon.App
 #endif
         }
 
+        /// <summary>What a test build notices about itself and sends. Builds for players have none of it.</summary>
+        private static ReportBook? NewReports()
+        {
+#if TYCOON_ADMIN_TOOLS
+            string kept = "";
+            try
+            {
+                if (File.Exists(ReportsFile)) kept = File.ReadAllText(ReportsFile);
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                Debug.LogException(error);
+            }
+            return ReportBook.Read(kept, () =>
+            {
+                DateTime now = DateTime.Now;
+                return Sim.Core.GameDate.Of(now.Year, now.Month, now.Day);
+            }, Application.version);
+#else
+            return null;
+#endif
+        }
+
         private void Start()
         {
+            _reports = NewReports();
+            if (_reports != null)
+            {
+                Application.logMessageReceived += Noticed;
+                Application.lowMemory += () => _reports.Count("told by the phone that memory is low");
+            }
             Application.targetFrameRate = 60;
             Turn(false);
             BuildPanel();
@@ -109,9 +144,10 @@ namespace Tycoon.App
                 _feedback = new FeedbackBox(Path.Combine(PrivateFolder, "feedback.json"), new PhoneMail(), () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Application.version, SystemInfo.deviceModel + ", " + SystemInfo.operatingSystem);
                 _screens = new AppScreens(_session, _settings, guide, new AppTools
                 {
-                    NewSeed = () => (ulong)DateTime.UtcNow.Ticks, SelfTest = SelfTest, Version = Application.version, Extra = NewExtra(), Feedback = _feedback, Notes = _notes, Widget = NewWidget(), OpenLink = Application.OpenURL,
+                    NewSeed = () => (ulong)DateTime.UtcNow.Ticks, SelfTest = SelfTest, Version = Application.version, Extra = NewExtra(), Feedback = _feedback, Reports = _reports, Notes = _notes, Widget = NewWidget(), OpenLink = Application.OpenURL,
                 });
                 _screens.ComeBack();
+                NoticeOpened();
 #if UNITY_IOS && !UNITY_EDITOR
                 PhoneAge.Ask();
 #endif
@@ -143,6 +179,7 @@ namespace Tycoon.App
             else
             {
                 _screens.ComeBack();
+                NoticeOpened();
                 _feedback.TrySoon();
                 _stale = true;
             }
@@ -156,6 +193,7 @@ namespace Tycoon.App
         // On this device every answer is ready at once, so this is done before the phone puts the app to sleep.
         private async void Leave()
         {
+            _watch.Restart();
             try
             {
                 await _screens.LeaveAsync(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
@@ -165,6 +203,59 @@ namespace Tycoon.App
                 Debug.LogException(error); // The run itself is saved first.
             }
             SaveSettings();
+            if (_reports == null) return;
+            _reports.Time("saving when the app is left", _watch.Elapsed.TotalMilliseconds, 1000);
+            float used = _battery - SystemInfo.batteryLevel;
+            if (_battery > 0 && SystemInfo.batteryLevel >= 0 && used > 0) _reports.Count("battery used, in hundredths", Mathf.RoundToInt(used * 100));
+            SaveReports();
+        }
+
+        // ---- What a test build notices about itself -----------------------------------------------------------
+
+        private void NoticeOpened()
+        {
+            if (_reports == null) return;
+            _wasAway = true;
+            _battery = SystemInfo.batteryStatus == BatteryStatus.Discharging ? SystemInfo.batteryLevel : 0;
+            _reports.Opened();
+            SaveReports();
+        }
+
+        private void Noticed(string text, string where, LogType kind)
+        {
+            if (kind == LogType.Log || kind == LogType.Warning) return;
+            _reports!.Broke(_screens == null ? "start" : _screens.Open, text + "\n" + where);
+            _keepReportsAt = 0; // Soon, in case the app closes.
+        }
+
+        /// <summary>Once in each frame.</summary>
+        private void Notice()
+        {
+            if (_reports == null) return;
+
+            // The first frame after a while away lasted as long as the player was gone.
+            if (!_wasAway) _reports.Frame(MapView.TurnedOn >= Time.frameCount - 1 ? "map while it turns" : _screens.Open, Time.unscaledDeltaTime * 1000);
+            _wasAway = false;
+            if (_reports.Update(_feedback, _settings.Reports)) _keepReportsAt = 0;
+            if (Time.unscaledTime < _keepReportsAt) return;
+            _keepReportsAt = Time.unscaledTime + SecondsBetweenReportSaves;
+            _reports.Most("most memory, MB", UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong() >> 20);
+            _reports.Most("most memory for the game itself, MB", GC.GetTotalMemory(false) >> 20);
+            SaveReports();
+        }
+
+        private void SaveReports()
+        {
+            if (_reports == null) return;
+            try
+            {
+                Directory.CreateDirectory(PrivateFolder);
+                File.WriteAllText(ReportsFile, _reports.Write());
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                // Only the report misses something.
+            }
         }
 
         /// <summary>Opens what a tapped notification is about, and notices when the player allows notifications or shares an age.</summary>
@@ -191,6 +282,7 @@ namespace Tycoon.App
 
         private void Update()
         {
+            Notice();
             _milliseconds += Time.unscaledDeltaTime * 1000;
             int whole = (int)_milliseconds;
             _milliseconds -= whole;
@@ -198,7 +290,10 @@ namespace Tycoon.App
             int synced = _session.SyncCount;
 
             // With nothing passing, the session still keeps saves and the cloud in step.
+            _watch.Restart();
             _session.Update(_screens.HoldsTime ? 0 : whole);
+            double passing = _watch.Elapsed.TotalMilliseconds;
+            if (passing >= 1) _reports?.Time("letting time pass, when it takes 1 ms or more", passing, 16);
             if (_session.Moment != _moment)
             {
                 _moment = _session.Moment;
@@ -307,9 +402,11 @@ namespace Tycoon.App
             if (_busy) return;
             _busy = true;
             if (_settings.Taps) PhoneFeel.Knock();
+            _watch.Restart();
             try
             {
                 Say(await button.Run());
+                _reports?.Time("a tap", _watch.Elapsed.TotalMilliseconds, 100);
             }
             catch (Exception error)
             {
@@ -355,6 +452,7 @@ namespace Tycoon.App
             _drawing = true;
             _stale = _gameMoved = false;
             _drawAgainAt = Time.unscaledTime + SecondsBetweenDrawings;
+            _watch.Restart();
             try
             {
                 _frame = await _screens.BuildAsync();
@@ -368,6 +466,7 @@ namespace Tycoon.App
                 _drawer.Moves = _settings.Movement && !PhoneFeel.ReducesMotion && !AssistiveSupport.isScreenReaderEnabled;
                 bool changed = _drawer.Show(new PageLayout(Options()).Screen(_frame, Toast()));
                 DescribeForVoiceOver(changed);
+                _reports?.Time("page " + _screens.Open, _watch.Elapsed.TotalMilliseconds, 33);
             }
             catch (Exception error)
             {
