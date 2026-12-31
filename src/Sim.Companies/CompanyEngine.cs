@@ -59,7 +59,7 @@ namespace Tycoon.Sim.Companies
         private static readonly Fix SmallestEarnings = Fix.Ratio(5, 1000);
 
         /// <summary>The most of itself a company buys back in one quarter.</summary>
-        private static readonly Fix MostBoughtBack = Fix.Ratio(2, 100);
+        private static readonly Fix MostBoughtBack = Fix.Ratio(3, 100);
         private static readonly Fix Half = Fix.Ratio(1, 2);
         private static readonly Fix ShareOfRunAtNight = Fix.Ratio(4, 10);
         private static readonly Fix NormalBurst = Fix.Ratio(60, 100);
@@ -72,6 +72,9 @@ namespace Tycoon.Sim.Companies
         private static readonly Fix CrazeOdds = Fix.Ratio(120, 100);
         private static readonly Fix HotSwing = Fix.Ratio(16, 10);
         private static readonly Fix HottestHeat = Fix.Ratio(22, 10);
+
+        /// <summary>A crowd can lift a small company tenfold, but not one that is already worth a good part of what the economy makes in a year.</summary>
+        private static readonly Fix TooBigToLift = Fix.Ratio(15, 100), LeastLift = Fix.Ratio(10, 100);
         private static readonly Fix CashYield = Fix.Ratio(8, 10);
 
         /// <summary>Half of all goods are bought and sold at prices agreed long before, so only the rest follows the market.</summary>
@@ -443,6 +446,10 @@ namespace Tycoon.Sim.Companies
             news.Add(new CompanyNews(c.Listing, CompanyNewsKind.Disaster, before <= 0 ? Fix.Zero : Fix.Ratio(c.Value, before) - Fix.One, c.Settings.Name + " " + what));
         }
 
+        /// <summary>How fast a craze lifts the price today, in a day. It slows down in a giant.</summary>
+        private Fix SpeedOf(Company c) =>
+            c.HeatSpeed * Fix.Clamp(Fix.One - Share(Money.FromCents(WideMath.MulDiv(c.Shares, c.Value, 100)), _macro.AnnualGdp) / TooBigToLift, LeastLift, Fix.One);
+
         /// <summary>
         /// Crazes come and go in a few shares. A climb can end any morning, and the higher it is the further it falls. The
         /// odds are set so that joining in is close to a fair bet: most crazes fizzle, and a few multiply the price.
@@ -459,11 +466,11 @@ namespace Tycoon.Sim.Companies
                 news.Add(new CompanyNews(c.Listing, CompanyNewsKind.CrazeBegan, FixMath.Exp(jump) - Fix.One, CrazeText(c, true)));
                 return;
             }
-            Fix climb = FixMath.Exp(c.HeatSpeed) - Fix.One;
+            Fix speed = SpeedOf(c), climb = FixMath.Exp(speed) - Fix.One;
             Fix fall = Fix.One - FixMath.Exp(-((c.Heat - ColdestHeat) * NormalBurst));
             if (c.Heat < HottestHeat && !_rng.Chance(Fix.Min(Half, climb / (climb + fall) * CrazeOdds)))
             {
-                c.Heat += c.HeatSpeed * ShareOfRunAtNight;
+                c.Heat += speed * ShareOfRunAtNight;
                 return;
             }
             Fix lost = (c.Heat - ColdestHeat) * Fix.Ratio(45 + _rng.NextBelow(31), 100);
@@ -533,7 +540,7 @@ namespace Tycoon.Sim.Companies
             }
             Fix stir = firstHour ? Fix.One + (c.Stir - Fix.One) * AfterTheBell : c.Stir;
             if (motion > Fix.Zero) MoveFeelings(c, motion, Fix.Min(stir * burst, Fix.Max(stir, WildestBurst)), lean);
-            if (c.IsHot) c.Heat += c.HeatSpeed * climb;
+            if (c.IsHot) c.Heat += SpeedOf(c) * climb;
             c.Value = ValueNow(c, today);
         }
 

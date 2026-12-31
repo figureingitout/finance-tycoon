@@ -15,7 +15,9 @@
 
 **Swings** (`CompanyEngine`). A share's own mood swings further and lasts longer. The market as a whole swings about as before. Risk above the usual counts for less than half: feelings come back, so evening out a mix of the wildest shares every month would otherwise pay 40% a year without any skill.
 
-**Buybacks.** A cheap company could buy back a third of itself every year, and the family that founded it kept all its shares, until it held more than there were and a game stopped after 46 years. Now a company buys back at most 2% of itself in a quarter, and a family sells when it would hold more than three quarters.
+**Wild runs in giants.** A run could lift a $4 trillion company to $61 trillion in four months and take the funds with it. The more a company is worth next to what the economy makes in a year, the slower a run climbs. The whole market fund holds at most 15% in one company, like the index.
+
+**Buybacks.** A cheap company could buy back a third of itself every year, and the family that founded it kept all its shares, until it held more than there were and a game stopped after 46 years. Now a company buys back at most 3% of itself in a quarter, and a family sells when it would hold more than three quarters.
 
 **Costs** (`TraderCrowd`). Market makers keep a much smaller gap between their prices and always offer both sides.
 

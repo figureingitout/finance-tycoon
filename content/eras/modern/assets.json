@@ -1,7 +1,7 @@
 {
   "gold_swing": 0.17,
   "funds": [
-    {"id": "whole_market_fund", "name": "Whole Market Fund", "ticker": "WHLMK", "about": "Owns a small part of every company on the exchange, larger companies more than smaller ones.", "kind": "shares", "fee": 0.0003, "price": 250, "units": 2000000000},
+    {"id": "whole_market_fund", "name": "Whole Market Fund", "ticker": "WHLMK", "about": "Owns a small part of every company on the exchange, larger companies more than smaller ones.", "kind": "shares", "most_in_one": 0.15, "fee": 0.0003, "price": 250, "units": 2000000000},
     {"id": "big_30_fund", "name": "Big 30 Fund", "ticker": "BIGTH", "about": "Owns the 30 largest companies, larger ones more than smaller ones.", "kind": "shares", "largest": 30, "most_in_one": 0.25, "news": true, "fee": 0.0005, "price": 400, "units": 1250000000},
     {"id": "growth_20_fund", "name": "Growth 20 Fund", "ticker": "GRWTY", "about": "Owns the 20 largest companies in technology, communication and shopping. It moves more than the whole market.", "kind": "shares", "sectors": ["technology", "communication", "consumer_discretionary"], "largest": 20, "most_in_one": 0.25, "news": true, "fee": 0.002, "price": 320, "units": 800000000},
     {"id": "technology_fund", "name": "Technology Sector Fund", "ticker": "TECSF", "about": "Owns the technology companies on the exchange.", "kind": "shares", "sectors": ["technology"], "most_in_one": 0.25, "fee": 0.001, "price": 180, "units": 350000000},
