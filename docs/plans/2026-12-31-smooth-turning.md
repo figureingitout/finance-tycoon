@@ -13,7 +13,7 @@ The map had four fixed sides. A twist leaned the flat drawing by up to 13 degree
 - When they let go, it glides to the nearest side without passing it. A twist of a third of a quarter, or a quick one, is enough for the next side.
 - The round button takes one calm move of 0.8 seconds.
 - It zooms only when the fingers clearly come together or go apart, and even less easily while it turns. Before, each twist also made the map breathe.
-- With the iPhone set to reduce motion, or "Smooth movement" off, nothing moves: the next side fades in.
+- With the iPhone set to reduce motion, or "Smooth movement" off, nothing moves: the next side comes up out of the color of the page.
 - Both neighboring sides are loaded in the background, so a turn never waits for pictures.
 
 ## How it works
@@ -23,7 +23,7 @@ The city is made of pictures, one for each building from each side. In between t
 1. `art/shapes.py` looks at each Blender scene from above and makes a model of flat pieces: roofs, lawns and the walls between them. Thin things such as poles and railings are left out, and trees become round discs. `art/shapes_to_file.py` packs all 309 of them into `Art/city-shapes.bytes`, half a megabyte.
 2. `SpriteShapes` reads the file.
 3. `TurningMap` lays the pictures of both sides over the models and works out one moment of the way. The first moment looks exactly like the one side and the last like the other (`TurnTests`). In between, each building changes from one picture to the other at a moment of its own.
-4. `MapView` draws that for every frame while the map turns. Once it rests, it shows the usual drawing again.
+4. `MapView` draws that for every frame while the map turns. Once it rests, it shows the usual drawing again. Close to a side the usual pictures come up over the models one building after the other, back to front, so lamps and shadows are all there when it rests and nothing changes at that moment.
 
 A moment takes about half a millisecond to work out and has 5,000 to 8,000 pieces at the usual size.
 
