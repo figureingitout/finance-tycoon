@@ -687,7 +687,11 @@ namespace Tycoon.Service
             (header, body) => ((JObject)CommandLog.Need(body, "state"))["things"] = new JObject { ["open"] = 0 },
 
             // Format 27 had one look for each kind of building and no paint. What the player owns stays as it is.
-            (header, body) => AddPaint((JObject)CommandLog.Need(body, "state")),
+            (header, body) =>
+            {
+                AddPaint((JObject)CommandLog.Need(body, "state"));
+                foreach (JToken entry in (JArray)CommandLog.Need(body, "log")) if ((string?)entry["kind"] == "order_building") CommandLog.Need((JObject)entry, "data")["style"] = 0;
+            },
         };
 
         private static void AddPaint(JObject state)

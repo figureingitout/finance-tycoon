@@ -1,5 +1,11 @@
 {
   "versions": [
+    {"number": "0.37.0", "date": "2026-12-31", "changes": [
+      "Paint your house. Pick colors for the walls, the roof and the front door, and see them before you pay. The painters need a few days, and your house shows its new colors everywhere, also on the map.",
+      "Sixteen styles of villas, mansions and estates: a Tuscan villa, a beach house, a Tudor manor, a castle and more. They stand around the cities and some are for sale.",
+      "When you build a villa, a mansion or an estate, you choose its style.",
+      "A new style or a new color does not change what a home is worth. Homes you already own keep their look."
+    ]},
     {"number": "0.33.0", "date": "2026-12-31", "changes": [
       "Boats, cars, aircraft, watches, jewelry and art. Twenty-four things to buy, from a watch for $9,000 to the largest yacht for $450 million. Find them under Profile.",
       "Take a week off on your yacht, or give a party that people talk about. A watch or a jewel makes a present for the person you are married to.",
