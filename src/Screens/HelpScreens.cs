@@ -196,10 +196,13 @@ namespace Tycoon.Screens
                 page.Row("feedback", "Suggestions and problems", waiting == 0 ? "Tell the maker of the game what you think" : Words.Count(waiting, "note") + " waiting for the internet", "", _kit.Go("Open", "Send a suggestion or report a problem", "feedback"));
             }
 
+            if (Box != null && _tools.Reports != null)
+                page.Row("report", "Game reports", _kit.Settings.Reports ? "This test version sends one a day, a week and a month" : "Turned off", "", _kit.Go("Open", "Open the game reports", "report"));
+
             page.Heading("About");
             page.Row("versions", "What's new", _tools.Version.Length == 0 ? "What changed in each version" : "You have version " + _tools.Version, "", _kit.Go("Open", "Open the list of versions and what changed", "versions"));
             page.Row("privacy", "Privacy", "What stays on this iPhone, and what does not", "", _kit.Sheet("Open", "Read about privacy", "privacy"));
-            page.Row("statistics", "Play statistics", "Kept on this iPhone only", "", _kit.Sheet("Open", "Open play statistics", "statistics"));
+            page.Row("statistics", "Play statistics", _tools.Reports == null ? "Kept on this iPhone only" : "How long you played and what you opened", "", _kit.Sheet("Open", "Open play statistics", "statistics"));
             if (_tools.SelfTest != null)
                 page.Row("self-test", "Check this iPhone", "Replays a recorded game and tests saving", "", PageButton.Do("Run", "Check that this iPhone calculates and saves correctly", _tools.SelfTest));
             page.Text("about", (_tools.Version.Length == 0 ? "" : "Version " + _tools.Version + ". ") + "All companies, people and events are fictional. Any likeness to real ones is parody or chance. This is a game, not financial, tax or legal advice.");
@@ -228,7 +231,7 @@ namespace Tycoon.Screens
             page.Heading("What stays with you");
             page.Text("stays", "Your games, settings and play statistics are kept on this iPhone. With iCloud Drive, your games are also copied to your own iCloud, where only you can see them.", Tone.Normal);
             page.Heading("What you can send");
-            page.Text("sent", "Only the notes you write under Suggestions and problems, with the game's version and the kind of phone. They do not say who you are.", Tone.Normal);
+            page.Text("sent", "Only the notes you write under Suggestions and problems, with the game's version and the kind of phone. They do not say who you are." + (_tools.Reports == null ? "" : " This test version also sends reports about how the game runs and what you use. You can read them and turn them off in Settings, under Game reports."), Tone.Normal);
             page.Heading("Your age");
             page.Text("age", "In some places the law makes apps check how old a player is. Then your iPhone asks, and tells the game only an age range. The game forgets it when you close it, and turns off notes for children under 13.", Tone.Normal);
             if (_tools.OpenLink == null) return;
@@ -279,7 +282,7 @@ namespace Tycoon.Screens
             foreach (FeedbackNote note in box.Waiting)
             {
                 string id = note.Id;
-                page.Add("waiting " + id, new RowItem { Title = note.Kind == FeedbackKind.Idea ? "Idea" : "Problem", Detail = note.Text.Length > 120 ? note.Text.Substring(0, 120) + "..." : note.Text, Tap = PageButton.Do("Delete", "Delete this note without sending it", () => { box.Delete(id); return "The note is deleted."; }) });
+                page.Add("waiting " + id, new RowItem { Title = note.Kind == FeedbackKind.Idea ? "Idea" : note.Kind == FeedbackKind.Report ? "Game report" : "Problem", Detail = note.Text.Length > 120 ? note.Text.Substring(0, 120) + "..." : note.Text, Tap = PageButton.Do("Delete", "Delete this note without sending it", () => { box.Delete(id); return "The note is deleted."; }) });
             }
         }
 
@@ -297,12 +300,34 @@ namespace Tycoon.Screens
             }
         }
 
+        /// <summary>What a test build sends by itself, and what the next report says. Only in test builds.</summary>
+        public void AddReport(Page page)
+        {
+            page.Title = "Game reports";
+            FeedbackBox? box = Box;
+            if (box == null || _tools.Reports == null)
+            {
+                page.Text("none", "No reports are sent from here.");
+                return;
+            }
+            page.Text("about", "This test version tells the maker of the game by itself how it runs on this iPhone, what you use, what you leave alone, what got in the way and how your run is doing. It sends a report after each day, week and month in which you played. There is no name and no email address in it.", Tone.Normal);
+            DeviceSettings settings = _kit.Settings;
+            Toggle(page, "on", "Send reports by itself", "Turn this off, and nothing is sent unless you tap Send now", settings.Reports, on => settings.Reports = on);
+            string report = _tools.Reports.SoFar(_kit.Session.Game);
+            page.Actions("do", PageButton.Do("Send now", "Send the report about this week until now", () => box.Add(FeedbackKind.Report, report, "", out string message) ? "The report is sent as soon as there is internet." : message, ButtonStyle.Main),
+                PageButton.Do("Save to Files", "Save the report as a text file", () => _kit.Session.SaveText("Game report.txt", report)));
+            page.Heading("This week until now");
+            page.Text("text", report, Tone.Normal);
+        }
+
+        private string Statistics() => _kit.Settings.Statistics(_tools.Reports == null);
+
         public void AddStatistics(Page page)
         {
             page.Title = "Play statistics";
-            page.Text("about", "This helps you see how you play, and helps fix the game if you choose to share it. It never leaves this iPhone by itself.");
-            page.Text("text", _kit.Settings.Statistics(), Tone.Normal);
-            page.Actions("do", PageButton.Do("Save to Files", "Save the statistics as a text file", () => _kit.Session.SaveText("Play statistics.txt", _kit.Settings.Statistics()), ButtonStyle.Main),
+            page.Text("about", "This helps you see how you play, and helps fix the game if you choose to share it. " + (_tools.Reports == null ? "It never leaves this iPhone by itself." : "This test version also counts it in its reports, which you can turn off under Game reports."));
+            page.Text("text", Statistics(), Tone.Normal);
+            page.Actions("do", PageButton.Do("Save to Files", "Save the statistics as a text file", () => _kit.Session.SaveText("Play statistics.txt", Statistics()), ButtonStyle.Main),
                 PageButton.Do("Clear", "Clear the statistics", () => { _kit.Settings.ClearStatistics(); return "The statistics are cleared."; }));
         }
     }

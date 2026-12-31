@@ -128,6 +128,16 @@ namespace Tycoon.Service
             };
             Fix skill = world.PlayerPerson.Skills.Management * Fix.Ratio(1, 100);
             for (int i = 0; i < CompanyPlan.Levers; i++) control.Advice.Add(world.Companies.Advice(company, (PlanLever)i, skill, world.Seed, world.Today));
+            foreach (bool merge in new[] { false, true })
+            {
+                foreach (int parts in GameWorld.SplitParts)
+                {
+                    string why = world.WhyNoSplit(company, parts, merge);
+                    if (why.Length == 0) control.Splits.Add((parts, merge, GameWorld.PriceAfter(world.Exchange.Listings[company.Listing].Last, parts, merge)));
+                    else if (control.WhyNoSplits.Length == 0) control.WhyNoSplits = why;
+                }
+            }
+            if (control.Splits.Count > 0) control.WhyNoSplits = "";
             view.Control = control;
         }
 

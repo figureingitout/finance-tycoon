@@ -33,14 +33,21 @@
       "Three big moments have a scene of their own with piano music: your first million, your first skyscraper, and taking a business public. Each comes once in a run, and a tap ends it.",
       "Your money counts up and down to its new amount instead of jumping.",
       "A trade that made or lost a lot is shown large, in gold for a win.",
-      "A new achievement for owning a skyscraper."
+      "A new achievement for owning a skyscraper.",
+      "If you run a listed company, you decide when its shares split: 2, 3, 5, 10 or 20 for one, or several into one. You find it on the page where you run the company.",
+      "Every other company now decides for itself too, instead of all of them splitting at $1,500. Most do it earlier, some wait, and a few let one share climb to many thousands of dollars."
     ]},
     {"number": "0.27.1", "date": "2026-12-31", "changes": [
       "Turning the map is smooth now. The ground stays level and follows your two fingers like a model on a table, and when you let go it glides softly to the nearest side. Nothing tilts or jumps.",
       "The round button turns the map in one calm move. If your iPhone is set to reduce motion, the next side fades in instead.",
       "Zooming and turning no longer get in each other's way: the map only zooms when your fingers clearly come together or go apart.",
+      "Trade right at your desk: choose how many, tap Buy, Sell or Sell short, and it is done, with no page opening. Your profit and loss stands above the buttons, for what you hold and for the whole day.",
+      "A dashed line on the chart shows your average price while you hold something, with the figure beside it.",
+      "Change an order that is still waiting: how many, the price, and the stop-loss and target. Until now you could only cancel it.",
+      "Swipe a message away, up or to the side.",
+      "Sell short from any share: the button is always there now. If borrowing from your broker is off, it explains what it takes and turns it on right there.",
       "The app takes far less space on your iPhone."
-    ]},
+    ], "tests": "The game sends the maker a report by itself after each day, week and month in which you played: how it runs on your iPhone, what you use, what you leave alone, what got in the way and how your run is doing. There is no name in it. Read it or turn it off in Settings, under Game reports."},
     {"number": "0.27.0", "date": "2026-12-30", "changes": [
       "Livelier stocks. Prices swing further during the day, and far more shares change hands.",
       "Bursts of trading: a share suddenly runs or drops for 15 to 45 minutes with a jump in volume. Getting in early pays a bit more often than not, but never for sure.",

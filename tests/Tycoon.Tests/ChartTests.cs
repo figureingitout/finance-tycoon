@@ -124,6 +124,32 @@ public class ChartTests
         Assert.Contains("No data yet", ChartScreens.Price("Test", new CandleSeries(), ChartRange.All, ChartTools.Default, 390, 560, 13).Summary);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_players_average_price_is_a_line_on_the_chart_or_words_at_its_edge(bool simple)
+    {
+        CandleSeries series = SampleMarket.Create(2, GameDate.Of(2027, 1, 1), 365);
+        long last = series.Weekly[^1].Close;
+        PositionView Own(long price, long now) => new PositionView { Shares = 100, Cost = Exchange.Cost(price, 100), Quote = new QuoteView { Price = now } };
+        Drawing Draw(PositionView? own) => simple ? ChartScreens.Everyday("Test", series, ChartRange.Year, 390, 300, 13, own) : ChartScreens.Price("Test", series, ChartRange.Year, ChartTools.Default, 390, 560, 13, false, own);
+        Drawing plain = Draw(null), on = Draw(Own(last, last + 100)), far = Draw(Own(last * 9, last));
+        Assert.DoesNotContain("average is", plain.Summary);
+        Assert.Contains("Your average is " + Words.Price(last), on.Summary);
+        Assert.Contains(on.Labels, label => label.Text == "Your average" && label.Ink == Ink.Up);
+        Assert.DoesNotContain(on.Labels, label => label.Y < 0 || label.Y > on.Height);
+
+        // Two prices that are close together never cover each other.
+        LabelShape[] tags = on.Labels.Where(label => label.X > 340 && label.Align == TextAlign.Center).ToArray();
+        Assert.Equal(2, tags.Length);
+        Assert.True(Math.Abs(tags[0].Y - tags[1].Y) >= 13 * 1.5f);
+
+        // One far away does not squeeze the candles.
+        Assert.Contains(far.Labels, label => label.Text.StartsWith("\u25B2 Your average $", StringComparison.Ordinal) && label.Ink == Ink.Down);
+        Assert.Equal(plain.Boxes.Count, far.Boxes.Count);
+        Assert.Equal(plain.Boxes[^1].Y, far.Boxes[^1].Y);
+    }
+
     [Fact]
     public void Averages_match_hand_worked_numbers()
     {

@@ -55,6 +55,7 @@ namespace Tycoon.Sim.World
                 case "open_brokerage": return new OpenBrokerage(default);
                 case "place_order": return new PlaceOrder("", default, default, 0, 0, false);
                 case "cancel_order": return new CancelOrder(0);
+                case "change_order": return new ChangeOrder(0, 0, 0, false);
                 case "move_brokerage_cash": return new MoveBrokerageCash(default, false);
                 case "set_margin": return new SetMargin(false);
                 case "watch_market": return new WatchMarket();
@@ -84,6 +85,7 @@ namespace Tycoon.Sim.World
                 case "withdraw_offer": return new WithdrawOffer("");
                 case "set_company_plan": return new SetCompanyPlan("", default, false);
                 case "issue_shares": return new IssueShares("", default);
+                case "split_shares": return new SplitShares("", 2, false);
                 case "go_public": return new GoPublic(0, "", default, 0);
                 case "move_firm": return new MoveFirm(0, 0);
                 case "rename_firm": return new RenameFirm(0, "");
@@ -564,6 +566,49 @@ namespace Tycoon.Sim.World
             Shares = s.Value("shares", Shares);
             Price = s.Value("price", Price);
             Lasting = s.Value("lasting", Lasting);
+            ExitStop = s.Value("exit_stop", ExitStop);
+            ExitTarget = s.Value("exit_target", ExitTarget);
+        }
+    }
+
+    /// <summary>Gives a waiting order another amount, other prices or another end.</summary>
+    public sealed class ChangeOrder : Command
+    {
+        public ChangeOrder(long order, long shares, long price, bool lasting, int firm = 0, long exitStop = 0, long exitTarget = 0)
+        {
+            Order = order;
+            Shares = shares;
+            Price = price;
+            Lasting = lasting;
+            Firm = firm;
+            ExitStop = exitStop;
+            ExitTarget = exitTarget;
+        }
+
+        public long Order { get; private set; }
+
+        /// <summary>How many are still to trade.</summary>
+        public long Shares { get; private set; }
+
+        /// <summary>The limit or stop price in ten-thousandths of a dollar. Zero for exit orders.</summary>
+        public long Price { get; private set; }
+
+        /// <summary>True to keep it until cancelled. Otherwise it ends at the next close.</summary>
+        public bool Lasting { get; private set; }
+
+        /// <summary>The business whose order it is, or 0 for the player's own.</summary>
+        public int Firm { get; private set; }
+        public long ExitStop { get; private set; }
+        public long ExitTarget { get; private set; }
+        public override string Kind => "change_order";
+
+        public override void Sync(StateSync s)
+        {
+            Order = s.Value("order", Order);
+            Shares = s.Value("shares", Shares);
+            Price = s.Value("price", Price);
+            Lasting = s.Value("lasting", Lasting);
+            Firm = s.Value("firm", Firm);
             ExitStop = s.Value("exit_stop", ExitStop);
             ExitTarget = s.Value("exit_target", ExitTarget);
         }
