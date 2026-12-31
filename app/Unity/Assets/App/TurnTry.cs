@@ -73,7 +73,7 @@ namespace Tycoon.App
             var picture = new Texture2D(_target.width, _target.height, TextureFormat.RGB24, false);
             picture.ReadPixels(new Rect(0, 0, _target.width, _target.height), 0, 0);
             RenderTexture.active = before;
-            File.WriteAllBytes(Path.Combine(_folder, (_number++).ToString("000") + "-" + name + ".png"), picture.EncodeToPNG());
+            File.WriteAllBytes(Path.Combine(_folder, (_number++).ToString("000") + "-" + name + ".png"), (byte[])Type.GetType("UnityEngine.ImageConversion, UnityEngine.ImageConversionModule")!.GetMethod("EncodeToPNG")!.Invoke(null, new object[] { picture })!);
             Destroy(picture);
         }
 
