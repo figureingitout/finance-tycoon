@@ -86,5 +86,5 @@ if __name__ == '__main__':
     for i, n in enumerate(names):
         if i % parts != part or os.path.exists('%s/%s-%s.png' % (folder, name_of(n), 'a' if STYLED else 'b')): continue
         t = time.time(); box = scene(n)
-        for side in (0,) if STYLED else (0, 1): shoot('%s/%s-%s.png' % (folder, name_of(n), 'ab'[side]), *box, side)
+        for side in (0,) if STYLED or os.environ.get('FRONT') else (0, 1): shoot('%s/%s-%s.png' % (folder, name_of(n), 'ab'[side]), *box, side)
         print('DONE', name_of(n), round(time.time() - t, 1), flush=True)
