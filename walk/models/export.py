@@ -7,7 +7,7 @@ paint of all faces, one byte each: 0 nothing, 1 walls, 2 roof, 3 front door.
 models.json: where each model lies in the file, its trees and cars, the colors of walls, roof and door if it is a home in a style, and the list of looks (color,
 shine, light, bricks).
 """
-import json, os, random, subprocess, sys
+import json, math, os, random, subprocess, sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ART = os.path.join(HERE, '..', '..', 'art')
@@ -25,6 +25,32 @@ def grown(name): return any(k in name for k in ('_tall', '_wide', '_pool'))
 
 # What walls and roofs of a style are made of. The names go into the looks, and pack.py knows them.
 MADE = dict(W=dict(castle='stone', shingle='shingle'), R=dict(tuscan='tile', spanish='tile', lake='tile', japanese='tile', farmhouse='metal', beach='metal', island='plain', glass='plain', palace='plain', curves='plain'))
+
+def palm(G, m, R, x, y, h=6.5, z=.2):
+    # On a picture eleven flat leaves are enough. Next to a person a palm needs fronds that bend and a trunk with rings.
+    for _ in range(22): R.random()  # The one of grand.py takes as many, and what comes after it has to stay the same.
+    r = random.Random(repr((round(x, 2), round(y, 2), h))); lean, way = r.uniform(.25, .7), r.uniform(0, 6.28); rings = 9
+    def trunk(t): return x + lean * t * t * math.cos(way), y + lean * t * t * math.sin(way), z + h * t
+    def ring(t, wide): cx, cy, cz = trunk(t); return [(cx + wide * math.cos(k * math.pi / 4), cy + wide * math.sin(k * math.pi / 4), cz) for k in range(8)]
+    for i in range(rings):
+        thick = .21 - .09 * i / rings + (.09 if i == 0 else 0); low, high = ring(i / rings, thick), ring((i + 1) / rings, .235 - .09 * (i + 1) / rings)  # Every piece is a little wider on top.
+        for k in range(8): G.quad(m['bark'], low[k], low[(k + 1) % 8], high[(k + 1) % 8], high[k])
+    top = trunk(1)
+    for f in range(17):
+        old = f % 3 == 0; turn = f * 2.4 + r.uniform(-.15, .15); c, s = math.cos(turn), math.sin(turn); reach = r.uniform(2.1, 2.7) * (.88 if old else 1); up = r.uniform(-.1, .25) if old else r.uniform(.55, 1.25); fall = r.uniform(1.5, 1.9) if old else r.uniform(1.2, 1.7)
+        leaf = m['leaf2' if f % 2 else 'leaf']
+        def at(t): return top[0] + c * reach * t * (1 - .12 * t), top[1] + s * reach * t * (1 - .12 * t), top[2] + .05 + up * t - fall * t ** 2.3
+        steps = 11
+        for i in range(steps):
+            a, b = at(i / steps), at((i + 1) / steps); G.quad(leaf, *[(q[0] - s * w, q[1] + c * w, q[2]) for q, w in ((a, -.035), (a, .035), (b, .03), (b, -.03))])
+            if i == 0: continue
+            t = (i + .5) / steps; long = .78 * math.sin(math.pi * min(1, .16 + .8 * t)) ** .7 + .06; tip = at(min(1.12, t + .2))
+            for side in (-1, 1):
+                sway = r.uniform(.9, 1.1); hang = (.18 + .3 * t) * long * sway
+                def out(q, w, d): return q[0] - s * w * side, q[1] + c * w * side, q[2] - d
+                end = tuple(a[k] + (tip[k] - a[k]) * .75 for k in range(3))
+                G.quad(leaf, a, b, out(tuple((b[k] + end[k]) / 2 for k in range(3)), long * .6, hang * .45), out(tuple((a[k] + end[k]) / 2 for k in range(3)), long * .55, hang * .45))
+                G.quad(leaf, out(tuple((a[k] + end[k]) / 2 for k in range(3)), long * .55, hang * .45), out(tuple((b[k] + end[k]) / 2 for k in range(3)), long * .6, hang * .45), out(end, long * sway, hang + .03), out(end, long * sway, hang))
 
 def part(names, worn, out):
     if worn: os.environ['WORN'] = '1'  # For homes.py
@@ -49,6 +75,7 @@ def part(names, worn, out):
     import marks, homes  # Which materials of a home are paint. In place of its marks, a face keeps its material and notes what it is.
     def maple(m, R, x, y, s): tree(m, R, x, y, s); o, *size, turn = seen['trees'].pop(); seen['trees'].append((o, *size, turn + 10))  # A turn over 10 means red leaves.
     homes.maple = maple
+    homes.palm = grand.palm = palm
     class Paint:
         def __init__(s, name): s.name = name
     kit.Geo.quad = lambda s, m, *a: marks.quad(s, Paint(m.name + '~' + marks.NOW[m.name]) if m.name in marks.NOW else m, *a)
