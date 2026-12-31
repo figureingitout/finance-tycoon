@@ -4,13 +4,14 @@
 struct Corner
 {
     float4 place : POSITION; // In centimeters, squeezed into -1 to 1.
-    float4 normal : NORMAL; // And a chance for the face.
+    float4 normal : NORMAL; // And a chance for the face, and which coat of paint it has: see WalkCorner.
     float4 look : COLOR; // The number of the look, which of the four corners, and how wide and high the face is in tenths of a meter.
 };
 
 static const float Squeezed = 327.67;
 
 float4 _Colors[256], _Rough[256], _Kinds[256];
+float4 _Coats[4]; // The paint of walls, roof and front door from 1 to 3, with 1 in the fourth place if there is any.
 float _Gone; // For the pass that cuts a building open: how much of what is over the ground floor is gone, from 0 to 1.
 
 struct Pixel
@@ -34,6 +35,8 @@ Pixel Place(Corner corner)
     pixel.color = _Colors[look];
     pixel.rough = _Rough[look];
     pixel.kind = _Kinds[look];
+    float4 coat = _Coats[(int)(corner.normal.w * 127 + 0.5) / 32];
+    if (coat.a > 0.5) pixel.color.rgb = pixel.kind.w > 0.5 ? lerp(coat.rgb, float3(0.156, 0.136, 0.102), 0.3) : coat.rgb;
     pixel.inside = corner.place.xyz * Squeezed;
     float4 world = mul(unity_ObjectToWorld, float4(pixel.inside, 1));
     pixel.world = world.xyz;
@@ -180,7 +183,7 @@ float4 Color(Pixel pixel) : SV_Target
         }
         else
         {
-            close = paint * lerp(1, tone, 0.35) * (0.88 + 0.22 * one) * (0.88 + 0.24 * grain) * lerp(0.6, 1, solid);
+            close = paint * lerp(1, tone, kind == 11 ? 0.8 : 0.35) * (kind == 11 ? 0.74 + 0.46 * one : 0.88 + 0.22 * one) * (0.88 + 0.24 * grain) * lerp(0.6, 1, solid);
             height = solid * 0.007 + grain * 0.0012;
         }
         float seen = lerp(near, 1, smoothstep(0.3, 1.5, piece.x) * 0.5) * smoothstep(1.4, 0.5, max(width.x / piece.x, width.y / piece.y)); // Pieces smaller than a dot would flicker.

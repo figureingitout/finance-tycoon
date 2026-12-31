@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Numerics;
 using Tycoon.Service;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Property;
@@ -25,6 +27,33 @@ namespace Tycoon.Screens
         /// <summary>From the nearest left corner of the block.</summary>
         public WalkTree[] Trees = Array.Empty<WalkTree>();
         public WalkCar[] Cars = Array.Empty<WalkCar>();
+
+        /// <summary>The colors of walls, roof and front door. Linear, with 1 in the fourth place, or 0 there if that part looks as it was made. Null if nothing was painted.</summary>
+        public Vector4[]? Paints;
+
+        /// <summary>The colors behind the name of a picture, such as "house-1#f1efe9,,a52a2a" for white walls and a red door.</summary>
+        internal static Vector4[]? PaintsOf(string picture, WalkModel model)
+        {
+            int sign = picture.IndexOf('#');
+            string[] colors = sign < 0 ? Array.Empty<string>() : picture.Substring(sign + 1).Split(',');
+            if (colors.Length != 3) return model.Paints;
+            var paints = (Vector4[])(model.Paints?.Clone() ?? new Vector4[3]);
+            for (int part = 0; part < 3; part++)
+            {
+                if (colors[part].Length != 6 || !int.TryParse(colors[part], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out int color)) continue;
+                static float Linear(int value) => MathF.Pow((value & 255) / 255f, 2.2f);
+                paints[part] = new Vector4(Linear(color >> 16), Linear(color >> 8), Linear(color), 1);
+            }
+            if (picture.StartsWith("townhouse", StringComparison.Ordinal)) paints[1] = paints[0]; // Two houses with flat roofs: the second one has its walls where others have a roof.
+            return paints;
+        }
+
+        /// <summary>The name of a picture without its colors.</summary>
+        internal static string Bare(string picture)
+        {
+            int sign = picture.IndexOf('#');
+            return sign < 0 ? picture : picture.Substring(0, sign);
+        }
     }
 
     /// <summary>
@@ -64,9 +93,11 @@ namespace Tycoon.Screens
             for (int i = 0; i < _blocks.Length; i++) _blocks[i] = new List<WalkThing>();
             foreach (LotQuote lot in town.Lots)
             {
+                string picture = CityMap.PictureOf(lot);
+                WalkModel model = models.Get(WalkThing.Bare(picture));
                 _blocks[lot.Block].Add(new WalkThing
                 {
-                    Model = models.Get(CityMap.PictureOf(lot)), Lot = lot, X = lot.Corner % 2 * Lot, Y = lot.Size == 4 || lot.Corner >= 2 ? 0 : Lot,
+                    Model = model, Paints = WalkThing.PaintsOf(picture, model), Lot = lot, X = lot.Corner % 2 * Lot, Y = lot.Size == 4 || lot.Corner >= 2 ? 0 : Lot,
                     Wide = lot.Size == 1 ? Lot : Block, Deep = lot.Size == 4 ? Block : Lot, Back = lot.Size < 4 && lot.Corner < 2, // Those in the north of a block look at the street there.
                 });
             }

@@ -21,6 +21,35 @@ public class WalkTests
     private static string Repository([CallerFilePath] string here = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", ".."));
 
     [Fact]
+    public void Homes_keep_their_paint()
+    {
+        foreach (string style in new[] { "villa_tuscan", "villa_japanese", "mansion_tudor", "mansion_glass", "estate_castle", "estate_curves" })
+        {
+            foreach (string look in new[] { "", "_tall", "_wide", "_tall_wide", "_worn" })
+            {
+                WalkModel home = Models.Get(style + look + "-0");
+                Assert.Equal(3, home.Paints!.Length);
+                foreach (int part in new[] { 1, 2, 3 }) Assert.Contains(home.Corners, corner => corner.Part / 32 == part);
+            }
+        }
+
+        WalkModel house = Models.Get("house-1"), castle = Models.Get("estate_castle-0");
+        Assert.Null(WalkThing.PaintsOf("house-1", house));
+        Assert.Equal("house-1", WalkThing.Bare("house-1#ffffff,,000000"));
+        System.Numerics.Vector4[] paints = WalkThing.PaintsOf("house-1#ffffff,,000000", house)!;
+        Assert.Equal(new System.Numerics.Vector4(1, 1, 1, 1), paints[0]);
+        Assert.Equal(0, paints[1].W);
+        Assert.Equal(new System.Numerics.Vector4(0, 0, 0, 1), paints[2]);
+
+        // A home in a style keeps its own colors where nobody painted, and the model stays as it was for the neighbors.
+        paints = WalkThing.PaintsOf("estate_castle-0#,ffffff,", castle)!;
+        Assert.Equal(castle.Paints![0], paints[0]);
+        Assert.NotEqual(castle.Paints[1], paints[1]);
+        paints = WalkThing.PaintsOf("townhouse-0#ff0000,,", Models.Get("townhouse-0"))!;
+        Assert.Equal(paints[0], paints[1]);
+    }
+
+    [Fact]
     public void Every_picture_of_the_map_has_a_model()
     {
         IEnumerable<string> pictures = Directory.GetFiles(Path.Combine(Repository(), "app/Unity/Assets/Resources/Art/city"), "*.png").Select(file => Path.GetFileNameWithoutExtension(file)!).Where(name => !name.StartsWith("edge"));

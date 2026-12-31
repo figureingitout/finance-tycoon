@@ -2,8 +2,10 @@
 
 Usage: python export.py <folder with neighborhood files> <output folder>       (needs pip bpy 4.5.18 on Python 3.11, like art/)
 
-models.bin: for every face 4 corners in centimeters (x, y, z as 16-bit whole numbers), then the looks of all faces, one byte each.
-models.json: where each model lies in the file, its trees and cars, and the list of looks (color, shine, light, bricks).
+models.bin: for every face 4 corners in centimeters (x, y, z as 16-bit whole numbers), then the looks of all faces, one byte each, then what a player can
+paint of all faces, one byte each: 0 nothing, 1 walls, 2 roof, 3 front door.
+models.json: where each model lies in the file, its trees and cars, the colors of walls, roof and door if it is a home in a style, and the list of looks (color,
+shine, light, bricks).
 """
 import json, os, random, subprocess, sys
 import numpy as np
@@ -16,19 +18,23 @@ def wanted(folder):
     for f in os.listdir(folder):
         if f.endswith('.png') and not f.startswith('edge'): names.add(f[:-4])  # The game's own pictures: everything there is
         if f.endswith('.json'): names |= {lot['picture'] for lot in json.load(open(os.path.join(folder, f)))['lots']}
-    return sorted(names)
+    kinds = ['villa_' + k for k in ('tuscan', 'spanish', 'island', 'farmhouse', 'japanese', 'beach')] + ['mansion_' + k for k in ('chateau', 'tudor', 'victorian', 'shingle', 'glass', 'lodge')] + ['estate_' + k for k in ('castle', 'palace', 'lake', 'curves')]
+    return sorted(names | {k + look + '-0' for k in kinds for look in ('', '_tall', '_wide', '_tall_wide', '_worn')})  # The styles of homes.py.
 
 def grown(name): return any(k in name for k in ('_tall', '_wide', '_pool'))
 
+# What walls and roofs of a style are made of. The names go into the looks, and pack.py knows them.
+MADE = dict(W=dict(castle='stone', shingle='shingle'), R=dict(tuscan='tile', spanish='tile', lake='tile', japanese='tile', farmhouse='metal', beach='metal', island='plain', glass='plain', palace='plain', curves='plain'))
+
 def part(names, worn, out):
+    if worn: os.environ['WORN'] = '1'  # For homes.py
     import bpy, kit, city, grand, ranch
-    looks = {}; plain = kit.mat
+    looks = {}; own = {}; plain = kit.mat
     def noted(name, col, rough=.8, metal=0, emit=0, noise=.0, nscale=.6, bump=0, brick=None, spec=.5, alpha=1, trans=0):
-        looks[name] = dict(c=[round(x, 4) for x in kit.hexc(col)[:3]], r=rough, m=metal, e=emit, n=noise, s=nscale, b=int(bool(brick)), a=alpha)
+        if name in ('W', 'R', 'D'): own[name] = [round(x, 4) for x in kit.hexc(col)[:3]]
+        else: looks[name] = dict(c=[round(x, 4) for x in kit.hexc(col)[:3]], r=rough, m=metal, e=emit, n=noise, s=nscale, b=int(bool(brick)), a=alpha)
         return plain(name, col, rough, metal, emit, noise, nscale, bump, brick, spec, alpha, trans)
     for module in (kit, city, grand, ranch): module.mat = noted
-    if any(map(grown, names)): import tall
-    if worn: import worn as old  # It makes everything older and passes that on to the function above.
     seen = {'trees': [], 'cars': []}
     def tree(m, R, x, y, s=1):
         R.choice(range(4)); up = s * R.uniform(.9, 1.15); turn = R.uniform(0, 6)
@@ -38,23 +44,38 @@ def part(names, worn, out):
     for module in (kit, city, grand, ranch):
         for f in (tree, car):
             if hasattr(module, f.__name__): setattr(module, f.__name__, f)
+    import tall
+    if worn: import worn as old  # It makes everything older and passes that on to the function above.
+    import marks, homes  # Which materials of a home are paint. In place of its marks, a face keeps its material and notes what it is.
+    def maple(m, R, x, y, s): tree(m, R, x, y, s); o, *size, turn = seen['trees'].pop(); seen['trees'].append((o, *size, turn + 10))  # A turn over 10 means red leaves.
+    homes.maple = maple
+    class Paint:
+        def __init__(s, name): s.name = name
+    kit.Geo.quad = lambda s, m, *a: marks.quad(s, Paint(m.name + '~' + marks.NOW[m.name]) if m.name in marks.NOW else m, *a)
     models = {}
     for name in names:
-        source = name.replace('_worn', '')
+        source = name.replace('_worn', ''); style = name.split('-')[0].split('_')[1:2]; style = style[0] if style and style[0] in homes.STYLES else ''
         if grown(name):  # With floors on top, a side wing or a pool, the way tall.py draws them
             for k in ('_tall', '_wide', '_pool'): source = source.replace(k, '')
-            tall.now[:] = tall.TALL[source.rsplit('-', 1)[0]] if '_tall' in name else (99, 0); city.MORE[0] = tall.now[1]
+            tall.now[:] = (99, 1 if style else 0) if style or '_tall' not in name else tall.TALL[source.rsplit('-', 1)[0]]
+            if style and '_tall' not in name: tall.now[1] = 0
+            city.MORE[0] = tall.now[1]
             city.ADDED.clear(); city.ADDED.update(k for k in ('wide', 'pool') if '_' + k in name)
-        w, d, h, f = city.T[source]
+        else: tall.now[:] = (99, 0); city.MORE[0] = 0; city.ADDED.clear()
+        w, d, h, f = city.T[source] if style or source.rsplit('-', 1)[0] not in marks.KINDS else marks.mark_of(source)
         if '_tall' in name: h += tall.now[1] * city.FH
         if worn: f = old.draw(source, f, w, d)
-        kit.BACK[0] = random.Random(source + ' back'); kit.reset(); kit.MATS.clear(); seen['trees'].clear(); seen['cars'].clear()
+        kit.BACK[0] = random.Random(source + ' back'); kit.reset(); kit.MATS.clear(); seen['trees'].clear(); seen['cars'].clear(); own.clear()
         G = kit.Geo(); m = city.more(kit.P())
         f(G, m, random.Random(source))
-        corners, ids, order = [], [], sorted(looks)
-        for key, (mt, vs, fs, uv) in G.d.items(): corners.append(np.array(vs, dtype=np.float64).reshape(-1, 4, 3)); ids += [key] * len(fs)
+        corners, ids, parts = [], [], []
+        for key, (mt, vs, fs, uv) in G.d.items():
+            key, _, tag = key.partition('~')
+            if key in ('W', 'R', 'D'):  # A home in a style: its colors belong to the model, so that all styles share a few looks.
+                tag = key; key = 'paint' + key + '_' + ('wood' if tag == 'D' else MADE[tag].get(style, 'plain' if tag == 'W' else 'slate')); looks[key] = dict(c=[.5, .5, .5], r=.45 if 'metal' in key or tag == 'D' else .8, m=.35 if 'metal' in key else 0, e=0, n=(.34 if worn else .07), s=.7, b=0, a=1)
+            corners.append(np.array(vs, dtype=np.float64).reshape(-1, 4, 3)); ids += [key] * len(fs); parts += [' WRD'.index(tag) if tag else 0] * len(fs)
         c = np.round(np.concatenate(corners) * 100).astype(np.int16)
-        models[name] = dict(w=round(w, 2), d=round(d, 2), h=h, faces=c, looks=ids, trees=[[round(v, 2) for v in (*o.location, *more)] for o, *more in seen['trees']], cars=list(seen['cars']))
+        models[name] = dict(w=round(w, 2), d=round(d, 2), h=h, faces=c, looks=ids, parts=parts, own=[own.get(k) for k in 'WRD'] if style else None, trees=[[round(v, 2) for v in (*o.location, *more)] for o, *more in seen['trees']], cars=list(seen['cars']))
         print(name, len(ids), flush=True)
     import pickle; pickle.dump((models, looks), open(out, 'wb'))
 
@@ -64,7 +85,7 @@ def main():
     runs = [(subprocess.Popen([sys.executable, os.path.abspath(__file__), '--part', str(int(old == 1)), '%s/part%d' % (out, old), *some]), old) for some, old in jobs if some]
     if any(run.wait() for run, _ in runs): sys.exit('Not every model could be made.')
     import pickle
-    index, table, faces, looks, at = {}, [], [], [], 0
+    index, table, faces, looks, parts, at = {}, [], [], [], [], 0
     for _, old in runs:
         path = '%s/part%d' % (out, old); models, seen = pickle.load(open(path, 'rb')); os.remove(path)
         place = {}
@@ -73,10 +94,10 @@ def main():
             if look not in table: table.append(look)
             place[name] = table.index(look)
         for name, one in models.items():
-            n = len(one['looks']); faces.append(one['faces']); looks.append(np.array([place[k] for k in one['looks']], dtype=np.uint8))
-            index[name] = dict(at=at, n=n, w=one['w'], d=one['d'], h=one['h'], trees=one['trees'], cars=one['cars']); at += n
+            n = len(one['looks']); faces.append(one['faces']); looks.append(np.array([place[k] for k in one['looks']], dtype=np.uint8)); parts.append(np.array(one['parts'], dtype=np.uint8))
+            index[name] = dict(at=at, n=n, own=one['own'], w=one['w'], d=one['d'], h=one['h'], trees=one['trees'], cars=one['cars']); at += n
     assert len(table) < 256
-    with open(out + '/models.bin', 'wb') as f: f.write(np.concatenate(faces).astype('<i2').tobytes()); f.write(np.concatenate(looks).tobytes())
+    with open(out + '/models.bin', 'wb') as f: f.write(np.concatenate(faces).astype('<i2').tobytes()); f.write(np.concatenate(looks).tobytes()); f.write(np.concatenate(parts).tobytes())
     json.dump(dict(faces=at, looks=table, models=index), open(out + '/models.json', 'w'), separators=(',', ':'))
     print(len(index), 'models', at, 'faces', len(table), 'looks', os.path.getsize(out + '/models.bin') // 1024, 'KB')
 

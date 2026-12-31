@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
+using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -14,8 +15,8 @@ namespace Tycoon.Screens
         /// <summary>In centimeters.</summary>
         public short X, Y, Z, Nothing;
 
-        /// <summary>Which way the face looks, 127 for all of it. Then a chance for the face from 0 to 127, so that no two windows show the same room.</summary>
-        public sbyte NormalX, NormalY, NormalZ, Chance;
+        /// <summary>Which way the face looks, 127 for all of it. Then a chance for the face from 0 to 31, so that no two windows show the same room, and 32 for walls, 64 for a roof and 96 for a door that can be painted.</summary>
+        public sbyte NormalX, NormalY, NormalZ, Part;
 
         /// <summary>The number of its look, which of the four corners it is, and how wide and high the face is in tenths of a meter.</summary>
         public byte Look, Corner, Wide, High;
@@ -75,6 +76,9 @@ namespace Tycoon.Screens
         /// <summary>Four for each face, the largest faces first.</summary>
         public readonly WalkCorner[] Corners;
 
+        /// <summary>The colors that walls, roof and front door were made with, for a home in one of the styles. Linear, and 1 in the fourth place. Others keep the color of each face.</summary>
+        public Vector4[]? Paints { get; internal set; }
+
         /// <summary>So many of its faces are enough from far away.</summary>
         public readonly int FarFaces;
 
@@ -125,7 +129,7 @@ namespace Tycoon.Screens
                     Corners[4 * i + corner] = new WalkCorner
                     {
                         X = checked((short)Read(face, corner, 0)), Y = checked((short)Read(face, corner, 2)), Z = checked((short)Read(face, corner, 1)),
-                        NormalX = normals[face].X, NormalY = normals[face].Y, NormalZ = normals[face].Z, Chance = (sbyte)(face * 53 % 128),
+                        NormalX = normals[face].X, NormalY = normals[face].Y, NormalZ = normals[face].Z, Part = (sbyte)(face * 13 % 32 + 32 * body[25 * faces + face]),
                         Look = body[24 * faces + face], Corner = (byte)corner, Wide = wideOf, High = highOf,
                     };
                 }
@@ -180,6 +184,7 @@ namespace Tycoon.Screens
             public float Wide, Deep, High;
             public WalkTree[] Trees = Array.Empty<WalkTree>();
             public WalkCar[] Cars = Array.Empty<WalkCar>();
+            public Vector4[]? Paints;
         }
 
         private readonly byte[] _file;
@@ -206,6 +211,11 @@ namespace Tycoon.Screens
                 for (int k = 0; k < place.Trees.Length; k++) place.Trees[k] = new WalkTree(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
                 place.Cars = new WalkCar[reader.ReadByte()];
                 for (int k = 0; k < place.Cars.Length; k++) place.Cars[k] = new WalkCar(reader.ReadSingle(), reader.ReadSingle(), reader.ReadByte() == 1, reader.ReadByte());
+                if (reader.ReadByte() == 1)
+                {
+                    place.Paints = new Vector4[3];
+                    for (int k = 0; k < 3; k++) place.Paints[k] = new Vector4(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle(), 1);
+                }
                 _places[name] = place;
             }
         }
@@ -219,7 +229,7 @@ namespace Tycoon.Screens
             {
                 if (_made.TryGetValue(name, out WalkModel? known)) return known;
                 if (!_places.TryGetValue(name, out Place? place)) throw new KeyNotFoundException("There is no model of " + name + ".");
-                var body = new byte[25 * place.Faces];
+                var body = new byte[26 * place.Faces];
                 using (var unpacked = new GZipStream(new MemoryStream(_file, place.At, place.Length, false), CompressionMode.Decompress))
                 {
                     int at = 0;
@@ -230,7 +240,7 @@ namespace Tycoon.Screens
                         at += read;
                     }
                 }
-                return _made[name] = new WalkModel(name, place.Wide, place.Deep, place.High, place.Trees, place.Cars, body, place.Faces);
+                return _made[name] = new WalkModel(name, place.Wide, place.Deep, place.High, place.Trees, place.Cars, body, place.Faces) { Paints = place.Paints };
             }
         }
 

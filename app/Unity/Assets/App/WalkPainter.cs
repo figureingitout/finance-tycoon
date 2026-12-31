@@ -47,7 +47,7 @@ namespace Tycoon.App
         private static readonly uint[] CarPaints = { 0x15171a, 0xc9ccce, 0x8b9198, 0x22364f, 0x5c1f22, 0xe4e3df, 0x4a5157, 0x7c1518, 0x24382f };
 
         private static readonly int Eye = Shader.PropertyToID("_Eye"), Clear = Shader.PropertyToID("_Clear"), Gone = Shader.PropertyToID("_Gone"), SunAcross = Shader.PropertyToID("_SunAcross"), SunUp = Shader.PropertyToID("_SunUp"), SunDeep = Shader.PropertyToID("_SunDeep"),
-            SunDepths = Shader.PropertyToID("_SunDepths"), SunSide = Shader.PropertyToID("_SunSide"), Spots = Shader.PropertyToID("_Spots"), Leaves = Shader.PropertyToID("_Leaves"), Flat = Shader.PropertyToID("_Flat"),
+            SunDepths = Shader.PropertyToID("_SunDepths"), SunSide = Shader.PropertyToID("_SunSide"), Spots = Shader.PropertyToID("_Spots"), Leaves = Shader.PropertyToID("_Leaves"), Coats = Shader.PropertyToID("_Coats"), Flat = Shader.PropertyToID("_Flat"),
             Where = Shader.PropertyToID("_Where"), Sizes = Shader.PropertyToID("_Sizes"), Paints = Shader.PropertyToID("_Paints"), Joints = Shader.PropertyToID("_Joints"), Clothes = Shader.PropertyToID("_Clothes"), Air = Shader.PropertyToID("_Air"), AirSize = Shader.PropertyToID("_AirSize"),
             RoundNow = Shader.PropertyToID("_RoundNow"), RoundBefore = Shader.PropertyToID("_RoundBefore"), RoundMix = Shader.PropertyToID("_RoundMix"),
             Light = Shader.PropertyToID("_Light"), From = Shader.PropertyToID("_From"), ShadeAt = Shader.PropertyToID("_Shade"), Spill = Shader.PropertyToID("_Spill"), Dot = Shader.PropertyToID("_Dot"), Lens = Shader.PropertyToID("_Lens"), Glow = Shader.PropertyToID("_Glow"), GlowWay = Shader.PropertyToID("_GlowWay"), GlowSize = Shader.PropertyToID("_GlowSize");
@@ -76,6 +76,7 @@ namespace Tycoon.App
         private readonly WalkPeople _bodies;
         private readonly WalkBikes _bikes;
         private readonly Texture2D _spots, _leaves;
+        private readonly Vector4[] _coats = new Vector4[4];
         private readonly List<Seen> _seen = new List<Seen>();
         private readonly List<(float Far, WalkTree Tree)>[] _trees = new List<(float, WalkTree)>[WalkShapes.Trees];
         private readonly List<(float X, float Y, float Angle, byte Color)> _cars = new List<(float, float, float, byte)>();
@@ -342,7 +343,7 @@ namespace Tycoon.App
                 bool isFar = seen.Far > Detailed + seen.Thing.Model.High * DetailedHigh;
                 float gone = isOpen && !seen.Thing.IsStreet ? WalkTown.GoneOf(walk.Player.Y - seen.Back, seen.Thing.Model.High) : 0;
                 MaterialPropertyBlock? cut = null;
-                if (gone > 0) (cut = Block()).SetFloat(Gone, gone);
+                if (gone > 0 || seen.Thing.Paints != null) (cut = Painted(seen.Thing.Paints)).SetFloat(Gone, gone);
                 _commands.DrawMesh(MeshOf(seen.Thing.Model), seen.Place, _city, isFar ? 1 : 0, gone > 0 ? OpenWalls : Walls, cut);
             }
             DrawTrees(Solid, Leafy);
@@ -410,6 +411,16 @@ namespace Tycoon.App
             Matrix4x4 at = Matrix4x4.Translate(place);
             if (thing.Back) at.m00 = at.m22 = -1;
             return at;
+        }
+
+        /// <summary>The colors of a home that somebody painted. A block may have been used for another building before, so it always gets all of them.</summary>
+        private MaterialPropertyBlock Painted(System.Numerics.Vector4[]? paints)
+        {
+            MaterialPropertyBlock block = Block();
+            for (int part = 0; part < 3; part++) _coats[part + 1] = paints == null ? default : new Vector4(paints[part].X, paints[part].Y, paints[part].Z, paints[part].W);
+            block.SetVectorArray(Coats, _coats);
+            block.SetFloat(Gone, 0);
+            return block;
         }
 
         private MaterialPropertyBlock Block()
@@ -493,7 +504,7 @@ namespace Tycoon.App
                         _sizes[i] = default;
                         if (from + i >= trees.Count) continue;
                         WalkTree tree = trees[from + i].Tree;
-                        (_where[i], _sizes[i]) = (new Vector4(tree.X, tree.Z, tree.Y, tree.Angle), new Vector4(tree.Wide, tree.High, 0, 0));
+                        (_where[i], _sizes[i]) = (new Vector4(tree.X, tree.Z, tree.Y, tree.Angle), new Vector4(tree.Wide, tree.High, 0, tree.Angle > 9 ? 1 : 0)); // Some have red leaves, see export.py.
                     }
                     DrawCopies(_trunk, trunks);
                     DrawCopies(_crowns[kind], leaves);
@@ -697,7 +708,7 @@ namespace Tycoon.App
                             Vector3 off = new Vector3(left + thing.X + wide / 2, 0, near + thing.Y + (thing.IsStreet ? deep / 2 - WalkTown.Street : deep / 2)) - eye;
                             float round = (wide + deep) * 0.36f, forward = off.x * ahead.x + off.z * ahead.z, aside = Mathf.Abs(off.x * ahead.z - off.z * ahead.x);
                             if (forward < -round || aside > forward + round * 1.5f || forward > RoundSees) continue;
-                            _commands.DrawMesh(MeshOf(thing.Model), PlaceOf(thing, left, near), _city, 1, Walls);
+                            _commands.DrawMesh(MeshOf(thing.Model), PlaceOf(thing, left, near), _city, 1, Walls, thing.Paints == null ? null : Painted(thing.Paints));
                         }
                     }
                 }

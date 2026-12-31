@@ -1,4 +1,4 @@
-import bpy, math, random
+import bpy, math, os, random
 from mathutils import Vector as V
 def hexc(h,a=1):
     c=[int(h[i:i+2],16)/255 for i in (1,3,5)]
@@ -68,10 +68,11 @@ FH=3.3
 ADDED=set() # 'wide' for a side wing and 'pool' for a pool, set by tall.py
 WORN=[False] # set by worn.py: some windows are dark or boarded up
 BACK=[None] # set by city.py for a building that is seen from another side: a random generator for the windows on its back and left walls
+TOPS=[] # the upper edge of every wall and where it looks, for the letters on a roof
 MORE=[0] # floors that tall.py adds, for the parts that stand on a roof at a fixed height
 def facade(G,m,R,o,u,n,ln,z0,fl,st,wall,fr,lit=.28,skip0=False):
     """detailed wall. o corner at base, u along (to viewer's right), n outward."""
-    o=V(o);u=V(u);n=V(n);Z=V((0,0,1))
+    o=V(o);u=V(u);n=V(n);Z=V((0,0,1));TOPS.append((o+Z*(z0+fl*FH),o+u*ln+Z*(z0+fl*FH),n))
     def p(a,z,d=0): return tuple(o+u*a+Z*(z-0)+n*d)
     def q(mt,a0,a1,b0,b1,d=0,tilt=None):
         G.quad(mt,p(a0,b0,d),p(a1,b0,d),p(a1,b1,d+(tilt[1] if tilt else 0)),p(a0,b1,d+(tilt[1] if tilt else 0)),[(a0,b0),(a1,b0),(a1,b1),(a0,b1)])
@@ -209,3 +210,56 @@ def light(sun=2.6,sunc='#ffd2a1',elev=30,az=18,sky='#6f93bd',skys=.55,ang=3):
 def render(path,samples=96,film=False,exposure=0,look='AgX - Medium High Contrast'):
     s=bpy.context.scene;s.render.engine='CYCLES';c=s.cycles;c.device='CPU';c.samples=samples;c.use_adaptive_sampling=True;c.adaptive_threshold=.03;c.use_denoising=True;c.denoiser='OPENIMAGEDENOISE';c.max_bounces=6;c.sample_clamp_indirect=4
     s.view_settings.view_transform='AgX';s.view_settings.look=look;s.view_settings.exposure=exposure;s.render.film_transparent=film;s.render.image_settings.file_format='PNG';s.render.image_settings.color_mode='RGBA' if film else 'RGB';s.render.filepath=path;bpy.ops.render.render(write_still=True)
+
+# ---- Layers -----------------------------------------------------------------------------------------------------------
+# A layer lies over the usual picture of a building: its lights at night, snow, or its leaves in one light color that the game tints.
+LIGHTS={'l1':4.0,'l2':2.6,'l3':1.8,'shopl':3.4}
+OPEN=('glassrail',) # one can see through these
+AT_NIGHT={'gd':.34,'gb':.30,'cw':.30,'cwg':.30,'cwb':.30,'cwd':.30} # the part of the dark windows that is lit as well
+BARE=('asphalt','paint','water','pool','gd','gb','cw','cwg','cwb','cwd','l1','l2','l3','shopl','black','glassrail','net','solar') # no snow stays on these
+def layer(kind):
+    """Shows only what belongs to a layer, and cuts out everything that stands in front of it."""
+    for m in bpy.data.materials:
+        if not m.use_nodes: continue
+        nt=m.node_tree;n=nt.nodes;out=next(x for x in n if x.type=='OUTPUT_MATERIAL');old=n['Principled BSDF'] if 'Principled BSDF' in n else None
+        for l in list(out.inputs[0].links): nt.links.remove(l)
+        hole=n.new('ShaderNodeHoldout') if m.name not in OPEN else n.new('ShaderNodeBsdfTransparent');shown=None;part=None
+        if kind=='lights':
+            if m.name in LIGHTS: shown=n.new('ShaderNodeEmission');shown.inputs[0].default_value=hexc('#ffc070' if m.name!='l2' else '#ffd9a0');shown.inputs[1].default_value=LIGHTS[m.name]*.3
+            elif m.name in AT_NIGHT:
+                shown=n.new('ShaderNodeEmission');shown.inputs[0].default_value=hexc('#ffc983');shown.inputs[1].default_value=.7;g=n.new('ShaderNodeNewGeometry');c=n.new('ShaderNodeMath');c.operation='LESS_THAN';c.inputs[1].default_value=AT_NIGHT[m.name]*(.3 if WORN[0] else 1);nt.links.new(g.outputs['Random Per Island'],c.inputs[0]);part=c.outputs[0]
+        elif kind=='leaves':
+            if m.name.startswith('leaf'): shown=n.new('ShaderNodeBsdfDiffuse');shown.inputs[0].default_value=(.75,.75,.75,1) if m.name=='leaf' else (.55,.55,.55,1)
+        elif kind=='snow' and m.name not in BARE:
+            shown=n.new('ShaderNodeBsdfDiffuse');shown.inputs[0].default_value=(.86,.9,.96,1);g=n.new('ShaderNodeNewGeometry');z=n.new('ShaderNodeSeparateXYZ');nt.links.new(g.outputs['Normal'],z.inputs[0])
+            r=n.new('ShaderNodeMapRange');r.inputs['From Min'].default_value=.45;r.inputs['From Max'].default_value=.7;r.inputs['To Max'].default_value=.7 if m.name.startswith('leaf') else .62 if m.name in('walk','curb','path','deck') else .94;nt.links.new(z.outputs[2],r.inputs['Value']);part=r.outputs[0]
+        if shown and part:
+            mix=n.new('ShaderNodeMixShader');nt.links.new(part,mix.inputs[0]);nt.links.new(hole.outputs[0],mix.inputs[1]);nt.links.new(shown.outputs[0],mix.inputs[2]);shown=mix
+        nt.links.new((shown or hole).outputs[0],out.inputs[0])
+def finish(path,shine,px):
+    """Lets light spread a little around what is lit, and cuts off everything empty. Gives back what is left of the picture: left, top, width and height, or None."""
+    import numpy as np
+    im=bpy.data.images.load(path);w,h=im.size;a=np.array(im.pixels[:],dtype=np.float32).reshape(h,w,4);bpy.data.images.remove(im)
+    if shine:
+        def blur(x,s):
+            k=np.exp(-np.arange(-3*s,3*s+1)**2/(2*s*s)).astype(np.float32);k/=k.sum()
+            for ax in(0,1): x=np.apply_along_axis(lambda v:np.convolve(v,k,'full')[3*s:3*s+len(v)],ax,x)
+            return x
+        p=a.copy();p[...,:3]*=p[...,3:];halo=blur(p,max(1,round(px*.35)))*.55+blur(p,max(2,round(px*1.4)))*.5;rest=1-p[...,3:];al=p[...,3:]+halo[...,3:]*rest;co=p[...,:3]+halo[...,:3]*rest
+        a=np.concatenate([np.where(al>1e-4,co/np.maximum(al,1e-4),0),np.clip(al,0,1)],-1)
+    seen=a[...,3]>.02
+    if not seen.any(): os.remove(path);return None
+    ys,xs=np.where(seen.any(1))[0],np.where(seen.any(0))[0];y0,y1,x0,x1=ys[0],ys[-1]+1,xs[0],xs[-1]+1;c=np.clip(a[y0:y1,x0:x1],0,1)
+    out=bpy.data.images.new('cut',x1-x0,y1-y0,alpha=True);out.pixels=c.ravel().tolist();out.filepath_raw=path;out.file_format='PNG';out.save();bpy.data.images.remove(out)
+    return int(x0),int(h-y1),int(x1-x0),int(y1-y0)
+def edges():
+    """Where letters can stand on the roof: the front edges of the highest part on the viewer's left and right, as x, y, x, y and height."""
+    bpy.context.view_layer.update();found=[]
+    for face in((0,-1),(1,0)):
+        best=None
+        for a,b,n in TOPS:
+            if n.x*face[0]+n.y*face[1]<.9: continue
+            key=(round(a.z,1),round((b-a).length,1),-(a.y if face[1] else -a.x))
+            if best is None or key>best[0]: best=(key,a,b)
+        found.append([round(v,2) for v in(best[1].x,best[1].y,best[2].x,best[2].y,best[1].z)] if best else None)
+    return found

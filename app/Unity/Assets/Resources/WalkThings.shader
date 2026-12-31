@@ -11,7 +11,7 @@ Shader "Tycoon/WalkThings"
         #define COPIES 12
 
         float4 _Where[COPIES]; // Where a copy stands, and how far it is turned around.
-        float4 _Sizes[COPIES]; // How wide and high it is and how far it leans, or nothing for a copy that is not needed.
+        float4 _Sizes[COPIES]; // How wide and high it is and how far it leans, or nothing for a copy that is not needed. Then 1 for red leaves.
         float4 _Paints[COPIES]; // The color of a car.
         float4x4 _Joints[13];
         float4 _Clothes[7];
@@ -63,6 +63,7 @@ Shader "Tycoon/WalkThings"
             pixel.normal = Turned(Leaning(corner.normal, _Sizes[copy].z), _Where[copy].w);
             pixel.part = corner.color;
             pixel.color = (corner.color.a > 0.5 && corner.color.a < 1.5) || (corner.color.a > 3.5 && corner.color.a < 5.5) ? float4(_Paints[copy].rgb, 1) : corner.color;
+            if (_Sizes[copy].w > 0.5 && corner.color.g > corner.color.r) pixel.color.rgb = corner.color.ggg * float3(1.75, 0.34, 0.2);
             pixel.spot = corner.spot;
             return pixel;
         }
