@@ -1,0 +1,96 @@
+name: Draw the sides of the styles
+
+# The sixteen styles from their other three sides, and their lights, snow and leaves. For the branch of house colors and styles only.
+on:
+  push:
+    branches: [claude/project-thread-s195pm]
+    paths: [paint/draw/**]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paint-pictures
+  cancel-in-progress: true
+
+jobs:
+  draw:
+    name: ${{ matrix.what }} side ${{ matrix.turn }}, part ${{ matrix.part }}
+    strategy:
+      max-parallel: 12
+      matrix:
+        what: [city, lights, snow, leaves]
+        turn: [0, 1, 2, 3]
+        part: [0, 1, 2, 3]
+        exclude:
+          - {what: city, turn: 0}
+          - {what: lights, part: 1}
+          - {what: lights, part: 2}
+          - {what: lights, part: 3}
+          - {what: snow, part: 1}
+          - {what: snow, part: 2}
+          - {what: snow, part: 3}
+          - {what: leaves, part: 1}
+          - {what: leaves, part: 2}
+          - {what: leaves, part: 3}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      WHAT: ${{ matrix.what }}
+      TURNS: ${{ matrix.turn }}
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install bpy==4.5.18 numpy pillow
+      - run: sudo apt-get update && sudo apt-get install -y pngquant libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6
+      - name: Draw
+        run: |
+          set -o pipefail
+          folder=$PWD/drawn; mkdir -p "$folder"
+          cd art
+          if [ "$WHAT" = city ]; then
+            SMALL=0.7 python homes.py "$folder" $PART 4 | grep DONE
+            SMALL=0.7 WORN=1 python homes.py "$folder" $PART 4 | grep DONE
+            quality=85-98
+          else
+            LAYER=$WHAT SMALL=0.5 SAMPLES=32 python homes.py "$folder" 0 1 | { grep DONE || true; }
+            quality=60-92
+          fi
+          cd "$folder"
+          rm -rf part*
+          pngquant --quality $quality --speed 1 --strip --force --ext .png -- *.png || [ $? -eq 99 ]
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.what }}${{ matrix.turn }}-${{ matrix.part }}
+          path: drawn
+          retention-days: 3
+
+  together:
+    needs: draw
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/download-artifact@v4
+        with:
+          path: drawn
+      - name: Put them on this branch
+        run: |
+          art=app/Unity/Assets/Resources/Art
+          for folder in drawn/*; do
+            name=$(basename "$folder"); name=${name%-*}
+            mkdir -p "$art/$name" "paint/places/$name"
+            cp "$folder"/*.png "$art/$name/"
+            cp "$folder"/*.json "paint/places/$name/" || true
+          done
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f $art paint/places
+          git commit -qm 'Styles from every side, with lights, snow and leaves'
+          git push origin HEAD:${{ github.ref_name }}
