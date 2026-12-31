@@ -20,7 +20,7 @@ public class ServiceTests
     [Fact]
     public async Task During_one_look_the_large_views_are_worked_out_once_and_an_action_ends_it()
     {
-        var game = new LocalGameService(1, TestPack.Modern);
+        var game = new LocalGameService(1, TestPack.Modern, new RunRules { StartingCash = Money.FromUnits(50_000) });
         Assert.NotSame(await game.GetLifeAsync(), await game.GetLifeAsync());
         game.BeginLook();
         LifeView life = await game.GetLifeAsync();
@@ -29,7 +29,7 @@ public class ServiceTests
         Assert.Same(market, await game.GetMarketAsync());
         Assert.Same(await game.GetPortfolioAsync(), await game.GetPortfolioAsync());
         Assert.False(life.HasBrokerage);
-        Assert.True((await game.SubmitAsync(new OpenBrokerage(Money.FromUnits(100)))).Accepted);
+        Assert.True((await game.SubmitAsync(new OpenBrokerage(Money.FromUnits(20_000)))).Accepted);
         Assert.True((await game.GetLifeAsync()).HasBrokerage);
         game.BeginLook();
         life = await game.GetLifeAsync();
