@@ -7,52 +7,64 @@ using Tycoon.Sim.Markets;
 
 namespace Tycoon.Sim.Actors
 {
-    /// <summary>How one kind of private investor picks, holds and gives up shares.</summary>
-    public sealed class InvestorStyle
+    /// <summary>Why a private investor traded.</summary>
+    public enum InvestorReason
     {
-        public string Name = "";
+        Whim,
+        RisingForMonths,
+        RisingToday,
+        Talk,
+        Cheap,
+        Dividend,
+        Loss,
+        Gain,
+        TooDear,
+    }
 
-        /// <summary>Of a thousand people, how many are like this.</summary>
-        public int Share;
+    /// <summary>One trade of a private investor.</summary>
+    public readonly struct InvestorDeal
+    {
+        public readonly int Person;
 
-        /// <summary>What such a person starts with, from the least to the most, in dollars.</summary>
-        public long Least, Most;
+        /// <summary>Above zero for shares bought, below zero for shares sold.</summary>
+        public readonly long Shares;
+        public readonly long Price;
+        public readonly long Tick;
+        public readonly InvestorReason Reason;
 
-        /// <summary>Hours of trading between two looks at the market.</summary>
-        public int Soonest, Latest;
-
-        /// <summary>How many shares they compare before they pick one.</summary>
-        public int Compares;
-
-        /// <summary>What draws them: a rise over months, a rise today, talk, a price below what analysts think, a dividend, size.</summary>
-        public Fix Trend, Today, Talk, Cheap, Pays, Large;
-
-        /// <summary>How much of the choice is a whim.</summary>
-        public Fix Whim;
-
-        /// <summary>The part of their cash that goes into one purchase.</summary>
-        public Fix Part;
-
-        /// <summary>They sell after a loss or a gain this large. 0 for never.</summary>
-        public Fix GivesUp, TakesGain;
-
-        /// <summary>They sell once the price is this far above what analysts think. 0 for never.</summary>
-        public Fix TooDear;
+        public InvestorDeal(int person, long shares, long price, long tick, InvestorReason reason)
+        {
+            Person = person;
+            Shares = shares;
+            Price = price;
+            Tick = tick;
+            Reason = reason;
+        }
     }
 
     /// <summary>
     /// Thousands of private investors, each with money of their own, a handful of shares and a temper. They act one by one and
-    /// trade through one account with the exchange, the way customers of a broker do, so that the exchange stays quick.
+    /// trade through one account with the exchange, the way customers of a broker do, so that the exchange stays quick. What
+    /// they own by their own count is always exactly what that account holds.
     /// </summary>
     public sealed class Investors
     {
+        /// <summary>How many different shares one person holds at most.</summary>
         public const int Slots = 6;
+
+        /// <summary>How many of the last trades in each share are remembered.</summary>
+        public const int DealsKept = 4;
+        private const int OwnAtStart = 4, PartOfDay = 50, PublicKeeps = 4;
+        private static readonly Fix Reach = Fix.Ratio(1, 100), LeavesBelow = Fix.Ratio(8, 100);
+        private static readonly Money TooLittle = Money.FromUnits(20);
+
+        /// <summary>A person's name is one number: a first name and a last name out of so many.</summary>
+        public const int Names = 1_000_000;
 
         private struct Person
         {
-            public byte Style;
-            public long Cash, PutIn;
-            public int Next, Since;
+            public int Kind, Name, Next, Since;
+            public long Cash, Start, PutIn;
         }
 
         private struct Holding
@@ -61,54 +73,107 @@ namespace Tycoon.Sim.Actors
             public long Shares, Paid;
         }
 
+        private readonly InvestorsSettings _settings;
         private readonly Exchange _exchange;
         private readonly CompanyEngine _companies;
         private readonly LedgerBook _ledger;
         private readonly AccountId _outside;
         private readonly Rng _rng;
-        private readonly int _trader;
-        private readonly List<InvestorStyle> _styles;
+        private readonly List<long> _deals = new List<long>();
         private Person[] _people = Array.Empty<Person>();
         private Holding[] _holdings = Array.Empty<Holding>();
+        private int _trader = -1;
+        private long _cash;
 
-        public Investors(Exchange exchange, CompanyEngine companies, LedgerBook ledger, AccountId outside, Rng rng, ActorId actor, List<InvestorStyle> styles, int count)
+        public Investors(InvestorsSettings settings, Exchange exchange, CompanyEngine companies, LedgerBook ledger, AccountId outside, Rng rng)
         {
+            _settings = settings;
             _exchange = exchange;
             _companies = companies;
             _ledger = ledger;
             _outside = outside;
             _rng = rng;
-            _styles = styles;
-            _trader = exchange.AddTrader(actor, ledger.Open(actor, AccountKind.Cash), false);
-            _people = new Person[count];
-            _holdings = new Holding[count * Slots];
         }
 
         public int Count => _people.Length;
+
+        /// <summary>The place on the exchange of the account they all trade through.</summary>
         public int Trader => _trader;
-        public long Trades { get; private set; }
-        public long Looks { get; private set; }
+
+        /// <summary>How many gave up since the game began because hardly anything was left. A newcomer took each place.</summary>
+        public long GaveUp { get; private set; }
+        public long TradesToday { get; private set; }
+        public long BoughtToday { get; private set; }
+        public long TradesYesterday { get; private set; }
+        public long BoughtYesterday { get; private set; }
+
+        // ---- What others can see ---------------------------------------------------------------------------
+
+        public InvestorStyle KindOf(int person) => _settings.Kinds[_people[person].Kind];
+        public int NameOf(int person) => _people[person].Name;
+        public Money CashOf(int person) => Money.FromCents(_people[person].Cash);
+        public Money PutInBy(int person) => Money.FromCents(_people[person].PutIn);
+        public long SinceOf(int person) => _people[person].Since;
+
+        public Money WorthOf(int person)
+        {
+            long all = _people[person].Cash;
+            for (int k = person * Slots, end = k + Slots; k < end; k++)
+            {
+                if (_holdings[k].Place > 0) all += Exchange.Cost(_exchange.Listings[_holdings[k].Place - 1].Last, _holdings[k].Shares).Cents;
+            }
+            return Money.FromCents(all);
+        }
+
+        /// <summary>One of the places for shares of a person. The listing is -1 for an empty one.</summary>
+        public (int Listing, long Shares, Money Paid) HoldingOf(int person, int slot)
+        {
+            Holding held = _holdings[person * Slots + slot];
+            return (held.Place - 1, held.Shares, Money.FromCents(held.Paid));
+        }
+
+        /// <summary>How many people hold a share, and how much of it together.</summary>
+        public (int People, long Shares) HoldersOf(int listing)
+        {
+            int people = 0;
+            foreach (Holding held in _holdings) if (held.Place == listing + 1) people++;
+            return (people, _exchange.Traders[_trader].SharesOf(listing));
+        }
+
+        /// <summary>The last trades in a share, the newest first.</summary>
+        public List<InvestorDeal> DealsIn(int listing)
+        {
+            var deals = new List<InvestorDeal>();
+            int at = listing * DealsKept * 5;
+            for (int i = at; i < at + DealsKept * 5 && i < _deals.Count; i += 5)
+            {
+                if (_deals[i + 1] != 0) deals.Add(new InvestorDeal((int)_deals[i], _deals[i + 1], _deals[i + 2], _deals[i + 3], (InvestorReason)_deals[i + 4]));
+            }
+            return deals;
+        }
+
+        // ---- Beginning -------------------------------------------------------------------------------------
 
         /// <summary>Everyone gets their savings, and some of the shares that small investors own.</summary>
-        public void Begin(int hour)
+        /// <param name="trader">The place on the exchange that is theirs.</param>
+        public void Begin(int trader, long tick)
         {
+            _trader = trader;
+            _people = new Person[_settings.People];
+            _holdings = new Holding[_people.Length * Slots];
+            long all = 0;
+            for (int i = 0; i < _people.Length; i++) all += Arrive(i, tick);
+            _ledger.Transfer(_outside, _exchange.Traders[_trader].Cash, Money.FromCents(all));
+            _cash += all;
             for (int i = 0; i < _people.Length; i++)
             {
-                int style = PickStyle();
-                InvestorStyle kind = _styles[style];
-                // Most have little and a few have a lot.
-                Fix up = Unit() * Unit() * Unit();
-                Money money = Money.FromUnits(kind.Least) + Money.FromUnits(kind.Most - kind.Least) * up;
-                _ledger.Transfer(_outside, _exchange.Traders[_trader].Cash, money);
-                _people[i] = new Person { Style = (byte)style, Cash = money.Cents, PutIn = money.Cents, Next = hour + (int)_rng.NextBelow(kind.Latest), Since = hour };
-                int own = 1 + (int)_rng.NextBelow(4);
-                for (int k = 0; k < own; k++)
+                InvestorStyle kind = KindOf(i);
+                for (int own = 1 + (int)_rng.NextBelow(OwnAtStart); own > 0; own--)
                 {
-                    int listing = Choose(kind, i);
+                    int listing = Choose(kind, out _);
                     if (listing < 0) continue;
                     long price = _exchange.Listings[listing].Last;
-                    long shares = Exchange.Affordable(Money.FromCents(_people[i].Cash) * kind.Part, price);
-                    shares = Math.Min(shares, _exchange.Traders[TraderCrowd.Public].SharesOf(listing) / 4);
+                    long shares = Math.Min(Exchange.Affordable(CashOf(i) * kind.Part, price), _exchange.Traders[TraderCrowd.Public].SharesOf(listing) / PublicKeeps);
                     if (shares <= 0) continue;
                     Money cost = Exchange.Cost(price, shares);
                     if (_ledger.Transfer(_exchange.Traders[_trader].Cash, _exchange.Traders[TraderCrowd.Public].Cash, cost) != TransferOutcome.Done) continue;
@@ -119,89 +184,164 @@ namespace Tycoon.Sim.Actors
             }
         }
 
+        /// <summary>Somebody new with fresh savings. The caller moves the money.</summary>
+        private long Arrive(int person, long tick)
+        {
+            int at = (int)_rng.NextBelow(1000), style = 0;
+            for (int i = 0; i < _settings.Kinds.Count; i++)
+            {
+                at -= _settings.Kinds[i].Share;
+                if (at >= 0) continue;
+                style = i;
+                break;
+            }
+            InvestorStyle kind = _settings.Kinds[style];
+
+            // Most have little and a few have a lot.
+            Fix up = Unit() * Unit() * Unit();
+            long money = (kind.Least + (kind.Most - kind.Least) * up).Cents;
+            _people[person] = new Person { Kind = style, Name = (int)_rng.NextBelow(Names), Start = money, PutIn = money, Cash = money, Next = checked((int)(tick + _rng.NextBelow(kind.Latest))), Since = checked((int)tick) };
+            return money;
+        }
+
         private Fix Unit() => Fix.FromRaw(_rng.NextBelow(Fix.Scale));
 
-        private int PickStyle()
+        // ---- Trading ---------------------------------------------------------------------------------------
+
+        public void StartDay()
         {
-            int at = (int)_rng.NextBelow(1000);
-            for (int i = 0; i < _styles.Count; i++)
+            TradesYesterday = TradesToday;
+            BoughtYesterday = BoughtToday;
+            TradesToday = BoughtToday = 0;
+        }
+
+        /// <summary>One busy hour. Whoever wants to look at the market now does so.</summary>
+        public void StepHour(long tick)
+        {
+            for (int i = 0; i < _people.Length; i++) if (_people[i].Next <= tick) Look(i, tick);
+        }
+
+        /// <summary>
+        /// Once a month people add what they saved. Whoever has hardly anything left gives up. What they still own goes to other
+        /// small investors, and somebody new takes the place.
+        /// </summary>
+        public void StepMonth(long tick)
+        {
+            long added = 0;
+            for (int i = 0; i < _people.Length; i++)
             {
-                at -= _styles[i].Share;
-                if (at < 0) return i;
+                ref Person who = ref _people[i];
+                InvestorStyle kind = _settings.Kinds[who.Kind];
+                if (WorthOf(i).Cents < (Money.FromCents(who.PutIn) * LeavesBelow).Cents)
+                {
+                    added -= who.Cash;
+                    for (int k = i * Slots, end = k + Slots; k < end; k++) _holdings[k] = default;
+                    added += Arrive(i, tick);
+                    GaveUp++;
+                    continue;
+                }
+                long saved = (Money.FromCents(who.Start) * kind.Saves).Cents;
+                who.Cash += saved;
+                who.PutIn += saved;
+                added += saved;
             }
-            return 0;
+            AccountId cash = _exchange.Traders[_trader].Cash;
+            if (added > 0) _ledger.Transfer(_outside, cash, Money.FromCents(added));
+            else if (added < 0) _ledger.Transfer(cash, _outside, Money.FromCents(-added));
+            _cash += added;
+            TidyShares();
         }
 
-        /// <summary>One hour of trading. Whoever wants to look at the market now does so.</summary>
-        /// <param name="hour">Counts the hours in which the market is busy.</param>
-        public void StepHour(int hour)
+        private void Look(int person, long tick)
         {
-            for (int i = 0; i < _people.Length; i++) if (_people[i].Next <= hour) Look(i, hour);
-        }
-
-        private void Look(int person, int hour)
-        {
-            Looks++;
-            InvestorStyle kind = _styles[_people[person].Style];
-            _people[person].Next = hour + kind.Soonest + (int)_rng.NextBelow(kind.Latest - kind.Soonest + 1);
+            InvestorStyle kind = KindOf(person);
+            _people[person].Next = checked((int)(tick + kind.Soonest + _rng.NextBelow(kind.Latest - kind.Soonest + 1)));
             int free = 0;
             for (int k = person * Slots, end = k + Slots; k < end; k++)
             {
-                int place = _holdings[k].Place;
-                if (place == 0) { free++; continue; }
-                Listing book = _exchange.Listings[place - 1];
-                Fix gain = Fix.Ratio(Exchange.Cost(book.Last, _holdings[k].Shares).Cents - _holdings[k].Paid, Math.Max(1, _holdings[k].Paid));
-                Company? company = _companies.At(place - 1);
-                bool sells = (kind.GivesUp > Fix.Zero && gain < -kind.GivesUp) || (kind.TakesGain > Fix.Zero && gain > kind.TakesGain)
-                    || (kind.TooDear > Fix.Zero && company != null && Fix.Ratio(book.Last - company.Value, Math.Max(1, company.Value)) > kind.TooDear);
-                if (sells) Send(person, place - 1, false, _holdings[k].Shares);
+                int listing = _holdings[k].Place - 1;
+                if (listing >= 0 && WantsOut(kind, _holdings[k], out InvestorReason why))
+                {
+                    Send(person, listing, false, _holdings[k].Shares, tick, why);
+                    if (_holdings[k].Place != 0) _people[person].Next = checked((int)tick + 1); // The rest goes as soon as somebody wants it.
+                }
                 if (_holdings[k].Place == 0) free++;
             }
             if (free == 0) return;
-            Money ready = Money.FromCents(_people[person].Cash) * kind.Part;
-            if (ready < Money.FromUnits(20)) return;
-            int listing = Choose(kind, person);
-            if (listing < 0) return;
-            Send(person, listing, true, Exchange.Affordable(ready, _exchange.Listings[listing].Last * 101 / 100));
+            Money ready = CashOf(person) * kind.Part;
+            if (ready < TooLittle) return;
+            int choice = Choose(kind, out InvestorReason reason);
+            if (choice >= 0) Send(person, choice, true, Exchange.Affordable(ready, _exchange.Listings[choice].Last), tick, reason);
         }
 
-        private int Choose(InvestorStyle kind, int person)
+        private bool WantsOut(InvestorStyle kind, in Holding held, out InvestorReason why)
+        {
+            Listing book = _exchange.Listings[held.Place - 1];
+            Fix gain = Fix.Ratio(Exchange.Cost(book.Last, held.Shares).Cents - held.Paid, Math.Max(1, held.Paid));
+            why = InvestorReason.Loss;
+            if (kind.GivesUp > Fix.Zero && gain < -kind.GivesUp) return true;
+            why = InvestorReason.Gain;
+            if (kind.TakesGain > Fix.Zero && gain > kind.TakesGain) return true;
+            why = InvestorReason.TooDear;
+            return kind.TooDear > Fix.Zero && _companies.At(held.Place - 1) is Company company && Fix.Ratio(book.Last - company.Value, Math.Max(1, company.Value)) > kind.TooDear;
+        }
+
+        /// <summary>The share that somebody likes best among a few they happen to look at, or -1.</summary>
+        private int Choose(InvestorStyle kind, out InvestorReason reason)
         {
             int best = -1;
             Fix most = Fix.FromInt(-1000);
+            reason = InvestorReason.Whim;
             for (int n = 0; n < kind.Compares; n++)
             {
                 Company company = _companies.Companies[(int)_rng.NextBelow(_companies.Companies.Count)];
                 if (company.State > CompanyState.Failing || company.Listing < 0) continue;
                 Listing book = _exchange.Listings[company.Listing];
                 if (book.IsHalted || book.Shares <= 0) continue;
-                Fix likes = kind.Whim * Unit();
-                if (kind.Trend != Fix.Zero) likes += kind.Trend * Fix.Ratio(book.Last - book.Average, book.Average);
-                if (kind.Today != Fix.Zero) likes += kind.Today * Fix.Ratio(book.Last - book.PreviousClose, book.PreviousClose);
-                if (kind.Talk != Fix.Zero) likes += kind.Talk * Fix.Max(Fix.Zero, company.Heat);
-                if (kind.Cheap != Fix.Zero) likes += kind.Cheap * Fix.Ratio(company.Value - book.Last, book.Last);
-                if (kind.Pays != Fix.Zero) likes += kind.Pays * Fix.Ratio(company.Dividend * 4, book.Last);
+                Fix likes = kind.Whim * Unit(), first = likes;
+                InvestorReason why = InvestorReason.Whim;
+                if (kind.Trend != Fix.Zero) Add(kind.Trend * Fix.Ratio(book.Last - book.Average, book.Average), InvestorReason.RisingForMonths, ref likes, ref first, ref why);
+                if (kind.Today != Fix.Zero) Add(kind.Today * Fix.Ratio(book.Last - book.PreviousClose, book.PreviousClose), InvestorReason.RisingToday, ref likes, ref first, ref why);
+                if (kind.Talk != Fix.Zero) Add(kind.Talk * Fix.Max(Fix.Zero, company.Heat), InvestorReason.Talk, ref likes, ref first, ref why);
+                if (kind.Cheap != Fix.Zero) Add(kind.Cheap * Fix.Ratio(company.Value - book.Last, book.Last), InvestorReason.Cheap, ref likes, ref first, ref why);
+                if (kind.Pays != Fix.Zero) Add(kind.Pays * Fix.Ratio(company.Dividend * 4, book.Last), InvestorReason.Dividend, ref likes, ref first, ref why);
                 if (likes <= most) continue;
                 most = likes;
                 best = company.Listing;
+                reason = why;
             }
             return best;
         }
 
-        private void Send(int person, int listing, bool buy, long shares)
+        private static void Add(Fix part, InvestorReason of, ref Fix likes, ref Fix first, ref InvestorReason why)
+        {
+            likes += part;
+            if (part <= first) return;
+            first = part;
+            why = of;
+        }
+
+        private void Send(int person, int listing, bool buy, long shares, long tick, InvestorReason why)
         {
             Listing book = _exchange.Listings[listing];
             if (book.IsHalted) return;
-            shares = Math.Min(shares, Math.Max(1, book.NormalVolume / 50));
+            shares = Math.Min(shares, Math.Max(1, book.NormalVolume / PartOfDay));
+            long price = Math.Max(Exchange.Tick, book.Last + WideMath.MulDiv(book.Last, buy ? Reach.Raw : -Reach.Raw, Fix.Scale));
+            price = Math.Min(Exchange.HighestPrice, _exchange.Fit(listing, buy, price));
+
+            // What somebody can pay for even if it costs the most they would give.
+            if (buy) shares = Math.Min(shares, Exchange.Affordable(CashOf(person), price));
             if (shares <= 0) return;
             long before = _exchange.Traders[_trader].SharesOf(listing);
-            Money cash = _exchange.CashOf(_trader);
-            long price = Math.Max(Exchange.Tick, book.Last + (buy ? book.Last / 100 : -book.Last / 100));
-            if (_exchange.Place(listing, _trader, buy, Math.Min(Exchange.HighestPrice, _exchange.Fit(listing, buy, price)), shares, false, false) == 0) return;
+            if (_exchange.Place(listing, _trader, buy, price, shares, false, false) == 0) return;
             long change = _exchange.Traders[_trader].SharesOf(listing) - before;
             if (change == 0) return;
-            Trades++;
-            Record(person, listing, change, (_exchange.CashOf(_trader) - cash).Cents);
+            long cash = _exchange.CashOf(_trader).Cents - _cash;
+            _cash += cash;
+            TradesToday++;
+            if (change > 0) BoughtToday++;
+            Record(person, listing, change, cash);
+            Remember(listing, person, change, WideMath.MulDiv(Math.Abs(cash), Exchange.Tick, Math.Abs(change)), tick, why);
         }
 
         /// <summary>Writes a trade down for the one who made it.</summary>
@@ -212,7 +352,7 @@ namespace Tycoon.Sim.Actors
             for (int k = person * Slots, end = k + Slots; k < end; k++)
             {
                 ref Holding held = ref _holdings[k];
-                if (held.Place == 0) { if (empty < 0) empty = k; continue; }
+                if (held.Place == 0 && empty < 0) empty = k;
                 if (held.Place != listing + 1) continue;
                 if (shares > 0) held.Paid -= cash;
                 else held.Paid = WideMath.MulDiv(held.Paid, held.Shares + shares, held.Shares);
@@ -223,33 +363,144 @@ namespace Tycoon.Sim.Actors
             _holdings[empty] = new Holding { Place = listing + 1, Shares = shares, Paid = -cash };
         }
 
-        /// <summary>What the exchange says that they own together, less what they say.</summary>
-        public (long Shares, long Cash) Difference()
+        private void Remember(int listing, int person, long shares, long price, long tick, InvestorReason why)
+        {
+            int at = listing * DealsKept * 5, end = at + DealsKept * 5;
+            while (_deals.Count < end) _deals.Add(0);
+            for (int i = end - 1; i >= at + 5; i--) _deals[i] = _deals[i - 5];
+            _deals[at] = person;
+            _deals[at + 1] = shares;
+            _deals[at + 2] = price;
+            _deals[at + 3] = tick;
+            _deals[at + 4] = (long)why;
+        }
+
+        // ---- What happens to every holder ------------------------------------------------------------------
+
+        /// <summary>The account got a dividend, new shares for old ones, or money for shares. Everyone gets their part.</summary>
+        public void Hear(HolderChange change, int listing, int parts)
+        {
+            if (_trader < 0) return;
+            long now = _exchange.Traders[_trader].SharesOf(listing), money = _exchange.CashOf(_trader).Cents - _cash, all = 0, given = 0;
+            for (int k = 0; k < _holdings.Length; k++)
+            {
+                if (_holdings[k].Place != listing + 1) continue;
+                all += change == HolderChange.Merged ? _holdings[k].Shares % parts : _holdings[k].Shares;
+            }
+            for (int k = 0; k < _holdings.Length; k++)
+            {
+                ref Holding held = ref _holdings[k];
+                if (held.Place != listing + 1) continue;
+                long before = held.Shares, counts = before;
+                if (change == HolderChange.Split) held.Shares = checked(before * parts);
+                else if (change == HolderChange.Merged)
+                {
+                    held.Shares = before / parts;
+                    counts = before % parts;
+                }
+                else if (change == HolderChange.Paid) held.Shares = Floor(before, now, all);
+                if (change != HolderChange.Split && change != HolderChange.Dividend && before > 0)
+                    held.Paid = WideMath.MulDiv(held.Paid, change == HolderChange.Merged ? before - counts : held.Shares, before);
+                if (money > 0 && all > 0)
+                {
+                    long part = Floor(money, counts, all);
+                    _people[k / Slots].Cash += part;
+                    given += part;
+                }
+                if (held.Shares == 0) held = default;
+            }
+
+            // The cents that could not be shared out are gone, as at any broker.
+            long left = money - given;
+            if (left > 0) _ledger.Transfer(_exchange.Traders[_trader].Cash, _outside, Money.FromCents(left));
+            _cash += given;
+            TidyShares(listing);
+        }
+
+        /// <summary>a * b / c, never more than that.</summary>
+        private static long Floor(long a, long b, long c)
+        {
+            long near = WideMath.MulDiv(a, b, c);
+
+            // The two products are too large for a number like this, but what lies between them is not.
+            return unchecked(near * c - a * b) > 0 ? near - 1 : near;
+        }
+
+        private void TidyShares()
+        {
+            var counted = new long[_exchange.Listings.Count];
+            foreach (Holding held in _holdings) if (held.Place > 0) counted[held.Place - 1] += held.Shares;
+            for (int i = 0; i < counted.Length; i++) GiveAway(i, _exchange.Traders[_trader].SharesOf(i) - counted[i]);
+        }
+
+        private void TidyShares(int listing)
+        {
+            long counted = 0;
+            foreach (Holding held in _holdings) if (held.Place == listing + 1) counted += held.Shares;
+            GiveAway(listing, _exchange.Traders[_trader].SharesOf(listing) - counted);
+        }
+
+        private void GiveAway(int listing, long shares)
+        {
+            if (shares <= 0) return;
+            _exchange.TakeBack(listing, _trader, shares);
+            _exchange.Issue(listing, TraderCrowd.Public, shares);
+        }
+
+        /// <summary>What the exchange says that they own together, less what they say. Always nothing.</summary>
+        public (long Shares, Money Cash) Difference()
         {
             long cash = _exchange.CashOf(_trader).Cents, shares = 0;
             foreach (Person person in _people) cash -= person.Cash;
-            for (int i = 0; i < _exchange.Listings.Count; i++) shares += _exchange.Traders[_trader].SharesOf(i);
-            foreach (Holding held in _holdings) shares -= held.Shares;
-            return (shares, cash);
+            var counted = new long[_exchange.Listings.Count];
+            foreach (Holding held in _holdings) if (held.Place > 0) counted[held.Place - 1] += held.Shares;
+            for (int i = 0; i < counted.Length; i++) shares += Math.Abs(_exchange.Traders[_trader].SharesOf(i) - counted[i]);
+            return (shares, Money.FromCents(cash));
         }
 
-        public string Report()
+        // ---- Saving ----------------------------------------------------------------------------------------
+
+        public void Sync(StateSync s)
         {
-            var text = new System.Text.StringBuilder();
-            for (int s = 0; s < _styles.Count; s++)
+            s.Group("random", _rng.Sync);
+            _trader = s.Value("trader", _trader);
+            GaveUp = s.Value("gave_up", GaveUp);
+            TradesToday = s.Value("trades", TradesToday);
+            BoughtToday = s.Value("bought", BoughtToday);
+            TradesYesterday = s.Value("trades_before", TradesYesterday);
+            BoughtYesterday = s.Value("bought_before", BoughtYesterday);
+            s.Packed("deals", _deals);
+            int count = s.Value("people", _people.Length);
+            if (s.Loading)
             {
-                var gains = new List<double>(); long worth = 0, trades = 0;
-                for (int i = 0; i < _people.Length; i++)
-                {
-                    if (_people[i].Style != s) continue;
-                    long all = _people[i].Cash;
-                    for (int k = i * Slots; k < i * Slots + Slots; k++) if (_holdings[k].Place > 0) { all += Exchange.Cost(_exchange.Listings[_holdings[k].Place - 1].Last, _holdings[k].Shares).Cents; trades++; }
-                    worth += all / 100; gains.Add(all / (double)_people[i].PutIn - 1);
-                }
-                gains.Sort();
-                if (gains.Count > 0) text.AppendLine($"{_styles[s].Name,-14} {gains.Count,6} people, together ${worth / 1e6,10:0.0} M, holdings {trades / (double)gains.Count:0.0}, gain: worst tenth {gains[gains.Count / 10]:P0}, middle {gains[gains.Count / 2]:P0}, best tenth {gains[gains.Count * 9 / 10]:P0}, best {gains[^1]:P0}");
+                _people = new Person[count];
+                _holdings = new Holding[count * Slots];
             }
-            return text.ToString();
+            Column(s, "kinds", count, i => _people[i].Kind, (i, value) => _people[i].Kind = Within(value, _settings.Kinds.Count));
+            Column(s, "names", count, i => _people[i].Name, (i, value) => _people[i].Name = Within(value, Names));
+            Column(s, "next", count, i => _people[i].Next, (i, value) => _people[i].Next = checked((int)value));
+            Column(s, "since", count, i => _people[i].Since, (i, value) => _people[i].Since = checked((int)value));
+            Column(s, "cash", count, i => _people[i].Cash, (i, value) => _people[i].Cash = value);
+            Column(s, "start", count, i => _people[i].Start, (i, value) => _people[i].Start = value);
+            Column(s, "put_in", count, i => _people[i].PutIn, (i, value) => _people[i].PutIn = value);
+            Column(s, "places", _holdings.Length, i => _holdings[i].Place, (i, value) => _holdings[i].Place = Within(value, _exchange.Listings.Count + 1));
+            Column(s, "shares", _holdings.Length, i => _holdings[i].Shares, (i, value) => _holdings[i].Shares = value);
+            Column(s, "paid", _holdings.Length, i => _holdings[i].Paid, (i, value) => _holdings[i].Paid = value);
+            if (!s.Loading) return;
+            _cash = 0;
+            foreach (Person person in _people) _cash += person.Cash;
+        }
+
+        private static int Within(long value, int count) => value >= 0 && value < count ? (int)value : throw new ArgumentException("An investor is damaged.");
+
+        private static void Column(StateSync s, string name, int count, Func<int, long> read, Action<int, long> write)
+        {
+            var values = new List<long>(count);
+            for (int i = 0; i < count; i++) values.Add(read(i));
+            s.Packed(name, values);
+            if (!s.Loading) return;
+            if (values.Count != count) throw new ArgumentException("The list of investors is damaged.");
+            for (int i = 0; i < count; i++) write(i, values[i]);
         }
     }
 }
