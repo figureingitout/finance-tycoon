@@ -410,6 +410,24 @@ public sealed class AlertTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task What_a_rival_says_opens_that_rival()
+    {
+        await Start();
+        LocalGameService game = _session.Game!;
+        GameWorld world = game.World;
+        world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(20_000_000)));
+        game.Pass(24 * 120);
+        foreach (NoticeTopic topic in new[] { NoticeTopic.Rival })
+        {
+            NewsItem news = (await game.GetNewsAsync(NewsGroup.You)).First(item => item.Topic == topic && item.Company.Length > 0);
+            _app.OpenNote(_session.RunId + "|" + Routes.For(news));
+            Page page = (await _app.BuildAsync()).Page;
+            Assert.Equal((topic == NoticeTopic.Rival ? "rival:" : "choice:") + news.Company, page.Subject);
+            Assert.DoesNotContain(page.Items, item => item.Key == "gone");
+        }
+    }
+
     /// <summary>Every place that news can lead to must open, or a tapped notification would show an error.</summary>
     [Fact]
     public async Task Every_kind_of_news_leads_to_a_page_that_opens()
