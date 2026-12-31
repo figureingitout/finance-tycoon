@@ -20,7 +20,6 @@ namespace Tycoon.App.Editor
 
             // The folder city and, for the map that turns, city1 to city3.
             if (assetPath.StartsWith("Assets/Resources/Art/city", System.StringComparison.Ordinal)) Soften(picture);
-            EditorUtility.CompressTexture(picture, TextureFormat.ASTC_6x6, 100);
         }
 
         private static void Soften(Texture2D picture)
@@ -43,6 +42,6 @@ namespace Tycoon.App.Editor
             picture.Apply(true);
         }
 
-        public override uint GetVersion() => 3;
+        public override uint GetVersion() => 99;
     }
 }

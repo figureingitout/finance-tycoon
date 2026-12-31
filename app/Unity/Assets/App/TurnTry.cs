@@ -30,7 +30,7 @@ namespace Tycoon.App
             holder.AddComponent<TurnTry>();
         }
 
-        private void Log(string text) => File.AppendAllText(Path.Combine(_folder, "log.txt"), text + "\n");
+        private void Log(string text) => File.AppendAllText(Path.Combine(_folder, "log.txt"), Time.realtimeSinceStartup.ToString("0") + " " + text + "\n");
 
         private static object? Get(object of, string name) => of.GetType().GetField(name, All)!.GetValue(of);
         private static void Set(object of, string name, object? value) => of.GetType().GetField(name, All)!.SetValue(of, value);
@@ -85,7 +85,7 @@ namespace Tycoon.App
             _map.SendEvent(sent);
         }
 
-        private string State() => "turn " + ((MapScene)Get(_map!, "_scene")!).Turn + " angle " + Get(_map!, "_angle") + " rest " + Get(_map!, "_rest") + " turns " + Get(_map!, "_turns") + " told " + Get(_map!, "_told") + " fade " + Get(_map!, "_fade")
+        private string State() => "turn " + ((MapScene)Get(_map!, "_scene")!).Turn + " angle " + Get(_map!, "_angle") + " rest " + Get(_map!, "_rest") + " turns " + Get(_map!, "_turns") + " told " + Get(_map!, "_told")
             + " zoom " + Get(_map!, "_zoom") + " center " + Get(_map!, "_center") + " middle " + Get(_map!, "_middle");
 
         private IEnumerator Play()
@@ -108,6 +108,7 @@ namespace Tycoon.App
             for (int i = 0; i < 10; i++) yield return null;
             var root = (VisualElement)Get(app, "_root")!;
             _map = root.Query<MapView>().ToList().FirstOrDefault(map => map.layout.height > 300);
+            Log("at " + Time.realtimeSinceStartup);
             Log("map " + _map + " " + _map?.layout);
             Shoot("map");
             float from = Time.realtimeSinceStartup;
@@ -121,21 +122,21 @@ namespace Tycoon.App
             Send<PointerDownEvent>(TouchPhase.Began, 0, At(20, 1));
             Send<PointerDownEvent>(TouchPhase.Began, 1, At(20, -1));
             yield return null;
-            for (int degrees = 0; degrees <= 55; degrees += 3)
+            for (int degrees = 0; degrees <= 55; degrees += 6)
             {
                 Send<PointerMoveEvent>(TouchPhase.Moved, 0, At(20 + degrees, 1));
                 Send<PointerMoveEvent>(TouchPhase.Moved, 1, At(20 + degrees, -1));
                 yield return null;
-                if (degrees % 9 == 0) Shoot("twist-" + degrees);
+                if (degrees % 18 == 0) Shoot("twist-" + degrees);
                 Log("twist " + degrees + " " + State());
             }
             yield return new WaitForSecondsRealtime(0.2f);
             Send<PointerUpEvent>(TouchPhase.Ended, 0, At(75, 1));
             Send<PointerUpEvent>(TouchPhase.Ended, 1, At(75, -1));
-            for (int i = 0; i < 40; i++)
+            for (int i = 0; i < 22; i++)
             {
                 yield return null;
-                if (i < 14 || i == 39) Shoot("glide-" + i);
+                if (i > 5 && i < 16 || i == 21) Shoot("glide-" + i);
                 Log("glide " + i + " " + State());
             }
             Log("page turn " + Get(Get(screens, "_estate") ?? screens, "_turn"));
@@ -146,34 +147,34 @@ namespace Tycoon.App
             // The round button, to the right.
             var scene = (MapScene)Get(_map, "_scene")!;
             ((Action<PageButton>)Get(_map, "_tapped")!)(scene.TurnRight!);
-            for (int i = 0; i < 40; i++)
+            for (int i = 0; i < 24; i++)
             {
                 yield return null;
-                if (i % 3 == 0) Shoot("button-" + i);
+                if (i % 6 == 0) Shoot("button-" + i);
                 Log("button " + i + " " + State());
             }
-            Log("40 frames with pictures " + watch.ElapsedMilliseconds + " ms");
+            Log("24 frames with pictures " + watch.ElapsedMilliseconds + " ms");
 
             // More than half way around in one go, with a pinch, then a quick look at a building.
             Send<PointerDownEvent>(TouchPhase.Began, 0, At(0, 1));
             Send<PointerDownEvent>(TouchPhase.Began, 1, At(0, -1));
             yield return null;
-            for (int degrees = 0; degrees <= 200; degrees += 5)
+            for (int degrees = 0; degrees <= 200; degrees += 10)
             {
                 Send<PointerMoveEvent>(TouchPhase.Moved, 0, At(-degrees, 1 + degrees / 250f));
                 Send<PointerMoveEvent>(TouchPhase.Moved, 1, At(-degrees, -1 - degrees / 250f));
                 yield return null;
-                if (degrees % 20 == 0) Shoot("around-" + degrees);
+                if (degrees % 40 == 0) Shoot("around-" + degrees);
                 Log("around " + degrees + " " + State());
             }
             Send<PointerUpEvent>(TouchPhase.Ended, 1, At(-200, -1.8f));
             Send<PointerUpEvent>(TouchPhase.Ended, 0, At(-200, 1.8f));
-            for (int i = 0; i < 60; i++) yield return null;
+            for (int i = 0; i < 25; i++) yield return null;
             Log("after around " + State());
             Shoot("around-done");
             Send<PointerDownEvent>(TouchPhase.Began, 0, middle);
             Send<PointerUpEvent>(TouchPhase.Ended, 0, middle);
-            for (int i = 0; i < 40; i++) yield return null;
+            for (int i = 0; i < 15; i++) yield return null;
             Log("after tap " + State());
             Shoot("tapped");
 

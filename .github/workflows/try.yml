@@ -8,7 +8,7 @@ permissions:
 jobs:
   unity:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - name: Free disk space for Unity
