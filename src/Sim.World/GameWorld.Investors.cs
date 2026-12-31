@@ -1,5 +1,7 @@
 using System;
+using System.Globalization;
 using Tycoon.Sim.Actors;
+using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Ledger;
 using Tycoon.Sim.Markets;
@@ -79,6 +81,23 @@ namespace Tycoon.Sim.World
             _investors.StepHour(CurrentTick);
             _funds!.StepHour(CurrentTick, stretch.Pace);
         }
+
+        /// <summary>At the end of a day the news tells of one thing that a hedge fund did: the end or the start of one, or else its largest bet.</summary>
+        private void TellOfFunds()
+        {
+            if (_funds == null || _funds.News.Count == 0) return;
+            FundNews best = _funds.News[0];
+            foreach (FundNews item in _funds.News) if (Weight(item) > Weight(best)) best = item;
+            _funds.News.Clear();
+            string name = _funds.NameOf(best.Fund);
+            string text = best.Kind == FundNewsKind.Closing ? name + " closes after heavy losses"
+                : best.Kind == FundNewsKind.Opened ? _funds.StyleOf(best.Fund).Founder + " starts a new hedge fund, " + name
+                : best.Kind == FundNewsKind.Bought ? name + " now owns " + best.Part.ToDecimal().ToString("0%", CultureInfo.InvariantCulture).Replace(" ", "") + " of " + NameOf(best.Listing)
+                : name + " bets on a fall of " + NameOf(best.Listing);
+            _companyNews.Add(new CompanyNews(best.Listing, CompanyNewsKind.Fund, best.Kind == FundNewsKind.Shorted ? -best.Part : best.Part, text));
+        }
+
+        private static Fix Weight(FundNews item) => item.Kind == FundNewsKind.Closing || item.Kind == FundNewsKind.Opened ? Fix.One : item.Part;
 
         /// <summary>Midnight: savings and fees on the first of the month, and new plans before each workday.</summary>
         private void PeopleMorning()

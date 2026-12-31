@@ -25,7 +25,7 @@ namespace Tycoon.Content
                     Least = item.Amount("least", 1m, 1_000_000_000m), Most = item.Amount("most", 1m, 100_000_000_000m), Saves = item.Rate("saves", 0m, 1m),
                     Soonest = item.WholeNumber("soonest", 1, 10_000), Latest = item.WholeNumber("latest", 1, 10_000), Compares = item.WholeNumber("compares", 1, 200),
                     Trend = item.Rate("trend", 0m, 20m), Today = item.Rate("today", 0m, 20m), Talk = item.Rate("talk", 0m, 20m), Cheap = item.Rate("cheap", 0m, 20m), Pays = item.Rate("pays", 0m, 20m),
-                    Whim = item.Rate("whim", 0.001m, 20m), Part = item.Rate("part", 0.01m, 1m), GivesUp = item.Rate("gives_up", 0m, 1m), TakesGain = item.Rate("takes_gain", 0m, 100m), TooDear = item.Rate("too_dear", 0m, 10m),
+                    Whim = item.Rate("whim", 0.001m, 20m), Part = item.Rate("part", 0.01m, 1m), GivesUp = item.Rate("gives_up", 0m, 1m), TakesGain = item.Rate("takes_gain", 0m, 100m), TooDear = item.Rate("too_dear", 0m, 10m), Wastes = item.Rate("wastes", 0m, 0.5m),
                 };
                 if (kind.Most < kind.Least) item.Problem("most", "must not be less than least");
                 if (kind.Latest < kind.Soonest) item.Problem("latest", "must not be before soonest");
@@ -71,6 +71,15 @@ namespace Tycoon.Content
                 }
                 item.RejectUnknownFields();
                 all.Funds.Add(fund);
+            }
+            foreach (FieldReader item in file.Items("own", 1, 1))
+            {
+                all.Own = new OwnFundSettings
+                {
+                    LeastWorth = item.Amount("least_worth", 0m, 1_000_000_000_000m), LeastMoney = item.Amount("least_money", 1_000m, 1_000_000_000m), Setup = item.Amount("setup", 0m, 1_000_000_000m), Fee = item.Rate("fee", 0m, 0.1m), Cut = item.Rate("cut", 0m, 0.5m),
+                    Staff = item.Amount("staff", 0m, 1_000_000m), StaffPart = item.Rate("staff_part", 0m, 0.05m), FirstClients = item.Amount("first_clients", 0m, 1_000_000_000m), MostComes = item.Rate("most_comes", 0m, 0.5m), MostGoes = item.Rate("most_goes", 0m, 1m),
+                };
+                item.RejectUnknownFields();
             }
             file.RejectUnknownFields();
             return all;

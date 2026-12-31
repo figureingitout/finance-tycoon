@@ -51,8 +51,8 @@ namespace Tycoon.Sim.World
         /// <summary>What a player's order would do right now. A business may pay with all the cash it has.</summary>
         public SweepPlan EstimateOrder(int listing, PlaceOrder order)
         {
-            Firm? firm = order.Firm == 0 ? null : _firms?.Find(order.Firm);
-            BrokerAccount? account = firm == null ? PlayerBroker : Broker.AccountOf(firm.Actor);
+            Firm? firm = order.Firm <= 0 ? null : _firms?.Find(order.Firm);
+            BrokerAccount? account = firm != null ? Broker.AccountOf(firm.Actor) : order.Firm == FundNumber && FundOf(Player) is OwnFund fund ? Broker.AccountOf(fund.Actor) : PlayerBroker;
             long limit = order.Type == TradeType.Limit ? order.Price : 0;
             if (firm == null && account != null) return Broker.Estimate(account, listing, order.Side, order.Shares, limit);
             bool buys = order.Side == TradeSide.Buy || order.Side == TradeSide.Cover;

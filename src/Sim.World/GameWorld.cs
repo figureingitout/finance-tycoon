@@ -92,6 +92,9 @@ namespace Tycoon.Sim.World
         private static readonly Fix LargestShock = Fix.Ratio(20, 100);
 
         private readonly LedgerBook _ledger = new LedgerBook();
+
+        /// <summary>For tests that need a gain or a loss out of nowhere.</summary>
+        internal LedgerBook Books => _ledger;
         private readonly ActorRegistry _actors = new ActorRegistry();
         private readonly GameClock _clock;
         private readonly MacroEngine _macro;
@@ -196,6 +199,7 @@ namespace Tycoon.Sim.World
             s.Group("rivals", SyncRivals);
             s.Group("choices", SyncChoices);
             s.Group("things", SyncThings);
+            s.Group("own_funds", SyncOwnFunds);
         }
 
         public ulong Seed { get; }
@@ -358,6 +362,7 @@ namespace Tycoon.Sim.World
                 HashOf("rivals", h => SyncRivals(new HashSync(h))),
                 HashOf("choices", h => SyncChoices(new HashSync(h))),
                 HashOf("things", h => SyncThings(new HashSync(h))),
+                HashOf("own_funds", h => SyncOwnFunds(new HashSync(h))),
                 HashOf("commands", h =>
                 {
                     h.Write((long)_log.Count);
@@ -465,6 +470,7 @@ namespace Tycoon.Sim.World
                 case PlaceCommand c: return ApplyToPlace(person, c, out message);
                 case RivalCommand c: return ApplyToRivals(actor, c, out message);
                 case ThingCommand c: return ApplyToThings(person, c, out message);
+                case FundCommand c: return ApplyToFund(person, c, out message);
                 case Decide c: return ApplyDecide(person, c, out message);
                 default:
                     message = "This version of the game does not know that action.";

@@ -91,10 +91,13 @@ namespace Tycoon.Sim.Actors
     {
         private const int WorkEvery = 2, ComparesAtOnce = 60, PartOfHour = 5, HoursOfTrade = 10, NewAtOnce = 6, PublicKeeps = 6, MostBets = 90, TimesBets = 4, Giants = 5;
         private const int OpinionDays = 90;
-        private static readonly Fix MostShorted = Fix.Ratio(8, 100), WorthTelling = Fix.Ratio(6, 1000), Idle = Fix.Ratio(70, 100);
+        private static readonly Fix MostShorted = Fix.Ratio(8, 100), WorthTelling = Fix.Ratio(25, 1000), Idle = Fix.Ratio(70, 100);
         private static readonly Fix Reach = Fix.Ratio(1, 100), Enough = Fix.Ratio(3, 100), ClosesBelow = Fix.Ratio(45, 100);
         private static readonly Fix FeeAYear = Fix.Ratio(2, 100), PartOfGains = Fix.Ratio(20, 100), BorrowsAt = Fix.Ratio(1, 100), RiskyCosts = Fix.Ratio(3, 100);
-        private static readonly Fix MostComes = Fix.Ratio(4, 100), MostGoes = Fix.Ratio(12, 100), EasyToRun = Fix.Ratio(5, 1000);
+        private static readonly Fix MostComes = Fix.Ratio(4, 100), MostGoes = Fix.Ratio(12, 100), EasyToRun = Fix.Ratio(10, 1000);
+
+        /// <summary>A bet stays as it is while its best size is this close to the one it has, and an order must be worth the trouble.</summary>
+        private const int NearTarget = 10, NearDone = 40;
 
         private readonly InvestorsSettings _settings;
         private readonly Exchange _exchange;
@@ -266,7 +269,7 @@ namespace Tycoon.Sim.Actors
                 fund.Bets.Remove(bet); // The share ended.
                 return;
             }
-            if (gap != 0 && !book.IsHalted)
+            if (gap != 0 && (bet.IsLeaving || Math.Abs(gap) > Math.Abs(bet.Target) / NearDone) && !book.IsHalted)
             {
                 long most = Math.Max(1, WideMath.MulDiv(book.NormalVolume, pace.Raw, Fix.Scale * HoursOfTrade * PartOfHour)), shares = Math.Min(Math.Abs(gap), most);
                 bool buy = gap > 0;
@@ -343,7 +346,8 @@ namespace Tycoon.Sim.Actors
                 if (today.DayNumber - bet.Since.DayNumber > style.Shortest && (down ? likes > -Enough : likes < Enough)) Leave(bet);
                 else
                 {
-                    bet.Target = SizeOf(fund, style, company, each, down);
+                    long size = SizeOf(fund, style, company, each, down);
+                    if (size == 0 || Math.Abs(size - bet.Target) > Math.Abs(bet.Target) / NearTarget) bet.Target = size;
                     if (bet.Target == 0) Leave(bet);
                     else
                     {
@@ -497,8 +501,14 @@ namespace Tycoon.Sim.Actors
             long at = 0;
             foreach (FundBet bet in fund.Bets) at += Math.Abs(Value(bet.Listing, SharesOf(fund, bet.Listing)));
             if (at < (fund.Counted * Fix.Ratio(1, 2)).Cents) return Fix.Zero;
+            return RoomFor(fund.Counted);
+        }
+
+        /// <summary>One for a tiny fund, and a half for one that has a hundredth of what all companies are worth.</summary>
+        public Fix RoomFor(Money size)
+        {
             Money easy = _market * EasyToRun;
-            return easy <= Money.Zero ? Fix.Zero : Fix.Ratio(easy.Cents, checked(easy.Cents + fund.Counted.Cents));
+            return easy <= Money.Zero ? Fix.Zero : Fix.Ratio(easy.Cents, checked(easy.Cents + size.Cents));
         }
 
         /// <summary>A founder whose fund closed finds people who trust them again.</summary>

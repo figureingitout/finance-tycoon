@@ -12,6 +12,29 @@ namespace Tycoon.Sim.Actors
         public List<InvestorStyle> Kinds { get; } = new List<InvestorStyle>();
         /// <summary>The hedge funds there are at the start, the largest first.</summary>
         public List<FundSettings> Funds { get; } = new List<FundSettings>();
+
+        /// <summary>What it takes to start and to run a hedge fund yourself.</summary>
+        public OwnFundSettings Own { get; set; } = new OwnFundSettings();
+    }
+
+    /// <summary>The rules for a hedge fund that a player starts.</summary>
+    public sealed class OwnFundSettings
+    {
+        /// <summary>The net worth it takes, the founder's own money that has to go in, and what lawyers cost at the start.</summary>
+        public Money LeastWorth, LeastMoney, Setup;
+
+        /// <summary>What clients pay: a part of their money every year, and a part of what they gain.</summary>
+        public Fix Fee, Cut;
+
+        /// <summary>What office and staff cost: an amount every month, and a part of the fund every year.</summary>
+        public Money Staff;
+        public Fix StaffPart;
+
+        /// <summary>The money that would come in from people who only know the founder's name.</summary>
+        public Money FirstClients;
+
+        /// <summary>The most that comes and goes in one month, as a part of the fund.</summary>
+        public Fix MostComes, MostGoes;
     }
 
     /// <summary>How one kind of private investor picks, holds and gives up shares.</summary>
@@ -47,6 +70,9 @@ namespace Tycoon.Sim.Actors
 
         /// <summary>They sell after a loss or a gain this large. 0 for never.</summary>
         public Fix GivesUp, TakesGain;
+
+        /// <summary>The part of what they have that goes every year to paid tips, courses, dear apps and side bets that never pay off.</summary>
+        public Fix Wastes;
 
         /// <summary>They sell once the price is this far above what analysts think. 0 for never.</summary>
         public Fix TooDear;

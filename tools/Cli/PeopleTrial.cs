@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Linq;
 using Tycoon.Content;
 using Tycoon.Sim.Actors;
+using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.World;
 
@@ -21,6 +22,7 @@ namespace Tycoon.Cli
             var hours = new List<double>();
             long trades = 0;
             int closed = 0;
+            var counted = new HashSet<string>();
             for (int i = 0; i < days * 24; i++)
             {
                 timer.Restart();
@@ -29,12 +31,13 @@ namespace Tycoon.Cli
                 if (world.Hour == 23) trades += world.Investors.TradesToday;
                 if (days >= 700)
                 {
-                    foreach (FundNews news in world.HedgeFunds.News) if (news.Kind == FundNewsKind.Closing) closed++;
+                    foreach (FundNews news in world.HedgeFunds.News) if (news.Kind == FundNewsKind.Closing && counted.Add(world.HedgeFunds.NameOf(news.Fund))) closed++;
                     if (world.Hour == 23 && world.Today.Month == 12 && world.Today.Day == 31) Year(world, closed);
                 }
+                foreach (GameEvent item in world.TakeEvents())
+                    if (days <= 120 && item.Kind == GameEventKind.CompanyNews && item.Company.Kind == CompanyNewsKind.Fund) Console.WriteLine($"{item.Date}  {item.Message}");
                 foreach (FundNews news in world.HedgeFunds.News)
-                    if (days <= 120) Console.WriteLine($"{world.Today} {world.HedgeFunds.NameOf(news.Fund)} {news.Kind} {(news.Listing >= 0 ? world.Companies.At(news.Listing)?.Settings.Name : "")} {news.Part.ToDecimal():0.0%}");
-                world.HedgeFunds.News.Clear();
+                    if (days <= 3) Console.WriteLine($"{world.Today} {world.HedgeFunds.NameOf(news.Fund)} {news.Kind} {(news.Listing >= 0 ? world.Companies.At(news.Listing)?.Settings.Name : "")} {news.Part.ToDecimal():0.0%}");
             }
             double week = hours.Chunk(168).Skip(1).Select(h => h.Sum()).Order().ToArray()[^2];
             hours.Sort();

@@ -235,7 +235,14 @@ namespace Tycoon.Sim.Actors
             {
                 ref Person who = ref _people[i];
                 InvestorStyle kind = _settings.Kinds[who.Kind];
-                if (WorthOf(i).Cents < (Money.FromCents(who.PutIn) * LeavesBelow).Cents)
+                Money worth = WorthOf(i);
+                if (kind.Wastes > Fix.Zero)
+                {
+                    long wasted = Math.Min(who.Cash, (worth * kind.Wastes * Fix.Ratio(1, 12)).Cents);
+                    who.Cash -= wasted;
+                    added -= wasted;
+                }
+                if (worth.Cents < (Money.FromCents(who.PutIn) * LeavesBelow).Cents)
                 {
                     added -= who.Cash;
                     for (int k = i * Slots, end = k + Slots; k < end; k++) _holdings[k] = default;

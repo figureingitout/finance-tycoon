@@ -689,7 +689,9 @@ namespace Tycoon.Service
             // Format 27 had only the nine large traders on the stock market. Private investors and hedge funds join when the save is loaded.
             (header, body) =>
             {
-                var market = (JObject)CommandLog.Need((JObject)CommandLog.Need(body, "state"), "market");
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["own_funds"] = new JObject { ["last_ended"] = 0, ["funds"] = new JArray() };
+                var market = (JObject)CommandLog.Need(state, "market");
                 if (market["companies"] is JObject) market["investors"] = new JObject { ["open"] = 0 };
             },
         };
