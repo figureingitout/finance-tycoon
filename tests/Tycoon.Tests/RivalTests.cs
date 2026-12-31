@@ -285,6 +285,8 @@ public sealed class RivalTests : IDisposable
             game.Pass(24);
             before = await game.GetRivalsAsync();
         }
+        NewsItem news = (await game.GetNewsAsync(NewsGroup.You)).First(item => item.Topic == NoticeTopic.Rival);
+        Assert.Contains(before.All, rival => rival.Number.ToString() == news.Company);
         Assert.True((await game.SubmitAsync(new AnswerRival(before.All.First(rival => rival.Remarks[0].CanAnswer).Number, RivalAnswer.Tease))).Accepted);
         var again = LocalGameService.Open(SaveFile.FromBytes(game.Save("phone", 1).ToBytes()), TestPack.Modern);
         game.Pass(24 * 90);
