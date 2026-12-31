@@ -7,7 +7,6 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   await Promise.all((some.length ? some : ['cobble-village', 'exchange-row', 'park-crest']).map(async town => {
     const page = await browser.newPage({ viewport: { width: 440, height: 860 }, deviceScaleFactor: 1 });
     page.on('console', m => { if (m.type() === 'error' || /THREE/.test(m.text())) console.log(town, m.text().slice(0, 1500)); }); page.on('pageerror', e => console.log(town, 'ERROR', e.message));
-    if (process.env.THREE) await page.route('https://cdn.jsdelivr.net/**', r => r.fulfill({ path: path.join(process.env.THREE, path.basename(r.request().url())), contentType: 'text/javascript' }));
     await page.route('https://fonts.g*/**', r => r.abort());
     await page.goto(`http://localhost:${port}/?still&town=${town}`); await page.waitForFunction(() => window.walk, null, { timeout: 60000 });
     for (const way of ['eyes', 'behind', 'above']) {

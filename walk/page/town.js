@@ -8,8 +8,9 @@ const CELL = .25, PLAIN = 49;
 export async function unpack(url, seen) {
   const reader = (await fetch(url)).body.getReader(), parts = [];
   for (let got = 0; ;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); seen(got += value.length); }
-  const blob = new Blob(parts), start = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
-  return start[0] === 0x1f && start[1] === 0x8b ? new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : blob.arrayBuffer();
+  // The corners travel as text (gzip, then base64), since a page here can't carry a plain data file.
+  const text = JSON.parse(await new Blob(parts).text()).gzip, bytes = Uint8Array.from(atob(text), c => c.charCodeAt(0));
+  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 
 /** One kind of building: its faces, largest first, so that the first part of the list is enough from far away. */

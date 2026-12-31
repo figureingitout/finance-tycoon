@@ -34,7 +34,7 @@ const edge = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMater
 
 async function start() {
   const list = await (await fetch('models.json')).json();
-  const buffer = await unpack('models.bin', got => { $('bar').style.width = Math.min(100, got / 16500) + '%'; });
+  const buffer = await unpack('corners.json', got => { $('bar').style.width = Math.min(100, got / 21800) + '%'; });
   models = new Models(list, buffer); material = cityMaterial(models.looks, noise);
   await open(ASK.get('town') ?? TOWNS[0]);
   $('wait').hidden = true; setWay(way); resize();
