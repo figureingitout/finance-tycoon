@@ -1,0 +1,45 @@
+name: Try the paint tests
+
+# All tests in parts, for the branch of house colors and styles only. Goes away with paint/try.
+on:
+  push:
+    branches: [claude/project-thread-s195pm]
+    paths: [src/**, tests/**, content/**, .github/workflows/paint-tests.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paint-tests
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.part }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - Page
+          - Save
+          - Service|Reading|Turn|City|Architecture|Paint
+          - Estate|Upgrade|Works|Mix|Grand|States|Content|Lease
+          - Bank|Market|Family|Halt|Goal
+          - rest
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - env:
+          PART: ${{ matrix.part }}
+        run: |
+          filter=""
+          if [ "$PART" = rest ]; then
+            for name in Page Save Service Reading Turn City Architecture Paint Estate Upgrade Works Mix Grand States Content Lease Bank Market Family Halt Goal; do filter="$filter&FullyQualifiedName!~.${name}Tests."; done
+          else
+            for name in ${PART//|/ }; do filter="$filter|FullyQualifiedName~.${name}Tests."; done
+          fi
+          dotnet test tests/Tycoon.Tests -c Release --filter "${filter:1}" --logger "console;verbosity=normal"
