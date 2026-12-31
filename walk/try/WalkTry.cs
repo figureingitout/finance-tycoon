@@ -172,6 +172,23 @@ namespace Tycoon.App
             Destroy(dot);
         }
 
+        /// <summary>Stands in the way of one of each kind of person, and looks at them.</summary>
+        private IEnumerator Faces()
+        {
+            yield return Sight("Eyes");
+            for (int i = 0; i < WalkPeople.Kinds; i++)
+            {
+                WalkCrowd.Person one = Now.Crowd.People[i];
+                float angle = one.Angle + Mathf.PI;
+                (Now.Player.X, Now.Player.Y, Now.Player.Angle) = (one.X + Mathf.Cos(one.Angle) * 3.2f, one.Y + Mathf.Sin(one.Angle) * 3.2f, angle);
+                Set(Now, "_look", angle);
+                Set(Now, "_lookGoal", angle);
+                yield return Shoot("person-" + i);
+            }
+            yield return Measure("among people", 4);
+            Cost("among people");
+        }
+
         /// <summary>Goes into homes for sale and out again.</summary>
         private IEnumerator Rooms()
         {
@@ -290,6 +307,9 @@ namespace Tycoon.App
                 yield return Shoot("out-" + which);
             }
             if (Application.isEditor) yield break;
+
+            yield return Faces();
+            yield return Open("walk:0");
 
             // To a house for sale, and a tap on it.
             var scene = (WalkScene)Get(_view, "_scene")!;

@@ -136,19 +136,91 @@ public class WalkTests
         }
     }
 
+    private static readonly WalkPeople People = new(File.ReadAllBytes(Path.Combine(Repository(), "app/Unity/Assets/Resources/Art/city-people.bytes")));
+
+    private static List<Vector3> Places(WalkCrowd.Person one, WalkRide? ride = null)
+    {
+        var joints = new Matrix4x4[WalkCrowd.Joints];
+        WalkCrowd.Pose(one, People.Joints[one.Kind], joints, ride);
+        float[] all = People.Far[one.Kind].Corners;
+        var places = new List<Vector3>();
+        for (int at = 0; at < all.Length; at += WalkPeople.Numbers)
+        {
+            var place = new Vector3(all[at], all[at + 1], all[at + 2]);
+            int both = (int)all[at + 10];
+            places.Add(Vector3.Lerp(Vector3.Transform(place, joints[both / 16]), Vector3.Transform(place, joints[both % 16]), all[at + 7]));
+        }
+        return places;
+    }
+
+    [Fact]
+    public void Hands_are_on_the_handlebar_and_feet_on_the_pegs()
+    {
+        var ride = new WalkRide("a", WalkRideKind.Motorcycle, 0) { X = 0, Y = 0, Angle = MathF.PI / 2 };
+        for (int kind = 0; kind < WalkPeople.Kinds; kind++)
+        {
+            var joints = new Matrix4x4[WalkCrowd.Joints];
+            Vector3[] rest = People.Joints[kind];
+            WalkCrowd.Pose(new WalkCrowd.Person { Kind = kind }, rest, joints, ride);
+            for (int side = 0; side < 2; side++)
+            {
+                int way = side * 2 - 1, upper = side * 4 + (int)WalkJoint.LeftUpper, foot = side + (int)WalkJoint.LeftFoot;
+                Vector3 wrist = Vector3.Transform(rest[upper + 1] + Vector3.Normalize(rest[upper + 1] - rest[upper]) * 0.25f, joints[upper + 1]), ankle = Vector3.Transform(rest[foot], joints[foot]);
+                Assert.InRange(Vector3.Distance(wrist, new Vector3(way * 0.267f, 1.047f, 0.188f)), 0, 0.03f);
+                Assert.InRange(Vector3.Distance(ankle, new Vector3(way * 0.205f, 0.298f, -0.045f)), 0, 0.03f);
+            }
+        }
+    }
+
+    [Fact]
+    public void Feet_stay_on_the_ground_and_do_not_slide()
+    {
+        foreach (float pace in new[] { 0.6f, 1.3f, 2.2f })
+        {
+            var one = new WalkCrowd.Person { Pace = pace };
+            var joints = new Matrix4x4[WalkCrowd.Joints];
+            Vector3[] rest = People.Joints[0];
+            var before = new Vector3[4];
+            float slid = 0, low = 9, high = -9;
+            for (int i = 0; i < 300; i++)
+            {
+                WalkCrowd.Step(one, 0.01f);
+                one.X += pace * 0.01f;
+                WalkCrowd.Pose(one, rest, joints);
+                float best = 9;
+                int which = 0;
+                var now = new Vector3[4];
+                for (int k = 0; k < 4; k++)
+                {
+                    int foot = (int)WalkJoint.LeftFoot + k / 2;
+                    now[k] = Vector3.Transform(new Vector3(rest[foot].X, 0, rest[foot].Z + (k % 2 == 0 ? -0.055f : 0.115f)), joints[foot]);
+                    if (now[k].Y < best) (best, which) = (now[k].Y, k);
+                }
+                Assert.InRange(best, 0.165f, 0.2f);
+                if (i > 0) slid += now[which].X - before[which].X;
+                float hips = Vector3.Transform(rest[(int)WalkJoint.Hips], joints[(int)WalkJoint.Hips]).Y;
+                (low, high) = (MathF.Min(low, hips), MathF.Max(high, hips));
+                before = now;
+            }
+            Assert.InRange(slid / (pace * 3), -0.15f, 0.15f);
+            Assert.InRange(high - low, 0, 0.04f + 0.025f * pace); // Somebody in a hurry goes up and down more.
+        }
+    }
+
     [Fact]
     public void A_person_stands_on_the_sidewalk_and_looks_ahead()
     {
-        var one = new WalkCrowd.Person { X = 5, Y = 7, Angle = MathF.PI / 2 };
-        var joints = new Matrix4x4[WalkCrowd.Joints];
-        WalkCrowd.Pose(one, joints);
-        WalkShape shape = WalkShapes.Person(0);
-        List<Vector3> places = shape.Places.Select((place, i) => Vector3.Transform(place, joints[(int)shape.Spots[i].X])).ToList();
-        Assert.InRange(places.Min(place => place.Y), 0.1f, 0.24f);
-        Assert.InRange(places.Max(place => place.Y), 1.75f, 2.05f);
-        Vector3 nose = places[shape.Places.FindIndex(place => place.Z > 0.13f && place.Y > 0.6f)];
-        Assert.True(nose.Z > 7.1f && MathF.Abs(nose.X - 5) < 0.05f);
-        foreach (WalkShape any in new[] { shape, WalkShapes.Person(1), WalkShapes.Person(2), WalkShapes.Car(0, true), WalkShapes.Car(1, false), WalkShapes.Car(2, true), WalkShapes.Trunk(), WalkShapes.Crown(0) })
+        for (int kind = 0; kind < WalkPeople.Kinds; kind++)
+        {
+            var one = new WalkCrowd.Person { X = 5, Y = 7, Angle = MathF.PI / 2, Kind = kind };
+            List<Vector3> places = Places(one);
+            Assert.InRange(places.Min(place => place.Y), 0.15f, 0.2f);
+            Assert.InRange(places.Max(place => place.Y), 1.85f, 2.1f);
+            Assert.InRange(places.Max(place => place.X) - places.Min(place => place.X), 0.4f, 0.8f); // The arms hang down.
+            Vector3 nose = places.Where(place => place.Y is > 1.75f and < 1.9f && MathF.Abs(place.X - 5) < 0.02f).OrderBy(place => -place.Z).First();
+            Assert.InRange(nose.Z, 7.08f, 7.2f);
+        }
+        foreach (WalkShape any in new[] { WalkShapes.Car(0, true), WalkShapes.Car(1, false), WalkShapes.Car(2, true), WalkShapes.Trunk(), WalkShapes.Crown(0) })
         {
             Assert.All(any.Normals, normal => Assert.InRange(normal.Length(), 0.99f, 1.01f));
             Assert.All(any.Triangles, corner => Assert.InRange(corner, 0, any.Places.Count - 1));

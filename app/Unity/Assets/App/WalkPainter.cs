@@ -22,7 +22,7 @@ namespace Tycoon.App
         private const int Copies = 12;
 
         /// <summary>In meters: how far one sees buildings, trees and cars, and from where on they lose their small parts, plus a part of their height.</summary>
-        private const float SeesTo = 235, TreesTo = 130, CarsTo = 110, PeopleTo = 75, Detailed = 62, DetailedHigh = 0.3f;
+        private const float SeesTo = 235, TreesTo = 130, CarsTo = 110, PeopleTo = 75, FacesTo = 9, Detailed = 62, DetailedHigh = 0.3f;
 
         /// <summary>In meters around the player: where there are shadows, and after how many steps they are drawn again.</summary>
         private const float Shaded = 62, ShadedInside = 26, Redrawn = 9;
@@ -72,7 +72,8 @@ namespace Tycoon.App
         private readonly Dictionary<WalkModel, Mesh> _meshes = new Dictionary<WalkModel, Mesh>();
         private readonly Mesh _trunk = MeshOf(WalkShapes.Trunk(), Copies), _dome = MakeDome(), _sheet = MakeSheet();
         private readonly Dictionary<WalkRideKind, Mesh> _rides = new Dictionary<WalkRideKind, Mesh>();
-        private readonly Mesh[] _crowns = new Mesh[WalkShapes.Trees], _people = new Mesh[WalkShapes.People], _near = new Mesh[WalkShapes.Cars], _far = new Mesh[WalkShapes.Cars];
+        private readonly Mesh[] _crowns = new Mesh[WalkShapes.Trees], _people = new Mesh[WalkPeople.Kinds], _distant = new Mesh[WalkPeople.Kinds], _near = new Mesh[WalkShapes.Cars], _far = new Mesh[WalkShapes.Cars];
+        private readonly WalkPeople _bodies;
         private readonly Texture2D _spots, _leaves;
         private readonly List<Seen> _seen = new List<Seen>();
         private readonly List<(float Far, WalkTree Tree)>[] _trees = new List<(float, WalkTree)>[WalkShapes.Trees];
@@ -101,10 +102,11 @@ namespace Tycoon.App
         /// <summary>What the player sees now.</summary>
         public RenderTexture? Picture { get; private set; }
 
-        public WalkPainter(WalkModels models)
+        public WalkPainter(WalkModels models, WalkPeople people)
         {
+            _bodies = people;
             for (int i = 0; i < _crowns.Length; i++) (_crowns[i], _trees[i]) = (MeshOf(WalkShapes.Crown(i), Copies), new List<(float, WalkTree)>());
-            for (int i = 0; i < _people.Length; i++) _people[i] = MeshOf(WalkShapes.Person(i), 1);
+            for (int i = 0; i < _people.Length; i++) (_people[i], _distant[i]) = (MeshOf(people.Near[i].Corners, people.Near[i].Order), MeshOf(people.Far[i].Corners, people.Far[i].Order));
             for (int i = 0; i < _near.Length; i++) (_near[i], _far[i]) = (MeshOf(WalkShapes.Car(i, true), 3), MeshOf(WalkShapes.Car(i, false), Copies));
             _spots = MakePicture(WalkShapes.Spots(256), TextureWrapMode.Repeat);
             _leaves = MakePicture(WalkShapes.Leaves(256), TextureWrapMode.Clamp);
@@ -153,9 +155,6 @@ namespace Tycoon.App
                 }
                 for (int i = 0; i < shape.Triangles.Count; i++) order[copy * shape.Triangles.Count + i] = copy * count + shape.Triangles[i];
             }
-            var mesh = new Mesh { hideFlags = HideFlags.HideAndDontSave, indexFormat = places.Length > 65_535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
-            mesh.SetVertexBufferParams(places.Length, new VertexAttributeDescriptor(VertexAttribute.Position), new VertexAttributeDescriptor(VertexAttribute.Normal), new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.Float32, 4),
-                new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2), new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 2));
             var corners = new float[14 * places.Length];
             for (int i = 0, at = 0; i < places.Length; i++)
             {
@@ -165,6 +164,16 @@ namespace Tycoon.App
                 for (int k = 0; k < 2; k++) corners[at++] = spots[i][k];
                 for (int k = 0; k < 2; k++) corners[at++] = numbers[i][k];
             }
+            return MeshOf(corners, order);
+        }
+
+        /// <param name="corners">Fourteen numbers for each corner: place, normal, color, and two spots.</param>
+        private static Mesh MeshOf(float[] corners, int[] order)
+        {
+            int count = corners.Length / 14;
+            var mesh = new Mesh { hideFlags = HideFlags.HideAndDontSave, indexFormat = count > 65_535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+            mesh.SetVertexBufferParams(count, new VertexAttributeDescriptor(VertexAttribute.Position), new VertexAttributeDescriptor(VertexAttribute.Normal), new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.Float32, 4),
+                new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2), new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 2));
             mesh.SetVertexBufferData(corners, 0, 0, corners.Length, 0, Unchecked);
             mesh.SetTriangles(order, 0, false);
             mesh.UploadMeshData(true);
@@ -302,7 +311,7 @@ namespace Tycoon.App
             _commands.SetViewProjectionMatrices(Matrix4x4.Scale(new Vector3(1, 1, -1)) * Matrix4x4.TRS(eye, turn, Vector3.one).inverse, Matrix4x4.Perspective(camera.Opening * Mathf.Rad2Deg, aspect, walk.Sight == WalkSight.Above ? 4 : _inside != null ? 0.08f : 0.12f, 700));
 
             bool isClose = walk.Sight == WalkSight.Behind && _inside != null && (new Vector2(walk.Player.X, walk.Player.Y) - new Vector2(camera.X, camera.Y)).sqrMagnitude < 0.8f; // With the back to a wall, the head would hide the room.
-            if (walk.Sight != WalkSight.Eyes && !isClose && (walk.Riding == null || walk.Riding.IsBike)) DrawPerson(walk.Player, walk.Riding);
+            if (walk.Sight != WalkSight.Eyes && !isClose && (walk.Riding == null || walk.Riding.IsBike)) DrawPerson(walk.Player, true, walk.Riding);
             if (_inside != null)
             {
                 _commands.DrawMesh(_home!, PlaceOf(_inside), _room, 0, 0);
@@ -319,7 +328,7 @@ namespace Tycoon.App
         private void DrawCity(Walk walk, in WalkCamera camera, float aspect)
         {
             foreach (WalkRide ride in walk.Rides) if ((ride != walk.Riding || walk.Sight != WalkSight.Eyes) && Near(ride.X, ride.Y, camera, CarsTo) && camera.MaySee(ride.X, ride.Y, 0.7f, 3, aspect)) DrawRide(ride);
-            foreach (WalkCrowd.Person one in walk.Crowd.People) if (camera.MaySee(one.X, one.Y, 1, 1.2f, aspect) && Near(one.X, one.Y, camera, PeopleTo)) DrawPerson(one);
+            foreach (WalkCrowd.Person one in walk.Crowd.People) if (camera.MaySee(one.X, one.Y, 1, 1.2f, aspect) && Near(one.X, one.Y, camera, PeopleTo)) DrawPerson(one, Near(one.X, one.Y, camera, FacesTo));
             DrawCars(Solid, camera.X, camera.Y, 16);
             bool isOpen = walk.Sight == WalkSight.Above;
             foreach (Seen seen in _seen)
@@ -413,9 +422,9 @@ namespace Tycoon.App
             DrawCopies(mesh, Solid);
         }
 
-        private void DrawPerson(WalkCrowd.Person one, WalkRide? ride = null)
+        private void DrawPerson(WalkCrowd.Person one, bool isNear, WalkRide? ride = null)
         {
-            WalkCrowd.Pose(one, _joints, ride);
+            WalkCrowd.Pose(one, _bodies.Joints[one.Kind], _joints, ride);
             for (int i = 0; i < _joints.Length; i++)
             {
                 // Those have rows where Unity has columns.
@@ -431,7 +440,7 @@ namespace Tycoon.App
                 System.Numerics.Vector3 light = _inside.LightAt(one.X, one.Y, 1.2f);
                 block.SetVector(Flat, new Vector4(light.X, light.Y, light.Z, 1));
             }
-            _commands.DrawMesh(_people[one.Kind], Matrix4x4.identity, _things, 0, Cloth, block);
+            _commands.DrawMesh((isNear ? _people : _distant)[one.Kind], Matrix4x4.identity, _things, 0, Cloth, block);
         }
 
         private static Vector4 Linear(float red, float green, float blue) => new Vector4(Mathf.GammaToLinearSpace(red), Mathf.GammaToLinearSpace(green), Mathf.GammaToLinearSpace(blue), 1);
@@ -733,7 +742,7 @@ namespace Tycoon.App
             if (_air != null) UnityEngine.Object.Destroy(_air);
             Keep(Array.Empty<WalkModel>());
             foreach (Mesh mesh in _rides.Values) UnityEngine.Object.Destroy(mesh);
-            foreach (Mesh[] meshes in new[] { _crowns, _people, _near, _far }) foreach (Mesh mesh in meshes) UnityEngine.Object.Destroy(mesh);
+            foreach (Mesh[] meshes in new[] { _crowns, _people, _distant, _near, _far }) foreach (Mesh mesh in meshes) UnityEngine.Object.Destroy(mesh);
             foreach (UnityEngine.Object one in new UnityEngine.Object[] { _trunk, _dome, _sheet, _spots, _leaves, _city, _things, _lens, _room }) UnityEngine.Object.Destroy(one);
             _commands.Release();
         }

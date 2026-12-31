@@ -13,8 +13,8 @@ Shader "Tycoon/WalkThings"
         float4 _Where[COPIES]; // Where a copy stands, and how far it is turned around.
         float4 _Sizes[COPIES]; // How wide and high it is and how far it leans, or nothing for a copy that is not needed.
         float4 _Paints[COPIES]; // The color of a car.
-        float4x4 _Joints[9];
-        float4 _Clothes[6];
+        float4x4 _Joints[13];
+        float4 _Clothes[7];
         float4 _Flat; // For plain colors.
 
         struct Corner
@@ -22,7 +22,7 @@ Shader "Tycoon/WalkThings"
             float4 place : POSITION;
             float3 normal : NORMAL;
             float4 color : COLOR; // What the fourth number means: see WalkShape.
-            float2 spot : TEXCOORD0; // For a person: the joint and the color.
+            float2 spot : TEXCOORD0; // For a person: both joints as first + 16 x second, and the color. See WalkPeople.cs.
             float2 copy : TEXCOORD1;
         };
 
@@ -67,16 +67,20 @@ Shader "Tycoon/WalkThings"
             return pixel;
         }
 
-        float3 Joint(Corner corner) { return mul(_Joints[(int)(corner.spot.x + 0.5)], float4(corner.place.xyz, 1)).xyz; }
-
         Pixel PlacePerson(Corner corner)
         {
             Pixel pixel;
-            pixel.world = Joint(corner);
+            int both = (int)(corner.spot.x + 0.5), second = both / 16, first = both - second * 16, color = (int)(corner.spot.y + 0.5);
+            float4x4 bone = _Joints[first] * corner.color.y + _Joints[second] * (1 - corner.color.y); // The share of the first one.
+            pixel.world = mul(bone, float4(corner.place.xyz, 1)).xyz;
             pixel.place = mul(UNITY_MATRIX_VP, float4(pixel.world, 1));
-            pixel.normal = mul((float3x3)_Joints[(int)(corner.spot.x + 0.5)], corner.normal);
-            pixel.color = float4(_Clothes[(int)(corner.spot.y + 0.5)].rgb, 0);
-            pixel.part = 0;
+            pixel.normal = mul((float3x3)bone, corner.normal);
+            pixel.color = float4(_Clothes[color].rgb, 0);
+            float tint = corner.color.z;
+            if (color == 0) pixel.color.rgb *= 1 - tint * float3(0.22, 0.56, 0.52); // Lips and cheeks.
+            else if (color == 5 && tint > 0.5) pixel.color.rgb = float3(0.5, 0.48, 0.45); // The white of an eye.
+            else if (color == 4 && tint > 0.5) pixel.color.rgb = float3(0.012, 0.007, 0.004);
+            pixel.part = float4(corner.color.x, tint, color, 0);
             pixel.spot = corner.spot;
             return pixel;
         }
@@ -161,13 +165,24 @@ Shader "Tycoon/WalkThings"
 
         float4 ColorCloth(Pixel pixel) : SV_Target
         {
-            float3 toEye = normalize(_Eye - pixel.world);
+            float3 toEye = normalize(_Eye - pixel.world), normal = Facing(pixel, toEye), paint = pixel.color.rgb;
+            float kind = pixel.part.z, isSkin = 1 - step(0.5, kind), isHair = step(0.5, kind) * step(kind, 1.5), isLeather = step(3.5, kind) * step(kind, 4.5), isEye = step(3.5, kind) * step(kind, 5.5) * step(0.5, pixel.part.y);
+            float shade = lerp(0.3, 1, pixel.part.x), edge = 1 - saturate(dot(normal, toEye)); // Folds, under the chin, between arm and body.
             if (_Flat.a > 0) // In a home, by the light at that place. See WalkGlow.cs.
             {
-                float3 normal = Facing(pixel, toEye);
-                return Seen(pixel.color.rgb * _Flat.rgb * (0.72 + 0.4 * normal.y + 0.25 * normal.x), pixel.world);
+                float side = 0.72 + 0.4 * normal.y + 0.25 * normal.x;
+                float3 soft = lerp(float3(1, 1, 1) * side, float3(side * 0.85 + 0.2, side, side), isSkin);
+                return Seen(paint * _Flat.rgb * soft * shade + _Flat.rgb * (isHair * 0.02 + isLeather * 0.03 + isEye * 0.05) * edge, pixel.world);
             }
-            return Seen(Lit(pixel.color.rgb, 0.85, 0, Facing(pixel, toEye), toEye, pixel.world), pixel.world);
+            float rough = 0.85 - isSkin * 0.3 - isHair * 0.35 - isLeather * 0.45 - isEye * 0.7;
+            float3 lit = Lit(paint, max(rough, 0.1), 0, normal, toEye, pixel.world);
+
+            // Light goes a little way into skin, so shade begins softly and red. Cloth is a little lighter at its edge.
+            float sun = dot(normal, Sun);
+            lit += isSkin * paint * float3(0.22, 0.09, 0.05) * SunLight / UNITY_PI * smoothstep(-0.4, 0, sun) * (1 - smoothstep(0, 0.5, sun)) * 0.35 * SunShare(pixel.world, normal);
+            float isCloth = 1 - max(max(isSkin, isHair), max(isLeather, isEye));
+            lit += isCloth * paint * Around(normal) * edge * edge * 0.5;
+            return Seen(lit * shade, pixel.world);
         }
 
         sampler2D _Leaves;

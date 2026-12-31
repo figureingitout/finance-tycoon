@@ -4,16 +4,17 @@ using Tycoon.Sim.Property;
 
 namespace Tycoon.Screens
 {
-    /// <summary>What moves on its own when somebody walks. Every part of the shape in <see cref="WalkShapes.Person"/> hangs on one of these.</summary>
+    /// <summary>What moves on its own when somebody walks. The bodies in <see cref="WalkPeople"/> hang on these.</summary>
     public enum WalkJoint
     {
         Trunk = 0, LeftThigh = 1, LeftShin = 2, LeftUpper = 3, LeftFore = 4, RightThigh = 5, RightShin = 6, RightUpper = 7, RightFore = 8,
+        Head = 9, Hips = 10, LeftFoot = 11, RightFoot = 12,
     }
 
     /// <summary>The people on the sidewalks, and the player.</summary>
     public sealed class WalkCrowd
     {
-        public const int Joints = 9, Colors = 6;
+        public const int Joints = 13, Colors = 7;
         private const int Count = 32;
         private const float Block = WalkTown.Block, Pitch = WalkTown.Pitch;
 
@@ -31,17 +32,29 @@ namespace Tycoon.Screens
             /// <summary>How high the ground is. The sidewalk is a little higher than the street.</summary>
             public float Ground = 0.18f;
 
-            /// <summary>Which of the shapes in <see cref="WalkShapes.Person"/>.</summary>
+            /// <summary>Which of the shapes in <see cref="WalkPeople"/>.</summary>
             public int Kind;
 
-            /// <summary>Red, green and blue from 0 to 1 as they look on a page: skin, hair, coat, trousers, shoes, shirt.</summary>
+            /// <summary>Red, green and blue from 0 to 1 as they look on a page: skin, hair, coat, trousers, shoes, shirt, and what stands out: a tie, a belt, a bag or a scarf.</summary>
             public readonly Vector3[] Colors = new Vector3[WalkCrowd.Colors];
             internal float Stride, At, Speed, Off;
             internal int Column, Row, Way;
         }
 
-        private static readonly uint[] Skins = { 0xe0ac8a, 0xc98d68, 0x9a6243, 0x6d4430, 0xefc3a4 }, Hairs = { 0x1d1714, 0x3a2a1f, 0x6b4a2e, 0x8b8782, 0xa98352 };
-        private static readonly uint[] Coats = { 0x20293a, 0x3b3f45, 0x5a4636, 0x2f3e36, 0x6b2f33, 0x8a7a62, 0x1b1c20, 0x58677a, 0xa88d68, 0x7d2a2a, 0x2c4a5e }, Trousers = { 0x1d2129, 0x2c3038, 0x3d3a36, 0x27364d }, Shirts = { 0xe8e6e0, 0xc5d3e3, 0xd9d0bc };
+        private static readonly uint[] Skins = { 0xd9a585, 0xc08560, 0x94603f, 0x6b442f, 0xe6bb9e, 0x54331f }, Hairs = { 0x1d1714, 0x2a1e17, 0x3a2a1f, 0x6b4a2e, 0xa07c4e }, Gray = { 0x8b8782, 0x6e6a66, 0xb5b1ab };
+        private static readonly uint[] Trousers = { 0x1d2129, 0x2c3038, 0x3d3a36, 0x27364d, 0x54503f, 0x4a4d55 }, Shirts = { 0xe8e6e0, 0xc5d3e3, 0xd9d0bc, 0xdadde2 };
+        private static readonly uint[] Shoes = { 0x17130f, 0x17130f, 0x3b2618, 0x24262b, 0x17130f };
+
+        /// <summary>For each kind of person.</summary>
+        private static readonly uint[][] Coats =
+        {
+            new uint[] { 0x20293a, 0x2c2f35, 0x3b3f45, 0x3f3a36, 0x1b1c20, 0x4d5866 }, new uint[] { 0xa88d68, 0x6b2f33, 0x1f242e, 0x7d7468, 0x2f3e36, 0x54606e },
+            new uint[] { 0x58677a, 0x4b5a45, 0x7a3b30, 0x2c4a5e, 0x6d6a63, 0x30343b }, new uint[] { 0x8a7a62, 0x3f5f6e, 0x7d4a4a, 0xb5a78e, 0x4f4a63, 0x47594b }, new uint[] { 0x33373d, 0x5a4636, 0x23283a, 0x6a6257 },
+        }, Accents =
+        {
+            new uint[] { 0x6e2230, 0x26406b, 0x3f5a4a, 0x4a3560, 0x8a6a35 }, new uint[] { 0x2a1c14, 0x17130f, 0x5a3520 }, new uint[] { 0x23262c, 0x7a5a2c, 0x2e4152, 0x6a2c28 },
+            new uint[] { 0x4a2d1b, 0x1d1b1a, 0x7d2a2a, 0x8b6a45 }, new uint[] { 0x7b2f2f, 0x56657a, 0x8a7a58, 0x3b4a3d },
+        };
 
         public readonly Person[] People = new Person[Count];
         public readonly Person Player = new Person { Stride = 1 };
@@ -51,17 +64,16 @@ namespace Tycoon.Screens
             uint Any(uint[] list) => list[luck.Below(list.Length)];
             for (int i = 0; i < Count; i++)
             {
-                var one = new Person { Kind = i % WalkShapes.People, Size = 0.94f + luck.Next() * 0.1f, Stride = luck.Next() * 6, Speed = 1.05f + luck.Next() * 0.45f, Column = luck.Below(LotMaker.Side), Row = luck.Below(LotMaker.Side), At = luck.Next() * 4 * Block, Way = luck.Next() < 0.5f ? 1 : -1, Off = 0.55f + luck.Next() * 0.4f, X = float.NaN };
+                var one = new Person { Kind = i % WalkPeople.Kinds, Size = 0.94f + luck.Next() * 0.1f, Stride = luck.Next() * 6, Speed = 1.05f + luck.Next() * 0.45f, Column = luck.Below(LotMaker.Side), Row = luck.Below(LotMaker.Side), At = luck.Next() * 4 * Block, Way = luck.Next() < 0.5f ? 1 : -1, Off = 0.55f + luck.Next() * 0.4f, X = float.NaN };
                 one.Pace = one.Speed;
-                Dress(one, Any(Skins), Any(Hairs), Any(Coats), Any(Trousers), Any(Shirts));
+                Dress(one, Any(Skins), Any(one.Kind == 4 ? Gray : Hairs), Any(Coats[one.Kind]), Any(Trousers), Shoes[one.Kind], Any(Shirts), Any(Accents[one.Kind]));
                 People[i] = one;
             }
-            Dress(Player, Skins[0], Hairs[1], Coats[0], Trousers[1], Shirts[0]);
+            Dress(Player, Skins[0], Hairs[2], Coats[0][0], Trousers[0], Shoes[0], Shirts[0], Accents[0][0]);
         }
 
-        private static void Dress(Person one, uint skin, uint hair, uint coat, uint trousers, uint shirt)
+        private static void Dress(Person one, params uint[] all)
         {
-            uint[] all = { skin, hair, coat, trousers, 0x17130f, shirt };
             for (int i = 0; i < Colors; i++) one.Colors[i] = new Vector3(all[i] >> 16 & 255, all[i] >> 8 & 255, all[i] & 255) / 255;
         }
 
@@ -86,60 +98,117 @@ namespace Tycoon.Screens
             }
         }
 
+        /// <summary>How far the legs swing: a little for a slow step, more for a fast one.</summary>
+        private static float Reach(float pace) => MathF.Min(1.5f, 0.55f + 0.5f * pace);
+
+        /// <summary>The legs move exactly as fast as the ground goes by, so that no foot slides.</summary>
         internal static void Step(Person one, float seconds)
         {
-            if (one.Pace > 0.05f) one.Stride = (one.Stride + seconds * (3.1f + one.Pace * 2.2f)) % (2 * MathF.PI);
+            if (one.Pace > 0.05f) one.Stride = (one.Stride + seconds * MathF.PI * one.Pace / (one.Size * 0.67f * Reach(one.Pace))) % (2 * MathF.PI);
         }
 
         /// <summary>The same turn, half a round at the most.</summary>
         internal static float Shortest(float angle) => MathF.Atan2(MathF.Sin(angle), MathF.Cos(angle));
 
-        /// <summary>Hands on the handlebar, feet on the pegs, leaning along in a turn.</summary>
-        private static void Sit(WalkRide ride, Matrix4x4[] joints, float shoulder)
+        // How a leg moves in one stride of a calm walk, from the moment its heel touches the ground: ten steps of time, in degrees. The leg
+        // forward, the knee bent, and the toes up.
+        private static readonly float[] Thigh = { 28, 24, 15, 5, -5, -11, -4, 14, 27, 31 }, Knee = { 4, 15, 16, 9, 5, 14, 38, 60, 45, 12 }, Foot = { 1, -6, 2, 6, 10, 2, -17, -5, 1, 3 };
+
+        /// <summary>A smooth line through ten numbers that begin again after the last one.</summary>
+        private static float Along(float[] list, float share)
         {
-            Matrix4x4 Limb(in Matrix4x4 from, float x, float y, float z, float bend, float outward = 0) =>
-                Matrix4x4.CreateRotationZ(outward) * Matrix4x4.CreateRotationX(bend) * Matrix4x4.CreateTranslation(x, y, z) * from;
-            Matrix4x4 root = Matrix4x4.CreateTranslation(0, 0.88f, -0.34f) * Matrix4x4.CreateRotationZ(ride.Lean) * Matrix4x4.CreateRotationY(MathF.PI / 2 - ride.Angle) * Matrix4x4.CreateTranslation(ride.X, 0.02f, ride.Y);
-            Matrix4x4 trunk = joints[(int)WalkJoint.Trunk] = Limb(root, 0, 0.02f, 0, 0.3f);
+            float at = (share - MathF.Floor(share)) * list.Length;
+            int i = (int)at;
+            float t = at - i, a = list[(i + 9) % 10], b = list[i % 10], c = list[(i + 1) % 10], d = list[(i + 2) % 10];
+            return (b + 0.5f * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)))) * MathF.PI / 180;
+        }
+
+        /// <summary>One part of a body. It looks towards z, and bending forward turns around x.</summary>
+        private static Matrix4x4 Limb(in Matrix4x4 from, Vector3 place, float bend, float outward = 0, float turn = 0) =>
+            Matrix4x4.CreateRotationZ(outward) * Matrix4x4.CreateRotationX(bend) * Matrix4x4.CreateRotationY(turn) * Matrix4x4.CreateTranslation(place) * from;
+
+        /// <summary>How far the arms are away from the body where <see cref="WalkPeople.Joints"/> are measured.</summary>
+        private const float ArmsOut = 0.6f;
+
+        /// <summary>How to turn both halves of an arm or a leg so that it ends in a place. The place is seen from where it begins.</summary>
+        private static (float Outward, float First, float Second) Reaching(Vector3 to, float upper, float lower, bool isLeg)
+        {
+            float far = MathF.Min(to.Length(), (upper + lower) * 0.998f);
+            float cos = (far * far - upper * upper - lower * lower) / (2 * upper * lower), second = MathF.Acos(MathF.Max(-1, MathF.Min(1, cos))) * (isLeg ? 1 : -1);
+            float down = -upper - lower * MathF.Cos(second), ahead = -lower * MathF.Sin(second);
+            float outward = MathF.Asin(MathF.Max(-1, MathF.Min(1, -to.X / down)));
+            return (outward, Shortest(MathF.Atan2(to.Z, to.Y) - MathF.Atan2(ahead, down * MathF.Cos(outward))), second);
+        }
+
+        /// <summary>Hands on the handlebar, feet on the pegs, leaning along in a turn.</summary>
+        private static void Sit(WalkRide ride, Vector3[] rest, Matrix4x4[] now)
+        {
+            const int hips = (int)WalkJoint.Hips, trunk = (int)WalkJoint.Trunk, head = (int)WalkJoint.Head;
+            const float lean = 0.3f;
+            Matrix4x4 root = now[hips] = Matrix4x4.CreateTranslation(0, 0.88f, -0.34f) * Matrix4x4.CreateRotationZ(ride.Lean) * Matrix4x4.CreateRotationY(MathF.PI / 2 - ride.Angle) * Matrix4x4.CreateTranslation(ride.X, 0.02f, ride.Y);
+            now[trunk] = Limb(root, rest[trunk] - rest[hips], lean);
+            now[head] = Limb(now[trunk], rest[head] - rest[trunk], -lean * 0.8f);
             for (int side = 0; side < 2; side++)
             {
-                int way = side == 0 ? -1 : 1, first = side * 4;
-                Matrix4x4 thigh = joints[first + (int)WalkJoint.LeftThigh] = Limb(root, way * 0.1f, -0.02f, 0, -1.12f, way * 0.2f);
-                joints[first + (int)WalkJoint.LeftShin] = Limb(thigh, 0, -0.42f, 0, 1.3f);
-                Matrix4x4 upper = joints[first + (int)WalkJoint.LeftUpper] = Limb(trunk, way * shoulder, 0.425f, -0.005f, -1.0f, way * 0.16f);
-                joints[first + (int)WalkJoint.LeftFore] = Limb(upper, 0, -0.27f, 0, -0.55f);
+                int way = side == 0 ? -1 : 1, thigh = side * 4 + (int)WalkJoint.LeftThigh, shin = thigh + 1, upper = thigh + 2, fore = thigh + 3, foot = side + (int)WalkJoint.LeftFoot;
+                Vector3 hip = rest[thigh] - rest[hips], shoulder = Vector3.Transform(rest[upper] - rest[hips] - (rest[trunk] - rest[hips]), Limb(Matrix4x4.Identity, rest[trunk] - rest[hips], lean));
+                (float outward, float first, float second) = Reaching(new Vector3(way * 0.205f, -0.602f, 0.295f) - hip, Vector3.Distance(rest[thigh], rest[shin]), Vector3.Distance(rest[shin], rest[foot]), true);
+                now[thigh] = Limb(root, hip, first, outward);
+                now[shin] = Limb(now[thigh], new Vector3(0, -Vector3.Distance(rest[thigh], rest[shin]), 0), second);
+                now[foot] = Limb(now[shin], new Vector3(0, -Vector3.Distance(rest[shin], rest[foot]), 0), 0.1f - first - second);
+                (outward, first, second) = Reaching(new Vector3(way * 0.267f, 0.147f, 0.528f) - shoulder, Vector3.Distance(rest[upper], rest[fore]), LowerArm, false);
+                now[upper] = Limb(root, shoulder, first, outward);
+                now[fore] = Limb(now[upper], new Vector3(0, -Vector3.Distance(rest[upper], rest[fore]), 0), second);
             }
         }
 
-        /// <summary>
-        /// Where each part of somebody is right now. The matrices are for a row on the left, as System.Numerics has them, and lead to
-        /// x east, y up and z north, in meters.
-        /// </summary>
-        /// <param name="ride">The motorcycle somebody sits on, or null for somebody on foot.</param>
-        public static void Pose(Person one, Matrix4x4[] joints, WalkRide? ride = null)
+        /// <summary>From the elbow to the wrist.</summary>
+        private const float LowerArm = 0.25f;
+
+        /// <summary>Somebody who stands or walks. The hips turn and sway a little, the shoulders go against them, and the head stays calm.</summary>
+        private static void Go(Person one, Vector3[] rest, Matrix4x4[] now)
         {
-            float shoulder = WalkShapes.Shoulder(one.Kind);
-            if (ride != null)
-            {
-                Sit(ride, joints, shoulder);
-                return;
-            }
-            float swing = MathF.Min(1, one.Pace / 1.3f), beat = MathF.Sin(one.Stride), hip = 0.918f + MathF.Abs(MathF.Cos(one.Stride)) * 0.012f * swing;
-            Matrix4x4 root = Matrix4x4.CreateScale(one.Size) * Matrix4x4.CreateRotationY(MathF.PI / 2 - one.Angle) * Matrix4x4.CreateTranslation(one.X, one.Ground + hip * one.Size, one.Y);
-
-            // Somebody looks towards z. Bending forward turns around x.
-            static Matrix4x4 Limb(in Matrix4x4 from, float x, float y, float z, float bend, float outward = 0) =>
-                Matrix4x4.CreateRotationZ(outward) * Matrix4x4.CreateRotationX(bend) * Matrix4x4.CreateTranslation(x, y, z) * from;
-
-            Matrix4x4 trunk = joints[(int)WalkJoint.Trunk] = Limb(root, 0, 0.02f, 0, 0.035f * swing);
+            const int hips = (int)WalkJoint.Hips, trunk = (int)WalkJoint.Trunk, head = (int)WalkJoint.Head;
+            float moves = MathF.Min(1, one.Pace / 0.6f), reach = moves * Reach(one.Pace), share = one.Stride / (2 * MathF.PI), swing = MathF.Cos(one.Stride) * moves, sway = MathF.Sin(one.Stride) * moves;
+            float turn = -0.075f * swing, roll = 0.045f * sway, lean = 0.035f * moves;
+            Matrix4x4 root = now[hips] = Limb(Matrix4x4.Identity, new Vector3(0.018f * sway, 0, 0), 0, roll, turn);
+            now[trunk] = Limb(root, rest[trunk] - rest[hips], lean, -roll * 1.3f, -turn * 2.1f);
+            now[head] = Limb(now[trunk], rest[head] - rest[trunk], -lean, roll * 0.3f, turn * 1.0f);
+            float lowest = 0;
             for (int side = 0; side < 2; side++)
             {
-                int way = side == 0 ? -1 : 1, first = side * 4;
-                float sway = beat * way * swing, knee = MathF.Max(0.04f, (0.5f - 0.5f * MathF.Cos(one.Stride + (way > 0 ? 0 : MathF.PI) + 1.2f)) * 0.95f * swing);
-                Matrix4x4 thigh = joints[first + (int)WalkJoint.LeftThigh] = Limb(root, way * 0.084f, -0.02f, 0, -sway * 0.44f);
-                joints[first + (int)WalkJoint.LeftShin] = Limb(thigh, 0, -0.42f, 0, knee);
-                Matrix4x4 upper = joints[first + (int)WalkJoint.LeftUpper] = Limb(trunk, way * shoulder, 0.425f, -0.005f, sway * 0.4f, way * 0.035f);
-                joints[first + (int)WalkJoint.LeftFore] = Limb(upper, 0, -0.27f, 0, -0.16f - 0.22f * swing - MathF.Max(0, -sway) * 0.2f);
+                int way = side == 0 ? -1 : 1, thigh = side * 4 + (int)WalkJoint.LeftThigh, shin = thigh + 1, upper = thigh + 2, fore = thigh + 3, foot = side + (int)WalkJoint.LeftFoot;
+                float at = share + (way > 0 ? 0 : 0.5f), bend = Along(Thigh, at) * reach, knee = 0.03f + Along(Knee, at) * MathF.Min(1.15f, reach);
+                now[thigh] = Limb(root, rest[thigh] - rest[hips], -bend - 0.015f, -roll - way * 0.022f * moves, -turn * 0.6f);
+                now[shin] = Limb(now[thigh], new Vector3(0, rest[shin].Y - rest[thigh].Y, 0), knee);
+                now[foot] = Limb(now[shin], new Vector3(0, rest[foot].Y - rest[shin].Y, 0), -0.015f - Along(Foot, at) * reach);
+                float arm = MathF.Cos((at - 0.02f) * 2 * MathF.PI) * reach;
+                now[upper] = Limb(now[trunk], rest[upper] - rest[trunk], 0.02f + arm * 0.3f, way * 0.13f, way * -0.05f);
+                now[fore] = Limb(now[upper], new Vector3(0, -Vector3.Distance(rest[upper], rest[fore]), 0), -0.2f - 0.1f * moves + arm * 0.17f, way * -0.09f);
+
+                // The heel and the ball of the foot carry the body. Both count, more of them the lower one, so that it goes up and down softly.
+                for (float ahead = -0.055f; ahead < 0.2f; ahead += 0.17f) lowest += MathF.Exp(-Vector3.Transform(new Vector3(0, -rest[foot].Y, ahead), now[foot]).Y * 90);
+            }
+            float up = MathF.Log(lowest) / 90 - 0.008f;
+            Matrix4x4 place = Matrix4x4.CreateTranslation(0, up, 0) * Matrix4x4.CreateScale(one.Size) * Matrix4x4.CreateRotationY(MathF.PI / 2 - one.Angle) * Matrix4x4.CreateTranslation(one.X, one.Ground, one.Y);
+            for (int i = 0; i < Joints; i++) now[i] *= place;
+        }
+
+        /// <summary>
+        /// Where each part of somebody is right now. The matrices are for a row on the left, as System.Numerics has them, and lead from the
+        /// body as it is in the file to x east, y up and z north, in meters.
+        /// </summary>
+        /// <param name="rest">Of this kind, see <see cref="WalkPeople.Joints"/>.</param>
+        /// <param name="ride">The motorcycle somebody sits on, or null for somebody on foot.</param>
+        public static void Pose(Person one, Vector3[] rest, Matrix4x4[] joints, WalkRide? ride = null)
+        {
+            if (ride != null) Sit(ride, rest, joints);
+            else Go(one, rest, joints);
+            for (int i = 0; i < Joints; i++)
+            {
+                bool isArm = i == (int)WalkJoint.LeftUpper || i == (int)WalkJoint.LeftFore || i == (int)WalkJoint.RightUpper || i == (int)WalkJoint.RightFore;
+                Matrix4x4 home = Matrix4x4.CreateTranslation(-rest[i]);
+                joints[i] = (isArm ? home * Matrix4x4.CreateRotationZ(i < (int)WalkJoint.RightThigh ? ArmsOut : -ArmsOut) : home) * joints[i];
             }
         }
     }
