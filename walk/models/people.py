@@ -131,18 +131,18 @@ class Body:
         arm = soft(along + out * .55, -.035, .125) * soft(out, -.06, .02) * (p[:, 1] > .7)
         # Low between the arm and the body only the body counts.
         line = np.abs(p[:, 0]) - (self.shoulders + (1.435 - p[:, 1]) * np.tan(A))
-        arm = np.where(line < -.085, 0, arm)
+        arm = arm * soft(line, -.125, -.035)
         fore = soft(along, .283 - .05, .283 + .05)
         upper = 3 + 4 * side
         a, b, w = self.hang_trunk(p)
         low = p[:, 1] < .93
         if low.any():  # A long coat swings with the legs, less in the middle.
             thigh = 1 + 4 * side
-            sway = soft(.95 - p[:, 1], 0, .3) * .62 * soft(np.abs(p[:, 0]), 0, .09) + .0
+            sway = soft(.965 - p[:, 1], 0, .22) * .94 * soft(np.abs(p[:, 0]), -.01, .055)
             a[low], b[low], w[low] = HIPS, thigh[low], 1 - sway[low]
         some = arm > .003
         a[some], b[some], w[some] = TRUNK, upper[some], 1 - arm[some]
-        far = some & (fore > .003)
+        far = some & (fore > .003) & (line > -.085)
         a[far], b[far], w[far] = upper[far], upper[far] + 1, 1 - fore[far]
         return a, b, w
 
@@ -453,7 +453,8 @@ class Body:
                 return np.maximum(np.maximum(f - out, -f - .02), np.maximum(x - half, np.maximum(y - 1.500 , .05 - p[..., 2])))
             self.add("tie", tied, ACCENT, .0032, 700, 60, ((-.05, 1.08, .03), (.05, 1.52, .16)), self.hang_top)
 
-    def add_trousers(self, wide=1.0, hem=.055, crease=True):
+    def add_trousers(self, wide=1.0, hem=.055, crease=True, under=1.09):
+        """Under a long coat they begin lower, so that no leg comes through it."""
         def trousers(p):
             s = self.seat
             f = tower(p, [(.80, s, .100, -.008), (.90, s, .112, -.010), (.98, s - .006, .106, -.004), (1.06, s - .014, .098, 0), (1.12, s - .02, .095, .002)])
@@ -470,6 +471,7 @@ class Body:
                 if crease:
                     limb = limb - .0035 * near(p[..., 0] - a[0], 0, .006) * soft(np.abs(z), .02, .04) * soft(.9 - y, 0, .1)
                 f = join(f, limb, .022)
+            f = cut(f, p[..., 1] - under, .002)
             return cut(f, hem + .012 * soft(p[..., 2], -.02, .06) - p[..., 1], .004)
 
         x = self.hips + .13
@@ -581,7 +583,7 @@ def lady():
     b = Body(.150, .084, .140, .116, .150, .82, .86, True)
     b.has_ears = False; b.add_head(); b.hair("long"); b.add_hands(); b.add_shirt(False)
     b.add_jacket(.50, 1.20, wide=.26, flare=.045, more=.008, buttons=None, belt=1.075, long_=True)
-    b.add_trousers(.88, .07, False); b.add_shoes(boot=.05, size=.90)
+    b.add_trousers(.88, .07, False, .60); b.add_shoes(boot=.05, size=.90)
     return b
 
 
@@ -672,7 +674,7 @@ def elder():
         ends = np.maximum(np.maximum(np.abs(body - .002) - .008, np.abs(np.abs(x) - .040 + (1.42 - y) * .02) - .030), np.maximum(1.17 - y, np.maximum(y - 1.47, -z)))
         return join(f, ends + .002 * np.sin(x * 260), .012)
     b.add("scarf", scarf, ACCENT, .0042, 2600, 260, ((-.13, 1.15, -.13), (.13, 1.56, .18)), b.hang_trunk)
-    b.add_trousers(); b.add_shoes()
+    b.add_trousers(under=.66); b.add_shoes()
     return b
 
 
