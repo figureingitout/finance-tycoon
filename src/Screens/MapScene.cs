@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Tycoon.Charts;
 
@@ -12,14 +13,58 @@ namespace Tycoon.Screens
         /// <summary>For a white picture: the color to give it.</summary>
         public readonly Ink? Tint;
 
-        public MapSprite(string name, float x, float y, float width, float height, Ink? tint = null)
+        /// <summary>For a map that turns: what it is, and where on the ground its nearest left corner stands.</summary>
+        internal readonly SpritePlace Place;
+
+        public MapSprite(string name, float x, float y, float width, float height, Ink? tint = null) : this(name, x, y, width, height, tint, default)
         {
+        }
+
+        internal MapSprite(string name, float x, float y, float width, float height, Ink? tint, SpritePlace place)
+        {
+            Place = place;
             Name = name;
             X = x;
             Y = y;
             Width = width;
             Height = height;
             Tint = tint;
+        }
+    }
+
+    internal enum SpriteKind
+    {
+        /// <summary>The roads and the sidewalk of a block.</summary>
+        Street = 0,
+
+        /// <summary>A building or a park.</summary>
+        Lot = 1,
+
+        /// <summary>The strip along the front of a lot.</summary>
+        Edge = 2,
+
+        /// <summary>The trees and lamps along the sidewalk.</summary>
+        Front = 3,
+    }
+
+    /// <summary>What a picture of a neighborhood shows, and where it stands. Meters, as the ground lies from the side of its scene.</summary>
+    internal readonly struct SpritePlace
+    {
+        public readonly SpriteKind Kind;
+
+        /// <summary>The block, and the lot in it or 0. The same from every side.</summary>
+        public readonly int Block, Lot;
+        public readonly float X, Y, Wide, Deep;
+
+        public SpritePlace(SpriteKind kind, int block, int lot, float x, float y, float wide, float deep)
+        {
+            Kind = kind;
+            Block = block;
+            Lot = lot;
+            X = x;
+            Y = y;
+            Wide = wide;
+            Deep = deep;
         }
     }
 
@@ -122,8 +167,15 @@ namespace Tycoon.Screens
         /// <summary>Buttons that turn the map a quarter, or none.</summary>
         public PageButton? TurnLeft, TurnRight;
 
+        /// <summary>The same map from another side, 0 to 3, for the way there. None if it does not turn.</summary>
+        public Func<int, MapScene>? Side;
+
         // How the ground lies on the drawing: its size in meters, where its nearest left corner is, and points for each meter.
         private float _wide, _deep, _left, _top, _across, _down;
+        internal float Wide => _wide;
+        internal float Deep => _deep;
+        internal float Across => _across;
+        internal float Down => _down;
 
         internal void LieDown(int turn, float wide, float deep, float left, float top, float across, float down)
         {
@@ -147,14 +199,24 @@ namespace Tycoon.Screens
         public (float X, float Y) Point(float groundX, float groundY)
         {
             if (_across <= 0) return (groundX, groundY);
+            (float x, float y) = Lie(groundX, groundY);
+            return OnMap(x, y);
+        }
+
+        /// <summary>Where a place on the ground lies from this side, in meters.</summary>
+        internal (float X, float Y) Lie(float groundX, float groundY)
+        {
             float x = groundX, y = groundY, wide = Turn % 2 == 0 ? _wide : _deep, deep = Turn % 2 == 0 ? _deep : _wide;
             for (int i = 0; i < Turn; i++)
             {
                 (x, y) = (deep - y, x);
                 (wide, deep) = (deep, wide);
             }
-            return (_left + (x + y) * _across, _top + (x - y) * _down);
+            return (x, y);
         }
+
+        /// <summary>The point of the drawing for a place as it lies from this side.</summary>
+        internal (float X, float Y) OnMap(float x, float y) => (_left + (x + y) * _across, _top + (x - y) * _down);
 
         /// <summary>What it shows, for VoiceOver. Lists beside the map hold the details.</summary>
         public string Words = "";

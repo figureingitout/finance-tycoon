@@ -341,7 +341,10 @@ namespace Tycoon.Screens
             TownView town = found;
             page.Subtitle = town.Quote.CityName;
             page.Option = _kit.Sheet(Layers[(int)_layer].Name, "The edges of the lots show " + Layers[(int)_layer].Name.ToLowerInvariant() + ". Change it or see a list", "layers:" + town.Quote.Index);
-            MapScene scene = CityMap.Town(town, _layer, _picked, _turn, false, lot => PageButton.Do("Look", lot.Address + ", " + lot.Kind, () => { _picked = _picked == lot.Number ? -1 : lot.Number; return ""; }), out string low, out string high);
+            PageButton Look(LotQuote lot) => PageButton.Do("Look", lot.Address + ", " + lot.Kind, () => { _picked = _picked == lot.Number ? -1 : lot.Number; return ""; });
+            (MapLayer layer, int looked) = (_layer, _picked);
+            MapScene scene = CityMap.Town(town, layer, looked, _turn, false, Look, out string low, out string high);
+            scene.Side = side => CityMap.Town(town, layer, looked, side, false, Look, out _, out _);
             scene.TurnLeft = PageButton.Do("Turn", "Turn the map a quarter to the left", () => Turn(1));
             scene.TurnRight = PageButton.Do("Turn", "Turn the map a quarter to the right, to see what stands behind tall buildings", () => Turn(3));
             page.Add("legend", new LegendItem { Low = "Lot edge: " + low, High = high, Inks = new List<Ink> { Ink.EdgeLow, Ink.EdgeMiddle, Ink.EdgeHigh, Ink.EdgeTop } });
