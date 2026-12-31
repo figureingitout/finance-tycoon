@@ -88,7 +88,13 @@ namespace Tycoon.Sim.Core
         private static readonly Fix ClimbInMain = Fix.Ratio(6, 10);
 
         /// <summary>How many of the owners who might sell, and people who might buy, are around to hear of a large order.</summary>
-        public static Fix CrowdIn(MarketSession session) => session == MarketSession.Main ? Fix.One : session == MarketSession.Night ? Fix.Ratio(1, 4) : Fix.Ratio(1, 2);
+        public static Fix CrowdIn(MarketSession session) => session == MarketSession.Main ? Fix.One : session == MarketSession.Night ? Fix.Ratio(1, 2) : Fix.Ratio(7, 10);
+
+        /// <summary>
+        /// The same for what the whole world trades, such as futures and currencies. At night the same order moves a price one and
+        /// a half times as far as between the bells, and early and late 1.2 times.
+        /// </summary>
+        public static Fix DepthIn(MarketSession session) => session == MarketSession.Main ? Fix.One : session == MarketSession.Night ? Fix.Ratio(4, 9) : Fix.Ratio(7, 10);
 
         private static readonly TradingStretch[] Weekday = Make();
         private static readonly TradingStretch BeforeBell = new TradingStretch(MarketSession.Early, 0, OpenMinute, Fix.Ratio(PaceBefore, 100), Root(SwingBefore), Fix.Zero);
