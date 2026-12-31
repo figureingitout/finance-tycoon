@@ -543,8 +543,10 @@ namespace Tycoon.Screens.Layout
         {
             var words = new View { Grow = 1, Shrink = 1 };
             if (item.Label.Length > 0) words.Add(Text(item.Label, Sized(14), Ink.QuietText));
-            View figure = Text(item.Value, FitFigure(item.Value, HasPicture(item)), Ink.Text, 600);
-            figure.OneLine = true;
+            float size = FitFigure(item.Value, HasPicture(item));
+            bool isLong = item.Value.IndexOf(' ') > 0 && item.Value.Length * 0.61f * size > _options.Width - 2 * Side - (HasPicture(item) ? 136 : 0) + 1;
+            View figure = Text(item.Value, isLong ? Sized(20) : size, Ink.Text, 600);
+            figure.OneLine = !isLong; // A long name in large words takes two lines.
             if (item.Amount is Money amount) Runs(figure, amount, cents => Words.Money(Money.FromCents(cents)));
             words.Add(figure);
             if (item.Change.Length > 0) words.Add(Space(3), Text(Arrow(item.ChangeTone) + item.Change, Sized(15), InkOf(item.ChangeTone), 500));
