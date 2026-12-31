@@ -39,6 +39,7 @@ namespace Tycoon.Service
             {
                 Id = trade.Order != 0 ? "order " + trade.Order.ToString(CultureInfo.InvariantCulture) : string.Format(CultureInfo.InvariantCulture, "{0}-{1}-{2}", trade.Date.DayNumber, trade.Hour, trade.Listing),
                 WasOrdered = trade.Order != 0, Name = ContractReader.NameOn(world, trade.Listing, trade.Date), Side = trade.Side, Shares = trade.Shares, Gain = trade.Gain,
+                IsOpen = trade.Order != 0 && world.PlayerBroker!.Orders.Exists(order => order.Number == trade.Order),
             };
             if (trade.Gain == Money.Zero || world.IsContract(trade.Listing)) return view;
             Money cost = trade.Side == TradeSide.Sell ? trade.Value - trade.Gain : trade.Value + trade.Gain;

@@ -146,7 +146,7 @@ namespace Tycoon.Screens
                 else if (Rings(Close)) frame.Cue = Cue.ClosingBell;
                 else if (now.Lots > before.Lots) frame.Cue = Cue.Deed;
                 else if (ordered) frame.Cue = Cue.Order;
-                if (now.Trade != null && (now.Trade.Id != before.Trade?.Id || now.Trade.Gain != before.Trade.Gain)) frame.Result = ResultOf(now);
+                if (now.Trade != null && !now.Trade.IsOpen && (now.Trade.Id != before.Trade?.Id || now.Trade.Gain != before.Trade.Gain || before.Trade.IsOpen)) frame.Result = ResultOf(now);
             }
             if (_scene == null && maySetScene) await StartAsync(game);
             if (_scene == null) return;
@@ -156,7 +156,7 @@ namespace Tycoon.Screens
             frame.Cue = _scene.Waits > 0 ? Cue.MomentWithBell : Cue.Moment;
         }
 
-        /// <summary>Shown once for each order, as soon as it is large enough.</summary>
+        /// <summary>Shown once for each order, when all of it is done.</summary>
         private TradeResult? ResultOf(PulseView now)
         {
             LastTradeView trade = now.Trade!;

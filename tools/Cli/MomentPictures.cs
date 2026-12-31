@@ -49,18 +49,21 @@ namespace Tycoon.Cli
             foreach (bool up in new[] { true, false })
             {
                 ToNoon();
-                string id = world.Companies.Companies[up ? 4 : 9].Settings.Id;
-                await Do(new PlaceOrder(id, TradeSide.Buy, TradeType.Market, 2_000, 0, false));
-                for (int day = 0; day < 700; day++)
+                string[] some = world.Companies.Companies.Skip(4).Take(6).Select(company => company.Settings.Id).ToArray();
+                foreach (string one in some) await Do(new PlaceOrder(one, TradeSide.Buy, TradeType.Market, 2_000, 0, false));
+                string? id = null;
+                for (int day = 0; day < 700 && id == null; day++)
                 {
                     game.Pass(24);
-                    PositionView position = (await game.GetPortfolioAsync()).Positions.First(item => item.Quote.Id == id);
-                    if (up ? position.Gain > position.Value * Fix.Ratio(20, 100) : position.Gain < position.Value * Fix.Ratio(-20, 100)) break;
+                    id = (await game.GetPortfolioAsync()).Positions.FirstOrDefault(item => some.Contains(item.Quote.Id) && (up ? item.Gain > item.Value * Fix.Ratio(20, 100) : item.Gain < item.Value * Fix.Ratio(-20, 100)))?.Quote.Id;
                 }
+                if (id == null) throw new InvalidOperationException("No share moved enough.");
                 ToNoon();
                 app.Show("company:" + id);
                 await app.BuildAsync();
                 await Do(new PlaceOrder(id, TradeSide.Sell, TradeType.Market, 2_000, 0, false));
+                // A large order can take a while. The result comes when all of it is sold.
+                for (int hour = 0; hour < 100 && world.PlayerBroker!.Orders.Count > 0; hour++) game.Pass(1);
                 await shoot(up ? "result-win" : "result-loss", null);
             }
 

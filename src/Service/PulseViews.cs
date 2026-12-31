@@ -43,6 +43,9 @@ namespace Tycoon.Service
 
         /// <summary>The gain against what was paid, or zero where that says nothing, as with futures.</summary>
         public Fix Return;
+
+        /// <summary>True while the rest of the order still waits for somebody to trade with.</summary>
+        public bool IsOpen;
     }
 
     /// <summary>What the scene of a big moment says.</summary>

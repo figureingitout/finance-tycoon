@@ -125,6 +125,11 @@ public sealed class PulseTests : IDisposable
             while (World.Today.IsWeekend || World.Hour != 12) Game.Pass(1);
             await _app.BuildAsync();
             await Do(new PlaceOrder(id, TradeSide.Sell, TradeType.Market, 200, 0, false));
+            while (World.PlayerBroker!.Orders.Count > 0)
+            {
+                Assert.Null((await _app.BuildAsync()).Result); // Not before all of it is sold.
+                Game.Pass(1);
+            }
             AppFrame frame = await _app.BuildAsync();
             TradeRecord trade = World.PlayerBroker!.History[^1];
             Money size = Money.Max(trade.Gain, -trade.Gain), worth = World.NetWorthOf(World.PlayerPerson);

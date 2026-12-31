@@ -392,7 +392,7 @@ namespace Tycoon.Screens.Layout
                 // The picture fills the screen and loses what does not fit, so the board moves with it.
                 float zoom = Math.Max(_options.Width / SceneWide, _options.Height / SceneHigh), wide = SceneWide * zoom, high = SceneHigh * zoom;
                 float left = (_options.Width - wide) / 2 + BoardSide * wide, top = (_options.Height - high) / 2 + BoardTop * high, room = wide * (1 - 2 * BoardSide) - 16;
-                View name = Text(scene.Board, Math.Max(SmallestText, Math.Min(Sized(18), room / (LongestWord(scene.Board) * 0.62f))), Ink.Gold, 600), price = Text(Words.Price(scene.Price), Math.Min(Sized(16), 22), Ink.Up, 500);
+                View name = Text(scene.Board, Math.Max(SmallestText, Math.Min(Sized(18), room / (LongestWord(scene.Board) * (_options.Bold ? 0.7f : 0.62f)))), Ink.Gold, 600), price = Text(Words.Price(scene.Price), Math.Min(Sized(16), 22), Ink.Up, 500);
                 name.Align = price.Align = Place.Center;
                 near.Add(new View { Key = "board", Covers = true, Padding = new Edges(top, left + 8, Math.Max(0, _options.Height - top - BoardHigh * high), left + 8), Along = Place.Center, Enters = Entrance.Fades, After = 2_000 + wait, Lasts = 1_000 }.Add(name, Space(2), price));
             }
@@ -417,7 +417,7 @@ namespace Tycoon.Screens.Layout
                 Line(scene.Small, Math.Min(Sized(15), 24), quiet, 400, 400, 0), figure, Line(scene.Title, Math.Min(Sized(25), 34), Ink.Text, 600, 2_200 + wait, 4),
                 Line(scene.Line, Math.Min(Sized(16), 26), quiet, 400, 3_200 + wait, 6), Line("Tap to keep playing", Math.Min(Sized(13), 20), Ink.QuietText, 500, 5_500 + wait, 22));
             // Large text reaches up into the lights of the picture, which are darkened for it.
-            View? veil = _options.TextScale <= 1.25f ? null : new View { Key = "veil", Covers = true, Fill = Ink.Background, FillStrength = 0.55f };
+            View? veil = _options.TextScale <= 1.25f ? null : new View { Key = "veil", Covers = true, Fill = Ink.Background, FillStrength = 0.48f };
             View all = Tappable(new View { Key = MomentKey + " " + scene.Kind, Covers = true, Fill = Ink.Background, Clips = true }.Add(near, veil, words), scene.Done);
             all.Spoken = Sentence(scene.Title, amount, scene.Line, scene.Done.Spoken);
             return all;
