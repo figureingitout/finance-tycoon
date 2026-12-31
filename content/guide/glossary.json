@@ -506,6 +506,11 @@
       "text": "The company prints and sells more shares. It gets the money, but every old share is then a smaller part of the company. If you do not buy any, you own less of it."
     },
     {
+      "id": "share_split",
+      "name": "Share split",
+      "text": "Each share becomes several cheaper ones. Two for one means that 10 shares at $400 become 20 shares at $200, so everybody owns as much as before.\nCompanies do it when a share has become so dear that few people can buy one. A reverse split does the opposite: several cheap shares become one.\nEvery company decides for itself. Most split long before a share costs $1,500, a few let the price climb for years. If you run a company, you decide."
+    },
+    {
       "id": "advisers",
       "name": "Advisers",
       "text": "People you pay to suggest a plan. Each quarter they have a new guess about each decision. With little management skill you cannot tell good advice from bad. The skill grows when you run businesses or take a course."
