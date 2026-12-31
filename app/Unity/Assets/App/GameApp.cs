@@ -21,6 +21,9 @@ namespace Tycoon.App
     {
         private const float DesignWidth = 390;
         private const float SecondsBetweenDrawings = 0.25f;
+
+        /// <summary>Long enough for the phone to lay out something new and draw letters it has not used before.</summary>
+        private const float ShowsAtOnce = 0.05f;
         private const float ShortestToast = 2.5f, SecondsPerLetter = 0.05f;
 
         private GameSession _session = null!;
@@ -194,6 +197,7 @@ namespace Tycoon.App
 
         private void Update()
         {
+            Frames.Update();
             _milliseconds += Time.unscaledDeltaTime * 1000;
             int whole = (int)_milliseconds;
             _milliseconds -= whole;
@@ -257,6 +261,9 @@ namespace Tycoon.App
             _root.style.flexGrow = 1;
             _root.style.backgroundColor = (Color)Palette.Of(Ink.Background);
             _root.RegisterCallback<PointerDownEvent>(PutKeyboardAway, TrickleDown.TrickleDown);
+            _root.RegisterCallback<PointerDownEvent>(_ => Frames.Smooth(Frames.AfterTouch), TrickleDown.TrickleDown);
+            _root.RegisterCallback<PointerMoveEvent>(_ => Frames.Smooth(Frames.AfterTouch), TrickleDown.TrickleDown);
+            _root.RegisterCallback<PointerUpEvent>(_ => Frames.Smooth(Frames.AfterTouch), TrickleDown.TrickleDown);
         }
 
         /// <summary>Pixels per point. Every iPhone since the 12 has three, so sizes match Apple's own apps.</summary>
@@ -358,6 +365,7 @@ namespace Tycoon.App
         {
             if (_drawing) return;
             _drawing = true;
+            Frames.Smooth(ShowsAtOnce);
             _stale = _gameMoved = false;
             _drawAgainAt = Time.unscaledTime + SecondsBetweenDrawings;
             try

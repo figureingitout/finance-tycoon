@@ -240,6 +240,7 @@ namespace Tycoon.Service
         /// <returns>How many game hours passed.</returns>
         public int Update(int elapsedMilliseconds)
         {
+            EndLook();
             if (elapsedMilliseconds > 0) _header.PlayMilliseconds += Math.Min(elapsedMilliseconds, LongestFrame);
             if (elapsedMilliseconds <= 0 || IsStopped) return 0;
 
@@ -305,12 +306,47 @@ namespace Tycoon.Service
 
         public ValueTask<CommandResult> SubmitAsync(Command command)
         {
+            EndLook();
             CommandResult result = World.Submit(World.Player, World.Actors.LastNumber(World.Player) + 1, command);
             if (result.Accepted) ActionCount++;
             Record.Watch(World);
             Deliver();
             return new ValueTask<CommandResult>(result);
         }
+
+        // ---- Looking at the game -----------------------------------------------------------------------------
+
+        private bool _isLooking;
+        private LifeView? _life;
+        private MarketView? _market;
+        private PortfolioView? _portfolio;
+        private EstateView? _estate;
+        private FirmsView? _firms;
+        private WorthView? _worth;
+
+        /// <summary>
+        /// Several parts of one screen ask for the same thing. From here until <see cref="EndLook"/> each of the larger views is
+        /// only worked out once, because nothing in the game changes in between. An action in between ends it.
+        /// </summary>
+        public void BeginLook()
+        {
+            EndLook();
+            _isLooking = true;
+        }
+
+        public void EndLook()
+        {
+            _isLooking = false;
+            _life = null;
+            _market = null;
+            _portfolio = null;
+            _estate = null;
+            _firms = null;
+            _worth = null;
+        }
+
+        private ValueTask<T> Seen<T>(ref T? seen, Func<GameWorld, T> read) where T : class =>
+            new ValueTask<T>(_isLooking ? seen ??= read(World) : read(World));
 
         public ValueTask<ClockView> GetClockAsync() =>
             new ValueTask<ClockView>(new ClockView(World.Today, World.Hour, World.CurrentTick, World.Minute, World.Session, IsSlow, IsHurrying));
@@ -383,18 +419,18 @@ namespace Tycoon.Service
         internal RunResult Result(long now) => GoalReader.Result(World, Record.Marks, RunId, now);
 
         public ValueTask<FamilyView> GetFamilyAsync() => new ValueTask<FamilyView>(FamilyReader.Read(World));
-        public ValueTask<LifeView> GetLifeAsync() => new ValueTask<LifeView>(LifeReader.Life(World));
+        public ValueTask<LifeView> GetLifeAsync() => Seen(ref _life, LifeReader.Life);
         public ValueTask<IReadOnlyList<JobView>> GetJobsAsync() => new ValueTask<IReadOnlyList<JobView>>(LifeReader.Jobs(World));
         public ValueTask<IReadOnlyList<SideWorkView>> GetSideWorkAsync() => new ValueTask<IReadOnlyList<SideWorkView>>(LifeReader.SideWork(World));
         public ValueTask<IReadOnlyList<CourseView>> GetCoursesAsync() => new ValueTask<IReadOnlyList<CourseView>>(LifeReader.Courses(World));
         public ValueTask<IReadOnlyList<LivingView>> GetLivingAsync() => new ValueTask<IReadOnlyList<LivingView>>(LifeReader.Living(World));
         public ValueTask<TaxView> GetTaxSummaryAsync() => new ValueTask<TaxView>(LifeReader.Taxes(World));
         public ValueTask<CreditView> GetCreditAsync() => new ValueTask<CreditView>(CreditReader.Read(World));
-        public ValueTask<MarketView> GetMarketAsync() => new ValueTask<MarketView>(MarketReader.Market(World));
+        public ValueTask<MarketView> GetMarketAsync() => Seen(ref _market, MarketReader.Market);
         public ValueTask<IReadOnlyList<StoryView>> GetStoriesAsync() => new ValueTask<IReadOnlyList<StoryView>>(StoryReader.All(World));
         public ValueTask<EventsView> GetEventsAsync() => new ValueTask<EventsView>(EventReader.All(World));
         public ValueTask<CompanyView?> GetCompanyAsync(string id, int firm = 0) => new ValueTask<CompanyView?>(MarketReader.Company(World, id, firm));
-        public ValueTask<PortfolioView> GetPortfolioAsync(int firm = 0) => new ValueTask<PortfolioView>(MarketReader.Portfolio(World, firm));
+        public ValueTask<PortfolioView> GetPortfolioAsync(int firm = 0) => firm == 0 ? Seen(ref _portfolio, world => MarketReader.Portfolio(world, 0)) : new ValueTask<PortfolioView>(MarketReader.Portfolio(World, firm));
         public ValueTask<TradePreview?> GetTradePreviewAsync(string id, TradeSide side, long shares, long price) => new ValueTask<TradePreview?>(ContractReader.Preview(World, id, side, shares, price));
         public ValueTask<EstimateView?> GetEstimateAsync(PlaceOrder order) => new ValueTask<EstimateView?>(MarketReader.Estimate(World, order));
         public ValueTask<IReadOnlyList<ForeignCountryView>> GetCountriesAsync() => new ValueTask<IReadOnlyList<ForeignCountryView>>(ContractReader.Countries(World));
@@ -459,10 +495,10 @@ namespace Tycoon.Service
             return lot;
         }
 
-        public ValueTask<EstateView> GetEstateAsync() => new ValueTask<EstateView>(EstateReader.All(World));
+        public ValueTask<EstateView> GetEstateAsync() => Seen(ref _estate, EstateReader.All);
         public ValueTask<IReadOnlyList<MortgageView>> GetMortgagesAsync(int lot, Money price, Money borrow, bool live) => new ValueTask<IReadOnlyList<MortgageView>>(EstateReader.Mortgages(World, lot, price, borrow, live));
         public ValueTask<JobsView?> GetBuildingJobsAsync(int firm) => new ValueTask<JobsView?>(EstateReader.Jobs(World, firm));
-        public ValueTask<FirmsView> GetFirmsAsync() => new ValueTask<FirmsView>(FirmReader.All(World));
+        public ValueTask<FirmsView> GetFirmsAsync() => Seen(ref _firms, FirmReader.All);
         public ValueTask<FirmView?> GetFirmAsync(int number) => new ValueTask<FirmView?>(FirmReader.One(World, number));
         public ValueTask<BanksView> GetBanksAsync() => new ValueTask<BanksView>(BankReader.All(World));
         public ValueTask<BankView?> GetBankAsync(int number) => new ValueTask<BankView?>(BankReader.One(World, number));
@@ -473,7 +509,7 @@ namespace Tycoon.Service
         public ValueTask<CaseView?> GetCaseAsync(int number) => new ValueTask<CaseView?>(ReserveReader.Case(World, number));
         public ValueTask<ReserveOfferView?> GetReserveOfferForFirmAsync(int firm) => new ValueTask<ReserveOfferView?>(ReserveReader.ForFirm(World, firm));
         public ValueTask<ReserveOfferView?> GetReserveOfferForLotAsync(int lot) => new ValueTask<ReserveOfferView?>(ReserveReader.ForLot(World, lot));
-        public ValueTask<WorthView> GetWorthAsync() => new ValueTask<WorthView>(Record.Worth(World.Today, World.NetWorthOf(World.PlayerPerson)));
+        public ValueTask<WorthView> GetWorthAsync() => Seen(ref _worth, world => Record.Worth(world.Today, world.NetWorthOf(world.PlayerPerson)));
         public ValueTask<IReadOnlyList<NewsItem>> GetNewsAsync(NewsGroup group) => new ValueTask<IReadOnlyList<NewsItem>>(DealReader.Linked(World, Record.News(group)));
         public ValueTask<IReadOnlyList<ComingUpView>> GetComingUpAsync() => new ValueTask<IReadOnlyList<ComingUpView>>(ComingUpReader.Read(World));
         public ValueTask<IReadOnlyList<PriceAlertView>> GetPriceAlertsAsync() => new ValueTask<IReadOnlyList<PriceAlertView>>(Record.Alerts.Read(World));

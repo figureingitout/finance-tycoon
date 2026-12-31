@@ -80,7 +80,7 @@ jobs:
           targetPlatform: iOS
           buildMethod: Tycoon.App.Editor.PhoneBuild.Run
           versioning: Custom
-          version: 0.32.0
+          version: 0.33.0
           customParameters: -bundleId ${{ env.BUNDLE_ID }} -buildNumber ${{ github.run_number }}.${{ github.run_attempt }} -ownerMenu ${{ inputs.owner_menu }}
       - name: Check that the owner's menu is only in test builds
         env:
@@ -215,6 +215,10 @@ jobs:
           # A first copy stays here, to check that Apple really granted iCloud before anything is sent.
           export_app check
           unzip -q "$RUNNER_TEMP"/check/*.ipa -d "$RUNNER_TEMP/check"
+          # How large the app is, to download and on the phone, and what in it is largest.
+          ls -l "$RUNNER_TEMP"/check/*.ipa | awk '{printf "To download: %.0f MB\n", $5 / 1000000}'
+          du -sk "$RUNNER_TEMP"/check/Payload/*.app | awk '{printf "On the phone: %.0f MB\n", $1 * 1.024 / 1000}'
+          (cd "$RUNNER_TEMP"/check/Payload/*.app && find . -type f -size +500k -exec ls -l {} + | awk '{printf "%8.1f MB  %s\n", $5 / 1000000, $9}' | sort -rn | head -25)
           codesign -d --entitlements - --xml "$RUNNER_TEMP"/check/Payload/*.app > "$RUNNER_TEMP/granted.plist"
           if [ "$ICLOUD" = true ] && ! grep -q "iCloud.$BUNDLE_ID" "$RUNNER_TEMP/granted.plist"; then
             echo "::error::The signed app has no iCloud permission. Check that iCloud and the container are turned on for the App ID."

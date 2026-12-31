@@ -265,7 +265,11 @@ namespace Tycoon.App
                 style.position = Position.Absolute;
                 style.left = style.top = style.right = style.bottom = 0;
                 generateVisualContent += Paint;
-                _falls = schedule.Execute(() => MarkDirtyRepaint()).Every(FallStep);
+                _falls = schedule.Execute(() =>
+                {
+                    Frames.Falling();
+                    MarkDirtyRepaint();
+                }).Every(FallStep);
                 _falls.Pause();
             }
 
@@ -486,6 +490,7 @@ namespace Tycoon.App
 
         private void Step(TimerState timer)
         {
+            Frames.Smooth(0.1f);
             float time = Mathf.Clamp(timer.deltaTime / 1000f, 0.001f, 0.05f);
             bool leans = _twist != 0 && _fingers.Count < 2;
             if (leans && _asked == 0)

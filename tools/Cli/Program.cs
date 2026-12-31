@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -117,7 +118,7 @@ static async Task<int> RunAsync(string[] args)
     }
 
     var places = new List<string>();
-    var options = new Dictionary<string, int> { ["--seeds"] = args[0] is "market" or "active" or "futures" or "setups" ? 8 : 200, ["--years"] = args[0] switch { "run" or "economy" => 30, "market" or "setups" => 5, "futures" => 6, "screens" => 4, _ => 10 }, ["--seed"] = 1, ["--days"] = 40, ["--only-estate"] = 0, ["--only-bank"] = 0, ["--only-banks"] = 0, ["--only-contracts"] = 0, ["--only-goals"] = 0, ["--only-family"] = 0, ["--only-groups"] = 0, ["--only-grand"] = 0, ["--only-events"] = 0, ["--only-lessons"] = 0, ["--only-alerts"] = 0, ["--only-states"] = 0, ["--only-stocks"] = 0, ["--only-moments"] = 0, ["--only-first"] = 0, ["--only-sky"] = 0, ["--only-years"] = 0, ["--only-rivals"] = 0, ["--only-choices"] = 0, ["--large"] = 0, ["--part"] = 1, ["--parts"] = 1, ["--from-trick"] = 0, ["--to-trick"] = 99 };
+    var options = new Dictionary<string, int> { ["--seeds"] = args[0] is "market" or "active" or "futures" or "setups" ? 8 : 200, ["--years"] = args[0] switch { "run" or "economy" => 30, "market" or "setups" => 5, "futures" => 6, "screens" => 4, _ => 10 }, ["--seed"] = 1, ["--days"] = 40, ["--only-estate"] = 0, ["--only-bank"] = 0, ["--only-banks"] = 0, ["--only-contracts"] = 0, ["--only-goals"] = 0, ["--only-family"] = 0, ["--only-groups"] = 0, ["--only-grand"] = 0, ["--only-events"] = 0, ["--only-lessons"] = 0, ["--only-alerts"] = 0, ["--only-states"] = 0, ["--only-stocks"] = 0, ["--only-moments"] = 0, ["--only-first"] = 0, ["--only-sky"] = 0, ["--only-years"] = 0, ["--only-rivals"] = 0, ["--only-choices"] = 0, ["--only-pages"] = 0, ["--large"] = 0, ["--part"] = 1, ["--parts"] = 1, ["--from-trick"] = 0, ["--to-trick"] = 99 };
     for (int i = 1; i < args.Length; i++)
     {
         if (!args[i].StartsWith("--", StringComparison.Ordinal))
@@ -204,6 +205,8 @@ static async Task<int> RunAsync(string[] args)
         case "rivals":
             return MassRivals.Run(pack, options["--seeds"], years, options["--only-goals"] == 1);
         case "speed":
+            await SpeedCheck.PagesAsync(pack, GuideBook.Load(new FolderPackFiles("content/guide")), Directory.GetFiles("tests/Tycoon.Tests/golden/saves", "format-*.tycoonsave").OrderBy(file => file.Length).ThenBy(file => file, StringComparer.Ordinal).Last());
+            if (options["--only-pages"] == 1) return 0;
             return await SpeedCheck.RunAsync(pack, GuideBook.Load(new FolderPackFiles("content/guide")), (ulong)options["--seed"], years);
         case "bosses":
             return MassBosses.Run(pack, options["--seeds"], years);

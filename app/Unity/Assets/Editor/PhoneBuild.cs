@@ -119,9 +119,9 @@ namespace Tycoon.App.Editor
                     Squeeze(picture, 2048, TextureImporterFormat.ASTC_8x8);
                 }
 
-                // Some 900 pictures of the city from its other sides, for the map that turns. Less than half of the usual size.
-                else if (picture.assetPath.StartsWith("Assets/Resources/Art/city", StringComparison.Ordinal) && !picture.assetPath.StartsWith("Assets/Resources/Art/city/", StringComparison.Ordinal))
-                    Squeeze(picture, 4096, TextureImporterFormat.ASTC_6x6);
+                // Some 1,200 pictures of the city, from all four sides, are most of the app. Next to the originals, enlarged three times,
+                // they look the same at less than half of the usual size.
+                else if (picture.assetPath.StartsWith("Assets/Resources/Art/city", StringComparison.Ordinal)) Squeeze(picture, 4096, TextureImporterFormat.ASTC_6x6);
 
                 // Lights, snow and leaves lie over the buildings. They are soft, so they can be squeezed the most.
                 else if (Array.Exists(new[] { "lights", "snow", "leaves" }, coat => picture.assetPath.StartsWith("Assets/Resources/Art/" + coat, StringComparison.Ordinal))) Squeeze(picture, 4096, TextureImporterFormat.ASTC_8x8);

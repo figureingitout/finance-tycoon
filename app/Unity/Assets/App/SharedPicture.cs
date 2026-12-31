@@ -15,7 +15,7 @@ namespace Tycoon.App
         private const int Scale = 3;
 
         /// <summary>Unity lays the views out in the first frame and draws letters it has not used before in the next ones.</summary>
-        private const int Frames = 6;
+        private const int FramesToWait = 6;
 
         private PanelSettings _panel = null!;
         private RenderTexture _paper = null!;
@@ -50,7 +50,8 @@ namespace Tycoon.App
 
         private void LateUpdate()
         {
-            if (++_frames <= Frames) return;
+            App.Frames.Smooth(0.1f);
+            if (++_frames <= FramesToWait) return;
             RenderTexture before = RenderTexture.active;
             var picture = new Texture2D(_paper.width, _paper.height, TextureFormat.RGB24, false);
             try

@@ -262,6 +262,19 @@ namespace Tycoon.Screens
         public async Task<AppFrame> BuildAsync()
         {
             LocalGameService? game = _kit.Session.Game;
+            game?.BeginLook();
+            try
+            {
+                return await BuildFrameAsync(game);
+            }
+            finally
+            {
+                game?.EndLook();
+            }
+        }
+
+        private async Task<AppFrame> BuildFrameAsync(LocalGameService? game)
+        {
             if (game != _shown)
             {
                 _shown = game;

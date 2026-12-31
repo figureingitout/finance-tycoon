@@ -1,5 +1,10 @@
 {
   "versions": [
+    {"number": "0.33.0", "date": "2026-12-31", "changes": [
+      "Easier on the battery. The phone draws the screen far less often while nothing on it moves. Everything that moves is as smooth as before.",
+      "A much smaller app. The buildings of the city take less than half the room, and look the same.",
+      "Your game opens faster, and the Portfolio and Market pages need less work."
+    ]},
     {"number": "0.32.0", "date": "2026-12-31", "changes": [
       "Choices with a story. A few times a year somebody asks you for something, or something falls into your lap: a friend with an idea, a locked safe behind a wall, a piano on the third floor.",
       "What you decide is remembered. Something may come of it weeks later, or years later, and some stories go on. How a choice turns out is never told before.",
