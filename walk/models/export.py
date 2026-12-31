@@ -14,8 +14,11 @@ sys.path.insert(0, ART)
 def wanted(folder):
     names = {'street-%d' % k for k in range(3)} | {'front-%d' % k for k in range(3)} | {'park-0', 'park-1'}
     for f in os.listdir(folder):
+        if f.endswith('.png') and not f.startswith('edge'): names.add(f[:-4])  # The game's own pictures: everything there is
         if f.endswith('.json'): names |= {lot['picture'] for lot in json.load(open(os.path.join(folder, f)))['lots']}
     return sorted(names)
+
+def grown(name): return any(k in name for k in ('_tall', '_wide', '_pool'))
 
 def part(names, worn, out):
     import bpy, kit, city, grand, ranch
@@ -24,6 +27,7 @@ def part(names, worn, out):
         looks[name] = dict(c=[round(x, 4) for x in kit.hexc(col)[:3]], r=rough, m=metal, e=emit, n=noise, s=nscale, b=int(bool(brick)), a=alpha)
         return plain(name, col, rough, metal, emit, noise, nscale, bump, brick, spec, alpha, trans)
     for module in (kit, city, grand, ranch): module.mat = noted
+    if any(map(grown, names)): import tall
     if worn: import worn as old  # It makes everything older and passes that on to the function above.
     seen = {'trees': [], 'cars': []}
     def tree(m, R, x, y, s=1):
@@ -36,7 +40,13 @@ def part(names, worn, out):
             if hasattr(module, f.__name__): setattr(module, f.__name__, f)
     models = {}
     for name in names:
-        source = name.replace('_worn', ''); w, d, h, f = city.T[source]
+        source = name.replace('_worn', '')
+        if grown(name):  # With floors on top, a side wing or a pool, the way tall.py draws them
+            for k in ('_tall', '_wide', '_pool'): source = source.replace(k, '')
+            tall.now[:] = tall.TALL[source.rsplit('-', 1)[0]] if '_tall' in name else (99, 0); city.MORE[0] = tall.now[1]
+            city.ADDED.clear(); city.ADDED.update(k for k in ('wide', 'pool') if '_' + k in name)
+        w, d, h, f = city.T[source]
+        if '_tall' in name: h += tall.now[1] * city.FH
         if worn: f = old.draw(source, f, w, d)
         kit.BACK[0] = random.Random(source + ' back'); kit.reset(); kit.MATS.clear(); seen['trees'].clear(); seen['cars'].clear()
         G = kit.Geo(); m = city.more(kit.P())
@@ -50,15 +60,18 @@ def part(names, worn, out):
 
 def main():
     towns, out = sys.argv[1:3]; os.makedirs(out, exist_ok=True); names = wanted(towns)
-    jobs = [([n for n in names if '_worn' not in n], 0), ([n for n in names if '_worn' in n], 1)]
-    runs = [(subprocess.Popen([sys.executable, os.path.abspath(__file__), '--part', str(old), '%s/part%d' % (out, old), *some]), old) for some, old in jobs if some]
+    jobs = [([n for n in names if '_worn' not in n and not grown(n)], 0), ([n for n in names if '_worn' in n], 1), ([n for n in names if grown(n)], 2)]
+    runs = [(subprocess.Popen([sys.executable, os.path.abspath(__file__), '--part', str(int(old == 1)), '%s/part%d' % (out, old), *some]), old) for some, old in jobs if some]
     if any(run.wait() for run, _ in runs): sys.exit('Not every model could be made.')
     import pickle
     index, table, faces, looks, at = {}, [], [], [], 0
     for _, old in runs:
         path = '%s/part%d' % (out, old); models, seen = pickle.load(open(path, 'rb')); os.remove(path)
         place = {}
-        for name in sorted(seen): place[name] = len(table); table.append(dict(name=name + ('_worn' if old else ''), **seen[name]))
+        for name in sorted(seen):
+            look = dict(name=name + ('_worn' if old == 1 else ''), **seen[name])
+            if look not in table: table.append(look)
+            place[name] = table.index(look)
         for name, one in models.items():
             n = len(one['looks']); faces.append(one['faces']); looks.append(np.array([place[k] for k in one['looks']], dtype=np.uint8))
             index[name] = dict(at=at, n=n, w=one['w'], d=one['d'], h=one['h'], trees=one['trees'], cars=one['cars']); at += n
