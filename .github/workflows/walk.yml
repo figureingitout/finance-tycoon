@@ -26,7 +26,7 @@ jobs:
           cp walk/try/WalkTry.cs app/Unity/Assets/App/
           cp walk/try/WalkTryStart.cs app/Unity/Assets/Editor/
           rm -rf app/Unity/Assets/Resources/Art/city[123] app/Unity/Assets/Resources/Art/photo app/Unity/Assets/Editor/SoftEdges.cs
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: app/Unity/Library
           key: walk-${{ github.run_id }}
@@ -45,6 +45,11 @@ jobs:
           manualExit: true
           enableGpu: true
           allowDirtyBuild: true
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: app/Unity/Library
+          key: walk-${{ github.run_id }}
       - name: Print the pictures
         if: always()
         run: |

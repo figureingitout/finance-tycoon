@@ -48,9 +48,8 @@ float3 Sky(float3 way)
 // What the whole sky and the street give back to something that looks this way.
 float3 Around(float3 normal)
 {
-    float3 light = lerp(float3(0.36, 0.31, 0.28), float3(0.42, 0.46, 0.53), saturate(normal.y * 1.4));
-    light = lerp(light, float3(0.17, 0.155, 0.15), saturate(-normal.y));
-    return light + float3(0.2, 0.124, 0.064) * saturate(dot(normal, Sun) * 0.7 + 0.3);
+    float3 light = lerp(float3(0.345, 0.35, 0.382), normal.y > 0 ? float3(0.425, 0.495, 0.624) : float3(0.13, 0.13, 0.14), abs(normal.y));
+    return light + float3(0.04, 0.028, 0.012) * saturate(dot(normal, Sun));
 }
 
 // ---- Paint ----

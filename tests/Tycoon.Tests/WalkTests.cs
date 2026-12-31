@@ -113,6 +113,28 @@ public class WalkTests
         }
     }
 
+    /// <summary>Tall buildings between the eye and the player would hide the street.</summary>
+    [Fact]
+    public void From_above_the_street_is_never_hidden()
+    {
+        Assert.Equal(0, WalkTown.GoneOf(-5, 100));
+        Assert.Equal(1, WalkTown.GoneOf(8, 100));
+        Assert.Equal(0, WalkTown.GoneOf(25, 9));
+        foreach (TownView town in Towns)
+        {
+            var start = new Walk(new WalkTown(town, Models));
+            foreach (LotQuote lot in town.Lots.Where(lot => lot.Building.Length > 0))
+            {
+                var walk = new Walk(start.Town, lot);
+                walk.See(WalkSight.Above);
+                walk.Camera(0.5f).Shows(walk.Player.X, walk.Player.Y, 0.05f, 0.5f, out float across, out float down);
+                LotQuote? met = walk.At(across, down, 0.5f, out (float X, float Y)? ground);
+                Assert.True(met == null, lot.Address + " " + " hidden by " + met?.Building + " " + met?.Number + " seen from " + lot.Number + " block " + lot.Block + "/" + met?.Block + " at " + walk.Player.X + ", " + walk.Player.Y);
+                Assert.InRange(MathF.Abs(ground!.Value.X - walk.Player.X) + MathF.Abs(ground.Value.Y - walk.Player.Y), 0, 1.5f);
+            }
+        }
+    }
+
     [Fact]
     public void A_person_stands_on_the_sidewalk_and_looks_ahead()
     {

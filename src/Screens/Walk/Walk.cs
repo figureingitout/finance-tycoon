@@ -169,7 +169,7 @@ namespace Tycoon.Screens
             WalkCamera camera = Camera(aspect);
             (float x, float y, float z) = camera.Way(across, down, aspect);
             ground = null;
-            if (!Town.Meets(camera.X, camera.Y, camera.Z, x, y, z, out LotQuote? lot, out float atX, out float atY)) return null;
+            if (!Town.Meets(camera.X, camera.Y, camera.Z, x, y, z, Sight == WalkSight.Above ? Player.Y : float.NaN, out LotQuote? lot, out float atX, out float atY)) return null;
             if (lot == null) ground = (atX, atY);
             return lot;
         }
@@ -195,11 +195,11 @@ namespace Tycoon.Screens
             else (x, y) = (x + frontX - startX, y + frontY - startY);
             far = MathF.Sqrt((x - Player.X) * (x - Player.X) + (y - Player.Y) * (y - Player.Y));
             if (far > SignsTo) return false;
-            float z = Sight == WalkSight.Above ? MathF.Min(Town.HighOf(lot), 24) + 1 : 3.5f;
+            float z = Sight != WalkSight.Above ? 3.5f : (WalkTown.GoneOf(Player.Y - y - (lot.Size == 4 ? WalkTown.Block : WalkTown.Lot) / 2, Town.HighOf(lot)) > 0.5f ? WalkTown.CutAt : MathF.Min(Town.HighOf(lot), 24)) + 1;
             if (!camera.Shows(x, y, z, aspect, out across, out down) || across < 0 || across > 1 || down < 0 || down > 1) return false;
             if (Sight == WalkSight.Above) return true;
             float wayX = x - camera.X, wayY = y - camera.Y, wayZ = z - camera.Z, length = MathF.Sqrt(wayX * wayX + wayY * wayY + wayZ * wayZ);
-            return !Town.Meets(camera.X, camera.Y, camera.Z, wayX / length, wayY / length, wayZ / length, out _, out float atX, out float atY) || MathF.Abs(atX - camera.X) + MathF.Abs(atY - camera.Y) > MathF.Abs(wayX) + MathF.Abs(wayY) - 1;
+            return !Town.Meets(camera.X, camera.Y, camera.Z, wayX / length, wayY / length, wayZ / length, float.NaN, out _, out float atX, out float atY) || MathF.Abs(atX - camera.X) + MathF.Abs(atY - camera.Y) > MathF.Abs(wayX) + MathF.Abs(wayY) - 1;
         }
 
         public void Step(float seconds)

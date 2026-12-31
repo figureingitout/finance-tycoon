@@ -36,19 +36,20 @@ namespace Tycoon.App
 
         private static readonly uint[] CarPaints = { 0x15171a, 0xc9ccce, 0x8b9198, 0x22364f, 0x5c1f22, 0xe4e3df };
 
-        private static readonly int Eye = Shader.PropertyToID("_Eye"), Player = Shader.PropertyToID("_Player"), SunAcross = Shader.PropertyToID("_SunAcross"), SunUp = Shader.PropertyToID("_SunUp"), SunDeep = Shader.PropertyToID("_SunDeep"),
+        private static readonly int Eye = Shader.PropertyToID("_Eye"), Gone = Shader.PropertyToID("_Gone"), SunAcross = Shader.PropertyToID("_SunAcross"), SunUp = Shader.PropertyToID("_SunUp"), SunDeep = Shader.PropertyToID("_SunDeep"),
             SunDepths = Shader.PropertyToID("_SunDepths"), SunSide = Shader.PropertyToID("_SunSide"), Spots = Shader.PropertyToID("_Spots"), Leaves = Shader.PropertyToID("_Leaves"), Flat = Shader.PropertyToID("_Flat"),
             Where = Shader.PropertyToID("_Where"), Sizes = Shader.PropertyToID("_Sizes"), Paints = Shader.PropertyToID("_Paints"), Joints = Shader.PropertyToID("_Joints"), Clothes = Shader.PropertyToID("_Clothes");
 
         private readonly struct Seen
         {
-            public readonly float Far;
+            public readonly float Far, Back;
             public readonly WalkThing Thing;
             public readonly Matrix4x4 Place;
 
-            public Seen(float far, WalkThing thing, Matrix4x4 place)
+            public Seen(float far, float back, WalkThing thing, Matrix4x4 place)
             {
                 Far = far;
+                Back = back;
                 Thing = thing;
                 Place = place;
             }
@@ -209,6 +210,7 @@ namespace Tycoon.App
             }
 
             // The largest faces come first, so the first part of the list is enough from far away.
+            mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 2);
             mesh.subMeshCount = 2;
             mesh.SetSubMesh(0, new SubMeshDescriptor(0, 6 * faces) { vertexCount = count }, Unchecked);
             mesh.SetSubMesh(1, new SubMeshDescriptor(0, 6 * model.FarFaces) { vertexCount = 4 * model.FarFaces }, Unchecked);
@@ -260,15 +262,17 @@ namespace Tycoon.App
             _commands.ClearRenderTarget(true, true, Color.black);
             _commands.SetViewProjectionMatrices(Matrix4x4.Scale(new Vector3(1, 1, -1)) * Matrix4x4.TRS(eye, turn, Vector3.one).inverse, Matrix4x4.Perspective(camera.Opening * Mathf.Rad2Deg, aspect, walk.Sight == WalkSight.Above ? 4 : 0.12f, 700));
 
-            DrawPerson(walk.Player);
+            if (walk.Sight != WalkSight.Eyes) DrawPerson(walk.Player);
             foreach (WalkCrowd.Person one in walk.Crowd.People) if (camera.MaySee(one.X, one.Y, 1, 1.2f, aspect) && Near(one.X, one.Y, camera, PeopleTo)) DrawPerson(one);
             DrawCars(Solid);
             bool isOpen = walk.Sight == WalkSight.Above;
-            if (isOpen) _city.SetVector(Player, new Vector3(walk.Player.X, 1.2f, walk.Player.Y));
             foreach (Seen seen in _seen)
             {
                 bool isFar = seen.Far > Detailed + seen.Thing.Model.High * DetailedHigh;
-                _commands.DrawMesh(MeshOf(seen.Thing.Model), seen.Place, _city, isFar ? 1 : 0, isOpen ? OpenWalls : Walls);
+                float gone = isOpen && !seen.Thing.IsStreet ? WalkTown.GoneOf(walk.Player.Y - seen.Back, seen.Thing.Model.High) : 0;
+                MaterialPropertyBlock? cut = null;
+                if (gone > 0) (cut = Block()).SetFloat(Gone, gone);
+                _commands.DrawMesh(MeshOf(seen.Thing.Model), seen.Place, _city, isFar ? 1 : 0, gone > 0 ? OpenWalls : Walls, cut);
             }
             DrawTrees(Solid, Leafy);
             _commands.DrawMesh(_sheet, Matrix4x4.TRS(new Vector3(camera.X, -0.03f, camera.Y), Quaternion.identity, new Vector3(700, 1, 700)), _things, 0, Ground);
@@ -301,7 +305,7 @@ namespace Tycoon.App
                         float centerX = left + thing.X + wide / 2, centerY = near + thing.Y + (thing.IsStreet ? deep / 2 - WalkTown.Street : deep / 2), far = Mathf.Sqrt((centerX - x) * (centerX - x) + (centerY - y) * (centerY - y));
                         if (far > SeesTo) continue;
                         float round = thing.IsStreet ? 36 : Mathf.Sqrt(wide * wide + deep * deep + model.High * model.High) / 2 + 2;
-                        if (camera.MaySee(centerX, centerY, thing.IsStreet ? 0 : model.High / 2, round, aspect)) _seen.Add(new Seen(far, thing, PlaceOf(thing, left, near)));
+                        if (camera.MaySee(centerX, centerY, thing.IsStreet ? 0 : model.High / 2, round, aspect)) _seen.Add(new Seen(far, near + thing.Y + deep, thing, PlaceOf(thing, left, near)));
                         if (far > TreesTo + 20) continue;
                         foreach (WalkTree tree in thing.Trees)
                         {
@@ -410,7 +414,7 @@ namespace Tycoon.App
             feet.SetVector(Flat, new Vector4(0, 0, 0, 0.55f));
             void Under(float x, float y, float high, float wide, float length, float angle) =>
                 _commands.DrawMesh(_sheet, Matrix4x4.TRS(new Vector3(x, high, y), Quaternion.Euler(0, angle * Mathf.Rad2Deg, 0), new Vector3(wide, 1, length)), _things, 0, Soft, feet);
-            Under(walk.Player.X, walk.Player.Y, 0.19f, 0.42f, 0.42f, 0);
+            if (walk.Sight != WalkSight.Eyes) Under(walk.Player.X, walk.Player.Y, 0.19f, 0.42f, 0.42f, 0);
             foreach (WalkCrowd.Person one in walk.Crowd.People) if (camera.MaySee(one.X, one.Y, 0.2f, 0.5f, aspect) && Near(one.X, one.Y, camera, 40)) Under(one.X, one.Y, 0.19f, 0.42f, 0.42f, 0);
             foreach ((float x, float y, float angle, _) in _cars) if (Near(x, y, camera, 60)) Under(x, y, 0.03f, 1.35f, 2.9f, angle);
         }

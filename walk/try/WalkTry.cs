@@ -135,7 +135,7 @@ namespace Tycoon.App
             var scene = (WalkScene)Get(_view, "_scene")!;
             Set(Get(_screens, "_estate")!, "_sight", Enum.Parse(typeof(WalkSight), label));
             Set(_app, "_stale", true);
-            yield return Frames(4);
+            yield return Frames(2);
         }
 
         private IEnumerator Measure(string name, float seconds)
@@ -157,6 +157,7 @@ namespace Tycoon.App
             yield return new WaitForSecondsRealtime(2);
             _app = FindFirstObjectByType<GameApp>();
 #if UNITY_EDITOR
+            typeof(WalkView).GetField("_sharp", All)!.SetValue(null, 1.2f); // This machine has no graphics chip and paints every dot itself.
             _target = new RenderTexture(804, 1748, 24, RenderTextureFormat.ARGB32);
             ((PanelSettings)Get(_app, "_panel")!).targetTexture = _target;
 #endif
@@ -188,9 +189,9 @@ namespace Tycoon.App
                 Send<PointerMoveEvent>(TouchPhase.Moved, 0, thumb + new Vector2(3, -50));
                 yield return Measure("walking", play);
                 Send<PointerDownEvent>(TouchPhase.Began, 1, other);
-                for (int i = 1; i <= 20; i++)
+                for (int i = 1; i <= (Application.isEditor ? 3 : 20); i++)
                 {
-                    Send<PointerMoveEvent>(TouchPhase.Moved, 1, other + new Vector2(i * 6, 0));
+                    Send<PointerMoveEvent>(TouchPhase.Moved, 1, other + new Vector2(i * (Application.isEditor ? 40 : 6), 0));
                     yield return null;
                 }
                 yield return Shoot(town + "-thumbs");

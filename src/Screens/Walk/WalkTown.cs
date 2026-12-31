@@ -183,10 +183,23 @@ namespace Tycoon.Screens
             return thing != null && thing.Lot!.Building.Length > 0 && In(thing, x - left, y - near);
         }
 
+        /// <summary>Up to here one still sees a building that is cut open because it hides the player from above. In meters.</summary>
+        public const float CutAt = 3.2f;
+
+        /// <summary>From above, a tall building between the eye and the player would hide the street, so everything over its ground floor goes away.</summary>
+        /// <param name="ahead">How far the player is north of its back. In meters.</param>
+        /// <returns>From 0, all of it is there, to 1.</returns>
+        public static float GoneOf(float ahead, float high)
+        {
+            float allowed = MathF.Max(CutAt, (ahead - 7) * 1.4f), over = MathF.Max(0, MathF.Min(1, (high - allowed) / 5)), behind = MathF.Max(0, MathF.Min(1, ahead / 0.8f));
+            return over * behind;
+        }
+
         /// <summary>What a look meets first.</summary>
+        /// <param name="playerY">Where the player is if seen from above, so that buildings are cut open. Otherwise not a number.</param>
         /// <param name="lot">The lot, or null for the ground.</param>
         /// <returns>False if it goes to the sky.</returns>
-        internal bool Meets(float x, float y, float z, float wayX, float wayY, float wayZ, out LotQuote? lot, out float atX, out float atY)
+        internal bool Meets(float x, float y, float z, float wayX, float wayY, float wayZ, float playerY, out LotQuote? lot, out float atX, out float atY)
         {
             for (float far = 0; far < 220; far += 0.4f)
             {
@@ -196,6 +209,7 @@ namespace Tycoon.Screens
                 if (high <= 0.15f) return true;
                 WalkThing? thing = LotAt(atX, atY, out float left, out float near);
                 if (thing == null || high >= thing.Model.High * 0.96f) continue;
+                if (high >= CutAt && !float.IsNaN(playerY) && GoneOf(playerY - near - thing.Deep, thing.Model.High) > 0.5f) continue;
                 float side = MathF.Min(MathF.Min(atX - left, thing.Wide - atX + left), MathF.Min(atY - near, thing.Deep - atY + near));
 
                 // Empty land has a fence around it. A house stands a little inside its lot, and over a low roof one sees what is behind it.

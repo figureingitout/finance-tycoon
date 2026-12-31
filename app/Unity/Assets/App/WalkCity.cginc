@@ -11,7 +11,7 @@ struct Corner
 static const float Squeezed = 327.67;
 
 float4 _Colors[256], _Rough[256], _Kinds[256];
-float3 _Player; // For the pass that sees through what stands in front of the player.
+float _Gone; // For the pass that cuts a building open: how much of what is over the ground floor is gone, from 0 to 1.
 
 struct Pixel
 {
@@ -25,10 +25,6 @@ struct Pixel
     float4 way : TEXCOORD6; // From the eye, in the building. Then the height in the city.
     float2 part : TEXCOORD7; // From 0 to 1 across the face.
     float3 world : TEXCOORD8;
-#if defined(SEES_THROUGH)
-    nointerpolation float4 player : TEXCOORD9;
-    float4 screen : TEXCOORD10;
-#endif
 };
 
 Pixel Place(Corner corner)
@@ -46,10 +42,6 @@ Pixel Place(Corner corner)
     pixel.part = float2(number == 1 || number == 2 ? 1 : 0, number >= 2 ? 1 : 0);
     pixel.seed = float4(frac(unity_ObjectToWorld._m03_m23 * 0.0371), corner.look.zw * 25.5);
     pixel.way = float4(mul(world.xyz - _Eye, (float3x3)unity_ObjectToWorld), world.y); // Turned back, since a building only turns.
-#if defined(SEES_THROUGH)
-    pixel.player = mul(UNITY_MATRIX_VP, float4(_Player, 1));
-    pixel.screen = pixel.place;
-#endif
     return pixel;
 }
 
@@ -91,11 +83,7 @@ float3 Room(Pixel pixel, float3 warm, bool isShop)
 float4 Color(Pixel pixel) : SV_Target
 {
 #if defined(SEES_THROUGH)
-    if (pixel.screen.w < pixel.player.w - 1 && pixel.way.w > 3.2)
-    {
-        float2 off = (pixel.screen.xy / pixel.screen.w - pixel.player.xy / pixel.player.w) * float2(UNITY_MATRIX_P[1][1] / UNITY_MATRIX_P[0][0], 1);
-        if (1 - smoothstep(0.45, 0.6, length(off)) > Hash(floor(pixel.place.xy)) * 0.98 + 0.01) discard;
-    }
+    if (pixel.way.w > 3.2 && _Gone > Hash(floor(pixel.place.xy)) * 0.98 + 0.01) discard;
 #endif
     float3 normal = normalize(pixel.normal), turned = abs(normal);
     float far = length(pixel.way.xyz), near = 1 - smoothstep(14, 60, far);
