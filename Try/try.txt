@@ -1,0 +1,209 @@
+4.028 254.5 as a byte is 254
+4.029 255 as a byte is 255
+4.033 255.4 as a byte is an overflow
+4.034 255.5 as a byte is an overflow
+4.035 255.5 as a byte is an overflow
+4.037 Metal Apple iOS simulator GPU Metal 1320x2868 threaded True
+12.221 map (x:0.00, y:0.00, width:440.00, height:635.33), 2 ways after 0.0007839203
+16.758 t6 z0.65: 200 frames in 4 s, slowest 282 ms, 7733 to 11459 pieces, painted 0, missing pictures 0, angle 0.04434529
+22.191 t6 z1.2: 181 frames in 4 s, slowest 300 ms, 2888 to 8438 pieces, painted 0, missing pictures 0, angle 0.05301663
+26.069 map (x:0.00, y:0.00, width:440.00, height:635.33), 2 ways after 0.0001564026
+30.587 t6 z0.65: 213 frames in 4 s, slowest 82 ms, 3169 to 11684 pieces, painted 0, missing pictures 0, angle 0.03767852
+35.986 t6 z1.2: 239 frames in 4 s, slowest 32 ms, 3202 to 7848 pieces, painted 0, missing pictures 0, angle 0.05447716
+41.452 t7 z0.65: 233 frames in 4 s, slowest 43 ms, 3303 to 11696 pieces, painted 229, missing pictures 0, angle 0.03827595
+46.854 t7 z1.2: 174 frames in 4 s, slowest 583 ms, 3198 to 7827 pieces, painted 170, missing pictures 0, angle 0.04705586
+48.474 Exception: OverflowException: Arithmetic operation resulted in an overflow.
+Tycoon.App.MapView.PaintPart (UnityEngine.UIElements.MeshGenerationContext context, System.Int32 first, System.Int32 last) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.VisualElement.InvokeGenerateVisualContent (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.BaseElementBuilder.InvokeGenerateVisualContent (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.BaseElementBuilder.BuildStandardElement (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager+VisualChangesProcessor.DepthFirstOnVisualsChanged (UnityEngine.UIElements.UIR.RenderData renderData, System.UInt32 dirtyID, System.Boolean hierarchical, UnityEngine.UIElements.UIR.ChainBuilderStats& stats) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTree.ProcessChanges (UnityEngine.UIElements.UIR.ChainBuilderStats& stats) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager.DepthFirstProcessChanges (UnityEngine.UIElements.UIR.RenderTree renderTree) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager.ProcessChanges () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIRRepaintUpdater.Update () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.VisualTreeUpdater.UpdateVisualTreePhase (UnityEngine.UIElements.VisualTreeUpdatePhase phase) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.Panel.UpdateForRepaint () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.Panel.Repaint (UnityEngine.Event e) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIElementsRuntimeUtility.RepaintPanels (System.Boolean onlyOffscreen) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIElementsRuntimeUtility:RepaintPanels(Boolean)
+
+49.299 Exception: OverflowException: Arithmetic operation resulted in an overflow.
+Tycoon.App.MapView.PaintPart (UnityEngine.UIElements.MeshGenerationContext context, System.Int32 first, System.Int32 last) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.VisualElement.InvokeGenerateVisualContent (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.BaseElementBuilder.InvokeGenerateVisualContent (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.BaseElementBuilder.BuildStandardElement (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager+VisualChangesProcessor.DepthFirstOnVisualsChanged (UnityEngine.UIElements.UIR.RenderData renderData, System.UInt32 dirtyID, System.Boolean hierarchical, UnityEngine.UIElements.UIR.ChainBuilderStats& stats) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTree.ProcessChanges (UnityEngine.UIElements.UIR.ChainBuilderStats& stats) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager.DepthFirstProcessChanges (UnityEngine.UIElements.UIR.RenderTree renderTree) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager.ProcessChanges () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIRRepaintUpdater.Update () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.VisualTreeUpdater.UpdateVisualTreePhase (UnityEngine.UIElements.VisualTreeUpdatePhase phase) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.Panel.UpdateForRepaint () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.Panel.Repaint (UnityEngine.Event e) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIElementsRuntimeUtility.RepaintPanels (System.Boolean onlyOffscreen) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIElementsRuntimeUtility:RepaintPanels(Boolean)
+
+49.320 Exception: OverflowException: Arithmetic operation resulted in an overflow.
+Tycoon.App.MapView.PaintPart (UnityEngine.UIElements.MeshGenerationContext context, System.Int32 first, System.Int32 last) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.VisualElement.InvokeGenerateVisualContent (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.BaseElementBuilder.InvokeGenerateVisualContent (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.BaseElementBuilder.BuildStandardElement (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager+VisualChangesProcessor.DepthFirstOnVisualsChanged (UnityEngine.UIElements.UIR.RenderData renderData, System.UInt32 dirtyID, System.Boolean hierarchical, UnityEngine.UIElements.UIR.ChainBuilderStats& stats) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTree.ProcessChanges (UnityEngine.UIElements.UIR.ChainBuilderStats& stats) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager.DepthFirstProcessChanges (UnityEngine.UIElements.UIR.RenderTree renderTree) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager.ProcessChanges () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIRRepaintUpdater.Update () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.VisualTreeUpdater.UpdateVisualTreePhase (UnityEngine.UIElements.VisualTreeUpdatePhase phase) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.Panel.UpdateForRepaint () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.Panel.Repaint (UnityEngine.Event e) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIElementsRuntimeUtility.RepaintPanels (System.Boolean onlyOffscreen) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIElementsRuntimeUtility:RepaintPanels(Boolean)
+
+49.337 Exception: OverflowException: Arithmetic operation resulted in an overflow.
+Tycoon.App.MapView.PaintPart (UnityEngine.UIElements.MeshGenerationContext context, System.Int32 first, System.Int32 last) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.VisualElement.InvokeGenerateVisualContent (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.BaseElementBuilder.InvokeGenerateVisualContent (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.BaseElementBuilder.BuildStandardElement (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager+VisualChangesProcessor.DepthFirstOnVisualsChanged (UnityEngine.UIElements.UIR.RenderData renderData, System.UInt32 dirtyID, System.Boolean hierarchical, UnityEngine.UIElements.UIR.ChainBuilderStats& stats) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTree.ProcessChanges (UnityEngine.UIElements.UIR.ChainBuilderStats& stats) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager.DepthFirstProcessChanges (UnityEngine.UIElements.UIR.RenderTree renderTree) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager.ProcessChanges () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIRRepaintUpdater.Update () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.VisualTreeUpdater.UpdateVisualTreePhase (UnityEngine.UIElements.VisualTreeUpdatePhase phase) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.Panel.UpdateForRepaint () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.Panel.Repaint (UnityEngine.Event e) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIElementsRuntimeUtility.RepaintPanels (System.Boolean onlyOffscreen) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIElementsRuntimeUtility:RepaintPanels(Boolean)
+
+49.353 Exception: OverflowException: Arithmetic operation resulted in an overflow.
+Tycoon.App.MapView.PaintPart (UnityEngine.UIElements.MeshGenerationContext context, System.Int32 first, System.Int32 last) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.VisualElement.InvokeGenerateVisualContent (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.BaseElementBuilder.InvokeGenerateVisualContent (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.BaseElementBuilder.BuildStandardElement (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager+VisualChangesProcessor.DepthFirstOnVisualsChanged (UnityEngine.UIElements.UIR.RenderData renderData, System.UInt32 dirtyID, System.Boolean hierarchical, UnityEngine.UIElements.UIR.ChainBuilderStats& stats) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTree.ProcessChanges (UnityEngine.UIElements.UIR.ChainBuilderStats& stats) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager.DepthFirstProcessChanges (UnityEngine.UIElements.UIR.RenderTree renderTree) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager.ProcessChanges () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIRRepaintUpdater.Update () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.VisualTreeUpdater.UpdateVisualTreePhase (UnityEngine.UIElements.VisualTreeUpdatePhase phase) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.Panel.UpdateForRepaint () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.Panel.Repaint (UnityEngine.Event e) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIElementsRuntimeUtility.RepaintPanels (System.Boolean onlyOffscreen) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIElementsRuntimeUtility:RepaintPanels(Boolean)
+
+49.371 Exception: OverflowException: Arithmetic operation resulted in an overflow.
+Tycoon.App.MapView.PaintPart (UnityEngine.UIElements.MeshGenerationContext context, System.Int32 first, System.Int32 last) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.VisualElement.InvokeGenerateVisualContent (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.BaseElementBuilder.InvokeGenerateVisualContent (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.BaseElementBuilder.BuildStandardElement (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager+VisualChangesProcessor.DepthFirstOnVisualsChanged (UnityEngine.UIElements.UIR.RenderData renderData, System.UInt32 dirtyID, System.Boolean hierarchical, UnityEngine.UIElements.UIR.ChainBuilderStats& stats) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTree.ProcessChanges (UnityEngine.UIElements.UIR.ChainBuilderStats& stats) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager.DepthFirstProcessChanges (UnityEngine.UIElements.UIR.RenderTree renderTree) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager.ProcessChanges () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIRRepaintUpdater.Update () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.VisualTreeUpdater.UpdateVisualTreePhase (UnityEngine.UIElements.VisualTreeUpdatePhase phase) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.Panel.UpdateForRepaint () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.Panel.Repaint (UnityEngine.Event e) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIElementsRuntimeUtility.RepaintPanels (System.Boolean onlyOffscreen) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIElementsRuntimeUtility:RepaintPanels(Boolean)
+
+49.386 Exception: OverflowException: Arithmetic operation resulted in an overflow.
+Tycoon.App.MapView.PaintPart (UnityEngine.UIElements.MeshGenerationContext context, System.Int32 first, System.Int32 last) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.VisualElement.InvokeGenerateVisualContent (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.BaseElementBuilder.InvokeGenerateVisualContent (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.BaseElementBuilder.BuildStandardElement (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager+VisualChangesProcessor.DepthFirstOnVisualsChanged (UnityEngine.UIElements.UIR.RenderData renderData, System.UInt32 dirtyID, System.Boolean hierarchical, UnityEngine.UIElements.UIR.ChainBuilderStats& stats) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTree.ProcessChanges (UnityEngine.UIElements.UIR.ChainBuilderStats& stats) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager.DepthFirstProcessChanges (UnityEngine.UIElements.UIR.RenderTree renderTree) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager.ProcessChanges () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIRRepaintUpdater.Update () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.VisualTreeUpdater.UpdateVisualTreePhase (UnityEngine.UIElements.VisualTreeUpdatePhase phase) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.Panel.UpdateForRepaint () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.Panel.Repaint (UnityEngine.Event e) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIElementsRuntimeUtility.RepaintPanels (System.Boolean onlyOffscreen) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIElementsRuntimeUtility:RepaintPanels(Boolean)
+
+49.403 Exception: OverflowException: Arithmetic operation resulted in an overflow.
+Tycoon.App.MapView.PaintPart (UnityEngine.UIElements.MeshGenerationContext context, System.Int32 first, System.Int32 last) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.VisualElement.InvokeGenerateVisualContent (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.BaseElementBuilder.InvokeGenerateVisualContent (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.BaseElementBuilder.BuildStandardElement (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager+VisualChangesProcessor.DepthFirstOnVisualsChanged (UnityEngine.UIElements.UIR.RenderData renderData, System.UInt32 dirtyID, System.Boolean hierarchical, UnityEngine.UIElements.UIR.ChainBuilderStats& stats) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTree.ProcessChanges (UnityEngine.UIElements.UIR.ChainBuilderStats& stats) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager.DepthFirstProcessChanges (UnityEngine.UIElements.UIR.RenderTree renderTree) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager.ProcessChanges () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIRRepaintUpdater.Update () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.VisualTreeUpdater.UpdateVisualTreePhase (UnityEngine.UIElements.VisualTreeUpdatePhase phase) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.Panel.UpdateForRepaint () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.Panel.Repaint (UnityEngine.Event e) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIElementsRuntimeUtility.RepaintPanels (System.Boolean onlyOffscreen) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIElementsRuntimeUtility:RepaintPanels(Boolean)
+
+49.420 Exception: OverflowException: Arithmetic operation resulted in an overflow.
+Tycoon.App.MapView.PaintPart (UnityEngine.UIElements.MeshGenerationContext context, System.Int32 first, System.Int32 last) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.VisualElement.InvokeGenerateVisualContent (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.BaseElementBuilder.InvokeGenerateVisualContent (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.BaseElementBuilder.BuildStandardElement (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager+VisualChangesProcessor.DepthFirstOnVisualsChanged (UnityEngine.UIElements.UIR.RenderData renderData, System.UInt32 dirtyID, System.Boolean hierarchical, UnityEngine.UIElements.UIR.ChainBuilderStats& stats) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTree.ProcessChanges (UnityEngine.UIElements.UIR.ChainBuilderStats& stats) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager.DepthFirstProcessChanges (UnityEngine.UIElements.UIR.RenderTree renderTree) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager.ProcessChanges () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIRRepaintUpdater.Update () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.VisualTreeUpdater.UpdateVisualTreePhase (UnityEngine.UIElements.VisualTreeUpdatePhase phase) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.Panel.UpdateForRepaint () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.Panel.Repaint (UnityEngine.Event e) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIElementsRuntimeUtility.RepaintPanels (System.Boolean onlyOffscreen) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIElementsRuntimeUtility:RepaintPanels(Boolean)
+
+49.437 Exception: OverflowException: Arithmetic operation resulted in an overflow.
+Tycoon.App.MapView.PaintPart (UnityEngine.UIElements.MeshGenerationContext context, System.Int32 first, System.Int32 last) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.VisualElement.InvokeGenerateVisualContent (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.BaseElementBuilder.InvokeGenerateVisualContent (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.BaseElementBuilder.BuildStandardElement (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager+VisualChangesProcessor.DepthFirstOnVisualsChanged (UnityEngine.UIElements.UIR.RenderData renderData, System.UInt32 dirtyID, System.Boolean hierarchical, UnityEngine.UIElements.UIR.ChainBuilderStats& stats) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTree.ProcessChanges (UnityEngine.UIElements.UIR.ChainBuilderStats& stats) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager.DepthFirstProcessChanges (UnityEngine.UIElements.UIR.RenderTree renderTree) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager.ProcessChanges () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIRRepaintUpdater.Update () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.VisualTreeUpdater.UpdateVisualTreePhase (UnityEngine.UIElements.VisualTreeUpdatePhase phase) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.Panel.UpdateForRepaint () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.Panel.Repaint (UnityEngine.Event e) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIElementsRuntimeUtility.RepaintPanels (System.Boolean onlyOffscreen) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIElementsRuntimeUtility:RepaintPanels(Boolean)
+
+49.456 Exception: OverflowException: Arithmetic operation resulted in an overflow.
+Tycoon.App.MapView.PaintPart (UnityEngine.UIElements.MeshGenerationContext context, System.Int32 first, System.Int32 last) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.VisualElement.InvokeGenerateVisualContent (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.BaseElementBuilder.InvokeGenerateVisualContent (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.BaseElementBuilder.BuildStandardElement (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager+VisualChangesProcessor.DepthFirstOnVisualsChanged (UnityEngine.UIElements.UIR.RenderData renderData, System.UInt32 dirtyID, System.Boolean hierarchical, UnityEngine.UIElements.UIR.ChainBuilderStats& stats) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTree.ProcessChanges (UnityEngine.UIElements.UIR.ChainBuilderStats& stats) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager.DepthFirstProcessChanges (UnityEngine.UIElements.UIR.RenderTree renderTree) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager.ProcessChanges () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIRRepaintUpdater.Update () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.VisualTreeUpdater.UpdateVisualTreePhase (UnityEngine.UIElements.VisualTreeUpdatePhase phase) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.Panel.UpdateForRepaint () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.Panel.Repaint (UnityEngine.Event e) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIElementsRuntimeUtility.RepaintPanels (System.Boolean onlyOffscreen) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIElementsRuntimeUtility:RepaintPanels(Boolean)
+
+49.471 Exception: OverflowException: Arithmetic operation resulted in an overflow.
+Tycoon.App.MapView.PaintPart (UnityEngine.UIElements.MeshGenerationContext context, System.Int32 first, System.Int32 last) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.VisualElement.InvokeGenerateVisualContent (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.BaseElementBuilder.InvokeGenerateVisualContent (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.BaseElementBuilder.BuildStandardElement (UnityEngine.UIElements.MeshGenerationContext mgc) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager+VisualChangesProcessor.DepthFirstOnVisualsChanged (UnityEngine.UIElements.UIR.RenderData renderData, System.UInt32 dirtyID, System.Boolean hierarchical, UnityEngine.UIElements.UIR.ChainBuilderStats& stats) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTree.ProcessChanges (UnityEngine.UIElements.UIR.ChainBuilderStats& stats) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager.DepthFirstProcessChanges (UnityEngine.UIElements.UIR.RenderTree renderTree) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIR.RenderTreeManager.ProcessChanges () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIRRepaintUpdater.Update () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.VisualTreeUpdater.UpdateVisualTreePhase (UnityEngine.UIElements.VisualTreeUpdatePhase phase) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.Panel.UpdateForRepaint () (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.Panel.Repaint (UnityEngine.Event e) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIElementsRuntimeUtility.RepaintPanels (System.Boolean onlyOffscreen) (at <00000000000000000000000000000000>:0)
+UnityEngine.UIElements.UIElementsRuntimeUtility:RepaintPanels(Boolean)
+
+52.385 t0 z0.65: 189 frames in 4 s, slowest 848 ms, 3289 to 11686 pieces, painted 185, missing pictures 0, angle 0.04954154
+57.853 t0 z1.2: 241 frames in 4 s, slowest 18 ms, 3218 to 7800 pieces, painted 238, missing pictures 0, angle 0.04609813
+58.786 DONE
