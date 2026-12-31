@@ -26,6 +26,11 @@ namespace Tycoon.Screens
         private MapLayer _layer;
         private int _picked = -1;
         private int _turn;
+
+        // The walk: how the player sees the city, how often they set out, and how often they asked to go to a building.
+        private WalkSight _sight;
+        private int _visit;
+        private int _goes;
         private TownView? _town;
         private long _townStamp;
 
@@ -67,6 +72,8 @@ namespace Tycoon.Screens
             _photoOf = -1;
             _picked = -1;
             _turn = 0;
+            _sight = WalkSight.Behind;
+            _visit++;
             _town = null;
         }
 
@@ -355,10 +362,68 @@ namespace Tycoon.Screens
             }
             MapScene scene = From(_turn);
             page.Add("legend", new LegendItem { Low = "Lot edge: " + low, High = high, Inks = new List<Ink> { Ink.EdgeLow, Ink.EdgeMiddle, Ink.EdgeHigh, Ink.EdgeTop } });
-            page.Add("map", new MapItem { Scene = scene, Fills = true });
+            page.Add("map", new MapItem { Scene = scene, Fills = true, Walk = ToStreet("Walk here", "Walk through " + town.Quote.Name, town.Quote.Index, -1) });
             LotQuote? picked = town.Lots.Find(lot => lot.Number == _picked);
             if (picked != null) page.Add("picked", await PanelAsync(picked));
             else page.Add("grip", new GripItem { IsDown = true, Tap = _kit.Go(Words.Count(town.Lots.FindAll(IsOffered).Count, "place") + " for sale", "See what is for sale in " + town.Quote.Name + " with photos", "town:" + town.Quote.Index) });
+        }
+
+        // ---- Walking ---------------------------------------------------------------------------------------
+
+        /// <summary>Sets out for a walk.</summary>
+        /// <param name="lot">Where it begins, or below zero for the lot that is picked or a corner in the middle.</param>
+        private PageButton ToStreet(string label, string spoken, int town, int lot) => PageButton.Do(label, spoken, () =>
+        {
+            if (lot >= 0) _picked = lot;
+            _visit++;
+            _kit.Nav.Go("walk:" + town);
+            return "";
+        });
+
+        private static readonly (WalkSight Sight, string Label, string Spoken)[] Sights =
+        {
+            (WalkSight.Behind, "Behind you", "See yourself from behind"), (WalkSight.Eyes, "Your eyes", "See it with your own eyes"), (WalkSight.Above, "From above", "See yourself from above"),
+        };
+
+        /// <summary>The neighborhood from the street.</summary>
+        public async Task AddWalkAsync(Page page, string about)
+        {
+            TownView? found = await FindTownAsync(about);
+            page.Title = found?.Quote.Name ?? "Neighborhood";
+            if (found == null)
+            {
+                page.Text("none", "There is no such neighborhood.");
+                return;
+            }
+            TownView town = found;
+            page.Subtitle = town.Quote.CityName;
+            var sights = page.Add("sight", new ChipsItem());
+            foreach ((WalkSight sight, string label, string spoken) in Sights)
+            {
+                WalkSight target = sight;
+                PageButton chip = PageButton.Do(label, spoken, () => { _sight = target; return ""; });
+                chip.Selected = _sight == sight;
+                sights.Choices.Add(chip);
+            }
+            LotQuote? picked = town.Lots.Find(lot => lot.Number == _picked);
+            var scene = new WalkScene
+            {
+                Town = town, Visit = _visit, Start = picked, Picked = picked, Sight = _sight, Goes = _goes,
+                Tap = lot => PageButton.Do("Look", lot.Address + ", " + lot.Kind, () => { _picked = lot.Number; return ""; }), Leave = picked == null ? null : PageButton.Do("Close", "Put the card away", () => { _picked = -1; return ""; }),
+            };
+            int signs = 0;
+            foreach (LotQuote lot in town.Lots)
+            {
+                string words = CityMap.SignOf(lot, lot == picked);
+                if (words.Length > 0) scene.Signs.Add(new WalkSign(lot.Number, words, lot == picked));
+                if (IsOffered(lot)) signs++;
+            }
+            scene.Words = "A street in " + town.Quote.Name + ". " + Words.Count(signs, "place") + " for sale. The list of the neighborhood shows each of them.";
+            page.Add("walk", new WalkItem { Scene = scene });
+            if (picked == null) return;
+            PanelItem panel = await PanelAsync(picked);
+            panel.Actions.Insert(0, PageButton.Do("Walk there", "Walk to " + picked.Address, () => { _goes++; return ""; }));
+            page.Add("picked", panel);
         }
 
         private string Turn(int quarters)
@@ -703,7 +768,7 @@ namespace Tycoon.Screens
                 if (lot.CanLive) facts.Add("Comfort to live in", Words.Whole(lot.Comfort), _kit.Term("comfort"));
             }
             page.Text("town", lot.TownAbout + ".");
-            page.Actions("map", FromAbove(lot, "Show it on the map"));
+            page.Actions("map", FromAbove(lot, "Show it on the map"), ToStreet("Walk there", "Walk past " + quote.Address, lot.TownIndex, quote.Number));
         }
 
         private PageButton FromAbove(LotView lot, string label) => PageButton.Do(label, "Show " + lot.Quote.Address + " and its neighborhood from above", () => { _picked = lot.Quote.Number; _kit.Nav.Go("townmap:" + lot.TownIndex); return ""; });

@@ -92,6 +92,10 @@ namespace Tycoon.Screens
             return lot.Building.Length == 0 ? "land-" + lot.Size : CitySprites.Pick(lot.Building, lot.Number / 3, lot.Tall, lot.Wide, lot.Pool, lot.Worn);
         }
 
+        /// <summary>What stands on the plate over a lot, or nothing.</summary>
+        internal static string SignOf(LotQuote lot, bool isPicked) =>
+            lot.Mine ? lot.IsHome ? "Home" : "Yours" : lot.HasAuction ? "Auction" : lot.ForSale || isPicked ? Words.Short(lot.ForSale ? lot.Asking : lot.Value) : lot.Leaseback.Length > 0 ? "Leaseback" : "";
+
         // ---- A neighborhood --------------------------------------------------------------------------------
 
         /// <param name="turn">From which side it is seen, 0 to 3. One more turns it a quarter to the left.</param>
@@ -145,7 +149,7 @@ namespace Tycoon.Screens
                     float rise = Math.Max(4, draw.Rise(picture, lot.Size, turn) - deep * Down * TownScale);
                     scene.Spots.Add(new MapSpot(draw.Outline(atX, atY, wide, deep, rise * 0.92f), tap(lot)));
                     float pinX = draw.X(atX + wide / 2, atY + deep / 2), pinY = draw.Y(atX + wide / 2, atY + deep / 2) - rise;
-                    string words = lot.Mine ? lot.IsHome ? "Home" : "Yours" : lot.HasAuction ? "Auction" : lot.ForSale || isPicked ? Words.Short(lot.ForSale ? lot.Asking : lot.Value) : lot.Leaseback.Length > 0 ? "Leaseback" : "";
+                    string words = SignOf(lot, isPicked);
                     if (lot.ForSale || lot.HasAuction) signs++;
                     if (isPicked)
                     {

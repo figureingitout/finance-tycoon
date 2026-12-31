@@ -476,6 +476,7 @@ namespace Tycoon.Screens
                 case "town": await _estate.AddTownAsync(page, about); break;
                 case "layers": await _estate.AddLayersAsync(page, about); break;
                 case "townmap": await _estate.AddTownMapAsync(page, about); break;
+                case "walk": await _estate.AddWalkAsync(page, about); break;
                 case "citylots": await _estate.AddCityLotsAsync(page, about); break;
                 case "savedlots": await _estate.AddSavedAsync(page); break;
                 case "sortlots": _estate.AddSortSheet(page, about); break;

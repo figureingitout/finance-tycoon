@@ -745,6 +745,16 @@
       ]
     },
     {
+      "id": "walk",
+      "title": "Walking through a neighborhood",
+      "text": "Drag on the left side to walk and on the right side to look around. Or tap a spot on the ground and you go there by yourself. Tap a building to see what it costs. From there you make an offer, bid, or manage it if it is yours, with the same money as everywhere else in the game.\nThe buttons at the top change how you see the city. If moving pictures make you feel unwell, From above is the calmest.",
+      "terms": [
+        {
+          "id": "rent_yield"
+        }
+      ]
+    },
+    {
       "id": "lot",
       "title": "One lot",
       "text": "Tap the photo for the next one, and the small picture to see the place from above. Below the price is what a month would cost with a usual mortgage, and what rent would bring after the usual empty part.\nOnce it is yours, you decide here who uses it, what it costs, how it is looked after, what is built on it and when to sell.",

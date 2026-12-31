@@ -1,0 +1,63 @@
+using System;
+using System.Collections.Generic;
+using Tycoon.Service;
+
+namespace Tycoon.Screens
+{
+    /// <summary>A price or a few words over a building on the way.</summary>
+    public readonly struct WalkSign
+    {
+        public readonly int Lot;
+        public readonly string Text;
+
+        /// <summary>True for the one that is picked.</summary>
+        public readonly bool Light;
+
+        public WalkSign(int lot, string text, bool light)
+        {
+            Lot = lot;
+            Text = text;
+            Light = light;
+        }
+    }
+
+    /// <summary>What a page shows of a walk. The walk itself goes on from frame to frame and belongs to the phone.</summary>
+    public sealed class WalkScene
+    {
+        public TownView Town = null!;
+
+        /// <summary>Goes up when the player sets out anew. The walk begins at <see cref="Start"/> then, and otherwise goes on where it was.</summary>
+        public int Visit;
+        public LotQuote? Start;
+        public LotQuote? Picked;
+        public WalkSight Sight;
+
+        /// <summary>Goes up when the player wants to go to what is picked.</summary>
+        public int Goes;
+        public readonly List<WalkSign> Signs = new List<WalkSign>();
+
+        /// <summary>What a tap on a building does.</summary>
+        public Func<LotQuote, PageButton> Tap = null!;
+
+        /// <summary>What a tap on the ground does, if a building was picked before.</summary>
+        public PageButton? Leave;
+        public string Words = "";
+    }
+
+    /// <summary>The street, seen by somebody who walks there. It takes everything the page has left.</summary>
+    public sealed class WalkItem : PageItem
+    {
+        public WalkScene Scene = null!;
+
+        public override IEnumerable<PageButton> Buttons
+        {
+            get
+            {
+                foreach (LotQuote lot in Scene.Town.Lots) yield return Scene.Tap(lot);
+                if (Scene.Leave != null) yield return Scene.Leave;
+            }
+        }
+
+        public override string Words => string.Join("\n", Scene.Signs.ConvertAll(sign => sign.Text));
+    }
+}

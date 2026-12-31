@@ -13,6 +13,7 @@ namespace Tycoon.Screens.Layout
         Picture = 4,
         Icon = 5,
         Map = 6,
+        Walk = 7,
     }
 
     public enum Place
@@ -151,6 +152,7 @@ namespace Tycoon.Screens.Layout
         public bool Solid;
         public FieldItem? Field;
         public MapScene? Map;
+        public WalkScene? Walk;
 
         /// <summary>For a map that stands still: points on the screen for one of the scene, or 0 to show all of it.</summary>
         public float Zoom;

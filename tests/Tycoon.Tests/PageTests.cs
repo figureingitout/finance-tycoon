@@ -440,6 +440,40 @@ public sealed class PageTests : IDisposable
         Assert.Equal(lot.Quote.Address, (await Item<PanelItem>("picked")).About.Items.OfType<RowItem>().First().Title);
     }
 
+    [Fact]
+    public async Task On_a_walk_one_can_buy_the_building_one_stands_in_front_of()
+    {
+        await Start();
+        GameWorld world = _session.Game!.World;
+        world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(50_000_000)));
+        _app.Show("townmap:0");
+        await (await Item<MapItem>("map")).Walk!.Run();
+        Assert.Equal("walk:0", (await Front()).Subject);
+        WalkScene scene = (await Item<WalkItem>("walk")).Scene;
+        Assert.Null(scene.Picked);
+        LotQuote house = scene.Town.Lots.Where(lot => lot.ForSale && !lot.HasAuction && lot.Building.Length > 0).MinBy(lot => lot.Asking.Cents)!;
+        Assert.Contains(scene.Signs, sign => sign.Lot == house.Number && sign.Text.StartsWith('$'));
+
+        await scene.Tap(house).Run();
+        await Tap("From above", "sight");
+        await Tap("Walk there", "picked");
+        WalkScene after = (await Item<WalkItem>("walk")).Scene;
+        Assert.Equal((house.Number, WalkSight.Above, scene.Visit, scene.Goes + 1), (after.Picked!.Number, after.Sight, after.Visit, after.Goes));
+
+        await Tap("Make an offer", "picked");
+        Page offer = await Front();
+        Assert.Equal("buylot:" + house.Number, offer.Subject);
+        await offer.AllButtons().Single(button => button.Label.StartsWith("Offer $")).Run();
+        if ((await Front()).Screen == "warning") await (await Front()).AllButtons().First(button => button.Style == ButtonStyle.Main).Run();
+        Assert.Contains(world.Estate.Holdings, holding => holding.Owner == world.Player && holding.Lot == house.Number);
+        _app.Show("walk:0");
+        after = (await Item<WalkItem>("walk")).Scene;
+        Assert.Contains(after.Signs, sign => sign.Lot == house.Number && sign.Text == "Yours");
+        Assert.Contains((await Item<PanelItem>("picked")).Actions, button => button.Label == "Manage it");
+        await after.Leave!.Run();
+        Assert.DoesNotContain((await Front()).Items, item => item is PanelItem);
+    }
+
     /// <summary>Every kind of building in every condition has its photos in the app.</summary>
     [Fact]
     public void Every_building_for_sale_has_its_photos()
@@ -840,7 +874,7 @@ public sealed class PageTests : IDisposable
             if (step % 40 == 21) _app.Show("stories");
             if (step % 120 == 101) _app.Show(new[] { "desk:peach", "desk:vantree" }[step / 120 % 2]);
             if (step % 200 == 115) _app.ShowSheet("yourlist:peach");
-            if (step % 40 == 6) _app.Show(new[] { "town:0", "townmap:3", "citylots:0", "savedlots", "town:9", "lot:12" }[step / 40 % 6]);
+            if (step % 40 == 6) _app.Show(new[] { "town:0", "townmap:3", "citylots:0", "savedlots", "town:9", "lot:12", "walk:4" }[step / 40 % 7]);
             if (step % 200 == 7) _app.ShowSheet("sortlots:town");
             if (step % 50 == 11) _app.Show(new[] { "goal", "richlist", "achievements", "records" }[choices.NextBelow(4)]);
             if (step % 100 == 61 && (await _session.Game!.GetRichListAsync()).Rows.Find(row => row.Number > 0) is { } someone) _app.Show("rich:" + someone.Number);
@@ -977,7 +1011,7 @@ public sealed class PageTests : IDisposable
     public async Task Every_main_screen_has_an_explanation()
     {
         await Start();
-        foreach (string screen in new[] { "market", "economy", "reserve", "cases", "case:1", "askreserve:lot:1", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "sheet:peach", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper", "stories", "launches", "launch:1", "launchpack:x.csv", "founding", "founding:coffee_shop", "gopublic:1", "firmshares:1", "firmowner:1", "soon:Nobody", "feedback", "offer:peach", "boss:peach", "banks", "openbank", "openbank:national", "bank:1", "bankplan:1", "bankboss:1", "bankmoney:1", "bankloan:1", "bankbranches:1", "bankrules:1", "banksell:1", "family", "partner", "newchild", "passing", "trusts", "newtrust", "town:0", "townmap:0", "citylots:0", "savedlots", "lot:0", "grand", "ranches", "auctions" })
+        foreach (string screen in new[] { "market", "economy", "reserve", "cases", "case:1", "askreserve:lot:1", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "sheet:peach", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper", "stories", "launches", "launch:1", "launchpack:x.csv", "founding", "founding:coffee_shop", "gopublic:1", "firmshares:1", "firmowner:1", "soon:Nobody", "feedback", "offer:peach", "boss:peach", "banks", "openbank", "openbank:national", "bank:1", "bankplan:1", "bankboss:1", "bankmoney:1", "bankloan:1", "bankbranches:1", "bankrules:1", "banksell:1", "family", "partner", "newchild", "passing", "trusts", "newtrust", "town:0", "townmap:0", "walk:0", "citylots:0", "savedlots", "lot:0", "grand", "ranches", "auctions" })
         {
             _app.Show(screen);
             await Tap("?");
