@@ -968,8 +968,12 @@ public sealed class PageTests : IDisposable
             }
             if (step % 40 == 25 && (await _session.Game!.GetFirmsAsync()).Mine is { Count: > 0 } mine)
                 _app.Show(new[] { "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "gopublic", "firmsheet", "firmshares", "firmowner" }[(step / 40 + step / 440) % 11] + ":" + mine[step / 40 % mine.Count].Number);
-            if (step % 200 == 130 && (await _session.Game!.GetFirmsAsync()).Mine is { Count: > 0 } buyers && (await _session.Game.GetFirmAsync(buyers[0].Number))!.Materials.Find(m => m.CanOrder) is { } wanted)
-                _app.Show("firmorder:" + buyers[0].Number + ":" + wanted.Good);
+            if (step % 200 == 130)
+            {
+                // Not every business needs something that comes in loads.
+                foreach (var buyer in (await _session.Game!.GetFirmsAsync()).Mine)
+                    if ((await _session.Game.GetFirmAsync(buyer.Number))!.Materials.Find(m => m.CanOrder) is { } wanted) _app.Show("firmorder:" + buyer.Number + ":" + wanted.Good);
+            }
             if (step % 400 == 210 && (await _session.Game!.GetFirmsAsync()) is { Mine: { Count: > 0 and < 4 } holders, ForSale: { Count: > 0 } targets })
             {
                 // Money for a business, so that it can buy shares and another business.
