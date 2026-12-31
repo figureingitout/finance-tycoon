@@ -94,6 +94,26 @@ public sealed class PageTests : IDisposable
     }
 
     [Fact]
+    public async Task A_company_bought_by_a_group_of_investors_has_no_buyer_to_open()
+    {
+        await Start();
+        GameWorld world = _session.Game!.World;
+        world.Companies.BeginToBeBought(world.Companies.Find("peach")!, null, 1_000_000, world.Today.AddDays(30), world.Today);
+        _app.Show("company:peach");
+        Page page = await Front();
+        var bought = (CardItem)page.Items.Single(item => item.Key == "bought");
+        Assert.Equal("A group of investors is buying this company", bought.Title);
+        Assert.DoesNotContain(page.AllButtons(), button => button.Label == "Open the buyer");
+
+        world.Companies.BeginToBeBought(world.Companies.Find("peach")!, world.Companies.Companies.First(c => c.Settings.Id != "peach"), 1_000_000, world.Today.AddDays(30), world.Today);
+        await Tap("Open the buyer");
+        Assert.Contains((await Front()).Items, item => item.Key == "price");
+
+        _app.Show("company:nobody");
+        Assert.Contains((await Front()).Items, item => item.Key == "gone");
+    }
+
+    [Fact]
     public async Task A_waiting_order_can_be_changed_as_well_as_cancelled()
     {
         await Start();
