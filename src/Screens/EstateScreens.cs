@@ -445,8 +445,9 @@ namespace Tycoon.Screens
                 if (scene.GetOut != null) page.Actions("drive", scene.GetOut);
                 return;
             }
-            PanelItem panel = await PanelAsync(picked);
+            PanelItem panel = await PanelAsync(picked, true);
             panel.Actions.Insert(0, driven != null ? scene.GetOut! : PageButton.Do("Walk there", "Walk to " + picked.Address, () => { _goes++; return ""; }));
+            if (panel.Actions.Count > 2) panel.Actions.RemoveAt(1); // A tap on the name shows the details too.
             if (driven == null && WalkHomePlan.Has(picked) && (picked.Mine || picked.IsHome || IsOffered(picked)))
                 panel.Actions.Insert(1, PageButton.Do("Go inside", "Look at the rooms of " + picked.Address, () => { _inside = picked.Number; return ""; }));
             page.Add("picked", panel);
@@ -513,7 +514,8 @@ namespace Tycoon.Screens
             return saved ? "" : done ? "Saved. You find it on the Property tab." : "Your list is full. Take something off it first.";
         }) { Selected = saved };
 
-        private async Task<PanelItem> PanelAsync(LotQuote lot)
+        /// <param name="isShort">Leaves the figures to the page of the lot, so that more of the street can be seen.</param>
+        private async Task<PanelItem> PanelAsync(LotQuote lot, bool isShort = false)
         {
             LotView view = (await _kit.Game.GetLotAsync(lot.Number))!;
             var panel = new PanelItem();
@@ -525,6 +527,9 @@ namespace Tycoon.Screens
                 NoteTone = lot.Mine ? Tone.Accent : Tone.Quiet, Tap = Open(lot),
             });
             if (lot.Works >= Fix.Zero) panel.About.Text("works", "Builders are at work here.");
+            else if (isShort)
+            {
+            }
             else if (lot.Building.Length > 0)
                 panel.About.Add("figures", new FiguresItem().Add("Rent a month", Words.Tight(view.LeaseRent > Money.Zero ? view.LeaseRent * Fix.Ratio(1, 12) : view.FullRent)).Add("Rent yield", Words.Percent(lot.Yield)).Add("Area vacancy", Words.Percent(view.Empty)));
             else panel.About.Add("figures", new FiguresItem().Add("Land", Words.Acres(lot.Ground)).Add("Price an acre", Words.Short(Words.AnAcre(price, lot.Ground))).Add("Tax", Words.Money(view.Tax) + "/mo"));
@@ -532,7 +537,7 @@ namespace Tycoon.Screens
             else
             {
                 panel.Actions.Add(_kit.Go("Details", "See everything about " + lot.Address, "lot:" + lot.Number));
-                panel.Actions.Add(lot.HasAuction ? _kit.Sheet("Bid", "Bid for " + lot.Address, "bidlot:" + lot.Number, ButtonStyle.Main) : _kit.Sheet("Make an offer", "Make an offer for " + lot.Address, "buylot:" + lot.Number, ButtonStyle.Main));
+                panel.Actions.Add(lot.HasAuction ? _kit.Sheet("Bid", "Bid for " + lot.Address, "bidlot:" + lot.Number, ButtonStyle.Main) : _kit.Sheet(isShort ? "Offer" : "Make an offer", "Make an offer for " + lot.Address, "buylot:" + lot.Number, ButtonStyle.Main));
             }
             return panel;
         }
