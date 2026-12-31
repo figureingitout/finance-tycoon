@@ -78,17 +78,25 @@ namespace Tycoon.Cli
             await Do(new BuyLot(tower.Number, (await game.GetLotAsync(tower.Number))!.PriceNow, Money.Zero, 0, false));
             await Scene("moment-tower");
 
-            Firm firm = world.Firms.Firms.Where(f => f.IsForSale && f.LastYear(q => q.Profit) > f.Asking * Fix.Ratio(12, 100)).OrderByDescending(f => f.Asking).First();
-            await Do(new BuyFirm(firm.Number, firm.Asking));
-            await Do(new SetFirmBoss(firm.Number, 3, 0));
-            await Do(new MoveFirmMoney(firm.Number, firm.LastYear(q => q.Sales) * Fix.FromInt(3), true));
-            string own = "own_" + firm.Number;
-            for (int day = 0; day < 2_500 && world.Companies.Find(own) == null; day++)
+            // Not every business grows large enough for the banks, so many try.
+            Firm[] firms = world.Firms.Firms.Where(f => f.IsForSale && f.LastYear(q => q.Profit) > f.Asking * Fix.Ratio(12, 100)).OrderByDescending(f => f.Asking).Take(14).ToArray();
+            foreach (Firm firm in firms)
             {
-                if (world.WhyNotPublic(firm) == null) await Do(new GoPublic(firm.Number, "MINE", Fix.Ratio(30, 100), -1));
+                await Do(new BuyFirm(firm.Number, firm.Asking));
+                await Do(new SetFirmBoss(firm.Number, 3, 0));
+                await Do(new MoveFirmMoney(firm.Number, firm.LastYear(q => q.Sales) * Fix.FromInt(3), true));
+            }
+            for (int day = 0; day < 2_500 && !firms.Any(firm => world.Companies.Find("own_" + firm.Number) != null); day++)
+            {
+                Firm? ready = firms.FirstOrDefault(firm => world.WhyNotPublic(firm) == null);
+                if (ready != null) await Do(new GoPublic(ready.Number, "MINE", Fix.Ratio(30, 100), -1));
                 game.Pass(24);
             }
-            if (world.Companies.Find(own) == null) throw new InvalidOperationException("The business did not go public: " + world.WhyNotPublic(firm));
+            if (!firms.Any(firm => world.Companies.Find("own_" + firm.Number) != null))
+            {
+                Console.WriteLine("No business grew large enough to go public this time: " + world.WhyNotPublic(firms[0]));
+                return;
+            }
             app.Show("portfolio");
             await Scene("moment-public");
         }

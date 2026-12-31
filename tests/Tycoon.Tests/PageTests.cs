@@ -593,7 +593,8 @@ public sealed class PageTests : IDisposable
         {
             AppFrame frame = await _app.BuildAsync();
             Page page = frame.Sheet ?? frame.Page;
-            if (seen.Add(page.Screen) || step % 10 == 0) Check(layout, frame);
+            if (seen.Add(page.Screen) || step % 10 == 0 || frame.Moment != null || frame.Result != null) Check(layout, frame);
+            if (frame.Moment != null) await frame.Moment.Done.Run();
             foreach (FieldItem field in page.Items.OfType<FieldItem>())
             {
                 if (choices.NextBelow(2) == 0) field.Typed(field.Numeric ? new[] { "1", "25", "3000", "12.5", "", "abc", "99999999999999999999" }[choices.NextBelow(7)] : "a");
@@ -757,16 +758,16 @@ public sealed class PageTests : IDisposable
             Assert.True(page.Title.Length > 0, page.Screen);
             foreach (PageButton button in page.AllButtons()) Assert.True(button.Label.Length > 0 && button.Spoken.Length > 0, page.Screen + " " + button.Label);
         }
-        View screen = layout.Screen(frame, PageButton.Do("Done.", "Done.", () => ""));
+        View screen = layout.Screen(frame, PageButton.Do("Done.", "Done.", () => ""), frame.Result);
         foreach (View view in screen.All())
         {
             string where = frame.Page.Screen + " " + frame.Sheet?.Screen + ": " + view.Words + view.Spoken;
             if (view.Kind == ViewKind.Text) Assert.True(view.Size >= PageLayout.SmallestText && view.Words.Length > 0, "Text is too small or empty on " + where);
             if (view.Kind == ViewKind.Icon) Assert.NotEmpty(Icons.Steps(view.Name));
-            if (view.Kind == ViewKind.Picture) Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "art", view.Name + (view.Name.StartsWith("photo/", StringComparison.Ordinal) ? ".jpg" : ".png"))), view.Name);
+            if (view.Kind == ViewKind.Picture) Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "art", view.Name + (view.Name.StartsWith("photo/", StringComparison.Ordinal) ? ".jpg" : view.Name.StartsWith("moment/", StringComparison.Ordinal) ? ".jpg.bytes" : ".png"))), view.Name);
             if (view.Tap == null) continue;
             Assert.True(view.Spoken.Length > 0, "VoiceOver has nothing to say on " + where);
-            if (view.Key != "scrim") Assert.True(Math.Max(view.Height, view.MinHeight) >= PageLayout.Touch, "Too low to tap: " + where);
+            if (view.Key != "scrim" && !view.Covers) Assert.True(Math.Max(view.Height, view.MinHeight) >= PageLayout.Touch, "Too low to tap: " + where);
             Assert.DoesNotContain(view.Children.SelectMany(child => child.All()), inner => inner.Tap != null);
         }
     }
