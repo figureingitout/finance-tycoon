@@ -242,8 +242,9 @@ namespace Tycoon.Service
             Money change = year.End - year.Start;
             if (year.Start >= LeastToDouble)
             {
-                if (year.End >= year.Start * Fix.FromInt(10)) return YearKind.TookOff;
-                if (year.End >= year.Start * Fix.FromInt(2)) return YearKind.Doubled;
+                // Divided and not multiplied, because ten times the largest fortunes is more than an amount can hold.
+                if (year.End * Fix.Ratio(1, 10) >= year.Start) return YearKind.TookOff;
+                if (year.End * Fix.Ratio(1, 2) >= year.Start) return YearKind.Doubled;
                 if (year.End <= year.Start * Fix.Ratio(80, 100)) return YearKind.Fell;
             }
             (Money shares, Money property, Money businesses, Money banks) = Parts(world);
