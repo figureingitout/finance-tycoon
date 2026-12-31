@@ -429,6 +429,56 @@ public class DealTests
         Assert.Equal(company.Statements[^1].Equity, company.Statements[^1].Assets - company.Statements[^1].Debt);
     }
 
+    [Theory]
+    [InlineData(5, false)]
+    [InlineData(3, true)]
+    public void A_boss_splits_the_shares_and_nobody_gets_richer(int parts, bool merge)
+    {
+        GameWorld world = NewWorld();
+        Company company = TakeOver(world);
+        Days(world, 10);
+        int listing = company.Listing;
+        string id = company.Settings.Id;
+        if (!merge && world.Exchange.Listings[listing].Last < 100_000)
+        {
+            Ok(world, new SplitShares(id, 20, true)); // Too cheap to split.
+            Days(world, 91);
+        }
+        Refused(world, new SplitShares(id, 4, merge), "can become 2, 3, 5");
+        Refused(world, new SplitShares(world.Companies.Companies.First(c => c != company).Settings.Id, parts, merge), "do not run");
+        long mine = world.Broker.SharesOf(world.PlayerBroker!, listing), price = world.Exchange.Listings[listing].Last, all = company.Shares;
+        Money worth = world.Broker.ValueOf(listing, mine);
+        Fix part = world.PartOf(world.Player, company);
+        Ok(world, new SplitShares(id, parts, merge));
+        Assert.Equal(merge ? mine / parts : mine * parts, world.Broker.SharesOf(world.PlayerBroker!, listing));
+        Assert.InRange(company.Shares, merge ? all / parts - 100 : all * parts, merge ? all / parts : all * parts);
+        Assert.Equal(company.Shares, world.Exchange.CountShares(listing));
+        Assert.InRange((double)world.Broker.ValueOf(listing, world.Broker.SharesOf(world.PlayerBroker!, listing)).Cents / worth.Cents, 0.97, 1.03);
+        Assert.InRange((double)(world.PartOf(world.Player, company) / part).ToDecimal(), 0.999, 1.001);
+        Refused(world, new SplitShares(id, 2, false), "again from");
+        Days(world, 3);
+        double after = world.Exchange.Listings[listing].Last / (merge ? price * (double)parts : price / (double)parts);
+        Assert.InRange(after, 0.85, 1.18); // Three days of usual trading, and no jump because the number of shares changed.
+        Assert.Equal(Money.Zero, world.LedgerSum());
+        SaveAndGoOn(world);
+        Assert.True(world.MaySplitFrom(company) > world.Today);
+        Days(world, 90);
+        Assert.Equal(world.Today, world.MaySplitFrom(company));
+    }
+
+    [Fact]
+    public void Every_company_decides_for_itself_when_a_share_is_too_dear()
+    {
+        GameWorld world = NewWorld();
+        List<Company> ordinary = world.Companies.Companies.Where(c => c.Settings.Price < 15_000_000).ToList();
+        List<long> from = ordinary.Select(c => world.SplitsFrom(c)).ToList();
+        Assert.True(ordinary.All(c => world.SplitsFrom(c) >= c.Settings.Price * 2));
+        Assert.InRange(from.Count(price => price <= 15_000_000) / (double)from.Count, 0.70, 0.92);
+        Assert.InRange(from.Count(price => price >= 30_000_000) / (double)from.Count, 0.01, 0.12);
+        Assert.True(from.Distinct().Count() > 40);
+        Assert.Equal(from, ordinary.Select(c => world.SplitsFrom(c)));
+    }
+
     [Fact]
     public void Selling_down_to_half_gives_the_company_back_to_its_board()
     {

@@ -451,6 +451,7 @@ namespace Tycoon.Sim.World
                 case WithdrawOffer c: return ApplyWithdraw(person, c, out message);
                 case SetCompanyPlan c: return ApplyPlan(person, c, out message);
                 case IssueShares c: return ApplyIssue(person, c, out message);
+                case SplitShares c: return ApplySplit(person, c, out message);
                 case GoPublic c: return ApplyGoPublic(person, c, out message);
                 case FirmCommand c: return ApplyToFirm(person, c, out message);
                 case StorageCommand c: return ApplyToStorage(person, c, out message);

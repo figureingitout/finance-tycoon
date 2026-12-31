@@ -85,6 +85,7 @@ namespace Tycoon.Sim.World
                 case "withdraw_offer": return new WithdrawOffer("");
                 case "set_company_plan": return new SetCompanyPlan("", default, false);
                 case "issue_shares": return new IssueShares("", default);
+                case "split_shares": return new SplitShares("", 2, false);
                 case "go_public": return new GoPublic(0, "", default, 0);
                 case "move_firm": return new MoveFirm(0, 0);
                 case "rename_firm": return new RenameFirm(0, "");
