@@ -322,6 +322,11 @@ namespace Tycoon.Service
             if (!_world.HasInvestors) return;
             Count("investors", "trades of private investors", _world.Investors.TradesYesterday);
             if (_world.Investors.TradesYesterday == 0 && !_day.IsWeekend) Odd("a workday on which no private investor traded", 1, "none of " + Whole(_world.Investors.Count));
+            if (_world.HasBuyers)
+            {
+                Add("investors", "homes and buildings they own, most", FactKind.Most, FactUnit.Count, _world.Buyers.Owned.Count);
+                Add("investors", "homes and buildings they own, least", FactKind.Least, FactUnit.Count, _world.Buyers.Owned.Count);
+            }
             Money largest = Money.Zero;
             int open = 0;
             foreach (HedgeFund fund in _world.HedgeFunds.Funds)
