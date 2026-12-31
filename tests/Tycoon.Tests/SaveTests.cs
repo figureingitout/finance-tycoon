@@ -310,6 +310,8 @@ public class SaveTests
             WeeklyView week = await game.GetWeeklyAsync();
             if (format >= 26) Assert.True(week.Picked != null && world.Choices.Any(choice => choice.IsWaiting) && world.Choices.Any(choice => choice.IsOver && choice.End >= 0 && world.EndOf(choice).Length > 0));
             else Assert.True(week.Offers.Count == 3 && week.DoneEver == 0 && world.HasChoices && world.Choices.Count == 0);
+            Assert.Equal(format >= 27 ? 2 : 0, world.Things.Count);
+            if (format >= 27) Assert.Contains(world.Things, thing => thing.GivenTo.Length > 0);
             Assert.Equal(50, world.RichList().Count);
             Assert.Equal(44, world.Contracts.Contracts.Count);
             Assert.True(world.Banks.Banks.Count >= 15);
