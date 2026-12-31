@@ -695,10 +695,10 @@ public sealed class PageTests : IDisposable
 
     /// <summary>Wanders through the app for years, tapping and typing at random, and checks every screen on the way.</summary>
     [Theory]
-    [InlineData("fresh_start", 1.0f, 440)]
-    [InlineData("graduate", 2.2f, 375)]
-    [InlineData("trade_school", 1.4f, 390)]
-    public async Task Every_button_works_or_says_why_not(string start, float scale, float width)
+    [InlineData("fresh_start", 1.0f, 440, false)]
+    [InlineData("graduate", 2.2f, 375, false)]
+    [InlineData("trade_school", 1.4f, 390, true)]
+    public async Task Every_button_works_or_says_why_not(string start, float scale, float width, bool richest)
     {
         Rng choices = Rng.ForStream(3, "taps " + start);
         await Start(start);
@@ -715,6 +715,21 @@ public sealed class PageTests : IDisposable
             return world.Submit(actor, world.Actors.LastNumber(actor) + 1, command);
         }
 
+        // One of the three plays with the largest fortune the owner's menu can hand out, and types amounts to match.
+        if (richest)
+        {
+            GameWorld world = _session.Game!.World;
+            int gifts = 0;
+            CommandResult gift;
+            for (; (gift = Send(world.GameOwner, new OwnerAction(OwnerReason.Test, new GiveMoney(world.Player, GameWorld.MostByHand)))).Accepted; gifts++) Pass(24);
+            Assert.Contains("count every cent", gift.Message);
+            Assert.InRange(gifts, 99, 100);
+            Assert.True((await _session.Game.SubmitAsync(new OpenBrokerage(Money.FromUnits(3_000_000_000_000_000)))).Accepted);
+        }
+        string[] amounts = richest
+            ? new[] { "1", "3000", "12.5", "", "250000000", "100000000000000", "2500000000000000", "99999999999999999999" }
+            : new[] { "1", "25", "3000", "12.5", "", "abc", "99999999999999999999" };
+
         for (int step = 0; step < 6_000; step++)
         {
             AppFrame frame = await _app.BuildAsync();
@@ -723,7 +738,7 @@ public sealed class PageTests : IDisposable
             if (frame.Moment != null) await frame.Moment.Done.Run();
             foreach (FieldItem field in page.Items.OfType<FieldItem>())
             {
-                if (choices.NextBelow(2) == 0) field.Typed(field.Numeric ? new[] { "1", "25", "3000", "12.5", "", "abc", "99999999999999999999" }[choices.NextBelow(7)] : "a");
+                if (choices.NextBelow(2) == 0) field.Typed(field.Numeric ? amounts[choices.NextBelow(amounts.Length)] : "a");
             }
 
             List<PageButton> buttons = page.AllButtons().ToList();

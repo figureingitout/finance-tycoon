@@ -46,7 +46,7 @@ namespace Tycoon.Screens
         }
 
         private static string Big(decimal dollars) =>
-            dollars >= 1_000_000_000_000m ? (dollars / 1_000_000_000_000m).ToString("N2", Plain) + "T"
+            dollars >= 1_000_000_000_000m ? (dollars / 1_000_000_000_000m).ToString(dollars < 999_995_000_000_000m ? "N2" : "N0", Plain) + "T"
             : dollars >= 1_000_000_000m ? (dollars / 1_000_000_000m).ToString("0.00", Plain) + "B" : (dollars / 1_000_000m).ToString("0.0", Plain) + "M";
 
         public static Money Size(Money amount) => amount < Sim.Core.Money.Zero ? -amount : amount;
