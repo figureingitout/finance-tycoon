@@ -1864,6 +1864,50 @@
       ]
     },
     {
+      "id": "casinos",
+      "title": "Casinos",
+      "text": "Where you can play with the money of the game, and what kinds of casino you can own.\nPlaying is for fun: the house has the better odds in every game, so the longer you play, the more you lose. Owning the house is the business. No real money is ever used or won.",
+      "terms": [
+        {
+          "id": "net_worth"
+        }
+      ]
+    },
+    {
+      "id": "casino",
+      "title": "One casino",
+      "text": "How high the bets are, and what the house keeps of each game on average. Go in to play, and leave whenever you like.\nThe quiet rooms only let in guests who own a lot. In a casino of your own you play against your own till.\nWhat you win in a year counts as income, less what you lost in the same year.",
+      "terms": [
+        {
+          "id": "net_worth"
+        }
+      ]
+    },
+    {
+      "id": "blackjack",
+      "title": "Blackjack",
+      "text": "Your cards are below, the dealer's are above. Get closer to 21 without going over.\nHit takes a card, Stand stops. Double puts in the same bet again for exactly one more card. Split makes two hands out of a pair.\nA good rule to start with: stand on 17 or more. With 12 to 16, stand if the dealer shows a 6 or less, and hit if not.",
+      "terms": []
+    },
+    {
+      "id": "roulette",
+      "title": "Roulette",
+      "text": "Pick one or more places, choose the bet for each, and spin. The ball lies at the top of the wheel, and the number is in the middle.\nA single number pays 35 times your bet but wins only once in 38 spins. Red or black wins almost every second time. On average all bets cost the same.",
+      "terms": []
+    },
+    {
+      "id": "slots",
+      "title": "Slot machines",
+      "text": "Three equal pictures win, and two bricks win a little. The pictures that pay the most are the rarest.\nOf the three games this one costs the most, because the house keeps more of every dollar.",
+      "terms": []
+    },
+    {
+      "id": "firmtables",
+      "title": "Table limits",
+      "text": "How high guests of your casino may bet. Higher limits earn more in a usual year, but the luck of a few guests can cost a lot in a bad one.\nKeep enough money in the bank of the casino, so that it can pay a big winner and its staff in the same week.",
+      "terms": []
+    },
+    {
       "id": "rivals",
       "title": "Rivals",
       "text": "People who race you, and what they said last. Say something kind, tease them back, or let it pass. They remember.\nA friend stops bidding against you and sells to you for less. An angry rival bids more often, and sometimes too much. Passing a rival who is ahead of you ends that race, and somebody new turns up.\nIf you would rather play alone, turn them off at the bottom.",

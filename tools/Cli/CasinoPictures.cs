@@ -1,0 +1,78 @@
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using Tycoon.Screens;
+using Tycoon.Screens.Layout;
+using Tycoon.Service;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
+using Tycoon.Sim.World;
+
+namespace Tycoon.Cli
+{
+    /// <summary>Casinos to play in and to own.</summary>
+    internal static class CasinoPictures
+    {
+        public static async Task ShootAsync(AppScreens app, GameSession session, Func<string, LayoutOptions?, Task> shoot)
+        {
+            LocalGameService game = session.Game!;
+            GameWorld world = game.World;
+            LayoutOptions Tall(int height) => new LayoutOptions { Width = 440, Height = height, Safe = new Edges(59, 0, 34, 0) };
+            var small = new LayoutOptions { Width = 375, Height = 812, Safe = new Edges(50, 0, 34, 0) };
+            app.Show("casinos");
+            await shoot("casinos-new", Tall(3_700));
+            app.Show("casino:midnight_orchard");
+            await shoot("casino-closed", null);
+            world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(4_000_000_000)));
+            app.Show("casino:brass_magpie");
+            await shoot("casino-door", null);
+            await game.SubmitAsync(new VisitCasino("brass_magpie"));
+            await shoot("casino-inside", null);
+            app.Show("blackjack");
+            await shoot("blackjack-new", null);
+            Money bet = Money.FromUnits(500);
+            CasinoGuest guest = world.GuestOf(world.Player)!;
+            do
+            {
+                while (guest.IsPlaying) await game.SubmitAsync(new PlayBlackjack(BlackjackMove.Stand));
+                await game.SubmitAsync(new DealBlackjack(bet));
+            }
+            while (!world.CanSplit(guest));
+            await shoot("blackjack-hand", null);
+            await game.SubmitAsync(new PlayBlackjack(BlackjackMove.Split));
+            await shoot("blackjack-split", null);
+            while (guest.IsPlaying) await game.SubmitAsync(new PlayBlackjack(BlackjackMove.Hit));
+            await shoot("blackjack-done", Tall(1_300));
+            await shoot("blackjack-small", small);
+            await shoot("blackjack-large-text", new LayoutOptions { Width = 390, Height = 2_000, TextScale = 1.9f, Safe = new Edges(50, 0, 34, 0) });
+            app.Show("roulette");
+            await shoot("roulette-new", Tall(1_700));
+            do await game.SubmitAsync(new SpinRoulette(new RouletteBet(RouletteSpot.Red, 0, bet), new RouletteBet(RouletteSpot.Number, 17, bet)));
+            while (guest.Paid <= guest.Staked);
+            await shoot("roulette-spun", null);
+            app.Show("slots");
+            await shoot("slots-new", Tall(1_300));
+            foreach (string name in new[] { "bell", "brick", "candle", "diamond" })
+            {
+                int symbol = world.Settings.Casinos!.Symbols.FindIndex(item => item.Id == name);
+                do await game.SubmitAsync(new PullSlots(Money.FromUnits(50)));
+                while (guest.Reels.Count(reel => reel == symbol) < 2);
+                await shoot("slots-" + name, small);
+            }
+            await game.SubmitAsync(new LeaveCasino());
+            app.Show("casinos");
+            await shoot("casinos-after", null);
+            await game.SubmitAsync(new FoundFirm("casino", world.Goods.Settings.Regions[0].Id, "Copperfield Palace", Money.FromUnits(200_000_000), 0));
+            Firm firm = world.Firms.OwnersFirms(world.Player).First();
+            await game.SubmitAsync(new SetFirmBoss(firm.Number, 2, 0));
+            game.Pass(24 * 900);
+            await game.SubmitAsync(new SetTableLimits(firm.Number, TableLimits.High));
+            app.Show("firm:" + firm.Number);
+            await shoot("casino-own", Tall(2_000));
+            app.Show("firmtables:" + firm.Number);
+            await shoot("casino-limits", null);
+            app.Show("casinos");
+            await shoot("casinos-own", null);
+        }
+    }
+}

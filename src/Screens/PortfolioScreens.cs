@@ -485,6 +485,7 @@ namespace Tycoon.Screens
             if (topic == NoticeTopic.Choice) return company.Length > 0 ? "choice:" + company : "choices";
             if (topic == NoticeTopic.Weekly) return "weekly";
             if (topic == NoticeTopic.Things) return "things";
+            if (topic == NoticeTopic.Casino) return "casinos";
             if (topic == NoticeTopic.PriceAlert) return AlertScreens.PlaceOf(company);
             if (company.Length > 0) return "company:" + company;
             switch (topic)
@@ -516,6 +517,7 @@ namespace Tycoon.Screens
             if (topic == NoticeTopic.Choice) return "choice";
             if (topic == NoticeTopic.Weekly) return "weekly";
             if (topic == NoticeTopic.Things) return "things";
+            if (topic == NoticeTopic.Casino) return "casino";
             if (topic == NoticeTopic.Travel) return "freight";
             if (topic == NoticeTopic.OwnBusiness || topic == NoticeTopic.Bank || topic == NoticeTopic.Offices) return "companies";
             if (group != NewsGroup.You) return group == NewsGroup.Economy ? "economy" : "companies";

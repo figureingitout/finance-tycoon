@@ -51,11 +51,25 @@ namespace Tycoon.Sim.World
 
         // ---- What a guest can know -------------------------------------------------------------------------
 
-        public Money LowestBet(CasinoPlace place) => WholeDollars(AtToday(place.Lowest));
-        public Money HighestBet(CasinoPlace place) => WholeDollars(AtToday(place.Highest));
-        public Money WorthFor(CasinoPlace place) => WholeDollars(AtToday(place.Worth));
-        public Money LowestBet(Firm firm) => WholeDollars(AtToday(OwnLowest));
-        public Money HighestBet(Firm firm) => Money.FromUnits(Money.Max(Money.Zero, Firms.CashOf(firm) * OwnHighest).Cents / 100);
+        public Money LowestBet(CasinoPlace place) => RoundBet(AtToday(place.Lowest));
+        public Money HighestBet(CasinoPlace place) => RoundBet(AtToday(place.Highest));
+        public Money WorthFor(CasinoPlace place) => RoundBet(AtToday(place.Worth));
+        public Money LowestBet(Firm firm) => RoundBet(AtToday(OwnLowest));
+        public Money HighestBet(Firm firm)
+        {
+            long most = Money.Max(Money.Zero, Firms.CashOf(firm) * OwnHighest).Cents / 100, step = 1;
+            while (most / step >= 100) step *= 10;
+            return Money.FromUnits(most / step * step);
+        }
+
+        /// <summary>To a number that a sign on a table would show, such as $10, $15 or $5,500.</summary>
+        private static Money RoundBet(Money amount)
+        {
+            long dollars = (amount.Cents + 50) / 100, step = 1;
+            while (dollars / step >= 10) step *= 10;
+            step = Math.Max(1, step / 2);
+            return Money.FromUnits((dollars + step / 2) / step * step);
+        }
 
         private static Money WholeDollars(Money amount) => Money.FromUnits((amount.Cents + 50) / 100);
 

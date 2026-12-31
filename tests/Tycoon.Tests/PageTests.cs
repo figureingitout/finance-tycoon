@@ -442,6 +442,47 @@ public sealed class PageTests : IDisposable
         Assert.Equal(lot.Quote.Address, (await Item<PanelItem>("picked")).About.Items.OfType<RowItem>().First().Title);
     }
 
+    [Fact]
+    public async Task A_guest_goes_into_a_casino_plays_all_three_games_and_leaves()
+    {
+        await Start();
+        GameWorld world = _session.Game!.World;
+        _app.Show("casinos");
+        Assert.Equal(7, (await Front()).Items.OfType<ListingItem>().Count());
+        _app.Show("casino:midnight_orchard");
+        Assert.DoesNotContain((await Front()).AllButtons(), button => button.Label == "Go in");
+        _app.Show("blackjack");
+        Assert.DoesNotContain((await Front()).AllButtons(), button => button.Label.StartsWith("Deal", StringComparison.Ordinal));
+
+        world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(50_000)));
+        _app.Show("casino:brass_magpie");
+        await Tap("Go in");
+        CasinoGuest guest = world.GuestOf(world.Player)!;
+        Assert.True(guest.IsThere);
+
+        _app.Show("blackjack");
+        await Tap("Deal for $10");
+        Assert.Equal(CasinoGame.Blackjack, guest.Game);
+        while (guest.IsPlaying) await Tap("Stand");
+        Assert.Equal(Money.FromUnits(10), guest.Staked);
+
+        _app.Show("roulette");
+        Assert.DoesNotContain((await Front()).AllButtons(), button => button.Label.StartsWith("Spin", StringComparison.Ordinal));
+        await Tap("Red");
+        await Tap("17");
+        await (await Front()).AllButtons().First(button => button.Label.StartsWith("Spin", StringComparison.Ordinal)).Run();
+        Assert.Equal(CasinoGame.Roulette, guest.Game);
+        Assert.Equal(Money.FromUnits(20), guest.Staked);
+
+        _app.Show("slots");
+        await Tap("Pull for $10");
+        Assert.Equal(CasinoGame.Slots, guest.Game);
+        _app.Show("casino:brass_magpie");
+        await Tap("Leave");
+        Assert.False(guest.IsThere);
+        Assert.Equal(Money.Zero, world.LedgerSum());
+    }
+
     /// <summary>Every kind of building in every condition has its photos in the app.</summary>
     [Fact]
     public void Every_building_for_sale_has_its_photos()
@@ -815,6 +856,24 @@ public sealed class PageTests : IDisposable
             if (step % 200 == 70) _app.Show("things");
             if (step % 100 == 74) _app.Show("dealer:" + new[] { "boatdealer", "cardealer", "bikedealer", "jeweler", "auctionhouse", "aircraftdealer" }[choices.NextBelow(6)]);
             if (step % 100 == 72) _app.Show("thing:" + new[] { "dayboat", "goldwatch", "landscape", "superyacht", "lightjet" }[choices.NextBelow(5)]);
+            if (step % 40 == 28)
+            {
+                GameWorld world = _session.Game!.World;
+                string place = new[] { "brass_magpie", "marigold_court", "midnight_orchard" }[choices.NextBelow(3)];
+                Send(world.CentralBank, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(2_000_000)));
+                await _session.Game.SubmitAsync(new VisitCasino(place));
+                _app.Show(new[] { "casinos", "casino:" + place, "blackjack", "roulette", "slots" }[step / 40 % 5]);
+            }
+            if (step % 200 == 90)
+            {
+                GameWorld world = _session.Game!.World;
+                if (world.Firms.OwnersFirms(world.Player).FirstOrDefault(f => f.Kind.IsCasino) is { } house) _app.Show("firmtables:" + house.Number);
+                else
+                {
+                    Send(world.CentralBank, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(6_000_000)));
+                    await _session.Game.SubmitAsync(new FoundFirm("card_room", world.Goods.Settings.Regions[0].Id, "Back Room " + step, Money.FromUnits(5_000_000), 0));
+                }
+            }
             if (step % 200 == 45) _app.Show("choices");
             if (step % 50 == 25 && _session.Game!.World.Choices is { Count: > 0 } stories) _app.ShowSheet("choice:" + stories[^1].Number);
             if (step % 400 == 330 && (await _session.Game!.GetYearsAsync()) is { Count: > 0 } years) _app.ShowSheet("year:" + years[0].Year);
@@ -923,7 +982,7 @@ public sealed class PageTests : IDisposable
             "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks", "firmshares", "firmowner", "soon", "feedback", "freight", "route", "keep", "kept", "firmorder",
             "stories", "launches", "launch", "launchpack", "founding", "gopublic", "offer", "boss", "reserve", "cases", "case", "askreserve",
             "banks", "openbank", "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell", "bankbooks", "bankfailure", "goal", "result", "richlist", "rich", "achievements", "records",
-            "desk", "yourlist", "rivals", "rival", "choices", "choice", "things", "thing", "dealer", "weekly", "years", "year", "family", "partner", "relative", "newchild", "passing", "trusts", "trust", "newtrust", "farewell",
+            "desk", "yourlist", "rivals", "rival", "choices", "choice", "things", "thing", "dealer", "casinos", "casino", "blackjack", "roulette", "slots", "firmtables", "weekly", "years", "year", "family", "partner", "relative", "newchild", "passing", "trusts", "trust", "newtrust", "farewell",
         };
         Assert.Empty(expected.Except(seen));
         Assert.True(tapped.Count > 150, tapped.Count + " different buttons");

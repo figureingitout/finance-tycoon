@@ -134,6 +134,7 @@ namespace Tycoon.Screens
         private readonly RivalScreens _rivals;
         private readonly ChoiceScreens _choices;
         private readonly ThingScreens _things;
+        private readonly CasinoScreens _casinos;
         private readonly WeeklyScreens _weekly;
         private readonly AlertScreens _alerts;
         private readonly NoteScreens _notes;
@@ -186,6 +187,7 @@ namespace Tycoon.Screens
             _rivals = new RivalScreens(_kit);
             _choices = new ChoiceScreens(_kit);
             _things = new ThingScreens(_kit);
+            _casinos = new CasinoScreens(_kit);
             _weekly = new WeeklyScreens(_kit);
             _alerts = new AlertScreens(_kit);
             _notes = new NoteScreens(_kit, tools);
@@ -593,6 +595,12 @@ namespace Tycoon.Screens
                 case "things": await _things.AddThingsAsync(page); break;
                 case "dealer": await _things.AddDealerAsync(page, about); break;
                 case "thing": await _things.AddThingAsync(page, about); break;
+                case "casinos": await _casinos.AddCasinosAsync(page); break;
+                case "casino": await _casinos.AddCasinoAsync(page, about); break;
+                case "blackjack": await _casinos.AddBlackjackAsync(page); break;
+                case "roulette": await _casinos.AddRouletteAsync(page); break;
+                case "slots": await _casinos.AddSlotsAsync(page); break;
+                case "firmtables": await _casinos.AddTablesAsync(page, about); break;
                 case "weekly": await _weekly.AddWeeklyAsync(page); break;
                 case "result": await _goals.AddResultAsync(page); break;
                 case "richlist": await _goals.AddRichListAsync(page); break;

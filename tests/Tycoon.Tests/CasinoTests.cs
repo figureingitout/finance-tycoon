@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Tycoon.Content;
@@ -336,6 +337,13 @@ public sealed class CasinoTests
         Assert.True(FirmEngine.GainOf(TableLimits.NoLimit) > FirmEngine.GainOf(TableLimits.High) && FirmEngine.GainOf(TableLimits.High) > FirmEngine.GainOf(TableLimits.Usual) && FirmEngine.GainOf(TableLimits.Usual) > FirmEngine.GainOf(TableLimits.Low));
         Firm other = _world.Firms.Firms.First(item => item.Kind.IsCasino == false && item.Owner == null);
         Assert.False(Do(new SetTableLimits(other.Number, TableLimits.High)).Accepted);
+    }
+
+    [Fact]
+    public void Every_casino_to_play_in_or_to_own_has_its_picture()
+    {
+        foreach (string id in Pack.Places.Select(place => place.Id).Concat(TestPack.Modern.Settings.Firms!.Kinds.Where(kind => kind.IsCasino).Select(kind => kind.Id)))
+            Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "art", "photo", "casino-" + id + ".jpg")), id);
     }
 
     [Fact]
