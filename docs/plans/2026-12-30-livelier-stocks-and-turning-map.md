@@ -13,7 +13,9 @@
 
 **Bursts** (`Bursts.cs`). About once a day a share gets lively for 15 to 45 minutes. It swings several times as far as usual, far more shares change hands, and it leans up or down. The whole market has bursts of its own. When one comes depends only on the number of the game, the share and the day, so nothing is saved.
 
-**Swings** (`CompanyEngine`). A share's own mood swings further, the market's and the sectors' a little further.
+**Swings** (`CompanyEngine`). A share's own mood swings further and lasts longer. The market as a whole swings about as before. Risk above the usual counts for less than half: feelings come back, so evening out a mix of the wildest shares every month would otherwise pay 40% a year without any skill.
+
+**Buybacks.** A cheap company could buy back a third of itself every year, and the family that founded it kept all its shares, until it held more than there were and a game stopped after 46 years. Now a company buys back at most 2% of itself in a quarter, and a family sells when it would hold more than three quarters.
 
 **Costs** (`TraderCrowd`). Market makers keep a much smaller gap between their prices and always offer both sides.
 

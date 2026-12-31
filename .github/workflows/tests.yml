@@ -55,7 +55,7 @@ jobs:
             run: |
               setups --seeds 12 --years 5
               launches --seeds 6 --years 4
-              active --seeds 4 --days 12
+              active --seeds 6 --days 20
               funds --seeds 12 --years 15
           - name: companies
             run: |

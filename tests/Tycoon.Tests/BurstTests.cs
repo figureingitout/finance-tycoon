@@ -1,6 +1,6 @@
 using System.Linq;
-using Tycoon.Service;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Markets;
 using Tycoon.Sim.World;
 using Xunit;
 
@@ -56,14 +56,14 @@ public class BurstTests
     [Fact]
     public void Hours_at_once_and_minute_by_minute_give_the_same_world()
     {
-        GameWorld atOnce = TestPack.NewWorld(6), slowly = TestPack.NewWorld(6);
+        GameWorld atOnce = TestPack.NewWorld(5), slowly = TestPack.NewWorld(5);
         int paused = -1;
         for (int hour = 0; paused < 0 || hour < paused + GameClock.TicksPerDay; hour++)
         {
             Assert.True(hour < 150 * GameClock.TicksPerDay, "No share was paused in 150 days.");
             atOnce.Tick();
             slowly.PassMinutes(60);
-            if (paused < 0 && atOnce.TakeEvents().Any(news => NewsText.Headline(news, atOnce)?.Contains("is paused for an hour") == true)) paused = hour;
+            if (paused < 0 && atOnce.Exchange.Listings.Any(book => book.Halted == HaltKind.Pause)) paused = hour;
         }
         Assert.Equal(atOnce.StateHash(), slowly.StateHash());
     }

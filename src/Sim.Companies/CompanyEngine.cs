@@ -25,13 +25,13 @@ namespace Tycoon.Sim.Companies
         private static readonly Fix MoodSwing = Fix.Ratio(14, 100);
         private static readonly Fix FromMoreRisk = Fix.Ratio(40, 100);
         private static readonly Fix SectorSwing = Fix.Ratio(7, 100);
-        private static readonly Fix MarketSwing = Fix.Ratio(13, 100);
+        private static readonly Fix MarketSwing = Fix.Ratio(12, 100);
 
         // Quiet weeks and wild ones: how much livelier the whole market is, as a power of e.
         private static readonly Fix WeatherStays = Fix.Ratio(90, 100), WeatherSwing = Fix.Ratio(19, 100), AverageWeather = Fix.Ratio(19, 100), MostMarketStir = Fix.Ratio(18, 10);
 
         // One share in eleven swings two and a half to six times as far each day. The others make up for part of that.
-        private static readonly Fix StirChance = Fix.Ratio(1, 11), LeastStir = Fix.Ratio(25, 10), MostStir = Fix.FromInt(6), AfterTheBell = Fix.Ratio(25, 10), WildestBurst = Fix.FromInt(8), BurstLean = Fix.Ratio(90, 100), StirStays = Fix.Ratio(35, 100), OrdinaryDay = Fix.Ratio(82, 100);
+        private static readonly Fix StirChance = Fix.Ratio(1, 11), LeastStir = Fix.Ratio(25, 10), MostStir = Fix.FromInt(6), AfterTheBell = Fix.Ratio(25, 10), WildestBurst = Fix.FromInt(8), BurstLean = Fix.Ratio(115, 100), StirStays = Fix.Ratio(35, 100), OrdinaryDay = Fix.Ratio(82, 100);
 
         // How much of each gap closes in a year.
         private static readonly Fix GrowthFade = Fix.Ratio(15, 100);
