@@ -22,6 +22,9 @@ namespace Tycoon.Sim.Actors
         private static readonly Fix[] Behind = { Fix.BasisPoints(25), Fix.BasisPoints(80), Fix.BasisPoints(175) };
         private static readonly long[] BehindSize = { 3, 10, 30 };
 
+        // Normal days' moves of shares together, of gold, and of a bond for each year until it is paid back.
+        private static readonly Fix ShareSwing = Fix.BasisPoints(100), GoldSwing = Fix.BasisPoints(80), YieldSwing = Fix.BasisPoints(6);
+
         private readonly Exchange _exchange;
         private readonly AssetEngine _assets;
         private readonly LedgerBook _ledger;
@@ -100,12 +103,23 @@ namespace Tycoon.Sim.Actors
             if (held != 0) Cross(listing, holder, value, held > 0, Math.Min(Math.Abs(held), Portion(hourly / 2, part)), step);
         }
 
-        /// <summary>For an order larger than what is on offer. Fund companies make new units, so these are never short of anything.</summary>
-        public void Others(int listing, Fix busy, List<HiddenOffer> offers)
+        /// <summary>A normal day's move, for how far large orders reach.</summary>
+        public Fix DailySwing(int listing)
         {
-            long part = Math.Max(1, WideMath.MulDiv(_exchange.Listings[listing].NormalVolume, busy.Raw, Fix.Scale));
-            offers.Add(new HiddenOffer(_assets.FundAt(listing) != null ? TraderCrowd.Public : TraderCrowd.PensionManagers, part));
-            if (_assets.FundAt(listing) != null) offers.Add(new HiddenOffer(0, part));
+            if (_assets.BondAt(listing) is Bond bond) return YieldSwing * Fix.FromInt(Math.Max(1, bond.Settings.Years));
+            Fund fund = _assets.FundAt(listing)!;
+            return (fund.Settings.Kind == FundKind.Shares ? ShareSwing : fund.Settings.Kind == FundKind.Gold ? GoldSwing : YieldSwing * fund.Settings.Reach) * Fix.FromInt(Math.Abs(fund.Settings.Multiple));
+        }
+
+        /// <summary>For an order larger than what is on offer: everyone who deals on the way from one price to the next. Fund companies make new units, so these are never short of anything.</summary>
+        /// <param name="depth">How many of them are around at this hour.</param>
+        public void Others(int listing, long from, long to, Fix depth, List<HiddenOffer> offers)
+        {
+            Fund? fund = _assets.FundAt(listing);
+            long all = LargeOrders.Between(from, to, fund?.Value ?? _assets.BondAt(listing)!.Value, DailySwing(listing), _exchange.Listings[listing].NormalVolume, depth, _exchange.Undoes(listing, to > from));
+            if (all == 0) return;
+            offers.Add(new HiddenOffer(fund != null ? TraderCrowd.Public : TraderCrowd.PensionManagers, fund != null ? Math.Max(1, all / 2) : all));
+            if (fund != null) offers.Add(new HiddenOffer(0, Math.Max(1, all - all / 2)));
         }
 
         private static long Portion(long units, Fix part) => part >= Fix.One ? units : Math.Max(1, WideMath.MulDiv(units, part.Raw, Fix.Scale));

@@ -92,7 +92,7 @@ public sealed class OwnFundTests
         Assert.Equal("You already have a hedge fund.", No(new StartFund("Another One", Dollars(300_000))));
 
         var poor = new GameWorld(5, TestPack.Modern.Settings, new RunRules { StartingCash = Dollars(600_000) });
-        Assert.Contains("net worth of $1,000,000.00", poor.WhyNoFund(poor.PlayerPerson));
+        Assert.Contains("net worth of $1 million", poor.WhyNoFund(poor.PlayerPerson));
     }
 
     [Fact]

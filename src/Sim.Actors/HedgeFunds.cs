@@ -599,6 +599,26 @@ namespace Tycoon.Sim.Actors
                 if (fund.Number < 0 || fund.Number >= _settings.Funds.Count) throw new ArgumentException("A hedge fund is damaged.");
                 return fund;
             });
+
+            // What the funds saw this morning, and what the news will tell of them tonight.
+            _mood = s.Value("mood", _mood);
+            _market = s.Value("market", _market);
+            var news = new List<long>();
+            foreach (FundNews item in News)
+            {
+                news.Add((long)item.Kind);
+                news.Add(_funds.IndexOf(item.Fund));
+                news.Add(item.Listing);
+                news.Add(item.Part.Raw);
+            }
+            s.Packed("news", news);
+            if (!s.Loading) return;
+            News.Clear();
+            for (int i = 0; i + 3 < news.Count; i += 4)
+            {
+                if (news[i] < 0 || news[i] > (long)FundNewsKind.Opened || news[i + 1] < 0 || news[i + 1] >= _funds.Count || news[i + 2] < -1 || news[i + 2] >= _exchange.Listings.Count) throw new ArgumentException("The news about hedge funds is damaged.");
+                News.Add(new FundNews((FundNewsKind)news[i], _funds[(int)news[i + 1]], (int)news[i + 2], Fix.FromRaw(news[i + 3])));
+            }
         }
 
         /// <summary>A split or a merger changes how many shares a bet is about.</summary>

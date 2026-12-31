@@ -7,7 +7,10 @@ using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using Tycoon.Screens;
 using Tycoon.Service;
+using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Markets;
+using Tycoon.Sim.World;
 using Xunit;
 
 namespace Tycoon.Tests;
@@ -127,6 +130,46 @@ public sealed class ReportTests : IDisposable
         Assert.DoesNotContain("  the stock market\n", unused);
         Assert.Matches("1x BuyLot on credit: [A-Z]", text);
         Assert.DoesNotMatch("BuyLot on credit: [^\n]*[0-9]", text);
+    }
+
+    [Fact]
+    public async Task The_players_own_orders_that_move_a_price_a_lot_are_listed_the_furthest_first()
+    {
+        await Front();
+        await Tap("Start", "start fresh_start");
+        await Front(); // The run opens on its first page.
+        LocalGameService game = _session.Game!;
+        GameWorld world = game.World;
+        Assert.DoesNotContain("OWN ORDERS", _book.SoFar(game));
+        var gift = new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(900_000_000_000));
+        Assert.True(world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, gift).Accepted);
+        Do(new OpenBrokerage(Money.FromUnits(900_000_000_000)));
+        do world.Tick();
+        while (world.Hour != 11 || world.Today.IsWeekend);
+
+        Company[] calm = world.Companies.Companies.Where(c => c.State == CompanyState.Listed && c.Settings.Risk <= Fix.FromInt(2)).OrderBy(c => Exchange.Cost(Book(c).Last, Book(c).Shares).Cents).ToArray();
+        long large = Book(calm[^1]).NormalVolume / 1_000, some = Book(calm[^2]).NormalVolume * 3, many = Book(calm[5]).NormalVolume * 3;
+        Buy(calm[^1], large);
+        Buy(calm[^2], some);
+        Buy(calm[5], many);
+        _app.Played(16);
+
+        string text = _book.SoFar(game);
+        string[] lines = text[text.IndexOf("\nOWN ORDERS", StringComparison.Ordinal)..].Split('\n')[2..4];
+        Assert.Matches("^  [A-Z][a-z]{2} [0-9]+, 2[0-9]{3} 11:00, .+, bought [0-9,]+ \\([0-9.]+ usual days\\), [0-9.]+ to [0-9.]+, \\+[0-9.]+%$", lines[0]);
+        foreach (Company moved in new[] { calm[5], calm[^2] }) Assert.Single(lines, line => line.Contains(moved.Settings.Name + ", bought"));
+        Assert.True(Percent(lines[0]) >= Percent(lines[1]) && Percent(lines[1]) >= 1, string.Join("\n", lines));
+        Assert.DoesNotContain(calm[^1].Settings.Name + ", bought", text);
+        Assert.Contains("orders that moved a price 1% or more: 2\n", text);
+        Assert.Empty(game.Moves.Take());
+
+        // They are still there after the app was closed.
+        Assert.Contains(lines[0], ReportBook.Read(_book.Write(), () => _today, "0.28.0").SoFar(null));
+
+        static double Percent(string line) => double.Parse(line[(line.LastIndexOf('+') + 1)..^1], System.Globalization.CultureInfo.InvariantCulture);
+        Listing Book(Company company) => world.Exchange.Listings[company.Listing];
+        void Do(Command command) => Assert.True(world.Submit(world.Player, world.Actors.LastNumber(world.Player) + 1, command).Accepted);
+        void Buy(Company company, long shares) => Do(new PlaceOrder(company.Settings.Id, TradeSide.Buy, TradeType.Market, shares, 0, false));
     }
 
     [Fact]
