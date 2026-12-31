@@ -360,6 +360,7 @@ namespace Tycoon.Service
             AddToday(world, account, view);
             foreach (PlayerOrder order in account.Orders)
             {
+                if (order.Type == TradeType.Roll) continue; // It shows as a switch on the position.
                 view.Orders.Add(new OrderView
                 {
                     Number = order.Number, CompanyId = world.IdOf(order.Listing), Company = world.NameOf(order.Listing), Kind = KindOf(world, order.Listing), Full = ContractReader.FullOf(world, order.Listing), Side = order.Side, Type = order.Type, Shares = order.Shares,

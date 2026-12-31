@@ -62,10 +62,16 @@ namespace Tycoon.Sim.Markets
 
         /// <summary>What a player's own orders still count for in <see cref="Listing.Push"/> a day later.</summary>
         private static readonly Fix PushStays = Fix.Ratio(8, 10);
-        private static readonly Fix PushCounts = Fix.Ratio(3, 100), PushForgotten = Fix.Ratio(5, 1000);
+        private static readonly Fix PushCounts = Fix.Ratio(1, 100), PushForgotten = Fix.Ratio(5, 1000);
 
-        /// <summary>Asks who else would sell (or buy) at a price that is one step further away. Set by whoever runs the AI traders.</summary>
-        public Action<int, bool, long, List<HiddenOffer>>? AskOthers;
+        /// <summary>Asks who else would sell (or buy) on the way from one price to the next one further away. Set by whoever runs the AI traders.</summary>
+        public Action<int, bool, long, long, List<HiddenOffer>>? AskOthers;
+
+        /// <summary>
+        /// How far the first prices are apart, as a part of the price. Further away they are a twentieth of the way so far apart, so a
+        /// small order moves a price only a little, and a very large one still needs few steps.
+        /// </summary>
+        public Func<int, Fix>? StepAway;
 
         private readonly List<HiddenOffer> _hidden = new List<HiddenOffer>();
         private readonly List<(int Trader, long Price, long Shares)> _called = new List<(int Trader, long Price, long Shares)>();
@@ -90,7 +96,8 @@ namespace Tycoon.Sim.Markets
             Money value = Money.Zero;
             int next = 0, empty = 0;
             bool more = true;
-            for (long price = start; ; )
+            Fix away = StepAway?.Invoke(listing) ?? Fix.Ratio(1, 100);
+            for (long price = start, from = start; ; )
             {
                 // Everything in the book up to this price comes first, then whoever is ready to deal at it.
                 long reach = buy ? Math.Min(price, worst) : Math.Max(price, worst);
@@ -102,7 +109,7 @@ namespace Tycoon.Sim.Markets
                 if (price != start)
                 {
                     _hidden.Clear();
-                    AskOthers?.Invoke(listing, buy, price, _hidden);
+                    AskOthers?.Invoke(listing, buy, from, price, _hidden);
                     empty++;
                     foreach (HiddenOffer offer in _hidden)
                     {
@@ -119,7 +126,9 @@ namespace Tycoon.Sim.Markets
                     }
                     if (!more || left == 0 || (empty >= EmptySteps && next >= side.Count)) break;
                 }
-                price = buy ? Math.Max(price + StepOf(book, price), RoundPrice(book, price + price / 100)) : Math.Min(price - StepOf(book, price - 1), RoundPrice(book, price - price / 100));
+                from = price;
+                long step = Math.Max(WideMath.MulDiv(price, away.Raw, Fix.Scale), Math.Abs(price - start) / 20);
+                price = buy ? Math.Max(price + StepOf(book, price), RoundPrice(book, price + step)) : Math.Min(price - StepOf(book, price - 1), RoundPrice(book, price - step));
             }
             return new SweepPlan(shares - left, value, last);
 
@@ -184,8 +193,23 @@ namespace Tycoon.Sim.Markets
                 if (id != 0) Cancel(listing, id);
             }
             CountPush(book, before);
+            CalmDown(book, before);
             return order;
         }
+
+        /// <summary>
+        /// Part of what one large order does to a price is only that few people are ready at that moment. Makers know that, and
+        /// quote a little on the way back. Without it, somebody could push a price with one order and get out little by little
+        /// at what they had made of it.
+        /// </summary>
+        private static void CalmDown(Listing book, long before)
+        {
+            long most = book.Last - (book.Last - before) / PartThatPasses;
+            if (book.Last > before ? book.Steady > most : book.Steady < most) book.Steady = most;
+        }
+
+        /// <summary>One part in this many.</summary>
+        private const int PartThatPasses = 3;
 
         // ---- What players' own orders did to a price -------------------------------------------------------
 
@@ -198,6 +222,9 @@ namespace Tycoon.Sim.Markets
             book.Push = Fix.Clamp((Fix.One + book.Push) * (Fix.One + moved) - Fix.One, -Fix.One, Fix.FromInt(1_000));
             TidyPush(book);
         }
+
+        /// <summary>True if players' own orders pushed the price, and another one that way would bring it back.</summary>
+        public bool Undoes(int listing, bool buy) => buy ? _listings[listing].Push < Fix.Zero : _listings[listing].Push > Fix.Zero;
 
         private static void TidyPush(Listing book)
         {
