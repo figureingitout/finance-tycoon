@@ -134,6 +134,7 @@ namespace Tycoon.Service
                 case 2: return new MoveBrokerageCash(Money.FromCents(choices.NextBelow(300_000)), false);
                 case 3:
                 case 4: return new MoveBrokerageCash(Money.FromCents(choices.NextBelow(1_000_000)), true);
+                case 5 when world.HasContracts: return new RollFuture(choices.NextBelow(2) == 0 ? "copper_ore_future_1" : "base_rate_future_2", (RollChoice)choices.NextBelow(3));
                 default:
                     // Few companies, so that positions are closed as well as opened.
                     int listing = (int)choices.NextBelow(11);
