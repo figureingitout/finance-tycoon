@@ -422,6 +422,7 @@ namespace Tycoon.App
             scroller.RegisterCallback<PointerCancelEvent>(_ => isHeld = false, TrickleDown.TrickleDown);
             scroller.verticalScroller.valueChanged += value =>
             {
+                Frames.Smooth(LateBy);
                 if (!isHeld || value > -PullFor || node.View.Pulled == null) return;
                 isHeld = false;
                 _tapped(node.View.Pulled);

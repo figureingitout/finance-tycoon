@@ -356,6 +356,7 @@ namespace Tycoon.App
         /// <summary>Puts the drawing where it belongs on the screen.</summary>
         private void Place()
         {
+            Frames.Smooth(0.1f);
             if (_scene == null || !(layout.width > 1) || !(layout.height > 1)) return;
             if (_still > 0)
             {

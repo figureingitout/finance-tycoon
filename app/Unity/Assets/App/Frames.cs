@@ -30,6 +30,10 @@ namespace Tycoon.App
         /// <summary>Call every frame.</summary>
         public static void Update()
         {
+#if ENABLE_LEGACY_INPUT_MANAGER
+            // What holds a finger can keep its movements to itself, so the phone is asked too.
+            if (Input.touchCount > 0) Smooth(AfterTouch);
+#endif
             float now = Time.unscaledTime;
             int wanted = now < _smoothUntil ? 1 : now < _halfUntil ? Half : Quiet;
             if (OnDemandRendering.renderFrameInterval != wanted) OnDemandRendering.renderFrameInterval = wanted;
