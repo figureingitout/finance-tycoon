@@ -623,7 +623,7 @@ namespace Tycoon.Screens.Layout
             {
                 case "property": case "world": case "freight": return Ink.Coral;
                 case "companies": case "desk": case "goods": case "runs": case "work": return Ink.Teal;
-                case "savings": case "goal": case "medal": case "taxes": case "alert": case "rivals": case "weekly": return Ink.Gold;
+                case "savings": case "goal": case "medal": case "taxes": case "alert": case "rivals": case "weekly": case "things": return Ink.Gold;
                 case "economy": case "score": case "family": case "living": return Ink.Green;
                 case "journal": case "book": case "study": case "list": case "news": case "choice": return Ink.Violet;
                 default: return Ink.Blue;
@@ -864,13 +864,13 @@ namespace Tycoon.Screens.Layout
 
         private View Listing(ListingItem item)
         {
-            var photo = new View { Kind = ViewKind.Picture, Name = item.Photo, Crops = true, Height = _options.Width * 0.46f, Corner = PanelCorner, TopCornersOnly = true };
+            var photo = new View { Kind = ViewKind.Picture, Name = item.Photo, Crops = true, Height = _options.Width * (item.IsTall ? 0.62f : 0.46f), Corner = PanelCorner, TopCornersOnly = true };
             if (item.Tag.Length > 0)
                 photo.Add(Over(11, Place.Start, Place.Start, new View { Fill = Ink.MainButton, Corner = 8, Padding = Edges.Of(5, 9) }.Add(Text(item.Tag, Math.Min(Sized(12.5f), 20), Ink.MainButtonText, 600))));
             var words = new View { Padding = new Edges(10, 14, 13, 14) }.Add(Text(item.Price, Sized(23), Ink.PaperText, 600), Space(2), Text(item.Facts, Sized(14.5f), Ink.PaperText), Space(2), Text(item.Place, Sized(13.5f), Ink.PaperQuiet));
             View card = Tappable(new View { Fill = Ink.Paper, Corner = PanelCorner, MinHeight = Touch }.Add(photo, words), item.Tap);
             card.Spoken = Sentence(item.Tag, item.Price, item.Facts, item.Place);
-            return new View().Add(card, HeartOver(item.Heart));
+            return new View().Add(card, item.Heart == null ? null : HeartOver(item.Heart));
         }
 
         /// <summary>The heart in the top right corner of a photo.</summary>

@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 26;
+        public const int Format = 27;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -682,6 +682,9 @@ namespace Tycoon.Service
                     ["state"] = new JObject { ["from"] = 0, ["to"] = 0, ["picked_at"] = 0, ["last_order"] = 0, ["subject"] = -1, ["name"] = "", ["seen"] = "" },
                 };
             },
+
+            // Format 26 had no boats, cars and other fancy things. The shops open when the save is loaded.
+            (header, body) => ((JObject)CommandLog.Need(body, "state"))["things"] = new JObject { ["open"] = 0 },
         };
 
         private static void AddHalfHours(JObject market)

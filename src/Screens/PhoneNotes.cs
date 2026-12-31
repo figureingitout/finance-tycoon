@@ -172,6 +172,7 @@ namespace Tycoon.Screens
                 case NoticeTopic.Year: return "Your year";
                 case NoticeTopic.Rival: return "Your rival";
                 case NoticeTopic.Choice: return "Your choice";
+                case NoticeTopic.Things: return "Boats, cars and art";
                 case NoticeTopic.Weekly: return "Weekly goal";
                 case NoticeTopic.Family: return "Your family";
                 default: return "Your game";

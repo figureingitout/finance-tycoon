@@ -409,6 +409,9 @@ namespace Tycoon.Screens
     {
         public string Photo = "";
 
+        /// <summary>True for a photo that needs more room, such as one with a mast.</summary>
+        public bool IsTall;
+
         /// <summary>A word or two on the photo, such as "New today", or empty.</summary>
         public string Tag = "";
         public string Price = "";
@@ -416,9 +419,9 @@ namespace Tycoon.Screens
         public string Place = "";
         public PageButton Tap = null!;
 
-        /// <summary>Saves it to look at again. Selected if it is saved.</summary>
-        public PageButton Heart = null!;
-        public override IEnumerable<PageButton> Buttons => new[] { Tap, Heart };
+        /// <summary>Saves it to look at again, selected if it is saved. Null for what nobody can save.</summary>
+        public PageButton? Heart;
+        public override IEnumerable<PageButton> Buttons => Heart == null ? new[] { Tap } : new[] { Tap, Heart };
         public override string Words => Join(Tag, Price, Facts, Place);
     }
 

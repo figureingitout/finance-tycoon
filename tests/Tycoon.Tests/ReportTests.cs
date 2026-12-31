@@ -54,6 +54,13 @@ public sealed class ReportTests : IDisposable
         return await (key == null ? page.AllButtons() : page.Items.Single(item => item.Key == key).Buttons).First(button => button.Label == label).Run();
     }
 
+    private async Task StartRun()
+    {
+        await Tap("Change", "beginning");
+        await Tap("Pick", "start fresh_start");
+        await Tap("Start playing");
+    }
+
     private async Task Visit(string place, int milliseconds)
     {
         _app.Show(place);
@@ -66,7 +73,7 @@ public sealed class ReportTests : IDisposable
     {
         _book.Opened();
         await Front();
-        await Tap("Start", "start fresh_start");
+        await StartRun();
         await Front(); // The run opens on its first page.
         await Visit("market", 60_000);
         await _app.LeaveAsync(1_000_000);
@@ -104,7 +111,7 @@ public sealed class ReportTests : IDisposable
     public async Task It_tells_what_is_used_what_is_not_and_what_got_in_the_way()
     {
         await Front();
-        await Tap("Start", "start fresh_start");
+        await StartRun();
         await Front(); // The run opens on its first page.
         await Visit("market", 30_000);
         await Visit("journal", 1_500);
@@ -155,7 +162,7 @@ public sealed class ReportTests : IDisposable
     public async Task Nothing_is_sent_for_a_child_or_by_a_player_who_turned_it_off_or_from_a_build_for_players()
     {
         await Front();
-        await Tap("Start", "start fresh_start");
+        await StartRun();
         await Front(); // The run opens on its first page.
         await Visit("settings", 10_000);
         await Tap("Open", "report");

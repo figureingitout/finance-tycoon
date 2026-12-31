@@ -152,6 +152,7 @@ namespace Tycoon.Sim.World
             if (settings.Family != null) OpenFamilies();
             if (settings.Rivals != null) OpenRivals();
             if (settings.Choices != null) OpenChoices();
+            if (settings.Things != null) OpenThings();
         }
 
         /// <summary>Rebuilds a world from a save. The log is checked against its own chain of fingerprints.</summary>
@@ -194,6 +195,7 @@ namespace Tycoon.Sim.World
             s.Group("offices", SyncOffices);
             s.Group("rivals", SyncRivals);
             s.Group("choices", SyncChoices);
+            s.Group("things", SyncThings);
         }
 
         public ulong Seed { get; }
@@ -238,6 +240,7 @@ namespace Tycoon.Sim.World
             StepFirms();
             StepTrips();
             StepEstate();
+            StepThings();
             StepOffices();
             StepWorks();
             StepLeases();
@@ -354,6 +357,7 @@ namespace Tycoon.Sim.World
                 HashOf("offices", h => SyncOffices(new HashSync(h))),
                 HashOf("rivals", h => SyncRivals(new HashSync(h))),
                 HashOf("choices", h => SyncChoices(new HashSync(h))),
+                HashOf("things", h => SyncThings(new HashSync(h))),
                 HashOf("commands", h =>
                 {
                     h.Write((long)_log.Count);
@@ -460,6 +464,7 @@ namespace Tycoon.Sim.World
                 case EstateCommand c: return ApplyToEstate(person, c, out message);
                 case PlaceCommand c: return ApplyToPlace(person, c, out message);
                 case RivalCommand c: return ApplyToRivals(actor, c, out message);
+                case ThingCommand c: return ApplyToThings(person, c, out message);
                 case Decide c: return ApplyDecide(person, c, out message);
                 default:
                     message = "This version of the game does not know that action.";

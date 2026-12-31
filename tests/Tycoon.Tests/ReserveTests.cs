@@ -341,6 +341,41 @@ public class ReserveTests
         Assert.True(Replay.FromJson(Replay.Record(world).ToJson()).Run(TestPack.Modern.Settings).Matched);
     }
 
+    /// <summary>Justin gives up to $100 trillion at a time. However often that is done, every cent can still be counted.</summary>
+    [Fact]
+    public void The_largest_gifts_and_loans_stop_before_money_can_no_longer_be_counted()
+    {
+        GameWorld world = World(broker: false);
+        // Gifts are new money that nobody owes, so they are not on the Central Bank's books and the usual check does not fit.
+        void Pass(int days)
+        {
+            for (int hour = 0; hour < days * GameClock.TicksPerDay; hour++) world.Tick();
+            world.TakeEvents();
+        }
+
+        Money most = Money.FromUnits(100_000_000_000_000);
+        Refused(ByOwner(world, new GiveMoney(world.Player, most + Money.FromCents(1))), "up to $100,000,000,000,000.00");
+        OwnerOk(world, new GiveMoney(world.Player, most));
+        Refused(ByOwner(world, new GiveMoney(world.Player, most)), "already used");
+
+        // Borrowed money counts too, also after it has left the bank account.
+        Ok(world, new OpenBrokerage(most));
+        int loans = 0;
+        CommandResult last;
+        while ((last = ByOwner(world, new LendByHand(BorrowerKind.Person, world.Player.Value, most, Fix.Zero))).Accepted)
+        {
+            Ok(world, new MoveBrokerageCash(most, true));
+            Assert.True(++loans < 110, "Loans never stop.");
+            Pass(1);
+        }
+        Assert.Contains("a fortune of $10,000 trillion", last.Message);
+        Assert.InRange(loans, 97, 99);
+        Pass(60);
+        Assert.Equal(Money.Zero, world.LedgerSum());
+        SaveFile save = SaveFile.FromBytes(SaveFile.Create(new SaveHeader { RunId = "test", EraId = "modern", EraName = "Modern", GameDate = world.Today }, world, new RunRecord(), false).ToBytes());
+        Assert.Equal(world.StateHash(), save.Restore(TestPack.Modern).StateHash());
+    }
+
     [Fact]
     public void Accounts_can_be_frozen_suspended_and_corrected()
     {
