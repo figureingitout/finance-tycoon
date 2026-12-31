@@ -1,0 +1,221 @@
+// Plays a walk by itself and keeps pictures of it. Only .github/workflows/walk.yml puts it into the app, never a real build.
+using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using Tycoon.Screens;
+using Tycoon.Service;
+using Tycoon.Sim.World;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Tycoon.App
+{
+    public sealed class WalkTry : MonoBehaviour
+    {
+        private const BindingFlags All = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
+        private string _folder = "";
+        private int _number, _errors;
+        private GameApp _app = null!;
+        private AppScreens _screens = null!;
+        private VisualElement _root = null!;
+        private WalkView _view = null!;
+#if UNITY_EDITOR
+        private RenderTexture _target = null!;
+#endif
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void Begin() => DontDestroyOnLoad(new GameObject("try", typeof(WalkTry)));
+
+        private void Log(string text) => File.AppendAllText(Path.Combine(_folder, "try.txt"), Time.realtimeSinceStartup.ToString("0.00") + " " + text + "\n");
+        private static object? Get(object of, string name) => of.GetType().GetField(name, All)!.GetValue(of);
+        private static void Set(object of, string name, object? value) => of.GetType().GetField(name, All)!.SetValue(of, value);
+
+        private void Awake()
+        {
+#if UNITY_EDITOR
+            _folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Try"));
+#else
+            _folder = Application.persistentDataPath;
+#endif
+            File.WriteAllText(Path.Combine(_folder, "try.txt"), "");
+            Application.logMessageReceived += (text, trace, kind) => { if (kind != LogType.Log && _errors++ < 12) Log(kind + ": " + text + "\n" + trace); };
+            StartCoroutine(Guard(Play()));
+        }
+
+        private IEnumerator Guard(IEnumerator play)
+        {
+            while (true)
+            {
+                object? now;
+                try
+                {
+                    if (!play.MoveNext()) break;
+                    now = play.Current;
+                }
+                catch (Exception error)
+                {
+                    Log("FAILED " + error);
+                    break;
+                }
+                yield return now;
+            }
+            Log("DONE");
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.Exit(0);
+#endif
+        }
+
+#if UNITY_EDITOR
+        private static void Panels(string name, params object[] with) => typeof(VisualElement).Assembly.GetType("UnityEngine.UIElements.UIElementsRuntimeUtility").GetMethod(name, All)!.Invoke(null, with);
+#endif
+
+        private IEnumerator Shoot(string name)
+        {
+            yield return null;
+            string file = (_number++).ToString("00") + "-" + name;
+            Log("picture " + file);
+#if UNITY_EDITOR
+            Panels("RepaintPanels", true);
+            Panels("RenderOffscreenPanels");
+            RenderTexture before = RenderTexture.active;
+            RenderTexture.active = _target;
+            var picture = new Texture2D(_target.width, _target.height, TextureFormat.RGB24, false);
+            picture.ReadPixels(new Rect(0, 0, _target.width, _target.height), 0, 0);
+            RenderTexture.active = before;
+            MethodInfo encode = Type.GetType("UnityEngine.ImageConversion, UnityEngine.ImageConversionModule")!.GetMethods().First(method => method.Name == "EncodeToJPG" && method.GetParameters().Length == 2);
+            File.WriteAllBytes(Path.Combine(_folder, file + ".jpg"), (byte[])encode.Invoke(null, new object[] { picture, 82 })!);
+            Destroy(picture);
+#else
+            // The script around the simulator takes the picture and says so.
+            string done = Path.Combine(_folder, "shot.done");
+            File.Delete(done);
+            File.WriteAllText(Path.Combine(_folder, "shot.txt"), file);
+            float from = Time.realtimeSinceStartup;
+            while (!File.Exists(done) && Time.realtimeSinceStartup - from < 12) yield return null;
+#endif
+        }
+
+        private void Send<T>(TouchPhase phase, int finger, Vector2 at) where T : PointerEventBase<T>, new()
+        {
+            var touch = new Touch { fingerId = finger, phase = phase, position = _view.LocalToWorld(at), tapCount = 1, pressure = 1, maximumPossiblePressure = 1 };
+            using T sent = PointerEventBase<T>.GetPooled(touch);
+            sent.target = _view;
+            _view.SendEvent(sent);
+        }
+
+        private void Tap(Vector2 at)
+        {
+            Send<PointerDownEvent>(TouchPhase.Began, 0, at);
+            Send<PointerUpEvent>(TouchPhase.Ended, 0, at);
+        }
+
+        private IEnumerator Frames(int count)
+        {
+            for (int i = 0; i < count; i++) yield return null;
+        }
+
+        private Walk Now => (Walk)Get(_view, "_walk")!;
+
+        private IEnumerator Open(string page)
+        {
+            _screens.Show(page);
+            Set(_app, "_stale", true);
+            yield return Frames(4);
+            _view = _root.Query<WalkView>().ToList().First();
+            float from = Time.realtimeSinceStartup;
+            while (!(bool)Get(_view, "_isReady")! && Time.realtimeSinceStartup - from < 90) yield return null;
+            Log(page + " ready after " + (Time.realtimeSinceStartup - from).ToString("0.00") + " s, " + _view.layout + ", " + _view.scaledPixelsPerPoint + " dots a point");
+        }
+
+        private IEnumerator Sight(string label)
+        {
+            _view = _root.Query<WalkView>().ToList().First();
+            var scene = (WalkScene)Get(_view, "_scene")!;
+            Set(Get(_screens, "_estate")!, "_sight", Enum.Parse(typeof(WalkSight), label));
+            Set(_app, "_stale", true);
+            yield return Frames(4);
+        }
+
+        private IEnumerator Measure(string name, float seconds)
+        {
+            int frames = 0;
+            float from = Time.realtimeSinceStartup, worst = 0;
+            while (Time.realtimeSinceStartup - from < seconds)
+            {
+                yield return null;
+                frames++;
+                worst = Mathf.Max(worst, Time.unscaledDeltaTime);
+            }
+            var picture = ((WalkPainter)Get(_view, "_painter")!).Picture!;
+            Log(name + ": " + (frames / (Time.realtimeSinceStartup - from)).ToString("0.0") + " frames a second, slowest " + (worst * 1000).ToString("0") + " ms, " + picture.width + "x" + picture.height + ", memory " + (UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong() >> 20) + " MB, at " + Now.Player.X.ToString("0.0") + ", " + Now.Player.Y.ToString("0.0"));
+        }
+
+        private IEnumerator Play()
+        {
+            yield return new WaitForSecondsRealtime(2);
+            _app = FindFirstObjectByType<GameApp>();
+#if UNITY_EDITOR
+            _target = new RenderTexture(804, 1748, 24, RenderTextureFormat.ARGB32);
+            ((PanelSettings)Get(_app, "_panel")!).targetTexture = _target;
+#endif
+            Log(SystemInfo.graphicsDeviceType + " " + SystemInfo.graphicsDeviceName + " " + Screen.width + "x" + Screen.height + " " + QualitySettings.activeColorSpace);
+            var session = (GameSession)Get(_app, "_session")!;
+            session.Start(1, new RunRules { Start = "graduate", PlayerName = "Alex Reed" });
+            Set(_app, "_stale", true);
+            yield return Frames(10);
+            _screens = (AppScreens)Get(_app, "_screens")!;
+            _root = (VisualElement)Get(_app, "_root")!;
+            _screens.Show("townmap:0");
+            Set(_app, "_stale", true);
+            yield return Frames(8);
+            yield return Shoot("map");
+            float play = Application.isEditor ? 1 : 6;
+            foreach (int town in new[] { 0, 5, 112 })
+            {
+                yield return Open("walk:" + town);
+                foreach (string sight in new[] { "Behind", "Eyes", "Above" })
+                {
+                    yield return Sight(sight);
+                    yield return Shoot(town + "-" + sight.ToLowerInvariant());
+                }
+                yield return Sight("Behind");
+
+                // The thumb walks ahead, another finger looks to the left.
+                Vector2 size = _view.layout.size, thumb = new Vector2(size.x * 0.2f, size.y * 0.7f), other = new Vector2(size.x * 0.7f, size.y * 0.5f);
+                Send<PointerDownEvent>(TouchPhase.Began, 0, thumb);
+                Send<PointerMoveEvent>(TouchPhase.Moved, 0, thumb + new Vector2(3, -50));
+                yield return Measure("walking", play);
+                Send<PointerDownEvent>(TouchPhase.Began, 1, other);
+                for (int i = 1; i <= 20; i++)
+                {
+                    Send<PointerMoveEvent>(TouchPhase.Moved, 1, other + new Vector2(i * 6, 0));
+                    yield return null;
+                }
+                yield return Shoot(town + "-thumbs");
+                Send<PointerUpEvent>(TouchPhase.Ended, 1, other + new Vector2(120, 0));
+                Send<PointerUpEvent>(TouchPhase.Ended, 0, thumb);
+            }
+
+            // To a house for sale, and a tap on it.
+            var scene = (WalkScene)Get(_view, "_scene")!;
+            LotQuote house = scene.Town.Lots.First(lot => lot.ForSale && lot.Building.Length > 0);
+            ((Action<PageButton>)Get(_view, "_tapped")!)(scene.Tap(house));
+            yield return Frames(4);
+            yield return Shoot("card");
+            Now.GoTo(house);
+            for (int i = 0; i < 3000 && Now.IsOnTheWay; i++) Now.Step(1 / 30f);
+            for (int i = 0; i < 200; i++) Now.Step(1 / 30f);
+            yield return Frames(4);
+            yield return Shoot("house");
+            yield return Sight("Eyes");
+            yield return Shoot("house-eyes");
+            ((Action<PageButton>)Get(_view, "_tapped")!)(((WalkScene)Get(_view, "_scene")!).Leave!);
+            yield return Frames(4);
+            Tap(_view.layout.size * new Vector2(0.5f, 0.4f));
+            yield return Frames(4);
+            Log("tapped: " + (((WalkScene)Get(_view, "_scene")!).Picked?.Address ?? "nothing") + ", the house is " + house.Address);
+        }
+    }
+}

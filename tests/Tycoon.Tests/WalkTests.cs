@@ -55,7 +55,6 @@ public class WalkTests
         for (int i = number % 7; i < town.Lots.Count; i += 7)
         {
             LotQuote lot = town.Lots[i];
-            (float x, float y, _) = WalkTown.InFrontOf(lot);
             walk.GoTo(lot);
             WalkCamera before = walk.Camera(0.5f);
             for (int step = 0; walk.IsOnTheWay && step < 12_000; step++)
@@ -66,6 +65,9 @@ public class WalkTests
                 Assert.InRange(Vector3.Distance(new Vector3(now.X, now.Y, now.Z), new Vector3(before.X, before.Y, before.Z)), 0, 0.6f);
                 before = now;
             }
+            // The neighborhood repeats, so the nearest of its copies counts.
+            (float x, float y, _) = WalkTown.InFrontOf(lot);
+            (x, y) = (x + walk.PlaceOf(lot).X - WalkTown.PlaceOf(lot).X, y + walk.PlaceOf(lot).Y - WalkTown.PlaceOf(lot).Y);
             Assert.True(MathF.Abs(walk.Player.X - x) < 1.6f && MathF.Abs(walk.Player.Y - y) < 1.6f, "Did not reach " + lot.Address + " (" + lot.Kind + ") at " + x + ", " + y + " but " + walk.Player.X + ", " + walk.Player.Y);
         }
     }

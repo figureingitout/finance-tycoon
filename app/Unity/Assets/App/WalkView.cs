@@ -1,0 +1,357 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Tycoon.Charts;
+using Tycoon.Screens;
+using Tycoon.Service;
+using Unity.Collections;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Tycoon.App
+{
+    /// <summary>
+    /// Shows a walk through a neighborhood. A thumb on the left side walks, one on the right looks around, and a tap goes to a place or picks a
+    /// building. The walk goes on where it was when the player comes back from another page.
+    /// </summary>
+    public sealed class WalkView : VisualElement
+    {
+        /// <summary>In points: how far a finger moves before it is no tap, how far a thumb pushes at the most, and how much further a plate can be tapped.</summary>
+        private const float TapDistance = 9, Reach = 52, PlateRoom = 6;
+
+        /// <summary>In seconds, for a tap.</summary>
+        private const float TapTime = 0.6f;
+
+        /// <summary>The part of the width that belongs to the thumb that walks, and how far the view turns for each point a finger moves.</summary>
+        private const float WalkingSide = 0.46f, TurnsFor = 0.0052f, TiltsFor = 0.0042f;
+
+        /// <summary>Dots of the picture for each point on the screen: at the start, at the least, and how much goes away at once if the phone can't keep up.</summary>
+        private const float Sharp = 2, Coarse = 1.25f, Coarser = 0.25f;
+
+        /// <summary>A frame that takes longer than this many seconds is late, and after so many frames it counts them.</summary>
+        private const float Late = 0.024f;
+        private const int Counted = 90;
+
+        /// <summary>So many plates at the most, those nearby first. More would hide the street.</summary>
+        private const int MostPlates = 7;
+        private const float PlatesEvery = 0.12f;
+
+        private static WalkModels? _models;
+
+        /// <summary>The last walk, for the way back to it.</summary>
+        private static (int Town, int Visit, int Goes, Walk Walk)? _last;
+        private static float _sharp = Sharp;
+
+        private struct Finger
+        {
+            public Vector2 From, Now;
+            public float Since;
+            public bool Walks, HasMoved;
+        }
+
+        private readonly Action<PageButton> _tapped;
+        private readonly VisualElement _picture = new VisualElement { pickingMode = PickingMode.Ignore }, _plates = new VisualElement { pickingMode = PickingMode.Ignore };
+        private readonly VisualElement _stick = Round(2 * Reach + 16, 0.25f), _knob = Round(54, 0.6f);
+        private readonly Label _waits = new Label("Opening the street") { pickingMode = PickingMode.Ignore };
+        private readonly Dictionary<int, Finger> _fingers = new Dictionary<int, Finger>();
+        private readonly Dictionary<int, (WalkSign Sign, VisualElement Plate)> _signs = new Dictionary<int, (WalkSign, VisualElement)>();
+        private readonly IVisualElementScheduledItem _motion;
+        private Task<WalkTown>? _coming;
+        private WalkPainter? _painter;
+        private WalkScene? _scene;
+        private Walk? _walk;
+        private bool _isReady;
+        private int _late, _frames;
+        private float _platesIn;
+
+        public WalkView(Action<PageButton> tapped)
+        {
+            _tapped = tapped;
+            style.overflow = Overflow.Hidden;
+            foreach (VisualElement layer in new[] { _picture, _plates })
+            {
+                layer.style.position = Position.Absolute;
+                layer.style.left = layer.style.top = layer.style.right = layer.style.bottom = 0;
+                Add(layer);
+            }
+            _picture.generateVisualContent += Paint;
+            _waits.style.position = Position.Absolute;
+            _waits.style.left = _waits.style.right = 0;
+            _waits.style.top = Length.Percent(45);
+            _waits.style.unityTextAlign = TextAnchor.MiddleCenter;
+            _waits.style.fontSize = 15;
+            Add(_waits);
+            _stick.Add(_knob);
+            _stick.style.display = DisplayStyle.None;
+            Add(_stick);
+            RegisterCallback<PointerDownEvent>(Down);
+            RegisterCallback<PointerMoveEvent>(Move);
+            RegisterCallback<PointerUpEvent>(Up);
+            RegisterCallback<PointerCancelEvent>(change => Lift(change.pointerId));
+            RegisterCallback<PointerCaptureOutEvent>(change => Lift(change.pointerId));
+            RegisterCallback<DetachFromPanelEvent>(_ => Leave());
+            _motion = schedule.Execute(Step).Every(0);
+        }
+
+        /// <summary>The last frame in which somebody walked.</summary>
+        internal static int WalkedOn { get; private set; } = -10;
+
+        private void Leave()
+        {
+            foreach (int finger in new List<int>(_fingers.Keys)) Lift(finger);
+            _painter?.Dispose();
+            _painter = null;
+            _isReady = false;
+        }
+
+        public void Show(WalkScene scene)
+        {
+            WalkScene? old = _scene;
+            _scene = scene;
+            _waits.style.color = (Color)Palette.Of(Ink.QuietText);
+            string key = WalkTown.KeyOf(scene.Town);
+            if (old == null || WalkTown.KeyOf(old.Town) != key) _coming = Open(scene.Town);
+            if (_walk != null) Follow(scene);
+            _platesIn = 0;
+        }
+
+        /// <summary>Unpacks the buildings on another thread.</summary>
+        private static Task<WalkTown> Open(TownView town)
+        {
+            byte[]? file = null;
+            if (_models == null)
+            {
+                var packed = Resources.Load<TextAsset>("Art/city-models");
+                file = packed.bytes;
+                Resources.UnloadAsset(packed);
+            }
+            return Task.Run(() =>
+            {
+                WalkModels models = _models ??= new WalkModels(file!);
+                var walked = new WalkTown(town, models);
+                models.Keep(Names(walked));
+                return walked;
+            });
+        }
+
+        private static HashSet<string> Names(WalkTown town)
+        {
+            var names = new HashSet<string>();
+            foreach (WalkModel model in ModelsOf(town)) names.Add(model.Name);
+            return names;
+        }
+
+        private static HashSet<WalkModel> ModelsOf(WalkTown town)
+        {
+            var models = new HashSet<WalkModel>();
+            for (int row = 0; row < town.Rows; row++) for (int column = 0; column < Tycoon.Sim.Property.LotMaker.Side; column++) foreach (WalkThing thing in town.Things(column, row)) models.Add(thing.Model);
+            return models;
+        }
+
+        /// <summary>What the page asks for: another way to see it, or to go somewhere.</summary>
+        private void Follow(WalkScene scene)
+        {
+            _walk!.See(scene.Sight);
+            if (_last is { } last && last.Goes != scene.Goes && scene.Picked != null) _walk.GoTo(scene.Picked);
+            _last = (scene.Town.Quote.Index, scene.Visit, scene.Goes, _walk);
+        }
+
+        /// <summary>Takes a neighborhood that has been unpacked, a few of its models in every frame.</summary>
+        private void Prepare()
+        {
+            if (_coming == null || !_coming.IsCompleted) return;
+            WalkTown town = _coming.Result;
+            _painter ??= new WalkPainter(_models!);
+            if (!_painter.Prepare(town, 5)) return;
+            _painter.Keep(ModelsOf(town));
+            _coming = null;
+            WalkScene scene = _scene!;
+            if (_walk != null) _walk = new Walk(town, _walk); // A building looks different now.
+            else if (_last is { } last && last.Town == scene.Town.Quote.Index && last.Visit == scene.Visit) _walk = new Walk(town, last.Walk);
+            else
+            {
+                _walk = new Walk(town, scene.Start);
+                _last = null;
+            }
+            Follow(scene);
+            _isReady = true;
+            _waits.style.display = DisplayStyle.None;
+        }
+
+        // ---- From frame to frame ----------------------------------------------------------------------------
+
+        private void Step(TimerState timer)
+        {
+            if (_scene == null || panel == null) return;
+            if (!_isReady || _coming != null) Prepare();
+            if (!_isReady || !(layout.width > 1) || !(layout.height > 1)) return;
+            float seconds = Mathf.Clamp(Time.unscaledDeltaTime, 0.001f, 0.05f);
+            _walk!.Step(seconds);
+            WalkedOn = Time.frameCount;
+            KeepUp();
+            float dots = Mathf.Min(scaledPixelsPerPoint, _sharp);
+            if (_painter!.Fit(Mathf.Max(2, Mathf.RoundToInt(layout.width * dots)), Mathf.Max(2, Mathf.RoundToInt(layout.height * dots)))) _picture.MarkDirtyRepaint();
+            _painter.Draw(_walk, _scene.Picked);
+            PutPlates(seconds);
+        }
+
+        /// <summary>Fewer dots instead of jerky steps, on a phone that is too slow for all of them.</summary>
+        private void KeepUp()
+        {
+            _frames++;
+            if (Time.unscaledDeltaTime > Late) _late++;
+            if (_frames < Counted) return;
+            if (_late > Counted / 2) _sharp = Mathf.Max(Coarse, _sharp - Coarser);
+            (_frames, _late) = (0, 0);
+        }
+
+        private static readonly ushort[] Corners = { 0, 1, 2, 2, 3, 0 };
+
+        /// <summary>The page shows one picture, whose content changes from frame to frame.</summary>
+        private void Paint(MeshGenerationContext context)
+        {
+            if (_painter?.Picture == null) return;
+            context.AllocateTempMesh(4, 6, out NativeSlice<Vertex> corners, out NativeSlice<ushort> order);
+            Rect all = _picture.contentRect;
+            Vertex At(float x, float y, float u, float v) => new Vertex { position = new Vector3(x, y, Vertex.nearZ), tint = new Color32(255, 255, 255, 255), uv = new Vector2(u, v) };
+            corners[0] = At(0, all.height, 0, 0);
+            corners[1] = At(0, 0, 0, 1);
+            corners[2] = At(all.width, 0, 1, 1);
+            corners[3] = At(all.width, all.height, 1, 0);
+            for (int i = 0; i < 6; i++) order[i] = Corners[i];
+            context.DrawMesh(corners, order, _painter.Picture, TextureOptions.SkipDynamicAtlas);
+        }
+
+        // ---- Prices over the buildings ----------------------------------------------------------------------
+
+        private void PutPlates(float seconds)
+        {
+            float aspect = layout.width / layout.height;
+            _platesIn -= seconds;
+            if (_platesIn <= 0)
+            {
+                // Which ones there are is found out now and then. Where they are, in every frame.
+                _platesIn = PlatesEvery;
+                var near = new List<(float Far, WalkSign Sign)>();
+                foreach (WalkSign sign in _scene!.Signs)
+                {
+                    LotQuote? lot = LotOf(sign.Lot);
+                    if (lot != null && _walk!.SignOf(lot, aspect, out _, out _, out float far)) near.Add((sign.Light ? -1 : far, sign));
+                }
+                near.Sort((a, b) => a.Far.CompareTo(b.Far));
+                if (near.Count > MostPlates) near.RemoveRange(MostPlates, near.Count - MostPlates);
+                foreach (int lot in new List<int>(_signs.Keys))
+                {
+                    WalkSign old = _signs[lot].Sign;
+                    if (near.Exists(one => one.Sign.Lot == lot && one.Sign.Text == old.Text && one.Sign.Light == old.Light)) continue;
+                    _signs[lot].Plate.RemoveFromHierarchy();
+                    _signs.Remove(lot);
+                }
+                foreach ((_, WalkSign sign) in near)
+                {
+                    if (_signs.ContainsKey(sign.Lot)) continue;
+                    VisualElement plate = MapView.MakePlate(sign.Text, sign.Light);
+                    _signs[sign.Lot] = (sign, plate);
+                    _plates.Add(plate);
+                }
+            }
+            foreach ((int number, (_, VisualElement plate)) in _signs)
+            {
+                LotQuote? lot = LotOf(number);
+                if (lot == null) continue;
+                _walk!.SignOf(lot, aspect, out float across, out float down, out _);
+                plate.style.left = across * layout.width;
+                plate.style.top = down * layout.height;
+            }
+        }
+
+        private LotQuote? LotOf(int number) => _scene!.Town.Lots.Find(lot => lot.Number == number);
+
+        // ---- Fingers ----------------------------------------------------------------------------------------
+
+        private static VisualElement Round(float size, float strength)
+        {
+            var round = new VisualElement { pickingMode = PickingMode.Ignore };
+            round.style.position = Position.Absolute;
+            round.style.width = round.style.height = size;
+            round.style.borderTopLeftRadius = round.style.borderTopRightRadius = round.style.borderBottomLeftRadius = round.style.borderBottomRightRadius = size / 2;
+            round.style.backgroundColor = new Color(1, 1, 1, strength);
+            return round;
+        }
+
+        private void Down(PointerDownEvent change)
+        {
+            if (!_isReady) return;
+            Vector2 at = change.localPosition;
+            bool walks = _scene!.Sight == WalkSight.Above || at.x < layout.width * WalkingSide;
+            foreach (Finger other in _fingers.Values) if (other.Walks) walks = false;
+            _fingers[change.pointerId] = new Finger { From = at, Now = at, Since = Time.unscaledTime, Walks = walks };
+            this.CapturePointer(change.pointerId);
+            change.StopPropagation();
+        }
+
+        private void Move(PointerMoveEvent change)
+        {
+            if (_walk == null || !_fingers.TryGetValue(change.pointerId, out Finger finger)) return;
+            Vector2 now = change.localPosition, step = now - finger.Now;
+            finger.Now = now;
+            if ((now - finger.From).magnitude > TapDistance) finger.HasMoved = true;
+            _fingers[change.pointerId] = finger;
+            if (!finger.HasMoved) return;
+            if (finger.Walks)
+            {
+                Vector2 push = Vector2.ClampMagnitude(now - finger.From, Reach);
+                (_walk.PushRight, _walk.PushAhead) = (push.x / Reach, -push.y / Reach);
+                _stick.style.display = DisplayStyle.Flex;
+                float half = Reach + 8;
+                _stick.style.left = finger.From.x - half;
+                _stick.style.top = finger.From.y - half;
+                _knob.style.left = half + push.x - 27;
+                _knob.style.top = half + push.y - 27;
+            }
+            else
+            {
+                _walk.IsLooking = true;
+                _walk.Look(step.x * TurnsFor, step.y * TiltsFor);
+            }
+            change.StopPropagation();
+        }
+
+        private void Up(PointerUpEvent change)
+        {
+            if (!_fingers.TryGetValue(change.pointerId, out Finger finger)) return;
+            Vector2 at = change.localPosition;
+            Lift(change.pointerId);
+            if (!finger.HasMoved && Time.unscaledTime - finger.Since < TapTime) Tap(at);
+        }
+
+        private void Tap(Vector2 at)
+        {
+            if (_walk == null || _scene == null) return;
+            foreach ((int number, (_, VisualElement plate)) in _signs)
+            {
+                Rect place = plate.worldBound;
+                Vector2 point = this.LocalToWorld(at);
+                if (point.x < place.xMin - PlateRoom || point.x > place.xMax + PlateRoom || point.y < place.yMin - PlateRoom || point.y > place.yMax + PlateRoom || !(LotOf(number) is LotQuote on)) continue;
+                _tapped(_scene.Tap(on));
+                return;
+            }
+            LotQuote? lot = _walk.At(at.x / layout.width, at.y / layout.height, layout.width / layout.height, out (float X, float Y)? ground);
+            if (lot != null) _tapped(_scene.Tap(LotOf(lot.Number) ?? lot));
+            else if (ground is (float x, float y)) _walk.GoTo(x, y);
+        }
+
+        private void Lift(int id)
+        {
+            if (!_fingers.TryGetValue(id, out Finger finger)) return;
+            _fingers.Remove(id);
+            if (_walk != null)
+            {
+                if (finger.Walks) (_walk.PushRight, _walk.PushAhead) = (0, 0);
+                else _walk.IsLooking = false;
+            }
+            if (finger.Walks) _stick.style.display = DisplayStyle.None;
+            if (this.HasPointerCapture(id)) this.ReleasePointer(id);
+        }
+    }
+}

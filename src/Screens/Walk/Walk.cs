@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Tycoon.Service;
+using Tycoon.Sim.Property;
 
 namespace Tycoon.Screens
 {
@@ -71,6 +72,9 @@ namespace Tycoon.Screens
 
         /// <summary>From above: how far away and how steep.</summary>
         private const float AboveFar = 62, AboveTilt = 0.95f;
+
+        /// <summary>How far away one can still read a sign, in meters.</summary>
+        private const float SignsTo = 62;
 
         private readonly WalkPaths _paths;
         private List<(float X, float Y)> _way = new List<(float X, float Y)>();
@@ -152,8 +156,9 @@ namespace Tycoon.Screens
         public void GoTo(LotQuote lot)
         {
             (float x, float y, float angle) = WalkTown.InFrontOf(lot);
-
-            GoTo(x, y);
+            (float startX, float startY) = WalkTown.PlaceOf(lot);
+            (float nearX, float nearY) = PlaceOf(lot);
+            GoTo(nearX + x - startX, nearY + y - startY);
             _faces = angle;
             if (_way.Count == 0) Face();
         }
@@ -167,6 +172,34 @@ namespace Tycoon.Screens
             if (!Town.Meets(camera.X, camera.Y, camera.Z, x, y, z, out LotQuote? lot, out float atX, out float atY)) return null;
             if (lot == null) ground = (atX, atY);
             return lot;
+        }
+
+        /// <summary>The nearest left corner of a lot, in the round of the neighborhood that is nearest to the player.</summary>
+        public (float X, float Y) PlaceOf(LotQuote lot)
+        {
+            (float x, float y) = WalkTown.PlaceOf(lot);
+            float half = WalkTown.Block / 2;
+            return (WalkTraffic.Near(x + half, Player.X, LotMaker.Side * WalkTown.Pitch) - half, WalkTraffic.Near(y + half, Player.Y, Town.Rows * WalkTown.Pitch) - half);
+        }
+
+        /// <summary>Where a sign over a lot belongs: above its front, or over its roof when seen from above.</summary>
+        /// <returns>False if it is too far away, or if a building stands between.</returns>
+        public bool SignOf(LotQuote lot, float aspect, out float across, out float down, out float far)
+        {
+            (float x, float y) = PlaceOf(lot);
+            (float frontX, float frontY, _) = WalkTown.InFrontOf(lot);
+            (float startX, float startY) = WalkTown.PlaceOf(lot);
+            (across, down) = (0, 0);
+            WalkCamera camera = Camera(aspect);
+            if (Sight == WalkSight.Above) (x, y) = (x + (lot.Size == 1 ? WalkTown.Lot : WalkTown.Block) / 2, y + (lot.Size == 4 ? WalkTown.Block : WalkTown.Lot) / 2);
+            else (x, y) = (x + frontX - startX, y + frontY - startY);
+            far = MathF.Sqrt((x - Player.X) * (x - Player.X) + (y - Player.Y) * (y - Player.Y));
+            if (far > SignsTo) return false;
+            float z = Sight == WalkSight.Above ? MathF.Min(Town.HighOf(lot), 24) + 1 : 3.5f;
+            if (!camera.Shows(x, y, z, aspect, out across, out down) || across < 0 || across > 1 || down < 0 || down > 1) return false;
+            if (Sight == WalkSight.Above) return true;
+            float wayX = x - camera.X, wayY = y - camera.Y, wayZ = z - camera.Z, length = MathF.Sqrt(wayX * wayX + wayY * wayY + wayZ * wayZ);
+            return !Town.Meets(camera.X, camera.Y, camera.Z, wayX / length, wayY / length, wayZ / length, out _, out float atX, out float atY) || MathF.Abs(atX - camera.X) + MathF.Abs(atY - camera.Y) > MathF.Abs(wayX) + MathF.Abs(wayY) - 1;
         }
 
         public void Step(float seconds)

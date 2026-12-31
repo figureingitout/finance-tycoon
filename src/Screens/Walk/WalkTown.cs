@@ -73,6 +73,9 @@ namespace Tycoon.Screens
             }
         }
 
+        /// <summary>How high the building on a lot is, in meters.</summary>
+        internal float HighOf(LotQuote lot) => _blocks[lot.Block].Find(thing => thing.Lot?.Number == lot.Number)?.Model.High ?? 0;
+
         /// <summary>Changes if a building looks different now, not if only a price does.</summary>
         public static string KeyOf(TownView town)
         {

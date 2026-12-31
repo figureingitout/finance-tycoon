@@ -417,6 +417,28 @@ namespace Tycoon.App
             }
         }
 
+        /// <summary>A price on a plate, whose point is at the bottom in the middle.</summary>
+        internal static VisualElement MakePlate(string text, bool light)
+        {
+            var holder = new VisualElement { pickingMode = PickingMode.Ignore, usageHints = UsageHints.DynamicTransform };
+            holder.style.position = Position.Absolute;
+            holder.style.alignItems = Align.Center;
+            holder.style.translate = new Translate(Length.Percent(-50), Length.Percent(-100));
+            Color32 color = Palette.Of(light ? Ink.MainButton : Ink.Background);
+            var words = new Label(text) { enableRichText = false, pickingMode = PickingMode.Ignore };
+            words.style.whiteSpace = WhiteSpace.NoWrap;
+            words.style.fontSize = 13;
+            words.style.color = (Color)Palette.Of(light ? Ink.MainButtonText : Ink.Text);
+            words.style.marginLeft = words.style.marginRight = words.style.marginTop = words.style.marginBottom = 0;
+            words.style.paddingLeft = words.style.paddingRight = 9;
+            words.style.paddingTop = words.style.paddingBottom = 5;
+            words.style.backgroundColor = (Color)color;
+            words.style.borderTopLeftRadius = words.style.borderTopRightRadius = words.style.borderBottomLeftRadius = words.style.borderBottomRightRadius = 7;
+            holder.Add(words);
+            holder.Add(new Pointer(color));
+            return holder;
+        }
+
         /// <summary>The small triangle under a plate.</summary>
         private sealed class Pointer : VisualElement
         {

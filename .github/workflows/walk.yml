@@ -1,0 +1,52 @@
+name: Try a walk
+
+# Runs a walk through the city by itself and prints pictures of it, as text, into the log. For the branch where walking is being built, which goes
+# into no version yet. Everything is thrown away afterwards.
+on:
+  push:
+    branches: [claude/project-thread-p0mxdj]
+    paths: [walk/try/**]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: walk
+  cancel-in-progress: true
+
+jobs:
+  editor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Take only what a walk needs
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+          cp walk/try/WalkTry.cs app/Unity/Assets/App/
+          cp walk/try/WalkTryStart.cs app/Unity/Assets/Editor/
+          rm -rf app/Unity/Assets/Resources/Art/city[123] app/Unity/Assets/Resources/Art/photo app/Unity/Assets/Editor/SoftEdges.cs
+      - uses: actions/cache@v4
+        with:
+          path: app/Unity/Library
+          key: walk-${{ github.run_id }}
+          restore-keys: walk-
+      - uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00 # v4.8.2
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: app/Unity
+          targetPlatform: iOS
+          buildMethod: Tycoon.App.Editor.WalkTryStart.Run
+          versioning: Custom
+          version: 0.27.1
+          manualExit: true
+          enableGpu: true
+          allowDirtyBuild: true
+      - name: Print the pictures
+        if: always()
+        run: |
+          cd app/Unity/Try && ls -la && cat *.txt
+          for f in *.jpg; do echo "BEGIN $f"; base64 -w 4000 "$f"; echo "END $f"; done
