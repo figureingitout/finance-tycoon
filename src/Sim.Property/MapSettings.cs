@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Tycoon.Sim.Core;
 
@@ -130,12 +131,15 @@ namespace Tycoon.Sim.Property
         public int Character;
     }
 
-    /// <summary>A state with its taxes and its outline.</summary>
+    /// <summary>A state with its taxes and its outline, or another country.</summary>
     public sealed class State
     {
-        /// <summary>Two letters, as on letters and number plates.</summary>
+        /// <summary>Two letters, as on letters and number plates. Another country has three.</summary>
         public string Id = "";
         public string Name = "";
+
+        /// <summary>For another country: what sets it apart. Null for the states at home.</summary>
+        public Nation? Abroad;
 
         /// <summary>One rate for all income, close to what an ordinary earner pays there.</summary>
         public Fix IncomeTax;
@@ -158,6 +162,8 @@ namespace Tycoon.Sim.Property
         public string Id = "";
         public string Name = "";
         public string About = "";
+
+        /// <summary>Its part of the country for goods, or -1 in another country.</summary>
         public int Region;
 
         /// <summary>Its place in the list of states.</summary>
@@ -181,7 +187,10 @@ namespace Tycoon.Sim.Property
         /// <summary>Where it lies on the picture of the map.</summary>
         public int X, Y;
 
-        /// <summary>Where it lies on the globe, in hundredths of a degree.</summary>
+        /// <summary>For a city in another country: where it lies on the map of the world.</summary>
+        public int WorldX, WorldY;
+
+        /// <summary>Where it lies on the globe, in hundredths of a degree. Below zero is south and east.</summary>
         public int North, West;
 
         /// <summary>What a home to rent, everything else for daily life, and work bring or cost here, compared with the country.</summary>
@@ -233,9 +242,17 @@ namespace Tycoon.Sim.Property
         /// <summary>Saves hold their places in this list, so new ones go at the end. There can be 30.</summary>
         public List<Extra> Extras { get; } = new List<Extra>();
         public List<Character> Characters { get; } = new List<Character>();
+
+        /// <summary>The states of the player's own country, and then all other countries.</summary>
         public List<State> States { get; } = new List<State>();
 
-        /// <summary>Lot numbers go by places in this list, so new ones go at the end.</summary>
+        /// <summary>The other countries, in the order they have among the states.</summary>
+        public List<Nation> Nations { get; } = new List<Nation>();
+
+        /// <summary>The map of the world, or null for an era that has only the player's own country.</summary>
+        public WorldMap? World;
+
+        /// <summary>Lot numbers go by places in this list, so new ones go at the end. The cities at home come first.</summary>
         public List<City> Cities { get; } = new List<City>();
         public List<Neighborhood> Neighborhoods { get; } = new List<Neighborhood>();
 
@@ -246,16 +263,60 @@ namespace Tycoon.Sim.Property
 
         public Fix LevelOf(Neighborhood place, int use) => Cities[place.City].Level * Characters[place.Character].Levels[use];
         public State StateOf(int city) => States[Cities[city].State];
-        /// <summary>A city with its state, such as "Dallas, TX".</summary>
-        public string PlaceName(int city) => Cities[city].Name + ", " + StateOf(city).Id;
+
+        /// <summary>Null for a city at home.</summary>
+        public Nation? NationOf(int city) => StateOf(city).Abroad;
+        public bool IsAbroad(int city) => NationOf(city) != null;
+
+        /// <summary>How many of the states, cities and neighborhoods are at home. They stand first in their lists.</summary>
+        public int HomeStates => States.Count - Nations.Count;
+        public int HomeCities => Nations.Count == 0 ? Cities.Count : States[Nations[0].State].Cities[0];
+        public int HomeNeighborhoods => HomeCities * PerCity;
+
+        public Fix BuyingFeeIn(int city) => NationOf(city)?.BuyingFee ?? BuyingFee;
+
+        /// <summary>A city with its state or country, such as "Dallas, TX" or "Munich, Germany".</summary>
+        public string PlaceName(int city)
+        {
+            State state = StateOf(city);
+            return state.Abroad == null ? Cities[city].Name + ", " + state.Id : state.Name == Cities[city].Name ? state.Name : Cities[city].Name + ", " + state.Name;
+        }
 
         /// <summary>Miles through the air between two cities, right to about one part in a hundred.</summary>
         public int MilesBetween(int from, int to)
         {
             City a = Cities[from], b = Cities[to];
+            if (IsAbroad(from) || IsAbroad(to)) return AroundTheGlobe(a, b);
             Fix up = Fix.Ratio((a.North - b.North) * 69L, 100), middle = Fix.Ratio((a.North + b.North) * 174_533L, 2 * 100 * 10_000_000L);
             Fix across = Fix.Ratio((a.West - b.West) * 6_917L, 10_000) * Cosine(middle);
             return (int)(FixMath.Sqrt(up * up + across * across).Raw / Fix.Scale);
+        }
+
+        /// <summary>The shortest way over the globe, from the straight line through it.</summary>
+        private static int AroundTheGlobe(City a, City b)
+        {
+            Fix up = SineOf(a.North - b.North, 2), across = SineOf(a.West - b.West, 2);
+            Fix half = up * up + SineOf(9_000 - Math.Abs(a.North), 1) * SineOf(9_000 - Math.Abs(b.North), 1) * across * across;
+            Fix part = FixMath.Sqrt(Fix.Clamp(half, Fix.Zero, Fix.One));
+
+            // The angle whose sine this is, found by halving.
+            int low = 0, high = 18_000;
+            while (high - low > 1)
+            {
+                int middle = (low + high) / 2;
+                if (SineOf(middle, 2) <= part) low = middle;
+                else high = middle;
+            }
+            return (int)(low * 69_093L / 100_000);
+        }
+
+        /// <summary>The sine of a part of an angle in hundredths of a degree, for angles whose part is no wider than 180 degrees.</summary>
+        private static Fix SineOf(int angle, int parts)
+        {
+            // Sines are cosines of what is missing to 90 degrees.
+            Fix wide = Fix.Ratio(Math.Abs(angle), parts), missing = Fix.FromInt(9_000) - wide;
+            Fix sine = Cosine(missing * Fix.Ratio(174_533, 1_000_000_000));
+            return angle < 0 ? -sine : sine;
         }
 
         // Good to five digits between the equator and the pole.
@@ -266,6 +327,7 @@ namespace Tycoon.Sim.Property
         }
 
         public int FindCity(string id) => Cities.FindIndex(city => city.Id == id);
+        public bool IsHomeCity(string id) => FindCity(id) is int city && city >= 0 && !IsAbroad(city);
         public int FindBuilding(string id) => Buildings.FindIndex(kind => kind.Id == id);
     }
 }

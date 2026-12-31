@@ -102,7 +102,7 @@ namespace Tycoon.Sim.World
             if (s.Loading) ListMissing();
         }
 
-        /// <summary>Companies that came with a later version of the game join a game saved before them.</summary>
+        /// <summary>Companies and currencies that came with a later version of the game join a game saved before them.</summary>
         private void ListMissing()
         {
             List<Company> missing = Companies.OpenMissing(Today);
@@ -112,6 +112,9 @@ namespace Tycoon.Sim.World
                 _crowd!.List(company, company.Shares);
                 PriceHistory.Fill(Exchange, company, Rng.ForStream(Seed, "history of " + company.Settings.Id), Today);
             }
+            if (_contracts == null) return;
+            IReadOnlyList<Contract> added = _contracts.ListMissing();
+            if (added.Count > 0) FillContracts(added, Rng.ForStream(Seed, "history of later contracts"));
         }
 
         private void SetMarketTime()

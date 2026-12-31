@@ -47,8 +47,13 @@ namespace Tycoon.Sim.World
             BuildContracts(settings);
             Contracts.Begin();
             Contracts.List();
-            ContractHistory.Fill(Exchange, Contracts, item => item.Kind == ContractKind.Market ? _index.Candles.Daily
-                : item.Kind == ContractKind.Fund ? Exchange.Listings[FundOf(item.FundId).Listing].Candles.Daily : null, Rng.ForStream(Seed, "contract history"));
+            FillContracts(Contracts.Contracts, Rng.ForStream(Seed, "contract history"));
+        }
+
+        private void FillContracts(IReadOnlyList<Contract> added, Rng rng)
+        {
+            ContractHistory.Fill(Exchange, added, item => item.Kind == ContractKind.Market ? _index.Candles.Daily
+                : item.Kind == ContractKind.Fund ? Exchange.Listings[FundOf(item.FundId).Listing].Candles.Daily : null, rng);
         }
 
         private void SyncContracts(StateSync s)
@@ -167,11 +172,12 @@ namespace Tycoon.Sim.World
 
         private int CurrencyOf(int country)
         {
-            for (int i = 0; ; i++)
+            for (int i = 0; i < Contracts.Contracts.Count; i++)
             {
-                Contract contract = Contracts.Contracts[i];
-                if (contract.Settings.Kind == ContractKind.Currency && contract.Settings.Of == country) return i;
+                ContractSettings item = Contracts.Contracts[i].Settings;
+                if (item.Kind == ContractKind.Currency && item.Of == country) return i;
             }
+            return -1;
         }
 
         private string ForeignText(ForeignNews item)

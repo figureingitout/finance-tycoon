@@ -169,7 +169,7 @@ namespace Tycoon.Cli
         private static void TradeContracts(GameWorld world)
         {
             if (world.PlayerBroker == null) return;
-            foreach ((string id, TradeSide side) in new[] { ("ryn", TradeSide.Buy), ("mirra", TradeSide.Short), ("crude_oil_future_2", TradeSide.Buy), ("base_rate_future_3", TradeSide.Short) })
+            foreach ((string id, TradeSide side) in new[] { ("yen", TradeSide.Buy), ("turkish_lira", TradeSide.Short), ("crude_oil_future_2", TradeSide.Buy), ("base_rate_future_3", TradeSide.Short) })
             {
                 if (world.Broker.SharesOf(world.PlayerBroker, world.FindListing(id)) == 0) Do(world, new PlaceOrder(id, side, TradeType.Market, 1, 0, false));
             }

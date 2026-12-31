@@ -134,15 +134,15 @@ public sealed class AlertTests : IDisposable
         LocalGameService game = NewGame();
         MarketView market = await game.GetMarketAsync();
         QuoteView bond = market.Quotes.First(quote => quote.Kind == AssetKind.Bond), fund = market.Quotes.First(quote => quote.Kind == AssetKind.Fund);
-        foreach (string id in new[] { bond.Id, fund.Id, "crude_oil_future_1", "ryn" }) Assert.True((await game.AddPriceAlertAsync(id, 1)).Accepted, id);
+        foreach (string id in new[] { bond.Id, fund.Id, "crude_oil_future_1", "yen" }) Assert.True((await game.AddPriceAlertAsync(id, 1)).Accepted, id);
         long steel = (await game.GetGoodAsync("structural_steel"))!.Quote.Price.Cents * 100;
         Assert.True((await game.AddPriceAlertAsync("good:structural_steel", steel * 1001 / 1000)).Accepted);
         var told = new List<NewsItem>();
         for (int hour = 0; hour < 24 * 200; hour++) told.AddRange(game.Step().Where(item => item.Topic == NoticeTopic.PriceAlert));
         Assert.Contains(told, item => item.Company == "crude_oil_future_1" && item.Text.Contains("has ended"));
         Assert.Contains(told, item => item.Company == "good:structural_steel" && item.Text.StartsWith("Structural steel rose to $"));
-        Assert.DoesNotContain(told, item => item.Company == "ryn" || item.Company == fund.Id);
-        Assert.Contains(await game.GetPriceAlertsAsync(), alert => alert.About == "ryn");
+        Assert.DoesNotContain(told, item => item.Company == "yen" || item.Company == fund.Id);
+        Assert.Contains(await game.GetPriceAlertsAsync(), alert => alert.About == "yen");
     }
 
     [Fact]

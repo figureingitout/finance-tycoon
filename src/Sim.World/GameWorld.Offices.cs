@@ -43,7 +43,7 @@ namespace Tycoon.Sim.World
         // ---- What it costs ---------------------------------------------------------------------------------
 
         /// <summary>A month's pay for somebody in an office, at the city's pay today.</summary>
-        public Money OfficePay(OfficeJob job, int level, int city) => level <= 0 ? Money.Zero : Office.YearlyPay(job, level) * (_life.WageLevel * Map.Cities[city].Pay * Fix.Ratio(1, 12));
+        public Money OfficePay(OfficeJob job, int level, int city) => level <= 0 ? Money.Zero : Office.YearlyPay(job, level) * (_life.WageLevel * Map.Cities[city].Pay * CostsAgainstHome(city) * Fix.Ratio(1, 12));
 
         /// <summary>A month of rented rooms, or of running costs only in an own building.</summary>
         public Money OfficeRent(int city, bool own) => AtPrices(own ? OfficeOther : OfficeOther + OfficeRooms * _life.LifeIn(city).Rent);
@@ -306,7 +306,10 @@ namespace Tycoon.Sim.World
         private string NewName(Office office, OfficeJob job, int level)
         {
             Rng rng = Rng.ForStream(Seed, "office:" + office.State + ":" + (int)job + ":" + level + ":" + Today.DayNumber);
-            string last = Map.Owners[(int)rng.NextBelow(Map.Owners.Count)];
+            Nation? abroad = Map.States[office.State].Abroad;
+            List<string> families = abroad?.Owners ?? Map.Owners;
+            string last = families[(int)rng.NextBelow(families.Count)];
+            if (abroad != null) return abroad.FirstNames[(int)rng.NextBelow(abroad.FirstNames.Count)] + " " + last;
             if (Settings.Family == null) return last;
             List<string> names = Settings.Family.NamesOf(rng.NextBelow(2) == 0 ? Gender.Man : Gender.Woman);
             return names[(int)rng.NextBelow(names.Count)] + " " + last;

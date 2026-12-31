@@ -94,6 +94,7 @@ namespace Tycoon.Sim.World
             if (IsWorkedOn(holding.Lot)) return No("Builders are at work there.", out message);
             if (holding.HasOffice) return No("Your own office is there. Move it first.", out message);
             if (holding.UsedBy == 0 && holding.Let > 0) return No("There are still tenants. Stop looking for new ones and wait until they leave.", out message);
+            if (use != 0 && Map.IsAbroad(Estate.CityOf(holding.Lot))) return No("Your businesses and goods are at home. Buildings abroad can only be let.", out message);
             string space = Estate.Map.Uses[kind.Use].Id;
             if (use == 0)
             {

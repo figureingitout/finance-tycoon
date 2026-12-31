@@ -20,7 +20,7 @@ namespace Tycoon.Sim.World
         private void OpenFirms(FirmsSettings settings)
         {
             _firms = new FirmEngine(settings, Rng.ForStream(Seed, "firms"), Goods, _macro, _ledger, OutsideAccount, GovernmentCash, () => _taxes.Rules.Corporate,
-                name => _actors.Add(name, Role.Ai), Today) { AskShares = SharesOf, CustomersIn = CustomersIn };
+                name => _actors.Add(name, Role.Ai), Today) { AskShares = SharesOf, CustomersIn = CustomersIn, CostsAbroad = BuildingAbroad, NamesAbroad = NamesAbroad };
             OpenStorage();
         }
 

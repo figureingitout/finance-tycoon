@@ -222,13 +222,16 @@ namespace Tycoon.Sim.Property
         private void DrawAuctions()
         {
             int spare = _macro.PublicGap < Fix.Ratio(-15, 1_000) ? 3 : 2;
-            foreach (City city in _map.Cities)
+            for (int c = 0; c < _map.Cities.Count; c++)
             {
-                for (long left = 1 + _rng.NextBelow(spare); left > 0; left--)
+                City city = _map.Cities[c];
+                bool abroad = _map.IsAbroad(c);
+                Rng rng = abroad ? _abroad : _rng;
+                for (long left = 1 + rng.NextBelow(abroad ? Market.EconomyOf(c).Gap < Fix.Ratio(-15, 1_000) ? 3 : 2 : spare); left > 0; left--)
                 {
-                    IReadOnlyList<Lot> lots = Lots.In(city.First + (int)_rng.NextBelow(MapSettings.PerCity));
-                    Holding holding = Of(lots[(int)_rng.NextBelow(lots.Count)]);
-                    int day = FirstAuctionDay + (int)_rng.NextBelow(AuctionDays);
+                    IReadOnlyList<Lot> lots = Lots.In(city.First + (int)rng.NextBelow(MapSettings.PerCity));
+                    Holding holding = Of(lots[(int)rng.NextBelow(lots.Count)]);
+                    int day = FirstAuctionDay + (int)rng.NextBelow(AuctionDays);
                     if (holding.Owner != null || AuctionOf(holding.Lot) != null || LeasebackOf(holding.Lot) != null || day <= _today.Day || OwnerKnown?.Invoke(holding.Lot) != null) continue;
                     _auctions.Add(new Auction { Lot = holding.Lot, Day = GameDate.Of(_today.Year, _today.Month, day), Start = Rounded(ValueOf(holding) * Fix.Ratio(65, 100)), Forced = true });
                 }
@@ -252,8 +255,8 @@ namespace Tycoon.Sim.Property
             if (most > Money.Zero) auction.Bids.Add(new Bid(person, most));
         }
 
-        /// <summary>True if the person can pay what they bid. The world sets this.</summary>
-        public Func<ActorId, Money, bool>? CanPay { get; set; }
+        /// <summary>True if the person can pay what they bid for a lot. The world sets this.</summary>
+        public Func<ActorId, int, Money, bool>? CanPay { get; set; }
 
         /// <summary>Somebody known by name who owns a lot, or null. The world sets this.</summary>
         public Func<int, KnownOwner?>? OwnerKnown { get; set; }
@@ -283,7 +286,7 @@ namespace Tycoon.Sim.Property
                 Take(null, value * (Fix.Ratio(87, 100) + MoodAt(holding) + _rng.NextNormal() * Fix.Ratio(6, 100)));
             foreach (Bid bid in auction.Bids)
             {
-                if (bid.Person != holding.Owner && (CanPay == null || CanPay(bid.Person, bid.Most))) Take(bid.Person, bid.Most);
+                if (bid.Person != holding.Owner && (CanPay == null || CanPay(bid.Person, auction.Lot, bid.Most))) Take(bid.Person, bid.Most);
             }
             if (auction.Bids.Count > 0 && RivalBids != null)
             {

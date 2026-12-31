@@ -35,7 +35,7 @@ namespace Tycoon.Sim.Property
                 int kind = (int)_rng.NextBelow(_map.Buildings.Count);
                 BuildingKind plan = _map.Buildings[kind];
                 if (!MayBuild(lot, kind) || plan.Area < smallest || plan.Area > largest || plan.Area <= holding.Area) continue;
-                if (Market.Of(place, plan.Use).Price * plan.Luxury < Market.BuildCostOf(plan)) continue;
+                if (Market.Of(place, plan.Use).Price * plan.Luxury < Market.BuildCostOf(plan, _map.Neighborhoods[place].City)) continue;
                 site = holding;
                 building = kind;
                 return true;
@@ -76,7 +76,7 @@ namespace Tycoon.Sim.Property
             site.YearBuilt = _today.Year;
             site.Works = Money.Zero;
             site.Let = 0;
-            site.LetRent = MarketRent(site);
+            site.LetRent = MarketRent(site) / RateAt(site);
             if (site.Owner != null) site.Letting = kind.Units > 1;
         }
     }

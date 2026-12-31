@@ -295,7 +295,7 @@ namespace Tycoon.AdminTools
             if (!_typed.ContainsKey("place")) _typed["place"] = "";
             var places = new List<(string Id, string Name)>();
             foreach (Sector sector in kind.Sectors) places.Add((((int)sector).ToString(Plain), Words.SectorName(sector)));
-            if (kind.InCity && World.HasEstate) foreach (City city in World.Settings.Map!.Cities) places.Add((city.Id, city.Name));
+            if (kind.InCity && World.HasEstate) foreach (City city in World.Settings.Map!.Cities.GetRange(0, World.Settings.Map.HomeCities)) places.Add((city.Id, city.Name));
             if (places.Count > 0)
             {
                 _page.Heading("Where");

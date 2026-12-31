@@ -54,7 +54,7 @@ namespace Tycoon.Cli
         {
             MapSettings map = pack.Settings.Map!;
             var macro = new MacroEngine(pack.Settings.Macro, Rng.ForStream(seed, "macro"), pack.Settings.Start);
-            var market = new CityMarket(map, macro, Rng.ForStream(seed, "cities"));
+            var market = new CityMarket(map, macro, Rng.ForStream(seed, "cities"), Rng.ForStream(seed, "cities abroad"), nation => Outlook.Still);
             var clock = new GameClock(pack.Settings.Start);
             var news = new List<MacroNews>();
             Track[] tracks = map.Uses.Select(_ => new Track()).ToArray();

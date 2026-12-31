@@ -112,7 +112,7 @@ namespace Tycoon.Sim.World
             StartInfo? start = Rules.Start.Length == 0 ? settings.Life.Starts[0] : settings.Life.FindStart(Rules.Start);
             if (start == null) throw new ArgumentException("This era has no background called " + Rules.Start + ".", nameof(rules));
 
-            if (Rules.City.Length > 0 && (settings.Map == null || settings.Map.FindCity(Rules.City) < 0)) throw new ArgumentException("There is no city called " + Rules.City + " on the map.", nameof(rules));
+            if (Rules.City.Length > 0 && (settings.Map == null || !settings.Map.IsHomeCity(Rules.City))) throw new ArgumentException("There is no city called " + Rules.City + " on the map.", nameof(rules));
 
             _clock = new GameClock(settings.Start);
             _macro = new MacroEngine(settings.Macro, Rng.ForStream(seed, "macro"), settings.Start) { MakesSlumps = settings.Events == null };

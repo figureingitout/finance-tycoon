@@ -16,7 +16,7 @@ namespace Tycoon.Sim.World
         public Money BuildPrice(Holding holding, int building)
         {
             BuildingKind kind = Estate.Map.Buildings[building];
-            return Firms.UsualPriceOf(BaseCost(kind), kind.Area, RegionOf(holding.Lot));
+            return Firms.UsualPriceOf(BaseCost(kind), kind.Area, RegionOf(holding.Lot), holding.Lot);
         }
 
         /// <summary>The oldest building job on a lot, or null.</summary>
@@ -52,19 +52,20 @@ namespace Tycoon.Sim.World
             return Math.Min(MostNoise, noise);
         }
 
+        /// <summary>The part of the country a lot lies in, or -1 abroad.</summary>
         public int RegionOf(int lot) => Estate.Map.Cities[Estate.Map.Neighborhoods[LotMaker.PlaceOf(lot)].City].Region;
 
         private static Money BaseCost(BuildingKind kind) => kind.BuildCost * Fix.FromInt(kind.Area);
 
         /// <summary>Tearing a building down costs a part of what putting it up does.</summary>
         public Money TearDownCost(Holding holding) =>
-            Estate.KindOf(holding) is BuildingKind kind ? kind.BuildCost * _macro.PriceLevel * Fix.Ratio(5, 100) * Fix.FromInt(holding.Area) : Money.Zero;
+            Estate.KindOf(holding) is BuildingKind kind ? kind.BuildCost * (RegionOf(holding.Lot) < 0 ? BuildingAbroad(holding.Lot) : _macro.PriceLevel) * Fix.Ratio(5, 100) * Fix.FromInt(holding.Area) : Money.Zero;
 
         /// <summary>What usual builders ask today for bringing a building to a finish.</summary>
-        public Money RenovationPrice(Holding holding, int finish) => Firms.UpgradePrice(JobWork.Renovation, holding.Area, RegionOf(holding.Lot), Estate.FinishCost(holding, finish));
+        public Money RenovationPrice(Holding holding, int finish) => Firms.UpgradePrice(JobWork.Renovation, holding.Area, RegionOf(holding.Lot), holding.Lot, Estate.FinishCost(holding, finish));
 
         /// <summary>What usual builders ask today for floors on top, without what the city wants.</summary>
-        public Money FloorPrice(Holding holding, int floors) => Firms.UpgradePrice(JobWork.Floors, Estate.FloorArea(holding, floors), RegionOf(holding.Lot), Estate.FloorCost(holding, floors));
+        public Money FloorPrice(Holding holding, int floors) => Firms.UpgradePrice(JobWork.Floors, Estate.FloorArea(holding, floors), RegionOf(holding.Lot), holding.Lot, Estate.FloorCost(holding, floors));
 
         /// <summary>What the city asks today for the right to build that much higher.</summary>
         public Money FloorFee(Holding holding, int floors) => Estate.SpaceFee(holding, Estate.FloorArea(holding, floors), FloorPrice(holding, floors));
@@ -75,7 +76,7 @@ namespace Tycoon.Sim.World
         public Money ExtraPrice(Holding holding, int extra)
         {
             Extra plan = Estate.Map.Extras[extra];
-            return Firms.UpgradePrice(WorkOf(plan), holding.Area, RegionOf(holding.Lot), Estate.ExtraCost(holding, extra));
+            return Firms.UpgradePrice(WorkOf(plan), holding.Area, RegionOf(holding.Lot), holding.Lot, Estate.ExtraCost(holding, extra));
         }
 
         /// <summary>What the city asks today for more space beside a house. Other things cost no fee.</summary>

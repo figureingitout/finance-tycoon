@@ -203,7 +203,7 @@ namespace Tycoon.Sim.Firms
         }
 
         private Fix Between(int low, int high) => Fix.Ratio(low + _rng.NextBelow(high - low + 1), 100);
-        private string Pick(List<string> list) => list[(int)_rng.NextBelow(list.Count)];
+        private string Pick(IReadOnlyList<string> list) => list[(int)_rng.NextBelow(list.Count)];
 
         private FirmKind PickKind(bool small)
         {

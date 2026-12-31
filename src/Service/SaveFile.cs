@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 27;
+        public const int Format = 28;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -685,7 +685,57 @@ namespace Tycoon.Service
 
             // Format 26 had no boats, cars and other fancy things. The shops open when the save is loaded.
             (header, body) => ((JObject)CommandLog.Need(body, "state"))["things"] = new JObject { ["open"] = 0 },
+
+            // Format 27 had eight invented countries. Each became a real one, and what people held in its money stays theirs.
+            // Buildings stood in one country only. The other countries open when the map is loaded, and nobody has earned anything there yet.
+            (header, body) =>
+            {
+                RenameMoney(body);
+                var state = (JObject)CommandLog.Need(body, "state");
+                var estate = (JObject)CommandLog.Need(state, "estate");
+                if ((bool)CommandLog.Need(estate, "open"))
+                {
+                    ulong seed = CommandLog.FromHex(CommandLog.Need(body, "seed"));
+                    var market = (JObject)CommandLog.Need(estate, "market");
+                    estate["random_abroad"] = Stream(seed, "estate abroad");
+                    market["random_abroad"] = Stream(seed, "cities abroad");
+                    market["economies"] = new JArray();
+                }
+                foreach (JToken file in CommandLog.Need((JObject)CommandLog.Need(state, "tax"), "files"))
+                    foreach (string added in new[] { "abroad_profit", "abroad_profit_tax", "abroad_short_gains", "abroad_long_gains", "abroad_gains_tax" }) file["year"]![added] = 0;
+            },
         };
+
+        /// <summary>A stream of chance as it is before anything was drawn from it.</summary>
+        private static JObject Stream(ulong seed, string name)
+        {
+            var written = new JObject();
+            Rng.ForStream(seed, name).Sync(new JsonStateWriter(written));
+            return written;
+        }
+
+        private static readonly (string Old, string New)[] MoneySince28 =
+        {
+            ("Merovane florin", "Euro"), ("Kosaru ryn", "Japanese yen"), ("Albrough sovereign", "British pound"), ("Bergmere thaler", "Swiss franc"),
+            ("Corrawind talent", "Australian dollar"), ("Skeldmark crown", "Norwegian krone"), ("Tolvara escoro", "Brazilian real"), ("Ozmara mirra", "Turkish lira"),
+            ("Merovane", "Euro area"), ("Kosaru", "Japan"), ("Albrough", "United Kingdom"), ("Bergmere", "Switzerland"),
+            ("Corrawind", "Australia"), ("Skeldmark", "Norway"), ("Tolvara", "Brazil"), ("Ozmara", "Turkey"),
+        };
+
+        private static readonly Dictionary<string, string> MoneyIdsSince28 = new Dictionary<string, string>
+        {
+            ["florin"] = "euro", ["ryn"] = "yen", ["sovereign"] = "pound", ["thaler"] = "swiss_franc",
+            ["talent"] = "australian_dollar", ["crown"] = "norwegian_krone", ["escoro"] = "brazilian_real", ["mirra"] = "turkish_lira",
+        };
+
+        private static void RenameMoney(JObject body)
+        {
+            Rename(body, MoneySince28);
+            foreach (JToken token in new List<JToken>(body.Descendants()))
+            {
+                if (token.Type == JTokenType.String && MoneyIdsSince28.TryGetValue((string)token!, out string? now)) ((JValue)token).Value = now;
+            }
+        }
 
         private static void AddHalfHours(JObject market)
         {
