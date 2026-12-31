@@ -420,6 +420,10 @@ public sealed class PageTests : IDisposable
         await (await Item<ButtonsItem>("rows")).Buttons.First().Run();
         Assert.Equal(80, await Shown());
 
+        // What a beginner does not need waits behind "More", until it was opened once.
+        Assert.DoesNotContain((await Item<ChipsItem>("order")).Choices, chip => chip.Label == "Under $5");
+        await Choose("More");
+        Assert.DoesNotContain((await Item<ChipsItem>("order")).Choices, chip => chip.Label == "More");
         await Choose("Under $5");
         int cheap = shares.Count(share => share.Price < 50_000);
         Assert.True(cheap >= 10);
@@ -696,6 +700,7 @@ public sealed class PageTests : IDisposable
             if (step % 20 == 8 && (await _session.Game!.GetBanksAsync()).Mine is { Count: > 0 } myBanks)
                 _app.Show(new[] { "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell" }[step / 20 % 8] + ":" + myBanks[0].Number);
             if (step % 40 == 21) _app.Show("stories");
+            if (step % 200 == 117) _app.Show("worth");
             if (step % 120 == 101) _app.Show(new[] { "desk:peach", "desk:vantree" }[step / 120 % 2]);
             if (step % 200 == 115) _app.ShowSheet("yourlist:peach");
             if (step % 40 == 6) _app.Show(new[] { "town:0", "townmap:3", "citylots:0", "savedlots", "town:9", "lot:12" }[step / 40 % 6]);
@@ -935,12 +940,16 @@ public sealed class PageTests : IDisposable
     {
         await Start();
         _settings.Tips = false;
+        _settings.Lessons = false;
         _app.Show("portfolio");
-        Assert.Contains((await Front()).Items, item => item.Key == "brokerage");
+        Assert.Contains((await Front()).Items, item => item.Key == "step"); // First a job, then the account.
+        Assert.DoesNotContain((await Front()).Items, item => item.Key == "brokerage");
         LocalGameService game = _session.Game!;
         game.World.Submit(game.World.CentralBank, 1, new TransferMoney(game.World.MoneyIssuer, game.World.PlayerCash, Money.FromUnits(5_000)));
+        _app.ShowSheet("order:peach:buy"); // Buying something asks for it too.
         await Tap("Open account", "brokerage");
         TestPack.Run(game.World, 1);
+        _app.HideSheets();
         while (!game.World.IsStockMarketOpen) game.World.Tick();
         await game.SubmitAsync(new MoveBrokerageCash(Money.FromUnits(3_000), true));
 
