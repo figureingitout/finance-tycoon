@@ -434,6 +434,8 @@ namespace Tycoon.Screens
                 case "event": return (await game.GetEventsAsync()).Events.Exists(item => item.Number == number);
                 case "launch": return (await game.GetLaunchesAsync()).Open.Exists(item => item.Number == number);
                 case "office": return await game.GetOfficeAsync(number) != null;
+                case "rival": return (await game.GetRivalsAsync()).All.Exists(item => item.Number == number);
+                case "choice": return (await game.GetChoicesAsync()).Find(number) != null;
                 default: return false;
             }
         }
