@@ -16,7 +16,7 @@ namespace Tycoon.App
     public sealed class ViewDrawer
     {
         private const float Pressed = 0.6f, Settling = 10;
-        private const int EnterFor = 170, SlideFor = 260;
+        private const int EnterFor = 170, SlideFor = 260, SwipeFor = 180;
 
         /// <summary>How long a finger must stay before a tap repeats, and how often it then does, in milliseconds.</summary>
         private const float RoomAbove = 70, RoomBelow = 60;
@@ -27,8 +27,7 @@ namespace Tycoon.App
         private readonly Action<PageButton> _tapped;
         private readonly Action _typed;
         private readonly Dictionary<int, FontDefinition> _fonts = new Dictionary<int, FontDefinition>();
-        private readonly Dictionary<string, Texture2D> _pictures = new Dictionary<string, Texture2D>();
-        private int _turn;
+        private readonly Pictures _pictures = new Pictures();
         private readonly Dictionary<string, Vector2> _places = new Dictionary<string, Vector2>();
         private Node? _top;
         private string _revealed = "";
@@ -149,7 +148,7 @@ namespace Tycoon.App
         {
             var node = new Node { View = view };
             node.Element = view.Kind == ViewKind.Text ? new Label { enableRichText = false } : view.Kind == ViewKind.Icon ? new IconView() : view.Kind == ViewKind.Chart ? new ChartView()
-                : view.Kind == ViewKind.Map ? new MapView(view.Moves, Picture, _tapped) : view.Kind == ViewKind.Field ? MakeField(node) : view.Scrolls ? MakeScroller(node) : new VisualElement();
+                : view.Kind == ViewKind.Map ? new MapView(view.Moves, _pictures, () => Moves, _tapped) : view.Kind == ViewKind.Field ? MakeField(node) : view.Scrolls ? MakeScroller(node) : new VisualElement();
             Style(node, null, view);
             if (view.Tap != null) Press(node);
             foreach (View child in view.Children)
@@ -275,10 +274,70 @@ namespace Tycoon.App
                 }
                 if (node.View.Key != "scrim") element.style.opacity = Pressed;
             }, TrickleDown.TrickleDown);
+            if (node.View.Swiped != null) Swipe(node, () => held = true);
             element.RegisterCallback<PointerUpEvent>(_ => Release(), TrickleDown.TrickleDown);
             element.RegisterCallback<PointerCancelEvent>(_ => Release(), TrickleDown.TrickleDown);
             element.RegisterCallback<PointerCaptureOutEvent>(_ => Release());
             element.RegisterCallback<DetachFromPanelEvent>(_ => Release());
+        }
+
+        // In points: how far a finger moves before something comes along, and how far it has to go to be put away.
+        private const float SwipeStarts = 6, SwipedAside = 70, SwipedUp = 26;
+
+        /// <summary>It follows the finger up or to the side. Far enough, it flies on and is gone. Otherwise it goes back to its place.</summary>
+        /// <param name="moves">Told once the finger has moved, so that letting go is no tap.</param>
+        private void Swipe(Node node, Action moves)
+        {
+            VisualElement element = node.Element;
+            Vector2 from = default, way = default;
+            bool isDown = false, isMoving = false;
+            void Put(Vector2 at)
+            {
+                element.style.translate = at == Vector2.zero ? new StyleTranslate(StyleKeyword.Null) : new Translate(at.x, at.y);
+            }
+            void End(bool isOver)
+            {
+                bool away = isOver && isMoving && (Mathf.Abs(way.x) > SwipedAside || way.y < -SwipedUp);
+                bool wasMoving = isMoving;
+                isDown = isMoving = false;
+                if (!wasMoving) return;
+                Vector2 start = way, end = !away ? Vector2.zero : Mathf.Abs(way.x) > SwipedAside ? new Vector2(Mathf.Sign(way.x) * element.panel.visualTree.layout.width, way.y) : new Vector2(way.x, -element.worldBound.yMax);
+                element.experimental.animation.Start(0, 1, SwipeFor, (_, part) => Put(Vector2.Lerp(start, end, part))).Ease(Easing.OutCubic).OnCompleted(() =>
+                {
+                    if (!away)
+                    {
+                        Put(Vector2.zero);
+                        return;
+                    }
+
+                    // If a new message has taken its place meanwhile, that one is shown in full.
+                    if (node.View.Swiped != null) _tapped(node.View.Swiped);
+                    element.schedule.Execute(() => Put(Vector2.zero));
+                });
+            }
+            element.RegisterCallback<PointerDownEvent>(change =>
+            {
+                from = change.position;
+                way = Vector2.zero;
+                isDown = true;
+            }, TrickleDown.TrickleDown);
+            element.RegisterCallback<PointerMoveEvent>(change =>
+            {
+                if (!isDown) return;
+                Vector2 moved = (Vector2)change.position - from;
+                if (!isMoving && moved.magnitude < SwipeStarts) return;
+                if (!isMoving)
+                {
+                    isMoving = true;
+                    moves();
+                }
+
+                // Downward it only gives a little, which says that this is not the way.
+                way = new Vector2(moved.x, moved.y > 0 ? moved.y * 0.15f : moved.y);
+                Put(way);
+            }, TrickleDown.TrickleDown);
+            element.RegisterCallback<PointerUpEvent>(_ => End(true), TrickleDown.TrickleDown);
+            element.RegisterCallback<PointerCancelEvent>(_ => End(false), TrickleDown.TrickleDown);
         }
 
         private ScrollView MakeScroller(Node node)
@@ -404,16 +463,11 @@ namespace Tycoon.App
                     break;
                 case ViewKind.Map:
                     ((MapView)element).Show(view.Map!, view.Zoom);
-                    if (_turn != view.Map!.Turn)
-                    {
-                        _turn = view.Map.Turn;
-                        Root.schedule.Execute(DropOtherSides).StartingIn(1_500);
-                    }
                     break;
                 case ViewKind.Picture:
                     if (old == null || old.Name != view.Name)
                     {
-                        style.backgroundImage = new StyleBackground(Picture(view.Name));
+                        style.backgroundImage = new StyleBackground(_pictures.Get(view.Name));
                         style.backgroundSize = new BackgroundSize(view.Crops ? BackgroundSizeType.Cover : BackgroundSizeType.Contain);
                         style.backgroundRepeat = new BackgroundRepeat(Repeat.NoRepeat, Repeat.NoRepeat);
                         style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Center);
@@ -432,27 +486,6 @@ namespace Tycoon.App
                     }
                     if (old == null || old.Name != view.Name) box.textEdition.placeholder = view.Name;
                     break;
-            }
-        }
-
-        private Texture2D Picture(string name)
-        {
-            if (!_pictures.TryGetValue(name, out Texture2D picture)) _pictures[name] = picture = Resources.Load<Texture2D>("Art/" + name);
-            return picture;
-        }
-
-        /// <summary>The city from its other sides takes much memory, so only the side that is shown stays.</summary>
-        private void DropOtherSides()
-        {
-            var others = new List<string>();
-            foreach (string name in _pictures.Keys)
-            {
-                if (name.Length > 5 && name[5] == '/' && name.StartsWith("city", StringComparison.Ordinal) && name[4] - '0' != _turn) others.Add(name);
-            }
-            foreach (string name in others)
-            {
-                if (_pictures[name] != null) Resources.UnloadAsset(_pictures[name]);
-                _pictures.Remove(name);
             }
         }
 

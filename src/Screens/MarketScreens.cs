@@ -89,6 +89,7 @@ namespace Tycoon.Screens
             _goods = false;
             _search = "";
             _rows = FirstRows;
+            Desk.Reset();
         }
 
         // ---- The market -------------------------------------------------------------------------------------
@@ -277,19 +278,21 @@ namespace Tycoon.Screens
         {
             string name = "All companies";
             CandleSeries candles;
+            PositionView? own = null;
             if (id.Length == 0) candles = (await _kit.Game.GetMarketAsync()).IndexCandles;
             else
             {
                 CompanyView company = (await _kit.Game.GetCompanyAsync(id))!;
                 name = company.Quote.Name;
                 candles = company.Candles;
+                own = (await _kit.Game.GetPortfolioAsync()).Positions.Find(item => item.Quote.Id == id);
             }
             page.Title = name;
             page.Subtitle = "Turn your iPhone for more room";
             AddRanges(page, _kit.Sheet("Tools", "Choose what the chart draws over the prices", "tools:" + id));
             ChartRange range = _range;
             ChartTools tools = _kit.Settings.Tools;
-            page.Add("chart", new ChartItem { Fills = true, Draw = (width, height, text) => ChartScreens.Price(name, candles, range, tools, width, height, text) });
+            page.Add("chart", new ChartItem { Fills = true, Draw = (width, height, text) => ChartScreens.Price(name, candles, range, tools, width, height, text, false, own) });
             string latest = ToolWords.Latest(ChartScreens.Study(candles, range, tools));
             if (latest.Length > 0) page.Text("says", latest);
         }
@@ -298,7 +301,14 @@ namespace Tycoon.Screens
 
         public async Task AddCompanyAsync(Page page, string id)
         {
-            CompanyView company = (await _kit.Game.GetCompanyAsync(id))!;
+            CompanyView? found = await _kit.Game.GetCompanyAsync(id);
+            if (found == null)
+            {
+                page.Title = "Not found";
+                page.Text("gone", "There is nothing by this name on the exchange any more.");
+                return;
+            }
+            CompanyView company = found;
             PortfolioView mine = await _kit.Game.GetPortfolioAsync();
             QuoteView quote = company.Quote;
             page.Title = quote.Name;
@@ -322,16 +332,16 @@ namespace Tycoon.Screens
                 daily.Actions.Add(_kit.Term("daily_fund"));
             }
             ChartRange range = _range;
+            PositionView? position = mine.Positions.Find(item => item.Quote.Id == id);
             page.Add("chart", new ChartItem
             {
-                Draw = (width, height, text) => ChartScreens.Everyday(quote.Name, company.Candles, range, width, height, text),
+                Draw = (width, height, text) => ChartScreens.Everyday(quote.Name, company.Candles, range, width, height, text, position),
             });
             AddRanges(page, _kit.Go("Larger", "Open the large chart", "chart:" + id));
             if (quote.Setup != SetupKind.None)
                 page.Add("setup", new RowItem { Icon = "economy", Title = "Chart traders saw a sign", Detail = Words.SetupName(quote), Tap = _kit.Sheet("Open", "How chart traders trade this", "term:chart_setup") });
             await Desk.AddRowsAsync(page, quote);
 
-            PositionView? position = mine.Positions.Find(item => item.Quote.Id == id);
             if (position != null)
             {
                 page.Heading(position.Shares > 0 ? (quote.IsContract ? "You hold " : "You own ") + Words.Units(position.Shares, quote) : "You are short " + Words.Units(position.Shares, quote), _kit.Go("Journal", "Open the trade journal", "journal"));
@@ -339,6 +349,7 @@ namespace Tycoon.Screens
                 else page.Add("position", new FiguresItem()
                     .Add(position.Shares > 0 ? "Worth now" : "To buy back", Words.Money(position.Value))
                     .Add(position.Shares > 0 ? "You paid" : "You got", Words.Money(position.Cost), _kit.Term("cost_basis"))
+                    .Add("Average price", Words.Price(position.AveragePrice))
                     .Add("Gain or loss", Words.Money(Words.Size(position.Gain)), _kit.Term("gain"), Words.ToneOf(position.Gain))
                     .Add("Part held over a year", Words.Money(position.LongTermGain), _kit.Term("long_term")));
             }
@@ -366,7 +377,8 @@ namespace Tycoon.Screens
         {
             QuoteView quote = company.Quote;
             if (company.State == CompanyState.Failed || company.State == CompanyState.Bought) return;
-            if (quote.Held == 0 && mine.HasAccount && (mine.Margin || quote.IsContract)) page.Footer.Add(Trade(quote, TradeSide.Short, ButtonStyle.Second));
+            // Without borrowing turned on, the button leads to what it takes, so that nobody has to know where that is.
+            if (quote.Held == 0 && (quote.IsContract || mine.Margin || company.SharesToBorrow > 0)) page.Footer.Add(Trade(quote, TradeSide.Short, ButtonStyle.Second));
             if (quote.Held > 0) page.Footer.Add(Trade(quote, TradeSide.Sell, ButtonStyle.Second));
             page.Footer.Add(quote.Held < 0 ? Trade(quote, TradeSide.Cover, ButtonStyle.Main) : Trade(quote, TradeSide.Buy, ButtonStyle.Main));
         }

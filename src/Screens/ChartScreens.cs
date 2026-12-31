@@ -16,10 +16,10 @@ namespace Tycoon.Screens
         private static readonly string[] MonthNames = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
 
         /// <param name="bare">True for a chart on a monitor that says the name and the price itself.</param>
-        public static Drawing Price(string title, CandleSeries series, ChartRange range, ChartTools tools, float width, float height, float textSize, bool bare = false)
+        public static Drawing Price(string title, CandleSeries series, ChartRange range, ChartTools tools, float width, float height, float textSize, bool bare = false, PositionView? own = null)
         {
             ChartStudy study = Study(series, range, tools);
-            return ChartBuilder.Candles(title, Period(range), study, width, height, textSize, ToolWords.Latest(study), bare);
+            return ChartBuilder.Candles(title, Period(range), study, width, height, textSize, ToolWords.Latest(study), bare, Own(own));
         }
 
         /// <summary>What the chosen tools make of a chart.</summary>
@@ -30,11 +30,14 @@ namespace Tycoon.Screens
         }
 
         /// <summary>The simpler chart on a company's own page.</summary>
-        public static Drawing Everyday(string title, CandleSeries series, ChartRange range, float width, float height, float textSize)
+        public static Drawing Everyday(string title, CandleSeries series, ChartRange range, float width, float height, float textSize, PositionView? own = null)
         {
             List<ChartCandle> candles = Read(series, range, out int shown);
-            return ChartBuilder.Simple(title, Period(range), candles, shown, width, height, textSize);
+            return ChartBuilder.Simple(title, Period(range), candles, shown, width, height, textSize, Own(own));
         }
+
+        /// <summary>What the player paid on average, or got for what they sold short.</summary>
+        private static PriceMark? Own(PositionView? own) => own == null || own.Shares == 0 ? (PriceMark?)null : new PriceMark("Your average", own.AveragePrice / 10000.0, own.GainNow >= Money.Zero);
 
         private static string Period(ChartRange range) => range == ChartRange.All ? "all time" : range == ChartRange.Quarter ? "past 3 months" : range == ChartRange.TenDays ? "past 10 trading days" : "past " + range.ToString().ToLowerInvariant();
 

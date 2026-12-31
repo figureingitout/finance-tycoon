@@ -286,6 +286,31 @@ namespace Tycoon.Screens
         public float Part;
     }
 
+    /// <summary>What the player has won or lost, and the buttons to trade at once. It lies on the desk below the monitors.</summary>
+    public sealed class DeskPad
+    {
+        /// <summary>What the player holds of the one on the chart, and what it has won or lost.</summary>
+        public string Held = "";
+        public string Gain = "";
+        public Tone GainTone;
+
+        /// <summary>What everything together has won or lost today.</summary>
+        public string Today = "";
+        public Tone TodayTone;
+
+        /// <summary>How many to trade, and what is counted. For futures a tap changes it.</summary>
+        public FieldItem Amount = new FieldItem();
+        public string Unit = "";
+        public PageButton? ChangeUnit;
+        public List<PageButton> Amounts = new List<PageButton>();
+
+        /// <summary>Each with what it costs or brings in, which is a warning if it moves the price far.</summary>
+        public List<(PageButton Button, string Note, Tone Tone)> Trades = new List<(PageButton, string, Tone)>();
+
+        /// <summary>Opens the page for every other kind of order.</summary>
+        public PageButton More = null!;
+    }
+
     /// <summary>A desk with monitors in front of a window, which fills the page. A tap on a monitor fills the phone with what it shows.</summary>
     public sealed class DeskItem : PageItem
     {
@@ -311,6 +336,9 @@ namespace Tycoon.Screens
 
         /// <summary>How far the best prices are apart, or empty.</summary>
         public string Apart = "";
+
+        /// <summary>Null if nothing can be traded, such as without a brokerage account.</summary>
+        public DeskPad? Pad;
         public PageButton OpenList = null!, OpenNews = null!, OpenChart = null!, OpenOrders = null!;
 
         public override IEnumerable<PageButton> Buttons
@@ -322,11 +350,17 @@ namespace Tycoon.Screens
                 yield return OpenChart;
                 foreach (PageButton range in Ranges.Choices) yield return range;
                 yield return OpenOrders;
+                if (Pad == null) yield break;
+                if (Pad.ChangeUnit != null) yield return Pad.ChangeUnit;
+                foreach (PageButton amount in Pad.Amounts) yield return amount;
+                yield return Pad.More;
+                foreach ((PageButton button, string _, Tone _) in Pad.Trades) yield return button;
             }
         }
 
         public override string Words => Join(Name, Price, Change, string.Join("\n", List.ConvertAll(quote => quote.Ticker + " " + quote.Price + " " + quote.Change)), string.Join("\n", News.ConvertAll(news => news.When + " " + news.Text)), Ranges.Words,
-            string.Join("\n", Sellers.ConvertAll(order => order.Price + " " + order.Shares)), Apart, string.Join("\n", Buyers.ConvertAll(order => order.Price + " " + order.Shares)));
+            string.Join("\n", Sellers.ConvertAll(order => order.Price + " " + order.Shares)), Apart, string.Join("\n", Buyers.ConvertAll(order => order.Price + " " + order.Shares)),
+            Pad == null ? "" : Join(Pad.Held, Pad.Gain, Pad.Today, Pad.Unit, Pad.Amount.Value, string.Join("\n", Pad.Trades.ConvertAll(trade => trade.Note))));
     }
 
     public sealed class PictureItem : PageItem

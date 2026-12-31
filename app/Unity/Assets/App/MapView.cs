@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Tycoon.Charts;
 using Tycoon.Screens;
+using Unity.Collections;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -9,8 +10,9 @@ namespace Tycoon.App
 {
     /// <summary>
     /// Shows a map. One that moves follows a finger, glides on when it is let go, and zooms with two fingers.
-    /// Two fingers that twist turn it a quarter: it leans with them, and past half of the way it shows the next side.
-    /// The pictures are drawn once as one mesh. After that only their place and size change, which costs almost nothing.
+    /// Two fingers that twist turn the ground like a model on a table: it stays level and follows them, and once they let go it glides to the nearest side.
+    /// The pictures are drawn once as one mesh. After that only their place and size change, which costs almost nothing. While the map turns, a
+    /// simple model with the pictures laid over it is drawn afresh for every frame, see <see cref="TurnPainter"/>.
     /// </summary>
     public sealed class MapView : VisualElement
     {
@@ -18,23 +20,41 @@ namespace Tycoon.App
         private const float TapDistance = 10, Frame = 1 / 60f;
 
         /// <summary>The part of its speed a gliding map keeps each second, and where it stops, in points a second.</summary>
-        private const float Glide = 0.02f, Slowest = 12;
+        private const float GlidesOn = 0.02f, Slowest = 12;
 
-        /// <summary>In degrees: how far two fingers twist before the map leans, when it shows its next side, and what is enough when they let go.</summary>
-        private const float StartsToLean = 8, TurnsAt = 50, TurnsAtRest = 26, MostLean = 13, Quarter = 90;
+        /// <summary>In degrees: how far two fingers twist before the map turns with them, and how far if they already zoom.</summary>
+        private const float StartsToTurn = 6, StartsWhileZooming = 14;
+
+        /// <summary>How much closer or further apart two fingers go before the map zooms, and how much if they already turn it. A twist is never quite round.</summary>
+        private const float StartsToZoom = 0.05f, ZoomsWhileTurning = 0.22f;
+
+        /// <summary>The part of a quarter after which the map goes on to the next side by itself, and how far ahead a quick twist counts, in seconds.</summary>
+        private const float Enough = 0.36f, Ahead = 0.12f;
+
+        /// <summary>In seconds: how softly the map comes to rest after a twist, and how long the button takes for a quarter.</summary>
+        private const float Rests = 0.15f, ButtonTakes = 0.8f;
+
+        /// <summary>Without movement: how far fingers twist for the next side, in degrees, and how long it takes to appear.</summary>
+        private const float CalmTurn = 40, CalmTakes = 0.3f;
 
         /// <summary>Where each map was left, for the way back: a place on the ground, whichever side it was seen from.</summary>
         private static readonly Dictionary<string, (Vector2 Ground, float Zoom, string Place)> Left = new Dictionary<string, (Vector2, float, string)>();
 
         private readonly Action<PageButton> _tapped;
-        private readonly Func<string, Texture2D> _picture;
+        private readonly Pictures _pictures;
+        private readonly Func<bool> _mayMove;
         private readonly bool _moves;
         private readonly VisualElement _drawing = new VisualElement { pickingMode = PickingMode.Ignore, usageHints = UsageHints.DynamicTransform };
+        private readonly VisualElement _model = new VisualElement { pickingMode = PickingMode.Ignore };
         private readonly VisualElement _pins = new VisualElement { pickingMode = PickingMode.Ignore, usageHints = UsageHints.DynamicTransform };
+
+        /// <summary>Lies over the map in the color of the page. A map that fades itself would show the houses behind the houses.</summary>
+        private readonly VisualElement _cover = new VisualElement { pickingMode = PickingMode.Ignore };
         private readonly Dictionary<int, Vector2> _fingers = new Dictionary<int, Vector2>();
-        private readonly IVisualElementScheduledItem _motion;
+        private readonly IVisualElementScheduledItem _motion, _prepares;
         private MapScene? _scene;
         private float _still;
+        private string _drawn = "";
         private ColorChoice _colors;
 
         // The point of the scene in the middle, and points on the screen for one of the scene.
@@ -48,24 +68,46 @@ namespace Tycoon.App
         private float _movedAt;
         private Vector2? _target;
 
-        // How far the fingers have turned the map from the side it shows, in degrees to the right, and the turn that was asked for but not drawn yet.
-        private float _twist;
-        private int _asked;
+        // The way to another side. The angle is in quarters to the left from side 0, and goes on past 4 and below 0. The middle is a place on the ground.
+        private bool _turns;
+        private float _angle, _angleSpeed, _rest, _glideFrom, _glideTime = -1, _calm = 1;
+        private float _twisted, _pinched, _twistedAt;
+        private bool _twists, _pinches, _isStale;
+        private Vector2 _middle;
+        private string _placeBefore = "";
+        private readonly MapScene?[] _sides = new MapScene?[4];
+        private readonly TurningMap?[] _ways = new TurningMap?[4];
+        private TurningMap? _way;
+        private TurnPainter? _painter;
 
-        public MapView(bool moves, Func<string, Texture2D> picture, Action<PageButton> tapped)
+        /// <summary>The last frame in which a map was turning.</summary>
+        internal static int TurnedOn { get; private set; } = -10;
+
+        /// <summary>The side the map was turned to by hand, until the page knows it, or -1.</summary>
+        private int _told = -1;
+
+        public MapView(bool moves, Pictures pictures, Func<bool> mayMove, Action<PageButton> tapped)
         {
             _moves = moves;
-            _picture = picture;
+            _pictures = pictures;
+            _mayMove = mayMove;
             _tapped = tapped;
             style.overflow = Overflow.Hidden;
-            foreach (VisualElement layer in new[] { _drawing, _pins })
+            foreach (VisualElement layer in new[] { _drawing, _model, _pins })
             {
                 layer.style.position = Position.Absolute;
                 layer.style.left = layer.style.top = 0;
                 layer.style.transformOrigin = new TransformOrigin(0, 0);
-                Add(layer);
+                if (layer != _model || moves) Add(layer);
             }
+            _cover.style.position = Position.Absolute;
+            _cover.style.left = _cover.style.top = _cover.style.right = _cover.style.bottom = 0;
+            _cover.style.display = DisplayStyle.None;
+            if (moves) Add(_cover);
             _drawing.generateVisualContent += Paint;
+            _model.style.display = DisplayStyle.None;
+            _model.style.right = _model.style.bottom = 0;
+            _model.generateVisualContent += PaintModel;
             RegisterCallback<GeometryChangedEvent>(_ => Place());
             RegisterCallback<PointerDownEvent>(Down);
             RegisterCallback<PointerMoveEvent>(Move);
@@ -75,10 +117,17 @@ namespace Tycoon.App
             RegisterCallback<DetachFromPanelEvent>(_ =>
             {
                 _fingers.Clear();
-                if (_moves && _scene != null) Left[_scene.Area] = (GroundAt(_scene, _target ?? _center), _zoom, _scene.Place);
+                _painter?.Dispose();
+                _painter = null;
+                if (!_moves || _scene == null) return;
+                Left[_scene.Area] = (_turns ? _middle : GroundAt(_scene, _target ?? _center), _zoom, _scene.Place);
+                int turn = _scene.Turn;
+                _pictures.KeepSides(side => side == turn);
             });
             _motion = schedule.Execute(Step).Every(0);
             _motion.Pause();
+            _prepares = schedule.Execute(Prepare).Every(50);
+            _prepares.Pause();
         }
 
         /// <param name="still">Points on the screen for one of the scene, for a map that stands still but shows only a part. 0 shows all of it.</param>
@@ -86,43 +135,206 @@ namespace Tycoon.App
         {
             _still = still;
             MapScene? old = _scene;
-            _scene = scene; // Also when it looks the same, because its buttons are new.
-            if (old == null || old.Key != scene.Key || _colors != Palette.Choice)
+            bool isNew = old == null || old.Area != scene.Area;
+            if (isNew)
             {
-                _colors = Palette.Choice;
-                _drawing.style.width = scene.Width;
-                _drawing.style.height = scene.Height;
-                _drawing.MarkDirtyRepaint();
-                MakePins(scene);
+                (_told, _turns, _twists) = (-1, false, false);
+                _model.style.display = DisplayStyle.None;
+                _drawing.style.visibility = Visibility.Visible;
             }
+            else if (_told == scene.Turn) _told = -1;
+            else if (_told >= 0 && scene.Side != null)
+            {
+                // The page was drawn before it knew that the map was turned by hand.
+                scene = scene.Side(_told);
+                schedule.Execute(Tell).StartingIn(1);
+            }
+            _scene = scene; // Also when it looks the same, because its buttons are new.
             var look = new Vector2(scene.LookX, scene.LookY);
-            if (old == null || old.Area != scene.Area)
+            if (isNew)
             {
                 bool known = Left.TryGetValue(scene.Area, out (Vector2 Ground, float Zoom, string Place) left);
                 _center = known && (scene.Place.Length == 0 || left.Place == scene.Place) ? PointOf(scene, left.Ground) : look;
                 _zoom = known ? left.Zoom : 1;
                 _target = null;
                 _speed = Vector2.zero;
-                _twist = _asked = 0;
             }
-            else if (_moves && old.Turn != scene.Turn)
+            else if (_moves && old!.Turn != scene.Turn && !(_turns && Side(_rest) == scene.Turn))
             {
-                // What was in the middle stays there.
-                _center = PointOf(scene, GroundAt(old, _target ?? _center));
-                _target = null;
-                _speed = Vector2.zero;
-                int side = (scene.Turn - old.Turn + 4) % 4 == 1 ? -1 : 1; // One more is a quarter to the left.
-                _twist = _asked == side && _fingers.Count > 1 ? _twist - side * Quarter : -side * (Quarter - TurnsAt);
-                _asked = 0;
+                // The button was tapped. What was in the middle stays there.
+                Vector2 middle = _turns ? _middle : GroundAt(old, _target ?? _center);
+                int from = _turns ? Mathf.RoundToInt(_rest) : old.Turn, quarters = Side(scene.Turn - from);
+                (_target, _speed) = (null, Vector2.zero);
+                if (!CanTurn)
+                {
+                    _center = PointOf(scene, middle);
+                    _calm = 0;
+                }
+                else
+                {
+                    if (!_turns) StartTurn(old, middle);
+                    _rest = from + (quarters == 3 ? -1 : quarters);
+                    (_glideFrom, _glideTime, _angleSpeed) = (_angle, 0, 0);
+                }
                 _motion.Resume();
             }
-            else if (_moves && scene.Place.Length > 0 && old.Place != scene.Place)
+            else if (_moves && !_turns && scene.Place.Length > 0 && old!.Place != scene.Place)
             {
                 _target = look;
                 _speed = Vector2.zero;
                 _motion.Resume();
             }
+            if (!_turns) DrawAll();
             Place();
+        }
+
+        /// <summary>Draws the scene again if it looks different now.</summary>
+        private void DrawAll()
+        {
+            if (_scene == null || _drawn == _scene.Key && _colors == Palette.Choice) return;
+            _drawn = _scene.Key;
+            _colors = Palette.Choice;
+            _drawing.style.width = _scene.Width;
+            _drawing.style.height = _scene.Height;
+            _drawing.MarkDirtyRepaint();
+            MakePins(_scene);
+            if (_moves && _scene.Side != null) _prepares.ExecuteLater(250);
+        }
+
+        // ---- Turning ----------------------------------------------------------------------------------------
+
+        private bool CanTurn => _moves && _mayMove() && _scene?.Side != null;
+
+        private static int Side(float angle) => (Mathf.RoundToInt(angle) % 4 + 4) % 4;
+
+        /// <summary>Loads what the map needs to turn to either side, a little at a time, so nothing waits once the fingers twist.</summary>
+        private void Prepare()
+        {
+            if (_scene?.Side == null || !_moves || _turns || _fingers.Count > 0 || panel == null)
+            {
+                if (_scene?.Side == null || panel == null) _prepares.Pause();
+                return;
+            }
+            int turn = _scene.Turn;
+            _pictures.PrepareShapes();
+            for (int i = 1; i < 4; i += 2)
+            {
+                int side = (turn + i) % 4;
+                MapScene next = _scene.Side(side);
+                if (_sides[side]?.Key == next.Key) continue;
+                _sides[side] = next;
+                _ways[side] = _ways[(side + 3) % 4] = null;
+                foreach (MapSprite sprite in next.Sprites) _pictures.Prepare(sprite.Name);
+                return;
+            }
+            if (!_pictures.IsReady) return;
+            if (_sides[turn]?.Key != _scene.Key)
+            {
+                _sides[turn] = _scene;
+                _ways[turn] = _ways[(turn + 3) % 4] = null;
+            }
+            foreach (int from in new[] { turn, (turn + 3) % 4 })
+            {
+                if (_ways[from] != null) continue;
+                _ways[from] = new TurningMap(_sides[from]!, _sides[(from + 1) % 4]!, _pictures.Shapes);
+                return;
+            }
+            _pictures.KeepSides(side => side != (turn + 2) % 4);
+            _prepares.Pause();
+        }
+
+        /// <summary>The way from one side to the one after it. Made here if there was no time to prepare it.</summary>
+        private TurningMap Way(int from)
+        {
+            for (int i = 0; i < 2; i++) _sides[(from + i) % 4] ??= _scene!.Side!((from + i) % 4);
+            return _ways[from] ??= new TurningMap(_sides[from]!, _sides[(from + 1) % 4]!, _pictures.Shapes);
+        }
+
+        private void StartTurn(MapScene from, Vector2 middle)
+        {
+            // Prices and signs may have changed since the sides were prepared.
+            for (int i = 0; i < 4; i++)
+            {
+                int side = (from.Turn + i) % 4;
+                if (_sides[side] == null || _sides[side]!.Key == (side == from.Turn ? from.Key : from.Side!(side).Key)) continue;
+                _sides[side] = null;
+                _ways[side] = _ways[(side + 3) % 4] = null;
+            }
+            _sides[from.Turn] ??= from;
+            _turns = true;
+            _way = null;
+            (_angle, _rest, _angleSpeed, _glideTime) = (from.Turn, from.Turn, 0, -1);
+            _middle = middle;
+            _placeBefore = from.Place;
+            (_target, _speed) = (null, Vector2.zero);
+        }
+
+        /// <summary>The map rests on a side. The drawing of it takes over from the model.</summary>
+        private void EndTurn()
+        {
+            int side = Side(_rest);
+            MapScene scene = _scene!;
+            if (scene.Turn != side) scene = scene.Side!(side);
+            bool isByHand = scene != _scene;
+            _scene = scene;
+            _turns = false;
+            _glideTime = -1;
+            _center = PointOf(scene, _middle);
+            if (scene.Place.Length > 0 && scene.Place != _placeBefore) _target = new Vector2(scene.LookX, scene.LookY);
+            DrawAll();
+            _pinZoom = 0;
+            _drawing.style.visibility = Visibility.Visible; // At the end of the way the model looks just like it.
+            _model.style.display = DisplayStyle.None;
+            if (!isByHand) return;
+            _told = side;
+            Tell();
+        }
+
+        /// <summary>Lets the page know to which side the fingers turned the map.</summary>
+        private void Tell()
+        {
+            if (_told >= 0 && _scene?.TurnedTo != null) _tapped(_scene.TurnedTo(_told));
+        }
+
+        /// <summary>Works out one moment of the way, for the painters and the price tags.</summary>
+        private void ShowModel()
+        {
+            _isStale = false;
+            if (!(layout.width > 1) || !(layout.height > 1)) return;
+            int from = Mathf.FloorToInt(_angle);
+            float part = _angle - from;
+            if (_way != null && part == 0 && _way.Next == Side(from)) (from, part) = (from - 1, 1); // Stays with the model it has.
+            _way = Way(Side(from));
+            _way.Turn(part, _middle.x, _middle.y, layout.width / 2 / _zoom + 2, layout.height / 2 / _zoom + 2);
+            TurnedOn = Time.frameCount;
+            _painter ??= new TurnPainter();
+            if (_painter.Fit(Mathf.RoundToInt(layout.width * scaledPixelsPerPoint), Mathf.RoundToInt(layout.height * scaledPixelsPerPoint))) _model.MarkDirtyRepaint();
+            _painter.Draw(_way, _pictures, layout.width / _zoom, layout.height / _zoom);
+            _pins.style.translate = new Translate(layout.width / 2, layout.height / 2);
+            _model.style.display = DisplayStyle.Flex; // Only now, so the page never shows an old picture.
+            _drawing.style.visibility = Visibility.Hidden;
+            for (int i = 0; i < _pins.childCount; i++)
+            {
+                bool isFound = _way.Finds((int)_pins[i].userData, part, _middle.x, _middle.y, out float x, out float y);
+                _pins[i].style.display = isFound ? DisplayStyle.Flex : DisplayStyle.None;
+                _pins[i].style.left = x * _zoom;
+                _pins[i].style.top = y * _zoom;
+            }
+        }
+
+        /// <summary>The page shows one picture, whose content changes from frame to frame.</summary>
+        private void PaintModel(MeshGenerationContext context)
+        {
+            if (_painter?.Picture == null) return;
+            context.AllocateTempMesh(4, 6, out NativeSlice<Vertex> corners, out NativeSlice<ushort> order);
+            Rect all = _model.contentRect;
+            Vertex At(float x, float y, float u, float v) => new Vertex { position = new Vector3(x, y, Vertex.nearZ), tint = new Color32(255, 255, 255, 255), uv = new Vector2(u, v) };
+            corners[0] = At(0, all.height, 0, 0);
+            corners[1] = At(0, 0, 0, 1);
+            corners[2] = At(all.width, 0, 1, 1);
+            corners[3] = At(all.width, all.height, 1, 0);
+            for (int i = 0; i < 6; i++) order[i] = Corners[i];
+            context.DrawMesh(corners, order, _painter.Picture, TextureOptions.PremultipliedAlpha | TextureOptions.SkipDynamicAtlas);
         }
 
         // ---- Drawing ----------------------------------------------------------------------------------------
@@ -133,7 +345,7 @@ namespace Tycoon.App
             foreach (MapShape shape in _scene.Shapes) PaintLand(context.painter2D, shape);
             foreach (MapSprite sprite in _scene.Sprites)
             {
-                Texture2D picture = _picture(sprite.Name);
+                Texture2D picture = _pictures.Get(sprite.Name);
                 if (picture == null) continue;
                 Color32 tint = sprite.Tint is Ink ink ? Palette.Of(ink) : new Color32(255, 255, 255, 255);
                 MeshWriteData mesh = context.Allocate(4, 6, picture);
@@ -173,7 +385,7 @@ namespace Tycoon.App
             _pinZoom = 0;
             foreach (MapPin pin in scene.Pins)
             {
-                var holder = new VisualElement { pickingMode = PickingMode.Ignore };
+                var holder = new VisualElement { pickingMode = PickingMode.Ignore, userData = pin.Lot };
                 holder.style.position = Position.Absolute;
                 holder.style.alignItems = Align.Center;
                 bool label = pin.Style == PinStyle.Label, dot = pin.Style == PinStyle.Dot, light = pin.Style == PinStyle.Light;
@@ -231,6 +443,12 @@ namespace Tycoon.App
         private void Place()
         {
             if (_scene == null || !(layout.width > 1) || !(layout.height > 1)) return;
+            if (_turns)
+            {
+                _isStale = true; // Once a frame is enough, however often the fingers move.
+                _motion.Resume();
+                return;
+            }
             if (_still > 0)
             {
                 _zoom = _still;
@@ -241,16 +459,14 @@ namespace Tycoon.App
                 _zoom = layout.width / _scene.Width;
                 _center = new Vector2(_scene.Width, layout.height / _zoom) / 2;
             }
-            float lean = Mathf.Sign(_twist) * Mathf.Clamp((Mathf.Abs(_twist) - StartsToLean) * 0.33f, 0, MostLean), turned = lean * Mathf.Deg2Rad;
-            Vector2 middle = _center * _zoom;
-            Vector2 corner = layout.size / 2 - new Vector2(middle.x * Mathf.Cos(turned) - middle.y * Mathf.Sin(turned), middle.x * Mathf.Sin(turned) + middle.y * Mathf.Cos(turned));
-            _drawing.style.rotate = _pins.style.rotate = new Rotate(lean);
+            Vector2 corner = layout.size / 2 - _center * _zoom;
             _drawing.style.translate = _pins.style.translate = new Translate(corner.x, corner.y);
             _drawing.style.scale = new Scale(new Vector2(_zoom, _zoom));
             if (_pinZoom == _zoom) return;
             _pinZoom = _zoom;
             for (int i = 0; i < _scene.Pins.Count; i++)
             {
+                _pins[i].style.display = DisplayStyle.Flex;
                 _pins[i].style.left = _scene.Pins[i].X * _zoom;
                 _pins[i].style.top = _scene.Pins[i].Y * _zoom;
             }
@@ -268,7 +484,9 @@ namespace Tycoon.App
             _speed = Vector2.zero;
             if (!_moves) return;
             _target = null;
-            _motion.Pause();
+            (_twisted, _pinched, _twists, _pinches) = (0, 0, _turns && _fingers.Count > 1, false);
+            if (_twists) (_glideTime, _angleSpeed) = (-1, 0); // The fingers hold a map that is still on its way.
+            if (!_turns && _calm >= 1) _motion.Pause();
             this.CapturePointer(change.pointerId);
             change.StopPropagation();
         }
@@ -286,7 +504,7 @@ namespace Tycoon.App
                 float time = Mathf.Max(Frame / 4, Time.unscaledTime - _movedAt);
                 _speed = Vector2.Lerp(_speed, step / Mathf.Max(time, Frame), 0.4f);
                 _movedAt = Time.unscaledTime;
-                _center -= step / _zoom;
+                Pan(step);
             }
             else
             {
@@ -295,19 +513,75 @@ namespace Tycoon.App
                 {
                     if (finger.Key != change.pointerId) other = finger.Value;
                 }
-                // The point between the fingers stays between them.
-                Vector2 middleBefore = (before + other) / 2, middle = (now + other) / 2, held = _center + (middleBefore - layout.size / 2) / _zoom;
-                float far = Mathf.Max(20, (before - other).magnitude);
-                _zoom = Mathf.Clamp(_zoom * (now - other).magnitude / far, LeastZoom, MostZoom);
-                _center = held - (middle - layout.size / 2) / _zoom;
-                _speed = Vector2.zero;
-                _twist += Vector2.SignedAngle(before - other, now - other); // Down is up on a screen, so more is to the right.
-                if (Mathf.Abs(_twist) > TurnsAt) Turn();
+                TwoFingers(before, now, other);
             }
             _fingers[change.pointerId] = now;
-            _center = Inside(_center);
+            KeepInside();
             Place();
             change.StopPropagation();
+        }
+
+        /// <summary>Moves the map along the screen, in points.</summary>
+        private void Pan(Vector2 step)
+        {
+            if (_turns) _middle -= Apart(step);
+            else _center -= step / _zoom;
+        }
+
+        /// <summary>The way on the ground for one on the screen, at the angle the map has now.</summary>
+        private Vector2 Apart(Vector2 points)
+        {
+            (float x, float y) = _scene!.Apart(_angle, points.x / _zoom, points.y / _zoom);
+            return new Vector2(x, y);
+        }
+
+        /// <summary>What is between two fingers stays between them. They zoom only when they clearly come together or go apart, and turn only when they clearly twist.</summary>
+        private void TwoFingers(Vector2 before, Vector2 now, Vector2 other)
+        {
+            Vector2 middleBefore = (before + other) / 2 - layout.size / 2, middle = (now + other) / 2 - layout.size / 2;
+            _speed = Vector2.zero;
+            Pan(middle - middleBefore);
+
+            float apart = Mathf.Log(Mathf.Max(20, (now - other).magnitude) / Mathf.Max(20, (before - other).magnitude));
+            _pinched += apart;
+            if (!_pinches && Mathf.Abs(_pinched) > (_twists ? ZoomsWhileTurning : StartsToZoom)) _pinches = true;
+            else if (_pinches)
+            {
+                float zoom = Mathf.Clamp(_zoom * Mathf.Exp(apart), LeastZoom, MostZoom);
+                Pan(middle * (1 - zoom / _zoom)); // Still at the old size.
+                _zoom = zoom;
+            }
+
+            float twist = Vector2.SignedAngle(before - other, now - other); // Down is up on a screen, so more is to the right.
+            _twisted += twist;
+            if (!_twists)
+            {
+                if (Mathf.Abs(_twisted) < (_pinches ? StartsWhileZooming : StartsToTurn) || _scene?.Side == null) return;
+                if (!CanTurn)
+                {
+                    if (Mathf.Abs(_twisted) < CalmTurn) return;
+                    int side = Side(_scene.Turn + (_twisted > 0 ? 3 : 1));
+                    Vector2 ground = GroundAt(_scene, _center);
+                    _scene = _scene.Side(side);
+                    _center = PointOf(_scene, ground);
+                    _twisted = 0;
+                    (_calm, _told, _pinZoom) = (0, side, 0);
+                    DrawAll();
+                    Tell();
+                    _motion.Resume();
+                    return;
+                }
+                _twists = true;
+                StartTurn(_scene, GroundAt(_scene, _center));
+                _twistedAt = Time.unscaledTime;
+                return;
+            }
+            float quarters = -twist / 90, time = Mathf.Max(Frame / 4, Time.unscaledTime - _twistedAt);
+            _twistedAt = Time.unscaledTime;
+            Vector2 held = _middle + Apart(middle);
+            _angle += quarters;
+            _middle = held - Apart(middle);
+            _angleSpeed = Mathf.Clamp(Mathf.Lerp(_angleSpeed, quarters / Mathf.Max(time, Frame), 0.3f), -3, 3);
         }
 
         private void Up(PointerUpEvent change)
@@ -318,6 +592,7 @@ namespace Tycoon.App
             Lift(change.pointerId);
             if (tapped && _scene != null)
             {
+                if (_turns) return;
                 Vector2 point = _center + (at - layout.size / 2) / _zoom;
                 PageButton? button = _scene.At(point.x, point.y);
                 if (button != null) _tapped(button);
@@ -332,22 +607,16 @@ namespace Tycoon.App
         {
             if (!_fingers.Remove(finger)) return;
             _isTap = false;
-            if (_twist != 0 && _fingers.Count < 2)
+            if (_twists && _fingers.Count < 2)
             {
-                if (Mathf.Abs(_twist) > TurnsAtRest) Turn();
-                _motion.Resume(); // It comes to rest straight.
+                // On to the next side if the fingers came far enough or were quick, and back otherwise.
+                (_twists, _glideTime) = (false, -1);
+                if (Time.unscaledTime - _twistedAt > 0.08f) _angleSpeed = 0;
+                float to = _angle + _angleSpeed * Ahead, off = to - _rest;
+                _rest = Mathf.Abs(off) <= Enough ? _rest : _rest + Mathf.Sign(off) * Mathf.Max(1, Mathf.Round(Mathf.Abs(off)));
+                _motion.Resume();
             }
             if (this.HasPointerCapture(finger)) this.ReleasePointer(finger);
-        }
-
-        /// <summary>Asks the page for the next side of the map. It comes back with a scene that is turned.</summary>
-        private void Turn()
-        {
-            if (_asked != 0 || _scene == null) return;
-            PageButton? button = _twist > 0 ? _scene.TurnRight : _scene.TurnLeft;
-            if (button == null) return;
-            _asked = _twist > 0 ? 1 : -1;
-            _tapped(button);
         }
 
         private static Vector2 GroundAt(MapScene scene, Vector2 point)
@@ -365,31 +634,67 @@ namespace Tycoon.App
         private void Step(TimerState timer)
         {
             float time = Mathf.Clamp(timer.deltaTime / 1000f, 0.001f, 0.05f);
-            bool leans = _twist != 0 && _fingers.Count < 2;
-            if (leans && _asked == 0)
+            if (_calm < 1)
             {
-                _twist = Mathf.MoveTowards(_twist * Mathf.Exp(-9 * time), 0, 8 * time);
-                if (Mathf.Abs(_twist) <= StartsToLean) _twist = 0;
-                leans = _twist != 0;
+                _calm = Mathf.Min(1, _calm + time / CalmTakes);
+                _cover.style.display = _calm < 1 ? DisplayStyle.Flex : DisplayStyle.None;
+                _cover.style.backgroundColor = (Color)Palette.Of(Ink.Background);
+                _cover.style.opacity = 1 - _calm;
             }
-            if (_target is Vector2 target)
+            if (_turns && !_twists) Glide(time);
+            if (_target is Vector2 target && !_turns)
             {
                 _center = Vector2.Lerp(_center, target, 1 - Mathf.Exp(-12 * time));
                 if ((_center - target).magnitude * _zoom < 0.5f)
                 {
                     _center = target;
                     _target = null;
-                    if (!leans) _motion.Pause();
                 }
+            }
+            else if (_speed != Vector2.zero && _fingers.Count == 0)
+            {
+                Pan(_speed * time);
+                KeepInside();
+                _speed *= Mathf.Pow(GlidesOn, time);
+                if (_speed.magnitude < Slowest) _speed = Vector2.zero;
+            }
+            if (_turns)
+            {
+                if (_isStale) ShowModel();
+                return;
+            }
+            Place();
+            if (_target == null && _calm >= 1 && (_speed == Vector2.zero || _fingers.Count > 0)) _motion.Pause();
+        }
+
+        /// <summary>Brings the map to rest on a side, softly and never past it.</summary>
+        private void Glide(float time)
+        {
+            if (_glideTime >= 0)
+            {
+                _glideTime += time;
+                float part = Mathf.Clamp01(_glideTime / (ButtonTakes * Mathf.Sqrt(Mathf.Max(1, Mathf.Abs(_rest - _glideFrom)))));
+                _angle = Mathf.Lerp(_glideFrom, _rest, part * part * part * (part * (part * 6 - 15) + 10));
+                if (part >= 1) _angle = _rest;
             }
             else
             {
-                _center = Inside(_center - _speed * time / _zoom);
-                _speed *= Mathf.Pow(Glide, time);
-                if (_speed.magnitude < Slowest) _speed = Vector2.zero;
-                if (_speed == Vector2.zero && !leans) _motion.Pause();
+                _angle = Mathf.SmoothDamp(_angle, _rest, ref _angleSpeed, Rests, float.PositiveInfinity, time);
+                if (Mathf.Abs(_angle - _rest) < 0.001f) _angle = _rest;
             }
-            Place();
+            if (_angle == _rest)
+            {
+                ShowModel();
+                EndTurn();
+            }
+            else _isStale = true;
+        }
+
+        private void KeepInside()
+        {
+            if (_scene == null) return;
+            if (_turns) _middle = GroundAt(_scene, Inside(PointOf(_scene, _middle)));
+            else _center = Inside(_center);
         }
 
         /// <summary>The streets make a diamond on the screen. Its edge can come to the middle, but no further.</summary>
