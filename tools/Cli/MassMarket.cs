@@ -171,7 +171,7 @@ namespace Tycoon.Cli
                 ("It never falls more than 65% from a high", quiet.All(g => g.WorstFall < 0.65)),
                 ("Prices stay within 3% of value on average", quiet.All(g => g.Gap < 0.03)),
                 ("Yesterday's move says little about today's", quiet.All(g => Within(g.Echo, -0.2, 0.1))),
-                ("Trading stays near normal", quiet.All(g => Within(g.Volume, 0.6, 1.6))),
+                ("Trading stays between six tenths and just over twice the normal, bursts included", quiet.All(g => Within(g.Volume, 0.6, 2.2))),
             };
             foreach (Trick trick in tricks.Where(t => t > Trick.HoldBorrowed))
             {

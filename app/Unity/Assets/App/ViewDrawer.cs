@@ -28,6 +28,7 @@ namespace Tycoon.App
         private readonly Action _typed;
         private readonly Dictionary<int, FontDefinition> _fonts = new Dictionary<int, FontDefinition>();
         private readonly Dictionary<string, Texture2D> _pictures = new Dictionary<string, Texture2D>();
+        private int _turn;
         private readonly Dictionary<string, Vector2> _places = new Dictionary<string, Vector2>();
         private Node? _top;
         private string _revealed = "";
@@ -403,6 +404,11 @@ namespace Tycoon.App
                     break;
                 case ViewKind.Map:
                     ((MapView)element).Show(view.Map!, view.Zoom);
+                    if (_turn != view.Map!.Turn)
+                    {
+                        _turn = view.Map.Turn;
+                        Root.schedule.Execute(DropOtherSides).StartingIn(1_500);
+                    }
                     break;
                 case ViewKind.Picture:
                     if (old == null || old.Name != view.Name)
@@ -433,6 +439,21 @@ namespace Tycoon.App
         {
             if (!_pictures.TryGetValue(name, out Texture2D picture)) _pictures[name] = picture = Resources.Load<Texture2D>("Art/" + name);
             return picture;
+        }
+
+        /// <summary>The city from its other sides takes much memory, so only the side that is shown stays.</summary>
+        private void DropOtherSides()
+        {
+            var others = new List<string>();
+            foreach (string name in _pictures.Keys)
+            {
+                if (name.Length > 5 && name[5] == '/' && name.StartsWith("city", StringComparison.Ordinal) && name[4] - '0' != _turn) others.Add(name);
+            }
+            foreach (string name in others)
+            {
+                if (_pictures[name] != null) Resources.UnloadAsset(_pictures[name]);
+                _pictures.Remove(name);
+            }
         }
 
         private static bool Same(Edges a, Edges b) => a.Top == b.Top && a.Right == b.Right && a.Bottom == b.Bottom && a.Left == b.Left;

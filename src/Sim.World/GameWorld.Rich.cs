@@ -17,8 +17,9 @@ namespace Tycoon.Sim.World
         private const int RichHour = 18;
         private const int LongestAge = 105;
         private static readonly Fix KeptOfSale = Fix.Ratio(80, 100), KeptOfDividend = Fix.Ratio(75, 100);
+        private static readonly Fix MostOfCompany = Fix.Ratio(75, 100);
         private static readonly Fix PrivateTail = Fix.Ratio(10, 12), NewcomerTail = Fix.Ratio(10, 15);
-        private static readonly Fix WorstMonth = Fix.Ratio(-50, 100), BestMonth = Fix.One, ClearLead = Fix.Ratio(105, 100);
+        private static readonly Fix WorstMonth = Fix.Ratio(-50, 100), BestMonth = Fix.One, ClearLead = Fix.Ratio(115, 100);
         private static readonly Money MostOther = Money.FromUnits(10_000_000_000_000_000);
         private static readonly Money Trillion = Money.FromUnits(1_000_000_000_000);
         private static readonly int[] PlacesToTell = { 1, 2, 3, 10, 25, 50 };
@@ -154,19 +155,22 @@ namespace Tycoon.Sim.World
             TellPlace();
         }
 
-        /// <summary>When people with a brokerage account have bought nearly all of a company, the family sold to them as well.</summary>
+        /// <summary>
+        /// When people with a brokerage account have bought nearly all of a company, the family sold to them as well. A company that
+        /// buys back its own shares for years buys from the family too, which could otherwise end up with more shares than there are.
+        /// </summary>
         private void MakeRoomForOwners()
         {
             foreach (Company company in Companies.Companies)
             {
                 Fix bought = Fix.Zero;
                 foreach (BrokerAccount account in Broker.Accounts) bought += PartOf(account, company);
-                if (bought == Fix.Zero) continue;
                 long families = 0;
                 foreach (RichPerson person in _rich)
                     foreach (FamilyStake stake in person.Stakes)
                         if (stake.Listing == company.Listing) families += stake.Shares;
-                long room = company.Shares - WideMath.MulDiv(company.Shares, Fix.Min(Fix.One, bought).Raw, Fix.Scale);
+                if (families == 0) continue;
+                long room = WideMath.MulDiv(company.Shares, Fix.Min(MostOfCompany, Fix.One - Fix.Min(Fix.One, bought)).Raw, Fix.Scale);
                 if (families <= room) continue;
                 foreach (RichPerson person in _rich)
                     foreach (FamilyStake stake in person.Stakes)

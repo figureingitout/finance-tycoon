@@ -67,6 +67,7 @@ namespace Tycoon.Screens
             ["cottage_worn-2"] = new CitySprite(378, 291, 59.3f, 190.4f),
             ["edge-1"] = new CitySprite(361, 237, 30f, 118.6f),
             ["edge-2"] = new CitySprite(512, 326, 30f, 118.6f),
+            ["edge-2_turned"] = new CitySprite(512, 326, 30f, 207.2f),
             ["edge-4"] = new CitySprite(663, 414, 30f, 207.2f),
             ["estate-0"] = new CitySprite(709, 574, 88.2f, 385.3f),
             ["estate-1"] = new CitySprite(709, 574, 88.2f, 385.3f),
@@ -342,6 +343,13 @@ namespace Tycoon.Screens
 
         public static IEnumerable<string> Names => All.Keys;
         public static CitySprite Of(string name) => All[name];
+
+        /// <summary>The picture of a lot that is seen from another side. A lot twice as wide as deep is then twice as deep as wide, so its corner lies lower.</summary>
+        public static CitySprite Of(string name, int size, int turn)
+        {
+            CitySprite sprite = All[name];
+            return size == 2 && turn % 2 == 1 ? new CitySprite(sprite.Width, sprite.Height, sprite.X, sprite.Y + 88.6f) : sprite;
+        }
 
         /// <summary>One of the pictures of a kind. The same number always gives the same one.</summary>
         public static string Pick(string kind, int number, bool tall = false, bool wide = false, bool pool = false, bool worn = false)

@@ -226,8 +226,12 @@ namespace Tycoon.Service
         /// <summary>True while a game hour takes a real minute.</summary>
         public readonly bool IsSlow;
 
-        public ClockView(GameDate date, int hour, long tick, int minute, MarketSession session, bool isSlow)
+        /// <summary>True while time hurries on to the next opening bell, because the player looks at something that hardly trades now.</summary>
+        public readonly bool IsHurrying;
+
+        public ClockView(GameDate date, int hour, long tick, int minute, MarketSession session, bool isSlow, bool isHurrying = false)
         {
+            IsHurrying = isHurrying;
             Date = date;
             Hour = hour;
             Tick = tick;

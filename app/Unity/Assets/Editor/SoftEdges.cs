@@ -14,7 +14,8 @@ namespace Tycoon.App.Editor
 
         private void OnPostprocessTexture(Texture2D picture)
         {
-            if (!assetPath.StartsWith("Assets/Resources/Art/city/", System.StringComparison.Ordinal)) return;
+            // The folder city and, for the map that turns, city1 to city3.
+            if (!assetPath.StartsWith("Assets/Resources/Art/city", System.StringComparison.Ordinal)) return;
             int width = picture.width, height = picture.height;
             Color32[] all = picture.GetPixels32();
             for (int y = 0; y < height; y++)
@@ -33,6 +34,6 @@ namespace Tycoon.App.Editor
             picture.Apply(true);
         }
 
-        public override uint GetVersion() => 1;
+        public override uint GetVersion() => 2;
     }
 }

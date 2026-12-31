@@ -206,7 +206,7 @@ public class HaltTests
         Assert.StartsWith("The SEC has stopped trading in " + company.Settings.Name + " until ", refused.Message);
         long at = Book(company).Last;
         int days = 0;
-        while (Book(company).IsHalted)
+        while (Book(company).Halted == HaltKind.Suspension)
         {
             Assert.Equal(at, Book(company).Last);
             _world.Tick();
@@ -389,7 +389,11 @@ public class HaltTests
                 _world.PassMinutes(1);
                 if (_world.Exchange.Listings[listing].Last != last) moved++;
             }
+            // The shares inside have just made their last moves of the hour. The fund follows in the next minute.
+            Assert.InRange(Ratio(_world.Exchange.Listings[listing].Last, _world.Assets.ValueOf(listing)), 0.994, 1.006);
+            _world.PassMinutes(1);
             Assert.InRange(Ratio(_world.Exchange.Listings[listing].Last, _world.Assets.ValueOf(listing)), 0.997, 1.003);
+            _world.PassMinutes(59);
         }
         Assert.True(moved > 120, moved + " of 240 minutes");
     }

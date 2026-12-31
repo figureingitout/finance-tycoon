@@ -61,13 +61,18 @@ namespace Tycoon.Cli
                 double[] growth = mine.Where(g => g.Won || style == Style.Raider).Select(g => g.Growth).Order().DefaultIfEmpty(1).ToArray();
                 Console.WriteLine($"{style,-9} won {mine.Count(g => g.Won)} of {mine.Length}, {mine.Count(g => g.Rival)} with a rival, paid {mine.Where(g => g.Won).Select(g => g.Premium).DefaultIfEmpty().Average():P0} extra, money grew x{growth[0]:0.00} to x{growth[growth.Length / 2]:0.00} to x{growth[^1]:0.00}, mean x{growth.Average():0.00}");
             }
+            // One company that goes up eightfold outweighs all others in a plain average. So each skilled owner is compared with an idle one of the same company.
+            double[] pairs = Enumerable.Range(1, seeds).Select(seed => (Skilled: games.Where((g, i) => g.Won && wanted[i] == ((ulong)seed, Style.Skilled)).ToArray(), Idle: games.Where((g, i) => g.Won && wanted[i] == ((ulong)seed, Style.Owner)).ToArray()))
+                .Where(pair => pair.Skilled.Length == 1 && pair.Idle.Length == 1).Select(pair => Math.Log(Math.Max(0.05, pair.Skilled[0].Growth) / Math.Max(0.05, pair.Idle[0].Growth))).ToArray();
+            double skill = Math.Exp(pairs.DefaultIfEmpty(0).Average()) - 1;
+            Console.WriteLine($"With skill the same company does {skill:P0} better in the usual game, and it does better in {pairs.Count(p => p > 0)} of {pairs.Length}.");
             var checks = new List<(string Name, bool Passed)>
             {
                 ("Money, shares and company books add up in every game", games.All(g => g.Sound)),
                 ("Most offers that the board backs work", games.Count(g => g.Won) > (games.Length - few) * 6 / 10),
                 ("Following advice blindly does not beat leaving it alone by much", Mean(Style.Novice) < Mean(Style.Owner, few) * 1.1),
                 ("Good advice ruins hardly anyone", games.Count(g => g.Style == Style.Skilled && g.Won && g.Growth < 0.05) <= Math.Max(1, seeds / 20)),
-                ("Skill beats leaving it alone", Mean(Style.Skilled) > Mean(Style.Owner) * 1.03),
+                ("Skill beats leaving it alone", skill > 0.05),
                 ("Squeezing a company dry does not pay", Mean(Style.Milker) < Mean(Style.Owner, few) * 1.05),
                 ("Spending on everything does not pay", Mean(Style.Spender) < Mean(Style.Owner, few) * 1.05),
                 ("Debt and buybacks are no free money", Mean(Style.Borrower) < Mean(Style.Owner, few) * 1.12),

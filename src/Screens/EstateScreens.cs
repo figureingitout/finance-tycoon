@@ -25,6 +25,7 @@ namespace Tycoon.Screens
         // What the map shows, and what is picked on it.
         private MapLayer _layer;
         private int _picked = -1;
+        private int _turn;
         private TownView? _town;
         private long _townStamp;
 
@@ -65,6 +66,7 @@ namespace Tycoon.Screens
             _lotSort = _ownSort = _kind = _listed = "";
             _photoOf = -1;
             _picked = -1;
+            _turn = 0;
             _town = null;
         }
 
@@ -300,7 +302,7 @@ namespace Tycoon.Screens
             TownView town = found;
             page.Subtitle = town.Quote.CityName;
             page.Option = page.Pulled = ToMap(town.Quote, "Map");
-            page.Add("map", new MapItem { Scene = CityMap.Town(town, _layer, -1, true, lot => _kit.Go("Open", lot.Address + ", " + lot.Kind, "lot:" + lot.Number), out _, out _), Height = StripHeight });
+            page.Add("map", new MapItem { Scene = CityMap.Town(town, _layer, -1, _turn, true, lot => _kit.Go("Open", lot.Address + ", " + lot.Kind, "lot:" + lot.Number), out _, out _), Height = StripHeight });
             page.Add("grip", new GripItem { Tap = ToMap(town.Quote, "The whole neighborhood") });
             var chips = page.Add("show", new ChipsItem());
             bool hasGrand = town.Lots.Exists(lot => lot.IsGrand);
@@ -339,12 +341,20 @@ namespace Tycoon.Screens
             TownView town = found;
             page.Subtitle = town.Quote.CityName;
             page.Option = _kit.Sheet(Layers[(int)_layer].Name, "The edges of the lots show " + Layers[(int)_layer].Name.ToLowerInvariant() + ". Change it or see a list", "layers:" + town.Quote.Index);
-            MapScene scene = CityMap.Town(town, _layer, _picked, false, lot => PageButton.Do("Look", lot.Address + ", " + lot.Kind, () => { _picked = _picked == lot.Number ? -1 : lot.Number; return ""; }), out string low, out string high);
+            MapScene scene = CityMap.Town(town, _layer, _picked, _turn, false, lot => PageButton.Do("Look", lot.Address + ", " + lot.Kind, () => { _picked = _picked == lot.Number ? -1 : lot.Number; return ""; }), out string low, out string high);
+            scene.TurnLeft = PageButton.Do("Turn", "Turn the map a quarter to the left", () => Turn(1));
+            scene.TurnRight = PageButton.Do("Turn", "Turn the map a quarter to the right, to see what stands behind tall buildings", () => Turn(3));
             page.Add("legend", new LegendItem { Low = "Lot edge: " + low, High = high, Inks = new List<Ink> { Ink.EdgeLow, Ink.EdgeMiddle, Ink.EdgeHigh, Ink.EdgeTop } });
             page.Add("map", new MapItem { Scene = scene, Fills = true });
             LotQuote? picked = town.Lots.Find(lot => lot.Number == _picked);
             if (picked != null) page.Add("picked", await PanelAsync(picked));
             else page.Add("grip", new GripItem { IsDown = true, Tap = _kit.Go(Words.Count(town.Lots.FindAll(IsOffered).Count, "place") + " for sale", "See what is for sale in " + town.Quote.Name + " with photos", "town:" + town.Quote.Index) });
+        }
+
+        private string Turn(int quarters)
+        {
+            _turn = (_turn + quarters) % 4;
+            return "";
         }
 
         /// <summary>Everything for sale in a city.</summary>
@@ -1138,10 +1148,11 @@ namespace Tycoon.Screens
                 _managed = lot.Managed;
                 _letting = lot.Letting || lot.Let == 0;
             }
-            page.Add("letting", new ToggleItem { Title = "Look for tenants", Detail = _letting ? "Empty units are offered." : "Nobody new moves in. Tenants who are there may stay.", On = _letting, Tap = PageButton.Do("Look for tenants", _letting ? "Stop looking for tenants" : "Look for tenants", () => { _letting = !_letting; return ""; }) });
+            page.Add("letting", new ToggleItem { Title = "Look for tenants", Detail = _letting ? (lot.GetsTaller ? "Empty units are offered once the new floors are done." : "Empty units are offered.") : "Nobody new moves in. Tenants who are there may stay.", On = _letting, Tap = PageButton.Do("Look for tenants", _letting ? "Stop looking for tenants" : "Look for tenants", () => { _letting = !_letting; return ""; }) });
             Fix usual = lot.Empty, dear = FixMath.Exp((_rent - Fix.One) * Fix.FromInt(10)), empty = Fix.Clamp(usual * dear, Fix.Ratio(1, 100), Fix.Ratio(95, 100));
             FirmScreens.Step(page, "rent", "Rent", "Against similar space nearby. Lower fills up sooner, higher earns more from each.", _rent, 50, 150, value => _rent = value);
             page.Add("figures", new FiguresItem().Add("A full month's rent", Words.Money(lot.FullRent * _rent)).Add("Expect empty", Words.Percent(empty), _kit.Term("vacancy")).Add("Let now", lot.Let + " of " + lot.CanLet).Add("Rent now", Words.Money(lot.RentNow) + " a month"));
+            if (lot.GetsTaller && lot.Let > 0) page.Text("taller", "Your tenants pay a quarter less while builders put floors on top.");
             page.Add("managed", new ToggleItem { Title = "An agent does the work", Detail = lot.ByOffice ? "Your own property managers do it, so no agent takes a part of the rent." : "Costs 8% of the rent. Without one, tenants take about half an hour of your week for each unit.", On = _managed, Tap = PageButton.Do("An agent does the work", _managed ? "Do the work yourself" : "Let an agent do the work", () => { _managed = !_managed; return ""; }) });
             page.Heading("Upkeep", _kit.Term("condition"));
             foreach ((Care care, string name, string means) in Cares)
@@ -1295,14 +1306,13 @@ namespace Tycoon.Screens
                 return;
             }
             if (lot.Jobs.Exists(job => job.Work == JobWork.Floors)) page.Text("growing", "Wait until the floors that are planned are done.");
-            else if (lot.WhyNoFloors.Length > 0) page.Text("empty-first", "Floors go on top only while the building is empty. " + lot.WhyNoFloors, Tone.Normal);
             foreach (UpgradeView plan in lot.Upgrades)
             {
                 if (plan.Work != JobWork.Floors) continue;
                 string size = "Then " + (plan.Units > lot.Units ? Words.Number(plan.Units) + (lot.CanLive ? " homes, " : " units, ") : "") + Words.Number(plan.Area) + " sq ft\n", name = house && plan.Goal == 1 ? "Another story" : Words.Count(plan.Goal, "more floor");
-                AddUpgrade(page, lot, plan, "floors " + plan.Goal, name, size, name, lot.WhyNoFloors.Length == 0);
+                AddUpgrade(page, lot, plan, "floors " + plan.Goal, name, size, name, true);
             }
-            page.Text("fee", (lot.Quote.IsHome ? "You can live there while they build, but it is loud. " : "") + "The cost counts what the city asks for the right to build higher, which you pay when you choose a builder.");
+            page.Text("fee", (lot.Quote.IsHome ? "You can live there while they build, but it is loud. " : "") + (lot.Let > 0 ? "Tenants stay while they build, but pay a quarter less. Some may leave, and nobody new moves in until it is done. " : "") + "The cost counts what the city asks for the right to build higher, which you pay when you choose a builder.");
         }
 
         private void AddUpgrade(Page page, LotView lot, UpgradeView plan, string key, string title, string means, string says, bool can)

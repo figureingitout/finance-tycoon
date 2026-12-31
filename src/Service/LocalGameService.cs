@@ -27,8 +27,14 @@ namespace Tycoon.Service
         /// <summary>A game day takes a real minute. Nothing stops time or makes it faster.</summary>
         public const int MillisecondsPerDay = 60_000;
 
-        /// <summary>While the player looks at something on the exchange, a game hour takes a real minute, so there is time to trade within a day.</summary>
+        /// <summary>
+        /// While the player looks at something on the exchange and the market is busy, a game hour takes a real minute, so there is
+        /// time to trade within a day. Nights pass as fast as everywhere else, because hardly anything trades then.
+        /// </summary>
         public const int SlowMillisecondsPerMinute = 1_000;
+
+        /// <summary>A weekend is three nights long, so for someone who waits for the next opening bell it passes this many times as fast.</summary>
+        public const int WeekendTimes = 3;
 
         public const int LongestCatchUpDays = 7;
 
@@ -71,7 +77,13 @@ namespace Tycoon.Service
         public bool ReadsSlowly { get; set; }
 
         /// <summary>True while a game hour takes a real minute.</summary>
-        public bool IsSlow => ReadsSlowly || World.Watched.Count > 0;
+        public bool IsSlow => ReadsSlowly || (World.Watched.Count > 0 && MarketHours.IsBusy(World.Today.IsWeekend, World.Hour, World.Minute));
+
+        /// <summary>True while the player looks at something on the exchange and time hurries on to the next opening bell.</summary>
+        public bool IsHurrying => !IsSlow && World.Watched.Count > 0;
+
+        /// <summary>How many thousandths of a game minute pass in a real millisecond.</summary>
+        private long Speed => IsSlow ? 1_000 / SlowMillisecondsPerMinute : 24 * 60 * 1_000 / MillisecondsPerDay * (IsHurrying && World.Today.IsWeekend ? WeekendTimes : 1);
 
         /// <summary>
         /// The player's setting for time away, on unless it is turned off. Off means the game waits exactly where it was left. On means up to
@@ -232,8 +244,9 @@ namespace Tycoon.Service
             if (elapsedMilliseconds <= 0 || IsStopped) return 0;
 
             // Counted in thousandths of a game minute.
-            const int gameMinute = 1_000, minutesPerDay = 24 * 60;
-            _progress += (long)Math.Min(elapsedMilliseconds, LongestFrame) * gameMinute * (IsSlow ? 1 : minutesPerDay * (long)SlowMillisecondsPerMinute / MillisecondsPerDay) / SlowMillisecondsPerMinute;
+            const int gameMinute = 1_000;
+            long speed = Speed;
+            _progress += Math.Min(elapsedMilliseconds, LongestFrame) * speed;
             int minutes = (int)(_progress / gameMinute), passed = 0;
             _progress -= (long)minutes * gameMinute;
             while (minutes > 0 && !IsStopped)
@@ -244,6 +257,15 @@ namespace Tycoon.Service
                 minutes -= step;
                 bool hour = World.Minute == 0;
                 if (hour) passed++;
+
+                // What is left of the frame goes on at the new speed: the opening bell must not ring while time still hurries.
+                if (Speed != speed)
+                {
+                    long left = ((long)minutes * gameMinute + _progress) * Speed / speed;
+                    speed = Speed;
+                    minutes = (int)(left / gameMinute);
+                    _progress = left % gameMinute;
+                }
                 if (!hour && World.Watched.Count == 0) continue;
                 Record.Watch(World);
                 Deliver();
@@ -291,7 +313,7 @@ namespace Tycoon.Service
         }
 
         public ValueTask<ClockView> GetClockAsync() =>
-            new ValueTask<ClockView>(new ClockView(World.Today, World.Hour, World.CurrentTick, World.Minute, World.Session, IsSlow));
+            new ValueTask<ClockView>(new ClockView(World.Today, World.Hour, World.CurrentTick, World.Minute, World.Session, IsSlow, IsHurrying));
 
         public ValueTask<LaunchesView> GetLaunchesAsync() => new ValueTask<LaunchesView>(DealReader.Launches(World));
         public ValueTask<StartFirmView> GetStartsAsync() => new ValueTask<StartFirmView>(DealReader.Starts(World));

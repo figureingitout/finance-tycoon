@@ -18,6 +18,14 @@ namespace Tycoon.Sim.Property
         /// <summary>Fittings cost a part of a new building, and more where space is dear, because people there expect dearer ones.</summary>
         private static readonly Fix FittingsOfBuilding = Fix.Ratio(35, 100), FittingsOfPrice = Fix.Ratio(50, 100);
 
+        /// <summary>
+        /// While floors go up, tenants pay three quarters of their rent, and twice as many as usual look for another place.
+        /// </summary>
+        private static readonly Fix RentUnderCrane = Fix.Ratio(75, 100), LeaveUnderCrane = Fix.FromInt(2);
+
+        /// <summary>Whether builders put floors on top of the building on a lot right now. The world knows, because it knows the jobs.</summary>
+        public Func<int, bool> GetsTaller { get; set; } = lot => false;
+
         /// <summary>A floor on top of an old building needs cranes, new supports and a new roof.</summary>
         private static readonly Fix FloorCosts = Fix.Ratio(115, 100);
 
@@ -93,16 +101,17 @@ namespace Tycoon.Sim.Property
         public int FloorDays(Holding holding, int floors) =>
             KindOf(holding) is BuildingKind kind ? kind.BuildDays * 4 / 10 + kind.BuildDays * 8 * floors / (10 * kind.Floors) : 0;
 
-        /// <summary>The new floors are as good as the ones below, and new.</summary>
+        /// <summary>The new floors are as good as the ones below, and new. Tenants who are there pay what they paid, and for more space only as their leases are renewed.</summary>
         /// <param name="planned">The floor space that was ordered. Other work may have made the building wider since. 0 works it out from the building.</param>
         public void RaiseHigher(Holding site, int floors, int planned = 0)
         {
             if (!(KindOf(site) is BuildingKind kind)) return;
+            int area = site.Area, units = UnitsIn(kind, site);
             Widen(site, planned > 0 ? planned : FloorArea(site, floors));
             site.ExtraFloors += floors;
             site.Works = Money.Zero;
-            site.LetRent = MarketRent(site);
-            site.Letting = kind.Units > 1;
+            site.LetRent = site.Let > 0 ? site.LetRent * Fix.Ratio(area, site.Area) * Fix.Ratio(UnitsIn(kind, site), units) : MarketRent(site);
+            if (site.Let == 0 && site.UsedBy == 0 && !site.IsHome) site.Letting = kind.Units > 1;
         }
 
         private static void Widen(Holding site, int added)

@@ -116,6 +116,46 @@ namespace Tycoon.Screens
         public string Place = "";
         public float LookX, LookY;
 
+        /// <summary>From which side the ground is seen, 0 to 3. One more turns it a quarter to the left.</summary>
+        public int Turn { get; private set; }
+
+        /// <summary>Buttons that turn the map a quarter, or none.</summary>
+        public PageButton? TurnLeft, TurnRight;
+
+        // How the ground lies on the drawing: its size in meters, where its nearest left corner is, and points for each meter.
+        private float _wide, _deep, _left, _top, _across, _down;
+
+        internal void LieDown(int turn, float wide, float deep, float left, float top, float across, float down)
+        {
+            (Turn, _wide, _deep, _left, _top, _across, _down) = (turn, wide, deep, left, top, across, down);
+        }
+
+        /// <summary>The place on the ground, as it lies when nothing is turned, under a point of the drawing.</summary>
+        public (float X, float Y) Ground(float pointX, float pointY)
+        {
+            if (_across <= 0) return (pointX, pointY);
+            float sum = (pointX - _left) / _across, off = (pointY - _top) / _down, x = (sum + off) / 2, y = (sum - off) / 2, wide = _wide, deep = _deep;
+            for (int i = 0; i < Turn; i++)
+            {
+                (x, y) = (y, wide - x);
+                (wide, deep) = (deep, wide);
+            }
+            return (x, y);
+        }
+
+        /// <summary>The point of the drawing that shows a place on the ground.</summary>
+        public (float X, float Y) Point(float groundX, float groundY)
+        {
+            if (_across <= 0) return (groundX, groundY);
+            float x = groundX, y = groundY, wide = Turn % 2 == 0 ? _wide : _deep, deep = Turn % 2 == 0 ? _deep : _wide;
+            for (int i = 0; i < Turn; i++)
+            {
+                (x, y) = (deep - y, x);
+                (wide, deep) = (deep, wide);
+            }
+            return (_left + (x + y) * _across, _top + (x - y) * _down);
+        }
+
         /// <summary>What it shows, for VoiceOver. Lists beside the map hold the details.</summary>
         public string Words = "";
 
@@ -157,6 +197,8 @@ namespace Tycoon.Screens
                     if (spot.Tap != last) yield return spot.Tap; // A state can have several islands.
                     last = spot.Tap;
                 }
+                if (Scene.TurnLeft != null) yield return Scene.TurnLeft;
+                if (Scene.TurnRight != null) yield return Scene.TurnRight;
             }
         }
 

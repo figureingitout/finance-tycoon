@@ -9,6 +9,7 @@ namespace Tycoon.App
 {
     /// <summary>
     /// Shows a map. One that moves follows a finger, glides on when it is let go, and zooms with two fingers.
+    /// Two fingers that twist turn it a quarter: it leans with them, and past half of the way it shows the next side.
     /// The pictures are drawn once as one mesh. After that only their place and size change, which costs almost nothing.
     /// </summary>
     public sealed class MapView : VisualElement
@@ -19,8 +20,11 @@ namespace Tycoon.App
         /// <summary>The part of its speed a gliding map keeps each second, and where it stops, in points a second.</summary>
         private const float Glide = 0.02f, Slowest = 12;
 
-        /// <summary>Where each map was left, for the way back.</summary>
-        private static readonly Dictionary<string, (Vector2 Center, float Zoom, string Place)> Left = new Dictionary<string, (Vector2, float, string)>();
+        /// <summary>In degrees: how far two fingers twist before the map leans, when it shows its next side, and what is enough when they let go.</summary>
+        private const float StartsToLean = 8, TurnsAt = 50, TurnsAtRest = 26, MostLean = 13, Quarter = 90;
+
+        /// <summary>Where each map was left, for the way back: a place on the ground, whichever side it was seen from.</summary>
+        private static readonly Dictionary<string, (Vector2 Ground, float Zoom, string Place)> Left = new Dictionary<string, (Vector2, float, string)>();
 
         private readonly Action<PageButton> _tapped;
         private readonly Func<string, Texture2D> _picture;
@@ -43,6 +47,10 @@ namespace Tycoon.App
         private Vector2 _speed;
         private float _movedAt;
         private Vector2? _target;
+
+        // How far the fingers have turned the map from the side it shows, in degrees to the right, and the turn that was asked for but not drawn yet.
+        private float _twist;
+        private int _asked;
 
         public MapView(bool moves, Func<string, Texture2D> picture, Action<PageButton> tapped)
         {
@@ -67,7 +75,7 @@ namespace Tycoon.App
             RegisterCallback<DetachFromPanelEvent>(_ =>
             {
                 _fingers.Clear();
-                if (_moves && _scene != null) Left[_scene.Area] = (_target ?? _center, _zoom, _scene.Place);
+                if (_moves && _scene != null) Left[_scene.Area] = (GroundAt(_scene, _target ?? _center), _zoom, _scene.Place);
             });
             _motion = schedule.Execute(Step).Every(0);
             _motion.Pause();
@@ -90,11 +98,23 @@ namespace Tycoon.App
             var look = new Vector2(scene.LookX, scene.LookY);
             if (old == null || old.Area != scene.Area)
             {
-                bool known = Left.TryGetValue(scene.Area, out (Vector2 Center, float Zoom, string Place) left);
-                _center = known && (scene.Place.Length == 0 || left.Place == scene.Place) ? left.Center : look;
+                bool known = Left.TryGetValue(scene.Area, out (Vector2 Ground, float Zoom, string Place) left);
+                _center = known && (scene.Place.Length == 0 || left.Place == scene.Place) ? PointOf(scene, left.Ground) : look;
                 _zoom = known ? left.Zoom : 1;
                 _target = null;
                 _speed = Vector2.zero;
+                _twist = _asked = 0;
+            }
+            else if (_moves && old.Turn != scene.Turn)
+            {
+                // What was in the middle stays there.
+                _center = PointOf(scene, GroundAt(old, _target ?? _center));
+                _target = null;
+                _speed = Vector2.zero;
+                int side = (scene.Turn - old.Turn + 4) % 4 == 1 ? -1 : 1; // One more is a quarter to the left.
+                _twist = _asked == side && _fingers.Count > 1 ? _twist - side * Quarter : -side * (Quarter - TurnsAt);
+                _asked = 0;
+                _motion.Resume();
             }
             else if (_moves && scene.Place.Length > 0 && old.Place != scene.Place)
             {
@@ -221,7 +241,10 @@ namespace Tycoon.App
                 _zoom = layout.width / _scene.Width;
                 _center = new Vector2(_scene.Width, layout.height / _zoom) / 2;
             }
-            Vector2 corner = layout.size / 2 - _center * _zoom;
+            float lean = Mathf.Sign(_twist) * Mathf.Clamp((Mathf.Abs(_twist) - StartsToLean) * 0.33f, 0, MostLean), turned = lean * Mathf.Deg2Rad;
+            Vector2 middle = _center * _zoom;
+            Vector2 corner = layout.size / 2 - new Vector2(middle.x * Mathf.Cos(turned) - middle.y * Mathf.Sin(turned), middle.x * Mathf.Sin(turned) + middle.y * Mathf.Cos(turned));
+            _drawing.style.rotate = _pins.style.rotate = new Rotate(lean);
             _drawing.style.translate = _pins.style.translate = new Translate(corner.x, corner.y);
             _drawing.style.scale = new Scale(new Vector2(_zoom, _zoom));
             if (_pinZoom == _zoom) return;
@@ -278,6 +301,8 @@ namespace Tycoon.App
                 _zoom = Mathf.Clamp(_zoom * (now - other).magnitude / far, LeastZoom, MostZoom);
                 _center = held - (middle - layout.size / 2) / _zoom;
                 _speed = Vector2.zero;
+                _twist += Vector2.SignedAngle(before - other, now - other); // Down is up on a screen, so more is to the right.
+                if (Mathf.Abs(_twist) > TurnsAt) Turn();
             }
             _fingers[change.pointerId] = now;
             _center = Inside(_center);
@@ -307,12 +332,46 @@ namespace Tycoon.App
         {
             if (!_fingers.Remove(finger)) return;
             _isTap = false;
+            if (_twist != 0 && _fingers.Count < 2)
+            {
+                if (Mathf.Abs(_twist) > TurnsAtRest) Turn();
+                _motion.Resume(); // It comes to rest straight.
+            }
             if (this.HasPointerCapture(finger)) this.ReleasePointer(finger);
+        }
+
+        /// <summary>Asks the page for the next side of the map. It comes back with a scene that is turned.</summary>
+        private void Turn()
+        {
+            if (_asked != 0 || _scene == null) return;
+            PageButton? button = _twist > 0 ? _scene.TurnRight : _scene.TurnLeft;
+            if (button == null) return;
+            _asked = _twist > 0 ? 1 : -1;
+            _tapped(button);
+        }
+
+        private static Vector2 GroundAt(MapScene scene, Vector2 point)
+        {
+            (float x, float y) = scene.Ground(point.x, point.y);
+            return new Vector2(x, y);
+        }
+
+        private static Vector2 PointOf(MapScene scene, Vector2 ground)
+        {
+            (float x, float y) = scene.Point(ground.x, ground.y);
+            return new Vector2(x, y);
         }
 
         private void Step(TimerState timer)
         {
             float time = Mathf.Clamp(timer.deltaTime / 1000f, 0.001f, 0.05f);
+            bool leans = _twist != 0 && _fingers.Count < 2;
+            if (leans && _asked == 0)
+            {
+                _twist = Mathf.MoveTowards(_twist * Mathf.Exp(-9 * time), 0, 8 * time);
+                if (Mathf.Abs(_twist) <= StartsToLean) _twist = 0;
+                leans = _twist != 0;
+            }
             if (_target is Vector2 target)
             {
                 _center = Vector2.Lerp(_center, target, 1 - Mathf.Exp(-12 * time));
@@ -320,14 +379,15 @@ namespace Tycoon.App
                 {
                     _center = target;
                     _target = null;
-                    _motion.Pause();
+                    if (!leans) _motion.Pause();
                 }
             }
             else
             {
                 _center = Inside(_center - _speed * time / _zoom);
                 _speed *= Mathf.Pow(Glide, time);
-                if (_speed.magnitude < Slowest) _motion.Pause();
+                if (_speed.magnitude < Slowest) _speed = Vector2.zero;
+                if (_speed == Vector2.zero && !leans) _motion.Pause();
             }
             Place();
         }

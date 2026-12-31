@@ -45,14 +45,16 @@ namespace Tycoon.Screens
             public float X(float x, float y) => _left + (x + y) * Across * _scale;
             public float Y(float x, float y) => _top + (x - y) * Down * _scale;
 
-            public void Put(string name, float x, float y, Ink? tint = null)
-            {
-                CitySprite sprite = CitySprites.Of(name);
-                _scene.Sprites.Add(new MapSprite("city/" + name, X(x, y) - sprite.X * _scale, Y(x, y) - sprite.Y * _scale, sprite.Width * _scale, sprite.Height * _scale, tint));
-            }
+            public void Put(string name, float x, float y, Ink? tint = null) => Put("city/", CitySprites.Of(name), name, x, y, tint);
+
+            /// <summary>A lot seen from the side that the map is turned to.</summary>
+            public void PutTurned(string name, float x, float y, int size, int turn) => Put(turn == 0 ? "city/" : "city" + turn + "/", CitySprites.Of(name, size, turn), name, x, y, null);
+
+            private void Put(string folder, CitySprite sprite, string name, float x, float y, Ink? tint) =>
+                _scene.Sprites.Add(new MapSprite(folder + name, X(x, y) - sprite.X * _scale, Y(x, y) - sprite.Y * _scale, sprite.Width * _scale, sprite.Height * _scale, tint));
 
             /// <summary>Points from a lot's nearest left corner up to the top of its picture.</summary>
-            public float Rise(string name) => CitySprites.Of(name).Y * _scale;
+            public float Rise(string name, int size = 1, int turn = 0) => CitySprites.Of(name, size, turn).Y * _scale;
 
             /// <param name="rise">How high the building stands, in points.</param>
             public float[] Outline(float x, float y, float wide, float deep, float rise)
@@ -68,6 +70,21 @@ namespace Tycoon.Screens
         private static (float X, float Y, float Wide, float Deep) Ground(LotQuote lot, float x, float y) =>
             (x + lot.Corner % 2 * Lot, y + (lot.Size == 4 || lot.Corner >= 2 ? 0 : Lot), lot.Size == 1 ? Lot : Block, lot.Size == 4 ? Block : Lot);
 
+        /// <summary>
+        /// Where a piece of ground lies after the map was turned: each turn is a quarter to the left, so what was in front is now on the right.
+        /// The roads lie on the right and in front of the blocks from every side.
+        /// </summary>
+        private static (float X, float Y, float Wide, float Deep) Turned((float X, float Y, float Wide, float Deep) at, bool hasGrand, int turn)
+        {
+            float wide = LotMaker.Side * Pitch - Street, deep = hasGrand ? wide + Pitch : wide;
+            for (int i = 0; i < turn; i++)
+            {
+                at = (deep - at.Y - at.Deep, at.X, at.Deep, at.Wide);
+                (wide, deep) = (deep, wide);
+            }
+            return at;
+        }
+
         public static string PictureOf(LotQuote lot)
         {
             if (lot.Works >= Fix.Ratio(35, 100)) return "site1-" + lot.Size;
@@ -77,21 +94,24 @@ namespace Tycoon.Screens
 
         // ---- A neighborhood --------------------------------------------------------------------------------
 
+        /// <param name="turn">From which side it is seen, 0 to 3. One more turns it a quarter to the left.</param>
         /// <param name="strip">True for the strip above the list. It looks at the part with the most signs.</param>
-        public static MapScene Town(TownView town, MapLayer layer, int picked, bool strip, Func<LotQuote, PageButton> tap, out string low, out string high)
+        public static MapScene Town(TownView town, MapLayer layer, int picked, int turn, bool strip, Func<LotQuote, PageButton> tap, out string low, out string high)
         {
             bool hasGrand = town.Lots.Exists(lot => lot.IsGrand);
-            float middle = LotMaker.Side * Pitch, depth = hasGrand ? middle + Pitch : middle, top = 230;
+            float width = LotMaker.Side * Pitch, depth = hasGrand ? width + Pitch : width, top = 230;
+            if (turn % 2 == 1) (width, depth) = (depth, width);
             const float margin = 24;
 
             // Towers at the back need room above the city.
             foreach (LotQuote lot in town.Lots)
             {
-                (float atX, float atY, _, _) = Ground(lot, Column(lot.Block), Row(lot.Block));
-                top = Math.Max(top, (CitySprites.Of(PictureOf(lot)).Y - (atX - atY + depth) * Down) * TownScale + 30);
+                (float atX, float atY, _, _) = Turned(Ground(lot, Column(lot.Block), Row(lot.Block)), hasGrand, turn);
+                top = Math.Max(top, (CitySprites.Of(PictureOf(lot), lot.Size, turn).Y - (atX - atY + depth) * Down) * TownScale + 30);
             }
-            var scene = new MapScene { Width = (middle + depth) * Across * TownScale + 2 * margin, Height = (middle + depth) * Down * TownScale + top + 2 * margin, Area = "town:" + town.Quote.Index };
+            var scene = new MapScene { Width = (width + depth) * Across * TownScale + 2 * margin, Height = (width + depth) * Down * TownScale + top + 2 * margin, Area = "town:" + town.Quote.Index };
             var draw = new Drawer(scene, TownScale, margin + Street * Across * TownScale, top + margin + depth * Down * TownScale);
+            scene.LieDown(turn, width - Street, depth - Street, draw.X(0, 0), draw.Y(0, 0), Across * TownScale, Down * TownScale);
             (Fix least, Fix most) = Range(town.Lots, layer, out low, out high);
             scene.LookX = scene.Width / 2;
             scene.LookY = scene.MiddleY = top + (scene.Height - top) / 2;
@@ -99,23 +119,30 @@ namespace Tycoon.Screens
             var blocks = new List<LotQuote>[LotMaker.AllBlocks];
             for (int i = 0; i < blocks.Length; i++) blocks[i] = new List<LotQuote>();
             foreach (LotQuote lot in town.Lots) blocks[lot.Block].Add(lot);
-            foreach (int block in BackToFront(hasGrand)) draw.Put(CitySprites.Pick("street", block * 7 + town.Quote.Index, worn: town.Quote.IsPoor), Column(block), Row(block));
+            List<(int Block, float X, float Y)> order = BackToFront(hasGrand, turn);
+            foreach ((int block, float x, float y) in order) draw.Put(CitySprites.Pick("street", block * 7 + town.Quote.Index, worn: town.Quote.IsPoor), x, y);
             var pins = new List<MapPin>();
-            var key = new StringBuilder(scene.Area).Append(':').Append(picked).Append(':').Append((int)layer);
+            var key = new StringBuilder(scene.Area).Append(':').Append(picked).Append(':').Append((int)layer).Append(':').Append(turn);
             int signs = 0;
-            foreach (int block in BackToFront(hasGrand))
+            foreach ((int block, float x, float y) in order)
             {
-                float x = Column(block), y = Row(block);
-                if (blocks[block].Count == 0) draw.Put(CitySprites.Pick("park", block, worn: town.Quote.IsPoor), x, y);
+                if (blocks[block].Count == 0) draw.PutTurned(CitySprites.Pick("park", block, worn: town.Quote.IsPoor), x, y, 4, turn);
+                var lots = new List<(LotQuote Lot, (float X, float Y, float Wide, float Deep) At)>();
                 foreach (LotQuote lot in blocks[block])
                 {
-                    (float atX, float atY, float wide, float deep) = Ground(lot, x, y);
+                    (float X, float Y, float Wide, float Deep) at = Turned(Ground(lot, Column(block), Row(block)), hasGrand, turn);
+                    int before = lots.Count;
+                    while (before > 0 && Front(lots[before - 1].At) > Front(at) + 1) before--;
+                    lots.Insert(before, (lot, at));
+                }
+                foreach ((LotQuote lot, (float atX, float atY, float wide, float deep)) in lots)
+                {
                     string picture = PictureOf(lot);
                     bool isPicked = lot.Number == picked;
                     int step = StepOf(ValueOf(lot, layer), least, most);
-                    draw.Put(picture, atX, atY);
-                    draw.Put("edge-" + lot.Size, atX, atY, isPicked || lot.Mine ? Ink.Text : lot.Building.Length == 0 && layer != MapLayer.Price ? Ink.Track : Edges[step]);
-                    float rise = Math.Max(4, draw.Rise(picture) - deep * Down * TownScale);
+                    draw.PutTurned(picture, atX, atY, lot.Size, turn);
+                    draw.Put("edge-" + lot.Size + (lot.Size == 2 && turn % 2 == 1 ? "_turned" : ""), atX, atY, isPicked || lot.Mine ? Ink.Text : lot.Building.Length == 0 && layer != MapLayer.Price ? Ink.Track : Edges[step]);
+                    float rise = Math.Max(4, draw.Rise(picture, lot.Size, turn) - deep * Down * TownScale);
                     scene.Spots.Add(new MapSpot(draw.Outline(atX, atY, wide, deep, rise * 0.92f), tap(lot)));
                     float pinX = draw.X(atX + wide / 2, atY + deep / 2), pinY = draw.Y(atX + wide / 2, atY + deep / 2) - rise;
                     string words = lot.Mine ? lot.IsHome ? "Home" : "Yours" : lot.HasAuction ? "Auction" : lot.ForSale || isPicked ? Words.Short(lot.ForSale ? lot.Asking : lot.Value) : lot.Leaseback.Length > 0 ? "Leaseback" : "";
@@ -167,15 +194,20 @@ namespace Tycoon.Screens
         /// <summary>The grand street lies behind the first row.</summary>
         private static float Row(int block) => block >= LotMaker.Blocks ? LotMaker.Side * Pitch : (LotMaker.Side - 1 - block / LotMaker.Side) * Pitch;
 
+        /// <summary>How far down on the screen the middle of a piece of ground lies, in meters.</summary>
+        private static float Front((float X, float Y, float Wide, float Deep) at) => at.X + at.Wide / 2 - at.Y - at.Deep / 2;
+
         /// <summary>Blocks further down on the screen cover those behind them.</summary>
-        private static IEnumerable<int> BackToFront(bool hasGrand)
+        private static List<(int Block, float X, float Y)> BackToFront(bool hasGrand, int turn)
         {
-            if (hasGrand) yield return LotMaker.Blocks;
-            for (int line = 0; line <= 2 * (LotMaker.Side - 1); line++)
+            var order = new List<(int Block, float X, float Y)>();
+            for (int block = 0; block < (hasGrand ? LotMaker.AllBlocks : LotMaker.Blocks); block++)
             {
-                if (hasGrand && line + 1 < LotMaker.Side) yield return LotMaker.Blocks + line + 1;
-                for (int row = Math.Max(0, line - LotMaker.Side + 1); row <= Math.Min(line, LotMaker.Side - 1); row++) yield return row * LotMaker.Side + line - row;
+                (float x, float y, _, _) = Turned((Column(block), Row(block), Block, Block), hasGrand, turn);
+                order.Add((block, x, y));
             }
+            order.Sort((a, b) => Math.Abs(a.X - a.Y - b.X + b.Y) > 1 ? (a.X - a.Y).CompareTo(b.X - b.Y) : b.X.CompareTo(a.X));
+            return order;
         }
 
         private static Fix ValueOf(LotQuote lot, MapLayer layer) =>

@@ -41,8 +41,8 @@ namespace Tycoon.Sim.World
         /// <summary>True once a builder has any job on this lot.</summary>
         public bool IsWorkedOn(int lot) => AnyJob(lot, job => job.State >= JobState.Permit);
 
-        /// <summary>True if nobody can move in because a building or new floors go up.</summary>
-        private bool MustStayEmpty(int lot) => AnyJob(lot, job => job.State >= JobState.Permit && (job.Work == JobWork.New || job.Work == JobWork.Floors));
+        /// <summary>True if nobody can move in because a new building goes up.</summary>
+        private bool MustStayEmpty(int lot) => AnyJob(lot, job => job.State >= JobState.Permit && job.Work == JobWork.New);
 
         /// <summary>The comfort a family loses. Builders are loud, and most of all when they open the roof or dig up the garden.</summary>
         private int NoiseAt(int lot)
@@ -138,7 +138,7 @@ namespace Tycoon.Sim.World
                     case JobEventKind.PermitCame:
                         if (job.Work == JobWork.New) Estate.ClearSite(site);
                         TellClient(job, NoticeKind.Info, FirmEngine.IsInside(job.Work) ? job.Builder + " starts the " + job.Name + "." :
-                            "The city approved the " + job.Name + ". " + job.Builder + (job.Work == JobWork.New ? " starts the foundation." : job.Work == JobWork.Floors ? " starts the frame." : " starts the work."));
+                            "The city approved the " + job.Name + ". " + job.Builder + (job.Work == JobWork.New ? " starts the foundation." : job.Work == JobWork.Floors ? " starts the frame." + (site.Let > 0 ? " Until it is done your tenants pay a quarter less, and some may leave." : "") : " starts the work."));
                         break;
                     case JobEventKind.StageDone:
                         string stage = Firms.Settings.Stages[job.Stage - 1].Name.ToLowerInvariant();
@@ -168,7 +168,7 @@ namespace Tycoon.Sim.World
                         else if (job.Work == JobWork.Floors) Estate.RaiseHigher(site, job.Goal, job.Area);
                         else if (job.Work != JobWork.New) Estate.Attach(site, job.Goal, job.Area);
                         else Estate.Raise(site, job.Building, job.Area, job.Standing);
-                        TellClient(job, NoticeKind.Info, "The " + job.Name + " is finished. You paid the last " + item.Amount + ". " + (site.IsHome ? "Your home is worth more now." : job.Work == JobWork.New || job.Work == JobWork.Floors ? "You can now rent it out, use it or sell it." : "It is worth more now, and tenants pay more as their leases are renewed."), -item.Amount);
+                        TellClient(job, NoticeKind.Info, "The " + job.Name + " is finished. You paid the last " + item.Amount + ". " + (site.IsHome ? "Your home is worth more now." : job.Work == JobWork.New || (job.Work == JobWork.Floors && site.Let == 0 && site.UsedBy == 0) ? "You can now rent it out, use it or sell it." : job.Work == JobWork.Floors && Estate.KindOf(site)?.Units > 1 ? "The new floors are ready to use." : "It is worth more now, and tenants pay more as their leases are renewed."), -item.Amount);
                         if (firm != null && !own) TellOwner(firm, NoticeKind.Income, firm.Name + " finished a job " + (Today <= job.Due ? "on time" : Today.DayNumber - job.Due.DayNumber + " days late") + ": " + job.Name + ". It brought in " + job.Paid + ".", item.Amount);
                         break;
                 }
@@ -208,15 +208,6 @@ namespace Tycoon.Sim.World
             foreach (Job job in JobsOn(holding.Lot)) Firms.CallOff(job);
         }
 
-        /// <summary>Why a building cannot be made taller now, or nothing.</summary>
-        public string WhyNoFloors(Holding holding)
-        {
-            // A family can stay below while its own house gets another story.
-            if (holding.IsHome && Estate.KindOf(holding)?.Units != 1) return "You live there. Move out first.";
-            if (holding.UsedBy != 0) return "You use this building yourself. Clear it out first.";
-            return holding.Let > 0 ? "There are still tenants. Stop looking for new ones and wait until they leave." : "";
-        }
-
         /// <summary>Why a building cannot be upgraded in any way now, or nothing.</summary>
         public string WhyNoUpgrade(Holding holding)
         {
@@ -238,7 +229,6 @@ namespace Tycoon.Sim.World
         private LifeOutcome Upgrade(Person person, Holding holding, UpgradeLot command, string address, out string message)
         {
             string why = WhyNoUpgrade(holding);
-            if (why.Length == 0 && command.Work == JobWork.Floors) why = WhyNoFloors(holding);
             if (why.Length == 0 && IsPlanned(holding, command.Work, command.Goal))
                 why = command.Work == JobWork.Renovation ? "There is already a renovation here. Wait until it is done." : command.Work == JobWork.Floors ? "There are already plans for more floors here. Wait until they are done." : "That is already on its way.";
             if (why.Length > 0) return No(why, out message);
@@ -314,11 +304,12 @@ namespace Tycoon.Sim.World
                 return LifeOutcome.Done;
             }
             Money clearing = job.Work == JobWork.Floors ? FloorFee(holding, job.Goal) : TearDownCost(holding);
-            if (holding.Repairing || (job.Work == JobWork.Floors ? holding.Tenant >= 0 || WhyNoFloors(holding).Length > 0 : holding.Let > 0 || holding.IsHome)) return No("The building there must be empty first.", out message);
+            if (holding.Repairing) return No("Wait until the repairs are done.", out message);
+            if (job.Work == JobWork.New && (holding.Let > 0 || holding.IsHome)) return No("The building there must be empty first.", out message);
             if (job.Work == JobWork.New && LifeEngine.OwedOn(person, holding.Loan) > Money.Zero && holding.Building >= 0) return No("Pay off the mortgage before you tear the building down.", out message);
             if (_ledger.Get(person.Cash).Balance < clearing) return TooPoor(person, clearing, out message);
             PayTheCity(person, holding, clearing);
-            holding.Letting = false;
+            if (job.Work == JobWork.New) holding.Letting = false;
             Firms.Give(job, command.Bid, Today);
             message = job.Builder + " builds it for " + job.Price + " and wants to be done by " + job.Due.Words + ". You pay after each of " + (Firms.Settings.Stages.Count - job.First) + " stages.";
             return LifeOutcome.Done;

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using Tycoon.Content;
+using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.World;
 
@@ -32,7 +33,7 @@ namespace Tycoon.Cli
             var checks = new (string Name, bool Passed)[]
             {
                 ("Every game reaches its last day", games.All(g => g.Finished)),
-                ("Money and shares add up in every game", games.All(g => g.Sound)),
+                ("Money and shares add up in every game, those of the richest families too", games.All(g => g.Sound)),
                 ($"No company ever sells more than {LargestShare:0%} of what the economy makes (the most was {games.Max(g => g.Share):0.0%})", games.All(g => g.Share <= LargestShare)),
             };
             foreach ((string name, bool passed) in checks) Console.WriteLine((passed ? "PASS  " : "FAIL  ") + name);
@@ -57,6 +58,8 @@ namespace Tycoon.Cli
                         world.TakeEvents();
                     }
                     sound &= world.LedgerSum() == Money.Zero;
+                    foreach (Company company in world.Companies.Companies)
+                        sound &= world.RichList().Sum(place => place.Person.Stakes.Where(stake => stake.Listing == company.Listing).Sum(stake => stake.Shares)) <= company.Shares;
                     for (int i = 0; i < world.Exchange.Listings.Count; i++) sound &= world.Exchange.CountShares(i) == world.Exchange.Listings[i].Shares;
                     share = Math.Max(share, world.Companies.Companies.Max(c => (decimal)c.YearRevenue().Cents) / world.Macro.AnnualGdp.Cents);
                 }

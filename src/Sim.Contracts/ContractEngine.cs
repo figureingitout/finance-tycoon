@@ -403,16 +403,22 @@ namespace Tycoon.Sim.Contracts
         }
 
         /// <summary>Some minutes of a stretch of trading. Currencies move by themselves, and traders' moods move the rest a little.</summary>
-        public void Step(Fix motion)
+        /// <param name="motion">How far prices usually move in this time, as a part of a day's move.</param>
+        /// <param name="money">The same for other countries' money.</param>
+        /// <param name="burst">How lively trading in one contract is now, by its place on the exchange.</param>
+        public void Step(Fix motion, Fix money, Func<int, Fix> burst)
         {
-            Foreign.Step(motion);
+            Foreign.Step(money);
             foreach (Contract contract in _contracts)
             {
                 if (!contract.HasEnd || contract.Settings.Kind == ContractKind.Market || contract.Settings.Kind == ContractKind.Fund) continue;
-                if (contract.Slot == 0) contract.Mood += _rng.NextNormal() * contract.Settings.Swing / RootWorkdays * (contract.Settings.Kind == ContractKind.Good ? GoodsMoodSwing : MoodSwing) * motion;
-                else contract.Mood = _contracts[_contracts.IndexOf(contract) - 1].Mood;
+                if (contract.Slot == 0) contract.Mood += _rng.NextNormal() * contract.Settings.Swing / RootWorkdays * (contract.Settings.Kind == ContractKind.Good ? GoodsMoodSwing : MoodSwing) * (motion * burst(contract.Listing));
+                else contract.Mood = FirstOf(contract).Mood;
             }
         }
+
+        /// <summary>The contract on the same thing that ends first in the list. All of them move together.</summary>
+        public Contract FirstOf(Contract contract) => _contracts[_contracts.IndexOf(contract) - contract.Slot];
 
         public void Update(int hour)
         {

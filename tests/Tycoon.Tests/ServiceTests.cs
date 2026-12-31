@@ -18,7 +18,7 @@ namespace Tycoon.Tests;
 public class ServiceTests
 {
     [Fact]
-    public async Task A_day_takes_a_minute_and_an_hour_takes_a_minute_while_looking_at_a_share()
+    public async Task A_day_takes_a_minute_and_a_busy_hour_takes_a_minute_while_looking_at_a_share()
     {
         var game = new LocalGameService(1, TestPack.Modern);
         for (int i = 0; i < 600; i++) game.Update(100);
@@ -28,15 +28,32 @@ public class ServiceTests
         Assert.Equal(24, (await game.GetClockAsync()).Minute);
         Assert.Equal(0, game.Update(-5));
 
+        // It is Saturday. Nothing trades, so the weekend and the night pass quickly until just before the opening bell.
         game.Watch("", "peach");
+        clock = await game.GetClockAsync();
+        Assert.Equal((false, true, true), (clock.IsSlow, clock.IsHurrying, clock.Date.IsWeekend));
+        for (int i = 0; i < 400; i++) game.Update(100);
+        clock = await game.GetClockAsync();
+        Assert.Equal((72, false, true), (clock.Tick, clock.IsSlow, clock.IsHurrying));
+        while (!game.IsSlow) game.Update(1_000);
+        clock = await game.GetClockAsync();
+        Assert.Equal((81, false), (clock.Tick, clock.IsHurrying));
+        Assert.InRange(clock.Minute, 25, 26);
+        int minute = clock.Minute;
         for (int i = 0; i < 600; i++) game.Update(100);
         clock = await game.GetClockAsync();
-        Assert.Equal((25, 24, true), (clock.Tick, clock.Minute, clock.IsSlow));
+        Assert.Equal((82, minute, true), (clock.Tick, clock.Minute, clock.IsSlow));
+
+        // After the closing bell it hurries on, but not on other pages.
+        while (game.IsSlow) game.Update(1_000);
+        clock = await game.GetClockAsync();
+        Assert.Equal((88, true), (clock.Tick, clock.IsHurrying));
         game.Watch("no_such_thing", "");
-        Assert.False(game.IsSlow);
+        Assert.False(game.IsSlow || game.IsHurrying);
         game.ReadsSlowly = true;
+        clock = await game.GetClockAsync();
         for (int i = 0; i < 36; i++) game.Update(1_000);
-        Assert.Equal((26, 0), ((await game.GetClockAsync()).Tick, (await game.GetClockAsync()).Minute));
+        Assert.Equal(clock.Tick * 60 + clock.Minute + 36, (await game.GetClockAsync()).Tick * 60 + (await game.GetClockAsync()).Minute);
     }
 
     [Fact]
@@ -177,6 +194,6 @@ public class ServiceTests
         Assert.All(events.Where(e => e.Kind == GameEventKind.Personal), e => Assert.Equal(e.Notice.Kind == NoticeKind.Quiet ? null : e.Message, NewsText.Headline(e, world)));
         Assert.StartsWith("Unemployment ", NewsText.Headline(events.First(e => e.Kind == GameEventKind.MacroNews), world));
         Assert.Contains(headlines, h => h.StartsWith("Central Bank ", StringComparison.Ordinal));
-        Assert.All(headlines, h => Assert.InRange(h.Length, 12, 100));
+        Assert.All(headlines, h => Assert.True(h.Length is >= 12 and <= 100, h));
     }
 }

@@ -114,15 +114,24 @@ namespace Tycoon.App.Editor
                     // There are some 250 street photos, shown about as large as they are. This makes each a quarter of the usual size.
                     picture.mipmapEnabled = false;
                     picture.alphaSource = TextureImporterAlphaSource.None;
-                    TextureImporterPlatformSettings phone = picture.GetPlatformTextureSettings("iPhone");
-                    phone.overridden = true;
-                    phone.maxTextureSize = 2048;
-                    phone.format = TextureImporterFormat.ASTC_8x8;
-                    phone.compressionQuality = 100;
-                    picture.SetPlatformTextureSettings(phone);
+                    Squeeze(picture, 2048, TextureImporterFormat.ASTC_8x8);
                 }
+
+                // Some 900 pictures of the city from its other sides, for the map that turns. Less than half of the usual size.
+                else if (picture.assetPath.StartsWith("Assets/Resources/Art/city", StringComparison.Ordinal) && !picture.assetPath.StartsWith("Assets/Resources/Art/city/", StringComparison.Ordinal))
+                    Squeeze(picture, 4096, TextureImporterFormat.ASTC_6x6);
                 picture.SaveAndReimport();
             }
+        }
+
+        private static void Squeeze(TextureImporter picture, int most, TextureImporterFormat format)
+        {
+            TextureImporterPlatformSettings phone = picture.GetPlatformTextureSettings("iPhone");
+            phone.overridden = true;
+            phone.maxTextureSize = most;
+            phone.format = format;
+            phone.compressionQuality = 100;
+            picture.SetPlatformTextureSettings(phone);
         }
 
         /// <summary>Copies the era packs and the self-test replay into the app. The originals stay outside Unity.</summary>

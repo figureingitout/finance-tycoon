@@ -413,9 +413,11 @@ namespace Tycoon.Service
         public int Finish;
         public List<UpgradeView> Upgrades { get; } = new List<UpgradeView>();
 
-        /// <summary>Why nothing can be upgraded now, or why no floors can be added.</summary>
+        /// <summary>Why nothing can be upgraded now.</summary>
         public string WhyNoUpgrade = "";
-        public string WhyNoFloors = "";
+
+        /// <summary>True while builders put floors on top, and tenants pay less.</summary>
+        public bool GetsTaller;
 
         /// <summary>What builders do or could do here, the oldest job first.</summary>
         public List<WorksView> Jobs { get; } = new List<WorksView>();

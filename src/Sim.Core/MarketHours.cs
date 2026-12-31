@@ -44,6 +44,9 @@ namespace Tycoon.Sim.Core
             Climb = climb;
         }
 
+        /// <summary>The same stretch when so many times as many shares change hands.</summary>
+        public TradingStretch Busier(Fix times) => new TradingStretch(Session, From, To, Pace * times, Motion, Climb);
+
         public bool IsMain => Session == MarketSession.Main;
         public int Minutes => To - From;
 
@@ -105,6 +108,12 @@ namespace Tycoon.Sim.Core
             }
             return all;
         }
+
+        /// <summary>The first minute of the day at which it is worth sitting down: a little before the opening bell.</summary>
+        public const int SitDownMinute = OpenHour * 60 + OpenMinute - 5;
+
+        /// <summary>True from just before the opening bell to the closing bell, when there is something to trade on.</summary>
+        public static bool IsBusy(bool weekend, int hour, int minute) => !weekend && hour * 60 + minute >= SitDownMinute && hour < CloseHour;
 
         public static MarketSession SessionAt(bool weekend, int hour, int minute)
         {

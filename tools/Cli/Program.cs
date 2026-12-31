@@ -174,7 +174,7 @@ static async Task<int> RunAsync(string[] args)
         case "funds":
             return FundCheck.Run(pack, options["--seeds"], years);
         case "active":
-            return ActiveCheck.Run(pack, options["--seeds"], options["--days"]);
+            return ActiveCheck.Run(pack, options["--seeds"], options["--days"], options["--part"]);
         case "setups":
             return SetupCheck.Run(pack, options["--seeds"], years);
         case "futures":

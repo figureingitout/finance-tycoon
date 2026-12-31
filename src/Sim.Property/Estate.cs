@@ -213,7 +213,9 @@ namespace Tycoon.Sim.Property
             if (holding.Tenant >= 0) return holding.LeaseRent * Twelfth;
             if (holding.UsedBy != 0) return Money.Zero;
             BuildingKind? kind = KindOf(holding);
-            return kind == null || holding.Let == 0 ? Money.Zero : Total(holding.LetRent * Twelfth, holding.Area) * Fix.Ratio(holding.Let, UnitsIn(kind, holding));
+            if (kind == null || holding.Let == 0) return Money.Zero;
+            Money rent = Total(holding.LetRent * Twelfth, holding.Area) * Fix.Ratio(holding.Let, UnitsIn(kind, holding));
+            return GetsTaller(holding.Lot) ? rent * RentUnderCrane : rent;
         }
 
         public Money MonthlyTax(Holding holding) => ValueOf(holding) * (Market.PropertyTaxIn(CityOf(holding.Lot)) * Twelfth);
@@ -318,8 +320,9 @@ namespace Tycoon.Sim.Property
         {
             int units = UnitsOf(holding), before = holding.Let;
             Fix leave = Fix.Ratio(1, MonthsOfStay(kind.Use)), ask = MarketRent(holding) * holding.RentLevel;
-            int left = Count(before, leave), stay = before - left, came = 0;
-            if (holding.Letting && !holding.Repairing && !holding.Renovating)
+            bool taller = GetsTaller(holding.Lot);
+            int left = Count(before, taller ? leave * LeaveUnderCrane : leave), stay = before - left, came = 0;
+            if (holding.Letting && !holding.Repairing && !holding.Renovating && !taller)
             {
                 Fix empty = EmptyAt(holding, holding.RentLevel);
                 came = Count(Math.Max(0, units - stay), Fix.Min(Fix.Ratio(9, 10), leave * (Fix.One - empty) / empty));
