@@ -25,10 +25,11 @@ namespace Tycoon.Screens
                 open++;
                 if (story.Quote.Held != 0) mine++;
             }
+            if (open == 0) return;
             page.Add("stories", new RowItem
             {
                 Icon = "news", Title = "Stories to watch",
-                Detail = open == 0 ? "Court cases, takeovers and more" : Number(open) + " under way" + (mine == 0 ? "" : ", " + Words.Number(mine) + " about your shares"),
+                Detail = Number(open) + " under way" + (mine == 0 ? "" : ", " + Words.Number(mine) + " about your shares"),
                 Tap = _kit.Go("Open", "Open stories to watch", "stories"),
             });
         }

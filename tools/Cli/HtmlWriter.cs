@@ -83,7 +83,7 @@ namespace Tycoon.Cli
             }
             else if (view.Kind == ViewKind.Picture)
             {
-                string file = view.Name + (view.Name.StartsWith("photo/", System.StringComparison.Ordinal) ? ".jpg" : ".png");
+                string file = view.Name + (view.Name.StartsWith("moment/", System.StringComparison.Ordinal) ? ".jpg.bytes" : view.Name.StartsWith("photo/", System.StringComparison.Ordinal) ? ".jpg" : ".png");
                 html.Append($"<img src=\"{art}/{file}\" style=\"position:absolute;left:0;top:0;width:100%;height:100%;object-fit:{(view.Crops ? "cover" : "contain")};display:block;border-radius:inherit\">");
             }
             else if (view.Kind == ViewKind.Map) html.Append(MapWriter.Write(view.Map!, view.Moves, view.Zoom, options, choice, art));

@@ -288,7 +288,7 @@
     {
       "id": "comfort",
       "name": "Comfort",
-      "text": "How pleasant a choice is to live with. More comfort helps your energy recover."
+      "text": "How pleasant a choice is to live with, from 0 for the plainest. All of them add up. More comfort helps your energy recover."
     },
     {
       "id": "quarter",
@@ -504,6 +504,11 @@
       "id": "new_shares",
       "name": "New shares",
       "text": "The company prints and sells more shares. It gets the money, but every old share is then a smaller part of the company. If you do not buy any, you own less of it."
+    },
+    {
+      "id": "share_split",
+      "name": "Share split",
+      "text": "Each share becomes several cheaper ones. Two for one means that 10 shares at $400 become 20 shares at $200, so everybody owns as much as before.\nCompanies do it when a share has become so dear that few people can buy one. A reverse split does the opposite: several cheap shares become one.\nEvery company decides for itself. Most split long before a share costs $1,500, a few let the price climb for years. If you run a company, you decide."
     },
     {
       "id": "advisers",
@@ -773,7 +778,22 @@
     {
       "id": "rich_list",
       "name": "Rich list",
-      "text": "The 50 richest people in the world, worked out every day. Many of them own parts of companies on the exchange, so their fortunes rise and fall with the same share prices you see. They do not know or care how you are doing."
+      "text": "The 50 richest people in the world, worked out every day. Many of them own parts of companies on the exchange, so their fortunes rise and fall with the same share prices you see. Most of them have never heard of you. Once you are rich enough, one of them may become your rival."
+    },
+    {
+      "id": "rival",
+      "name": "Rival",
+      "text": "Somebody in the city who wants the same things as you. A rival bids with their own money at the same prices as you, and never gets richer because you do.\nWhat you say to them changes how they treat you. You can turn rivals off."
+    },
+    {
+      "id": "choice",
+      "name": "Choice",
+      "text": "A few times a year somebody asks you for something, or something falls into your lap. You decide what to do, and something may come of it weeks or years later.\nChoices can change your money, your skills, your reputation, your energy, and what people think of you."
+    },
+    {
+      "id": "weekly_goal",
+      "name": "Weekly goal",
+      "text": "A small goal for one week of your own calendar, picked by you from three that fit how you play. It pays nothing. It is only for fun."
     },
     {
       "id": "world_place",

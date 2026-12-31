@@ -29,10 +29,30 @@ namespace Tycoon.Cli
                     && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("gold_fund")) > 0 && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("peach_bond")) > 0
                     && FirmOf(world) is Firm firm && firm.Contracts.Count > 0 && firm.Debt > Money.Zero && firm.Reports.Count > 4
                     && world.Storage.Rooms.Count > 0 && world.Goods.Sent.Any(load => load.Firm == 0) && world.Goods.Sent.Any(load => load.Firm == firm.Number)
-                    && world.Offers.Any(offer => offer.SetAside > Money.Zero) && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(c => c.Boss == world.Player.Value) && HasEveryKindOfLot(world) && HasBankWork(world) && HasBanks(world) && HasContracts(world) && HasStory(world) && HasFamily(world) && HasGroup(world) && HasEvent(world) && world.Firms.Firms.Any(item => item.HasIdea) && world.Goal.IsDone && game.Record.Marks.Earned.Count >= 10) return Pack(pack, game);
+                    && world.Offers.Any(offer => offer.SetAside > Money.Zero) && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(c => c.Boss == world.Player.Value) && HasEveryKindOfLot(world) && HasBankWork(world) && HasBanks(world) && HasContracts(world) && HasStory(world) && HasFamily(world) && HasGroup(world) && HasEvent(world) && HasRivals(world) && HasChoices(world) && HasThings(world) && world.Firms.Firms.Any(item => item.HasIdea) && world.Goal.IsDone && game.Record.Marks.Earned.Count >= 10) return Pack(pack, game);
                 System.Console.WriteLine($"seed {seed}: {world.PlayerPerson.Job}, {world.PlayerBroker?.Lots.Count} lots, {world.PlayerBroker?.Orders.Count} orders, {world.PlayerPerson.Credit.Accounts.Count} accounts, " +
-                    $"{world.Offers.Count} offers, {world.Launches.Count} launches, {world.Companies.Companies.Count(c => c.Boss == world.Player.Value)} companies, {FirmOf(world)?.Contracts.Count} contracts, {world.Goods.Sent.Count} loads, {(HasEveryKindOfLot(world) ? "all" : "not all")} kinds of lots: {Lots(world)}; builders {world.Firms.Firms.Count(firm => firm.Owner == world.Player && firm.Kind.Builds)}, {world.Estate.Auctions.Count} auctions, {world.GetAccount(world.PlayerCash).Balance}, bank work {HasBankWork(world)}: {world.Reserve.Stakes.Count} stakes, {world.Reserve.Loans.Count} loans, {world.Companies.Companies.Count(c => c.InCourt)} in court, group {HasGroup(world)}, family {HasFamily(world)}, banks {HasBanks(world)}: {string.Join(", ", world.Banks.Banks.Where(bank => bank.Owner == world.Player).Select(bank => bank.Name + " " + bank.OwnerLoans))}");
+                    $"{world.Offers.Count} offers, {world.Launches.Count} launches, {world.Companies.Companies.Count(c => c.Boss == world.Player.Value)} companies, {FirmOf(world)?.Contracts.Count} contracts, {world.Goods.Sent.Count} loads, {(HasEveryKindOfLot(world) ? "all" : "not all")} kinds of lots: {Lots(world)}; builders {world.Firms.Firms.Count(firm => firm.Owner == world.Player && firm.Kind.Builds)}, {world.Estate.Auctions.Count} auctions, {world.GetAccount(world.PlayerCash).Balance}, bank work {HasBankWork(world)}: {world.Reserve.Stakes.Count} stakes, {world.Reserve.Loans.Count} loans, {world.Companies.Companies.Count(c => c.InCourt)} in court, group {HasGroup(world)}, rivals {HasRivals(world)} ({world.PastRivals.Count} past, {string.Join(", ", world.Rivals.Select(rival => rival.Place + "/" + rival.Rich + "/" + rival.Lots.Count + "/" + rival.Remarks.Count(item => item.Answer == RivalAnswer.Tease) + "/" + rival.MonthsApart + "/" + world.WorthOf(rival).Said))}), family {HasFamily(world)}, banks {HasBanks(world)}: {string.Join(", ", world.Banks.Banks.Where(bank => bank.Owner == world.Player).Select(bank => bank.Name + " " + bank.OwnerLoans))}");
             }
+        }
+
+        /// <summary>People who race the player, one of them with a building and one who was answered, and somebody from an earlier race.</summary>
+        private static bool HasRivals(GameWorld world) =>
+            world.PastRivals.Count > 0 && world.Rivals.Any(rival => rival.Lots.Count > 0) && world.Rivals.Any(rival => rival.Rich > 0) && world.Rivals.Any(rival => rival.Remarks.Any(item => item.Answer == RivalAnswer.Tease));
+
+        /// <summary>One choice with an end, one that something may still come of, and a picked weekly goal.</summary>
+        private static bool HasChoices(GameWorld world) =>
+            world.Choices.Any(choice => choice.IsWaiting) && world.Choices.Any(choice => choice.IsOver && choice.End >= 0);
+
+        /// <summary>Two fancy things, one of them given to the spouse.</summary>
+        private static bool HasThings(GameWorld world) => world.Things.Count >= 2 && world.Things.Any(thing => thing.GivenTo.Length > 0);
+
+        private static void BuyThings(GameWorld world)
+        {
+            ThingKind watch = world.Settings.Things!.Kinds.Find(kind => kind.Group == ThingGroup.Watch)!, jewel = world.Settings.Things.Kinds.Find(kind => kind.Present > 0 && kind.Group == ThingGroup.Jewel)!;
+            Do(world, new BuyThing(watch.Id));
+            Do(world, new BuyThing(jewel.Id));
+            Thing? present = world.Things.FirstOrDefault(thing => thing.Kind == jewel.Id);
+            if (present != null) Do(world, new GiveThing(present.Number));
         }
 
         private static LocalGameService Play(EraPack pack, ulong seed)
@@ -54,7 +74,10 @@ namespace Tycoon.Cli
             GameWorld world = game.World;
             game.AddPriceAlertAsync("peach", 9_990_000).AsTask().Wait();
             game.AddPriceAlertAsync("good:structural_steel", 10_000).AsTask().Wait();
+            foreach (Holding mine in world.Estate.Holdings.Where(item => item.Owner == world.Player).Take(2)) game.PutSignAsync(mine.Lot, "Riley & Co.").AsTask().Wait();
             foreach (int lot in new[] { 12, 345 }) game.SaveLotAsync(lot, true).AsTask().Wait();
+            WeeklyView week = game.GetWeeklyAsync().AsTask().Result;
+            if (week.Offers.Count > 0) game.PickWeeklyAsync(week.Offers[0].Id).AsTask().Wait();
             var header = new SaveHeader
             {
                 RunId = "sample", PlayerName = "Riley", Mode = world.Rules.Mode, EraId = pack.Id, EraName = pack.Name, Seed = world.Seed,
@@ -99,6 +122,14 @@ namespace Tycoon.Cli
         {
             if (world.Hour != 12) return;
             if (world.Today.Day % 7 == 0) StartFamily(world);
+            if (world.Today.Year == 2028 && world.Today.Month == 12 && world.Things.Count == 0) BuyThings(world);
+            if (world.Today.Day % 9 == 0 && world.OpenChoice is Choice open)
+            {
+                int ways = world.StoryOf(open).Options.Count;
+                for (int option = 0; option < ways && open.IsOpen; option++) Do(world, new Decide(open.Number, option));
+            }
+            foreach (Rival rival in world.Rivals)
+                if (world.Today.Day % 5 == 0 && rival.Open(world.Today) != null) Do(world, new AnswerRival(rival.Number, RivalAnswer.Tease));
             if (world.Today.Year == 2028 && world.Today.Month == 12 && world.Today.Day == 30) KeepGoods(world);
             if (world.Today == GameDate.Of(2028, 6, 6) || world.Today == GameDate.Of(2028, 12, 28)) MakeDeals(world);
             if (world.Today == GameDate.Of(2028, 11, 1))

@@ -150,6 +150,9 @@ namespace Tycoon.Sim.World
             if (settings.Banks != null) OpenBanks(settings.Banks);
             if (settings.Rich != null && HasMarket) OpenRich(settings.Rich);
             if (settings.Family != null) OpenFamilies();
+            if (settings.Rivals != null) OpenRivals();
+            if (settings.Choices != null) OpenChoices();
+            if (settings.Things != null) OpenThings();
         }
 
         /// <summary>Rebuilds a world from a save. The log is checked against its own chain of fingerprints.</summary>
@@ -190,6 +193,9 @@ namespace Tycoon.Sim.World
             s.Group("family", SyncFamilies);
             s.Group("events", SyncEvents);
             s.Group("offices", SyncOffices);
+            s.Group("rivals", SyncRivals);
+            s.Group("choices", SyncChoices);
+            s.Group("things", SyncThings);
         }
 
         public ulong Seed { get; }
@@ -234,6 +240,7 @@ namespace Tycoon.Sim.World
             StepFirms();
             StepTrips();
             StepEstate();
+            StepThings();
             StepOffices();
             StepWorks();
             StepLeases();
@@ -250,6 +257,8 @@ namespace Tycoon.Sim.World
             FinishBankruptcies();
             StepRich();
             StepDeaths();
+            StepRivals();
+            StepChoices();
             StepGoal();
             AnnounceNotices();
         }
@@ -346,6 +355,9 @@ namespace Tycoon.Sim.World
                 HashOf("family", h => SyncFamilies(new HashSync(h))),
                 HashOf("events", h => SyncEvents(new HashSync(h))),
                 HashOf("offices", h => SyncOffices(new HashSync(h))),
+                HashOf("rivals", h => SyncRivals(new HashSync(h))),
+                HashOf("choices", h => SyncChoices(new HashSync(h))),
+                HashOf("things", h => SyncThings(new HashSync(h))),
                 HashOf("commands", h =>
                 {
                     h.Write((long)_log.Count);
@@ -443,6 +455,7 @@ namespace Tycoon.Sim.World
                 case WithdrawOffer c: return ApplyWithdraw(person, c, out message);
                 case SetCompanyPlan c: return ApplyPlan(person, c, out message);
                 case IssueShares c: return ApplyIssue(person, c, out message);
+                case SplitShares c: return ApplySplit(person, c, out message);
                 case GoPublic c: return ApplyGoPublic(person, c, out message);
                 case FirmCommand c: return ApplyToFirm(person, c, out message);
                 case StorageCommand c: return ApplyToStorage(person, c, out message);
@@ -450,6 +463,9 @@ namespace Tycoon.Sim.World
                 case FamilyCommand c: return ApplyToFamily(person, c, out message);
                 case EstateCommand c: return ApplyToEstate(person, c, out message);
                 case PlaceCommand c: return ApplyToPlace(person, c, out message);
+                case RivalCommand c: return ApplyToRivals(actor, c, out message);
+                case ThingCommand c: return ApplyToThings(person, c, out message);
+                case Decide c: return ApplyDecide(person, c, out message);
                 default:
                     message = "This version of the game does not know that action.";
                     return CommandCode.UnknownCommand;

@@ -23,6 +23,8 @@
     "com.tycoon.sim-world": "file:../../../src/Sim.World",
     "com.unity.nuget.newtonsoft-json": "3.2.1",
     "com.unity.modules.accessibility": "1.0.0",
+    "com.unity.modules.audio": "1.0.0",
+    "com.unity.modules.imageconversion": "1.0.0",
     "com.unity.modules.uielements": "1.0.0",
     "com.unity.modules.jsonserialize": "1.0.0",
     "com.unity.modules.unitywebrequest": "1.0.0"

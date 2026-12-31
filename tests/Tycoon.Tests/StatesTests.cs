@@ -104,7 +104,7 @@ public class StatesTests
         Person me = world.PlayerPerson;
         int home = me.City, there = CityOf("Chicago");
         Money cost = world.TripCost(me, there, TripWay.Fly, 3), before = Cash(world);
-        Journey flight = world.JourneyBy(TripWay.Fly, home, there);
+        Journey flight = world.JourneyBy(world.PlayerPerson, TripWay.Fly, home, there);
         Must(world, new TakeTrip(Map.Cities[there].Id, TripWay.Fly, 3));
         Assert.Equal(before - cost, Cash(world));
         Assert.Equal(-1, world.CityNow(me));

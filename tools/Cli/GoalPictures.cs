@@ -19,9 +19,11 @@ namespace Tycoon.Cli
             var tall = new LayoutOptions { Width = 440, Height = 1500, Safe = new Edges(59, 0, 34, 0) };
             foreach ((string mode, string name) in new[] { ("Years", "start-years"), ("Sandbox", "start-sandbox"), ("Money goal", "start-money") })
             {
-                await (await app.BuildAsync()).Page.AllButtons().First(button => button.Label == mode).Run();
+                app.ShowSheet("howtoplay");
+                await (await app.BuildAsync()).Sheet!.AllButtons().First(button => button.Label == mode).Run();
                 await shoot(name, tall);
             }
+            app.HideSheets();
         }
 
         public static async Task ShootAsync(AppScreens app, LocalGameService game, Func<string, LayoutOptions?, Task> shoot)
