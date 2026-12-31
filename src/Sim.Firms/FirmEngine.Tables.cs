@@ -127,7 +127,8 @@ namespace Tycoon.Sim.Firms
         }
 
         /// <summary>The books of the tables are kept beside those of the businesses, so that older saves of businesses can still be read.</summary>
-        public void SyncTables(StateSync s)
+        /// <param name="isOpen">False for a save without casinos.</param>
+        public void SyncTables(StateSync s, bool isOpen)
         {
             var books = new List<TableBook>();
             foreach (Firm firm in _firms)
@@ -139,7 +140,7 @@ namespace Tycoon.Sim.Firms
             int casinos = books.Count;
             s.List("tables", books, TableBook.Sync);
             if (!s.Loading) return;
-            if (books.Count != casinos) throw new ArgumentException("This save has a casino without its tables.");
+            if (isOpen && books.Count != casinos) throw new ArgumentException("This save has a casino without its tables.");
             foreach (TableBook book in books)
             {
                 if (!(Find(book.Firm) is Firm firm) || !firm.Kind.IsCasino || book.Limits < TableLimits.Usual || book.Limits > TableLimits.NoLimit) throw new ArgumentException("This save has tables without their casino.");

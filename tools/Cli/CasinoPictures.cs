@@ -59,6 +59,28 @@ namespace Tycoon.Cli
                 while (guest.Reels.Count(reel => reel == symbol) < 2);
                 await shoot("slots-" + name, small);
             }
+
+            // The same tables while they move.
+            app.TablesMove = true;
+            async Task Moments(string page, string name, string begins, params int[] steps)
+            {
+                app.Show(page);
+                await (await app.BuildAsync()).Page.AllButtons().First(button => button.Label.StartsWith(begins, StringComparison.Ordinal)).Run();
+                for (int i = 0; i < steps.Length; i++)
+                {
+                    app.Played(steps[i]);
+                    await shoot("moving-" + name + "-" + (i + 1), small);
+                }
+                app.Played(20_000);
+            }
+            app.Show("blackjack");
+            await Moments("blackjack", "deal", "Deal for", 150, 260, 200, 260, 390, 400);
+            if (guest.IsPlaying) await Moments("blackjack", "stand", "Stand", 60, 80, 300, 250, 400, 600);
+            app.Show("roulette");
+            await (await app.BuildAsync()).Page.AllButtons().First(button => button.Label == "Red").Run();
+            await Moments("roulette", "wheel", "Spin for", 30, 900, 1_500, 1_000, 350, 1_300);
+            await Moments("slots", "reels", "Pull for", 60, 300, 500, 400, 600, 600);
+            app.TablesMove = false;
             await game.SubmitAsync(new LeaveCasino());
             app.Show("casinos");
             await shoot("casinos-after", null);

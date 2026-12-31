@@ -164,6 +164,10 @@ namespace Tycoon.Screens.Layout
         /// <summary>For a chart: true if touches fall through it, so that a tap anywhere on it reaches what it lies on.</summary>
         public bool IsStill;
 
+        /// <summary>For a chart: true while it is drawn anew for every frame, and what a touch does then.</summary>
+        public bool Lives;
+        public PageButton? Skips;
+
         /// <summary>For a chart whose size its surroundings decide: about how large that is, for a drawer that cannot measure. Below zero for a whole page.</summary>
         public float LikelyWidth = -1, LikelyHeight = -1;
 

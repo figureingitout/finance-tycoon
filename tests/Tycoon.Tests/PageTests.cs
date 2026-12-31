@@ -483,6 +483,138 @@ public sealed class PageTests : IDisposable
         Assert.Equal(Money.Zero, world.LedgerSum());
     }
 
+    /// <summary>The bank, the figures and the pictures say nothing about a round before its movement has ended.</summary>
+    [Fact]
+    public async Task Cards_wheel_and_reels_move_and_a_touch_skips_them()
+    {
+        await Start();
+        GameWorld world = _session.Game!.World;
+        world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(5_000_000)));
+        await _session.Game!.SubmitAsync(new VisitCasino("brass_magpie"));
+        CasinoGuest guest = world.GuestOf(world.Player)!;
+        Money InTheBank() => world.GetAccount(world.PlayerCash).Balance;
+        List<Cue> Cues()
+        {
+            var all = new List<Cue>();
+            for (Cue cue = _app.TakeCue(); cue != Cue.None; cue = _app.TakeCue()) all.Add(cue);
+            return all;
+        }
+
+        // Where nothing may move, the end is there at once.
+        _app.Show("slots");
+        await Tap("Pull for $10");
+        Assert.DoesNotContain((await Front()).AllButtons(), button => button.Label == "Skip");
+        Assert.Equal(guest.Paid > guest.Staked ? Cue.Winnings : Cue.ReelStop, Assert.Single(Cues()));
+
+        _app.TablesMove = true;
+        int won = 0, skipped = 0;
+        for (int round = 0; round < 90; round++)
+        {
+            string game = new[] { "slots", "roulette", "blackjack" }[round % 3];
+            _app.Show(game);
+            if (game == "roulette" && round == 1) await Tap("Red");
+            Money before = InTheBank();
+            await (await Front()).AllButtons().First(button => button.Label.StartsWith("Pull for", StringComparison.Ordinal) || button.Label.StartsWith("Spin for", StringComparison.Ordinal) || button.Label.StartsWith("Deal for", StringComparison.Ordinal)).Run();
+            while (true)
+            {
+                AppFrame frame = await _app.BuildAsync();
+                ChartItem table = frame.Page.Items.OfType<ChartItem>().Single();
+                Assert.True(table.Lives && table.Skips != null);
+                Assert.Contains("Going on", frame.Page.Items.OfType<FiguresItem>().Single().Words);
+                if (!guest.IsPlaying) Assert.Equal(InTheBank() - guest.Paid, frame.Money!.Value);
+                Drawing start = table.Draw(400, table.Height, 14);
+                Assert.DoesNotContain(start.Labels, label => label.Text.Contains("won") || label.Text.Contains("lost") || label.Text.Contains("even"));
+
+                // Halfway through it looks different. Then it ends by itself, or with a touch.
+                Assert.NotEqual(Cue.None, _app.TakeCue());
+                Assert.False(_app.Played(250));
+                Assert.NotEqual(start.Boxes.Count + start.Lines.Sum(line => line.X1 + line.Y1) + start.Boxes.Sum(box => box.X + box.Y), Sum(table.Draw(400, table.Height, 14)));
+                bool wins = !guest.IsPlaying && guest.Paid > guest.Staked;
+                if (round % 2 == 0)
+                {
+                    int waited = 250;
+                    while (!_app.Played(50)) waited += 50;
+                    Assert.InRange(waited, 400, 9_000);
+                }
+                else
+                {
+                    Cues();
+                    Assert.Equal("", await table.Skips!.Run());
+                    Assert.Equal(wins ? new[] { Cue.Hush, Cue.Winnings } : new[] { Cue.Hush }, Cues());
+                    skipped++;
+                }
+                if (round % 2 == 0) Assert.Equal(wins, Cues().Contains(Cue.Winnings));
+                if (wins) won++;
+                frame = await _app.BuildAsync();
+                Assert.False(frame.Page.Items.OfType<ChartItem>().Single().Lives);
+                Assert.DoesNotContain(frame.Page.AllButtons(), button => button.Label == "Skip");
+                Assert.Equal(InTheBank(), frame.Money!.Value);
+                if (!guest.IsPlaying) break;
+                await Tap(round % 4 < 2 ? "Hit" : "Stand");
+            }
+            Assert.Equal(before - guest.Staked + guest.Paid, InTheBank());
+        }
+        Assert.True(won > 5 && skipped > 40, won + " won, " + skipped + " skipped");
+
+        // Whoever looks at something else hears nothing more of it.
+        _app.Show("slots");
+        await (await Front()).AllButtons().First(button => button.Label.StartsWith("Pull for", StringComparison.Ordinal)).Run();
+        Cues();
+        _app.Show("casinos");
+        await _app.BuildAsync();
+        Assert.Equal(Cue.Hush, Assert.Single(Cues()));
+        Assert.False(_app.Played(10_000));
+
+        static float Sum(Drawing drawing) => drawing.Boxes.Count + drawing.Lines.Sum(line => line.X1 + line.Y1) + drawing.Boxes.Sum(box => box.X + box.Y);
+    }
+
+    /// <summary>The last frame of every movement is what then lies there, so nothing jumps. And no card shows before it is turned over.</summary>
+    [Fact]
+    public async Task Movement_at_the_casino_ends_exactly_where_things_lie()
+    {
+        await Start();
+        LocalGameService game = _session.Game!;
+        GameWorld world = game.World;
+        world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(5_000_000)));
+        await game.SubmitAsync(new VisitCasino("brass_magpie"));
+        CasinoGuest guest = world.GuestOf(world.Player)!;
+        Money bet = Money.FromUnits(10);
+        var show = new CasinoShow { Moves = true };
+        int splits = 0, doubles = 0;
+        for (int round = 0; round < 1_500; round++)
+        {
+            CasinosView before = await game.GetCasinosAsync();
+            Command command = guest.IsPlaying ? new PlayBlackjack(world.CanSplit(guest) ? BlackjackMove.Split : world.CanDouble(guest) && round % 3 == 0 ? BlackjackMove.Double : round % 5 < 2 ? BlackjackMove.Hit : BlackjackMove.Stand)
+                : (round % 7) switch { 0 => new SpinRoulette(new RouletteBet(RouletteSpot.Red, 0, bet)), 1 => new PullSlots(bet), _ => new DealBlackjack(bet) };
+            Assert.True((await game.SubmitAsync(command)).Accepted);
+            if (command is PlayBlackjack { Move: BlackjackMove.Split }) splits++;
+            if (command is PlayBlackjack { Move: BlackjackMove.Double }) doubles++;
+            CasinosView after = await game.GetCasinosAsync();
+            show.Start(before, after);
+            Func<Drawing> draw = after.Game == CasinoGame.Blackjack ? () => CasinoDrawings.Table(after, show, 400, 340, 14) : after.Game == CasinoGame.Roulette ? () => CasinoDrawings.Wheel(after, show, 400, 320, 14) : () => CasinoDrawings.Reels(after, show, 400, 190, 14);
+            Drawing last = draw();
+            int faces = 0, known = before.IsPlaying ? before.Dealer.Cards.Count + before.Hands.Sum(hand => hand.Cards.Count) : 0;
+            while (show.IsRunning)
+            {
+                last = draw();
+                foreach (BoxShape box in last.Boxes) Assert.True(box.Width > 0 && box.Height > 0 && box.Y >= -2 && box.Y + box.Height <= last.Height + 2, after.Game + " at " + show.Seconds);
+                if (after.Game == CasinoGame.Blackjack)
+                {
+                    int now = last.Labels.Count(label => label.Text.Length <= 2 && label.Align == Charts.TextAlign.Center && label.Ink is Ink.PaperRed or Ink.PaperText);
+                    Assert.True(now >= faces && now >= known, "A card went away.");
+                    faces = now;
+                }
+                show.Pass(16);
+            }
+            Drawing still = draw();
+            Assert.Equal(still.Boxes.Count, last.Boxes.Count);
+            for (int i = 0; i < still.Boxes.Count; i++) Assert.True(Math.Abs(still.Boxes[i].X - last.Boxes[i].X) + Math.Abs(still.Boxes[i].Y - last.Boxes[i].Y) + Math.Abs(still.Boxes[i].Width - last.Boxes[i].Width) < 0.2f && still.Boxes[i].Ink == last.Boxes[i].Ink);
+            Assert.Equal(still.Lines.Count, last.Lines.Count);
+            for (int i = 0; i < still.Lines.Count; i++) Assert.True(Math.Abs(still.Lines[i].X1 - last.Lines[i].X1) + Math.Abs(still.Lines[i].Y1 - last.Lines[i].Y1) < 0.2f && still.Lines[i].Ink == last.Lines[i].Ink);
+        }
+        Assert.True(splits > 5 && doubles > 50, splits + " splits, " + doubles + " doubles");
+    }
+
     /// <summary>Every kind of building in every condition has its photos in the app.</summary>
     [Fact]
     public void Every_building_for_sale_has_its_photos()

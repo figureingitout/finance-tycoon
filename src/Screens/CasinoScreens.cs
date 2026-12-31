@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Threading.Tasks;
+using Tycoon.Charts;
 using Tycoon.Service;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
@@ -23,6 +24,9 @@ namespace Tycoon.Screens
         private readonly List<(RouletteSpot Spot, int Which)> _spots = new List<(RouletteSpot, int)>();
 
         public CasinoScreens(ScreenKit kit) { _kit = kit; }
+
+        /// <summary>The movement at the table the player sits at.</summary>
+        public CasinoShow Show { get; } = new CasinoShow();
 
         internal static string PhotoOf(string id) => "photo/casino-" + id;
 
@@ -139,7 +143,7 @@ namespace Tycoon.Screens
                 page.Footer.Add(all.Here == null ? _kit.Go("Casinos", "Open the list of casinos", "casinos", ButtonStyle.Main) : _kit.Go("Blackjack", "Go to the blackjack table", "blackjack", ButtonStyle.Main));
                 return null;
             }
-            page.Subtitle = all.Here.Name + ". " + Words.Money(all.Cash) + " in the bank";
+            page.Subtitle = all.Here.Name + ". " + Words.Money(all.Cash - Show.Hidden) + " in the bank";
             if (_at != all.Here.Id)
             {
                 _at = all.Here.Id;
@@ -149,11 +153,29 @@ namespace Tycoon.Screens
             return all;
         }
 
-        private static void AddRound(Page page, CasinosView all, CasinoGame game)
+        /// <summary>The table with everything on it. While it moves, a touch on it goes to the end.</summary>
+        private void AddTable(Page page, string key, float height, Func<float, float, float, Drawing> draw) =>
+            page.Add(key, new ChartItem { Height = height, Draw = draw, Lives = Show.IsRunning, Skips = Show.IsRunning ? Skip() : null });
+
+        private PageButton Skip() => PageButton.Do("Skip", "Skip the movement and see how it ends", () => { Show.Skip(); return ""; });
+
+        /// <summary>A button that plays a round, or goes on with one.</summary>
+        private PageButton Play(string label, string spoken, Command command, CasinosView before, ButtonStyle style = ButtonStyle.Second) => new PageButton(label, spoken, async () =>
         {
-            bool mine = all.Game == game;
-            string last = !mine ? "None yet" : all.IsPlaying ? "Going on" : Signed(all.Won);
-            page.Add("round", new FiguresItem().Add(all.IsPlaying ? "Your bet" : "Last bet", mine ? Words.Money(all.Staked) : "None yet").Add("This round", last, null, mine && !all.IsPlaying ? Words.ToneOf(all.Won) : Tone.Normal).Add("This visit", Signed(all.Tonight), null, Words.ToneOf(all.Tonight)));
+            CommandResult result = await _kit.SubmitAsync(command);
+            if (!result.Accepted) return result.Message;
+            Show.Start(before, await _kit.Game.GetCasinosAsync());
+
+            // The words would say how it ends before that can be seen.
+            return Show.IsRunning ? "" : result.Message;
+        }, style);
+
+        private void AddRound(Page page, CasinosView all, CasinoGame game)
+        {
+            bool mine = all.Game == game, goesOn = all.IsPlaying || Show.IsRunning;
+            string last = !mine ? "None yet" : goesOn ? "Going on" : Signed(all.Won);
+            Money visit = Show.IsRunning ? Show.Before.Tonight : all.Tonight;
+            page.Add("round", new FiguresItem().Add(goesOn ? "Your bet" : "Last bet", mine ? Words.Money(all.Staked) : "None yet").Add("This round", last, null, mine && !goesOn ? Words.ToneOf(all.Won) : Tone.Normal).Add("This visit", Signed(visit), null, Words.ToneOf(visit)));
         }
 
         /// <summary>Chips from the lowest bet to the highest, and a box for anything between. Returns the bet, or nothing if it is not one.</summary>
@@ -185,33 +207,38 @@ namespace Tycoon.Screens
             CasinosView? all = await SitDownAsync(page, "Blackjack", true);
             if (all == null) return;
             CasinosView shown = all.Game == CasinoGame.Blackjack ? all : new CasinosView();
-            page.Add("table", new ChartItem { Height = 340, Draw = (width, height, text) => CasinoDrawings.Table(shown, width, height, text) });
+            AddTable(page, "table", 340, (width, height, text) => CasinoDrawings.Table(shown, Show, width, height, text));
             AddRound(page, all, CasinoGame.Blackjack);
+            if (Show.IsRunning)
+            {
+                page.Footer.Add(Skip());
+                return;
+            }
             if (all.IsPlaying)
             {
                 Money more = all.Hands.Find(hand => hand.OnTurn)!.Stake;
                 if (all.CanDouble || all.CanSplit)
                 {
                     ButtonsItem extra = page.Actions("extra");
-                    if (all.CanDouble) extra.All.Add(_kit.Act("Double", "Double your bet for " + Words.Money(more) + " more and take exactly one card", new PlayBlackjack(BlackjackMove.Double)));
-                    if (all.CanSplit) extra.All.Add(_kit.Act("Split", "Make two hands of your pair for " + Words.Money(more) + " more", new PlayBlackjack(BlackjackMove.Split)));
+                    if (all.CanDouble) extra.All.Add(Play("Double", "Double your bet for " + Words.Money(more) + " more and take exactly one card", new PlayBlackjack(BlackjackMove.Double), all));
+                    if (all.CanSplit) extra.All.Add(Play("Split", "Make two hands of your pair for " + Words.Money(more) + " more", new PlayBlackjack(BlackjackMove.Split), all));
                     page.Text("extra costs", (all.CanDouble && all.CanSplit ? "Either costs " : "This costs ") + Words.Money(more) + " more.");
                 }
-                page.Footer.Add(_kit.Act("Hit", "Take another card", new PlayBlackjack(BlackjackMove.Hit), ButtonStyle.Main));
-                page.Footer.Add(_kit.Act("Stand", "Take no more cards", new PlayBlackjack(BlackjackMove.Stand)));
+                page.Footer.Add(Play("Hit", "Take another card", new PlayBlackjack(BlackjackMove.Hit), all, ButtonStyle.Main));
+                page.Footer.Add(Play("Stand", "Take no more cards", new PlayBlackjack(BlackjackMove.Stand), all));
                 return;
             }
             Money? stake = AddStake(page, all, "Bet on the next hand", all.Here!.Highest);
             page.Heading("The rules");
             page.Text("rules", "Get closer to 21 than the dealer without going over. Picture cards count 10, and an ace counts 1 or 11. The dealer takes cards up to 16 and stands on 17.\nAn ace with a 10 is a blackjack and pays 3 to 2. With two cards you can double your bet for one more card, or split a pair once.\nSix decks are shuffled before every hand. Without mistakes you lose about " + Keeps(all.BlackjackEdge) + " on average, and more if you guess.");
-            if (stake is Money bet) page.Footer.Add(_kit.Act("Deal for " + Words.Money(bet), "Bet " + Words.Money(bet) + " on a new hand", new DealBlackjack(bet), ButtonStyle.Main));
+            if (stake is Money bet) page.Footer.Add(Play("Deal for " + Words.Money(bet), "Bet " + Words.Money(bet) + " on a new hand", new DealBlackjack(bet), all, ButtonStyle.Main));
         }
 
         public async Task AddRouletteAsync(Page page)
         {
             CasinosView? all = await SitDownAsync(page, "Roulette", false);
             if (all == null) return;
-            page.Add("wheel", new ChartItem { Height = 320, Draw = (width, height, text) => CasinoDrawings.Wheel(all, width, height, text) });
+            AddTable(page, "wheel", 320, (width, height, text) => CasinoDrawings.Wheel(all, Show, width, height, text));
             AddRound(page, all, CasinoGame.Roulette);
             Money? stake = AddStake(page, all, "Bet on each place you pick", all.Here!.Highest);
             ChipsItem half = page.Add("half", new ChipsItem { Title = "Pays 1 to 1" }), third = page.Add("third", new ChipsItem { Title = "Pays 2 to 1" }), number = page.Add("number", new ChipsItem { Title = "One number, pays 35 to 1" });
@@ -221,12 +248,13 @@ namespace Tycoon.Screens
             Spot(number, RouletteSpot.Number, Roulette.DoubleZero);
             for (int which = 1; which <= 36; which++) Spot(number, RouletteSpot.Number, which);
             page.Text("rules", "The wheel has 18 red numbers, 18 black ones, and two green zeros. The zeros are why the house wins: whatever you bet on, you lose about " + Keeps(all.RouletteEdge) + " on average.");
-            if (_spots.Count == 0) page.Text("pick", "Pick where to put your bet.", Tone.Normal);
+            if (Show.IsRunning) page.Footer.Add(Skip());
+            else if (_spots.Count == 0) page.Text("pick", "Pick where to put your bet.", Tone.Normal);
             else if (stake is Money bet)
             {
                 Money total = bet * Fix.FromInt(_spots.Count);
                 if (total > all.Here.Highest) page.Text("too much", "All bets together can be at most " + Words.Money(all.Here.Highest) + ". Yours come to " + Words.Money(total) + ".", Tone.Warning);
-                else page.Footer.Add(_kit.Act("Spin for " + Words.Money(total), "Bet " + Words.Money(total) + " and spin the wheel", new SpinRoulette(_spots.ConvertAll(spot => new RouletteBet(spot.Spot, spot.Which, bet)).ToArray()), ButtonStyle.Main));
+                else page.Footer.Add(Play("Spin for " + Words.Money(total), "Bet " + Words.Money(total) + " and spin the wheel", new SpinRoulette(_spots.ConvertAll(spot => new RouletteBet(spot.Spot, spot.Which, bet)).ToArray()), all, ButtonStyle.Main));
             }
         }
 
@@ -261,14 +289,15 @@ namespace Tycoon.Screens
         {
             CasinosView? all = await SitDownAsync(page, "Slot machines", false);
             if (all == null) return;
-            page.Add("reels", new ChartItem { Height = 190, Draw = (width, height, text) => CasinoDrawings.Reels(all, width, height, text) });
+            AddTable(page, "reels", 190, (width, height, text) => CasinoDrawings.Reels(all, Show, width, height, text));
             AddRound(page, all, CasinoGame.Slots);
             Money? stake = AddStake(page, all, "Bet on the next pull", all.HighestPull);
             page.Heading("What it pays");
             foreach (SlotSymbol symbol in all.Symbols)
                 if (symbol.Pays > 0) page.Row("pays " + symbol.Id, "Three times " + char.ToLowerInvariant(symbol.Name[0]) + symbol.Name.Substring(1), symbol.Pair > 0 ? "Two of them pay " + symbol.Pair + " times your bet" : "", Text(symbol.Pays) + " times your bet");
             page.Text("rules", "Most pulls pay nothing, and a few pay a lot. On average you lose about " + Keeps(all.SlotEdge) + ".");
-            if (stake is Money bet) page.Footer.Add(_kit.Act("Pull for " + Words.Money(bet), "Bet " + Words.Money(bet) + " and pull the lever", new PullSlots(bet), ButtonStyle.Main));
+            if (Show.IsRunning) page.Footer.Add(Skip());
+            else if (stake is Money bet) page.Footer.Add(Play("Pull for " + Words.Money(bet), "Bet " + Words.Money(bet) + " and pull the lever", new PullSlots(bet), all, ButtonStyle.Main));
         }
 
         // ---- For owners -------------------------------------------------------------------------------------

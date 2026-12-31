@@ -160,7 +160,7 @@ namespace Tycoon.App
         private Node Make(View view)
         {
             var node = new Node { View = view };
-            node.Element = view.Kind == ViewKind.Text ? new Label { enableRichText = false } : view.Kind == ViewKind.Icon ? new IconView() : view.Kind == ViewKind.Chart ? new ChartView()
+            node.Element = view.Kind == ViewKind.Text ? new Label { enableRichText = false } : view.Kind == ViewKind.Icon ? new IconView() : view.Kind == ViewKind.Chart ? new ChartView(_tapped)
                 : view.Kind == ViewKind.Map ? new MapView(view.Moves, _pictures, () => Moves, _tapped) : view.Kind == ViewKind.Field ? MakeField(node) : view.Scrolls ? MakeScroller(node) : view.Kind == ViewKind.Picture && view.Enters == Entrance.Rises ? new RisingPicture() : new VisualElement();
             Style(node, null, view);
             if (view.Tap != null) Press(node);
@@ -573,7 +573,7 @@ namespace Tycoon.App
                     ((IconView)element).Show(view.Name, Palette.Of(view.Ink), view.Size, view.Solid);
                     break;
                 case ViewKind.Chart:
-                    ((ChartView)element).Show(view.Draw!);
+                    ((ChartView)element).Show(view.Draw!, view.Lives, view.Skips);
                     break;
                 case ViewKind.Map:
                     ((MapView)element).Show(view.Map!, view.Zoom);

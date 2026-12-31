@@ -797,7 +797,7 @@ namespace Tycoon.Screens.Layout
         private View Chart(ChartItem item)
         {
             float text = ChartText;
-            var chart = new View { Kind = ViewKind.Chart, Draw = (width, height) => item.Draw(width, height, text), Role = Role.Image };
+            var chart = new View { Kind = ViewKind.Chart, Draw = (width, height) => item.Draw(width, height, text), Role = Role.Image, Lives = item.Lives, Skips = item.Skips };
             if (item.Fills) chart.Grow = 1;
             else chart.Height = item.Height * Math.Min(1.35f, 0.7f + 0.3f * _scale);
             chart.Spoken = "chart"; // The drawer asks the drawing for its words, because they change with the data.

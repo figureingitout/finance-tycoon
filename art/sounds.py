@@ -129,9 +129,54 @@ def city(seconds=24, night=False):
         q = t(long); h = sum(np.sin(2 * np.pi * f * a * m * q) / m ** 1.4 for a in (1, 1.26) for m in range(1, 8)) * np.minimum(1, q / .03) * np.minimum(1, (long - q) / .06)
         h = room(band(h, 200, 1300), 1.6, .9); i = np.arange(len(h)); i = (i + int(at * R)) % n; y[i, 0] += h[:, 0] * .011; y[i, 1] += h[:, 1] * .007
     return y
+def card():
+    """A stiff card slides over cloth and lies down with a small tap."""
+    y = np.zeros(int(.3 * R)); k = t(.16)
+    s = band(rng.standard_normal(len(k)), 1800, 7500, .4) * np.sin(np.pi * k / .16) ** 1.5; put(y, s / np.abs(s).max(), .01, .5)
+    k = t(.06); p = band(rng.standard_normal(len(k)), 500, 3200) * np.exp(-k * 120); put(y, p / np.abs(p).max(), .15, .7)
+    return fade(room(y, .35, .12), b=.1)
+def knock(f, long=.07):
+    """Something small and hard on wood or metal."""
+    k = t(long); y = sum(a * np.sin(2 * np.pi * f * m * k + m) * np.exp(-k * d) for m, a, d in ((1, 1, 60), (2.7, .5, 95), (5.2, .3, 150)))
+    n = band(rng.standard_normal(len(k)), f, min(9000, f * 6)) * np.exp(-k * 260); return y + n / np.abs(n).max() * .8
+# These follow the movement on the screen: CasinoShow.cs has the same times.
+WHEEL, FALLS, LIES, STOPS = 5.2, 3.2, 4.2, (1.1, 1.7, 2.4)
+def wheel():
+    """The ball runs around a wooden rim, slower and slower, falls, jumps between the numbers and lies still."""
+    n = int(WHEEL * R); k = np.arange(n) / R; y = np.zeros(n)
+    turn = 9 * (1 - (1 - np.minimum(1, k / LIES)) ** 2) # rounds of the ball so far, as in the drawing
+    speed = np.gradient(turn, 1 / R)
+    roll = band(rng.standard_normal(n), 350, 2600, .4); roll /= roll.std()
+    loud = np.minimum(1, k / .15) * np.clip((FALLS + .1 - k) / .25, 0, 1) * (.35 + .65 * speed / speed.max())
+    y += roll * loud * (.7 + .3 * np.cos(2 * np.pi * turn)) * .16
+    for i in np.flatnonzero(np.diff(np.floor(turn * 8))): # joints in the rim
+        if k[i] < FALLS: put(y, knock(1500), k[i], .05 + .05 * speed[i] / speed.max())
+    for part in (.2, .6, 1): put(y, knock(1900 + 250 * part, .1), FALLS + part * (LIES - FALLS), .75 - .35 * part)
+    for i in range(9): put(y, knock(rng.uniform(1700, 2500)), FALLS + .08 + i * .1 + rng.uniform(-.03, .03), rng.uniform(.12, .3) * (1 - i / 12))
+    return fade(room(y, .8, .22), b=.5)
+def reels():
+    """Three drums turn behind glass, with a tick for each symbol. One after the other falls silent."""
+    long = STOPS[-1] + .1; y = np.zeros(int(long * R)); k = t(long)
+    for reel, stop in enumerate(STOPS):
+        x = band(rng.standard_normal(len(k)), 120, 900, .5); y += x / x.std() * .05 * np.minimum(1, k / .08) * np.clip((stop - k) / .3, 0, 1)
+        speed = (12 + reel * 7) / (stop - .175); at = 0
+        while at < stop - .3: put(y, knock(900 + 130 * reel, .04), at, .16); at += 1 / speed
+    lever = knock(260, .16); put(y, lever, .0, .7)
+    return fade(room(y, .4, .12), b=.2)
+def reel_stop():
+    y = np.zeros(int(.35 * R)); k = t(.2)
+    put(y, np.sin(2 * np.pi * (150 * k - 130 * k * k)) * np.exp(-k * 34), .004, .8); put(y, knock(700, .1), .004, .5)
+    return fade(room(y, .4, .12), b=.12)
+def winnings():
+    """A stack of chips is pushed over, and three warm notes rise."""
+    y = np.zeros(int(2 * R)); at = .02
+    for i in range(13): put(y, knock(rng.uniform(2300, 3300), .06), at, rng.uniform(.16, .34)); at += rng.uniform(.028, .06)
+    for i, n in enumerate(('A4', 'D5', 'Fs5')): put(y, soft(N[n], 1.5, hard=.25), .1 + i * .11, .42)
+    return fade(room(y, .9, .22), b=.5)
 # Two bells and two pieces of music were made to choose from. opening_calm and moment_strings were not picked.
-ALL = dict(opening=opening_fast, opening_calm=opening_calm, closing=closing, order=order, alert=alert, deed=deed, moment=moment_piano, moment_strings=moment_strings, city_day=city, city_night=lambda: city(night=True))
-LOUD = dict(order=.35, city_day=.35, city_night=.3, alert=.5, deed=.6)
+ALL = dict(opening=opening_fast, opening_calm=opening_calm, closing=closing, order=order, alert=alert, deed=deed, moment=moment_piano, moment_strings=moment_strings, city_day=city, city_night=lambda: city(night=True),
+           card=card, wheel=wheel, reels=reels, reel_stop=reel_stop, winnings=winnings)
+LOUD = dict(order=.35, city_day=.35, city_night=.3, alert=.5, deed=.6, card=.3, wheel=.45, reels=.35, reel_stop=.4, winnings=.5)
 if __name__ == '__main__':
     os.makedirs(sys.argv[1], exist_ok=True); os.chdir(sys.argv[1])
     for name, make in ALL.items():

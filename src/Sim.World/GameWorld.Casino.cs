@@ -30,8 +30,10 @@ namespace Tycoon.Sim.World
 
         private void SyncCasinos(StateSync s)
         {
-            s.Group("houses", x => _firms?.SyncTables(x));
             bool open = s.Value("open", HasCasinos);
+
+            // A save from before there were casinos may get its first businesses only now, and some of them are casinos.
+            s.Group("houses", x => _firms?.SyncTables(x, open));
             if (!open)
             {
                 if (s.Loading && Settings.Casinos != null && !HasCasinos) OpenCasinos();

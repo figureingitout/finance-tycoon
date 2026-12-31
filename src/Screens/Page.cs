@@ -258,6 +258,12 @@ namespace Tycoon.Screens
 
         /// <summary>True to fill everything the page has left.</summary>
         public bool Fills;
+
+        /// <summary>True while the drawing changes by itself, so it is made anew all the time.</summary>
+        public bool Lives;
+
+        /// <summary>What a touch does while it changes, or null. The page has a button for the same.</summary>
+        public PageButton? Skips;
         public override string Words => "";
     }
 

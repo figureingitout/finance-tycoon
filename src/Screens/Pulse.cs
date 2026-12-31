@@ -25,6 +25,24 @@ namespace Tycoon.Screens
 
         /// <summary>The same, after the opening bell.</summary>
         MomentWithBell = 7,
+
+        /// <summary>A card slides over the table, or is turned over.</summary>
+        Card = 8,
+
+        /// <summary>The ball runs around the wheel, falls and comes to rest.</summary>
+        Wheel = 9,
+
+        /// <summary>The reels of a slot machine roll.</summary>
+        Reels = 10,
+
+        /// <summary>One of them stops.</summary>
+        ReelStop = 11,
+
+        /// <summary>Chips are pushed over to the player.</summary>
+        Winnings = 12,
+
+        /// <summary>Whatever still sounds of a table stops.</summary>
+        Hush = 13,
     }
 
     /// <summary>What can be heard quietly all the time on a page.</summary>
