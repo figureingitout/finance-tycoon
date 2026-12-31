@@ -58,6 +58,9 @@ namespace Tycoon.Sim.Actors
         /// <summary>How many of the last trades in each share are remembered.</summary>
         public const int DealsKept = 4;
         private const int OwnAtStart = 4, PartOfDay = 50, PublicKeeps = 4;
+
+        /// <summary>Above one part in so many of a company they buy no more of it, all of them together.</summary>
+        private const int MostTogether = 8;
         private static readonly Fix Reach = Fix.Ratio(1, 100), LeavesBelow = Fix.Ratio(8, 100);
         private static readonly Money TooLittle = Money.FromUnits(20);
 
@@ -358,7 +361,7 @@ namespace Tycoon.Sim.Actors
                 Company company = _companies.Companies[(int)_rng.NextBelow(_companies.Companies.Count)];
                 if (company.State > CompanyState.Failing || company.Listing < 0) continue;
                 Listing book = _exchange.Listings[company.Listing];
-                if (book.IsHalted || book.Shares <= 0) continue;
+                if (book.IsHalted || book.Shares <= 0 || _exchange.Traders[_trader].SharesOf(company.Listing) > book.Shares / MostTogether) continue;
                 Fix likes = kind.Whim * Unit(), first = likes;
                 InvestorReason why = InvestorReason.Whim;
                 if (kind.Trend != Fix.Zero) Add(kind.Trend * Fix.Ratio(book.Last - book.Average, book.Average), InvestorReason.RisingForMonths, ref likes, ref first, ref why);

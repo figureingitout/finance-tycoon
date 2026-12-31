@@ -108,6 +108,7 @@ namespace Tycoon.Service
                 view.Buyer = buyer.Settings.Name;
             }
             view.MyPart = world.PartOf(world.Player, company);
+            OwnerReader.Add(world, company, view);
             view.IsMine = company.Boss == world.Player.Value;
             if (company.State != CompanyState.Listed) return;
             TakeoverOffer? offer = world.OfferFor(company.Listing);

@@ -261,6 +261,9 @@ public class SaveTests
             Assert.Equal(format >= 20 ? format == 27 ? new[] { 12 } : new[] { 345, 12 } : new int[0], await game.GetSavedLotsAsync());
             Assert.Equal(format >= 24 ? 2 : 0, world.Estate.Holdings.Count(lot => game.Record.SignOn(lot.Lot) == "RILEY & CO."));
             Assert.Equal(format >= 24 ? new[] { 2028, 2027 } : new int[0], (await game.GetYearsAsync()).Select(year => year.Year));
+            InvestorTests.AddsUp(world);
+            if (format >= 28) Assert.True(world.FundOf(world.Player) is { } fund && fund.Units > fund.Mine && world.Broker.AccountOf(fund.Actor)!.Lots.Exists(lot => lot.Shares < 0));
+            else Assert.Null(world.FundOf(world.Player));
             Assert.Equal("Riley", world.Actors.NameOf(world.Player));
             Assert.Equal("office_clerk", world.PlayerPerson.Job);
             Assert.Equal(GameDate.Of(2029, 1, 1), world.Today);

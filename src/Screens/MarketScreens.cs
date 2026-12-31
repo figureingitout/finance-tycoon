@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Threading.Tasks;
 using Tycoon.Charts;
 using Tycoon.Service;
@@ -430,8 +431,8 @@ namespace Tycoon.Screens
                 .Add("Credit rating", Words.RatingName(company.Rating), _kit.Term("rating")));
             if (company.BondId.Length > 0) page.Add("bond", new RowItem { Title = "Lend to this company", Detail = "It has a bond on the exchange", Tap = _kit.Go("Open", "Open the bond", "company:" + company.BondId) });
             AddBookRow(page, id);
-            if (_kit.Game.HasInvestors) Investors.AddTradersRow(page, company.Quote);
             GoodsScreens.AddLinks(page, _kit, company);
+            AddOwners(page, company);
 
             page.Heading("Results");
             if (company.Statements.Count > 0)
@@ -447,6 +448,38 @@ namespace Tycoon.Screens
                     Tap = _kit.Sheet("Open", "Open these results", "statement:" + id + ":" + q.Year + "-" + q.Quarter),
                 });
             }
+        }
+
+        /// <summary>Everyone who owns more than 5%, and the way to all others.</summary>
+        private void AddOwners(Page page, CompanyView company)
+        {
+            if (!company.ShowsOwners) return;
+            page.Heading("Who owns more than 5%");
+            if (company.Owners.Count == 0) page.Text("no-owners", "Nobody owns more than 5% of this company.");
+            foreach (BigOwnerView owner in company.Owners)
+            {
+                string number = owner.Number.ToString(CultureInfo.InvariantCulture);
+                (string icon, string detail, string to) = owner.Kind switch
+                {
+                    BigOwnerKind.You => ("profile", "Your own shares", ""),
+                    BigOwnerKind.YouTogether => ("profile", "With your businesses, trusts and hedge fund", ""),
+                    BigOwnerKind.YourBusiness => ("companies", "One of your businesses", "firm:" + number),
+                    BigOwnerKind.YourTrust => ("savings", "One of your trusts", "trust:" + number),
+                    BigOwnerKind.YourFund => ("hedgefund", "Your hedge fund", "myfund"),
+                    BigOwnerKind.HedgeFund => ("hedgefund", "Hedge fund of " + owner.About, "hedgefund:" + number),
+                    BigOwnerKind.Person => ("profile", owner.About == company.Quote.Name ? "Built a fortune with this company" : "Fortune from " + owner.About, "rich:" + number),
+                    BigOwnerKind.CentralBank => ("economy", "From a rescue. It sells these shares bit by bit", "reserve"),
+                    BigOwnerKind.IndexFund => ("market", "A fund that anyone can buy", "company:" + owner.Id),
+                    _ => ("profile", "", ""),
+                };
+                page.Add("owner " + (int)owner.Kind + " " + number, new RowItem
+                {
+                    Icon = icon, Title = owner.Name, Detail = detail, Value = Words.Percent(owner.Part), Note = Words.Short(owner.Value), NoteTone = Tone.Quiet,
+                    Tap = to.Length == 0 ? null : _kit.Go("Open", "Open " + owner.Name, to),
+                });
+            }
+            if (company.Owners.Count > 0) page.Text("other-owners", "Everyone else owns " + Words.Percent(company.EveryoneElse) + ", each of them 5% or less.");
+            if (_kit.Game.HasInvestors) Investors.AddTradersRow(page, company.Quote);
         }
 
         private void AddFund(Page page, CompanyView company, FundView fund)

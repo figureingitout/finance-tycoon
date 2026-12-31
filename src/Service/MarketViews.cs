@@ -281,6 +281,11 @@ namespace Tycoon.Service
 
         /// <summary>The part that the player owns, and whether the player runs it.</summary>
         public Fix MyPart;
+
+        /// <summary>Everyone who owns more than 5% of the company, the largest first, and the part of all others. False for something that is not a company, or one that is gone.</summary>
+        public bool ShowsOwners;
+        public List<BigOwnerView> Owners { get; } = new List<BigOwnerView>();
+        public Fix EveryoneElse;
         public bool IsMine;
 
         /// <summary>Only while the player runs it.</summary>

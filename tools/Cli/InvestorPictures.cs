@@ -51,6 +51,8 @@ namespace Tycoon.Cli
             app.Show("hedgefund:" + all.Funds[0].Number);
             await shoot("hedgefund", Tall(1_700));
             await shoot("hedgefund-large-text", large);
+            app.Show("company:hartwick");
+            await shoot("owners", Tall(3_000));
             app.Show("traders:peach");
             await shoot("traders", Tall(1_500));
 
