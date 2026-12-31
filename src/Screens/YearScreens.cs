@@ -131,7 +131,7 @@ namespace Tycoon.Screens
 
         private static IEnumerable<Figure> FactsOf(YearView year)
         {
-            if (year.BestTrade.Length > 0) yield return Fact("on " + year.BestTrade, "Best trade " + Words.Tight(year.BestGain), Tone.Up);
+            if (year.BestTrade.Length > 0 && year.BestGain.Cents > year.End.Cents / 1_000) yield return Fact("on " + year.BestTrade, "Best trade " + Words.Tight(year.BestGain), Tone.Up);
             if (year.Bought.Length > 0) yield return Fact("Biggest buy, " + Words.Tight(year.BoughtFor), year.Bought);
             if (year.Family.Length > 0) yield return Fact("Family", year.Family);
             string owned = Owned(year);

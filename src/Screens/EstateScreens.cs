@@ -732,7 +732,7 @@ namespace Tycoon.Screens
         private void AddSignRow(Page page, LotQuote quote)
         {
             if (!CityMap.TakesSign(quote)) return;
-            page.Add("sign", new RowItem { Icon = "property", Title = "Name on the roof", Detail = quote.Sign.Length == 0 ? "Gold letters that everyone sees on the map" : quote.Sign, Tap = _kit.Sheet(quote.Sign.Length == 0 ? "Put one up" : "Change", "Change the name on the roof of " + quote.Address, "sign:" + quote.Number) });
+            page.Add("sign", new RowItem { Title = "Name on the roof", Detail = quote.Sign.Length == 0 ? "Gold letters that everyone sees on the map" : quote.Sign, Tap = _kit.Sheet(quote.Sign.Length == 0 ? "Put one up" : "Change", "Change the name on the roof of " + quote.Address, "sign:" + quote.Number) });
         }
 
         public async Task AddSignAsync(Page page, string about)

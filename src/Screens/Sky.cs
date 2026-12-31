@@ -139,7 +139,7 @@ namespace Tycoon.Screens
             {
                 case Coat.Bright: return (1, 1, 1, 1);
                 case Coat.Lamps: return (1, 1, 1, Seen(Math.Max(Night, 0.5f * Math.Max(Clouds - 0.4f, Strength))));
-                case Coat.Snow: return (r, g, b, Seen(Snow));
+                case Coat.Snow: return (r * Mix(1, 1.3f, Night), g * Mix(1, 1.45f, Night), b * Mix(1, 1.3f, Night), Seen(Snow)); // It catches what light there is.
                 case Coat.Leaves:
                 {
                     float all = Math.Min(1, Autumn + Winter);
