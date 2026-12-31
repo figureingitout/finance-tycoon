@@ -104,18 +104,21 @@ namespace Tycoon.Screens
     /// <summary>What every screen needs: the game, the player's settings, help, and ready-made buttons.</summary>
     internal sealed class ScreenKit
     {
-        public ScreenKit(GameSession session, DeviceSettings settings, GuideBook guide)
+        public ScreenKit(GameSession session, DeviceSettings settings, GuideBook guide, ReportBook? reports = null)
         {
             Session = session;
             Settings = settings;
             Guide = guide;
             Lessons = new LessonGuide(this);
+            Usage = new UsageLog(reports);
+            if (reports != null) settings.Counted = reports.Use;
         }
 
         public GameSession Session { get; }
         public DeviceSettings Settings { get; }
         public GuideBook Guide { get; }
         public LessonGuide Lessons { get; }
+        public UsageLog Usage { get; }
         public Navigator Nav { get; } = new Navigator();
         public LocalGameService Game => Session.Game!;
         public EraLook Look => Session.Pack.Look;
@@ -144,6 +147,7 @@ namespace Tycoon.Screens
         {
             CommandResult result = await Game.SubmitAsync(command);
             if (result.Accepted) Settings.Count("action " + command.GetType().Name);
+            Usage.Did(result, command.GetType().Name);
             return result;
         }
 

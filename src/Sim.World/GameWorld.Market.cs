@@ -476,9 +476,17 @@ namespace Tycoon.Sim.World
             TradeOutcome outcome = Broker.Place(account, listing, command.Side, command.Type, command.Shares, command.Price, command.Lasting, out PlayerOrder? order, command.ExitStop, command.ExitTarget);
             if (payer != null) BringBack(payer);
             if (outcome != TradeOutcome.Done) return Refuse(outcome, account, payer, listing, command, out message);
+            message = AnswerFor(order!, account, payer);
+            return CommandCode.Accepted;
+        }
 
+        /// <summary>Says what became of an order that was just placed or changed, and tells everything else that came of it.</summary>
+        private string AnswerFor(PlayerOrder order, BrokerAccount account, Firm? payer)
+        {
+            int listing = order.Listing;
+            string message;
             CheckMoves(listing);
-            bool now = order!.Type == TradeType.Market, buying = order.IsBuying;
+            bool now = order.Type == TradeType.Market, buying = order.IsBuying;
             if (order.Remaining == 0) message = Describe(order, order.Filled) + ".";
             else if (now)
                 message = Describe(order, order.Filled) + ". The other " + Count(order.Remaining, listing) + " did not trade, because " + (!buying ? "nobody buys any more." : payer == null && order.Side == TradeSide.Buy && Broker.BuyingPower(account, listing) < Broker.ValueOf(listing, 2) ? "your money ran out." : payer != null ? "the money ran out or nobody sells any more." : "nobody sells any more.");
@@ -493,6 +501,30 @@ namespace Tycoon.Sim.World
             HandleBrokerEvents();
             AnnounceCompanies();
             AnnounceNotices();
+            return message;
+        }
+
+        private CommandCode ApplyChange(Person person, ChangeOrder command, out string message)
+        {
+            if (!FindPayer(person, command.Firm, false, out BrokerAccount account, out Firm? payer, out message)) return CommandCode.NotAvailable;
+            PlayerOrder? order = account.Orders.Find(item => item.Number == command.Order);
+            if (order == null)
+            {
+                message = "That order is already finished.";
+                return CommandCode.NotAvailable;
+            }
+            int listing = order.Listing;
+            if (MayNotTrade(person.Actor, listing, out message)) return CommandCode.NotAvailable;
+            var asked = new PlaceOrder(IdOf(listing), order.Side, order.Type, command.Shares, command.Price, command.Lasting, command.Firm, command.ExitStop, command.ExitTarget);
+            if (payer != null && order.Side == TradeSide.Buy)
+            {
+                if (!MayBuyShares(payer, out message)) return CommandCode.NotAvailable;
+                if (command.Shares > 0 && command.Shares <= Markets.Exchange.MostShares) SendToBroker(payer, account, CostAtMost(listing, asked));
+            }
+            TradeOutcome outcome = Broker.Change(account, command.Order, command.Shares, command.Price, command.Lasting, command.ExitStop, command.ExitTarget, out _);
+            if (payer != null) BringBack(payer);
+            if (outcome != TradeOutcome.Done) return Refuse(outcome, account, payer, listing, asked, out message);
+            message = "Changed. " + AnswerFor(order, account, payer);
             return CommandCode.Accepted;
         }
 
@@ -540,6 +572,9 @@ namespace Tycoon.Sim.World
                 case TradeOutcome.BadExit:
                     message = command.Side == TradeSide.Buy || command.Side == TradeSide.Sell ? "A stop-loss must be below the price and a profit target above it, in whole cents." : "When you are short, a stop-loss must be above the price and a profit target below it, in whole cents.";
                     return CommandCode.OutOfRange;
+                case TradeOutcome.NoSuchOrder:
+                    message = "That order is already finished.";
+                    return CommandCode.NotAvailable;
                 case TradeOutcome.NobodyThere:
                     message = command.Side == TradeSide.Buy || command.Side == TradeSide.Cover ? "Nobody sells any right now at a price you can pay." : "Nobody buys any right now.";
                     return CommandCode.NotAvailable;

@@ -16,7 +16,7 @@ namespace Tycoon.App
     public sealed class ViewDrawer
     {
         private const float Pressed = 0.6f, Settling = 10;
-        private const int EnterFor = 170, SlideFor = 260, RunFor = 600;
+        private const int EnterFor = 170, SlideFor = 260, RunFor = 600, SwipeFor = 180;
 
         /// <summary>How much larger something is at the end when it comes nearer, and at the start when it shines.</summary>
         private const float Nearer = 0.05f, Swelling = 0.12f;
@@ -383,10 +383,70 @@ namespace Tycoon.App
                 }
                 if (node.View.Key != "scrim" && !IsScene(node.View)) element.style.opacity = Pressed;
             }, TrickleDown.TrickleDown);
+            if (node.View.Swiped != null) Swipe(node, () => held = true);
             element.RegisterCallback<PointerUpEvent>(_ => Release(), TrickleDown.TrickleDown);
             element.RegisterCallback<PointerCancelEvent>(_ => Release(), TrickleDown.TrickleDown);
             element.RegisterCallback<PointerCaptureOutEvent>(_ => Release());
             element.RegisterCallback<DetachFromPanelEvent>(_ => Release());
+        }
+
+        // In points: how far a finger moves before something comes along, and how far it has to go to be put away.
+        private const float SwipeStarts = 6, SwipedAside = 70, SwipedUp = 26;
+
+        /// <summary>It follows the finger up or to the side. Far enough, it flies on and is gone. Otherwise it goes back to its place.</summary>
+        /// <param name="moves">Told once the finger has moved, so that letting go is no tap.</param>
+        private void Swipe(Node node, Action moves)
+        {
+            VisualElement element = node.Element;
+            Vector2 from = default, way = default;
+            bool isDown = false, isMoving = false;
+            void Put(Vector2 at)
+            {
+                element.style.translate = at == Vector2.zero ? new StyleTranslate(StyleKeyword.Null) : new Translate(at.x, at.y);
+            }
+            void End(bool isOver)
+            {
+                bool away = isOver && isMoving && (Mathf.Abs(way.x) > SwipedAside || way.y < -SwipedUp);
+                bool wasMoving = isMoving;
+                isDown = isMoving = false;
+                if (!wasMoving) return;
+                Vector2 start = way, end = !away ? Vector2.zero : Mathf.Abs(way.x) > SwipedAside ? new Vector2(Mathf.Sign(way.x) * element.panel.visualTree.layout.width, way.y) : new Vector2(way.x, -element.worldBound.yMax);
+                element.experimental.animation.Start(0, 1, SwipeFor, (_, part) => Put(Vector2.Lerp(start, end, part))).Ease(Easing.OutCubic).OnCompleted(() =>
+                {
+                    if (!away)
+                    {
+                        Put(Vector2.zero);
+                        return;
+                    }
+
+                    // If a new message has taken its place meanwhile, that one is shown in full.
+                    if (node.View.Swiped != null) _tapped(node.View.Swiped);
+                    element.schedule.Execute(() => Put(Vector2.zero));
+                });
+            }
+            element.RegisterCallback<PointerDownEvent>(change =>
+            {
+                from = change.position;
+                way = Vector2.zero;
+                isDown = true;
+            }, TrickleDown.TrickleDown);
+            element.RegisterCallback<PointerMoveEvent>(change =>
+            {
+                if (!isDown) return;
+                Vector2 moved = (Vector2)change.position - from;
+                if (!isMoving && moved.magnitude < SwipeStarts) return;
+                if (!isMoving)
+                {
+                    isMoving = true;
+                    moves();
+                }
+
+                // Downward it only gives a little, which says that this is not the way.
+                way = new Vector2(moved.x, moved.y > 0 ? moved.y * 0.15f : moved.y);
+                Put(way);
+            }, TrickleDown.TrickleDown);
+            element.RegisterCallback<PointerUpEvent>(_ => End(true), TrickleDown.TrickleDown);
+            element.RegisterCallback<PointerCancelEvent>(_ => End(false), TrickleDown.TrickleDown);
         }
 
         private ScrollView MakeScroller(Node node)
