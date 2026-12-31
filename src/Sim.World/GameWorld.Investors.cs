@@ -106,7 +106,7 @@ namespace Tycoon.Sim.World
             _investors.StartDay();
             if (Today.Day == 1)
             {
-                _investors.StepMonth(CurrentTick);
+                _investors.StepMonth(CurrentTick, Today.Month == 1);
                 _funds!.StepMonth(Today);
             }
             if (!Today.IsWeekend) _funds!.StartDay(Today);

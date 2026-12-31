@@ -67,6 +67,9 @@ namespace Tycoon.Sim.World
             return "";
         }
 
+        /// <summary>Until then the founder may choose what to sell for clients who want out. After that the broker does.</summary>
+        public GameDate PayClientsBy(OwnFund fund) => fund.AskedOn.AddDays(DaysToPayOut);
+
         public Money FundSetup => FundRules.Setup * _macro.PriceLevel;
 
         private CommandCode ApplyToFund(Person person, FundCommand command, out string message)

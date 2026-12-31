@@ -46,15 +46,19 @@ namespace Tycoon.Screens
             string[] parts = about.Split(':');
             var side = (TradeSide)Enum.Parse(typeof(TradeSide), parts[1], true);
             if (_about != about) Clear(about, parts.Length > 2 ? int.Parse(parts[2], CultureInfo.InvariantCulture) : 0);
-            if (_firm != 0 && await _kit.Game.GetFirmAsync(_firm) == null) _firm = 0;
+            OwnFundView fund = await _kit.Game.GetOwnFundAsync();
+            if (_firm == GameWorld.FundNumber ? !fund.Exists || fund.IsClosing : _firm != 0 && await _kit.Game.GetFirmAsync(_firm) == null) _firm = 0;
             CompanyView company = (await _kit.Game.GetCompanyAsync(parts[0], _firm))!;
             PortfolioView mine = await _kit.Game.GetPortfolioAsync(_firm);
             QuoteView quote = company.Quote;
             page.Title = Words.SideName(side) + " " + quote.Name;
             page.Subtitle = "Last price " + Words.Price(quote.Price);
             bool buys = side == TradeSide.Buy;
-            FirmQuote? payer = quote.IsContract || !(buys || side == TradeSide.Sell) ? null : await GroupScreens.AddPayersAsync(page, _kit, buys ? "Who buys" : "Whose to sell", _firm, firm => { _firm = firm; _shares = ""; },
-                firm => buys ? firm.WhyNoShares.Length == 0 : company.HeldByFirms.Exists(item => item.Firm == firm.Number), firm => buys ? firm.WhyNoShares : "");
+            // A business can own shares, but only people and hedge funds sell short or trade contracts.
+            bool forFirms = !quote.IsContract && (buys || side == TradeSide.Sell);
+            FirmQuote? payer = await GroupScreens.AddPayersAsync(page, _kit, buys ? "Who buys" : side == TradeSide.Sell ? "Whose to sell" : side == TradeSide.Short ? "Who sells short" : "Who buys back", _firm, firm => { _firm = firm; _shares = ""; },
+                firm => forFirms && (buys ? firm.WhyNoShares.Length == 0 : company.HeldByFirms.Exists(item => item.Firm == firm.Number)), firm => buys ? firm.WhyNoShares : "",
+                buys || side == TradeSide.Short || company.HeldByFirms.Exists(item => item.Firm == GameWorld.FundNumber && item.Shares > 0 == (side == TradeSide.Sell)));
             if (!mine.HasAccount)
             {
                 await AddAccountAsync(page, _kit, true);
@@ -110,7 +114,7 @@ namespace Tycoon.Screens
             bool spends = side == TradeSide.Buy || side == TradeSide.Cover;
             page.Add("cost", new FiguresItem()
                 .Add(quote.IsContract ? "Full value" : spends ? "Costs about" : "Brings in about", counted ? Words.Money(value) : "-", quote.IsContract ? _kit.Term("full_value") : null)
-                .Add(side == TradeSide.Buy || side == TradeSide.Short ? payer == null ? "Buying power" : "It can spend" : side == TradeSide.Cover ? "You are short" : payer == null ? "You own" : "It owns",
+                .Add(side == TradeSide.Buy || side == TradeSide.Short ? payer == null ? "Buying power" : "It can spend" : side == TradeSide.Cover ? payer == null ? "You are short" : "It is short" : payer == null ? "You own" : "It owns",
                     side == TradeSide.Buy || side == TradeSide.Short ? Words.Money(company.BuyingPower) : Words.Number(Math.Abs(quote.Held)),
                     (side == TradeSide.Buy || side == TradeSide.Short) && payer == null ? _kit.Term("buying_power") : null));
             if (estimate != null) AddEstimate(page, estimate, shares, quote, spends);
@@ -128,7 +132,7 @@ namespace Tycoon.Screens
                     .Add("One tick", Words.Price(quote.Step), _kit.Term("tick")).Add("A tick is worth", counted ? Words.Cents(quote.Cost(quote.Step, shares)) : "-", _kit.Term("tick")));
                 page.Text("both-ways", side == TradeSide.Buy ? "You gain when the price rises and lose when it falls. Losses are taken from your cash every evening." : "You gain when the price falls and lose when it rises. Losses are taken from your cash every evening, and they have no limit.", side == TradeSide.Short ? Tone.Warning : Tone.Normal);
             }
-            if (counted) ContractScreens.AddPreview(page, _kit, quote, await _kit.Game.GetTradePreviewAsync(quote.Id, side, shares, at));
+            if (counted) ContractScreens.AddPreview(page, _kit, quote, await _kit.Game.GetTradePreviewAsync(quote.Id, side, shares, at, _firm));
             if (side == TradeSide.Short && !quote.IsContract)
                 page.Text("borrow", Words.Units(company.SharesToBorrow, quote.Kind) + " can be borrowed, for " + Words.Percent(company.BorrowFee) + " a year. Losses have no limit if the price climbs.", Tone.Warning);
             if (mine.Margin && quote.Multiple != 1 && side == TradeSide.Buy)

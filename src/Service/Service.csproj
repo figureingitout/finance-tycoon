@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Content/Content.csproj" />
+    <ProjectReference Include="../Sim.Actors/Sim.Actors.csproj" />
     <ProjectReference Include="../Sim.Assets/Sim.Assets.csproj" />
     <ProjectReference Include="../Sim.Contracts/Sim.Contracts.csproj" />
     <ProjectReference Include="../Sim.Companies/Sim.Companies.csproj" />

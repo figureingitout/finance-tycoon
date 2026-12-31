@@ -80,6 +80,10 @@ namespace Tycoon.Sim.Actors
         private readonly AccountId _outside;
         private readonly Rng _rng;
         private readonly List<long> _deals = new List<long>();
+
+        // For each kind of investor: what a dollar became that somebody of that kind had on the first day, the same on New Year's
+        // Day, and what all of them had when that was last counted.
+        private readonly List<long> _dollars = new List<long>(), _dollarsAtNewYear = new List<long>(), _counted = new List<long>();
         private Person[] _people = Array.Empty<Person>();
         private Holding[] _holdings = Array.Empty<Holding>();
         private int _trader = -1;
@@ -130,6 +134,19 @@ namespace Tycoon.Sim.Actors
         {
             Holding held = _holdings[person * Slots + slot];
             return (held.Place - 1, held.Shares, Money.FromCents(held.Paid));
+        }
+
+        /// <summary>
+        /// What everybody of one kind made together since New Year, and since the game began. Savings that come and go do not
+        /// count, so that kinds who save much and little can be compared.
+        /// </summary>
+        public (Fix ThisYear, Fix InAll) ResultOf(int kind)
+        {
+            if (kind >= _dollars.Count) return (Fix.Zero, Fix.Zero);
+            Money now = Money.Zero;
+            for (int i = 0; i < _people.Length; i++) if (_people[i].Kind == kind) now += WorthOf(i);
+            Fix dollar = Fix.FromRaw(_dollars[kind]) * (_counted[kind] <= 0 ? Fix.One : Fix.Ratio(now.Cents, _counted[kind]));
+            return (_dollarsAtNewYear[kind] <= 0 ? Fix.Zero : dollar / Fix.FromRaw(_dollarsAtNewYear[kind]) - Fix.One, dollar - Fix.One);
         }
 
         public long SharesOf(int listing) => _trader < 0 ? 0 : _exchange.Traders[_trader].SharesOf(listing);
@@ -185,6 +202,14 @@ namespace Tycoon.Sim.Actors
                     Record(i, listing, shares, -cost.Cents);
                 }
             }
+            var has = new long[_settings.Kinds.Count];
+            for (int i = 0; i < _people.Length; i++) has[_people[i].Kind] += WorthOf(i).Cents;
+            foreach (long money in has)
+            {
+                _dollars.Add(Fix.Scale);
+                _dollarsAtNewYear.Add(Fix.Scale);
+                _counted.Add(money);
+            }
         }
 
         /// <summary>Somebody new with fresh savings. The caller moves the money.</summary>
@@ -228,25 +253,30 @@ namespace Tycoon.Sim.Actors
         /// Once a month people add what they saved. Whoever has hardly anything left gives up. What they still own goes to other
         /// small investors, and somebody new takes the place.
         /// </summary>
-        public void StepMonth(long tick)
+        public void StepMonth(long tick, bool isNewYear)
         {
             long added = 0;
+            long[] had = new long[_settings.Kinds.Count], has = new long[_settings.Kinds.Count];
             for (int i = 0; i < _people.Length; i++)
             {
                 ref Person who = ref _people[i];
                 InvestorStyle kind = _settings.Kinds[who.Kind];
                 Money worth = WorthOf(i);
+                long wasted = 0;
                 if (kind.Wastes > Fix.Zero)
                 {
-                    long wasted = Math.Min(who.Cash, (worth * kind.Wastes * Fix.Ratio(1, 12)).Cents);
+                    wasted = Math.Min(who.Cash, (worth * kind.Wastes * Fix.Ratio(1, 12)).Cents);
                     who.Cash -= wasted;
                     added -= wasted;
                 }
+                had[who.Kind] += worth.Cents - wasted;
                 if (worth.Cents < (Money.FromCents(who.PutIn) * LeavesBelow).Cents)
                 {
                     added -= who.Cash;
                     for (int k = i * Slots, end = k + Slots; k < end; k++) _holdings[k] = default;
-                    added += Arrive(i, tick);
+                    long brought = Arrive(i, tick);
+                    added += brought;
+                    has[_people[i].Kind] += brought;
                     GaveUp++;
                     continue;
                 }
@@ -254,6 +284,13 @@ namespace Tycoon.Sim.Actors
                 who.Cash += saved;
                 who.PutIn += saved;
                 added += saved;
+                has[who.Kind] += worth.Cents - wasted + saved;
+            }
+            for (int kind = 0; kind < had.Length; kind++)
+            {
+                if (_counted[kind] > 0) _dollars[kind] = (Fix.FromRaw(_dollars[kind]) * Fix.Ratio(had[kind], _counted[kind])).Raw;
+                if (isNewYear) _dollarsAtNewYear[kind] = _dollars[kind];
+                _counted[kind] = has[kind];
             }
             AccountId cash = _exchange.Traders[_trader].Cash;
             if (added > 0) _ledger.Transfer(_outside, cash, Money.FromCents(added));
@@ -480,6 +517,10 @@ namespace Tycoon.Sim.Actors
             TradesYesterday = s.Value("trades_before", TradesYesterday);
             BoughtYesterday = s.Value("bought_before", BoughtYesterday);
             s.Packed("deals", _deals);
+            s.Packed("dollars", _dollars);
+            s.Packed("dollars_new_year", _dollarsAtNewYear);
+            s.Packed("counted", _counted);
+            if (_dollars.Count != _settings.Kinds.Count || _dollarsAtNewYear.Count != _dollars.Count || _counted.Count != _dollars.Count) throw new ArgumentException("The results of the investors are damaged.");
             int count = s.Value("people", _people.Length);
             if (s.Loading)
             {

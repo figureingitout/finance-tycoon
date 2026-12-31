@@ -81,7 +81,7 @@ namespace Tycoon.Cli
                     worth += has.Cents / 100m;
                     put += gave.Cents / 100m;
                 }
-                Console.WriteLine($"   {kind.Name,-20} {count,5}  worth {worth / 1_000_000,9:0.0}M  put in {put / 1_000_000,9:0.0}M  {worth / put - 1,7:0.0%}  {(double)ahead / count,5:0%} ahead");
+                Console.WriteLine($"   {kind.Name,-20} {count,5}  worth {worth / 1_000_000,9:0.0}M  put in {put / 1_000_000,9:0.0}M  {worth / put - 1,7:0.0%}  {(double)ahead / count,5:0%} ahead  made {people.ResultOf(world.Settings.Investors.Kinds.IndexOf(kind)).InAll.ToDecimal():0.0%}");
             }
             foreach (HedgeFund fund in world.HedgeFunds.Funds)
             {

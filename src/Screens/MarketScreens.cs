@@ -8,6 +8,7 @@ using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Macro;
 using Tycoon.Sim.Markets;
+using Tycoon.Sim.World;
 
 namespace Tycoon.Screens
 {
@@ -74,6 +75,7 @@ namespace Tycoon.Screens
 
         /// <summary>The desk that shows all of this at once.</summary>
         public DeskScreens Desk { get; }
+        public InvestorScreens Investors { get; }
 
         public MarketScreens(ScreenKit kit, GoodsScreens goods, DealScreens deals, ContractScreens contracts, StoryScreens stories, EventScreens events)
         {
@@ -84,6 +86,7 @@ namespace Tycoon.Screens
             _kit = kit;
             _goodsList = goods;
             Desk = new DeskScreens(kit, this);
+            Investors = new InvestorScreens(kit, Desk);
         }
 
         public void Reset()
@@ -94,6 +97,7 @@ namespace Tycoon.Screens
             _search = "";
             _rows = FirstRows;
             Desk.Reset();
+            Investors.Reset();
         }
 
         // ---- The market -------------------------------------------------------------------------------------
@@ -115,6 +119,7 @@ namespace Tycoon.Screens
                 Line = ChartScreens.Closes(market.IndexCandles, ChartRange.Year), LineWords = "Line of the index over the past year",
             });
             await Desk.AddRowAsync(page, market);
+            await Investors.AddRowAsync(page);
             page.Add("economy", new RowItem { Icon = "economy", Title = "The economy", Detail = "Rates, prices, jobs and growth", Tap = _kit.Go("Open", "Open the economy", "economy") });
 
             await _events.AddRowAsync(page, false);
@@ -364,7 +369,14 @@ namespace Tycoon.Screens
                 if (order.CompanyId == id) PortfolioScreens.AddOrder(page, _kit, order);
             }
             foreach ((int firm, string name, long shares) in company.HeldByFirms)
-                page.Add("held " + firm, new RowItem { Icon = "companies", Title = name + " owns " + Words.Units(shares, quote.Kind), Detail = "One of your businesses", Value = Words.Money(quote.Cost(quote.Price, shares)), Tap = _kit.Sheet("Sell", "Sell what " + name + " owns", "order:" + id + ":sell:" + firm) });
+            {
+                bool isFund = firm == GameWorld.FundNumber, isShort = shares < 0;
+                page.Add("held " + firm, new RowItem
+                {
+                    Icon = isFund ? "hedgefund" : "companies", Title = name + (isShort ? " is short " : " owns ") + (isFund ? Words.Units(shares, quote) : Words.Units(shares, quote.Kind)), Detail = isFund ? "Your hedge fund" : "One of your businesses", Value = Words.Money(quote.Cost(quote.Price, Math.Abs(shares))),
+                    Tap = _kit.Sheet(isShort ? "Buy back" : "Sell", isShort ? "Buy back what " + name + " sold short" : "Sell what " + name + " owns", "order:" + id + (isShort ? ":cover:" : ":sell:") + firm),
+                });
+            }
 
             if (company.State != CompanyState.Failed && company.State != CompanyState.Bought) await AlertScreens.AddRowAsync(page, _kit, id, quote.Name);
             if (company.Story != null) _stories.Add(page, company.Story);
@@ -418,6 +430,7 @@ namespace Tycoon.Screens
                 .Add("Credit rating", Words.RatingName(company.Rating), _kit.Term("rating")));
             if (company.BondId.Length > 0) page.Add("bond", new RowItem { Title = "Lend to this company", Detail = "It has a bond on the exchange", Tap = _kit.Go("Open", "Open the bond", "company:" + company.BondId) });
             AddBookRow(page, id);
+            if (_kit.Game.HasInvestors) Investors.AddTradersRow(page, company.Quote);
             GoodsScreens.AddLinks(page, _kit, company);
 
             page.Heading("Results");

@@ -127,9 +127,10 @@ namespace Tycoon.Service
         // ---- Before an order -------------------------------------------------------------------------------
 
         /// <returns>Null without a brokerage account, or if there is no such thing.</returns>
-        public static TradePreview? Preview(GameWorld world, string id, TradeSide side, long shares, long price)
+        public static TradePreview? Preview(GameWorld world, string id, TradeSide side, long shares, long price, int firm)
         {
-            BrokerAccount? account = world.PlayerBroker;
+            // A business only buys what it can pay for, so it needs no warning.
+            BrokerAccount? account = firm == GameWorld.FundNumber ? MarketReader.FundAccount(world) : firm == 0 ? world.PlayerBroker : null;
             int listing = account == null ? -1 : world.FindListing(id);
             if (account == null || listing < 0 || shares <= 0) return null;
             return Preview(world.Broker, account, listing, side, shares, price, world.Exchange.Listings[listing]);

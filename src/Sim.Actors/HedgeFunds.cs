@@ -94,7 +94,7 @@ namespace Tycoon.Sim.Actors
         private static readonly Fix MostShorted = Fix.Ratio(8, 100), WorthTelling = Fix.Ratio(25, 1000), Idle = Fix.Ratio(70, 100);
         private static readonly Fix Reach = Fix.Ratio(1, 100), Enough = Fix.Ratio(3, 100), ClosesBelow = Fix.Ratio(45, 100);
         private static readonly Fix FeeAYear = Fix.Ratio(2, 100), PartOfGains = Fix.Ratio(20, 100), BorrowsAt = Fix.Ratio(1, 100), RiskyCosts = Fix.Ratio(3, 100);
-        private static readonly Fix MostComes = Fix.Ratio(4, 100), MostGoes = Fix.Ratio(12, 100), EasyToRun = Fix.Ratio(10, 1000);
+        private static readonly Fix MostComes = Fix.Ratio(6, 100), MostGoes = Fix.Ratio(12, 100), EasyToRun = Fix.Ratio(15, 1000);
 
         /// <summary>A bet stays as it is while its best size is this close to the one it has, and an order must be worth the trouble.</summary>
         private const int NearTarget = 10, NearDone = 40;
@@ -483,7 +483,7 @@ namespace Tycoon.Sim.Actors
                 if (!fund.IsClosing)
                 {
                     Fix year = Fix.Ratio(fund.Dollar.Raw - fund.DollarAtNewYear.Raw, fund.DollarAtNewYear.Raw), fall = fund.Best > Fix.Zero ? Fix.One - fund.Dollar / fund.Best : Fix.Zero;
-                    Fix part = fall > Fix.Ratio(15, 100) ? -Fix.Min(MostGoes, (fall - Fix.Ratio(10, 100)) * Fix.Ratio(1, 3)) : Fix.Clamp(year * Fix.Ratio(1, 8), -Fix.Ratio(2, 100), MostComes);
+                    Fix part = fall > Fix.Ratio(15, 100) ? -Fix.Min(MostGoes, (fall - Fix.Ratio(10, 100)) * Fix.Ratio(1, 3)) : Fix.Clamp(year * Fix.Ratio(1, year > Fix.Zero ? 6 : 8), -Fix.Ratio(2, 100), MostComes);
                     if (part > Fix.Zero) part = part * RoomFor(fund);
                     Move(fund, fund.Counted * part);
                 }
