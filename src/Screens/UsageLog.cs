@@ -53,7 +53,7 @@ namespace Tycoon.Screens
             new GamePart("grand", "luxury homes and ranches", 2_000_000, "grand ranches"),
             new GamePart("auctions", "property auctions", 20_000, "auctions bidlot leasebacks"),
             new GamePart("landlord", "renting out property", 20_000, "rentout uselot mortgage"),
-            new GamePart("building", "building and upgrades", 30_000, "upgrade build rushjob firmjobs bidjob"),
+            new GamePart("building", "building and upgrades", 30_000, "upgrade build rushjob firmjobs bidjob sign"),
             new GamePart("travel", "travel, moving and offices", 0, "travel trip move states state offices office homecity"),
             new GamePart("firms", "running your own business", 2_000, "firms firm founding firmplan firmboss firmmoney firmgoods firmsites firmshares firmowner firmbooks firmsheet firmorder firmsell"),
             new GamePart("launches", "new companies on the stock market", 1_000, "launches launch soon launchpack"),
@@ -64,9 +64,11 @@ namespace Tycoon.Screens
             new GamePart("family", "family and trusts", 0, "family partner relative newchild trusts trust newtrust passing farewell"),
             new GamePart("taxes", "taxes", 0, "taxes"),
             new GamePart("goals", "goals, achievements and the rich list", 0, "goal richlist rich achievements records"),
+            new GamePart("years", "the year in review", 0, "year years"),
+            new GamePart("rivals", "your rivals", 0, "rival rivals"),
             new GamePart("portfolio", "your portfolio and orders", 0, "portfolio worth coming orders change free money"),
             new GamePart("phone", "notifications, widgets and suggestions", 0, "notifications widgets feedback"),
-            new GamePart("help", "lessons and help", 0, "lessons help glossary"),
+            new GamePart("help", "lessons and help", 0, "lessons help glossary howtoplay"),
         };
 
         private readonly ReportBook? _reports;
