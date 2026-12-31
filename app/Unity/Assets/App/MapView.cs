@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Tycoon.Charts;
 using Tycoon.Screens;
+using Unity.Collections;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -103,6 +104,11 @@ namespace Tycoon.App
             _model.style.display = DisplayStyle.None;
             _model.style.width = _model.style.height = 1;
             SetTrial(0);
+            _whole.style.position = Position.Absolute;
+            _whole.style.left = _whole.style.top = _whole.style.right = _whole.style.bottom = 0;
+            _whole.style.display = DisplayStyle.None;
+            _whole.generateVisualContent += PaintWhole;
+            Insert(IndexOf(_model), _whole);
             RegisterCallback<GeometryChangedEvent>(_ => Place());
             RegisterCallback<PointerDownEvent>(Down);
             RegisterCallback<PointerMoveEvent>(Move);
@@ -279,6 +285,7 @@ namespace Tycoon.App
             _pinZoom = 0;
             _drawing.style.visibility = Visibility.Visible; // At the end of the way the model looks just like it.
             _model.style.display = DisplayStyle.None;
+            _whole.style.display = DisplayStyle.None;
             if (!isByHand) return;
             _told = side;
             Tell();
@@ -300,7 +307,15 @@ namespace Tycoon.App
             if (_way != null && part == 0 && _way.Next == Side(from)) (from, part) = (from - 1, 1); // Stays with the model it has.
             _way = Way(Side(from));
             _way.Turn(part, _middle.x, _middle.y, layout.width / 2 / _zoom + 2, layout.height / 2 / _zoom + 2);
-            foreach (VisualElement one in _parts) one.MarkDirtyRepaint();
+            if (_trial == 6)
+            {
+                _painter ??= new TurnPainter();
+                if (_painter.Fit(Mathf.RoundToInt(layout.width * scaledPixelsPerPoint), Mathf.RoundToInt(layout.height * scaledPixelsPerPoint))) _whole.MarkDirtyRepaint();
+                _painter.Draw(_way, _pictures, layout.width / _zoom, layout.height / _zoom);
+                _whole.style.display = DisplayStyle.Flex;
+                _model.style.display = DisplayStyle.None;
+            }
+            else foreach (VisualElement one in _parts) one.MarkDirtyRepaint();
             _model.style.translate = _pins.style.translate = new Translate(layout.width / 2, layout.height / 2);
             _model.style.scale = new Scale(new Vector2(_zoom, _zoom));
             _drawing.style.visibility = Visibility.Hidden;
@@ -315,6 +330,22 @@ namespace Tycoon.App
 
         public static int Nulls, Painted;
         private int _trial;
+        private readonly VisualElement _whole = new VisualElement { pickingMode = PickingMode.Ignore };
+        private TurnPainter? _painter;
+
+        private void PaintWhole(MeshGenerationContext context)
+        {
+            if (_painter?.Picture == null) return;
+            context.AllocateTempMesh(4, 6, out NativeSlice<Vertex> corners, out NativeSlice<ushort> order);
+            Rect all = _whole.contentRect;
+            Vertex At(float x, float y, float u, float v) => new Vertex { position = new Vector3(x, y, Vertex.nearZ), tint = new Color32(255, 255, 255, 255), uv = new Vector2(u, v) };
+            corners[0] = At(0, all.height, 0, 0);
+            corners[1] = At(0, 0, 0, 1);
+            corners[2] = At(all.width, 0, 1, 1);
+            corners[3] = At(all.width, all.height, 1, 0);
+            for (int i = 0; i < 6; i++) order[i] = Corners[i];
+            context.DrawMesh(corners, order, _painter.Picture, TextureOptions.PremultipliedAlpha | TextureOptions.SkipDynamicAtlas);
+        }
         private readonly List<VisualElement> _parts = new List<VisualElement>();
 
         /// <summary>0 as it is, 1 one white picture, 2 in parts of 1000 pieces, 3 one picture for a batch, 4 always the same size, 5 buildings only.</summary>

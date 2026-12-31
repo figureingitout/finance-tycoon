@@ -91,7 +91,7 @@ namespace Tycoon.App
                 var ways = (TurningMap?[])Get(_map, "_ways")!;
                 while (ways.Count(way => way != null) < 2 && Time.realtimeSinceStartup - from < 20) yield return null;
                 Log("map " + _map.layout + ", " + ways.Count(way => way != null) + " ways after " + (Time.realtimeSinceStartup - from));
-                foreach (int trial in town == 0 ? new[] { 0 } : new[] { 0, 1, 2, 3, 4, 5, 0 })
+                foreach (int trial in town == 0 ? new[] { 0, 6 } : new[] { 0, 6, 1, 2, 3, 4, 5, 0 })
                 {
                     foreach (float zoom in new[] { 0.65f, 1.2f })
                     {
