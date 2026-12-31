@@ -70,6 +70,30 @@ public sealed class PageTests : IDisposable
     }
 
     [Fact]
+    public async Task Selling_short_can_be_found_on_a_share_and_turned_on_right_there()
+    {
+        await Start();
+        LocalGameService game = _session.Game!;
+        game.World.Submit(game.World.CentralBank, 1, new TransferMoney(game.World.MoneyIssuer, game.World.PlayerCash, Money.FromUnits(100_000)));
+        _app.Show("company:peach");
+        await Tap("Sell short"); // Without an account, it offers to open one.
+        Assert.Contains((await Front()).AllButtons(), button => button.Label == "Open account");
+        await Tap("Open account");
+        Assert.True((await game.SubmitAsync(new MoveBrokerageCash(Money.FromUnits(50_000), true))).Accepted);
+        Assert.DoesNotContain((await Front()).Items, item => item.Key == "shares");
+        await Tap("Turn on borrowing");
+        Assert.Equal("warning", (await Front()).Screen);
+        await Tap("Turn on borrowing");
+        Assert.True((await game.GetPortfolioAsync()).Margin);
+        Assert.Equal("order", (await Front()).Screen);
+        ((FieldItem)(await Front()).Items.Single(item => item.Key == "shares")).Typed("5");
+        await Tap((await Front()).Footer.Single().Label);
+        await Tap((await Front()).Footer.Last().Label); // The warning before the first short sale.
+        TestPack.Run(game.World, 1);
+        Assert.Equal(-5, (await game.GetCompanyAsync("peach"))!.Quote.Held);
+    }
+
+    [Fact]
     public async Task A_business_plan_moves_in_steps_of_one_and_its_manager_waits_for_an_answer()
     {
         await Start();

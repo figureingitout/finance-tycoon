@@ -366,7 +366,8 @@ namespace Tycoon.Screens
         {
             QuoteView quote = company.Quote;
             if (company.State == CompanyState.Failed || company.State == CompanyState.Bought) return;
-            if (quote.Held == 0 && mine.HasAccount && (mine.Margin || quote.IsContract)) page.Footer.Add(Trade(quote, TradeSide.Short, ButtonStyle.Second));
+            // Without borrowing turned on, the button leads to what it takes, so that nobody has to know where that is.
+            if (quote.Held == 0 && (quote.IsContract || mine.Margin || company.SharesToBorrow > 0)) page.Footer.Add(Trade(quote, TradeSide.Short, ButtonStyle.Second));
             if (quote.Held > 0) page.Footer.Add(Trade(quote, TradeSide.Sell, ButtonStyle.Second));
             page.Footer.Add(quote.Held < 0 ? Trade(quote, TradeSide.Cover, ButtonStyle.Main) : Trade(quote, TradeSide.Buy, ButtonStyle.Main));
         }

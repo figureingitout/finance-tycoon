@@ -60,6 +60,16 @@ namespace Tycoon.Screens
                 await AddAccountAsync(page, _kit, true);
                 return;
             }
+            if (side == TradeSide.Short && !quote.IsContract && !mine.Margin)
+            {
+                page.Heading("How it works", _kit.Term("short_selling"));
+                page.Text("what", "You borrow shares, sell them now and buy them back later. You gain if the price falls. If it rises, you lose, and there is no limit to that.", Tone.Normal);
+                page.Heading("What you need", _kit.Term("margin"));
+                page.Text("needs", "For this, your broker must be allowed to lend to you. That is off now. You can turn it on here, and off again under Portfolio, Move money.", Tone.Normal);
+                page.Text("disclaimer", Words.Disclaimer);
+                page.Footer.Add(_kit.Risky("margin", "Turn on borrowing", "Allow borrowing from your broker, so that you can sell short", new SetMargin(true), ButtonStyle.Main));
+                return;
+            }
 
             long most = Most(company, side);
             if (most > 0 && _type == TradeType.Market && (side == TradeSide.Buy || side == TradeSide.Short)) most = Math.Min(most, (await EstimateAsync(quote, side, most, 0))?.Shares ?? most);

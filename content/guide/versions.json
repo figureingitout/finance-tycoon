@@ -4,6 +4,7 @@
       "Turning the map is smooth now. The ground stays level and follows your two fingers like a model on a table, and when you let go it glides softly to the nearest side. Nothing tilts or jumps.",
       "The round button turns the map in one calm move. If your iPhone is set to reduce motion, the next side fades in instead.",
       "Zooming and turning no longer get in each other's way: the map only zooms when your fingers clearly come together or go apart.",
+      "Sell short from any share: the button is always there now. If borrowing from your broker is off, it explains what it takes and turns it on right there.",
       "The app takes far less space on your iPhone."
     ], "tests": "The game sends the maker a report by itself after each day, week and month in which you played: how it runs on your iPhone, what you use, what you leave alone, what got in the way and how your run is doing. There is no name in it. Read it or turn it off in Settings, under Game reports."},
     {"number": "0.27.0", "date": "2026-12-30", "changes": [
