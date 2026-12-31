@@ -29,9 +29,9 @@ namespace Tycoon.Cli
                     && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("gold_fund")) > 0 && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("peach_bond")) > 0
                     && FirmOf(world) is Firm firm && firm.Contracts.Count > 0 && firm.Debt > Money.Zero && firm.Reports.Count > 4
                     && world.Storage.Rooms.Count > 0 && world.Goods.Sent.Any(load => load.Firm == 0) && world.Goods.Sent.Any(load => load.Firm == firm.Number)
-                    && world.Offers.Any(offer => offer.SetAside > Money.Zero) && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(c => c.Boss == world.Player.Value) && HasEveryKindOfLot(world) && HasBankWork(world) && HasBanks(world) && HasContracts(world) && HasStory(world) && HasFamily(world) && HasGroup(world) && HasEvent(world) && HasRivals(world) && HasChoices(world) && HasThings(world) && HasAbroad(world) && world.Firms.Firms.Any(item => item.HasIdea) && world.Goal.IsDone && game.Record.Marks.Earned.Count >= 10) return Pack(pack, game);
+                    && world.Offers.Any(offer => offer.SetAside > Money.Zero) && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(c => c.Boss == world.Player.Value) && HasEveryKindOfLot(world) && HasBankWork(world) && HasBanks(world) && HasContracts(world) && HasStory(world) && HasFamily(world) && HasGroup(world) && HasEvent(world) && HasRivals(world) && HasChoices(world) && HasThings(world) && HasAbroad(world) && HasTrade(world) && world.Firms.Firms.Any(item => item.HasIdea) && world.Goal.IsDone && game.Record.Marks.Earned.Count >= 10) return Pack(pack, game);
                 System.Console.WriteLine($"seed {seed}: {world.PlayerPerson.Job}, {world.PlayerBroker?.Lots.Count} lots, {world.PlayerBroker?.Orders.Count} orders, {world.PlayerPerson.Credit.Accounts.Count} accounts, " +
-                    $"{world.Offers.Count} offers, {world.Launches.Count} launches, {world.Companies.Companies.Count(c => c.Boss == world.Player.Value)} companies, {FirmOf(world)?.Contracts.Count} contracts, {world.Goods.Sent.Count} loads, {(HasEveryKindOfLot(world) ? "all" : "not all")} kinds of lots: {Lots(world)}; builders {world.Firms.Firms.Count(firm => firm.Owner == world.Player && firm.Kind.Builds)}, {world.Estate.Auctions.Count} auctions, {world.GetAccount(world.PlayerCash).Balance}, bank work {HasBankWork(world)}: {world.Reserve.Stakes.Count} stakes, {world.Reserve.Loans.Count} loans, {world.Companies.Companies.Count(c => c.InCourt)} in court, group {HasGroup(world)}, rivals {HasRivals(world)} ({world.PastRivals.Count} past, {string.Join(", ", world.Rivals.Select(rival => rival.Place + "/" + rival.Rich + "/" + rival.Lots.Count + "/" + rival.Remarks.Count(item => item.Answer == RivalAnswer.Tease) + "/" + rival.MonthsApart + "/" + world.WorthOf(rival).Said))}), family {HasFamily(world)}, banks {HasBanks(world)}: {string.Join(", ", world.Banks.Banks.Where(bank => bank.Owner == world.Player).Select(bank => bank.Name + " " + bank.OwnerLoans))}");
+                    $"{world.Offers.Count} offers, {world.Launches.Count} launches, {world.Companies.Companies.Count(c => c.Boss == world.Player.Value)} companies, {FirmOf(world)?.Contracts.Count} contracts, {world.Goods.Sent.Count} loads, {(HasEveryKindOfLot(world) ? "all" : "not all")} kinds of lots: {Lots(world)}; builders {world.Firms.Firms.Count(firm => firm.Owner == world.Player && firm.Kind.Builds)}, {world.Estate.Auctions.Count} auctions, {world.GetAccount(world.PlayerCash).Balance}, bank work {HasBankWork(world)}: {world.Reserve.Stakes.Count} stakes, {world.Reserve.Loans.Count} loans, {world.Companies.Companies.Count(c => c.InCourt)} in court, group {HasGroup(world)}, rivals {HasRivals(world)} ({world.PastRivals.Count} past, {string.Join(", ", world.Rivals.Select(rival => rival.Place + "/" + rival.Rich + "/" + rival.Lots.Count + "/" + rival.Remarks.Count(item => item.Answer == RivalAnswer.Tease) + "/" + rival.MonthsApart + "/" + world.WorthOf(rival).Said))}), family {HasFamily(world)}, trade {HasTrade(world)}, banks {HasBanks(world)}: {string.Join(", ", world.Banks.Banks.Where(bank => bank.Owner == world.Player).Select(bank => bank.Name + " " + bank.OwnerLoans))}");
             }
         }
 
@@ -58,6 +58,10 @@ namespace Tycoon.Cli
         /// <summary>A building with tenants in another country, and an office there.</summary>
         private static bool HasAbroad(GameWorld world) =>
             world.Estate.Holdings.Any(lot => lot.Owner == world.Player && lot.Let > 0 && world.Estate.Map.IsAbroad(world.Estate.CityOf(lot.Lot))) && world.OfficeIn(world.PlayerPerson, world.Estate.Map.Cities[world.Estate.Map.FindCity("munich")].State) != null;
+
+        /// <summary>Loads from another country, to one, and for a business.</summary>
+        private static bool HasTrade(GameWorld world) =>
+            world.Trade!.Loads.Any(load => load.IsExport) && world.Trade.Loads.Any(load => !load.IsExport && load.Firm == 0) && world.Trade.Loads.Any(load => load.Firm != 0);
 
         private static void GoAbroad(GameWorld world)
         {
@@ -271,12 +275,16 @@ namespace Tycoon.Cli
         {
             Do(world, new BuyGoods("copper_wire", "south", 2_000));
             Do(world, new SendGoods("copper_wire", "south", "west", "sea", 1_000));
+            Do(world, new SendAbroad("copper_wire", "south", "FRA", "ship", 500));
+            Do(world, new BuyAbroad("coffee", "east", "BRA", "ship", 1_000));
             if (!(FirmOf(world) is Firm mine)) return;
             Do(world, new MoveFirmMoney(mine.Number, Money.FromUnits(5_000), true));
             foreach (GoodShare input in mine.Kind.Inputs)
             {
                 for (int region = 0; region < world.Goods.Settings.Regions.Count; region++)
                     Do(world, new OrderMaterials(mine.Number, world.Goods.Settings.Goods[input.Good].Id, world.Goods.Settings.Regions[region].Id, "sea", 5));
+                Do(world, new OrderMaterials(mine.Number, world.Goods.Settings.Goods[input.Good].Id, "CAN", "truck", 3));
+                Do(world, new OrderMaterials(mine.Number, world.Goods.Settings.Goods[input.Good].Id, "DEU", "ship", 3));
             }
         }
 

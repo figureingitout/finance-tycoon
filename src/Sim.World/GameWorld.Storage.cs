@@ -58,7 +58,7 @@ namespace Tycoon.Sim.World
             {
                 Person person = _life.PersonOf(item.Owner);
                 _taxes.FileOf(item.Owner).Year.ShortGains += item.Taxed;
-                string region = item.Kind == StorageEventKind.SoldAbroad ? _trade!.Settings.Countries[item.Region].Name : Goods.Settings.Regions[item.Region].Name;
+                string region = item.Kind == StorageEventKind.SoldAbroad || item.Kind == StorageEventKind.GivenUpAbroad ? _trade!.Settings.Countries[item.Region].Name : Goods.Settings.Regions[item.Region].Name;
                 string good = item.Good < 0 ? "" : Goods.Settings.Goods[item.Good].Name;
                 switch (item.Kind)
                 {
@@ -66,7 +66,7 @@ namespace Tycoon.Sim.World
                         Tell(item.Owner, NoticeKind.Info, "Your " + good.ToLowerInvariant() + " arrived in the " + region + ". It would sell for " + item.Amount + " there.", NoticeTopic.Storage);
                         break;
                     case StorageEventKind.SoldAbroad:
-                        Tell(item.Owner, NoticeKind.Info, "Your " + good.ToLowerInvariant() + " arrived in " + region + " and was sold. " + (item.Taxed >= Money.Zero ? "You made " + item.Taxed : "You lost " + -item.Taxed) + " after all costs.", NoticeTopic.Storage, item.Amount);
+                        Tell(item.Owner, NoticeKind.Info, "Your " + good.ToLowerInvariant() + " sold in " + region + " on arrival. " + (item.Taxed >= Money.Zero ? "You made " + item.Taxed : "You lost " + -item.Taxed) + " after all costs.", NoticeTopic.Storage, item.Amount);
                         break;
                     case StorageEventKind.RentPaid:
                         if (item.Amount > Money.Zero) Tell(item.Owner, NoticeKind.Quiet, "Storage in the " + region + " for the past month.", NoticeTopic.Storage, -item.Amount);

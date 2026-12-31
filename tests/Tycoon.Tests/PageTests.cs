@@ -57,7 +57,9 @@ public sealed class PageTests : IDisposable
     {
         Page page = await Front();
         IEnumerable<PageButton> buttons = key == null ? page.AllButtons() : page.Items.Single(i => i.Key == key).Buttons;
-        return await buttons.First(b => b.Label == label).Run();
+        PageButton? found = buttons.FirstOrDefault(b => b.Label == label);
+        Assert.True(found != null, "No button \"" + label + "\" on the page \"" + page.Title + "\", only " + string.Join(", ", buttons.Select(b => b.Label)));
+        return await found!.Run();
     }
 
     private async Task<T> Item<T>(string key) where T : PageItem => (T)(await Front()).Items.Single(i => i.Key == key);
@@ -806,6 +808,7 @@ public sealed class PageTests : IDisposable
                 await _session.Game.SubmitAsync(new PlaceOrder("peach", TradeSide.Buy, TradeType.Market, 100, 0, false, holders[0].Number));
                 _app.ShowSheet("order:peach:buy:" + holders[0].Number);
             }
+            if (step % 100 == 65) _app.Show(new[] { "shipping", "goodabroad:motors", "import:motors:DEU", "goodabroad:grain", "import:coffee:BRA" }[(step / 100) % 5]);
             if (step % 150 == 95 && (await _session.Game!.GetLaunchesAsync()).Coming is { Count: > 0 } coming) _app.Show("soon:" + coming[0].Name);
             if (step % 300 == 140) _app.Show("feedback");
             if (step % 400 == 250) _app.Show("years");
@@ -928,7 +931,7 @@ public sealed class PageTests : IDisposable
             "market", "company", "chart", "statement", "sheet", "firmsheet", "book", "economy", "order", "change", "portfolio", "worth", "coming", "orders", "free", "money", "journal", "trade", "property", "companies", "news",
             "profile", "work", "study", "living", "debts", "taxes", "settings", "statistics", "privacy", "help", "glossary", "explain", "term", "warning",
             "credit", "borrow", "loan", "newcard", "card", "bankruptcy",
-            "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks", "firmshares", "firmowner", "soon", "feedback", "freight", "route", "keep", "kept", "firmorder",
+            "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks", "firmshares", "firmowner", "soon", "feedback", "freight", "route", "keep", "kept", "firmorder", "shipping", "goodabroad", "import",
             "stories", "launches", "launch", "launchpack", "founding", "gopublic", "offer", "boss", "reserve", "cases", "case", "askreserve",
             "banks", "openbank", "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell", "bankbooks", "bankfailure", "goal", "result", "richlist", "rich", "achievements", "records",
             "desk", "yourlist", "rivals", "rival", "choices", "choice", "things", "thing", "weekly", "years", "year", "family", "partner", "relative", "newchild", "passing", "trusts", "trust", "newtrust", "farewell",
@@ -981,6 +984,39 @@ public sealed class PageTests : IDisposable
         }
         await Look("offices");
         await Look("travel");
+
+        // Goods from and to other countries, with loads on every map
+        Assert.True((await game.SubmitAsync(new BuyGoods("grain", "south", 200_000))).Accepted);
+        await Look("shipping");
+        await Look("good:motors");
+        await Look("goodabroad:motors");
+        await Tap("Sell there");
+        Check(layout, await _app.BuildAsync());
+        await Look("import:motors:DEU");
+        await Tap("$50,000");
+        await Tap("Midwest");
+        await Tap("Choose");
+        Check(layout, await _app.BuildAsync());
+        foreach ((string from, string way) in new[] { ("CHN", "ship"), ("DEU", "ship"), ("MEX", "truck"), ("ARE", "plane") }) Assert.True((await game.SubmitAsync(new BuyAbroad("motors", "west", from, way, 20_000))).Accepted);
+        await Look("kept:grain:south");
+        await Tap("Sell in another country");
+        await Tap("All 23 countries");
+        Check(layout, await _app.BuildAsync());
+        Assert.True((await game.SubmitAsync(new SendAbroad("grain", "south", "JPN", "ship", 100_000))).Accepted);
+        for (int days = 0; days < 3; days++)
+        {
+            Pass(48);
+            await Look("shipping");
+            foreach (string part in new[] { "World", "Europe", "Asia and Australia", "The Americas" })
+            {
+                await Tap(part);
+                Check(layout, await _app.BuildAsync());
+                MapScene scene = (await Front()).Items.OfType<MapItem>().Single().Scene;
+                Assert.All(scene.Pins, pin => Assert.True(pin.X >= 0 && pin.X <= scene.Width && pin.Y >= 0 && pin.Y <= scene.Height, part + " " + pin.Text));
+                Assert.All(scene.Shapes, shape => Assert.True(shape.Corners.Length >= 6, part));
+            }
+        }
+        await Look("freight");
 
         CityQuote munich = country.Cities.First(city => city.Id == "munich");
         LotQuote? lot = null;

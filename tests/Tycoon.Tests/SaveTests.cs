@@ -316,6 +316,7 @@ public class SaveTests
             if (format >= 27) Assert.Contains(world.Things, thing => thing.GivenTo.Length > 0);
             Assert.Equal(50, world.RichList().Count);
             Assert.Equal(53, world.Contracts.Contracts.Count);
+            Assert.Equal(format >= 28, world.Trade!.Loads.Any(load => load.IsExport) && world.Trade.Loads.Any(load => !load.IsExport && load.Firm == 0) && world.Trade.Loads.Any(load => load.Firm != 0));
             Assert.Equal(format >= 28, world.Estate.Holdings.Any(lot => lot.Owner == world.Player && lot.Let > 0 && world.Estate.Map.IsAbroad(world.Estate.CityOf(lot.Lot))));
             Assert.Equal(format >= 28, world.OfficeIn(world.PlayerPerson, world.Estate.Map.Cities[world.Estate.Map.FindCity("munich")].State) != null);
             Assert.True(world.Banks.Banks.Count >= 15);

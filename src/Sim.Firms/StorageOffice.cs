@@ -69,6 +69,9 @@ namespace Tycoon.Sim.Firms
 
         /// <summary>A load reached another country and was sold there. The region is the country.</summary>
         SoldAbroad = 6,
+
+        /// <summary>Sold on the way to another country in a bankruptcy. The region is the country.</summary>
+        GivenUpAbroad = 7,
     }
 
     /// <summary>Something that the owner of stored goods needs to hear about or pay tax on.</summary>

@@ -144,7 +144,7 @@ namespace Tycoon.Sim.Firms
                 TradeLoad load = Trade.Loads[i];
                 if (load.Owner != owner || load.Firm != 0) continue;
                 Trade.TakeOff(load);
-                if (load.IsExport) SellThere(load, StorageEventKind.Sold);
+                if (load.IsExport) SellThere(load, StorageEventKind.GivenUpAbroad);
                 else Add(owner, new AccountId(load.PaysFrom), load.Good, load.Region, load.Amount, load.Cost);
             }
         }
