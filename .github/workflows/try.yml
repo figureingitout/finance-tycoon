@@ -6,49 +6,20 @@ permissions:
   contents: write
   actions: read
 jobs:
-  unity:
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v4
-      - name: Free disk space for Unity
-        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
-      - uses: actions/cache@v4
-        with:
-          path: app/Unity/Library
-          key: try-sim-${{ github.run_id }}
-          restore-keys: |
-            try-sim-
-            unity-ios-
-      - uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00 # v4.8.2
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          projectPath: app/Unity
-          targetPlatform: iOS
-          buildMethod: Tycoon.App.Editor.PhoneBuild.Run
-          versioning: Custom
-          version: 0.27.1
-          customParameters: -bundleId com.figureingitout.financetycoon -buildNumber 1 -ownerMenu false
-          allowDirtyBuild: true
-      - run: tar -czf xcode-project.tar.gz -C build/iOS iOS
-      - uses: actions/upload-artifact@v4
-        with:
-          name: xcode-project
-          path: xcode-project.tar.gz
-          retention-days: 1
-          compression-level: 0
   phone:
-    needs: unity
-    runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-latest, macos-15, xcode-27]
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: xcode-project
+          run-id: 52993697367
+          github-token: ${{ github.token }}
       - name: Compile for the simulator
         run: |
           tar -xzf xcode-project.tar.gz
@@ -81,4 +52,4 @@ jobs:
           for f in Try/*.txt; do tail -c 2000000 "$f" > x && mv x "$f"; done
           git init -q . && git config user.name 'github-actions[bot]' && git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A && git commit -qm 'What the turning map looks like in a simulator'
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/claude/tried-turning
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/claude/tried-turning-${{ matrix.mac }}
