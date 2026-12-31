@@ -30,7 +30,7 @@ namespace Tycoon.Sim.Property
         private static readonly Fix FloorCosts = Fix.Ratio(115, 100);
 
         /// <summary>The city sells the right to build higher for this part of what it brings above its cost.</summary>
-        private static readonly Fix CityPart = Fix.Ratio(75, 100);
+        private static readonly Fix CityPart = Fix.Ratio(75, 100), CityPartAbroad = Fix.Ratio(90, 100);
 
         /// <summary>The same for a garage or a gym, compared with what it adds to the value.</summary>
         private static readonly Fix ExtraOfBuilding = Fix.Ratio(45, 100), ExtraOfPrice = Fix.Ratio(60, 100);
@@ -95,7 +95,7 @@ namespace Tycoon.Sim.Property
             BuildingKind? kind = KindOf(holding);
             if (kind == null) return Money.Zero;
             Money worth = Total(Market.Of(LotMaker.PlaceOf(holding.Lot), kind.Use).Price * kind.Luxury * holding.Quality, area);
-            return Money.Max(cost * Fix.Ratio(2, 100), (worth - cost) * CityPart);
+            return Money.Max(cost * Fix.Ratio(2, 100), (worth - cost) * (_map.IsAbroad(CityOf(holding.Lot)) ? CityPartAbroad : CityPart));
         }
 
         public int FloorDays(Holding holding, int floors) =>

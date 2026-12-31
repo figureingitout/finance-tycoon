@@ -53,7 +53,7 @@ namespace Tycoon.Sim.World
         private void FillContracts(IReadOnlyList<Contract> added, Rng rng)
         {
             ContractHistory.Fill(Exchange, added, item => item.Kind == ContractKind.Market ? _index.Candles.Daily
-                : item.Kind == ContractKind.Fund ? Exchange.Listings[FundOf(item.FundId).Listing].Candles.Daily : null, rng);
+                : item.Kind == ContractKind.Fund ? Exchange.Listings[FundOf(item.FundId).Listing].Candles.Daily : null, rng, Today);
         }
 
         private void SyncContracts(StateSync s)

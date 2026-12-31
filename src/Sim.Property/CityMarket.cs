@@ -172,7 +172,7 @@ namespace Tycoon.Sim.Property
         }
 
         /// <summary>Early every morning: other countries' prices, interest rates and money.</summary>
-        internal void Follow()
+        public void Follow()
         {
             foreach (Economy economy in _economies) economy.Follow(_outlookOf(economy.Nation!.Index));
         }

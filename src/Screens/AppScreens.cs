@@ -125,6 +125,7 @@ namespace Tycoon.Screens
         private readonly EventScreens _events;
         private readonly EstateScreens _estate;
         private readonly StateScreens _states;
+        private readonly WorldScreens _world;
         private readonly ReserveScreens _reserve;
         private readonly BankScreens _banks;
         private readonly HelpScreens _help;
@@ -177,7 +178,8 @@ namespace Tycoon.Screens
             _banks = new BankScreens(_kit);
             _places = new PlaceScreens(_kit, _firms, _banks, _events);
             _states = new StateScreens(_kit);
-            _estate = new EstateScreens(_kit, _states);
+            _world = new WorldScreens(_kit);
+            _estate = new EstateScreens(_kit, _states, _world);
             _reserve = new ReserveScreens(_kit);
             _help = new HelpScreens(_kit, tools);
             _away = new AwayScreens(_kit);
@@ -291,6 +293,7 @@ namespace Tycoon.Screens
                 _deals.Reset();
                 _estate.Reset();
                 _states.Reset();
+                _world.Reset();
                 _freight.Reset();
                 _reserve.Reset();
                 _banks.Reset();
@@ -527,6 +530,7 @@ namespace Tycoon.Screens
                 case "howtoplay": _start.AddRules(page); break;
                 case "copies": _start.AddCopies(page); break;
                 case "homecity": _start.AddHomeCity(page, about); break;
+                case "nations": await _world.AddNationsAsync(page); break;
                 case "states": await _states.AddStatesAsync(page); break;
                 case "state": await _states.AddStateAsync(page, about); break;
                 case "travel": await _states.AddTravelAsync(page); break;

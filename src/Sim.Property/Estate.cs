@@ -178,7 +178,9 @@ namespace Tycoon.Sim.Property
                 if (!MayBuild(lot, i)) continue;
                 Fix price = Market.Of(lot.Neighborhood, kind.Use).Price * kind.Luxury, left = price - Market.BuildCostOf(kind, city) * Fix.Ratio(119, 100);
                 Fix part = left / price;
-                Fix share = left <= Fix.Zero ? Fix.Zero : Fix.Min(Fix.Ratio(75, 100), Fix.Ratio(35, 100) + part * Fix.Ratio(4, 10));
+                
+                // The cities abroad are the largest of their countries. Ground is scarce there, and its owners keep more of what a new building would bring.
+                Fix share = left <= Fix.Zero ? Fix.Zero : _map.IsAbroad(city) ? Fix.Min(Fix.Ratio(88, 100), Fix.Ratio(35, 100) + part * Fix.Ratio(7, 10)) : Fix.Min(Fix.Ratio(75, 100), Fix.Ratio(35, 100) + part * Fix.Ratio(4, 10));
                 Money worth = Total(Fix.Max(price * Fix.Ratio(6, 100), left * share), kind.Area);
                 best = Money.Max(best, worth);
             }

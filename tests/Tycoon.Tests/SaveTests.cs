@@ -270,7 +270,7 @@ public class SaveTests
             if (file.Contains("format-5")) Assert.Contains(world.Firms.Firms, firm => firm.Owner == world.Player && firm.Debt > Money.Zero && firm.Contracts.Count > 0);
             if (file.Contains("format-6")) Assert.True(world.Storage.Rooms.Count > 0 && world.Goods.Sent.Count >= 2 && world.Goods.Sent.ToList().Exists(load => load.Firm > 0));
             if (file.Contains("format-7")) Assert.True(world.Offers.Count > 0 && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(company => company.Boss == world.Player.Value));
-            Assert.True(world.HasEstate && world.Estate.Map.Cities.Count == 60 && world.PlayerPerson.City >= 0);
+            Assert.True(world.HasEstate && world.Estate.Map.HomeCities == 60 && world.PlayerPerson.City >= 0);
             if (file.Contains("format-8"))
             {
                 List<Holding> mine = world.Estate.Holdings.Where(lot => lot.Owner == world.Player).ToList();

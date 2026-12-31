@@ -53,11 +53,11 @@ namespace Tycoon.Screens
             {
                 page.Add("country " + country.Id, new RowItem
                 {
-                    Title = country.Name, Detail = "Interest " + Words.Percent(country.BaseRate, "0.00") + " \u00B7 Prices rise " + Words.Percent(country.Inflation) + " a year", Value = Words.Price(country.Price),
-                    Note = Words.Move(country.MonthChange) + " in a month", NoteTone = Words.ToneOf(country.MonthChange), Tap = _kit.Go("Open", "Open the " + country.Currency, "company:" + country.CurrencyId),
+                    Title = country.Name, Detail = "Interest " + Words.Percent(country.BaseRate, "0.00") + " \u00B7 Prices rise " + Words.Percent(country.Inflation) + " a year", Value = country.CurrencyId.Length == 0 ? "Fixed" : Words.Price(country.Price),
+                    Note = country.CurrencyId.Length == 0 ? "to the dollar" : Words.Move(country.MonthChange) + " in a month", NoteTone = Words.ToneOf(country.MonthChange), Tap = country.CurrencyId.Length == 0 ? null : _kit.Go("Open", "Open the " + country.Currency, "company:" + country.CurrencyId),
                 });
             }
-            page.Text("note", "All countries and currencies are made up.");
+            page.Text("note", "The countries are real. Their economies start out much like the real ones, and what happens to them here is made up.");
         }
 
         // ---- One future or currency -------------------------------------------------------------------------

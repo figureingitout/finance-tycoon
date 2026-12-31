@@ -44,7 +44,7 @@ namespace Tycoon.Screens
         /// <summary>In degrees Fahrenheit.</summary>
         public int Degrees = 75;
 
-        /// <summary>The climate of a state: usual degrees in January and July, on how many of 100 days something falls, and whether that is mostly in winter.</summary>
+        /// <summary>The climate of a state, or of a city abroad: usual degrees in January and July, on how many of 100 days something falls, and whether that is mostly in winter.</summary>
         private static readonly SortedDictionary<string, (int January, int July, int Wet, bool WetWinter)> Climates = new SortedDictionary<string, (int, int, int, bool)>(StringComparer.Ordinal)
         {
             ["AK"] = (16, 60, 34, false), ["AL"] = (45, 81, 30, false), ["AR"] = (41, 82, 28, false), ["AZ"] = (55, 95, 10, false), ["CA"] = (54, 71, 12, true), ["CO"] = (31, 74, 20, false),
@@ -56,6 +56,19 @@ namespace Tycoon.Screens
             ["OK"] = (38, 82, 23, false), ["OR"] = (41, 70, 34, true), ["PA"] = (32, 77, 34, false), ["RI"] = (30, 74, 34, false), ["SC"] = (47, 82, 29, false), ["SD"] = (19, 74, 26, false),
             ["TN"] = (39, 80, 32, false), ["TX"] = (49, 85, 21, false), ["UT"] = (30, 79, 24, false), ["VA"] = (37, 78, 31, false), ["VT"] = (20, 70, 38, false), ["WA"] = (42, 67, 34, true),
             ["WI"] = (21, 72, 33, false), ["WV"] = (33, 75, 40, false), ["WY"] = (27, 69, 25, false),
+
+            // Cities in other countries.
+            ["shanghai"] = (41, 83, 33, false), ["beijing"] = (26, 81, 20, false), ["shenzhen"] = (60, 84, 36, false), ["guangzhou"] = (57, 84, 38, false), ["berlin"] = (33, 67, 32, false),
+            ["munich"] = (31, 65, 36, false), ["hamburg"] = (35, 65, 38, false), ["tokyo"] = (42, 79, 30, false), ["osaka"] = (43, 82, 28, false), ["london"] = (42, 66, 32, false),
+            ["manchester_uk"] = (40, 61, 40, false), ["edinburgh"] = (39, 59, 36, false), ["mumbai"] = (76, 82, 28, false), ["delhi"] = (57, 88, 16, false), ["bengaluru"] = (70, 75, 25, false),
+            ["paris"] = (41, 69, 31, false), ["lyon"] = (38, 73, 29, false), ["nice"] = (48, 76, 17, true), ["milan"] = (37, 77, 23, false), ["rome"] = (46, 78, 20, true),
+            ["moscow"] = (20, 67, 37, false), ["saint_petersburg"] = (23, 66, 37, false), ["sao_paulo"] = (74, 62, 36, false), ["rio_de_janeiro"] = (81, 71, 30, false), ["toronto"] = (25, 72, 32, false),
+            ["vancouver"] = (39, 65, 42, true), ["montreal"] = (15, 71, 38, false), ["sydney"] = (74, 55, 30, false), ["melbourne"] = (70, 50, 32, false), ["perth"] = (76, 55, 22, false),
+            ["mexico_city"] = (57, 64, 30, false), ["monterrey"] = (58, 84, 16, false), ["cancun"] = (75, 83, 26, false), ["madrid"] = (43, 78, 16, true), ["barcelona"] = (49, 76, 18, true),
+            ["seoul"] = (28, 77, 28, false), ["busan"] = (38, 75, 25, false), ["istanbul"] = (43, 76, 29, true), ["antalya"] = (50, 84, 18, true), ["jakarta"] = (80, 82, 38, false),
+            ["denpasar"] = (82, 79, 30, false), ["amsterdam"] = (39, 64, 37, false), ["rotterdam"] = (39, 65, 37, false), ["riyadh"] = (58, 97, 6, true), ["jeddah"] = (74, 91, 3, true),
+            ["zurich"] = (33, 66, 36, false), ["geneva"] = (35, 69, 31, false), ["warsaw"] = (28, 66, 34, false), ["krakow"] = (28, 66, 34, false), ["singapore"] = (80, 82, 46, false),
+            ["dubai"] = (67, 97, 5, true), ["abu_dhabi"] = (66, 96, 4, true), ["oslo"] = (24, 64, 32, false), ["bergen"] = (36, 59, 55, true),
         };
 
         private const float DaysInYear = 365.25f, Freezing = 33;

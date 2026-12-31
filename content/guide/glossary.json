@@ -581,6 +581,16 @@
       "text": "Part of your pay and other income goes to the state you live in, on top of federal income tax. A few states take nothing.\nIf you move during a year, each state taxes the part of the year you lived there. The rates here are one simple number for each state, close to the real ones."
     },
     {
+      "id": "tax_abroad",
+      "name": "Tax in another country",
+      "text": "A country takes its part of the rent you earn there and of what you gain when you sell. You pay it at once.\nIt counts against the federal tax you owe at home on the same income, so you do not pay twice. If the other country takes more than you would owe at home, the rest is lost. The rates here are one simple number for each country, close to the real ones."
+    },
+    {
+      "id": "money_abroad",
+      "name": "Buildings in other money",
+      "text": "A building in Germany is priced and let in euros. When the euro gets dearer, the same building and the same rent are worth more dollars, and less when it gets cheaper.\nCountries where prices rise fast usually have money that keeps getting cheaper. That takes back a part of the higher rents. If you want to be safe from it, you can sell that currency short in the market."
+    },
+    {
       "id": "city_life",
       "name": "Living costs",
       "text": "What rent, food, transport and everything else cost in a city, and what jobs pay, compared with the whole country.\nExpensive cities usually pay more, but not always enough to make up for the rent."

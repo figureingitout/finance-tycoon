@@ -29,7 +29,7 @@ namespace Tycoon.Cli
                     && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("gold_fund")) > 0 && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("peach_bond")) > 0
                     && FirmOf(world) is Firm firm && firm.Contracts.Count > 0 && firm.Debt > Money.Zero && firm.Reports.Count > 4
                     && world.Storage.Rooms.Count > 0 && world.Goods.Sent.Any(load => load.Firm == 0) && world.Goods.Sent.Any(load => load.Firm == firm.Number)
-                    && world.Offers.Any(offer => offer.SetAside > Money.Zero) && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(c => c.Boss == world.Player.Value) && HasEveryKindOfLot(world) && HasBankWork(world) && HasBanks(world) && HasContracts(world) && HasStory(world) && HasFamily(world) && HasGroup(world) && HasEvent(world) && HasRivals(world) && HasChoices(world) && HasThings(world) && world.Firms.Firms.Any(item => item.HasIdea) && world.Goal.IsDone && game.Record.Marks.Earned.Count >= 10) return Pack(pack, game);
+                    && world.Offers.Any(offer => offer.SetAside > Money.Zero) && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(c => c.Boss == world.Player.Value) && HasEveryKindOfLot(world) && HasBankWork(world) && HasBanks(world) && HasContracts(world) && HasStory(world) && HasFamily(world) && HasGroup(world) && HasEvent(world) && HasRivals(world) && HasChoices(world) && HasThings(world) && HasAbroad(world) && world.Firms.Firms.Any(item => item.HasIdea) && world.Goal.IsDone && game.Record.Marks.Earned.Count >= 10) return Pack(pack, game);
                 System.Console.WriteLine($"seed {seed}: {world.PlayerPerson.Job}, {world.PlayerBroker?.Lots.Count} lots, {world.PlayerBroker?.Orders.Count} orders, {world.PlayerPerson.Credit.Accounts.Count} accounts, " +
                     $"{world.Offers.Count} offers, {world.Launches.Count} launches, {world.Companies.Companies.Count(c => c.Boss == world.Player.Value)} companies, {FirmOf(world)?.Contracts.Count} contracts, {world.Goods.Sent.Count} loads, {(HasEveryKindOfLot(world) ? "all" : "not all")} kinds of lots: {Lots(world)}; builders {world.Firms.Firms.Count(firm => firm.Owner == world.Player && firm.Kind.Builds)}, {world.Estate.Auctions.Count} auctions, {world.GetAccount(world.PlayerCash).Balance}, bank work {HasBankWork(world)}: {world.Reserve.Stakes.Count} stakes, {world.Reserve.Loans.Count} loans, {world.Companies.Companies.Count(c => c.InCourt)} in court, group {HasGroup(world)}, rivals {HasRivals(world)} ({world.PastRivals.Count} past, {string.Join(", ", world.Rivals.Select(rival => rival.Place + "/" + rival.Rich + "/" + rival.Lots.Count + "/" + rival.Remarks.Count(item => item.Answer == RivalAnswer.Tease) + "/" + rival.MonthsApart + "/" + world.WorthOf(rival).Said))}), family {HasFamily(world)}, banks {HasBanks(world)}: {string.Join(", ", world.Banks.Banks.Where(bank => bank.Owner == world.Player).Select(bank => bank.Name + " " + bank.OwnerLoans))}");
             }
@@ -53,6 +53,30 @@ namespace Tycoon.Cli
             Do(world, new BuyThing(jewel.Id));
             Thing? present = world.Things.FirstOrDefault(thing => thing.Kind == jewel.Id);
             if (present != null) Do(world, new GiveThing(present.Number));
+        }
+
+        /// <summary>A building with tenants in another country, and an office there.</summary>
+        private static bool HasAbroad(GameWorld world) =>
+            world.Estate.Holdings.Any(lot => lot.Owner == world.Player && lot.Let > 0 && world.Estate.Map.IsAbroad(world.Estate.CityOf(lot.Lot))) && world.OfficeIn(world.PlayerPerson, world.Estate.Map.Cities[world.Estate.Map.FindCity("munich")].State) != null;
+
+        private static void GoAbroad(GameWorld world)
+        {
+            MapSettings map = world.Estate.Map;
+            Do(world, new OpenOffice("munich", -1));
+            Do(world, new StaffOffice(map.StateOf(map.FindCity("munich")).Id, OfficeJob.DealMaker, 1));
+            City city = map.Cities[map.FindCity("munich")];
+            for (int town = city.First; town < city.First + MapSettings.PerCity; town++)
+            {
+                foreach (var lot in world.Estate.Lots.In(town))
+                {
+                    Holding holding = world.Estate.Of(lot);
+                    if (holding.Owner != null || world.Estate.KindOf(holding)?.Use != 0 || !world.Estate.ListingOf(holding).ForSale) continue;
+                    Do(world, new BuyLot(lot.Number, world.Estate.PriceNow(world.Estate.ListingOf(holding)), Money.Zero, 0, false));
+                    if (world.Estate.Find(lot.Number)?.Owner != world.Player) continue;
+                    Do(world, new SetLetting(lot.Number, true, Fix.Ratio(95, 100), Care.Full, true));
+                    return;
+                }
+            }
         }
 
         private static LocalGameService Play(EraPack pack, ulong seed)
@@ -139,6 +163,7 @@ namespace Tycoon.Cli
             }
             if (world.Today.Year == 2028 && world.Launches.Count > 0 && world.Launches[0].Bids.Count == 0) Do(world, new BidForLaunch(world.Launches[0].Number, 5, world.Launches[0].High));
             if (world.Today == GameDate.Of(2028, 6, 8)) BuyLots(world);
+            if (world.Today == GameDate.Of(2028, 6, 9)) GoAbroad(world);
             if (world.Today > GameDate.Of(2028, 6, 8)) MindLots(world);
             if (world.Today.Year == 2028 && world.Today.Month == 10 && !world.Today.IsWeekend) BuildGroup(world);
             if (world.Today.Year == 2028 && world.Today.Month == 12) RunTheBank(world);

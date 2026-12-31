@@ -68,7 +68,7 @@ namespace Tycoon.Cli
                 string text = WebUtility.HtmlEncode(pin.Text), x = N(pin.X * zoom), y = N(pin.Y * zoom);
                 if (pin.Style == PinStyle.Label)
                 {
-                    html.Append($"<div style=\"position:absolute;left:{x}px;top:{y}px;transform:translate(-50%,-50%);font-size:9px;font-weight:500;color:{SvgWriter.Color(Ink.QuietText, choice)}\">{text}</div>");
+                    html.Append($"<div style=\"position:absolute;left:{x}px;top:{y}px;transform:translate(-50%,-50%);white-space:nowrap;font-size:9px;font-weight:500;color:{SvgWriter.Color(Ink.QuietText, choice)}\">{text}</div>");
                     continue;
                 }
                 if (pin.Style == PinStyle.Dot)

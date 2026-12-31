@@ -112,6 +112,8 @@ namespace Tycoon.Sim.Property
             int street = (int)rng.NextBelow(names.Count);
             for (int i = 0; i < streets.Length; i++)
             {
+                // Short lists of names run out before the streets do, so one that is taken gives way to the next.
+                while (System.Array.IndexOf(streets, names[street]) >= 0) street = (street + 1) % names.Count;
                 streets[i] = names[street];
                 street = (street + 1 + (int)rng.NextBelow(5)) % names.Count;
             }

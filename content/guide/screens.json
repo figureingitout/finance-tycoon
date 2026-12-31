@@ -587,6 +587,22 @@
       ]
     },
     {
+      "id": "nations",
+      "title": "All countries",
+      "text": "Every other country where you can own land and buildings. The number on the right is what a year's rent brings against the price. Countries where more can go wrong usually pay more.\nYou can look and buy from home. To bid at an auction, or to sit down with an owner for a lower price, travel there or open an office. You cannot live there, and your businesses stay at home.",
+      "terms": [
+        {
+          "id": "tax_abroad"
+        },
+        {
+          "id": "money_abroad"
+        },
+        {
+          "id": "rent_yield"
+        }
+      ]
+    },
+    {
       "id": "states",
       "title": "All states",
       "text": "Every state with its cities and taxes. The number on the right is the state income tax, which you pay where you live. Property tax goes to the state a building stands in.\nThe buttons at the top put the list in order.",

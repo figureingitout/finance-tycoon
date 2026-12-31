@@ -23,6 +23,9 @@ namespace Tycoon.Service
         public IReadOnlyList<List<int>> Land = new List<List<int>>();
         public IReadOnlyList<int> Cities = new List<int>();
 
+        /// <summary>Set for another country, which stands in the same list behind the states.</summary>
+        public NationView? Abroad;
+
         /// <summary>The player's lots there, and whether they have an office.</summary>
         public int Mine;
         public bool HasOffice;
