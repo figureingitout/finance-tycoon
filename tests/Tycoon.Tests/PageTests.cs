@@ -451,7 +451,7 @@ public sealed class PageTests : IDisposable
         foreach (string name in CitySprites.Names)
         {
             if (!Listings.HasPhoto(name) || new[] { "park", "street", "front", "edge" }.Any(kind => name.StartsWith(kind, StringComparison.Ordinal))) continue;
-            foreach (string side in new[] { "-a", "-b" }) if (!File.Exists(Path.Combine(art, "photo", name + side + ".jpg"))) missing.Add(name + side);
+            foreach (string side in HomeColors.HasStyle(name) ? new[] { "-a" } : new[] { "-a", "-b" }) if (!File.Exists(Path.Combine(art, "photo", name + side + ".jpg"))) missing.Add(name + side);
         }
         Assert.True(missing.Count == 0, missing.Count + " missing: " + string.Join(", ", missing));
     }
@@ -949,7 +949,7 @@ public sealed class PageTests : IDisposable
             string where = frame.Page.Screen + " " + frame.Sheet?.Screen + ": " + view.Words + view.Spoken;
             if (view.Kind == ViewKind.Text) Assert.True(view.Size >= PageLayout.SmallestText && view.Words.Length > 0, "Text is too small or empty on " + where);
             if (view.Kind == ViewKind.Icon) Assert.NotEmpty(Icons.Steps(view.Name));
-            if (view.Kind == ViewKind.Picture) Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "art", view.Name + (view.Name.StartsWith("photo/", StringComparison.Ordinal) ? ".jpg" : view.Name.StartsWith("moment/", StringComparison.Ordinal) ? ".jpg.bytes" : ".png"))), view.Name);
+            if (view.Kind == ViewKind.Picture) Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "art", HomeColors.Bare(view.Name) + (view.Name.StartsWith("photo/", StringComparison.Ordinal) ? ".jpg" : view.Name.StartsWith("moment/", StringComparison.Ordinal) ? ".jpg.bytes" : ".png"))), view.Name);
             if (view.Tap == null) continue;
             Assert.True(view.Spoken.Length > 0, "VoiceOver has nothing to say on " + where);
             if (view.Key != "scrim" && !view.Covers) Assert.True(Math.Max(view.Height, view.MinHeight) >= PageLayout.Touch, "Too low to tap: " + where);
