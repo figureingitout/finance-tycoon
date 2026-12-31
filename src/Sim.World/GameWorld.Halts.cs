@@ -71,13 +71,16 @@ namespace Tycoon.Sim.World
             return (!suspends && Session == MarketSession.Main && (moved >= most || moved <= -most), suspends);
         }
 
+        /// <summary>How far apart the prices are at which others are asked. Very many people trade what is not a single share.</summary>
+        private Fix StepAway(int listing) => Companies.At(listing) != null ? Fix.Ratio(1, 1_000) : LargeOrders.StepOf(_contracts?.At(listing) is Contract contract ? ContractEngine.DailySwing(contract.Settings) : _assetTraders!.DailySwing(listing));
+
         /// <summary>Who else would deal with a player, one step further from the last price.</summary>
-        private void AskOthers(int listing, bool selling, long price, List<HiddenOffer> offers)
+        private void AskOthers(int listing, bool selling, long from, long price, List<HiddenOffer> offers)
         {
             Fix busy = MarketHours.CrowdIn(Session);
-            if (Companies.At(listing) is Company company) _crowd!.Others(company, selling, price, busy, offers);
-            else if (_contracts?.At(listing) is Contract contract) _contractTraders!.Others(contract, busy, offers);
-            else _assetTraders!.Others(listing, busy, offers);
+            if (Companies.At(listing) is Company company) _crowd!.Others(company, selling, from, price, busy, offers);
+            else if (_contracts?.At(listing) is Contract contract) _contractTraders!.Others(contract, from, price, MarketHours.DepthIn(Session), offers);
+            else _assetTraders!.Others(listing, from, price, MarketHours.DepthIn(Session), offers);
         }
 
         /// <summary>Looks at every share after a stretch of trading, or at one after a player's order.</summary>
