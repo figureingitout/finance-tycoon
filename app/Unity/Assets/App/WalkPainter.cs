@@ -173,7 +173,7 @@ namespace Tycoon.App
         {
             for (int row = 0; row < town.Rows; row++)
             {
-                for (int column = 0; column < Tycoon.Sim.Property.LotMaker.Side; column++)
+                for (int column = 0; column < WalkTown.Columns; column++)
                 {
                     foreach (WalkThing thing in town.Things(column, row))
                     {

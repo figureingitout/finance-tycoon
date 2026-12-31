@@ -48,5 +48,5 @@ jobs:
       - name: Print the pictures
         if: always()
         run: |
-          cd app/Unity/Try && ls -la && cat *.txt
+          cd app/Unity/Try && ls -la && tail -n +1 *.txt
           for f in *.jpg; do echo "BEGIN $f"; base64 -w 4000 "$f"; echo "END $f"; done

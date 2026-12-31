@@ -35,6 +35,9 @@ namespace Tycoon.Screens
     {
         public const float Lot = 14.6f, Block = 2 * Lot, Street = 11, Pitch = Block + Street, Sidewalk = 2.2f;
 
+        /// <summary>So many blocks from west to east before the neighborhood begins again.</summary>
+        public const int Columns = LotMaker.Side;
+
         /// <summary>The size of the squares it remembers as free or not. Fine enough for a fence.</summary>
         private const float Fine = 0.15f;
         private static readonly int FineSide = (int)MathF.Ceiling(Pitch / Fine);

@@ -17,7 +17,7 @@ namespace Tycoon.App.Editor
                 foreach (string name in new[] { "WalkCity", "WalkThings" })
                 {
                     var shader = Resources.Load<Shader>(name);
-                    foreach (UnityEditor.Rendering.ShaderMessage message in ShaderUtil.GetShaderMessages(shader)) File.AppendAllText(Path.Combine(folder, "shaders.txt"), name + " " + message.severity + " line " + message.line + ": " + message.message + " " + message.platform + "\n");
+                    foreach (var message in ShaderUtil.GetShaderMessages(shader)) File.AppendAllText(Path.Combine(folder, "shaders.txt"), name + " " + message.severity + " line " + message.line + ": " + message.message + " " + message.platform + "\n");
                 }
                 EditorApplication.EnterPlaymode();
             }
