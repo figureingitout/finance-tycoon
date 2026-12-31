@@ -70,6 +70,16 @@ namespace Tycoon.Screens
             foreach (HealthLog log in _logs) log.Use(what, amount);
         }
 
+        /// <summary>Takes down the player's own orders that moved a price a lot. Call often.</summary>
+        internal void Watch(LocalGameService? game)
+        {
+            if (game == null) return;
+            foreach (OwnMove move in game.Moves.Take())
+            {
+                foreach (HealthLog log in _logs) log.Moved(move);
+            }
+        }
+
         /// <summary>The app came to the front.</summary>
         public void Opened()
         {
@@ -83,6 +93,7 @@ namespace Tycoon.Screens
         {
             IsOpen = false;
             if (game == null) return;
+            Watch(game);
             _run = game.GetRunReport();
             _best = game.BestWorth;
         }
@@ -125,6 +136,7 @@ namespace Tycoon.Screens
         /// <summary>This week until now, for a player who wants to send a report at once.</summary>
         internal string SoFar(LocalGameService? game)
         {
+            Watch(game);
             if (game != null) (_run, _best) = (game.GetRunReport(), game.BestWorth);
             return Make(1, _today());
         }
@@ -136,6 +148,7 @@ namespace Tycoon.Screens
             var text = new StringBuilder(Names[kind]).Append(" REPORT, ").Append(log.Since.Words);
             if (last > log.Since) text.Append(" to ").Append(last.Words);
             text.Append("\nVersion ").Append(_version).Append('\n').Append(_run);
+            log.AddMoves(text);
             UsageLog.AddTo(text, log, _best, MostRefused);
             log.AddTo(text);
             text.Append("\nEVERYTHING COUNTED\n");

@@ -4,6 +4,19 @@ using Tycoon.Sim.Core;
 
 namespace Tycoon.Sim.Markets
 {
+    /// <summary>What one order of a player did to a price.</summary>
+    public readonly struct PushedPrice
+    {
+        public int Listing { get; }
+        public int Trader { get; }
+        public bool Buying { get; }
+        public long Shares { get; }
+        public long Before { get; }
+        public long After { get; }
+
+        public PushedPrice(int listing, int trader, bool buying, long shares, long before, long after) => (Listing, Trader, Buying, Shares, Before, After) = (listing, trader, buying, shares, before, after);
+    }
+
     /// <summary>Why a share cannot be traded right now.</summary>
     public enum HaltKind
     {
@@ -63,6 +76,9 @@ namespace Tycoon.Sim.Markets
         /// <summary>What a player's own orders still count for in <see cref="Listing.Push"/> a day later.</summary>
         private static readonly Fix PushStays = Fix.Ratio(8, 10);
         private static readonly Fix PushCounts = Fix.Ratio(1, 100), PushForgotten = Fix.Ratio(5, 1000);
+
+        /// <summary>Told after every order of a player that moved a price. Only for looking on: nothing in the game may depend on it.</summary>
+        public Action<PushedPrice>? Pushed;
 
         /// <summary>Asks who else would sell (or buy) on the way from one price to the next one further away. Set by whoever runs the AI traders.</summary>
         public Action<int, bool, long, long, List<HiddenOffer>>? AskOthers;
@@ -194,6 +210,7 @@ namespace Tycoon.Sim.Markets
             }
             CountPush(book, before);
             CalmDown(book, before);
+            if (book.Last != before) Pushed?.Invoke(new PushedPrice(listing, trader, buy, plan.Shares, before, book.Last));
             return order;
         }
 
