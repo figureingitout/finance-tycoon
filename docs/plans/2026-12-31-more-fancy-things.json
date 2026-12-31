@@ -1,5 +1,5 @@
 [
-["Boats","Bigger and stranger than the first six. They lose value every year and cost about a tenth of their price a year to keep.",[
+["Boats","Bigger and stranger than the first six. They cost about a tenth of their price a year to keep, and all but the old mahogany runabout lose value.",[
 ["waterbike","Saltmere Dart","Water bike",28000,"loses"],
 ["runabout","Saltmere Heritage, 1936","Mahogany runabout",1100000,"gains"],
 ["submarine","Pearlfin Two","Small submarine with a glass dome",6000000,"loses"],
@@ -33,7 +33,7 @@
 ["oldtamsin","Old Tamsin 23","Twenty-three years in the barrel",6500,"gains"],
 ["pellhollow","Pell Hollow 1916","From before Prohibition",140000,"gains"],
 ["barrelone","Thornquill Barrel No. 1","The only bottle left",2200000,"gains"]]],
-["Wine","",[
+["Wine","Old wine from two made-up estates in France.",[
 ["winecase","Château Morvaudray 1961","Wooden case of old wine",28000,"gains"],
 ["bigbottle","Clos Merevant 1945","Six-liter bottle",550000,"gains"]]],
 ["Coins and stamps","Small things that cost almost nothing to keep.",[
@@ -46,7 +46,7 @@
 ["rookiecard","Augie Pellwether, 1952","Rookie baseball card",38000,"gains"],
 ["comic","The Copper Swift No. 1","First comic of a hero",3400000,"gains"],
 ["oldcard","Dutch Halvering, 1909","The rarest baseball card",7500000,"gains"]]],
-["Music","",[
+["Music","For a music room at home. The old instruments can gain value.",[
 ["jukebox","Moonglow 48","Jukebox from 1948",16000,"moves"],
 ["acousticguitar","Larkwether Parlor, 1934","Acoustic guitar",60000,"gains"],
 ["electricguitar","Larkwether Sunburst, 1959","Electric guitar",380000,"gains"],

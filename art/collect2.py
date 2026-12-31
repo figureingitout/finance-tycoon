@@ -13,7 +13,7 @@ def rough_print(im, seed=1, dots=.05):
 
 def slab(im, name, w, h, words, grade):
     """A card sealed in clear plastic, with a label on top. It stands up and leans back a little."""
-    before = set(bpy.data.objects); W, H = w + .9, h + 2.0; clear = mat('acrylic', '#ffffff', .0, trans=1); clear.node_tree.nodes['Principled BSDF'].inputs['IOR'].default_value = 1.12; block((0, -.10, H / 2), (W, .08, H), clear, 0, .03); edge = mat('slabedge', '#cfd8e6', .12, alpha=.9, spec=.8)
+    before = set(bpy.data.objects); q = (w * .98) / 1400 * 400; W, H = w + .9, h + 1.0 + q; clear = mat('acrylic', '#ffffff', .0, trans=1); clear.node_tree.nodes['Principled BSDF'].inputs['IOR'].default_value = 1.12; block((0, -.10, H / 2), (W, .08, H), clear, 0, .03); edge = mat('slabedge', '#cfd8e6', .12, alpha=.9, spec=.8)
     for x in (-W / 2, W / 2): block((x, 0, H / 2), (.16, .34, H + .16), edge, 0, .05)
     for z in (0, H): block((0, 0, z), (W + .16, .34, .16), edge, 0, .05)
     block((0, .10, H / 2), (W, .04, H), mat('slabback', '#1a2233', .6), 0, 0); sheet('card', lambda u, v: ((u - .5) * w, .02, .35 + v * h), 1, 1, picture(name, im, .55), False)
@@ -22,8 +22,8 @@ def slab(im, name, w, h, words, grade):
     d.text((1330, 200), grade, font=font(190, 'Sans-Bold'), fill='#8a2a22', anchor='rm'); q = (w * .98) / 1400 * 400; sheet('tag', lambda u, v: ((u - .5) * w * .98, .02, h + .75 + v * q), 1, 1, picture(name + 'tag', tag, .5), False)
     return grouped(set(bpy.data.objects) - before, (math.radians(-9), 0, math.radians(9)), (0, 0, .1))
 
-def slab_view(H, lens=92, top='#1b2036'):
-    lamp('AREA', (-5, -9, 9), (0, 0, H / 2), 620, '#fff4e4', 3, 6); camera_at((2.6, -19, H * .5 + 4.5), (0, 0, H * .5), lens, focus=(0, 0, H * .5), stop=1.2); bloom(.2, threshold=1.6)
+def slab_view(H, lens=72, top='#1b2036'):
+    lamp('AREA', (-5, -9, 9), (0, 0, H / 2), 1100, '#fff4e4', 3, 6); camera_at((2.6, -19, H * .5 + 3.5), (0, 0, H * .5 + .1), lens, focus=(0, 0, H * .5), stop=.4); bloom(.2, threshold=1.6)
 
 def limb(d, pts, w, c, edge='#1b1a1c'):
     for col, k in ((edge, 10), (c, 0)):
@@ -50,10 +50,10 @@ def rookiecard():
     wool, skin, red, sock = '#efe9da', '#d99c74', '#b5282b', '#b5282b'
     limb(d, [(640, 830), (750, 960), (720, 1130)], 84, wool); limb(d, [(722, 1050), (716, 1160)], 58, sock); limb(d, [(712, 1190), (770, 1200)], 40, '#1c1a1a'); limb(d, [(520, 830), (430, 970), (400, 1130)], 90, wool); limb(d, [(405, 1050), (392, 1165)], 60, sock); limb(d, [(385, 1195), (330, 1205)], 42, '#1c1a1a')
     limb(d, [(735, 330), (900, 92)], 26, '#c9935a'); limb(d, [(812, 218), (890, 106)], 40, '#d8a568'); d.polygon([(465, 520), (700, 500), (690, 700), (672, 860), (488, 860), (480, 700)], fill=wool, outline=ink, width=6); d.rectangle((486, 822, 676, 856), fill='#20222c'); [d.line([(x, 520), (x + 4, 818)], fill='#c5594f', width=4) for x in range(505, 690, 30)]
-    limb(d, [(520, 545), (640, 590), (745, 420)], 66, wool); limb(d, [(706, 480), (742, 400)], 42, skin); limb(d, [(675, 535), (775, 520), (770, 390)], 66, wool); limb(d, [(772, 445), (752, 372)], 42, skin); limb(d, [(738, 372), (765, 345)], 46, skin); middle(d, 575, 735, 'BUCKS', 62, red, 'Serif-BoldItalic')
-    d.polygon([(550, 460), (625, 460), (632, 525), (540, 525)], fill=skin); d.ellipse((520, 335, 650, 495), fill=skin, outline=ink, width=6); d.pieslice((508, 300, 662, 470), 180, 360, fill=red, outline=ink, width=6); d.polygon([(585, 388), (705, 392), (712, 412), (590, 412)], fill=red, outline=ink); d.ellipse((612, 418, 630, 434), fill=ink); d.line([(604, 465), (638, 460)], fill='#7c2f26', width=8); d.line([(648, 425), (662, 446), (646, 450)], fill=ink, width=5); middle(d, 575, 356, 'B', 62, '#f1ead8')
+    limb(d, [(520, 545), (640, 590), (745, 420)], 66, wool); limb(d, [(706, 480), (742, 400)], 42, skin); limb(d, [(675, 535), (775, 520), (770, 390)], 66, wool); limb(d, [(772, 445), (752, 372)], 42, skin); limb(d, [(738, 372), (765, 345)], 46, skin); middle(d, 575, 735, 'LARKS', 48, red, 'Serif-BoldItalic')
+    d.polygon([(550, 460), (625, 460), (632, 525), (540, 525)], fill=skin); d.ellipse((520, 335, 650, 495), fill=skin, outline=ink, width=6); d.pieslice((508, 300, 662, 470), 180, 360, fill=red, outline=ink, width=6); d.polygon([(585, 388), (705, 392), (712, 412), (590, 412)], fill=red, outline=ink); d.ellipse((612, 418, 630, 434), fill=ink); d.line([(604, 465), (638, 460)], fill='#7c2f26', width=8); d.line([(648, 425), (662, 446), (646, 450)], fill=ink, width=5); middle(d, 575, 356, 'L', 62, '#f1ead8')
     d.rectangle((55, 1240, w - 55, 1445), fill='#f6cf3e'); d.rectangle((55, 1240, w - 55, 1256), fill=red); d.text((95, 1330), 'Augie Pellwether', font=font(108, 'Sans-BoldItalic'), fill='#1d2b52', anchor='lm'); d.text((97, 1408), 'OUTFIELD  ROOKIE OF THE YEAR', font=font(46, 'Sans-Bold'), fill=red, anchor='lm'); d.rectangle((55, 55, w - 55, 1445), outline=ink, width=5)
-    slab(rough_print(im, 5, .04), 'pellwether', 5.0, 6.82, ('1952', 'AUGIE PELLWETHER', 'ROOKIE CARD'), '9'); slab_view(8.8)
+    slab(rough_print(im, 5, .04), 'pellwether', 5.0, 6.82, ('1952', 'AUGIE PELLWETHER', 'ROOKIE CARD'), '9'); slab_view(9.2, 66)
 
 @thing
 def comic():
@@ -65,12 +65,12 @@ def comic():
     d.polygon([(560, 700), (300, 610), (60, 690), (150, 760), (40, 860), (190, 880), (130, 1000), (300, 960), (300, 1070), (520, 900)], fill=copper, outline=ink, width=8); d.polygon([(600, 700), (800, 560), (1060, 560), (980, 650), (1090, 730), (940, 780), (1010, 890), (830, 880), (850, 990), (640, 880)], fill=copper, outline=ink, width=8)
     for a, b in (((520, 740), (170, 740)), ((520, 800), (220, 870)), ((530, 850), (320, 950)), ((640, 740), (1000, 640)), ((650, 790), (940, 760)), ((650, 840), (840, 870))): d.line([a, b], fill=dark, width=9)
     limb(d, [(540, 960), (470, 1110), (380, 1230)], 74, blue); limb(d, [(610, 960), (640, 1110), (560, 1220)], 78, blue); limb(d, [(400, 1200), (352, 1275)], 72, dark); limb(d, [(575, 1195), (520, 1275)], 72, dark); d.polygon([(445, 660), (725, 640), (680, 850), (640, 960), (520, 965), (490, 850)], fill=blue, outline=ink, width=8); d.polygon([(500, 925), (660, 915), (650, 965), (515, 972)], fill='#f6cf5a', outline=ink)
-    limb(d, [(470, 690), (390, 800), (470, 880)], 70, blue); limb(d, [(455, 865), (480, 890)], 62, dark); limb(d, [(705, 670), (800, 540), (860, 400)], 70, blue); limb(d, [(845, 440), (870, 375)], 66, dark); d.ellipse((520, 720, 650, 850), fill=copper, outline=ink, width=6); [d.ellipse((q - 24, 760, q + 24, 808), fill='#f8dd7a', outline=ink, width=5) for q in (560, 612)]; d.polygon([(576, 800), (596, 800), (586, 828)], fill=ink)
-    d.polygon([(500, 500), (470, 420), (550, 465), (625, 460), (700, 405), (680, 495), (690, 590), (590, 665), (495, 595)], fill=copper, outline=ink, width=8); [d.ellipse((q - 38, 512, q + 38, 580), fill='#fff6cf', outline=ink, width=7) for q in (548, 638)]; d.polygon([(576, 572), (610, 572), (593, 616)], fill='#f6cf5a', outline=ink); d.line([(500, 512), (590, 535), (684, 505)], fill=ink, width=9)
+    limb(d, [(470, 690), (390, 800), (470, 880)], 70, blue); limb(d, [(455, 865), (480, 890)], 62, dark); limb(d, [(705, 670), (800, 540), (860, 400)], 70, blue); limb(d, [(845, 440), (870, 375)], 66, dark); d.ellipse((520, 720, 650, 850), fill=copper, outline=ink, width=6); d.polygon([(536, 752), (585, 782), (634, 752), (622, 790), (596, 806), (585, 834), (574, 806), (548, 790)], fill='#f8dd7a', outline=ink, width=4)
+    d.polygon([(497, 520), (505, 450), (550, 418), (590, 330), (632, 415), (678, 445), (688, 505), (690, 590), (590, 665), (495, 595)], fill=copper, outline=ink, width=8); [d.ellipse((q - 38, 512, q + 38, 580), fill='#fff6cf', outline=ink, width=7) for q in (548, 638)]; d.polygon([(576, 572), (610, 572), (593, 616)], fill='#f6cf5a', outline=ink); d.line([(500, 512), (590, 535), (684, 505)], fill=ink, width=9)
     d.rectangle((0, 0, w, 330), fill='#b5201f'); d.line((0, 330, w, 330), fill=ink, width=10)
     for dx, c in ((9, ink), (0, '#ffe36a')): middle(d, w / 2 + dx, 85 + dx, 'THE', 84, c, 'Sans-Bold', 10); middle(d, w / 2 + dx, 210 + dx, 'COPPER SWIFT', 134, c, 'Sans-BoldItalic', 2)
-    d.ellipse((60, 350, 260, 550), fill='#ffe36a', outline=ink, width=8); middle(d, 160, 415, 'No. 1', 62, ink, 'Sans-Bold'); middle(d, 160, 488, '10¢', 78, '#b5201f', 'Sans-Bold'); d.rectangle((0, 1520, w, h), fill='#ffe36a'); d.line((0, 1520, w, 1520), fill=ink, width=8); middle(d, w / 2, 1562, 'WHO WATCHES THE CITY AT NIGHT?', 50, ink, 'Sans-Bold', 2); d.rectangle((0, 0, w - 1, h - 1), outline=ink, width=8)
-    slab(rough_print(im, 9, .05), 'owl', 6.4, 9.3, ('THE COPPER SWIFT', 'No. 1   JUNE 1940', 'WHITE PAGES'), '9.2'); slab_view(11.3, 74)
+    d.ellipse((60, 350, 260, 550), fill='#ffe36a', outline=ink, width=8); middle(d, 160, 415, 'No. 1', 62, ink, 'Sans-Bold'); middle(d, 160, 488, '10¢', 78, '#b5201f', 'Sans-Bold'); d.rectangle((0, 1520, w, h), fill='#ffe36a'); d.line((0, 1520, w, 1520), fill=ink, width=8); middle(d, w / 2, 1562, 'FASTER THAN THE NIGHT WIND!', 50, ink, 'Sans-Bold', 2); d.rectangle((0, 0, w - 1, h - 1), outline=ink, width=8)
+    slab(rough_print(im, 9, .05), 'comic', 6.4, 9.3, ('THE COPPER SWIFT', 'No. 1   JUNE 1940', 'WHITE PAGES'), '9.2'); slab_view(12.1, 50)
 
 # ---- Instruments (one unit is ten centimeters) ------------------------------------------------------------------
 
@@ -130,7 +130,7 @@ def music_room(high=10, wall='#2a3550'):
 def stand_up(before, high, lean=9, turn=18, lift=.35, lens=60):
     g = grouped(set(bpy.data.objects) - before, (math.radians(90 - lean), 0, math.radians(turn)), (0, 0, lift)); k = mat('standblack', '#15171c', .35)
     for s in (-1, 1): tube([V((s * 1.3, -1.0, .06)), V((s * .5, .9, 1.0)), V((0, 1.5, 3.2))], .07, k); tube([V((s * .75, -.95, lift + .1)), V((s * .75, .35, lift - .05)), V((s * .5, .9, 1.0))], .06, k)
-    camera_at((4.2, -30, high * .5 + 2.5), (0, 0, high * .51), lens * 1.55, focus=(0, -.5, high * .45), stop=.13); bloom(.2); return g
+    camera_at((4.2, -30, high * .5 + 2.5), (0, 0, high * .51), lens * 1.47, focus=(0, -.5, high * .45), stop=.13); bloom(.2); return g
 
 @thing
 def electricguitar():
@@ -199,7 +199,7 @@ def atlas():
         v = [(s * 5.4, -3.65, .27), (s * 5.4, 3.65, .27), (s * 5.4, 3.65, lift(1)), (s * 5.4, -3.65, lift(1))]; mesh('edge', v, [(0, 1, 2, 3)], edge, False)
         for y in (-3.6, 3.6): block((s * 5.4, y, .18), (.7, .7, .28), mat('brass', '#c9a35c', .25, metal=1), 0, .04)
     br = bpy.data.materials['brass']; o = turned((6.6, -2.6, .02), [(0, 0), (.95, 0), (1.0, .1), (1.0, .42), (.92, .5), (.86, .42), (0, .40)], br); cylinder((6.6, -2.6, .43), .84, .02, mat('face', '#efe6cf', .5)); mesh('needle', [(6.6 - .6, -2.9, .47), (6.6 - .07, -2.5, .47), (6.6 + .6, -2.3, .47), (6.6 + .07, -2.7, .47)], [(0, 1, 2, 3)], mat('needle', '#a3231c', .3), False)
-    lamp('AREA', (-4, -6, 9), (0, 0, .5), 700, '#fff0d8', 5); camera_at((1.6, -14.5, 11.5), (.55, -.35, .3), 62, focus=(0, -1, .8), stop=8); bloom(.15)
+    lamp('AREA', (-4, -6, 9), (0, 0, .5), 700, '#fff0d8', 5); camera_at((1.6, -14.5, 11.5), (.85, -.35, .3), 57, focus=(0, -1, .8), stop=8); bloom(.15)
 
 @thing
 def chess():
@@ -210,7 +210,7 @@ def chess():
     horse = smooth_ring([(-.26, .38), (-.24, .75), (-.10, 1.12), (.02, 1.38), (.10, 1.25), (.22, 1.12), (.42, .92), (.38, .78), (.20, .80), (.08, .78), (.20, .58), (.27, .38)], 6)
     def piece(kind, i, k, m, face):
         x, y, z = i - 3.5, k - 3.5, .40; turned((x, y, z), shapes[kind], m, 40)
-        if kind == 'N': n = len(horse); o = mesh('horse', [(p, -.11, q) for p, q in horse] + [(p, .11, q) for p, q in horse], [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(j, (j + 1) % n, (j + 1) % n + n, j + n) for j in range(n)], m, False); o.location = (x, y, z); o.rotation_euler = (0, 0, face * math.pi / 2 + .3); soft(o, .05, 3)
+        if kind == 'N': n = len(horse); o = mesh('horse', [(p, -.14, q) for p, q in horse] + [(p, .14, q) for p, q in horse], [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(j, (j + 1) % n, (j + 1) % n + n, j + n) for j in range(n)], m, False); o.location = (x, y, z); o.rotation_euler = (0, 0, .45 if face > 0 else math.pi + .45); soft(o, .05, 3)
         if kind == 'R': [block((x + math.cos(t) * .24, y + math.sin(t) * .24, z + 1.18), (.12, .10, .12), m, t, .01) for t in (2 * math.pi * j / 6 for j in range(6))]
         if kind == 'K': block((x, y, z + 1.98), (.07, .07, .34), m, 0, .01); block((x, y, z + 2.02), (.22, .07, .07), m, 0, .01)
         if kind == 'Q': [bpy.ops.mesh.primitive_uv_sphere_add(radius=.045, location=(x + math.cos(t) * .25, y + math.sin(t) * .25, z + 1.66)) or bpy.context.object.data.materials.append(m) for t in (2 * math.pi * j / 8 for j in range(8))]
@@ -233,7 +233,7 @@ def jeweledegg():
     bz = top + .55; o = loft('bird', [(-.55, .02, .10, .14), (-.25, .10, -.02, .16), (.05, .17, -.12, .20), (.28, .13, -.02, .26), (.42, .10, .10, .32), (.52, .03, .18, .23), (.64, .005, .19, .21)], gold, 32, 40, 2.2); o.location = (0, 0, bz); o.rotation_euler = (0, 0, -.5)
     for s in (-1, 1): w = mesh('wing', [(.18, s * .12, .16), (-.05, s * .55, .55), (-.40, s * .80, .62), (-.45, s * .55, .40), (-.55, s * .35, .28), (-.30, s * .12, .10)], [(0, 1, 2, 3, 4, 5)], gold, False); w.modifiers.new('t', 'SOLIDIFY').thickness = .04; w.location = (0, 0, bz); w.rotation_euler = (0, 0, -.5)
     turned((0, 0, 0), [(0, .1), (1.5, .1), (1.6, .2), (1.55, .4), (1.1, .5), (.35, .8), (.28, 1.2), (.55, 1.55), (.95, 1.95), (1.05, 2.25), (.98, 2.28), (.85, 2.0), (0, 1.8)], gold); [brilliant((math.cos(a) * 1.57, math.sin(a) * 1.57, .42), .09, red if i % 4 == 0 else ice, 6) for i, a in enumerate(2 * math.pi * i / 28 for i in range(28))]
-    lamp('AREA', (-6, -8, 9), (0, 0, 4), 500, '#fff4e4', 3, 6); sparkle((0, 0, 4), 2, 8); camera_at((1.5, -21, 9.5), (0, 0, 3.95), 84, focus=(0, -1.6, 4.2), stop=2); bloom(.3, threshold=1.8)
+    lamp('AREA', (-6, -8, 9), (0, 0, 4), 500, '#fff4e4', 3, 6); sparkle((0, 0, 4), 2, 8); camera_at((1.5, -21, 9.5), (0, 0, 4.0), 79, focus=(0, -1.6, 4.2), stop=.4); bloom(.3, threshold=1.8)
 
 @thing
 def jukebox():
@@ -241,30 +241,30 @@ def jukebox():
     def arch(r, z0=.35, n=40): return [(-r, z0)] + [(math.cos(a) * r, S + math.sin(a) * r) for a in (math.pi - math.pi * i / n for i in range(n + 1))] + [(r, z0)]
     def plate(r, y0, y1, m, z0=.35): p = arch(r, z0); n = len(p); return mesh('plate', [(x, y0, z) for x, z in p] + [(x, y1, z) for x, z in p], [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)], m, False)
     soft(plate(W * 1.12, -.6, 1.4, wd), .1); plate(W * .62, -.74, -.5, mat('inside', '#2a1408', .3, emit=0), 2.6)
-    for r, c, k in ((W * .99, '#ff5a2a', 5), (W * .84, '#ffc23a', 5), (W * .70, '#46d07a', 3.5)): tube([V((x, -.70, z)) for x, z in arch(r, .7)], .125, mat('neon' + c, c, .3, emit=k))
+    for r, c, k in ((W * .99, '#ff5a2a', 1.7), (W * .84, '#ffc23a', 1.6), (W * .70, '#46d07a', 1.3)): tube([V((x, -.70, z)) for x, z in arch(r, .7)], .125, mat('neon' + c, c, .3, emit=k))
     for r in (W * 1.07, W * .915, W * .77): tube([V((x, -.68, z)) for x, z in arch(r, .5)], .045, chrome)
     warm = mat('inner', '#ffb45a', .5, emit=1.6); plate(W * .58, -.66, -.62, warm, 4.0)
     for i in range(7): cylinder((-.72 + i * .24, -.86, 4.55), .42, .035, mat('record', '#0c0c10', .2), 'X'); cylinder((-.72 + i * .24, -.86, 4.55), .15, .04, mat('recordtag', '#c8322a', .5), 'X')
     o = cylinder((0, -.95, 5.55), .62, .04, bpy.data.materials['record']); cylinder((0, -.95, 5.58), .2, .03, bpy.data.materials['recordtag']); block((0, -.84, 3.72), (2.3, .3, .5), chrome, 0, .06); im = Image.new('RGB', (1400, 260), '#f3e7c6'); d = ImageDraw.Draw(im); R = random.Random(1); [(d.rectangle((12 + c * 230, 10 + r * 82, 230 + c * 230, 84 + r * 82), outline='#a02a22', width=5), [d.line((30 + c * 230, 30 + r * 82 + q * 26, 30 + c * 230 + R.randint(90, 170), 30 + r * 82 + q * 26), fill='#333', width=7) for q in (0, 1)]) for c in range(6) for r in range(3)]; sheet('titles', lambda u, v: (-1.08 + 2.16 * u, -1.0, 3.52 + .40 * v), 1, 1, picture('titles', im, .4), False)
     for i in range(12): block((-.99 + i * .18, -.98, 3.30), (.13, .22, .12), mat('key', '#efe2c0', .3) if i % 6 else mat('keyred', '#c8322a', .3), 0, .03)
-    grille = mat('grille', '#b98a3a', .4, metal=1, emit=0); block((0, -.66, 1.75), (2.35, .1, 2.3), warm, 0, 0)
-    for i in range(-6, 7): block((i * .19, -.76, 1.75), (.055, .08, 2.3), chrome, 0, .01)
+    grille = mat('grille', '#b98a3a', .4, metal=1, emit=0); block((0, -.66, 1.68), (2.35, .1, 2.16), warm, 0, 0)
+    for i in range(-6, 7): block((i * .19, -.76, 1.68), (.055, .08, 2.16), chrome, 0, .01)
     for i in range(5): a = math.pi / 2 + (i - 2) * .42; tube([V((0, -.84, .75)), V((math.cos(a) * 1.9, -.84, .75 + math.sin(a) * 1.9))], .05, bpy.data.materials['neon#ff5a2a'] if i % 2 == 0 else chrome)
-    middle_ = Image.new('RGB', (1200, 240), '#1a0c08'); d = ImageDraw.Draw(middle_); middle(d, 600, 122, 'Moonglow 48', 170, '#ffd27a', 'Serif-BoldItalic'); m = picture('sign', middle_, .3); b = m.node_tree.nodes['Principled BSDF']; m.node_tree.links.new(m.node_tree.nodes['Image Texture'].outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 1.6; sheet('sign', lambda u, v: (-1.1 + 2.2 * u, -.68, 2.98 + .44 * v), 1, 1, m, False); block((0, .4, .18), (4.8, 2.2, .36), wd, 0, .08)
-    camera_at((6.5, -24, 5.2), (0, 0, 3.55), 74, focus=(0, -.8, 4), stop=.13); bloom(.4)
+    middle_ = Image.new('RGB', (1200, 240), '#1a0c08'); d = ImageDraw.Draw(middle_); middle(d, 600, 122, 'Moonglow 48', 170, '#ffd27a', 'Serif-BoldItalic'); m = picture('sign', middle_, .3); b = m.node_tree.nodes['Principled BSDF']; m.node_tree.links.new(m.node_tree.nodes['Image Texture'].outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 1.6; sheet('sign', lambda u, v: (-1.1 + 2.2 * u, -.80, 2.80 + .42 * v), 1, 1, m, False); block((0, .4, .18), (4.8, 2.2, .36), wd, 0, .08)
+    camera_at((6.5, -24, 5.2), (0, 0, 3.55), 92, focus=(0, -.8, 4), stop=.13); bloom(.25)
 
 @thing
 def ammonite():
-    table('#1c2230', .4); before = set(bpy.data.objects); turns, N_, K = 3.9, 620, 28; b = .165; v, f, shade = [], [], []; R0 = 2.6
+    table('#1c2230', .4); before = set(bpy.data.objects); turns, N_, K = 3.9, 620, 28; b = .14; v, f, shade = [], [], []; R0 = 2.6
     for i in range(N_ + 1):
-        a = i / N_ * turns * 2 * math.pi; r = R0 * math.exp(-b * a); rib = 1 + .055 * max(0, math.sin(a * 13)) ** 1.0 * (1 if i > 6 else 0); w = r * .40 * rib
+        a = i / N_ * turns * 2 * math.pi; r = R0 * math.exp(-b * a); rib = 1 + .055 * max(0, math.sin(a * 13)) ** 1.0 * (1 if i > 6 else 0); w = r * .42 * rib
         for k in range(K): t = 2 * math.pi * k / K; q = r + math.cos(t) * w * .98; v.append((math.cos(a) * q, math.sin(a) * q, math.sin(t) * w * .72))
     for i in range(N_):
         for k in range(K): f.append((i * K + k, i * K + (k + 1) % K, (i + 1) * K + (k + 1) % K, (i + 1) * K + k))
     f.append(tuple(range(K))); m = mat('shell', '#a5562a', .22, noise=.6, nscale=.9, bump=.12); t = m.node_tree; bs = t.nodes['Principled BSDF']; bs.inputs['Coat Weight'].default_value = 1; bs.inputs['Thin Film Thickness'].default_value = 420; bs.inputs['Thin Film IOR'].default_value = 1.6; bs.inputs['Metallic'].default_value = .55; n, c = t.nodes.new('ShaderNodeTexNoise'), t.nodes.new('ShaderNodeValToRGB'); n.inputs['Scale'].default_value = .75; n.inputs['Detail'].default_value = 6; co = t.nodes.new('ShaderNodeTexCoord'); t.links.new(co.outputs['Object'], n.inputs['Vector']); e = c.color_ramp.elements; e[0].position = .32; e[0].color = hexc('#7a1d12'); e[1].position = .70; e[1].color = hexc('#2f8f5a'); [setattr(e.new(p), 'color', hexc(q)) for p, q in ((.43, '#d8641e'), (.52, '#e8b23a'), (.60, '#9fae3a'))]; t.links.new(n.outputs[0], c.inputs[0]); t.links.new(c.outputs[0], bs.inputs['Base Color'])
-    mesh('ammonite', v, f, m); g = grouped(set(bpy.data.objects) - before, (math.radians(72), 0, math.radians(14)), (.1, .2, 3.75)); br = mat('brass', '#c9a35c', .22, metal=1); block((0, .3, .35), (3.6, 1.9, .5), mat('plinth', '#121317', .25), 0, .06)
+    mesh('ammonite', v, f, m); g = grouped(set(bpy.data.objects) - before, (math.radians(72), 0, math.radians(14)), (.1, .2, 3.22)); br = mat('brass', '#c9a35c', .22, metal=1); block((0, .3, .35), (3.6, 1.9, .5), mat('plinth', '#121317', .25), 0, .06)
     for x in (-.9, .9): tube([V((x, .6, .55)), V((x * 1.25, .75, 1.5)), V((x * 1.35, .1, 1.62)), V((x * 1.35, -.55, 1.75))], .07, br)
-    lamp('AREA', (-6, -8, 8), (0, 0, 3.4), 700, '#fff4e4', 2.5, 5); lamp('AREA', (6, -7, 3), (0, 0, 3.4), 380, '#d8e6ff', 1.5, 5); camera_at((1.5, -19, 6.2), (0, 0, 3.35), 88, focus=(0, -.6, 3.6), stop=2); bloom(.2, threshold=1.6)
+    lamp('AREA', (-6, -8, 8), (0, 0, 3.4), 700, '#fff4e4', 2.5, 5); lamp('AREA', (6, -7, 3), (0, 0, 3.4), 380, '#d8e6ff', 1.5, 5); camera_at((1.5, -19, 6.2), (0, 0, 2.95), 88, focus=(0, -.6, 3.2), stop=.4); bloom(.2, threshold=1.6)
 
 @thing
 def marsstone():
@@ -274,12 +274,12 @@ def marsstone():
         for s in (1.1, 1.9): c = noise.voronoi(p * s + V((5, 2, 9)))[0][0]; pit -= .20 / s * max(0, .55 - c) / .55
         q.co = p * (1 + .20 * n + pit); q.co.x *= 1.35; q.co.y *= .95
     for q in o.data.polygons: q.use_smooth = True
-    crust = mat('crust', '#2a1d1a', .55, noise=.5, nscale=1.6, bump=.35); cut_ = mat('cutface', '#a8543a', .5, noise=.45, nscale=3.5, bump=.1); o.data.materials.append(crust); o.data.materials.append(cut_); k = bmesh.new(); k.from_mesh(o.data); no = V((.45, -.85, .30)).normalized(); r = bmesh.ops.bisect_plane(k, geom=k.verts[:] + k.edges[:] + k.faces[:], plane_co=no * 1.05, plane_no=no, clear_outer=True); h = bmesh.ops.holes_fill(k, edges=[e for e in r['geom_cut'] if isinstance(e, bmesh.types.BMEdge)])
+    crust = mat('crust', '#2a1d1a', .55, noise=.5, nscale=1.6, bump=.35); cut_ = mat('cutface', '#6e2f1e', .5, noise=.45, nscale=3.5, bump=.1); o.data.materials.append(crust); o.data.materials.append(cut_); k = bmesh.new(); k.from_mesh(o.data); no = V((.45, -.85, .30)).normalized(); r = bmesh.ops.bisect_plane(k, geom=k.verts[:] + k.edges[:] + k.faces[:], plane_co=no * 1.05, plane_no=no, clear_outer=True); h = bmesh.ops.holes_fill(k, edges=[e for e in r['geom_cut'] if isinstance(e, bmesh.types.BMEdge)])
     for q in h['faces']: q.material_index = 1; q.smooth = False
     k.to_mesh(o.data); k.free(); g = grouped(set(bpy.data.objects) - before, (0, 0, .15), (0, 0, 3.15)); br = mat('brass', '#c9a35c', .22, metal=1); turned((0, 0, 0), [(0, 0), (1.7, 0), (1.75, .1), (1.7, .35), (1.55, .45), (0, .45)], mat('plinth', '#121317', .2)); cylinder((0, 0, .9), .09, 1.2, br)
     for a in (.4, 2.5, 4.6): tube([V((0, 0, 1.3)), V((math.cos(a) * 1.0, math.sin(a) * .8, 1.45)), V((math.cos(a) * 1.5, math.sin(a) * 1.15, 2.0))], .06, br)
     tag = Image.new('RGB', (900, 260), '#d9b468'); d = ImageDraw.Draw(tag); middle(d, 450, 95, 'A PIECE OF MARS', 84, '#2a1a0c', wide=4); middle(d, 450, 190, 'found in the desert, 11.4 kg', 46, '#2a1a0c', 'Serif-Italic'); block((0, -2.6, .22), (2.7, .5, .44), mat('plinth', '#121317', .2), 0, .03); sheet('tag', lambda u, v: (-1.2 + 2.4 * u, -2.862, .06 + .34 * v if 0 else .04 + .37 * v), 1, 1, picture('marstag', tag, .3, metal=.8), False)
-    lamp('AREA', (-5, -9, 8), (0, 0, 3), 900, '#fff4e4', 2, 5); lamp('AREA', (6, -3, 6), (0, 0, 3), 500, '#ffd9b0', 2, 5); camera_at((1.2, -17, 6.0), (0, 0, 2.55), 84, focus=(0, -1.4, 3), stop=2); bloom(.2, threshold=1.6)
+    lamp('AREA', (-5, -9, 8), (0, 0, 3), 900, '#fff4e4', 2, 5); lamp('AREA', (6, -3, 6), (0, 0, 3), 500, '#ffd9b0', 2, 5); camera_at((1.2, -17, 6.0), (0, 0, 2.6), 78, focus=(0, -1.4, 3), stop=.4); bloom(.2, threshold=1.6)
 
 if __name__ == '__main__':
     folder = sys.argv[1]; os.makedirs(folder, exist_ok=True); every = {**collect.THINGS, **THINGS}

@@ -214,10 +214,10 @@ def convertible():
 
 @thing
 def hypercar():
-    car_room(at=(6.0, -5.6, 1.05), look=(.12, 0, .55), lens=74); M = boat_mats()
+    car_room(at=(6.0, -5.6, 1.05), look=(.18, 0, .55), lens=71); M = boat_mats()
     car([(-2.35, .82, .30, .72), (-2.15, .98, .16, .84), (-1.45, 1.02, .09, .90), (-.8, .90, .08, .74), (-.1, .84, .08, .62), (.6, .90, .08, .66), (1.35, 1.01, .08, .76), (1.85, .96, .08, .58), (2.25, .82, .09, .36), (2.45, .62, .11, .22)],
         [(-1.95, .28, .66, .86), (-1.2, .50, .62, .98), (-.45, .60, .56, 1.05), (.2, .60, .52, 1.02), (.85, .52, .48, .80), (1.35, .38, .44, .56)], (-1.45, 1.40), .36, '#0f1d38', '#c8a45a', .95, 12, (-1.15, -.70, .36, .64), (-.35, .72), .55, .48, .98, (-1.0, .05), front=2.2, tail_z=.70)
-    gold = paint('goldline', '#c8a45a', .2, .8); foil('fin', (-1.05, 0, .92), (-1.75, 0, 1.28), 1.15, .35, .3, mat('trimblack', '#0b0c0e', .45), .05); block((2.32, 0, .085), (.55, 1.70, .03), gold, edge=.008); [block((-.1, s * .97, .10), (1.9, .10, .035), gold, edge=.01) for s in (-1, 1)]; [cylinder((-2.36, y, .56), .075, .16, M['chrome'], 'X', .015) for y in (-.14, .14)]
+    gold = paint('goldline', '#c8a45a', .2, .8); foil('fin', (-1.05, 0, .92), (-1.75, 0, 1.28), 1.15, .35, .3, mat('trimblack', '#0b0c0e', .45), .05); block((2.24, 0, .085), (.50, 1.22, .03), gold, edge=.008); [block((-.1, s * .97, .10), (1.9, .10, .035), gold, edge=.01) for s in (-1, 1)]; [cylinder((-2.36, y, .56), .075, .16, M['chrome'], 'X', .015) for y in (-.14, .14)]
 
 @thing
 def racer():
@@ -406,7 +406,7 @@ def station():
             for t in (-1, 1): block((x + t * 4.4, 0, s * 34 if x < 0 else s * 33), (7.6, .14, 15), panel_, 0, 0); [block((x + t * 4.4, -.1, (s * 34 if x < 0 else s * 33) - 7.5 + 1.5 * k), (7.6, .06, .07), M['chrome'], 0, 0) for k in range(11)]; [block((x + t * 4.4 - 3.8 + 1.9 * k, -.1, s * 34 if x < 0 else s * 33), (.07, .06, 15), M['chrome'], 0, 0) for k in range(5)]
     for i in range(9): a = 2 * math.pi * i / 9; ball((-15.4, math.cos(a) * 3.6, math.sin(a) * 3.6), 1.05, gold)
     ship = set(bpy.data.objects); loft('shuttle', [(-5, .9, -.6, 1.0), (-3, 1.3, -.9, 1.3), (2, 1.3, -.9, 1.25), (4.2, .8, -.8, .6), (5.4, .1, -.5, -.2)], white, 48, 50, 2.6); loft('win', [(2.2, .9, .5, 1.27), (3.0, .85, .4, 1.1), (3.7, .6, .2, .72)], M['glass'], 32, 20, 3); [foil('w', (0, s * .8, -.5), (0, s * 4.4, -.4), 5, 1.4, 3.2, M['dark'], .08) for s in (-1, 1)]; grouped(set(bpy.data.objects) - ship, (.25, -.12, math.pi + .5), (33, -9, -9))
-    grouped([o for o in set(bpy.data.objects) - before], (math.radians(12), math.radians(-14), math.radians(-8))); lamp('SUN', (0, 0, 0), (-3.2, 2.6, -1.3), 6.5, '#fff3e0'); lamp('AREA', (-60, 40, -90), (0, 0, 0), 90000, '#6fa8ff', 90); [setattr(o, 'visible_shadow', o.dimensions.length < 14) for o in bpy.data.objects if o.type == 'MESH']; camera_at((74, -104, 26), (0, 0, 1), 48); bloom(.35)
+    grouped([o for o in set(bpy.data.objects) - before], (math.radians(12), math.radians(-14), math.radians(-8))); lamp('SUN', (0, 0, 0), (-3.2, 2.6, -1.3), 6.5, '#fff3e0'); lamp('AREA', (-60, 40, -90), (0, 0, 0), 90000, '#6fa8ff', 90); [setattr(o, 'visible_shadow', False) for o in bpy.data.objects if o.type == 'MESH']; camera_at((74, -104, 26), (0, 0, 1), 48); bloom(.35)
 
 @thing
 def moonhouse():
@@ -495,7 +495,7 @@ def dinosaur():
     [tube([V((x, -5.2, .35)), V((x, -5.2, ease(xs, zs, x) - .10))], .022, dark) for x in (-3.1, -.2, 1.55)]; brass = mat('brasspole', '#d0a558', .2, metal=1); rope = mat('rope', '#6a1a20', .9)
     for x in (-5.6, -2.8, 0, 2.8, 5.6): cylinder((x, -7.6, .02), .14, .04, brass, 'Z', .01); cylinder((x, -7.6, .45), .02, .9, brass); ball((x, -7.6, .92), .04, brass); x < 5 and tube([V((x + 2.8 * t / 20, -7.6, .84 - .26 * math.sin(math.pi * t / 20))) for t in range(21)], .022, rope)
     for x in (-3.4, 0, 3.0): lamp('SPOT', (x + .8, -9.2, 6.2), (x, -5.2, 2.0), 900, '#ffdfb4', 44)
-    lamp('AREA', (0, -11, 5), (0, -5.2, 2), 260, '#cfdcff', 7, 3); lamp('SPOT', (0, -3.0, 6.5), (.5, -5.2, 2), 400, '#a8c4ff', 60); camera_at((3.8, -16.4, 2.0), (-.55, -5.2, 2.02), 60); bloom(.2)
+    lamp('AREA', (0, -11, 5), (0, -5.2, 2), 260, '#cfdcff', 7, 3); lamp('SPOT', (0, -3.0, 6.5), (.5, -5.2, 2), 400, '#a8c4ff', 60); camera_at((3.8, -16.4, 2.0), (-.20, -5.2, 2.02), 53); bloom(.2)
 
 if __name__ == '__main__':
     folder = sys.argv[1]; os.makedirs(folder, exist_ok=True)

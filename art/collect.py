@@ -257,7 +257,7 @@ def album(props=True):
     table('#1a1410', .35); lamp('AREA', (-3, -6, 9), (0, 0, 0), 520, '#fff6ea', 5); page = mat('albumpage', '#2a3548', .8, noise=.05, nscale=3); block((0, .6, .06), (13, 10, .12), page, 0, .03); steel = mat('steel', '#cfd4da', .18, metal=1)
     if props:
         for s in (-1, 1): tube([V((4.9 + s * .02, -3.0, .42)), V((5.2 + s * .28, -.6, .42)), V((5.5 + s * .20, 1.8, .42)), V((5.6, 2.6, .42))], .07, steel)
-        o = ring((-3.9, 1.9, .5), 1.5, .16, mat('standbrass', '#c9a35c', .22, metal=1)); g = mat('lens', '#ffffff', 0, trans=1); g.node_tree.nodes['Principled BSDF'].inputs['IOR'].default_value = 1.3; turned((-3.9, 1.9, .5), [(0, -.14), (.8, -.10), (1.45, 0), (.8, .10), (0, .14)], g); tube([V((-5.0, 3.0, .5)), V((-6.5, 4.5, .5))], .22, wood('handle', '#2a130a', '#5a2f18'))
+        o = ring((-4.7, 2.0, .5), 1.5, .16, mat('standbrass', '#c9a35c', .22, metal=1)); g = mat('lens', '#ffffff', 0, trans=1); g.node_tree.nodes['Principled BSDF'].inputs['IOR'].default_value = 1.3; turned((-4.7, 2.0, .5), [(0, -.14), (.8, -.10), (1.45, 0), (.8, .10), (0, .14)], g); tube([V((-5.8, 3.1, .5)), V((-7.3, 4.6, .5))], .22, wood('handle', '#2a130a', '#5a2f18'))
 
 def corner(x, y, w, h):
     m = mat('mount', '#ffffff', .05, alpha=.05, spec=.6); block((x, y, .15), (w + .35, h + .35, .02), m, 0, 0)
