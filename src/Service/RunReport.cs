@@ -73,6 +73,12 @@ namespace Tycoon.Service
                 }
             }
             if (world.HasEstate) AddLots(text, world);
+            if (world.HasThings && world.Things.Count > 0)
+            {
+                var things = new List<string>();
+                foreach (Thing thing in world.Things) things.Add(thing.Kind + " " + world.ValueOf(thing).Said);
+                Line(text, "boats, cars and other things", string.Join(", ", things));
+            }
         }
 
         private static void AddLots(StringBuilder text, GameWorld world)

@@ -59,7 +59,7 @@ namespace Tycoon.Service
         private const long Jump = 2_000, LastHour = 23;
         private const int MessagesADay = 40, Most = 3_000;
         private static readonly Money LeastJump = Money.FromUnits(1_000), NearTheLargest = Money.FromUnits(40_000_000_000_000_000), LargeCompany = Money.FromUnits(50_000_000_000);
-        private static readonly string[] PartNames = { "cash, savings and debts", "the broker", "businesses", "banks", "stored goods", "property" };
+        private static readonly string[] PartNames = { "cash, savings and debts", "the broker", "businesses", "banks", "stored goods", "property", "boats, cars and other things" };
 
         private readonly GameWorld _world;
         private readonly Dictionary<int, Money> _worths = new Dictionary<int, Money>();
@@ -196,7 +196,8 @@ namespace Tycoon.Service
             parts[3] = world.HasBanks ? world.BankWorth(person) : Money.Zero;
             parts[4] = world.GoodsWorth(person);
             parts[5] = world.HasEstate ? world.EstateWorth(person) : Money.Zero;
-            parts[0] = world.NetWorthOf(person) - parts[1] - parts[2] - parts[3] - parts[4] - parts[5];
+            parts[6] = world.ThingsWorth(person);
+            parts[0] = world.NetWorthOf(person) - parts[1] - parts[2] - parts[3] - parts[4] - parts[5] - parts[6];
         }
 
         private static Money Sum(Money[] parts)
