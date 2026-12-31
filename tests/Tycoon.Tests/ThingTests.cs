@@ -42,6 +42,17 @@ public sealed class ThingTests
         return result.Message;
     }
 
+    /// <summary>Gives money until even the dearest thing can be bought.</summary>
+    private void GetVeryRich()
+    {
+        for (int day = 0; day < 40 && Cash < Pack.Kinds.Max(kind => _world.PriceOf(kind)) * Fix.Ratio(3, 2); day++)
+        {
+            Assert.True(_world.Submit(_world.GameOwner, _world.Actors.LastNumber(_world.GameOwner) + 1, new OwnerAction(OwnerReason.Test, new GiveMoney(_world.Player, GameWorld.MostByHand))).Accepted);
+            TestPack.Run(_world, 1);
+        }
+        Assert.True(Cash > Pack.Kinds.Max(kind => _world.PriceOf(kind)));
+    }
+
     private Thing Bought(string id)
     {
         Ok(new BuyThing(id));
@@ -82,6 +93,7 @@ public sealed class ThingTests
     [Fact]
     public void Everything_can_be_bought_and_sold_and_nobody_gets_rich_by_doing_it_at_once()
     {
+        GetVeryRich();
         foreach (ThingKind kind in Pack.Kinds)
         {
             Money before = Cash, worth = _world.NetWorthOf(Me), price = _world.PriceOf(kind);
@@ -127,6 +139,7 @@ public sealed class ThingTests
 
         // It counts from the day the first place opens.
         for (int day = 0; day < 400 && Pack.Dealers.Any(dealer => _world.OwnDealer(Me, dealer.Business) == null); day++) TestPack.Run(_world, 1);
+        GetVeryRich();
         int cheaper = 0;
         foreach (ThingKind kind in Pack.Kinds)
         {
