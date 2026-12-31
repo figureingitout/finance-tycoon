@@ -19,7 +19,7 @@ A style has a name of its own, such as `mansion_tudor-0`. Never add a `mansion-2
 
 - Each picture of a home has a second one, its mark: walls in red, roof in green, front door in blue (`art/marks.py`). For townhouses green is the second house.
 - The color is in the name of the picture: `city/house-1#f1efe9,,a52a2a` (walls, roof, door; empty stays). `HomeColors` reads and writes such names. Anything that looks a picture up by name has to use `HomeColors.Bare` first.
-- `HomePainter` and `PaintedHome.shader` paint once, on the graphics chip, into a picture of its own. The light and the shadows stay: each dot is divided by the old color and multiplied by the new one. White on a dark wall would be brighter than white, so bright parts run softly into it.
+- `HomePainter` and `PaintedHome.shader` paint once, on the graphics chip, into a picture of its own. The light and the shadows stay: each dot is divided by the old color and multiplied by the new one. White on a dark wall would be brighter than white, so bright parts run softly into it. Strong old colors such as brick red are taken out and replaced instead, or mortar and white frames would turn blue.
 - At most about 64 painted pictures stay in memory (some 60 MB).
 
 ## Pictures
