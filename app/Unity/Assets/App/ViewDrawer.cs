@@ -532,6 +532,7 @@ namespace Tycoon.App
             // Colors are always set, because the player can choose others. Unity skips values that did not change.
             Color fill = view.Fill is Ink ink ? (Color)Palette.Of(ink) : Color.clear;
             fill.a *= view.FillStrength;
+            if (view.FillColor.Length > 0) ColorUtility.TryParseHtmlString("#" + view.FillColor, out fill);
             style.backgroundColor = fill;
             if (view.FillTop is Ink top)
             {

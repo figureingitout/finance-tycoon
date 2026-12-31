@@ -197,6 +197,20 @@ namespace Tycoon.Screens
         public override string Words => Join(Title, string.Join("\n", Choices.ConvertAll(choice => choice.Label)));
     }
 
+    /// <summary>Colors to choose from. A button's label is the name of its color.</summary>
+    public sealed class SwatchesItem : PageItem
+    {
+        public string Title = "";
+
+        /// <summary>Each color as six letters and digits, such as a94f33.</summary>
+        public List<(PageButton Button, string Color)> Choices = new List<(PageButton, string)>();
+        public override IEnumerable<PageButton> Buttons => Choices.ConvertAll(choice => choice.Button);
+
+        /// <summary>The color that is chosen now.</summary>
+        public string Chosen => Choices.Find(choice => choice.Button.Selected).Button?.Label ?? "";
+        public override string Words => Join(Title, Chosen);
+    }
+
     public sealed class ButtonsItem : PageItem
     {
         public List<PageButton> All = new List<PageButton>();

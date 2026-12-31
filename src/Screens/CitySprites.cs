@@ -342,12 +342,12 @@ namespace Tycoon.Screens
         };
 
         public static IEnumerable<string> Names => All.Keys;
-        public static CitySprite Of(string name) => All[name];
+        public static CitySprite Of(string name) => All[HomeColors.Bare(name)];
 
         /// <summary>The picture of a lot that is seen from another side. A lot twice as wide as deep is then twice as deep as wide, so its corner lies lower.</summary>
         public static CitySprite Of(string name, int size, int turn)
         {
-            CitySprite sprite = All[name];
+            CitySprite sprite = Of(name);
             return size == 2 && turn % 2 == 1 ? new CitySprite(sprite.Width, sprite.Height, sprite.X, sprite.Y + 88.6f) : sprite;
         }
 

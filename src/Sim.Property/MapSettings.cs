@@ -66,6 +66,49 @@ namespace Tycoon.Sim.Property
 
         /// <summary>The smallest city it is built in, as a part of all the space in the country.</summary>
         public Fix LeastCity;
+
+        /// <summary>True for houses whose owner can have the walls, the roof and the front door painted.</summary>
+        public bool TakesPaint;
+
+        /// <summary>Other looks of the same building. Style 1 is the first of them; style 0 is how it always looked.</summary>
+        public List<HomeStyle> Styles { get; } = new List<HomeStyle>();
+
+        public HomeStyle? StyleAt(int style) => style > 0 && style <= Styles.Count ? Styles[style - 1] : null;
+    }
+
+    /// <summary>A way a villa, mansion or estate can look. Size, price and comfort are the same.</summary>
+    public sealed class HomeStyle
+    {
+        public string Id = "";
+        public string Name = "";
+        public string About = "";
+
+        /// <summary>True if a pool belongs to it, so that none can be added.</summary>
+        public bool HasPool;
+    }
+
+    public sealed class PaintColor
+    {
+        public string Name = "";
+
+        /// <summary>Six letters and digits: red, green and blue.</summary>
+        public string Color = "";
+    }
+
+    /// <summary>The colors a house can be painted in, and what the painters ask.</summary>
+    public sealed class PaintShop
+    {
+        public int Days;
+
+        /// <summary>For one square foot of the home, in the prices of the first year.</summary>
+        public Money WallCost;
+        public Money RoofCost;
+        public Money DoorCost;
+        public List<PaintColor> Walls { get; } = new List<PaintColor>();
+        public List<PaintColor> Roofs { get; } = new List<PaintColor>();
+        public List<PaintColor> Doors { get; } = new List<PaintColor>();
+
+        public bool Knows(HomePaint paint) => paint.Walls <= Walls.Count && paint.Roof <= Roofs.Count && paint.Door <= Doors.Count;
     }
 
     /// <summary>Something that can be added to a building once: a side wing, a pool, solar panels.</summary>
@@ -229,6 +272,7 @@ namespace Tycoon.Sim.Property
         public MortgageTerms Mortgages { get; } = new MortgageTerms();
         public List<SpaceUse> Uses { get; } = new List<SpaceUse>();
         public List<BuildingKind> Buildings { get; } = new List<BuildingKind>();
+        public PaintShop Paints { get; } = new PaintShop();
 
         /// <summary>Saves hold their places in this list, so new ones go at the end. There can be 30.</summary>
         public List<Extra> Extras { get; } = new List<Extra>();

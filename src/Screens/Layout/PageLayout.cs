@@ -513,6 +513,7 @@ namespace Tycoon.Screens.Layout
                 case FiguresItem figures: return Figures(figures);
                 case TableItem table: return Table(table);
                 case ChipsItem chips: return Chips(chips);
+                case SwatchesItem swatches: return Swatches(swatches);
                 case ButtonsItem buttons: return ButtonRow(buttons.All);
                 case FieldItem field: return Field(field);
                 case ChartItem chart: return Chart(chart);
@@ -748,6 +749,21 @@ namespace Tycoon.Screens.Layout
                 row.Add(Tappable(new View { MinHeight = Touch, MinWidth = Touch, Shrink = fits ? 0 : 1, Along = Place.Center, Margin = new Edges(0, 8, 0, 0) }.Add(pill), choice));
             }
             return item.Title.Length == 0 ? row : new View().Add(Text(item.Title, Sized(13), Ink.QuietText), row);
+        }
+
+        private View Swatches(SwatchesItem item)
+        {
+            var row = new View { Row = true, Wraps = true, Margin = Edges.Of(0, 0) };
+            foreach ((PageButton choice, string color) in item.Choices)
+            {
+                // The ring around the chosen color stays outside of it, so it can be seen on every color.
+                var ring = new View { Width = 42, Height = 42, Corner = 12, Along = Place.Center, Across = Place.Center, LineAround = choice.Selected, LineWidth = 2.5f, Line = choice.Selected ? Ink.Accent : (Ink?)null }
+                    .Add(new View { Width = 32, Height = 32, Corner = 8, FillColor = color, LineAround = true, Line = Ink.Track });
+                row.Add(Tappable(new View { Width = 46, Height = Touch + 2, Along = Place.Center, Across = Place.Center }.Add(ring), choice));
+            }
+            string chosen = item.Chosen;
+            var title = new View { Row = true, Wraps = true, Along = Place.Between, Across = Place.Center, Margin = new Edges(0, 0, 4, 0) }.Add(Text(item.Title, Sized(15), Ink.Text, 600), Text(chosen, Sized(14), Ink.QuietText));
+            return new View().Add(Speak(title, Sentence(item.Title, chosen), Role.Text), row);
         }
 
         private View ButtonRow(IReadOnlyList<PageButton> buttons)

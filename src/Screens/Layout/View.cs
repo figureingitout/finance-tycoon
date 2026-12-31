@@ -116,6 +116,9 @@ namespace Tycoon.Screens.Layout
         public Ink? Fill;
         public float FillStrength = 1;
 
+        /// <summary>A color that is not one of the app's own, such as one of a paint shop: six letters and digits. Empty for none.</summary>
+        public string FillColor = "";
+
         /// <summary>The color at the top, which has run into <see cref="Fill"/> after <see cref="SkyHeight"/> points. Null for one color.</summary>
         public Ink? FillTop;
         public const float SkyHeight = 240;

@@ -96,6 +96,7 @@ namespace Tycoon.Sim.World
                 case "close_sale": return new CloseSale(0, default);
                 case "set_letting": return new SetLetting(0, false, default, default, false);
                 case "repair_lot": return new RepairLot(0);
+                case "paint_lot": return new PaintLot(0, default);
                 case "move_into": return new MoveInto(0);
                 case "take_mortgage": return new TakeMortgage(0, default, 0);
                 case "use_lot": return new UseLot(0, 0);

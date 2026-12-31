@@ -32,10 +32,62 @@
     {"id": "gym", "name": "Gym", "about": "For everybody in the building", "kinds": ["apartments", "home_tower", "office_block", "office_tower", "hotel", "residence", "luxury_tower", "grand_hotel", "skyscraper"], "outside": false, "area": 0, "worth": 0.04, "rent": 0.045, "keep": 0.02, "comfort": 2, "cost": 1, "days": 15},
     {"id": "roof_terrace", "name": "Roof terrace", "about": "Seats, plants and a view", "kinds": ["walkup", "apartments", "home_tower", "office_small", "office_block", "office_tower", "hotel"], "outside": false, "area": 0, "worth": 0.035, "rent": 0.04, "keep": 0.01, "comfort": 2, "cost": 1, "days": 13}
   ],
+  "paints": {
+    "days": 5, "wall_cost": 2.5, "roof_cost": 1.3, "door_cost": 0.2,
+    "walls": [
+      {"name": "Snow white", "color": "f1efe9"},
+      {"name": "Cream", "color": "ead9b6"},
+      {"name": "Sand", "color": "cdb48c"},
+      {"name": "Butter yellow", "color": "e3bf66"},
+      {"name": "Ochre", "color": "c98f3f"},
+      {"name": "Peach", "color": "e0a183"},
+      {"name": "Terracotta", "color": "b9603f"},
+      {"name": "Brick red", "color": "93402f"},
+      {"name": "Deep red", "color": "74262a"},
+      {"name": "Rose", "color": "c98b92"},
+      {"name": "Lilac", "color": "9a8cb0"},
+      {"name": "Sky blue", "color": "8fb3cc"},
+      {"name": "Slate blue", "color": "5a7a9a"},
+      {"name": "Navy", "color": "2d4668"},
+      {"name": "Teal", "color": "3a7a78"},
+      {"name": "Sage green", "color": "8fa585"},
+      {"name": "Forest green", "color": "3f6048"},
+      {"name": "Light gray", "color": "b7bbbd"},
+      {"name": "Stone gray", "color": "83878a"},
+      {"name": "Charcoal", "color": "3e4247"},
+      {"name": "Chocolate", "color": "5d4233"}
+    ],
+    "roofs": [
+      {"name": "Terracotta", "color": "a94f33"},
+      {"name": "Brick red", "color": "7f3428"},
+      {"name": "Brown", "color": "5f473a"},
+      {"name": "Slate", "color": "4c5d70"},
+      {"name": "Charcoal", "color": "363b42"},
+      {"name": "Silver", "color": "a7aeb4"},
+      {"name": "Copper green", "color": "5f9b88"},
+      {"name": "Forest green", "color": "3d5a45"},
+      {"name": "Deep blue", "color": "2b5c94"},
+      {"name": "Straw", "color": "b99a5e"}
+    ],
+    "doors": [
+      {"name": "Red", "color": "a52a2a"},
+      {"name": "Navy", "color": "23405f"},
+      {"name": "Sunny yellow", "color": "e0ab2e"},
+      {"name": "Forest green", "color": "2f5a40"},
+      {"name": "Teal", "color": "2b8084"},
+      {"name": "Orange", "color": "cc6a2c"},
+      {"name": "Plum", "color": "6a3458"},
+      {"name": "Oak", "color": "8f5f35"},
+      {"name": "Walnut", "color": "523524"},
+      {"name": "Black", "color": "22262a"},
+      {"name": "White", "color": "efede7"},
+      {"name": "Sky blue", "color": "7fb0d2"}
+    ]
+  },
   "buildings": [
-    {"id": "cottage", "name": "Small house", "use": "homes", "size": 1, "area": 1150, "units": 1, "floors": 1, "build_cost": 170, "build_days": 57},
-    {"id": "house", "name": "House", "use": "homes", "size": 1, "area": 2100, "units": 1, "floors": 2, "build_cost": 165, "build_days": 70},
-    {"id": "townhouse", "name": "Townhouse", "use": "homes", "size": 1, "area": 2600, "units": 1, "floors": 3, "build_cost": 185, "build_days": 87},
+    {"id": "cottage", "name": "Small house", "use": "homes", "size": 1, "area": 1150, "units": 1, "floors": 1, "build_cost": 170, "build_days": 57, "paint": true},
+    {"id": "house", "name": "House", "use": "homes", "size": 1, "area": 2100, "units": 1, "floors": 2, "build_cost": 165, "build_days": 70, "paint": true},
+    {"id": "townhouse", "name": "Townhouse", "use": "homes", "size": 1, "area": 2600, "units": 1, "floors": 3, "build_cost": 185, "build_days": 87, "paint": true},
     {"id": "walkup", "name": "Walk-up apartments", "use": "homes", "size": 1, "area": 8800, "units": 9, "floors": 4, "build_cost": 190, "build_days": 113},
     {"id": "apartments", "name": "Apartment house", "use": "homes", "size": 1, "area": 21000, "units": 22, "floors": 6, "build_cost": 215, "build_days": 153},
     {"id": "home_tower", "name": "Apartment tower", "use": "homes", "size": 2, "area": 104000, "units": 96, "floors": 14, "build_cost": 285, "build_days": 253},
@@ -49,9 +101,28 @@
     {"id": "logistics_hall", "name": "Logistics hall", "use": "industry", "size": 4, "area": 170000, "units": 2, "floors": 1, "build_cost": 68, "build_days": 113},
     {"id": "factory", "name": "Factory hall", "use": "industry", "size": 4, "area": 125000, "units": 1, "floors": 2, "build_cost": 92, "build_days": 140},
     {"id": "hotel", "name": "Hotel", "use": "hotels", "size": 2, "area": 86000, "units": 140, "floors": 9, "build_cost": 300, "build_days": 227},
-    {"id": "villa", "name": "Villa", "use": "homes", "size": 2, "area": 7000, "units": 1, "floors": 2, "build_cost": 440, "build_days": 113, "plain": "ranch_house", "luxury": 1.5, "comfort": 46},
-    {"id": "mansion", "name": "Mansion", "use": "homes", "size": 4, "area": 16000, "units": 1, "floors": 3, "build_cost": 640, "build_days": 173, "plain": "ranch", "luxury": 1.9, "comfort": 52},
-    {"id": "estate", "name": "Grand estate", "use": "homes", "size": 4, "area": 35000, "units": 1, "floors": 3, "build_cost": 820, "build_days": 267, "plain": "ranch", "luxury": 2.4, "comfort": 60},
+    {"id": "villa", "name": "Villa", "use": "homes", "size": 2, "area": 7000, "units": 1, "floors": 2, "build_cost": 440, "build_days": 113, "plain": "ranch_house", "luxury": 1.5, "comfort": 46, "paint": true, "styles": [
+      {"id": "tuscan", "name": "Tuscan villa", "about": "Warm walls, a lookout tower, arches and cypress trees"},
+      {"id": "spanish", "name": "Spanish villa", "about": "A courtyard with a fountain, red tiles and palms"},
+      {"id": "island", "name": "Greek island villa", "about": "White cubes, blue domes and a long pool"},
+      {"id": "farmhouse", "name": "Modern farmhouse", "about": "White boards, black metal roof and a deep porch"},
+      {"id": "japanese", "name": "Japanese garden villa", "about": "Lit paper screens, a pond with a red bridge and a stone garden"},
+      {"id": "beach", "name": "Beach house", "about": "On posts above the sand, with a deck all around"}
+    ]},
+    {"id": "mansion", "name": "Mansion", "use": "homes", "size": 4, "area": 16000, "units": 1, "floors": 3, "build_cost": 640, "build_days": 173, "plain": "ranch", "luxury": 1.9, "comfort": 52, "paint": true, "styles": [
+      {"id": "chateau", "name": "French château", "about": "Four round towers and a formal garden", "pool": true},
+      {"id": "tudor", "name": "Tudor manor", "about": "Dark beams, steep gables and tall chimneys", "pool": true},
+      {"id": "victorian", "name": "Victorian mansion", "about": "A corner tower, a porch all around and a picket fence", "pool": true},
+      {"id": "shingle", "name": "Seaside shingle mansion", "about": "Barn-shaped gables by the sea, a pool and a tennis court", "pool": true},
+      {"id": "glass", "name": "Glass mansion", "about": "Three floors of glass, a long pool with a bridge", "pool": true},
+      {"id": "lodge", "name": "Mountain lodge", "about": "Logs, a wall of glass and pine trees", "pool": true}
+    ]},
+    {"id": "estate", "name": "Grand estate", "use": "homes", "size": 4, "area": 35000, "units": 1, "floors": 3, "build_cost": 820, "build_days": 267, "plain": "ranch", "luxury": 2.4, "comfort": 60, "paint": true, "styles": [
+      {"id": "castle", "name": "Castle", "about": "A moat, a gatehouse and eight towers"},
+      {"id": "palace", "name": "Palace", "about": "A copper dome, columns and flower gardens"},
+      {"id": "lake", "name": "Lake palazzo", "about": "A lakefront with boats and a room with a view on top"},
+      {"id": "curves", "name": "Modern hilltop estate", "about": "Round glass towers, a pool and a landing pad"}
+    ]},
     {"id": "residence", "name": "Luxury residences", "use": "homes", "size": 2, "area": 70000, "units": 12, "floors": 12, "build_cost": 460, "build_days": 220, "plain": "home_tower", "luxury": 1.7, "comfort": 46},
     {"id": "luxury_tower", "name": "Luxury tower", "use": "homes", "size": 4, "area": 480000, "units": 120, "floors": 32, "build_cost": 560, "build_days": 383, "luxury": 1.9, "comfort": 48, "least_city": 0.03},
     {"id": "grand_hotel", "name": "Grand hotel", "use": "hotels", "size": 4, "area": 420000, "units": 320, "floors": 15, "build_cost": 590, "build_days": 327, "luxury": 1.7, "least_city": 0.02},
@@ -59,8 +130,8 @@
     {"id": "gallery", "name": "Luxury shops", "use": "shops", "size": 2, "area": 24000, "units": 8, "floors": 3, "build_cost": 560, "build_days": 127, "plain": "shop_row", "luxury": 2.0},
     {"id": "grand_mall", "name": "Grand mall", "use": "shops", "size": 4, "area": 650000, "units": 140, "floors": 4, "build_cost": 390, "build_days": 287, "plain": "shopping_center", "luxury": 1.4, "least_city": 0.03},
     {"id": "skyscraper", "name": "Skyscraper", "use": "offices", "size": 4, "area": 1900000, "units": 180, "floors": 40, "build_cost": 520, "build_days": 500, "luxury": 1.45, "least_city": 0.04},
-    {"id": "ranch_house", "name": "Ranch house", "use": "homes", "size": 2, "area": 2400, "units": 1, "floors": 1, "build_cost": 160, "build_days": 63, "country": true},
-    {"id": "ranch", "name": "Ranch", "use": "homes", "size": 4, "area": 4400, "units": 1, "floors": 1, "build_cost": 150, "build_days": 93, "country": true}
+    {"id": "ranch_house", "name": "Ranch house", "use": "homes", "size": 2, "area": 2400, "units": 1, "floors": 1, "build_cost": 160, "build_days": 63, "country": true, "paint": true},
+    {"id": "ranch", "name": "Ranch", "use": "homes", "size": 4, "area": 4400, "units": 1, "floors": 1, "build_cost": 150, "build_days": 93, "country": true, "paint": true}
   ],
   "characters": [
     {"id": "downtown", "about": "Towers, offices and hotels around the main station", "levels": {"homes": 1.45, "offices": 1.5, "shops": 1.6, "industry": 1.2, "hotels": 1.5}, "room_to_build": 0.35, "mix": {"home_tower": 6, "office_small": 6, "office_block": 9, "office_tower": 5, "shop_row": 5, "hotel": 4, "apartments": 5, "land": 2}, "grand": {"skyscraper": 5, "grand_hotel": 3, "luxury_tower": 3, "grand_mall": 1, "gallery": 4, "residence": 3, "land": 2}},

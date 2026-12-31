@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 27;
+        public const int Format = 28;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -685,7 +685,18 @@ namespace Tycoon.Service
 
             // Format 26 had no boats, cars and other fancy things. The shops open when the save is loaded.
             (header, body) => ((JObject)CommandLog.Need(body, "state"))["things"] = new JObject { ["open"] = 0 },
+
+            // Format 27 had one look for each kind of building and no paint. What the player owns stays as it is.
+            (header, body) => AddPaint((JObject)CommandLog.Need(body, "state")),
         };
+
+        private static void AddPaint(JObject state)
+        {
+            JToken estate = CommandLog.Need(state, "estate");
+            if (estate["holdings"] is JArray holdings) foreach (JToken holding in holdings) foreach (string added in new[] { "style", "paint", "painting", "next_paint", "painted_on" }) holding[added] = 0;
+            JToken firms = CommandLog.Need(state, "firms");
+            if (firms["jobs"] is JArray jobs) foreach (JToken job in jobs) job["style"] = 0;
+        }
 
         private static void AddHalfHours(JObject market)
         {

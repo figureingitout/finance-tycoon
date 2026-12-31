@@ -553,6 +553,8 @@ namespace Tycoon.Screens
                 case "upgrade": await _estate.AddUpgradeAsync(page, about); break;
                 case "rushjob": await _estate.AddRushAsync(page, about); break;
                 case "build": await _estate.AddBuildAsync(page, about); break;
+                case "style": await _estate.AddStyleAsync(page, about); break;
+                case "paint": await _estate.AddPaintAsync(page, about); break;
                 case "firmjobs": await _estate.AddJobsAsync(page, about); break;
                 case "bidjob": await _estate.AddBidJobAsync(page, about); break;
                 case "companies": await _places.AddCompaniesAsync(page); break;

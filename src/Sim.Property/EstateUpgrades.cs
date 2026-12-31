@@ -124,8 +124,10 @@ namespace Tycoon.Sim.Property
 
         public static bool HasExtra(Holding holding, int extra) => (holding.Extras >> extra & 1) != 0;
 
-        /// <summary>True if this building can have it and does not yet.</summary>
-        public bool CanAdd(Holding holding, int extra) => extra >= 0 && extra < _map.Extras.Count && !HasExtra(holding, extra) && _map.Extras[extra].Suits(holding.Building);
+        public const string PoolId = "pool";
+
+        /// <summary>True if this building can have it and does not yet. Some styles come with a pool.</summary>
+        public bool CanAdd(Holding holding, int extra) => extra >= 0 && extra < _map.Extras.Count && !HasExtra(holding, extra) && _map.Extras[extra].Suits(holding.Building) && !(_map.Extras[extra].Id == PoolId && KindOf(holding)?.StyleAt(holding.Style)?.HasPool == true);
 
         private Fix Sum(Holding holding, Func<Extra, Fix> part)
         {
@@ -179,6 +181,6 @@ namespace Tycoon.Sim.Property
 
         /// <summary>The same building without tenants, use or offers, to see what work on it would be worth.</summary>
         public static Holding Plain(Holding holding) =>
-            new Holding { Lot = holding.Lot, Building = holding.Building, Area = holding.Area, ExtraFloors = holding.ExtraFloors, Extras = holding.Extras, Quality = holding.Quality, Condition = holding.Condition };
+            new Holding { Lot = holding.Lot, Building = holding.Building, Area = holding.Area, ExtraFloors = holding.ExtraFloors, Extras = holding.Extras, Style = holding.Style, Quality = holding.Quality, Condition = holding.Condition };
     }
 }
