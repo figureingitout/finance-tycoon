@@ -290,20 +290,11 @@ namespace Tycoon.Sim.Markets
         public TradeOutcome Place(BrokerAccount account, int listing, TradeSide side, TradeType type, long shares, long price, bool lasting, out PlayerOrder? order, long exitStop = 0, long exitTarget = 0)
         {
             order = null;
-            if (shares <= 0 || shares > Exchange.MostShares) return TradeOutcome.BadAmount;
-            if (type != TradeType.Market && type != TradeType.Exit && (price < Exchange.Tick || price > Exchange.HighestPrice || price % _exchange.StepOf(listing, price) != 0)) return TradeOutcome.BadPrice;
-            if (account.State == MarginState.Selling) return TradeOutcome.BrokerIsSelling;
-            if (account.Orders.Count >= MostOrders) return TradeOutcome.TooManyOrders;
-
-            long last = _exchange.Listings[listing].Last;
-            bool buying = side == TradeSide.Buy || side == TradeSide.Cover;
-            if (type == TradeType.Stop && (buying ? price <= last : price >= last)) return TradeOutcome.BadPrice;
-            if (exitStop % _exchange.StepOf(listing, exitStop) != 0 || exitTarget % _exchange.StepOf(listing, exitTarget) != 0) return TradeOutcome.BadPrice;
-            if (!ExitsFit(side, type, type == TradeType.Limit || type == TradeType.Stop ? price : last, exitStop, exitTarget)) return TradeOutcome.BadExit;
-            if (type == TradeType.Market && _exchange.Listings[listing].IsHalted) return TradeOutcome.Halted;
-            long limit = type == TradeType.Limit ? price : type == TradeType.Market || type == TradeType.Exit ? 0 : Reach(listing, price, buying, StopReach);
-            var wanted = new PlayerOrder
+            TradeOutcome outcome = Check(account, listing, side, type, shares, price, exitStop, exitTarget, out long limit);
+            if (outcome != TradeOutcome.Done) return outcome;
+            order = new PlayerOrder
             {
+                Number = ++account.LastOrder,
                 Listing = listing,
                 Side = side,
                 Type = type,
@@ -315,6 +306,28 @@ namespace Tycoon.Sim.Markets
                 Lasting = type == TradeType.Exit || (lasting && type != TradeType.Market),
                 Placed = _today,
             };
+            account.Orders.Add(order);
+            if (type == TradeType.Market || type == TradeType.Limit) Send(account, order);
+            return TradeOutcome.Done;
+        }
+
+        /// <summary>Whether an order may be placed as it is, next to those that are already waiting.</summary>
+        /// <param name="limit">The worst price it may trade at, or 0 for any.</param>
+        private TradeOutcome Check(BrokerAccount account, int listing, TradeSide side, TradeType type, long shares, long price, long exitStop, long exitTarget, out long limit)
+        {
+            limit = 0;
+            if (shares <= 0 || shares > Exchange.MostShares) return TradeOutcome.BadAmount;
+            if (type != TradeType.Market && type != TradeType.Exit && (price < Exchange.Tick || price > Exchange.HighestPrice || price % _exchange.StepOf(listing, price) != 0)) return TradeOutcome.BadPrice;
+            if (account.State == MarginState.Selling) return TradeOutcome.BrokerIsSelling;
+            if (account.Orders.Count >= MostOrders) return TradeOutcome.TooManyOrders;
+
+            long last = _exchange.Listings[listing].Last;
+            bool buying = side == TradeSide.Buy || side == TradeSide.Cover;
+            if (type == TradeType.Stop && (buying ? price <= last : price >= last)) return TradeOutcome.BadPrice;
+            if (exitStop % _exchange.StepOf(listing, exitStop) != 0 || exitTarget % _exchange.StepOf(listing, exitTarget) != 0) return TradeOutcome.BadPrice;
+            if (!ExitsFit(side, type, type == TradeType.Limit || type == TradeType.Stop ? price : last, exitStop, exitTarget)) return TradeOutcome.BadExit;
+            if (type == TradeType.Market && _exchange.Listings[listing].IsHalted) return TradeOutcome.Halted;
+            limit = type == TradeType.Limit ? price : type == TradeType.Market || type == TradeType.Exit ? 0 : Reach(listing, price, buying, StopReach);
 
             long held = SharesOf(account, listing);
             long waiting = 0;
@@ -345,7 +358,7 @@ namespace Tycoon.Sim.Markets
                     if (shares > -held - waiting) return TradeOutcome.NotEnoughShares;
                     break;
             }
-            if (wanted.IsOpening)
+            if (side == TradeSide.Buy || side == TradeSide.Short)
             {
                 if (account.State == MarginState.Called) return TradeOutcome.NotEnoughMoney;
                 long worst = Math.Max(limit, buying && type != TradeType.Market ? 0 : last);
@@ -355,11 +368,56 @@ namespace Tycoon.Sim.Markets
             }
 
             if (type == TradeType.Market && Estimate(account, listing, side, 1, 0).Shares == 0) return TradeOutcome.NobodyThere;
+            return TradeOutcome.Done;
+        }
 
-            wanted.Number = ++account.LastOrder;
-            account.Orders.Add(wanted);
-            order = wanted;
-            if (type == TradeType.Market || type == TradeType.Limit) Send(account, wanted);
+        /// <summary>
+        /// Changes a waiting order. It keeps its number and what it has already traded. If it cannot be as asked, it stays as it was.
+        /// With a new price or amount it goes to the end of the line on the exchange.
+        /// </summary>
+        /// <param name="shares">How many are still to trade.</param>
+        public TradeOutcome Change(BrokerAccount account, long number, long shares, long price, bool lasting, long exitStop, long exitTarget, out PlayerOrder? order)
+        {
+            int at = account.Orders.FindIndex(item => item.Number == number);
+            order = at < 0 ? null : account.Orders[at];
+            if (order == null || order.Type == TradeType.Market) return TradeOutcome.NoSuchOrder;
+
+            // The money and the shares it holds back are free for its new form.
+            account.Orders.RemoveAt(at);
+            TradeOutcome outcome = Check(account, order.Listing, order.Side, order.Type, shares, price, exitStop, exitTarget, out long limit);
+            account.Orders.Insert(at, order);
+            if (outcome != TradeOutcome.Done) return outcome;
+
+            // The part that has traded may already have its own exit order, and the two go together.
+            long last = _exchange.Listings[order.Listing].Last;
+            PlayerOrder? exit = order.IsOpening && (exitStop > 0 || exitTarget > 0) ? account.Orders.Find(item => item.Type == TradeType.Exit && item.ExitOf == number) : null;
+            if (exit != null)
+            {
+                if (!ExitsFit(exit.Side, TradeType.Exit, last, exitStop, exitTarget)) return TradeOutcome.BadExit;
+                exit.ExitStop = exitStop;
+                exit.ExitTarget = exitTarget;
+            }
+            long opened = order.ExitOf;
+            PlayerOrder? opener = opened == 0 ? null : account.Orders.Find(item => item.Number == opened);
+            if (opener != null && ExitsFit(opener.Side, opener.Type, opener.Type == TradeType.Stop ? opener.Stop : opener.Limit, exitStop, exitTarget))
+            {
+                opener.ExitStop = exitStop;
+                opener.ExitTarget = exitTarget;
+            }
+
+            bool again = order.Type == TradeType.Limit && (limit != order.Limit || shares != order.Remaining || lasting != order.Lasting);
+            if (again && order.BookId != 0)
+            {
+                _exchange.Cancel(order.Listing, order.BookId);
+                order.BookId = 0;
+            }
+            order.Shares = order.Filled + shares;
+            order.Limit = limit;
+            if (order.Type == TradeType.Stop) order.Stop = price;
+            order.ExitStop = exitStop;
+            order.ExitTarget = exitTarget;
+            order.Lasting = order.Type == TradeType.Exit || lasting;
+            if (again) Send(account, order);
             return TradeOutcome.Done;
         }
 

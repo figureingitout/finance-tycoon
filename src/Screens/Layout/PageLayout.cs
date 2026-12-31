@@ -84,10 +84,13 @@ namespace Tycoon.Screens.Layout
         // The lesson the player is in, and the page it leads through.
         private LessonBar? _lesson;
         private Page? _taught;
+        private PageButton? _dismiss;
 
         /// <param name="toast">A sentence about what just happened, or null. Tapping it puts it away, or opens what it is about if it is a main button.</param>
-        public View Screen(AppFrame frame, PageButton? toast = null)
+        /// <param name="dismiss">Puts the sentence away without opening anything, for a finger that swipes it off, or null.</param>
+        public View Screen(AppFrame frame, PageButton? toast = null, PageButton? dismiss = null)
         {
+            _dismiss = dismiss;
             Edges safe = _options.Safe;
             bool onlyChart = _options.Sideways && frame.CanTurn;
             _lesson = onlyChart ? null : frame.Lesson;
@@ -335,7 +338,7 @@ namespace Tycoon.Screens.Layout
         /// <summary>A sentence about what just happened. An arrow shows that a tap opens more.</summary>
         private View Toast(PageButton toast) => Tappable(new View
         {
-            Key = "toast", Row = true, Across = Place.Center, Fill = Ink.MainButton, Corner = Corner, Shrink = 0, MinHeight = Touch, Padding = Edges.Of(12, 16), Margin = Edges.Of(8, Side),
+            Key = "toast", Swiped = _dismiss, Row = true, Across = Place.Center, Fill = Ink.MainButton, Corner = Corner, Shrink = 0, MinHeight = Touch, Padding = Edges.Of(12, 16), Margin = Edges.Of(8, Side),
         }.Add(new View { Grow = 1, Shrink = 1 }.Add(Text(toast.Label, Sized(14), Ink.MainButtonText, 500)), toast.Style == ButtonStyle.Main ? Icon("next", 18, Ink.MainButtonText, 2) : null), toast);
 
         /// <summary>The top of a page: back, name, and help.</summary>

@@ -333,7 +333,12 @@ namespace Tycoon.Screens
             if (company.State == CompanyState.Failing)
                 AddWith(page.Add("failing", new CardItem { Kind = CardKind.Alert, Title = "This company is bankrupt", Detail = "Its shares end on " + company.Ends.Words + (left <= 0 ? " and will then be worth nothing." : " and then pay about " + Words.Price(left) + " each.") }), _kit.Term("bankrupt_company"), report);
             else if (company.State == CompanyState.BeingBought)
-                page.Add("bought", new CardItem { Kind = CardKind.Alert, Title = company.Buyer + " is buying this company", Detail = "On " + company.Ends.Words + " every share turns into " + Words.Price(company.PaidPerShare) + ". The price barely moves until then." }).Actions.Add(_kit.Go("Open the buyer", "Open " + company.Buyer, "company:" + company.BuyerId));
+            {
+                // A group of investors is not a company, so there is no page to open for it.
+                bool known = company.BuyerId.Length > 0;
+                CardItem bought = page.Add("bought", new CardItem { Kind = CardKind.Alert, Title = (known ? company.Buyer : "A group of investors") + " is buying this company", Detail = "On " + company.Ends.Words + " every share turns into " + Words.Price(company.PaidPerShare) + ". The price barely moves until then." });
+                if (known) bought.Actions.Add(_kit.Go("Open the buyer", "Open " + company.Buyer, "company:" + company.BuyerId));
+            }
             else if (company.State == CompanyState.Failed) AddWith(page.Add("failed", new CardItem { Kind = CardKind.Alert, Title = "This company is gone", Detail = "It went bankrupt, and its shares ended on " + company.Ends.Words + "." }), report);
             else if (company.State == CompanyState.Bought) page.Add("over", new CardItem { Kind = CardKind.Alert, Title = "This company was bought", Detail = "Its shares ended on " + company.Ends.Words + (company.PaidPerShare > 0 ? " and paid " + Words.Price(company.PaidPerShare) + " each." : ".") });
             if (company.State != CompanyState.Listed) return;
