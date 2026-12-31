@@ -21,7 +21,7 @@ namespace Tycoon.Service
         private const int MostShown = 12;
         private static readonly Fix BigMove = Fix.Ratio(5, 100);
 
-        public static string Make(GameWorld world, RunMarks marks, long playMilliseconds)
+        public static string Make(GameWorld world, RunMarks marks, WeeklyGoals week, long playMilliseconds)
         {
             var text = new StringBuilder("\nTHE RUN\n");
             RunRules rules = world.Rules;
@@ -40,7 +40,7 @@ namespace Tycoon.Service
             Line(text, "businesses, buildings and lots, banks", Whole(firms) + ", " + Whole(lots) + ", " + Whole(banks));
             if (world.Reserve.OwnerActed) Line(text, "owner's menu", "used");
             AddOwned(text, world);
-            AddLife(text, world, marks);
+            AddLife(text, world, marks, week);
             AddWorld(text, world);
             return text.ToString();
         }
@@ -101,7 +101,7 @@ namespace Tycoon.Service
         }
 
         /// <summary>Work, debts, family and goals. No names.</summary>
-        private static void AddLife(StringBuilder text, GameWorld world, RunMarks marks)
+        private static void AddLife(StringBuilder text, GameWorld world, RunMarks marks, WeeklyGoals week)
         {
             text.Append("\nTHE PLAYER'S LIFE\n");
             Sim.Life.Person person = world.PlayerPerson;
@@ -117,6 +117,14 @@ namespace Tycoon.Service
                 foreach (Rival rival in world.Rivals)
                     Line(text, "rival " + rival.Name + ", worth, mood, won, lost, remarks", world.WorthOf(rival).Said + ", " + Whole(rival.Mood) + ", " + Whole(rival.Won) + ", " + Whole(rival.Lost) + ", " + Whole(rival.Remarks.Count));
             }
+            if (world.HasChoices && world.Choices.Count > 0)
+            {
+                var told = new List<string>();
+                foreach (Choice choice in world.Choices)
+                    told.Add(choice.Story + (choice.IsOpen ? " open" : choice.Picked == Choice.Passed ? " not answered" : " " + Whole(choice.Picked + 1)) + (choice.IsWaiting ? ", goes on" : ""));
+                Line(text, "story choices and the answer picked", string.Join("; ", told));
+            }
+            Line(text, "weekly goals reached in a row, best", Whole(week.Streak) + ", " + Whole(week.BestStreak));
             Line(text, "goal", GoalReader.Short(world).Length == 0 ? "none" : GoalReader.Short(world) + (world.Goal.IsDone ? ", over" : ""));
             var earned = new List<string>();
             foreach (EarnedAchievement item in marks.Earned) earned.Add(item.Id);

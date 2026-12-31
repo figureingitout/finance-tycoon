@@ -396,7 +396,7 @@ namespace Tycoon.Service
         internal RunResult Result(long now) => GoalReader.Result(World, Record.Marks, RunId, now);
 
         /// <summary>How the run and its world are doing, for the game report. It names nobody.</summary>
-        public string GetRunReport() => RunReport.Make(World, Record.Marks, PlayMilliseconds);
+        public string GetRunReport() => RunReport.Make(World, Record.Marks, Record.Weekly, PlayMilliseconds);
 
         /// <summary>The most the player ever owned in this run.</summary>
         public Money BestWorth => Result(0).BestWorth;
