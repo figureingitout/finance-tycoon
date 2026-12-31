@@ -416,13 +416,13 @@ public sealed class PageTests : IDisposable
         // The heart keeps a place, also after saving and loading, and takes it off again.
         string key = (await Front()).Items.OfType<ListingItem>().First().Key;
         int number = int.Parse(key[4..], System.Globalization.CultureInfo.InvariantCulture);
-        await cards[0].Heart.Run();
-        Assert.True((await Item<ListingItem>(key)).Heart.Selected);
+        await cards[0].Heart!.Run();
+        Assert.True((await Item<ListingItem>(key)).Heart!.Selected);
         Assert.Equal(new[] { number }, await game.GetSavedLotsAsync());
         _app.Show("property");
         await Tap("Open", "saved");
         Assert.Equal("savedlots", (await Front()).Screen);
-        await (await Item<ListingItem>(key)).Heart.Run();
+        await (await Item<ListingItem>(key)).Heart!.Run();
         Assert.Empty(await game.GetSavedLotsAsync());
         Assert.Contains((await Front()).Items, item => item.Key == "none");
 
@@ -812,6 +812,8 @@ public sealed class PageTests : IDisposable
             if (step % 200 == 130) _app.Show("rivals");
             if (step % 200 == 135 && (await _session.Game!.GetRivalsAsync()).All is { Count: > 0 } rivals) _app.ShowSheet("rival:" + rivals[0].Number);
             if (step % 200 == 40) _app.Show("weekly");
+            if (step % 200 == 70) _app.Show("things");
+            if (step % 100 == 72) _app.Show("thing:" + new[] { "dayboat", "goldwatch", "landscape", "superyacht", "lightjet" }[choices.NextBelow(5)]);
             if (step % 200 == 45) _app.Show("choices");
             if (step % 50 == 25 && _session.Game!.World.Choices is { Count: > 0 } stories) _app.ShowSheet("choice:" + stories[^1].Number);
             if (step % 400 == 330 && (await _session.Game!.GetYearsAsync()) is { Count: > 0 } years) _app.ShowSheet("year:" + years[0].Year);
@@ -920,7 +922,7 @@ public sealed class PageTests : IDisposable
             "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks", "firmshares", "firmowner", "soon", "feedback", "freight", "route", "keep", "kept", "firmorder",
             "stories", "launches", "launch", "launchpack", "founding", "gopublic", "offer", "boss", "reserve", "cases", "case", "askreserve",
             "banks", "openbank", "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell", "bankbooks", "bankfailure", "goal", "result", "richlist", "rich", "achievements", "records",
-            "desk", "yourlist", "rivals", "rival", "choices", "choice", "weekly", "years", "year", "family", "partner", "relative", "newchild", "passing", "trusts", "trust", "newtrust", "farewell",
+            "desk", "yourlist", "rivals", "rival", "choices", "choice", "things", "thing", "weekly", "years", "year", "family", "partner", "relative", "newchild", "passing", "trusts", "trust", "newtrust", "farewell",
         };
         Assert.Empty(expected.Except(seen));
         Assert.True(tapped.Count > 150, tapped.Count + " different buttons");

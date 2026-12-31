@@ -215,7 +215,7 @@ namespace Tycoon.Screens
         {
             var parts = new List<(string Label, Money Amount)>
             {
-                ("Shares", HeldIn(mine, AssetKind.Share)), ("Funds", HeldIn(mine, AssetKind.Fund)), ("Bonds", HeldIn(mine, AssetKind.Bond)), ("Your businesses", life.Businesses), ("Your banks", life.Banks), ("Property", life.Property), ("Goods", life.Goods), ("Cash", Money.Max(Money.Zero, mine.HasAccount ? mine.BankCash + mine.Cash : life.Cash)), ("Set aside for tax", life.TaxSavings), ("Retirement", life.Retirement),
+                ("Shares", HeldIn(mine, AssetKind.Share)), ("Funds", HeldIn(mine, AssetKind.Fund)), ("Bonds", HeldIn(mine, AssetKind.Bond)), ("Your businesses", life.Businesses), ("Your banks", life.Banks), ("Property", life.Property), ("Boats, cars and art", life.Things), ("Goods", life.Goods), ("Cash", Money.Max(Money.Zero, mine.HasAccount ? mine.BankCash + mine.Cash : life.Cash)), ("Set aside for tax", life.TaxSavings), ("Retirement", life.Retirement),
             };
             AddSplit(page, "split", "", parts);
         }
@@ -353,6 +353,7 @@ namespace Tycoon.Screens
             if (life.Property > Money.Zero) page.Row("property", "Property", life.Debts.Exists(debt => debt.Name.StartsWith("Mortgage", StringComparison.Ordinal)) ? "Before mortgages, which are listed below" : "", Words.Money(life.Property), _kit.Go("Open", "See your property", "lots"));
             if (life.Businesses > Money.Zero) page.Row("businesses", "Your businesses", "", Words.Money(life.Businesses), _kit.Go("Open", "See your businesses", "companies"));
             if (life.Banks > Money.Zero) page.Row("banks", "Your banks", "", Words.Money(life.Banks), _kit.Go("Open", "See your banks", "banks"));
+            if (life.Things > Money.Zero) page.Row("things", "Boats, cars and art", "", Words.Money(life.Things), _kit.Go("Open", "See your boats, cars and art", "things"));
             if (life.Goods > Money.Zero) page.Row("goods", "Goods in store and on the way", "", Words.Money(life.Goods), _kit.Go("Open", "Open freight and storage", "freight"));
             if (life.TaxSavings > Money.Zero) page.Row("tax", "Set aside for tax", "", Words.Money(life.TaxSavings), _kit.Go("Open", "Open taxes", "taxes"));
             if (life.Retirement > Money.Zero) page.Row("retirement", "Retirement savings", "", Words.Money(life.Retirement), _kit.Go("Open", "Open savings and debts", "debts"));
@@ -483,6 +484,7 @@ namespace Tycoon.Screens
             if (topic == NoticeTopic.Rival) return company.Length > 0 ? "rival:" + company : "rivals";
             if (topic == NoticeTopic.Choice) return company.Length > 0 ? "choice:" + company : "choices";
             if (topic == NoticeTopic.Weekly) return "weekly";
+            if (topic == NoticeTopic.Things) return "things";
             if (topic == NoticeTopic.PriceAlert) return AlertScreens.PlaceOf(company);
             if (company.Length > 0) return "company:" + company;
             switch (topic)
@@ -513,6 +515,7 @@ namespace Tycoon.Screens
             if (topic == NoticeTopic.Rival) return "rivals";
             if (topic == NoticeTopic.Choice) return "choice";
             if (topic == NoticeTopic.Weekly) return "weekly";
+            if (topic == NoticeTopic.Things) return "things";
             if (topic == NoticeTopic.Travel) return "freight";
             if (topic == NoticeTopic.OwnBusiness || topic == NoticeTopic.Bank || topic == NoticeTopic.Offices) return "companies";
             if (group != NewsGroup.You) return group == NewsGroup.Economy ? "economy" : "companies";

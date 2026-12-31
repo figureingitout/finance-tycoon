@@ -192,6 +192,9 @@ namespace Tycoon.Service
         /// <summary>The choice that waits for the player, and those they made.</summary>
         ValueTask<ChoicesView> GetChoicesAsync();
 
+        /// <summary>Boats, cars and other fancy things, for sale and owned.</summary>
+        ValueTask<ThingsView> GetThingsAsync();
+
         /// <summary>The people who race the player.</summary>
         ValueTask<RivalsView> GetRivalsAsync();
 

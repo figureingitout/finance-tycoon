@@ -133,6 +133,7 @@ namespace Tycoon.Screens
         private readonly YearScreens _years;
         private readonly RivalScreens _rivals;
         private readonly ChoiceScreens _choices;
+        private readonly ThingScreens _things;
         private readonly WeeklyScreens _weekly;
         private readonly AlertScreens _alerts;
         private readonly NoteScreens _notes;
@@ -184,6 +185,7 @@ namespace Tycoon.Screens
             _years = new YearScreens(_kit, tools.Share);
             _rivals = new RivalScreens(_kit);
             _choices = new ChoiceScreens(_kit);
+            _things = new ThingScreens(_kit);
             _weekly = new WeeklyScreens(_kit);
             _alerts = new AlertScreens(_kit);
             _notes = new NoteScreens(_kit, tools);
@@ -588,6 +590,8 @@ namespace Tycoon.Screens
                 case "rival": await _rivals.AddRivalAsync(page, about); break;
                 case "choices": await _choices.AddChoicesAsync(page); break;
                 case "choice": await _choices.AddChoiceAsync(page, about); break;
+                case "things": await _things.AddThingsAsync(page); break;
+                case "thing": await _things.AddThingAsync(page, about); break;
                 case "weekly": await _weekly.AddWeeklyAsync(page); break;
                 case "result": await _goals.AddResultAsync(page); break;
                 case "richlist": await _goals.AddRichListAsync(page); break;
