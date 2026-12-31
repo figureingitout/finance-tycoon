@@ -28,7 +28,12 @@ namespace Tycoon.Screens
         public static List<(string Name, string Where)> PhotosOf(LotQuote lot)
         {
             var all = new List<(string, string)> { (PhotoOf(lot), HasPhoto(CityMap.PictureOf(lot)) ? "From the street" : "From above") };
-            if (HasPhoto(CityMap.PictureOf(lot))) all.Add((PhotoOf(lot, 1), "From the corner"));
+            if (HasPhoto(CityMap.PictureOf(lot)))
+            {
+                // Homes in a style were photographed only from the front.
+                if (HomeColors.HasStyle(CityMap.PictureOf(lot))) all.Add(("city/" + CityMap.PictureOf(lot), "From above"));
+                else all.Add((PhotoOf(lot, 1), "From the corner"));
+            }
             string room = lot.Worn || lot.Works >= Fix.Zero ? "" : RoomOf(lot.Building);
             if (room.Length > 0) all.Add((room, "Inside"));
             return all;

@@ -40,8 +40,8 @@ namespace Tycoon.App
         private readonly CommandBuffer _commands = new CommandBuffer { name = "Turning map" };
         private readonly List<MaterialPropertyBlock> _steps = new List<MaterialPropertyBlock>();
         private readonly List<SubMeshDescriptor> _parts = new List<SubMeshDescriptor>();
-        private readonly Texture2D?[] _slots = new Texture2D?[Slots];
-        private Texture2D?[] _found = new Texture2D?[0];
+        private readonly Texture?[] _slots = new Texture?[Slots];
+        private Texture?[] _found = new Texture?[0];
         private Color32[] _tints = new Color32[0];
         private Corner[] _corners = new Corner[0];
         private int _room;
@@ -68,7 +68,7 @@ namespace Tycoon.App
         {
             int count = map.Count;
             Reserve(count);
-            if (_found.Length < map.Pictures.Count) (_found, _tints) = (new Texture2D?[map.Pictures.Count], new Color32[map.Pictures.Count]);
+            if (_found.Length < map.Pictures.Count) (_found, _tints) = (new Texture?[map.Pictures.Count], new Color32[map.Pictures.Count]);
             Array.Clear(_found, 0, _found.Length);
             _parts.Clear();
 
@@ -79,7 +79,7 @@ namespace Tycoon.App
                 ref TurnedPiece piece = ref pieces[i];
                 if (piece.Picture != before)
                 {
-                    Texture2D? picture = _found[piece.Picture];
+                    Texture? picture = _found[piece.Picture];
                     if (picture == null)
                     {
                         MapSprite sprite = map.Pictures[piece.Picture];

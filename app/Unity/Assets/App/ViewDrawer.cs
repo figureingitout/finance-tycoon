@@ -580,11 +580,12 @@ namespace Tycoon.App
                     ((MapView)element).Show(view.Map!, view.Zoom);
                     break;
                 case ViewKind.Picture:
-                    if (old != null && old.Name == view.Name) break;
+                    if (old != null && old.Name == view.Name && _pictures.Holds(view.Name)) break;
                     if (element is RisingPicture rising) rising.Show(_pictures.Get(view.Name));
                     else
                     {
-                        style.backgroundImage = new StyleBackground(_pictures.Get(view.Name));
+                        Texture picture = _pictures.Get(view.Name);
+                        style.backgroundImage = new StyleBackground(picture is RenderTexture painted ? Background.FromRenderTexture(painted) : Background.FromTexture2D((Texture2D)picture));
                         style.backgroundSize = new BackgroundSize(view.Crops ? BackgroundSizeType.Cover : BackgroundSizeType.Contain);
                         style.backgroundRepeat = new BackgroundRepeat(Repeat.NoRepeat, Repeat.NoRepeat);
                         style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Center);

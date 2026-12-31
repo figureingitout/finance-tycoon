@@ -20,8 +20,20 @@ namespace Tycoon.App.Editor
 
             // The folder city and, for the map that turns, city1 to city3.
             if (assetPath.StartsWith("Assets/Resources/Art/city", System.StringComparison.Ordinal)) Soften(picture);
-            EditorUtility.CompressTexture(picture, TextureFormat.ASTC_6x6, 100);
+            EditorUtility.CompressTexture(picture, IsPlain(assetPath) ? TextureFormat.ASTC_8x8 : TextureFormat.ASTC_6x6, 100);
         }
+
+        /// <summary>
+        /// Marks have only four colors. The other three sides of the sixteen styles, such as city2/villa_tuscan-0, are only seen from far away.
+        /// Both can be smaller still.
+        /// </summary>
+        private static bool IsPlain(string path)
+        {
+            string[] parts = path.Substring("Assets/Resources/Art/".Length).Split('/');
+            return parts[0].StartsWith("mark", System.StringComparison.Ordinal) || (parts[0].Length == 5 && parts[0].StartsWith("city", System.StringComparison.Ordinal) && Styled.IsMatch(parts[1]));
+        }
+
+        private static readonly System.Text.RegularExpressions.Regex Styled = new System.Text.RegularExpressions.Regex("^(villa|mansion|estate)_(?!tall|wide|pool|worn)");
 
         private static void Soften(Texture2D picture)
         {
@@ -43,6 +55,6 @@ namespace Tycoon.App.Editor
             picture.Apply(true);
         }
 
-        public override uint GetVersion() => 3;
+        public override uint GetVersion() => 4;
     }
 }
