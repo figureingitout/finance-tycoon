@@ -61,6 +61,11 @@ def ring(at, r, thick, m, axis='Z', n=96, squash=1):
     for q in o.data.polygons: q.use_smooth = True
     return o
 
+def ball(at, r, m):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=at, segments=48, ring_count=24); o = bpy.context.object; o.data.materials.append(m)
+    for q in o.data.polygons: q.use_smooth = True
+    return o
+
 def cut(o, tool):
     d = o.modifiers.new('cut', 'BOOLEAN'); d.operation = 'DIFFERENCE'; d.object = tool; d.solver = 'EXACT'; tool.hide_render = True; tool.hide_viewport = True
 
@@ -102,6 +107,15 @@ def wheel(x, y, r, w, side, rim, spokes=10, thin=.03):
 def seen(tree, x, z, side):
     hit = tree.ray_cast(V((x, side * 5, z)), V((0, -side, 0)))[0]; return hit
 
+def panel(name, table, span, a0, a1, m, bend=.12, out=.007, around=2.8, n=44, steps=60):
+    """A sheet that lies on a smooth body, from one place along it to another and between two angles around it."""
+    xs = [r[0] for r in table]; cols = [[r[k] for r in table] for k in (1, 2, 3)]; e = 2 / around; v = []
+    for i in range(steps + 1):
+        for k in range(n + 1):
+            a = a0 + (a1 - a0) * k / n; c, s = math.cos(a), math.sin(a); x0, x1 = span[0] - bend * c * c, span[1] - bend * c * c; x = x0 + (x1 - x0) * i / steps; w, lo, hi = (ease(xs, q, x) for q in cols)
+            v.append((x, (w + out) * math.copysign(abs(c) ** e, c), (lo + hi) / 2 + ((hi - lo) / 2 + out) * math.copysign(abs(s) ** e, s)))
+    return mesh(name, v, [(i * (n + 1) + k, i * (n + 1) + k + 1, (i + 1) * (n + 1) + k + 1, (i + 1) * (n + 1) + k) for i in range(steps) for k in range(n)], m)
+
 def line_on(tree, pts, side, m, r=.004):
     """A gap between two panels, drawn on the body."""
     way = []
@@ -111,21 +125,25 @@ def line_on(tree, pts, side, m, r=.004):
             if h: way.append(h + V((0, side * .0005, 0)))
     if len(way) > 1: tube(way, r, m)
 
-def car(body, glass, axles, r, color, rim='#b9bdc3', wide=.94, spokes=10, scoop=None, door=(-.45, .75), belt=.78, light=.62, wing=False, roof=None, front=2.2, nose_z=.6, tail_z=.8):
+def car(body, glass, axles, r, color, rim='#b9bdc3', wide=.94, spokes=10, scoop=None, door=(-.45, .75), belt=.78, light=.62, wing=False, roof=(-1, .1), front=2.2, nose_z=.6, tail_z=.8, old=False):
     p = paint('paint', color); g = mat('glass', '#05080c', .03, spec=1); b = mat('trimblack', '#0b0c0e', .45); rm = mat('rim', rim, .22, metal=1); lamp_m = mat('headlight', '#eaf3ff', .2, emit=14); tail = mat('taillight', '#ff1a12', .3, emit=9)
     o = loft('body', body, p, 72, 110, 3.1, 4.5)
     for x in axles:
         for s in (-1, 1): cut(o, cylinder((x, s * (wide + .2), r + .01), r * 1.12, 1, b, 'Y'))
     o = solid(o); dep = bpy.context.evaluated_depsgraph_get(); tree = BVHTree.FromObject(o, dep)
     loft('inside', [(x, w * .8, lo + .03, hi - .12) for x, w, lo, hi in body], b, 32, 40, 3)
-    cab = loft('cabin', glass, g, 64, 80, 2.8); top = loft('roof', roof or [(x, w * 1.004, lo + (hi - lo) * .72, hi + .008) for x, w, lo, hi in glass[1:-1]], p, 64, 60, 2.8)
+    loft('cabin', glass, g, 64, 80, 2.8); panel('roof', glass, roof, .74, math.pi - .74, p)
+    for a in (.58, math.pi - .72): panel('pillar', glass, (roof[1] - .06, glass[-1][0] - .02), a, a + .14, p, 0); panel('pillar', glass, (glass[0][0] + .02, roof[0] + .06), a - .1, a + .24, p, 0)
     for s in (-1, 1):
-        for x in axles: wheel(x, s * (wide - .13), r, .27, s, rm, spokes)
+        for x in axles: wheel(x, s * (wide - .165), r, .25, s, rm, spokes)
         lo, hi = .27, belt; a, z = door
         line_on(tree, [(a, hi), (a - .06, .5), (a + .06, lo), (z - .12, lo), (z + .04, .5), (z, hi)], s, b)
         line_on(tree, [(axles[0] + .5, .2), (axles[1] - .5, .2)], s, b, .02)
         # Lamps lie on the body.
-        for zz, m, x0, x1, th in ((light, lamp_m, front - .34, front - .09, .013), (light - .035, lamp_m, front - .30, front - .10, .007)): line_on(tree, [(x0, zz + .03), (x1, zz)], s, m, th)
+        if old: # Two round lamps, as they were long ago.
+            h = tree.ray_cast(V((front + 3, s * wide * .62, light)), V((-1, 0, 0)))[0] - V((.05, 0, 0)); cylinder(h, .085, .12, rm, 'X', .01); q = ball(h + V((.055, 0, 0)), .074, lamp_m); q.scale = (.35, 1, 1)
+        else:
+          for zz, m, x0, x1, th in ((light, lamp_m, front - .34, front - .09, .013), (light - .035, lamp_m, front - .30, front - .10, .007)): line_on(tree, [(x0, zz + .03), (x1, zz)], s, m, th)
         if scoop:
             x0, x1, z0, z1 = scoop
             for k in range(9): line_on(tree, [(x0 + .02 * k, z0 + (z1 - z0) * k / 8), (x1, z0 + (z1 - z0) * k / 8)], s, b, .016)
@@ -157,31 +175,33 @@ def dusk(low='#f3a878', mid='#7384b8', high='#1c305c', strength=1.15, ground=Tru
 
 def car_room(at=(6.1, -5.8, 1.25), look=(-.05, 0, .62), lens=84, turn=0):
     dusk(away=640, view=(-6.1, 5.8)); lamp('AREA', (2, -7, 5), (0, 0, .4), 700, '#ffe9d2', 6, 3); lamp('AREA', (-3, 2, 5.5), (0, 0, .5), 500, '#cfe0ff', 7, 2); lamp('AREA', (8, -1.5, 2.2), (1.5, 0, .5), 170, '#ffd9b0', .8, 3)
+    for o in bpy.data.objects:
+        if o.type == 'LIGHT': o.visible_glossy = o.location.x > 0
     camera_at(at, look, lens, focus=(1, -1, .5), stop=1.2); bloom(.25)
 
 @thing
 def supercar():
     car_room()
     car([(-2.22, .80, .32, .82), (-2.05, .95, .20, .92), (-1.45, 1.00, .13, .97), (-.7, .95, .12, .86), (.1, .92, .12, .74), (.9, .96, .12, .79), (1.35, .99, .12, .83), (1.8, .94, .13, .68), (2.1, .80, .15, .47), (2.24, .60, .19, .34)],
-        [(-1.75, .50, .72, .90), (-1.1, .68, .70, 1.03), (-.45, .71, .66, 1.14), (.15, .70, .62, 1.11), (.75, .66, .60, .90), (1.2, .55, .56, .68)], (-1.38, 1.32), .35, '#b3401a', '#8d939b', .93, 10, (-1.1, -.72, .42, .72), (-.35, .8), .66, .57, 1.06, front=2.12, tail_z=.76)
+        [(-1.75, .50, .72, .90), (-1.1, .68, .70, 1.03), (-.45, .71, .66, 1.14), (.15, .70, .62, 1.11), (.75, .66, .60, .90), (1.2, .55, .56, .68)], (-1.38, 1.32), .35, '#b3401a', '#8d939b', .93, 10, (-1.1, -.72, .42, .72), (-.35, .8), .66, .57, 1.06, (-1.2, .1), front=2.12, tail_z=.76)
 
 @thing
 def sports():
     car_room()
     car([(-2.05, .70, .34, .84), (-1.9, .86, .22, .92), (-1.4, .93, .17, .94), (-.6, .90, .16, .86), (.3, .88, .16, .83), (1.0, .92, .16, .84), (1.45, .92, .17, .81), (1.9, .80, .18, .64), (2.1, .57, .24, .48)],
-        [(-1.55, .55, .80, .92), (-1.0, .68, .78, 1.14), (-.45, .72, .76, 1.25), (.05, .71, .74, 1.24), (.6, .67, .72, 1.02), (.95, .58, .70, .82)], (-1.28, 1.30), .335, '#1d5fae', '#c4c8cd', .88, 5, None, (-.5, .7), .76, .64, front=2.0, tail_z=.78)
+        [(-1.55, .55, .80, .92), (-1.0, .68, .78, 1.14), (-.45, .72, .76, 1.25), (.05, .71, .74, 1.24), (.6, .67, .72, 1.02), (.95, .58, .70, .82)], (-1.28, 1.30), .335, '#1d5fae', '#c4c8cd', .88, 5, None, (-.5, .7), .76, .64, roof=(-1.0, .12), front=2.0, tail_z=.78)
 
 @thing
 def sedan():
-    car_room(at=(6.6, -5.9, 1.5), look=(0, 0, .72), lens=80)
+    car_room(at=(6.9, -5.9, 1.5), look=(.16, 0, .72), lens=77)
     car([(-2.62, .74, .42, .98), (-2.45, .90, .28, 1.06), (-1.7, .96, .20, 1.06), (-.6, .95, .19, 1.02), (.6, .95, .19, 1.00), (1.5, .96, .20, 1.0), (2.1, .93, .22, .97), (2.45, .84, .25, .88), (2.58, .70, .32, .76)],
-        [(-2.0, .62, .98, 1.10), (-1.35, .74, .96, 1.40), (-.5, .77, .94, 1.52), (.2, .76, .92, 1.50), (.85, .72, .90, 1.24), (1.25, .64, .88, 1.00)], (-1.62, 1.74), .37, '#1d3a5f', '#c9cdd3', .92, 16, None, (-.45, .6), .94, .80, front=2.55, tail_z=.92)
+        [(-2.0, .62, .98, 1.10), (-1.35, .74, .96, 1.40), (-.5, .77, .94, 1.52), (.2, .76, .92, 1.50), (.85, .72, .90, 1.24), (1.25, .64, .88, 1.00)], (-1.62, 1.74), .37, '#1d3a5f', '#c9cdd3', .92, 16, None, (-.45, .6), .94, .80, roof=(-1.4, .28), front=2.55, tail_z=.92)
 
 @thing
 def classic():
     car_room(at=(5.9, -5.4, 1.35), look=(.05, 0, .62), lens=82)
     car([(-2.0, .40, .52, .74), (-1.85, .66, .36, .88), (-1.3, .86, .24, .98), (-.6, .84, .20, .88), (.1, .80, .19, .84), (.8, .84, .20, .88), (1.35, .88, .22, .90), (1.85, .74, .28, .78), (2.15, .46, .38, .64)],
-        [(-1.35, .42, .84, .94), (-.95, .60, .82, 1.12), (-.45, .64, .80, 1.20), (-.05, .62, .78, 1.10), (.25, .54, .76, .90)], (-1.22, 1.32), .345, '#8c1220', '#d8dade', .85, 28, (.42, .74, .46, .62), (-.55, .2), .78, .70, front=2.05, tail_z=.72)
+        [(-1.35, .42, .84, .94), (-.95, .60, .82, 1.12), (-.45, .64, .80, 1.20), (-.05, .62, .78, 1.10), (.25, .54, .76, .90)], (-1.22, 1.32), .345, '#8c1220', '#d8dade', .85, 28, (.42, .74, .46, .62), (-.55, .2), .78, .70, roof=(-.95, -.12), front=2.05, tail_z=.72, old=True)
 
 # ---- Boats -----------------------------------------------------------------------------------------------
 
