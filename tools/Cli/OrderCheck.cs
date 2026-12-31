@@ -21,16 +21,16 @@ namespace Tycoon.Cli
         private sealed record Found(string Id, string Name, int Time, double Size, double Dollars, double Swing, double Moved, double AfterHour, double AfterDay, double Paid, double Back, double Lost, bool Done);
 
         /// <param name="part">1 for how far orders move prices, 2 for ways to push a price and gain from it.</param>
-        public static int Run(EraPack pack, int seeds, int part)
+        public static int Run(EraPack pack, int seeds, int part, int first = 0, int last = 99)
         {
-            if (part == 2 || part == 4) return Push(pack, seeds, part == 4) ? 0 : 1;
+            if (part == 2 || part == 4) return Push(pack, seeds, part == 4, first, last) ? 0 : 1;
             if (part == 3) return Unload(pack, seeds);
-            var first = Start(pack, 1);
+            var world = Start(pack, 1);
             var ids = new List<string>();
-            foreach (var contract in first.Contracts.Contracts.Where(c => c.Slot == 0)) ids.Add(contract.Id);
-            ids.AddRange(first.Assets.Funds.Take(12).Select(f => first.IdOf(f.Listing)));
-            ids.AddRange(first.Assets.Bonds.Take(6).Select(b => first.IdOf(b.Listing)));
-            ids.AddRange(first.Companies.Companies.Where(c => first.IsListed(c.Listing)).OrderByDescending(c => (double)first.Exchange.Listings[c.Listing].Last * c.Shares).Where((_, i) => i is 0 or 20 or 100 or 200).Select(c => first.IdOf(c.Listing)));
+            foreach (var contract in world.Contracts.Contracts.Where(c => c.Slot == 0)) ids.Add(contract.Id);
+            ids.AddRange(world.Assets.Funds.Take(12).Select(f => world.IdOf(f.Listing)));
+            ids.AddRange(world.Assets.Bonds.Take(6).Select(b => world.IdOf(b.Listing)));
+            ids.AddRange(world.Companies.Companies.Where(c => world.IsListed(c.Listing)).OrderByDescending(c => (double)world.Exchange.Listings[c.Listing].Last * c.Shares).Where((_, i) => i is 0 or 20 or 100 or 200).Select(c => world.IdOf(c.Listing)));
             foreach (string id in ids)
             {
                 var games = new List<(int Time, double Size, int Seed)>();
@@ -123,7 +123,7 @@ namespace Tycoon.Cli
         /// Somebody with trillions buys in one way and gets out in another, minute by minute, and the same the other way round, so
         /// that what the market does by itself cancels out. Whatever is left is what the pushing earned, and it may never be a gain.
         /// </summary>
-        private static bool Push(EraPack pack, int seeds, bool onlyShares)
+        private static bool Push(EraPack pack, int seeds, bool onlyShares, int first, int last)
         {
             var ways = new List<Way>();
             foreach (double clip in new[] { 0.02, 0.1, 0.3, 1, 3 })
@@ -137,6 +137,7 @@ namespace Tycoon.Cli
                     ways.Add(new Way("back and forth", clip, times, true, true));
                 }
             }
+            ways = ways.GetRange(Math.Min(first, ways.Count - 1), Math.Min(last + 1, ways.Count) - Math.Min(first, ways.Count - 1));
             (string Name, int Hour)[] when = { ("10 AM", 10), ("3 PM", 15), ("2 AM", 2) };
             bool good = true;
             string[] shares = { ShareAt(pack, 10), ShareAt(pack, 120) }, wide = { "market_future_1", "crude_oil_future_1", "florin", "base_rate_future_1", "whole_market_fund", "government_10_a" };

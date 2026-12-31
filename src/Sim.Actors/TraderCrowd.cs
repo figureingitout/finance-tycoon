@@ -33,6 +33,7 @@ namespace Tycoon.Sim.Actors
         /// companies have many more owners who follow them: twice as many at ten times the first size, three times at a hundred.
         /// </summary>
         private static readonly Fix PartPerPercent = Fix.Ratio(16, 10_000);
+        private static readonly Fix Noticed = Fix.Ratio(1, 1_000), WayBack = Fix.Ratio(3, 4);
         private static readonly Money FirstSize = Money.FromUnits(1_000_000_000);
         private static readonly Fix TenTimes = FixMath.Ln(Fix.FromInt(10));
         private static readonly Fix FarFromValue = Fix.Ratio(5, 100);
@@ -347,6 +348,9 @@ namespace Tycoon.Sim.Actors
             Listing book = _exchange.Listings[company.Listing];
             Fix part = Fix.Ratio(Math.Abs(price - from) * 100, from) * busy / FixMath.Sqrt(Fix.Max(Fix.One, company.Settings.Risk));
             if (selling ? price < Move(company.Value, -FarFromValue) : price > Move(company.Value, FarFromValue)) part *= Fix.Ratio(1, 2);
+
+            // Whoever moved the price themselves finds fewer people on the way back.
+            if (selling ? book.Push < -Noticed : book.Push > Noticed) part *= WayBack;
 
             // It only depends on the price, so whoever pushed it there gets out no better than they got in.
             long near = Part(book.NormalVolume, part * DaysPerPercent), far = Math.Min(near, Part(book.Shares, part * PartPerPercent * Followed(company, book)));

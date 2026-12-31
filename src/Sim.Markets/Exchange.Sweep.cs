@@ -220,11 +220,10 @@ namespace Tycoon.Sim.Markets
             Fix moved = Fix.Ratio(book.Last - before, before);
             if (book.Push == Fix.Zero) book.PushedFrom = before;
             book.Push = Fix.Clamp((Fix.One + book.Push) * (Fix.One + moved) - Fix.One, -Fix.One, Fix.FromInt(1_000));
-            TidyPush(book);
         }
 
         /// <summary>True if players' own orders pushed the price, and another one that way would bring it back.</summary>
-        public bool Undoes(int listing, bool buy) => buy ? _listings[listing].Push < Fix.Zero : _listings[listing].Push > Fix.Zero;
+        public bool Undoes(int listing, bool buy) => buy ? _listings[listing].Push <= -PushForgotten : _listings[listing].Push >= PushForgotten;
 
         private static void TidyPush(Listing book)
         {

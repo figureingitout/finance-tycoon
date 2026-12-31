@@ -181,7 +181,7 @@ static async Task<int> RunAsync(string[] args)
         case "active":
             return ActiveCheck.Run(pack, options["--seeds"], options["--days"], options["--part"]);
         case "orders":
-            return OrderCheck.Run(pack, options["--seeds"], options["--part"]);
+            return OrderCheck.Run(pack, options["--seeds"], options["--part"], options["--from-trick"], options["--to-trick"]);
         case "setups":
             return SetupCheck.Run(pack, options["--seeds"], years);
         case "futures":
