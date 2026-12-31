@@ -7,9 +7,8 @@
       "A trade that made or lost a lot is shown large, in gold for a win.",
       "A new achievement for owning a skyscraper.",
       "If you run a listed company, you decide when its shares split: 2, 3, 5, 10 or 20 for one, or several into one. You find it on the page where you run the company.",
-      "Every other company now decides for itself too, instead of all of them splitting at $1,500. Most do it earlier, some wait, and a few let one share climb to many thousands of dollars.",
-      "Test versions only: the owner's menu gives or lends a player up to $100 trillion at a time."
-    ]},
+      "Every other company now decides for itself too, instead of all of them splitting at $1,500. Most do it earlier, some wait, and a few let one share climb to many thousands of dollars."
+    ], "tests": "The owner's menu gives or lends up to $100 trillion at a time."},
     {"number": "0.27.1", "date": "2026-12-31", "changes": [
       "Turning the map is smooth now. The ground stays level and follows your two fingers like a model on a table, and when you let go it glides softly to the nearest side. Nothing tilts or jumps.",
       "The round button turns the map in one calm move. If your iPhone is set to reduce motion, the next side fades in instead.",
