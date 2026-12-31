@@ -66,6 +66,9 @@ namespace Tycoon.Sim.Firms
 
         /// <summary>Rent that nothing was left to pay with.</summary>
         Unpaid = 5,
+
+        /// <summary>A load reached another country and was sold there. The region is the country.</summary>
+        SoldAbroad = 6,
     }
 
     /// <summary>Something that the owner of stored goods needs to hear about or pay tax on.</summary>
@@ -95,7 +98,7 @@ namespace Tycoon.Sim.Firms
     /// Goods that people buy to keep. Rent goes by weight and day, some goods spoil, and dealers take a fee when
     /// goods are bought and sold.
     /// </summary>
-    public sealed class StorageOffice
+    public sealed partial class StorageOffice
     {
         public static readonly Fix DealersFee = Fix.Ratio(25, 1_000);
         private readonly GoodsEngine _goods;
@@ -169,7 +172,7 @@ namespace Tycoon.Sim.Firms
             {
                 if (load.Owner == owner && load.Firm == 0) total += SaleOf(load.Good, _goods.HeadedFor(load), load.Amount);
             }
-            return total;
+            return total + WorthAbroad(owner);
         }
 
         // ---- What a person can do --------------------------------------------------------------------------
@@ -265,6 +268,7 @@ namespace Tycoon.Sim.Firms
         /// <summary>In a bankruptcy everything goes at once.</summary>
         public void SellEverything(ActorId owner)
         {
+            GiveUpAbroad(owner);
             for (int i = _goods.Sent.Count - 1; i >= 0; i--)
             {
                 Shipment load = _goods.Sent[i];
@@ -291,7 +295,7 @@ namespace Tycoon.Sim.Firms
             {
                 if (load.Firm != 0)
                 {
-                    _firms?.Receive(load);
+                    _firms?.Receive(load.Firm, load.Good, load.Amount, load.Cost);
                     continue;
                 }
                 int region = _goods.HeadedFor(load);
@@ -299,6 +303,7 @@ namespace Tycoon.Sim.Firms
                 Events.Add(new StorageEvent(load.Owner.Value, StorageEventKind.Arrived, load.Good, region, SaleOf(load.Good, region, load.Amount)));
             }
             _goods.Arrived.Clear();
+            HandOverFromAbroad();
             foreach (StorageRoom room in _rooms)
             {
                 if (today.Day == 1)

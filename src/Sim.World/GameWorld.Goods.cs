@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Goods;
 using Tycoon.Sim.Macro;
+using Tycoon.Sim.Property;
 
 namespace Tycoon.Sim.World
 {
@@ -24,6 +25,46 @@ namespace Tycoon.Sim.World
         {
             _goods = new GoodsEngine(plan, Rng.ForStream(Seed, "goods"), _macro, Today);
             OpenStorage();
+            if (plan.Settings.Trade != null) OpenTrade(plan.Settings.Trade);
+        }
+
+        private TradeEngine? _trade;
+
+        /// <summary>Goods between countries, or null in a world without them.</summary>
+        public TradeEngine? Trade => _trade;
+
+        private void OpenTrade(TradeSettings settings)
+        {
+            _trade = new TradeEngine(Goods, settings, _macro, Rng.ForStream(Seed, "goods abroad"));
+            Storage.Trade = _trade;
+            if (_firms != null) _firms.Trade = _trade;
+        }
+
+        private void SyncTrade(StateSync s)
+        {
+            bool open = s.Value("open", _trade != null);
+
+            // A game saved before there was trade with other countries keeps the new market it opened with.
+            if (!open) return;
+            if (_trade == null) throw new ArgumentException("This save has trade with other countries, but these settings have none.");
+            _trade.Sync(s);
+        }
+
+        /// <summary>What a country's money buys follows its exchange rate and prices, both against the first day.</summary>
+        private void StepTrade()
+        {
+            if (_trade == null || Hour != GoodsHour) return;
+            if (Settings.Map != null && _estate != null)
+            {
+                foreach (TradeCountry country in _trade.Settings.Countries)
+                {
+                    Nation nation = Settings.Map.Nations[country.Nation];
+                    _trade.SetMoney(_trade.Settings.Countries.IndexOf(country), CostsAgainstHome(Settings.Map.States[nation.State].Cities[0]));
+                }
+            }
+            _trade.StepDay(Today);
+            foreach (int country in _trade.Troubled) TellAboutPort(country);
+            _trade.Troubled.Clear();
         }
 
         private void SyncGoods(StateSync s)

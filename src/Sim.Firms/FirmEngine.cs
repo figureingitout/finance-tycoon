@@ -36,6 +36,9 @@ namespace Tycoon.Sim.Firms
 
         private readonly FirmsSettings _settings;
         private readonly GoodsEngine _goods;
+
+        /// <summary>Null in a world without other countries.</summary>
+        public TradeEngine? Trade { get; set; }
         private readonly MacroEngine _macro;
         private readonly LedgerBook _ledger;
         private readonly AccountId _outside, _government;
@@ -615,6 +618,10 @@ namespace Tycoon.Sim.Firms
             for (int i = _goods.Sent.Count - 1; i >= 0; i--)
             {
                 if (_goods.Sent[i].Firm == firm.Number) _goods.TakeOff(_goods.Sent[i]);
+            }
+            for (int i = (Trade?.Loads.Count ?? 0) - 1; i >= 0; i--)
+            {
+                if (Trade!.Loads[i].Firm == firm.Number) Trade.TakeOff(Trade.Loads[i]);
             }
             LeaveJobs(firm, false, default);
             _firms.Remove(firm);

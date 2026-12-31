@@ -20,7 +20,7 @@ namespace Tycoon.Sim.World
         private void OpenFirms(FirmsSettings settings)
         {
             _firms = new FirmEngine(settings, Rng.ForStream(Seed, "firms"), Goods, _macro, _ledger, OutsideAccount, GovernmentCash, () => _taxes.Rules.Corporate,
-                name => _actors.Add(name, Role.Ai), Today) { AskShares = SharesOf, CustomersIn = CustomersIn, CostsAbroad = BuildingAbroad, NamesAbroad = NamesAbroad };
+                name => _actors.Add(name, Role.Ai), Today) { AskShares = SharesOf, CustomersIn = CustomersIn, CostsAbroad = BuildingAbroad, NamesAbroad = NamesAbroad, Trade = _trade };
             OpenStorage();
         }
 
@@ -261,6 +261,8 @@ namespace Tycoon.Sim.World
                 case RepayFirmLoan c: return Firms.Repay(firm, c.Amount, out message);
                 case SignContract c: return Firms.Sign(firm, Goods.Settings.Find(c.Good), c.Months, c.Share, Today, out message);
                 case StockUp c: return Firms.StockUp(firm, Goods.Settings.Find(c.Good), c.Days, out message);
+                case OrderMaterials c when _trade != null && _trade.Settings.Find(c.From) is int country && country >= 0:
+                    return Firms.OrderAbroad(firm, Goods.Settings.Find(c.Good), country, _trade.Settings.FindWay(c.Way), c.Days, Today, out message);
                 case OrderMaterials c: return Firms.Order(firm, Goods.Settings.Find(c.Good), Goods.Settings.FindRegion(c.From), Goods.Settings.Freight.Find(c.Way), c.Days, Today, out message);
                 case OpenFirmSites c: return Firms.OpenSites(firm, c.Count, Today, out message);
                 case CloseFirmSite _: return Firms.CloseSite(firm, out message);

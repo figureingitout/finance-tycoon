@@ -143,6 +143,8 @@ namespace Tycoon.Content
                 if (file != null && forecasts != null) contracts = ContractsPack.Read(files, file, forecasts, goods, companies, assets, problems);
                 file = PlainName(list, "world");
                 if (file != null && map != null) WorldPack.Read(files, file, map, contracts, problems);
+                file = PlainName(list, "trade");
+                if (file != null && map != null && goods != null && problems.Count == 0) goods.Trade = TradePack.Read(files, file, goods, map, problems);
                 file = PlainName(list, "people");
                 if (file != null) rich = RichPack.Read(files, file, problems);
                 file = PlainName(list, "family");

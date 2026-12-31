@@ -687,11 +687,12 @@ namespace Tycoon.Service
             (header, body) => ((JObject)CommandLog.Need(body, "state"))["things"] = new JObject { ["open"] = 0 },
 
             // Format 27 had eight invented countries. Each became a real one, and what people held in its money stays theirs.
-            // Buildings stood in one country only. The other countries open when the map is loaded, and nobody has earned anything there yet.
+            // Buildings stood in one country only. The other countries and trade with them open when the save is loaded, and nobody has earned anything there yet.
             (header, body) =>
             {
                 RenameMoney(body);
                 var state = (JObject)CommandLog.Need(body, "state");
+                state["trade"] = new JObject { ["open"] = 0 };
                 var estate = (JObject)CommandLog.Need(state, "estate");
                 if ((bool)CommandLog.Need(estate, "open"))
                 {

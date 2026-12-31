@@ -281,7 +281,7 @@ namespace Tycoon.Sim.World
         }
     }
 
-    /// <summary>Buys some days of a material in another region and has it brought.</summary>
+    /// <summary>Buys some days of a material in another region or another country and has it brought.</summary>
     public sealed class OrderMaterials : FirmCommand
     {
         public OrderMaterials(int firm, string good, string from, string way, int days) : base(firm)

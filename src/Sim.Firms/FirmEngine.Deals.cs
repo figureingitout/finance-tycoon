@@ -796,16 +796,67 @@ namespace Tycoon.Sim.Firms
         }
 
         /// <summary>A load for a business has arrived.</summary>
-        internal void Receive(Shipment load)
+        internal void Receive(int number, int good, long amount, Money cost)
         {
-            Firm? firm = Find(load.Firm);
+            Firm? firm = Find(number);
             if (firm == null) return;
-            FirmStock stock = firm.Stocks[InputOf(firm, load.Good)];
-            stock.Coming -= load.Amount * 1_000;
-            stock.Amount += load.Amount * 1_000;
-            stock.Value += load.Cost;
-            firm.OnTheWay -= load.Cost;
-            Events.Add(new FirmEvent(firm, FirmEventKind.LoadArrived, load.Cost, default, load.Good));
+            FirmStock stock = firm.Stocks[InputOf(firm, good)];
+            stock.Coming -= amount * 1_000;
+            stock.Amount += amount * 1_000;
+            stock.Value += cost;
+            firm.OnTheWay -= cost;
+            Events.Add(new FirmEvent(firm, FirmEventKind.LoadArrived, cost, default, good));
+        }
+
+        /// <summary>What a load of materials from another country costs a business: goods, customs and trip.</summary>
+        public Money CostFromAbroad(Firm firm, int good, int country, int way, long amount)
+        {
+            Money goods = Trade!.CostOf(country, good, amount);
+            return goods + Trade.DutyOn(good, goods) + Trade.TripOf(country, firm.Region, way, good, amount);
+        }
+
+        /// <summary>Buys some days of a material in another country and has it brought.</summary>
+        public FirmOutcome OrderAbroad(Firm firm, int good, int country, int way, int days, GameDate today, out string message)
+        {
+            int input = InputOf(firm, good);
+            if (input < 0 || days < 1 || days > 365)
+            {
+                message = "Choose something the business uses, for 1 to 365 days.";
+                return FirmOutcome.OutOfRange;
+            }
+            GoodSettings item = _goods.Settings.Goods[good];
+            if (Trade == null || !Trade.Goes(country, way) || !Trade.Moves(good))
+            {
+                message = item.Moves != GoodMoves.Loads ? item.Name + " cannot be sent." : "There is no such trip.";
+                return FirmOutcome.NotAvailable;
+            }
+            FirmStock stock = firm.Stocks[input];
+            long amount = checked(DailyNeed(firm, input) * days);
+            if ((stock.Amount + stock.Coming) / 1_000 + amount > DailyNeed(firm, input) * 400)
+            {
+                message = "There is no room for more than about a year of materials.";
+                return FirmOutcome.OutOfRange;
+            }
+            if (amount > Trade.LeftToBuy(country, good))
+            {
+                message = "That is more than sellers there can do today.";
+                return FirmOutcome.OutOfRange;
+            }
+            Money cost = CostFromAbroad(firm, good, country, way, amount);
+            if (cost > CashOf(firm))
+            {
+                message = "That costs " + cost + ", and the business has " + CashOf(firm) + ".";
+                return FirmOutcome.NotEnoughMoney;
+            }
+            Trade.Bought(country, good, amount);
+            _goods.BringIn(good, amount, false);
+            _ledger.Transfer(firm.Account, _outside, cost);
+            firm.Current.AddedStock += cost;
+            firm.OnTheWay += cost;
+            stock.Coming += amount * 1_000;
+            TradeLoad load = Trade.Send(good, amount, country, firm.Region, way, false, firm.Owner!.Value, firm.OwnerAccount.Value, firm.Number, cost, today);
+            message = "Ordered " + days + " days of " + item.Name.ToLowerInvariant() + " from " + Trade.Settings.Countries[country].Name + " for " + cost + ". Arrives " + load.Arrives.Words + ".";
+            return FirmOutcome.Done;
         }
 
         /// <summary>Gives a load to one of the owner's own carriers, at the going price. Returns its number, or zero when there is none.</summary>

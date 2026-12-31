@@ -196,6 +196,7 @@ namespace Tycoon.Sim.World
             s.Group("rivals", SyncRivals);
             s.Group("choices", SyncChoices);
             s.Group("things", SyncThings);
+            s.Group("trade", SyncTrade);
         }
 
         public ulong Seed { get; }
@@ -236,6 +237,7 @@ namespace Tycoon.Sim.World
 
             StepBanks();
             StepGoods();
+            StepTrade();
             StepStorage();
             StepFirms();
             StepTrips();
@@ -358,6 +360,7 @@ namespace Tycoon.Sim.World
                 HashOf("rivals", h => SyncRivals(new HashSync(h))),
                 HashOf("choices", h => SyncChoices(new HashSync(h))),
                 HashOf("things", h => SyncThings(new HashSync(h))),
+                HashOf("trade", h => SyncTrade(new HashSync(h))),
                 HashOf("commands", h =>
                 {
                     h.Write((long)_log.Count);
