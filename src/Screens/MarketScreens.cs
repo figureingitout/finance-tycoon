@@ -122,7 +122,7 @@ namespace Tycoon.Screens
             page.Add("launches", new RowItem { Icon = "companies", Title = "New on the market", Detail = launches.Open.Count == 0 ? "Companies that will sell their first shares" : Words.Count(launches.Open.Count, "company").Replace("companys", "companies") + (launches.Open.Count == 1 ? " takes" : " take") + " orders now", Tap = _kit.Go("Open", "Open new companies", "launches") });
             foreach (LaunchView launch in launches.Open) DealScreens.AddLaunchRow(page, _kit, "launch " + launch.Number, launch);
             int alerts = (await _kit.Game.GetPriceAlertsAsync()).Count;
-            page.Add("alerts", new RowItem { Icon = "bell", Title = "Price alerts", Detail = alerts == 0 ? "Hear when a price gets where you want it" : alerts + " waiting", Tap = _kit.Go("Open", "Open your price alerts", "alerts") });
+            if (alerts > 0) page.Add("alerts", new RowItem { Icon = "bell", Title = "Price alerts", Detail = alerts + " waiting", Tap = _kit.Go("Open", "Open your price alerts", "alerts") });
 
             page.Heading("What to look at");
             var kinds = page.Add("kinds", new ChipsItem());

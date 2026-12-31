@@ -54,6 +54,7 @@ namespace Tycoon.Screens
         public Page Build()
         {
             GameSession session = _kit.Session;
+            StartInfo beginning = Beginning;
             var page = new Page { Screen = "start", Subject = "start", Title = "Bricks & Tickers" };
             foreach (CloudConflict conflict in session.Conflicts) AddConflict(page, conflict);
             bool any = false;
@@ -70,7 +71,7 @@ namespace Tycoon.Screens
             else
             {
                 page.Add("room", new PictureItem { Name = "home-room", Shows = "Your rented room at night" });
-                page.Text("welcome", "You are 21, you rent a room, and you have a few hundred dollars. Work, save, buy your first share or your first building, and see how far you get.", Tone.Normal);
+                page.Text("welcome", "You are " + beginning.Age + ", you rent a room, and you have a few hundred dollars. Work, save, buy your first share or your first building, and see how far you get.", Tone.Normal);
             }
             page.Add("name", new FieldItem { Label = "Your name", Hint = "Player", Value = _name, MostLetters = RunRules.LongestName, Typed = text => _name = text });
             var genders = page.Add("gender", new ChipsItem { Title = "You are a" });
@@ -78,7 +79,6 @@ namespace Tycoon.Screens
             Choice(genders, "Woman", "Play as a woman", _gender == Gender.Woman, () => _gender = Gender.Woman);
 
             // Everything here has a good answer already, so a new player can start at once.
-            StartInfo beginning = Beginning;
             page.Add("beginning", new RowItem { Icon = "study", Title = beginning.Name, Detail = beginning.About, Tap = _kit.Sheet("Change", "Pick who you are at the start. Now: " + beginning.Name, "beginnings") });
             AddHome(page);
             page.Add("rules", new RowItem { Icon = "goal", Title = Rules(), Detail = RulesDetail(), Tap = _kit.Sheet("Change", "Pick how to play. Now: " + Rules(), "howtoplay") });
