@@ -229,14 +229,18 @@ namespace Tycoon.Screens.Layout
         public View Clock(ClockBar bar, MoneyTag? money = null)
         {
             var words = new View { Shrink = 1, Grow = 1, Along = Place.Center };
+            float small = Math.Min(Sized(12), 16);
             if (money != null)
             {
+                // A large sum in large text would reach the date.
+                float free = _options.Width - 2 * Side - 12 - Math.Max(DateAndTime(bar).Length, bar.Note.Length) * small * WideLetter;
+                float size = Math.Max(SmallestText, Math.Min(Math.Min(Sized(18), 24), free / (money.Amount.Length * WideLetter)));
                 words.Add(new View { Row = true, Wraps = true, Across = Place.Center }.Add(
-                    Runs(Text(money.Amount, Math.Min(Sized(18), 24), Ink.Text, 600), money.Value, cents => Words.Money(Money.FromCents(cents))), new View { Width = 5 }, Text("to spend", Math.Min(Sized(12), 16), Ink.QuietText)));
+                    Runs(Text(money.Amount, size, Ink.Text, 600), money.Value, cents => Words.Money(Money.FromCents(cents))), new View { Width = 5 }, Text("to spend", small, Ink.QuietText)));
             }
-            words.Add(Text(bar.Countdown, Math.Min(Sized(12), 16), Ink.QuietText));
+            words.Add(Text(bar.Countdown, small, Ink.QuietText));
             var time = new View { Shrink = 0, Along = Place.Center, Across = Place.End, MinHeight = Touch, Padding = Edges.Of(0, 4) }.Add(
-                Text(DateAndTime(bar), Math.Min(Sized(12), 16), Ink.Text, 500), Text(bar.Note, Math.Min(Sized(12), 16), Ink.QuietText));
+                Text(DateAndTime(bar), small, Ink.Text, 500), Text(bar.Note, small, Ink.QuietText));
             Speak(time, Now(bar), Role.Text);
             if (money != null)
             {
@@ -443,7 +447,7 @@ namespace Tycoon.Screens.Layout
             float wide = _options.Width - 2 * Side - (page.Back == null ? 0 : Touch) - (page.Help == null ? 0 : Touch) - (page.Option == null ? 0 : page.Option.Label.Length * Sized(14) * WideLetter + 56);
             View name = Text(page.Title, choices == null ? Math.Max(SmallestText, Math.Min(Sized(page.Back == null ? 24 : 19), wide / (LongestWord(page.Title) * WideLetter))) : BesideChoices(page.Title), Ink.Text, 600);
             var words = new View { Grow = 1, Shrink = 1 }.Add(
-                name, page.Subtitle.Length == 0 || choices != null ? null : Text(page.Subtitle, Sized(13), Ink.QuietText));
+                name, page.Subtitle.Length == 0 || choices != null ? null : Text(page.Subtitle, Math.Max(SmallestText, Math.Min(Sized(13), wide / (LongestWord(page.Subtitle) * WideLetter))), Ink.QuietText));
             Speak(words, Sentence(page.Title, choices != null ? "" : page.Subtitle), Role.Heading);
             var beside = new View { Grow = 1, Shrink = 1 };
             row.Add(choices == null ? words : beside.Add(words));
@@ -963,7 +967,7 @@ namespace Tycoon.Screens.Layout
                 View text = Text(button.Label, Sized(15), quiet ? Ink.Accent : button.Style == ButtonStyle.Main ? Ink.MainButtonText : Ink.Text, 600);
                 row.Add(Tappable(new View
                 {
-                    MinHeight = Touch, MinWidth = Touch, Corner = 11, Padding = Edges.Of(8, quiet ? 6 : 16), Along = Place.Center, Across = Place.Center, Margin = new Edges(0, 10, 0, 0),
+                    MinHeight = Touch, MinWidth = Touch, Shrink = 1, Corner = 11, Padding = Edges.Of(8, quiet ? 6 : 16), Along = Place.Center, Across = Place.Center, Margin = new Edges(0, 10, 0, 0),
                     Fill = quiet ? (Ink?)null : button.Style == ButtonStyle.Main ? Ink.MainButton : Ink.Track,
                 }.Add(text), button));
             }

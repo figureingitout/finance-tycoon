@@ -555,6 +555,7 @@ public sealed class PageTests : IDisposable
         await Tap("Open", "runs");
         Assert.Null(_session.Game);
 
+        await Tap("Open", "copies");
         Assert.Equal("Added Ana/Lu:'s run.", await Tap("Add", "copy AnaLu 2027-01-01.tycoonsave"));
         Assert.Equal("", await Tap("Open", "slot 2"));
         Assert.Equal(hash, _session.Game!.World.StateHash());
@@ -1061,7 +1062,9 @@ public sealed class PageTests : IDisposable
         Assert.Equal("This slot is empty.", _session.Open(4));
         Directory.CreateDirectory(Path.Combine(_folder, "shared"));
         File.WriteAllText(Path.Combine(_folder, "shared", "bad.tycoonsave"), "hello");
+        await Tap("Open", "copies");
         Assert.Contains("not a save from this game", await Tap("Add", "copy bad.tycoonsave"));
+        await (await Front()).Help!.Run();
         for (int i = 0; i < SaveStore.Slots; i++)
         {
             Assert.Equal("", await Start());

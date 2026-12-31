@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Tycoon.Service;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Life;
@@ -107,11 +108,20 @@ namespace Tycoon.Screens
             GameSession session = _kit.Session;
             page.Title = "Copies and iCloud";
             IReadOnlyList<string> copies = session.Copies();
-            foreach (string copy in copies) page.Row("copy " + copy, copy, "Tap to add it as a run", "", PageButton.Do("Add", "Add the run in " + copy, () => session.Import(copy)));
+            foreach (string copy in copies) page.Row("copy " + copy, copy, "Tap to add it as a run", "", PageButton.Do("Add", "Add the run in " + copy, () => Add(copy)));
             page.Text("about", (copies.Count == 0 ? "There are no copies here yet. " : "") + "To add a copied run, put its " + GameSession.FileEnding + " file in this game's folder in the Files app, under On My iPhone.");
             if (session.HasCloud)
                 page.Text("cloud", "iCloud sync: " + (session.CloudProblem.Length > 0 ? "problem. " + session.CloudProblem : session.CloudReady ? "on. Runs stay the same on all your devices."
                     : "waiting. It needs iCloud Drive to be on in Settings, and can take a minute to connect. Runs are always saved on this device."));
+        }
+
+        /// <summary>Goes back to the runs when there is a new one to see.</summary>
+        private string Add(string copy)
+        {
+            int before = _kit.Session.Slots().Count(slot => slot.State != SlotState.Empty);
+            string message = _kit.Session.Import(copy);
+            if (_kit.Session.Slots().Count(slot => slot.State != SlotState.Empty) > before) _kit.Nav.CloseAllSheets();
+            return message;
         }
 
         // ---- Choosing a home city ---------------------------------------------------------------------------

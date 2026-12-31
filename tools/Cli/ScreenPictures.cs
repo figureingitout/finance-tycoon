@@ -32,7 +32,7 @@ namespace Tycoon.Cli
                 var phone = new AlertPictures.PretendPhone();
                 var session = new GameSession(pack, new SaveStore(Path.Combine(saves, "saves")), "pictures", () => phone.Now, shared);
                 var settings = new DeviceSettings();
-                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.28.0", Notes = phone, Widget = phone, SelfTest = () => "", OpenLink = _ => { }, Feedback = onlyGroups ? new FeedbackBox(Path.Combine(saves, "notes.json"), new NoMail(), () => 1_798_200_000_000, "0.24.0", "Pictures") : null, Extra = onlyBank || onlyBanks || onlyGoals || onlyEvents ? new OwnerScreens(Path.Combine(saves, "copies")) : null });
+                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.29.0", Notes = phone, Widget = phone, SelfTest = () => "", OpenLink = _ => { }, Feedback = onlyGroups ? new FeedbackBox(Path.Combine(saves, "notes.json"), new NoMail(), () => 1_798_200_000_000, "0.24.0", "Pictures") : null, Extra = onlyBank || onlyBanks || onlyGoals || onlyEvents ? new OwnerScreens(Path.Combine(saves, "copies")) : null });
                 var options = new LayoutOptions { Width = 440, Height = 956, Safe = new Edges(59, 0, 34, 0) };
                 string art = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Art"))).AbsoluteUri;
                 string fonts = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Fonts"))).AbsoluteUri;
@@ -42,7 +42,7 @@ namespace Tycoon.Cli
                     LayoutOptions used = other ?? options;
                     // The smallest iPhone with the largest text, for tools/check-reading.js.
                     if (large) used = used.Sideways ? new LayoutOptions { Width = 812, Height = 375, Safe = new Edges(0, 47, 21, 47), TextScale = 2.2f, Bold = true } : new LayoutOptions { Width = 375, Height = Math.Max(812, used.Height), Safe = new Edges(47, 0, 34, 0), TextScale = 2.2f, Bold = true };
-                    AppFrame frame = await app.BuildAsync();
+                    AppFrame frame = await app.PageAsync();
                     if (frame.Result != null) toast = frame.Result.Words;
                     View view = new PageLayout(used).Screen(frame, toast.Length == 0 ? null : PageButton.Do(toast, toast, () => ""), frame.Result);
                     File.WriteAllText(Path.Combine(folder, name + ".html"), HtmlWriter.Write(view, used, settings.Colors, art, fonts));

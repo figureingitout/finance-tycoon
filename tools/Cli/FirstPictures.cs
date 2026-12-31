@@ -27,7 +27,7 @@ namespace Tycoon.Cli
             }
             async Task Tap(string label)
             {
-                AppFrame frame = await app.BuildAsync();
+                AppFrame frame = await app.PageAsync();
                 PageButton button = (frame.Sheet ?? frame.Page).AllButtons().FirstOrDefault(item => item.Label == label || item.Spoken == label) ?? throw new InvalidOperationException("No button " + label + " on " + (frame.Sheet ?? frame.Page).Screen);
                 string answer = await button.Run();
                 Console.WriteLine(label + ": " + answer);

@@ -188,7 +188,7 @@ namespace Tycoon.Screens
                 if (kind.Id != Housing) continue;
                 LivingOptionView home = kind.Options.Find(option => option.Chosen)!;
                 TravelView travel = await _kit.Game.GetTravelAsync();
-                page.Add("home", new RowItem { Icon = "property", Title = home.Name, Detail = "In " + travel.HomePlace + "\nComfort " + Words.Whole(home.Comfort), Value = home.IsOwn ? "Yours" : home.MonthlyCost <= Money.Zero ? "Free" : Words.Money(home.MonthlyCost) + " a month", Tap = _kit.Go("Open", "Open where you live", "home") });
+                page.Add("home", new RowItem { Icon = "property", Title = home.Name, Detail = "In " + travel.HomePlace + "\n" + LifeScreens.Comfort(home.Comfort), Value = home.IsOwn ? "Yours" : home.MonthlyCost <= Money.Zero ? "Free" : Words.Money(home.MonthlyCost) + " a month", Tap = _kit.Go("Open", "Open where you live", "home") });
             }
         }
 

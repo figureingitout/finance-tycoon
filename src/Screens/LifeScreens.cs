@@ -168,8 +168,11 @@ namespace Tycoon.Screens
         {
             page.Title = "Daily life";
             LifeView life = await _kit.Game.GetLifeAsync();
-            page.Add("spending", new FiguresItem().Add("Spending a month", Words.Money(life.MonthlySpending)).Add("Energy", Words.Whole(life.Energy), _kit.Term("energy")));
-            foreach (LivingView kind in await _kit.Game.GetLivingAsync())
+            IReadOnlyList<LivingView> living = await _kit.Game.GetLivingAsync();
+            Fix comfort = Fix.Zero;
+            foreach (LivingView kind in living) foreach (LivingOptionView option in kind.Options) if (option.Chosen) comfort += option.Comfort;
+            page.Add("spending", new FiguresItem().Add("Spending a month", Words.Money(life.MonthlySpending)).Add("Comfort of it all", Words.Whole(comfort), _kit.Term("comfort")).Add("Energy", Words.Whole(life.Energy), _kit.Term("energy")));
+            foreach (LivingView kind in living)
             {
                 page.Heading(kind.Name);
                 if (kind.Id == Housing)
@@ -190,12 +193,15 @@ namespace Tycoon.Screens
                 page.Add("living " + kind.Id + " " + option.Id, new RowItem
                 {
                     Title = option.Name, Value = Cost(option), Chosen = option.Chosen,
-                    Detail = "Comfort " + Words.Whole(option.Comfort) + (option.WeeklyHours > 0 ? ", takes " + option.WeeklyHours + " hours a week" : "")
+                    Detail = Comfort(option.Comfort) + (option.WeeklyHours > 0 ? ", takes " + option.WeeklyHours + " hours a week" : "")
                         + (option.MoveCost > Money.Zero && !option.Chosen ? ", " + Words.Money(option.MoveCost) + " to switch" : "") + Landlord(option),
                     Tap = option.Chosen || option.Landlord == LandlordAnswer.No ? null : kit.Act("Choose", "Choose " + option.Name, new ChooseLiving(kind.Id, option.Id)),
                 });
             }
         }
+
+        /// <summary>How pleasant a choice is, in words that say what the number is about.</summary>
+        public static string Comfort(Fix comfort) => comfort >= Fix.One ? "Adds " + Words.Whole(comfort) + " comfort" : "Adds no comfort";
 
         /// <summary>What the landlord says to the player's credit score.</summary>
         private static string Landlord(LivingOptionView option) => option.Chosen || option.Landlord == LandlordAnswer.Yes ? ""
