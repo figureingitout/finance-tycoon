@@ -485,6 +485,39 @@ namespace Tycoon.Service
             return new ValueTask<CommandResult>(new CommandResult(set ? CommandCode.Accepted : CommandCode.NotAvailable, message, -1));
         }
 
+        /// <summary>What the clock of the phone says, in milliseconds since 1970. Only weekly goals go by it.</summary>
+        internal void UseClock(Func<long> clock)
+        {
+            Record.Clock = clock;
+            Record.Watch(World);
+            Deliver();
+        }
+
+        public ValueTask<WeeklyView> GetWeeklyAsync() => new ValueTask<WeeklyView>(Record.Weekly.Read(World, Record.Marks, Record.Clock()));
+
+        public ValueTask<bool> PickWeeklyAsync(string id)
+        {
+            bool done = Record.Weekly.Pick(World, Record.Marks, id);
+            if (done) ActionCount++;
+            return new ValueTask<bool>(done);
+        }
+
+        public ValueTask SkipWeeklyAsync()
+        {
+            Record.Weekly.Skip(World, Record.Marks);
+            ActionCount++;
+            return default;
+        }
+
+        public ValueTask OtherWeeklyAsync()
+        {
+            Record.Weekly.Others(World, Record.Marks);
+            ActionCount++;
+            return default;
+        }
+
+        public ValueTask<ChoicesView> GetChoicesAsync() => new ValueTask<ChoicesView>(ChoiceReader.All(World));
+
         public ValueTask<RivalsView> GetRivalsAsync()
         {
             RivalsView rivals = RivalReader.All(World);

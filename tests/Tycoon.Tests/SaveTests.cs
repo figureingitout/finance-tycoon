@@ -307,6 +307,9 @@ public class SaveTests
             else Assert.DoesNotContain(world.Firms.Firms, firm => firm.Parent != 0 || firm.Trust >= 0 || world.Firms.HasShares(firm));
             if (format >= 25) Assert.True(world.PastRivals.Count > 0 && world.Rivals.Any(rival => rival.Lots.Count > 0) && world.Rivals.Any(rival => rival.Remarks.Exists(item => item.Answer == RivalAnswer.Tease)));
             else Assert.True(world.RivalsRace && world.Rivals.Count == 0);
+            WeeklyView week = await game.GetWeeklyAsync();
+            if (format >= 26) Assert.True(week.Picked != null && world.Choices.Any(choice => choice.IsWaiting) && world.Choices.Any(choice => choice.IsOver && choice.End >= 0 && world.EndOf(choice).Length > 0));
+            else Assert.True(week.Offers.Count == 3 && week.DoneEver == 0 && world.HasChoices && world.Choices.Count == 0);
             Assert.Equal(50, world.RichList().Count);
             Assert.Equal(44, world.Contracts.Contracts.Count);
             Assert.True(world.Banks.Banks.Count >= 15);
@@ -316,6 +319,7 @@ public class SaveTests
             Assert.InRange(world.Life.ScoreOf(world.PlayerPerson, world.Today).Value, 500, 850);
             TestPack.Run(world, 400);
             Assert.NotEmpty(world.Rivals);
+            Assert.NotEmpty(world.Choices);
             Assert.True(world.Goods.Loads.Count > 100, Path.GetFileName(file) + " has only " + world.Goods.Loads.Count + " loads on the way.");
             Assert.Empty(world.Goods.Goods.Where(good => good.Missing != 0).Select(good => Path.GetFileName(file) + " " + good.Settings.Id + " " + good.Missing));
             Assert.Equal(Money.Zero, world.LedgerSum());

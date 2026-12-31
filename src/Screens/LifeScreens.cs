@@ -51,6 +51,9 @@ namespace Tycoon.Screens
             if (target != null) page.Add("to goal", target);
             else Link(page, "goal", "This run", "A sandbox run, without a goal");
             Link(page, "economy", "Rich list", goal.Place <= 0 ? "The richest people in the world" : "You are number " + Words.Number(goal.Place) + " in the world", "richlist");
+            Link(page, "weekly", "Weekly goals", WeeklyScreens.Summary(await _kit.Game.GetWeeklyAsync()));
+            ChoicesView choices = await _kit.Game.GetChoicesAsync();
+            if (choices.Exist) Link(page, "choice", "Your choices", ChoiceScreens.Summary(choices), "choices");
             RivalsView rivals = await _kit.Game.GetRivalsAsync();
             if (rivals.Exist) Link(page, "rivals", "Rivals", RivalScreens.Summary(rivals));
             Link(page, "medal", "Achievements", goal.Earned + " of " + goal.AllAchievements, "achievements");

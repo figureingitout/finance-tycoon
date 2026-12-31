@@ -44,6 +44,10 @@ namespace Tycoon.Service
         public RunMarks Marks { get; } = new RunMarks();
         public PriceAlerts Alerts { get; } = new PriceAlerts();
         public YearBook Book { get; } = new YearBook();
+        public WeeklyGoals Weekly { get; } = new WeeklyGoals();
+
+        /// <summary>What the clock of the phone says, in milliseconds since 1970. Weekly goals go by it, and nothing else does.</summary>
+        public Func<long> Clock { get; set; } = () => 0;
 
         /// <summary>Lots the player wants to look at again, the oldest first.</summary>
         private readonly List<long> _savedLots = new List<long>();
@@ -132,6 +136,8 @@ namespace Tycoon.Service
             if (_days.Count == 0 || _days[_days.Count - 1] != world.Today.DayNumber) AddDay(world);
             if (world.PlayerBroker != null) NoteTrades(world, world.PlayerBroker.History);
             foreach (NewsItem news in Alerts.Look(world)) Keep(news);
+            string reached = Weekly.Look(world, Marks, Clock());
+            if (reached.Length > 0) Keep(new NewsItem { Date = world.Today, Group = NewsGroup.You, Topic = NoticeTopic.Weekly, Text = "Weekly goal reached: " + reached + (Weekly.Streak > 1 ? ". " + Weekly.Streak + " weeks in a row" : "") });
         }
 
         private void AddDay(GameWorld world)
@@ -251,7 +257,7 @@ namespace Tycoon.Service
             }
             int number = item.Kind == GameEventKind.Personal ? item.Notice.Listing : item.Kind == GameEventKind.CompanyNews || item.Kind == GameEventKind.ForeignNews ? item.Company.Listing : -1;
             if (number < 0) return item.Kind == GameEventKind.CompanyNews && item.Company.Kind == CompanyNewsKind.Moved ? NewsItem.WholeMarket : "";
-            return item.Kind == GameEventKind.Personal && (item.Notice.Topic == NoticeTopic.OwnBusiness || item.Notice.Topic == NoticeTopic.Bank || item.Notice.Topic == NoticeTopic.Property || item.Notice.Topic == NoticeTopic.Offices) ? number.ToString(CultureInfo.InvariantCulture) : world.IdOf(number);
+            return item.Kind == GameEventKind.Personal && (item.Notice.Topic == NoticeTopic.OwnBusiness || item.Notice.Topic == NoticeTopic.Bank || item.Notice.Topic == NoticeTopic.Property || item.Notice.Topic == NoticeTopic.Offices || item.Notice.Topic == NoticeTopic.Rival || item.Notice.Topic == NoticeTopic.Choice) ? number.ToString(CultureInfo.InvariantCulture) : world.IdOf(number);
         }
 
         // ---- Looking back -----------------------------------------------------------------------------------
@@ -292,6 +298,7 @@ namespace Tycoon.Service
             s.Group("marks", Marks.Sync);
             s.Group("alerts", Alerts.Sync);
             s.Group("book", Book.Sync);
+            s.Group("weekly", Weekly.Sync);
             s.Packed("saved_lots", _savedLots);
             string pinned = s.Value("pinned", string.Join(",", _pinned));
             _pinned.Clear();

@@ -650,6 +650,9 @@ public sealed class PageTests : IDisposable
             if (step % 400 == 250) _app.Show("years");
             if (step % 200 == 130) _app.Show("rivals");
             if (step % 200 == 135 && (await _session.Game!.GetRivalsAsync()).All is { Count: > 0 } rivals) _app.ShowSheet("rival:" + rivals[0].Number);
+            if (step % 200 == 40) _app.Show("weekly");
+            if (step % 200 == 45) _app.Show("choices");
+            if (step % 50 == 25 && _session.Game!.World.Choices is { Count: > 0 } stories) _app.ShowSheet("choice:" + stories[^1].Number);
             if (step % 400 == 330 && (await _session.Game!.GetYearsAsync()) is { Count: > 0 } years) _app.ShowSheet("year:" + years[0].Year);
             if (step % 200 == 110) _app.ShowSheet("statistics");
             if (step % 200 == 160) _app.ShowSheet("privacy");
@@ -749,7 +752,7 @@ public sealed class PageTests : IDisposable
             "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks", "firmshares", "firmowner", "soon", "feedback", "freight", "route", "keep", "kept", "firmorder",
             "stories", "launches", "launch", "launchpack", "founding", "gopublic", "offer", "boss", "reserve", "cases", "case", "askreserve",
             "banks", "openbank", "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell", "bankbooks", "bankfailure", "goal", "result", "richlist", "rich", "achievements", "records",
-            "desk", "yourlist", "rivals", "rival", "years", "year", "family", "partner", "relative", "newchild", "passing", "trusts", "trust", "newtrust", "farewell",
+            "desk", "yourlist", "rivals", "rival", "choices", "choice", "weekly", "years", "year", "family", "partner", "relative", "newchild", "passing", "trusts", "trust", "newtrust", "farewell",
         };
         Assert.Empty(expected.Except(seen));
         Assert.True(tapped.Count > 150, tapped.Count + " different buttons");

@@ -317,6 +317,7 @@ namespace Tycoon.Service
         private void Use(LocalGameService game, int slot)
         {
             Game = game;
+            game.UseClock(_clock);
             _saver = new AutoSaver(game, _store, slot, _device, _clock);
         }
 

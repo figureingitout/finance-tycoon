@@ -176,6 +176,22 @@ namespace Tycoon.Service
         /// <summary>What the player's own bank would lend them, or null if it is not the player's.</summary>
         ValueTask<OwnerLoanView?> GetOwnerLoanAsync(int bank);
 
+        /// <summary>The goals of this week, by the calendar of the phone.</summary>
+        ValueTask<WeeklyView> GetWeeklyAsync();
+
+        /// <summary>Picks one of the three.</summary>
+        /// <returns>False if it is no longer one of them.</returns>
+        ValueTask<bool> PickWeeklyAsync(string id);
+
+        /// <summary>Lets go of the picked goal, or of all three until next week.</summary>
+        ValueTask SkipWeeklyAsync();
+
+        /// <summary>Asks for three others.</summary>
+        ValueTask OtherWeeklyAsync();
+
+        /// <summary>The choice that waits for the player, and those they made.</summary>
+        ValueTask<ChoicesView> GetChoicesAsync();
+
         /// <summary>The people who race the player.</summary>
         ValueTask<RivalsView> GetRivalsAsync();
 

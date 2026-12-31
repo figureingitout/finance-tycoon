@@ -1776,6 +1776,42 @@
       ]
     },
     {
+      "id": "choices",
+      "title": "Your choices",
+      "text": "Everything you had to decide, with what you did and what came of it. The newest is on top.\n\"Still open\" means that something may still come of a choice. That can take weeks, or years.",
+      "terms": [
+        {
+          "id": "choice"
+        }
+      ]
+    },
+    {
+      "id": "choice",
+      "title": "A choice",
+      "text": "Something happens, and you decide what to do. It cannot be taken back, and how it turns out is not told before. You have about a month. After that it passes by itself.\nAn amount on a choice is what it costs you at once. No choice is a sure way to get rich, and none can ruin you.",
+      "terms": [
+        {
+          "id": "choice"
+        },
+        {
+          "id": "reputation"
+        },
+        {
+          "id": "energy"
+        }
+      ]
+    },
+    {
+      "id": "weekly",
+      "title": "Weekly goals",
+      "text": "Every Monday of your own calendar there are three goals that fit how you play. Two are from what you do most, and one is from somewhere else. Pick one, ask for three others, or take none.\nA goal you picked stays until you reach it. Goals pay nothing, and you miss nothing without them.",
+      "terms": [
+        {
+          "id": "weekly_goal"
+        }
+      ]
+    },
+    {
       "id": "rivals",
       "title": "Rivals",
       "text": "People who race you, and what they said last. Say something kind, tease them back, or let it pass. They remember.\nA friend stops bidding against you and sells to you for less. An angry rival bids more often, and sometimes too much. Passing a rival who is ahead of you ends that race, and somebody new turns up.\nIf you would rather play alone, turn them off at the bottom.",

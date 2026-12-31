@@ -17,7 +17,7 @@ namespace Tycoon.Sim.World
     public sealed class WorldSettings
     {
         public WorldSettings(string eraId, string contentVersion, GameDate start, MacroSettings macro, LifeSettings life, TaxRules tax, GoodsPlan? goods = null, FirmsSettings? firms = null,
-            CompaniesSettings? companies = null, AssetsSettings? assets = null, LaunchesSettings? launches = null, MapSettings? map = null, BanksSettings? banks = null, ContractsSettings? contracts = null, RichSettings? rich = null, FamilySettings? family = null, EventsSettings? events = null, RivalsSettings? rivals = null)
+            CompaniesSettings? companies = null, AssetsSettings? assets = null, LaunchesSettings? launches = null, MapSettings? map = null, BanksSettings? banks = null, ContractsSettings? contracts = null, RichSettings? rich = null, FamilySettings? family = null, EventsSettings? events = null, RivalsSettings? rivals = null, ChoicesSettings? choices = null)
         {
             EraId = eraId ?? throw new ArgumentNullException(nameof(eraId));
             ContentVersion = contentVersion ?? throw new ArgumentNullException(nameof(contentVersion));
@@ -37,6 +37,7 @@ namespace Tycoon.Sim.World
             Family = family;
             Events = events;
             Rivals = rivals;
+            Choices = choices;
         }
 
         public string EraId { get; }
@@ -82,11 +83,17 @@ namespace Tycoon.Sim.World
         /// <summary>People who race the player, or null for a world without them. They need a rich list for their names.</summary>
         public RivalsSettings? Rivals { get; }
 
+        /// <summary>Things that happen to the player and ask for an answer, or null for a world without them. They need a rich list for their names.</summary>
+        public ChoicesSettings? Choices { get; }
+
         /// <summary>Only the economy and people, for tests of a hundred years of life.</summary>
         public WorldSettings OnlyPeople() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, family: Family);
 
         /// <summary>The economy, people and banks, for long tests of banks.</summary>
         public WorldSettings OnlyBanks() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, banks: Banks, family: Family);
+
+        /// <summary>The same world without a stock market, but with everybody in it and everything that happens to the player, for long tests of choices.</summary>
+        public WorldSettings OnlyStories() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, Goods, Firms, map: Map, banks: Banks, rich: Rich, family: Family, events: Events, rivals: Rivals, choices: Choices);
 
         /// <summary>The same world without a stock market. Long tests of everything else run much faster on it.</summary>
         public WorldSettings WithoutMarket() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, Goods, Firms, map: Map, banks: Banks, family: Family, events: Events);

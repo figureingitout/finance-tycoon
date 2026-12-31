@@ -781,6 +781,16 @@
       "text": "Somebody in the city who wants the same things as you. A rival bids with their own money at the same prices as you, and never gets richer because you do.\nWhat you say to them changes how they treat you. You can turn rivals off."
     },
     {
+      "id": "choice",
+      "name": "Choice",
+      "text": "A few times a year somebody asks you for something, or something falls into your lap. You decide what to do, and something may come of it weeks or years later.\nChoices can change your money, your skills, your reputation, your energy, and what people think of you."
+    },
+    {
+      "id": "weekly_goal",
+      "name": "Weekly goal",
+      "text": "A small goal for one week of your own calendar, picked by you from three that fit how you play. It pays nothing. It is only for fun."
+    },
+    {
       "id": "world_place",
       "name": "Place in the world",
       "text": "How many people have more than you, plus one. On the rich list it is exact. Below it, it is an estimate from how wealth is spread over all adults."

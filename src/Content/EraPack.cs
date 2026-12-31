@@ -105,6 +105,7 @@ namespace Tycoon.Content
             FamilySettings? family = null;
             EventsSettings? events = null;
             RivalsSettings? rivals = null;
+            ChoicesSettings? choices = null;
             FieldReader? list = pack.Section("files");
             if (list != null)
             {
@@ -149,13 +150,15 @@ namespace Tycoon.Content
                 if (file != null && events != null && contracts != null && goods != null) PullsPack.Read(files, file, events, contracts, goods, problems);
                 file = PlainName(list, "rivals");
                 if (file != null) rivals = RivalsPack.Read(files, file, problems);
+                file = PlainName(list, "choices");
+                if (file != null) choices = ChoicesPack.Read(files, file, problems);
                 file = PlainName(list, "look");
                 if (file != null) look = EraLook.Read(files, file, companies, problems);
                 list.RejectUnknownFields();
             }
             pack.RejectUnknownFields();
-            return macro == null || life == null || tax == null || companies == null || companies.Stories == null || assets == null || launches == null || look == null || plan == null || firms == null || map == null || banks == null || contracts == null || rich == null || family == null || events == null || rivals == null ? null
-                : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax, plan, firms, companies, assets, launches, map, banks, contracts, rich, family, events, rivals), look);
+            return macro == null || life == null || tax == null || companies == null || companies.Stories == null || assets == null || launches == null || look == null || plan == null || firms == null || map == null || banks == null || contracts == null || rich == null || family == null || events == null || rivals == null || choices == null ? null
+                : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax, plan, firms, companies, assets, launches, map, banks, contracts, rich, family, events, rivals, choices), look);
         }
 
         private static string? PlainName(FieldReader list, string field)

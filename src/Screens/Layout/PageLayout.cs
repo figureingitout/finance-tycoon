@@ -620,9 +620,9 @@ namespace Tycoon.Screens.Layout
             {
                 case "property": case "world": case "freight": return Ink.Coral;
                 case "companies": case "desk": case "goods": case "runs": case "work": return Ink.Teal;
-                case "savings": case "goal": case "medal": case "taxes": case "alert": case "rivals": return Ink.Gold;
+                case "savings": case "goal": case "medal": case "taxes": case "alert": case "rivals": case "weekly": return Ink.Gold;
                 case "economy": case "score": case "family": case "living": return Ink.Green;
-                case "journal": case "book": case "study": case "list": case "news": return Ink.Violet;
+                case "journal": case "book": case "study": case "list": case "news": case "choice": return Ink.Violet;
                 default: return Ink.Blue;
             }
         }

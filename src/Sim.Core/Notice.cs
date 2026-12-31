@@ -84,6 +84,12 @@ namespace Tycoon.Sim.Core
 
         /// <summary>Something a rival said. The notice's listing is the number of the rival.</summary>
         Rival = 26,
+
+        /// <summary>Something that asks for an answer, or what came of one. The notice's listing is the number of the choice.</summary>
+        Choice = 27,
+
+        /// <summary>The player reached a weekly goal. Never comes from the simulation.</summary>
+        Weekly = 28,
     }
 
     /// <summary>Something that happened to one person, in words ready to show. The simulation never reads these back.</summary>

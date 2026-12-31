@@ -50,6 +50,7 @@ namespace Tycoon.Screens
 
             AddAlerts(page, life, mine);
             await YearScreens.AddCardAsync(page, _kit);
+            await ChoiceScreens.AddCardAsync(page, _kit);
             await RivalScreens.AddCardAsync(page, _kit);
             List<FirmQuote> firms = (await _kit.Game.GetFirmsAsync()).Mine;
             List<BankQuote> banks = (await _kit.Game.GetBanksAsync()).Mine;
@@ -68,6 +69,7 @@ namespace Tycoon.Screens
             // One thing at a time: the account comes when no other first step is waiting.
             await AddStepAsync(page, life, mine);
             if (!mine.HasAccount && !page.Items.Exists(item => item.Key == "step")) await OrderScreens.AddAccountAsync(page, _kit, false);
+            await WeeklyScreens.AddRowAsync(page, _kit, !mine.HasAccount || page.Items.Exists(item => item.Key == "step"));
 
             IReadOnlyList<ComingUpView> coming = await _kit.Game.GetComingUpAsync();
             if (coming.Count > 0)
@@ -478,6 +480,8 @@ namespace Tycoon.Screens
             if (topic == NoticeTopic.Achievement) return "achievements";
             if (topic == NoticeTopic.Year) return "years";
             if (topic == NoticeTopic.Rival) return company.Length > 0 ? "rival:" + company : "rivals";
+            if (topic == NoticeTopic.Choice) return company.Length > 0 ? "choice:" + company : "choices";
+            if (topic == NoticeTopic.Weekly) return "weekly";
             if (topic == NoticeTopic.PriceAlert) return AlertScreens.PlaceOf(company);
             if (company.Length > 0) return "company:" + company;
             switch (topic)
@@ -506,6 +510,8 @@ namespace Tycoon.Screens
             if (topic == NoticeTopic.Achievement || topic == NoticeTopic.Year) return "medal";
             if (topic == NoticeTopic.PriceAlert) return "bell";
             if (topic == NoticeTopic.Rival) return "rivals";
+            if (topic == NoticeTopic.Choice) return "choice";
+            if (topic == NoticeTopic.Weekly) return "weekly";
             if (topic == NoticeTopic.Travel) return "freight";
             if (topic == NoticeTopic.OwnBusiness || topic == NoticeTopic.Bank || topic == NoticeTopic.Offices) return "companies";
             if (group != NewsGroup.You) return group == NewsGroup.Economy ? "economy" : "companies";

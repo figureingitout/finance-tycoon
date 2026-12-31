@@ -1,11 +1,18 @@
 {
   "versions": [
+    {"number": "0.32.0", "date": "2026-12-31", "changes": [
+      "Choices with a story. A few times a year somebody asks you for something, or something falls into your lap: a friend with an idea, a locked safe behind a wall, a piano on the third floor.",
+      "What you decide is remembered. Something may come of it weeks later, or years later, and some stories go on. How a choice turns out is never told before.",
+      "The stories fit your life. Some are about your business, your buildings, your family or your rivals.",
+      "Weekly goals. Every week of your own calendar the game offers three goals that fit how you play. Pick one, or none. They pay nothing, and you miss nothing without them.",
+      "Find both under Profile, Your run."
+    ]},
     {"number": "0.31.0", "date": "2026-12-31", "changes": [
       "Rivals. Up to three people from the city want the same things as you: somebody close to you, somebody ahead of you, and later somebody from the rich list.",
       "They each have a character. Some brag, some sulk, some break chairs. Answer with a kind word or a joke at their cost, or let it pass. They remember it.",
       "Rivals bid against you at auctions and for buildings you haggle over too long. When a tall building is theirs, their name stands on the roof in silver.",
       "Make friends with a rival and they stop bidding against you, and sell to you for less. Annoy them, and they bid too much just to win.",
-      "Find them under Portfolio, Rivals. You can turn the race off there at any time."
+      "Find them under Profile, Rivals. You can turn the race off there at any time."
     ]},
     {"number": "0.30.0", "date": "2026-12-31", "changes": [
       "The city has day and night. Windows and street lights go on at dusk, and the sun colors the houses in the morning and the evening.",
