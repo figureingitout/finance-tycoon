@@ -36,7 +36,7 @@ namespace Tycoon.App
 
         private static readonly uint[] CarPaints = { 0x15171a, 0xc9ccce, 0x8b9198, 0x22364f, 0x5c1f22, 0xe4e3df };
 
-        private static readonly int Eye = Shader.PropertyToID("_Eye"), Gone = Shader.PropertyToID("_Gone"), SunAcross = Shader.PropertyToID("_SunAcross"), SunUp = Shader.PropertyToID("_SunUp"), SunDeep = Shader.PropertyToID("_SunDeep"),
+        private static readonly int Eye = Shader.PropertyToID("_Eye"), Clear = Shader.PropertyToID("_Clear"), Gone = Shader.PropertyToID("_Gone"), SunAcross = Shader.PropertyToID("_SunAcross"), SunUp = Shader.PropertyToID("_SunUp"), SunDeep = Shader.PropertyToID("_SunDeep"),
             SunDepths = Shader.PropertyToID("_SunDepths"), SunSide = Shader.PropertyToID("_SunSide"), Spots = Shader.PropertyToID("_Spots"), Leaves = Shader.PropertyToID("_Leaves"), Flat = Shader.PropertyToID("_Flat"),
             Where = Shader.PropertyToID("_Where"), Sizes = Shader.PropertyToID("_Sizes"), Paints = Shader.PropertyToID("_Paints"), Joints = Shader.PropertyToID("_Joints"), Clothes = Shader.PropertyToID("_Clothes");
 
@@ -211,10 +211,9 @@ namespace Tycoon.App
             }
 
             // The largest faces come first, so the first part of the list is enough from far away.
+            int large = 6 * model.FarFaces;
+            mesh.SetSubMeshes(new[] { new SubMeshDescriptor(0, large) { vertexCount = count }, new SubMeshDescriptor(large, 6 * faces - large) { vertexCount = count } }, Unchecked);
             mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 2);
-            mesh.subMeshCount = 2;
-            mesh.SetSubMesh(0, new SubMeshDescriptor(0, 6 * faces) { vertexCount = count }, Unchecked);
-            mesh.SetSubMesh(1, new SubMeshDescriptor(0, 6 * model.FarFaces) { vertexCount = 4 * model.FarFaces }, Unchecked);
             mesh.UploadMeshData(true);
             return _meshes[model] = mesh;
         }
@@ -259,6 +258,7 @@ namespace Tycoon.App
             var eye = new Vector3(camera.X, camera.Z, camera.Y);
             Quaternion turn = Quaternion.LookRotation(new Vector3(Mathf.Cos(camera.Angle) * level, Mathf.Sin(camera.Tilt), Mathf.Sin(camera.Angle) * level), Vector3.up);
             _commands.SetGlobalVector(Eye, eye);
+            _commands.SetGlobalFloat(Clear, walk.Sight == WalkSight.Above ? 55 : 0);
             _commands.SetRenderTarget(Picture);
             _commands.ClearRenderTarget(true, true, Color.black);
             _commands.SetViewProjectionMatrices(Matrix4x4.Scale(new Vector3(1, 1, -1)) * Matrix4x4.TRS(eye, turn, Vector3.one).inverse, Matrix4x4.Perspective(camera.Opening * Mathf.Rad2Deg, aspect, walk.Sight == WalkSight.Above ? 4 : 0.12f, 700));
@@ -274,7 +274,7 @@ namespace Tycoon.App
                 float gone = isOpen && !seen.Thing.IsStreet ? WalkTown.GoneOf(walk.Player.Y - seen.Back, seen.Thing.Model.High) : 0;
                 MaterialPropertyBlock? cut = null;
                 if (gone > 0) (cut = Block()).SetFloat(Gone, gone);
-                _commands.DrawMesh(MeshOf(seen.Thing.Model), seen.Place, _city, isFar ? 1 : 0, gone > 0 ? OpenWalls : Walls, cut);
+                _commands.DrawMesh(MeshOf(seen.Thing.Model), seen.Place, _city, isFar ? 0 : -1, gone > 0 ? OpenWalls : Walls, cut);
             }
             DrawTrees(Solid, Leafy);
             _commands.DrawMesh(_sheet, Matrix4x4.TRS(new Vector3(camera.X, -0.03f, camera.Y), Quaternion.identity, new Vector3(700, 1, 700)), _things, 0, Ground);
@@ -482,7 +482,7 @@ namespace Tycoon.App
                         Vector3 center = new Vector3(left + thing.X + thing.Model.Wide / 2, 0, near + thing.Y + thing.Model.Deep / 2) - middle;
                         float half = Shaded + 21, rise = thing.IsStreet ? 0 : thing.Model.High, low = Vector3.Dot(center, up);
                         if (Mathf.Abs(Vector3.Dot(center, across)) > half || low > half || low + rise * up.y < -half) continue;
-                        if (!thing.IsStreet) _commands.DrawMesh(MeshOf(thing.Model), PlaceOf(thing, left, near), _city, 0, DeepWalls);
+                        if (!thing.IsStreet) _commands.DrawMesh(MeshOf(thing.Model), PlaceOf(thing, left, near), _city, -1, DeepWalls);
                         foreach (WalkTree tree in thing.Trees) _trees[KindOf(tree)].Add((0, new WalkTree(left + tree.X, near + tree.Y, tree.Z, tree.Wide, tree.High, tree.Angle)));
                         foreach (WalkCar car in thing.Cars) _cars.Add((left + car.X, near + car.Y, car.GoesNorth ? 0 : Mathf.PI / 2, car.Color));
                     }

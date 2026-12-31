@@ -93,7 +93,7 @@ namespace Tycoon.App
             File.Delete(done);
             File.WriteAllText(Path.Combine(_folder, "shot.txt"), file);
             float from = Time.realtimeSinceStartup;
-            while (!File.Exists(done) && Time.realtimeSinceStartup - from < 12) yield return null;
+            while (!File.Exists(done) && Time.realtimeSinceStartup - from < 45) yield return null;
 #endif
         }
 

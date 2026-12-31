@@ -6,6 +6,7 @@ static const float3 SunLight = float3(6, 3.744, 2); // Before the paint, which g
 static const float3 Haze = float3(0.694, 0.474, 0.323);
 
 float3 _Eye;
+float _Clear; // So many meters before the haze begins.
 float4 _SunAcross, _SunUp, _SunDeep; // From a place in the city to one in the picture of what the sun sees: 0 to 1 to the right, up and away from it.
 sampler2D_float _SunDepths;
 float _SunSide; // How many dots that picture has to a side.
@@ -97,7 +98,7 @@ float4 Shown(float3 color)
 float4 Seen(float3 color, float3 world)
 {
     float3 way = world - _Eye;
-    float far = length(way), thick = far * 0.0052;
+    float far = length(way), thick = max(0, far - _Clear) * 0.0052;
     way /= far;
     return Shown(lerp(Sky(normalize(float3(way.x, max(way.y, 0.01), way.z))), color, exp(-thick * thick)));
 }

@@ -129,7 +129,8 @@ public class WalkTests
                 walk.See(WalkSight.Above);
                 walk.Camera(0.5f).Shows(walk.Player.X, walk.Player.Y, 0.05f, 0.5f, out float across, out float down);
                 LotQuote? met = walk.At(across, down, 0.5f, out (float X, float Y)? ground);
-                Assert.True(met == null, lot.Address + " " + " hidden by " + met?.Building + " " + met?.Number + " seen from " + lot.Number + " block " + lot.Block + "/" + met?.Block + " at " + walk.Player.X + ", " + walk.Player.Y);
+                if (met?.Building.Length == 0) continue; // Only its fence is there.
+                Assert.True(met == null, lot.Address + " hidden by " + met?.Building + " " + met?.Number + " seen from " + lot.Number + " block " + lot.Block + "/" + met?.Block + " at " + walk.Player.X + ", " + walk.Player.Y);
                 Assert.InRange(MathF.Abs(ground!.Value.X - walk.Player.X) + MathF.Abs(ground.Value.Y - walk.Player.Y), 0, 1.5f);
             }
         }

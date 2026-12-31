@@ -111,6 +111,13 @@ namespace Tycoon.App
             _waits.style.color = (Color)Palette.Of(Ink.QuietText);
             string key = WalkTown.KeyOf(scene.Town);
             if (old == null || WalkTown.KeyOf(old.Town) != key) _coming = Open(scene.Town);
+            if (old != null && (old.Town.Quote.Index != scene.Town.Quote.Index || old.Visit != scene.Visit))
+            {
+                _walk = null; // Another neighborhood, or a new start.
+                _isReady = false;
+                _coming ??= Open(scene.Town);
+                _waits.style.display = DisplayStyle.Flex;
+            }
             if (_walk != null) Follow(scene);
             _platesIn = 0;
         }

@@ -128,12 +128,12 @@ namespace Tycoon.Screens
             return (column * Pitch + lot.Corner % 2 * Lot, row * Pitch + (lot.Size == 4 || lot.Corner >= 2 ? 0 : Lot));
         }
 
-        /// <summary>On the sidewalk in front of a lot, and the way one looks at it from there, as an angle to the left from the east.</summary>
+        /// <summary>On the sidewalk across the street from a lot, where one sees all of its front, and the way one looks at it from there, as an angle to the left from the east.</summary>
         public static (float X, float Y, float Angle) InFrontOf(LotQuote lot)
         {
             (float x, float y) = PlaceOf(lot);
             float wide = lot.Size == 1 ? Lot : Block;
-            return lot.Size < 4 && lot.Corner < 2 ? (x + wide / 2, y + Lot + 1, -MathF.PI / 2) : (x + wide / 2, y - 1, MathF.PI / 2);
+            return lot.Size < 4 && lot.Corner < 2 ? (x + wide / 2, y + Lot + Street - 1, -MathF.PI / 2) : (x + wide / 2, y - Street + 1, MathF.PI / 2);
         }
 
         /// <summary>The lot at a place, with its nearest left corner, or null.</summary>

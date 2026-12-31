@@ -27,11 +27,12 @@ namespace Tycoon.Screens
             _traffic = traffic;
         }
 
+        /// <summary>It looks at spots closer together than the thinnest post is wide, so that none slips through between them.</summary>
         private bool HasRoom(float x, float y, float body)
         {
-            for (int i = -2; i <= 2; i++)
+            for (int i = -3; i <= 3; i++)
             {
-                if (_town.IsSolid(x + body * i / 2, y) || (i != 0 && _town.IsSolid(x, y + body * i / 2))) return false;
+                if (_town.IsSolid(x + body * i / 3, y) || (i != 0 && _town.IsSolid(x, y + body * i / 3))) return false;
             }
             return true;
         }
@@ -43,7 +44,7 @@ namespace Tycoon.Screens
         private bool IsClear(float fromX, float fromY, float toX, float toY)
         {
             float far = MathF.Sqrt((toX - fromX) * (toX - fromX) + (toY - fromY) * (toY - fromY));
-            int parts = Math.Max(1, (int)MathF.Ceiling(far / 0.2f));
+            int parts = Math.Max(1, (int)MathF.Ceiling(far / 0.1f));
             for (int i = 1; i <= parts; i++)
             {
                 float x = fromX + (toX - fromX) * i / parts, y = fromY + (toY - fromY) * i / parts;
