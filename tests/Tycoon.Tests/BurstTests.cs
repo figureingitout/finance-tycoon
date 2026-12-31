@@ -56,7 +56,7 @@ public class BurstTests
     [Fact]
     public void Hours_at_once_and_minute_by_minute_give_the_same_world()
     {
-        GameWorld atOnce = TestPack.NewWorld(5), slowly = TestPack.NewWorld(5);
+        GameWorld atOnce = TestPack.NewWorld(7), slowly = TestPack.NewWorld(7);
         int paused = -1;
         for (int hour = 0; paused < 0 || hour < paused + GameClock.TicksPerDay; hour++)
         {

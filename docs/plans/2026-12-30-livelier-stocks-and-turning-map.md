@@ -7,13 +7,15 @@
 - "Maybe like you already have it when trading time slows but the volatility and volume are high. I want it easier to trade but not to easy." (chosen: quiet hours fly by)
 - "On the map I should be able to rotate or twist the screen so I can more easily click smaller properties behind larger ones."
 
+- "The building shouldn't have to be empty to upgrade." (see the plan for upgrades, December 28)
+
 ## Stocks
 
 **Time.** Four fifths of the time on a share's page used to pass in nights, weekends and early or late trading, with hardly a trade. Those hours now pass at the usual fast pace. Five minutes before the opening bell the clock slows down again (`LocalGameService`, `ClockView.IsHurrying`).
 
 **Bursts** (`Bursts.cs`). About once a day a share gets lively for 15 to 45 minutes. It swings several times as far as usual, far more shares change hands, and it leans up or down. The whole market has bursts of its own. When one comes depends only on the number of the game, the share and the day, so nothing is saved.
 
-**Swings** (`CompanyEngine`). A share's own mood swings further and lasts longer. The market as a whole swings about as before. Risk above the usual counts for less than half: feelings come back, so evening out a mix of the wildest shares every month would otherwise pay 40% a year without any skill.
+**Swings** (`CompanyEngine`). A share's own mood swings further and lasts longer. The market as a whole swings about as before, and the further its mood runs, the harder it is pulled back. Otherwise one game in a hundred fell by two thirds. A leaning burst pulls harder too, because its extra swing would pay whoever evens out wild shares every month. Risk above the usual counts for less than half: feelings come back, so evening out a mix of the wildest shares every month would otherwise pay 40% a year without any skill.
 
 **Wild runs in giants.** A run could lift a $4 trillion company to $61 trillion in four months and take the funds with it. The more a company is worth next to what the economy makes in a year, the slower a run climbs. The whole market fund holds at most 15% in one company, like the index.
 

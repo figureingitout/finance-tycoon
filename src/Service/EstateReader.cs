@@ -364,7 +364,7 @@ namespace Tycoon.Service
             view.ByOffice = holding.ByOffice;
             view.CanHoldOffice = !holding.HasOffice && world.NoOfficeAt(person, holding) == null;
             view.WhyNoUpgrade = world.WhyNoUpgrade(holding);
-            view.WhyNoFloors = world.WhyNoFloors(holding);
+            view.GetsTaller = world.Estate.GetsTaller(holding.Lot);
             if (kind != null) AddUpgrades(world, holding, view.Upgrades);
             view.IsLandWorthMore = view.Upgrades.Exists(item => item.Work == JobWork.Renovation && item.Gain <= Money.Zero);
             for (int i = 0; i < map.Buildings.Count; i++)

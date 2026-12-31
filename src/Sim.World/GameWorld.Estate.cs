@@ -28,6 +28,7 @@ namespace Tycoon.Sim.World
         {
             _estate = new Estate(map, _macro, Seed, Settings.Start, Today);
             _estate.RentFromOwn = RentFromOwn;
+            _estate.GetsTaller = lot => AnyJob(lot, job => job.State == JobState.Building && job.Work == JobWork.Floors);
             SetUpPlaces();
             _estate.CanPay = (actor, most) => _ledger.Get(_life.PersonOf(actor).Cash).Balance >= most + most * map.BuyingFee;
         }

@@ -563,7 +563,7 @@
     {
       "id": "extra_floors",
       "name": "Floors on top",
-      "text": "The city allows up to a third more floors than the building had. Crews need an empty building, but you can stay in a house that you live in yourself. The city asks for a part of what the new space is worth."
+      "text": "The city allows up to a third more floors than the building had. You and your tenants can stay while crews work. Until they are done, tenants pay a quarter less, more of them leave than usual, and nobody new moves in. The city asks for a part of what the new space is worth."
     },
     {
       "id": "property_tax",

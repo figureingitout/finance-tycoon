@@ -25,7 +25,7 @@ namespace Tycoon.Sim.Companies
         private static readonly Fix MoodSwing = Fix.Ratio(14, 100);
         private static readonly Fix FromMoreRisk = Fix.Ratio(40, 100);
         private static readonly Fix SectorSwing = Fix.Ratio(7, 100);
-        private static readonly Fix MarketSwing = Fix.Ratio(12, 100);
+        private static readonly Fix MarketSwing = Fix.Ratio(11, 100);
 
         // Quiet weeks and wild ones: how much livelier the whole market is, as a power of e.
         private static readonly Fix WeatherStays = Fix.Ratio(90, 100), WeatherSwing = Fix.Ratio(19, 100), AverageWeather = Fix.Ratio(19, 100), MostMarketStir = Fix.Ratio(18, 10);
@@ -43,6 +43,7 @@ namespace Tycoon.Sim.Companies
         private static readonly Fix PullSpeed = Fix.Ratio(20, 100);
         private static readonly Fix WildestPull = Fix.FromInt(3);
         private static readonly Fix MarketFade = Fix.Ratio(9, 10);
+        private static readonly Fix FarFromCalm = Fix.Ratio(10, 100);
 
         private static readonly Fix RootDays = Fix.FromRaw(19_104_973_174); // The square root of 365.
         private static readonly Fix Quarter = Fix.Ratio(1, 4);
@@ -61,6 +62,9 @@ namespace Tycoon.Sim.Companies
         /// <summary>The most of itself a company buys back in one quarter.</summary>
         private static readonly Fix MostBoughtBack = Fix.Ratio(3, 100);
         private static readonly Fix Half = Fix.Ratio(1, 2);
+
+        /// <summary>A quarter for the swings themselves, and for the lean of a burst its square, over the four quarters of an hour it lasts at most.</summary>
+        private static readonly Fix InABurst = Quarter * (Fix.One + BurstLean * BurstLean * Fix.FromInt(4));
         private static readonly Fix ShareOfRunAtNight = Fix.Ratio(4, 10);
         private static readonly Fix NormalBurst = Fix.Ratio(60, 100);
 
@@ -382,7 +386,9 @@ namespace Tycoon.Sim.Companies
             // Now and then a day is far bigger than usual, as in real markets.
             Fix swing = _rng.Chance(Fix.Ratio(1, 90)) ? MarketSwing * Fix.FromInt(3) : MarketSwing;
             Fix fade = MarketFade * (part * part);
-            _marketMood += Daily(swing * part) - PerDay(_marketMood * fade);
+            // The further everybody's mood has run, up or down, the harder it comes back.
+            Fix far = _marketMood / FarFromCalm;
+            _marketMood += Daily(swing * part) - PerDay(_marketMood * fade * (Fix.One + far * far));
             for (int i = 0; i < _sectorMoods.Length; i++) _sectorMoods[i] += Daily(SectorSwing * part) - PerDay(_sectorMoods[i] * fade);
         }
 
@@ -490,8 +496,9 @@ namespace Tycoon.Sim.Companies
             risk *= lively;
             c.Outlook += Daily(OutlookSwing * risk);
             // Half of what wide swings would add to the average price is taken out again. The other half goes as moods fade.
+            // A burst that keeps leaning one way swings much wider than its minutes would on their own.
             Fix usual = MoodSwing * risk;
-            c.Mood += Daily(usual) - PerDay(usual * usual) * Quarter;
+            c.Mood += Daily(usual) - PerDay(usual * usual) * (lean == Fix.Zero ? Quarter : InABurst);
             if (lean != Fix.Zero) c.Mood += usual / RootDays * FixMath.Sqrt(Fix.Max(lean, -lean)) * (lean > Fix.Zero ? BurstLean : -BurstLean);
         }
 
