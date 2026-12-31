@@ -111,9 +111,9 @@ namespace Tycoon.App
             _app = FindFirstObjectByType<GameApp>();
             Log(Screen.width + "x" + Screen.height + " " + Screen.safeArea);
             var session = (GameSession)Get(_app, "_session")!;
-            session.Start(1, new RunRules { Start = "graduate", PlayerName = "Alex Reed" });
+            session.Start(1, new RunRules { Start = "graduate", PlayerName = "Alex Reed", StartingCash = Money.FromUnits(50_000) });
             LocalGameService game = session.Game!;
-            Log("broker: " + game.SubmitAsync(new OpenBrokerage(Money.FromUnits(400))).Result.Message);
+            Log("broker: " + game.SubmitAsync(new OpenBrokerage(Money.FromUnits(20_000))).Result.Message);
             string id = "";
             foreach (QuoteView quote in game.GetMarketAsync().Result.Quotes)
             {
