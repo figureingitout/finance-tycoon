@@ -23,6 +23,7 @@ jobs:
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
           cp paint/try/PaintTry.cs app/Unity/Assets/App/
+          sed -i 's/"Tycoon.Sim.World",/"Tycoon.Sim.World", "Tycoon.Sim.Property", "Tycoon.Sim.Actors", "Tycoon.Sim.Ledger",/' app/Unity/Assets/App/Tycoon.App.asmdef
           sed -i '0,/PlayerSettings.statusBarHidden = false;/s//PlayerSettings.iOS.sdkVersion = iOSSdkVersion.SimulatorSDK; PlayerSettings.iOS.simulatorSdkArchitecture = AppleMobileArchitectureSimulator.ARM64; &/' app/Unity/Assets/Editor/PhoneBuild.cs
           grep -c SimulatorSDK app/Unity/Assets/Editor/PhoneBuild.cs
       - uses: actions/cache/restore@v4
