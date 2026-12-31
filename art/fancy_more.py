@@ -406,7 +406,7 @@ def station():
             for t in (-1, 1): block((x + t * 4.4, 0, s * 34 if x < 0 else s * 33), (7.6, .14, 15), panel_, 0, 0); [block((x + t * 4.4, -.1, (s * 34 if x < 0 else s * 33) - 7.5 + 1.5 * k), (7.6, .06, .07), M['chrome'], 0, 0) for k in range(11)]; [block((x + t * 4.4 - 3.8 + 1.9 * k, -.1, s * 34 if x < 0 else s * 33), (.07, .06, 15), M['chrome'], 0, 0) for k in range(5)]
     for i in range(9): a = 2 * math.pi * i / 9; ball((-15.4, math.cos(a) * 3.6, math.sin(a) * 3.6), 1.05, gold)
     ship = set(bpy.data.objects); loft('shuttle', [(-5, .9, -.6, 1.0), (-3, 1.3, -.9, 1.3), (2, 1.3, -.9, 1.25), (4.2, .8, -.8, .6), (5.4, .1, -.5, -.2)], white, 48, 50, 2.6); loft('win', [(2.2, .9, .5, 1.27), (3.0, .85, .4, 1.1), (3.7, .6, .2, .72)], M['glass'], 32, 20, 3); [foil('w', (0, s * .8, -.5), (0, s * 4.4, -.4), 5, 1.4, 3.2, M['dark'], .08) for s in (-1, 1)]; grouped(set(bpy.data.objects) - ship, (.25, -.12, math.pi + .5), (33, -9, -9))
-    grouped([o for o in set(bpy.data.objects) - before], (math.radians(12), math.radians(-14), math.radians(-8))); lamp('SUN', (0, 0, 0), (-3.2, 2.6, -1.3), 6.5, '#fff3e0'); lamp('AREA', (-60, 40, -90), (0, 0, 0), 90000, '#6fa8ff', 90); [setattr(o, 'visible_shadow', False) for o in bpy.data.objects if o.type == 'MESH']; camera_at((74, -104, 26), (0, 0, 1), 48); bloom(.35)
+    grouped([o for o in set(bpy.data.objects) - before], (math.radians(12), math.radians(-14), math.radians(-8))); lamp('SUN', (0, 0, 0), (-3.2, 2.6, -1.3), 6.5, '#fff3e0'); lamp('AREA', (-60, 40, -90), (0, 0, 0), 90000, '#6fa8ff', 90); [setattr(o, 'visible_shadow', False) for o in bpy.data.objects if o.type in ('MESH', 'CURVE')]; camera_at((74, -104, 26), (0, 0, 1), 48); bloom(.35)
 
 @thing
 def moonhouse():
