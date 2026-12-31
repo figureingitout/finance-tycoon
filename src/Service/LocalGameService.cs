@@ -415,7 +415,14 @@ namespace Tycoon.Service
 
         private void PutSigns(List<LotQuote> lots)
         {
-            foreach (LotQuote lot in lots) lot.Sign = Record.SignOn(lot.Number);
+            foreach (LotQuote lot in lots) lot.Sign = SignOf(lot);
+        }
+
+        /// <summary>The player chose the name on a building of theirs. A rival puts up the last name.</summary>
+        private string SignOf(LotQuote lot)
+        {
+            if (lot.Rival.Length == 0) return Record.SignOn(lot.Number);
+            return RunRecord.SignFrom(lot.Rival.Substring(lot.Rival.LastIndexOf(' ') + 1));
         }
 
         public const int LongestSign = RunRecord.LongestSign;
@@ -448,7 +455,7 @@ namespace Tycoon.Service
 
         private LotView? WithSign(LotView? lot)
         {
-            if (lot != null) lot.Quote.Sign = Record.SignOn(lot.Quote.Number);
+            if (lot != null) lot.Quote.Sign = SignOf(lot.Quote);
             return lot;
         }
 
@@ -476,6 +483,13 @@ namespace Tycoon.Service
             (bool set, string message) = Record.Alerts.Add(World, about, price);
             if (set) ActionCount++; // So that it is saved.
             return new ValueTask<CommandResult>(new CommandResult(set ? CommandCode.Accepted : CommandCode.NotAvailable, message, -1));
+        }
+
+        public ValueTask<RivalsView> GetRivalsAsync()
+        {
+            RivalsView rivals = RivalReader.All(World);
+            foreach (RivalView rival in rivals.All) PutSigns(rival.Lots);
+            return new ValueTask<RivalsView>(rivals);
         }
 
         public ValueTask<IReadOnlyList<YearView>> GetYearsAsync()

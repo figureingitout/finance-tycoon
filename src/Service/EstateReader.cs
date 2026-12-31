@@ -221,6 +221,7 @@ namespace Tycoon.Service
                     quote.PriceCut = listing.Cut;
                 }
             }
+            if (holding.Owner == null && world.RivalsRace && world.RivalAt(lot.Number) is Rival rival) (quote.Rival, quote.RivalNumber) = (rival.Name, rival.Number);
             if (!mine) return quote;
             quote.ForSale = holding.Asking > Money.Zero;
             quote.Asking = holding.Asking;
@@ -300,6 +301,7 @@ namespace Tycoon.Service
                 BuyingFee = map.BuyingFee, SellingFee = map.SellingFee, LoanFee = map.Mortgages.Fee, MoveCost = world.MoveCostTo(person, estate.CityOf(number)), CityIndex = estate.CityOf(number), IsOtherCity = estate.CityOf(number) != person.City, CanBid = world.IsInStateOf(person, estate.CityOf(number)) || (world.OfficeIn(person, map.Cities[estate.CityOf(number)].State)?.DealMaker ?? 0) > 0, IsNear = world.IsInStateOf(person, estate.CityOf(number)), PropertyTax = estate.Market.PropertyTaxIn(estate.CityOf(number)), CanLive = kind != null && kind.Use == Homes, Comfort = kind != null && kind.Use == Homes ? world.ComfortOf(holding) : Fix.Zero,
             };
             view.TownLevel = map.Characters[map.Neighborhoods[lot.Neighborhood].Character].Levels[Homes];
+            if (view.Quote.Rival.Length > 0) view.Owner = view.Quote.Rival;
             (view.SoldIn, view.SoldFor) = estate.LastSaleOf(holding);
             view.LoanYears.AddRange(map.Mortgages.Years);
             for (int i = 0; i < map.Extras.Count; i++) if (Estate.HasExtra(holding, i)) view.Extras.Add(map.Extras[i].Name);
@@ -307,6 +309,7 @@ namespace Tycoon.Service
             {
                 view.Forced = auction.Forced;
                 foreach (Bid bid in auction.Bids) if (bid.Person == world.Player) view.MyBid = bid.Most;
+                RivalReader.AddBidders(world, auction, view.Bidders);
             }
             if (estate.LeasebackOf(number) is Leaseback lease)
             {

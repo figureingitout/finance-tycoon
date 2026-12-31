@@ -766,7 +766,7 @@
     {
       "id": "bidlot",
       "title": "Bidding at an auction",
-      "text": "Type the most you would pay. If you win, you pay a little more than the second highest bidder, never more than you typed.",
+      "text": "Type the most you would pay. If you win, you pay a little more than the second highest bidder, never more than you typed.\nIf a rival bids too, their name shows. When you win, they pay nothing, but they may sulk about it.",
       "terms": [
         {
           "id": "foreclosure"
@@ -1772,6 +1772,35 @@
         },
         {
           "id": "share"
+        }
+      ]
+    },
+    {
+      "id": "rivals",
+      "title": "Rivals",
+      "text": "People who race you, and what they said last. Say something kind, tease them back, or let it pass. They remember.\nA friend stops bidding against you and sells to you for less. An angry rival bids more often, and sometimes too much. Passing a rival who is ahead of you ends that race, and somebody new turns up.\nIf you would rather play alone, turn them off at the bottom.",
+      "terms": [
+        {
+          "id": "rival"
+        },
+        {
+          "id": "net_worth"
+        }
+      ]
+    },
+    {
+      "id": "rival",
+      "title": "A rival",
+      "text": "What this person has, how they feel about you and what they said. Below are the buildings that carry their name.\nYou can make an offer for any of these buildings. How much they ask depends on how they feel about you.",
+      "terms": [
+        {
+          "id": "rival"
+        },
+        {
+          "id": "net_worth"
+        },
+        {
+          "id": "foreclosure"
         }
       ]
     },

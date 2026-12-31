@@ -81,6 +81,9 @@ namespace Tycoon.Sim.Core
 
         /// <summary>A year that ended. Nobody gets a notice of it; it only sorts the news.</summary>
         Year = 25,
+
+        /// <summary>Something a rival said. The notice's listing is the number of the rival.</summary>
+        Rival = 26,
     }
 
     /// <summary>Something that happened to one person, in words ready to show. The simulation never reads these back.</summary>

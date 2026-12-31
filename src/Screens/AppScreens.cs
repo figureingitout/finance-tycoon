@@ -128,6 +128,7 @@ namespace Tycoon.Screens
         private readonly AwayScreens _away;
         private readonly GoalScreens _goals;
         private readonly YearScreens _years;
+        private readonly RivalScreens _rivals;
         private readonly AlertScreens _alerts;
         private readonly NoteScreens _notes;
         private readonly Pulse _pulse;
@@ -176,6 +177,7 @@ namespace Tycoon.Screens
             _away = new AwayScreens(_kit);
             _goals = new GoalScreens(_kit);
             _years = new YearScreens(_kit, tools.Share);
+            _rivals = new RivalScreens(_kit);
             _alerts = new AlertScreens(_kit);
             _notes = new NoteScreens(_kit, tools);
             _pulse = new Pulse(_kit);
@@ -564,6 +566,8 @@ namespace Tycoon.Screens
                 case "goal": await _goals.AddGoalAsync(page); break;
                 case "years": await _years.AddYearsAsync(page); break;
                 case "year": await _years.AddYearAsync(page, about); break;
+                case "rivals": await _rivals.AddRivalsAsync(page); break;
+                case "rival": await _rivals.AddRivalAsync(page, about); break;
                 case "result": await _goals.AddResultAsync(page); break;
                 case "richlist": await _goals.AddRichListAsync(page); break;
                 case "rich": await _goals.AddRichPersonAsync(page, about); break;

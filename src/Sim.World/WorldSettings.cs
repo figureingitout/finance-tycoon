@@ -17,7 +17,7 @@ namespace Tycoon.Sim.World
     public sealed class WorldSettings
     {
         public WorldSettings(string eraId, string contentVersion, GameDate start, MacroSettings macro, LifeSettings life, TaxRules tax, GoodsPlan? goods = null, FirmsSettings? firms = null,
-            CompaniesSettings? companies = null, AssetsSettings? assets = null, LaunchesSettings? launches = null, MapSettings? map = null, BanksSettings? banks = null, ContractsSettings? contracts = null, RichSettings? rich = null, FamilySettings? family = null, EventsSettings? events = null)
+            CompaniesSettings? companies = null, AssetsSettings? assets = null, LaunchesSettings? launches = null, MapSettings? map = null, BanksSettings? banks = null, ContractsSettings? contracts = null, RichSettings? rich = null, FamilySettings? family = null, EventsSettings? events = null, RivalsSettings? rivals = null)
         {
             EraId = eraId ?? throw new ArgumentNullException(nameof(eraId));
             ContentVersion = contentVersion ?? throw new ArgumentNullException(nameof(contentVersion));
@@ -36,6 +36,7 @@ namespace Tycoon.Sim.World
             Rich = rich;
             Family = family;
             Events = events;
+            Rivals = rivals;
         }
 
         public string EraId { get; }
@@ -77,6 +78,9 @@ namespace Tycoon.Sim.World
 
         /// <summary>Recessions, booms and everything else that happens to the whole world, or null for a world where only the economy makes its own slumps.</summary>
         public EventsSettings? Events { get; }
+
+        /// <summary>People who race the player, or null for a world without them. They need a rich list for their names.</summary>
+        public RivalsSettings? Rivals { get; }
 
         /// <summary>Only the economy and people, for tests of a hundred years of life.</summary>
         public WorldSettings OnlyPeople() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, family: Family);

@@ -131,6 +131,8 @@ namespace Tycoon.Sim.World
                 case "open_office": return new OpenOffice("", 0);
                 case "staff_office": return new StaffOffice("", default, 0);
                 case "close_office": return new CloseOffice("");
+                case "answer_rival": return new AnswerRival(0, RivalAnswer.None);
+                case "race_rivals": return new RaceRivals(false);
                 case "apply_for_bank": return new ApplyForBank("", "", "", default);
                 case "apply_to_buy_bank": return new ApplyToBuyBank(0, default);
                 case "apply_for_bank_size": return new ApplyForBankSize(0);

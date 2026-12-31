@@ -773,7 +773,12 @@
     {
       "id": "rich_list",
       "name": "Rich list",
-      "text": "The 50 richest people in the world, worked out every day. Many of them own parts of companies on the exchange, so their fortunes rise and fall with the same share prices you see. They do not know or care how you are doing."
+      "text": "The 50 richest people in the world, worked out every day. Many of them own parts of companies on the exchange, so their fortunes rise and fall with the same share prices you see. Most of them have never heard of you. Once you are rich enough, one of them may become your rival."
+    },
+    {
+      "id": "rival",
+      "name": "Rival",
+      "text": "Somebody in the city who wants the same things as you. A rival bids with their own money at the same prices as you, and never gets richer because you do.\nWhat you say to them changes how they treat you. You can turn rivals off."
     },
     {
       "id": "world_place",

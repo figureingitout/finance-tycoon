@@ -302,7 +302,7 @@ public sealed class PulseTests : IDisposable
         Assert.All(Enum.GetNames<Cue>().Where(name => name != nameof(Cue.None)), name => Assert.Contains("case Cue." + name + ":", code, StringComparison.Ordinal));
     }
 
-    private static string Repository
+    internal static string Repository
     {
         get
         {

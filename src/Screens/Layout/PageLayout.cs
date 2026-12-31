@@ -311,7 +311,7 @@ namespace Tycoon.Screens.Layout
                 {
                     // Maps and what lies on them reach from edge to edge.
                     bool wide = item is MapItem || item is PanelItem || item is PhotoItem || item is GripItem || item is DeskItem;
-                    float side = wide ? 0 : item is CardItem || item is ListingItem || item is SummaryItem ? PanelSide : Side;
+                    float side = wide ? 0 : item is CardItem || item is ListingItem || item is SummaryItem || item is PersonItem ? PanelSide : Side;
                     if (taught) view = Taught(view, item, new Edges(Math.Max(0, above - 4), Math.Max(0, side - OutlineRoom), 0, Math.Max(0, side - OutlineRoom)));
                     else if (!(item is DeskItem)) view.Margin = item is PanelItem ? default : item is GripItem ? new Edges(-GripOver, 0, 0, 0) : new Edges(above, side, 0, side);
                     body.Add(view);
@@ -522,6 +522,7 @@ namespace Tycoon.Screens.Layout
                 case ListingItem listing: return Listing(listing);
                 case SummaryItem summary: return Summary(summary);
                 case PosterItem poster: return Poster(poster);
+                case PersonItem person: return Person(person);
                 case GripItem grip: return Grip(grip);
                 case TextItem text: return Speak(Text(text.Text, Sized(14), InkOf(text.Tone)), text.Text, Role.Text);
                 case CardItem card: return Card(card);
@@ -619,7 +620,7 @@ namespace Tycoon.Screens.Layout
             {
                 case "property": case "world": case "freight": return Ink.Coral;
                 case "companies": case "desk": case "goods": case "runs": case "work": return Ink.Teal;
-                case "savings": case "goal": case "medal": case "taxes": case "alert": return Ink.Gold;
+                case "savings": case "goal": case "medal": case "taxes": case "alert": case "rivals": return Ink.Gold;
                 case "economy": case "score": case "family": case "living": return Ink.Green;
                 case "journal": case "book": case "study": case "list": case "news": return Ink.Violet;
                 default: return Ink.Blue;

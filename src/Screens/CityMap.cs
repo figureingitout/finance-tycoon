@@ -48,14 +48,14 @@ namespace Tycoon.Screens
             public void Put(string name, float x, float y, Ink? tint = null) => Put("city/", CitySprites.Of(name), name, x, y, tint);
 
             /// <summary>A lot seen from the side that the map is turned to.</summary>
-            public void PutTurned(string name, float x, float y, int size, int turn, int hue = 0, string sign = "")
+            public void PutTurned(string name, float x, float y, int size, int turn, int hue = 0, string sign = "", bool silver = false)
             {
                 Put(turn == 0 ? "city/" : "city" + turn + "/", CitySprites.Of(name, size, turn), name, x, y, null);
                 Dress(name, x, y, turn, hue);
                 foreach (CityCoats.Letter letter in CityCoats.Write(sign, name, turn))
                 {
                     float size1 = letter.Size * CitySprites.Pixels * _scale, atX = X(x + letter.X, y + letter.Y), atY = Y(x + letter.X, y + letter.Y) - letter.Up * Upward * _scale;
-                    _scene.Sprites.Add(new MapSprite(letter.Picture, atX + letter.Cut.Left * size1, atY + letter.Cut.Top * size1, letter.Cut.Width * size1, letter.Cut.Height * size1, null, Coat.Bright));
+                    _scene.Sprites.Add(new MapSprite(silver ? "silver" + letter.Picture : letter.Picture, atX + letter.Cut.Left * size1, atY + letter.Cut.Top * size1, letter.Cut.Width * size1, letter.Cut.Height * size1, null, Coat.Bright));
                 }
             }
 
@@ -125,6 +125,9 @@ namespace Tycoon.Screens
             "walkup", "apartments", "home_tower", "shop", "shop_row", "shopping_center", "office_small", "office_block", "office_tower", "warehouse", "logistics_hall", "factory", "hotel", "residence", "luxury_tower", "grand_hotel", "resort", "gallery", "grand_mall", "skyscraper",
         };
 
+        /// <summary>The name on the roof: gold for the player, silver for a rival.</summary>
+        private static string SignOn(LotQuote lot) => lot.Rival.Length == 0 || Array.IndexOf(Signed, lot.Building) >= 0 ? lot.Sign : "";
+
         /// <summary>True if the player can put a name on its roof.</summary>
         public static bool TakesSign(LotQuote lot) => lot.Mine && lot.Works < Fix.Zero && Array.IndexOf(Signed, lot.Building) >= 0 && CityCoats.HasRoof(PictureOf(lot));
 
@@ -176,7 +179,7 @@ namespace Tycoon.Screens
                     string picture = PictureOf(lot);
                     bool isPicked = lot.Number == picked;
                     int step = StepOf(ValueOf(lot, layer), least, most);
-                    draw.PutTurned(picture, atX, atY, lot.Size, turn, lot.Number, lot.Sign);
+                    draw.PutTurned(picture, atX, atY, lot.Size, turn, lot.Number, SignOn(lot), lot.Rival.Length > 0);
                     draw.Put("edge-" + lot.Size + (lot.Size == 2 && turn % 2 == 1 ? "_turned" : ""), atX, atY, isPicked || lot.Mine ? Ink.Text : lot.Building.Length == 0 && layer != MapLayer.Price ? Ink.Track : Edges[step]);
                     float rise = Math.Max(4, draw.Rise(picture, lot.Size, turn) - deep * Down * TownScale);
                     scene.Spots.Add(new MapSpot(draw.Outline(atX, atY, wide, deep, rise * 0.92f), tap(lot)));
@@ -303,7 +306,7 @@ namespace Tycoon.Screens
                         {
                             (float atX, float atY, _, float deep) = Ground(lot, x, y);
                             string picture = PictureOf(lot);
-                            draw.PutTurned(picture, atX, atY, lot.Size, 0, lot.Number, lot.Sign);
+                            draw.PutTurned(picture, atX, atY, lot.Size, 0, lot.Number, SignOn(lot), lot.Rival.Length > 0);
                             key.Append(picture).Append(lot.Sign);
                             highest = Math.Max(highest, draw.Rise(picture) - deep * Down * scale);
                         }

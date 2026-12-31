@@ -135,6 +135,10 @@ namespace Tycoon.Service
 
         /// <summary>The name the player put on the roof, or empty.</summary>
         public string Sign = "";
+
+        /// <summary>The name of the rival who owns it, or empty, and their number.</summary>
+        public string Rival = "";
+        public int RivalNumber;
         public string Town = "";
         public string City = "";
         public int CityIndex;
@@ -342,6 +346,9 @@ namespace Tycoon.Service
         /// <summary>What homes cost to rent in this neighborhood, compared with an ordinary one in the same city.</summary>
         public Fix TownLevel;
         public string Owner = "";
+
+        /// <summary>Rivals who will bid at the auction because the player does.</summary>
+        public List<string> Bidders { get; } = new List<string>();
 
         /// <summary>The year of the last sale, or 0, and the price, or zero if nobody noted it.</summary>
         public int SoldIn;

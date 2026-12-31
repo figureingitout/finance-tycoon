@@ -830,7 +830,8 @@ namespace Tycoon.Screens
             page.Heading("What it is worth", isLand ? null : _kit.Term("rent_yield"));
             page.Row("worth", "Our estimate of its value", price > quote.Value ? "The price is above it" : price < quote.Value ? "The price is below it" : "", Words.Money(quote.Value));
             if (lot.SoldIn > 0) page.Row("sold", "Last sold", "", lot.SoldFor > Money.Zero ? Words.Money(lot.SoldFor) + " in " + Text(lot.SoldIn) : "In " + Text(lot.SoldIn));
-            page.Row("owner", "Owner", "", lot.Owner);
+            if (quote.RivalNumber == 0) page.Row("owner", "Owner", "", lot.Owner);
+            else page.Add("owner", new RowItem { Title = "Owner", Detail = "Your rival", Value = lot.Owner, Tap = _kit.Go("Open", "Open " + lot.Owner, "rival:" + quote.RivalNumber.ToString(System.Globalization.CultureInfo.InvariantCulture)) });
         }
 
         private static MortgageView? LongestOf(IReadOnlyList<MortgageView> loans)
@@ -851,6 +852,7 @@ namespace Tycoon.Screens
             {
                 if (lot.MyBid > Money.Zero) page.Add("my-bid", new CardItem { Kind = CardKind.Step, Title = "Your bid is in", Detail = "You would pay at most " + Words.Money(lot.MyBid) + "." });
                 page.Text("auction-day", "The auction is on " + quote.AuctionDay.Words + ".", Tone.Accent);
+                AddBidders(page, lot);
             }
             else if (isBusy) page.Add("works", new CardItem { Title = "Builders are at work here", Detail = "The owner will not sell now.", Meter = Math.Max(0, (double)quote.Works.ToDecimal()) });
             else if (quote.Leaseback.Length > 0)
@@ -1127,6 +1129,12 @@ namespace Tycoon.Screens
             return loans[loans.Count - 1];
         }
 
+        /// <summary>Who else goes there because the player does.</summary>
+        private static void AddBidders(Page page, LotView lot)
+        {
+            if (lot.Bidders.Count > 0) page.Add("bidders", new CardItem { Kind = CardKind.Step, Title = string.Join(" and ", lot.Bidders) + (lot.Bidders.Count == 1 ? " is" : " are") + " bidding too", Detail = "They saw your bid. You can raise it until " + lot.Quote.AuctionDay.Words + "." });
+        }
+
         public async Task AddBidAsync(Page page, string about)
         {
             LotView? lot = await FindAsync(page, about, false);
@@ -1139,6 +1147,7 @@ namespace Tycoon.Screens
                 return;
             }
             if (!lot.CanBid) AddPresence(page, lot);
+            AddBidders(page, lot);
             Money start = lot.Quote.AuctionStart;
             if (IsNew("bidlot:" + about)) _amount = Words.Typed(lot.MyBid > Money.Zero ? lot.MyBid : start);
             page.Add("figures", new FiguresItem().Add("Starts at", Words.Money(start)).Add("Worth about", Words.Money(lot.Quote.Value)).Add("Auction", lot.Quote.AuctionDay.Words).Add("In your bank account", Words.Money(lot.Cash)));

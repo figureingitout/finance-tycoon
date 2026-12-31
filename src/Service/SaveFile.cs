@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 24;
+        public const int Format = 25;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -668,6 +668,9 @@ namespace Tycoon.Service
                 CommandLog.Need(body, "record")["signs"] = "";
                 CommandLog.Need(body, "record")["book"] = new JObject { ["years"] = new JArray(), ["seen"] = 0, ["open"] = 0 };
             },
+
+            // Format 24 had no rivals. The first one shows up when the save is loaded and a month begins.
+            (header, body) => ((JObject)CommandLog.Need(body, "state"))["rivals"] = new JObject { ["open"] = 0 },
         };
 
         private static void AddHalfHours(JObject market)

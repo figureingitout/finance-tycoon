@@ -31,7 +31,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install bpy==4.5.18 numpy
+      - run: pip install bpy==4.5.18 numpy pillow
       - run: sudo apt-get update && sudo apt-get install -y pngquant libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6
       - name: Draw
         run: |
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install bpy==4.5.18 numpy
+      - run: pip install bpy==4.5.18 numpy pillow
       - run: sudo apt-get update && sudo apt-get install -y libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6
       - uses: actions/download-artifact@v4
         with:
@@ -69,6 +69,7 @@ jobs:
           (cd art && python letters.py "$art/letter" | tail -1)
           python art/layers.py drawn "$art/letter" src/Screens/CityLayers.cs
           rm "$art/letter/letters.json"
+          python art/silver.py "$art/letter" "$art/silverletter"
           for layer in lights0 lights1 lights2 lights3 snow0 snow1 snow2 snow3 leaves0 leaves1 leaves2 leaves3; do
             mkdir -p "$art/$layer"
             cp drawn/$layer/*.png "$art/$layer/"

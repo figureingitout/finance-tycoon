@@ -1,5 +1,12 @@
 {
   "versions": [
+    {"number": "0.31.0", "date": "2026-12-31", "changes": [
+      "Rivals. Up to three people from the city want the same things as you: somebody close to you, somebody ahead of you, and later somebody from the rich list.",
+      "They each have a character. Some brag, some sulk, some break chairs. Answer with a kind word or a joke at their cost, or let it pass. They remember it.",
+      "Rivals bid against you at auctions and for buildings you haggle over too long. When a tall building is theirs, their name stands on the roof in silver.",
+      "Make friends with a rival and they stop bidding against you, and sell to you for less. Annoy them, and they bid too much just to win.",
+      "Find them under Portfolio, Rivals. You can turn the race off there at any time."
+    ]},
     {"number": "0.30.0", "date": "2026-12-31", "changes": [
       "The city has day and night. Windows and street lights go on at dusk, and the sun colors the houses in the morning and the evening.",
       "Weather that fits the place and the month, with rain, snow that stays on the roofs, green and golden trees. The map says how warm it is. Turn it off under Settings.",

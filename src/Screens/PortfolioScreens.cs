@@ -50,6 +50,7 @@ namespace Tycoon.Screens
 
             AddAlerts(page, life, mine);
             await YearScreens.AddCardAsync(page, _kit);
+            await RivalScreens.AddCardAsync(page, _kit);
             List<FirmQuote> firms = (await _kit.Game.GetFirmsAsync()).Mine;
             List<BankQuote> banks = (await _kit.Game.GetBanksAsync()).Mine;
             foreach (FirmQuote firm in firms)
@@ -476,6 +477,7 @@ namespace Tycoon.Screens
             if (topic == NoticeTopic.Goal) return "goal";
             if (topic == NoticeTopic.Achievement) return "achievements";
             if (topic == NoticeTopic.Year) return "years";
+            if (topic == NoticeTopic.Rival) return company.Length > 0 ? "rival:" + company : "rivals";
             if (topic == NoticeTopic.PriceAlert) return AlertScreens.PlaceOf(company);
             if (company.Length > 0) return "company:" + company;
             switch (topic)
@@ -503,6 +505,7 @@ namespace Tycoon.Screens
             if (topic == NoticeTopic.Goal) return "goal";
             if (topic == NoticeTopic.Achievement || topic == NoticeTopic.Year) return "medal";
             if (topic == NoticeTopic.PriceAlert) return "bell";
+            if (topic == NoticeTopic.Rival) return "rivals";
             if (topic == NoticeTopic.Travel) return "freight";
             if (topic == NoticeTopic.OwnBusiness || topic == NoticeTopic.Bank || topic == NoticeTopic.Offices) return "companies";
             if (group != NewsGroup.You) return group == NewsGroup.Economy ? "economy" : "companies";

@@ -176,6 +176,9 @@ namespace Tycoon.Service
         /// <summary>What the player's own bank would lend them, or null if it is not the player's.</summary>
         ValueTask<OwnerLoanView?> GetOwnerLoanAsync(int bank);
 
+        /// <summary>The people who race the player.</summary>
+        ValueTask<RivalsView> GetRivalsAsync();
+
         /// <summary>The player's years that are over, the newest first.</summary>
         ValueTask<IReadOnlyList<YearView>> GetYearsAsync();
 
