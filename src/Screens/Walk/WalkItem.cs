@@ -21,6 +21,21 @@ namespace Tycoon.Screens
         }
     }
 
+    /// <summary>A car or a motorcycle of the player's that waits in the street.</summary>
+    public sealed class WalkOwned
+    {
+        public readonly string Id, Name;
+        public readonly WalkRideKind Kind;
+
+        /// <summary>The color as it looks on a page.</summary>
+        public readonly uint Paint;
+
+        public WalkOwned(string id, string name, WalkRideKind kind, uint paint)
+        {
+            (Id, Name, Kind, Paint) = (id, name, kind, paint);
+        }
+    }
+
     /// <summary>What a page shows of a walk. The walk itself goes on from frame to frame and belongs to the phone.</summary>
     public sealed class WalkScene
     {
@@ -35,6 +50,18 @@ namespace Tycoon.Screens
         /// <summary>Goes up when the player wants to go to what is picked.</summary>
         public int Goes;
         public readonly List<WalkSign> Signs = new List<WalkSign>();
+
+        /// <summary>What the player can drive here.</summary>
+        public readonly List<WalkOwned> Owned = new List<WalkOwned>();
+
+        /// <summary>The one the player drives or walks to in order to drive it, or empty.</summary>
+        public string Drives = "";
+
+        /// <summary>What a tap on something the player owns does.</summary>
+        public Func<WalkOwned, PageButton> Take = null!;
+
+        /// <summary>Gets out again.</summary>
+        public PageButton? GetOut;
 
         /// <summary>What a tap on a building does.</summary>
         public Func<LotQuote, PageButton> Tap = null!;
@@ -54,6 +81,7 @@ namespace Tycoon.Screens
             get
             {
                 foreach (LotQuote lot in Scene.Town.Lots) yield return Scene.Tap(lot);
+                foreach (WalkOwned one in Scene.Owned) yield return Scene.Take(one);
                 if (Scene.Leave != null) yield return Scene.Leave;
             }
         }

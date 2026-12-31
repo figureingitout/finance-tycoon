@@ -53,10 +53,11 @@ namespace Tycoon.Screens
         }
 
         /// <summary>Somebody too close to a wall or a fence to set off gets the nearest spot with room, without passing through anything.</summary>
-        private void StepOff(ref float x, ref float y)
+        public void StepOff(ref float x, ref float y, bool avoidsCars)
         {
+            _avoidsCars = avoidsCars;
             if (IsClear(x, y, x, y)) return;
-            for (int ring = 1; ring < 10; ring++)
+            for (int ring = 1; ring < 16; ring++)
             {
                 for (int i = 0; i < 16; i++)
                 {
@@ -75,8 +76,7 @@ namespace Tycoon.Screens
         /// <param name="x">Where it starts. It may move a little, away from a wall.</param>
         public List<(float X, float Y)> Find(ref float x, ref float y, float toX, float toY, bool avoidsCars)
         {
-            _avoidsCars = avoidsCars;
-            StepOff(ref x, ref y);
+            StepOff(ref x, ref y, avoidsCars);
 
             // Squares of one meter, counted from the start.
             int half = Math.Max(Least, Math.Min(Most, (int)MathF.Ceiling(MathF.Sqrt((toX - x) * (toX - x) + (toY - y) * (toY - y))) + Around)), size = 2 * half + 1, start = half * size + half;
@@ -91,7 +91,7 @@ namespace Tycoon.Screens
             cost[start] = 0;
             int best = start;
             float bestFar = float.MaxValue;
-            for (int step = 0; open.Count > 0 && step < Steps; step++)
+            for (int step = 0; open.Count > 0 && step < (avoidsCars ? Steps / 4 : Steps); step++)
             {
                 int at = open.Take(), column = at % size, row = at / size;
                 float far = Far(column - goalX, row - goalY);

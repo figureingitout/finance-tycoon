@@ -124,7 +124,7 @@ namespace Tycoon.Screens
             Skin(shape, rings, color, default);
         }
 
-        private static void Wheel(WalkShape shape, float x, float z, float radius, float thick, int sides, Vector4 color)
+        private static void Wheel(WalkShape shape, float x, float z, float radius, float thick, int sides, Vector4 color, float high = .33f)
         {
             int first = shape.Places.Count;
             for (int end = -1; end <= 1; end += 2)
@@ -134,7 +134,7 @@ namespace Tycoon.Screens
                 {
                     float angle = i * 2 * MathF.PI / sides;
                     var way = new Vector3(0, MathF.Cos(angle), MathF.Sin(angle));
-                    Vector3 place = new Vector3(x + end * thick / 2, .33f, z) + way * radius;
+                    Vector3 place = new Vector3(x + end * thick / 2, high, z) + way * radius;
                     shape.Add(place, way, color, default);
                     shape.Add(place, new Vector3(end, 0, 0), color, default);
                 }
@@ -157,6 +157,171 @@ namespace Tycoon.Screens
                 foreach ((int u, int v) in new[] { (-1, -1), (1, -1), (1, 1), (-1, 1) }) shape.Add(middle + (way + side * u + other * v) * half, way, color, default);
                 shape.Quad(first, first + 1, first + 2, first + 3);
             }
+        }
+
+        // ---- What the player owns --------------------------------------------------------------------------
+
+        /// <summary>Something one can drive, towards z. The bodies follow the same tables as the pictures of these cars, see art/fancy.py.</summary>
+        public static WalkShape Ride(WalkRideKind kind)
+        {
+            var ride = new WalkShape();
+            switch (kind)
+            {
+                case WalkRideKind.Supercar:
+                    Coach(ride, new[,] { { -2.22f, 0.8f, 0.32f, 0.82f }, { -2.05f, 0.95f, 0.2f, 0.92f }, { -1.45f, 1f, 0.13f, 0.97f }, { -0.7f, 0.95f, 0.12f, 0.86f }, { 0.1f, 0.92f, 0.12f, 0.74f }, { 0.9f, 0.96f, 0.12f, 0.79f }, { 1.35f, 0.99f, 0.12f, 0.83f }, { 1.8f, 0.94f, 0.13f, 0.68f }, { 2.1f, 0.8f, 0.15f, 0.47f }, { 2.24f, 0.6f, 0.19f, 0.34f } },
+                        new[,] { { -1.75f, 0.5f, 0.72f, 0.9f }, { -1.1f, 0.68f, 0.7f, 1.03f }, { -0.45f, 0.71f, 0.66f, 1.14f }, { 0.15f, 0.7f, 0.62f, 1.11f }, { 0.75f, 0.66f, 0.6f, 0.9f }, { 1.2f, 0.55f, 0.56f, 0.68f } }, -1.38f, 1.32f, 0.35f, 1f, 0x8d939b, 0.57f, 0.74f, 2.0f);
+                    break;
+                case WalkRideKind.Sports:
+                    Coach(ride, new[,] { { -2.05f, 0.7f, 0.34f, 0.84f }, { -1.9f, 0.86f, 0.22f, 0.92f }, { -1.4f, 0.93f, 0.17f, 0.94f }, { -0.6f, 0.9f, 0.16f, 0.86f }, { 0.3f, 0.88f, 0.16f, 0.83f }, { 1f, 0.92f, 0.16f, 0.84f }, { 1.45f, 0.92f, 0.17f, 0.81f }, { 1.9f, 0.8f, 0.18f, 0.64f }, { 2.1f, 0.57f, 0.24f, 0.48f } },
+                        new[,] { { -1.55f, 0.55f, 0.8f, 0.92f }, { -1f, 0.68f, 0.78f, 1.14f }, { -0.45f, 0.72f, 0.76f, 1.25f }, { 0.05f, 0.71f, 0.74f, 1.24f }, { 0.6f, 0.67f, 0.72f, 1.02f }, { 0.95f, 0.58f, 0.7f, 0.82f } }, -1.28f, 1.3f, 0.335f, 0.93f, 0xc4c8cd, 0.6f, 0.76f, 1.93f);
+                    break;
+                case WalkRideKind.Sedan:
+                    Coach(ride, new[,] { { -2.62f, 0.74f, 0.42f, 0.98f }, { -2.45f, 0.9f, 0.28f, 1.06f }, { -1.7f, 0.96f, 0.2f, 1.06f }, { -0.6f, 0.95f, 0.19f, 1.02f }, { 0.6f, 0.95f, 0.19f, 1f }, { 1.5f, 0.96f, 0.2f, 1f }, { 2.1f, 0.93f, 0.22f, 0.97f }, { 2.45f, 0.84f, 0.25f, 0.88f }, { 2.58f, 0.7f, 0.32f, 0.76f } },
+                        new[,] { { -2f, 0.62f, 0.98f, 1.1f }, { -1.35f, 0.74f, 0.96f, 1.4f }, { -0.5f, 0.77f, 0.94f, 1.52f }, { 0.2f, 0.76f, 0.92f, 1.5f }, { 0.85f, 0.72f, 0.9f, 1.24f }, { 1.25f, 0.64f, 0.88f, 1f } }, -1.62f, 1.74f, 0.37f, 0.94f, 0xc9cdd3, 0.72f, 0.88f, 2.44f);
+                    break;
+                case WalkRideKind.Classic:
+                    Coach(ride, new[,] { { -2f, 0.4f, 0.52f, 0.74f }, { -1.85f, 0.66f, 0.36f, 0.88f }, { -1.3f, 0.86f, 0.24f, 0.98f }, { -0.6f, 0.84f, 0.2f, 0.88f }, { 0.1f, 0.8f, 0.19f, 0.84f }, { 0.8f, 0.84f, 0.2f, 0.88f }, { 1.35f, 0.88f, 0.22f, 0.9f }, { 1.85f, 0.74f, 0.28f, 0.78f }, { 2.15f, 0.46f, 0.38f, 0.64f } },
+                        new[,] { { -1.35f, 0.42f, 0.84f, 0.94f }, { -0.95f, 0.6f, 0.82f, 1.12f }, { -0.45f, 0.64f, 0.8f, 1.2f }, { -0.05f, 0.62f, 0.78f, 1.1f }, { 0.25f, 0.54f, 0.76f, 0.9f } }, -1.22f, 1.32f, 0.345f, 0.86f, 0xd8dade, 0.62f, 0.72f, 1.9f);
+                    break;
+                default:
+                    Motorcycle(ride);
+                    break;
+            }
+            return ride;
+        }
+
+        private static readonly Vector4 InPaint = new Vector4(1, 1, 1, WalkShape.Painted);
+
+        private static void Coach(WalkShape car, float[,] body, float[,] glass, float back, float front, float radius, float wide, uint rim, float lamps, float tail, float nose)
+        {
+            Loft(car, body, 32, 34, 3.1f, 4.5f, InPaint);
+            Loft(car, glass, 28, 22, 2.8f, 2.8f, Color(0x05080c, WalkShape.Glass));
+
+            // The roof is a thin shell over the glass.
+            int rows = glass.GetLength(0) - 2;
+            var roof = new float[rows, 4];
+            for (int i = 0; i < rows; i++)
+            {
+                (float low, float high) = (glass[i + 1, 2], glass[i + 1, 3]);
+                (roof[i, 0], roof[i, 1], roof[i, 2], roof[i, 3]) = (glass[i + 1, 0], glass[i + 1, 1] * 1.004f, low + (high - low) * .72f, high + .016f);
+            }
+            Loft(car, roof, 28, 16, 2.8f, 2.8f, InPaint);
+            foreach (int side in new[] { -1, 1 })
+            {
+                foreach (float z in new[] { back, front })
+                {
+                    float outer = side * wide;
+                    Wheel(car, outer - side * .035f, z, radius * 1.1f, .06f, 26, Color(0x050506), radius); // The dark arch over it.
+                    Wheel(car, outer - side * .12f, z, radius, .27f, 26, Color(0x101113), radius);
+                    Wheel(car, outer - side * .115f, z, radius * .72f, .27f, 22, Color(rim), radius);
+                    Wheel(car, outer - side * .111f, z, radius * .6f, .27f, 22, Color(0x2a2c30), radius);
+                    for (int spoke = 0; spoke < 5; spoke++)
+                    {
+                        float angle = spoke * 2 * MathF.PI / 5;
+                        var way = new Vector3(0, MathF.Cos(angle), MathF.Sin(angle));
+                        var hub = new Vector3(outer + side * .026f, radius, z);
+                        Tube(car, hub, hub + way * radius * .66f, .024f, 6, Color(rim));
+                    }
+                }
+                float ahead = nose - .08f, behind = body[0, 0] + .07f;
+                Box(car, new Vector3(side * Ease(body, 1, ahead) * .74f, lamps, ahead), new Vector3(.12f, .022f, .13f), Color(0xeaf3ff, WalkShape.Light));
+                Box(car, new Vector3(side * Ease(body, 1, behind) * .62f, tail, behind), new Vector3(Ease(body, 1, behind) * .24f, .02f, .08f), Color(0xb01712, WalkShape.Light));
+                float mirror = glass[glass.GetLength(0) - 1, 0] - .5f;
+                Loft(car, new[,] { { -.07f, .02f, -.02f, .02f }, { 0f, .09f, -.06f, .06f }, { .09f, .07f, -.05f, .05f }, { .13f, .01f, -.01f, .01f } }, 12, 8, 2.6f, 2.6f, InPaint, new Vector3(side * wide * .98f, lamps + .3f, mirror));
+            }
+            int end = body.GetLength(0) - 1;
+            Box(car, new Vector3(0, body[end, 2] + (body[end, 3] - body[end, 2]) * .3f, body[end, 0] - .05f), new Vector3(body[end, 1] * .62f, .035f, .06f), Color(0x0b0c0e));
+        }
+
+        private static void Motorcycle(WalkShape bike)
+        {
+            const float back = -.72f, front = .76f, radius = .32f;
+            Vector4 black = Color(0x101113), steel = Color(0xb9bdc3), dark = Color(0x2a2c30);
+            foreach (float z in new[] { back, front })
+            {
+                float thick = z < 0 ? .18f : .12f;
+                Wheel(bike, 0, z, radius, thick, 28, black, radius);
+                Wheel(bike, 0, z, radius * .74f, thick + .012f, 24, dark, radius);
+                foreach (int side in new[] { -1, 1 })
+                {
+                    Wheel(bike, side * (thick / 2 + .01f), z, .13f, .014f, 20, steel, radius);
+                    for (int spoke = 0; spoke < 5; spoke++)
+                    {
+                        float angle = spoke * 2 * MathF.PI / 5;
+                        var hub = new Vector3(side * (thick / 2 + .008f), radius, z);
+                        Tube(bike, hub, hub + new Vector3(0, MathF.Cos(angle), MathF.Sin(angle)) * radius * .74f, .016f, 6, steel);
+                    }
+                    if (z < 0) Tube(bike, new Vector3(side * .13f, radius, z), new Vector3(side * .11f, .42f, -.1f), .028f, 8, dark);
+                    else Tube(bike, new Vector3(side * .1f, radius, z), new Vector3(side * .1f, .93f, .46f), .024f, 8, steel);
+                }
+            }
+            Loft(bike, new[,] { { -.42f, .09f, .62f, .74f }, { -.2f, .13f, .6f, .84f }, { .1f, .165f, .6f, .93f }, { .34f, .14f, .66f, .92f }, { .47f, .06f, .74f, .86f } }, 22, 16, 2.4f, 2.4f, InPaint); // The tank.
+            Loft(bike, new[,] { { -1.02f, .05f, .8f, .88f }, { -.85f, .1f, .74f, .88f }, { -.55f, .14f, .68f, .8f }, { -.25f, .13f, .68f, .79f }, { -.1f, .08f, .7f, .78f } }, 18, 14, 2.8f, 2.8f, Color(0x1b1512)); // The seat.
+            Loft(bike, new[,] { { -1.06f, .03f, .74f, .8f }, { -.9f, .1f, .64f, .77f }, { -.55f, .13f, .56f, .7f }, { -.3f, .1f, .56f, .68f } }, 18, 12, 2.6f, 2.6f, InPaint);
+            Loft(bike, new[,] { { -.36f, .13f, .24f, .56f }, { -.2f, .19f, .2f, .6f }, { .16f, .19f, .2f, .6f }, { .34f, .11f, .28f, .56f } }, 20, 12, 5, 5, dark); // The engine.
+            for (int fin = 0; fin < 5; fin++) Box(bike, new Vector3(0, .38f + fin * .045f, .02f), new Vector3(.215f, .009f, .17f), steel);
+            Tube(bike, new Vector3(.17f, .3f, .25f), new Vector3(.2f, .24f, -.25f), .032f, 10, steel);
+            Tube(bike, new Vector3(.2f, .24f, -.22f), new Vector3(.23f, .36f, -.98f), .05f, 12, steel);
+            Tube(bike, new Vector3(-.36f, 1.03f, .3f), new Vector3(-.1f, .98f, .44f), .016f, 8, steel);
+            Tube(bike, new Vector3(.36f, 1.03f, .3f), new Vector3(.1f, .98f, .44f), .016f, 8, steel);
+            Tube(bike, new Vector3(-.11f, .98f, .44f), new Vector3(.11f, .98f, .44f), .018f, 8, steel);
+            foreach (int side in new[] { -1, 1 }) Tube(bike, new Vector3(side * .4f, 1.035f, .27f), new Vector3(side * .28f, 1.02f, .335f), .021f, 8, black);
+            Loft(bike, new[,] { { .44f, .04f, .8f, .88f }, { .52f, .085f, .755f, .925f }, { .6f, .09f, .75f, .93f } }, 18, 8, 2, 2, black);
+            Loft(bike, new[,] { { .6f, .08f, .76f, .92f }, { .625f, .05f, .79f, .89f } }, 18, 3, 2, 2, Color(0xfff1d0, WalkShape.Light));
+            Box(bike, new Vector3(0, .77f, -1.05f), new Vector3(.06f, .022f, .02f), Color(0xb01712, WalkShape.Light));
+        }
+
+        /// <summary>A smooth body along z. The table has rows of how far along, half the width, the lower and the upper edge. A higher number makes it boxier.</summary>
+        private static void Loft(WalkShape shape, float[,] table, int sides, int steps, float above, float below, Vector4 color, Vector3 at = default)
+        {
+            var rings = new List<Vector3[]>();
+            int rows = table.GetLength(0);
+            for (int step = 0; step <= steps; step++)
+            {
+                float along = table[0, 0] + (table[rows - 1, 0] - table[0, 0]) * (.5f - .5f * MathF.Cos(MathF.PI * step / steps));
+                float half = Ease(table, 1, along), low = Ease(table, 2, along), high = Ease(table, 3, along);
+                var ring = new Vector3[sides];
+                for (int i = 0; i < sides; i++)
+                {
+                    float angle = i * 2 * MathF.PI / sides, across = MathF.Cos(angle), up = MathF.Sin(angle), power = 2 / (up < 0 ? below : above);
+                    ring[i] = at + new Vector3(MathF.Sign(across) * MathF.Pow(MathF.Abs(across), power) * half, (low + high) / 2 + MathF.Sign(up) * MathF.Pow(MathF.Abs(up), power) * (high - low) / 2, along);
+                }
+                rings.Add(ring);
+            }
+            Skin(shape, rings, color, default);
+        }
+
+        /// <summary>A smooth way through the points of a table, which never goes beyond them.</summary>
+        private static float Ease(float[,] table, int column, float x)
+        {
+            int rows = table.GetLength(0);
+            if (x <= table[0, 0]) return table[0, column];
+            if (x >= table[rows - 1, 0]) return table[rows - 1, column];
+            int i = 0;
+            while (table[i + 1, 0] <= x) i++;
+            float Rise(int k) => (table[k + 1, column] - table[k, column]) / (table[k + 1, 0] - table[k, 0]);
+            float Slope(int k)
+            {
+                if (k == 0) return Rise(0);
+                if (k == rows - 1) return Rise(rows - 2);
+                (float a, float b) = (Rise(k - 1), Rise(k));
+                return a * b <= 0 ? 0 : 2 * a * b / (a + b);
+            }
+            float wide = table[i + 1, 0] - table[i, 0], t = (x - table[i, 0]) / wide, t2 = t * t, t3 = t2 * t;
+            return table[i, column] * (2 * t3 - 3 * t2 + 1) + wide * Slope(i) * (t3 - 2 * t2 + t) + table[i + 1, column] * (3 * t2 - 2 * t3) + wide * Slope(i + 1) * (t3 - t2);
+        }
+
+        private static void Tube(WalkShape shape, Vector3 from, Vector3 to, float radius, int sides, Vector4 color)
+        {
+            Vector3 way = Vector3.Normalize(to - from), side = Vector3.Normalize(Vector3.Cross(way, MathF.Abs(way.Y) > .9f ? Vector3.UnitX : Vector3.UnitY)), other = Vector3.Cross(way, side);
+            var rings = new List<Vector3[]>();
+            foreach (Vector3 end in new[] { from, to })
+            {
+                var ring = new Vector3[sides];
+                for (int i = 0; i < sides; i++) ring[i] = end + (side * MathF.Cos(i * 2 * MathF.PI / sides) + other * MathF.Sin(i * 2 * MathF.PI / sides)) * radius;
+                rings.Add(ring);
+            }
+            Skin(shape, rings, color, default);
         }
 
         // ---- A person --------------------------------------------------------------------------------------

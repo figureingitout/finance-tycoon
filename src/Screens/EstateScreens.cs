@@ -31,6 +31,10 @@ namespace Tycoon.Screens
         private WalkSight _sight;
         private int _visit;
         private int _goes;
+        private string _drives = "";
+
+        /// <summary>The cars and motorcycles that wait in the street.</summary>
+        private List<WalkOwned> _owned = new List<WalkOwned>(); // Filled once the game sells them. The trial of a walk puts some in.
         private TownView? _town;
         private long _townStamp;
 
@@ -376,6 +380,7 @@ namespace Tycoon.Screens
         {
             if (lot >= 0) _picked = lot;
             _visit++;
+            _drives = "";
             _kit.Nav.Go("walk:" + town);
             return "";
         });
@@ -411,6 +416,11 @@ namespace Tycoon.Screens
                 Town = town, Visit = _visit, Start = picked, Picked = picked, Sight = _sight, Goes = _goes,
                 Tap = lot => PageButton.Do("Look", lot.Address + ", " + lot.Kind, () => { _picked = lot.Number; return ""; }), Leave = picked == null ? null : PageButton.Do("Close", "Put the card away", () => { _picked = -1; return ""; }),
             };
+            scene.Owned.AddRange(_owned);
+            WalkOwned? driven = _owned.Find(one => one.Id == _drives);
+            scene.Drives = driven?.Id ?? "";
+            scene.Take = one => PageButton.Do("Drive", "Drive your " + one.Name, () => { (_drives, _picked) = (one.Id, -1); return ""; });
+            if (driven != null) scene.GetOut = PageButton.Do("Get out", "Get out of your " + driven.Name, () => { _drives = ""; return ""; });
             int signs = 0;
             foreach (LotQuote lot in town.Lots)
             {
@@ -420,9 +430,13 @@ namespace Tycoon.Screens
             }
             scene.Words = "A street in " + town.Quote.Name + ". " + Words.Count(signs, "place") + " for sale. The list of the neighborhood shows each of them.";
             page.Add("walk", new WalkItem { Scene = scene });
-            if (picked == null) return;
+            if (picked == null)
+            {
+                if (scene.GetOut != null) page.Actions("drive", scene.GetOut);
+                return;
+            }
             PanelItem panel = await PanelAsync(picked);
-            panel.Actions.Insert(0, PageButton.Do("Walk there", "Walk to " + picked.Address, () => { _goes++; return ""; }));
+            panel.Actions.Insert(0, driven != null ? scene.GetOut! : PageButton.Do("Walk there", "Walk to " + picked.Address, () => { _goes++; return ""; }));
             page.Add("picked", panel);
         }
 

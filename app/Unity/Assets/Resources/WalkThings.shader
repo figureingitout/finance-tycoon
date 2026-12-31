@@ -11,7 +11,7 @@ Shader "Tycoon/WalkThings"
         #define COPIES 12
 
         float4 _Where[COPIES]; // Where a copy stands, and how far it is turned around.
-        float4 _Sizes[COPIES]; // How wide and high it is, or nothing for a copy that is not needed.
+        float4 _Sizes[COPIES]; // How wide and high it is and how far it leans, or nothing for a copy that is not needed.
         float4 _Paints[COPIES]; // The color of a car.
         float4x4 _Joints[9];
         float4 _Clothes[6];
@@ -41,10 +41,16 @@ Shader "Tycoon/WalkThings"
             return float3(way.x * ahead + way.z * across, way.y, way.z * ahead - way.x * across);
         }
 
+        float3 Leaning(float3 way, float angle)
+        {
+            float across = sin(angle), up = cos(angle);
+            return float3(way.x * up - way.y * across, way.y * up + way.x * across, way.z);
+        }
+
         float3 Standing(Corner corner, out int copy)
         {
             copy = (int)(corner.copy.x + 0.5);
-            return Turned(corner.place.xyz * _Sizes[copy].xyx, _Where[copy].w) + _Where[copy].xyz;
+            return Turned(Leaning(corner.place.xyz * _Sizes[copy].xyx, _Sizes[copy].z), _Where[copy].w) + _Where[copy].xyz;
         }
 
         Pixel PlaceCopy(Corner corner)
@@ -53,7 +59,7 @@ Shader "Tycoon/WalkThings"
             int copy;
             pixel.world = Standing(corner, copy);
             pixel.place = mul(UNITY_MATRIX_VP, float4(pixel.world, 1));
-            pixel.normal = Turned(corner.normal, _Where[copy].w);
+            pixel.normal = Turned(Leaning(corner.normal, _Sizes[copy].z), _Where[copy].w);
             pixel.color = corner.color.a > 0.5 && corner.color.a < 1.5 ? float4(_Paints[copy].rgb, 1) : corner.color;
             pixel.spot = corner.spot;
             return pixel;

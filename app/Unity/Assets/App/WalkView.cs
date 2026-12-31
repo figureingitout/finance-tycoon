@@ -152,6 +152,13 @@ namespace Tycoon.App
         private void Follow(WalkScene scene)
         {
             _walk!.See(scene.Sight);
+            _walk.Bring(scene.Owned.ConvertAll(one => new WalkRide(one.Id, one.Kind, one.Paint)));
+            string now = (_walk.Riding ?? _walk.GoingTo)?.Id ?? "";
+            if (scene.Drives.Length == 0) _walk.GetOut();
+            else if (now != scene.Drives)
+            {
+                foreach (WalkRide ride in _walk.Rides) if (ride.Id == scene.Drives) _walk.GetIn(ride);
+            }
             if (_last is { } last && last.Goes != scene.Goes && scene.Picked != null) _walk.GoTo(scene.Picked);
             _last = (scene.Town.Quote.Index, scene.Visit, scene.Goes, _walk);
         }
@@ -186,7 +193,9 @@ namespace Tycoon.App
             if (!_isReady || _coming != null) Prepare();
             if (!_isReady || !(layout.width > 1) || !(layout.height > 1)) return;
             float seconds = Mathf.Clamp(Time.unscaledDeltaTime, 0.001f, 0.05f);
-            _walk!.Step(seconds);
+            bool wasGoing = _walk!.GoingTo != null;
+            _walk.Step(seconds);
+            if (wasGoing && _walk.GoingTo == null && _walk.Riding == null && _scene.GetOut != null) _tapped(_scene.GetOut); // The player walked off instead.
             WalkedOn = Time.frameCount;
             KeepUp();
             float dots = Mathf.Min(scaledPixelsPerPoint, _sharp);
@@ -238,6 +247,14 @@ namespace Tycoon.App
                     LotQuote? lot = LotOf(sign.Lot);
                     if (lot != null && _walk!.SignOf(lot, aspect, out _, out _, out float far)) near.Add((sign.Light ? -1 : far, sign));
                 }
+                if (_scene.Drives.Length == 0)
+                {
+                    for (int i = 0; i < _scene.Owned.Count; i++)
+                    {
+                        WalkRide? ride = RideOf(-1 - i);
+                        if (ride != null && _walk!.SignOf(ride, aspect, out _, out _, out float far)) near.Add((far, new WalkSign(-1 - i, _scene.Owned[i].Name, true)));
+                    }
+                }
                 near.Sort((a, b) => a.Far.CompareTo(b.Far));
                 if (near.Count > MostPlates) near.RemoveRange(MostPlates, near.Count - MostPlates);
                 foreach (int lot in new List<int>(_signs.Keys))
@@ -257,12 +274,21 @@ namespace Tycoon.App
             }
             foreach ((int number, (_, VisualElement plate)) in _signs)
             {
-                LotQuote? lot = LotOf(number);
-                if (lot == null) continue;
-                _walk!.SignOf(lot, aspect, out float across, out float down, out _);
+                float across = 0, down = 0;
+                if (RideOf(number) is WalkRide ride) _walk!.SignOf(ride, aspect, out across, out down, out _);
+                else if (LotOf(number) is LotQuote lot) _walk!.SignOf(lot, aspect, out across, out down, out _);
+                else continue;
                 plate.style.left = across * layout.width;
                 plate.style.top = down * layout.height;
             }
+        }
+
+        /// <summary>What the player owns has numbers below zero on its plate.</summary>
+        private WalkRide? RideOf(int number)
+        {
+            if (number >= 0 || -1 - number >= _scene!.Owned.Count) return null;
+            foreach (WalkRide ride in _walk!.Rides) if (ride.Id == _scene.Owned[-1 - number].Id) return ride;
+            return null;
         }
 
         private LotQuote? LotOf(int number) => _scene!.Town.Lots.Find(lot => lot.Number == number);
@@ -332,8 +358,15 @@ namespace Tycoon.App
             {
                 Rect place = plate.worldBound;
                 Vector2 point = this.LocalToWorld(at);
-                if (point.x < place.xMin - PlateRoom || point.x > place.xMax + PlateRoom || point.y < place.yMin - PlateRoom || point.y > place.yMax + PlateRoom || !(LotOf(number) is LotQuote on)) continue;
-                _tapped(_scene.Tap(on));
+                if (point.x < place.xMin - PlateRoom || point.x > place.xMax + PlateRoom || point.y < place.yMin - PlateRoom || point.y > place.yMax + PlateRoom) continue;
+                if (number < 0) _tapped(_scene.Take(_scene.Owned[-1 - number]));
+                else if (LotOf(number) is LotQuote on) _tapped(_scene.Tap(on));
+                else continue;
+                return;
+            }
+            if (_walk.Riding == null && _walk.RideAt(at.x / layout.width, at.y / layout.height, layout.width / layout.height) is WalkRide ride && _scene.Owned.Find(one => one.Id == ride.Id) is WalkOwned owned)
+            {
+                _tapped(_scene.Take(owned));
                 return;
             }
             LotQuote? lot = _walk.At(at.x / layout.width, at.y / layout.height, layout.width / layout.height, out (float X, float Y)? ground);

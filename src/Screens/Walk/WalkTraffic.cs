@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Tycoon.Sim.Property;
 
 namespace Tycoon.Screens
@@ -32,6 +33,9 @@ namespace Tycoon.Screens
         public readonly Car[] Cars = new Car[Count];
         private float _time;
 
+        /// <summary>What belongs to the player and stands or drives in the street.</summary>
+        public readonly List<WalkRide> Rides = new List<WalkRide>();
+
         public WalkTraffic(WalkLuck luck)
         {
             for (int i = 0; i < Count; i++)
@@ -54,9 +58,8 @@ namespace Tycoon.Screens
             {
                 ref Car car = ref Cars[i];
                 int lane = car.Lane + (int)MathF.Floor((car.GoesNorth ? x : y) / Pitch);
-                bool isOdd = lane % 2 != 0;
                 float side = car.GoesNorth ? lane * Pitch + Block + Street / 2 + 1.1f : lane * Pitch - Street / 2 + 1.1f;
-                car.Way = car.GoesNorth == isOdd ? -1 : 1;
+                car.Way = WayOf(lane, car.GoesNorth);
                 car.At = Near(car.At, car.GoesNorth ? y : x, Around);
                 (car.X, car.Y) = car.GoesNorth ? (side, car.At) : (car.At, side);
 
@@ -65,6 +68,7 @@ namespace Tycoon.Screens
                 bool isGreen = car.GoesNorth ? _time < NorthEnds : _time > EastStarts && _time < EastEnds;
                 float room = isGreen ? 99 : stop;
                 Look(in car, x, y, side, 2, ref room);
+                foreach (WalkRide ride in Rides) Look(in car, ride.X, ride.Y, side, 1.7f, ref room);
                 for (int other = 0; other < Count; other++) if (other != i) Look(in car, Cars[other].X, Cars[other].Y, side, 1.5f, ref room);
 
                 float wish = MathF.Max(0, MathF.Min(car.Fast, room * 0.9f));
@@ -74,6 +78,9 @@ namespace Tycoon.Screens
             }
         }
 
+        /// <summary>Which way a street leads: 1 to the north or the east, or -1.</summary>
+        internal static int WayOf(int lane, bool goesNorth) => goesNorth == (lane % 2 != 0) ? -1 : 1;
+
         /// <summary>Keeps a distance to what is in front. What is next to a car does not stop it.</summary>
         private static void Look(in Car car, float x, float y, float side, float half, ref float room)
         {
@@ -81,9 +88,11 @@ namespace Tycoon.Screens
             if (MathF.Abs((car.GoesNorth ? x : y) - side) < half && ahead > 2.4f) room = MathF.Min(room, ahead - Gap);
         }
 
-        public bool Blocks(float x, float y)
+        /// <param name="but">One that does not count, because it is the one that drives.</param>
+        public bool Blocks(float x, float y, WalkRide? but = null, float room = 0.1f)
         {
-            foreach (Car car in Cars) if (Covers(x - car.X, y - car.Y, car.GoesNorth, 1.15f, 2.5f)) return true;
+            foreach (Car car in Cars) if (Covers(x - car.X, y - car.Y, car.GoesNorth, 1.05f + room, 2.4f + room)) return true;
+            foreach (WalkRide ride in Rides) if (ride != but && ride.Covers(x, y, room)) return true;
             return false;
         }
     }

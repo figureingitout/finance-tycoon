@@ -68,7 +68,7 @@ namespace Tycoon.Screens
         public const float TurnsAtMost = 0.62f;
 
         /// <summary>How far behind the player the view stays, and how fast it moves closer if a wall is in the way.</summary>
-        private const float Back = 4.4f, Nearest = 0.9f, Closes = 10;
+        private const float Back = 4.4f, BackDriving = 7.4f, Nearest = 0.9f, Closes = 10;
 
         /// <summary>From above: how far away and how steep.</summary>
         private const float AboveFar = 62, AboveTilt = 0.95f;
@@ -81,6 +81,11 @@ namespace Tycoon.Screens
         private (float X, float Y) _goal;
         private float _stuck, _far = Back, _lookGoal, _tiltGoal, _look, _tilt, _faces = float.NaN;
         private int _tries;
+
+        /// <summary>After getting in or out the view glides over from where it was. In meters.</summary>
+        private float _shiftX, _shiftY, _shiftUp;
+        private bool _getsOut;
+        private string _brought = "";
 
         public readonly WalkTown Town;
         public readonly WalkTraffic Traffic;
@@ -95,6 +100,12 @@ namespace Tycoon.Screens
         public bool IsLooking;
 
         public WalkCrowd.Person Player => Crowd.Player;
+
+        /// <summary>What the player drives right now, or null on foot.</summary>
+        public WalkRide? Riding { get; private set; }
+
+        /// <summary>What stands at the side of the road and belongs to the player.</summary>
+        public IReadOnlyList<WalkRide> Rides => Traffic.Rides;
 
         /// <summary>True while the player goes to a place that was tapped.</summary>
         public bool IsOnTheWay => _way.Count > 0;
@@ -118,6 +129,7 @@ namespace Tycoon.Screens
             Traffic = before.Traffic;
             Crowd = before.Crowd;
             _paths = new WalkPaths(town, Traffic);
+            (Riding, _brought) = (before.Riding, before._brought);
             (_look, _lookGoal, _tilt, _tiltGoal, _far, Sight) = (before._look, before._lookGoal, before._tilt, before._tiltGoal, before._far, before.Sight);
         }
 
@@ -144,10 +156,147 @@ namespace Tycoon.Screens
             _faces = float.NaN;
         }
 
+        // ---- Driving ---------------------------------------------------------------------------------------
+
+        /// <summary>Puts what the player owns at the side of the road nearby. What is there already stays where it is.</summary>
+        public void Bring(IReadOnlyList<WalkRide> rides)
+        {
+            string all = "";
+            foreach (WalkRide ride in rides) all += ride.Id + "|" + ride.Paint + "|";
+            if (all == _brought) return;
+            _brought = all;
+            if (Riding != null) Leave();
+            WalkRide.Park(rides, Player.X, Player.Y, Town, Traffic);
+        }
+
+        /// <summary>What the player walks to in order to get in, or null.</summary>
+        public WalkRide? GoingTo { get; private set; }
+
+        /// <summary>Walks to its door first if it is not right here.</summary>
+        public void GetIn(WalkRide ride)
+        {
+            if (Riding != null) return;
+            if (!ride.Covers(Player.X, Player.Y, 1.6f))
+            {
+                float side = ride.WideHalf + 0.6f;
+                GoTo(ride.X - MathF.Sin(ride.Angle) * side, ride.Y + MathF.Cos(ride.Angle) * side);
+                GoingTo = ride;
+                if (_way.Count > 0) return;
+            }
+            Enter(ride);
+        }
+
+        private void Enter(WalkRide ride)
+        {
+            GoingTo = null;
+            _way.Clear();
+            _faces = float.NaN;
+            _getsOut = false;
+            Glide(() =>
+            {
+                Riding = ride;
+                (Player.X, Player.Y, Player.Angle, Player.Pace) = (ride.X, ride.Y, ride.Angle, 0);
+            });
+            _tiltGoal = 0.02f;
+        }
+
+        /// <summary>Brakes first if it still drives.</summary>
+        public void GetOut() => _getsOut = Riding != null;
+
+        private void Leave()
+        {
+            WalkRide ride = Riding!;
+            Glide(() =>
+            {
+                Riding = null;
+                _getsOut = false;
+                ride.Stop();
+
+                // On the driver's side if there is room, and otherwise at the nearest place with room.
+                (float cos, float sin, float side) = (MathF.Cos(ride.Angle), MathF.Sin(ride.Angle), ride.WideHalf + 0.6f);
+                foreach (float way in new[] { side, -side, side + 1, -side - 1 })
+                {
+                    (Player.X, Player.Y) = (ride.X - sin * way, ride.Y + cos * way);
+                    if (_paths.IsFree(Player.X, Player.Y)) break;
+                }
+                _paths.StepOff(ref Player.X, ref Player.Y, true);
+                (Player.Angle, Player.Pace) = (ride.Angle, 0);
+            });
+        }
+
+        /// <summary>Whatever changes, the view starts where it was before.</summary>
+        private void Glide(Action change)
+        {
+            WalkCamera before = Camera(0.5f);
+            change();
+            WalkCamera after = Camera(0.5f);
+            (_shiftX, _shiftY, _shiftUp) = (_shiftX + before.X - after.X, _shiftY + before.Y - after.Y, _shiftUp + before.Z - after.Z);
+        }
+
+        private void Drive(float seconds)
+        {
+            WalkRide ride = Riding!;
+            float push = MathF.Min(1, MathF.Sqrt(PushRight * PushRight + PushAhead * PushAhead)), goal = 0, steer = 0;
+            if (!_getsOut && push > 0.1f)
+            {
+                if (Sight == WalkSight.Above)
+                {
+                    // The thumb points to where it should go on the screen.
+                    float off = WalkCrowd.Shortest(MathF.PI / 2 + MathF.Atan2(-PushRight, PushAhead) - ride.Angle);
+                    (goal, steer) = MathF.Abs(off) > 2.4f ? (-WalkRide.Backward, 0) : (push * WalkRide.Fastest, MathF.Max(-1, MathF.Min(1, off * 1.6f)));
+                }
+                else if (PushAhead < -0.35f) (goal, steer) = (PushAhead * WalkRide.Backward, -PushRight);
+                else
+                {
+                    // Straight ahead means along the street, so nobody has to steer to stay in it.
+                    float off = WalkRide.OffStreet(ride.Angle);
+                    (goal, steer) = (push * WalkRide.Fastest, MathF.Abs(PushRight) < 0.22f && MathF.Abs(off) < 0.6f ? MathF.Max(-1, MathF.Min(1, off * 1.4f)) : -PushRight * MathF.Abs(PushRight));
+                }
+            }
+            ride.Drive(goal, steer, seconds, Town, Traffic, Crowd);
+            (Player.X, Player.Y, Player.Angle) = (ride.X, ride.Y, ride.Angle);
+            if (!IsLooking && Sight != WalkSight.Above && (MathF.Abs(ride.Speed) > 0.3f || _shiftX != 0)) Turn(ride.Angle, 0.02f, seconds);
+            if (_getsOut && ride.Speed == 0) Leave();
+        }
+
+        /// <summary>What the player owns at a point of the screen, or null.</summary>
+        public WalkRide? RideAt(float across, float down, float aspect)
+        {
+            WalkCamera camera = Camera(aspect);
+            (float x, float y, float z) = camera.Way(across, down, aspect);
+            WalkRide? best = null;
+            float nearest = float.MaxValue;
+            foreach (WalkRide ride in Rides)
+            {
+                if (ride == Riding) continue;
+                for (float far = 0; far < MathF.Min(nearest, 90); far += 0.2f)
+                {
+                    float up = camera.Z + z * far;
+                    if (up < 0) break;
+                    if (up > ride.High + 0.3f || !ride.Covers(camera.X + x * far, camera.Y + y * far, 0.3f)) continue;
+                    (best, nearest) = (ride, far);
+                    break;
+                }
+            }
+            return best;
+        }
+
+        /// <summary>Where the name of something the player owns belongs: over its roof.</summary>
+        public bool SignOf(WalkRide ride, float aspect, out float across, out float down, out float far)
+        {
+            far = MathF.Sqrt((ride.X - Player.X) * (ride.X - Player.X) + (ride.Y - Player.Y) * (ride.Y - Player.Y));
+            (across, down) = (0, 0);
+            return Riding == null && far < 30 && Camera(aspect).Shows(ride.X, ride.Y, ride.High + 0.35f, aspect, out across, out down) && across > 0 && across < 1 && down > 0 && down < 1;
+        }
+
+        // ---- Walking ---------------------------------------------------------------------------------------
+
         /// <summary>Goes to a place on the ground.</summary>
         public void GoTo(float x, float y)
         {
+            if (Riding != null) return;
             _goal = (x, y);
+            GoingTo = null;
             (_stuck, _tries, _faces) = (0, 0, float.NaN);
             _way = _paths.Find(ref Player.X, ref Player.Y, x, y, false);
         }
@@ -206,11 +355,25 @@ namespace Tycoon.Screens
         {
             if (!(seconds > 0)) return;
             seconds = MathF.Min(seconds, 0.05f);
+            float soft = 1 - MathF.Exp(-9 * seconds), shift = MathF.Sqrt(_shiftX * _shiftX + _shiftY * _shiftY + _shiftUp * _shiftUp), stays = shift < 0.01f ? 0 : 1 - MathF.Min(2.6f, 7 / shift) * seconds;
+            (_shiftX, _shiftY, _shiftUp) = (_shiftX * stays, _shiftY * stays, _shiftUp * stays);
+            if (Riding != null) Drive(seconds);
+            else StepOn(seconds);
+            _look += (_lookGoal - _look) * soft;
+            _tilt += (_tiltGoal - _tilt) * soft;
+            Crowd.Walk(seconds, Player.X, Player.Y, Town.Rows);
+            Traffic.Drive(seconds, Player.X, Player.Y);
+            KeepBack(seconds);
+        }
+
+        private void StepOn(float seconds)
+        {
             float push = MathF.Min(1, MathF.Sqrt(PushRight * PushRight + PushAhead * PushAhead)), goal = 0, heading = Player.Angle, longest = float.MaxValue;
             if (push > 0.08f)
             {
                 _way.Clear();
                 _faces = float.NaN;
+                GoingTo = null;
                 heading = (Sight == WalkSight.Above ? MathF.PI / 2 : _look) + MathF.Atan2(-PushRight, PushAhead);
                 goal = push * (push > 0.92f ? Hurry : Stroll);
             }
@@ -249,15 +412,11 @@ namespace Tycoon.Screens
                 Player.Angle += WalkCrowd.Shortest(heading - Player.Angle) * MathF.Min(1, seconds * 9);
                 Follow(heading, push > 0.08f, seconds);
             }
-            float soft = 1 - MathF.Exp(-9 * seconds);
             if (!float.IsNaN(_faces) && _way.Count == 0) Turn(_faces, 0, seconds);
-            _look += (_lookGoal - _look) * soft;
-            _tilt += (_tiltGoal - _tilt) * soft;
-
             WalkCrowd.Step(Player, seconds);
-            Crowd.Walk(seconds, Player.X, Player.Y, Town.Rows);
-            Traffic.Drive(seconds, Player.X, Player.Y);
-            KeepBack(seconds);
+            if (GoingTo == null || _way.Count > 0) return;
+            if (GoingTo.Covers(Player.X, Player.Y, 5)) Enter(GoingTo);
+            else GoingTo = null; // There is no way to it.
         }
 
         /// <summary>Slides along what is in the way.</summary>
@@ -312,19 +471,35 @@ namespace Tycoon.Screens
         /// <summary>How far back there is no wall, from where the player will be.</summary>
         private float Room(float turn, float ahead)
         {
+            float back = Riding == null ? Back : Riding.IsBike ? BackDriving - 2 : BackDriving;
             float backX = -MathF.Cos(_look + turn), backY = -MathF.Sin(_look + turn), x = Player.X + MathF.Cos(Player.Angle) * ahead + MathF.Sin(_look) * 0.45f, y = Player.Y + MathF.Sin(Player.Angle) * ahead - MathF.Cos(_look) * 0.45f;
-            for (float far = 0.4f; far <= Back + 0.2f; far += 0.1f) if (Town.IsWall(x + backX * far, y + backY * far)) return MathF.Max(Nearest, far - 0.35f);
-            return Back;
+            for (float far = 0.4f; far <= back + 0.2f; far += 0.1f) if (Town.IsWall(x + backX * far, y + backY * far)) return MathF.Max(Nearest, far - 0.35f);
+            return back;
         }
 
         /// <param name="aspect">The width of the picture for a height of 1.</param>
         public WalkCamera Camera(float aspect)
+        {
+            WalkCamera camera = Watch(aspect);
+            (camera.X, camera.Y, camera.Z) = (camera.X + _shiftX, camera.Y + _shiftY, camera.Z + _shiftUp);
+            return camera;
+        }
+
+        private WalkCamera Watch(float aspect)
         {
             bool isUpright = aspect < 1;
             float Degrees(float value) => value * MathF.PI / 180;
             if (Sight == WalkSight.Above)
                 return new WalkCamera { X = Player.X, Y = Player.Y - MathF.Cos(AboveTilt) * AboveFar, Z = 1 + MathF.Sin(AboveTilt) * AboveFar, Angle = MathF.PI / 2, Tilt = -AboveTilt, Opening = Degrees(isUpright ? 44 : 28) };
             float opening = Degrees(isUpright ? 74 : 56);
+            if (Riding != null)
+            {
+                (float up, float ahead, float left) = Riding.Seat;
+                (float cos, float sin) = (MathF.Cos(Riding.Angle), MathF.Sin(Riding.Angle));
+                if (Sight == WalkSight.Eyes) return new WalkCamera { X = Riding.X + cos * ahead - sin * left, Y = Riding.Y + sin * ahead + cos * left, Z = up, Angle = _look, Tilt = _tilt, Opening = opening };
+                float down = _tilt - 0.2f, off = MathF.Cos(down) * _far;
+                return new WalkCamera { X = Riding.X - MathF.Cos(_look) * off, Y = Riding.Y - MathF.Sin(_look) * off, Z = MathF.Max(0.6f, 1.35f - MathF.Sin(down) * _far), Angle = _look, Tilt = down, Opening = opening };
+            }
             if (Sight == WalkSight.Eyes) return new WalkCamera { X = Player.X, Y = Player.Y, Z = Eyes, Angle = _look, Tilt = _tilt, Opening = opening };
             float tilt = _tilt - 0.16f, level = MathF.Cos(tilt) * _far;
             return new WalkCamera

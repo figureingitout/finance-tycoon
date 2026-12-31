@@ -168,6 +168,10 @@ namespace Tycoon.App
             yield return Frames(10);
             _screens = (AppScreens)Get(_app, "_screens")!;
             _root = (VisualElement)Get(_app, "_root")!;
+            Set(Get(_screens, "_estate")!, "_owned", new System.Collections.Generic.List<WalkOwned>
+            {
+                new WalkOwned("a", "Your supercar", WalkRideKind.Supercar, 0xb3401a), new WalkOwned("b", "Your motorcycle", WalkRideKind.Motorcycle, 0x2f4f3a), new WalkOwned("c", "Your sedan", WalkRideKind.Sedan, 0x1d3a5f), new WalkOwned("d", "Your classic", WalkRideKind.Classic, 0x8c1220),
+            });
             _screens.Show("townmap:0");
             Set(_app, "_stale", true);
             yield return Frames(8);
@@ -200,6 +204,36 @@ namespace Tycoon.App
                 Send<PointerUpEvent>(TouchPhase.Ended, 0, thumb);
             }
 
+            // Gets in, drives, and gets out again.
+            yield return Open("walk:0");
+            foreach (int which in Application.isEditor ? new[] { 0 } : new[] { 0, 1 })
+            {
+                var street = (WalkScene)Get(_view, "_scene")!;
+                ((Action<PageButton>)Get(_view, "_tapped")!)(street.Take(street.Owned[which]));
+                yield return Frames(3);
+                for (int i = 0; i < 3000 && Now.Riding == null; i++) Now.Step(1 / 30f);
+                for (int i = 0; i < 90; i++) Now.Step(1 / 30f);
+                yield return Shoot("in-" + which);
+                (Now.PushAhead, Now.PushRight) = (1, -0.05f);
+                if (Application.isEditor) for (int i = 0; i < 150; i++) Now.Step(1 / 30f);
+                else yield return Measure("driving", 5);
+                yield return Shoot("drives-" + which);
+                (Now.PushAhead, Now.PushRight) = (0.8f, 0.6f);
+                for (int i = 0; i < 24; i++) Now.Step(1 / 30f);
+                yield return Shoot("turns-" + which);
+                Log("drove at " + Now.Riding?.Speed + ", leans " + Now.Riding?.Lean);
+                (Now.PushAhead, Now.PushRight) = (0, 0);
+                if (Application.isEditor) break;
+                yield return Sight("Eyes");
+                yield return Shoot("driver-" + which);
+                yield return Sight("Above");
+                yield return Shoot("drives-above-" + which);
+                yield return Sight("Behind");
+                ((Action<PageButton>)Get(_view, "_tapped")!)(((WalkScene)Get(_view, "_scene")!).GetOut!);
+                yield return Frames(3);
+                for (int i = 0; i < 200; i++) Now.Step(1 / 30f);
+                yield return Shoot("out-" + which);
+            }
             if (Application.isEditor) yield break;
 
             // To a house for sale, and a tap on it.

@@ -88,12 +88,35 @@ namespace Tycoon.Screens
         /// <summary>The same turn, half a round at the most.</summary>
         internal static float Shortest(float angle) => MathF.Atan2(MathF.Sin(angle), MathF.Cos(angle));
 
+        /// <summary>Hands on the handlebar, feet on the pegs, leaning along in a turn.</summary>
+        private static void Sit(WalkRide ride, Matrix4x4[] joints)
+        {
+            Matrix4x4 Limb(in Matrix4x4 from, float x, float y, float z, float bend, float outward = 0) =>
+                Matrix4x4.CreateRotationZ(outward) * Matrix4x4.CreateRotationX(bend) * Matrix4x4.CreateTranslation(x, y, z) * from;
+            Matrix4x4 root = Matrix4x4.CreateTranslation(0, 0.88f, -0.34f) * Matrix4x4.CreateRotationZ(ride.Lean) * Matrix4x4.CreateRotationY(MathF.PI / 2 - ride.Angle) * Matrix4x4.CreateTranslation(ride.X, 0.02f, ride.Y);
+            Matrix4x4 trunk = joints[(int)WalkJoint.Trunk] = Limb(root, 0, 0.02f, 0, 0.3f);
+            for (int side = 0; side < 2; side++)
+            {
+                int way = side == 0 ? -1 : 1, first = side * 4;
+                Matrix4x4 thigh = joints[first + (int)WalkJoint.LeftThigh] = Limb(root, way * 0.1f, -0.02f, 0, -1.12f, way * 0.2f);
+                joints[first + (int)WalkJoint.LeftShin] = Limb(thigh, 0, -0.42f, 0, 1.3f);
+                Matrix4x4 upper = joints[first + (int)WalkJoint.LeftUpper] = Limb(trunk, way * 0.212f, 0.425f, -0.005f, -1.0f, way * 0.16f);
+                joints[first + (int)WalkJoint.LeftFore] = Limb(upper, 0, -0.27f, 0, -0.55f);
+            }
+        }
+
         /// <summary>
         /// Where each part of somebody is right now. The matrices are for a row on the left, as System.Numerics has them, and lead to
         /// x east, y up and z north, in meters.
         /// </summary>
-        public static void Pose(Person one, Matrix4x4[] joints)
+        /// <param name="ride">The motorcycle somebody sits on, or null for somebody on foot.</param>
+        public static void Pose(Person one, Matrix4x4[] joints, WalkRide? ride = null)
         {
+            if (ride != null)
+            {
+                Sit(ride, joints);
+                return;
+            }
             float swing = MathF.Min(1, one.Pace / 1.3f), beat = MathF.Sin(one.Stride), hip = 0.918f + MathF.Abs(MathF.Cos(one.Stride)) * 0.012f * swing;
             Matrix4x4 root = Matrix4x4.CreateScale(one.Size) * Matrix4x4.CreateRotationY(MathF.PI / 2 - one.Angle) * Matrix4x4.CreateTranslation(one.X, 0.18f + hip * one.Size, one.Y);
 

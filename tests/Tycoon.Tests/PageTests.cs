@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using Tycoon.Charts;
 using Tycoon.Content;
@@ -472,6 +473,16 @@ public sealed class PageTests : IDisposable
         Assert.Contains((await Item<PanelItem>("picked")).Actions, button => button.Label == "Manage it");
         await after.Leave!.Run();
         Assert.DoesNotContain((await Front()).Items, item => item is PanelItem);
+
+        // A car that the player owns waits in the street.
+        FieldInfo estate = typeof(AppScreens).GetField("_estate", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        typeof(EstateScreens).GetField("_owned", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(estate.GetValue(_app), new List<WalkOwned> { new("car", "Drakhelm", WalkRideKind.Supercar, 0x1d3a5f) });
+        after = (await Item<WalkItem>("walk")).Scene;
+        Assert.Equal("", after.Drives);
+        await after.Take(after.Owned.Single()).Run();
+        Assert.Equal("car", (await Item<WalkItem>("walk")).Scene.Drives);
+        await Tap("Get out", "drive");
+        Assert.Equal("", (await Item<WalkItem>("walk")).Scene.Drives);
     }
 
     /// <summary>Every kind of building in every condition has its photos in the app.</summary>

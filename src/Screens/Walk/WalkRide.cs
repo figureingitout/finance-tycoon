@@ -1,0 +1,215 @@
+using System;
+using System.Collections.Generic;
+
+namespace Tycoon.Screens
+{
+    /// <summary>How something one can drive looks.</summary>
+    public enum WalkRideKind
+    {
+        Supercar = 0,
+        Sports = 1,
+        Sedan = 2,
+        Classic = 3,
+        Motorcycle = 4,
+    }
+
+    /// <summary>
+    /// Something of the player's own that stands in the street and can be driven. It turns like a real one, brakes by itself before people, cars
+    /// and walls, and never leaves the road.
+    /// </summary>
+    public sealed class WalkRide
+    {
+        /// <summary>The fastest, forward and back, in meters a second. The first is about 30 miles an hour.</summary>
+        public const float Fastest = 13, Backward = 2.6f;
+
+        /// <summary>In meters a second for each second.</summary>
+        private const float GainsSpeed = 3.6f, Brakes = 8, BrakesEarly = 4.5f;
+
+        /// <summary>The most the front wheels turn, how fast they do, and how fast the whole thing may turn around. Angles.</summary>
+        private const float SteersAtMost = 0.56f, SteersIn = 1.7f, TurnsAtMost = 0.95f;
+
+        /// <summary>How far it may go onto the sidewalk, in meters.</summary>
+        private const float OverCurb = 0.45f;
+
+        public readonly string Id;
+        public readonly WalkRideKind Kind;
+
+        /// <summary>The color as it looks on a page.</summary>
+        public readonly uint Paint;
+
+        /// <summary>Its middle. The angle goes to the left from the east.</summary>
+        public float X, Y, Angle;
+
+        /// <summary>In meters a second, less than nothing when it goes back.</summary>
+        public float Speed { get; private set; }
+
+        /// <summary>How far a motorcycle leans to the left in a turn, as an angle.</summary>
+        public float Lean { get; private set; }
+
+        private float _steer;
+
+        public WalkRide(string id, WalkRideKind kind, uint paint)
+        {
+            (Id, Kind, Paint) = (id, kind, paint);
+        }
+
+        public bool IsBike => Kind == WalkRideKind.Motorcycle;
+
+        /// <summary>Half its length and half its width, in meters.</summary>
+        public float LongHalf => IsBike ? 1.05f : Kind == WalkRideKind.Sedan ? 2.6f : 2.2f;
+        public float WideHalf => IsBike ? 0.4f : 0.97f;
+        public float High => IsBike ? 1.1f : Kind == WalkRideKind.Sedan ? 1.52f : 1.25f;
+
+        /// <summary>From where the driver looks: how high, how far ahead of the middle and how far to the left. In meters.</summary>
+        internal (float Up, float Ahead, float Left) Seat => IsBike ? (1.62f, 0.05f, 0) : Kind == WalkRideKind.Sedan ? (1.36f, 0.25f, 0.36f) : (1.14f, 0.1f, 0.34f);
+
+        /// <summary>True if a place is inside of it, or closer to it than the room.</summary>
+        public bool Covers(float x, float y, float room = 0)
+        {
+            (float ahead, float left) = From(x, y);
+            return MathF.Abs(ahead) < LongHalf + room && MathF.Abs(left) < WideHalf + room;
+        }
+
+        /// <summary>How far ahead of its middle and how far to its left a place is.</summary>
+        internal (float Ahead, float Left) From(float x, float y)
+        {
+            (float east, float north, float cos, float sin) = (x - X, y - Y, MathF.Cos(Angle), MathF.Sin(Angle));
+            return (east * cos + north * sin, north * cos - east * sin);
+        }
+
+        internal void Stop() => (Speed, _steer, Lean) = (0, 0, 0);
+
+        /// <param name="goal">The speed the driver wants.</param>
+        /// <param name="steer">From -1 to 1, to the left.</param>
+        internal void Drive(float goal, float steer, float seconds, WalkTown town, WalkTraffic traffic, WalkCrowd crowd)
+        {
+            _steer += MathF.Max(-SteersIn * seconds, MathF.Min(SteersIn * seconds, steer * SteersAtMost - _steer));
+            float bend = MathF.Tan(_steer) / (LongHalf * 1.25f);
+            if (MathF.Abs(bend) > 1e-3f) goal = MathF.Min(goal, MathF.Max(2.5f, TurnsAtMost / MathF.Abs(bend)));
+            if (goal > 0) goal = MathF.Min(goal, MathF.Sqrt(2 * BrakesEarly * Room(town, traffic, crowd)));
+            bool slows = MathF.Abs(goal) < MathF.Abs(Speed) || goal * Speed < 0;
+            float most = (slows ? Brakes : GainsSpeed) * seconds;
+            Speed += MathF.Max(-most, MathF.Min(most, goal - Speed));
+            if (goal == 0 && MathF.Abs(Speed) < 0.02f) Speed = 0;
+
+            float turn = Speed * bend * seconds, angle = Angle + turn, length = Speed * seconds;
+            (float x, float y) = (X + MathF.Cos(Angle + turn / 2) * length, Y + MathF.Sin(Angle + turn / 2) * length);
+            if (length != 0 && !Go(x, y, angle, length, seconds, town, traffic)) Speed = 0;
+            float leans = IsBike ? MathF.Max(-0.42f, MathF.Min(0.42f, Speed * Speed * bend / 9.8f)) : 0;
+            Lean += (leans - Lean) * MathF.Min(1, seconds * 5);
+        }
+
+        /// <summary>How far to turn to go along a street. An angle, less than an eighth of a round.</summary>
+        internal static float OffStreet(float angle) => MathF.Round(angle / (MathF.PI / 2)) * (MathF.PI / 2) - angle;
+
+        /// <summary>Along a wall or a curb it slides and turns along the street, instead of stopping.</summary>
+        private bool Go(float x, float y, float angle, float length, float seconds, WalkTown town, WalkTraffic traffic)
+        {
+            float slide = MathF.Max(0.03f, MathF.Min(0.12f, MathF.Abs(length))), off = OffStreet(angle), straighter = MathF.Sign(off) * MathF.Min(MathF.Abs(off), TurnsAtMost * seconds);
+            if (Fits(x, y, angle, town, traffic))
+            {
+                (X, Y, Angle) = (x, y, WalkCrowd.Shortest(angle));
+                return true;
+            }
+            foreach (float turn in new[] { straighter, 0, -straighter })
+            {
+                foreach (float side in new[] { 0f, slide, -slide })
+                {
+                    float toX = x - MathF.Sin(angle) * side, toY = y + MathF.Cos(angle) * side;
+                    if (!Fits(toX, toY, angle + turn, town, traffic)) continue;
+                    (X, Y, Angle) = (toX, toY, WalkCrowd.Shortest(angle + turn));
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>True if there is room for it.</summary>
+        internal bool Fits(float x, float y, float angle, WalkTown town, WalkTraffic traffic)
+        {
+            (float cos, float sin) = (MathF.Cos(angle), MathF.Sin(angle));
+            int parts = IsBike ? 2 : 4;
+            for (int i = 0; i <= parts; i++)
+            {
+                float ahead = (i * 2f / parts - 1) * LongHalf;
+                for (int side = -1; side <= 1; side++)
+                {
+                    if (side == 0 && i != 0 && i != parts) continue;
+                    float atX = x + cos * ahead - sin * side * WideHalf, atY = y + sin * ahead + cos * side * WideHalf;
+                    if (!IsRoad(atX, atY, OverCurb) || town.IsSolid(atX, atY) || traffic.Blocks(atX, atY, this, 0)) return false;
+                }
+            }
+            return true;
+        }
+
+        /// <summary>True on the street between the sidewalks.</summary>
+        internal static bool IsRoad(float x, float y, float more)
+        {
+            float inX = x - MathF.Floor(x / WalkTown.Pitch) * WalkTown.Pitch, inY = y - MathF.Floor(y / WalkTown.Pitch) * WalkTown.Pitch;
+            float low = WalkTown.Block + WalkTown.Sidewalk - more, high = WalkTown.Pitch - WalkTown.Sidewalk + more;
+            return (inX > low && inX < high) || (inY > low && inY < high);
+        }
+
+        /// <summary>How much road is free ahead, so that it brakes in time.</summary>
+        private float Room(WalkTown town, WalkTraffic traffic, WalkCrowd crowd)
+        {
+            const float far = 20, gap = 1.2f;
+            float room = far, bend = MathF.Tan(_steer) / (LongHalf * 1.25f), x = X, y = Y, angle = Angle;
+            for (float ahead = 0; ahead < far + LongHalf; ahead += 0.5f)
+            {
+                (x, y, angle) = (x + MathF.Cos(angle) * 0.5f, y + MathF.Sin(angle) * 0.5f, angle + bend * 0.5f);
+                if (ahead + 0.5f <= LongHalf) continue;
+                if (IsRoad(x, y, OverCurb) && !town.IsSolid(x, y) && !traffic.Blocks(x, y, this, 0.5f)) continue;
+                room = MathF.Max(0.35f, ahead - LongHalf); // Up to a wall it still creeps.
+                if (traffic.Blocks(x, y, this, 0.5f)) room = MathF.Max(0, ahead - LongHalf - gap);
+                break;
+            }
+            foreach (WalkCrowd.Person one in crowd.People)
+            {
+                (float ahead, float left) = From(one.X, one.Y);
+                if (ahead > 0 && ahead < far && MathF.Abs(left) < WideHalf + 0.45f) room = MathF.Min(room, MathF.Max(0, ahead - LongHalf - gap));
+            }
+            return room;
+        }
+
+        /// <summary>Puts all of them at the side of the road, as near to somebody as there is room.</summary>
+        internal static void Park(IReadOnlyList<WalkRide> rides, float x, float y, WalkTown town, WalkTraffic traffic)
+        {
+            const float curb = WalkTown.Block + WalkTown.Sidewalk + 1.02f, ends = 3, PullsOut = 7;
+            var spots = new List<(float Far, float X, float Y, float Angle)>();
+            int column = (int)MathF.Floor(x / WalkTown.Pitch), row = (int)MathF.Floor(y / WalkTown.Pitch);
+            for (int street = -3; street <= 3; street++)
+            {
+                for (int block = -3; block <= 3; block++)
+                {
+                    for (float along = ends; along <= WalkTown.Block - ends; along += 0.5f)
+                    {
+                        void Add(float spotX, float spotY, float angle) => spots.Add(((spotX - x) * (spotX - x) + (spotY - y) * (spotY - y), spotX, spotY, angle));
+                        Add((column + block) * WalkTown.Pitch + along, (row + street) * WalkTown.Pitch + curb, WalkTraffic.WayOf(row + street + 1, false) > 0 ? 0 : MathF.PI);
+                        Add((column + street) * WalkTown.Pitch + curb, (row + block) * WalkTown.Pitch + along, WalkTraffic.WayOf(column + street, true) * MathF.PI / 2);
+                    }
+                }
+            }
+            spots.Sort((a, b) => a.Far.CompareTo(b.Far));
+            traffic.Rides.Clear();
+            foreach (WalkRide ride in rides)
+            {
+                ride.Stop();
+                int found = spots.FindIndex(spot =>
+                {
+                    // With room ahead to pull out.
+if (spot.Far <= 6) return false;
+                    foreach (float ahead in new[] { 0, PullsOut / 2, PullsOut })
+                    {
+                        if (!ride.Fits(spot.X + MathF.Cos(spot.Angle) * ahead, spot.Y + MathF.Sin(spot.Angle) * ahead, spot.Angle, town, traffic)) return false;
+                    }
+                    foreach (WalkRide other in traffic.Rides) if (MathF.Sqrt((other.X - spot.X) * (other.X - spot.X) + (other.Y - spot.Y) * (other.Y - spot.Y)) < ride.LongHalf + other.LongHalf + PullsOut) return false;
+                    return true;
+                });
+                if (found < 0) continue;
+                (_, ride.X, ride.Y, ride.Angle) = spots[found];
+                traffic.Rides.Add(ride);
+            }
+        }
+    }
+}

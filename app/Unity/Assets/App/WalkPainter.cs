@@ -59,6 +59,7 @@ namespace Tycoon.App
         private readonly CommandBuffer _commands = new CommandBuffer { name = "Walk" };
         private readonly Dictionary<WalkModel, Mesh> _meshes = new Dictionary<WalkModel, Mesh>();
         private readonly Mesh _car = MeshOf(WalkShapes.Car(), Copies), _trunk = MeshOf(WalkShapes.Trunk(), Copies), _person = MeshOf(WalkShapes.Person(), 1), _dome = MakeDome(), _sheet = MakeSheet();
+        private readonly Dictionary<WalkRideKind, Mesh> _rides = new Dictionary<WalkRideKind, Mesh>();
         private readonly Mesh[] _crowns = new Mesh[WalkShapes.Trees];
         private readonly Texture2D _spots, _leaves;
         private readonly List<Seen> _seen = new List<Seen>();
@@ -262,7 +263,8 @@ namespace Tycoon.App
             _commands.ClearRenderTarget(true, true, Color.black);
             _commands.SetViewProjectionMatrices(Matrix4x4.Scale(new Vector3(1, 1, -1)) * Matrix4x4.TRS(eye, turn, Vector3.one).inverse, Matrix4x4.Perspective(camera.Opening * Mathf.Rad2Deg, aspect, walk.Sight == WalkSight.Above ? 4 : 0.12f, 700));
 
-            if (walk.Sight != WalkSight.Eyes) DrawPerson(walk.Player);
+            if (walk.Sight != WalkSight.Eyes && (walk.Riding == null || walk.Riding.IsBike)) DrawPerson(walk.Player, walk.Riding);
+            foreach (WalkRide ride in walk.Rides) if ((ride != walk.Riding || walk.Sight != WalkSight.Eyes) && Near(ride.X, ride.Y, camera, CarsTo) && camera.MaySee(ride.X, ride.Y, 0.7f, 3, aspect)) DrawRide(ride);
             foreach (WalkCrowd.Person one in walk.Crowd.People) if (camera.MaySee(one.X, one.Y, 1, 1.2f, aspect) && Near(one.X, one.Y, camera, PeopleTo)) DrawPerson(one);
             DrawCars(Solid);
             bool isOpen = walk.Sight == WalkSight.Above;
@@ -343,9 +345,19 @@ namespace Tycoon.App
             return _blocks[_block++];
         }
 
-        private void DrawPerson(WalkCrowd.Person one)
+        /// <summary>What the player owns has a shape of its own, so it is not drawn with the other cars.</summary>
+        private void DrawRide(WalkRide ride)
         {
-            WalkCrowd.Pose(one, _joints);
+            if (!_rides.TryGetValue(ride.Kind, out Mesh mesh)) _rides[ride.Kind] = mesh = MeshOf(WalkShapes.Ride(ride.Kind), 1);
+            Array.Clear(_sizes, 0, Copies);
+            (_where[0], _sizes[0]) = (new Vector4(ride.X, 0.02f, ride.Y, Mathf.PI / 2 - ride.Angle), new Vector4(1, 1, ride.Lean, 0));
+            _paints[0] = Linear((ride.Paint >> 16 & 255) / 255f, (ride.Paint >> 8 & 255) / 255f, (ride.Paint & 255) / 255f);
+            DrawCopies(mesh, Solid);
+        }
+
+        private void DrawPerson(WalkCrowd.Person one, WalkRide? ride = null)
+        {
+            WalkCrowd.Pose(one, _joints, ride);
             for (int i = 0; i < _joints.Length; i++)
             {
                 // Those have rows where Unity has columns.
@@ -414,7 +426,8 @@ namespace Tycoon.App
             feet.SetVector(Flat, new Vector4(0, 0, 0, 0.55f));
             void Under(float x, float y, float high, float wide, float length, float angle) =>
                 _commands.DrawMesh(_sheet, Matrix4x4.TRS(new Vector3(x, high, y), Quaternion.Euler(0, angle * Mathf.Rad2Deg, 0), new Vector3(wide, 1, length)), _things, 0, Soft, feet);
-            if (walk.Sight != WalkSight.Eyes) Under(walk.Player.X, walk.Player.Y, 0.19f, 0.42f, 0.42f, 0);
+            foreach (WalkRide ride in walk.Rides) if (Near(ride.X, ride.Y, camera, 60)) Under(ride.X, ride.Y, 0.03f, ride.WideHalf * 1.45f, ride.LongHalf * 1.2f, Mathf.PI / 2 - ride.Angle);
+            if (walk.Sight != WalkSight.Eyes && walk.Riding == null) Under(walk.Player.X, walk.Player.Y, 0.19f, 0.42f, 0.42f, 0);
             foreach (WalkCrowd.Person one in walk.Crowd.People) if (camera.MaySee(one.X, one.Y, 0.2f, 0.5f, aspect) && Near(one.X, one.Y, camera, 40)) Under(one.X, one.Y, 0.19f, 0.42f, 0.42f, 0);
             foreach ((float x, float y, float angle, _) in _cars) if (Near(x, y, camera, 60)) Under(x, y, 0.03f, 1.35f, 2.9f, angle);
         }
@@ -497,6 +510,7 @@ namespace Tycoon.App
                 _sun = null;
             }
             Keep(Array.Empty<WalkModel>());
+            foreach (Mesh mesh in _rides.Values) UnityEngine.Object.Destroy(mesh);
             foreach (Mesh mesh in _crowns) UnityEngine.Object.Destroy(mesh);
             foreach (UnityEngine.Object one in new UnityEngine.Object[] { _car, _trunk, _person, _dome, _sheet, _spots, _leaves, _city, _things }) UnityEngine.Object.Destroy(one);
             _commands.Release();

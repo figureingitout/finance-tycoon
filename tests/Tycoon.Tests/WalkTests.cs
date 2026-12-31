@@ -153,4 +153,98 @@ public class WalkTests
             Assert.All(any.Triangles, corner => Assert.InRange(corner, 0, any.Places.Count - 1));
         }
     }
+
+    private static IEnumerable<TownView> Some => new[] { 0, 5, 60, 112 }.Select(number => Towns[number]);
+
+    private static List<WalkRide> Owned() => new List<WalkRide> { new WalkRide("a", WalkRideKind.Supercar, 0xb3401a), new WalkRide("b", WalkRideKind.Motorcycle, 0x1d3a5f), new WalkRide("c", WalkRideKind.Sedan, 0x1d3a5f), new WalkRide("d", WalkRideKind.Classic, 0x8c1220), new WalkRide("e", WalkRideKind.Sports, 0x1d5fae) };
+
+    [Fact]
+    public void What_the_player_owns_stands_at_the_side_of_the_road()
+    {
+        foreach (TownView town in Some)
+        {
+            var walk = new Walk(new WalkTown(town, Models));
+            walk.Bring(Owned());
+            Assert.Equal(5, walk.Rides.Count);
+            foreach (WalkRide ride in walk.Rides)
+            {
+                Assert.InRange(MathF.Abs(ride.X - walk.Player.X) + MathF.Abs(ride.Y - walk.Player.Y), 2, 70);
+                Assert.True(ride.Fits(ride.X, ride.Y, ride.Angle, walk.Town, walk.Traffic));
+            }
+            Assert.False(walk.Rides[0].Covers(walk.Player.X, walk.Player.Y, 0.3f));
+        }
+    }
+
+    /// <summary>A driver who pushes the thumb around without a plan. Nothing is ever hit, and the view never jumps or turns fast.</summary>
+    [Theory]
+    [InlineData(WalkSight.Behind, 0)]
+    [InlineData(WalkSight.Eyes, 1)]
+    [InlineData(WalkSight.Above, 0)]
+    public void Driving_hits_nothing_and_the_view_stays_calm(WalkSight sight, int which)
+    {
+        foreach (TownView town in Some)
+        {
+            var walk = new Walk(new WalkTown(town, Models));
+            walk.Bring(Owned());
+            WalkRide ride = walk.Rides[which];
+            walk.See(sight);
+            walk.GetIn(ride);
+            for (int i = 0; i < 3000 && walk.Riding == null; i++) walk.Step(1 / 30f);
+            Assert.Same(ride, walk.Riding);
+            var luck = new WalkLuck(9);
+            WalkCamera before = walk.Camera(0.5f);
+            float driven = 0, fastest = 0;
+            for (int i = 0; i < 30 * 40; i++)
+            {
+                if (i % 45 == 0)
+                {
+                    float turn = (luck.Next() - 0.5f) * 1.4f;
+                    (walk.PushRight, walk.PushAhead) = luck.Next() < 0.25f ? (0, -1) : sight == WalkSight.Above ? (MathF.Cos(luck.Next() * 6), MathF.Sin(luck.Next() * 6)) : (MathF.Sin(turn), MathF.Cos(turn));
+                }
+                (float x, float y) = (ride.X, ride.Y);
+                walk.Step(1 / 30f);
+                driven += MathF.Sqrt((ride.X - x) * (ride.X - x) + (ride.Y - y) * (ride.Y - y));
+                fastest = MathF.Max(fastest, ride.Speed);
+                Assert.True(WalkRide.IsRoad(ride.X, ride.Y, 0.5f));
+                Assert.False(walk.Town.IsSolid(ride.X, ride.Y));
+                if (ride.Speed > 0.5f) Assert.All(walk.Crowd.People, one => Assert.False(ride.Covers(one.X, one.Y)));
+                WalkCamera now = walk.Camera(0.5f);
+                Assert.InRange(MathF.Abs(WalkCrowd.Shortest(now.Angle - before.Angle)) * 30, 0, 0.75f);
+                Assert.InRange(MathF.Sqrt((now.X - before.X) * (now.X - before.X) + (now.Y - before.Y) * (now.Y - before.Y)) * 30, 0, 26);
+                before = now;
+            }
+            Assert.True(driven > 40, sight + " drove " + driven + " m");
+            Assert.InRange(fastest, 4, WalkRide.Fastest);
+
+            // Getting out brakes first and ends on free ground next to it.
+            (walk.PushRight, walk.PushAhead) = (0, 0);
+            walk.GetOut();
+            for (int i = 0; i < 120 && walk.Riding != null; i++) walk.Step(1 / 30f);
+            Assert.Null(walk.Riding);
+            Assert.Equal(0, ride.Speed);
+            Assert.InRange(MathF.Sqrt((ride.X - walk.Player.X) * (ride.X - walk.Player.X) + (ride.Y - walk.Player.Y) * (ride.Y - walk.Player.Y)), 0.6f, 5);
+            Assert.False(walk.Town.IsSolid(walk.Player.X, walk.Player.Y));
+        }
+    }
+
+    [Fact]
+    public void A_tap_finds_what_the_player_owns()
+    {
+        var walk = new Walk(new WalkTown(Towns[0], Models));
+        walk.Bring(Owned());
+        walk.See(WalkSight.Above);
+        WalkRide ride = walk.Rides[0];
+        Assert.True(walk.Camera(0.5f).Shows(ride.X, ride.Y, 0.5f, 0.5f, out float across, out float down));
+        Assert.Same(ride, walk.RideAt(across, down, 0.5f));
+        Assert.Null(walk.RideAt(0.5f, 0.02f, 0.5f));
+        foreach (WalkRideKind kind in Enum.GetValues<WalkRideKind>())
+        {
+            WalkShape shape = WalkShapes.Ride(kind);
+            var one = new WalkRide("", kind, 0);
+            Assert.All(shape.Normals, normal => Assert.InRange(normal.Length(), 0.99f, 1.01f));
+            Assert.InRange(shape.Places.Max(place => MathF.Abs(place.Z)), one.LongHalf - 0.25f, one.LongHalf + 0.1f);
+            Assert.InRange(shape.Places.Min(place => place.Y), -0.06f, 0.03f);
+            Assert.InRange(shape.Places.Count, 500, 9000);
+        }
+    }
 }
