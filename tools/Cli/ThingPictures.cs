@@ -27,10 +27,10 @@ namespace Tycoon.Cli
             game.Pass(24 * 95);
             app.Show("things");
             await shoot("things-mine", Tall(1_700));
-            foreach (string label in new[] { "Cars", "Aircraft", "Watches", "Jewelry", "Art" })
+            foreach (DealerKind dealer in world.Settings.Things!.Dealers)
             {
-                await (await app.PageAsync()).Page.AllButtons().First(button => button.Label == label).Run();
-                await shoot("things-" + label.ToLowerInvariant(), Tall(2_300));
+                app.Show("dealer:" + dealer.Id);
+                await shoot("dealer-" + dealer.Id, Tall(2_900));
             }
             foreach (string id in new[] { "superyacht", "longjet", "rarewatch", "abstract", "bluediamond" })
             {
@@ -40,6 +40,14 @@ namespace Tycoon.Cli
             await shoot("thing-large-text", new LayoutOptions { Width = 390, Height = 2_600, TextScale = 1.9f, Safe = new Edges(50, 0, 34, 0) });
             app.Show("things");
             await shoot("things-small", new LayoutOptions { Width = 375, Height = 812, Safe = new Edges(50, 0, 34, 0) });
+            await game.SubmitAsync(new FoundFirm("yacht_dealer", world.Goods.Settings.Regions[0].Id, "Harbor Lane Yachts", Money.FromUnits(20_000_000), 0));
+            game.Pass(24 * 300);
+            app.Show("things");
+            await shoot("things-dealer", Tall(3_400));
+            app.Show("dealer:boatdealer");
+            await shoot("dealer-own", Tall(3_000));
+            app.Show("thing:dayboat");
+            await shoot("thing-own-dealer", Tall(1_250));
             app.Show("profile");
             await shoot("profile", Tall(1_500));
         }

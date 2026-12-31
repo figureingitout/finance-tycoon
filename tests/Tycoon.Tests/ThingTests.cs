@@ -42,6 +42,17 @@ public sealed class ThingTests
         return result.Message;
     }
 
+    /// <summary>Gives money until even the dearest thing can be bought.</summary>
+    private void GetVeryRich()
+    {
+        for (int day = 0; day < 40 && Cash < Pack.Kinds.Max(kind => _world.PriceOf(kind)) * Fix.Ratio(3, 2); day++)
+        {
+            Assert.True(_world.Submit(_world.GameOwner, _world.Actors.LastNumber(_world.GameOwner) + 1, new OwnerAction(OwnerReason.Test, new GiveMoney(_world.Player, GameWorld.MostByHand))).Accepted);
+            TestPack.Run(_world, 1);
+        }
+        Assert.True(Cash > Pack.Kinds.Max(kind => _world.PriceOf(kind)));
+    }
+
     private Thing Bought(string id)
     {
         Ok(new BuyThing(id));
@@ -67,7 +78,7 @@ public sealed class ThingTests
     [Fact]
     public void Every_thing_has_its_picture_and_something_it_is_good_for()
     {
-        Assert.Equal(24, Pack.Kinds.Count);
+        Assert.Equal(35, Pack.Kinds.Count);
         foreach (ThingGroup group in Enum.GetValues<ThingGroup>()) Assert.True(Pack.Kinds.Count(kind => kind.Group == group) >= 3, group.ToString());
         foreach (ThingKind kind in Pack.Kinds)
         {
@@ -82,6 +93,7 @@ public sealed class ThingTests
     [Fact]
     public void Everything_can_be_bought_and_sold_and_nobody_gets_rich_by_doing_it_at_once()
     {
+        GetVeryRich();
         foreach (ThingKind kind in Pack.Kinds)
         {
             Money before = Cash, worth = _world.NetWorthOf(Me), price = _world.PriceOf(kind);
@@ -97,6 +109,58 @@ public sealed class ThingTests
         }
         Assert.Empty(_world.Things);
         No(new BuyThing("moon"));
+    }
+
+    [Fact]
+    public void Every_group_has_one_dealer_with_a_picture_and_a_business_to_own()
+    {
+        foreach (ThingGroup group in Enum.GetValues<ThingGroup>()) Assert.Single(Pack.Dealers, dealer => dealer.Groups.Contains(group));
+        foreach (DealerKind dealer in Pack.Dealers)
+        {
+            Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "art", "photo", "dealer-" + dealer.Id + ".jpg")), dealer.Id);
+            Assert.NotNull(TestPack.Modern.Settings.Firms!.Find(dealer.Business));
+        }
+        Assert.Equal(Pack.Dealers.Count, Pack.Dealers.Select(dealer => dealer.Business).Distinct().Count());
+    }
+
+    [Fact]
+    public async Task Whoever_owns_a_dealer_pays_less_there_but_cannot_earn_by_it()
+    {
+        var game = new LocalGameService(3, TestPack.Modern, new RunRules { Surprises = false, StartingCash = Money.FromUnits(4_000_000_000) });
+        _world = game.World;
+        ThingKind boat = Pack.Find("superyacht")!, car = Pack.Find("sports")!;
+        Assert.Equal(_world.PriceOf(boat), _world.PriceFor(Me, boat));
+        foreach (DealerKind dealer in Pack.Dealers)
+        {
+            Tycoon.Sim.Firms.FirmKind kind = _world.Firms.Settings.Find(dealer.Business)!;
+            Ok(new FoundFirm(kind.Id, _world.Goods.Settings.Regions[0].Id, "Own " + dealer.Id, kind.SiteCost * Fix.FromInt(3), 0));
+            Assert.Null(_world.OwnDealer(Me, kind.Id));
+        }
+
+        // It counts from the day the first place opens.
+        for (int day = 0; day < 400 && Pack.Dealers.Any(dealer => _world.OwnDealer(Me, dealer.Business) == null); day++) TestPack.Run(_world, 1);
+        GetVeryRich();
+        int cheaper = 0;
+        foreach (ThingKind kind in Pack.Kinds)
+        {
+            Money price = _world.PriceOf(kind), mine = _world.PriceFor(Me, kind), before = Cash;
+            Assert.InRange(mine.Cents, price.Cents * 0.899, price.Cents);
+            if (kind.OnlyOne) Assert.Equal(price, mine);
+            if (mine < price) cheaper++;
+            Thing thing = Bought(kind.Id);
+            Assert.Equal(before - mine, Cash);
+            Assert.Equal(mine, thing.Paid);
+            Assert.True(_world.SalePriceOf(thing) < mine, kind.Id);
+            Ok(new SellThing(thing.Number));
+        }
+        Assert.True(cheaper > 20, cheaper + " cheaper");
+
+        ThingsView view = await game.GetThingsAsync();
+        Assert.All(view.Dealers, dealer => Assert.True(dealer.IsOwned && dealer.OwnName == "Own " + dealer.Id));
+        Assert.True(view.Find(car.Id)!.OwnPrice < view.Find(car.Id)!.Price);
+        Ok(new CloseFirm(view.Dealers.Find(dealer => dealer.Id == "boatdealer")!.OwnFirm));
+        Assert.Equal(_world.PriceOf(boat), _world.PriceFor(Me, boat));
+        Assert.True(_world.PriceFor(Me, car) < _world.PriceOf(car));
     }
 
     [Fact]
@@ -249,7 +313,7 @@ public sealed class ThingTests
         ThingsView view = await again.GetThingsAsync();
         Assert.Equal(new[] { "landscape", "sailing" }, view.Mine.Select(own => own.Offer.Id));
         Assert.Equal(again.World.ThingsWorth(again.World.PlayerPerson), view.Worth);
-        Assert.Equal(24, view.Offers.Count);
+        Assert.Equal(35, view.Offers.Count);
         Assert.Contains("worth", ThingScreens.Summary(view));
     }
 

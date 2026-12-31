@@ -8,20 +8,15 @@ using Tycoon.Sim.World;
 
 namespace Tycoon.Screens
 {
-    /// <summary>Boats, cars, aircraft, watches, jewelry and art: what there is to buy, and what the player owns.</summary>
+    /// <summary>Boats, cars, aircraft, watches, jewelry and art: who sells them, and what the player owns.</summary>
     internal sealed class ThingScreens
     {
-        private static readonly (ThingGroup Group, string Label)[] Groups =
-        {
-            (ThingGroup.Boat, "Boats"), (ThingGroup.Car, "Cars"), (ThingGroup.Aircraft, "Aircraft"), (ThingGroup.Watch, "Watches"), (ThingGroup.Jewel, "Jewelry"), (ThingGroup.Art, "Art"),
-        };
-
         private readonly ScreenKit _kit;
-        private ThingGroup _group = ThingGroup.Boat;
 
         public ThingScreens(ScreenKit kit) { _kit = kit; }
 
         internal static string PhotoOf(ThingOffer offer) => "photo/thing-" + offer.Id;
+        internal static string PhotoOf(DealerView dealer) => "photo/dealer-" + dealer.Id;
 
         /// <summary>One line for the profile.</summary>
         public static string Summary(ThingsView things) =>
@@ -45,26 +40,51 @@ namespace Tycoon.Screens
                 page.Heading("Yours");
                 foreach (OwnThingView own in things.Mine)
                     page.Add("own " + Text(own.Number), new RowItem { Title = own.Offer.Name, Detail = own.Offer.Kind + (own.GivenTo.Length > 0 ? ". A present for " + own.GivenTo : ""), Value = Words.Money(own.Worth), Tap = _kit.Go("Open", "Open " + own.Offer.Name, "thing:" + own.Offer.Id) });
-                page.Heading("For sale");
             }
-            var chips = page.Add("groups", new ChipsItem());
-            foreach ((ThingGroup group, string label) in Groups)
+            page.Heading("Where to buy");
+            foreach (DealerView dealer in things.Dealers)
             {
-                ThingGroup target = group;
-                PageButton chip = PageButton.Do(label, "Show " + label.ToLowerInvariant(), () => { _group = target; return ""; });
-                chip.Selected = group == _group;
-                chips.Choices.Add(chip);
-            }
-            foreach (ThingOffer offer in things.Offers)
-            {
-                if (offer.Group != _group) continue;
-                page.Add("thing " + offer.Id, new ListingItem
+                page.Add("dealer " + dealer.Id, new ListingItem
                 {
-                    Photo = PhotoOf(offer), IsTall = true, Tag = things.Mine.Exists(own => own.Offer == offer) ? "Yours" : offer.OnlyOne ? "The only one" : "", Price = Words.Money(offer.Price), Facts = offer.Name + "\n" + offer.Kind, Place = InShort(offer),
-                    Tap = _kit.Go("Open", "Open " + offer.Name, "thing:" + offer.Id),
+                    Photo = PhotoOf(dealer), IsTall = true, Tag = dealer.IsOwned ? "You own one" : "", Price = dealer.Name, Facts = dealer.Sells, Place = dealer.IsOwned ? "You pay what dealers pay, through " + dealer.OwnName : dealer.About,
+                    Tap = _kit.Go("Open", "Shop at " + dealer.Name, "dealer:" + dealer.Id),
                 });
             }
         }
+
+        // ---- One dealer -------------------------------------------------------------------------------------
+
+        public async Task AddDealerAsync(Page page, string about)
+        {
+            ThingsView things = await _kit.Game.GetThingsAsync();
+            DealerView? dealer = things.FindDealer(about);
+            if (dealer == null)
+            {
+                page.Title = "Not found";
+                page.Text("gone", "There is no dealer by this name.");
+                return;
+            }
+            page.Title = dealer.Name;
+            page.Subtitle = dealer.Sells;
+            page.Add("photo", new PhotoItem { Name = PhotoOf(dealer), Shows = dealer.Name + ", seen from outside" });
+            page.Text("about", dealer.About);
+            page.Heading("For sale");
+            foreach (ThingOffer offer in things.Offers)
+            {
+                if (offer.Dealer != dealer) continue;
+                page.Add("thing " + offer.Id, new ListingItem
+                {
+                    Photo = PhotoOf(offer), IsTall = true, Tag = things.Mine.Exists(own => own.Offer == offer) ? "Yours" : offer.OnlyOne ? "The only one" : "", Price = Words.Money(offer.OwnPrice), Facts = offer.Name + "\n" + offer.Kind, Place = offer.OwnPrice < offer.Price ? "Others pay " + Words.Money(offer.Price) : InShort(offer),
+                    Tap = _kit.Go("Open", "Open " + offer.Name, "thing:" + offer.Id),
+                });
+            }
+            if (dealer.Business.Length == 0) return;
+            page.Heading("Be the dealer");
+            if (dealer.IsOwned) page.Add("own", new RowItem { Title = dealer.OwnName, Detail = "Your own " + InSentence(dealer.BusinessName) + ". You pay for most things here what the maker asks of dealers.", Tap = _kit.Go("Open", "Open " + dealer.OwnName, "firm:" + Text(dealer.OwnFirm)) });
+            else page.Add("start", new RowItem { Title = "Own a business like this", Detail = dealer.BusinessName + ". It earns money like any other business, and you pay less for most of what you buy here once it is open.", Tap = _kit.Go("Start one", "Start your own " + InSentence(dealer.BusinessName), "founding:" + dealer.Business) });
+        }
+
+        private static string InSentence(string name) => char.ToLowerInvariant(name[0]) + name.Substring(1);
 
         private static string InShort(ThingOffer offer) => offer.IsCollected ? "Collectors want it. May gain or lose value" : "Loses about " + Words.Percent(offer.LosesAYear, "0.#") + " of its value a year";
 
@@ -90,6 +110,7 @@ namespace Tycoon.Screens
             List<OwnThingView> mine = things.Mine.FindAll(own => own.Offer == offer);
             foreach (OwnThingView own in mine) AddOwn(page, things, own, mine.Count > 1);
 
+            if (offer.OwnPrice < offer.Price) page.Text("dealer price", "Through " + offer.Dealer.OwnName + " you pay what the maker asks of dealers: " + Words.Money(offer.OwnPrice) + ". It cannot be sold on at once for a profit.");
             page.Heading("Good to know");
             page.Text("value", ValueWords(offer));
             string use = UseWords(offer);
@@ -99,8 +120,8 @@ namespace Tycoon.Screens
                 if (mine.Count == 0) page.Text("why not", offer.WhyNot, Tone.Warning);
                 return;
             }
-            if (offer.Price > things.Cash) page.Text("cash", "You have " + Words.Money(things.Cash) + " in your bank account, so you need " + Words.Money(offer.Price - things.Cash) + " more.", Tone.Warning);
-            page.Footer.Add(_kit.Risky("buy_thing", (mine.Count > 0 ? "Buy another for " : "Buy for ") + Words.Money(offer.Price), "Buy " + offer.Name + " for " + Words.Money(offer.Price), new BuyThing(offer.Id), ButtonStyle.Main));
+            if (offer.OwnPrice > things.Cash) page.Text("cash", "You have " + Words.Money(things.Cash) + " in your bank account, so you need " + Words.Money(offer.OwnPrice - things.Cash) + " more.", Tone.Warning);
+            page.Footer.Add(_kit.Risky("buy_thing", (mine.Count > 0 ? "Buy another for " : "Buy for ") + Words.Money(offer.OwnPrice), "Buy " + offer.Name + " for " + Words.Money(offer.OwnPrice), new BuyThing(offer.Id), ButtonStyle.Main));
         }
 
         private void AddOwn(Page page, ThingsView things, OwnThingView own, bool several)
