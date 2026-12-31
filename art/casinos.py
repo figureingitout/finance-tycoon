@@ -11,6 +11,17 @@ SUITS = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
 RED = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]
 WHEEL = [0, 28, 9, 26, 30, 11, 7, 20, 32, 17, 5, 22, 34, 15, 3, 24, 36, 13, 1, 37, 27, 10, 25, 29, 12, 8, 19, 31, 18, 6, 21, 33, 16, 4, 23, 35, 14, 2]
 
+def beads(points, m):
+    """Many small balls, given as place and radius, in one piece. One at a time they would take minutes."""
+    v, f = [], []; n, k = 12, 6
+    for p, r in points:
+        b = len(v); v += [(p[0] + r * math.sin(math.pi * j / k) * math.cos(2 * math.pi * i / n), p[1] + r * math.sin(math.pi * j / k) * math.sin(2 * math.pi * i / n), p[2] + r * math.cos(math.pi * j / k)) for j in range(k + 1) for i in range(n)]; f += [(b + j * n + i, b + (j + 1) * n + i, b + (j + 1) * n + (i + 1) % n, b + j * n + (i + 1) % n) for j in range(k) for i in range(n)]
+    return mesh('beads', v, f, m)
+
+def brick_(v, f, at, size, a):
+    """One more small block for a list of corners and sides."""
+    b, c, s = len(v), math.cos(a), math.sin(a); v += [(at[0] + x * c - y * s, at[1] + x * s + y * c, at[2] + z) for x in (-size[0] / 2, size[0] / 2) for y in (-size[1] / 2, size[1] / 2) for z in (-size[2] / 2, size[2] / 2)]; f += [tuple(b + i for i in q) for q in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3))]
+
 def lit(name, im, power=1.5):
     """A picture that shines, such as a screen."""
     m = collect.picture(name, im, .3); t = m.node_tree; b = t.nodes['Principled BSDF']; k = next(q for q in t.nodes if q.type == 'TEX_IMAGE')
@@ -38,9 +49,11 @@ def card(at, rank, suit, turn=0, size=.088):
 CHIPS = dict(red='#a3192c', green='#1c6a45', black='#17191e', blue='#20498a', violet='#5b2f86', gold='#c99a3c', white='#ddd6c6')
 def chips(x, y, z, n, color, seed=1, r=.0195, h=.0033):
     R = random.Random(seed); m = mat('chip' + color, CHIPS[color], .4); w = mat('chipwhite', '#f1ead9', .4)
+    v, f, vw, fw = [], [], [], []
     for k in range(n):
-        dx, dy, a = R.uniform(-1, 1) * r * .04, R.uniform(-1, 1) * r * .04, R.uniform(0, 1); Z = z + h * (k + .5); cylinder((x + dx, y + dy, Z), r, h * .94, m, 'Z', 0, 48)
-        for i in range(6): q = a + math.pi / 3 * i; block((x + dx + math.cos(q) * r * .93, y + dy + math.sin(q) * r * .93, Z), (r * .17, r * .32, h * .97), w, q, 0)
+        dx, dy, a = R.uniform(-1, 1) * r * .04, R.uniform(-1, 1) * r * .04, R.uniform(0, 1); Z = z + h * (k + .5); b = len(v); v += [(x + dx + r * math.cos(math.pi * i / 24), y + dy + r * math.sin(math.pi * i / 24), Z + s * h * .47) for s in (-1, 1) for i in range(48)]; f += [(b + i, b + (i + 1) % 48, b + 48 + (i + 1) % 48, b + 48 + i) for i in range(48)] + [tuple(range(b + 48, b + 96))]
+        for i in range(6): q = a + math.pi / 3 * i; brick_(vw, fw, (x + dx + math.cos(q) * r * .93, y + dy + math.sin(q) * r * .93, Z), (r * .17, r * .32, h * .97), q)
+    mesh('chips', v, f, m, False); mesh('stripes', vw, fw, w, False)
     ring((x, y, z + h * n), r * .66, r * .02, w, 'Z', 48); shape('♦', (x, y, z + h * n + .0001), r * .9, w, 0, 0, .0001)
 
 def felt_picture(color='#14573f', layout=True):
@@ -67,7 +80,7 @@ def wheel_(x, y, z, r, M, turn=.4):
     ring((x, y, z + r * .06), r * .46, r * .012, M['gold']); ring((x, y, z + r * .055), r * .59, r * .010, M['gold']); turned((x, y, z), [(r * .46, r * .055), (r * .30, r * .12), (r * .10, r * .17), (0, r * .18)], dark); turned((x, y, z), [(0, r * .16), (r * .10, r * .17), (r * .05, r * .24), (r * .04, r * .36), (r * .07, r * .40), (r * .03, r * .46), (0, r * .47)], M['gold']); [(tube([V((x, y, z + r * .30)), V((x + math.cos(a) * r * .22, y + math.sin(a) * r * .22, z + r * .30))], r * .014, M['gold']), ball((x + math.cos(a) * r * .23, y + math.sin(a) * r * .23, z + r * .30), r * .03, M['gold'])) for a in (k * math.pi / 2 + .5 for k in range(4))]
     ball((x + math.cos(-1.35) * r * .53, y + math.sin(-1.35) * r * .53, z + r * .085), r * .032, mat('ivory', '#fbf7ec', .15))
 
-GAMES = (('#c3203a', '#3b0512', 'WILD EMBER', '7♦7'), ('#1f6fd0', '#071a3d', 'DEEP TIDE', '♠7♥'), ('#d99a1f', '#3f2404', 'GOLD RUSH IN', '♦♦7'), ('#7a35c2', '#1c0736', 'STAR GARDEN', '♥7♣'), ('#1a9a62', '#04291a', 'LUCKY FERN', '♣♣7'))
+GAMES = (('#c3203a', '#3b0512', 'PLUM FIRE', '7♦7'), ('#1f6fd0', '#071a3d', 'DEEP TIDE', '♠7♥'), ('#d99a1f', '#3f2404', 'GOLD RUSH IN', '♦♦7'), ('#7a35c2', '#1c0736', 'STAR GARDEN', '♥7♣'), ('#1a9a62', '#04291a', 'LUCKY FERN', '♣♣7'))
 GAMES = tuple((a, b, {'GOLD RUSH IN': 'BRASS NEST'}.get(n, n), s) for a, b, n, s in GAMES)
 def slot(x, y, turn, k, M):
     """A slot machine with a lit screen and its name above. It looks toward -y before it is turned."""
@@ -128,9 +141,9 @@ def brass_magpie():
         block((-3.75, y + .45, 1.0), (4.0, .16, 2.0), M['dark'], edge=.02); block((3.75, y + .45, 1.0), (4.0, .16, 2.0), M['dark'], edge=.02)
     words('THE BRASS MAGPIE', (0, 12.85, 3.55), .78, mat('neon', '#ffb347', .4, emit=6), serif=True, deep=.04); magpie((0, 11.4, 2.05), .62, brass); cylinder((0, 11.4, .72), .55, 1.44, M['wood'], 'Z', .04); lamp('SPOT', (0, 8.4, 4.3), (0, 11.4, 2.1), 420, '#ffe0a8', 40)
     # The roulette table
-    z = .92; block((.55, -1.6, z - .07), (3.3, 1.5, .14), M['wood'], edge=.05); block((.55, -1.6, .45), (2.6, .8, .8), M['wood'], edge=.05); flat('cloth', (-.62, -2.22, z + .003), (2.10, -2.22, z + .003), (-.62, -1.06, z + .003), collect.picture('roulette', felt_picture(), .95)); [tube([V(p), V(q)], .05, mat('armrest', '#2a1511', .45)) for p, q in (((-1.1, -2.36, z + .02), (2.2, -2.36, z + .02)), ((2.2, -2.36, z + .02), (2.2, -.86, z + .02)))]; block((-1.25, -1.6, z - .07), (.9, 1.5, .14), M['wood'], edge=.05)
+    z = .92; block((.55, -1.6, z - .07), (3.3, 1.5, .14), M['wood'], edge=.05); block((.55, -1.6, .45), (2.6, .8, .8), M['wood'], edge=.05); flat('cloth', (-.62, -2.22, z + .003), (2.10, -2.22, z + .003), (-.62, -1.06, z + .003), collect.picture('roulette', felt_picture(), .95)); [tube([V(p), V(q)], .05, mat('armrest', '#2a1511', .45)) for p, q in (((-1.1, -2.36, z + .02), (2.2, -2.36, z + .02)), ((2.2, -2.36, z + .02), (2.2, -.86, z + .02)))]; block((-1.25, -1.6, z - .066), (.9, 1.49, .14), M['wood'], edge=.05)
     wheel_(-1.18, -1.62, z, .43, M); R = random.Random(4)
-    for i, (x, y, n, c) in enumerate(((0.02, -1.95, 9, 'red'), (.38, -1.42, 6, 'blue'), (.73, -1.63, 14, 'black'), (1.10, -1.85, 4, 'green'), (1.28, -1.42, 11, 'gold'), (1.65, -1.63, 7, 'red'), (.55, -2.12, 12, 'violet'), (1.5, -2.12, 5, 'blue'), (1.92, -1.3, 18, 'green'), (1.98, -1.35, 13, 'black'), (1.92, -1.42, 16, 'red'))): chips(x, y, z + .004, n, c, i, .026, .0045)
+    for i, (x, y, n, c) in enumerate(((0.02, -1.95, 9, 'red'), (.38, -1.42, 6, 'blue'), (.73, -1.63, 14, 'black'), (1.10, -1.85, 4, 'green'), (1.28, -1.42, 11, 'gold'), (1.65, -1.63, 7, 'red'), (.55, -2.12, 12, 'violet'), (1.5, -2.12, 5, 'blue'), (1.92, -1.3, 18, 'green'), (1.98, -1.35, 13, 'black'), (1.92, -1.42, 16, 'red'))): chips(x, y, z + .004, n, c, i, .046, .0085)
     for x in (.0, .95, 1.9): cylinder((x, -2.95, .66), .20, .10, M['seat'], 'Z', .035); cylinder((x, -2.95, .33), .03, .62, M['gold']); cylinder((x, -2.95, .02), .2, .03, M['gold'])
     lamp('AREA', (.3, -1.6, 3.6), (.3, -1.6, .9), 420, '#ffe2b8', 2.6, 1.2); lamp('AREA', (0, 5, 4.3), (0, 5, 0), 420, '#ffcf98', 9, 9); lamp('AREA', (-3, -6, 3.6), (0, 0, 1), 160, '#ffd9b0', 3, 2); camera_at((-1.5, -5.5, 2.5), (.15, 1.4, 1.22), 34, focus=(-.6, -1.6, .95), stop=5.6); bloom(.35)
 
@@ -152,8 +165,8 @@ def marigold_court():
     z = 3.75; cylinder((0, 1.2, 4.6), .02, 1.7, M['gold']); crystal = mat('crystal', '#ffffff', .02, alpha=.35, spec=1)
     for r, h, n in ((1.05, 0, 20), (.70, .32, 14), (.35, .60, 8)):
         ring((0, 1.2, z + h), r, .022, M['gold'])
-        for i in range(n): a = 2 * math.pi * i / n; x, y = math.cos(a) * r, 1.2 + math.sin(a) * r; cylinder((x, y, z + h + .07), .014, .12, M['white'], 'Z', 0, 16); ball((x, y, z + h + .17), .032, mat('flame', '#ffd9a0', .4, emit=14)); [ball((x, y, z + h - .07 - .07 * j), .022 - .004 * j, crystal) for j in range(3)]
-    for s in (-1, 1): turned((s * 5.3, 1.6, 0), [(0, 0), (.30, 0), (.42, .5), (.36, .8), (0, .8)], M['gold']); [ball((s * 5.3 + .3 * math.cos(a), 1.6 + .3 * math.sin(a), 1.0 + .15 * math.sin(3 * a)), .20, green) for a in range(7)]; R = random.Random(s); [ball((s * 5.3 + R.gauss(0, .24), 1.6 + R.gauss(0, .24), 1.18 + R.uniform(-.05, .16)), .075, mat('marigold', '#f08a12', .7)) for _ in range(34)]
+        for i in range(n): a = 2 * math.pi * i / n; x, y = math.cos(a) * r, 1.2 + math.sin(a) * r; cylinder((x, y, z + h + .07), .014, .12, M['white'], 'Z', 0, 16); ball((x, y, z + h + .17), .032, mat('flame', '#ffd9a0', .4, emit=14)); beads([((x, y, z + h - .07 - .07 * j), .022 - .004 * j) for j in range(3)], crystal)
+    for s in (-1, 1): turned((s * 5.3, 1.6, 0), [(0, 0), (.30, 0), (.42, .5), (.36, .8), (0, .8)], M['gold']); [ball((s * 5.3 + .3 * math.cos(a), 1.6 + .3 * math.sin(a), 1.0 + .15 * math.sin(3 * a)), .20, green) for a in range(7)]; R = random.Random(s); beads([((s * 5.3 + R.gauss(0, .24), 1.6 + R.gauss(0, .24), 1.18 + R.uniform(-.05, .16)), .075) for _ in range(34)], mat('marigold', '#f08a12', .7))
     lamp('AREA', (0, 1.0, 3.4), (0, 1, 0), 130, '#ffdba8', 2, 2); lamp('AREA', (0, 5, 5.0), (0, 7, 2), 260, '#ffdcae', 9, 2); lamp('AREA', (-2, -6, 4), (0, 1, 1), 230, '#fff0de', 5, 3); camera_at((.55, -4.9, 2.35), (0, 2.6, 1.72), 32, focus=(0, .8, 1), stop=5.6); bloom(.3)
 
 @thing
@@ -173,7 +186,7 @@ def midnight_orchard():
         for t in tips:
             for _ in range(34):
                 p = t + V((R.gauss(0, .17), R.gauss(0, .17), R.gauss(0, .13))); u = V((R.gauss(0, 1), R.gauss(0, 1), R.gauss(0, .6))).normalized() * .055; w = u.orthogonal().normalized() * .026; k = len(v); v += [p - u, p + w, p + u, p - w]; f.append((k, k + 1, k + 2, k + 3))
-            if R.random() < .75: ball(t + V((0, 0, -.12)), .034, plum)
+            if R.random() < .75: beads([(t + V((0, 0, -.12)), .034)], plum)
         mesh('leaves', v, f, leaf, False)
     for i, (x, y, h) in enumerate(((-3.3, 3.2, 2.9), (3.3, 3.3, 3.0), (-5.2, 1.0, 2.7), (5.3, 1.2, 2.7), (-1.7, 5.4, 2.4), (1.8, 5.5, 2.4))): tree_(x, y, h, i + 2)
     cylinder((0, .75, 3.6), .012, 1.2, M['gold']); turned((0, .75, 2.75), [(.52, 0), (.44, .14), (.12, .26), (0, .28)], M['gold']); cylinder((0, .75, 2.78), .40, .02, mat('lampdisc', '#ffe3b4', .4, emit=9)); lamp('SPOT', (0, .75, 2.7), (0, .7, .9), 900, '#ffe0b0', 125)
@@ -188,17 +201,16 @@ def card_room():
     """A small brick house with a red door, four lit suits and no windows."""
     dusk(away=420, view=(-.5, 1)); M = base(); brick = mat('brick', '#6d3b30', .85, noise=.25, nscale=.5, brick=True); W, D, H = 13, 9, 5.8; red = mat('neonred', '#ff3b46', .4, emit=5); white = mat('neonwhite', '#ffe9c8', .4, emit=4); gold = mat('neongold', '#ffb347', .4, emit=5)
     wall((-W / 2, 0), (W / 2, 0), 0, H, brick, [(5.0, 8.0, .1, 3.0)]); wall((W / 2 + .012, 0), (W / 2 + .012, D), 0, H, brick); wall((W / 2, D), (-W / 2, D), 0, H, brick); block((0, D / 2, H - .4), (W - .5, D - .5, .2), M['dark'], edge=0); [block((s * (W / 2 - .18), .18, H / 2), (.5, .55, H), M['stone'], edge=.03) for s in (-1, 1)]; block((0, 0, H + .12), (W + .5, .7, .28), M['stone'], edge=.03); block((W / 2, D / 2, H + .12), (.7, D + .4, .28), M['stone'], edge=.03)
-    for s in (-1, 1): block((s * .74, .12, 1.5), (1.44, .10, 2.8), mat('door', '#7a1420', .3), edge=.02); [block((s * .74, .06, z), (1.05, .03, h), mat('doorline', '#8f1c2a', .3), edge=.01) for z, h in ((.85, 1.0), (2.1, 1.2))]; ring((s * .22, -.02, 1.45), .13, .02, M['gold'], 'Y'); cylinder((s * 2.2, -.34, 2.55), .10, .5, white, 'Z', .02); cylinder((s * 2.2, -.2, 2.25), .05, .35, M['gold'], 'Y'); turned((s * 2.6, -1.0, .14), [(0, 0), (.32, 0), (.4, .7), (0, .7)], M['frame']); bush(s * 2.6, -1.0, .42, M['green'], s + 3); [setattr(o.location, 'z', o.location.z + .75) for o in list(bpy.data.objects)[-9:] if o.type == 'MESH' and o.location.z < .5]
+    for s in (-1, 1): block((s * .74, .12, 1.5), (1.44, .10, 2.8), mat('door', '#7a1420', .3), edge=.02); [block((s * .74, .06, z), (1.05, .03, h), mat('doorline', '#8f1c2a', .3), edge=.01) for z, h in ((.85, 1.0), (2.1, 1.2))]; ring((s * .22, -.02, 1.45), .13, .02, M['gold'], 'Y'); cylinder((s * 2.2, -.34, 2.55), .10, .5, white, 'Z', .02); cylinder((s * 2.2, -.2, 2.25), .05, .35, M['gold'], 'Y'); turned((s * 2.6, -1.0, .14), [(0, 0), (.32, 0), (.4, .7), (0, .7)], M['frame']); [o for k in range(7) for o in [ball((s * 2.6 + .24 * math.cos(k * .9), -1.0 + .24 * math.sin(k * .9), 1.05 + .12 * (k % 2)), .24, M['green'])]]
     block((0, -.95, 3.25), (4.0, 1.9, .16), M['frame'], edge=.03); [ball((-1.85 + .285 * i, -1.86, 3.13), .045, white) for i in range(14)]; block((0, -.9, 3.16), (3.6, 1.6, .02), mat('canopylit', '#ffdcae', .5, emit=2.5), edge=0)
-    block((0, -.1, 4.42), (8.6, .14, 1.25), M['frame'], edge=.04); words('CARD ROOM', (0, -.20, 4.42), 1.0, gold, deep=.03)
-    for x, c, m in ((-5.35, '♠', white), (-5.35 + 1.0 * 0, '', white)): pass
+    block((0, -.1, 4.42), (8.6, .14, 1.25), M['frame'], edge=.04); words('CARD ROOM', (0, -.20, 4.42), .95, gold, serif=True, deep=.03)
     for x, z, c, m in ((-4.75, 2.6, '♠', white), (-3.55, 2.6, '♥', red), (3.55, 2.6, '♦', red), (4.75, 2.6, '♣', white)): cylinder((x, -.06, 2.42), .56, .08, M['frame'], 'Y', .01); ring((x, -.12, 2.42), .54, .025, m, 'Y'); shape(c, (x, -.13, 2.55), 1.05, m)
     block((0, -4.2, .07), (60, 8.2, .14), M['pave'], edge=.03); [block((x, -4.2, .145), (.02, 8.2, .01), M['frame'], edge=0) for x in range(-20, 21, 2)]; block((0, -2.4, .15), (2.4, 4.6, .02), mat('carpet', '#7a1622', .95), edge=0)
     for s in (-1, 1): [(cylinder((s * 1.35, y, .62), .035, .95, M['gold']), ball((s * 1.35, y, 1.12), .06, M['gold']), cylinder((s * 1.35, y, .16), .15, .04, M['gold'])) for y in (-1.6, -3.0, -4.4)]; [tube([V((s * 1.35, y - 1.4 * t, 1.02 - .22 * math.sin(math.pi * t))) for t in (i / 12 for i in range(13))], .03, mat('rope', '#8f1c2a', .8)) for y in (-1.6, -3.0)]
     neighbors(((-1, -14.2, 14, 9.6, '#6d6a66'), (1, 17.6, 16, 12.5, '#4c5562')), 5, M); put(motorcycles, 'cruisebike', (6.3, -2.4, .14), -50)
     lamp('AREA', (10.0, 3, 6), (7, 5, 3), 240, '#b9c8ff', 4, 4); lamp('AREA', (4, -12, 5), (0, -1, 1.6), 620, '#ffe2c4', 6, 3); camera_at((5.4, -14.6, 1.9), (.35, 0, 2.95), 38, focus=(0, -1, 2), stop=8); bloom(.35)
 
-def bulbs(points, r, m): [ball(p, r, m) for p in points]
+def bulbs(points, r, m): beads([(p, r) for p in points], m)
 
 def windows(o, u, n, width, z0, floors, high, M, seed, part=.6, gap=2.6, off=.06):
     """Rows of hotel windows on a flat front, as one mesh for each color."""
@@ -248,17 +260,17 @@ def casino_resort():
     words('GRAND CASINO RESORT', (0, 79, 147), 9.5, mat('signgold', '#ffd48a', .4, emit=5), serif=True, deep=.5)
     # The casino itself in front of the towers, with a dome
     block((0, 72, 7), (170, 26, 12), cream, edge=.3); block((0, 58.8, 6.4), (164, .4, 7.5), mat('warmfront', '#ffc584', .6, emit=2.0), edge=0); [turned((x, 57.2, 1.2), [(0, 0), (1.0, 0), (.8, .8), (.72, 9.6), (1.05, 10.4), (0, 10.4)], cream) for x in range(-80, 81, 8)]; block((0, 57.6, 12.6), (172, 4.6, 2.0), cream, edge=.3); block((0, 55.2, 12.0), (172, .2, .5), gold, edge=0); o = ball((0, 66, 14), 15, mat('domegold', '#c99a4a', .22, metal=1)); o.scale = (1, .8, .85); cylinder((0, 66, 14.2), 15.6, 2.4, cream, 'Z', .2); cylinder((0, 66, 28), .5, 6, M['gold']); ball((0, 66, 31), 1.0, gold)
-    bark = mat('bark', '#6b5138', .9); leaf = mat('leaf', '#2c6a35', .8, noise=.3, nscale=.4); [palm(x + (i % 2) * 2, 52.5, 1.2, 9 + i * 5 % 4, 1.0, bark, leaf, i) for i, x in enumerate(range(-150, 151, 12)) if abs(x) > 8]; [ball((x, 48.6, 2.8), .55, mat('shorelamp', '#ffe2ae', .4, emit=10)) for x in range(-170, 171, 10)]
+    bark = mat('bark', '#6b5138', .9); leaf = mat('leaf', '#2c6a35', .8, noise=.3, nscale=.4); [palm(x + (i % 2) * 2, 52.5, 1.2, 9 + i * 5 % 4, 1.0, bark, leaf, i) for i, x in enumerate(range(-150, 151, 12)) if abs(x) > 8]; beads([((x, 48.6, 2.8), .55) for x in range(-170, 171, 10)], mat('shorelamp', '#ffe2ae', .4, emit=10))
     # Fountains: thin jets that lean outward, lit from below
     jet = bpy.data.materials.new('jet'); jet.use_nodes = True; t = jet.node_tree; b = t.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = hexc('#eaf4ff'); b.inputs['Alpha'].default_value = .42; b.inputs['Emission Color'].default_value = hexc('#ffe6c4'); b.inputs['Emission Strength'].default_value = .5; b.inputs['Roughness'].default_value = .4; R = random.Random(9)
     def spout(x, y, h, lx=0, ly=0, r=.5):
         for q in range(9):
             a = 2 * math.pi * q / 9; dx, dy = lx + math.cos(a) * h * .05, ly + math.sin(a) * h * .05; T = 1.12; pts = [V((x + dx * u * 2, y + dy * u * 2, h * (1 - (2 * u / T - 1) ** 2) * R.uniform(.985, 1.0))) for u in (i / 26 for i in range(27))]; tube(pts, r * R.uniform(.35, .6), jet)
-        R2 = random.Random(int(x * 7 + y)); [ball((x + lx + R2.gauss(0, h * .05), y + ly + R2.gauss(0, h * .05), h * R2.uniform(.55, 1.02)), r * R2.uniform(.25, .5), jet) for _ in range(26)]
+        R2 = random.Random(int(x * 7 + y)); beads([((x + lx + R2.gauss(0, h * .05), y + ly + R2.gauss(0, h * .05), h * R2.uniform(.55, 1.02)), r * R2.uniform(.25, .5)) for _ in range(26)], jet)
     for i in range(29): x = -112 + 8 * i; spout(x, 10 + .0012 * x * x, 13 + 9 * math.cos(x / 112 * math.pi), 0, 0, .30)
     for i in range(16): a = 2 * math.pi * i / 16; spout(30 * math.cos(a), -40 + 20 * math.sin(a), 15, -9 * math.cos(a), -6 * math.sin(a), .26)
     spout(0, -40, 40, 0, 0, .5)
-    o = lamp('AREA', (120, -260, 120), (0, 60, 50), 900000, '#ffd9b4', 90, 60); o.visible_glossy = False; o = lamp('AREA', (0, 0, 60), (0, 58, 8), 60000, '#ffd9a0', 150, 10); o.visible_glossy = False; camera_at((84, -228, 24), (3, 40, 55), 32, focus=(0, 40, 40), stop=11); bloom(.35)
+    o = lamp('AREA', (120, -260, 120), (0, 60, 50), 900000, '#ffd9b4', 90, 60); o.visible_glossy = False; o = lamp('AREA', (0, 0, 60), (0, 58, 8), 60000, '#ffd9a0', 150, 10); o.visible_glossy = False; camera_at((84, -228, 24), (24, 40, 52), 31, focus=(0, 40, 40), stop=11); bloom(.35)
 
 @thing
 def casino_city():
