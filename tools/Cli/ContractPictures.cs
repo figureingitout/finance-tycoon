@@ -80,6 +80,13 @@ namespace Tycoon.Cli
             await Buy("mirra", TradeSide.Buy, 100);
             await Buy("ryn", TradeSide.Short, 60);
             await Buy("base_rate_future_2", TradeSide.Buy, 5);
+            app.Show("company:crude_oil_future_1");
+            app.ShowSheet("order:crude_oil_future_1:sell");
+            await Press("All");
+            await Press("At my price");
+            await shoot("order-own-price", null);
+            await shoot("order-own-price-large-text", new LayoutOptions { Width = 375, Height = 1700, TextScale = 1.9f, Safe = new Edges(50, 0, 34, 0) });
+            await shoot("order-own-price-keyboard", new LayoutOptions { Width = 440, Height = 956 - 336, Safe = new Edges(59, 0, 0, 0) });
             Hours(24 * 17);
             Open();
             await Show("portfolio", "portfolio-contracts");

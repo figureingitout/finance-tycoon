@@ -207,6 +207,7 @@ namespace Tycoon.Screens
         private void Count(int milliseconds)
         {
             _kit.Usage.Pass(milliseconds);
+            _tools.Reports?.Watch(_kit.Session.Game);
             _millisecondsPlayed += milliseconds;
             if (_millisecondsPlayed < 10_000) return;
             string speed = _kit.Session.Game == null ? "start screen" : HoldsTime ? "paused" : _kit.Game.IsSlow ? "slow" : "normal";
