@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Tycoon.Sim.Actors;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
@@ -55,11 +56,11 @@ namespace Tycoon.Service
     public sealed class RunWatch
     {
         // Beyond these the world is not the one the checks of the balance were made for. In hundredths of a percent.
-        private const long HighInflation = 1_200, LowInflation = -400, ManyJobless = 1_800, HighRate = 1_800, IndexDay = 1_000, SmallDay = 15_000, LargeDay = 4_000, HomeYear = 3_500, BusinessMargin = 6_000;
+        private const long HighInflation = 1_200, LowInflation = -400, ManyJobless = 1_800, HighRate = 1_800, IndexDay = 1_000, SmallDay = 15_000, LargeDay = 4_000, HomeYear = 3_500, BusinessMargin = 6_000, MuchForFunds = 4_000;
         private const long Jump = 2_000, LastHour = 23;
         private const int MessagesADay = 40, Most = 3_000;
         private static readonly Money LeastJump = Money.FromUnits(1_000), NearTheLargest = Money.FromUnits(40_000_000_000_000_000), LargeCompany = Money.FromUnits(50_000_000_000);
-        private static readonly string[] PartNames = { "cash, savings and debts", "the broker", "businesses", "banks", "stored goods", "property", "boats, cars and other things" };
+        private static readonly string[] PartNames = { "cash, savings and debts", "the broker", "businesses", "banks", "stored goods", "property", "boats, cars and other things", "the hedge fund" };
 
         private readonly GameWorld _world;
         private readonly Dictionary<int, Money> _worths = new Dictionary<int, Money>();
@@ -154,6 +155,7 @@ namespace Tycoon.Service
             LookAtEconomy();
             LookAtShares();
             LookAtBusinesses();
+            LookAtInvestors();
             if (_world.Today.Day == 2 && _world.HasEstate) LookAtHomes();
             if (_world.LedgerSum() != Money.Zero) Odd("the books do not add up to zero", Size(_world.LedgerSum()), "off by " + _world.LedgerSum());
             if (_messages > MessagesADay) Odd("more than " + Whole(MessagesADay) + " messages in one game day", _messages, Whole(_messages) + " messages");
@@ -197,7 +199,8 @@ namespace Tycoon.Service
             parts[4] = world.GoodsWorth(person);
             parts[5] = world.HasEstate ? world.EstateWorth(person) : Money.Zero;
             parts[6] = world.ThingsWorth(person);
-            parts[0] = world.NetWorthOf(person) - parts[1] - parts[2] - parts[3] - parts[4] - parts[5] - parts[6];
+            parts[7] = world.FundOf(world.Player) is OwnFund fund ? world.StakeIn(fund) : Money.Zero;
+            parts[0] = world.NetWorthOf(person) - parts[1] - parts[2] - parts[3] - parts[4] - parts[5] - parts[6] - parts[7];
         }
 
         private static Money Sum(Money[] parts)
@@ -310,6 +313,30 @@ namespace Tycoon.Service
                 Dollars("businesses", firm.Kind.Id + ", profit", kept);
                 long margin = Percent(kept.Cents, quarter.Sales.Cents);
                 if (margin >= BusinessMargin) Odd("a business that keeps 60% or more of its sales", margin, firm.Kind.Id + " keeps " + Said(margin) + " of " + quarter.Sales.Said);
+            }
+        }
+
+        /// <summary>Whether the private investors and hedge funds trade, live and stay a reasonable part of the market.</summary>
+        private void LookAtInvestors()
+        {
+            if (!_world.HasInvestors) return;
+            Count("investors", "trades of private investors", _world.Investors.TradesYesterday);
+            if (_world.Investors.TradesYesterday == 0 && !_day.IsWeekend) Odd("a workday on which no private investor traded", 1, "none of " + Whole(_world.Investors.Count));
+            Money largest = Money.Zero;
+            int open = 0;
+            foreach (HedgeFund fund in _world.HedgeFunds.Funds)
+            {
+                if (!fund.IsOpen) continue;
+                open++;
+                largest = Money.Max(largest, _world.HedgeFunds.WorthOf(fund));
+            }
+            Add("investors", "largest hedge fund", FactKind.Most, FactUnit.Dollars, largest.Cents / 100);
+            Add("investors", "hedge funds open, least", FactKind.Least, FactUnit.Count, open);
+            foreach (Company company in _world.Companies.Companies)
+            {
+                if (company.State != CompanyState.Listed) continue;
+                long part = Percent(_world.HedgeFunds.HeldTogether(company.Listing), Math.Max(1, company.Shares));
+                if (part >= MuchForFunds) Odd("a company of which hedge funds own 40% or more", part, NameOf(company) + " " + Said(part));
             }
         }
 

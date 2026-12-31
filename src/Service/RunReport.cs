@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using Tycoon.Sim.Actors;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Markets;
@@ -52,6 +53,8 @@ namespace Tycoon.Service
             Money[] parts = RunWatch.PartsOf(world);
             for (int i = 0; i < parts.Length; i++) if (parts[i] != Money.Zero) Line(text, RunWatch.PartName(i), parts[i].Said);
             if (world.PlayerBroker is BrokerAccount broker) Line(text, "different things held, contracts, waiting orders", Whole(broker.Lots.Count) + ", " + Whole(broker.Contracts.Count) + ", " + Whole(broker.Orders.Count));
+            if (world.FundOf(world.Player) is OwnFund fund)
+                Line(text, "hedge fund, worth, the player's part, clients' money, below its best", world.WorthOf(fund).Said + ", " + world.StakeIn(fund).Said + ", " + world.ClientsMoney(fund).Said + ", " + Percent(world.FallOf(fund)));
             int shown = 0;
             if (world.HasFirms)
             {
@@ -165,6 +168,18 @@ namespace Tycoon.Service
             }
             Line(text, "index (10,000,000 at the start)", Whole(world.Index.Value));
             Line(text, "shares listed, gone, halted", Whole(listed) + ", " + Whole(gone) + ", " + Whole(halted));
+            if (world.HasInvestors)
+            {
+                int open = 0;
+                Money together = Money.Zero;
+                foreach (HedgeFund item in world.HedgeFunds.Funds)
+                {
+                    if (!item.IsOpen) continue;
+                    open++;
+                    together += world.HedgeFunds.WorthOf(item);
+                }
+                Line(text, "private investors, gave up, hedge funds open, worth together", Whole(world.Investors.Count) + ", " + Whole(world.Investors.GaveUp) + ", " + Whole(open) + ", " + together.Said);
+            }
             Line(text, "at " + Whole(world.Hour) + ":00, up, down, moved 5% or more, furthest", Whole(up) + ", " + Whole(down) + ", " + Whole(big) + ", " + Percent(most));
         }
 
