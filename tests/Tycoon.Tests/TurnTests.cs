@@ -162,16 +162,25 @@ public class TurnTests
                     (float x, float y) = scene.Point(groundX, groundY);
                     Assert.True(way.Count > 500);
                     int first = end == 0 ? 0 : from.Sprites.Count, seen = 0;
+                    var whole = new HashSet<int>();
                     for (int i = 0; i < way.Count; i++)
                     {
                         TurnedPiece piece = way.Pieces[i];
                         if (piece.Strength < 0.99f || piece.Picture < first || piece.Picture >= first + scene.Sprites.Count) continue;
                         seen++;
+                        if (piece.U0 == 0 && piece.V0 == 0 && piece.U1 == 1 && piece.V1 == 0 && piece.U2 == 1 && piece.V2 == 1) whole.Add(piece.Picture - first);
                         MapSprite sprite = scene.Sprites[piece.Picture - first];
                         Assert.InRange(piece.X0 + x - (sprite.X + piece.U0 * sprite.Width), -0.2f, 0.2f);
                         Assert.InRange(piece.Y0 + y - (sprite.Y + piece.V0 * sprite.Height), -0.2f, 0.2f);
                         Assert.InRange(piece.X2 + x - (sprite.X + piece.U2 * sprite.Width), -0.2f, 0.2f);
                         Assert.InRange(piece.Y2 + y - (sprite.Y + piece.V2 * sprite.Height), -0.2f, 0.2f);
+                    }
+                    // Every picture that the screen shows lies there as a whole, so nothing changes when the drawing takes over.
+                    for (int i = 0; i < scene.Sprites.Count; i++)
+                    {
+                        MapSprite sprite = scene.Sprites[i];
+                        bool isShown = sprite.X < x + 249 && sprite.X + sprite.Width > x - 249 && sprite.Y < y + 399 && sprite.Y + sprite.Height > y - 399;
+                        if (isShown && sprite.Place.Kind != SpriteKind.Edge) Assert.Contains(i, whole);
                     }
                     Assert.True(seen > way.Count * 0.9, seen + " of " + way.Count + " pieces are from the side that is shown.");
                     foreach (MapPin pin in scene.Pins)
