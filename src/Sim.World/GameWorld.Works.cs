@@ -103,7 +103,7 @@ namespace Tycoon.Sim.World
                     int count = Estate.JobsThisWeek(_macro.PublicGap);
                     for (int i = 0; i < count; i++)
                     {
-                        if (!Estate.FindSite(region, kind.SmallestJob, kind.LargestJob, lot => Firms.JobOn(lot) != null, out Holding? site, out int building)) continue;
+                        if (!Estate.FindSite(region, kind.SmallestJob, kind.LargestJob, lot => Firms.JobOn(lot) != null || IsKnownOwner(lot), out Holding? site, out int building)) continue;
                         BuildingKind plan = Estate.Map.Buildings[building];
                         Firms.Ask(site!.Lot, building, plan.Area, plan.Name + ", " + AddressOf(site) + ", " + CityOf(site), region, BaseCost(plan), plan.BuildDays, null, default, Today);
                     }

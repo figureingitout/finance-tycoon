@@ -114,6 +114,9 @@ namespace Tycoon.Sim.Property
         public Money Offer;
         public GameDate OfferUntil;
 
+        /// <summary>Who made the offer, as the world counts people, or 0 for somebody it does not know.</summary>
+        public int OfferBy;
+
         /// <summary>The day repairs are done, or the day it was bought if none are under way.</summary>
         public GameDate RepairedOn;
         public bool Repairing;
@@ -168,6 +171,7 @@ namespace Tycoon.Sim.Property
             h.Asking = s.Value("asking", h.Asking);
             h.Offer = s.Value("offer", h.Offer);
             h.OfferUntil = s.Value("offer_until", h.OfferUntil);
+            h.OfferBy = s.Value("offer_by", h.OfferBy);
             h.Repairing = s.Value("repairing", h.Repairing);
             h.RepairedOn = s.Value("repaired_on", h.RepairedOn);
             h.Renovating = s.Value("renovating", h.Renovating);
@@ -236,10 +240,24 @@ namespace Tycoon.Sim.Property
         /// <summary>What they ask, against an owner nobody knows.</summary>
         public readonly Fix Asks;
 
-        public KnownOwner(GameDate since, Fix asks)
+        /// <summary>What they paid, or zero if nobody noted it.</summary>
+        public readonly Money Paid;
+
+        /// <summary>True for an owner who decides on their own when to put up a sign. Then <see cref="Sign"/> is that day, or the empty date.</summary>
+        public readonly bool Decides;
+        public readonly GameDate Sign;
+
+        /// <summary>True for an owner who has to sell and takes less.</summary>
+        public readonly bool Hurries;
+
+        public KnownOwner(GameDate since, Fix asks, Money paid = default, bool decides = false, GameDate sign = default, bool hurries = false)
         {
             Since = since;
             Asks = asks;
+            Paid = paid;
+            Decides = decides;
+            Sign = sign;
+            Hurries = hurries;
         }
     }
 

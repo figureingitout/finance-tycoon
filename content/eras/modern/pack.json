@@ -30,6 +30,7 @@
     "rivals": "rivals.json",
     "choices": "choices.json",
     "things": "things.json",
+    "investors": "investors.json",
     "look": "look.json"
   }
 }

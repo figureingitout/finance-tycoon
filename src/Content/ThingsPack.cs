@@ -1,15 +1,16 @@
 using System.Collections.Generic;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.World;
 
 namespace Tycoon.Content
 {
-    /// <summary>Reads the boats, cars, aircraft, watches, jewelry and art that money can buy.</summary>
+    /// <summary>Reads the boats, cars, art and other fancy things that money can buy, and who sells them.</summary>
     internal static class ThingsPack
     {
-        private static readonly string[] Groups = { "boat", "car", "aircraft", "watch", "jewelry", "art" };
+        private static readonly string[] Groups = { "boat", "car", "aircraft", "watch", "jewelry", "art", "motorcycle", "place", "bottle", "coin", "card", "music", "find" };
 
-        public static ThingsSettings? Read(IPackFiles files, string name, List<PackProblem> problems)
+        public static ThingsSettings? Read(IPackFiles files, string name, FirmsSettings? firms, List<PackProblem> problems)
         {
             FieldReader? file = FieldReader.Open(files, name, problems);
             if (file == null) return null;
@@ -22,7 +23,7 @@ namespace Tycoon.Content
                 var kind = new ThingKind
                 {
                     Id = item.NewId("id", ids), Group = (ThingGroup)(1 + System.Array.IndexOf(Groups, group)), Name = item.Text("name"), Kind = item.Text("kind"), About = item.Text("about"),
-                    Price = item.Amount("price", 1_000m, 10_000_000_000_000m), OnlyOne = item.Has("only_one") && item.Flag("only_one"), Keep = item.Rate("keep", 0m, 1m), SellingFee = item.Rate("selling_fee", 0m, 0.5m), Comfort = Points(item, "comfort", 20),
+                    Price = item.Amount("price", 100m, 10_000_000_000_000m), OnlyOne = item.Has("only_one") && item.Flag("only_one"), Keep = item.Rate("keep", 0m, 1m), SellingFee = item.Rate("selling_fee", 0m, 0.5m), Comfort = Points(item, "comfort", 20),
                 };
                 if (kind.Group == 0) item.Problem("group", "must be one of " + string.Join(", ", Groups));
                 if (!names.Add(kind.Name)) item.Problem("name", "is there twice");
@@ -54,8 +55,34 @@ namespace Tycoon.Content
                 item.RejectUnknownFields();
                 all.Kinds.Add(kind);
             }
+            ReadDealers(file, all, firms);
             file.RejectUnknownFields();
             return all;
+        }
+
+        private static void ReadDealers(FieldReader file, ThingsSettings all, FirmsSettings? firms)
+        {
+            var ids = new HashSet<string>();
+            foreach (FieldReader item in file.Items("dealers", 1, 40))
+            {
+                var dealer = new DealerKind { Id = item.NewId("id", ids), Name = item.Text("name"), Sells = item.Text("sells"), About = item.Text("about"), Business = item.Has("business") ? item.Text("business") : "" };
+                if (dealer.Business.Length > 0 && firms != null && firms.Find(dealer.Business) == null) item.Problem("business", "names \"" + dealer.Business + "\", which is not one of the kinds of business");
+                foreach (string name in item.Texts("groups"))
+                {
+                    var group = (ThingGroup)(1 + System.Array.IndexOf(Groups, name));
+                    if (group == 0) item.Problem("groups", "must be some of " + string.Join(", ", Groups));
+                    else if (dealer.Groups.Contains(group) || all.Dealers.Exists(other => other.Groups.Contains(group))) item.Problem("groups", "names \"" + name + "\", which already has a dealer");
+                    else dealer.Groups.Add(group);
+                }
+                item.RejectUnknownFields();
+                all.Dealers.Add(dealer);
+            }
+            foreach (ThingKind kind in all.Kinds)
+            {
+                if (all.DealerOf(kind) != null) continue;
+                file.Problem("dealers", "has nobody who sells \"" + kind.Id + "\"");
+                break;
+            }
         }
 
         private static int Points(FieldReader item, string field, int most) => item.Has(field) ? item.WholeNumber(field, 1, most) : 0;

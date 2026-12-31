@@ -67,7 +67,7 @@ namespace Tycoon.Service
         ValueTask<PortfolioView> GetPortfolioAsync(int firm = 0);
 
         /// <summary>What an order would change if all of it traded at a price. Null without a brokerage account.</summary>
-        ValueTask<TradePreview?> GetTradePreviewAsync(string id, TradeSide side, long shares, long price);
+        ValueTask<TradePreview?> GetTradePreviewAsync(string id, TradeSide side, long shares, long price, int firm = 0);
 
         /// <summary>What an order would do to the price, and what it would cost or bring in. Null if there is no such thing.</summary>
         ValueTask<EstimateView?> GetEstimateAsync(PlaceOrder order);
@@ -109,6 +109,9 @@ namespace Tycoon.Service
 
         /// <summary>One neighborhood with every lot in it, or null.</summary>
         ValueTask<TownView?> GetTownAsync(int town);
+
+        /// <summary>The last sales in a city and who buys there. Null for no such city, and in a world where nobody known by name buys homes.</summary>
+        ValueTask<CitySalesView?> GetCitySalesAsync(int city);
 
         /// <summary>The luxury and landmark buildings of the whole country that are for sale now, the cheapest first.</summary>
         ValueTask<IReadOnlyList<LotQuote>> GetGrandAsync();
@@ -191,6 +194,24 @@ namespace Tycoon.Service
 
         /// <summary>The choice that waits for the player, and those they made.</summary>
         ValueTask<ChoicesView> GetChoicesAsync();
+
+        /// <summary>False in a world without private investors and hedge funds.</summary>
+        bool HasInvestors { get; }
+
+        /// <summary>The private investors and the hedge funds.</summary>
+        ValueTask<InvestorsView> GetInvestorsAsync();
+
+        /// <summary>Returns null if there is no such person.</summary>
+        ValueTask<InvestorView?> GetInvestorAsync(int number);
+
+        /// <summary>Returns null if there is no such fund.</summary>
+        ValueTask<HedgeFundView?> GetHedgeFundAsync(int number);
+
+        /// <summary>Who trades and owns a company's shares. Null for anything else on the exchange.</summary>
+        ValueTask<TradersView?> GetTradersAsync(string company);
+
+        /// <summary>The player's own hedge fund, or what it takes to start one.</summary>
+        ValueTask<OwnFundView> GetOwnFundAsync();
 
         /// <summary>Boats, cars and other fancy things, for sale and owned.</summary>
         ValueTask<ThingsView> GetThingsAsync();

@@ -281,6 +281,18 @@
       "title": "Sell it?",
       "text": "A dealer pays at once and keeps a part of the price. Buying the same thing again costs the full price.",
       "confirm": "Sell it"
+    },
+    {
+      "id": "start_fund",
+      "title": "Start the fund?",
+      "text": "Lawyers and papers are paid at once, and office and staff every month, even without clients. Your own money goes in first, and the fund can lose all of it.\nIf the fund closes, a year has to pass before you can start another.",
+      "confirm": "Start it"
+    },
+    {
+      "id": "close_fund",
+      "title": "Close the fund?",
+      "text": "Everything it holds is sold at the price of the moment, and what it sold short is bought back. Then clients get their part and you get yours.\nA year has to pass before you can start another.",
+      "confirm": "Close it"
     }
   ]
 }

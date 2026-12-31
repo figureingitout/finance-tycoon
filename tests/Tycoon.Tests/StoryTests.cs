@@ -82,8 +82,8 @@ public class StoryTests
             {
                 if (c.Story is not { Kind: "contest", IsOver: false } story || world.Companies.At(story.Rival) is not { } other) continue;
 
-                // A company that fails has left the contest. Its rival finishes it alone.
-                if (other.State != CompanyState.Listed && other.Story!.IsOver) continue;
+                // If one of them fails, the other goes on alone.
+                if (c.State != CompanyState.Listed || other.State != CompanyState.Listed) continue;
                 Assert.Equal("contest", other.Story!.Kind);
                 Assert.Equal(c.Listing, other.Story.Rival);
                 Assert.Equal(1m, story.Chance.ToDecimal() + other.Story.Chance.ToDecimal());

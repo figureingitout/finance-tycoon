@@ -261,6 +261,9 @@ public class SaveTests
             Assert.Equal(format >= 20 ? format == 27 ? new[] { 12 } : new[] { 345, 12 } : new int[0], await game.GetSavedLotsAsync());
             Assert.Equal(format >= 24 ? 2 : 0, world.Estate.Holdings.Count(lot => game.Record.SignOn(lot.Lot) == "RILEY & CO."));
             Assert.Equal(format >= 24 ? new[] { 2028, 2027 } : new int[0], (await game.GetYearsAsync()).Select(year => year.Year));
+            InvestorTests.AddsUp(world);
+            if (format >= 28) Assert.True(world.FundOf(world.Player) is { } fund && fund.Units > fund.Mine && world.Broker.AccountOf(fund.Actor)!.Lots.Exists(lot => lot.Shares < 0));
+            else Assert.Null(world.FundOf(world.Player));
             Assert.Equal("Riley", world.Actors.NameOf(world.Player));
             Assert.Equal("office_clerk", world.PlayerPerson.Job);
             Assert.Equal(GameDate.Of(2029, 1, 1), world.Today);
@@ -282,7 +285,7 @@ public class SaveTests
             if (file.Contains("format-10")) Assert.True(world.Banks.OwnerLoans.Count > 0 && world.Banks.Failures.Count > 0 && world.Banks.Applications.Count > 0 && world.Banks.Banks.Any(bank => bank.Owner == world.Player));
             if (file.Contains("format-11")) Assert.True(world.PlayerBroker!.Contracts.Count >= 3 && world.PlayerBroker.Contracts.Exists(item => item.Interest != Money.Zero));
             if (file.Contains("format-12")) Assert.Contains(world.Companies.Companies, company => company.Story is { IsOver: false } story && story.Lines.Count > 1);
-            if (file.Contains("format-28")) Assert.Contains(world.Estate.Holdings, lot => lot.Owner == world.Player && lot.Paint.Equals(new HomePaint(3, 4, 5)));
+            if (file.Contains("format-30")) Assert.Contains(world.Estate.Holdings, lot => lot.Owner == world.Player && lot.Paint.Equals(new HomePaint(3, 4, 5)));
             if (file.Contains("format-13")) Assert.True(world.Firms.Firms.Any(firm => firm.HasIdea) && world.Goal.IsDone && world.Rules.HoldDays == 20 && (await game.GetAchievementsAsync()).Count(item => item.IsEarned) >= 10);
             else if (format < 14) Assert.False((await game.GetGoalAsync()).IsDone);
             Assert.Equal(format >= 14, world.Rules.Aging);

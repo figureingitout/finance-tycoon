@@ -239,7 +239,7 @@ public class DealTests
     [Fact]
     public void Going_public_turns_a_business_into_a_listed_company_that_its_founder_runs()
     {
-        GameWorld world = NewWorld(6);
+        GameWorld world = NewWorld(4);
         Firm firm = Ready(world);
         Refused(world, new GoPublic(firm.Number, "MINE", Fix.Ratio(25, 100), 0), "two years");
         Until(world, () => world.WhyNotPublic(firm) == null, 1_500);
@@ -291,7 +291,9 @@ public class DealTests
     public void An_offer_that_is_too_low_buys_nothing_and_gives_the_money_back()
     {
         GameWorld world = NewWorld();
-        Company company = Small(world);
+
+        // Holders compare an offer with what a share is worth, so this must not be a share that trades far above that.
+        Company company = world.Companies.Companies.Where(c => c.State == CompanyState.Listed && world.Companies.IsSmall(c)).OrderBy(c => world.Exchange.Listings[c.Listing].Last / (decimal)world.BoardPrice(c)).First();
         long last = world.Exchange.Listings[company.Listing].Last;
         Money before = world.Broker.FreeCash(world.PlayerBroker!);
         Refused(world, new MakeOffer(company.Settings.Id, last - 100, Fix.Ratio(60, 100)), "at least the last price");

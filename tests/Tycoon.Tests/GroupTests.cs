@@ -240,7 +240,7 @@ public class GroupTests
     [Fact]
     public void A_promise_for_an_owned_business_pulls_on_the_one_above()
     {
-        Firm parent = BuyWithCash(500_000), child = Buy(parent.Number, 400_000);
+        Firm parent = BuyWithCash(2_500_000), child = Buy(parent.Number, 2_000_000);
         FirmLoanOffer offer = Firms.LoanFor(child, true);
         Assert.True(offer.Most > Money.FromUnits(1_000));
         Ok(new BorrowForFirm(child.Number, offer.Most, true));
