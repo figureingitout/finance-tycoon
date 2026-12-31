@@ -173,14 +173,15 @@ namespace Tycoon.App
             yield return Frames(8);
             yield return Shoot("map");
             float play = Application.isEditor ? 1 : 6;
-            foreach (int town in new[] { 0, 5, 112 })
+            foreach (int town in Application.isEditor ? new[] { 0, 5 } : new[] { 0, 5, 112 })
             {
                 yield return Open("walk:" + town);
-                foreach (string sight in new[] { "Behind", "Eyes", "Above" })
+                foreach (string sight in Application.isEditor ? new[] { "Behind", "Above" } : new[] { "Behind", "Eyes", "Above" })
                 {
                     yield return Sight(sight);
                     yield return Shoot(town + "-" + sight.ToLowerInvariant());
                 }
+                if (Application.isEditor) continue; // One picture takes a minute there.
                 yield return Sight("Behind");
 
                 // The thumb walks ahead, another finger looks to the left.
@@ -198,6 +199,8 @@ namespace Tycoon.App
                 Send<PointerUpEvent>(TouchPhase.Ended, 1, other + new Vector2(120, 0));
                 Send<PointerUpEvent>(TouchPhase.Ended, 0, thumb);
             }
+
+            if (Application.isEditor) yield break;
 
             // To a house for sale, and a tap on it.
             var scene = (WalkScene)Get(_view, "_scene")!;
