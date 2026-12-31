@@ -85,13 +85,18 @@ namespace Tycoon.Service
 
         public string SignOn(int lot) => _signs.TryGetValue(lot, out string text) ? text : "";
 
+        // Phones differ in what they know about accents, and a save must read the same on all of them.
+        private const string Accents = "\u00C0\u00C1\u00C2\u00C3\u00C4\u00C5\u00C7\u00C8\u00C9\u00CA\u00CB\u00CC\u00CD\u00CE\u00CF\u00D1\u00D2\u00D3\u00D4\u00D5\u00D6\u00D8\u00D9\u00DA\u00DB\u00DC\u00DD";
+        private const string Plain = "AAAAAACEEEEIIIINOOOOOOUUUUY";
+
         /// <summary>What can stand on a roof: capital letters, numbers, spaces and four marks. Anything else is left out.</summary>
         public static string SignFrom(string typed)
         {
             var text = new StringBuilder();
-            foreach (char c in typed.Trim().Normalize(NormalizationForm.FormD).ToUpperInvariant())
+            foreach (char c in typed.Trim().ToUpperInvariant())
             {
-                char letter = c == '\u2019' ? '\'' : c == '\u2013' ? '-' : c;
+                int accent = Accents.IndexOf(c);
+                char letter = c == '\u2019' ? '\'' : c == '\u2013' ? '-' : accent >= 0 ? Plain[accent] : c;
                 bool space = letter == ' ';
                 if (space ? text.Length > 0 && text[text.Length - 1] != ' ' : (letter >= 'A' && letter <= 'Z') || (letter >= '0' && letter <= '9') || letter == '&' || letter == '\'' || letter == '-' || letter == '.') text.Append(letter);
             }

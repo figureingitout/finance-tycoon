@@ -54,6 +54,7 @@ namespace Tycoon.Cli
             GameWorld world = game.World;
             game.AddPriceAlertAsync("peach", 9_990_000).AsTask().Wait();
             game.AddPriceAlertAsync("good:structural_steel", 10_000).AsTask().Wait();
+            foreach (Holding mine in world.Estate.Holdings.Where(item => item.Owner == world.Player).Take(2)) game.PutSignAsync(mine.Lot, "Riley & Co.").AsTask().Wait();
             foreach (int lot in new[] { 12, 345 }) game.SaveLotAsync(lot, true).AsTask().Wait();
             var header = new SaveHeader
             {

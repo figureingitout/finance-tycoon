@@ -82,11 +82,12 @@ namespace Tycoon.Screens
 
             Day today = DayAt(place, climate, date.DayNumber, season);
             sky.Degrees = (int)Math.Round(today.Degrees + 8 * Math.Sin((time - 9) * Math.PI / 12));
-            sky.Clouds = today.Clouds;
+            Day before = DayAt(place, climate, date.DayNumber - 1, season - 1), next = DayAt(place, climate, date.DayNumber + 1, season + 1);
+            sky.Clouds = time < 4 ? Mix(before.Clouds, today.Clouds, 0.5f + 0.5f * Smooth(0, 4, time)) : Mix(today.Clouds, next.Clouds, 0.5f * Smooth(20, 24, time));
+            sky.Clouds = Math.Max(sky.Clouds, Math.Max(today.RainClouds(time), Math.Max(before.RainClouds(time + 24), next.RainClouds(time - 24))));
             if (today.Wet)
             {
                 float falls = Smooth(today.From, today.From + 0.8f, time) * (1 - Smooth(today.Until - 0.8f, today.Until, time));
-                sky.Clouds = Math.Max(today.Clouds, Smooth(today.From - 3, today.From, time) * (1 - Smooth(today.Until, today.Until + 3, time)));
                 sky.Strength = falls * today.Strength;
                 if (sky.Strength > 0.02f) sky.Weather = today.Degrees <= Freezing ? Weather.Snow : Weather.Rain;
             }
@@ -179,6 +180,9 @@ namespace Tycoon.Screens
             {
                 (Degrees, Clouds, Wet, From, Until, Strength) = (degrees, clouds, wet, from, until, strength);
             }
+
+            /// <summary>They come before the rain and leave after it, also past midnight.</summary>
+            public float RainClouds(float time) => Wet ? Smooth(From - 3, From, time) * (1 - Smooth(Until, Until + 3, time)) : 0;
         }
 
         private static Day DayAt(SkyPlace place, (int January, int July, int Wet, bool WetWinter) climate, long day, float season)

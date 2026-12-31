@@ -78,21 +78,32 @@ namespace Tycoon.Cli
             app.ShowSheet("sign:" + signed[0]);
             await shoot("sign-sheet", null);
             app.HideSheets();
-            int year = world.Today.Year;
-            while (world.Today.Year == year) game.Pass(24);
-            app.Show("portfolio");
-            await shoot("year-card", tall);
-            app.ShowSheet("year:" + (world.Today.Year - 1));
-            await shoot("year-sheet", null);
-            await shoot("year-sheet-small", new LayoutOptions { Width = 375, Height = 812, Safe = new Edges(50, 0, 34, 0) });
-            await shoot("year-sheet-large-text", new LayoutOptions { Width = 390, Height = 844, TextScale = 1.9f, Safe = new Edges(50, 0, 34, 0) });
-            app.HideSheets();
-            app.Show("profile");
-            app.Show("years");
-            await shoot("years", null);
             app.Show("profile");
             app.Show("settings");
             await shoot("sky-settings", new LayoutOptions { Width = 440, Height = 2_600, Safe = new Edges(59, 0, 34, 0) });
+        }
+
+        /// <summary>The look back at a year that was played like any other.</summary>
+        public static async Task ShootYearsAsync(AppScreens app, LocalGameService game, Func<string, LayoutOptions?, Task> shoot)
+        {
+            int year = game.World.Today.Year;
+            while (game.World.Today.Year == year) game.Pass(24);
+            app.HideSheets();
+            app.Show("portfolio");
+            await shoot("year-card", new LayoutOptions { Width = 440, Height = 1_300, Safe = new Edges(59, 0, 34, 0) });
+            foreach (YearView past in await game.GetYearsAsync())
+            {
+                app.ShowSheet("year:" + past.Year);
+                await shoot("year-" + past.Year, null);
+            }
+            app.ShowSheet("year:" + year);
+            await shoot("year-small", new LayoutOptions { Width = 375, Height = 812, Safe = new Edges(50, 0, 34, 0) });
+            await shoot("year-large-text", new LayoutOptions { Width = 390, Height = 844, TextScale = 1.9f, Safe = new Edges(50, 0, 34, 0) });
+            app.HideSheets();
+            app.Show("profile");
+            await shoot("year-profile", null);
+            app.Show("years");
+            await shoot("years", null);
         }
     }
 }

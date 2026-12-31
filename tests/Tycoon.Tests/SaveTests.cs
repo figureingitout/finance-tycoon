@@ -257,6 +257,8 @@ public class SaveTests
             int format = int.Parse(Path.GetFileNameWithoutExtension(file).Substring("format-".Length));
             Assert.Equal(format >= 17 ? new[] { "good:structural_steel", "peach" } : new string[0], (await game.GetPriceAlertsAsync()).Select(alert => alert.About).Order(StringComparer.Ordinal));
             Assert.Equal(format >= 20 ? new[] { 345, 12 } : new int[0], await game.GetSavedLotsAsync());
+            Assert.Equal(format >= 24 ? 2 : 0, world.Estate.Holdings.Count(lot => game.Record.SignOn(lot.Lot) == "RILEY & CO."));
+            Assert.Equal(format >= 24 ? new[] { 2028, 2027 } : new int[0], (await game.GetYearsAsync()).Select(year => year.Year));
             Assert.Equal("Riley", world.Actors.NameOf(world.Player));
             Assert.Equal("office_clerk", world.PlayerPerson.Job);
             Assert.Equal(GameDate.Of(2029, 1, 1), world.Today);

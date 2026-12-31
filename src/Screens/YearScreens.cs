@@ -37,14 +37,12 @@ namespace Tycoon.Screens
     /// <summary>The player's years, and a look back at each of them.</summary>
     internal sealed class YearScreens
     {
-        /// <summary>The key of the poster, by which the phone finds what to share.</summary>
-        public const string PosterKey = "poster";
         private const int MostFacts = 6;
 
         private readonly ScreenKit _kit;
-        private readonly Action<string, string>? _share;
+        private readonly Action<PosterItem, string>? _share;
 
-        public YearScreens(ScreenKit kit, Action<string, string>? share)
+        public YearScreens(ScreenKit kit, Action<PosterItem, string>? share)
         {
             _kit = kit;
             _share = share;
@@ -95,15 +93,15 @@ namespace Tycoon.Screens
             }
             await _kit.Game.SeeYearAsync(year.Year);
             Money change = year.End - year.Start;
-            var poster = page.Add(PosterKey, new PosterItem
+            var poster = page.Add("poster", new PosterItem
             {
                 Year = year.Year, Title = TitleOf(year), Name = (await _kit.Game.GetPlayerAsync()).Name, From = Words.Money(year.Start), To = Words.Money(year.End),
-                Change = change == Money.Zero ? "" : Words.Money(Words.Size(change)) + (year.Start >= Money.FromUnits(1_000) ? ", " + Percent(change, year.Start) : ""), ChangeTone = Words.ToneOf(change),
+                Change = change == Money.Zero ? "" : Words.Money(Words.Size(change)) + (year.Start >= Money.FromUnits(1_000) ? " (" + Percent(change, year.Start) + ")" : ""), ChangeTone = Words.ToneOf(change),
                 Line = LineOf(year), Picture = year == years[0] ? await PictureAsync() : "",
             });
             foreach (Figure fact in FactsOf(year)) if (poster.Facts.Count < MostFacts) poster.Facts.Add(fact);
             if (_share != null)
-                page.Footer.Add(PageButton.Do("Share the picture", "Share this picture of your year", () => { _share(PosterKey, "My year " + about + " in Bricks & Tickers"); return ""; }, ButtonStyle.Main));
+                page.Footer.Add(PageButton.Do("Share the picture", "Share this picture of your year", () => { _share(poster, "My year " + about + " in Bricks & Tickers"); return ""; }, ButtonStyle.Main));
             page.Footer.Add(PageButton.Do("Done", "Close", () => { _kit.Nav.CloseAllSheets(); return ""; }, _share == null ? ButtonStyle.Main : ButtonStyle.Second));
         }
 
@@ -133,8 +131,8 @@ namespace Tycoon.Screens
 
         private static IEnumerable<Figure> FactsOf(YearView year)
         {
-            if (year.BestTrade.Length > 0) yield return Fact("Best trade, " + year.BestTrade, Words.Tight(year.BestGain), Tone.Up);
-            if (year.Bought.Length > 0) yield return Fact("Biggest buy", year.Bought + ", " + Words.Tight(year.BoughtFor));
+            if (year.BestTrade.Length > 0) yield return Fact("on " + year.BestTrade, "Best trade " + Words.Tight(year.BestGain), Tone.Up);
+            if (year.Bought.Length > 0) yield return Fact("Biggest buy, " + Words.Tight(year.BoughtFor), year.Bought);
             if (year.Family.Length > 0) yield return Fact("Family", year.Family);
             string owned = Owned(year);
             if (owned.Length > 0) yield return Fact("You own", owned);

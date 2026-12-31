@@ -16,7 +16,7 @@ public class TurnTests
     private static readonly GameWorld World = new(3, TestPack.Modern.Settings.WithoutMarket(), new RunRules { Surprises = false });
     private static readonly List<TownView> Towns = Enumerable.Range(0, World.Settings.Map!.Neighborhoods.Count).Select(n => EstateReader.Town(World, n)!).ToList();
 
-    private static MapScene Scene(TownView town, int turn, int picked = -1) => CityMap.Town(town, MapLayer.Price, picked, turn, false, lot => PageButton.Do("Look", lot.Number.ToString(), () => ""), out _, out _);
+    private static MapScene Scene(TownView town, int turn, int picked = -1) => CityMap.Town(town, Sky.Plain, MapLayer.Price, picked, turn, false, lot => PageButton.Do("Look", lot.Number.ToString(), () => ""), out _, out _);
 
     private static (float X, float Y) Middle(float[] outline) => ((outline[0] + outline[4]) / 2, (outline[1] + outline[5]) / 2);
 

@@ -83,8 +83,8 @@ namespace Tycoon.Screens
         /// <summary>Opens a page of the game's website, or null where there is no browser.</summary>
         public Action<string>? OpenLink;
 
-        /// <summary>Shares a part of the screen as a picture: the key of the part, and a line to go with it. Null where that cannot be done.</summary>
-        public Action<string, string>? Share;
+        /// <summary>Shares a poster as a picture, with a line to go with it. Null where that cannot be done.</summary>
+        public Action<PosterItem, string>? Share;
 
         /// <summary>The phone's notifications, or null where there are none.</summary>
         public IPhoneNotes? Notes;
