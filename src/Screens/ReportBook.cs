@@ -70,7 +70,7 @@ namespace Tycoon.Screens
             foreach (HealthLog log in _logs) log.Use(what, amount);
         }
 
-        /// <summary>Takes down the player's own orders that moved a price a lot. Call often.</summary>
+        /// <summary>Takes down what the run noticed since the last time. Call often.</summary>
         internal void Watch(LocalGameService? game)
         {
             if (game == null) return;
@@ -78,6 +78,11 @@ namespace Tycoon.Screens
             {
                 foreach (HealthLog log in _logs) log.Moved(move);
             }
+            if (game.Watcher.IsEmpty) return;
+            game.Watcher.Take(
+                fact => { foreach (HealthLog log in _logs) log.Add(fact); },
+                odd => { foreach (HealthLog log in _logs) log.Add(odd); },
+                jump => { foreach (HealthLog log in _logs) log.Jumped(jump); });
         }
 
         /// <summary>The app came to the front.</summary>
@@ -147,8 +152,11 @@ namespace Tycoon.Screens
             HealthLog log = _logs[kind];
             var text = new StringBuilder(Names[kind]).Append(" REPORT, ").Append(log.Since.Words);
             if (last > log.Since) text.Append(" to ").Append(last.Words);
-            text.Append("\nVersion ").Append(_version).Append('\n').Append(_run);
+            text.Append("\nVersion ").Append(_version).Append('\n');
+            log.AddOddThings(text);
+            text.Append(_run);
             log.AddMoves(text);
+            log.AddFacts(text);
             UsageLog.AddTo(text, log, _best, MostRefused);
             log.AddTo(text);
             text.Append("\nEVERYTHING COUNTED\n");
