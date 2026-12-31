@@ -29,7 +29,7 @@ public class ServiceTests
         Assert.Same(market, await game.GetMarketAsync());
         Assert.Same(await game.GetPortfolioAsync(), await game.GetPortfolioAsync());
         Assert.False(life.HasBrokerage);
-        Assert.True((await game.SubmitAsync(new OpenBrokerage())).Accepted);
+        Assert.True((await game.SubmitAsync(new OpenBrokerage(Money.FromUnits(100)))).Accepted);
         Assert.True((await game.GetLifeAsync()).HasBrokerage);
         game.BeginLook();
         life = await game.GetLifeAsync();
