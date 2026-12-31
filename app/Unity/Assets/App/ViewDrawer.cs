@@ -21,13 +21,10 @@ namespace Tycoon.App
         /// <summary>How much larger something is at the end when it comes nearer, and at the start when it shines.</summary>
         private const float Nearer = 0.05f, Swelling = 0.12f;
 
-        /// <summary>The place of the pictures for scenes. They are large and rarely shown, so they stay small files in the app and leave the memory afterwards.</summary>
-        private const string Scenes = "moment/";
         private const int LeaveFor = 450;
 
         /// <summary>Seconds in which a movement that started a little late still ends smoothly.</summary>
         private const float LateBy = 0.15f;
-        private bool _scenesShown;
 
         /// <summary>How long a finger must stay before a tap repeats, and how often it then does, in milliseconds.</summary>
         private const float RoomAbove = 70, RoomBelow = 60;
@@ -38,8 +35,7 @@ namespace Tycoon.App
         private readonly Action<PageButton> _tapped;
         private readonly Action _typed;
         private readonly Dictionary<int, FontDefinition> _fonts = new Dictionary<int, FontDefinition>();
-        private readonly Dictionary<string, Texture2D> _pictures = new Dictionary<string, Texture2D>();
-        private int _turn;
+        private readonly Pictures _pictures = new Pictures();
         private readonly Dictionary<string, Vector2> _places = new Dictionary<string, Vector2>();
         private Node? _top;
 
@@ -80,11 +76,7 @@ namespace Tycoon.App
                 Root.Add(_top.Element);
             }
             Reveal(_top);
-            if (_scenesShown && !HasScene())
-            {
-                _scenesShown = false;
-                Root.schedule.Execute(DropScenes).ExecuteLater(2 * LeaveFor);
-            }
+            if (_pictures.HasScenes && !HasScene()) Root.schedule.Execute(DropScenes).ExecuteLater(2 * LeaveFor);
             return changed;
         }
 
@@ -173,7 +165,7 @@ namespace Tycoon.App
         {
             var node = new Node { View = view };
             node.Element = view.Kind == ViewKind.Text ? new Label { enableRichText = false } : view.Kind == ViewKind.Icon ? new IconView() : view.Kind == ViewKind.Chart ? new ChartView()
-                : view.Kind == ViewKind.Map ? new MapView(view.Moves, Picture, _tapped, () => Moves) : view.Kind == ViewKind.Field ? MakeField(node) : view.Scrolls ? MakeScroller(node) : view.Kind == ViewKind.Picture && view.Enters == Entrance.Rises ? new RisingPicture() : new VisualElement();
+                : view.Kind == ViewKind.Map ? new MapView(view.Moves, _pictures, () => Moves, _tapped) : view.Kind == ViewKind.Field ? MakeField(node) : view.Scrolls ? MakeScroller(node) : view.Kind == ViewKind.Picture && view.Enters == Entrance.Rises ? new RisingPicture() : new VisualElement();
             Style(node, null, view);
             if (view.Tap != null) Press(node);
             foreach (View child in view.Children)
@@ -532,18 +524,13 @@ namespace Tycoon.App
                     break;
                 case ViewKind.Map:
                     ((MapView)element).Show(view.Map!, view.Zoom);
-                    if (_turn != view.Map!.Turn)
-                    {
-                        _turn = view.Map.Turn;
-                        Root.schedule.Execute(DropOtherSides).StartingIn(1_500);
-                    }
                     break;
                 case ViewKind.Picture:
                     if (old != null && old.Name == view.Name) break;
-                    if (element is RisingPicture rising) rising.Show(Picture(view.Name));
+                    if (element is RisingPicture rising) rising.Show(_pictures.Get(view.Name));
                     else
                     {
-                        style.backgroundImage = new StyleBackground(Picture(view.Name));
+                        style.backgroundImage = new StyleBackground(_pictures.Get(view.Name));
                         style.backgroundSize = new BackgroundSize(view.Crops ? BackgroundSizeType.Cover : BackgroundSizeType.Contain);
                         style.backgroundRepeat = new BackgroundRepeat(Repeat.NoRepeat, Repeat.NoRepeat);
                         style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Center);
@@ -565,53 +552,12 @@ namespace Tycoon.App
             }
         }
 
-        private Texture2D Picture(string name)
-        {
-            if (!_pictures.TryGetValue(name, out Texture2D picture)) _pictures[name] = picture = name.StartsWith(Scenes, StringComparison.Ordinal) ? Scene(name) : Resources.Load<Texture2D>("Art/" + name);
-            return picture;
-        }
-
-        private Texture2D Scene(string name)
-        {
-            TextAsset file = Resources.Load<TextAsset>("Art/" + name + ".jpg");
-            _scenesShown = true;
-            var picture = new Texture2D(2, 2, TextureFormat.RGB24, false) { wrapMode = TextureWrapMode.Clamp };
-            picture.LoadImage(file.bytes, true);
-            Resources.UnloadAsset(file);
-            return picture;
-        }
-
         private static bool IsScene(View view) => view.Key.StartsWith(PageLayout.MomentKey, StringComparison.Ordinal);
         private bool HasScene() => _top != null && _top.Children.Exists(child => IsScene(child.View));
 
         private void DropScenes()
         {
-            if (HasScene()) return;
-            var shown = new List<string>();
-            foreach (string name in _pictures.Keys) if (name.StartsWith(Scenes, StringComparison.Ordinal)) shown.Add(name);
-            foreach (string name in shown)
-            {
-                UnityEngine.Object.Destroy(_pictures[name]);
-                _pictures.Remove(name);
-            }
-        }
-
-        /// <summary>The city from its other sides takes much memory, so only the side that is shown stays.</summary>
-        private void DropOtherSides()
-        {
-            var others = new List<string>();
-            foreach (string name in _pictures.Keys)
-            {
-                // Such as "city2/house-1" and "snow2/house-1". Streets look the same from every side.
-                int end = name.IndexOf('/');
-                if (end <= 0 || name[end - 1] < '0' || name[end - 1] > '3' || name[end - 1] - '0' == _turn) continue;
-                if (string.CompareOrdinal(name, end + 1, "street", 0, 6) != 0 && string.CompareOrdinal(name, end + 1, "front", 0, 5) != 0) others.Add(name);
-            }
-            foreach (string name in others)
-            {
-                if (_pictures[name] != null) Resources.UnloadAsset(_pictures[name]);
-                _pictures.Remove(name);
-            }
+            if (!HasScene()) _pictures.DropScenes();
         }
 
         private static bool Same(Edges a, Edges b) => a.Top == b.Top && a.Right == b.Right && a.Bottom == b.Bottom && a.Left == b.Left;

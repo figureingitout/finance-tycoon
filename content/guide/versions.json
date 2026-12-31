@@ -2,7 +2,7 @@
   "versions": [
     {"number": "0.33.0", "date": "2026-12-31", "changes": [
       "Easier on the battery. The phone draws the screen far less often while nothing on it moves. Everything that moves is as smooth as before.",
-      "A much smaller app. The buildings of the city take less than half the room, and look the same.",
+      "The pictures of lights, snow and leaves take less room in the app.",
       "Your game opens faster, and the Portfolio and Market pages need less work."
     ]},
     {"number": "0.32.0", "date": "2026-12-31", "changes": [
@@ -39,6 +39,12 @@
       "Your money counts up and down to its new amount instead of jumping.",
       "A trade that made or lost a lot is shown large, in gold for a win.",
       "A new achievement for owning a skyscraper."
+    ]},
+    {"number": "0.27.1", "date": "2026-12-31", "changes": [
+      "Turning the map is smooth now. The ground stays level and follows your two fingers like a model on a table, and when you let go it glides softly to the nearest side. Nothing tilts or jumps.",
+      "The round button turns the map in one calm move. If your iPhone is set to reduce motion, the next side fades in instead.",
+      "Zooming and turning no longer get in each other's way: the map only zooms when your fingers clearly come together or go apart.",
+      "The app takes far less space on your iPhone."
     ]},
     {"number": "0.27.0", "date": "2026-12-30", "changes": [
       "Livelier stocks. Prices swing further during the day, and far more shares change hands.",

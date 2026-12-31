@@ -9,7 +9,7 @@ The last of the five parts of polish picked on December 30, 2026. Nothing about 
 
 ## Size
 
-- The front sides of the buildings are saved as ASTC 6x6 like the other three sides (`PhoneBuild.PreparePictures`), 3.6 instead of 8 bits a pixel. Compared with the originals: 41 to 42 dB, no visible difference at three times the size.
+- Since 0.27.1 `SoftEdges` squeezes all pictures but the photos itself, as ASTC 6x6, because Unity leaves most of them as they are whatever their import settings say. Compared with the originals: 41 to 42 dB, no visible difference at three times the size. Here lights, snow and leaves go to ASTC 8x8.
 - `iphone.yml` prints how large the app is to download and on the phone, and what is largest in it.
 
 ## Speed
