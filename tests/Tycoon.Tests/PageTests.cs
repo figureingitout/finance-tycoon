@@ -94,6 +94,68 @@ public sealed class PageTests : IDisposable
     }
 
     [Fact]
+    public async Task The_desk_trades_at_once_without_opening_a_page_and_shows_what_was_won()
+    {
+        await Start();
+        LocalGameService game = _session.Game!;
+        game.World.Submit(game.World.CentralBank, 1, new TransferMoney(game.World.MoneyIssuer, game.World.PlayerCash, Money.FromUnits(300_000)));
+        _app.Show("desk:peach");
+        Assert.Null((await Desk()).Pad); // Without an account, the buttons lead to where one is opened.
+        await Tap("Buy");
+        await Tap("Open account");
+        await (await Front()).Help!.Run();
+        Assert.True((await game.SubmitAsync(new MoveBrokerageCash(Money.FromUnits(200_000), true))).Accepted);
+        while ((await game.GetClockAsync()).Session != MarketSession.Main) game.Pass(1);
+
+        Assert.Equal(("You have none", ""), ((await Pad()).Held, (await Pad()).Gain));
+        Assert.Equal(new[] { "Sell short", "Buy" }, (await Pad()).Trades.Select(trade => trade.Button.Label));
+        await Trade("Sell short"); // Borrowing is off, so once it takes a page to turn it on.
+        Assert.Equal("order", (await Front()).Screen);
+        await (await Front()).Help!.Run();
+        Assert.True((await game.SubmitAsync(new SetMargin(true))).Accepted);
+
+        (await Pad()).Amount.Typed("30");
+        Assert.StartsWith("Bought 30", await Trade("Buy"));
+        PositionView mine = (await game.GetPortfolioAsync()).Positions.Single();
+        Assert.Equal(30, mine.Shares);
+        Assert.Contains("You own 30 at " + Words.Price(mine.AveragePrice), (await Pad()).Held);
+        Assert.Contains("Your average is $", (await Desk()).Draw(390, 300, 13).Summary);
+        Assert.Equal(new[] { "Sell all", "Buy" }, (await Pad()).Trades.Select(trade => trade.Button.Label));
+        (await Pad()).Amount.Typed("10");
+        Assert.Equal(new[] { "Sell", "Sell all", "Buy" }, (await Pad()).Trades.Select(trade => trade.Button.Label));
+        Assert.StartsWith("Sold 10", await Trade("Sell"));
+        Assert.StartsWith("Sold 20", await Trade("Sell all"));
+        Assert.StartsWith("Sold short 10", await Trade("Sell short"));
+        Assert.StartsWith("Short 10 at $", (await Pad()).Held);
+        game.Pass(2);
+
+        PortfolioView now = await game.GetPortfolioAsync();
+        Assert.Equal(Words.Money(Words.Size(now.GainToday)), (await Pad()).Today);
+        Assert.StartsWith("Bought back 10", await Trade("Buy back all"));
+        now = await game.GetPortfolioAsync();
+        Assert.Equal((now.GainsTaken, now.GainsTaken), (now.GainToday, now.Today.Single().Gain)); // Nothing is held, and all of it happened today.
+        Assert.EndsWith(" today", (await Pad()).Gain);
+        while (game.World.Hour != 0) game.Pass(1);
+        Assert.Equal(Money.Zero, (await game.GetPortfolioAsync()).GainToday);
+
+        (await Pad()).Amount.Typed("");
+        Assert.Equal("Enter a whole number above zero.", await Trade("Buy"));
+        await (await Pad()).Amounts.Single(button => button.Label == "Max").Run();
+        Assert.True(long.Parse((await Pad()).Amount.Value) > 0);
+        Assert.Equal("desk", (await Front()).Screen);
+        foreach (LayoutOptions options in new[] { new LayoutOptions { Width = 390, Height = 844 }, new LayoutOptions { Width = 844, Height = 390 }, new LayoutOptions { Width = 390, Height = 520 }, new LayoutOptions { Width = 390, Height = 844, TextScale = 1.8f } })
+        {
+            View[] all = new PageLayout(options).Screen(await _app.BuildAsync()).All().ToArray();
+            foreach (PageButton button in (await Pad()).Trades.Select(trade => trade.Button)) Assert.Contains(all, view => view.Tap?.Label == button.Label);
+            Assert.Contains(all, view => view.Kind == ViewKind.Field);
+        }
+
+        async Task<DeskItem> Desk() => (await Front()).Items.OfType<DeskItem>().Single();
+        async Task<DeskPad> Pad() => (await Desk()).Pad!;
+        async Task<string> Trade(string label) => await (await Pad()).Trades.Single(trade => trade.Button.Label == label).Button.Run();
+    }
+
+    [Fact]
     public async Task A_business_plan_moves_in_steps_of_one_and_its_manager_waits_for_an_answer()
     {
         await Start();
@@ -547,7 +609,8 @@ public sealed class PageTests : IDisposable
                 else _app.Show(place);
                 AppFrame frame = await _app.BuildAsync();
                 string answer = "";
-                View screen = new PageLayout(new LayoutOptions { Width = sideways ? 844 : 390, Height = sideways ? 390 : 844 }).Screen(frame, PageButton.Do("Done.", "Done.", () => answer = "away"));
+                View screen = new PageLayout(new LayoutOptions { Width = sideways ? 844 : 390, Height = sideways ? 390 : 844 }).Screen(frame, PageButton.Do("Done.", "Done.", () => answer = "away"), PageButton.Do("Put away", "Put away", () => ""));
+                Assert.Equal("Put away", screen.All().Single(view => view.Key == "toast").Swiped!.Label);
                 View toast = Assert.Single(screen.All(), view => view.Key == "toast");
                 await toast.Tap!.Run();
                 Assert.Equal("away", answer);

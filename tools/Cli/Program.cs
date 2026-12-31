@@ -90,7 +90,7 @@ const string Help = """
         Time what a player waits for: a skipped quarter, saving, opening and the maps. Run it from the repository folder.
     tycoon render <pack folder> <output folder> [--seed 1] [--years 10]
         Draw the charts as SVG files.
-    tycoon screens <pack folder> <output folder> [--seed 1] [--years 4] [--only-estate 1] [--only-bank 1] [--only-banks 1] [--only-contracts 1] [--only-goals 1] [--only-family 1] [--only-groups 1] [--only-grand 1] [--only-events 1] [--only-lessons 1] [--only-alerts 1] [--only-states 1] [--only-stocks 1]
+    tycoon screens <pack folder> <output folder> [--seed 1] [--years 4] [--only-estate 1] [--only-bank 1] [--only-banks 1] [--only-contracts 1] [--only-goals 1] [--only-family 1] [--only-groups 1] [--only-grand 1] [--only-events 1] [--only-lessons 1] [--only-alerts 1] [--only-states 1] [--only-stocks 1] [--only-desk 1]
         Play a sensible life, then write every screen as a web page. Run it from the repository folder.
     tycoon turning <pack folder> <output file> [--seed 1] [--part 1]
         Write how a neighborhood, counted from 1, turns from side to side, for tools/shoot-turning.js. Run it from the repository folder.
@@ -115,7 +115,7 @@ static async Task<int> RunAsync(string[] args)
     }
 
     var places = new List<string>();
-    var options = new Dictionary<string, int> { ["--seeds"] = args[0] is "market" or "active" or "futures" or "setups" ? 8 : 200, ["--years"] = args[0] switch { "run" or "economy" => 30, "market" or "setups" => 5, "futures" => 6, "screens" => 4, _ => 10 }, ["--seed"] = 1, ["--days"] = 40, ["--only-estate"] = 0, ["--only-bank"] = 0, ["--only-banks"] = 0, ["--only-contracts"] = 0, ["--only-goals"] = 0, ["--only-family"] = 0, ["--only-groups"] = 0, ["--only-grand"] = 0, ["--only-events"] = 0, ["--only-lessons"] = 0, ["--only-alerts"] = 0, ["--only-states"] = 0, ["--only-stocks"] = 0, ["--part"] = 1, ["--parts"] = 1, ["--from-trick"] = 0, ["--to-trick"] = 99 };
+    var options = new Dictionary<string, int> { ["--seeds"] = args[0] is "market" or "active" or "futures" or "setups" ? 8 : 200, ["--years"] = args[0] switch { "run" or "economy" => 30, "market" or "setups" => 5, "futures" => 6, "screens" => 4, _ => 10 }, ["--seed"] = 1, ["--days"] = 40, ["--only-estate"] = 0, ["--only-bank"] = 0, ["--only-banks"] = 0, ["--only-contracts"] = 0, ["--only-goals"] = 0, ["--only-family"] = 0, ["--only-groups"] = 0, ["--only-grand"] = 0, ["--only-events"] = 0, ["--only-lessons"] = 0, ["--only-alerts"] = 0, ["--only-states"] = 0, ["--only-stocks"] = 0, ["--only-desk"] = 0, ["--part"] = 1, ["--parts"] = 1, ["--from-trick"] = 0, ["--to-trick"] = 99 };
     for (int i = 1; i < args.Length; i++)
     {
         if (!args[i].StartsWith("--", StringComparison.Ordinal))
@@ -231,7 +231,7 @@ static async Task<int> RunAsync(string[] args)
         case "turning":
             return await TurnPictures.WriteAsync(pack, GuideBook.Load(new FolderPackFiles("content/guide")), places[1], (ulong)options["--seed"], options["--part"]);
         case "screens":
-            await ScreenPictures.WriteAsync(pack, GuideBook.Load(new FolderPackFiles("content/guide")), ".", places[1], (ulong)options["--seed"], years, options["--only-estate"] == 1, options["--only-bank"] == 1, options["--only-banks"] == 1, options["--only-contracts"] == 1, options["--only-goals"] == 1, options["--only-family"] == 1, options["--only-groups"] == 1, options["--only-grand"] == 1, options["--only-events"] == 1, options["--only-lessons"] == 1, options["--only-alerts"] == 1, options["--only-states"] == 1, options["--only-stocks"] == 1);
+            await ScreenPictures.WriteAsync(pack, GuideBook.Load(new FolderPackFiles("content/guide")), ".", places[1], (ulong)options["--seed"], years, options["--only-estate"] == 1, options["--only-bank"] == 1, options["--only-banks"] == 1, options["--only-contracts"] == 1, options["--only-goals"] == 1, options["--only-family"] == 1, options["--only-groups"] == 1, options["--only-grand"] == 1, options["--only-events"] == 1, options["--only-lessons"] == 1, options["--only-alerts"] == 1, options["--only-states"] == 1, options["--only-stocks"] == 1, options["--only-desk"] == 1);
             return 0;
         default:
             await RenderAsync(pack, places[1], (ulong)options["--seed"], years);

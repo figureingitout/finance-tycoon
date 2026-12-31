@@ -17,7 +17,7 @@ namespace Tycoon.Screens
         private static readonly Money SmallOrder = Money.FromUnits(1_000);
 
         /// <summary>From here on the page says where the price would land, and from here on it warns.</summary>
-        private static readonly Fix Noticed = Fix.Ratio(5, 1000), Large = Fix.Ratio(5, 100), VeryLarge = Fix.Ratio(10, 100);
+        public static readonly Fix Noticed = Fix.Ratio(5, 1000), Large = Fix.Ratio(5, 100), VeryLarge = Fix.Ratio(10, 100);
 
         private readonly ScreenKit _kit;
         private string _about = "";
@@ -260,7 +260,7 @@ namespace Tycoon.Screens
         }
 
         /// <summary>The most that the money buys at the last price. Futures and currencies are counted in micro contracts.</summary>
-        private static long Most(CompanyView company, TradeSide side)
+        public static long Most(CompanyView company, TradeSide side)
         {
             QuoteView quote = company.Quote;
             if (side == TradeSide.Sell || side == TradeSide.Cover) return Math.Abs(quote.Held);

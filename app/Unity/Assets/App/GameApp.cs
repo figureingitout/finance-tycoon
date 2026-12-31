@@ -309,7 +309,7 @@ namespace Tycoon.App
                 _phone = phone;
                 _stale = true;
             }
-            if (_toast.Length > 0 && Time.unscaledTime > _toastUntil)
+            if (_toast.Length > 0 && Time.unscaledTime > _toastUntil && !_drawer.IsPressed)
             {
                 _toast = "";
                 _stale = true;
@@ -464,7 +464,7 @@ namespace Tycoon.App
 
                 // VoiceOver asks where things are at once, so for a listener nothing moves.
                 _drawer.Moves = _settings.Movement && !PhoneFeel.ReducesMotion && !AssistiveSupport.isScreenReaderEnabled;
-                bool changed = _drawer.Show(new PageLayout(Options()).Screen(_frame, Toast()));
+                bool changed = _drawer.Show(new PageLayout(Options()).Screen(_frame, Toast(), PageButton.Do("Put away", "Put the message away", () => { _toast = ""; return ""; })));
                 DescribeForVoiceOver(changed);
                 _reports?.Time("page " + _screens.Open, _watch.Elapsed.TotalMilliseconds, 33);
             }

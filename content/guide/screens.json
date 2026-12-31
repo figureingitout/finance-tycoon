@@ -127,7 +127,7 @@
     {
       "id": "desk",
       "title": "Your desk",
-      "text": "Everything a trader watches at once. Tap a monitor and what it shows fills your iPhone.\nYour list has what you chose to keep an eye on and what you own, filled up with the biggest moves of the day. Tap it to choose what the chart shows.\nTurn your iPhone sideways for three monitors. The one on the right shows who waits to buy and to sell, and at which price.\nTime runs slowly while you sit here, so prices can move every second.",
+      "text": "Everything a trader watches at once. Tap a monitor and what it shows fills your iPhone.\nYour list has what you chose to keep an eye on and what you own, filled up with the biggest moves of the day. Tap it to choose what the chart shows.\nTrade right here: choose how many, then tap Buy, Sell or Sell short. It trades at once at the best price on offer, and no page opens. The small line under a button says what it costs or brings in. More opens the page for your own price, a stop-loss or a target.\nAbove the buttons stands what you have won or lost on the one you hold, and on all your trades today. The dashed line on the chart is your average price.\nTurn your iPhone sideways for three monitors. The one on the right shows who waits to buy and to sell, and at which price.\nTime runs slowly while you sit here, so prices can move every second.",
       "terms": [
         {
           "id": "candle"
