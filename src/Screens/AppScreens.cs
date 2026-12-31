@@ -343,7 +343,7 @@ namespace Tycoon.Screens
         }
 
         /// <summary>Pages about one thing on the exchange. Time runs slowly there, and prices move every minute.</summary>
-        private static readonly string[] StockPages = { "company", "chart", "desk", "yourlist", "book", "order", "alert", "statement", "sheet", "tools" };
+        private static readonly string[] StockPages = { "company", "chart", "desk", "yourlist", "book", "order", "change", "alert", "statement", "sheet", "tools" };
 
         /// <summary>The newest thing the player should hear about that was not said before. A summary of the time away says it all itself.</summary>
         private async Task<NewsItem?> NewsAsync(LocalGameService game)
@@ -449,6 +449,7 @@ namespace Tycoon.Screens
                 case "widgets": _help.AddWidgets(page); break;
                 case "privacy": _help.AddPrivacy(page); break;
                 case "order": await _orders.AddAsync(page, about); break;
+                case "change": await _orders.AddChangeAsync(page, about); break;
                 case "portfolio": await _portfolio.AddPortfolioAsync(page); break;
                 case "worth": await _portfolio.AddWorthAsync(page); break;
                 case "coming": await _portfolio.AddComingAsync(page); break;

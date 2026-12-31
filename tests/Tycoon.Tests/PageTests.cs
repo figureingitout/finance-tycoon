@@ -94,6 +94,45 @@ public sealed class PageTests : IDisposable
     }
 
     [Fact]
+    public async Task A_waiting_order_can_be_changed_as_well_as_cancelled()
+    {
+        await Start();
+        LocalGameService game = _session.Game!;
+        game.World.Submit(game.World.CentralBank, 1, new TransferMoney(game.World.MoneyIssuer, game.World.PlayerCash, Money.FromUnits(300_000)));
+        Assert.True((await game.SubmitAsync(new OpenBrokerage(Money.FromUnits(200_000)))).Accepted);
+        long price = (await game.GetCompanyAsync("peach"))!.Quote.Price, low = price / 2 / 100 * 100;
+        Assert.True((await game.SubmitAsync(new PlaceOrder("peach", TradeSide.Buy, TradeType.Limit, 20, low, false))).Accepted);
+
+        _app.Show("orders");
+        await Tap("Change");
+        Page page = await Front();
+        Assert.Equal("change", page.Screen);
+        Assert.Equal("20", Field(page, "shares").Value);
+        Assert.Equal(Words(low), Field(page, "price").Value);
+        Field(page, "shares").Typed("35");
+        Field(page, "price").Typed(Words(low - 100));
+        await ((ToggleItem)(await Front()).Items.Single(item => item.Key == "lasting")).Tap.Run();
+        await ((ToggleItem)(await Front()).Items.Single(item => item.Key == "exits")).Tap.Run();
+        Field(await Front(), "exit-stop").Typed("99999");
+        await Tap("Save changes");
+        Assert.Equal("change", (await Front()).Screen); // That stop-loss is on the wrong side, so nothing changed.
+        Assert.Equal(20, (await game.GetPortfolioAsync()).Orders.Single().Shares);
+        Field(await Front(), "exit-stop").Typed("1");
+        await Tap("Save changes");
+        Assert.Equal("orders", (await Front()).Screen);
+        OrderView order = (await game.GetPortfolioAsync()).Orders.Single();
+        Assert.Equal((35L, low - 100, true, 10_000L, 0L), (order.Shares, order.Price, order.Lasting, order.ExitStop, order.ExitTarget));
+
+        await Tap("Change");
+        await Tap("Cancel order");
+        Assert.Empty((await game.GetPortfolioAsync()).Orders);
+        Assert.Contains((await Front()).Items, item => item.Key == "none");
+
+        static FieldItem Field(Page page, string key) => (FieldItem)page.Items.Single(item => item.Key == key);
+        static string Words(long price) => (price / 10_000m).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    [Fact]
     public async Task The_desk_trades_at_once_without_opening_a_page_and_shows_what_was_won()
     {
         await Start();
@@ -813,11 +852,18 @@ public sealed class PageTests : IDisposable
                 Send(_session.Game.World.GameOwner, new OwnerAction(OwnerReason.Test, new AgeFamily(_session.Game.World.Player, 20)));
             if (step % 60 == 33) _app.Show(new[] { "banks", "openbank", "openbank:community", "openbank:regional" }[choices.NextBelow(4)]);
             if (step % 180 == 93 && (await _session.Game!.GetBanksAsync()).Others is { Count: > 0 } theirs) _app.Show("bank:" + theirs[(int)choices.NextBelow(theirs.Count)].Number);
+            // Buttons picked at random rarely leave an order waiting, so one is placed far below the price.
+            if (step % 150 == 57 && (await _session.Game!.GetPortfolioAsync()) is { HasAccount: true } held)
+            {
+                if (held.Orders.Count == 0) await _session.Game.SubmitAsync(new PlaceOrder("peach", TradeSide.Buy, TradeType.Limit, 1, (await _session.Game.GetCompanyAsync("peach"))!.Quote.Price / 200 * 100, true));
+                held = await _session.Game.GetPortfolioAsync();
+                if (held.Orders.Count > 0) _app.ShowSheet("change:" + held.Orders[(int)choices.NextBelow(held.Orders.Count)].Number);
+            }
             if (step % 100 == 0 && (await _session.Game!.GetJournalAsync()).Entries is { Count: > 0 } trades) _app.ShowSheet("trade:" + trades[(int)choices.NextBelow(trades.Count)].Id);
         }
         string[] expected =
         {
-            "market", "company", "chart", "statement", "sheet", "firmsheet", "book", "economy", "order", "portfolio", "worth", "coming", "orders", "free", "money", "journal", "trade", "property", "companies", "news",
+            "market", "company", "chart", "statement", "sheet", "firmsheet", "book", "economy", "order", "change", "portfolio", "worth", "coming", "orders", "free", "money", "journal", "trade", "property", "companies", "news",
             "profile", "work", "study", "living", "debts", "taxes", "settings", "statistics", "privacy", "help", "glossary", "explain", "term", "warning",
             "credit", "borrow", "loan", "newcard", "card", "bankruptcy",
             "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks", "firmshares", "firmowner", "soon", "feedback", "freight", "route", "keep", "kept", "firmorder",

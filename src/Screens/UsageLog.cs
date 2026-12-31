@@ -64,7 +64,7 @@ namespace Tycoon.Screens
             new GamePart("family", "family and trusts", 0, "family partner relative newchild trusts trust newtrust passing farewell"),
             new GamePart("taxes", "taxes", 0, "taxes"),
             new GamePart("goals", "goals, achievements and the rich list", 0, "goal richlist rich achievements records"),
-            new GamePart("portfolio", "your portfolio and orders", 0, "portfolio worth coming orders free money"),
+            new GamePart("portfolio", "your portfolio and orders", 0, "portfolio worth coming orders change free money"),
             new GamePart("phone", "notifications, widgets and suggestions", 0, "notifications widgets feedback"),
             new GamePart("help", "lessons and help", 0, "lessons help glossary"),
         };

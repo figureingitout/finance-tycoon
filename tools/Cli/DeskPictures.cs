@@ -31,7 +31,7 @@ namespace Tycoon.Cli
             }
             async Task Press(string label)
             {
-                string said = await (await app.BuildAsync()).Page.AllButtons().First(button => button.Label == label).Run();
+                string said = await ((await app.BuildAsync()) is { Sheet: { } sheet } ? sheet : (await app.BuildAsync()).Page).AllButtons().First(button => button.Label == label).Run();
                 Console.WriteLine(label + ": " + said);
             }
             async Task Do(Command command)
@@ -72,6 +72,14 @@ namespace Tycoon.Cli
             await shoot("trade-page", null);
             app.Show("chart:" + other);
             await shoot("trade-chart", null);
+            long price = (await game.GetCompanyAsync(one))!.Quote.Price, low = price / 10 * 9 / 100 * 100;
+            await Do(new PlaceOrder(one, TradeSide.Buy, TradeType.Limit, 100, low, true, 0, low / 10 * 9 / 100 * 100, price / 10 * 11 / 100 * 100));
+            app.Show("orders");
+            await shoot("trade-orders", null);
+            await Press("Change");
+            await shoot("trade-change", null);
+            await shoot("trade-change-small", sizes[2].Options);
+            await (await app.BuildAsync()).Sheet!.Help!.Run();
             app.Show("desk:market_future_1");
             await Press("Buy");
             await Hours(2);

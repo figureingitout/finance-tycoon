@@ -259,7 +259,20 @@
     {
       "id": "orders",
       "title": "Waiting orders",
-      "text": "Orders that have not traded yet, or only in part. You can cancel any of them. An order either ends at the next close or waits until you cancel it.",
+      "text": "Orders that have not traded yet, or only in part. You can change how many, the price, and the stop-loss and target of any of them, or cancel it. An order either ends at the next close or waits until you cancel it.",
+      "terms": [
+        {
+          "id": "limit_order"
+        },
+        {
+          "id": "stop_order"
+        }
+      ]
+    },
+    {
+      "id": "change",
+      "title": "Changing an order",
+      "text": "Give an order that is still waiting another amount, another price, or another stop-loss and target. What has already traded stays as it is.\nIf your new price can trade right away, it does. With a new price or amount the order goes to the end of the line at that price.",
       "terms": [
         {
           "id": "limit_order"

@@ -151,6 +151,115 @@ namespace Tycoon.Screens
                 () => SendAsync(quote, side, mine, unit), ButtonStyle.Main));
         }
 
+        // ---- Changing an order that waits --------------------------------------------------------------------
+
+        /// <param name="about">The number of a waiting order, and after a colon the business whose it is.</param>
+        public async Task AddChangeAsync(Page page, string about)
+        {
+            string[] parts = about.Split(':');
+            long number = long.Parse(parts[0], CultureInfo.InvariantCulture);
+            int firm = parts.Length > 1 ? int.Parse(parts[1], CultureInfo.InvariantCulture) : 0;
+            PortfolioView mine = await _kit.Game.GetPortfolioAsync(firm);
+            OrderView? order = mine.Orders.Find(item => item.Number == number);
+            CompanyView? company = order == null ? null : await _kit.Game.GetCompanyAsync(order.CompanyId, firm);
+            if (order == null || company == null)
+            {
+                page.Title = "Change an order";
+                page.Text("finished", "This order is already finished. It has traded, or it has ended.");
+                return;
+            }
+            QuoteView quote = company.Quote;
+            long left = order.Shares - order.Filled;
+            if (_about != "change:" + about)
+            {
+                Clear("change:" + about, firm);
+                _micro = left % quote.Full != 0;
+                _shares = (left / (_micro == true ? 1 : quote.Full)).ToString(CultureInfo.InvariantCulture);
+                _type = order.Type;
+                if (order.Type != TradeType.Exit) _price = Words.Typed(order.Price);
+                _lasting = order.Lasting;
+                _exits = order.ExitStop > 0 || order.ExitTarget > 0;
+                if (order.ExitStop > 0) _stop = Words.Typed(order.ExitStop);
+                if (order.ExitTarget > 0) _target = Words.Typed(order.ExitTarget);
+            }
+            TradeSide side = order.Side;
+            bool opens = side == TradeSide.Buy || side == TradeSide.Short, chooses = quote.IsContract && quote.Full > 1, micro = _micro == true;
+            int unit = chooses && !micro ? quote.Full : 1;
+            string unitName = chooses ? micro ? "micro" : "contract" : Words.UnitName(quote.Kind);
+            page.Title = "Change your order";
+            page.Subtitle = Words.SideName(side) + " " + quote.Name + ". Last price " + Words.Price(quote.Price);
+            if (order.Filled > 0) page.Text("done", Words.Units(order.Filled, quote) + " of this order " + (order.Filled == 1 ? "has" : "have") + " already traded. You are changing the rest.");
+            if (chooses) AddSizes(page, quote, micro);
+            page.Add("shares", new FieldItem { Label = "How many " + unitName + "s", Value = _shares, Hint = "0", Numeric = true, MostLetters = 15, Typed = text => _shares = text, Refreshes = true });
+            if (!opens) AddAmounts(page, side, Math.Abs(quote.Held) / unit, unitName);
+            if (_type != TradeType.Exit)
+            {
+                page.Add("price", new FieldItem { Label = _type == TradeType.Stop ? "When the price reaches" : "Your price", Value = _price, Hint = Words.Typed(quote.Price), Numeric = true, MostLetters = 12, Typed = text => _price = text, Refreshes = true });
+                page.Add("lasting", new ToggleItem
+                {
+                    Title = "Keep waiting", Detail = _lasting ? "It waits until you cancel it." : "It ends at the next close.", On = _lasting,
+                    Tap = PageButton.Do("Keep waiting", "Keep the order until cancelled", () => { _lasting = !_lasting; return ""; }),
+                });
+            }
+            long at = _type != TradeType.Exit && TryPrice(_price, out long own) ? own : quote.Price;
+            bool counted = TryShares(unit, out long shares);
+            Money value = counted ? quote.Cost(at, shares) : Money.Zero;
+            page.Add("cost", new FiguresItem()
+                .Add(quote.IsContract ? "Full value" : side == TradeSide.Buy || side == TradeSide.Cover ? "Costs about" : "Brings in about", counted ? Words.Money(value) : "-", quote.IsContract ? _kit.Term("full_value") : null)
+                .Add("Before", Words.Money(quote.Cost(order.Type == TradeType.Exit ? quote.Price : order.Price, left))));
+            if (firm == 0 && opens)
+            {
+                // What this order holds back now is there for its new form.
+                Money needed = value, free = company.BuyingPower + quote.Cost(order.Price, left);
+                if (company.Contract != null) needed = needed * company.Contract.ToOpenPart;
+                if (company.Contract != null) free = company.BuyingPower + quote.Cost(order.Price, left) * company.Contract.ToOpenPart;
+                if (needed > free) GroupScreens.AddTopUp(page, _kit, needed, free, mine.BankCash);
+            }
+            if (_type == TradeType.Exit) AddExits(page, company, side, quote.Price);
+            else if (opens)
+            {
+                page.Add("exits", new ToggleItem
+                {
+                    Title = "Get out by itself", Detail = _exits ? "With a stop-loss, a profit target, or both." : "Set a stop-loss and a profit target along with this order.", On = _exits,
+                    Tap = PageButton.Do("Get out by itself", "Add a stop-loss and a profit target", () => { _exits = !_exits; return ""; }),
+                });
+                if (_exits) AddExits(page, company, side, at);
+            }
+            page.Text("disclaimer", Words.Disclaimer);
+            page.Footer.Add(new PageButton("Cancel order", "Cancel the order for " + order.Company, () => EndAsync(new CancelOrder(number, firm))));
+            page.Footer.Add(new PageButton("Save changes", "Save the changes to your order for " + order.Company, () => SaveAsync(number, firm, side, unit), ButtonStyle.Main));
+        }
+
+        private async Task<string> SaveAsync(long number, int firm, TradeSide side, int unit)
+        {
+            if (!TryShares(unit, out long shares)) return "Enter a whole number above zero.";
+            long price = 0;
+            if (_type != TradeType.Exit && !TryPrice(_price, out price)) return "Enter a price such as 12.50.";
+            string wrong = ReadExits(side, out long stop, out long target);
+            if (wrong.Length > 0) return wrong;
+            return await EndAsync(new ChangeOrder(number, shares, price, _lasting, firm, stop, target));
+        }
+
+        /// <summary>Changes or cancels the order, and goes back to where the player came from.</summary>
+        private async Task<string> EndAsync(Command command)
+        {
+            CommandResult result = await _kit.SubmitAsync(command);
+            if (!result.Accepted) return result.Message;
+            Reset();
+            _kit.Nav.CloseAllSheets();
+            return result.Message;
+        }
+
+        /// <summary>The stop-loss and the target as typed, or what is wrong with them.</summary>
+        private string ReadExits(TradeSide side, out long stop, out long target)
+        {
+            stop = target = 0;
+            if (_type != TradeType.Exit && !(_exits && (side == TradeSide.Buy || side == TradeSide.Short))) return "";
+            if (_stop.Trim().Length > 0 && !TryPrice(_stop, out stop)) return "Enter a stop-loss such as 12.50, or leave it empty.";
+            if (_target.Trim().Length > 0 && !TryPrice(_target, out target)) return "Enter a profit target such as 12.50, or leave it empty.";
+            return stop == 0 && target == 0 ? "Enter a stop-loss, a profit target, or both." : "";
+        }
+
         /// <summary>The average price at the end of the last days, or 0 without enough of them.</summary>
         private static long AverageClose(IReadOnlyList<Candle> days, int count)
         {
@@ -344,13 +453,8 @@ namespace Tycoon.Screens
             if (!TryShares(unit, out long shares)) return "Enter a whole number above zero.";
             long price = 0;
             if (_type != TradeType.Market && _type != TradeType.Exit && !TryPrice(_price, out price)) return "Enter a price such as 12.50.";
-            long stop = 0, target = 0;
-            if (_type == TradeType.Exit || (_exits && (side == TradeSide.Buy || side == TradeSide.Short)))
-            {
-                if (_stop.Trim().Length > 0 && !TryPrice(_stop, out stop)) return "Enter a stop-loss such as 12.50, or leave it empty.";
-                if (_target.Trim().Length > 0 && !TryPrice(_target, out target)) return "Enter a profit target such as 12.50, or leave it empty.";
-                if (stop == 0 && target == 0) return "Enter a stop-loss, a profit target, or both.";
-            }
+            string wrong = ReadExits(side, out long stop, out long target);
+            if (wrong.Length > 0) return wrong;
             var order = new PlaceOrder(quote.Id, side, _type, shares, price, _lasting, _firm, stop, target);
             if (quote.IsContract && (side == TradeSide.Buy || side == TradeSide.Short)) return await _kit.AskAsync("contract", () => PlaceAsync(order));
             if (side == TradeSide.Short) return await _kit.AskAsync("short", () => PlaceAsync(order));
