@@ -12,7 +12,7 @@ sampler2D_float _SunDepths;
 float _SunSide; // How many dots that picture has to a side.
 sampler2D _Spots;
 sampler2D _Air; // From above: the light between the buildings.
-float4 _AirSize;
+float4 _AirSize; // 1 by its width and depth in meters, and at the sea how deep the neighborhood is without the beach and where the picture ends in the south.
 sampler2D _RoundNow, _RoundBefore;
 float _RoundMix;
 
@@ -70,7 +70,9 @@ float3 Around(float3 normal)
 // From WalkAir.cs: how much of the sky one sees here between the buildings, and the glow of windows and lamps nearby.
 float2 Air(float3 world, float3 normal)
 {
-    float4 air = tex2Dlod(_Air, float4((world.xz + normal.xz * 0.9) * _AirSize.xy, 0, 0));
+    float2 at = world.xz + normal.xz * 0.9;
+    if (_AirSize.z > 0) at.y = at.y < 0 ? max(at.y, _AirSize.w) + 1 / _AirSize.y : at.y - floor(at.y / _AirSize.z) * _AirSize.z; // The beach is there only once, after all the rest.
+    float4 air = tex2Dlod(_Air, float4(at * _AirSize.xy, 0, 0));
     float skyline = air.b * 40, open = lerp(1, air.r, saturate(1 - world.y / max(skyline, 1)));
     float faces = normal.y > 0.5 ? 1 : 0.62;
     return float2(lerp(0.3, 1, open), air.g * air.g * 2.4 * faces * exp(-max(world.y - 0.3, 0) * 0.42));

@@ -183,7 +183,7 @@ namespace Tycoon.App
         private static HashSet<WalkModel> ModelsOf(WalkTown town)
         {
             var models = new HashSet<WalkModel>();
-            for (int row = 0; row < town.Rows; row++) for (int column = 0; column < WalkTown.Columns; column++) foreach (WalkThing thing in town.Things(column, row)) models.Add(thing.Model);
+            for (int row = town.FirstRow; row < town.Rows; row++) for (int column = 0; column < WalkTown.Columns; column++) foreach (WalkThing thing in town.Things(column, row)) models.Add(thing.Model);
             return models;
         }
 

@@ -151,19 +151,19 @@ namespace Tycoon.Screens
                 (_held, _helped) = (0, BacksFor + GoesAroundFor);
             }
             _helped -= seconds;
-            float along = Open();
+            float along = Open(town);
             float straight = MathF.Max(-1, MathF.Min(1, WalkCrowd.Shortest(along + ToLane(along, 0.6f) - Angle) * 3));
             return _helped > GoesAroundFor ? (-Backward, -straight) : (MathF.Min(goal, 5), straight);
         }
 
         /// <summary>The direction with open road that is nearest to its own, as an angle.</summary>
-        private float Open()
+        private float Open(WalkTown town)
         {
             float best = Angle + OffStreet(Angle), least = float.MaxValue;
             for (int i = 0; i < 4; i++)
             {
                 float way = i * MathF.PI / 2, turn = MathF.Abs(WalkCrowd.Shortest(way - Angle));
-                if (turn < least && IsRoad(X + MathF.Cos(way) * 9, Y + MathF.Sin(way) * 9, 0)) (best, least) = (way, turn);
+                if (turn < least && town.IsRoad(X + MathF.Cos(way) * 9, Y + MathF.Sin(way) * 9, 0)) (best, least) = (way, turn);
             }
             return best;
         }
@@ -235,18 +235,10 @@ namespace Tycoon.Screens
                 {
                     if (side == 0 && i != 0 && i != parts) continue;
                     float atX = x + cos * ahead - sin * side * WideHalf, atY = y + sin * ahead + cos * side * WideHalf;
-                    if (!IsRoad(atX, atY, OverCurb) || town.IsSolid(atX, atY) || traffic.Blocks(atX, atY, this, 0)) return false;
+                    if (!town.IsRoad(atX, atY, OverCurb) || town.IsSolid(atX, atY) || traffic.Blocks(atX, atY, this, 0)) return false;
                 }
             }
             return true;
-        }
-
-        /// <summary>True on the street between the sidewalks.</summary>
-        internal static bool IsRoad(float x, float y, float more)
-        {
-            float inX = x - MathF.Floor(x / WalkTown.Pitch) * WalkTown.Pitch, inY = y - MathF.Floor(y / WalkTown.Pitch) * WalkTown.Pitch;
-            float low = WalkTown.Block + WalkTown.Sidewalk - more, high = WalkTown.Pitch - WalkTown.Sidewalk + more;
-            return (inX > low && inX < high) || (inY > low && inY < high);
         }
 
         /// <summary>How much road is free ahead, so that it brakes in time.</summary>
@@ -258,7 +250,7 @@ namespace Tycoon.Screens
             {
                 (x, y, angle) = (x + MathF.Cos(angle) * 0.5f, y + MathF.Sin(angle) * 0.5f, angle + bend * 0.5f);
                 if (ahead + 0.5f <= LongHalf) continue;
-                if (IsRoad(x, y, OverCurb) && !town.IsSolid(x, y) && !traffic.Blocks(x, y, this, 0.5f)) continue;
+                if (town.IsRoad(x, y, OverCurb) && !town.IsSolid(x, y) && !traffic.Blocks(x, y, this, 0.5f)) continue;
                 room = MathF.Max(0.35f, ahead - LongHalf); // Up to a wall it still creeps.
                 if (traffic.Blocks(x, y, this, 0.5f)) room = MathF.Max(0, ahead - LongHalf - gap);
                 break;

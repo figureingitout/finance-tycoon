@@ -118,7 +118,7 @@ namespace Tycoon.Screens
                     int acrossBy = i % 3 - 1, upBy = i / 3 - 1, nextColumn = column + acrossBy, nextRow = row + upBy;
                     if (i == 4 || nextColumn < 0 || nextRow < 0 || nextColumn >= size || nextRow >= size) continue;
                     int next = nextRow * size + nextColumn;
-                    float total = cost[at] + Far(acrossBy, upBy) * (IsRoad(left + nextColumn, near + nextRow) ? Road : 1);
+                    float total = cost[at] + Far(acrossBy, upBy) * (_town.IsRoad(left + nextColumn, near + nextRow, 0) ? Road : 1);
                     if (total >= cost[next] - 1e-4f || !IsClear(left + column, near + row, left + nextColumn, near + nextRow)) continue;
                     cost[next] = total;
                     from[next] = at;
@@ -145,13 +145,6 @@ namespace Tycoon.Screens
         }
 
         private static float Far(float x, float y) => MathF.Sqrt(x * x + y * y);
-
-        private static bool IsRoad(float x, float y)
-        {
-            float inX = x - MathF.Floor(x / WalkTown.Pitch) * WalkTown.Pitch, inY = y - MathF.Floor(y / WalkTown.Pitch) * WalkTown.Pitch;
-            const float low = WalkTown.Block + WalkTown.Sidewalk, high = WalkTown.Pitch - WalkTown.Sidewalk;
-            return (inX > low && inX < high) || (inY > low && inY < high);
-        }
 
         /// <summary>Gives back the square with the least cost first.</summary>
         private sealed class Heap

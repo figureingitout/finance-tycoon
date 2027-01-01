@@ -53,7 +53,7 @@ public class WalkTests
     [Fact]
     public void Every_picture_of_the_map_has_a_model()
     {
-        IEnumerable<string> pictures = Directory.GetFiles(Path.Combine(Repository(), "app/Unity/Assets/Resources/Art/city"), "*.png").Select(file => Path.GetFileNameWithoutExtension(file)!).Where(name => !name.StartsWith("edge") && !name.StartsWith("beach") && !name.StartsWith("palm"));
+        IEnumerable<string> pictures = Directory.GetFiles(Path.Combine(Repository(), "app/Unity/Assets/Resources/Art/city"), "*.png").Select(file => Path.GetFileNameWithoutExtension(file)!).Where(name => !name.StartsWith("edge") && !name.StartsWith("beach_calm"));
         Assert.DoesNotContain(pictures, name => !Models.Has(name));
         foreach (string name in Models.Names)
         {
@@ -69,7 +69,7 @@ public class WalkTests
         get
         {
             var data = new TheoryData<int>();
-            foreach (Predicate<TownView> kind in new Predicate<TownView>[] { town => !town.Quote.IsPoor && !town.Quote.IsCountry, town => town.Quote.IsPoor, town => town.Quote.IsCountry, town => town.Lots.Exists(lot => lot.IsGrand) && town != Towns[0] })
+            foreach (Predicate<TownView> kind in new Predicate<TownView>[] { town => !town.Quote.IsPoor && !town.Quote.IsCountry, town => town.Quote.IsPoor, town => town.Quote.IsCountry, town => town.Lots.Exists(lot => lot.IsGrand) && town != Towns[0], town => town.Quote.Name == "Deco Beach" })
                 if (Towns.FindIndex(kind) is int found && found >= 0) data.Add(found);
             return data;
         }
@@ -101,6 +101,102 @@ public class WalkTests
             Assert.True(MathF.Abs(walk.Player.X - x) < 1.6f && MathF.Abs(walk.Player.Y - y) < 1.6f, "Did not reach " + lot.Address + " (" + lot.Kind + ") at " + x + ", " + y + " but " + walk.Player.X + ", " + walk.Player.Y);
         }
     }
+
+    public static TheoryData<int> Shores
+    {
+        get
+        {
+            var data = new TheoryData<int>();
+            for (int i = 0; i < Towns.Count; i++) if (Towns[i].Lots.Exists(lot => lot.IsShore)) data.Add(i);
+            return data;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Shores))]
+    public void At_the_sea_one_walks_on_the_sand_and_out_on_the_pier_but_not_into_the_water(int number)
+    {
+        TownView town = Towns[number];
+        var streets = new WalkTown(town, Models);
+        Assert.NotNull(streets.Shore);
+        Assert.All(town.Lots.Where(lot => lot.IsShore), lot => Assert.True(WalkTown.PlaceOf(lot).Y < -10));
+        LotQuote first = town.Lots.First(lot => lot.IsOceanfront);
+        var walk = new Walk(streets, first);
+        Assert.InRange(walk.Player.Y, WalkShore.Sand, WalkShore.Boards);
+        Assert.Equal(WalkShore.BoardsHigh, walk.Player.Ground, 2);
+
+        // Out to the end of the pier and back to the street, without falling down.
+        float pier = streets.Shore!.PierAt;
+        foreach ((float x, float y) in new[] { (pier - 4.3f, WalkShore.Far + 10), (pier + 30, WalkShore.Water + 6), (pier + 30, WalkShore.Far), (pier + 60, -5.5f), (pier, WalkShore.Top - 8) })
+        {
+            walk.GoTo(x, y);
+            for (int i = 0; i < 9_000 && walk.IsOnTheWay; i++)
+            {
+                walk.Step(1 / 30f);
+                Assert.False(streets.IsSolid(walk.Player.X, walk.Player.Y));
+                Assert.InRange(MathF.Abs(walk.Player.Ground - streets.HighAt(walk.Player.X, walk.Player.Y)), 0, 0.5f);
+            }
+            for (int i = 0; i < 30; i++) walk.Step(1 / 30f);
+            float goal = y == WalkShore.Far ? WalkShore.WaterAt(x) : y;
+            Assert.True(MathF.Abs(walk.Player.X - x) < 1.6f && MathF.Abs(walk.Player.Y - goal) < 1.6f, "Wanted " + x + ", " + goal + " but got " + walk.Player.X + ", " + walk.Player.Y);
+            Assert.Equal(streets.HighAt(walk.Player.X, walk.Player.Y), walk.Player.Ground, 2);
+            if (x < pier + 1) Assert.Equal(WalkShore.PierHigh, walk.Player.Ground, 2);
+        }
+
+        // Wherever the thumb points.
+        var luck = new WalkLuck((uint)number);
+        for (int i = 0; i < 6_000; i++)
+        {
+            if (i % 90 == 0) (walk.PushRight, walk.PushAhead) = (luck.Next() * 2 - 1, luck.Next() * 2 - 1);
+            walk.Step(1 / 30f);
+            Assert.False(streets.IsSolid(walk.Player.X, walk.Player.Y));
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Shores))]
+    public void At_the_sea_cars_turn_before_the_beach_and_people_stay_dry(int number)
+    {
+        var streets = new WalkTown(Towns[number], Models);
+        foreach (float y in new[] { 30f, -50, 120 })
+        {
+            var walk = new Walk(streets);
+            (walk.Player.X, walk.Player.Y) = (3 * WalkTown.Pitch + 9, y);
+            for (int i = 0; i < 60; i++) walk.Step(1 / 30f);
+            int turns = 0;
+            var cars = (WalkTraffic.Car[])walk.Traffic.Cars.Clone();
+            var people = walk.Crowd.People.Select(one => (one.X, one.Y)).ToArray();
+            for (int i = 0; i < 12_000; i++)
+            {
+                (walk.Player.X, walk.Player.Y) = (3 * WalkTown.Pitch + 9 + 80 * MathF.Sin(i * 0.001f), y); // Up and down in front of the houses.
+                walk.Step(1 / 30f);
+                for (int c = 0; c < cars.Length; c++)
+                {
+                    WalkTraffic.Car car = walk.Traffic.Cars[c];
+                    Assert.True(car.Y > -WalkTown.Street, "A car at " + car.X + ", " + car.Y);
+                    Assert.True(streets.IsRoad(car.X, car.Y, 0), "A car on the sidewalk at " + car.X + ", " + car.Y);
+                    float moved = MathF.Abs(car.X - cars[c].X) + MathF.Abs(car.Y - cars[c].Y), far = MathF.Min(MathF.Sqrt(Square(car.X - walk.Player.X) + Square(car.Y - y)), MathF.Sqrt(Square(cars[c].X - walk.Player.X) + Square(cars[c].Y - y)));
+                    Assert.True(moved < 0.6f || far > 100, "A car jumped " + moved + " m, " + far + " m away");
+                    Assert.InRange(MathF.Abs(MathF.IEEERemainder(car.Angle - cars[c].Angle, 2 * MathF.PI)), 0, moved < 0.6f ? 0.1f : 4);
+                    if (car.GoesNorth != cars[c].GoesNorth && moved < 0.6f) turns++;
+                    for (int other = 0; other < c; other++) Assert.True(MathF.Abs(car.X - walk.Traffic.Cars[other].X) > 1.5f || MathF.Abs(car.Y - walk.Traffic.Cars[other].Y) > 1.5f, "Two cars in one place, " + far + " m away");
+                }
+                cars = (WalkTraffic.Car[])walk.Traffic.Cars.Clone();
+                for (int p = 0; p < people.Length; p++)
+                {
+                    WalkCrowd.Person one = walk.Crowd.People[p];
+                    float moved = MathF.Abs(one.X - people[p].X) + MathF.Abs(one.Y - people[p].Y), far = MathF.Sqrt(Square(one.X - walk.Player.X) + Square(one.Y - y));
+                    Assert.True(moved < 0.3f || far > 75, "Somebody jumped " + moved + " m, " + far + " m away");
+                    if (one.Y < WalkShore.Ends) Assert.True(!streets.Shore!.IsWater(one.X, one.Y), "Somebody in the water at " + one.X + ", " + one.Y);
+                    people[p] = (one.X, one.Y);
+                }
+            }
+            Assert.True(turns > 3, turns + " turns");
+            Assert.InRange(cars.Count(car => car.GoesNorth), 3, 13);
+        }
+    }
+
+    private static float Square(float value) => value * value;
 
     [Fact]
     public void The_thumb_walks_into_nothing_and_a_tap_finds_the_building_in_front()
@@ -435,7 +531,7 @@ public class WalkTests
                 walk.Step(1 / 30f);
                 driven += MathF.Sqrt((ride.X - x) * (ride.X - x) + (ride.Y - y) * (ride.Y - y));
                 fastest = MathF.Max(fastest, ride.Speed);
-                Assert.True(WalkRide.IsRoad(ride.X, ride.Y, 0.5f));
+                Assert.True(walk.Town.IsRoad(ride.X, ride.Y, 0.5f));
                 Assert.False(walk.Town.IsSolid(ride.X, ride.Y));
                 if (ride.Speed > 0.5f) Assert.All(walk.Crowd.People, one => Assert.False(ride.Covers(one.X, one.Y)));
                 WalkCamera now = walk.Camera(0.5f);

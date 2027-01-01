@@ -13,13 +13,14 @@ static const float Squeezed = 327.67;
 float4 _Colors[256], _Rough[256], _Kinds[256];
 float4 _Coats[4]; // The paint of walls, roof and front door from 1 to 3, with 1 in the fourth place if there is any.
 float _Gone; // For the pass that cuts a building open: how much of what is over the ground floor is gone, from 0 to 1.
+float _Clears; // On the beach: over this height, things between the eye and the player dissolve, such as an umbrella. 0 for never.
 
 struct Pixel
 {
     float4 place : SV_POSITION;
     nointerpolation float4 color : TEXCOORD0; // And how much it shines by itself.
     nointerpolation float4 rough : TEXCOORD1; // Roughness, metal, spots, size of the spots.
-    nointerpolation float4 kind : TEXCOORD2; // 1 brick, 2 shingle, 3 clapboard, 4 slabs, 5 asphalt, 6 grass, 7 boards, 8 leaves, 9 clay tile, 10 limestone, 11 stone, 12 concrete, 13 ribbed metal, 14 flat roof, 15 small pavers, 16 plaster, 17 window. Then opacity, shop window, worn.
+    nointerpolation float4 kind : TEXCOORD2; // 1 brick, 2 shingle, 3 clapboard, 4 slabs, 5 asphalt, 6 grass, 7 boards, 8 leaves, 9 clay tile, 10 limestone, 11 stone, 12 concrete, 13 ribbed metal, 14 flat roof, 15 small pavers, 16 plaster, 17 window, 18 sand. Then opacity, shop window, worn.
     nointerpolation float4 seed : TEXCOORD3; // Chance for this building, and the size of the face.
     float3 inside : TEXCOORD4; // Where it is in the building.
     float4 normal : TEXCOORD5; // There too. Then a chance for the face, the same all over it.
@@ -134,6 +135,7 @@ float4 Color(Pixel pixel) : SV_Target
 {
 #if defined(SEES_THROUGH)
     if (_Gone > 0.004 && pixel.way.w > 3.2 + 70 * (1 - _Gone) * (1 - _Gone)) discard; // The cut comes down from the roof.
+    if (_Clears > 0 && pixel.way.w > _Clears) clip(smoothstep(3.6, 5.2, length(pixel.way.xyz)) - 0.02 - 0.96 * frac(52.9829 * frac(dot(floor(pixel.place.xy), float2(0.06711, 0.00584)))));
 #endif
     float3 normal = normalize(pixel.normal.xyz), turned = abs(normal);
     float far = length(pixel.way.xyz), near = 1 - smoothstep(14, 60, far);
@@ -250,6 +252,12 @@ float4 Color(Pixel pixel) : SV_Target
         float leaves = tex2D(_Spots, flat * 1.3).g * 0.5 + tex2D(_Spots, flat * 0.8).r * 0.5;
         paint *= lerp(1, lerp(0.35, 1.6, leaves), near);
         height = leaves * 0.05 * near;
+    }
+    else if (kind == 18 && turned.y > 0.5)
+    {
+        float grain = tex2D(_Spots, flat * 0.83).g, wide = tex2D(_Spots, flat * 0.09).r; // Like the beach, see ColorSea in WalkThings.shader.
+        paint *= (0.84 + 0.32 * wide) * (0.88 + 0.24 * lerp(0.5, grain, near));
+        height = (grain * 0.02 + wide * 0.08) * (1 - smoothstep(5, 30, far));
     }
     if (pixel.kind.w > 0.5 && turned.y < 0.5) paint = lerp(paint, float3(0.03, 0.024, 0.017), 0.5 * smoothstep(0.5, 0.72, tex2D(_Spots, float2(flat.x * 0.16, flat.y * 0.018) + pixel.seed.xy).r));
     if (turned.y < 0.6 && kind != 6 && kind != 8)

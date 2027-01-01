@@ -59,7 +59,10 @@ namespace Tycoon.Screens
     /// </summary>
     public sealed class Walk
     {
-        private const float Eyes = 1.68f, Sidewalk = 0.18f;
+        private const float Eyes = 1.68f;
+
+        /// <summary>How fast somebody gets up or down a step, in meters a second. Enough for the stairs of a pier.</summary>
+        private const float Climbs = 2.4f;
 
         /// <summary>In meters a second.</summary>
         private const float Stroll = 2.1f, Hurry = 3.1f;
@@ -116,6 +119,9 @@ namespace Tycoon.Screens
         /// <summary>The home the player is in, or null outside.</summary>
         public WalkInside? Inside { get; private set; }
 
+        /// <summary>How long the walk has gone on, for the waves. It begins again after an hour.</summary>
+        public float Seconds { get; private set; }
+
         /// <summary>True while the player goes to a place that was tapped.</summary>
         public bool IsOnTheWay => _way.Count > 0;
 
@@ -145,7 +151,7 @@ namespace Tycoon.Screens
         private void Put(float x, float y, float angle)
         {
             _paths.Find(ref x, ref y, x, y, false); // Away from anything that stands there.
-            (Player.X, Player.Y, Player.Angle, Player.Pace) = (x, y, angle, 0);
+            (Player.X, Player.Y, Player.Angle, Player.Pace, Player.Ground) = (x, y, angle, 0, Town.HighAt(x, y));
             _look = _lookGoal = angle;
             _tilt = _tiltGoal = 0.06f;
         }
@@ -182,12 +188,11 @@ namespace Tycoon.Screens
             if (Inside == null) return;
             LotQuote lot = Inside.Lot;
             Inside = null;
-            (float x, float y, float angle) = WalkTown.InFrontOf(lot);
+            (float x, float y, float angle) = WalkTown.AtDoorOf(lot);
             (float startX, float startY) = WalkTown.PlaceOf(lot);
             (float nearX, float nearY) = PlaceOf(lot);
-            float ahead = angle > 0 ? 1 : -1; // This side of the street, looking away from the building.
-            (x, y) = (nearX + x - startX, nearY + y - startY + ahead * (WalkTown.Street - 3.2f));
-            Stand(x, y, -angle, Sidewalk);
+            (x, y) = (nearX + x - startX, nearY + y - startY);
+            Stand(x, y, angle, Town.HighAt(x, y));
             _paths.Find(ref Player.X, ref Player.Y, x, y, false);
             _far = Back;
         }
@@ -353,6 +358,7 @@ namespace Tycoon.Screens
         public void GoTo(float x, float y)
         {
             if (Riding != null) return;
+            if (Inside == null) y = Town.Ashore(x, y);
             _goal = (x, y);
             GoingTo = null;
             (_stuck, _tries, _faces, _facesUp) = (0, 0, float.NaN, 0.22f);
@@ -458,7 +464,7 @@ namespace Tycoon.Screens
         {
             (float x, float y) = WalkTown.PlaceOf(lot);
             float half = WalkTown.Block / 2;
-            return (WalkTraffic.Near(x + half, Player.X, LotMaker.Side * WalkTown.Pitch) - half, WalkTraffic.Near(y + half, Player.Y, Town.Rows * WalkTown.Pitch) - half);
+            return (WalkTraffic.Near(x + half, Player.X, LotMaker.Side * WalkTown.Pitch) - half, Town.NearY(y + half, Player.Y) - half);
         }
 
         /// <summary>Where a sign over a lot belongs: above its front, or over its roof when seen from above.</summary>
@@ -485,6 +491,7 @@ namespace Tycoon.Screens
         {
             if (!(seconds > 0)) return;
             seconds = MathF.Min(seconds, 0.05f);
+            Seconds = (Seconds + seconds) % 3600;
             float soft = 1 - MathF.Exp(-9 * seconds), shift = MathF.Sqrt(_shiftX * _shiftX + _shiftY * _shiftY + _shiftUp * _shiftUp), stays = shift < 0.01f ? 0 : 1 - MathF.Min(2.6f, 7 / shift) * seconds;
             (_shiftX, _shiftY, _shiftUp) = (_shiftX * stays, _shiftY * stays, _shiftUp * stays);
             if (Riding != null) Drive(seconds);
@@ -492,8 +499,8 @@ namespace Tycoon.Screens
             _look += (_lookGoal - _look) * soft;
             _tilt += (_tiltGoal - _tilt) * soft;
             if (Inside != null) foreach (WalkCrowd.Person one in Inside.People) one.Waits += seconds;
-            Crowd.Walk(seconds, Player.X, Player.Y, Town.Rows);
-            Traffic.Drive(seconds, Player.X, Player.Y);
+            Crowd.Walk(seconds, Player.X, Player.Y, Town);
+            Traffic.Drive(seconds, Player.X, Player.Y, Town.Shore != null);
             KeepBack(seconds);
             FindTable();
         }
@@ -545,6 +552,7 @@ namespace Tycoon.Screens
                 Follow(heading, push > 0.08f, seconds);
             }
             if (!float.IsNaN(_faces) && _way.Count == 0) Turn(_faces, 0, seconds);
+            if (Inside == null) Player.Ground += MathF.Max(-Climbs * seconds, MathF.Min(Climbs * seconds, Town.HighAt(Player.X, Player.Y) - Player.Ground));
             WalkCrowd.Step(Player, seconds);
             if (GoingTo == null || _way.Count > 0) return;
             if (GoingTo.Covers(Player.X, Player.Y, 5)) Enter(GoingTo);

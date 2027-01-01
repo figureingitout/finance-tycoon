@@ -136,6 +136,8 @@ namespace Tycoon.Screens
                 Block(face);
             }
 
+            if (FarFaces == 0) FarFaces = faces; // A palm has nothing but small ones.
+
             byte Tenths(int face, int to)
             {
                 float x = Read(face, to, 0) - Read(face, 0, 0), y = Read(face, to, 1) - Read(face, 0, 1), z = Read(face, to, 2) - Read(face, 0, 2);

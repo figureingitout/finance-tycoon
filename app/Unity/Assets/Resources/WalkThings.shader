@@ -228,6 +228,65 @@ Shader "Tycoon/WalkThings"
             return float4(0, 0, 0, smoothstep(0, 0.75, dark) * _Flat.a);
         }
 
+        float _Seconds;
+
+        // How high the sand lies, with the dents that feet leave.
+        float SandAt(float2 at) { return tex2D(_Spots, at * 0.83).g * 0.018 + tex2D(_Spots, at * 0.09 + 0.3).r * 0.15 - smoothstep(0.48, 0.72, tex2D(_Spots, at * 0.37 + 0.6).r) * 0.05; }
+
+        // The beach and the sea: dry sand, wet sand, foam, and water that gets deeper. The edge of the water is the same as in WalkShore.cs.
+        float4 ColorSea(Pixel pixel) : SV_Target
+        {
+            float2 at = pixel.world.xz;
+            float turn = at.x / 281.4 * 2 * UNITY_PI, far = length(pixel.world - _Eye), time = _Seconds;
+            float edge = -81.8 + 1.6 * sin(3 * turn + 0.6) + 0.9 * sin(7 * turn + 2) + 0.5 * sin(16 * turn + 1);
+            float2 broad = tex2D(_Spots, at * 0.021).rg, middle = tex2D(_Spots, at * 0.09 + 0.3).rg, fine = tex2D(_Spots, at * 0.83).rg;
+            float into = edge - at.y + (middle.r - 0.5) * 1.2; // How far out in the water.
+            float runs = 0.75 * sin(time * 0.62 + broad.r * 7) + 0.35 * sin(time * 0.41 + at.x * 0.13), water = into + runs; // Each wave runs up the sand and back.
+            float3 toEye = normalize(_Eye - pixel.world), normal = float3(0, 1, 0), paint;
+            float rough, near = 1 - smoothstep(6, 45, far);
+
+            // Three rows of waves roll in and break. The same all along would look like a machine, so they come and go.
+            float bend = water + (broad.g - 0.5) * 9, roll = bend / 8.5 + time * 0.115, number = floor(roll), share = roll - number;
+            float much = smoothstep(0.38, 0.6, tex2D(_Spots, float2(at.x * 0.0085 + number * 0.37, number * 0.19 + time * 0.002)).r) * smoothstep(27, 9, water) * smoothstep(0.5, 2.5, water);
+            float lace = smoothstep(0.42, 0.62, tex2D(_Spots, at * 0.31 + float2(0, time * 0.02)).r * 0.6 + fine.r * 0.4);
+            float foam = much * max(smoothstep(0, 0.035, share) * (1 - smoothstep(0.07, 0.16, share)), smoothstep(0.02, 0.1, share) * (1 - smoothstep(0.2, 0.75, share)) * lace);
+            float rim = smoothstep(0, 0.07, water) * (1 - smoothstep(0.12, 0.5 + middle.g * 0.9, water));
+            foam = saturate(max(foam, max(rim, 0.75 * lace * smoothstep(0.1, 0.5, water) * (1 - smoothstep(1, 5.5, water)))));
+
+            if (water < 0)
+            {
+                float prints = smoothstep(0.48, 0.72, tex2D(_Spots, at * 0.37 + 0.6).r) * smoothstep(-4, -9, into); // Where many people walked.
+                float wet = smoothstep(-3.6 - 2 * middle.g, -0.9, into), damp = smoothstep(-0.9, -0.1, water), weed = smoothstep(0.55, 0.63, tex2D(_Spots, at * 0.45 + 0.1).g) * exp(-pow((into + 5.6 + 1.8 * (broad.g - 0.5)) / 0.22, 2));
+                paint = float3(0.60, 0.46, 0.285) * (0.84 + 0.32 * broad.r) * (0.9 + 0.2 * middle.r) * (0.88 + 0.24 * lerp(0.5, fine.g, near)) * (1 - 0.14 * prints);
+                paint = lerp(paint, float3(0.10, 0.08, 0.045), 0.6 * weed);
+                paint *= lerp(float3(1, 1, 1), float3(0.44, 0.42, 0.43), wet);
+                rough = lerp(0.95, 0.16, wet * max(damp, 0.35 + 0.4 * smoothstep(-2.2, -0.6, into)));
+                float here = SandAt(at); // The slope from three places close to each other, which is smoother than from one dot of the screen to the next.
+                normal = normalize(normal - float3(SandAt(at + float2(0.05, 0)) - here, 0, SandAt(at + float2(0, 0.05)) - here) * 20 * (1 - wet) * (1 - smoothstep(8, 40, far)));
+            }
+            else
+            {
+                float deep = 1 - exp(-water / 15);
+                paint = lerp(float3(0.15, 0.30, 0.27), float3(0.008, 0.065, 0.105), smoothstep(0, 1, deep * 1.1));
+                paint = lerp(paint, float3(0.24, 0.24, 0.17), 0.6 * exp(-water / 1.8)) * (0.8 + 0.4 * broad.r);
+
+                // Ripples in two sizes that move against each other, and the slope of each rolling wave.
+                float2 small = tex2D(_Spots, at * 0.17 + float2(time * 0.013, time * 0.021)).rg + tex2D(_Spots, at.yx * 0.23 - float2(time * 0.017, time * 0.009)).gr - 1, large = tex2D(_Spots, at * 0.031 + float2(time * 0.004, time * 0.007)).rg - 0.5;
+                float calm = smoothstep(0, 3, water);
+                normal.xz += (small * 0.30 * (1 - smoothstep(20, 160, far)) + large * 0.34) * calm;
+                float crest = exp(-pow((share - 0.05) / 0.045, 2)) * much, back = exp(-pow((share - 0.2) / 0.1, 2)) * much;
+                normal.z += (crest * 0.55 - back * 0.28) * (1 - smoothstep(60, 200, far));
+                normal = normalize(normal);
+                rough = lerp(0.1, 0.3, smoothstep(15, 220, far));
+                paint = lerp(paint, float3(0.10, 0.30, 0.26), crest * 0.5); // Light comes through a wave.
+            }
+            paint = lerp(paint, float3(0.82, 0.84, 0.84), foam * 0.92);
+            rough = lerp(rough, 0.85, foam);
+            normal = normalize(lerp(normal, float3(0, 1, 0), foam * 0.6));
+            float4 color = Seen(Lit(paint, rough, 0, normal, toEye, pixel.world), pixel.world);
+            return color;
+        }
+
         struct Dome
         {
             float4 place : SV_POSITION;
@@ -368,6 +427,14 @@ Shader "Tycoon/WalkThings"
             CGPROGRAM
             #pragma vertex DeepLeaves
             #pragma fragment KeepLeaves
+            ENDCG
+        }
+        Pass // 9: the sand and the sea
+        {
+            Cull Off
+            CGPROGRAM
+            #pragma vertex PlacePlain
+            #pragma fragment ColorSea
             ENDCG
         }
     }

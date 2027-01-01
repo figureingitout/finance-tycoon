@@ -5,6 +5,7 @@ namespace Tycoon.Screens
     /// <summary>
     /// How much light reaches each spot of a neighborhood, worked out once when it opens: how much of the sky one sees from the ground between the
     /// buildings, how high these are, and the glow of shop windows and street lamps. It is a picture seen from above that repeats like the neighborhood.
+    /// At the sea the rows of the first blocks and the beach come after all the others, since they are there only once.
     /// </summary>
     public sealed class WalkAir
     {
@@ -21,16 +22,21 @@ namespace Tycoon.Screens
 
         public readonly int Wide, Deep;
 
+        /// <summary>So many rows of blocks south of the neighborhood are in the picture: none, or the one at the beach and two for the sand and the sea.</summary>
+        public readonly int South;
+        private readonly int _town;
+
         /// <summary>Four numbers for each spot, from the south west: the sky, the glow, the skyline around it, and the height of what stands there.</summary>
         public readonly byte[] Dots;
 
         internal WalkAir(WalkTown town, WalkModels models)
         {
-            (Wide, Deep) = (WalkTown.Columns * Fine, town.Rows * Fine);
+            South = town.Shore != null ? 3 : 0;
+            (Wide, Deep, _town) = (WalkTown.Columns * Fine, (town.Rows + South) * Fine, town.Rows * Fine);
             Dots = new byte[4 * Wide * Deep];
             var high = new float[Wide * Deep];
             var glow = new float[Wide * Deep];
-            for (int row = 0; row < town.Rows; row++)
+            for (int row = town.FirstRow; row < town.Rows; row++)
             {
                 for (int column = 0; column < WalkTown.Columns; column++)
                 {
@@ -52,7 +58,7 @@ namespace Tycoon.Screens
                         float angle = (way + 0.5f) * 2 * MathF.PI / Ways, across = MathF.Cos(angle) / Cell, up = MathF.Sin(angle) / Cell, steep = 0, top = 0;
                         foreach (float step in Steps)
                         {
-                            float there = high[Wrap(2 * y + (int)MathF.Round(up * step), Deep) * Wide + Wrap(2 * x + (int)MathF.Round(across * step), Wide)];
+                            float there = high[RowOf((2 * y < _town ? 2 * y : 2 * y - Deep) + (int)MathF.Round(up * step)) * Wide + Wrap(2 * x + (int)MathF.Round(across * step), Wide)];
                             if (there / step <= steep) continue;
                             (steep, top) = (there / step, there);
                         }
@@ -105,13 +111,16 @@ namespace Tycoon.Screens
                     {
                         for (int column = (int)MathF.Ceiling(x / Cell - 0.5f); (column + 0.5f) * Cell < toX; column++)
                         {
-                            int at = Wrap(row, Deep) * Wide + Wrap(column, Wide);
+                            int at = RowOf(row) * Wide + Wrap(column, Wide);
                             high[at] = MathF.Max(high[at], middle);
                         }
                     }
                 }
             }
         }
+
+        /// <summary>Where a row of squares is in the picture. 0 is the first one of the neighborhood, and those at the beach are less.</summary>
+        private int RowOf(int row) => South == 0 || row >= 0 ? Wrap(row, _town) : Math.Max(row, -South * Fine) + Deep;
 
         private void Shine(float[] glow, float x, float y, float reach, float strong)
         {
@@ -121,7 +130,7 @@ namespace Tycoon.Screens
                 for (int column = middleX - far; column <= middleX + far; column++)
                 {
                     float offX = (column + 0.5f) * Cell - x, offY = (row + 0.5f) * Cell - y, off = (offX * offX + offY * offY) / (reach * reach);
-                    if (off < 5.8f) glow[Wrap(row, Deep) * Wide + Wrap(column, Wide)] += strong * MathF.Exp(-off);
+                    if (off < 5.8f) glow[RowOf(row) * Wide + Wrap(column, Wide)] += strong * MathF.Exp(-off);
                 }
             }
         }

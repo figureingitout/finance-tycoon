@@ -2,7 +2,7 @@
 
 Usage: python export.py <folder with neighborhood files> <output folder>       (needs pip bpy 4.5.18 on Python 3.11, like art/)
 
-models.bin: for every face 4 corners in centimeters (x, y, z as 16-bit whole numbers), then the looks of all faces, one byte each, then what a player can
+models.bin: for every face 4 corners in centimeters (x, y, z as 16-bit whole numbers), then the looks of all faces, two bytes each, then what a player can
 paint of all faces, one byte each: 0 nothing, 1 walls, 2 roof, 3 front door.
 models.json: where each model lies in the file, its trees and cars, the colors of walls, roof and door if it is a home in a style, and the list of looks (color,
 shine, light, bricks).
@@ -19,7 +19,8 @@ def wanted(folder):
         if f.endswith('.png') and not f.startswith('edge'): names.add(f[:-4])  # The game's own pictures: everything there is
         if f.endswith('.json'): names |= {lot['picture'] for lot in json.load(open(os.path.join(folder, f)))['lots']}
     kinds = ['villa_' + k for k in ('tuscan', 'spanish', 'island', 'farmhouse', 'japanese', 'beach')] + ['mansion_' + k for k in ('chateau', 'tudor', 'victorian', 'shingle', 'glass', 'lodge')] + ['estate_' + k for k in ('castle', 'palace', 'lake', 'curves')]
-    names = {n for n in names if not n.startswith(('beach', 'palm'))} | {'casino_' + k + '-0' for k in ('brass_magpie', 'marigold_court', 'midnight_orchard', 'card_room', 'casino', 'casino_resort', 'casino_city')} | {'dealer_' + k for k in DEALERS}  # The walk has no beaches yet.
+    names |= {n.replace('street', 'street_shore') for n in names if n.startswith('street')}  # Where a street ends at the dunes.
+    names |= {'casino_' + k + '-0' for k in ('brass_magpie', 'marigold_court', 'midnight_orchard', 'card_room', 'casino', 'casino_resort', 'casino_city')} | {'dealer_' + k for k in DEALERS}
     return sorted(names | {k + look + '-0' for k in kinds for look in ('', '_tall', '_wide', '_tall_wide', '_worn')})  # The styles of homes.py.
 
 DEALERS = ('cardealer', 'bikedealer', 'jeweler')  # Of dealers_light.py
@@ -55,9 +56,32 @@ def palm(G, m, R, x, y, h=6.5, z=.2):
                 G.quad(leaf, a, b, out(tuple((b[k] + end[k]) / 2 for k in range(3)), long * .6, hang * .45), out(tuple((a[k] + end[k]) / 2 for k in range(3)), long * .55, hang * .45))
                 G.quad(leaf, out(tuple((a[k] + end[k]) / 2 for k in range(3)), long * .55, hang * .45), out(tuple((b[k] + end[k]) / 2 for k in range(3)), long * .6, hang * .45), out(end, long * sway, hang + .03), out(end, long * sway, hang))
 
+def people_gone(shore):
+    # The people on the pictures are made of boxes. In the walk others stroll along the beach, see WalkCrowd.cs.
+    def standing(G, m, R, x, y, z=.05, deep=0): R.choice(range(3)); R.choice(shore.COLORS); R.random()
+    def lying(G, m, R, x, y, z=.1): R.choice(range(3)); R.choice(shore.COLORS)
+    shore.standing = standing; shore.lying = lying
+
+def braces(G, m, shore):
+    # Nobody gets through between the posts of the pier, and one can see why.
+    for s in (-1.7, 1.7):
+        x = shore.N / 2 + s; posts = [shore.SAND - .6 - k * 3.6 for k in range(8)]
+        for high in (.75, 1.65): G.box(m['bark'], x - .05, posts[-1], high, x + .05, posts[0], high + .14)
+        for near, far in zip(posts[1:], posts):
+            for a, b in ((.3, 2.2), (2.2, .3)):
+                if far > shore.SAND - 4: a, b = min(a, 1.2), min(b, 1.2)  # Under the stairs.
+                for off in (-.03, .03): G.quad(m['bark'], (x + off, near, a), (x + off, far, b), (x + off, far, b + .16), (x + off, near, a + .16))
+
+def dead_end(G, m, city):
+    # A curb and posts where the street meets the dunes.
+    a, b, y = city.BK + city.W, city.BK + city.ST - city.W, -city.W
+    G.box(m['curb'], a, y, 0, b, y + .28, .16)
+    for k in range(5): x = a + .55 + k * (b - a - 1.1) / 4; G.cyl(m['concrete'], x, y + .14, .1, .95, .09, 10); G.cyl(m['snowy'], x, y + .14, .72, .84, .094, 10)
+
 def part(names, worn, out):
+    import bpy, kit, city, grand, ranch, shore, casino_buildings, dealers_light
+    people_gone(shore)
     if worn: os.environ['WORN'] = '1'  # For homes.py
-    import bpy, kit, city, grand, ranch, casino_buildings, dealers_light
     for k in DEALERS: city.T['dealer_' + k] = city.T['dealer-' + k]
     dealers_light.PANES = False; dealers_light.bike = lambda *_: None  # The walk puts the cars and motorcycles of the game behind the windows, see WalkTown.cs.
     looks = {}; own = {}; plain = kit.mat
@@ -65,14 +89,14 @@ def part(names, worn, out):
         if name in ('W', 'R', 'D'): own[name] = [round(x, 4) for x in kit.hexc(col)[:3]]
         else: looks[name] = dict(c=[round(x, 4) for x in kit.hexc(col)[:3]], r=rough, m=metal, e=emit, n=noise, s=nscale, b=int(bool(brick)), a=alpha)
         return plain(name, col, rough, metal, emit, noise, nscale, bump, brick, spec, alpha, trans)
-    for module in (kit, city, grand, ranch, casino_buildings, dealers_light): module.mat = noted
+    for module in (kit, city, grand, ranch, shore, casino_buildings, dealers_light): module.mat = noted
     seen = {'trees': [], 'cars': []}
     def tree(m, R, x, y, s=1):
         R.choice(range(4)); up = s * R.uniform(.9, 1.15); turn = R.uniform(0, 6)
         o = bpy.data.objects.new('t', None); o.location = (x, y, .1); bpy.context.scene.collection.objects.link(o)  # The scripts lift some onto a roof.
         seen['trees'].append((o, s, up, turn)); return o
     def car(G, m, x, y, ax, ci): seen['cars'].append([round(x, 2), round(y, 2), 0 if ax == 'x' else 1, ci])
-    for module in (kit, city, grand, ranch, casino_buildings, dealers_light):
+    for module in (kit, city, grand, ranch, shore, casino_buildings, dealers_light):
         for f in (tree, car):
             if hasattr(module, f.__name__): setattr(module, f.__name__, f)
     import tall
@@ -86,7 +110,8 @@ def part(names, worn, out):
     kit.Geo.quad = lambda s, m, *a: marks.quad(s, Paint(m.name + '~' + marks.NOW[m.name]) if m.name in marks.NOW else m, *a)
     models = {}
     for name in names:
-        source = name.replace('_worn', ''); style = name.split('-')[0].split('_')[1:2]; style = style[0] if style and style[0] in homes.STYLES else ''
+        source = name.replace('_worn', '').replace('_shore', ''); ours = name.startswith('beach_cottage');  # That one has its own paint too, like a style.
+        style = name.split('-')[0].split('_')[1:2]; style = style[0] if style and style[0] in homes.STYLES else ''
         if grown(name):  # With floors on top, a side wing or a pool, the way tall.py draws them
             for k in ('_tall', '_wide', '_pool'): source = source.replace(k, '')
             tall.now[:] = (99, 1 if style else 0) if style or '_tall' not in name else tall.TALL[source.rsplit('-', 1)[0]]
@@ -100,14 +125,19 @@ def part(names, worn, out):
         kit.BACK[0] = random.Random(source + ' back'); kit.reset(); kit.MATS.clear(); seen['trees'].clear(); seen['cars'].clear(); own.clear()
         G = kit.Geo(); m = city.more(kit.P())
         f(G, m, random.Random(source))
+        if source in ('beach-3', 'beach_calm-3'): braces(G, m, shore)
+        if '_shore' in name: shore.more(m); dead_end(G, m, city)
         corners, ids, parts = [], [], []
         for key, (mt, vs, fs, uv) in G.d.items():
             key, _, tag = key.partition('~')
+            if key == 'shoreline': continue  # The app paints the sand and the sea, with waves that move.
             if key in ('W', 'R', 'D'):  # A home in a style: its colors belong to the model, so that all styles share a few looks.
-                tag = key; key = 'paint' + key + '_' + ('wood' if tag == 'D' else MADE[tag].get(style, 'plain' if tag == 'W' else 'slate')); looks[key] = dict(c=[.5, .5, .5], r=.45 if 'metal' in key or tag == 'D' else .8, m=.35 if 'metal' in key else 0, e=0, n=(.34 if worn else .07), s=.7, b=0, a=1)
+                tag = key; key = 'paint' + key + '_' + ('wood' if tag == 'D' else ('metal' if source.endswith('2') else 'tile') if ours and tag == 'R' else MADE[tag].get(style, 'plain' if tag == 'W' else 'slate')); looks[key] = dict(c=[.5, .5, .5], r=.45 if 'metal' in key or tag == 'D' else .8, m=.35 if 'metal' in key else 0, e=0, n=(.34 if worn else .07), s=.7, b=0, a=1)
             corners.append(np.array(vs, dtype=np.float64).reshape(-1, 4, 3)); ids += [key] * len(fs); parts += [' WRD'.index(tag) if tag else 0] * len(fs)
         c = np.round(np.concatenate(corners) * 100).astype(np.int16)
-        models[name] = dict(w=round(w, 2), d=round(d, 2), h=h, faces=c, looks=ids, parts=parts, own=[own.get(k) for k in 'WRD'] if style else None, trees=[[round(v, 2) for v in (*o.location, *more)] for o, *more in seen['trees']], cars=list(seen['cars']))
+        if '_shore' in name:
+            stays = (c[:, :, 1] > -220).any(1); c = c[stays]; c[:, :, 1] = np.maximum(c[:, :, 1], -222); ids = [k for k, one in zip(ids, stays) if one]; parts = [k for k, one in zip(parts, stays) if one]; seen['cars'] = [car for car in seen['cars'] if car[1] > -1]
+        models[name] = dict(w=round(w, 2), d=round(d, 2), h=h, faces=c, looks=ids, parts=parts, own=[own.get(k) for k in 'WRD'] if style or ours else None, trees=[[round(v, 2) for v in (*o.location, *more)] for o, *more in seen['trees']], cars=list(seen['cars']))
         print(name, len(ids), flush=True)
     import pickle; pickle.dump((models, looks), open(out, 'wb'))
 
@@ -126,10 +156,9 @@ def main():
             if look not in table: table.append(look)
             place[name] = table.index(look)
         for name, one in models.items():
-            n = len(one['looks']); faces.append(one['faces']); looks.append(np.array([place[k] for k in one['looks']], dtype=np.uint8)); parts.append(np.array(one['parts'], dtype=np.uint8))
+            n = len(one['looks']); faces.append(one['faces']); looks.append(np.array([place[k] for k in one['looks']], dtype=np.uint16)); parts.append(np.array(one['parts'], dtype=np.uint8))
             index[name] = dict(at=at, n=n, own=one['own'], w=one['w'], d=one['d'], h=one['h'], trees=one['trees'], cars=one['cars']); at += n
-    assert len(table) < 256
-    with open(out + '/models.bin', 'wb') as f: f.write(np.concatenate(faces).astype('<i2').tobytes()); f.write(np.concatenate(looks).tobytes()); f.write(np.concatenate(parts).tobytes())
+    with open(out + '/models.bin', 'wb') as f: f.write(np.concatenate(faces).astype('<i2').tobytes()); f.write(np.concatenate(looks).astype('<u2').tobytes()); f.write(np.concatenate(parts).tobytes())
     json.dump(dict(faces=at, looks=table, models=index), open(out + '/models.json', 'w'), separators=(',', ':'))
     print(len(index), 'models', at, 'faces', len(table), 'looks', os.path.getsize(out + '/models.bin') // 1024, 'KB')
 

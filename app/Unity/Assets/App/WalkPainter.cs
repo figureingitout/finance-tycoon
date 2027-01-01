@@ -13,7 +13,7 @@ namespace Tycoon.App
     public sealed class WalkPainter : IDisposable
     {
         /// <summary>The passes of WalkCity.shader and WalkThings.shader.</summary>
-        private const int Walls = 0, OpenWalls = 1, DeepWalls = 2, Solid = 0, Cloth = 1, Leafy = 2, Ground = 3, Dome = 4, Soft = 5, Plain = 6, DeepSolid = 7, DeepLeafy = 8;
+        private const int Walls = 0, OpenWalls = 1, DeepWalls = 2, Solid = 0, Cloth = 1, Leafy = 2, Ground = 3, Dome = 4, Soft = 5, Plain = 6, DeepSolid = 7, DeepLeafy = 8, Sea = 9;
 
         /// <summary>The passes of WalkLens.shader.</summary>
         private const int Shade = 0, Softer = 1, Bright = 2, Smaller = 3, Larger = 4, Together = 5;
@@ -46,12 +46,12 @@ namespace Tycoon.App
 
         private static readonly uint[] CarPaints = { 0x15171a, 0xc9ccce, 0x8b9198, 0x22364f, 0x5c1f22, 0xe4e3df, 0x4a5157, 0x7c1518, 0x24382f };
 
-        private static readonly int Eye = Shader.PropertyToID("_Eye"), Clear = Shader.PropertyToID("_Clear"), Gone = Shader.PropertyToID("_Gone"), SunAcross = Shader.PropertyToID("_SunAcross"), SunUp = Shader.PropertyToID("_SunUp"), SunDeep = Shader.PropertyToID("_SunDeep"),
+        private static readonly int Eye = Shader.PropertyToID("_Eye"), Clear = Shader.PropertyToID("_Clear"), Gone = Shader.PropertyToID("_Gone"), Clears = Shader.PropertyToID("_Clears"), SunAcross = Shader.PropertyToID("_SunAcross"), SunUp = Shader.PropertyToID("_SunUp"), SunDeep = Shader.PropertyToID("_SunDeep"),
             SunDepths = Shader.PropertyToID("_SunDepths"), SunSide = Shader.PropertyToID("_SunSide"), Spots = Shader.PropertyToID("_Spots"), Leaves = Shader.PropertyToID("_Leaves"), Coats = Shader.PropertyToID("_Coats"), Flat = Shader.PropertyToID("_Flat"),
             Where = Shader.PropertyToID("_Where"), Sizes = Shader.PropertyToID("_Sizes"), Paints = Shader.PropertyToID("_Paints"), Joints = Shader.PropertyToID("_Joints"), Prints = Shader.PropertyToID("_Prints"), Sunny = Shader.PropertyToID("_Sunny"), Clothes = Shader.PropertyToID("_Clothes"), Air = Shader.PropertyToID("_Air"), AirSize = Shader.PropertyToID("_AirSize"),
             RoundNow = Shader.PropertyToID("_RoundNow"), RoundBefore = Shader.PropertyToID("_RoundBefore"), RoundMix = Shader.PropertyToID("_RoundMix"),
             Light = Shader.PropertyToID("_Light"), From = Shader.PropertyToID("_From"), ShadeAt = Shader.PropertyToID("_Shade"), Spill = Shader.PropertyToID("_Spill"), Dot = Shader.PropertyToID("_Dot"), Lens = Shader.PropertyToID("_Lens"), Glow = Shader.PropertyToID("_Glow"), GlowWay = Shader.PropertyToID("_GlowWay"), GlowSize = Shader.PropertyToID("_GlowSize"),
-            MirrorLow = Shader.PropertyToID("_MirrorLow"), MirrorHigh = Shader.PropertyToID("_MirrorHigh"), MirrorColor = Shader.PropertyToID("_MirrorColor");
+            Seconds = Shader.PropertyToID("_Seconds"), MirrorLow = Shader.PropertyToID("_MirrorLow"), MirrorHigh = Shader.PropertyToID("_MirrorHigh"), MirrorColor = Shader.PropertyToID("_MirrorColor");
 
         private readonly struct Seen
         {
@@ -214,7 +214,7 @@ namespace Tycoon.App
         /// <returns>True once all of them are.</returns>
         public bool Prepare(WalkTown town, int most)
         {
-            for (int row = 0; row < town.Rows; row++)
+            for (int row = town.FirstRow; row < town.Rows; row++)
             {
                 for (int column = 0; column < WalkTown.Columns; column++)
                 {
@@ -310,6 +310,7 @@ namespace Tycoon.App
             float level = Mathf.Cos(camera.Tilt);
             var eye = new Vector3(camera.X, camera.Z, camera.Y);
             Quaternion turn = Quaternion.LookRotation(new Vector3(Mathf.Cos(camera.Angle) * level, Mathf.Sin(camera.Tilt), Mathf.Sin(camera.Angle) * level), Vector3.up);
+            _commands.SetGlobalFloat(Seconds, walk.Seconds);
             _commands.SetGlobalVector(Eye, eye);
             _commands.SetGlobalFloat(Clear, walk.Sight == WalkSight.Above ? 55 : 0);
             _commands.SetRenderTarget(_light);
@@ -346,13 +347,24 @@ namespace Tycoon.App
             foreach (Seen seen in _seen)
             {
                 bool isFar = seen.Far > Detailed + seen.Thing.Model.High * DetailedHigh;
-                float gone = isOpen && !seen.Thing.IsStreet ? WalkTown.GoneOf(walk.Player.Y - seen.Back, seen.Thing.Model.High) : 0;
+                float gone = isOpen && seen.Thing.Lot != null ? WalkTown.GoneOf(walk.Player.Y - seen.Back, seen.Thing.Model.High) : 0;
+                bool clears = seen.Thing.IsBeach && walk.Sight == WalkSight.Behind && walk.Inside == null && seen.Far < WalkTown.Pitch * 2; // An umbrella never hides the player.
                 MaterialPropertyBlock? cut = null;
-                if (gone > 0 || seen.Thing.Paints != null) (cut = Painted(seen.Thing.Paints)).SetFloat(Gone, gone);
-                _commands.DrawMesh(MeshOf(seen.Thing.Model), seen.Place, _city, isFar ? 1 : 0, gone > 0 ? OpenWalls : Walls, cut);
+                if (gone > 0 || clears || seen.Thing.Paints != null) (cut = Painted(seen.Thing.Paints)).SetFloat(Gone, gone);
+                if (gone > 0 || clears) cut!.SetFloat(Clears, clears ? walk.Player.Ground + 1.25f : 0);
+                _commands.DrawMesh(MeshOf(seen.Thing.Model), seen.Place, _city, isFar ? 1 : 0, gone > 0 || clears ? OpenWalls : Walls, cut);
             }
             DrawTrees(Solid, Leafy);
-            _commands.DrawMesh(_sheet, Matrix4x4.TRS(new Vector3(camera.X, -0.03f, camera.Y), Quaternion.identity, new Vector3(700, 1, 700)), _things, 0, Ground);
+            DrawGround(walk.Town, camera.X, camera.Y);
+        }
+
+        /// <summary>The ground beyond the city, the sand and the sea if there is a beach, and the sky.</summary>
+        private void DrawGround(WalkTown town, float x, float y)
+        {
+            const float far = 700;
+            void Lay(float from, float to, float high, int pass) => _commands.DrawMesh(_sheet, Matrix4x4.TRS(new Vector3(x, high, (from + to) / 2), Quaternion.identity, new Vector3(far, 1, (to - from) / 2)), _things, 0, pass);
+            Lay(town.Shore == null ? y - far : WalkShore.Sand, y + far, -0.03f, Ground);
+            if (town.Shore != null) Lay(WalkShore.Sand - 2 * far, WalkShore.Sand, 0.05f, Sea);
             _commands.DrawMesh(_dome, Matrix4x4.identity, _things, 0, Dome);
         }
 
@@ -393,7 +405,7 @@ namespace Tycoon.App
                     }
                 }
             }
-            foreach (WalkTraffic.Car car in walk.Traffic.Cars) AddCar(car.X, car.Y, (car.GoesNorth ? 0 : Mathf.PI / 2) + (car.Way < 0 ? Mathf.PI : 0), car.Color, camera, aspect);
+            foreach (WalkTraffic.Car car in walk.Traffic.Cars) AddCar(car.X, car.Y, Mathf.PI / 2 - car.Angle, car.Color, camera, aspect);
             _seen.Sort((a, b) => a.Far.CompareTo(b.Far));
         }
 
@@ -546,7 +558,7 @@ namespace Tycoon.App
                 foreach (WalkRide ride in _inside.Rides) Under(ride.X, ride.Y, ride.Ground + 0.012f, ride.WideHalf * 1.4f, ride.LongHalf * 1.15f, Mathf.PI / 2 - ride.Angle, true);
                 return;
             }
-            foreach (WalkCrowd.Person one in walk.Crowd.People) if (camera.MaySee(one.X, one.Y, 0.2f, 0.5f, aspect) && Near(one.X, one.Y, camera, 40)) Under(one.X, one.Y, 0.19f, 0.42f, 0.42f, 0);
+            foreach (WalkCrowd.Person one in walk.Crowd.People) if (camera.MaySee(one.X, one.Y, 0.2f, 0.5f, aspect) && Near(one.X, one.Y, camera, 40)) Under(one.X, one.Y, one.Ground + 0.01f, 0.42f, 0.42f, 0);
             foreach ((WalkRide ride, float left, float near) in _forSale) Under(left + ride.X, near + ride.Y, ride.Ground + 0.012f, ride.WideHalf * 1.4f, ride.LongHalf * 1.15f, Mathf.PI / 2 - ride.Angle, true);
             foreach ((float x, float y, float angle, _) in _cars) if (Near(x, y, camera, 60)) Under(x, y, 0.03f, 1.35f, 2.9f, angle, true);
         }
@@ -630,7 +642,7 @@ namespace Tycoon.App
             _air.Apply(false, true);
             _city.SetTexture(Air, _air);
             _things.SetTexture(Air, _air);
-            var size = new Vector4(1 / (WalkTown.Columns * WalkTown.Pitch), 1 / (town.Rows * WalkTown.Pitch), 0, 0);
+            var size = new Vector4(1 / (WalkTown.Columns * WalkTown.Pitch), 1 / ((town.Rows + air.South) * WalkTown.Pitch), town.Shore == null ? 0 : town.Rows * WalkTown.Pitch, 0.5f - air.South * WalkTown.Pitch);
             _city.SetVector(AirSize, size);
             _things.SetVector(AirSize, size);
         }
@@ -738,8 +750,7 @@ namespace Tycoon.App
                         }
                     }
                 }
-                _commands.DrawMesh(_sheet, Matrix4x4.TRS(new Vector3(eye.x, -0.03f, eye.z), Quaternion.identity, new Vector3(700, 1, 700)), _things, 0, Ground);
-                _commands.DrawMesh(_dome, Matrix4x4.identity, _things, 0, Dome);
+                DrawGround(walk.Town, eye.x, eye.z);
             }
             if (_missing > 0) return;
             _shown = isNew ? RoundSteps : _shown + 1;

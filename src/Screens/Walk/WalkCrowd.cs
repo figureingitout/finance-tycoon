@@ -18,6 +18,9 @@ namespace Tycoon.Screens
         private const int Count = 32;
         private const float Block = WalkTown.Block, Pitch = WalkTown.Pitch;
 
+        /// <summary>Where somebody goes for a walk: round a block, or at the sea on the boardwalk, along the water or on the pier.</summary>
+        internal enum Stroll { Block, Boards, Water, Pier }
+
         public sealed class Person
         {
             public float X, Y;
@@ -45,6 +48,7 @@ namespace Tycoon.Screens
             public readonly Vector3[] Colors = new Vector3[WalkCrowd.Colors];
             internal float Stride, At, Speed, Off;
             internal int Column, Row, Way;
+            internal Stroll Stroll;
         }
 
         private static readonly uint[] Skins = { 0xd9a585, 0xc08560, 0x94603f, 0x6b442f, 0xe6bb9e, 0x54331f }, Hairs = { 0x1d1714, 0x2a1e17, 0x3a2a1f, 0x6b4a2e, 0xa07c4e }, Gray = { 0x8b8782, 0x6e6a66, 0xb5b1ab };
@@ -96,25 +100,75 @@ namespace Tycoon.Screens
             for (int i = 0; i < Colors; i++) one.Colors[i] = new Vector3(all[i] >> 16 & 255, all[i] >> 8 & 255, all[i] & 255) / 255;
         }
 
-        /// <summary>Everybody goes round a block of their own. They wait if the player stands in their way.</summary>
-        /// <param name="rows">Rows of blocks before the neighborhood begins again.</param>
-        public void Walk(float seconds, float x, float y, int rows)
+        /// <summary>Everybody goes round a block of their own, or along the beach. They wait if the player stands in their way.</summary>
+        public void Walk(float seconds, float x, float y, WalkTown town)
         {
-            float around = LotMaker.Side * Pitch, deep = rows * Pitch;
-            foreach (Person one in People)
+            const float around = LotMaker.Side * Pitch;
+            for (int i = 0; i < Count; i++)
             {
+                Person one = People[i];
                 bool isNew = float.IsNaN(one.X), waits = !isNew && (one.X - x) * (one.X - x) + (one.Y - y) * (one.Y - y) < 1.7f;
                 one.Pace += ((waits ? 0 : one.Speed) - one.Pace) * MathF.Min(1, seconds * 5);
+                if (town.Shore != null && Strolls(one, i, isNew, seconds, x, y, town)) continue;
                 one.At = ((one.At + one.Pace * one.Way * seconds) % (4 * Block) + 4 * Block) % (4 * Block);
                 int edge = Math.Min(3, (int)(one.At / Block));
                 float along = -one.Off + (one.At - edge * Block) * (Block + 2 * one.Off) / Block, far = Block + one.Off;
                 (float inX, float inY, float angle) = edge == 0 ? (along, -one.Off, 0f) : edge == 1 ? (far, along, MathF.PI / 2) : edge == 2 ? (Block - along, far, MathF.PI) : (-one.Off, Block - along, -MathF.PI / 2);
                 one.X = WalkTraffic.Near(one.Column * Pitch + Block / 2, x, around) + inX - Block / 2;
-                one.Y = WalkTraffic.Near(one.Row * Pitch + Block / 2, y, deep) + inY - Block / 2;
+                int row = town.Shore != null && one.Row == LotMaker.Side - 1 ? -1 : one.Row;
+                one.Y = town.NearY(row * Pitch + Block / 2, y) + inY - Block / 2;
+                one.Ground = WalkTown.Outside;
                 float goal = one.Way > 0 ? angle : angle + MathF.PI;
                 one.Angle = isNew ? goal : one.Angle + Shortest(goal - one.Angle) * MathF.Min(1, seconds * 6);
                 Step(one, seconds);
             }
+        }
+
+        /// <summary>At both ends of a way somebody turns in a small arc. From 0, right at an end, to 1.</summary>
+        private static float Turning(float at, float way) => MathF.Sin(MathF.Min(1, MathF.Min(MathF.Abs(at - way), MathF.Min(at, 2 * way - at)) / 1.2f) * MathF.PI / 2);
+
+        /// <summary>At the sea many people are at the beach, as long as the player is near enough to see them.</summary>
+        /// <returns>False for somebody who goes round a block.</returns>
+        private static bool Strolls(Person one, int number, bool isNew, float seconds, float x, float y, WalkTown town)
+        {
+            const float around = LotMaker.Side * Pitch, unseen = 90;
+            Stroll wish = y > 150 ? Stroll.Block : number % 4 == 1 ? Stroll.Boards : number % 8 == 3 ? Stroll.Water : number % 16 == 6 ? Stroll.Pier : Stroll.Block;
+            if (one.Stroll != wish)
+            {
+                // Nobody disappears before the eyes of the player.
+                bool isFar = isNew || MathF.Abs(one.X - x) + MathF.Abs(one.Y - y) > unseen;
+                if (isFar) (one.Stroll, one.At) = (wish, one.At * 7 % around);
+            }
+            if (one.Stroll == Stroll.Block) return false;
+            one.At += one.Pace * seconds;
+            float pier = town.Shore!.PierAt, toX, toY;
+            if (one.Stroll == Stroll.Boards)
+            {
+                toX = WalkTraffic.Near(one.At * one.Way, x, around);
+                toY = WalkShore.Sand + (one.Way > 0 ? 0.3f : 1.7f) + one.Off;
+            }
+            else if (one.Stroll == Stroll.Water)
+            {
+                // From one side of the pier round to the other, and back.
+                const float way = around - 7;
+                float at = one.At % (2 * way), end = Turning(at, way);
+                toX = WalkTraffic.Near(pier + 3.5f + (at < way ? at : 2 * way - at), x, around);
+                toY = WalkShore.WaterAt(toX) + 1.2f + one.Off * 1.7f + 0.4f * (at < way ? 1 - end : 1 + end);
+            }
+            else
+            {
+                const float way = WalkShore.Foot - WalkShore.Widens + 0.6f;
+                float at = one.At % (2 * way), end = Turning(at, way);
+                toX = WalkTraffic.Near(pier, x, around) + (at < way ? -1 : 1) * 0.8f * end;
+                toY = WalkShore.Foot - (at < way ? at : 2 * way - at);
+            }
+            float offX = toX - one.X, offY = toY - one.Y;
+            (one.X, one.Y) = (toX, toY);
+            float goal = offX * offX + offY * offY is var off && off > 1e-8f && off < 1 ? MathF.Atan2(offY, offX) : one.Angle;
+            one.Angle = isNew ? goal : one.Angle + Shortest(goal - one.Angle) * MathF.Min(1, seconds * 6);
+            one.Ground = town.HighAt(toX, toY);
+            Step(one, seconds);
+            return true;
         }
 
         /// <summary>How far the legs swing: a little for a slow step, more for a fast one.</summary>
