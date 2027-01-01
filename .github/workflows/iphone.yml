@@ -80,8 +80,7 @@ jobs:
           targetPlatform: iOS
           buildMethod: Tycoon.App.Editor.PhoneBuild.Run
           versioning: Custom
-          # In quotes, because without them 1.0 is a number and arrives as 1.
-          version: "1.0"
+          version: "0.45.0"
           customParameters: -bundleId ${{ env.BUNDLE_ID }} -buildNumber ${{ github.run_number }}.${{ github.run_attempt }} -ownerMenu ${{ inputs.owner_menu }}
       - name: Check that the owner's menu is only in test builds
         env:
