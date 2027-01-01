@@ -428,6 +428,7 @@ namespace Tycoon.Cli
             }
             if (mine == null) return;
             if (mine.ManagerLevel != 3) Do(world, new SetBankBoss(mine.Number, 3));
+            if (mine.Style != BankStyle.Aggressive) Do(world, new SetBankStyle(mine.Number, BankStyle.Aggressive));
             if (mine.OwnerLoans == Money.Zero && world.Today.Month >= 11) Do(world, new BorrowFromBank(mine.Number, world.Banks.MostToOwner(mine) * Fix.Ratio(1, 4), 60));
             if (world.Today == GameDate.Of(2028, 12, 15))
             {
@@ -438,7 +439,7 @@ namespace Tycoon.Cli
             if (world.Today == GameDate.Of(2028, 12, 27)) Owner(new DecideBank(world.Banks.Banks.Last(bank => bank.Owner == null && !bank.IsListed).Number, BankStep.Close));
         }
 
-        private static bool HasBanks(GameWorld world) => world.Banks.OwnerLoans.Count > 0 && world.Banks.Failures.Count > 0 && world.Banks.Applications.Any(item => item.Person == world.Player) && world.Banks.Banks.Any(bank => bank.Owner == world.Player && bank.Reports.Count > 4);
+        private static bool HasBanks(GameWorld world) => world.Banks.OwnerLoans.Count > 0 && world.Banks.Failures.Count > 0 && world.Banks.Applications.Any(item => item.Person == world.Player) && world.Banks.Banks.Any(bank => bank.Owner == world.Player && bank.Reports.Count > 4 && bank.Style == BankStyle.Aggressive);
 
         private static string Company(GameWorld world, int index) => world.Companies.At(index)!.Settings.Id;
 
