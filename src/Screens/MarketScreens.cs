@@ -255,6 +255,12 @@ namespace Tycoon.Screens
         /// <summary>What the charts cover now.</summary>
         public ChartRange Range => _range;
 
+        /// <summary>How far the price charts are slid to a side: the one on a company's page, the large one and the one on the desk.</summary>
+        /// <param name="id">What is on the chart.</param>
+        public ChartSlide Slide(string id) => _slide.For(id + " " + _range);
+
+        private readonly ChartSlide _slide = new ChartSlide();
+
         /// <param name="last">Opens the large chart, or its tools.</param>
         private void AddRanges(Page page, PageButton last)
         {
@@ -297,9 +303,10 @@ namespace Tycoon.Screens
             page.Subtitle = "Turn your iPhone for more room";
             AddRanges(page, _kit.Sheet("Tools", "Choose what the chart draws over the prices", "tools:" + id));
             ChartRange range = _range;
-            ChartTools tools = _kit.Settings.Tools;
-            page.Add("chart", new ChartItem { Fills = true, Draw = (width, height, text) => ChartScreens.Price(name, candles, range, tools, width, height, text, false, own) });
-            string latest = ToolWords.Latest(ChartScreens.Study(candles, range, tools));
+            ChartStudy study = ChartScreens.Study(candles, range, _kit.Settings.Tools);
+            ChartSlide slide = Slide(id);
+            page.Add("chart", new ChartItem { Fills = true, Slide = slide, Draw = (width, height, text) => ChartScreens.Price(name, range, study, width, height, text, false, own, slide.By) });
+            string latest = ToolWords.Latest(study);
             if (latest.Length > 0) page.Text("says", latest);
         }
 
@@ -321,7 +328,7 @@ namespace Tycoon.Screens
             page.Subtitle = company.Business.Length == 0 ? quote.Ticker : quote.Ticker + " \u00B7 " + company.Business;
             page.Add("price", new HeroItem
             {
-                Label = "Price", Value = Words.Price(quote.Price), Change = Words.Move(quote.Change) + " today", ChangeTone = Words.ToneOf(quote.Change), Picture = quote.Kind == AssetKind.Share ? _kit.Look.Building(id, quote.Sector) : "",
+                Stays = true, Label = "Price", Value = Words.Price(quote.Price), Change = Words.Move(quote.Change) + " today", ChangeTone = Words.ToneOf(quote.Change), Picture = quote.Kind == AssetKind.Share ? _kit.Look.Building(id, quote.Sector) : "",
                 Note = quote.IsWild ? "Wild: crazes form around it" : Words.KindName(quote),
             });
             PositionView? position = mine.Positions.Find(item => item.Quote.Id == id);
@@ -340,10 +347,9 @@ namespace Tycoon.Screens
                 daily.Actions.Add(_kit.Term("daily_fund"));
             }
             ChartRange range = _range;
-            page.Add("chart", new ChartItem
-            {
-                Draw = (width, height, text) => ChartScreens.Everyday(quote.Name, company.Candles, range, width, height, text, position),
-            });
+            ChartStudy study = ChartScreens.Study(company.Candles, range, ChartScreens.Plain);
+            ChartSlide slide = Slide(id);
+            page.Add("chart", new ChartItem { Slide = slide, Draw = (width, height, text) => ChartScreens.Everyday(quote.Name, range, study, width, height, text, position, slide.By) });
             AddRanges(page, _kit.Go("Larger", "Open the large chart", "chart:" + id));
             if (quote.Setup != SetupKind.None)
                 page.Add("setup", new RowItem { Icon = "economy", Title = "Chart traders saw a sign", Detail = Words.SetupName(quote), Tap = _kit.Sheet("Open", "How chart traders trade this", "term:chart_setup") });

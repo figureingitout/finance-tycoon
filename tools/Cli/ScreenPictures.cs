@@ -60,6 +60,19 @@ namespace Tycoon.Cli
                     await FirstPictures.ShootAsync(app, session, (name, other) => Shoot(name, other));
                     return;
                 }
+
+                // The chart slid to a side, and the page scrolled.
+                async Task Slide(string name, float by, float scrolled = 0, LayoutOptions? other = null)
+                {
+                    AppFrame frame = await app.BuildAsync();
+                    ChartSlide? slide = (frame.Sheet ?? frame.Page).Items.Select(item => item is ChartItem chart ? chart.Slide : item is DeskItem desk ? desk.Slide : null).FirstOrDefault(found => found != null);
+                    if (slide != null) slide.By = by;
+                    HtmlWriter.Scrolled = scrolled;
+                    await Shoot(name, other);
+                    HtmlWriter.Scrolled = 0;
+                    if (slide != null) slide.By = 0;
+                }
+
                 await Shoot("start");
                 if (onlyGoals) await GoalPictures.ShootStartAsync(app, (name, other) => Shoot(name, other));
                 if (onlyStates) await StatePictures.ShootStartAsync(app, (name, other) => Shoot(name, other));
@@ -261,6 +274,8 @@ namespace Tycoon.Cli
                 app.Show("company:" + own);
                 await Shoot("company");
                 await Touch("company-touched", 0.62f);
+                await Slide("company-slid", 0.5f);
+                await Slide("company-scrolled", 0.5f, 180);
                 const string Message = "Bought 12 shares at $184.20. The order is done, and the money has left your brokerage account.";
                 await Shoot("company-message", null, Message);
                 app.Show("company:" + wild);
@@ -268,6 +283,8 @@ namespace Tycoon.Cli
                 app.Show("chart:" + own);
                 await Shoot("chart");
                 await Touch("chart-touched", 0.3f);
+                await Slide("chart-slid", 0.5f);
+                await Slide("chart-slid-back", -1f);
                 await Shoot("chart-sideways", new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
                 await Touch("chart-sideways-touched", 0.5f, new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
                 async Task Range(string label) => await (await app.BuildAsync()).Page.Items.OfType<ChipsItem>().First().Choices.First(chip => chip.Label == label).Run();
