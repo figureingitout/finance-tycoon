@@ -27,6 +27,9 @@ namespace Tycoon.Cli
 
         private const int MostAtOnce = 5;
 
+        /// <summary>How many people try each setup in each world.</summary>
+        private const int People = 200;
+
         /// <summary>The strategy the player asked about: trend, value and timing at once.</summary>
         private const string Best = "Stretch & Snap";
 
@@ -94,10 +97,13 @@ namespace Tycoon.Cli
                     Console.WriteLine($"{(side > 0 ? "Buy: " : "Short: ") + setup.Name,-20}{all.Count,8}{all.Count(t => t.Won) / (double)all.Count,8:P0}{all.Average(t => t.Risks),10:0.00}{all.Average(t => t.Gain),9:P2}{all.Average(t => t.Beyond),9:P2}{all.Average(t => t.Days),6:0}{each.Average(list => Yearly(list, years)),9:P1}"
                         + $"{each.Count(list => list.Count > 0 && list.Average(t => t.Beyond) > 0),8} of {seeds}");
                     string name = (side > 0 ? "Buying on " : "Selling short on ") + setup.Name;
-                    double beyond = all.Average(t => t.Beyond), won = all.Count(t => t.Won) / (double)all.Count, extra = each.Average(list => Yearly(list, years)) - yearly.Average();
+                    double beyond = all.Average(t => t.Beyond), won = all.Count(t => t.Won) / (double)all.Count;
+                    double[] earned = each.AsParallel().AsOrdered().Select(list => Yearly(list, years)).ToArray();
+                    double extra = earned.Average() - yearly.Average();
+                    double chance = Math.Sqrt(earned.Sum(part => Math.Pow(part - earned.Average(), 2)) / Math.Max(1, earned.Length - 1) / earned.Length);
                     if (setup.Name == Best) checks.Add((name + " is worth something: 0.3% to 2.5% a trade more than the average share", beyond is > 0.003 and < 0.025, $"{beyond:P2}"));
                     if (setup.Name == Best) checks.Add((name + " is never a sure thing: 33% to 60% of the trades win", won is > 0.33 and < 0.60, $"{won:P0}"));
-                    if (setup.Name != Setups[0].Name) checks.Add((name + " earns at most 12% a year more than keeping the average share", extra < 0.12, $"{extra:P1}"));
+                    if (setup.Name != Setups[0].Name) checks.Add((name + " earns at most 12% a year more than keeping the average share", extra < 0.12, $"{extra:P1}, give or take {chance:P1}"));
                 }
             }
             Console.WriteLine();
@@ -105,19 +111,39 @@ namespace Tycoon.Cli
             return checks.TrueForAll(check => check.Passed) ? 0 : 1;
         }
 
-        /// <summary>What someone earns in a year who puts a fifth of their money into each trade, and has at most five at a time.</summary>
+        /// <summary>
+        /// What someone earns in a year who puts a fifth of their money into each trade, and has at most five at a time.
+        /// There are far more chances than five, so which ones they take is luck. This is the average of many people who each pick others.
+        /// </summary>
         private static double Yearly(List<Trade> trades, int years)
+        {
+            int last = trades.Count == 0 ? 0 : trades.Max(trade => trade.Day);
+            var days = new List<Trade>[last + 1];
+            foreach (Trade trade in trades) (days[trade.Day] ??= new List<Trade>()).Add(trade);
+            double sum = 0;
+            for (int person = 0; person < People; person++) sum += Yearly(days, years, new Random(person + 1));
+            return sum / People;
+        }
+
+        private static double Yearly(List<Trade>[] days, int years, Random luck)
         {
             var open = new List<Trade>();
             double money = 1;
-            foreach (Trade trade in trades.OrderBy(trade => trade.Day))
+            foreach (List<Trade>? chances in days)
             {
-                foreach (Trade done in open.FindAll(old => old.Day + old.Days <= trade.Day))
+                if (chances == null) continue;
+                foreach (Trade done in open.FindAll(old => old.Day + old.Days <= chances[0].Day))
                 {
                     money *= 1 + done.Gain / MostAtOnce;
                     open.Remove(done);
                 }
-                if (open.Count < MostAtOnce) open.Add(trade);
+                int free = Math.Min(MostAtOnce - open.Count, chances.Count);
+                for (int i = 0; i < free; i++)
+                {
+                    int pick = luck.Next(i, chances.Count);
+                    (chances[i], chances[pick]) = (chances[pick], chances[i]);
+                    open.Add(chances[i]);
+                }
             }
             foreach (Trade done in open) money *= 1 + done.Gain / MostAtOnce;
             return Math.Pow(money, 1.0 / years) - 1;

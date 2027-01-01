@@ -68,7 +68,12 @@ namespace Tycoon.Sim.Actors
 
         private static readonly Fix MostForFunds = Fix.Ratio(45, 100);
         private static readonly Fix DailyTurnover = Fix.Ratio(55, 10_000);
-        private static readonly Fix Eagerness = Fix.FromInt(3);
+
+        /// <summary>
+        /// How much more of a share the value funds want for each percent that it is too cheap. With less of it a price that ran
+        /// too far takes days to come back, and buying every such fall pays better than everything else.
+        /// </summary>
+        private static readonly Fix Eagerness = Fix.FromInt(5);
         private static readonly Fix OpinionSwing = Fix.Ratio(3, 1000);
         private static readonly Fix OpinionStays = Fix.Ratio(97, 100);
         private static readonly Fix WantedMargin = Fix.Ratio(4, 1000);

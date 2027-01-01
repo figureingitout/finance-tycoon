@@ -202,7 +202,9 @@ namespace Tycoon.Cli
                     Fund etf = hand.Make(full, 0, inside);
                     hand.To(5, 15);
                     double before = hand.Worth, price = hand.Price(inside);
-                    hand.Buy(inside, day * (2 + i));
+
+                    // What trades in a day is looked up now: after bad news an order sized before it would buy half the company.
+                    hand.Buy(inside, hand.Day(inside) * (2 + i));
                     hand.Do(new CloseEtf(etf.Settings.Id));
                     hand.To(0, 17);
                     hand.SellAll(inside);
