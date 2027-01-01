@@ -11,10 +11,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: fair patient, patch: patient, run: setups content/eras/modern --seeds 72 --years 5}
-          - {name: fair patientall, patch: patientall, run: setups content/eras/modern --seeds 72 --years 5}
-          - {name: fair half, patch: half, run: setups content/eras/modern --seeds 72 --years 5}
-          - {name: fair patienthalf, patch: patienthalf, run: setups content/eras/modern --seeds 72 --years 5}
+          - {name: fair worth, patch: worth, run: setups content/eras/modern --seeds 72 --years 5}
+          - {name: fair worthhalf, patch: worthhalf, run: setups content/eras/modern --seeds 72 --years 5}
+          - {name: fair worthall, patch: worthall, run: setups content/eras/modern --seeds 72 --years 5}
+          - {name: fair worthfast, patch: worthfast, run: setups content/eras/modern --seeds 72 --years 5}
+          - {name: fair tether, patch: tether, run: setups content/eras/modern --seeds 72 --years 5}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:

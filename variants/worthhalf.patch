@@ -1,0 +1,21 @@
+diff --git a/src/Sim.Actors/HedgeFunds.cs b/src/Sim.Actors/HedgeFunds.cs
+index f04c06e3..2491a9f4 100644
+--- a/src/Sim.Actors/HedgeFunds.cs
++++ b/src/Sim.Actors/HedgeFunds.cs
+@@ -89,7 +89,7 @@ namespace Tycoon.Sim.Actors
+     /// </summary>
+     public sealed class HedgeFunds
+     {
+-        private const int WorkEvery = 2, ComparesAtOnce = 60, PartOfHour = 5, HoursOfTrade = 10, NewAtOnce = 6, PublicKeeps = 6, MostBets = 90, TimesBets = 4, Giants = 5;
++        private const int WorkEvery = 2, ComparesAtOnce = 60, PartOfHour = 8, HoursOfTrade = 10, NewAtOnce = 6, PublicKeeps = 6, MostBets = 90, TimesBets = 4, Giants = 5;
+         private const int OpinionDays = 90;
+         private static readonly Fix MostShorted = Fix.Ratio(8, 100), WorthTelling = Fix.Ratio(25, 1000), Idle = Fix.Ratio(70, 100);
+         private static readonly Fix Reach = Fix.Ratio(1, 100), Enough = Fix.Ratio(3, 100), ClosesBelow = Fix.Ratio(45, 100);
+@@ -299,6 +299,7 @@ namespace Tycoon.Sim.Actors
+             {
+                 long most = Math.Max(1, WideMath.MulDiv(book.NormalVolume, pace.Raw, Fix.Scale * HoursOfTrade * PartOfHour)), shares = Math.Min(Math.Abs(gap), most);
+                 bool buy = gap > 0;
++                if (!bet.IsLeaving && _companies.At(bet.Listing) is Company about && (buy ? book.Last > about.Value : book.Last < about.Value)) return;
+                 long price = Math.Max(Exchange.Tick, book.Last + WideMath.MulDiv(book.Last, buy ? Reach.Raw : -Reach.Raw, Fix.Scale));
+                 Money cash = _exchange.CashOf(fund.Trader);
+                 _exchange.Place(bet.Listing, fund.Trader, buy, Math.Min(Exchange.HighestPrice, _exchange.Fit(bet.Listing, buy, price)), shares, false, false);
