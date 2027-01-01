@@ -182,7 +182,7 @@ namespace Tycoon.Cli
             if (world.Today.Year == 2028 && world.Today.Month == 10 && !world.Today.IsWeekend) BuildGroup(world);
             if (world.Today.Year == 2028 && world.Today.Month == 12) RunTheBank(world);
             if (world.Today.Year == 2028 && world.Today.Month == 12) TradeContracts(world);
-            if (world.Today == GameDate.Of(2028, 9, 12)) OpenCasino(world);
+            if (world.Today == GameDate.Of(2028, 3, 12)) OpenCasino(world);
             if (world.Today == GameDate.Of(2028, 12, 31)) PlayAtCasino(world);
             if (world.Today.Year == 2028 && world.Today.Month >= 7) RunBanks(world);
             if (world.Today.Day != 5) return;
