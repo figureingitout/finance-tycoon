@@ -221,6 +221,9 @@ namespace Tycoon.Service
         public TableLimits Limits;
         public Money TablesWin, Luck, PastLuck;
 
+        /// <summary>For a casino: its buildings on the map.</summary>
+        public List<LotQuote> Grounds { get; } = new List<LotQuote>();
+
         /// <summary>The most the owner can take out now, so that its debts stay covered.</summary>
         public Money MostOut;
 

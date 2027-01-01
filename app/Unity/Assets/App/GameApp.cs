@@ -26,6 +26,13 @@ namespace Tycoon.App
         private const float ShowsAtOnce = 0.05f;
         private const float ShortestToast = 2.5f, SecondsPerLetter = 0.05f, SecondsBetweenReportSaves = 120, SecondsBetweenRequests = 600;
 
+        /// <summary>
+        /// A game needs about 70 MB, and saving or opening one needs a few hundred more for a moment. Unity lets what is no
+        /// longer needed pile up for long, which an iPhone with little memory does not forgive.
+        /// </summary>
+        private const long MostLeftLying = 400L << 20;
+        private const float SecondsBetweenLooks = 2, SecondsBetweenCleaning = 30;
+
         private GameSession _session = null!;
         private AppScreens _screens = null!;
         private DeviceSettings _settings = null!;
@@ -46,7 +53,7 @@ namespace Tycoon.App
         private PhoneSound _sound = null!;
         private long _moment;
         private float _toastUntil, _drawAgainAt, _milliseconds;
-        private float _nextNewPanel, _askAgainAt;
+        private float _nextNewPanel, _askAgainAt, _lookAtMemoryAt;
         private bool _busy, _drawing, _stale, _gameMoved, _canTurn, _timeFailed, _panelFailed;
         private (int Width, int Height, Rect Safe, float Text, bool Bold, float Keyboard) _phone;
 
@@ -104,10 +111,9 @@ namespace Tycoon.App
 #endif
         }
 
-        /// <summary>What a test build notices about itself and sends. Builds for players have none of it.</summary>
-        private static ReportBook? NewReports()
+        /// <summary>What the game notices about itself. A test build sends it, and a build for players only after a yes.</summary>
+        private static ReportBook NewReports()
         {
-#if TYCOON_ADMIN_TOOLS
             string kept = "";
             try
             {
@@ -117,14 +123,15 @@ namespace Tycoon.App
             {
                 Debug.LogException(error);
             }
-            return ReportBook.Read(kept, () =>
+            ReportBook reports = ReportBook.Read(kept, () =>
             {
                 DateTime now = DateTime.Now;
                 return Sim.Core.GameDate.Of(now.Year, now.Month, now.Day);
             }, Application.version);
-#else
-            return null;
+#if !TYCOON_ADMIN_TOOLS
+            reports.ForPlayers = true;
 #endif
+            return reports;
         }
 
         private void Start()
@@ -214,12 +221,15 @@ namespace Tycoon.App
             SaveSettings();
             if (_reports == null) return;
             _reports.Time("saving when the app is left", _watch.Elapsed.TotalMilliseconds, 1000);
+
+            // An app that leaves little lying around is closed less often by the phone while another one is used.
+            CleanUp("cleaning up memory when the app is left");
             float used = _battery - SystemInfo.batteryLevel;
             if (_battery > 0 && SystemInfo.batteryLevel >= 0 && used > 0) _reports.Count("battery used, in hundredths", Mathf.RoundToInt(used * 100));
             SaveReports();
         }
 
-        // ---- What a test build notices about itself -----------------------------------------------------------
+        // ---- What the game notices about itself -----------------------------------------------------------
 
         /// <summary>Whether the maker of the game asked for a report. Looked at whenever the app opens, and now and then while it is open.</summary>
         private async void LookForRequest()
@@ -260,13 +270,30 @@ namespace Tycoon.App
             // The first frame after a while away lasted as long as the player was gone.
             if (!_wasAway) _reports.Frame(MapView.TurnedOn >= Time.frameCount - 1 ? "map while it turns" : _screens.Open, Time.unscaledDeltaTime * 1000);
             _wasAway = false;
-            if (_reports.Update(_feedback, _settings.Reports, _session.Game, Time.unscaledTime)) _keepReportsAt = 0;
-            if (_settings.Reports && Time.unscaledTime >= _askAgainAt) LookForRequest();
+            if (_reports.Update(_feedback, _reports.MaySend(_settings), _session.Game, Time.unscaledTime)) _keepReportsAt = 0;
+            if (!_reports.ForPlayers && _settings.Reports && Time.unscaledTime >= _askAgainAt) LookForRequest();
             if (Time.unscaledTime < _keepReportsAt) return;
             _keepReportsAt = Time.unscaledTime + SecondsBetweenReportSaves;
             _reports.Most("most memory, MB", UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong() >> 20);
             _reports.Most("most memory for the game itself, MB", GC.GetTotalMemory(false) >> 20);
             SaveReports();
+        }
+
+        private void LookAtMemory()
+        {
+            _lookAtMemoryAt = Time.unscaledTime + SecondsBetweenLooks;
+            if (GC.GetTotalMemory(false) < MostLeftLying) return;
+            _lookAtMemoryAt = Time.unscaledTime + SecondsBetweenCleaning;
+            CleanUp("cleaning up memory while playing");
+        }
+
+        private void CleanUp(string when)
+        {
+            _watch.Restart();
+            _reports?.Most("most memory for the game itself, MB", GC.GetTotalMemory(false) >> 20);
+            GC.Collect();
+            _reports?.Time(when, _watch.Elapsed.TotalMilliseconds, 100);
+            _reports?.Most("most memory for the game itself after cleaning up, MB", GC.GetTotalMemory(false) >> 20);
         }
 
         private void SaveReports()
@@ -310,6 +337,7 @@ namespace Tycoon.App
             Frames.Update();
             if (_panelFailed) MakeNewPanel();
             Notice();
+            if (Time.unscaledTime >= _lookAtMemoryAt) LookAtMemory();
             _milliseconds += Time.unscaledDeltaTime * 1000;
             int whole = (int)_milliseconds;
             _milliseconds -= whole;

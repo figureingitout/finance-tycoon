@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 37;
+        public const int Format = 38;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -766,7 +766,15 @@ namespace Tycoon.Service
                 engine["market_track"] = new JObject { ["last"] = 0, ["paid"] = 0, ["grown"] = Fix.One.Raw };
             },
 
-            // Format 36 had eight invented countries. Each became a real one, and what people held in its money stays theirs.
+            // In format 36 casinos stood nowhere, and nobody chose a city for one. They get their places when the save is loaded.
+            (header, body) =>
+            {
+                JToken casino = CommandLog.Need((JObject)CommandLog.Need(body, "state"), "casino");
+                if (casino["guests"] != null) casino["map"] = new JObject { ["placed"] = 0, ["grounds"] = new JArray() };
+                foreach (JToken entry in (JArray)CommandLog.Need(body, "log")) if ((string?)entry["kind"] == "found_firm") CommandLog.Need((JObject)entry, "data")["city"] = "";
+            },
+
+            // Format 37 had eight invented countries. Each became a real one, and what people held in its money stays theirs.
             // Buildings stood in one country only. The other countries and trade with them open when the save is loaded, and nobody has earned anything there yet.
             (header, body) =>
             {
@@ -801,7 +809,7 @@ namespace Tycoon.Service
             return written;
         }
 
-        private static readonly (string Old, string New)[] MoneySince37 =
+        private static readonly (string Old, string New)[] MoneySince38 =
         {
             ("Merovane florin", "Euro"), ("Kosaru ryn", "Japanese yen"), ("Albrough sovereign", "British pound"), ("Bergmere thaler", "Swiss franc"),
             ("Corrawind talent", "Australian dollar"), ("Skeldmark crown", "Norwegian krone"), ("Tolvara escoro", "Brazilian real"), ("Ozmara mirra", "Turkish lira"),
@@ -809,7 +817,7 @@ namespace Tycoon.Service
             ("Corrawind", "Australia"), ("Skeldmark", "Norway"), ("Tolvara", "Brazil"), ("Ozmara", "Turkey"),
         };
 
-        private static readonly Dictionary<string, string> MoneyIdsSince37 = new Dictionary<string, string>
+        private static readonly Dictionary<string, string> MoneyIdsSince38 = new Dictionary<string, string>
         {
             ["florin"] = "euro", ["ryn"] = "yen", ["sovereign"] = "pound", ["thaler"] = "swiss_franc",
             ["talent"] = "australian_dollar", ["crown"] = "norwegian_krone", ["escoro"] = "brazilian_real", ["mirra"] = "turkish_lira",
@@ -817,12 +825,12 @@ namespace Tycoon.Service
 
         private static void RenameMoney(JObject body)
         {
-            Rename(body, MoneySince37);
+            Rename(body, MoneySince38);
             foreach (JToken token in new List<JToken>(body.Descendants()))
             {
                 // One of the jewels is a crown as well.
                 if (token.Parent is JProperty { Name: "kind" or "thing" }) continue;
-                if (token.Type == JTokenType.String && MoneyIdsSince37.TryGetValue((string)token!, out string? now)) ((JValue)token).Value = now;
+                if (token.Type == JTokenType.String && MoneyIdsSince38.TryGetValue((string)token!, out string? now)) ((JValue)token).Value = now;
             }
         }
 

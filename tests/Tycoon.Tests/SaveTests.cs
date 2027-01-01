@@ -270,6 +270,7 @@ public class SaveTests
             else Assert.Null(world.FundOf(world.Player));
             if (format >= 36) Assert.True(world.ManagerOf(world.Player) is { } house && house.Fees > Money.Zero && world.EtfsOf(house) is { Count: 2 } etfs && etfs.TrueForAll(etf => world.Assets.OthersIn(etf) > Money.Zero) && etfs.Exists(etf => etf.Made!.Next != null));
             else Assert.True(world.ManagerOf(world.Player) == null && world.Assets.Made.Count == 0);
+            if (format >= 37) Assert.Contains(world.Grounds, ground => ground.Firm > 0 && world.Estate.Map.Cities[world.Estate.Map.Neighborhoods[ground.Neighborhood].City].Id == "new_yarrow");
             Assert.Equal("Riley", world.Actors.NameOf(world.Player));
             Assert.Equal("office_clerk", world.PlayerPerson.Job);
             Assert.Equal(GameDate.Of(2029, 1, 1), world.Today);
@@ -331,9 +332,9 @@ public class SaveTests
             if (format >= 27) Assert.Contains(world.Things, thing => thing.GivenTo.Length > 0);
             Assert.Equal(50, world.RichList().Count);
             Assert.Equal(53, world.Contracts.Contracts.Count);
-            Assert.Equal(format >= 37, world.Trade!.Loads.Any(load => load.IsExport) && world.Trade.Loads.Any(load => !load.IsExport && load.Firm == 0) && world.Trade.Loads.Any(load => load.Firm != 0));
-            Assert.Equal(format >= 37, world.Estate.Holdings.Any(lot => lot.Owner == world.Player && lot.Let > 0 && world.Estate.Map.IsAbroad(world.Estate.CityOf(lot.Lot))));
-            Assert.Equal(format >= 37, world.OfficeIn(world.PlayerPerson, world.Estate.Map.Cities[world.Estate.Map.FindCity("munich")].State) != null);
+            Assert.Equal(format >= 38, world.Trade!.Loads.Any(load => load.IsExport) && world.Trade.Loads.Any(load => !load.IsExport && load.Firm == 0) && world.Trade.Loads.Any(load => load.Firm != 0));
+            Assert.Equal(format >= 38, world.Estate.Holdings.Any(lot => lot.Owner == world.Player && lot.Let > 0 && world.Estate.Map.IsAbroad(world.Estate.CityOf(lot.Lot))));
+            Assert.Equal(format >= 38, world.OfficeIn(world.PlayerPerson, world.Estate.Map.Cities[world.Estate.Map.FindCity("munich")].State) != null);
             Assert.True(world.Banks.Banks.Count >= 15);
             Assert.Equal(40, world.Goods.Goods.Count);
             Assert.True(world.Firms.Firms.Count >= 32);
@@ -512,10 +513,10 @@ public class SaveTests
     [Fact]
     public void A_crown_to_wear_does_not_become_money()
     {
-        JObject body = JObject.Parse(Unpack(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "golden", "saves", "format-36.tycoonsave"))));
+        JObject body = JObject.Parse(Unpack(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "golden", "saves", "format-37.tycoonsave"))));
         ((JArray)body["log"]!).Add(new JObject { ["kind"] = "buy_thing", ["data"] = new JObject { ["thing"] = "crown" } });
         ((JArray)body["log"]!).Add(new JObject { ["kind"] = "place_order", ["data"] = new JObject { ["company"] = "crown" } });
-        SaveMigrations.Steps[35](new JObject(), body);
+        SaveMigrations.Steps[36](new JObject(), body);
         Assert.Contains(body["state"]!["things"]!["prices"]!, price => (string?)price["kind"] == "crown");
         Assert.Equal("crown", (string?)body["log"]![((JArray)body["log"]!).Count - 2]!["data"]!["thing"]);
         Assert.Equal("norwegian_krone", (string?)body["log"]!.Last!["data"]!["company"]);

@@ -1,6 +1,6 @@
 {
   "versions": [
-    {"number": "0.41.0", "date": "2027-01-01", "changes": [
+    {"number": "0.42.0", "date": "2027-01-01", "changes": [
       "Other countries. Buy, build, rent out and sell property in 23 countries and 54 of their cities, from London and Tokyo to Shanghai and Dubai.",
       "A world map. Find it under Property, next to the map of the United States, with closer views of Europe, Asia with Australia, and the Americas.",
       "Prices and rents abroad follow each country's own money, so a building can gain in yen and still lose in dollars. Every country has its own taxes.",
@@ -9,6 +9,12 @@
       "Customs, the trip and time cost money, and full ports can hold loads up. Follow every load on the world map.",
       "Businesses in other countries. Start or buy one in any of the 23 countries, with a manager from there, local pay and prices, and the tax of that country.",
       "The currencies you can trade are now those of these countries."
+    ]},
+    {"number": "0.41.0", "date": "2027-01-01", "changes": [
+      "Casinos are real buildings on the map now. The Brass Magpie stands in Las Vegas, Marigold Court in New Orleans, and The Midnight Orchard in New York, each on a whole block with its name in lights. Tap one to go in.",
+      "Your own casino goes up on the map too. Choose the city when you start it, watch it being built, and see it light up at night once its doors are open.",
+      "When you open more places of a casino, each next one goes to another city of its region, as long as there is one.",
+      "The page of a city and of a neighborhood lists its casinos, and the page of a casino shows where it stands."
     ]},
     {"number": "0.40.0", "date": "2027-01-01", "changes": [
       "Sharper pictures. Every building on the maps, every street photo and every room is drawn anew, with real brick, glass and plants, cars that light up at night and snow in winter.",

@@ -78,10 +78,12 @@ namespace Tycoon.Service
             for (int n = city.First; n < city.First + MapSettings.PerCity; n++) 
             {
                 TownQuote town = TownQuoteOf(world, n, mine[n]);
+                GroundReader.AddTo(world, n, town.Casinos);
+                if (town.Casinos.Count > 0) (town.Row, town.Column) = (Math.Max(0, town.Casinos[0].Block / LotMaker.Side - 1), Math.Min(LotMaker.Side - 2, town.Casinos[0].Block % LotMaker.Side));
                 foreach (Lot lot in world.Estate.Lots.In(n))
                 {
                     int row = lot.Block / LotMaker.Side, column = lot.Block % LotMaker.Side;
-                    if (row < 2 || row > 3 || column < 2 || column > 3) continue;
+                    if (row < town.Row || row > town.Row + 1 || column < town.Column || column > town.Column + 1) continue;
                     Holding holding = world.Estate.Of(lot);
                     town.Middle.Add(new LotQuote { Number = lot.Number, Block = lot.Block, Corner = lot.Corner, Size = lot.Size, Building = world.Estate.KindOf(holding)?.Id ?? "", Tall = holding.ExtraFloors > 0, Wide = Has(world, holding, "side_wing"), Pool = Has(world, holding, "pool"), Worn = IsWorn(world, holding), Works = world.JobOn(lot.Number) is Job { Work: JobWork.New } job && job.State >= JobState.Permit ? world.Firms.DoneOf(job) : -Fix.One });
                 }
@@ -123,6 +125,7 @@ namespace Tycoon.Service
             var view = new TownView { Quote = TownQuoteOf(world, index, CountMine(world, world.Estate.Map.Neighborhoods.Count, LotMaker.PlaceOf)[index]), Today = world.Today };
             for (int u = 0; u < world.Estate.Map.Uses.Count; u++) view.Spaces.Add(Space(world, index, u));
             foreach (Lot lot in world.Estate.Lots.In(index)) view.Lots.Add(Quote(world, lot, world.Estate.Of(lot)));
+            GroundReader.AddTo(world, index, view.Casinos);
             return view;
         }
 

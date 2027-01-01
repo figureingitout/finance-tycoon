@@ -314,6 +314,7 @@ public class AbroadTests(ITestOutputHelper output)
     [Theory]
     [InlineData(27)]
     [InlineData(36)]
+    [InlineData(37)]
     public void An_old_game_opens_with_the_new_countries(int format)
     {
         string file = Path.Combine(AppContext.BaseDirectory, "golden", "saves", "format-" + format + ".tycoonsave");
@@ -327,7 +328,14 @@ public class AbroadTests(ITestOutputHelper output)
             Assert.True(world.Estate.Market.Of(Map.Cities[city].First, 0).Price > Fix.Zero);
             Assert.Equal(Of(world.Contracts.Foreign.Level(world.MoneyOf(nation)!.Index)), Of(world.Estate.Market.EconomyOf(city).Rate), 1);
         }
-        if (format == 36) Assert.Contains(world.Estate.Holdings, lot => lot.Owner == world.Player && Map.IsRange(LotMaker.PlaceOf(lot.Lot)) && lot.Herds.Count > 0);
+        if (format == 37)
+        {
+            // The casino that the player had stands where it stood.
+            CasinoGround ground = Assert.Single(world.Grounds);
+            Assert.True(ground.Neighborhood < Map.HomeNeighborhoods);
+            Assert.Equal((world.Player, true), (world.Firms.Find(ground.Firm)!.Owner!.Value, world.Firms.Find(ground.Firm)!.Kind.IsCasino));
+        }
+        if (format >= 36) Assert.Contains(world.Estate.Holdings, lot => lot.Owner == world.Player && Map.IsRange(LotMaker.PlaceOf(lot.Lot)) && lot.Herds.Count > 0);
         Hours(world, 24 * 35);
         Assert.Equal(world.StateHash(), LocalGameService.Open(SaveFile.FromBytes(game.Save("phone", 1).ToBytes()), TestPack.Modern).World.StateHash());
     }

@@ -92,6 +92,7 @@ namespace Tycoon.Service
                     Money luck = firm.Tables.Luck;
                     foreach (Money past in firm.Tables.Past) luck += past;
                     Line(text, "casino " + firm.Kind.Id + ", limits, tables win in a usual year, lucky or unlucky by, last year's sales and profit", firm.Tables.Limits + ", " + world.Firms.TablesWin(firm).Said + ", " + luck.Said + ", " + firm.LastYear(q => q.Sales).Said + ", " + firm.LastYear(q => q.OwnProfit).Said);
+                    Line(text, "casino buildings on the map, of them still being built", Whole(world.GroundsOf(firm.Number).Count) + ", " + Whole(world.GroundsOf(firm.Number).FindAll(ground => ground.Opens > world.Today).Count));
                 }
             }
             if (world.HasBanks)

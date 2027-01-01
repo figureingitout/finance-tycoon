@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Credit;
 using Tycoon.Sim.Firms;
@@ -132,6 +133,7 @@ namespace Tycoon.Sim.World
                         TellOwner(firm, NoticeKind.Income, (firm.IsHeldDirectly ? "You" : Capital(holder)) + " sold " + firm.Name + " for " + item.Amount + ".", item.Amount);
                         break;
                     case FirmEventKind.Failed:
+                        ClearGrounds(firm);
                         CountGain(firm, year, item.Taxed);
                         if (item.Amount < Money.Zero && firm.Parent != 0) TellOwner(firm, NoticeKind.Urgent, firm.Name + " is closed. " + holder + " stands behind its loan, so it now owes the last " + -item.Amount + ".", item.Amount);
                         else if (item.Amount < Money.Zero)
@@ -195,6 +197,7 @@ namespace Tycoon.Sim.World
             {
                 CommandCode started = CodeOf(Found(person, start, out message));
                 HandleFirmEvents();
+                PlaceCasinos();
                 return started;
             }
             Firm? firm = _firms?.Find(command.Firm);
@@ -205,6 +208,7 @@ namespace Tycoon.Sim.World
             }
             CommandCode code = CodeOf(DoToFirm(person, firm, command, out message));
             HandleFirmEvents();
+            PlaceCasinos();
             AnnounceNotices();
             return code;
         }
@@ -218,9 +222,17 @@ namespace Tycoon.Sim.World
                 message = "Choose a kind of business and a region.";
                 return FirmOutcome.NotAvailable;
             }
+            int city = command.City.Length == 0 || !HasEstate ? -1 : Map.Cities.FindIndex(item => item.Id == command.City);
+            if (command.City.Length > 0 && (city < 0 || Map.IsAbroad(city) || Map.Cities[city].Region != region))
+            {
+                message = "Choose a city in that region.";
+                return FirmOutcome.NotAvailable;
+            }
             if (country < 0 && !HasHoursFor(person, command.WeeklyHours, 0, out message)) return FirmOutcome.OutOfRange;
             if (!FindParent(person, command.Parent, out Firm? parent, out message)) return FirmOutcome.NotAvailable;
-            return Firms.Found(kind, region, command.Name, command.Money, country < 0 ? command.WeeklyHours : 0, person.Actor, parent?.Account ?? person.Cash, person.Skills.Management * Fix.Ratio(1, 100), Today, out message, parent, country);
+            FirmOutcome done = Firms.Found(kind, region, command.Name, command.Money, country < 0 ? command.WeeklyHours : 0, person.Actor, parent?.Account ?? person.Cash, person.Skills.Management * Fix.Ratio(1, 100), Today, out message, parent, country);
+            if (done == FirmOutcome.Done && city >= 0 && kind.IsCasino && HasCasinos) Break(Firms.Firms[Firms.Firms.Count - 1], new List<CasinoGround>(), city);
+            return done;
         }
 
         private bool HasHoursFor(Person person, int hours, int already, out string message)

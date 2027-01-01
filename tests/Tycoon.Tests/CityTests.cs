@@ -117,8 +117,14 @@ public sealed class CityTests : IDisposable
         for (int turn = 0; turn < 4; turn++)
         {
             MapScene Scene(TownView view) => CityMap.Town(view, view.Quote.Sky is { } place ? Sky.Over(place, game.World.Today, 22, 0) : Sky.Plain, MapLayer.Price, -1, turn, false, lot => PageButton.Do("Look", lot.Number.ToString(), () => ""), out _, out _);
-            int signed = Scene(town).Sprites.Count(sprite => sprite.Name.StartsWith("letter", StringComparison.Ordinal));
-            Assert.Equal(9, signed); // The space has no letter.
+            int Letters() => Scene(town).Sprites.Count(sprite => sprite.Name.StartsWith("letter", StringComparison.Ordinal));
+            LotQuote signedLot = town.Lots.Single(lot => lot.Number == tower.Number);
+            int all = Letters();
+            signedLot.Sign = "";
+            int others = Letters();
+            signedLot.Sign = "REED TOWER";
+            Assert.Equal(9, all - others); // The space has no letter.
+            Assert.Equal(town.Casinos.Sum(casino => casino.Sign.Count(c => c != ' ')), others); // Only the names of casinos stand here too.
         }
 
         // It is in the save, and goes with the building.

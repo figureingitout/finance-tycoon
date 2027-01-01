@@ -231,6 +231,7 @@ namespace Tycoon.Screens
             Row(page, "firmboss", about, "Who runs it", firm.Manager.Length > 0 ? firm.Manager + ", " + Words.Money(firm.ManagerPay) + " a year" : "You, " + firm.OwnerHours + " hours a week");
             if (firm.IsCasino) Row(page, "firmtables", about, "Table limits", CasinoScreens.LimitsWords(firm.Limits) + ". How high guests may bet");
             if (firm.IsCasino && quote.Sites > 0 && quote.Parent == 0 && quote.Holder.Length == 0) page.Add("play", new RowItem { Title = "Play here yourself", Detail = "Blackjack, roulette and slot machines", Tap = _kit.Go("Open", "Play at " + quote.Name, "casino:own-" + about) });
+            if (firm.Grounds.Count > 0) _groups.AddGrounds(page, firm);
             if (firm.Builds) Row(page, "firmjobs", about, "Building jobs", "Bid for work and see what is going up");
             Row(page, "firmgoods", about, "Materials", firm.Materials.Count == 0 ? "It needs none that are followed" : Words.Count(firm.Materials.Count, "material") + " and what they cost");
             Row(page, "firmsites", about, "Places of work", Places(quote) + (firm.Opening.Count > 0 ? ", " + firm.Opening.Count + " more on the way" : ""));

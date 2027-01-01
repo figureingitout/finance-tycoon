@@ -27,7 +27,7 @@
 
 ## Saves
 
-Format 37, on top of version 0.40.0. The eight made-up currencies become euro, yen, pound, Swiss franc, Australian dollar, Norwegian krone, real and lira, also in old news, and what the player held stays the same. The new currencies and the foreign cities open when the save is loaded. One made-up currency was called a crown, as a jewel is, so names of things are left alone.
+Format 38, after the casinos on the map (37). The eight made-up currencies become euro, yen, pound, Swiss franc, Australian dollar, Norwegian krone, real and lira, also in old news, and what the player held stays the same. The new currencies and the foreign cities open when the save is loaded. One made-up currency was called a crown, as a jewel is, so names of things are left alone.
 
 ## Tests and checks
 

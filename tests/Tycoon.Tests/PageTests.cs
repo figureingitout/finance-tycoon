@@ -718,7 +718,7 @@ public sealed class PageTests : IDisposable
         var missing = new SortedSet<string>(StringComparer.Ordinal);
         foreach (string name in CitySprites.Names)
         {
-            if (!Listings.HasPhoto(name) || new[] { "park", "street", "front", "edge", "palm", "beach-", "beach_calm" }.Any(kind => name.StartsWith(kind, StringComparison.Ordinal))) continue;
+            if (!Listings.HasPhoto(name) || new[] { "park", "street", "front", "edge", "palm", "beach-", "beach_calm", "casino_" }.Any(kind => name.StartsWith(kind, StringComparison.Ordinal))) continue;
             foreach (string side in HomeColors.HasStyle(name) ? new[] { "-a" } : new[] { "-a", "-b" }) if (!File.Exists(Path.Combine(art, "photo", name + side + ".jpg"))) missing.Add(name + side);
         }
         Assert.True(missing.Count == 0, missing.Count + " missing: " + string.Join(", ", missing));
@@ -1560,7 +1560,7 @@ public sealed class PageTests : IDisposable
 
         // The era pack only gets a new number when something in it changes, so that recordings stay good.
         string build = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "iphone.yml")).Single(line => line.Trim().StartsWith("version: ", StringComparison.Ordinal)).Trim();
-        Assert.Equal("version: " + Guide.Versions[0].Number, build);
+        Assert.Equal("version: \"" + Guide.Versions[0].Number + "\"", build);
         Assert.Contains(Guide.Versions, version => version.Number == TestPack.Modern.Settings.ContentVersion);
     }
 

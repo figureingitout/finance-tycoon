@@ -37,7 +37,7 @@ jobs:
     name: Make the Xcode project
     if: inputs.earlier_run == ''
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - name: Check that every secret is set
         env:
@@ -80,7 +80,8 @@ jobs:
           targetPlatform: iOS
           buildMethod: Tycoon.App.Editor.PhoneBuild.Run
           versioning: Custom
-          version: 0.41.0
+          # In quotes, because without them 1.0 was a number and arrived as 1.
+          version: "0.42.0"
           customParameters: -bundleId ${{ env.BUNDLE_ID }} -buildNumber ${{ github.run_number }}.${{ github.run_attempt }} -ownerMenu ${{ inputs.owner_menu }}
       - name: Check that the owner's menu is only in test builds
         env:

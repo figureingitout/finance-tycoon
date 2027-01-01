@@ -20,7 +20,7 @@ namespace Tycoon.Screens
         // What is being typed or planned, and for which screen.
         private string _about = "";
         private string _name = "", _ticker = "", _amount = "", _shares = "", _price = "";
-        private string _region = "";
+        private string _region = "", _city = "";
         private int _hours, _asking;
         private Fix _part;
         private (int Parts, bool Merge) _split = (2, false);
@@ -264,7 +264,8 @@ namespace Tycoon.Screens
             if (IsNew(screen))
             {
                 _name = "";
-                _region = starts.Nation != null ? country : starts.Regions.Count == 0 ? "" : starts.Regions[0].Id;
+                _city = starts.Nation == null && kind.HasCity && starts.Cities.Count > 0 ? starts.Cities[0].Id : "";
+                _region = starts.Nation != null ? country : _city.Length > 0 ? starts.Cities[0].Region : starts.Regions.Count == 0 ? "" : starts.Regions[0].Id;
                 _hours = starts.Nation != null ? 0 : Math.Min(starts.FreeHours, kind.HoursNeeded);
                 _amount = Words.Typed(Money.FromUnits((kind.SiteCost + kind.Reserve).Cents / 100));
                 _payer = 0;
@@ -282,6 +283,21 @@ namespace Tycoon.Screens
                     regions.Choices.Add(chip);
                 }
             }
+            if (kind.HasCity)
+            {
+                var near = starts.Cities.FindAll(city => city.Region == _region);
+                if (!near.Exists(city => city.Id == _city)) _city = near.Count == 0 ? "" : near[0].Id;
+                page.Heading("In which city");
+                var cities = page.Add("city", new ChipsItem());
+                foreach ((string city, string name, _) in near)
+                {
+                    PageButton chip = PageButton.Do(name, "Build it in " + name, () => { _city = city; return ""; });
+                    chip.Selected = _city == city;
+                    cities.Choices.Add(chip);
+                }
+                page.Text("city-means", "It goes up on the map there, and you can watch it being built. The city makes no difference to what it earns, only the region does.");
+            }
+            string place = kind.HasCity ? _city : "";
             page.Heading(starts.Nation == null ? "Money and time" : "Money");
             await GroupScreens.AddPayersAsync(page, _kit, "Who pays and owns it", _payer, firm => _payer = firm, firm => firm.WhyNoFirms.Length == 0, firm => firm.WhyNoFirms);
             page.Add("amount", new FieldItem { Label = "Money to put in", Value = _amount, Hint = "0", Numeric = true, MostLetters = 14, Typed = text => _amount = text });
@@ -294,7 +310,7 @@ namespace Tycoon.Screens
             string here = screen;
             page.Footer.Add(new PageButton("Start it", "Start this business", async () => !Words.TryMoney(_amount, out Money amount) ? Words.BadMoney : await _kit.AskAsync("found_firm", async () =>
             {
-                CommandResult result = await _kit.SubmitAsync(new FoundFirm(id, _region, _name, amount, _hours, _payer));
+                CommandResult result = await _kit.SubmitAsync(new FoundFirm(id, _region, _name, amount, _hours, _payer, place));
                 if (result.Accepted && _kit.Nav.Here == here)
                 {
                     Reset();

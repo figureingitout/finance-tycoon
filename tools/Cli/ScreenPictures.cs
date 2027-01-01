@@ -32,7 +32,7 @@ namespace Tycoon.Cli
                 var phone = new AlertPictures.PretendPhone();
                 var session = new GameSession(pack, new SaveStore(Path.Combine(saves, "saves")), "pictures", () => phone.Now, shared);
                 var settings = new DeviceSettings();
-                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.41.0", Notes = phone, Widget = phone, SelfTest = () => "", OpenLink = _ => { }, Share = (_, _) => { }, Feedback = onlyGroups ? new FeedbackBox(Path.Combine(saves, "notes.json"), new NoMail(), () => 1_798_200_000_000, "0.24.0", "Pictures") : null, Extra = onlyBank || onlyBanks || onlyGoals || onlyEvents ? new OwnerScreens(Path.Combine(saves, "copies")) : null });
+                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.42.0", Notes = phone, Widget = phone, SelfTest = () => "", OpenLink = _ => { }, Share = (_, _) => { }, Feedback = onlyGroups ? new FeedbackBox(Path.Combine(saves, "notes.json"), new NoMail(), () => 1_798_200_000_000, "0.42.0", "Pictures") : null, Reports = onlyGroups ? new ReportBook(() => GameDate.Of(2027, 1, 1), "0.42.0") { ForPlayers = true } : null, Extra = onlyBank || onlyBanks || onlyGoals || onlyEvents ? new OwnerScreens(Path.Combine(saves, "copies")) : null });
                 var options = new LayoutOptions { Width = 440, Height = 956, Safe = new Edges(59, 0, 34, 0) };
                 string art = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Art"))).AbsoluteUri;
                 string fonts = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Fonts"))).AbsoluteUri;
@@ -77,7 +77,7 @@ namespace Tycoon.Cli
                 if (onlyGoals) await GoalPictures.ShootStartAsync(app, (name, other) => Shoot(name, other));
                 if (onlyStates) await StatePictures.ShootStartAsync(app, (name, other) => Shoot(name, other));
                 if (onlyEvents) await EventPictures.ShootStartAsync(app, (name, other) => Shoot(name, other));
-                RunRules rules = RunRules.WealthTarget(Money.FromUnits(onlySky || onlyYears || onlyRivals || onlyChoices || onlyThings || onlyInvestors || onlyBeach || onlyCasino || onlyEtfs ? 100_000_000_000 : 1_000_000));
+                RunRules rules = RunRules.WealthTarget(Money.FromUnits(onlySky || onlyYears || onlyRivals || onlyChoices || onlyThings || onlyInvestors || onlyBeach || onlyCasino || onlyEtfs || onlyGrand ? 100_000_000_000 : onlyGoals ? 1_000_000 : 10_000_000));
                 (rules.Start, rules.PlayerName) = ("graduate", "Alex Reed");
                 rules.Aging = onlyFamily || onlyGroups;
                 session.Start(seed, rules);
@@ -91,6 +91,15 @@ namespace Tycoon.Cli
                     return;
                 }
                 settings.Tips = settings.Lessons = false;
+                if (onlyGroups)
+                {
+                    while (game.PlayMilliseconds < 21 * 60_000) session.Update(1_000);
+                    app.Show("portfolio");
+                    await Shoot("reports-question");
+                    app.Show("profile");
+                    app.Show("report");
+                    await Shoot("reports-page");
+                }
                 if (onlySky)
                 {
                     settings.FirstSteps = false;

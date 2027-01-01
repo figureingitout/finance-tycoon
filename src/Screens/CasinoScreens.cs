@@ -30,6 +30,9 @@ namespace Tycoon.Screens
 
         public CasinoScreens(ScreenKit kit) { _kit = kit; }
 
+        /// <summary>A button that shows the lot with this number on the map.</summary>
+        public Func<int, string, string, PageButton>? ToMap { private get; set; }
+
         /// <summary>The movement at the table the player sits at.</summary>
         public CasinoShow Show { get; } = new CasinoShow();
 
@@ -98,7 +101,8 @@ namespace Tycoon.Screens
             if (place == null)
             {
                 page.Title = "Not found";
-                page.Text("gone", "There is no open casino here.");
+                page.Text("gone", about.StartsWith("own-", StringComparison.Ordinal) ? "It is not open to you now. You can only play at a casino that is open and that you own yourself, not through a trust or another business." : "There is no open casino here.");
+                if (about.StartsWith("own-", StringComparison.Ordinal)) page.Actions("firm", _kit.Go("See the business", "Open the business", "firm:" + about.Substring(4)));
                 return;
             }
             page.Title = place.Name;
@@ -122,6 +126,7 @@ namespace Tycoon.Screens
             }
             page.Add("photo", new PhotoItem { Name = PhotoOf(place.Picture), Shows = "A picture of " + place.Name });
             page.Text("about", place.About, Tone.Normal);
+            if (place.Lot >= 0 && ToMap != null) page.Add("place", new RowItem { Icon = "property", Title = place.City, Detail = place.Town, Tap = ToMap(place.Lot, place.Name, "Map") });
             page.Add("bets", new FiguresItem().Add("Lowest bet", Words.Money(place.Lowest)).Add("Highest bet", Words.Money(place.Highest)));
             page.Heading("What the house keeps");
             page.Row("blackjack", "Blackjack", "If you make no mistakes", Words.Percent(all.BlackjackEdge, "0.0"));

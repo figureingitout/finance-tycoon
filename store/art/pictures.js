@@ -2,15 +2,16 @@
 // node store/art/pictures.js <folder with the screens> [folder for the result]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..', '..'), from = path.resolve(process.argv[2]), to = path.resolve(process.argv[3] || path.join(root, 'store', 'screenshots'));
+// Apple wants pictures that suit every age, also for a game for adults: none of the casino.
 const shots = [
   ['grand/grand-luxury_tower-map', 'Buy the skyline'],
   ['main/desk', 'Trade from your own desk'],
   ['main/worth', 'Turn a paycheck into a fortune'],
   ['states/states-start', 'Build an empire across America'],
-  ['estate/town-0', 'Find the right place to buy'],
+  ['beach/beach-deco-beach-phone', 'Own a place by the ocean'],
   ['main/firm', 'Run your own businesses'],
-  ['events/event-recession', 'Live through booms and slumps'],
-  ['family/family', 'Raise a family and pass it on'],
+  ['things/thing-superyacht', 'Enjoy what you earned'],
+  ['ranches/ranch-summer', 'Raise cattle on your own ranch'],
   ['goals/richlist-you', 'Climb the rich list'],
   ['lessons/lesson-first_share-3', 'Learn while you play'],
 ];

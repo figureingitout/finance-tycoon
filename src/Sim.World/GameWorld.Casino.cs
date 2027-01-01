@@ -42,6 +42,7 @@ namespace Tycoon.Sim.World
             if (!HasCasinos) throw new ArgumentException("This save has casinos, but these settings have none.");
             s.Group("random", _casinoRng!.Sync);
             s.List("guests", _guests, CasinoGuest.Sync);
+            s.Group("map", SyncGrounds);
             if (!s.Loading) return;
             foreach (CasinoGuest guest in _guests)
             {
@@ -123,6 +124,7 @@ namespace Tycoon.Sim.World
         private void StepCasinos()
         {
             if (!HasCasinos || Hour != 0) return;
+            PlaceCasinos();
             foreach (CasinoGuest guest in _guests)
             {
                 if (!guest.IsThere) continue;
