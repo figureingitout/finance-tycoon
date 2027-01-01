@@ -172,7 +172,7 @@ namespace Tycoon.Screens
 
             page.Heading("Your iPhone");
             page.Add("notifications", new RowItem { Icon = "bell", Title = "Notifications", Detail = "Hear what happens while the app is closed", Value = NoteScreens.Summary(settings, _tools.Notes), Tap = _kit.Go("Open", "Open the notification settings", "notifications") });
-            page.Add("widgets", new RowItem { Icon = "phone", Title = "Home screen widgets", Detail = "Your net worth without opening the game", Tap = _kit.Sheet("How", "How to add a widget", "widgets") });
+            if (!_tools.IsAndroid) page.Add("widgets", new RowItem { Icon = "phone", Title = "Home screen widgets", Detail = "Your net worth without opening the game", Tap = _kit.Sheet("How", "How to add a widget", "widgets") });
 
             page.Heading("Help");
             page.Add("lessons", new RowItem { Title = "Lessons", Detail = "Take one now, or again", Value = LessonsDone(), Tap = _kit.Go("Open", "Open the lessons", "lessons") });
@@ -232,8 +232,8 @@ namespace Tycoon.Screens
             page.Text("stays", "Your games, settings and play statistics are kept on this iPhone. With iCloud Drive, your games are also copied to your own iCloud, where only you can see them.", Tone.Normal);
             page.Heading("What you can send");
             page.Text("sent", "Only the notes you write under Suggestions and problems, with the game's version and the kind of phone. They do not say who you are." + (_tools.Reports == null ? "" : " This test version also sends reports about how the game runs and what you use. You can read them and turn them off in Settings, under Game reports."), Tone.Normal);
-            page.Heading("Your age");
-            page.Text("age", "In some places the law makes apps check how old a player is. Then your iPhone asks, and tells the game only an age range. The game forgets it when you close it, and turns off notes for children under 13.", Tone.Normal);
+            if (!_tools.IsAndroid) page.Heading("Your age");
+            if (!_tools.IsAndroid) page.Text("age", "In some places the law makes apps check how old a player is. Then your iPhone asks, and tells the game only an age range. The game forgets it when you close it, and turns off notes for children under 13.", Tone.Normal);
             if (_tools.OpenLink == null) return;
             page.Actions("links", PageButton.Do("Read the full privacy policy", "Open the privacy policy in your browser", () => { _tools.OpenLink(PrivacyLink); return ""; }),
                 PageButton.Do("Get help on our website", "Open the help page in your browser", () => { _tools.OpenLink(HelpLink); return ""; }));
@@ -291,6 +291,7 @@ namespace Tycoon.Screens
         {
             page.Title = "What's new";
             page.Subtitle = _tools.Version.Length == 0 ? "" : "You have version " + _tools.Version;
+            if (_tools.IsAndroid) page.Text("android", "The Android version is new and still being tested. Widgets and copying runs between devices by themselves are not in it yet.", Tone.Normal);
             foreach (GuideVersion version in _kit.Guide.Versions)
             {
                 var lines = new List<string>(version.Changes);

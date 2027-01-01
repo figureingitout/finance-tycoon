@@ -109,6 +109,12 @@ namespace Tycoon.Screens
             page.Title = "Copies and iCloud";
             IReadOnlyList<string> copies = session.Copies();
             foreach (string copy in copies) page.Row("copy " + copy, copy, "Tap to add it as a run", "", PageButton.Do("Add", "Add the run in " + copy, () => Add(copy)));
+            if (session.Files is IPhoneFiles files)
+            {
+                page.Text("about", (copies.Count == 0 ? "There are no copies here yet. " : "") + "Pick a " + GameSession.FileEnding + " file, and it shows up here. Copies you save go to the Downloads folder.");
+                page.Actions("pick", PageButton.Do("Pick a file", "Pick a file with a copied run", () => { files.Pick(); return ""; }, ButtonStyle.Main));
+                return;
+            }
             page.Text("about", (copies.Count == 0 ? "There are no copies here yet. " : "") + "To add a copied run, put its " + GameSession.FileEnding + " file in this game's folder in the Files app, under On My iPhone.");
             if (session.HasCloud)
                 page.Text("cloud", "iCloud sync: " + (session.CloudProblem.Length > 0 ? "problem. " + session.CloudProblem : session.CloudReady ? "on. Runs stay the same on all your devices."

@@ -1,6 +1,8 @@
 using System;
 using System.IO;
+using System.Text.RegularExpressions;
 using UnityEditor;
+using UnityEditor.Android;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
@@ -8,7 +10,7 @@ using UnityEngine;
 
 namespace Tycoon.App.Editor
 {
-    /// <summary>Makes the iPhone project. All settings live here in code, so there is nothing to click in the editor.</summary>
+    /// <summary>Makes the iPhone project or the Android app, whichever Unity was started for. All settings live here in code, so there is nothing to click in the editor.</summary>
     public static class PhoneBuild
     {
         private const string Scene = "Assets/Main.unity";
@@ -19,8 +21,13 @@ namespace Tycoon.App.Editor
             try
             {
                 string output = Argument("-customBuildPath");
-                ApplySettings(Argument("-bundleId"), Argument("-buildVersion"), Argument("-buildNumber"));
-                PreparePlugins();
+                ApplySettings(Argument("-buildVersion"));
+                if (ForAndroid) ApplyAndroidSettings(Argument("-bundleId"), int.Parse(Argument("-buildNumber")));
+                else
+                {
+                    ApplyAppleSettings(Argument("-bundleId"), Argument("-buildNumber"));
+                    PreparePlugins();
+                }
                 PreparePictures();
                 PrepareSounds();
                 CopyData();
@@ -29,7 +36,7 @@ namespace Tycoon.App.Editor
                 {
                     scenes = new[] { Scene },
                     locationPathName = output,
-                    target = BuildTarget.iOS,
+                    target = ForAndroid ? BuildTarget.Android : BuildTarget.iOS,
                     options = BuildOptions.StrictMode,
                     extraScriptingDefines = Argument("-ownerMenu") == "true" ? new[] { "TYCOON_ADMIN_TOOLS" } : new string[0],
                 });
@@ -43,6 +50,8 @@ namespace Tycoon.App.Editor
             }
         }
 
+        private static bool ForAndroid => EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android;
+
         /// <summary>Prepares the project to run with the Play button.</summary>
         [MenuItem("Tycoon/Prepare for Play")]
         public static void Prepare()
@@ -53,19 +62,11 @@ namespace Tycoon.App.Editor
             MakeScene();
         }
 
-        private static void ApplySettings(string bundleId, string version, string buildNumber)
+        private static void ApplySettings(string version)
         {
             PlayerSettings.companyName = "Justin Miller";
             PlayerSettings.productName = "Bricks and Tickers"; // Names files. The home screen shows "Bricks & Tickers", see iphone.yml.
-            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, bundleId);
             PlayerSettings.bundleVersion = version;
-            PlayerSettings.iOS.buildNumber = buildNumber;
-            PlayerSettings.iOS.targetOSVersionString = "15.0";
-            PlayerSettings.iOS.appleEnableAutomaticSigning = false;
-
-            // The time, the signal and the battery stay visible, in white because the game is dark.
-            PlayerSettings.statusBarHidden = false;
-            PlayerSettings.iOS.statusBarStyle = iOSStatusBarStyle.LightContent;
 
             // The app itself keeps the phone upright, except for a full-screen chart.
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
@@ -74,7 +75,45 @@ namespace Tycoon.App.Editor
             PlayerSettings.allowedAutorotateToLandscapeLeft = true;
             PlayerSettings.allowedAutorotateToLandscapeRight = true;
             PlayerSettings.SplashScreen.show = false;
-            PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.iOS, ManagedStrippingLevel.Low);
+            PlayerSettings.SetManagedStrippingLevel(ForAndroid ? NamedBuildTarget.Android : NamedBuildTarget.iOS, ManagedStrippingLevel.Low);
+        }
+
+        private static void ApplyAppleSettings(string bundleId, string buildNumber)
+        {
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, bundleId);
+            PlayerSettings.iOS.buildNumber = buildNumber;
+            PlayerSettings.iOS.targetOSVersionString = "15.0";
+            PlayerSettings.iOS.appleEnableAutomaticSigning = false;
+
+            // The time, the signal and the battery stay visible, in white because the game is dark.
+            PlayerSettings.statusBarHidden = false;
+            PlayerSettings.iOS.statusBarStyle = iOSStatusBarStyle.LightContent;
+        }
+
+        private static void ApplyAndroidSettings(string bundleId, int buildNumber)
+        {
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, bundleId);
+            PlayerSettings.Android.bundleVersionCode = buildNumber; // Android only replaces an app by one with a higher number.
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel29; // Android 10, the first on which an app can put a file into Downloads without asking.
+            PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel36;
+            PlayerSettings.Android.applicationEntry = AndroidApplicationEntry.Activity;
+
+            // The clock and the battery stay visible, and the game draws behind them. AndroidPhone says what they cover.
+            PlayerSettings.Android.startInFullscreen = false;
+            PlayerSettings.Android.renderOutsideSafeArea = true;
+            PlayerSettings.Android.predictiveBackSupport = false; // With it, Unity would not hear of the back button.
+            PlayerSettings.Android.optimizedFramePacing = false; // The game itself decides how often the screen is drawn, see Frames.
+            EditorUserBuildSettings.buildAppBundle = false;
+
+            // Signed with the same key every time, or Android refuses to update the app. Without a key Unity makes one up, for trials only.
+            string key = Argument("-keyFile"), password = Argument("-keyPassword");
+            PlayerSettings.Android.useCustomKeystore = key != "none";
+            if (key == "none") return;
+            PlayerSettings.Android.keystoreName = Path.GetFullPath(Path.Combine(Application.dataPath, "..", key));
+            PlayerSettings.Android.keystorePass = PlayerSettings.Android.keyaliasPass = password;
+            PlayerSettings.Android.keyaliasName = "bricks";
         }
 
         private static void PreparePlugins()
@@ -116,7 +155,7 @@ namespace Tycoon.App.Editor
                     // There are some 250 street photos, shown about as large as they are. This makes each a quarter of the usual size.
                     picture.mipmapEnabled = false;
                     picture.alphaSource = TextureImporterAlphaSource.None;
-                    TextureImporterPlatformSettings phone = picture.GetPlatformTextureSettings("iPhone");
+                    TextureImporterPlatformSettings phone = picture.GetPlatformTextureSettings(ForAndroid ? "Android" : "iPhone");
                     phone.overridden = true;
                     phone.maxTextureSize = 2048;
                     phone.format = TextureImporterFormat.ASTC_8x8;
@@ -174,6 +213,33 @@ namespace Tycoon.App.Editor
             int at = Array.IndexOf(all, name);
             if (at < 0 || at + 1 >= all.Length || all[at + 1].Length == 0) throw new BuildFailedException("The build needs " + name + ".");
             return all[at + 1];
+        }
+    }
+
+    /// <summary>Gives the Android app its name and its icon, which Unity only takes as settings made by hand.</summary>
+    internal sealed class AndroidLooks : IPostGenerateGradleAndroidProject
+    {
+        public int callbackOrder => 0;
+
+        public void OnPostGenerateGradleAndroidProject(string unityLibrary)
+        {
+            string launcher = Path.Combine(unityLibrary, "..", "launcher", "src", "main"), manifest = Path.Combine(launcher, "AndroidManifest.xml");
+            string text = File.ReadAllText(manifest);
+            foreach ((string name, string value) in new[] { ("label", "@string/bricks_name"), ("icon", "@mipmap/bricks_icon") })
+            {
+                var place = new Regex("android:" + name + "=\"[^\"]*\"");
+                if (!place.IsMatch(text)) throw new BuildFailedException("The app's " + name + " is not in " + manifest + ":\n" + text);
+                text = place.Replace(text, "android:" + name + "=\"" + value + "\"");
+            }
+            File.WriteAllText(manifest, Regex.Replace(text, "android:roundIcon=\"[^\"]*\"", ""));
+
+            string made = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "android", "res"));
+            foreach (string file in Directory.GetFiles(made, "*", SearchOption.AllDirectories))
+            {
+                string target = Path.Combine(launcher, "res", Path.GetRelativePath(made, file));
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                File.Copy(file, target, true);
+            }
         }
     }
 }

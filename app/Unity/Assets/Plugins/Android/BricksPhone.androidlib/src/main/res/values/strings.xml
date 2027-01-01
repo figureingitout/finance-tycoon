@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bricks_channel_alerts">Price alerts and when something needs you</string>
+    <string name="bricks_channel_quiet">Everything else, silent</string>
+</resources>

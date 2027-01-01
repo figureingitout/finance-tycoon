@@ -1,10 +1,11 @@
 #if UNITY_IOS && !UNITY_EDITOR
 using System.Runtime.InteropServices;
 #endif
+using UnityEngine;
 
 namespace Tycoon.App
 {
-    /// <summary>What the iPhone knows about motion, vibration and its keyboard, and its sheet for sharing. The Apple side is in Plugins/iOS/TycoonPhone.mm.</summary>
+    /// <summary>What the phone knows about motion, vibration, its keyboard and the edges of its screen, and its sheet for sharing. The Apple side is in Plugins/iOS/TycoonPhone.mm, and Android has AndroidPhone.</summary>
     internal static class PhoneFeel
     {
 #if UNITY_IOS && !UNITY_EDITOR
@@ -19,11 +20,25 @@ namespace Tycoon.App
 
         /// <summary>How much of the screen's height the keyboard covers, from 0 to 1.</summary>
         public static float KeyboardPart => TycoonPhoneKeyboardPart();
+#elif UNITY_ANDROID && !UNITY_EDITOR
+        public static bool ReducesMotion => AndroidPhone.ReducesMotion;
+        public static void Knock() => AndroidPhone.Knock();
+        public static void Share(byte[] picture, string words) => AndroidPhone.Share(picture, words);
+        public static float KeyboardPart => AndroidPhone.KeyboardPart;
 #else
         public static bool ReducesMotion => false;
         public static void Knock() { }
         public static void Share(byte[] picture, string words) { }
         public static float KeyboardPart => 0;
+#endif
+
+        /// <summary>The part of the screen that nothing of the phone covers, in pixels from the lower left.</summary>
+#if UNITY_ANDROID && !UNITY_EDITOR
+        public static Rect Safe => AndroidPhone.Safe;
+        public const bool IsAndroid = true;
+#else
+        public static Rect Safe => Screen.safeArea;
+        public const bool IsAndroid = false;
 #endif
     }
 }

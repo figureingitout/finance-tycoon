@@ -14,3 +14,4 @@ app/Unity/Assets/Main.unity
 app/Unity/Packages/packages-lock.json
 *.meta
 __pycache__/
+app/Unity/*.keystore

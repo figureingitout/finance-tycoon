@@ -1,0 +1,56 @@
+#!/bin/bash
+# Installs the app on a simulated Android phone, plays a little, and fails if it breaks. Runs on GitHub's computers.
+# bash tools/android_trial.sh <app file> <app ID> <folder for pictures>
+set -euo pipefail
+app=$1 id=$2 pictures=$3
+system="system-images;android-${API:-35};google_apis;x86_64"
+mkdir -p "$pictures"
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+
+pip install --quiet --break-system-packages pillow
+echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules > /dev/null
+sudo udevadm control --reload-rules
+sudo udevadm trigger --name-match=kvm
+set +o pipefail
+yes | sdkmanager --install platform-tools emulator "$system" > /dev/null
+set -o pipefail
+echo no | avdmanager create avd -n phone -k "$system" -d pixel_6 --force
+emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -memory 6144 -cores 4 -gpu swiftshader_indirect > emulator.log 2>&1 &
+trap 'adb emu kill > /dev/null 2>&1 || true' EXIT
+timeout 600 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+adb shell getprop ro.product.cpu.abilist
+adb shell settings put secure immersive_mode_confirmations confirmed
+adb shell input keyevent 82
+
+# Each picture also goes into the log, small, for whoever can read logs but not downloads.
+shot() {
+  adb exec-out screencap -p > "$pictures/$1.png"
+  python3 -c 'import sys; from PIL import Image; Image.open(sys.argv[1]).convert("RGB").resize((540, 1200)).save("small.jpg", quality=70)' "$pictures/$1.png"
+  base64 -w 200 small.jpg | sed "s/^/picture $1 /"
+}
+size() { adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+'; }
+fail() {
+  echo "::error::$1"
+  shot failed || true
+  adb logcat -d -v time > "$pictures/log.txt" || true
+  grep -E 'Unity|Bricks|AndroidRuntime|DEBUG|libc' "$pictures/log.txt" | tail -150 || true
+  exit 1
+}
+lives() { adb shell pidof "$id" > /dev/null || fail "The app closed by itself $1."; }
+# In parts of the screen from 0 to 1000, so that it does not matter how large the phone is.
+tap() {
+  IFS=x read -r width height <<< "$(size)"
+  adb shell input tap $((width * $1 / 1000)) $((height * $2 / 1000))
+}
+
+adb logcat -c
+adb install "$app"
+adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$id/com.unity3d.player.UnityPlayerActivity"
+for i in 1 2 3 4; do sleep 15; lives "while it started"; shot "start-$i"; done
+
+# The steps of the trial are in a file of their own, so that they can change without the rest.
+source "$(dirname "$0")/android_steps.sh"
+
+adb logcat -d -v time > "$pictures/log.txt"
+if grep -E "Unity +\( *[0-9]+\): .*(Exception|Self-test FAILED)|E/AndroidRuntime" "$pictures/log.txt" | head -20 | grep .; then fail "Something in the app went wrong."; fi
+echo "Nothing went wrong."

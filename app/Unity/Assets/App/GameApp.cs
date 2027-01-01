@@ -53,8 +53,6 @@ namespace Tycoon.App
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Launch() => DontDestroyOnLoad(new GameObject("Game", typeof(GameApp)));
 
-        private static string ContentFolder => Path.Combine(Application.streamingAssetsPath, "content");
-
         /// <summary>The app's private folder. Unity's own data folder is the one the player sees in the Files app.</summary>
         private static string PrivateFolder => Application.platform == RuntimePlatform.IPhonePlayer
             ? Path.Combine(Path.GetDirectoryName(Application.persistentDataPath)!, "Library", "Application Support")
@@ -80,6 +78,8 @@ namespace Tycoon.App
         {
 #if UNITY_IOS && !UNITY_EDITOR
             return new PhoneAlerts();
+#elif UNITY_ANDROID && !UNITY_EDITOR
+            return new AndroidPhone();
 #else
             return null;
 #endif
@@ -130,6 +130,9 @@ namespace Tycoon.App
         private void Start()
         {
             Application.logMessageReceived += (text, _, __) => _panelFailed |= text.Contains("Begin can only be called when there is no target set");
+#if UNITY_ANDROID && !UNITY_EDITOR
+            AndroidPhone.Start();
+#endif
             _reports = NewReports();
             if (_reports != null)
             {
@@ -144,16 +147,16 @@ namespace Tycoon.App
             _notes = NewNotes();
             try
             {
-                EraPack pack = EraPack.Load(new FolderPackFiles(Path.Combine(ContentFolder, "eras", "modern")));
-                GuideBook guide = GuideBook.Load(new FolderPackFiles(Path.Combine(ContentFolder, "guide")));
+                EraPack pack = EraPack.Load(new Bundled("content/eras/modern"));
+                GuideBook guide = GuideBook.Load(new Bundled("content/guide"));
                 _settings = ReadSettings();
                 Palette.Choice = _settings.Colors;
                 _session = new GameSession(pack, new SaveStore(Path.Combine(PrivateFolder, "saves")), DeviceName,
-                    () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Application.persistentDataPath, NewCloud());
+                    () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Application.persistentDataPath, NewCloud()) { Files = _notes as IPhoneFiles };
                 _feedback = new FeedbackBox(Path.Combine(PrivateFolder, "feedback.json"), new PhoneMail(), () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Application.version, SystemInfo.deviceModel + ", " + SystemInfo.operatingSystem);
                 _screens = new AppScreens(_session, _settings, guide, new AppTools
                 {
-                    NewSeed = () => (ulong)DateTime.UtcNow.Ticks, SelfTest = SelfTest, Version = Application.version, Extra = NewExtra(), Feedback = _feedback, Reports = _reports, Notes = _notes, Widget = NewWidget(), OpenLink = Application.OpenURL, Share = (poster, words) => SharedPicture.Make(PageLayout.Shared(poster), PageLayout.PosterWidth, PageLayout.PosterHeight, picture => PhoneFeel.Share(picture, words)),
+                    NewSeed = () => (ulong)DateTime.UtcNow.Ticks, SelfTest = SelfTest, Version = Application.version, Extra = NewExtra(), Feedback = _feedback, Reports = _reports, Notes = _notes, Widget = NewWidget(), IsAndroid = PhoneFeel.IsAndroid, OpenLink = Application.OpenURL, Share = (poster, words) => SharedPicture.Make(PageLayout.Shared(poster), PageLayout.PosterWidth, PageLayout.PosterHeight, picture => PhoneFeel.Share(picture, words)),
                 });
                 _screens.ComeBack();
                 NoticeOpened();
@@ -292,13 +295,17 @@ namespace Tycoon.App
                 _mayNotify = _notes.Permission;
                 _stale = true;
             }
-#if UNITY_IOS && !UNITY_EDITOR
+#if !UNITY_EDITOR && UNITY_IOS
             if (PhoneAge.IsChild != _feedback.IsClosed)
             {
                 _feedback.IsClosed = !_feedback.IsClosed;
                 _stale = true;
             }
             string opened = PhoneAlerts.TakeOpened();
+#elif !UNITY_EDITOR && UNITY_ANDROID
+            string opened = AndroidPhone.TakeOpened();
+#endif
+#if !UNITY_EDITOR && (UNITY_IOS || UNITY_ANDROID)
             if (opened.Length == 0) return;
             Say(_screens.OpenNote(opened));
             _stale = true;
@@ -342,6 +349,7 @@ namespace Tycoon.App
 
             Post();
             LookAtNotes();
+            LookAtBack();
             var phone = LookAtPhone();
             if (!phone.Equals(_phone))
             {
@@ -357,6 +365,16 @@ namespace Tycoon.App
 
             // New prices can wait until the finger is up, so a button never changes under it.
             if (_stale || (_gameMoved && !_drawer.IsPressed && Time.unscaledTime >= _drawAgainAt)) Draw();
+        }
+
+        /// <summary>Android phones have a button or a swipe of their own for going back. Unity reports both as this key.</summary>
+        private void LookAtBack()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (!Input.GetKeyDown(KeyCode.Escape) || _frame == null) return;
+            if (AppScreens.BackOf(_frame) is PageButton back) Tapped(back);
+            else AndroidPhone.Leave();
+#endif
         }
 
         /// <summary>
@@ -425,7 +443,7 @@ namespace Tycoon.App
             _root.RegisterCallback<PointerUpEvent>(_ => Frames.Smooth(Frames.AfterTouch), TrickleDown.TrickleDown);
         }
 
-        /// <summary>Pixels per point. Every iPhone since the 12 has three, so sizes match Apple's own apps.</summary>
+        /// <summary>Pixels per point. Every iPhone since the 12 has three, so sizes match Apple's own apps. Android phones are all kinds of sizes.</summary>
         private static float Scale
         {
             get
@@ -435,7 +453,7 @@ namespace Tycoon.App
             }
         }
 
-        private static (int, int, Rect, float, bool, float) LookAtPhone() => (Screen.width, Screen.height, Screen.safeArea, AccessibilitySettings.fontScale, AccessibilitySettings.isBoldTextEnabled,
+        private static (int, int, Rect, float, bool, float) LookAtPhone() => (Screen.width, Screen.height, PhoneFeel.Safe, AccessibilitySettings.fontScale, AccessibilitySettings.isBoldTextEnabled,
             TouchScreenKeyboard.visible ? Mathf.Max(TouchScreenKeyboard.area.height, PhoneFeel.KeyboardPart * Screen.height) : 0);
 
         private LayoutOptions Options()
@@ -505,7 +523,7 @@ namespace Tycoon.App
             _result = null;
             _toastOpens = opens;
             _toastUntil = Time.unscaledTime + ShortestToast + message.Length * SecondsPerLetter;
-            if (AssistiveSupport.isScreenReaderEnabled) AssistiveSupport.notificationDispatcher.SendAnnouncement(message);
+            if (AssistiveSupport.isScreenReaderEnabled) AssistiveSupport.notificationDispatcher.SendAnnouncement(PhoneFeel.IsAndroid ? AndroidWords.For(message) : message);
         }
 
         private PageButton? Toast()
@@ -598,7 +616,7 @@ namespace Tycoon.App
         {
             try
             {
-                string saved = File.ReadAllText(Path.Combine(Application.streamingAssetsPath, "self-test.json"));
+                string saved = Bundled.Read("self-test.json") ?? throw new FileNotFoundException("The recorded game is missing.");
                 var timer = System.Diagnostics.Stopwatch.StartNew();
                 ReplayOutcome outcome = Replay.FromJson(saved).Run(_session.Pack.Settings);
                 long replaying = timer.ElapsedMilliseconds;

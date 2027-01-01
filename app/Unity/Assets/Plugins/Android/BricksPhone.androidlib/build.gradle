@@ -1,0 +1,17 @@
+// The Android half of the app that Unity does not offer. Unity adds this folder to the Android project it makes.
+apply plugin: 'com.android.library'
+
+android {
+    namespace "com.figureingitout.bricks"
+    compileSdk getProperty("unity.compileSdkVersion") as int
+    buildToolsVersion = getProperty("unity.buildToolsVersion")
+
+    compileOptions {
+        sourceCompatibility JavaVersion.valueOf(getProperty("unity.javaCompatabilityVersion"))
+        targetCompatibility JavaVersion.valueOf(getProperty("unity.javaCompatabilityVersion"))
+    }
+
+    defaultConfig {
+        minSdk getProperty("unity.minSdkVersion") as int
+    }
+}

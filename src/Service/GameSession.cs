@@ -44,6 +44,9 @@ namespace Tycoon.Service
 
         public EraPack Pack => _pack;
 
+        /// <summary>Null where the player reaches the shared folder without the game's help, as on the iPhone.</summary>
+        public IPhoneFiles? Files { get; set; }
+
         /// <summary>Null when no run is open.</summary>
         public LocalGameService? Game { get; private set; }
         /// <summary>Stays the same for as long as a run exists. Empty when no run is open.</summary>
@@ -254,7 +257,7 @@ namespace Tycoon.Service
                 if (char.IsLetterOrDigit(letter) || letter == ' ') name.Append(letter);
             }
             string file = (name.ToString().Trim() + " " + header.GameDate).Trim() + FileEnding;
-            return Try(() => { _store.Export(Slot, Path.Combine(_sharedFolder, file)); return "Saved a copy named " + file + "."; });
+            return Try(() => { _store.Export(Slot, Path.Combine(_sharedFolder, file)); return Files == null ? "Saved a copy named " + file + "." : HandOver(file); });
         }
 
         /// <summary>Writes some text where the player can find it.</summary>
@@ -262,8 +265,10 @@ namespace Tycoon.Service
         {
             Directory.CreateDirectory(_sharedFolder);
             File.WriteAllText(Path.Combine(_sharedFolder, file), text);
-            return "Saved as " + file + ", in this game's folder in the Files app.";
+            return Files == null ? "Saved as " + file + ", in this game's folder in the Files app." : HandOver(file);
         });
+
+        private string HandOver(string file) => Files!.HandOver(Path.Combine(_sharedFolder, file)) ? "Saved as " + file + ", in the Downloads folder." : "The file could not be put into the Downloads folder. Is the phone full?";
 
         /// <summary>Names of save files waiting in the shared folder.</summary>
         public IReadOnlyList<string> Copies()

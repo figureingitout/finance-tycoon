@@ -1,0 +1,148 @@
+name: Android build
+
+# Makes one file that an Android phone can install, tries it on a simulated phone and, if app/android/build.txt says so, puts it
+# on the repository's Releases page, where anyone can download it. Google Play is not involved.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-5myzyf]
+    paths: [app/android/build.txt]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android
+  cancel-in-progress: false
+
+env:
+  # Not the iPhone's ID, so that a later version from Google Play can be on the same phone.
+  APP_ID: com.figureingitout.financetycoon.test
+  FILE: Bricks-and-Tickers.apk
+
+jobs:
+  build:
+    name: Make the app
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    outputs:
+      version: ${{ steps.what.outputs.version }}
+      publish: ${{ steps.what.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read what to build
+        id: what
+        env:
+          KEY: ${{ secrets.ANDROID_KEYSTORE }}
+        run: |
+          for name in owner_menu publish; do grep -E "^$name=(true|false)$" app/android/build.txt | head -1 >> "$GITHUB_OUTPUT"; done
+          echo "version=$(python3 -c 'import json; print(json.load(open("content/guide/versions.json"))["versions"][0]["number"])')" >> "$GITHUB_OUTPUT"
+          if [ -n "$KEY" ]; then
+            base64 -d <<< "$KEY" > app/Unity/bricks.keystore
+            echo "key=bricks.keystore" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::The secret ANDROID_KEYSTORE is not set, so this build is signed with a throwaway key and can only be tried."
+            echo "key=none" >> "$GITHUB_OUTPUT"
+            if grep -q '^publish=true$' app/android/build.txt; then echo "::error::A build without the key must not be published."; exit 1; fi
+          fi
+          cat "$GITHUB_OUTPUT"
+      - name: Free disk space for Unity
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/powershell && df -h /
+      - uses: actions/cache@v4
+        with:
+          path: app/Unity/Library
+          key: unity-android-${{ hashFiles('app/Unity/Assets/**', 'src/**') }}
+          restore-keys: unity-android-
+      - uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00 # v4.8.2
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: app/Unity
+          targetPlatform: Android
+          androidExportType: androidPackage
+          buildName: bricks
+          buildMethod: Tycoon.App.Editor.PhoneBuild.Run
+          versioning: Custom
+          version: ${{ steps.what.outputs.version }}
+          # The password only opens the file. What keeps the key safe is that the file itself is a secret.
+          customParameters: -bundleId ${{ env.APP_ID }} -buildNumber ${{ github.run_number }}${{ github.run_attempt }} -ownerMenu ${{ steps.what.outputs.owner_menu }} -keyFile ${{ steps.what.outputs.key }} -keyPassword bricks-and-tickers
+      - run: rm -f app/Unity/bricks.keystore
+        if: always()
+      - name: Find the app
+        run: |
+          find build -type f | head
+          mv "$(find build -name '*.apk' | head -1)" "$FILE"
+          ls -l "$FILE" | awk '{printf "To download: %.0f MB\n", $5 / 1000000}'
+          unzip -lv "$FILE" | sort -k3 -rn | head -25
+      - name: Check that the owner's menu is only in test builds
+        env:
+          WANTED: ${{ steps.what.outputs.owner_menu }}
+        run: |
+          found=false
+          unzip -p "$FILE" assets/bin/Data/Managed/Metadata/global-metadata.dat > names
+          grep -aq GameSession names || { echo "::error::The names in the app could not be read."; exit 1; }
+          if grep -aq OwnerScreens names; then found=true; fi
+          if [ "$found" != "$WANTED" ]; then echo "::error::Owner's menu wanted: $WANTED, found: $found."; exit 1; fi
+      # See the same step in iphone.yml.
+      - name: Check that no large number is cut short
+        run: |
+          core=$(sudo find app/Unity/Library/Bee -name 'Tycoon.Sim.Core.cpp' | head -1)
+          if [ -z "$core" ]; then echo "::error::The phone's code of the simulation was not found."; exit 1; fi
+          if sudo sh -c "grep -nE 'G_B[0-9]+_[0-9]+ = \(+int32_t\)\(+u?int64_t' '$(dirname "$core")'/Tycoon.*.cpp" | grep -v '? 1 : 0'; then
+            echo "::error::The phone's code cuts large numbers short here."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-app
+          path: ${{ env.FILE }}
+          retention-days: 3
+          compression-level: 0
+
+  trial:
+    name: Try it on a simulated phone
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-app
+      - name: Install it and play
+        run: bash tools/android_trial.sh "$FILE" "$APP_ID" pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-pictures
+          path: pictures
+          retention-days: 7
+
+  publish:
+    name: Put it on the Releases page
+    needs: [build, trial]
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-app
+      # Always the same address, so a link that was sent to somebody keeps leading to the newest version.
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          title="Bricks & Tickers for Android, test version $VERSION"
+          if gh release view android-test > /dev/null 2>&1; then
+            gh release upload android-test "$FILE" --clobber
+            gh release edit android-test --title "$title" --notes-file app/android/download.md --prerelease
+          else
+            gh release create android-test "$FILE" --target "$GITHUB_SHA" --title "$title" --notes-file app/android/download.md --prerelease
+          fi

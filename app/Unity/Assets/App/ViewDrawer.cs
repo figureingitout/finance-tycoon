@@ -170,7 +170,7 @@ namespace Tycoon.App
         {
             if (node.View.Spoken.Length > 0)
             {
-                string words = node.Element is ChartView chart && node.View.Spoken == "chart" ? chart.Summary : node.View.Spoken;
+                string words = node.Element is ChartView chart && node.View.Spoken == "chart" ? chart.Summary : Worded(node.View.Spoken);
                 all.Add((node.View, node.Element, words));
             }
             foreach (Node child in node.Children) Collect(child, all);
@@ -561,7 +561,7 @@ namespace Tycoon.App
             box.multiline = item.Long;
             box.selectAllOnFocus = item.Numeric;
             box.selectAllOnMouseUp = item.Numeric;
-            box.textEdition.placeholder = item.Hint;
+            box.textEdition.placeholder = Worded(item.Hint);
             VisualElement inside = box.Q(TextField.textInputUssName);
             inside.style.backgroundColor = Color.clear;
             inside.style.borderTopWidth = inside.style.borderBottomWidth = inside.style.borderLeftWidth = inside.style.borderRightWidth = 0;
@@ -582,6 +582,8 @@ namespace Tycoon.App
             });
             return box;
         }
+
+        private static string Worded(string text) => PhoneFeel.IsAndroid ? AndroidWords.For(text) : text;
 
         // ---- Style ------------------------------------------------------------------------------------------
 
@@ -627,7 +629,7 @@ namespace Tycoon.App
                         // While it already runs, it goes on from where it is.
                         if (amount != before) _runs.Add((node, node.Running != null ? node.Shown : before));
                     }
-                    else if (label.text != view.Words) label.text = view.Words;
+                    else if (label.text != Worded(view.Words)) label.text = Worded(view.Words);
                     style.color = (Color)Palette.Of(view.Ink);
                     if (old == null || old.Size != view.Size) style.fontSize = view.Size;
                     if (old == null || old.Weight != view.Weight) style.unityFontDefinition = _fonts[view.Weight];
@@ -666,7 +668,7 @@ namespace Tycoon.App
                         node.Typed = view.Field.Value;
                         box.SetValueWithoutNotify(view.Field.Value);
                     }
-                    if (old == null || old.Name != view.Name) box.textEdition.placeholder = view.Name;
+                    if (old == null || old.Name != view.Name) box.textEdition.placeholder = Worded(view.Name);
                     break;
             }
         }

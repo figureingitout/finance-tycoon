@@ -64,7 +64,12 @@ namespace Tycoon.Screens
             page.Heading("Add your own companies");
             IReadOnlyList<string> packs = _kit.Session.Packs();
             foreach (string file in packs) page.Row("pack " + file, file, "Look inside before you add it", "", _kit.Go("Open", "Look inside " + file, "launchpack:" + file));
-            page.Text("packs", (packs.Count == 0 ? "" : "More: ") + "Put a list of companies, as a .csv or .json file, in this game's folder in the Files app, under On My iPhone.");
+            if (_kit.Session.Files is IPhoneFiles files)
+            {
+                page.Text("packs", (packs.Count == 0 ? "" : "More: ") + "Pick a list of companies, a .csv or .json file, and it shows up here.");
+                page.Actions("pick", PageButton.Do("Pick a file", "Pick a file with companies", () => { files.Pick(); return ""; }));
+            }
+            else page.Text("packs", (packs.Count == 0 ? "" : "More: ") + "Put a list of companies, as a .csv or .json file, in this game's folder in the Files app, under On My iPhone.");
             page.Actions("sample", PageButton.Do("Save an example file", "Save an example list of companies to the Files app", () => _kit.Session.SaveText("example companies.csv", LaunchPack.Example), ButtonStyle.Quiet));
             page.Text("note", Words.Disclaimer);
         }

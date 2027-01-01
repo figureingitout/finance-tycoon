@@ -94,6 +94,9 @@ namespace Tycoon.Screens
 
         /// <summary>The phone's widget, or null where there is none.</summary>
         public IPhoneWidget? Widget;
+
+        /// <summary>True on an Android phone, where some pages leave out what only the iPhone has.</summary>
+        public bool IsAndroid;
     }
 
     /// <summary>
@@ -274,6 +277,14 @@ namespace Tycoon.Screens
             }
             _wanted = place;
             return "";
+        }
+
+        /// <summary>What the back button of an Android phone does now, or null if it leaves the app.</summary>
+        public static PageButton? BackOf(AppFrame frame)
+        {
+            if (frame.Moment != null) return frame.Moment.Done;
+            if (frame.Sheet == null) return frame.Page.Back;
+            return frame.Sheet.Help ?? PageButton.Do("Back", "Back", () => ""); // What has to be answered stays.
         }
 
         /// <summary>The page or sheet that is open now, such as "company", without what it is about.</summary>
