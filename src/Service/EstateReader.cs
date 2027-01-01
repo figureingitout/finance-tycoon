@@ -226,6 +226,7 @@ namespace Tycoon.Service
                 {
                     quote.DaysForSale = listing.Days;
                     quote.PriceCut = listing.Cut;
+                    quote.Hurries = world.HasBuyers && world.Buyers.Known(lot.Number)?.Hurries == true;
                 }
             }
             if (holding.Owner == null && world.RivalsRace && world.RivalAt(lot.Number) is Rival rival) (quote.Rival, quote.RivalNumber) = (rival.Name, rival.Number);
@@ -309,6 +310,12 @@ namespace Tycoon.Service
             };
             view.TownLevel = map.Characters[map.Neighborhoods[lot.Neighborhood].Character].Levels[Homes];
             if (view.Quote.Rival.Length > 0) view.Owner = view.Quote.Rival;
+            else if (holding.Owner == null && BuyersReader.OwnerOf(world, number) is LotOwnerView owner)
+            {
+                view.KnownOwner = owner;
+                view.Owner = owner.Name;
+                if (view.Quote.ForSale) view.Why = world.Buyers.Find(number)!.Value.Why;
+            }
             (view.SoldIn, view.SoldFor) = estate.LastSaleOf(holding);
             view.LoanYears.AddRange(map.Mortgages.Years);
             for (int i = 0; i < map.Extras.Count; i++) if (Estate.HasExtra(holding, i)) view.Extras.Add(map.Extras[i].Name);
@@ -358,6 +365,7 @@ namespace Tycoon.Service
                 view.DaysLate = LifeEngine.DaysLate(person, holding.Loan, world.Today);
             }
             view.OfferUntil = holding.OfferUntil;
+            if (holding.Offer > Money.Zero && holding.OfferBy != 0) view.OfferFrom = world.NameOfBuyer(holding.OfferBy);
             view.QuickPrice = estate.QuickPrice(holding);
             view.Repairing = holding.Repairing;
             view.RepairedOn = holding.RepairedOn;

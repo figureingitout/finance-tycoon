@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.World;
 
 namespace Tycoon.Service
@@ -30,6 +31,12 @@ namespace Tycoon.Service
         public string About = "";
         public Money Price;
 
+        /// <summary>What it costs at the player's own dealer, or the same as the price.</summary>
+        public Money OwnPrice;
+
+        /// <summary>Who sells it.</summary>
+        public DealerView Dealer = null!;
+
         /// <summary>What it costs to keep for a year.</summary>
         public Money Keep;
 
@@ -55,11 +62,29 @@ namespace Tycoon.Service
         public string WhyNot = "";
     }
 
+    /// <summary>A place that sells fancy things, and the business of that kind that the player owns.</summary>
+    public sealed class DealerView
+    {
+        public string Id = "";
+        public string Name = "";
+        public string About = "";
+        public string Sells = "";
+
+        /// <summary>The kind of business to start to become one, and what people call it, or empty.</summary>
+        public string Business = "", BusinessName = "";
+
+        /// <summary>The player's own open business of this kind, or 0 and empty.</summary>
+        public int OwnFirm;
+        public string OwnName = "";
+        public bool IsOwned => OwnFirm > 0;
+    }
+
     public sealed class ThingsView
     {
         /// <summary>False in a world without them.</summary>
         public bool Exist;
         public Money Cash;
+        public List<DealerView> Dealers { get; } = new List<DealerView>();
         public List<ThingOffer> Offers { get; } = new List<ThingOffer>();
 
         /// <summary>What the player owns, the newest first.</summary>
@@ -76,6 +101,7 @@ namespace Tycoon.Service
         /// <summary>The person the player is married to, or empty.</summary>
         public string Spouse = "";
 
+        public DealerView? FindDealer(string id) => Dealers.Find(dealer => dealer.Id == id);
         public ThingOffer? Find(string id) => Offers.Find(offer => offer.Id == id);
     }
 
@@ -92,11 +118,17 @@ namespace Tycoon.Service
             view.NextParty = world.NextParty;
             Relative? partner = world.HasFamilies ? world.FamilyOf(player).Partner : null;
             if (partner != null && partner.Tie == FamilyTie.Married) view.Spouse = partner.Name;
-            foreach (ThingKind kind in world.Settings.Things!.Kinds)
+            foreach (DealerKind dealer in world.Settings.Things!.Dealers)
+            {
+                FirmKind? business = world.HasFirms ? world.Firms.Settings.Find(dealer.Business) : null;
+                Firm? own = world.OwnDealer(world.PlayerPerson, dealer.Business);
+                view.Dealers.Add(new DealerView { Id = dealer.Id, Name = dealer.Name, About = dealer.About, Sells = dealer.Sells, Business = business?.Id ?? "", BusinessName = business?.Name ?? "", OwnFirm = own?.Number ?? 0, OwnName = own?.Name ?? "" });
+            }
+            foreach (ThingKind kind in world.Settings.Things.Kinds)
             {
                 view.Offers.Add(new ThingOffer
                 {
-                    Id = kind.Id, Group = kind.Group, Name = kind.Name, Kind = kind.Kind, About = kind.About, Price = world.PriceOf(kind), Keep = world.KeepingCosts(kind) * Fix.FromInt(12), IsCollected = kind.IsCollected, FollowsEconomy = kind.Follows > Fix.One, OnlyOne = kind.OnlyOne,
+                    Id = kind.Id, Group = kind.Group, Name = kind.Name, Kind = kind.Kind, About = kind.About, Price = world.PriceOf(kind), OwnPrice = world.PriceFor(world.PlayerPerson, kind), Dealer = view.FindDealer(world.Settings.Things.DealerOf(kind)!.Id)!, Keep = world.KeepingCosts(kind) * Fix.FromInt(12), IsCollected = kind.IsCollected, FollowsEconomy = kind.Follows > Fix.One, OnlyOne = kind.OnlyOne,
                     LosesAtOnce = kind.LosesAtOnce, LosesAYear = kind.LosesAYear, Growth = kind.Growth, SellingFee = kind.SellingFee, Comfort = kind.Comfort, HasWeeksOff = kind.Rest > 0, HasParties = kind.Party > Money.Zero, Party = world.PartyCost(kind), IsPresent = kind.Present > 0,
                     Miles = kind.Miles, PerMile = world.MileCost(kind), WhyNot = world.WhyNotBuy(kind),
                 });

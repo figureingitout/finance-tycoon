@@ -20,7 +20,7 @@ namespace Tycoon.Sim.Companies
         public int Number { get; internal set; }
 
         /// <summary>True for a company that is not in the era pack, so its settings are saved with the game.</summary>
-        internal bool OwnSettings;
+        public bool OwnSettings { get; internal set; }
         public CompanyState State { get; internal set; }
 
         /// <summary>The player who took it public, or -1.</summary>
@@ -386,6 +386,9 @@ namespace Tycoon.Sim.Companies
 
         /// <summary>Trading stopped for a while after a wild move. The text says it. The size is the move.</summary>
         Halted = 31,
+
+        /// <summary>A hedge fund took a large position, opened or closed. The text says it. The size is its part of the shares, below zero for a bet on a fall.</summary>
+        Fund = 32,
     }
 
     public readonly struct CompanyNews

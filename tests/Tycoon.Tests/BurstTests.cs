@@ -1,4 +1,5 @@
 using System.Linq;
+using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.World;
@@ -53,18 +54,41 @@ public class BurstTests
     }
 
     /// <summary>Whether an hour goes by at once or minute by minute must not matter, also when a pause begins in the middle of it.</summary>
-    [Fact]
-    public void Hours_at_once_and_minute_by_minute_give_the_same_world()
+    [Theory]
+    [InlineData(7)]
+    [InlineData(12)]
+    [InlineData(31)]
+    public void Hours_at_once_and_minute_by_minute_give_the_same_world(int seed)
     {
-        GameWorld atOnce = TestPack.NewWorld(7), slowly = TestPack.NewWorld(7);
-        int paused = -1;
-        for (int hour = 0; paused < 0 || hour < paused + GameClock.TicksPerDay; hour++)
+        GameWorld atOnce = TestPack.NewWorld((ulong)seed), slowly = TestPack.NewWorld((ulong)seed);
+        GameWorld[] both = { atOnce, slowly };
+        foreach (GameWorld world in both)
         {
-            Assert.True(hour < 150 * GameClock.TicksPerDay, "No share was paused in 150 days.");
+            var gift = new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(900_000_000));
+            Assert.True(world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, gift).Accepted);
+            Do(world, new OpenBrokerage(Money.FromUnits(900_000_000)));
+        }
+        while (atOnce.Hour != 11 || atOnce.Today.IsWeekend || atOnce.Today.Day < 10) PassHour();
+
+        // Shares pause by themselves only now and then, so somebody buys enough of a small one.
+        Company small = atOnce.Companies.Companies.Where(c => c.State == CompanyState.Listed && !atOnce.Exchange.Listings[c.Listing].IsHalted).OrderBy(c => Exchange.Cost(atOnce.Exchange.Listings[c.Listing].Last, atOnce.Exchange.Listings[c.Listing].Shares).Cents).First();
+        foreach (GameWorld world in both)
+        {
+            world.PassMinutes(20);
+            Do(world, new PlaceOrder(small.Settings.Id, TradeSide.Buy, TradeType.Market, world.Exchange.Listings[small.Listing].Shares / 10, 0, false));
+            Assert.Equal(HaltKind.Pause, world.Exchange.Listings[small.Listing].Halted);
+        }
+        atOnce.Tick();
+        slowly.PassMinutes(40);
+        for (int hour = 0; hour < 2 * GameClock.TicksPerDay; hour++) PassHour();
+        Assert.False(atOnce.Exchange.Listings[small.Listing].IsHalted);
+        Assert.Equal(atOnce.StateHash(), slowly.StateHash());
+
+        static void Do(GameWorld world, Command command) => Assert.True(world.Submit(world.Player, world.Actors.LastNumber(world.Player) + 1, command).Accepted);
+        void PassHour()
+        {
             atOnce.Tick();
             slowly.PassMinutes(60);
-            if (paused < 0 && atOnce.Exchange.Listings.Any(book => book.Halted == HaltKind.Pause)) paused = hour;
         }
-        Assert.Equal(atOnce.StateHash(), slowly.StateHash());
     }
 }

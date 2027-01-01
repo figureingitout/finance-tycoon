@@ -1,0 +1,60 @@
+[
+["Boats","Bigger and stranger than the first six. They cost about a tenth of their price a year to keep, and all but the old mahogany runabout lose value.",[
+["waterbike","Saltmere Dart","Water bike",28000,"loses"],
+["runabout","Saltmere Heritage, 1936","Mahogany runabout",1100000,"gains"],
+["submarine","Pearlfin Two","Small submarine with a glass dome",6000000,"loses"],
+["catamaran","Windrow Twin 78","Sailing catamaran",7000000,"loses"],
+["threemaster","Talavane","Sailing yacht with three masts",190000000,"loses"],
+["explorer","Northern Vigil","Explorer yacht for ice and storms",320000000,"loses"],
+["palaceship","Verdane","A palace at sea, twice as long as the Queen of Tides",2400000000,"loses"]]],
+["Cars","New cars lose value fast. The two old ones are rare, so they can gain.",[
+["offroader","Ashcombe Ridge","Luxury off-roader",185000,"loses"],
+["convertible","Veltara Brisa","Convertible",340000,"loses"],
+["hypercar","Drakhelm Nocturne","Hypercar",4800000,"loses"],
+["racer","Castelmorra Monoposto, 1954","Old racing car with one seat",16000000,"gains"],
+["coachbuilt","Marchetaine Plume, 1937","Handmade coupe, the only one",140000000,"gains"]]],
+["Aircraft","For short hops, for lakes, and for crossing an ocean in three hours.",[
+["propplane","Kestrane Swiftlet","Propeller plane",900000,"loses"],
+["seaplane","Kestrane Lagoon","Seaplane",4500000,"loses"],
+["bighelicopter","Kestrane H12","Helicopter for twelve",38000000,"loses"],
+["supersonic","Aurelane Arrowline","Supersonic jet",650000000,"loses"],
+["skypalace","Aurelane Palace","Jet with two decks and four engines",1300000000,"loses"]]],
+["For billionaires and trillionaires","Only one of each exists. The house on the Moon is the dearest thing in the game.",[
+["island","Solmere Island","An island built for you",4000000000,"gains"],
+["rocket","First Ember","Your own rocket",9000000000,"loses"],
+["station","Halo House","A home that circles the Earth",120000000000,"loses"],
+["moonhouse","Earthrise House","A house on the Moon",2000000000000,"gains"]]],
+["Watch, crown and dinosaur","One of a kind.",[
+["moonwatch","Hallorin Moonkeeper","Watch that shows the moon",14000000,"gains"],
+["dinosaur","Old Marlowe","Dinosaur skeleton",48000000,"gains"],
+["crown","The Crown of Ostrevane","Crown of a lost kingdom",260000000,"gains"]]],
+["Bourbon","Bottles to own, not to drink. An unopened old bottle can gain value.",[
+["smallbatch","Cobblewick Small Batch","Twelve years old",250,"gains"],
+["oldtamsin","Old Tamsin 23","Twenty-three years in the barrel",6500,"gains"],
+["pellhollow","Pell Hollow 1916","From before Prohibition",140000,"gains"],
+["barrelone","Thornquill Barrel No. 1","The only bottle left",2200000,"gains"]]],
+["Wine","Old wine from two made-up estates in France.",[
+["winecase","Château Morvaudray 1961","Wooden case of old wine",28000,"gains"],
+["bigbottle","Clos Merevant 1945","Six-liter bottle",550000,"gains"]]],
+["Coins and stamps","Small things that cost almost nothing to keep.",[
+["silverdollar","Walking Heron dollar","Silver coin",3800,"gains"],
+["goldpiece","Twin Comets, 1811","Gold coin",420000,"gains"],
+["firstdollar","First Sunrise dollar, 1791","The first dollar ever struck",14000000,"gains"],
+["lighthousestamp","The Penny Lighthouse","Old stamp",2400,"gains"],
+["airshipstamp","The Upside-Down Airship","Stamp with a famous printing mistake",2600000,"gains"]]],
+["Cards and comics","Made-up players and a made-up hero, sealed and graded.",[
+["rookiecard","Augie Pellwether, 1952","Rookie baseball card",38000,"gains"],
+["comic","The Copper Swift No. 1","First comic of a hero",3400000,"gains"],
+["oldcard","Dutch Halvering, 1909","The rarest baseball card",7500000,"gains"]]],
+["Music","For a music room at home. The old instruments can gain value.",[
+["jukebox","Moonglow 48","Jukebox from 1948",16000,"moves"],
+["acousticguitar","Larkwether Parlor, 1934","Acoustic guitar",60000,"gains"],
+["electricguitar","Larkwether Sunburst, 1959","Electric guitar",380000,"gains"],
+["violin","The Vespertine, 1714","Violin by an old master",17000000,"gains"]]],
+["Rare finds","From the ground, from the sky, and from old palaces.",[
+["ammonite","The Fire Ammonite","Fossil that shines in every color",12000,"moves"],
+["chess","The Two Courts","Chess set in silver and gold",280000,"moves"],
+["atlas","The Known Seas, 1592","Hand-colored atlas",950000,"gains"],
+["marsstone","A Piece of Mars","Stone that fell from the sky",5000000,"gains"],
+["jeweledegg","The Nightjar Egg","Jeweled egg with a gold bird",32000000,"gains"]]]
+]

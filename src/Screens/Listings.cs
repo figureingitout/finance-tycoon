@@ -75,6 +75,7 @@ namespace Tycoon.Screens
             if (lot.HasAuction) return "Auction on " + lot.AuctionDay.Words;
             if (lot.Leaseback.Length > 0) return "The company stays";
             if (!lot.ForSale) return "Not for sale now";
+            if (lot.Hurries) return "Has to sell";
             if (lot.DaysForSale == 0) return "New today";
             if (lot.PriceCut > Money.Zero) return "Price cut " + Words.Money(lot.PriceCut);
             if (lot.Building.Length > 0 && lot.Condition < NeedsRepairs) return "Needs repairs";

@@ -90,7 +90,7 @@ namespace Tycoon.Screens.Layout
         /// <summary>About how high it comes out, with the space above it.</summary>
         private float PadHeight(DeskPad pad, bool sideways)
         {
-            float figures = (PadSmall + PadLarge) * LineHeight + 2;
+            float figures = Math.Max((PadSmall + PadLarge) * LineHeight + 2, pad.ChangeTrader == null ? 0 : Touch);
             if (sideways) return Gap + Math.Max(TradeHigh, figures) + 2 * 5;
             return Gap + 2 * PadEdge + (_stacked ? 2 * figures + 6 : figures) + 6 + (_stacked ? 2 * Touch + 6 : Touch) + 6 + TradeHigh;
         }
@@ -98,7 +98,7 @@ namespace Tycoon.Screens.Layout
         private View UprightPad(DeskPad pad, float wide)
         {
             float inside = wide - 2 * PadEdge;
-            View held = Won(pad.Held, pad.Gain, pad.GainTone, _stacked ? inside : inside * 0.58f), today = Won("All trades today", pad.Today, pad.TodayTone, _stacked ? inside : inside * 0.42f);
+            View held = Won(pad.Held, pad.Gain, pad.GainTone, _stacked ? inside : inside * 0.58f), today = Today(pad, "All trades today", _stacked ? inside : inside * 0.42f);
             if (_stacked) today.Margin = new Edges(6, 0, 0, 0);
             else
             {
@@ -124,7 +124,7 @@ namespace Tycoon.Screens.Layout
         {
             Edges safe = _options.Safe;
             float inside = _options.Width - safe.Left - safe.Right, figures = inside * (inside < 800 ? 0.13f : 0.145f), trades = inside * (pad.Trades.Count > 2 ? 0.34f : 0.28f);
-            View held = Won(pad.Held, pad.Gain, pad.GainTone, figures * 1.14f), today = Won("Today, all", pad.Today, pad.TodayTone, figures * 0.86f);
+            View held = Won(pad.Held, pad.Gain, pad.GainTone, figures * 1.14f), today = Today(pad, "Today, all", figures * 0.86f);
             held.Width = figures * 1.14f;
             today.Width = figures * 0.86f;
             var amounts = new View { Row = true, Across = Place.Center, Grow = 1, Shrink = 1, Margin = new Edges(0, Gap, 0, 0) }.Add(Amount(pad, true));
@@ -144,6 +144,20 @@ namespace Tycoon.Screens.Layout
             pad.Fill = Ink.Panel;
             pad.Corner = 12;
             return pad;
+        }
+
+        /// <summary>What was won or lost today. Where the player can also trade for a fund, a tap changes who trades.</summary>
+        private View Today(DeskPad pad, string title, float wide)
+        {
+            if (pad.ChangeTrader == null) return Won(title, pad.Today, pad.TodayTone, wide);
+            View view = Won(pad.TodayOf, pad.Today, pad.TodayTone, wide - 24), words = new View { Grow = 1, Shrink = 1, Clips = true };
+            string said = view.Spoken;
+            view.Children[0].Ink = Ink.Accent;
+            foreach (View child in view.Children.ToArray()) words.Add(child);
+            var both = new View { Row = true, Across = Place.Center, MinHeight = Touch, Corner = 8, Fill = Ink.Track, Padding = Edges.Of(0, 6), Shrink = 0 }.Add(words, Icon("swap", 14, Ink.Accent, 2));
+            Tappable(both, pad.ChangeTrader);
+            both.Spoken = said + ". " + pad.ChangeTrader.Spoken;
+            return both;
         }
 
         /// <summary>What was won or lost, in words above and as a figure below.</summary>
