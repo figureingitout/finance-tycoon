@@ -11,8 +11,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: bands nofunds, patch: nofunds, run: setups content/eras/modern --seeds 72 --years 5}
-          - {name: bands neither, patch: neither, run: setups content/eras/modern --seeds 72 --years 5}
+          - {name: fair asis, patch: asis, run: setups content/eras/modern --seeds 72 --years 5}
+          - {name: fair slices, patch: slices, run: setups content/eras/modern --seeds 72 --years 5}
+          - {name: fair nofunds, patch: nofunds, run: setups content/eras/modern --seeds 72 --years 5}
+          - {name: fair nopeople, patch: nopeople, run: setups content/eras/modern --seeds 72 --years 5}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
