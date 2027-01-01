@@ -11,7 +11,8 @@ namespace Tycoon.Screens
     /// </summary>
     public sealed class WalkGlow
     {
-        private const float Cell = .25f;
+        /// <summary>The smallest size of a cell in meters, and how many cells there should be at most in a shop or an office.</summary>
+        private const float Finest = .25f, Many = 26000;
         private const int Rays = 56, Rounds = 2;
         private static readonly Vector3 SkyLight = new Vector3(.34f, .42f, .58f), StreetLight = new Vector3(.16f, .15f, .15f);
 
@@ -19,7 +20,9 @@ namespace Tycoon.Screens
         public readonly int Wide, Deep, Layers;
 
         /// <summary>From a place in meters to a cell.</summary>
-        public const float PerMeter = 1 / Cell;
+        public float PerMeter => 1 / _cell;
+
+        private readonly float _cell;
 
         /// <summary>Red, green, blue as the square root of a quarter of the light, and one more byte that is not used. Then the way it comes from, from -1 to 1.</summary>
         public readonly byte[] Light, Way;
@@ -41,7 +44,9 @@ namespace Tycoon.Screens
             _boxes.Add(default);
             if (_order.Length > 0) Sort(0, 0, _order.Length);
             _all = _order.Length > 0 ? _boxes.ToArray() : Array.Empty<Box>();
-            (Wide, Deep, Layers) = ((int)MathF.Ceiling(home.Wide / Cell) + 1, (int)MathF.Ceiling(home.Deep / Cell) + 1, (int)MathF.Ceiling(home.High / Cell) + 1);
+            // A large hall is open, and its light changes slowly from place to place. A home has walls that are close together.
+            _cell = home.Plan.Trade == WalkTrade.Home ? Finest : Finest * MathF.Max(1, MathF.Cbrt(home.Wide * home.Deep * home.High / (Finest * Finest * Finest) / Many));
+            (Wide, Deep, Layers) = ((int)MathF.Ceiling(home.Wide / _cell) + 1, (int)MathF.Ceiling(home.Deep / _cell) + 1, (int)MathF.Ceiling(home.High / _cell) + 1);
             int count = Wide * Deep * Layers;
             (_light, _solid) = (new Vector3[count], new bool[count]);
             var direct = new Vector3[count];
@@ -95,7 +100,7 @@ namespace Tycoon.Screens
         /// <summary>The light at a place, mixed from the cells around it.</summary>
         public Vector3 At(float x, float y, float z)
         {
-            (x, y, z) = (Math.Clamp(x / Cell, 0, Wide - 1.01f), Math.Clamp(y / Cell, 0, Layers - 1.01f), Math.Clamp(z / Cell, 0, Deep - 1.01f));
+            (x, y, z) = (Math.Clamp(x / _cell, 0, Wide - 1.01f), Math.Clamp(y / _cell, 0, Layers - 1.01f), Math.Clamp(z / _cell, 0, Deep - 1.01f));
             (int i, int j, int k) = ((int)x, (int)y, (int)z);
             Vector3 One(int a, int b, int c) => _light[((j + b) * Deep + k + c) * Wide + i + a];
             Vector3 Row(int b, int c) => Vector3.Lerp(One(0, b, c), One(1, b, c), x - i);
@@ -104,7 +109,7 @@ namespace Tycoon.Screens
 
         private static float Weight(Vector3 light) => (light.X + light.Y + light.Z) / 3;
 
-        private Vector3 PlaceOf(int i) => new Vector3(i % Wide, i / (Wide * Deep), i / Wide % Deep) * Cell;
+        private Vector3 PlaceOf(int i) => new Vector3(i % Wide, i / (Wide * Deep), i / Wide % Deep) * _cell;
 
         private bool Inside(Vector3 at)
         {
@@ -232,7 +237,7 @@ namespace Tycoon.Screens
             float far = Meets(from, way, float.MaxValue, out int what);
             if (what < 0) return way.Y > -.05f ? SkyLight * (way.Y > .1f ? 1.5f : 1) : StreetLight;
             Vector3 at = from + way * MathF.Max(0, far - .14f);
-            int x = Math.Clamp((int)(at.X / Cell + .5f), 0, Wide - 1), y = Math.Clamp((int)(at.Y / Cell + .5f), 0, Layers - 1), z = Math.Clamp((int)(at.Z / Cell + .5f), 0, Deep - 1);
+            int x = Math.Clamp((int)(at.X / _cell + .5f), 0, Wide - 1), y = Math.Clamp((int)(at.Y / _cell + .5f), 0, Layers - 1), z = Math.Clamp((int)(at.Z / _cell + .5f), 0, Deep - 1);
             return _light[(y * Deep + z) * Wide + x] * _blocks[what].Color * .9f;
         }
 

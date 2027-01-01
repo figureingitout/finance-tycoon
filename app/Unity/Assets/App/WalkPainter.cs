@@ -649,7 +649,7 @@ namespace Tycoon.App
             (_glow, _glowWay) = (Picture(glow.Light), Picture(glow.Way));
             _room.SetTexture(Glow, _glow);
             _room.SetTexture(GlowWay, _glowWay);
-            _room.SetVector(GlowSize, new Vector4(glow.Wide, glow.Deep, glow.Layers, WalkGlow.PerMeter));
+            _room.SetVector(GlowSize, new Vector4(glow.Wide, glow.Deep, glow.Layers, glow.PerMeter));
             static Vector4[] Ours(System.Numerics.Vector4[] all) => Array.ConvertAll(all, one => new Vector4(one.X, one.Y, one.Z, one.W));
             _room.SetVectorArray(MirrorLow, Ours(inside.Home.MirrorLow));
             _room.SetVectorArray(MirrorHigh, Ours(inside.Home.MirrorHigh));
