@@ -1,0 +1,189 @@
+03:54:08.5 1320x2868 (x:0.00, y:102.00, width:1320.00, height:2580.00)
+03:54:08.5 sizes 8
+03:54:08.5   72150 * 22730737779 / 1000000000 = 1640023, exactly 1640023
+03:54:08.5   778000 * 5784983725 / 1000000000 = 4500717, exactly 4500717
+03:54:08.5   5784983725 * 778000 / 1000000000 = 4500717, exactly 4500717
+03:54:08.5   4500000 * 1000000000 / 777875 = 1490023865, exactly 5784991162
+03:54:08.5   1000000000 * 4500000 / 777875 = 1490023865, exactly 5784991162
+03:54:08.5   5000000000 * 5000000000 / 1000000000 = 25000000000, exactly 25000000000
+03:54:08.5   12345678901 * 1100000000 / 1000000000 = 13580246791, exactly 13580246791
+03:54:08.5   ratio 1490023865, times 4500717, money 4500717
+03:54:08.5   WRONG 532779834 * 1467597020 / 499602 = 1689883796, exactly 1565057979541
+03:54:08.5   WRONG -745894 * -3188511228 / 174 = 1755408368, exactly 13668341344240
+03:54:08.5   WRONG -7396 * -3590396045 / 7 = 1053756034, exactly 3793509878403
+03:54:08.5   WRONG -72084093 * -115867254 / 1374 = 1359204100, exactly 6078737927941
+03:54:08.5   WRONG 1936834 * 66578835 / 364 = 2076833674, exactly 354264151946
+03:54:08.5   WRONG -30763 * 10445598 / 30 = -2121329783, exactly -10711264376
+03:54:08.5   WRONG -385901419 * -1692727668 / 195 = 47163107, exactly 3349876969547492
+03:54:08.5   WRONG -4068385220 * -2628131 / 1654 = 553854721, exactly 6464479635202
+03:54:08.5   WRONG 1614060056 * 3262397605 / 1000000000 = 970738365, exactly 5265705661
+03:54:08.5   WRONG 5229281 * 421994 / 61 = 1816084686, exactly 36175823054
+03:54:08.5   WRONG 60918506 * -2295891356 / 877 = -1643842867, exactly -159478074510643
+03:54:08.5   WRONG 629696291 * -161379035 / 4688474 = -199546226, exactly -21674382706
+03:54:08.7   2050 wrong of 257877
+03:55:15.8 self-test: Self-test FAILED. Command 45 (buy_firm) gave a different result. in 7359 ms, 0000000000000000.
+Saves passed: 3471 KB, saved in 838 ms, opened in 1190 ms, backup works.
+03:55:16.2 day, watched False, frame 200, pack 0.33.0
+03:55:16.3   start a47b9ab87aecf19c
+03:55:16.3   Your brokerage account is open with $20,000.00 in it.
+03:55:16.3   Bought 5 shares of Halewright Pharma for $130.25.
+03:55:16.4   0:4 8c694393ae77cb51
+03:55:16.4   1:2 8c726cc0db5e360b
+03:55:16.5   FELL Jan 1, 2027 2:0 saltmarsh 310000 to 229100 watched 0
+03:55:16.5   FELL Jan 1, 2027 2:0 mallowgate 1640000 to 1224600 watched 0
+03:55:16.5   2:0 a4c7796b2c8967de
+03:55:16.6   3:2 5a4cf2930c651375
+03:55:16.7   4:0 39d7800671c9bb15
+03:55:16.8   5:2 7a45e9eb76d04c05
+03:55:16.9   6:0 ccb411a4a390822b
+03:55:16.9   FELL Jan 1, 2027 7:2 joltane 4500000 to 1209300 watched 0
+03:55:16.9   FELL Jan 1, 2027 7:2 growth_20_triple 750000 to 540000 watched 0
+03:55:16.9   7:2 d79748fbd487b3a9
+03:55:17.0   8:0 a23d7bd615f6f689
+03:55:17.1   9:2 8860c679408d8de9
+03:55:17.2   10:0 b330dacfd840f1cc
+03:55:17.3   11:2 6e4d2d1ef19197ac
+03:55:17.4   12:0 5bdc3fd0144b6e6d
+03:55:17.8 day, watched False, frame 17, pack 0.33.0
+03:55:17.9   start a47b9ab87aecf19c
+03:55:17.9   Your brokerage account is open with $20,000.00 in it.
+03:55:17.9   Bought 5 shares of Halewright Pharma for $130.25.
+03:55:18.0   0:0 c08b8ea5edc07752
+03:55:18.3   1:0 c4850716c0c67a75
+03:55:18.5   FELL Jan 1, 2027 2:0 saltmarsh 310000 to 229100 watched 0
+03:55:18.5   FELL Jan 1, 2027 2:0 mallowgate 1640000 to 1224600 watched 0
+03:55:18.6   2:0 a4c7796b2c8967de
+03:55:18.9   3:0 aee8a0281bc14a49
+03:55:19.2   4:0 39d7800671c9bb15
+03:55:19.5   5:0 b750e6bf3611f327
+03:55:19.8   6:0 ccb411a4a390822b
+03:55:20.0   FELL Jan 1, 2027 7:0 joltane 4500000 to 1209300 watched 0
+03:55:20.0   FELL Jan 1, 2027 7:0 growth_20_triple 750000 to 540000 watched 0
+03:55:20.1   7:0 61ff24d964ee7515
+03:55:20.4   8:0 a23d7bd615f6f689
+03:55:20.7   9:0 2189e81a43f8c909
+03:55:20.9   10:0 b330dacfd840f1cc
+03:55:21.2   11:0 dd1c501b18ff3d2f
+03:55:21.5   12:0 5bdc3fd0144b6e6d
+03:55:22.0 day, watched True, frame 200, pack 0.33.0
+03:55:22.1   start a47b9ab87aecf19c
+03:55:22.1   Your brokerage account is open with $20,000.00 in it.
+03:55:22.1   Bought 5 shares of Halewright Pharma for $130.25.
+03:55:22.2   0:4 ed89ba4c0be95ed5
+03:55:22.3   1:2 f177aee431da9b0a
+03:55:22.3   FELL Jan 1, 2027 2:0 saltmarsh 310000 to 218800 watched 1
+03:55:22.3   FELL Jan 1, 2027 2:0 mallowgate 1640000 to 1224600 watched 1
+03:55:22.4   2:0 4fb637a0b5cef6b4
+03:55:22.6   3:2 e94db52a201561b8
+03:55:22.7   4:0 3fd065d9c653886e
+03:55:22.8   5:2 92c53837839a8793
+03:55:22.9   6:0 64414042981945fb
+03:55:23.0   FELL Jan 1, 2027 7:2 joltane 4500000 to 1196800 watched 1
+03:55:23.0   FELL Jan 1, 2027 7:2 growth_20_triple 750000 to 528600 watched 1
+03:55:23.0   7:2 d01a202595fde312
+03:55:23.2   8:0 1da9e614d4cda96b
+03:55:23.3   9:2 70bcd0d8135fc1b7
+03:55:23.8   10:0 2c96b8bedb413676
+03:55:24.4   11:0 99c295102ad816fb
+03:55:25.0   12:0 0d8951f271c2ae2c
+03:55:25.5 day, watched True, frame 17, pack 0.33.0
+03:55:25.6   start a47b9ab87aecf19c
+03:55:25.6   Your brokerage account is open with $20,000.00 in it.
+03:55:25.6   Bought 5 shares of Halewright Pharma for $130.25.
+03:55:25.7   0:0 1c0dab7989d44b59
+03:55:25.9   1:0 471276e878c64756
+03:55:26.2   FELL Jan 1, 2027 2:0 saltmarsh 310000 to 218800 watched 1
+03:55:26.2   FELL Jan 1, 2027 2:0 mallowgate 1640000 to 1224600 watched 1
+03:55:26.3   2:0 4fb637a0b5cef6b4
+03:55:26.6   3:0 166862fc0cf66ad2
+03:55:26.9   4:0 3fd065d9c653886e
+03:55:27.2   5:0 a85c9f8ffa9963b7
+03:55:27.5   6:0 64414042981945fb
+03:55:27.7   FELL Jan 1, 2027 7:0 joltane 4500000 to 1196800 watched 1
+03:55:27.7   FELL Jan 1, 2027 7:0 growth_20_triple 750000 to 528600 watched 1
+03:55:27.8   7:0 0473f11adbf08ee8
+03:55:28.0   8:0 1da9e614d4cda96b
+03:55:28.3   9:0 8ce6176e22337622
+03:55:32.0   10:0 2c96b8bedb413676
+03:55:38.3   11:0 99c295102ad816fb
+03:55:45.2   12:0 0d8951f271c2ae2c
+03:55:46.8 broker: Your brokerage account is open with $20,000.00 in it.
+03:55:46.8 halewright: Bought 5 shares of Halewright Pharma for $130.25.
+03:55:51.8 sell page: keyboard False 0 part 0; box '' 403-451 in 204-862 SEEN; box '' 1018-1066 in 204-862 HIDDEN
+03:55:51.8 tap how many at (x:18.00, y:402.67, width:404.00, height:48.00), which hits TextElement (right)
+03:55:53.4   FELL Jan 1, 2027 2:8 saltmarsh 310000 to 221800 watched 1
+03:55:53.4   FELL Jan 1, 2027 2:8 mallowgate 1640000 to 1224600 watched 1
+03:55:54.9 typing how many: keyboard True 0 part 0.3148535; box '' 382-430 in 183-581 SEEN typing; box '' 997-1045 in 183-581 HIDDEN
+03:55:54.9 keyboard of the box: Visible ''
+03:55:58.3 5 typed: keyboard True 0 part 0.3148535; box '5' 382-430 in 183-581 SEEN typing; box '' 997-1045 in 183-581 HIDDEN
+03:55:58.3 tap At my price at (x:95.67, y:515.00, width:76.33, height:17.00), which hits VisualElement (right)
+03:56:00.0 at my price: keyboard False 0 part 0; box '5' 403-451 in 204-862 SEEN; box '26.06' 693-741 in 204-862 SEEN; box '' 1284-1332 in 204-862 HIDDEN
+03:56:01.0 tap price at (x:18.00, y:692.67, width:404.00, height:48.00), which hits TextElement (right)
+03:56:04.3 typing the price: keyboard True 0 part 0.3148535; box '5' 179-227 in 183-581 HIDDEN; box '26.06' 469-517 in 183-581 SEEN typing; box '' 1060-1108 in 183-581 HIDDEN
+03:56:04.3 keyboard of the box: Visible '26.06'
+03:56:05.9 44.44 typed: keyboard True 0 part 0.3148535; box '5' 179-227 in 183-581 HIDDEN; box '44.44' 469-517 in 183-581 SEEN typing; box '' 1060-1108 in 183-581 HIDDEN
+03:56:06.6   FELL Jan 1, 2027 7:0 joltane 4500000 to 1204600 watched 1
+03:56:06.6   FELL Jan 1, 2027 7:0 growth_20_triple 750000 to 537300 watched 1
+03:56:09.9 4 seconds later: keyboard True 0 part 0.3148535; box '5' 179-227 in 183-581 HIDDEN; box '44.44' 469-517 in 183-581 SEEN typing; box '' 1060-1108 in 183-581 HIDDEN
+03:56:09.9 tap + $0.04 at (x:115.33, y:544.33, width:53.00, height:17.00), which hits VisualElement (right)
+03:56:11.5 after + $0.04: keyboard False 0 part 0; box '5' 200-248 in 204-862 HIDDEN; box '44.48' 490-538 in 204-862 SEEN; box '' 1081-1129 in 204-862 HIDDEN
+03:56:11.5 tap - $0.04 at (x:31.00, y:565.33, width:50.33, height:17.00), which hits VisualElement (right)
+03:56:13.1 after - $0.04: keyboard False 0 part 0; box '5' 200-248 in 204-862 HIDDEN; box '44.44' 490-538 in 204-862 SEEN; box '' 1081-1129 in 204-862 HIDDEN
+03:56:13.1 tap 2% above at (x:31.00, y:609.33, width:67.33, height:17.00), which hits VisualElement (right)
+03:56:14.8 after 2% above: keyboard False 0 part 0; box '5' 200-248 in 204-862 HIDDEN; box '26.49' 490-538 in 204-862 SEEN; box '' 1081-1129 in 204-862 HIDDEN
+03:56:15.8 ---- replace, NOT guarded
+03:56:15.8 tap price at (x:18.00, y:490.00, width:404.00, height:48.00), which hits TextElement (right)
+03:56:17.5 keyboard '26.49', marked 0 to 5
+03:56:17.5 drawn: errors 0, marked 1 to 1
+03:56:21.0 errors 0, in the last second 0; box '7'
+03:56:22.0 ---- replace, guarded
+03:56:22.0 tap price at (x:18.00, y:490.00, width:404.00, height:48.00), which hits TextElement (right)
+03:56:23.7 keyboard '7', marked 0 to 1
+03:56:23.7 drawn: errors 0, marked 1 to 0
+03:56:27.2 errors 0, in the last second 0; box '7'
+03:56:28.2 ---- replace, NOT guarded
+03:56:28.2 tap price at (x:18.00, y:490.00, width:404.00, height:48.00), which hits TextElement (right)
+03:56:29.8 keyboard '7', marked 1 to 1
+03:56:29.8 drawn: errors 0, marked 1 to 1
+03:56:33.4 errors 0, in the last second 0; box '7'
+03:56:34.4 after the fault: keyboard False 0 part 0; box '5' 200-248 in 204-862 HIDDEN; box '7' 490-538 in 204-862 SEEN; box '' 1018-1066 in 204-862 HIDDEN
+03:56:34.4 tap Last price at (x:195.33, y:565.33, width:66.00, height:17.00), which hits VisualElement (right)
+03:56:36.1 after Last price: keyboard False 0 part 0; box '5' 200-248 in 204-862 HIDDEN; box '25.73' 490-538 in 204-862 SEEN; box '' 1018-1066 in 204-862 HIDDEN
+03:56:36.1 ---- replace, guarded
+03:56:36.1 tap price at (x:18.00, y:490.00, width:404.00, height:48.00), which hits TextElement (right)
+03:56:37.7 keyboard '25.73', marked 5 to 5
+03:56:37.8 drawn: errors 0, marked 1 to 1
+03:56:41.3 errors 0, in the last second 0; box '7'
+03:56:42.3 tap Half at (x:31.00, y:275.33, width:27.33, height:17.00), which hits VisualElement (right)
+03:56:43.9 after Half: keyboard False 0 part 0; box '2' 200-248 in 204-862 HIDDEN; box '7' 490-538 in 204-862 SEEN; box '' 1018-1066 in 204-862 HIDDEN
+03:56:43.9 ---- charts
+03:56:46.9 company: Halewright Pharma; slid 0, reads Nothing at ; page at 0; small price hides $25.68 ▼ 1.2% today
+03:56:46.9 drag left by (-150.00, 4.00) on (x:18.00, y:607.00, width:404.00, height:260.00), which hits the chart
+03:56:47.3 before letting go: Halewright Pharma; slid 0.4068708, reads Slides at ; page at 0; small price hides $25.68 ▼ 1.2% today
+03:56:52.4 after letting go: Halewright Pharma; slid 0.4068708, reads Nothing at ; page at 0; small price hides $25.70 ▼ 1.2% today
+03:56:52.4 drag right by (260.00, 4.00) on (x:18.00, y:607.00, width:404.00, height:260.00), which hits the chart
+03:56:52.7 before letting go: Halewright Pharma; slid -0.2983719, reads Slides at ; page at 0; small price hides $25.70 ▼ 1.2% today
+03:56:57.7 after letting go: Halewright Pharma; slid -0.2983719, reads Nothing at ; page at 0; small price hides $25.68 ▼ 1.2% today
+03:56:57.7 drag left by (-150.00, 4.00) on (x:18.00, y:607.00, width:404.00, height:260.00), which hits the chart
+03:56:58.1 before letting go: Halewright Pharma; slid 0.1084989, reads Slides at ; page at 0; small price hides $25.68 ▼ 1.2% today
+03:57:03.1 after letting go: Halewright Pharma; slid 0.1084989, reads Nothing at ; page at 0; small price hides $25.66 ▼ 1.3% today
+03:57:03.1 drag after holding by (60.00, 0.00) on (x:18.00, y:607.00, width:404.00, height:260.00), which hits the chart
+03:57:04.0 before letting go: Halewright Pharma; slid 0.1084989, reads Yes at 262; page at 0; small price hides $25.65 ▼ 1.3% today
+03:57:09.0 after letting go: Halewright Pharma; slid 0.1084989, reads Nothing at 262; page at 0; small price hides $25.64 ▼ 1.4% today
+03:57:09.0 drag up, which scrolls the page by (3.00, -220.00) on (x:18.00, y:607.00, width:404.00, height:260.00), which hits the chart
+03:57:09.4 before letting go: Halewright Pharma; slid 0.1084989, reads Nothing at ; page at 220; small price hides $25.64 ▼ 1.4% today
+03:57:14.4 after letting go: Halewright Pharma; slid 0.1084989, reads Nothing at ; page at 220; small price hides $25.61 ▼ 1.5% today
+03:57:18.4 scrolled down: Halewright Pharma; slid 0.1084989, reads Nothing at ; page at 260; small price hides 'HLWR · Broad medicines and vaccines'
+03:57:19.4 scrolled back: Halewright Pharma; slid 0.1084989, reads Nothing at ; page at 0; small price hides $25.63 ▼ 1.4% today
+03:57:23.4 large chart: Halewright Pharma; slid 0.1084989, reads Nothing at ; page at ; small price 
+03:57:23.4 drag left by (-150.00, 4.00) on (x:18.00, y:276.00, width:404.00, height:553.00), which hits the chart
+03:57:23.8 before letting go: Halewright Pharma; slid 0.5, reads Slides at ; page at ; small price 
+03:57:28.8 after letting go: Halewright Pharma; slid 0.5, reads Nothing at ; page at ; small price 
+03:57:32.8 desk: Your desk; slid 0.5, reads Nothing at ; page at ; small price 
+03:57:32.8 drag right by (60.00, 4.00) on (x:17.00, y:421.33, width:406.00, height:224.00), which hits the chart
+03:57:33.2 before letting go: Your desk; slid 0.3433548, reads Slides at ; page at ; small price 
+03:57:38.2 after letting go: Your desk; slid 0.3433548, reads Nothing at ; page at ; small price 
+03:57:38.2 tap the chart on the desk at (x:17.00, y:421.33, width:406.00, height:224.00), which hits ChartView (right)
+03:57:39.9 after the tap: Halewright Pharma; slid 0.3433548, reads Nothing at ; page at ; small price 
+03:57:39.9 errors 0
+03:57:42.9 DONE
