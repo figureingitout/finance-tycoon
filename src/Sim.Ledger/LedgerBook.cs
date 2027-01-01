@@ -88,6 +88,16 @@ namespace Tycoon.Sim.Ledger
 
         public bool Exists(AccountId id) => id.Value >= 0 && id.Value < _balances.Count;
 
+        /// <summary>The account of one owner and kind. The first one, if there are several.</summary>
+        public AccountId? Find(ActorId owner, AccountKind kind)
+        {
+            for (int i = 0; i < _owners.Count; i++)
+            {
+                if (_kinds[i] == kind && _owners[i].Equals(owner)) return new AccountId(i);
+            }
+            return null;
+        }
+
         public AccountView Get(AccountId id)
         {
             if (!Exists(id)) throw new ArgumentOutOfRangeException(nameof(id), "No such account.");

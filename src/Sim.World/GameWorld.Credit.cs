@@ -19,7 +19,7 @@ namespace Tycoon.Sim.World
         private static bool MovesMoney(Command command) =>
             (command is FamilyCommand family && family.MovesMoney) || (command is PlaceCommand place && place.MovesMoney) || command is ChooseLiving || command is StartCourse || command is SetRetirementShare || command is WithdrawRetirement || command is PayDebt
             || command is PayTaxes || command is TakeLoan || command is OpenCard || command is CloseCard || command is TakeCardCash || command is FileBankruptcy
-            || command is OpenBrokerage || command is PlaceOrder || command is MoveBrokerageCash || command is SetMargin || command is FirmCommand || command is StorageCommand || command is BankCommand || command is EstateCommand;
+            || command is OpenBrokerage || command is PlaceOrder || command is RollFuture || command is MoveBrokerageCash || command is SetMargin || command is FirmCommand || command is StorageCommand || command is BankCommand || command is EstateCommand;
 
         /// <summary>What could be used to pay debts: everything except retirement savings and a home deposit. Businesses count at the price of a quick sale.</summary>
         public Money CanPayWith(Person person)

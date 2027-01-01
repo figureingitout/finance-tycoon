@@ -34,6 +34,12 @@ namespace Tycoon.Service
         ValueTask<RichPersonView?> GetRichPersonAsync(int number);
         ValueTask<IReadOnlyList<AchievementView>> GetAchievementsAsync();
 
+        /// <summary>The few things that the app answers with a sound or a scene.</summary>
+        ValueTask<PulseView> GetPulseAsync();
+
+        /// <summary>What the scene of a big moment says, or null if what it is about is gone again.</summary>
+        ValueTask<MomentView?> GetMomentAsync(MomentKind kind);
+
         /// <summary>Notes that the player has seen how the run ended, so that it is not shown again.</summary>
         ValueTask SeeResultAsync();
         ValueTask<LifeView> GetLifeAsync();

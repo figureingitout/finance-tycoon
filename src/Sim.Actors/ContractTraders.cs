@@ -14,9 +14,6 @@ namespace Tycoon.Sim.Actors
     {
         private const int HoursOfStock = 20;
 
-        /// <summary>How far a player's own holdings may move a price for each step of one percent, in hundredths of a percent.</summary>
-        private const int SlowerThanPush = 70;
-
         // As parts of a normal day's move. The orders behind the makers always cost more to use up than the price
         // moves by itself when a player buys that much slowly, so there is nothing to gain from pushing.
         private static readonly Fix Step = Fix.Ratio(4, 100);
@@ -69,15 +66,10 @@ namespace Tycoon.Sim.Actors
             if (held != 0) Cross(listing, value, held > 0, Math.Min(Math.Abs(held), Math.Max(1, Portion(hourly / 2, part))), step);
         }
 
-        /// <summary>
-        /// For an order larger than what is on offer, one percent further away each time. Going through these costs more
-        /// than holding as much moves the price, so nobody can push it up slowly and sell everything at once for more.
-        /// </summary>
-        public void Others(Contract contract, Fix busy, List<HiddenOffer> offers)
-        {
-            Fix days = Fix.Ratio(SlowerThanPush, 10_000) / ContractEngine.DailySwing(contract.Settings);
-            offers.Add(new HiddenOffer(TraderCrowd.Public, Math.Max(1, WideMath.MulDiv(_exchange.Listings[contract.Listing].NormalVolume, (busy * days).Raw, Fix.Scale))));
-        }
+        /// <summary>For an order larger than what is on offer: everyone who deals on the way from one price to the next.</summary>
+        /// <param name="depth">How many of them are around at this hour.</param>
+        public void Others(Contract contract, long from, long to, Fix depth, List<HiddenOffer> offers) =>
+            offers.Add(new HiddenOffer(TraderCrowd.Public, LargeOrders.Between(from, to, contract.Quoted, ContractEngine.DailySwing(contract.Settings), _exchange.Listings[contract.Listing].NormalVolume, depth, _exchange.Undoes(contract.Listing, to > from))));
 
         private static long Portion(long contracts, Fix part) => part >= Fix.One ? contracts : Math.Max(1, WideMath.MulDiv(contracts, part.Raw, Fix.Scale));
 

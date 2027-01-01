@@ -9,6 +9,8 @@ namespace Tycoon.App
     /// <summary>The pictures the pages show, and the models under those of the city. What a map may need soon can be loaded while the game goes on.</summary>
     public sealed class Pictures
     {
+        /// <summary>The place of the pictures for scenes. They are large and rarely shown, so they stay small files in the app and leave the memory afterwards.</summary>
+        private const string Scenes = "moment/";
         private readonly Dictionary<string, Texture2D> _all = new Dictionary<string, Texture2D>();
         private readonly Dictionary<string, ResourceRequest> _coming = new Dictionary<string, ResourceRequest>();
         private Task<SpriteShapes>? _shapes;
@@ -22,9 +24,33 @@ namespace Tycoon.App
                 _coming.Remove(name);
                 picture = (Texture2D)request.asset;
             }
-            else picture = Resources.Load<Texture2D>("Art/" + name);
+            else picture = name.StartsWith(Scenes, StringComparison.Ordinal) ? Scene(name) : Resources.Load<Texture2D>("Art/" + name);
             _all[name] = picture;
             return picture;
+        }
+
+        public bool HasScenes { get; private set; }
+
+        private Texture2D Scene(string name)
+        {
+            TextAsset file = Resources.Load<TextAsset>("Art/" + name + ".jpg");
+            HasScenes = true;
+            var picture = new Texture2D(2, 2, TextureFormat.RGB24, false) { wrapMode = TextureWrapMode.Clamp };
+            picture.LoadImage(file.bytes, true);
+            Resources.UnloadAsset(file);
+            return picture;
+        }
+
+        public void DropScenes()
+        {
+            HasScenes = false;
+            var shown = new List<string>();
+            foreach (string name in _all.Keys) if (name.StartsWith(Scenes, StringComparison.Ordinal)) shown.Add(name);
+            foreach (string name in shown)
+            {
+                UnityEngine.Object.Destroy(_all[name]);
+                _all.Remove(name);
+            }
         }
 
         /// <summary>Loads a picture in the background, a little in every frame.</summary>

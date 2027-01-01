@@ -7,7 +7,10 @@ using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using Tycoon.Screens;
 using Tycoon.Service;
+using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Markets;
+using Tycoon.Sim.World;
 using Xunit;
 
 namespace Tycoon.Tests;
@@ -123,6 +126,46 @@ public sealed class ReportTests : IDisposable
     }
 
     [Fact]
+    public async Task The_players_own_orders_that_move_a_price_a_lot_are_listed_the_furthest_first()
+    {
+        await Front();
+        await Tap("Start", "start fresh_start");
+        await Front(); // The run opens on its first page.
+        LocalGameService game = _session.Game!;
+        GameWorld world = game.World;
+        Assert.DoesNotContain("OWN ORDERS", _book.SoFar(game));
+        var gift = new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(900_000_000_000));
+        Assert.True(world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, gift).Accepted);
+        Do(new OpenBrokerage(Money.FromUnits(900_000_000_000)));
+        do world.Tick();
+        while (world.Hour != 11 || world.Today.IsWeekend);
+
+        Company[] calm = world.Companies.Companies.Where(c => c.State == CompanyState.Listed && c.Settings.Risk <= Fix.FromInt(2)).OrderBy(c => Exchange.Cost(Book(c).Last, Book(c).Shares).Cents).ToArray();
+        long large = Book(calm[^1]).NormalVolume / 1_000, some = Book(calm[^2]).NormalVolume * 3, many = Book(calm[5]).NormalVolume * 3;
+        Buy(calm[^1], large);
+        Buy(calm[^2], some);
+        Buy(calm[5], many);
+        _app.Played(16);
+
+        string text = _book.SoFar(game);
+        string[] lines = text[text.IndexOf("\nOWN ORDERS", StringComparison.Ordinal)..].Split('\n')[2..4];
+        Assert.Matches("^  [A-Z][a-z]{2} [0-9]+, 2[0-9]{3} 11:00, .+, bought [0-9,]+ \\([0-9.]+ usual days\\), [0-9.]+ to [0-9.]+, \\+[0-9.]+%$", lines[0]);
+        foreach (Company moved in new[] { calm[5], calm[^2] }) Assert.Single(lines, line => line.Contains(moved.Settings.Name + ", bought"));
+        Assert.True(Percent(lines[0]) >= Percent(lines[1]) && Percent(lines[1]) >= 1, string.Join("\n", lines));
+        Assert.DoesNotContain(calm[^1].Settings.Name + ", bought", text);
+        Assert.Contains("orders that moved a price 1% or more: 2\n", text);
+        Assert.Empty(game.Moves.Take());
+
+        // They are still there after the app was closed.
+        Assert.Contains(lines[0], ReportBook.Read(_book.Write(), () => _today, "0.28.0").SoFar(null));
+
+        static double Percent(string line) => double.Parse(line[(line.LastIndexOf('+') + 1)..^1], System.Globalization.CultureInfo.InvariantCulture);
+        Listing Book(Company company) => world.Exchange.Listings[company.Listing];
+        void Do(Command command) => Assert.True(world.Submit(world.Player, world.Actors.LastNumber(world.Player) + 1, command).Accepted);
+        void Buy(Company company, long shares) => Do(new PlaceOrder(company.Settings.Id, TradeSide.Buy, TradeType.Market, shares, 0, false));
+    }
+
+    [Fact]
     public void Slow_frames_and_faults_are_counted_and_everything_survives_a_restart()
     {
         for (int i = 0; i < 9; i++) _book.Frame("town", 16.6);
@@ -149,6 +192,72 @@ public sealed class ReportTests : IDisposable
         // Whatever is in the file, the app starts.
         foreach (string broken in new[] { "", "\n\n", "since\t", "since\tx\nuse\ta\nfault\t\t\t\ntime\ta\t1\t1\tNaN\t", "since\t99999999999999999999\n", string.Join("\n", Enumerable.Repeat("since\t5", 9)) })
             Assert.StartsWith("WEEKLY REPORT", ReportBook.Read(broken, () => _today, "1.0").SoFar(null));
+    }
+
+    [Fact]
+    public void A_new_fault_is_told_at_once_but_the_same_one_only_once_a_day()
+    {
+        _book.Opened();
+        Assert.False(_book.Update(_box, true, null, 100));
+        _book.Broke("order", "A trade could not be paid: 1,234.\nat Settle");
+        _book.Broke("order", "Cannot draw.\nat Begin");
+        Assert.False(_book.Update(_box, true, null, 101));
+        Assert.False(_book.Update(_box, true, null, 120));
+        for (int i = 0; i < 50; i++) _book.Broke("desk", "A trade could not be paid: " + i + ".\nat Settle");
+        Assert.True(_book.Update(_box, true, null, 121.5));
+        string told = Assert.Single(Waiting());
+        Assert.StartsWith("REPORT ABOUT A FAULT, Jan 13, 2027\nVersion 0.27.1\n", told);
+        Assert.Contains("1x on order: A trade could not be paid: 1,234.", told);
+        Assert.Contains("1x on order: Cannot draw.", told);
+
+        // The same again, also after the app was closed, says nothing new.
+        _book = ReportBook.Read(_book.Write(), () => _today, "0.27.1");
+        _book.Broke("desk", "A trade could not be paid: 99.\nat Settle");
+        for (int i = 0; i < 100; i++) _book.Update(_box, true, null, i);
+        Assert.Single(Waiting());
+
+        // At most three a day, whatever breaks.
+        for (int i = 0; i < 9; i++)
+        {
+            _book.Broke("market", "Another fault " + (char)('a' + i));
+            _book.Update(_box, true, null, 200 + i * 50);
+            _book.Update(_box, true, null, 230 + i * 50);
+        }
+        Assert.Equal(ReportBook.MostAboutFaults, Waiting().Length);
+
+        // One that came just before the app closed is told the next time.
+        _today = _today.AddDays(1);
+        _book.Update(_box, true, null, 1_000);
+        int before = Waiting().Length;
+        _book.Broke("desk", "A trade could not be paid: 99.\nat Settle");
+        _book = ReportBook.Read(_book.Write(), () => _today, "0.27.1");
+        _book.Update(_box, true, null, 3);
+        Assert.True(_book.Update(_box, true, null, 24));
+        Assert.Equal(before + 1, Waiting().Length);
+    }
+
+    [Fact]
+    public async Task A_report_goes_out_once_for_each_request()
+    {
+        await Front();
+        await Tap("Start", "start fresh_start");
+        await Front();
+        _book.Asked(0);
+        Assert.False(_book.Update(_box, true, _session.Game, 1));
+        _book.Asked(7);
+        Assert.True(_book.Update(_box, true, _session.Game, 2));
+        string sent = Assert.Single(Waiting());
+        Assert.StartsWith("REPORT ON REQUEST 7, this week, Jan 13, 2027\n", sent);
+        Assert.Contains("seed: 5", sent);
+
+        _book = ReportBook.Read(_book.Write(), () => _today, "0.27.1");
+        _book.Asked(7);
+        Assert.False(_book.Update(_box, true, _session.Game, 3));
+        Assert.Single(Waiting());
+        _book.Asked(8);
+        _book.Update(_box, false, _session.Game, 4);
+        _book.Update(_box, true, _session.Game, 5);
+        Assert.Single(Waiting()); // Reports were off when it came.
     }
 
     [Fact]

@@ -25,6 +25,7 @@ namespace Tycoon.Screens
     public sealed class MoneyTag
     {
         public string Amount = "";
+        public Money Value;
         public PageButton Tap = null!;
     }
 
@@ -53,6 +54,16 @@ namespace Tycoon.Screens
 
         /// <summary>Opens what <see cref="News"/> is about, or null if there is nothing to open.</summary>
         public PageButton? NewsOpens;
+
+        /// <summary>A sound to play now. Only the frame in which something happens has one.</summary>
+        public Cue Cue;
+        public Ambience Around;
+
+        /// <summary>A trade that just made or lost a lot, or null.</summary>
+        public TradeResult? Result;
+
+        /// <summary>A scene that covers everything else, or null.</summary>
+        public MomentScene? Moment;
     }
 
     /// <summary>What the app can do that the screens cannot do themselves.</summary>
@@ -118,6 +129,7 @@ namespace Tycoon.Screens
         private readonly GoalScreens _goals;
         private readonly AlertScreens _alerts;
         private readonly NoteScreens _notes;
+        private readonly Pulse _pulse;
         private LocalGameService? _shown;
         private string _counted = "";
         private NewsItem? _newest;
@@ -164,16 +176,25 @@ namespace Tycoon.Screens
             _goals = new GoalScreens(_kit);
             _alerts = new AlertScreens(_kit);
             _notes = new NoteScreens(_kit, tools);
+            _pulse = new Pulse(_kit);
             _kit.Lessons.Check = _portfolio.IsDoneAsync;
         }
 
-        /// <summary>True while time stands still, because a life or the whole run has just ended.</summary>
-        public bool HoldsTime => _kit.Session.Game != null && (_resultWaits || _farewellWaits);
+        /// <summary>True while time stands still, because a life or the whole run has just ended, or during a scene.</summary>
+        public bool HoldsTime => _kit.Session.Game != null && (_resultWaits || _farewellWaits || _pulse.HasScene);
 
-        /// <summary>Call every frame, for the play statistics.</summary>
-        public void Played(int milliseconds)
+        /// <summary>Call every frame, for the play statistics and for scenes that end by themselves.</summary>
+        /// <returns>True if the screen has to be drawn again.</returns>
+        public bool Played(int milliseconds)
+        {
+            Count(milliseconds);
+            return _pulse.Pass(milliseconds);
+        }
+
+        private void Count(int milliseconds)
         {
             _kit.Usage.Pass(milliseconds);
+            _tools.Reports?.Watch(_kit.Session.Game);
             _millisecondsPlayed += milliseconds;
             if (_millisecondsPlayed < 10_000) return;
             string speed = _kit.Session.Game == null ? "start screen" : HoldsTime ? "paused" : _kit.Game.IsSlow ? "slow" : "normal";
@@ -260,6 +281,7 @@ namespace Tycoon.Screens
                 _freight.Reset();
                 _reserve.Reset();
                 _banks.Reset();
+                _pulse.Reset();
                 await _goals.ResetAsync();
                 _tools.Extra?.Reset();
                 _newest = game == null ? null : Newest(await game.GetNewsAsync(NewsGroup.You));
@@ -272,6 +294,7 @@ namespace Tycoon.Screens
                 _wanted = "";
             }
             var frame = new AppFrame();
+            bool isAlert = false;
             if (game == null)
             {
                 frame.Page = _start.Build();
@@ -295,6 +318,7 @@ namespace Tycoon.Screens
                 {
                     string about = Routes.For(news);
                     frame.News = news.Text;
+                    isAlert = news.Topic == NoticeTopic.PriceAlert;
                     if (about != place && await ExistsAsync(game, about)) frame.NewsOpens = PageButton.Do("Open", "Open what this is about", () => { _kit.Nav.Go(about); return ""; });
                 }
                 frame.CanTurn = (NameOf(place) == "chart" || NameOf(place) == "desk") && _kit.Nav.Sheet.Length == 0;
@@ -331,6 +355,15 @@ namespace Tycoon.Screens
             if (game != null) frame.Lesson = await _kit.Lessons.LeadAsync(frame, sheet.Length > 0 && !_farewellWaits && !_resultWaits);
             if (game != null) game.ReadsSlowly = _kit.Session.Away != null || _kit.Lessons.Explains;
             CountOpened(frame);
+            if (game != null)
+            {
+                bool onExchange = OnExchange(_kit.Nav.Here).Length > 0 || OnExchange(_kit.Nav.Sheet).Length > 0;
+                bool isFree = _kit.Session.Away == null && !_farewellWaits;
+
+                // A scene comes before the result of a run, which may be the same million.
+                await _pulse.AddAsync(frame, game, onExchange, isAlert, isFree && !_resultWaits, isFree);
+                if (frame.Moment == null && Array.IndexOf(CityPages, NameOf(_kit.Nav.Here)) >= 0) frame.Around = await IsDarkAsync(game) ? Ambience.CityNight : Ambience.CityDay;
+            }
             return frame;
         }
 
@@ -344,6 +377,16 @@ namespace Tycoon.Screens
 
         /// <summary>Pages about one thing on the exchange. Time runs slowly there, and prices move every minute.</summary>
         private static readonly string[] StockPages = { "company", "chart", "desk", "yourlist", "book", "order", "change", "alert", "statement", "sheet", "tools" };
+
+        /// <summary>Pages with a map of streets, where the city can be heard.</summary>
+        private static readonly string[] CityPages = { "city", "town", "townmap" };
+
+        private static async Task<bool> IsDarkAsync(LocalGameService game)
+        {
+            const int morning = 6, evening = 20;
+            int hour = (await game.GetClockAsync()).Hour;
+            return hour < morning || hour >= evening;
+        }
 
         /// <summary>The newest thing the player should hear about that was not said before. A summary of the time away says it all itself.</summary>
         private async Task<NewsItem?> NewsAsync(LocalGameService game)
@@ -597,7 +640,7 @@ namespace Tycoon.Screens
         private MoneyTag Tag(PortfolioView mine)
         {
             string amount = Words.Money(mine.FreeToSpend);
-            return new MoneyTag { Amount = amount, Tap = _kit.Sheet(amount, amount + " free to spend. Shows where it is", "free") };
+            return new MoneyTag { Amount = amount, Value = mine.FreeToSpend, Tap = _kit.Sheet(amount, amount + " free to spend. Shows where it is", "free") };
         }
 
         private async Task<ClockBar> ClockAsync(LocalGameService game)

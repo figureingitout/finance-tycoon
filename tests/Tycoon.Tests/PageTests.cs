@@ -668,7 +668,7 @@ public sealed class PageTests : IDisposable
                 else _app.Show(place);
                 AppFrame frame = await _app.BuildAsync();
                 string answer = "";
-                View screen = new PageLayout(new LayoutOptions { Width = sideways ? 844 : 390, Height = sideways ? 390 : 844 }).Screen(frame, PageButton.Do("Done.", "Done.", () => answer = "away"), PageButton.Do("Put away", "Put away", () => ""));
+                View screen = new PageLayout(new LayoutOptions { Width = sideways ? 844 : 390, Height = sideways ? 390 : 844 }).Screen(frame, PageButton.Do("Done.", "Done.", () => answer = "away"), dismiss: PageButton.Do("Put away", "Put away", () => ""));
                 Assert.Equal("Put away", screen.All().Single(view => view.Key == "toast").Swiped!.Label);
                 View toast = Assert.Single(screen.All(), view => view.Key == "toast");
                 await toast.Tap!.Run();
@@ -715,10 +715,10 @@ public sealed class PageTests : IDisposable
 
     /// <summary>Wanders through the app for years, tapping and typing at random, and checks every screen on the way.</summary>
     [Theory]
-    [InlineData("fresh_start", 1.0f, 440)]
-    [InlineData("graduate", 2.2f, 375)]
-    [InlineData("trade_school", 1.4f, 390)]
-    public async Task Every_button_works_or_says_why_not(string start, float scale, float width)
+    [InlineData("fresh_start", 1.0f, 440, false)]
+    [InlineData("graduate", 2.2f, 375, false)]
+    [InlineData("trade_school", 1.4f, 390, true)]
+    public async Task Every_button_works_or_says_why_not(string start, float scale, float width, bool richest)
     {
         Rng choices = Rng.ForStream(3, "taps " + start);
         await Start(start);
@@ -735,14 +735,30 @@ public sealed class PageTests : IDisposable
             return world.Submit(actor, world.Actors.LastNumber(actor) + 1, command);
         }
 
+        // One of the three plays with the largest fortune the owner's menu can hand out, and types amounts to match.
+        if (richest)
+        {
+            GameWorld world = _session.Game!.World;
+            int gifts = 0;
+            CommandResult gift;
+            for (; (gift = Send(world.GameOwner, new OwnerAction(OwnerReason.Test, new GiveMoney(world.Player, GameWorld.MostByHand)))).Accepted; gifts++) Pass(24);
+            Assert.Contains("count every cent", gift.Message);
+            Assert.InRange(gifts, 99, 100);
+            Assert.True((await _session.Game.SubmitAsync(new OpenBrokerage(Money.FromUnits(3_000_000_000_000_000)))).Accepted);
+        }
+        string[] amounts = richest
+            ? new[] { "1", "3000", "12.5", "", "250000000", "100000000000000", "2500000000000000", "99999999999999999999" }
+            : new[] { "1", "25", "3000", "12.5", "", "abc", "99999999999999999999" };
+
         for (int step = 0; step < 6_000; step++)
         {
             AppFrame frame = await _app.BuildAsync();
             Page page = frame.Sheet ?? frame.Page;
-            if (seen.Add(page.Screen) || step % 10 == 0) Check(layout, frame);
+            if (seen.Add(page.Screen) || step % 10 == 0 || frame.Moment != null || frame.Result != null) Check(layout, frame);
+            if (frame.Moment != null) await frame.Moment.Done.Run();
             foreach (FieldItem field in page.Items.OfType<FieldItem>())
             {
-                if (choices.NextBelow(2) == 0) field.Typed(field.Numeric ? new[] { "1", "25", "3000", "12.5", "", "abc", "99999999999999999999" }[choices.NextBelow(7)] : "a");
+                if (choices.NextBelow(2) == 0) field.Typed(field.Numeric ? amounts[choices.NextBelow(amounts.Length)] : "a");
             }
 
             List<PageButton> buttons = page.AllButtons().ToList();
@@ -910,16 +926,16 @@ public sealed class PageTests : IDisposable
             Assert.True(page.Title.Length > 0, page.Screen);
             foreach (PageButton button in page.AllButtons()) Assert.True(button.Label.Length > 0 && button.Spoken.Length > 0, page.Screen + " " + button.Label);
         }
-        View screen = layout.Screen(frame, PageButton.Do("Done.", "Done.", () => ""));
+        View screen = layout.Screen(frame, PageButton.Do("Done.", "Done.", () => ""), frame.Result);
         foreach (View view in screen.All())
         {
             string where = frame.Page.Screen + " " + frame.Sheet?.Screen + ": " + view.Words + view.Spoken;
             if (view.Kind == ViewKind.Text) Assert.True(view.Size >= PageLayout.SmallestText && view.Words.Length > 0, "Text is too small or empty on " + where);
             if (view.Kind == ViewKind.Icon) Assert.NotEmpty(Icons.Steps(view.Name));
-            if (view.Kind == ViewKind.Picture) Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "art", view.Name + (view.Name.StartsWith("photo/", StringComparison.Ordinal) ? ".jpg" : ".png"))), view.Name);
+            if (view.Kind == ViewKind.Picture) Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "art", view.Name + (view.Name.StartsWith("photo/", StringComparison.Ordinal) ? ".jpg" : view.Name.StartsWith("moment/", StringComparison.Ordinal) ? ".jpg.bytes" : ".png"))), view.Name);
             if (view.Tap == null) continue;
             Assert.True(view.Spoken.Length > 0, "VoiceOver has nothing to say on " + where);
-            if (view.Key != "scrim") Assert.True(Math.Max(view.Height, view.MinHeight) >= PageLayout.Touch, "Too low to tap: " + where);
+            if (view.Key != "scrim" && !view.Covers) Assert.True(Math.Max(view.Height, view.MinHeight) >= PageLayout.Touch, "Too low to tap: " + where);
             Assert.DoesNotContain(view.Children.SelectMany(child => child.All()), inner => inner.Tap != null);
         }
     }

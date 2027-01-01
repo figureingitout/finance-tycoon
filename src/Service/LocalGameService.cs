@@ -57,10 +57,12 @@ namespace Tycoon.Service
         private LocalGameService(GameWorld world, EraPack pack, SaveHeader header, RunRecord record)
         {
             World = world;
+            Moves = new OwnMoves(world);
             _pack = pack;
             _header = header;
             Record = record;
             Record.Watch(world);
+            if (world.HasMarket) world.Exchange.Pushed = Moves.Add;
         }
 
         /// <summary>Opens a saved game. Throws <see cref="System.IO.InvalidDataException"/> with a plain reason if it cannot.</summary>
@@ -70,6 +72,9 @@ namespace Tycoon.Service
         };
 
         internal GameWorld World { get; }
+
+        /// <summary>The player's own orders that moved a price a lot, for the game report.</summary>
+        public OwnMoves Moves { get; }
         internal RunRecord Record { get; }
         internal string RunId => _header.RunId;
 
@@ -369,6 +374,8 @@ namespace Tycoon.Service
         public ValueTask<RichListView> GetRichListAsync() => new ValueTask<RichListView>(GoalReader.List(World));
         public ValueTask<RichPersonView?> GetRichPersonAsync(int number) => new ValueTask<RichPersonView?>(GoalReader.Person(World, number));
         public ValueTask<IReadOnlyList<AchievementView>> GetAchievementsAsync() => new ValueTask<IReadOnlyList<AchievementView>>(GoalReader.Achievements(Record.Marks));
+        public ValueTask<PulseView> GetPulseAsync() => new ValueTask<PulseView>(PulseReader.Read(World, Record.Marks));
+        public ValueTask<MomentView?> GetMomentAsync(MomentKind kind) => new ValueTask<MomentView?>(PulseReader.Moment(World, kind));
 
         public ValueTask SeeResultAsync()
         {

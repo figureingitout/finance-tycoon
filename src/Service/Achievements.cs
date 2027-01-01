@@ -94,6 +94,7 @@ namespace Tycoon.Service
             new Achievement("home", Property, "Home at last", "Own the home you live in.", (world, marks) => world.PlayerPerson.OwnsHome),
             new Achievement("landlord", Property, "Landlord", "Collect rent on a building of yours.", (world, marks) => AnyLot(world, lot => lot.LastRent > Money.Zero)),
             new Achievement("ten_lots", Property, "Around the block", "Own ten lots at once.", (world, marks) => Lots(world) >= 10),
+            new Achievement("skyscraper", Property, "Part of the skyline", "Own a skyscraper, a building with 40 floors or more.", (world, marks) => AnyLot(world, lot => IsSkyscraper(world, lot))),
             new Achievement("banker", Property, "Banker", "Own a bank.", (world, marks) => AnyBank(world, bank => true)),
             new Achievement("safe_bank", Property, "Safe as houses", "Own a bank for a year that lends properly and keeps 15% capital.", (world, marks) => marks.BestBank >= Fix.Ratio(15, 100)),
 
@@ -178,6 +179,12 @@ namespace Tycoon.Service
             if (world.HasEstate) foreach (Holding lot in world.Estate.Holdings) if (lot.Owner == world.Player && fits(lot)) return true;
             return false;
         }
+
+        /// <summary>From this many floors on, a building is a skyscraper.</summary>
+        private const int FloorsOfSkyscraper = 40;
+
+        internal static int FloorsOf(GameWorld world, Holding lot) => world.Estate.KindOf(lot) is BuildingKind kind ? kind.Floors + lot.ExtraFloors : 0;
+        internal static bool IsSkyscraper(GameWorld world, Holding lot) => FloorsOf(world, lot) >= FloorsOfSkyscraper;
 
         private static bool AnyBank(GameWorld world, Func<Bank, bool> fits)
         {

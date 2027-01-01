@@ -1,5 +1,23 @@
 {
   "versions": [
+    {"number": "0.28.0", "date": "2026-12-31", "changes": [
+      "Sounds: the bell when the market opens and closes while you look at a share, a click when your order is filled, a sound for new property and for price alerts, and the quiet city on the map. Turn them off under Settings, Feel. The silent switch of your iPhone turns them off too.",
+      "Three big moments have a scene of their own with piano music: your first million, your first skyscraper, and taking a business public. Each comes once in a run, and a tap ends it.",
+      "Your money counts up and down to its new amount instead of jumping.",
+      "A trade that made or lost a lot is shown large, in gold for a win.",
+      "A new achievement for owning a skyscraper.",
+      "If you run a listed company, you decide when its shares split: 2, 3, 5, 10 or 20 for one, or several into one. You find it on the page where you run the company.",
+      "Every other company now decides for itself too, instead of all of them splitting at $1,500. Most do it earlier, some wait, and a few let one share climb to many thousands of dollars.",
+      "Large orders no longer throw the price of futures, currencies, funds, bonds and shares around. More people stand ready to trade, by day and at night, and several small orders no longer cost more than one large one.",
+      "Set your own price with buttons: a little lower or higher, the last price, or a few percent away. What you type stays in sight above the keyboard, and a price between two ticks moves to the nearest one.",
+      "Futures roll over: with one tap you move a position into the next one, or you switch it on and your broker does it before each last day.",
+      "Repaired: in games begun before version 0.26.0 the broker ran out of money. Purchases on credit failed, time stood still on trading pages, and your loan grew by money you never got. Money you moved to your brokerage went into that loan.",
+      "If that happened to you, the broker gives back what you paid, writes off the loan, and tells you how much.",
+      "The page where you move money shows what you owe your broker, and says when money pays that back.",
+      "How many shares you own, and what they are worth, stands right under the price on every company's page.",
+      "Repaired: since version 0.25.0 the iPhone worked out some large amounts far too small. Orders above about $43 million could cost too little or pay out too little, and a few shares lost most of their price on the first morning.",
+      "Repaired: typing over a whole number could mix up the words on the screen, and the keyboard hid the box you were typing in."
+    ], "tests": "The owner's menu gives or lends up to $100 trillion at a time. A game report now also goes out by itself when something new breaks, at most three a day, and when the maker asks for one."},
     {"number": "0.27.1", "date": "2026-12-31", "changes": [
       "Turning the map is smooth now. The ground stays level and follows your two fingers like a model on a table, and when you let go it glides softly to the nearest side. Nothing tilts or jumps.",
       "The round button turns the map in one calm move. If your iPhone is set to reduce motion, the next side fades in instead.",

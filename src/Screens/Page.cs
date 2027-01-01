@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Tycoon.Charts;
+using Tycoon.Sim.Core;
 
 namespace Tycoon.Screens
 {
@@ -85,6 +86,9 @@ namespace Tycoon.Screens
     {
         public string Label = "";
         public string Value = "";
+
+        /// <summary>The value as an amount of money, if it is one. It then runs to a new value instead of jumping.</summary>
+        public Money? Amount;
         public string Change = "";
         public Tone ChangeTone;
         public string Note = "";

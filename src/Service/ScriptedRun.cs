@@ -134,6 +134,7 @@ namespace Tycoon.Service
                 case 2: return new MoveBrokerageCash(Money.FromCents(choices.NextBelow(300_000)), false);
                 case 3:
                 case 4: return new MoveBrokerageCash(Money.FromCents(choices.NextBelow(1_000_000)), true);
+                case 5 when world.HasContracts: return new RollFuture(choices.NextBelow(2) == 0 ? "copper_ore_future_1" : "base_rate_future_2", (RollChoice)choices.NextBelow(3));
                 default:
                     // Few companies, so that positions are closed as well as opened.
                     int listing = (int)choices.NextBelow(11);
@@ -255,7 +256,7 @@ namespace Tycoon.Service
         {
             Company company = world.Companies.Companies[world.Companies.Companies.Count - 1 - (int)choices.NextBelow(10)];
             string id = company.Settings.Id;
-            switch (choices.NextBelow(8))
+            switch (choices.NextBelow(9))
             {
                 case 0:
                 case 1:
@@ -267,6 +268,7 @@ namespace Tycoon.Service
                 case 4: return new MakeOffer(id, Exchange.RoundPrice(world.Exchange.Listings[company.Listing].Last * (100 + choices.NextBelow(40)) / 100), Fix.Ratio(51 + choices.NextBelow(50), 100));
                 case 5: return new WithdrawOffer(id);
                 case 6: return new IssueShares(id, Fix.Ratio(1 + choices.NextBelow(20), 100));
+                case 7: return new SplitShares(id, GameWorld.SplitParts[(int)choices.NextBelow(GameWorld.SplitParts.Count)], choices.NextBelow(2) == 0);
                 default: return new SetCompanyPlan(id, company.NextPlan, choices.NextBelow(2) == 0);
             }
         }

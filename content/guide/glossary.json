@@ -506,6 +506,11 @@
       "text": "The company prints and sells more shares. It gets the money, but every old share is then a smaller part of the company. If you do not buy any, you own less of it."
     },
     {
+      "id": "share_split",
+      "name": "Share split",
+      "text": "Each share becomes several cheaper ones. Two for one means that 10 shares at $400 become 20 shares at $200, so everybody owns as much as before.\nCompanies do it when a share has become so dear that few people can buy one. A reverse split does the opposite: several cheap shares become one.\nEvery company decides for itself. Most split long before a share costs $1,500, a few let the price climb for years. If you run a company, you decide."
+    },
+    {
       "id": "advisers",
       "name": "Advisers",
       "text": "People you pay to suggest a plan. Each quarter they have a new guess about each decision. With little management skill you cannot tell good advice from bad. The skill grows when you run businesses or take a course."
@@ -738,7 +743,12 @@
     {
       "id": "last_day",
       "name": "Last day",
-      "text": "The day a future ends. It closes by itself at 4 PM, at what the good, index or rate really costs then. For goods that is the average of the last five days.\nIf you want to go on, open the next one. Also called the expiry date."
+      "text": "The day a future ends. It closes by itself at 4 PM, at what the good, index or rate really costs then. For goods that is the average of the last five days.\nIf you want to go on, roll it over into the next one. Also called the expiry date."
+    },
+    {
+      "id": "roll_over",
+      "name": "Rolling over",
+      "text": "Moving a future into the same one with a later last day, so that your bet goes on. The old one closes and the new one opens at the same moment, both at the going price. Your gain or loss until then is paid out, and the average price starts again.\nIt costs a tick on each side, and the new one needs its own deposit. The two prices can differ, because each is for its own last day. A stop-loss and a profit target move along.\nIf you switch it on, your broker does it by itself at 3 PM on the workday before each last day. If your money is too short for the deposit, it tells you and tries once more on the last day."
     },
     {
       "id": "spot_price",

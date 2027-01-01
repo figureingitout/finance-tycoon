@@ -39,7 +39,7 @@ namespace Tycoon.Screens
             Money change = worth.Now - worth.MonthStart;
             page.Add("worth", new HeroItem
             {
-                Label = "Net worth", Value = Words.Money(worth.Now), Change = change == Money.Zero ? "No change this month" : Words.Money(Words.Size(change)) + " this month",
+                Label = "Net worth", Value = Words.Money(worth.Now), Amount = worth.Now, Change = change == Money.Zero ? "No change this month" : Words.Money(Words.Size(change)) + " this month",
                 ChangeTone = Words.ToneOf(change), Picture = await EstateScreens.HomePictureAsync(_kit), Line = worth.Days.Count + 1 < FewestPoints ? null : ChartScreens.Worth(worth.Days, worth.Now), LineWords = "Line of your net worth over the past year",
                 Tap = _kit.Go("Details", "Open net worth", "worth"),
             });
@@ -409,7 +409,12 @@ namespace Tycoon.Screens
                 await OrderScreens.AddAccountAsync(page, _kit, false);
                 return;
             }
-            page.Add("both", new FiguresItem().Add("Bank account", Words.Money(mine.BankCash)).Add("Free in brokerage", Words.Money(mine.FreeCash)));
+            var both = page.Add("both", new FiguresItem().Add("Bank account", Words.Money(mine.BankCash)).Add("Free in brokerage", Words.Money(mine.FreeCash)));
+            if (mine.Loan > Money.Zero)
+            {
+                both.Add("Owed to your broker", Words.Money(mine.Loan));
+                page.Add("owed", new TextItem { Text = "Money you move to your brokerage account pays this loan back first. Only what is left can be moved out again." });
+            }
             page.Add("amount", new FieldItem { Label = "Amount in dollars", Value = _amount, Hint = "0", Numeric = true, MostLetters = 18, Typed = text => _amount = text });
             var chips = page.Add("amounts", new ChipsItem());
             foreach ((string label, string spoken, Money amount) in new[]
