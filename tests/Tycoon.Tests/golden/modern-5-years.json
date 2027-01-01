@@ -14,14 +14,17 @@
     "surprises": 1,
     "world_events": 1,
     "aging": 0,
-    "difficulty": 2
+    "difficulty": 2,
+    "challenge": "",
+    "gold_days": 0,
+    "silver_days": 0
   },
   "era": "modern",
-  "content_version": "0.41.0",
-  "engine_version": 23,
+  "content_version": "0.46.0",
+  "engine_version": 28,
   "end_tick": 43824,
   "end_minute": 0,
-  "final_hash": "5a2470e2e87b1274",
+  "final_hash": "7855d4fd84379987",
   "commands": [
     {
       "tick": 81,
