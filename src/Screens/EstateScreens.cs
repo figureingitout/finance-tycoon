@@ -494,6 +494,8 @@ namespace Tycoon.Screens
             foreach (LotQuote lot in WalkTown.All(town))
             {
                 string words = CityMap.SignOf(lot, lot == picked);
+                // The plate over a place that is not for sale says what its owner would ask, like the card under the street.
+                if (lot == picked && words == Words.Short(lot.Value) && !lot.ForSale) words = Words.Short((await _kit.Game.GetLotAsync(lot.Number))!.PriceNow);
                 if (words.Length > 0) scene.Signs.Add(new WalkSign(lot.Number, words, lot == picked));
                 if (IsOffered(lot)) signs++;
             }

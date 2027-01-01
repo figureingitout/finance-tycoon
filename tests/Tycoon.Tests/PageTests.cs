@@ -485,6 +485,14 @@ public sealed class PageTests : IDisposable
         LotQuote house = scene.Town.Lots.Where(lot => lot.ForSale && !lot.HasAuction && lot.Building.Length > 0).MinBy(lot => lot.Asking.Cents)!;
         Assert.Contains(scene.Signs, sign => sign.Lot == house.Number && sign.Text.StartsWith('$'));
 
+        // Over a place that is not for sale stands what its owner would ask, like on the card.
+        LotQuote kept = scene.Town.Lots.First(lot => !lot.ForSale && !lot.Mine && !lot.HasAuction && lot.Leaseback.Length == 0 && lot.Building.Length > 0);
+        await scene.Tap(kept).Run();
+        Money asked = (await _session.Game.GetLotAsync(kept.Number))!.PriceNow;
+        Assert.NotEqual(Words.Short(kept.Value), Words.Short(asked));
+        Assert.Contains((await Item<WalkItem>("walk")).Scene.Signs, sign => sign.Lot == kept.Number && sign.Light && sign.Text == Words.Short(asked));
+        Assert.Equal(Words.Money(asked), (await Item<PanelItem>("picked")).About.Items.OfType<RowItem>().First().Value);
+
         await scene.Tap(house).Run();
         await Tap("From above", "sight");
         await Tap("Walk there", "picked");

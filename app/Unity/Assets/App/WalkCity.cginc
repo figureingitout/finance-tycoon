@@ -55,7 +55,7 @@ float3 Tint(float hue, float much, float light) { return light * (1 - much + muc
 // curtain or blind that hangs right behind the glass, which gets the light of the day: its paint, and how much of the glass it covers.
 float3 Room(Pixel pixel, float lamp, float3 glow, bool isShop, out float4 cloth)
 {
-    float3 normal = normalize(pixel.normal.xyz), side = normalize(float3(-normal.z, 0, normal.x) + 0.00001), way = normalize(pixel.way.xyz);
+    float3 normal = Straight(pixel.normal.xyz), side = normalize(float3(-normal.z, 0, normal.x) + 0.00001), way = normalize(pixel.way.xyz);
     float2 size = pixel.seed.zw, at = pixel.part * size, seed = float2(floor(pixel.normal.w * 127 + 0.5), pixel.seed.x * 100 + pixel.seed.y * 57);
     float a = Hash(seed), b = Hash(seed + 11.3), c = Hash(seed + 23.7), e = Hash(seed + 41.1);
     float into = max(0.03, -dot(way, normal)), across = dot(way, side), up = way.y;
@@ -137,7 +137,7 @@ float4 Color(Pixel pixel) : SV_Target
     if (_Gone > 0.004 && pixel.way.w > 3.2 + 70 * (1 - _Gone) * (1 - _Gone)) discard; // The cut comes down from the roof.
     if (_Clears > 0 && pixel.way.w > _Clears) clip(smoothstep(3.6, 5.2, length(pixel.way.xyz)) - 0.02 - 0.96 * frac(52.9829 * frac(dot(floor(pixel.place.xy), float2(0.06711, 0.00584)))));
 #endif
-    float3 normal = normalize(pixel.normal.xyz), turned = abs(normal);
+    float3 normal = Straight(pixel.normal.xyz), turned = abs(normal);
     float far = length(pixel.way.xyz), near = 1 - smoothstep(14, 60, far);
     float2 flat = turned.y > 0.8 ? pixel.inside.xz : float2(turned.x > turned.z ? pixel.inside.z : pixel.inside.x, pixel.inside.y / max(0.35, sqrt(max(0, 1 - normal.y * normal.y))));
     float2 spot = (flat + pixel.seed.xy * 40) * pixel.rough.w * 0.11;
@@ -280,7 +280,7 @@ float4 Color(Pixel pixel) : SV_Target
     }
     else if (pixel.color.a > 0) shines = pixel.color.rgb * pixel.color.a;
     normal = dot(normal, pixel.way.xyz) > 0 ? -normal : normal; // Seen from behind.
-    normal = normalize(mul((float3x3)unity_ObjectToWorld, normal));
+    normal = Straight(mul((float3x3)unity_ObjectToWorld, normal));
     if (kind > 0) normal = Bumped(normal, pixel.world, height);
     else if (rough < 0.13 && turned.y < 0.5) // No pane sits quite straight, and none is quite flat. That is how one knows it is glass.
     {

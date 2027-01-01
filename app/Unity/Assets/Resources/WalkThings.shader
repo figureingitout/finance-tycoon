@@ -100,7 +100,7 @@ Shader "Tycoon/WalkThings"
 
         float3 Facing(Pixel pixel, float3 toEye)
         {
-            float3 normal = normalize(pixel.normal);
+            float3 normal = Straight(pixel.normal);
             return dot(normal, toEye) < 0 ? -normal : normal;
         }
 
@@ -212,7 +212,7 @@ Shader "Tycoon/WalkThings"
             float3 lies = normalize(cross(ddx(pixel.world), ddy(pixel.world)));
             solid *= smoothstep(0.1, 0.34, abs(dot(lies, normalize(_Eye - pixel.world)))); // Seen from its edge a flat piece would look like a stroke.
             clip(solid - 0.05);
-            float3 normal = normalize(pixel.normal), paint = pixel.color.rgb * leaf.r * leaf.r;
+            float3 normal = Straight(pixel.normal), paint = pixel.color.rgb * leaf.r * leaf.r;
             float sun = (saturate(dot(normal, Sun)) * 0.7 + 0.3) * SunShare(pixel.world, normal);
             float2 air = Air(pixel.world, float3(0, 1, 0));
             return float4(Seen(paint * (SunLight / UNITY_PI * sun + Around(normal) * air.x + float3(1, 0.52, 0.2) * air.y), pixel.world).rgb, solid);

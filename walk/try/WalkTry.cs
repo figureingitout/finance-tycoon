@@ -415,6 +415,7 @@ namespace Tycoon.App
             Now.GoTo(ranch);
             for (int i = 0; i < 9000 && Now.IsOnTheWay; i++) Now.Step(1 / 30f);
             for (int i = 0; i < 90; i++) Now.Step(1 / 30f);
+            Log("the plate over the gate says " + string.Join(", ", ((WalkScene)Get(_view, "_scene")!).Signs.Where(sign => sign.Light).Select(sign => sign.Text)));
             yield return Shoot("ranch-card");
             Set(Get(_screens, "_estate")!, "_inside", ranch.Number);
             Set(_app, "_stale", true);

@@ -149,7 +149,7 @@ Shader "Tycoon/WalkRoom"
         {
             int stuff = (int)(pixel.paint.a * 0.5);
             float rough = pixel.paint.a - 2 * stuff, metal = 0, height = 0, far = length(_Eye - pixel.world), close = 1 - smoothstep(4, 14, far);
-            float3 paint = pixel.paint.rgb, normal = normalize(pixel.normal);
+            float3 paint = pixel.paint.rgb, normal = Straight(pixel.normal);
             float2 at = pixel.spot;
             float3 toEye = (_Eye - pixel.world) / far;
             float3 facing = mul((float3x3)unity_ObjectToWorld, normal);

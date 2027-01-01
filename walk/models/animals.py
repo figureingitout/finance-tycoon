@@ -67,6 +67,8 @@ def one(look):
     K, stand, places, faces, colors = shape(look); tree = kdtree.KDTree(len(places)); [tree.insert(p, i) for i, p in enumerate(places)]; tree.balance(); out = b''
     for most in (NEAR, FAR):
         at, normals, tri = lighter(places, faces, most); near = np.array([tree.find(p)[1] for p in at]); col = colors[near]; down = bent(K, at, stand)
+        # Where a mane got so thin that its two sides are one, they cancel each other out. There it looks away from the middle of the animal.
+        none = (normals ** 2).sum(1) < .25; away = at - at.mean(0); away[:, 0] = 0; normals = np.where(none[:, None], away / np.linalg.norm(away, axis=1, keepdims=True).clip(1e-6), normals)
         belly = min(z - h for x, z, w, h in K['body'][2:-2]); parts = np.zeros(len(at), int)
         for k in range(4):
             x, y, joints = K['fore' if k < 2 else 'hind']; s = 1 if k % 2 == 0 else -1; top = joints[0][1]

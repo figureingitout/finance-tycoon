@@ -47,6 +47,13 @@ float SunShare(float3 world, float3 normal)
     return lerp(lit * 0.25, 1, edge);
 }
 
+// The direction of a surface. Where thin parts of a model were joined it can have none at all, and dividing by its length would leave a blinding white dot.
+float3 Straight(float3 normal)
+{
+    float size = dot(normal, normal);
+    return size > 1e-6 ? normal / sqrt(size) : float3(0, 1, 0);
+}
+
 float3 Sky(float3 way)
 {
     float high = max(way.y, 0);
@@ -82,7 +89,7 @@ float2 Air(float3 world, float3 normal)
 float3 Mirrored(float3 way, float rough)
 {
     float2 flat = abs(way.xz);
-    float ahead = max(flat.x, flat.y), up = way.y / ahead;
+    float ahead = max(max(flat.x, flat.y), 1e-5), up = way.y / ahead;
     float3 sky = Sky(way);
     if (up > 0.98) return sky;
     float side = flat.y >= flat.x ? (way.z > 0 ? 0 : 2) : way.x > 0 ? 1 : 3;

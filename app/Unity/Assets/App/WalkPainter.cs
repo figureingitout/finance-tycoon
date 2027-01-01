@@ -22,7 +22,7 @@ namespace Tycoon.App
         private const int Copies = 12;
 
         /// <summary>In meters: how far one sees buildings, trees and cars, and from where on they lose their small parts, plus a part of their height.</summary>
-        private const float SeesTo = 235, SeesToOnLand = 310, TreesTo = 130, CarsTo = 110, PeopleTo = 75, AnimalsTo = 155, FurTo = 32, GrassTo = 25, FacesTo = 9, Detailed = 62, DetailedHigh = 0.3f;
+        private const float SeesTo = 235, SeesToOnLand = 310, TreesTo = 130, CarsTo = 110, PeopleTo = 75, AnimalsTo = 155, FurTo = 18, GrassTo = 25, FacesTo = 9, Detailed = 62, DetailedHigh = 0.3f;
 
         /// <summary>In meters around the player: where there are shadows, and after how many steps they are drawn again.</summary>
         private const float Shaded = 62, ShadedInside = 26, Redrawn = 9, RedrawnRiding = 15;
@@ -431,7 +431,7 @@ namespace Tycoon.App
         private static byte Parked(in WalkCar car, int column, int row, WalkTown town)
         {
             int block = (column % town.Columns + town.Columns) % town.Columns * 31 + (row % town.Rows + town.Rows) % town.Rows * 17;
-            return (byte)((block + Mathf.RoundToInt(car.X * 3) * 5 + Mathf.RoundToInt(car.Y * 3) * 11 & 0x7fff) * 7919 % 1000 % (WalkTraffic.Paints * WalkShapes.Cars));
+            return Palette.Level((block + Mathf.RoundToInt(car.X * 3) * 5 + Mathf.RoundToInt(car.Y * 3) * 11 & 0x7fff) * 7919 % 1000 % (WalkTraffic.Paints * WalkShapes.Cars));
         }
 
         private static int KindOf(in WalkTree tree) => (int)(Mathf.Abs(tree.X * 7.3f + tree.Y * 3.1f) % WalkShapes.Trees);
