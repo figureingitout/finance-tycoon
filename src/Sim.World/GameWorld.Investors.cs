@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using Tycoon.Sim.Actors;
 using Tycoon.Sim.Companies;
@@ -81,7 +82,14 @@ namespace Tycoon.Sim.World
         {
             if (_investors == null || !stretch.IsMain) return;
             _investors.StepHour(CurrentTick);
-            _funds!.StepHour(CurrentTick, stretch.Pace);
+        }
+
+        /// <summary>The hedge funds trade for the same minutes as everybody else, just before them.</summary>
+        private void TradeFunds(TradingStretch stretch, int until, IReadOnlyList<long>? only)
+        {
+            if (_funds == null || !stretch.IsMain) return;
+            _funds.MinuteOf = ReachedBy;
+            _funds.Trade(CurrentTick, stretch, until, only);
         }
 
         /// <summary>At the end of a day the news tells of one thing that a hedge fund did: the end or the start of one, or else its largest bet.</summary>

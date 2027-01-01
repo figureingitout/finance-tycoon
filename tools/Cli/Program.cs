@@ -226,7 +226,7 @@ static async Task<int> RunAsync(string[] args)
             if (options["--only-pages"] == 1) return 0;
             return await SpeedCheck.RunAsync(pack, GuideBook.Load(new FolderPackFiles("content/guide")), (ulong)options["--seed"], years);
         case "bosses":
-            return MassBosses.Run(pack, options["--seeds"], years);
+            return MassBosses.Run(pack, options["--seeds"], years, options["--part"], options["--parts"]);
         case "check-launches":
             return LaunchFiles.Check(pack, places[1]) == null ? 1 : 0;
         case "preview-launches":
