@@ -1571,7 +1571,12 @@ namespace Tycoon.Screens
             int firm = Number(about);
             page.Heading("Being built", _kit.Term("job_stage"));
             foreach (WorksView job in jobs.Under) AddProgress(page, "job " + job.Number, job, job.Name);
-            if (jobs.Under.Count == 0) page.Text("no-jobs", "No jobs right now. Without one it only earns from small repairs.");
+            if (jobs.Under.Count == 0)
+            {
+                page.Text("no-jobs", "No jobs right now. Without one it only earns from small repairs.");
+                if (jobs.Open.Count > 0 && jobs.Open.TrueForAll(job => !job.CanCarry))
+                    page.Text("short", "It has too little money in its account for the jobs below. Wages and materials come long before the first payment, so pay in some of your own.", Tone.Warning);
+            }
 
             page.Heading("Who names the prices");
             bool automatic = jobs.Margin >= Fix.Zero;
