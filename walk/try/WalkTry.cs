@@ -264,11 +264,15 @@ namespace Tycoon.App
             {
                 WalkHomePlan shop = WalkHomePlan.Of(lot), dealer = new WalkHomePlan(2, 0, lot.Number, true, at++ == 0 ? WalkTrade.Cars : WalkTrade.Bikes);
                 string key = shop.Class + "," + shop.Bedrooms + "," + shop.Seed + "," + shop.IsHouse + "," + shop.Trade;
+                double light = 0;
                 float from = Time.realtimeSinceStartup;
                 System.Threading.Tasks.Task<(WalkHome Home, WalkGlow Glow)> work = System.Threading.Tasks.Task.Run(() =>
                 {
                     var home = new WalkHome(dealer);
-                    return (home, new WalkGlow(home));
+                    var clock = System.Diagnostics.Stopwatch.StartNew();
+                    var glow = new WalkGlow(home);
+                    light = clock.Elapsed.TotalSeconds;
+                    return (home, glow);
                 });
                 typeof(WalkView).GetField("_furnished", All)!.SetValue(_view, ((string Key, System.Threading.Tasks.Task<(WalkHome Home, WalkGlow Glow)> Work)?)(key, work));
                 tapped(((WalkScene)Get(_view, "_scene")!).Tap(lot));
@@ -276,7 +280,7 @@ namespace Tycoon.App
                 Set(Get(_screens, "_estate")!, "_inside", lot.Number);
                 Set(_app, "_stale", true);
                 while (Now.Inside == null && Time.realtimeSinceStartup - from < 60) yield return null;
-                Log("inside " + dealer.Trade + " after " + (Time.realtimeSinceStartup - from).ToString("0.00") + " s, " + (Now.Inside == null ? "nothing" : Now.Inside.Home.Plan.Trade + " with " + Now.Inside.Rides.Count + " rides"));
+                Log("inside " + dealer.Trade + " after " + (Time.realtimeSinceStartup - from).ToString("0.00") + " s, " + (Now.Inside == null ? "nothing" : Now.Inside.Home.Plan.Trade + " with " + Now.Inside.Rides.Count + " rides") + ", the light took " + light.ToString("0.00") + " s");
                 yield return new WaitForSecondsRealtime(1);
                 foreach (string sight in new[] { "Behind", "Eyes" })
                 {

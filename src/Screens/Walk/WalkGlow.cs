@@ -62,17 +62,27 @@ namespace Tycoon.Screens
             Fill(_light);
             Vector3[] rays = Spread();
             var next = new Vector3[count];
+            // What a ray meets stays the same in every round, so it is only looked for once: the cell it ends in and the block, or a window.
+            var ends = new int[count * Rays];
+            var what = new short[count * Rays];
+            Parallel.For(0, count, i =>
+            {
+                if (_solid[i]) return;
+                Vector3 at = PlaceOf(i);
+                for (int ray = 0; ray < Rays; ray++) ends[i * Rays + ray] = End(at, rays[ray], out what[i * Rays + ray]);
+            });
             for (int round = 0; round < Rounds; round++)
             {
                 Parallel.For(0, count, i =>
                 {
                     if (_solid[i]) return;
-                    Vector3 at = PlaceOf(i), sum = Vector3.Zero, way = Vector3.Zero;
-                    foreach (Vector3 ray in rays)
+                    Vector3 sum = Vector3.Zero, way = Vector3.Zero;
+                    for (int ray = 0; ray < Rays; ray++)
                     {
-                        Vector3 seen = Seen(at, ray) / Rays;
+                        int block = what[i * Rays + ray];
+                        Vector3 seen = (block < 0 ? Outside(rays[ray]) : _light[ends[i * Rays + ray]] * _blocks[block].Color * .9f) / Rays;
                         sum += seen;
-                        way += ray * Weight(seen);
+                        way += rays[ray] * Weight(seen);
                     }
                     next[i] = direct[i] + sum;
                     ways2[i] = ways[i] + way;
@@ -184,9 +194,17 @@ namespace Tycoon.Screens
         /// <summary>Where a ray comes into a box, or the largest number if it goes past.</summary>
         private static float Into(in Vector3 low, in Vector3 high, in Vector3 from, in Vector3 per, out float leaves)
         {
-            Vector3 a = (low - from) * per, b = (high - from) * per, near = Vector3.Min(a, b), far = Vector3.Max(a, b);
-            float into = MathF.Max(MathF.Max(near.X, near.Y), near.Z);
-            leaves = MathF.Min(MathF.Min(far.X, far.Y), far.Z);
+            // Number by number, since a phone is slow with whole vectors here, and this is asked millions of times.
+            float a = (low.X - from.X) * per.X, b = (high.X - from.X) * per.X, into = a < b ? a : b;
+            leaves = a < b ? b : a;
+            (a, b) = ((low.Y - from.Y) * per.Y, (high.Y - from.Y) * per.Y);
+            float near = a < b ? a : b, far = a < b ? b : a;
+            if (near > into) into = near;
+            if (far < leaves) leaves = far;
+            (a, b) = ((low.Z - from.Z) * per.Z, (high.Z - from.Z) * per.Z);
+            (near, far) = a < b ? (a, b) : (b, a);
+            if (near > into) into = near;
+            if (far < leaves) leaves = far;
             return into > leaves ? float.MaxValue : into;
         }
 
@@ -231,14 +249,18 @@ namespace Tycoon.Screens
 
         private static float Some(float value) => MathF.Abs(value) < 1e-6f ? 1e-6f : value;
 
-        /// <summary>What comes back along a ray: the sky or the street through a window, or whatever it meets, lit by the round before.</summary>
-        private Vector3 Seen(Vector3 from, Vector3 way)
+        /// <summary>The sky or the street, seen through a window.</summary>
+        private static Vector3 Outside(Vector3 way) => way.Y > -.05f ? SkyLight * (way.Y > .1f ? 1.5f : 1) : StreetLight;
+
+        /// <summary>The cell in front of whatever a ray meets, and which block that is. Less than 0 if it goes out through a window.</summary>
+        private int End(Vector3 from, Vector3 way, out short block)
         {
             float far = Meets(from, way, float.MaxValue, out int what);
-            if (what < 0) return way.Y > -.05f ? SkyLight * (way.Y > .1f ? 1.5f : 1) : StreetLight;
+            block = (short)what;
+            if (what < 0) return 0;
             Vector3 at = from + way * MathF.Max(0, far - .14f);
             int x = Math.Clamp((int)(at.X / _cell + .5f), 0, Wide - 1), y = Math.Clamp((int)(at.Y / _cell + .5f), 0, Layers - 1), z = Math.Clamp((int)(at.Z / _cell + .5f), 0, Deep - 1);
-            return _light[(y * Deep + z) * Wide + x] * _blocks[what].Color * .9f;
+            return (y * Deep + z) * Wide + x;
         }
 
         /// <summary>Places inside of something get the light next to them, since the graphics chip mixes neighbors.</summary>
