@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Tycoon.Content;
+using Tycoon.Service;
 using Tycoon.Sim.Actors;
 using Tycoon.Sim.Assets;
 using Tycoon.Sim.Companies;
@@ -33,6 +34,9 @@ namespace Tycoon.Cli
                 Do(new StartManager("Quillfeather Asset Management"));
                 To(3, 10);
             }
+
+            /// <summary>The same game once more, from here on.</summary>
+            public Hand(Hand other, EraPack pack) => World = LocalGameService.Open(SaveFile.FromBytes(SaveFile.Create(new SaveHeader { EraId = pack.Id }, other.World, new RunRecord(), false).ToBytes()), pack).World;
 
             public CommandResult Try(Command command) => World.Submit(World.Player, World.Actors.LastNumber(World.Player) + 1, command);
 
@@ -210,7 +214,10 @@ namespace Tycoon.Cli
             return earned;
         }
 
-        /// <summary>The same game with and without the ETF. What others put in moves from one company to the next every two weeks, and the player buys each one first.</summary>
+        /// <summary>
+        /// What others put in moves from one company to the next every two weeks, and the player buys each one first. A copy of the
+        /// game, in which nobody does that, tells what the company would have done anyway.
+        /// </summary>
         private static List<double> Ahead(EraPack pack, int seed)
         {
             var hand = new Hand(pack, seed);
@@ -224,12 +231,14 @@ namespace Tycoon.Cli
             {
                 int next = places[i * 5];
                 if (!hand.World.Assets.MayHold(next)) continue;
-                double size = hand.Day(next) * 2, before = hand.Worth, market = (double)hand.World.Index.Value;
+                double size = hand.Day(next) * 2, before = hand.Worth, price = hand.Price(next);
+                var copy = new Hand(hand, pack);
                 hand.Buy(next, size);
                 hand.Change(etf, next);
                 hand.To(8, 11);
                 hand.SellAll(next);
-                earned.Add((hand.Worth - before) / size - ((double)hand.World.Index.Value / market - 1));
+                copy.To(8, 11);
+                earned.Add((hand.Worth - before) / size - (copy.Price(next) / price - 1));
                 hand.To(2, 15);
             }
             return earned;
