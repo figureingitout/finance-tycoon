@@ -37,13 +37,24 @@ namespace Tycoon.Sim.Companies
         private static readonly Fix[] CashSteps = { Fix.Zero, Fix.Ratio(1, 10), Fix.Ratio(3, 10), Fix.Ratio(7, 10), Fix.One };
         private static readonly int[] CashPoints = { 10, 40, 65, 85, 100 };
 
+        private static readonly Fix[] LoanSteps = { Fix.Ratio(20, 100), Fix.Ratio(50, 100), Fix.Ratio(70, 100), Fix.Ratio(90, 100) };
+        private static readonly int[] LoanPoints = { 90, 75, 62, 0 };
+
         /// <summary>From 0 to 100.</summary>
-        public static int Points(Money operatingProfit, Money wear, Money revenue, Money debt, Money cash, Fix debtRate)
+        /// <param name="secured">What landlords and power companies own. Their buildings and networks earn a steady income for
+        /// decades and could be sold, so lenders look at how much of them is borrowed, and not at a few years' profit.</param>
+        public static int Points(Money operatingProfit, Money wear, Money revenue, Money debt, Money cash, Fix debtRate, Money secured = default)
         {
             if (debt <= Money.Zero) return 100;
             Money beforeWear = operatingProfit + wear, net = Money.Max(Money.Zero, debt - cash);
             int fromDebt = beforeWear <= Money.Zero ? 0 : Between(DebtSteps, DebtPoints, Ratio(net, beforeWear));
             int fromCover = Between(CoverSteps, CoverPoints, Ratio(operatingProfit, debt * debtRate));
+            if (secured > Money.Zero && operatingProfit > Money.Zero)
+            {
+                int fromLoan = Between(LoanSteps, LoanPoints, Ratio(net, secured));
+                fromDebt = Math.Max(fromDebt, fromLoan);
+                fromCover = Math.Max(fromCover, (fromCover + fromLoan) / 2);
+            }
             int fromMargin = Between(MarginSteps, MarginPoints, Ratio(operatingProfit, revenue));
             int fromCash = Between(CashSteps, CashPoints, Ratio(cash, debt));
             int points = (fromDebt * 35 + fromCover * 35 + fromMargin * 20 + fromCash * 10) / 100;

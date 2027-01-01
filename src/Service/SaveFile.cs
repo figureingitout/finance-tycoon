@@ -159,7 +159,7 @@ namespace Tycoon.Service
 
         public SaveHeader Header { get; }
 
-        private static readonly Version FirstWithRightLender = new Version(0, 28, 0);
+        private static readonly Version FirstWithRightLender = new Version(0, 28, 0), FirstWithFairRatings = new Version(0, 33, 0);
 
         internal bool CatchUp => (bool)CommandLog.Need(Body, "catch_up");
 
@@ -207,7 +207,11 @@ namespace Tycoon.Service
                     && (string)CommandLog.Need(Body, "content_version")! == settings.ContentVersion;
                 if (sameVersion && world.StateHash() != CommandLog.FromHex(CommandLog.Need(Body, "state_hash")))
                     throw new InvalidDataException("the loaded game does not match its fingerprint.");
-                if (Version.TryParse((string)CommandLog.Need(Body, "content_version")!, out Version made) && made < FirstWithRightLender) world.MakeGoodForWrongLender();
+                if (Version.TryParse((string)CommandLog.Need(Body, "content_version")!, out Version made))
+                {
+                    if (made < FirstWithRightLender) world.MakeGoodForWrongLender();
+                    if (made < FirstWithFairRatings && world.HasMarket) world.Companies.RateAnew(world.Today);
+                }
                 if (world.LedgerSum() != Money.Zero) throw new InvalidDataException("the money in it does not add up.");
                 return world;
             });
