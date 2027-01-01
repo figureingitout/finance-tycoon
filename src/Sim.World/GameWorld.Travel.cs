@@ -109,10 +109,19 @@ namespace Tycoon.Sim.World
             return IsInStateOf(person, city) ? Fix.Max(VisitDiscount, sent) : sent;
         }
 
+        /// <summary>What a mile with that aircraft costs today.</summary>
+        public Money MileCost(ThingKind kind) => AtPrices(kind.PerMile);
+
         /// <summary>One way of getting from one city to another at today's prices.</summary>
-        public Journey JourneyBy(TripWay way, int from, int to)
+        public Journey JourneyBy(Person person, TripWay way, int from, int to)
         {
             long miles = Map.MilesBetween(from, to);
+            if (way == TripWay.Own)
+            {
+                // No airport, no line, no waiting: the crew is ready whenever the owner is.
+                ThingKind? own = AircraftFor(person, miles);
+                return new Journey(way, own != null, 1, own == null ? Money.Zero : AtPrices(Fix.FromInt(miles) * own.PerMile));
+            }
             if (way == TripWay.Drive)
             {
                 long road = (Fix.FromInt(miles) * RoadsBend).Raw / Fix.Scale;
@@ -142,7 +151,7 @@ namespace Tycoon.Sim.World
         public Money TripCost(Person person, int city, TripWay way, int nights)
         {
             int from = CityNow(person);
-            return from < 0 ? Money.Zero : JourneyBy(way, from, city).Cost + NightIn(person, city) * Fix.FromInt(nights) + JourneyBy(way, city, person.City).Cost;
+            return from < 0 ? Money.Zero : JourneyBy(person, way, from, city).Cost + NightIn(person, city) * Fix.FromInt(nights) + JourneyBy(person, way, city, person.City).Cost;
         }
 
         /// <summary>What movers take to bring everything to a home in a city.</summary>
@@ -229,13 +238,13 @@ namespace Tycoon.Sim.World
             if (from < 0) return No("You are on the way. Wait until you are there.", out message);
             if (from == city) return No("You are already there.", out message);
             if (city == person.City) return TurnBack(person, out message);
-            if (way < TripWay.Drive || way > TripWay.Charter || nights < 1 || nights > MostNights)
+            if (way < TripWay.Drive || way > TripWay.Own || nights < 1 || nights > MostNights)
             {
                 message = "Stay from 1 to " + MostNights + " nights.";
                 return LifeOutcome.OutOfRange;
             }
-            Journey there = JourneyBy(way, from, city), back = JourneyBy(way, city, person.City);
-            if (!there.IsPossible || !back.IsPossible) return No("There is no road there. Take a plane.", out message);
+            Journey there = JourneyBy(person, way, from, city), back = JourneyBy(person, way, city, person.City);
+            if (!there.IsPossible || !back.IsPossible) return No(way == TripWay.Own ? "You own nothing that flies that far." : "There is no road there. Take a plane.", out message);
             Money cost = TripCost(person, city, way, nights);
             if (_ledger.Get(person.Cash).Balance < cost) return TooPoor(person, cost, out message);
             _ledger.Transfer(person.Cash, OutsideAccount, cost);

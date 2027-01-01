@@ -63,6 +63,21 @@ public sealed class GoalTests : IDisposable
         Assert.Contains(list, p => p.Person.Stakes.Count > 0);
     }
 
+    /// <summary>A cheap company can buy back most of its own shares over the years. The family has to sell some of its shares too.</summary>
+    [Fact]
+    public void A_family_never_keeps_more_of_a_company_than_there_is()
+    {
+        GameWorld world = TestPack.NewWorld(7);
+        RichPerson owner = world.RichList().First(place => place.Person.Stakes.Count > 0).Person;
+        int listing = owner.Stakes[0].Listing;
+        owner.Stakes[0].Shares = world.Companies.At(listing)!.Shares * 5;
+        Money other = owner.Other;
+        TestPack.Run(world, 1);
+        long family = world.RichList().Sum(place => place.Person.Stakes.Where(s => s.Listing == listing).Sum(s => s.Shares));
+        Assert.InRange(family, 1, world.Companies.At(listing)!.Shares * 3 / 4 + 1);
+        Assert.True(owner.Other > other);
+    }
+
     [Fact]
     public void The_richest_people_never_react_to_the_player()
     {
@@ -374,8 +389,10 @@ public sealed class GoalTests : IDisposable
         {
             GameSession session = NewSession();
             AppScreens app = NewApp(session);
+            await (await Front(app)).Items.Single(item => item.Key == "rules").Buttons.Single().Run();
             await choose(app);
-            Assert.Equal("", await Tap(app, "Start"));
+            await (await Front(app)).Help!.Run();
+            Assert.Equal("", await Tap(app, "Start playing"));
             RunRules rules = session.Game!.World.Rules;
             int slot = session.Slot;
             session.Close();
@@ -394,7 +411,10 @@ public sealed class GoalTests : IDisposable
             await Tap(app, "Another amount");
             var field = (FieldItem)(await Front(app)).Items.Single(item => item.Key == "target-field");
             field.Typed("nothing");
-            Assert.StartsWith("Enter a goal", await Tap(app, "Start"));
+            await (await Front(app)).Help!.Run();
+            Assert.StartsWith("Enter a goal", await Tap(app, "Start playing"));
+            await (await Front(app)).Items.Single(item => item.Key == "rules").Buttons.Single().Run();
+            field = (FieldItem)(await Front(app)).Items.Single(item => item.Key == "target-field");
             field.Typed("$2,500,000");
         });
         Assert.Equal(Money.FromUnits(2_500_000), typed.Target);

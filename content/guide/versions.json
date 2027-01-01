@@ -1,7 +1,146 @@
 {
   "versions": [
-    {"number": "1.0", "date": "2026-12-29", "changes": [
-      "The first version in the App Store. Everything from the test versions below is in it."
+    {"number": "1.0", "date": "2027-01-01", "changes": [
+      "The first version in the App Store. Everything from the test versions below is in it.",
+      "After a while the game asks if it may send reports about how it runs and what you use. Nothing is sent unless you say yes.",
+      "The game leaves less lying around in memory, so phones with little of it close it less often."
+    ]},
+    {"number": "0.40.0", "date": "2027-01-01", "changes": [
+      "Sharper pictures. Every building on the maps, every street photo and every room is drawn anew, with real brick, glass and plants, cars that light up at night and snow in winter.",
+      "Beaches. Eleven neighborhoods in ten cities now lie at the open sea, with waves, a boardwalk, umbrellas and a pier. Find them in Miami, Los Angeles, Honolulu, Virginia Beach, New York, The Hamptons, San Diego, San Francisco, Charleston and Portland.",
+      "Oceanfront property. A new row of lots lies right at the sand. They cost about twice as much as inland, bring more rent and are nicer to live in, but storms make their insurance dearer.",
+      "Two new buildings that stand only there: the beach cottage, which you can paint, build higher and give a pool, and the beach shop.",
+      "See every place for sale by the sea on one page: Property, then Oceanfront property.",
+      "Texas hold 'em at the casino. Sit down with five computer players and check, call, raise or go all in. Ten regulars take turns at the table, and each plays in a way of their own.",
+      "Big blinds go from $10 at The Brass Magpie to $1 billion at The Midnight Orchard. You never lose more in a hand than the chips in front of you.",
+      "The casino takes 5% of a pot, at most three big blinds, and nothing when the hand ends before the first three cards are open. At your own casino that money is yours.",
+      "Ranch country: about ten ranches outside each of the sixty cities, from a few hundred acres to tens of thousands. What an acre costs depends on the state, as in real life.",
+      "Raise cattle, bison, horses, sheep and goats. Young ones are born in April and sold in October, and you decide how many stay.",
+      "Animals roam over the land. They walk, graze and look up, on the map and on the page of your own ranch.",
+      "The ranches you already own stay as they are. The ones with land for it can have animals too.",
+      "Banks are simple to run now. Choose careful, balanced or aggressive, and rates, loans, cash and checks follow from that. Each choice shows what it would earn in a normal year and what a deep crisis would do.",
+      "The page of your bank says in plain words how safe it is and what it earns you. Everything you could set before is still there, under Advanced.",
+      "How to run a bank: run a small practice bank for three years, with a rumor, an examiner and a bad year. It takes about five minutes and never touches your money. You find it on the page about banks.",
+      "Start your own asset manager and make ETFs. Choose up to 50 shares, gold and bond funds, decide how much of each, and see how that mix would have done before.",
+      "Take your ETF public with a name, a ticker and a yearly fee. It trades on the exchange like any share, and its price follows what is inside.",
+      "People join an ETF that beats the market and costs little, and leave one that does not. Their money buys the shares inside.",
+      "Your business earns the fee on all the money in its ETFs, in good and bad years. Change what is inside, end an ETF, or sell the whole business.",
+      "A hedge fund is still its own thing: there you trade the money of a few rich clients yourself. You can have both.",
+      "Easier on the battery. The phone draws the screen far less often while nothing on it moves. Everything that moves is as smooth as before.",
+      "The pictures of lights, snow and leaves take less room in the app.",
+      "Your game opens faster, and the Portfolio and Market pages need less work."
+    ]},
+    {"number": "0.38.0", "date": "2026-12-31", "changes": [
+      "Casinos. Go to The Brass Magpie, Marigold Court or The Midnight Orchard whenever you like and play blackjack, American roulette or the slot machines. Cards are dealt, the wheel turns and the reels roll, and a tap skips ahead.",
+      "Every game shows its odds. The house wins a little more than it pays, as in real life, so playing for long costs money. What you win counts as income for your taxes.",
+      "Own a casino: a card room, a casino, a casino resort, or a whole casino city for the richest. You choose how high guests may bet. High limits bring richer guests, and days on which the house loses a lot.",
+      "Play at your own casino too. What you lose there goes into its till."
+    ]},
+    {"number": "0.37.0", "date": "2026-12-31", "changes": [
+      "Paint your house. Pick colors for the walls, the roof and the front door, and see them before you pay. The painters need a few days, and your house shows its new colors everywhere, also on the map.",
+      "Sixteen styles of villas, mansions and estates: a Tuscan villa, a beach house, a Tudor manor, a castle and more. They stand around the cities and some are for sale.",
+      "When you build a villa, a mansion or an estate, you choose its style.",
+      "A new style or a new color does not change what a home is worth. Homes you already own keep their look."
+    ]},
+    {"number": "0.36.0", "date": "2026-12-31", "changes": [
+      "Fifty-eight more fancy things, eighty-two in all: an island, your own rocket, a home that circles the Earth, and a $2 trillion house on the Moon.",
+      "Eleven motorcycles, from a town scooter to one that runs on its own tiny star.",
+      "Things to collect: old bottles, coins and stamps, baseball cards and comics, instruments, a dinosaur and a piece of Mars. Many gain value in a usual year, but prices can also fall.",
+      "Seven dealers to shop at, from Kickstand Row for motorcycles to Pemberwick's for everything rare.",
+      "Own a dealership yourself. It earns money like any other business, and while yours is open you pay about a tenth less for most of what it sells."
+    ]},
+    {"number": "0.35.0", "date": "2026-12-31", "changes": [
+      "The people and hedge funds from the stock market buy homes and buildings too. Thousands of places now belong to somebody you can look up, from a beginner with a first flat to a fund with office towers.",
+      "They sell for a reason: a good profit, falling prices, or heavy losses on the stock market. Somebody who has to sell asks less and takes less.",
+      "They compete with you. One of them may buy the house you were haggling over, win the auction you bid at, or make an offer for a building of yours.",
+      "Every city shows who bought and sold there last. You hear it when a home on your saved list is gone.",
+      "The page of an investor or a hedge fund shows the homes and buildings they own, what they paid and what they gained."
+    ]},
+    {"number": "0.34.0", "date": "2026-12-31", "changes": [
+      "Ten thousand private investors trade next to you now, from beginners who follow the talk to patient savers. Each has their own money, their own shares and their own reasons.",
+      "Forty hedge funds move billions. See what each one has bet on, bet against it, and watch what happens when it has to get out. A few may grow to trillions, and some lose everything.",
+      "Every company's page names everyone who owns more than 5% of it: people, hedge funds, the Central Bank, and you with your businesses, trusts and fund. One tap further you see who bets on its fall, and who bought and sold last.",
+      "Start a hedge fund of your own. Trade with your clients' money, borrow and sell short with it, and earn a yearly fee and a part of what they gain. They leave if you lose too much.",
+      "At your desk, one tap switches between trading for yourself and for your fund.",
+      "Find it all on the Market tab under Who else trades."
+    ]},
+    {"number": "0.33.0", "date": "2026-12-31", "changes": [
+      "Boats, cars, aircraft, watches, jewelry and art. Twenty-four things to buy, from a watch for $9,000 to the largest yacht for $450 million. Find them under Profile.",
+      "Take a week off on your yacht, or give a party that people talk about. A watch or a jewel makes a present for the person you are married to.",
+      "Your own helicopter or jet takes you to another city in an hour, at any time.",
+      "They cost money to keep, and most lose value every year. Rare watches, an old racing car, jewels and art can gain value, and art follows the economy.",
+      "Everything counts toward your net worth, and your family inherits it.",
+      "Slide any price chart with your finger: left until the newest price is in the middle, right to go back in time. Hold your finger on it for a moment first to read the price at each point.",
+      "Scroll down on the page of a company and its price stays at the top, smaller.",
+      "Repaired: a very large future can now always be rolled over. Before, the next one could have a smaller limit and refuse it. Rolling over also takes no more money than keeping what you have.",
+      "Landlords and power companies pay fairer interest on their loans, because lenders now look at what they own. Companies with large debts no longer jump in price on the day a quarter ends."
+    ]},
+    {"number": "0.32.0", "date": "2026-12-31", "changes": [
+      "Choices with a story. A few times a year somebody asks you for something, or something falls into your lap: a friend with an idea, a locked safe behind a wall, a piano on the third floor.",
+      "What you decide is remembered. Something may come of it weeks later, or years later, and some stories go on. How a choice turns out is never told before.",
+      "The stories fit your life. Some are about your business, your buildings, your family or your rivals.",
+      "Weekly goals. Every week of your own calendar the game offers three goals that fit how you play. Pick one, or none. They pay nothing, and you miss nothing without them.",
+      "Find both under Profile, Your run."
+    ]},
+    {"number": "0.31.0", "date": "2026-12-31", "changes": [
+      "Rivals. Up to three people from the city want the same things as you: somebody close to you, somebody ahead of you, and later somebody from the rich list.",
+      "They each have a character. Some brag, some sulk, some break chairs. Answer with a kind word or a joke at their cost, or let it pass. They remember it.",
+      "Rivals bid against you at auctions and for buildings you haggle over too long. When a tall building is theirs, their name stands on the roof in silver.",
+      "Make friends with a rival and they stop bidding against you, and sell to you for less. Annoy them, and they bid too much just to win.",
+      "Find them under Profile, Rivals. You can turn the race off there at any time."
+    ]},
+    {"number": "0.30.0", "date": "2026-12-31", "changes": [
+      "The city has day and night. Windows and street lights go on at dusk, and the sun colors the houses in the morning and the evening.",
+      "Weather that fits the place and the month, with rain, snow that stays on the roofs, green and golden trees. The map says how warm it is. Turn it off under Settings.",
+      "Put your name on the roof of a tall building you own, in gold letters that shine at night. You choose the words on the page of the building.",
+      "A look back at every year: what you earned, your best trade, your biggest buy and what you own, in one picture that you can send to friends. Find all of them under Profile, Your years."
+    ]},
+    {"number": "0.29.0", "date": "2026-12-31", "changes": [
+      "The start page fits on one screen. Everything has a good answer already, so you can start with one tap, or change who you are, where you live and how you play.",
+      "Work: the jobs you can get come first. Jobs that need more study or experience wait below, with the ones within reach on top.",
+      "The market shows fewer buttons at the beginning. Tap More to see all the ways to look through the list.",
+      "Plainer words, such as what a loan costs you a year, and how much comfort a home adds.",
+      "The page of a company shows how many shares it has in total, next to what it is worth.",
+      "Easier reading: with large text on your iPhone, no page cuts off or breaks words anymore, from the money at the top to the trading desk.",
+      "The bills listed for the days ahead no longer show rent for your first day, which was never charged."
+    ], "tests": "The game reports cover every part of the game now: what brought money in, how your trades ended, how each business, bank and building does, your work, debts, family and goals, and what happened in the world. Numbers that look wrong come first."},
+    {"number": "0.28.0", "date": "2026-12-31", "changes": [
+      "Sounds: the bell when the market opens and closes while you look at a share, a click when your order is filled, a sound for new property and for price alerts, and the quiet city on the map. Turn them off under Settings, Feel. The silent switch of your iPhone turns them off too.",
+      "Three big moments have a scene of their own with piano music: your first million, your first skyscraper, and taking a business public. Each comes once in a run, and a tap ends it.",
+      "Your money counts up and down to its new amount instead of jumping.",
+      "A trade that made or lost a lot is shown large, in gold for a win.",
+      "A new achievement for owning a skyscraper.",
+      "If you run a listed company, you decide when its shares split: 2, 3, 5, 10 or 20 for one, or several into one. You find it on the page where you run the company.",
+      "Every other company now decides for itself too, instead of all of them splitting at $1,500. Most do it earlier, some wait, and a few let one share climb to many thousands of dollars.",
+      "Large orders no longer throw the price of futures, currencies, funds, bonds and shares around. More people stand ready to trade, by day and at night, and several small orders no longer cost more than one large one.",
+      "Set your own price with buttons: a little lower or higher, the last price, or a few percent away. What you type stays in sight above the keyboard, and a price between two ticks moves to the nearest one.",
+      "Futures roll over: with one tap you move a position into the next one, or you switch it on and your broker does it before each last day.",
+      "Repaired: in games begun before version 0.26.0 the broker ran out of money. Purchases on credit failed, time stood still on trading pages, and your loan grew by money you never got. Money you moved to your brokerage went into that loan.",
+      "If that happened to you, the broker gives back what you paid, writes off the loan, and tells you how much.",
+      "The page where you move money shows what you owe your broker, and says when money pays that back.",
+      "How many shares you own, and what they are worth, stands right under the price on every company's page.",
+      "Repaired: since version 0.25.0 the iPhone worked out some large amounts far too small. Orders above about $43 million could cost too little or pay out too little, and a few shares lost most of their price on the first morning.",
+      "Repaired: typing over a whole number could mix up the words on the screen, and the keyboard hid the box you were typing in."
+    ], "tests": "The owner's menu gives or lends up to $100 trillion at a time. A game report now also goes out by itself when something new breaks, at most three a day, and when the maker asks for one."},
+    {"number": "0.27.1", "date": "2026-12-31", "changes": [
+      "Turning the map is smooth now. The ground stays level and follows your two fingers like a model on a table, and when you let go it glides softly to the nearest side. Nothing tilts or jumps.",
+      "The round button turns the map in one calm move. If your iPhone is set to reduce motion, the next side fades in instead.",
+      "Zooming and turning no longer get in each other's way: the map only zooms when your fingers clearly come together or go apart.",
+      "Trade right at your desk: choose how many, tap Buy, Sell or Sell short, and it is done, with no page opening. Your profit and loss stands above the buttons, for what you hold and for the whole day.",
+      "A dashed line on the chart shows your average price while you hold something, with the figure beside it.",
+      "Change an order that is still waiting: how many, the price, and the stop-loss and target. Until now you could only cancel it.",
+      "Swipe a message away, up or to the side.",
+      "Sell short from any share: the button is always there now. If borrowing from your broker is off, it explains what it takes and turns it on right there.",
+      "The app takes far less space on your iPhone."
+    ], "tests": "The game sends the maker a report by itself after each day, week and month in which you played: how it runs on your iPhone, what you use, what you leave alone, what got in the way and how your run is doing. There is no name in it. Read it or turn it off in Settings, under Game reports."},
+    {"number": "0.27.0", "date": "2026-12-30", "changes": [
+      "Livelier stocks. Prices swing further during the day, and far more shares change hands.",
+      "Bursts of trading: a share suddenly runs or drops for 15 to 45 minutes with a jump in volume. Getting in early pays a bit more often than not, but never for sure.",
+      "Buying and selling costs less, because the gap between the two prices is much smaller.",
+      "On the page of a share, nights and weekends now pass quickly. Time slows down again five minutes before the opening bell.",
+      "Prices follow news at once. Before, part of it only came through a day later, so buying what had just turned up paid too well.",
+      "Turn the map: twist it with two fingers or tap the round button to see a neighborhood from all four sides, and tap what stands behind a tall building.",
+      "Put floors on top of a building while people live or work in it. Until it is done, tenants pay a quarter less and some may leave."
     ]},
     {"number": "0.26.0", "date": "2026-12-29", "changes": [
       "250 companies on the stock market instead of 80, from penny stocks for a few cents to one that costs hundreds of thousands of dollars a share. A game you already play gets the new ones too.",

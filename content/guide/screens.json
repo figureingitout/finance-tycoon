@@ -43,7 +43,7 @@
     {
       "id": "company",
       "title": "One investment",
-      "text": "The price is at the top, with how far it has moved since the last close. The chart shows how it got there. The buttons under it go from one day to all time. Touch the chart and move your finger to read the price on any day. Larger opens it large, with more lines.\nBelow are key figures and what you own. A company also shows its results every quarter and any story that is going on around it, a fund shows what is inside, and a bond shows what it pays and when. A future or currency shows what one contract covers, what a tick is worth and the deposit it takes. Tap a figure to read what it means.\nBuy and Sell stay at the bottom. Nothing is bought until you confirm.",
+      "text": "The price is at the top, with how far it has moved since the last close. The chart shows how it got there. The buttons under it go from one day to all time. Slide the chart with a finger: left until the newest price is in the middle, right to go back in time. Hold your finger on it for a moment first, then move it, to read the price on any day. Larger opens it large, with more lines. When you scroll down, a small price stays at the top.\nBelow are key figures and what you own. A company also shows its results every quarter and any story that is going on around it, a fund shows what is inside, and a bond shows what it pays and when. A future or currency shows what one contract covers, what a tick is worth and the deposit it takes. Tap a figure to read what it means.\nBuy and Sell stay at the bottom. Nothing is bought until you confirm.",
       "terms": [
         {
           "id": "candle"
@@ -127,7 +127,7 @@
     {
       "id": "desk",
       "title": "Your desk",
-      "text": "Everything a trader watches at once. Tap a monitor and what it shows fills your iPhone.\nYour list has what you chose to keep an eye on and what you own, filled up with the biggest moves of the day. Tap it to choose what the chart shows.\nTurn your iPhone sideways for three monitors. The one on the right shows who waits to buy and to sell, and at which price.\nTime runs slowly while you sit here, so prices can move every second.",
+      "text": "Everything a trader watches at once. Tap a monitor and what it shows fills your iPhone.\nYour list has what you chose to keep an eye on and what you own, filled up with the biggest moves of the day. Tap it to choose what the chart shows.\nTrade right here: choose how many, then tap Buy, Sell or Sell short. It trades at once at the best price on offer, and no page opens. The small line under a button says what it costs or brings in. More opens the page for your own price, a stop-loss or a target.\nAbove the buttons stands what you have won or lost on the one you hold, and on all your trades today. The dashed line on the chart is your average price. Slide the chart with a finger to make room beside the newest price. If you run a hedge fund, tap the result of today to trade for the fund, and tap again to trade for yourself.\nTurn your iPhone sideways for three monitors. The one on the right shows who waits to buy and to sell, and at which price.\nTime runs slowly while you sit here, so prices can move every second.",
       "terms": [
         {
           "id": "candle"
@@ -146,7 +146,7 @@
     {
       "id": "chart",
       "title": "The large chart",
-      "text": "Touch the chart and move your finger to read the date and the price anywhere on it.\nEach candle is one stretch of time. 10D has ten trading days, half an hour a candle, from the opening to the closing bell. After the closing bell its last candle shows what has happened since. All goes back to the first day the price is known, or 50 years at most. The bars at the bottom are volume, how much changed hands.\nTools opens the lines you can draw over the prices: averages, Bollinger Bands, VWAP and a regression channel. Your choice stays for every chart. An arrow marks where two averages cross, a ring where the price reaches a band.\nTurn your iPhone sideways for more room. Everything here describes the past. Many traders act on the same lines, so they say a little about what may come next, and never for sure.",
+      "text": "Slide the chart with a finger: left until the newest candle is in the middle, right to go back in time. Hold your finger on it for a moment first, then move it, to read the date and the price anywhere on it.\nEach candle is one stretch of time. 10D has ten trading days, half an hour a candle, from the opening to the closing bell. After the closing bell its last candle shows what has happened since. All goes back to the first day the price is known, or 50 years at most. The bars at the bottom are volume, how much changed hands.\nTools opens the lines you can draw over the prices: averages, Bollinger Bands, VWAP and a regression channel. Your choice stays for every chart. An arrow marks where two averages cross, a ring where the price reaches a band.\nTurn your iPhone sideways for more room. Everything here describes the past. Many traders act on the same lines, so they say a little about what may come next, and never for sure.",
       "terms": [
         {
           "id": "candle"
@@ -174,7 +174,7 @@
     {
       "id": "order",
       "title": "Placing an order",
-      "text": "Choose how many, then check the cost before you confirm. If your broker has too little money, one button moves what is missing from your bank.\nFutures and currencies trade in whole contracts or in micros. The page says what each tick of the price wins or loses.\nIf you own a business, you can choose it to pay instead of you.\nIf you borrow or trade on a deposit, you also see what you must keep and the price at which the broker steps in.\nA market order trades right away, with no limit on the price. A large one moves it, and the page shows about where it lands. A limit order waits for your price. A stop order sleeps until the price reaches your level.\nGet out by itself adds a stop-loss and a profit target.\nYou can note why you are trading. After you sell, the journal compares that with what happened.",
+      "text": "Choose how many, then check the cost before you confirm. If your broker has too little money, one button moves what is missing from your bank.\nFutures and currencies trade in whole contracts or in micros. The page says what each tick of the price wins or loses.\nIf you own a business or run a hedge fund, you can choose it to pay instead of you.\nIf you borrow or trade on a deposit, you also see what you must keep and the price at which the broker steps in.\nA market order trades right away, with no limit on the price. A large one moves it, and the page shows about where it lands. A limit order waits for your price. A stop order sleeps until the price reaches your level.\nGet out by itself adds a stop-loss and a profit target.\nYou can note why you are trading. After you sell, the journal compares that with what happened.",
       "terms": [
         {
           "id": "market_order"
@@ -259,7 +259,20 @@
     {
       "id": "orders",
       "title": "Waiting orders",
-      "text": "Orders that have not traded yet, or only in part. You can cancel any of them. An order either ends at the next close or waits until you cancel it.",
+      "text": "Orders that have not traded yet, or only in part. You can change how many, the price, and the stop-loss and target of any of them, or cancel it. An order either ends at the next close or waits until you cancel it.",
+      "terms": [
+        {
+          "id": "limit_order"
+        },
+        {
+          "id": "stop_order"
+        }
+      ]
+    },
+    {
+      "id": "change",
+      "title": "Changing an order",
+      "text": "Give an order that is still waiting another amount, another price, or another stop-loss and target. What has already traded stays as it is.\nIf your new price can trade right away, it does. With a new price or amount the order goes to the end of the line at that price.",
       "terms": [
         {
           "id": "limit_order"
@@ -409,7 +422,7 @@
     {
       "id": "bank",
       "title": "A bank",
-      "text": "The capital line matters most. If it falls too low, the Central Bank steps in, and people start taking their money out.\nWhat the bank has and what it owes are listed below. The difference between the two is its capital.",
+      "text": "Choose how your bank is run, and everything else follows from that. More risk earns more in most years and costs more in bad ones.\nBelow it stands how safe the bank is. Its own money matters most: if it falls too low, the Central Bank steps in, and people start taking their savings out.\nAt a bank of others you see what it has and what it owes. The difference between the two is its own money, also called capital.",
       "terms": [
         {
           "id": "bank_capital"
@@ -422,6 +435,41 @@
         },
         {
           "id": "bank_reserves"
+        }
+      ]
+    },
+    {
+      "id": "bankadvanced",
+      "title": "Everything about the bank",
+      "text": "You never have to open this page. It is for owners who want to set each rate themselves, count branches or read the books.\nChanging a rate or who gets a loan ends the careful, balanced or aggressive way. You can go back to it at any time.",
+      "terms": [
+        {
+          "id": "bank_capital"
+        },
+        {
+          "id": "bank_spread"
+        },
+        {
+          "id": "bank_reserves"
+        }
+      ]
+    },
+    {
+      "id": "bankguide",
+      "title": "How to run a bank",
+      "text": "Three years at a small practice bank, in seven decisions. What you decide early has effects later, and you can go back and try something else.\nNothing here touches your money. Below each decision stands how things are at your own bank, if you have one.",
+      "terms": [
+        {
+          "id": "bank_spread"
+        },
+        {
+          "id": "bank_capital"
+        },
+        {
+          "id": "bank_run"
+        },
+        {
+          "id": "rate_risk"
         }
       ]
     },
@@ -721,7 +769,7 @@
     {
       "id": "townmap",
       "title": "From above",
-      "text": "Drag the map to move and pinch to zoom. Tap a building to see its price and rent. The color of the lot edges shows the rent yield, and the button at the top right changes that to price or condition. White edges are yours or the one you tapped.\nTap the bar at the bottom to go back to the list with photos.",
+      "text": "Drag the map to move and pinch to zoom. To see what stands behind a tall building, twist with two fingers or tap the round button: the map turns a quarter each time. Tap a building to see its price and rent. The color of the lot edges shows the rent yield, and the button at the top right changes that to price or condition. White edges are yours or the one you tapped.\nTap the bar at the bottom to go back to the list with photos.",
       "terms": [
         {
           "id": "rent_yield"
@@ -766,7 +814,7 @@
     {
       "id": "bidlot",
       "title": "Bidding at an auction",
-      "text": "Type the most you would pay. If you win, you pay a little more than the second highest bidder, never more than you typed.",
+      "text": "Type the most you would pay. If you win, you pay a little more than the second highest bidder, never more than you typed.\nIf a rival bids too, their name shows. When you win, they pay nothing, but they may sulk about it.",
       "terms": [
         {
           "id": "foreclosure"
@@ -884,6 +932,16 @@
       ]
     },
     {
+      "id": "citysales",
+      "title": "Who buys here",
+      "text": "The private investors and hedge funds from the stock market own homes and buildings too. Here you see what they bought and sold in this city lately, and what each kind of buyer looks for.\nThey sell when they made a good profit, when prices fall and they get scared, or when they lost too much on the stock market. Somebody who has to sell asks less and takes less, so look for that on the page of a home.\nWhat they own in cities counts apart from their account on the stock market.",
+      "terms": [
+        {
+          "id": "rent_yield"
+        }
+      ]
+    },
+    {
       "id": "grand",
       "title": "Luxury homes and buildings",
       "text": "Villas, mansions, luxury towers, grand hotels, resorts, malls and skyscrapers that you can buy now. Tap the words on the right to sort them by price, rent yield, size, condition or city.\nThey stand on the grand streets of the best neighborhoods. They bring more rent than others, and their upkeep and tax are higher too. Only a street like this may have them, and each lot keeps its purpose: an office stays an office.",
@@ -899,7 +957,7 @@
     {
       "id": "ranches",
       "title": "Ranches",
-      "text": "Ranch houses and ranches with a barn that you can buy now. Tap the words on the right to sort them by price, rent yield, size, condition or city.\nThey cost about as much for each square foot as other homes there. You can live in one, rent it out, fix it up or build one on empty land that is meant for it.",
+      "text": "Ranches, ranch houses and land for them that you can buy now. Tap the words on the right to sort them by price, rent yield, size, condition or city.\nThe large ones lie in the ranch country outside each city. What an acre costs depends on the state and its grass. You can keep animals there, live there, rent out the house or build one on empty land.",
       "terms": [
         {
           "id": "condition"
@@ -908,6 +966,31 @@
           "id": "rent_yield"
         }
       ]
+    },
+    {
+      "id": "shore",
+      "title": "Oceanfront property",
+      "text": "Homes, buildings and empty land along a beach that you can buy now. The buttons at the top show only one kind. Tap the words on the right to sort them by price, rent yield, size, condition or city.\nA lot right on the beach costs about twice as much as the same one inland, and one lot behind it still costs more. Rents are higher too, but not by as much, and storms make insurance dearer. The page of each lot shows what the sea adds.\nBeach cottages and beach shops stand only here. You can build them on empty land that is meant for them.",
+      "terms": [
+        {
+          "id": "comfort"
+        },
+        {
+          "id": "rent_yield"
+        }
+      ]
+    },
+    {
+      "id": "animals",
+      "title": "Animals for your land",
+      "text": "Every kind needs its own amount of land and care. The price is for one grown animal with the truck that brings it.\nYoung ones are born in April and sold in October. Grass is free, hay is not, so a herd earns most when the land feeds all of it.",
+      "terms": []
+    },
+    {
+      "id": "herd",
+      "title": "Your herd",
+      "text": "Buy when prices are below usual and sell when they are above. Prices move every month.\nIf you let the herd grow, up to half of the young ones stay each fall until the grass is used up. Then the herd is worth more, but less comes in that year.\nFeed and care are paid on the first of each month. What you earn with animals is income for tax. If you sell the land, the animals go to market first.",
+      "terms": []
     },
     {
       "id": "leasebacks",
@@ -1701,6 +1784,9 @@
           "id": "new_shares"
         },
         {
+          "id": "share_split"
+        },
+        {
           "id": "majority"
         },
         {
@@ -1776,6 +1862,157 @@
       ]
     },
     {
+      "id": "choices",
+      "title": "Your choices",
+      "text": "Everything you had to decide, with what you did and what came of it. The newest is on top.\n\"Still open\" means that something may still come of a choice. That can take weeks, or years.",
+      "terms": [
+        {
+          "id": "choice"
+        }
+      ]
+    },
+    {
+      "id": "choice",
+      "title": "A choice",
+      "text": "Something happens, and you decide what to do. It cannot be taken back, and how it turns out is not told before. You have about a month. After that it passes by itself.\nAn amount on a choice is what it costs you at once. No choice is a sure way to get rich, and none can ruin you.",
+      "terms": [
+        {
+          "id": "choice"
+        },
+        {
+          "id": "reputation"
+        },
+        {
+          "id": "energy"
+        }
+      ]
+    },
+    {
+      "id": "weekly",
+      "title": "Weekly goals",
+      "text": "Every Monday of your own calendar there are three goals that fit how you play. Two are from what you do most, and one is from somewhere else. Pick one, ask for three others, or take none.\nA goal you picked stays until you reach it. Goals pay nothing, and you miss nothing without them.",
+      "terms": [
+        {
+          "id": "weekly_goal"
+        }
+      ]
+    },
+    {
+      "id": "things",
+      "title": "Boats, cars and art",
+      "text": "Everything money can buy for the joy of it. What is yours comes first, with what it is worth today.\nMost things lose value and cost money every month for crews, insurance and repairs. Rare watches, jewels, old bottles, coins, cards and art can gain value, but their prices swing, and a dealer keeps a part when you sell.",
+      "terms": [
+        {
+          "id": "net_worth"
+        },
+        {
+          "id": "reputation"
+        }
+      ]
+    },
+    {
+      "id": "dealer",
+      "title": "A dealer",
+      "text": "What this dealer has for sale, with today's prices. An auction house sells many sorts of things, so pick one sort at the top.\nMost dealers are a kind of business that you can own too. While yours is open, you pay for most things what the maker asks of dealers, about a tenth less. A business in a trust or below another business does not count, and what exists only once costs the same for everybody.",
+      "terms": [
+        {
+          "id": "net_worth"
+        }
+      ]
+    },
+    {
+      "id": "thing",
+      "title": "One fancy thing",
+      "text": "What it costs to buy and to keep, and what happens to its value.\nWhat you can do with it depends on what it is: a week off or a party on a yacht, trips with your own jet, a present for the person you are married to.",
+      "terms": [
+        {
+          "id": "net_worth"
+        },
+        {
+          "id": "reputation"
+        }
+      ]
+    },
+    {
+      "id": "casinos",
+      "title": "Casinos",
+      "text": "Where you can play with the money of the game, and what kinds of casino you can own.\nPlaying is for fun: the house has the better odds in every game, so the longer you play, the more you lose. Owning the house is the business. No real money is ever used or won.",
+      "terms": [
+        {
+          "id": "net_worth"
+        }
+      ]
+    },
+    {
+      "id": "casino",
+      "title": "One casino",
+      "text": "How high the bets are, and what the house keeps of each game on average. Go in to play, and leave whenever you like.\nThe quiet rooms only let in guests who own a lot. In a casino of your own you play against your own till.\nWhat you win in a year counts as income, less what you lost in the same year.",
+      "terms": [
+        {
+          "id": "net_worth"
+        }
+      ]
+    },
+    {
+      "id": "blackjack",
+      "title": "Blackjack",
+      "text": "Your cards are below, the dealer's are above. Get closer to 21 without going over.\nHit takes a card, Stand stops. Double puts in the same bet again for exactly one more card. Split makes two hands out of a pair.\nA good rule to start with: stand on 17 or more. With 12 to 16, stand if the dealer shows a 6 or less, and hit if not.",
+      "terms": []
+    },
+    {
+      "id": "holdem",
+      "title": "Texas hold 'em",
+      "text": "Your two cards are below, and the cards for everybody are in the middle. The best five of these seven win the pot.\nCheck or Call keeps you in, Fold gives up the hand, and a bet or a raise makes the others pay to stay. If everybody else folds, you win without showing your cards.\nA good rule to start with: fold most hands, and bet when you have a high pair or better. Somebody who never folds loses a lot.",
+      "terms": []
+    },
+    {
+      "id": "roulette",
+      "title": "Roulette",
+      "text": "Pick one or more places, choose the bet for each, and spin. The ball lies at the top of the wheel, and the number is in the middle.\nA single number pays 35 times your bet but wins only once in 38 spins. Red or black wins almost every second time. On average all bets cost the same.",
+      "terms": []
+    },
+    {
+      "id": "slots",
+      "title": "Slot machines",
+      "text": "Three equal pictures win, and two bricks win a little. The pictures that pay the most are the rarest.\nOf the games against the house this one costs the most, because the house keeps more of every dollar.",
+      "terms": []
+    },
+    {
+      "id": "firmtables",
+      "title": "Table limits",
+      "text": "How high guests of your casino may bet. Higher limits earn more in a usual year, but the luck of a few guests can cost a lot in a bad one.\nKeep enough money in the bank of the casino, so that it can pay a big winner and its staff in the same week.",
+      "terms": []
+    },
+    {
+      "id": "rivals",
+      "title": "Rivals",
+      "text": "People who race you, and what they said last. Say something kind, tease them back, or let it pass. They remember.\nA friend stops bidding against you and sells to you for less. An angry rival bids more often, and sometimes too much. Passing a rival who is ahead of you ends that race, and somebody new turns up.\nIf you would rather play alone, turn them off at the bottom.",
+      "terms": [
+        {
+          "id": "rival"
+        },
+        {
+          "id": "net_worth"
+        }
+      ]
+    },
+    {
+      "id": "rival",
+      "title": "A rival",
+      "text": "What this person has, how they feel about you and what they said. Below are the buildings that carry their name.\nYou can make an offer for any of these buildings. How much they ask depends on how they feel about you.",
+      "terms": [
+        {
+          "id": "rival"
+        },
+        {
+          "id": "net_worth"
+        },
+        {
+          "id": "foreclosure"
+        }
+      ]
+    },
+    {
       "id": "achievements",
       "title": "Achievements",
       "text": "Things worth remembering in this run, with the day you did them. They are only for fun: none of them unlocks or pays anything.\nEach kind of run counts on its own, so a sandbox run does not fill in the others.",
@@ -1809,6 +2046,171 @@
       "title": "Suggestions and problems",
       "text": "Write down what you would like to see in the game, or what went wrong. The note goes to the maker of the game.\nIt works without internet too. Then the note waits on this iPhone and is sent later by itself.\nOnly your words, the screen you came from, the version of the game and the kind of phone are sent. Nobody can write back, because the game does not know who you are.",
       "terms": []
+    },
+    {
+      "id": "investors",
+      "title": "Who else trades",
+      "text": "Thousands of people and forty hedge funds trade the same shares as you, with their own money and by the same rules. When they buy, prices rise, just as when you buy.\nThe hedge funds move billions. Tap one to see what it has bet on.\nSome kinds of investors do better than others. Look at how each kind did this year, and why.",
+      "terms": [
+        {
+          "id": "hedge_fund"
+        },
+        {
+          "id": "index"
+        },
+        {
+          "id": "short_selling"
+        }
+      ]
+    },
+    {
+      "id": "investor",
+      "title": "An investor",
+      "text": "One of the people who trade here. You see what they own, what they put in and what became of it. They decide by themselves, every few days or every few months, each in their own way.",
+      "terms": [
+        {
+          "id": "index"
+        }
+      ]
+    },
+    {
+      "id": "hedgefund",
+      "title": "A hedge fund",
+      "text": "What the fund has, how it did and what it has bet on. Shares it sold short are bets on a fall.\nYou can bet the same way, or against it. A fund that is wrong for long has to get out, and that moves prices too.",
+      "terms": [
+        {
+          "id": "hedge_fund"
+        },
+        {
+          "id": "short_selling"
+        }
+      ]
+    },
+    {
+      "id": "traders",
+      "title": "Who owns and trades it",
+      "text": "Which hedge funds own this company or bet on its fall, and what private investors bought and sold last, and why.\nIf many have sold it short and the price climbs, they have to buy it back, and that can push it up fast.",
+      "terms": [
+        {
+          "id": "hedge_fund"
+        },
+        {
+          "id": "short_selling"
+        }
+      ]
+    },
+    {
+      "id": "myfund",
+      "title": "Your own hedge fund",
+      "text": "Trade with your own money and with the money of clients. To trade for the fund, choose it as the buyer of an order, or switch to it at your desk by tapping today's result.\nYou earn a fee every month, and a part of what clients gain at the end of the year. Office and staff cost money every month.\nClients come after good months and leave after a loss. When they want their money back, the fund has two weeks to have the cash ready.\nThe fund borrows and sells short at the broker by the same rules as you. If it loses everything it closes, and you owe nothing.",
+      "terms": [
+        {
+          "id": "hedge_fund"
+        },
+        {
+          "id": "fund_cut"
+        },
+        {
+          "id": "margin"
+        },
+        {
+          "id": "short_selling"
+        }
+      ]
+    },
+    {
+      "id": "fundmoney",
+      "title": "Your money in the fund",
+      "text": "Move money between your bank account and the fund. While clients are in, part of your own money has to stay, so that you share their risk.",
+      "terms": [
+        {
+          "id": "hedge_fund"
+        }
+      ]
+    },
+    {
+      "id": "assetmanager",
+      "title": "Your own asset manager",
+      "text": "Make ETFs out of shares, gold and bond funds, and take them public. Anyone can then buy them on the exchange, and your business earns a yearly fee on all the money in them.\nStaff and office cost money every month. Small ETFs do not cover that, large ones pay for it many times over.\nYou can sell the business. A buyer pays for what it earns on other people's money, and pays more once it is three years old.",
+      "terms": [
+        {
+          "id": "asset_manager"
+        },
+        {
+          "id": "etf"
+        },
+        {
+          "id": "fund_fee"
+        },
+        {
+          "id": "hedge_fund"
+        }
+      ]
+    },
+    {
+      "id": "managermoney",
+      "title": "Money of the business",
+      "text": "Move money between your bank account and your asset manager. Fees come into its account on the first of each month, and staff and office are paid from there. If there is not enough, you get the bill.",
+      "terms": [
+        {
+          "id": "asset_manager"
+        }
+      ]
+    },
+    {
+      "id": "etfbuild",
+      "title": "Make an ETF",
+      "text": "Choose what goes inside and how much of each. The chart shows how the same mix would have done before, next to the whole market.\nThen give it a name, a ticker and a yearly fee, and put in some of your own money. It starts trading at the next opening bell.\nAll your ETFs together may own at most 5% of any company. What does not fit waits as cash.",
+      "terms": [
+        {
+          "id": "etf"
+        },
+        {
+          "id": "fund_fee"
+        },
+        {
+          "id": "fund_value"
+        }
+      ]
+    },
+    {
+      "id": "etfpick",
+      "title": "What goes inside",
+      "text": "Everything that can go into an ETF: shares of companies, and funds of gold and bonds. Tap Add to put one in and Remove to take it out.",
+      "terms": [
+        {
+          "id": "etf"
+        },
+        {
+          "id": "dividend_yield"
+        }
+      ]
+    },
+    {
+      "id": "etf",
+      "title": "One of your ETFs",
+      "text": "How much money is in it, who came and left, and how it does against the whole market. People compare it with the market over twelve months and look at the fee.\nYou can change what is inside, the fee, or end it. Changes inside are made after the close and cost a little, because shares have to be sold and bought.",
+      "terms": [
+        {
+          "id": "etf"
+        },
+        {
+          "id": "fund_value"
+        },
+        {
+          "id": "fund_fee"
+        }
+      ]
+    },
+    {
+      "id": "etffee",
+      "title": "The yearly fee",
+      "text": "What your business earns on the money in this ETF. It is taken a little each day and paid to you every month. A higher fee earns more at first, but people leave.",
+      "terms": [
+        {
+          "id": "fund_fee"
+        }
+      ]
     }
   ]
 }

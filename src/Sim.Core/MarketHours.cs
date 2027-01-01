@@ -44,6 +44,9 @@ namespace Tycoon.Sim.Core
             Climb = climb;
         }
 
+        /// <summary>The same stretch when so many times as many shares change hands.</summary>
+        public TradingStretch Busier(Fix times) => new TradingStretch(Session, From, To, Pace * times, Motion, Climb);
+
         public bool IsMain => Session == MarketSession.Main;
         public int Minutes => To - From;
 
@@ -85,7 +88,13 @@ namespace Tycoon.Sim.Core
         private static readonly Fix ClimbInMain = Fix.Ratio(6, 10);
 
         /// <summary>How many of the owners who might sell, and people who might buy, are around to hear of a large order.</summary>
-        public static Fix CrowdIn(MarketSession session) => session == MarketSession.Main ? Fix.One : session == MarketSession.Night ? Fix.Ratio(1, 4) : Fix.Ratio(1, 2);
+        public static Fix CrowdIn(MarketSession session) => session == MarketSession.Main ? Fix.One : session == MarketSession.Night ? Fix.Ratio(1, 2) : Fix.Ratio(7, 10);
+
+        /// <summary>
+        /// The same for what the whole world trades, such as futures and currencies. At night the same order moves a price one and
+        /// a half times as far as between the bells, and early and late 1.2 times.
+        /// </summary>
+        public static Fix DepthIn(MarketSession session) => session == MarketSession.Main ? Fix.One : session == MarketSession.Night ? Fix.Ratio(4, 9) : Fix.Ratio(7, 10);
 
         private static readonly TradingStretch[] Weekday = Make();
         private static readonly TradingStretch BeforeBell = new TradingStretch(MarketSession.Early, 0, OpenMinute, Fix.Ratio(PaceBefore, 100), Root(SwingBefore), Fix.Zero);
@@ -105,6 +114,12 @@ namespace Tycoon.Sim.Core
             }
             return all;
         }
+
+        /// <summary>The first minute of the day at which it is worth sitting down: a little before the opening bell.</summary>
+        public const int SitDownMinute = OpenHour * 60 + OpenMinute - 5;
+
+        /// <summary>True from just before the opening bell to the closing bell, when there is something to trade on.</summary>
+        public static bool IsBusy(bool weekend, int hour, int minute) => !weekend && hour * 60 + minute >= SitDownMinute && hour < CloseHour;
 
         public static MarketSession SessionAt(bool weekend, int hour, int minute)
         {

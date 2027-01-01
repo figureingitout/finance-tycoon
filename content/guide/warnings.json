@@ -269,6 +269,48 @@
       "title": "Close this office?",
       "text": "Everyone who works there leaves, and nobody bids for you or looks after your tenants in this state. Agents take over and keep 8% of the rent. Opening it again costs the setup once more.",
       "confirm": "Close the office"
+    },
+    {
+      "id": "buy_thing",
+      "title": "Buy it?",
+      "text": "The money leaves your bank account now, and keeping it costs money every month. If you sell it again, you get less than you paid for most things.",
+      "confirm": "Buy it"
+    },
+    {
+      "id": "sell_thing",
+      "title": "Sell it?",
+      "text": "A dealer pays at once and keeps a part of the price. Buying the same thing again costs the full price.",
+      "confirm": "Sell it"
+    },
+    {
+      "id": "start_fund",
+      "title": "Start the fund?",
+      "text": "Lawyers and papers are paid at once, and office and staff every month, even without clients. Your own money goes in first, and the fund can lose all of it.\nIf the fund closes, a year has to pass before you can start another.",
+      "confirm": "Start it"
+    },
+    {
+      "id": "close_fund",
+      "title": "Close the fund?",
+      "text": "Everything it holds is sold at the price of the moment, and what it sold short is bought back. Then clients get their part and you get yours.\nA year has to pass before you can start another.",
+      "confirm": "Close it"
+    },
+    {
+      "id": "launch_etf",
+      "title": "Take it public?",
+      "text": "Your money buys everything inside, and you get shares of the ETF for it. They can rise and fall like any other share.\nYou can change what is inside and the fee later, but not the name or the ticker.",
+      "confirm": "Take it public"
+    },
+    {
+      "id": "close_etf",
+      "title": "End this ETF?",
+      "text": "After the next close, everything inside is sold and everyone is paid, you too. Your business loses the fees from it. This cannot be undone.",
+      "confirm": "End it"
+    },
+    {
+      "id": "sell_manager",
+      "title": "Sell the business?",
+      "text": "All its ETFs go to the buyer and keep trading. You get the price and the money in its account, and you keep your own shares in the ETFs.\nYou pay tax on the price, and a year has to pass before you can start another asset manager.",
+      "confirm": "Sell it"
     }
   ]
 }

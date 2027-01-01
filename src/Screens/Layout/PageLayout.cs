@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Tycoon.Charts;
+using Tycoon.Sim.Core;
 
 namespace Tycoon.Screens.Layout
 {
@@ -37,6 +38,9 @@ namespace Tycoon.Screens.Layout
         public const float SmallestText = 11;
 
         private const float Side = 18;
+
+        /// <summary>About how wide a letter is, as a part of the size of the text.</summary>
+        private const float WideLetter = 0.62f;
 
         /// <summary>From the edge of the phone to a panel, and from there to what is on it. Together they are <see cref="Side"/>, so all text starts at the same place.</summary>
         private const float PanelSide = 8, Inside = Side - PanelSide;
@@ -84,10 +88,18 @@ namespace Tycoon.Screens.Layout
         // The lesson the player is in, and the page it leads through.
         private LessonBar? _lesson;
         private Page? _taught;
+        private PageButton? _dismiss;
+
+        // The trade that the message is about, if it is to be shown large.
+        private TradeResult? _result;
 
         /// <param name="toast">A sentence about what just happened, or null. Tapping it puts it away, or opens what it is about if it is a main button.</param>
-        public View Screen(AppFrame frame, PageButton? toast = null)
+        /// <param name="result">Shown large in the place of the sentence.</param>
+        /// <param name="dismiss">Puts the sentence away without opening anything, for a finger that swipes it off, or null.</param>
+        public View Screen(AppFrame frame, PageButton? toast = null, TradeResult? result = null, PageButton? dismiss = null)
         {
+            _result = result;
+            _dismiss = dismiss;
             Edges safe = _options.Safe;
             bool onlyChart = _options.Sideways && frame.CanTurn;
             _lesson = onlyChart ? null : frame.Lesson;
@@ -107,6 +119,7 @@ namespace Tycoon.Screens.Layout
                 screen.Add(tabs);
             }
             if (frame.Sheet != null) screen.Add(Sheet(frame.Sheet, frame, toast));
+            if (frame.Moment != null) screen.Add(Moment(frame.Moment));
             return screen;
         }
 
@@ -219,14 +232,18 @@ namespace Tycoon.Screens.Layout
         public View Clock(ClockBar bar, MoneyTag? money = null)
         {
             var words = new View { Shrink = 1, Grow = 1, Along = Place.Center };
+            float small = Math.Min(Sized(12), 16);
             if (money != null)
             {
-                words.Add(new View { Row = true, Across = Place.Center }.Add(
-                    Text(money.Amount, Math.Min(Sized(18), 24), Ink.Text, 600), new View { Width = 5 }, Text("to spend", Math.Min(Sized(12), 16), Ink.QuietText)));
+                // A large sum in large text would reach the date.
+                float free = _options.Width - 2 * Side - 12 - Math.Max(DateAndTime(bar).Length, bar.Note.Length) * small * WideLetter;
+                float size = Math.Max(SmallestText, Math.Min(Math.Min(Sized(18), 24), free / (money.Amount.Length * WideLetter)));
+                words.Add(new View { Row = true, Wraps = true, Across = Place.Center }.Add(
+                    Runs(Text(money.Amount, size, Ink.Text, 600), money.Value, cents => Words.Money(Money.FromCents(cents))), new View { Width = 5 }, Text("to spend", small, Ink.QuietText)));
             }
-            words.Add(Text(bar.Countdown, Math.Min(Sized(12), 16), Ink.QuietText));
+            words.Add(Text(bar.Countdown, small, Ink.QuietText));
             var time = new View { Shrink = 0, Along = Place.Center, Across = Place.End, MinHeight = Touch, Padding = Edges.Of(0, 4) }.Add(
-                Text(DateAndTime(bar), Math.Min(Sized(12), 16), Ink.Text, 500), Text(bar.Note, Math.Min(Sized(12), 16), Ink.QuietText));
+                Text(DateAndTime(bar), small, Ink.Text, 500), Text(bar.Note, small, Ink.QuietText));
             Speak(time, Now(bar), Role.Text);
             if (money != null)
             {
@@ -297,7 +314,7 @@ namespace Tycoon.Screens.Layout
                 {
                     // Maps and what lies on them reach from edge to edge.
                     bool wide = item is MapItem || item is PanelItem || item is PhotoItem || item is GripItem || item is DeskItem;
-                    float side = wide ? 0 : item is CardItem || item is ListingItem || item is SummaryItem ? PanelSide : Side;
+                    float side = wide ? 0 : item is CardItem || item is ListingItem || item is SummaryItem || item is PersonItem ? PanelSide : Side;
                     if (taught) view = Taught(view, item, new Edges(Math.Max(0, above - 4), Math.Max(0, side - OutlineRoom), 0, Math.Max(0, side - OutlineRoom)));
                     else if (!(item is DeskItem)) view.Margin = item is PanelItem ? default : item is GripItem ? new Edges(-GripOver, 0, 0, 0) : new Edges(above, side, 0, side);
                     body.Add(view);
@@ -333,10 +350,95 @@ namespace Tycoon.Screens.Layout
         }
 
         /// <summary>A sentence about what just happened. An arrow shows that a tap opens more.</summary>
-        private View Toast(PageButton toast) => Tappable(new View
+        private View Toast(PageButton toast) => _result != null ? Result(_result, toast) : Tappable(new View
         {
-            Key = "toast", Row = true, Across = Place.Center, Fill = Ink.MainButton, Corner = Corner, Shrink = 0, MinHeight = Touch, Padding = Edges.Of(12, 16), Margin = Edges.Of(8, Side),
+            Key = "toast", Swiped = _dismiss, Row = true, Across = Place.Center, Fill = Ink.MainButton, Corner = Corner, Shrink = 0, MinHeight = Touch, Padding = Edges.Of(12, 16), Margin = Edges.Of(8, Side),
         }.Add(new View { Grow = 1, Shrink = 1 }.Add(Text(toast.Label, Sized(14), Ink.MainButtonText, 500)), toast.Style == ButtonStyle.Main ? Icon("next", 18, Ink.MainButtonText, 2) : null), toast);
+
+        /// <summary>A trade that made or lost a lot. A win is gold and shines, a loss is dark and sinks into place.</summary>
+        private View Result(TradeResult result, PageButton toast)
+        {
+            bool win = result.IsWin;
+            Ink large = win ? Ink.MainButtonText : Ink.Down, small = win ? Ink.MainButtonText : Ink.Text;
+            string Reads(long cents) => (win ? "+" : "-") + Words.Money(Words.Size(Money.FromCents(cents)));
+            View figure = Text(Reads(result.Gain.Cents), Math.Min(Sized(30), (_options.Width - 2 * Side - 90) / (Reads(result.Gain.Cents).Length * 0.61f)), large, 600);
+            figure.OneLine = true;
+            Runs(figure, result.Gain, Reads);
+            figure.AmountFrom = 0;
+            figure.AmountTakes = 900;
+            var words = new View { Grow = 1, Shrink = 1 }.Add(Text(result.Title, Sized(14), small, 500), figure, Text(result.Detail, Sized(14), small));
+            var card = new View
+            {
+                Key = "result", Swiped = _dismiss, Row = true, Across = Place.Center, Fill = win ? Ink.MainButton : Ink.Sheet, Corner = PanelCorner, Shrink = 0, MinHeight = Touch, Padding = Edges.Of(14, 16), Margin = Edges.Of(8, Side - 6), Clips = true,
+                Enters = win ? Entrance.Shines : Entrance.Sinks, Line = win ? (Ink?)null : Ink.Down, LineAround = !win,
+            };
+            return Tappable(card.Add(words, Icon(win ? "economy" : "fall", 34, large, 2)), toast);
+        }
+
+        /// <summary>Lets a text run from one amount of money to the next.</summary>
+        private static View Runs(View text, Money amount, Func<long, string> reads)
+        {
+            text.Amount = amount.Cents;
+            text.Reads = reads;
+            return text;
+        }
+
+        // The pictures of the scenes, in pixels, and the big board in the one of the exchange as parts of it.
+        private const float SceneWide = 936, SceneHigh = 2032, BoardSide = 0.273f, BoardTop = 0.259f, BoardHigh = 0.166f;
+
+        /// <summary>What the key of a scene starts with. The drawer handles scenes in its own way.</summary>
+        public const string MomentKey = "moment";
+
+        /// <summary>The scene of a big moment. A tap anywhere ends it.</summary>
+        private View Moment(MomentScene scene)
+        {
+            const int wordsTake = 800;
+            int wait = scene.Waits;
+            var near = new View { Key = "near", Covers = true, Enters = Entrance.Nears, Lasts = 11_000 };
+            near.Add(new View { Key = "dark", Kind = ViewKind.Picture, Name = scene.Dark, Covers = true, Crops = true },
+                new View { Key = "lit", Kind = ViewKind.Picture, Name = scene.Lit, Covers = true, Crops = true, Enters = scene.Rises ? Entrance.Rises : Entrance.Fades, After = 600 + wait, Lasts = scene.Rises ? 4_400 : 2_400 });
+            if (scene.Board.Length > 0)
+            {
+                // The picture fills the screen and loses what does not fit, so the board moves with it.
+                float zoom = Math.Max(_options.Width / SceneWide, _options.Height / SceneHigh), wide = SceneWide * zoom, high = SceneHigh * zoom;
+                float left = (_options.Width - wide) / 2 + BoardSide * wide, top = (_options.Height - high) / 2 + BoardTop * high, room = wide * (1 - 2 * BoardSide) - 16;
+                View name = Text(scene.Board, Math.Max(SmallestText, Math.Min(Sized(18), room / (LongestWord(scene.Board) * (_options.Bold ? 0.7f : 0.62f)))), Ink.Gold, 600), price = Text(Words.Price(scene.Price), Math.Min(Sized(16), 22), Ink.Up, 500);
+                name.Align = price.Align = Place.Center;
+                near.Add(new View { Key = "board", Covers = true, Padding = new Edges(top, left + 8, Math.Max(0, _options.Height - top - BoardHigh * high), left + 8), Along = Place.Center, Enters = Entrance.Fades, After = 2_000 + wait, Lasts = 1_000 }.Add(name, Space(2), price));
+            }
+            View Line(string text, float size, Ink ink, int weight, int after, float above)
+            {
+                View line = Text(text, size, ink, weight);
+                line.Align = Place.Center;
+                line.Margin = new Edges(above, 0, 0, 0);
+                line.Enters = Entrance.Settles;
+                line.After = after;
+                line.Lasts = wordsTake;
+                return line;
+            }
+            Ink quiet = _options.TextScale <= 1.25f ? Ink.QuietText : Ink.Text;
+            string amount = Words.Money(scene.Amount);
+            View figure = Line(amount, Math.Min(Math.Min(Sized(44), 52), (_options.Width - 2 * Side) / (amount.Length * 0.61f)), Ink.Gold, 600, 1_000 + wait, 2);
+            figure.OneLine = true;
+            Runs(figure, scene.Amount, cents => Words.Money(Money.FromCents(cents)));
+            figure.AmountFrom = scene.From.Cents;
+            figure.AmountTakes = 3_400;
+            var words = new View { Key = "words", Covers = true, Along = Place.End, Padding = new Edges(0, Side, Math.Max(20, _options.Safe.Bottom + 8), Side) }.Add(
+                Line(scene.Small, Math.Min(Sized(15), 24), quiet, 400, 400, 0), figure, Line(scene.Title, Math.Min(Sized(25), 34), Ink.Text, 600, 2_200 + wait, 4),
+                Line(scene.Line, Math.Min(Sized(16), 26), quiet, 400, 3_200 + wait, 6), Line("Tap to keep playing", Math.Min(Sized(13), 20), Ink.QuietText, 500, 5_500 + wait, 22));
+            // Large text reaches up into the lights of the picture, which are darkened for it.
+            View? veil = _options.TextScale <= 1.25f ? null : new View { Key = "veil", Covers = true, Fill = Ink.Background, FillStrength = 0.48f };
+            View all = Tappable(new View { Key = MomentKey + " " + scene.Kind, Covers = true, Fill = Ink.Background, Clips = true }.Add(near, veil, words), scene.Done);
+            all.Spoken = Sentence(scene.Title, amount, scene.Line, scene.Done.Spoken);
+            return all;
+        }
+
+        private static int LongestWord(string text)
+        {
+            int longest = 1;
+            foreach (string word in text.Split(' ')) longest = Math.Max(longest, word.Length);
+            return longest;
+        }
 
         /// <summary>The top of a page: back, name, and help.</summary>
         private View? Title(Page page, ChipsItem? choices = null, AppFrame? frame = null)
@@ -344,25 +446,27 @@ namespace Tycoon.Screens.Layout
             if (page.Title.Length == 0 && page.Back == null && page.Help == null) return null;
             var row = new View { Key = "title", Row = true, Across = Place.Center, Shrink = 0, Margin = new Edges(page.Subtitle.Length > 0 ? 6 : 2, Side - 10, page.Subtitle.Length > 0 ? 8 : 4, page.Back == null ? Side : Side - 14), MinHeight = Touch };
             if (page.Back != null) row.Add(Tappable(new View { Width = Touch, Height = Touch, Along = Place.Center, Across = Place.Center }.Add(Icon("back", 24, Ink.Text, 2)), page.Back));
-            View name = Text(page.Title, choices == null ? Sized(page.Back == null ? 24 : 19) : BesideChoices(page.Title), Ink.Text, 600);
+            // A word that is wider than its place would be broken in two, so the name gets smaller instead.
+            float wide = _options.Width - 2 * Side - (page.Back == null ? 0 : Touch) - (page.Help == null ? 0 : Touch) - (page.Option == null ? 0 : page.Option.Label.Length * Sized(14) * WideLetter + 56);
+            View name = Text(page.Title, choices == null ? Math.Max(SmallestText, Math.Min(Sized(page.Back == null ? 24 : 19), wide / (LongestWord(page.Title) * WideLetter))) : BesideChoices(page.Title), Ink.Text, 600);
             var words = new View { Grow = 1, Shrink = 1 }.Add(
-                name, page.Subtitle.Length == 0 || choices != null ? null : Text(page.Subtitle, Sized(13), Ink.QuietText));
+                name, page.Subtitle.Length == 0 || choices != null ? null : UnderName(page, wide));
             Speak(words, Sentence(page.Title, choices != null ? "" : page.Subtitle), Role.Heading);
             var beside = new View { Grow = 1, Shrink = 1 };
             row.Add(choices == null ? words : beside.Add(words));
             if (frame?.Money is MoneyTag money)
             {
                 // The choices take most of the row, so the money goes under the name instead of beside it.
-                var side = new View { Padding = choices == null ? Edges.Of(0, 10) : default }.Add(Text(money.Amount + " to spend", Math.Min(Sized(13), 18), Ink.QuietText, 500));
+                var side = new View { Padding = choices == null ? Edges.Of(0, 10) : default }.Add(Text(money.Amount + " to spend", Math.Min(Sized(13), choices == null ? 18 : 13), Ink.QuietText, 500));
                 string spoken = money.Amount + " free to spend";
                 if (frame.Clock != null)
                 {
-                    side.Add(Text(DateAndTime(frame.Clock), Math.Min(Sized(12), 16), Ink.QuietText));
+                    side.Add(Text(DateAndTime(frame.Clock), Math.Min(Sized(12), choices == null ? 16 : 12), Ink.QuietText));
                     spoken += ". " + DateAndTime(frame.Clock);
                 }
                 (choices == null ? row : beside).Add(Speak(side, spoken, Role.Text));
             }
-            if (choices != null) row.Add(Chips(choices));
+            if (choices != null) row.Add(Chips(choices, 16));
             if (page.Option != null)
             {
                 View label = Text(page.Option.Label, Sized(14), Ink.Text, 500);
@@ -377,6 +481,24 @@ namespace Tycoon.Screens.Layout
                 row.Add(page == _taught && _lesson!.Points == "@help" ? Outline(help, Touch / 2) : help);
             }
             return row;
+        }
+
+        private const string MainFigure = "main figure";
+
+        /// <summary>What the page is about in a few words. Once its main figure has scrolled away, that stands here instead, so nothing moves and no room is lost.</summary>
+        /// <param name="wide">How much room there is from side to side.</param>
+        private View UnderName(Page page, float wide)
+        {
+            View subtitle = Text(page.Subtitle, Math.Max(SmallestText, Math.Min(Sized(13), wide / (LongestWord(page.Subtitle) * WideLetter))), Ink.QuietText);
+            if (!(page.Items.Find(item => item is HeroItem) is HeroItem main) || !main.Stays) return subtitle;
+            subtitle.UntilGone = MainFigure;
+            string change = Arrow(main.ChangeTone) + main.Change;
+            float size = Math.Max(SmallestText, Math.Min(Sized(17), wide / (main.Value.Length * 0.62f + change.Length * 0.48f + 1)));
+            View value = Text(main.Value, size, Ink.Text, 600), moved = Text(change, Math.Max(SmallestText, size * 0.8f), InkOf(main.ChangeTone), 500);
+            value.OneLine = moved.OneLine = true;
+            moved.Margin = new Edges(0, 0, 0, size * 0.5f);
+            var figures = new View { Key = "stays", Row = true, Covers = true, Across = Place.Center, OnceGone = MainFigure }.Add(value, moved);
+            return new View { Key = "under name", MinHeight = (float)Math.Ceiling(size * 1.3f), Along = Place.Center }.Add(subtitle, figures);
         }
 
         /// <summary>The name of a chart that is held sideways fits on one line in what its choices leave free.</summary>
@@ -409,6 +531,7 @@ namespace Tycoon.Screens.Layout
                 case FiguresItem figures: return Figures(figures);
                 case TableItem table: return Table(table);
                 case ChipsItem chips: return Chips(chips);
+                case SwatchesItem swatches: return Swatches(swatches);
                 case ButtonsItem buttons: return ButtonRow(buttons.All);
                 case FieldItem field: return Field(field);
                 case ChartItem chart: return Chart(chart);
@@ -420,6 +543,8 @@ namespace Tycoon.Screens.Layout
                 case PhotoItem photo: return Photo(photo);
                 case ListingItem listing: return Listing(listing);
                 case SummaryItem summary: return Summary(summary);
+                case PosterItem poster: return Poster(poster);
+                case PersonItem person: return Person(person);
                 case GripItem grip: return Grip(grip);
                 case TextItem text: return Speak(Text(text.Text, Sized(14), InkOf(text.Tone)), text.Text, Role.Text);
                 case CardItem card: return Card(card);
@@ -442,15 +567,19 @@ namespace Tycoon.Screens.Layout
         {
             var words = new View { Grow = 1, Shrink = 1 };
             if (item.Label.Length > 0) words.Add(Text(item.Label, Sized(14), Ink.QuietText));
-            View figure = Text(item.Value, FitFigure(item.Value, item.Picture.Length > 0), Ink.Text, 600);
-            figure.OneLine = true;
+            float size = FitFigure(item.Value, HasPicture(item));
+            bool isLong = item.Value.IndexOf(' ') > 0 && item.Value.Length * 0.61f * size > _options.Width - 2 * Side - (HasPicture(item) ? 136 : 0) + 1;
+            View figure = Text(item.Value, isLong ? Sized(20) : size, Ink.Text, 600);
+            figure.OneLine = !isLong; // A long name in large words takes two lines.
+            if (item.Stays) figure.Key = MainFigure;
+            if (item.Amount is Money amount) Runs(figure, amount, cents => Words.Money(Money.FromCents(cents)));
             words.Add(figure);
             if (item.Change.Length > 0) words.Add(Space(3), Text(Arrow(item.ChangeTone) + item.Change, Sized(15), InkOf(item.ChangeTone), 500));
             if (item.Note.Length > 0) words.Add(Space(3), Text(item.Note, Sized(13), Ink.QuietText));
             Speak(words, Sentence(item.Label, item.Value, SayTone(item.ChangeTone) + item.Change, item.Note), Role.Text);
 
             var top = new View { Row = true, Across = Place.Center }.Add(words);
-            if (item.Picture.Length > 0) top.Add(new View { Kind = ViewKind.Picture, Name = item.Picture, Width = 132, Height = 132 });
+            if (HasPicture(item)) top.Add(new View { Kind = ViewKind.Picture, Name = item.Picture, Width = 132, Height = 132 });
             var all = new View().Add(top);
             if (item.Line is ReadableLine line && line.Values.Count > 1)
             {
@@ -467,6 +596,9 @@ namespace Tycoon.Screens.Layout
             top.Spoken = Sentence(item.Label, item.Value, SayTone(item.ChangeTone) + item.Change, item.Note, item.Tap.Spoken);
             return all;
         }
+
+        /// <summary>Large words need the whole width, and they matter more than the picture.</summary>
+        private bool HasPicture(HeroItem item) => item.Picture.Length > 0 && _scale <= 1.5f;
 
         // A letter of Inter is close to 0.6 of its height wide, so long amounts step down instead of being cut off.
         private float FitFigure(string text, bool besidePicture)
@@ -511,9 +643,9 @@ namespace Tycoon.Screens.Layout
             {
                 case "property": case "world": case "freight": return Ink.Coral;
                 case "companies": case "desk": case "goods": case "runs": case "work": return Ink.Teal;
-                case "savings": case "goal": case "medal": case "taxes": case "alert": return Ink.Gold;
+                case "savings": case "goal": case "medal": case "taxes": case "alert": case "rivals": case "weekly": case "things": case "hedgefund": case "etf": case "casino": return Ink.Gold;
                 case "economy": case "score": case "family": case "living": return Ink.Green;
-                case "journal": case "book": case "study": case "list": case "news": return Ink.Violet;
+                case "journal": case "book": case "study": case "list": case "news": case "choice": return Ink.Violet;
                 default: return Ink.Blue;
             }
         }
@@ -623,17 +755,34 @@ namespace Tycoon.Screens.Layout
             return all;
         }
 
-        private View Chips(ChipsItem item)
+        private View Chips(ChipsItem item, float largest = float.MaxValue)
         {
             var row = new View { Row = true, Wraps = true, Margin = Edges.Of(0, 0) };
             foreach (PageButton choice in item.Choices)
             {
-                View text = Text(choice.Label, Sized(14), choice.Selected ? Ink.MainButtonText : Ink.Text, 500);
-                text.OneLine = true;
+                View text = Text(choice.Label, Math.Min(Sized(14), largest), choice.Selected ? Ink.MainButtonText : Ink.Text, 500);
+                // A long label in the largest text needs two lines.
+                bool fits = choice.Label.Length * Sized(14) * WideLetter + 26 <= _options.Width - 2 * Side - 8;
+                text.OneLine = fits;
                 View pill = new View { MinHeight = 34, Corner = 10, Padding = Edges.Of(6, 13), Along = Place.Center, Across = Place.Center, Fill = choice.Selected ? Ink.MainButton : Ink.Track }.Add(text);
-                row.Add(Tappable(new View { MinHeight = Touch, MinWidth = Touch, Along = Place.Center, Margin = new Edges(0, 8, 0, 0) }.Add(pill), choice));
+                row.Add(Tappable(new View { MinHeight = Touch, MinWidth = Touch, Shrink = fits ? 0 : 1, Along = Place.Center, Margin = new Edges(0, 8, 0, 0) }.Add(pill), choice));
             }
             return item.Title.Length == 0 ? row : new View().Add(Text(item.Title, Sized(13), Ink.QuietText), row);
+        }
+
+        private View Swatches(SwatchesItem item)
+        {
+            var row = new View { Row = true, Wraps = true, Margin = Edges.Of(0, 0) };
+            foreach ((PageButton choice, string color) in item.Choices)
+            {
+                // The ring around the chosen color stays outside of it, so it can be seen on every color.
+                var ring = new View { Width = 42, Height = 42, Corner = 12, Along = Place.Center, Across = Place.Center, LineAround = choice.Selected, LineWidth = 2.5f, Line = choice.Selected ? Ink.Accent : (Ink?)null }
+                    .Add(new View { Width = 32, Height = 32, Corner = 8, FillColor = color, LineAround = true, Line = Ink.Track });
+                row.Add(Tappable(new View { Width = 46, Height = Touch + 2, Along = Place.Center, Across = Place.Center }.Add(ring), choice));
+            }
+            string chosen = item.Chosen;
+            var title = new View { Row = true, Wraps = true, Along = Place.Between, Across = Place.Center, Margin = new Edges(0, 0, 4, 0) }.Add(Text(item.Title, Sized(15), Ink.Text, 600), Text(chosen, Sized(14), Ink.QuietText));
+            return new View().Add(Speak(title, Sentence(item.Title, chosen), Role.Text), row);
         }
 
         private View ButtonRow(IReadOnlyList<PageButton> buttons)
@@ -683,7 +832,7 @@ namespace Tycoon.Screens.Layout
         private View Chart(ChartItem item)
         {
             float text = ChartText;
-            var chart = new View { Kind = ViewKind.Chart, Draw = (width, height) => item.Draw(width, height, text), Role = Role.Image };
+            var chart = new View { Kind = ViewKind.Chart, Draw = (width, height) => item.Draw(width, height, text), Slide = item.Slide, Role = Role.Image, Lives = item.Lives, Skips = item.Skips };
             if (item.Fills) chart.Grow = 1;
             else chart.Height = item.Height * Math.Min(1.35f, 0.7f + 0.3f * _scale);
             chart.Spoken = "chart"; // The drawer asks the drawing for its words, because they change with the data.
@@ -706,7 +855,10 @@ namespace Tycoon.Screens.Layout
                 map.Zoom = StripZoom;
             }
             else map.Height = _options.Width / scene.Width * scene.Height;
-            return Speak(map, scene.Words, Role.Image);
+            Speak(map, scene.Words, Role.Image);
+            if (!item.Fills || scene.TurnRight == null) return map;
+            var round = new View { Width = Touch, Height = Touch, Corner = Touch / 2, Fill = Ink.Background, FillStrength = 0.82f, Along = Place.Center, Across = Place.Center }.Add(Icon("turn", 23, Ink.Text, 1.9f));
+            return new View { Grow = 1, Shrink = 1, MinHeight = 160 }.Add(map, new View { Covers = true, Along = Place.End, Across = Place.End, Padding = new Edges(12, 12, 12 + GripOver, 12) }.Add(Tappable(round, scene.TurnRight)));
         }
 
         // ---- Things for sale --------------------------------------------------------------------------------
@@ -747,13 +899,13 @@ namespace Tycoon.Screens.Layout
 
         private View Listing(ListingItem item)
         {
-            var photo = new View { Kind = ViewKind.Picture, Name = item.Photo, Crops = true, Height = _options.Width * 0.46f, Corner = PanelCorner, TopCornersOnly = true };
+            var photo = new View { Kind = ViewKind.Picture, Name = item.Photo, Crops = true, Height = _options.Width * (item.IsTall ? 0.62f : 0.46f), Corner = PanelCorner, TopCornersOnly = true };
             if (item.Tag.Length > 0)
                 photo.Add(Over(11, Place.Start, Place.Start, new View { Fill = Ink.MainButton, Corner = 8, Padding = Edges.Of(5, 9) }.Add(Text(item.Tag, Math.Min(Sized(12.5f), 20), Ink.MainButtonText, 600))));
             var words = new View { Padding = new Edges(10, 14, 13, 14) }.Add(Text(item.Price, Sized(23), Ink.PaperText, 600), Space(2), Text(item.Facts, Sized(14.5f), Ink.PaperText), Space(2), Text(item.Place, Sized(13.5f), Ink.PaperQuiet));
             View card = Tappable(new View { Fill = Ink.Paper, Corner = PanelCorner, MinHeight = Touch }.Add(photo, words), item.Tap);
             card.Spoken = Sentence(item.Tag, item.Price, item.Facts, item.Place);
-            return new View().Add(card, HeartOver(item.Heart));
+            return new View().Add(card, item.Heart == null ? null : HeartOver(item.Heart));
         }
 
         /// <summary>The heart in the top right corner of a photo.</summary>
@@ -800,6 +952,13 @@ namespace Tycoon.Screens.Layout
 
         private View Legend(LegendItem item)
         {
+            if ((item.Low.Length + item.High.Length) * Sized(13) * WideLetter > _options.Width - 2 * Side - item.Inks.Count * 25)
+            {
+                // Large words do not fit beside the colors, so they go below them.
+                var colors = new View { Row = true };
+                for (int i = 0; i < item.Inks.Count; i++) colors.Add(new View { Grow = 1, Height = 6, Corner = 3, Fill = item.Inks[i], Margin = new Edges(0, 0, 0, i == 0 ? 0 : 7) });
+                return Speak(new View().Add(colors, Space(6), new View { Row = true, Wraps = true, Along = Place.Between }.Add(Text(item.Low, Sized(13), Ink.QuietText), Text(item.High, Sized(13), Ink.QuietText))), "Colors go from " + item.Low + " to " + item.High, Role.Text);
+            }
             var row = new View { Row = true, Across = Place.Center }.Add(Text(item.Low, Sized(13), Ink.QuietText));
             foreach (Ink ink in item.Inks) row.Add(new View { Grow = 1, Height = 6, Corner = 3, Fill = ink, Margin = new Edges(0, 0, 0, 7) });
             row.Add(new View { Width = 7 }, Text(item.High, Sized(13), Ink.QuietText));
@@ -850,7 +1009,7 @@ namespace Tycoon.Screens.Layout
                 View text = Text(button.Label, Sized(15), quiet ? Ink.Accent : button.Style == ButtonStyle.Main ? Ink.MainButtonText : Ink.Text, 600);
                 row.Add(Tappable(new View
                 {
-                    MinHeight = Touch, MinWidth = Touch, Corner = 11, Padding = Edges.Of(8, quiet ? 6 : 16), Along = Place.Center, Across = Place.Center, Margin = new Edges(0, 10, 0, 0),
+                    MinHeight = Touch, MinWidth = Touch, Shrink = 1, Corner = 11, Padding = Edges.Of(8, quiet ? 6 : 16), Along = Place.Center, Across = Place.Center, Margin = new Edges(0, 10, 0, 0),
                     Fill = quiet ? (Ink?)null : button.Style == ButtonStyle.Main ? Ink.MainButton : Ink.Track,
                 }.Add(text), button));
             }
@@ -871,7 +1030,8 @@ namespace Tycoon.Screens.Layout
                 Ink ink = SplitInks[Math.Min(i, SplitInks.Length - 1)];
                 if (part.Share > 0) bar.Add(new View { Grow = (float)part.Share, MinWidth = 3, Corner = 3, Fill = ink, Margin = i == 0 ? default : new Edges(0, 0, 0, 2) });
                 View name = Text(part.Label + "  " + part.Value, Sized(13), Ink.QuietText);
-                names.Add(new View { Row = true, Across = Place.Center, Margin = new Edges(4, 16, 0, 0) }.Add(
+                name.Shrink = 1;
+                names.Add(new View { Row = true, Shrink = 1, Across = Place.Center, Margin = new Edges(4, 16, 0, 0) }.Add(
                     new View { Width = 9, Height = 9, Corner = 3, Fill = ink, Margin = new Edges(0, 6, 0, 0) }, name));
             }
             return Speak(all.Add(bar, names), Sentence(item.Title, string.Join(", ", item.Parts.ConvertAll(part => part.Label + " " + part.Value))), Role.Text);

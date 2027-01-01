@@ -60,8 +60,9 @@ namespace Tycoon.Screens
             if (credit.Correction != 0) page.Row("correction", "Corrected by hand", "To put a mistake right", (credit.Correction > 0 ? "+" : "-") + Words.Count(Math.Abs(credit.Correction), "point"));
 
             page.Heading("What it means for you today");
+            Fix rate = (await _kit.Game.GetMacroAsync()).BaseRate;
             page.Add("terms", new FiguresItem()
-                .Add("Personal loan", "Base rate + " + Words.Percent(credit.LoanSpread), _kit.Term("base_rate")).Add("Broker loan", "Base rate + " + Words.Percent(credit.BrokerSpread), _kit.Term("margin")));
+                .Add("A personal loan costs", Words.Percent(rate + credit.LoanSpread) + " a year", _kit.Term("interest_rate")).Add("A loan from your broker costs", Words.Percent(rate + credit.BrokerSpread) + " a year", _kit.Term("margin")));
 
             page.Heading("Accounts on file");
             foreach (CreditAccountView account in credit.Accounts)

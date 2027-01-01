@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 23;
+        public const int Format = 36;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -158,6 +158,8 @@ namespace Tycoon.Service
         }
 
         public SaveHeader Header { get; }
+
+        private static readonly Version FirstWithRightLender = new Version(0, 28, 0), FirstWithFairRatings = new Version(0, 33, 0);
 
         internal bool CatchUp => (bool)CommandLog.Need(Body, "catch_up");
 
@@ -205,6 +207,11 @@ namespace Tycoon.Service
                     && (string)CommandLog.Need(Body, "content_version")! == settings.ContentVersion;
                 if (sameVersion && world.StateHash() != CommandLog.FromHex(CommandLog.Need(Body, "state_hash")))
                     throw new InvalidDataException("the loaded game does not match its fingerprint.");
+                if (Version.TryParse((string)CommandLog.Need(Body, "content_version")!, out Version made))
+                {
+                    if (made < FirstWithRightLender) world.MakeGoodForWrongLender();
+                    if (made < FirstWithFairRatings && world.HasMarket) world.Companies.RateAnew(world.Today);
+                }
                 if (world.LedgerSum() != Money.Zero) throw new InvalidDataException("the money in it does not add up.");
                 return world;
             });
@@ -661,7 +668,112 @@ namespace Tycoon.Service
 
             // Format 22 had long rows of numbers in bytes and candles one by one. Both can still be read as they are.
             (header, body) => { },
+
+            // Format 23 had no names on roofs and no reviews of the years.
+            (header, body) =>
+            {
+                CommandLog.Need(body, "record")["signs"] = "";
+                CommandLog.Need(body, "record")["book"] = new JObject { ["years"] = new JArray(), ["seen"] = 0, ["open"] = 0 };
+            },
+
+            // Format 24 had no rivals. The first one shows up when the save is loaded and a month begins.
+            (header, body) => ((JObject)CommandLog.Need(body, "state"))["rivals"] = new JObject { ["open"] = 0 },
+
+            // Format 25 had no stories to decide and no weekly goals. Both begin when the save is loaded.
+            (header, body) =>
+            {
+                ((JObject)CommandLog.Need(body, "state"))["choices"] = new JObject { ["open"] = 0 };
+                ((JObject)CommandLog.Need(body, "record"))["weekly"] = new JObject
+                {
+                    ["week"] = -1, ["counted_week"] = -1, ["picked"] = "", ["skipped"] = 0, ["drawn"] = 0, ["done_this_week"] = 0, ["done_ever"] = 0, ["streak"] = 0, ["best_streak"] = 0, ["offers"] = "", ["lately"] = "", ["titles"] = "",
+                    ["state"] = new JObject { ["from"] = 0, ["to"] = 0, ["picked_at"] = 0, ["last_order"] = 0, ["subject"] = -1, ["name"] = "", ["seen"] = "" },
+                };
+            },
+
+            // Format 26 had no boats, cars and other fancy things. The shops open when the save is loaded.
+            (header, body) => ((JObject)CommandLog.Need(body, "state"))["things"] = new JObject { ["open"] = 0 },
+
+            // Format 27 had only the nine large traders on the stock market. Private investors and hedge funds join when the save is loaded.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["own_funds"] = new JObject { ["last_ended"] = 0, ["funds"] = new JArray() };
+                var market = (JObject)CommandLog.Need(state, "market");
+                if (market["companies"] is JObject) market["investors"] = new JObject { ["open"] = 0 };
+            },
+
+            // In format 28 investors and hedge funds owned no homes and buildings, and nobody noted who made an offer for one.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["buyers"] = new JObject { ["open"] = 0 };
+                if (CommandLog.Need(state, "estate")["holdings"] is JArray lots)
+                    foreach (JToken lot in lots) lot["offer_by"] = 0;
+            },
+
+            // Format 29 had one look for each kind of building and no paint. What the player owns stays as it is.
+            (header, body) =>
+            {
+                AddPaint((JObject)CommandLog.Need(body, "state"));
+                foreach (JToken entry in (JArray)CommandLog.Need(body, "log")) if ((string?)entry["kind"] == "order_building") CommandLog.Need((JObject)entry, "data")["style"] = 0;
+            },
+
+            // Format 30 had no casinos, and no tax on what is won there. They open when the save is loaded.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["casino"] = new JObject { ["houses"] = new JObject { ["tables"] = new JArray() }, ["open"] = 0 };
+                foreach (JToken file in CommandLog.Need((JObject)CommandLog.Need(state, "tax"), "files")) file["year"]!["winnings"] = 0;
+            },
+
+            // Format 31 had casinos without poker.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                if (CommandLog.Need(state, "casino")["guests"] is JArray guests) foreach (JToken guest in guests) guest["at_poker"] = 0;
+            },
+
+            // Format 32 had no animals on ranches. All ranches stay as they are, without any.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["animals"] = new JObject { ["open"] = 0 };
+                if (CommandLog.Need(state, "estate")["holdings"] is JArray lots)
+                    foreach (JToken lot in lots)
+                    {
+                        lot["herds"] = new JArray();
+                        foreach (string added in new[] { "herd_earned", "herd_costs", "herd_loss" }) lot[added] = 0;
+                    }
+            },
+
+            // In format 33 nobody could choose how careful their bank is. All banks keep the plan they have.
+            (header, body) =>
+            {
+                JToken banks = CommandLog.Need((JObject)CommandLog.Need(body, "state"), "banks");
+                if (banks["banks"] is JArray all) foreach (JToken bank in all) bank["style"] = 0;
+            },
+
+            // Nothing changed in format 35. Its number is kept for the other countries, which are still to come.
+            (header, body) => { },
+
+            // Format 35 had no asset managers, and no funds that people made.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["managers"] = new JObject { ["last_sold"] = 0, ["managers"] = new JArray() };
+                if (!(CommandLog.Need(state, "market")["assets"]?["engine"] is JObject engine)) return;
+                engine["made"] = new JArray();
+                engine["market_track"] = new JObject { ["last"] = 0, ["paid"] = 0, ["grown"] = Fix.One.Raw };
+            },
         };
+
+        private static void AddPaint(JObject state)
+        {
+            JToken estate = CommandLog.Need(state, "estate");
+            if (estate["holdings"] is JArray holdings) foreach (JToken holding in holdings) foreach (string added in new[] { "style", "paint", "painting", "next_paint", "painted_on" }) holding[added] = 0;
+            JToken firms = CommandLog.Need(state, "firms");
+            if (firms["jobs"] is JArray jobs) foreach (JToken job in jobs) job["style"] = 0;
+        }
 
         private static void AddHalfHours(JObject market)
         {

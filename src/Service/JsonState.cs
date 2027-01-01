@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using Newtonsoft.Json.Linq;
@@ -35,14 +36,27 @@ namespace Tycoon.Service
 
         public override void Packed(string name, List<long> values)
         {
+            if (_later == null) base.Packed(name, values);
+            else PackLater(name, values.ToArray());
+        }
+
+        public override void PackRow(string name, int count)
+        {
             if (_later == null)
             {
-                base.Packed(name, values);
+                base.PackRow(name, count);
                 return;
             }
+            var values = new long[count];
+            Array.Copy(Row(count), values, count);
+            PackLater(name, values);
+        }
+
+        private void PackLater(string name, long[] values)
+        {
             var place = new JValue("");
             ((JObject)_open.Peek()).Add(name, place);
-            _later.Add(new PackLater(place, values.ToArray()));
+            _later!.Add(new PackLater(place, values));
         }
 
         protected override void Open(string name) => Push(name, new JObject());

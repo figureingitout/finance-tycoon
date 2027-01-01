@@ -22,11 +22,17 @@ def gable(G,m,x0,y0,x1,y1,z,h,roof,wall,over=.5,along='x'):
             G.quad(r,(a,y0-o,z-o*s+t),(b,y0-o,z-o*s+t),(b,c,z+h+t),(a,c,z+h+t),[(a,0),(b,0),(b,6),(a,6)]);G.quad(r,(b,y1+o,z-o*s+t),(a,y1+o,z-o*s+t),(a,c,z+h+t),(b,c,z+h+t),[(b,0),(a,0),(a,6),(b,6)])
             G.quad(m['trim'],(a,y0-o,z-o*s),(b,y0-o,z-o*s),(b,y0-o,z-o*s+t),(a,y0-o,z-o*s+t));G.quad(m['trim'],(b,y0-o,z-o*s),(b,c,z+h),(b,c,z+h+t),(b,y0-o,z-o*s+t));G.quad(m['trim'],(b,c,z+h),(b,y1+o,z-o*s),(b,y1+o,z-o*s+t),(b,c,z+h+t))
         G.quad(w,(x1,y0,z),(x1,y1,z),(x1,c,z+h),(x1,c,z+h),[(y0,0),(y1,0),(c,h),(c,h)])
+        if BACK[0]:
+            G.quad(w,(x0,y0,z),(x0,y1,z),(x0,c,z+h),(x0,c,z+h),[(y0,0),(y1,0),(c,h),(c,h)])
+            G.quad(m['trim'],(b,y1+o,z-o*s),(a,y1+o,z-o*s),(a,y1+o,z-o*s+t),(b,y1+o,z-o*s+t));G.quad(m['trim'],(a,y0-o,z-o*s),(a,c,z+h),(a,c,z+h+t),(a,y0-o,z-o*s+t));G.quad(m['trim'],(a,c,z+h),(a,y1+o,z-o*s),(a,y1+o,z-o*s+t),(a,c,z+h+t))
     else:
         c=(x0+x1)/2;s=h/((x1-x0)/2);a,b=y0-o,y1+o
         G.quad(r,(x1+o,a,z-o*s+t),(x1+o,b,z-o*s+t),(c,b,z+h+t),(c,a,z+h+t),[(a,0),(b,0),(b,6),(a,6)]);G.quad(r,(x0-o,b,z-o*s+t),(x0-o,a,z-o*s+t),(c,a,z+h+t),(c,b,z+h+t),[(b,0),(a,0),(a,6),(b,6)])
         G.quad(m['trim'],(x1+o,a,z-o*s),(x1+o,b,z-o*s),(x1+o,b,z-o*s+t),(x1+o,a,z-o*s+t));G.quad(m['trim'],(x0-o,a,z-o*s),(c,a,z+h),(c,a,z+h+t),(x0-o,a,z-o*s+t));G.quad(m['trim'],(c,a,z+h),(x1+o,a,z-o*s),(x1+o,a,z-o*s+t),(c,a,z+h+t))
         G.quad(w,(x0,y0,z),(x1,y0,z),(c,y0,z+h),(c,y0,z+h),[(x0,0),(x1,0),(c,h),(c,h)])
+        if BACK[0]:
+            G.quad(w,(x0,y1,z),(x1,y1,z),(c,y1,z+h),(c,y1,z+h),[(x0,0),(x1,0),(c,h),(c,h)])
+            G.quad(m['trim'],(x0-o,a,z-o*s),(x0-o,b,z-o*s),(x0-o,b,z-o*s+t),(x0-o,a,z-o*s+t));G.quad(m['trim'],(x0-o,b,z-o*s),(c,b,z+h),(c,b,z+h+t),(x0-o,b,z-o*s+t));G.quad(m['trim'],(c,b,z+h),(x1+o,b,z-o*s),(x1+o,b,z-o*s+t),(c,b,z+h+t))
 def more(m):
     m['shingle']=mat('shingle','#41454c',.9,brick=1,noise=.18);m['tile']=mat('tile','#8a4a36',.85,brick=1,noise=.18);m['slate']=mat('slate','#4f5f70',.8,brick=1,noise=.15)
     m['clap']=mat('clap','#d6d2c6',.75,noise=.05);m['clapb']=mat('clapb','#7d93a6',.75,noise=.06);m['clapy']=mat('clapy','#c9ad74',.8,noise=.06)
@@ -37,6 +43,9 @@ def grand_mats(m): import grand;grand.mats(m)
 def home(G,m,R,w,d,fl,wall,roof,garage=True,along='x',bw=8.8,bd=8.2):
     base(G,m,w,d,'grass');x,y=1.6,d-bd-1.6
     facade(G,m,R,(x,y,0),(1,0,0),(0,-1,0),bw,.2,fl,'punch',wall,'framew',.4);facade(G,m,R,(x+bw,y,0),(0,1,0),(1,0,0),bd,.2,fl,'punch',wall,'framew',.4)
+    if BACK[0]:
+        backs(G,m,x,y,bw,bd,.2,fl,'punch',wall,'framew',.4);a=x+bw*.62
+        G.box(m['trim'],a-.7,y+bd-.02,.2,a+.7,y+bd+.12,2.75);G.box(m['navy'],a-.5,y+bd,.3,a+.5,y+bd+.16,2.6);G.box(m['trim'],a-.9,y+bd,.1,a+.9,y+bd+.9,.35)
     H=.2+fl*FH;gable(G,m,x,y,x+bw,y+bd,H,2.9,roof,wall,along=along)
     G.box(m['redbrick'],x+2,y+bd-2.6,H,x+3,y+bd-1.7,H+3.6)
     # porch and door
@@ -50,6 +59,7 @@ def home(G,m,R,w,d,fl,wall,roof,garage=True,along='x',bw=8.8,bd=8.2):
         # rooms over the garage, or beside a small house
         l,z=(x+bw,3.15) if garage else (x+bw,.2);r,b,e=w-1.2,y+1.2,y+(6.8 if garage else 6.6)
         facade(G,m,R,(l,b,0),(1,0,0),(0,-1,0),r-l,z,1,'punch',wall,'framew',.7);facade(G,m,R,(r,b,0),(0,1,0),(1,0,0),e-b,z,1,'punch',wall,'framew',.7)
+        if BACK[0]: backs(G,m,l,b,r-l,e-b,z,1,'punch',wall,'framew',.7,left=False)
         gable(G,m,l,b,r,e,z+FH,1.5,roof,wall,along='x')
     if 'pool' in ADDED:
         grand_mats(m);p=(1.5,1.2,4.3,3.6) if garage else (8.6,1.2,13,3.6);G.box(m['deck'],p[0]-.7,p[1]-.7,.1,p[2]+.7,p[3]+.7,.32);G.box(m['marble'],p[0]-.2,p[1]-.2,.2,p[2]+.2,p[3]+.2,.38);G.flat(m['pool'],p[0],p[1],p[2],p[3],.4)
@@ -61,11 +71,18 @@ def hall(G,m,R,x,y,w,d,h,wall,docks=True,saw=False,roof='metalw'):
     M=m[wall];G.box(M,x,y,.2,x+w,y+d,h)
     for k in range(int(w/1.2)): G.box(M,x+k*1.2,y-.06,.2,x+k*1.2+.5,y,h)
     for k in range(int(d/1.2)): G.box(M,x+w,y+k*1.2,.2,x+w+.06,y+k*1.2+.5,h)
+    if BACK[0]:
+        for k in range(int(w/1.2)): G.box(M,x+k*1.2,y+d,.2,x+k*1.2+.5,y+d+.06,h)
+        for k in range(int(d/1.2)): G.box(M,x-.06,y+k*1.2,.2,x,y+k*1.2+.5,h)
+        for k in range(int(w/6)): G.box(m['l2'] if BACK[0].random()<.4 else m['gb'],x+1.5+k*6,y+d,h-2.4,x+5+k*6,y+d+.1,h-1.3)
+        for k in range(int(d/6)): G.box(m['l2'] if BACK[0].random()<.4 else m['gb'],x-.1,y+1.5+k*6,h-2.4,x,y+5+k*6,h-1.3)
+        a=x+w*.3;G.box(m['white'],a,y+d,.2,a+3.4,y+d+.12,4);G.box(m['dark'],a+4.4,y+d,.2,a+5.5,y+d+.12,2.4)
     G.box(m['dark'],x-.15,y-.15,h-.7,x+w+.15,y+d+.15,h+.05,True)
     if saw:
         n=max(3,int(w/5));s=w/n
         for k in range(n):
             a=x+k*s;b=a+s;G.quad(m[roof],(a,y,h),(b,y,h+2.6),(b,y+d,h+2.6),(a,y+d,h));G.quad(m['l3'] if k%2 else m['gb'],(b,y+.4,h+.2),(b,y+d-.4,h+.2),(b,y+d-.4,h+2.4),(b,y+.4,h+2.4));G.quad(M,(b-.01,y,h),(b-.01,y+d,h),(b-.01,y+d,h+2.6),(b-.01,y,h+2.6));G.quad(M,(a,y,h),(b,y,h),(b,y,h+2.6),(b,y,h+2.6))
+            if BACK[0]: G.quad(M,(a,y+d,h),(b,y+d,h),(b,y+d,h+2.6),(b,y+d,h+2.6))
     else:
         G.flat(m[roof],x,y,x+w,y+d,h+.06)
         for k in range(int(w/4.2)):
@@ -90,6 +107,8 @@ def crane(G,m,x,y,h,ln):
 def site(G,m,R,w,d,stage,big):
     G.box(m['dirt'],.3,.3,.02,w-.3,d-.3,.2);i=1.8
     for a in((.3,.3,w-.3,.42),(w-.42,.3,w-.3,d-.3)): G.box(m['net'],a[0],a[1],.2,a[2],a[3],1.9)
+    if BACK[0]:
+        for a in((.3,d-.42,w-.3,d-.3),(.3,.3,.42,d-.3)): G.box(m['net'],a[0],a[1],.2,a[2],a[3],1.9)
     if stage==0:
         G.box(m['concrete'],i,i,.2,w-i,d-i,.7);nx,ny=int((w-2*i)/3.4),int((d-2*i)/3.4)
         for a in range(nx+1):
@@ -103,6 +122,7 @@ def site(G,m,R,w,d,stage,big):
             for a in range(nx+1):
                 for b in range(ny+1): X=i+.25+a*(w-2*i-.5)/nx;Y=i+.25+b*(d-2*i-.5)/ny;G.box(m['concrete'],X-.2,Y-.2,z+.28,X+.2,Y+.2,z+FH)
             if f<fl*.5: facade(G,m,R,(i,i,0),(1,0,0),(0,-1,0),w-2*i,z,1,'big','concrete','frame',0)
+            if BACK[0] and f<fl*.5: facade(G,m,BACK[0],(w-i,d-i,0),(-1,0,0),(0,1,0),w-2*i,z,1,'big','concrete','frame',0)
             for a in range(int((d-2*i)/2.2)+1): G.box(m['steel'],w-i+.9,i+a*2.2,z,w-i+1,i+a*2.2+.09,z+FH)
             G.box(m['wood'],w-i+.1,i,z+2.0,w-i+1,d-i,z+2.1)
         z=.2+fl*FH;G.box(m['concrete'],i,i,z,w-i,d-i,z+.28)
@@ -199,18 +219,37 @@ for k in range(3): add('street-%d'%k,BK,BK,2,lambda G,m,R,k=k:street(G,m,R,k));a
 def fade(path,cut):
     # shadows end softly at the picture's left edge
     im=bpy.data.images.load(path);w,h=im.size;a=np.array(im.pixels[:],dtype=np.float32).reshape(h,w,4);r=np.clip(np.arange(w)/cut,0,1)[None,:];a[...,3]*=r;im.pixels=a.ravel().tolist();im.filepath_raw=path;im.file_format='PNG';im.save()
+def turned(w,d):
+    """Turns everything a quarter turn to the left around the middle of the lot: what was at (x, y) is now at (d - y, x)."""
+    from mathutils import Matrix
+    M=Matrix(((0,-1,0,d),(1,0,0,0),(0,0,1,0),(0,0,0,1)));bpy.context.view_layer.update()
+    for o in bpy.context.scene.objects:
+        if o.type=='MESH': o.matrix_world=M@o.matrix_world
+    TOPS[:]=[(M@a,M@b,(M.to_3x3()@n)) for a,b,n in TOPS]
+    return d,w
 def shot(folder,n,w,d,h,f,samples):
-    reset();MATS.clear();TREES.clear();light(sun=3.1,skys=.85);m=more(P());R=random.Random(n);G=Geo();f(G,m,R);G.build();flat=n.startswith('street');ground=ST+W if flat or n.startswith('front') else 0
-    if not flat: bpy.ops.mesh.primitive_plane_add(size=1,location=(w/2,d/2,.19 if n.startswith('front') else .015));o=bpy.context.object;o.scale=(120,120,1);o.is_shadow_catcher=True
+    # TURNS: from which side it is seen, 0 to 3. SMALL: the size of the picture, as a part of the usual one.
+    turns=int(os.environ.get('TURNS','0'));PX=globals()['PX']*float(os.environ.get('SMALL','1'));BACK[0]=random.Random(n+' back') if turns else None
+    reset();MATS.clear();TREES.clear();TOPS.clear();light(sun=3.1,skys=.85);m=more(P());R=random.Random(n);G=Geo();f(G,m,R);G.build()
+    for _ in range(turns): w,d=turned(w,d)
+    kind=os.environ.get('LAYER','') # lights, snow or leaves: only that, to lie over the usual picture
+    flat=n.startswith('street');ground=ST+W if flat or n.startswith('front') else 0
+    if not flat and not kind: bpy.ops.mesh.primitive_plane_add(size=1,location=(w/2,d/2,.19 if n.startswith('front') else .015));o=bpy.context.object;o.scale=(120,120,1);o.is_shadow_catcher=True
     e=math.radians(EL);r=math.sqrt(2)/2;lamp=bool(ground) and not flat
     x0,x1=0-ground,(w+d)*r+ground;extra=0 if flat else min(7,2+h*.22);x0-=extra+(.3 if not flat else 0);x1+=1.2;top=h*math.cos(e)+(d)*r*math.sin(e)+(ground*.8 if flat else 0)+.5;low=-w*r*math.sin(e)-(ground*1.45 if ground else 0)-.8
     rx,ry=round((x1-x0)*PX),round((top-low)*PX);a,b=(x0+x1)/2,(top+low)/2;right=V((r,r,0));up=V((-r*math.sin(e),r*math.sin(e),math.cos(e)))
     camera(tuple(right*a+up*b),1,rx,ry,elev=EL);bpy.context.scene.camera.data.ortho_scale=max(rx,ry)/PX
-    p='%s/%s.png'%(folder,n);render(p,samples,film=True,exposure=.55)
+    p='%s/%s.png'%(folder,n)
+    if kind: layer(kind)
+    render(p,samples,film=True,exposure=.55)
+    if kind:
+        # Where the picture lies, from the lot's nearest left corner, in pixels of the usual size.
+        cut=finish(p,kind=='lights',PX);k=globals()['PX']/PX
+        json.dump(dict(cut=cut and [round(v,1) for v in((cut[0]+x0*PX)*k,(cut[1]-top*PX)*k,cut[2]*k,cut[3]*k)],roof=edges() if kind=='lights' else None),open('%s/%s.json'%(folder,n),'w'));return
     if extra: fade(p,extra*PX)
     json.dump(dict(w=rx,h=ry,x=round(-x0*PX,1),y=round(top*PX,1)),open('%s/%s.json'%(folder,n),'w'))
 if __name__=='__main__':
-    folder=os.path.abspath(sys.argv[1]);part,parts=int(sys.argv[2]),int(sys.argv[3]);os.makedirs(folder,exist_ok=True);names=sys.argv[4:] or sorted(T,key=lambda n:-T[n][0]*T[n][1]*(T[n][2]+10));sm=int(os.environ.get('SAMPLES','48'))
+    folder=os.path.abspath(sys.argv[1]);part,parts=int(sys.argv[2]),int(sys.argv[3]);os.makedirs(folder,exist_ok=True);names=sys.argv[4:] or sorted((n for n in T if os.environ.get('TURNS','0')=='0' or not n.startswith(('street','front'))),key=lambda n:-T[n][0]*T[n][1]*(T[n][2]+10));sm=int(os.environ.get('SAMPLES','48'))
     for i,n in enumerate(names):
         if i%parts!=part or (not sys.argv[4:] and os.path.exists('%s/%s.json'%(folder,n))): continue
         t=time.time();w,d,h,f=T[n];shot(folder,n,w,d,h,f,sm);print('DONE',n,round(time.time()-t,1),flush=True)

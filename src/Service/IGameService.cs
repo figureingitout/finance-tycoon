@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Tycoon.Sim.Assets;
 using Tycoon.Sim.Banks;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Ledger;
@@ -34,6 +35,12 @@ namespace Tycoon.Service
         ValueTask<RichPersonView?> GetRichPersonAsync(int number);
         ValueTask<IReadOnlyList<AchievementView>> GetAchievementsAsync();
 
+        /// <summary>The few things that the app answers with a sound or a scene.</summary>
+        ValueTask<PulseView> GetPulseAsync();
+
+        /// <summary>What the scene of a big moment says, or null if what it is about is gone again.</summary>
+        ValueTask<MomentView?> GetMomentAsync(MomentKind kind);
+
         /// <summary>Notes that the player has seen how the run ended, so that it is not shown again.</summary>
         ValueTask SeeResultAsync();
         ValueTask<LifeView> GetLifeAsync();
@@ -61,7 +68,7 @@ namespace Tycoon.Service
         ValueTask<PortfolioView> GetPortfolioAsync(int firm = 0);
 
         /// <summary>What an order would change if all of it traded at a price. Null without a brokerage account.</summary>
-        ValueTask<TradePreview?> GetTradePreviewAsync(string id, TradeSide side, long shares, long price);
+        ValueTask<TradePreview?> GetTradePreviewAsync(string id, TradeSide side, long shares, long price, int firm = 0);
 
         /// <summary>What an order would do to the price, and what it would cost or bring in. Null if there is no such thing.</summary>
         ValueTask<EstimateView?> GetEstimateAsync(PlaceOrder order);
@@ -104,8 +111,14 @@ namespace Tycoon.Service
         /// <summary>One neighborhood with every lot in it, or null.</summary>
         ValueTask<TownView?> GetTownAsync(int town);
 
+        /// <summary>The last sales in a city and who buys there. Null for no such city, and in a world where nobody known by name buys homes.</summary>
+        ValueTask<CitySalesView?> GetCitySalesAsync(int city);
+
         /// <summary>The luxury and landmark buildings of the whole country that are for sale now, the cheapest first.</summary>
         ValueTask<IReadOnlyList<LotQuote>> GetGrandAsync();
+
+        /// <summary>Everything along the beaches of all cities that can be bought now, the cheapest first.</summary>
+        ValueTask<IReadOnlyList<LotQuote>> GetShoreAsync();
 
         /// <summary>All lots of a city that can be bought now, the cheapest first.</summary>
         ValueTask<IReadOnlyList<LotQuote>> GetForSaleAsync(int city);
@@ -170,6 +183,70 @@ namespace Tycoon.Service
         /// <summary>What the player's own bank would lend them, or null if it is not the player's.</summary>
         ValueTask<OwnerLoanView?> GetOwnerLoanAsync(int bank);
 
+        /// <summary>The goals of this week, by the calendar of the phone.</summary>
+        ValueTask<WeeklyView> GetWeeklyAsync();
+
+        /// <summary>Picks one of the three.</summary>
+        /// <returns>False if it is no longer one of them.</returns>
+        ValueTask<bool> PickWeeklyAsync(string id);
+
+        /// <summary>Lets go of the picked goal, or of all three until next week.</summary>
+        ValueTask SkipWeeklyAsync();
+
+        /// <summary>Asks for three others.</summary>
+        ValueTask OtherWeeklyAsync();
+
+        /// <summary>The choice that waits for the player, and those they made.</summary>
+        ValueTask<ChoicesView> GetChoicesAsync();
+
+        /// <summary>False in a world without private investors and hedge funds.</summary>
+        bool HasInvestors { get; }
+
+        /// <summary>The private investors and the hedge funds.</summary>
+        ValueTask<InvestorsView> GetInvestorsAsync();
+
+        /// <summary>Returns null if there is no such person.</summary>
+        ValueTask<InvestorView?> GetInvestorAsync(int number);
+
+        /// <summary>Returns null if there is no such fund.</summary>
+        ValueTask<HedgeFundView?> GetHedgeFundAsync(int number);
+
+        /// <summary>Who trades and owns a company's shares. Null for anything else on the exchange.</summary>
+        ValueTask<TradersView?> GetTradersAsync(string company);
+
+        /// <summary>The player's own hedge fund, or what it takes to start one.</summary>
+        ValueTask<OwnFundView> GetOwnFundAsync();
+
+        /// <summary>The player's asset manager and its ETFs, or what it takes to start one.</summary>
+        ValueTask<ManagerView> GetManagerAsync();
+
+        /// <summary>One of the player's ETFs. Null for anything else.</summary>
+        ValueTask<EtfView?> GetEtfAsync(string id);
+
+        /// <summary>Everything that can go into an ETF, the largest first.</summary>
+        ValueTask<IReadOnlyList<HoldableView>> GetHoldablesAsync();
+
+        /// <summary>What an ETF with this inside would be like, and how it would have done.</summary>
+        ValueTask<MixView> TryMixAsync(Mix mix, Money seed, Fix fee);
+
+        /// <summary>Boats, cars and other fancy things, for sale and owned.</summary>
+        ValueTask<ThingsView> GetThingsAsync();
+
+        /// <summary>The casinos, and the table the player sits at.</summary>
+        ValueTask<CasinosView> GetCasinosAsync();
+
+        /// <summary>The people who race the player.</summary>
+        ValueTask<RivalsView> GetRivalsAsync();
+
+        /// <summary>The player's years that are over, the newest first.</summary>
+        ValueTask<IReadOnlyList<YearView>> GetYearsAsync();
+
+        /// <summary>The newest year that ended and was not looked at yet, or 0.</summary>
+        ValueTask<int> GetFreshYearAsync();
+
+        /// <summary>The player looked at this year, or does not want to.</summary>
+        ValueTask SeeYearAsync(int year);
+
         /// <summary>One kind of news, newest first.</summary>
         ValueTask<IReadOnlyList<NewsItem>> GetNewsAsync(NewsGroup group);
 
@@ -181,6 +258,10 @@ namespace Tycoon.Service
 
         /// <returns>False if there is no such lot, or too many are saved already.</returns>
         ValueTask<bool> SaveLotAsync(int lot, bool saved);
+
+        /// <summary>Puts a name on the roof of an own building, or takes it down if it is empty. Only the map shows it.</summary>
+        /// <returns>What stands there now, or null if the lot is not the player's.</returns>
+        ValueTask<string?> PutSignAsync(int lot, string text);
 
         /// <summary>The IDs of what the player keeps an eye on, the oldest first.</summary>
         ValueTask<IReadOnlyList<string>> GetPinnedAsync();
@@ -226,8 +307,12 @@ namespace Tycoon.Service
         /// <summary>True while a game hour takes a real minute.</summary>
         public readonly bool IsSlow;
 
-        public ClockView(GameDate date, int hour, long tick, int minute, MarketSession session, bool isSlow)
+        /// <summary>True while time hurries on to the next opening bell, because the player looks at something that hardly trades now.</summary>
+        public readonly bool IsHurrying;
+
+        public ClockView(GameDate date, int hour, long tick, int minute, MarketSession session, bool isSlow, bool isHurrying = false)
         {
+            IsHurrying = isHurrying;
             Date = date;
             Hour = hour;
             Tick = tick;

@@ -22,7 +22,9 @@ def dormer(G,m,x,y,z,ax,roof):
         G.box(m['marble'],x-2,y-.8,z,x,y+.8,z+1.7);G.box(m['l2'],x,y-.5,z+.3,x+.05,y+.5,z+1.4);G.quad(m[roof],(x+.2,y-1,z+1.7),(x+.2,y,z+2.5),(x-2.6,y,z+2.5),(x-2.6,y-1,z+1.7));G.quad(m[roof],(x+.2,y,z+2.5),(x+.2,y+1,z+1.7),(x-2.6,y+1,z+1.7),(x-2.6,y,z+2.5));G.quad(m['marble'],(x+.05,y-.9,z+1.7),(x+.05,y+.9,z+1.7),(x+.05,y,z+2.42),(x+.05,y,z+2.42))
 def wing(G,m,R,x,y,w,d,fl,st,wall,roof=None,rh=3.2,flat=.0,z=.2,fr='framew',lit=.42):
     facade(G,m,R,(x,y,0),(1,0,0),(0,-1,0),w,z,fl,st,wall,fr,lit);facade(G,m,R,(x+w,y,0),(0,1,0),(1,0,0),d,z,fl,st,wall,fr,lit);H=z+fl*FH
-    G.box(m[wall],x,y+d-.1,z,x+w-.01,y+d,H);G.box(m['marble'],x-.18,y-.18,H-.35,x+w+.18,y+d+.18,H,True);G.flat(m['bitumen'],x,y,x+w,y+d,H+.02)
+    if BACK[0]: backs(G,m,x,y,w,d,z,fl,st,wall,fr,lit)
+    else: G.box(m[wall],x,y+d-.1,z,x+w-.01,y+d,H)
+    G.box(m['marble'],x-.18,y-.18,H-.35,x+w+.18,y+d+.18,H,True);G.flat(m['bitumen'],x,y,x+w,y+d,H+.02)
     if roof: hip(G,m[roof],x,y,x+w,y+d,H+.05,rh,.55,flat,m['marble'])
     return H
 def columns(G,m,x0,x1,y,z,h,n,r=.3):
@@ -51,12 +53,13 @@ def gate(G,m,x,w,y=.7,z=.2):
 def wall(G,m,x0,y0,x1,y1,h=1.5,z=.2): G.box(m['stone'],x0,y0,z,x1,y1,z+h);G.box(m['marble'],x0-.06,y0-.06,z+h,x1+.06,y1+.06,z+h+.12)
 def around(G,m,w,d,cx,gap):
     # a wall with hedges on the two sides that face the viewer, open at the drive
+    if BACK[0]: wall(G,m,.5,.85,.85,d-.5);wall(G,m,.85,d-.85,w-.85,d-.5)
     wall(G,m,.5,.5,cx-gap/2-.4,.85);wall(G,m,cx+gap/2+.4,.5,w-.5,.85);wall(G,m,w-.85,.85,w-.5,d-.5);hedge(G,m,.6,1.0,cx-gap/2-.6,1.7,1.5);hedge(G,m,cx+gap/2+.6,1.0,w-1,1.7,1.5);hedge(G,m,w-1.7,1.7,w-1,d-.6,1.5);gate(G,m,cx,gap)
 def villa(G,m,R,k):
     mats(m);w,d=BK,L;base(G,m,w,d,'lawn');a='white' if k==0 else 'lime'
     H=wing(G,m,R,3,5.6,15,7.4,1+MORE[0],'big',a,fr='frame');G.box(m['concrete'],2.4,4.4,H,18.6,13.4,H+.4,True)
     J=wing(G,m,R,8,6.4,9.4,6.2,1,'big','dark' if k==0 else 'wood',z=H+.42,fr='frame',lit=.6);G.box(m['concrete'],7.2,5.2,J,18.3,13.1,J+.4,True);G.box(m['glassrail'],2.7,4.6,H+.4,7.8,4.65,H+1.4)
-    for q in range(3): G.box(m['deck'],3.4+q*.01,4.9,H+.41,7.6,12.6,H+.46)
+    for q in range(1): G.box(m['deck'],3.4+q*.01,4.9,H+.41,7.6,12.6,H+.46)
     loungers(G,m,3.8,6.4,2,'x',H+.46);G.box(m['dark'],18,8,.2,22.4,13,3);G.box(m['concrete'],17.8,7.4,3,22.8,13.2,3.3,True);G.box(m['wood'],18.5,7.92,.25,22,8,2.6);G.box(m['pave'],18.3,.4,.2,22.4,7.9,.26);car(G,m,20.3,4.6,'y',0)
     pool(G,m,5,1.9,14,3.7,wood=True);loungers(G,m,14.9,2,2,'x');hedge(G,m,24,.7,24.6,4 if 'wide' in ADDED else d-.7,1.3)
     for p in((26.6,3,.8),(1.9,12.2,.7)) if 'wide' in ADDED else ((26.6,3,.8),(26.9,8,.95),(26.4,12.6,.8),(1.9,12.2,.7)): tree(m,R,*p)
@@ -102,7 +105,7 @@ def residence(G,m,R,k):
     for x in range(6): G.cyl(m['hedge'],3+x*4.7,2,H,H+1.3,.55,9,.2);G.box(m['l2'],3.9+x*4.2,1.14,1,5.9+x*4.2,1.2,2.9)
     G.box(m['green'],w/2-2.4,.1,3,w/2+2.4,1.3,3.35);G.box(m['l1'],w/2-2.2,.2,2.9,w/2+2.2,1.2,3);G.box(m['brass'],w/2-1,1.1,.2,w/2+1,1.2,2.8)
     for a in(w/2-2.2,w/2+2.1): G.box(m['brass'],a,.15,.2,a+.1,.25,3)
-    for a in((i,i,w-i,i+.08),(w-i-.08,i,w-i,d-i)): G.box(m['glassrail'],a[0],a[1],H,a[2],a[3],H+1.1)
+    for a in((i,i,w-i,i+.08),(w-i-.08,i,w-i,d-i))+(((i,d-i-.08,w-i,d-i),(i,i,i+.08,d-i)) if BACK[0] else ()): G.box(m['glassrail'],a[0],a[1],H,a[2],a[3],H+1.1)
 def lux_tower(G,m,R,k):
     # a slim tower with a garden on its base and a penthouse on top
     mats(m);w=BK;base(G,m,w,w,'pave');bldg(G,m,R,1.4,1.4,w-2.8,w-2.8,2,'big',['lime','dark'][k],shop='char',roof='none',lit=.6);z=2*FH+.35
@@ -127,6 +130,7 @@ def skyscraper(G,m,R,k):
         bldg(G,m,R,i+o,i+o,s-2*o,s-2*o,f,st,'concrete',roof='none',z=z,lit=.4);z+=f*FH+.3
         if n<len(steps)-1:
             G.box(m['l3'],i+o+2,i+o-.12,z-.75,w-i-o-2,i+o-.05,z-.5);G.box(m['l3'],w-i-o+.05,i+o+2,z-.75,w-i-o+.12,w-i-o-2,z-.5)
+            if BACK[0]: G.box(m['l3'],i+o+2,w-i-o+.05,z-.75,w-i-o-2,w-i-o+.12,z-.5);G.box(m['l3'],i+o-.12,i+o+2,z-.75,i+o-.05,w-i-o-2,z-.5)
     o=steps[-1][1]+2.4;q=i+o;r=s-2*o;G.box(m['steel'],q,q,z,q+r,q+r,z+3);G.box(m['l1'],q-.05,q-.05,z+2.3,q+r+.05,q+r+.05,z+2.7);c=w/2
     G.cyl(m['steel'],c,c,z+3,z+8,.9,16,.45);G.cyl(m['white'],c,c,z+8,z+17,.35,10,.05)
     G.box(m['steel'],c-4,.1,4,c+4,1.4,4.35);G.box(m['l1'],c-3.8,.2,3.9,c+3.8,1.3,4)
@@ -156,6 +160,7 @@ def gallery(G,m,R,k):
     for t in range(8):
         a,b=math.pi*t/8,math.pi*(t+1)/8;r=3
         G.quad(m['cw' if t%2 else 'gb'],(3.4,d/2-math.cos(a)*r,z+math.sin(a)*r),(w-3.4,d/2-math.cos(a)*r,z+math.sin(a)*r),(w-3.4,d/2-math.cos(b)*r,z+math.sin(b)*r),(3.4,d/2-math.cos(b)*r,z+math.sin(b)*r));G.quad(m['l2'],(w-3.4,d/2,z),(w-3.4,d/2-math.cos(a)*r,z+math.sin(a)*r),(w-3.4,d/2-math.cos(b)*r,z+math.sin(b)*r),(w-3.4,d/2,z))
+        if BACK[0]: G.quad(m['l2'],(3.4,d/2,z),(3.4,d/2-math.cos(a)*r,z+math.sin(a)*r),(3.4,d/2-math.cos(b)*r,z+math.sin(b)*r),(3.4,d/2,z))
     for q in range(9): G.box(m['steel'],3.4+q*2.78,d/2-3.05,z,3.5+q*2.78,d/2-2.9,z+.6)
     c=w/2;G.box(m['marble'],c-2.6,.7,.2,c+2.6,1.3,7.6);G.box(m['l1'],c-1.7,.62,.4,c+1.7,.7,6);G.box(m['brass'],c-2,.55,6.2,c+2,.7,7)
 def grand_mall(G,m,R,k):
@@ -181,4 +186,4 @@ if __name__=='__main__':
     import sys,os,time
     folder=os.path.abspath(sys.argv[1]);part,parts=int(sys.argv[2]),int(sys.argv[3]);os.makedirs(folder,exist_ok=True);names=sys.argv[4:] or [n for n in T if n.rsplit('-',1)[0] in G]
     for i,n in enumerate(names):
-        if i%parts==part: t=time.time();w,d,h,f=T[n];shot(folder,n,w,d,h,f,int(os.environ.get('SAMPLES','48')));print('DONE',n,round(time.time()-t,1),flush=True)
+        if i%parts==part and (sys.argv[4:] or not os.path.exists('%s/%s.json'%(folder,n))): t=time.time();w,d,h,f=T[n];shot(folder,n,w,d,h,f,int(os.environ.get('SAMPLES','48')));print('DONE',n,round(time.time()-t,1),flush=True)

@@ -220,7 +220,7 @@ namespace Tycoon.Screens
             return sorted;
         }
 
-        private static string NameOf(TripWay way) => way == TripWay.Drive ? "Drive" : way == TripWay.Fly ? "Fly" : "Charter a jet";
+        private static string NameOf(TripWay way) => way == TripWay.Drive ? "Drive" : way == TripWay.Fly ? "Fly" : way == TripWay.Charter ? "Charter a jet" : "Your own aircraft";
         private static string Hours(int hours) => hours < 24 ? Words.Count(hours, "hour") : hours % 24 == 0 ? Words.Count(hours / 24, "day") : Words.Count(hours / 24, "day") + " and " + Words.Count(hours % 24, "hour");
 
         public async Task AddTripAsync(Page page, string about)
@@ -249,7 +249,7 @@ namespace Tycoon.Screens
                 TripWay target = way.Way;
                 page.Add("way " + (int)way.Way, new RowItem
                 {
-                    Title = NameOf(way.Way), Detail = way.IsPossible ? Hours(way.Hours) + " each way" + (way.Way == TripWay.Drive && way.Hours > 24 ? ", with nights on the road" : "") : "No road goes there", Value = way.IsPossible ? Words.Money(way.Cost) : "", Note = way.IsPossible ? "for the whole trip" : "", NoteTone = Tone.Quiet,
+                    Title = NameOf(way.Way), Detail = way.IsPossible ? Hours(way.Hours) + " each way" + (way.Way == TripWay.Drive && way.Hours > 24 ? ", with nights on the road" : "") : way.Way == TripWay.Own ? "Too far for what you own" : "No road goes there", Value = way.IsPossible ? Words.Money(way.Cost) : "", Note = way.IsPossible ? "for the whole trip" : "", NoteTone = Tone.Quiet,
                     Chosen = way == chosen, Tap = way.IsPossible ? PageButton.Do("Choose", "Choose: " + NameOf(way.Way), () => { _way = target; return ""; }) : null,
                 });
             }

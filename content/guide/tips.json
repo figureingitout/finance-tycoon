@@ -4,7 +4,7 @@
       "id": "clock",
       "screen": "portfolio",
       "title": "Time",
-      "text": "Time never stops: a game day takes a minute. On a page about a share, a game hour takes a minute, so you can trade in peace. While the app is closed, a game day takes four hours."
+      "text": "Time never stops: a game day takes a minute. On a page about a share it slows down while the market is busy: then a game hour takes a minute, so you can trade in peace. Nights and weekends pass quickly there until just before the next opening bell. While the app is closed, a game day takes four hours."
     },
     {
       "id": "explain",
@@ -21,7 +21,7 @@
     {
       "id": "figures",
       "screen": "company",
-      "title": "Small circles",
+      "title": "What does that mean?",
       "text": "Tap a figure with a small circle to read what it means."
     },
     {
@@ -100,7 +100,7 @@
       "id": "map",
       "screen": "town",
       "title": "Find your way",
-      "text": "Pull the page down to see the whole neighborhood from above. There, drag with one finger and pinch to zoom."
+      "text": "Pull the page down to see the whole neighborhood from above. There, drag with one finger, pinch to zoom and twist to turn the map."
     },
     {
       "id": "first_buy",

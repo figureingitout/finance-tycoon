@@ -18,6 +18,14 @@ namespace Tycoon.Sim.Property
         /// <summary>Fittings cost a part of a new building, and more where space is dear, because people there expect dearer ones.</summary>
         private static readonly Fix FittingsOfBuilding = Fix.Ratio(35, 100), FittingsOfPrice = Fix.Ratio(50, 100);
 
+        /// <summary>
+        /// While floors go up, tenants pay three quarters of their rent, and twice as many as usual look for another place.
+        /// </summary>
+        private static readonly Fix RentUnderCrane = Fix.Ratio(75, 100), LeaveUnderCrane = Fix.FromInt(2);
+
+        /// <summary>Whether builders put floors on top of the building on a lot right now. The world knows, because it knows the jobs.</summary>
+        public Func<int, bool> GetsTaller { get; set; } = lot => false;
+
         /// <summary>A floor on top of an old building needs cranes, new supports and a new roof.</summary>
         private static readonly Fix FloorCosts = Fix.Ratio(115, 100);
 
@@ -47,7 +55,7 @@ namespace Tycoon.Sim.Property
                 steps += (FinishQuality[i] - from) * FinishStep[i];
                 from = FinishQuality[i];
             }
-            Fix price = Market.Of(LotMaker.PlaceOf(holding.Lot), kind.Use).Price * kind.Luxury;
+            Fix price = PriceOn(holding.Lot, kind);
             return Total(steps * (Market.BuildCostOf(kind) * FittingsOfBuilding + price * FittingsOfPrice), holding.Area) + RepairCost(holding);
         }
 
@@ -86,23 +94,24 @@ namespace Tycoon.Sim.Property
         {
             BuildingKind? kind = KindOf(holding);
             if (kind == null) return Money.Zero;
-            Money worth = Total(Market.Of(LotMaker.PlaceOf(holding.Lot), kind.Use).Price * kind.Luxury * holding.Quality, area);
+            Money worth = Total(PriceOn(holding.Lot, kind) * holding.Quality, area);
             return Money.Max(cost * Fix.Ratio(2, 100), (worth - cost) * CityPart);
         }
 
         public int FloorDays(Holding holding, int floors) =>
             KindOf(holding) is BuildingKind kind ? kind.BuildDays * 4 / 10 + kind.BuildDays * 8 * floors / (10 * kind.Floors) : 0;
 
-        /// <summary>The new floors are as good as the ones below, and new.</summary>
+        /// <summary>The new floors are as good as the ones below, and new. Tenants who are there pay what they paid, and for more space only as their leases are renewed.</summary>
         /// <param name="planned">The floor space that was ordered. Other work may have made the building wider since. 0 works it out from the building.</param>
         public void RaiseHigher(Holding site, int floors, int planned = 0)
         {
             if (!(KindOf(site) is BuildingKind kind)) return;
+            int area = site.Area, units = UnitsIn(kind, site);
             Widen(site, planned > 0 ? planned : FloorArea(site, floors));
             site.ExtraFloors += floors;
             site.Works = Money.Zero;
-            site.LetRent = MarketRent(site);
-            site.Letting = kind.Units > 1;
+            site.LetRent = site.Let > 0 ? site.LetRent * Fix.Ratio(area, site.Area) * Fix.Ratio(UnitsIn(kind, site), units) : MarketRent(site);
+            if (site.Let == 0 && site.UsedBy == 0 && !site.IsHome) site.Letting = kind.Units > 1;
         }
 
         private static void Widen(Holding site, int added)
@@ -115,8 +124,10 @@ namespace Tycoon.Sim.Property
 
         public static bool HasExtra(Holding holding, int extra) => (holding.Extras >> extra & 1) != 0;
 
-        /// <summary>True if this building can have it and does not yet.</summary>
-        public bool CanAdd(Holding holding, int extra) => extra >= 0 && extra < _map.Extras.Count && !HasExtra(holding, extra) && _map.Extras[extra].Suits(holding.Building);
+        public const string PoolId = "pool";
+
+        /// <summary>True if this building can have it and does not yet. Some styles come with a pool.</summary>
+        public bool CanAdd(Holding holding, int extra) => extra >= 0 && extra < _map.Extras.Count && !HasExtra(holding, extra) && _map.Extras[extra].Suits(holding.Building) && !(_map.Extras[extra].Id == PoolId && KindOf(holding)?.StyleAt(holding.Style)?.HasPool == true);
 
         private Fix Sum(Holding holding, Func<Extra, Fix> part)
         {
@@ -153,7 +164,7 @@ namespace Tycoon.Sim.Property
             BuildingKind? kind = KindOf(holding);
             if (kind == null) return Money.Zero;
             Extra plan = _map.Extras[extra];
-            Fix price = Market.Of(LotMaker.PlaceOf(holding.Lot), kind.Use).Price * kind.Luxury, build = Market.BuildCostOf(kind);
+            Fix price = PriceOn(holding.Lot, kind), build = Market.BuildCostOf(kind);
             return Total(build * plan.Cost, ExtraArea(holding, extra)) + Total((build * ExtraOfBuilding + price * ExtraOfPrice) * plan.Worth * plan.Cost, holding.Area);
         }
 
@@ -170,6 +181,6 @@ namespace Tycoon.Sim.Property
 
         /// <summary>The same building without tenants, use or offers, to see what work on it would be worth.</summary>
         public static Holding Plain(Holding holding) =>
-            new Holding { Lot = holding.Lot, Building = holding.Building, Area = holding.Area, ExtraFloors = holding.ExtraFloors, Extras = holding.Extras, Quality = holding.Quality, Condition = holding.Condition };
+            new Holding { Lot = holding.Lot, Building = holding.Building, Area = holding.Area, ExtraFloors = holding.ExtraFloors, Extras = holding.Extras, Style = holding.Style, Quality = holding.Quality, Condition = holding.Condition };
     }
 }

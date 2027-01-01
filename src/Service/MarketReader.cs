@@ -20,6 +20,7 @@ namespace Tycoon.Service
         {
             var view = new MarketView { Exists = world.HasMarket, Open = world.IsStockMarketOpen };
             if (!world.HasMarket) return view;
+            view.Quotes.Capacity = world.Exchange.Listings.Count;
             view.Index = world.Index.Value;
             view.IndexBefore = world.Index.AtClose;
             view.IndexCandles = world.Index.Candles;
@@ -88,6 +89,7 @@ namespace Tycoon.Service
                 Id = world.IdOf(index), Name = world.NameOf(index), Ticker = fund == null ? bond!.Settings.Ticker : fund.Settings.Ticker, Kind = fund == null ? AssetKind.Bond : AssetKind.Fund,
                 Price = listing.Last, PreviousClose = listing.PreviousClose, Worth = Exchange.Cost(listing.Last, listing.Shares), MonthChange = MonthChange(listing), Held = Held(world, index),
                 Yield = fund == null ? BondMath.YieldAt(listing.Last, bond!.Coupon, bond.PaymentsLeft, world.Assets.ToNext(bond)) : world.Assets.YieldOf(fund),
+                Halt = listing.IsHalted ? world.HaltWords(index) : "", NotOpenYet = listing.Halted == HaltKind.NotOpenYet,
             };
             if (fund != null)
             {
@@ -134,8 +136,19 @@ namespace Tycoon.Service
         public static CompanyView? Company(GameWorld world, string id, int firm)
         {
             CompanyView? view = Company(world, id);
-            if (view == null || !world.HasFirms) return view;
+            if (view == null) return view;
             int listing = world.FindListing(id);
+            if (listing >= 0 && FundAccount(world) is BrokerAccount fund)
+            {
+                long shares = world.Broker.SharesOf(fund, listing);
+                if (shares != 0) view.HeldByFirms.Add((GameWorld.FundNumber, world.FundOf(world.Player)!.Name, shares));
+                if (firm == GameWorld.FundNumber)
+                {
+                    view.Quote.Held = shares;
+                    view.BuyingPower = world.Broker.BuyingPower(fund, listing);
+                }
+            }
+            if (!world.HasFirms) return view;
             foreach (Firm mine in world.Firms.Firms)
             {
                 if (mine.Owner != world.Player) continue;
@@ -148,6 +161,9 @@ namespace Tycoon.Service
             }
             return view;
         }
+
+        /// <summary>The account of the player's own hedge fund, or null.</summary>
+        internal static BrokerAccount? FundAccount(GameWorld world) => world.MayHaveFunds && world.FundOf(world.Player) is OwnFund fund ? world.Broker.AccountOf(fund.Actor) : null;
 
         private static CompanyView? Company(GameWorld world, string id)
         {
@@ -238,6 +254,20 @@ namespace Tycoon.Service
                 Kind = fund.Settings.Kind, Multiple = fund.Settings.Multiple, Fee = fund.Settings.Fee, Value = fund.Value, PaysOut = fund.PaysOut, Collected = fund.Collected,
                 NextPayout = fund.NextPayout, Companies = fund.Companies.Count,
             };
+            if (fund.Made != null)
+            {
+                view.IsMade = true;
+                view.IsOwn = fund.IsListed && world.MayHaveManagers && world.ManagerOf(world.Player) != null && fund.Made.Owner == world.Player;
+                view.House = fund.Made.House;
+                view.Born = fund.Made.Born;
+                view.IsClosing = fund.Made.IsClosing;
+                view.HasEnded = !fund.IsListed;
+                view.PaysOut = fund.IsListed && fund.PaysOut;
+                if (view.HasEnded) return view;
+                view.Income = world.Assets.YieldOf(fund);
+                view.Largest.AddRange(ManagerReader.Parts(world, fund, Shown));
+                return view;
+            }
             if (fund.Settings.Kind != FundKind.Shares)
             {
                 view.Income = world.Assets.YieldOf(fund);
@@ -303,15 +333,26 @@ namespace Tycoon.Service
             else levels.Add(new BookLevel(order.Price, order.Shares));
         }
 
-        /// <param name="number">One of the player's businesses, or 0 for the player.</param>
+        /// <param name="number">One of the player's businesses, <see cref="GameWorld.FundNumber"/> for their hedge fund, or 0 for the player.</param>
         public static PortfolioView Portfolio(GameWorld world, int number = 0)
         {
+            if (number == GameWorld.FundNumber)
+            {
+                var own = new PortfolioView();
+                if (FundAccount(world) is BrokerAccount held) AddAccount(world, held, own);
+                return own;
+            }
             Firm? firm = number == 0 || !world.HasFirms ? null : world.Firms.Find(number);
             if (firm != null && firm.Owner != world.Player) firm = null;
             var view = new PortfolioView { BankCash = firm == null ? world.GetAccount(world.PlayerCash).Balance : world.Firms.CashOf(firm), HasAccount = firm != null && world.HasMarket };
             if (number != 0 && firm == null) return new PortfolioView();
             BrokerAccount? account = firm == null ? world.PlayerBroker : world.HasMarket ? world.Broker.AccountOf(firm.Actor) : null;
-            if (account == null) return view;
+            if (account != null) AddAccount(world, account, view);
+            return view;
+        }
+
+        private static void AddAccount(GameWorld world, BrokerAccount account, PortfolioView view)
+        {
             Broker broker = world.Broker;
             view.HasAccount = true;
             view.Cash = broker.Cash(account);
@@ -357,15 +398,47 @@ namespace Tycoon.Service
                 position.Gain = shares > 0 ? position.Value - position.Cost : position.Cost - position.Value;
                 view.Positions.Add(position);
             }
+            AddToday(world, account, view);
             foreach (PlayerOrder order in account.Orders)
             {
+                if (order.Type == TradeType.Roll) continue; // It shows as a switch on the position.
                 view.Orders.Add(new OrderView
                 {
                     Number = order.Number, CompanyId = world.IdOf(order.Listing), Company = world.NameOf(order.Listing), Kind = KindOf(world, order.Listing), Full = ContractReader.FullOf(world, order.Listing), Side = order.Side, Type = order.Type, Shares = order.Shares,
                     Filled = order.Filled, Price = order.Type == TradeType.Stop ? order.Stop : order.Limit, Lasting = order.Lasting, ExitStop = order.ExitStop, ExitTarget = order.ExitTarget,
                 });
             }
-            return view;
         }
+
+        /// <summary>
+        /// Today's result of one thing: what is held is worth now, less what was held at the start of the day at that price,
+        /// and all that was paid and received in between. So it does not matter what was sold when.
+        /// </summary>
+        private static void AddToday(GameWorld world, BrokerAccount account, PortfolioView view)
+        {
+            for (int i = 0; i < world.Exchange.Listings.Count; i++)
+            {
+                long now = world.Broker.SharesOf(account, i), before = now;
+                Money gain = Money.Zero;
+                bool traded = false;
+                for (int t = account.History.Count - 1; t >= 0 && account.History[t].Date == world.Today; t--)
+                {
+                    TradeRecord trade = account.History[t];
+                    if (trade.Listing != i) continue;
+                    traded = true;
+                    bool paid = trade.Side == TradeSide.Buy || trade.Side == TradeSide.Cover;
+                    before += paid ? -trade.Shares : trade.Shares;
+                    gain += paid ? -trade.Value : trade.Value;
+                }
+                if (now == 0 && !traded) continue;
+                QuoteView quote = Quote(world, i);
+                gain += Worth(quote, quote.Price, now) - Worth(quote, quote.PreviousClose, before);
+                view.Today.Add((quote.Id, gain));
+                view.GainToday += gain;
+            }
+        }
+
+        /// <summary>What is owed for shares sold short counts below zero.</summary>
+        private static Money Worth(QuoteView quote, long price, long shares) => shares < 0 ? -quote.Cost(price, -shares) : quote.Cost(price, shares);
     }
 }

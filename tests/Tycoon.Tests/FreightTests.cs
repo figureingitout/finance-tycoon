@@ -14,7 +14,8 @@ namespace Tycoon.Tests;
 /// <summary>Routes, loads, storage, and the businesses that carry and keep goods.</summary>
 public class FreightTests
 {
-    private readonly LocalGameService _game = new(9, TestPack.Modern, new RunRules { Surprises = false, StartingCash = Money.FromUnits(5_000_000) });
+    private LocalGameService _game = New(9);
+    private static LocalGameService New(ulong seed) => new(seed, TestPack.Modern, new RunRules { Surprises = false, StartingCash = Money.FromUnits(5_000_000) });
     private GameWorld World => _game.World;
     private GoodsEngine Goods => World.Goods;
     private Money Cash => World.GetAccount(World.PlayerCash).Balance;
@@ -223,7 +224,7 @@ public class FreightTests
     [Fact]
     public void A_business_gets_materials_from_elsewhere_and_its_books_agree()
     {
-        Firm firm = Buy(item => item.Kind.Inputs.Exists(input => Goods.Settings.Goods[input.Good].Moves == GoodMoves.Loads) && item.Asking > Money.FromUnits(150_000));
+        Firm firm = Buy(item => item.Kind.Inputs.Exists(input => Goods.Settings.Goods[input.Good].Moves == GoodMoves.Loads) && item.Asking > Money.FromUnits(1_500_000));
         Ok(new MoveFirmMoney(firm.Number, Money.FromUnits(500_000), true));
         string good = Goods.Settings.Goods[firm.Kind.Inputs.First(input => Goods.Settings.Goods[input.Good].Moves == GoodMoves.Loads).Good].Id;
         FirmOrderView order = FreightReader.Order(World, firm.Number, good, 10)!;
@@ -311,10 +312,12 @@ public class FreightTests
     public void Your_own_trucks_carry_your_loads()
     {
         Firm? firm = null;
-        for (int tries = 0; firm == null && tries < 40; tries++)
+
+        // Not every world has one for sale at the start.
+        for (ulong seed = 9; firm == null && seed < 60; seed++)
         {
+            _game = New(seed);
             if (World.Firms.Firms.Any(item => item.IsForSale && item.Kind.Way == 0 && item.Asking < Cash)) firm = Buy(item => item.Kind.Way == 0);
-            else Run(30);
         }
         Assert.NotNull(firm);
         string here = Goods.Settings.Regions[firm.Region].Id, there = Goods.Settings.Regions[(firm.Region + 1) % 4].Id;
@@ -344,6 +347,8 @@ public class FreightTests
 
     private Firm Buy(Func<Firm, bool> wanted)
     {
+        // Only a few businesses are for sale at a time.
+        for (int tries = 0; tries < 30 && !World.Firms.Firms.Any(item => item.IsForSale && item.Asking < Cash && wanted(item)); tries++) Run(10);
         Firm firm = World.Firms.Firms.Where(item => item.IsForSale && item.Asking < Cash && wanted(item)).OrderBy(item => item.Asking).First();
         Ok(new BuyFirm(firm.Number, firm.Asking));
         return firm;

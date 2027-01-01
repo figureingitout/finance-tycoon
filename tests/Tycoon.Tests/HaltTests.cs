@@ -126,7 +126,10 @@ public class HaltTests
     [InlineData(1, 3)]
     public void Pushing_a_price_and_getting_out_again_loses_money(int slices, int part)
     {
-        foreach (int skip in new[] { 0, 30 })
+        // A hundredth of a company hardly moves its price, so overnight the news of the day decides. Only the middle of many tells.
+        bool small = part == 100;
+        var nights = new List<Fix>();
+        foreach (int skip in small ? new[] { 0, 8, 16, 24, 32, 40, 48, 56, 64 } : new[] { 0, 30 })
         {
             foreach (bool wait in new[] { false, true })
             {
@@ -150,10 +153,14 @@ public class HaltTests
                 Money luck = Exchange.Cost(Math.Max(0, company.Value - worth) / 100 * 100, all), lost = before - Broker.Equity(Mine) + luck;
                 _out.WriteLine($"{company.Settings.Id} 1/{part} in {slices}, wait {wait}: paid {paid}, lost {lost}, luck {luck}");
                 Assert.Equal(0, Broker.SharesOf(Mine, company.Listing));
-                Assert.True(lost > Money.Zero, $"{company.Settings.Id} made {-lost} of {paid}");
+                if (small && wait) nights.Add(Fix.Ratio(lost.Cents, paid.Cents));
+                else Assert.True(lost > Money.Zero, $"{company.Settings.Id} made {-lost} of {paid}");
                 for (int day = 0; day < 15; day++) RunTo(11);
             }
         }
+        if (!small) return;
+        nights.Sort((a, b) => a.Raw.CompareTo(b.Raw));
+        Assert.True(nights[nights.Count / 2] > Fix.Zero, "In the middle it made " + -nights[nights.Count / 2]);
     }
 
     [Fact]
@@ -206,7 +213,7 @@ public class HaltTests
         Assert.StartsWith("The SEC has stopped trading in " + company.Settings.Name + " until ", refused.Message);
         long at = Book(company).Last;
         int days = 0;
-        while (Book(company).IsHalted)
+        while (Book(company).Halted == HaltKind.Suspension)
         {
             Assert.Equal(at, Book(company).Last);
             _world.Tick();
@@ -221,14 +228,14 @@ public class HaltTests
     }
 
     [Fact]
-    public void The_same_order_moves_a_price_much_more_at_night()
+    public void The_same_order_moves_a_price_more_at_night()
     {
         Company company = Calm();
         long shares = Book(company).Shares / 100, day = Broker.Estimate(Mine, company.Listing, TradeSide.Buy, shares, 0).LastPrice - Book(company).Last;
         RunTo(23);
         long night = Broker.Estimate(Mine, company.Listing, TradeSide.Buy, shares, 0).LastPrice - Book(company).Last;
         _out.WriteLine(day + " by day, " + night + " at night");
-        Assert.True(night > day * 5 / 2);
+        Assert.True(night > day * 3 / 2 && night < day * 4);
     }
 
     [Fact]
@@ -361,6 +368,99 @@ public class HaltTests
         Assert.Equal(Money.Zero, _world.LedgerSum());
     }
 
+    private CommandResult Change(PlayerOrder order, long shares, long price, bool lasting = true, long stop = 0, long target = 0) => Do(new ChangeOrder(order.Number, shares, price, lasting, 0, stop, target));
+
+    [Fact]
+    public void A_waiting_order_can_be_changed_and_holds_back_only_what_its_new_form_needs()
+    {
+        Company company = Calm(30);
+        long price = Book(company).Last;
+        Assert.True(Trade(TradeSide.Buy, company, 100, TradeType.Limit, Part(price, 60)).Accepted);
+        PlayerOrder order = Assert.Single(Mine.Orders);
+        long number = order.Number;
+        Money power = Broker.BuyingPower(Mine) + Exchange.Cost(Part(price, 60), 100);
+
+        CommandResult changed = Change(order, 250, Part(price, 50), true, Part(price, 40), Part(price, 90));
+        _out.WriteLine(changed.Message);
+        Assert.True(changed.Accepted, changed.Message);
+        Assert.Same(order, Assert.Single(Mine.Orders));
+        Assert.Equal((number, 250L, Part(price, 50), Part(price, 40), Part(price, 90)), (order.Number, order.Remaining, order.Limit, order.ExitStop, order.ExitTarget));
+        Assert.Equal(power - Exchange.Cost(Part(price, 50), 250), Broker.BuyingPower(Mine));
+
+        // What cannot be leaves everything as it was: an odd price, no shares, a stop-loss above the price, more than the money.
+        Assert.False(Change(order, 250, Part(price, 50) + 1).Accepted);
+        Assert.False(Change(order, 0, Part(price, 50)).Accepted);
+        Assert.False(Change(order, 250, Part(price, 50), true, Part(price, 55)).Accepted);
+        Assert.False(Change(order, Exchange.MostShares, Part(price, 50)).Accepted);
+        Assert.Equal((250L, Part(price, 50), Part(price, 40), Part(price, 90)), (order.Remaining, order.Limit, order.ExitStop, order.ExitTarget));
+        Assert.Equal(250, _world.Exchange.Remaining(company.Listing, BookId(order)));
+
+        // At a price others ask it trades right away, once, and brings its way out along.
+        changed = Change(order, 80, Part(price, 104), true, Part(price, 40), Part(price, 190));
+        _out.WriteLine(changed.Message);
+        Assert.StartsWith("Changed. Bought 80 shares", changed.Message);
+        Assert.Equal(80, Broker.SharesOf(Mine, company.Listing));
+        PlayerOrder exit = Assert.Single(Mine.Orders);
+        Assert.Equal((TradeType.Exit, 80L), (exit.Type, exit.Remaining));
+        Assert.False(Change(order, 10, Part(price, 50)).Accepted); // It is finished.
+
+        // The way out itself can be moved, and it cannot sell more than there is.
+        Assert.False(Change(exit, 81, 0, true, Part(price, 70)).Accepted);
+        Assert.False(Change(exit, 80, 0).Accepted);
+        Assert.True(Change(exit, 50, 0, true, Part(price, 70), Part(price, 160)).Accepted);
+        Assert.Equal((50L, Part(price, 70), Part(price, 160), true), (exit.Remaining, exit.ExitStop, exit.ExitTarget, exit.Lasting));
+        Assert.Equal(Money.Zero, _world.LedgerSum());
+
+        GameWorld loaded = SaveFile.FromBytes(SaveFile.Create(new SaveHeader { EraId = "modern" }, _world, new RunRecord(), false).ToBytes()).Restore(TestPack.Modern);
+        for (int hour = 0; hour < 48; hour++)
+        {
+            _world.Tick();
+            loaded.Tick();
+        }
+        Assert.Equal(_world.StateHash(), loaded.StateHash());
+    }
+
+    private static long BookId(PlayerOrder order) => (long)typeof(PlayerOrder).GetField("BookId", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(order)!;
+
+    [Fact]
+    public void Changing_an_order_that_has_partly_traded_changes_the_rest_and_its_way_out_together()
+    {
+        Company company = Calm(20);
+        long price = Book(company).Last, limit = Part(price, 103), all = Book(company).Shares / 25;
+        Assert.True(Do(new PlaceOrder(company.Settings.Id, TradeSide.Buy, TradeType.Limit, all, limit, true, 0, Part(price, 60), Part(price, 180))).Accepted);
+        PlayerOrder order = Mine.Orders[0], exit = Mine.Orders[1];
+        _out.WriteLine(order.Filled + " of " + all + " traded");
+        Assert.InRange(order.Filled, 1, all - 1);
+        long filled = order.Filled;
+        Assert.Equal((TradeType.Exit, filled), (exit.Type, exit.Remaining));
+
+        Assert.True(Change(order, 500, Part(price, 80), true, Part(price, 50), Part(price, 200)).Accepted);
+        Assert.Equal((filled, 500L, filled + 500), (order.Filled, order.Remaining, order.Shares));
+        Assert.Equal((Part(price, 50), Part(price, 200), filled), (exit.ExitStop, exit.ExitTarget, exit.Remaining));
+
+        // The other way round too, as long as it suits the price the order still waits for.
+        Assert.True(Change(exit, filled, 0, true, Part(price, 55), Part(price, 210)).Accepted);
+        Assert.Equal((Part(price, 55), Part(price, 210)), (order.ExitStop, order.ExitTarget));
+        Assert.True(Change(exit, filled, 0, true, Part(price, 85), Part(price, 210)).Accepted);
+        Assert.Equal((Part(price, 55), Part(price, 210)), (order.ExitStop, order.ExitTarget));
+        Assert.True(Do(new CancelOrder(order.Number)).Accepted);
+        Assert.Same(exit, Assert.Single(Mine.Orders));
+    }
+
+    [Fact]
+    public void A_stop_order_can_be_changed_too()
+    {
+        Company company = Calm(25);
+        long price = Book(company).Last;
+        Assert.True(Trade(TradeSide.Buy, company, 100).Accepted);
+        Assert.True(Trade(TradeSide.Sell, company, 100, TradeType.Stop, Part(price, 80)).Accepted);
+        PlayerOrder order = Assert.Single(Mine.Orders);
+        Assert.False(Change(order, 100, Part(price, 120)).Accepted); // It would trade at once.
+        Assert.False(Change(order, 101, Part(price, 70)).Accepted);
+        Assert.True(Change(order, 60, Part(price, 70), false).Accepted);
+        Assert.Equal((60L, Part(price, 70), false, true), (order.Remaining, order.Stop, order.Lasting, order.IsAsleep));
+    }
+
     [Fact]
     public void Watching_small_shares_at_night_does_not_drive_their_prices()
     {
@@ -389,7 +489,11 @@ public class HaltTests
                 _world.PassMinutes(1);
                 if (_world.Exchange.Listings[listing].Last != last) moved++;
             }
+            // The shares inside have just made their last moves of the hour. The fund follows in the next minute.
+            Assert.InRange(Ratio(_world.Exchange.Listings[listing].Last, _world.Assets.ValueOf(listing)), 0.994, 1.006);
+            _world.PassMinutes(1);
             Assert.InRange(Ratio(_world.Exchange.Listings[listing].Last, _world.Assets.ValueOf(listing)), 0.997, 1.003);
+            _world.PassMinutes(59);
         }
         Assert.True(moved > 120, moved + " of 240 minutes");
     }

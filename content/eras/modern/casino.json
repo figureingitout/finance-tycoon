@@ -1,0 +1,31 @@
+{
+  "youngest": 18,
+  "places": [
+    {"id": "brass_magpie", "name": "The Brass Magpie", "kind": "Casino floor", "about": "Open to everybody. Loud, bright, and the coffee is free for a reason.", "lowest": 10, "highest": 5000, "worth": 0},
+    {"id": "marigold_court", "name": "Marigold Court", "kind": "High-limit rooms", "about": "Quiet rooms behind a gold door. They know your name before you sit down.", "lowest": 1000, "highest": 500000, "worth": 5000000},
+    {"id": "midnight_orchard", "name": "The Midnight Orchard", "kind": "Private salon", "about": "One table on the top floor, for people who own a few buildings below it. The curtains stay closed.", "lowest": 1000000, "highest": 10000000000, "worth": 1000000000}
+  ],
+  "slots": {
+    "highest_part": 0.05,
+    "symbols": [
+      {"id": "seven", "name": "Lucky seven", "stops": 1, "pays": 800},
+      {"id": "diamond", "name": "Diamond", "stops": 2, "pays": 150},
+      {"id": "bell", "name": "Bell", "stops": 3, "pays": 40},
+      {"id": "candle", "name": "Green candle", "stops": 4, "pays": 16},
+      {"id": "brick", "name": "Brick", "stops": 5, "pays": 8, "pair": 2},
+      {"id": "blank", "name": "Blank", "stops": 5, "pays": 0}
+    ]
+  },
+  "poker": [
+    {"id": "dot", "name": "Dot", "about": "Retired, plays every afternoon, and waits for good cards.", "careful": 70, "bold": 450, "bluffs": 15},
+    {"id": "uncle_ray", "name": "Uncle Ray", "about": "Calls too often because he wants to see what you have.", "careful": -70, "bold": 250, "bluffs": 10},
+    {"id": "bookkeeper", "name": "The Bookkeeper", "about": "Counts the odds out loud and is usually right.", "careful": 15, "bold": 650, "bluffs": 60},
+    {"id": "stella", "name": "Stella", "about": "Raises with anything that looks pretty.", "careful": -20, "bold": 850, "bluffs": 140},
+    {"id": "quiet_tom", "name": "Quiet Tom", "about": "Says nothing all night. When he raises, believe him.", "careful": 50, "bold": 550, "bluffs": 20},
+    {"id": "dentist", "name": "The Dentist", "about": "Here on a free evening, and wants to play every hand.", "careful": -80, "bold": 400, "bluffs": 40},
+    {"id": "mags", "name": "Mags", "about": "Used to deal here. Knows every trick and uses some.", "careful": 10, "bold": 700, "bluffs": 90},
+    {"id": "captain_nell", "name": "Captain Nell", "about": "Bets large and laughs when it goes wrong.", "careful": -30, "bold": 900, "bluffs": 110},
+    {"id": "hazel", "name": "Hazel", "about": "Careful with money, quick with a bluff when one person is left.", "careful": 35, "bold": 600, "bluffs": 100},
+    {"id": "big_walt", "name": "Big Walt", "about": "Came with a full wallet and will stay until it is empty.", "careful": -60, "bold": 500, "bluffs": 30}
+  ]
+}

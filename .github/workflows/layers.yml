@@ -1,0 +1,82 @@
+name: City layers
+
+# Draws what lies over the pictures of the city: lit windows for the night, snow, leaves that change their color, and the letters
+# for names on roofs. Run it after a change to the buildings: by hand, or by pushing to a branch whose name starts with
+# claude/layers. Everything ends up on the branch claude/drawn-layers.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/layers**']
+
+permissions:
+  contents: read
+
+jobs:
+  draw:
+    name: ${{ matrix.layer }} side ${{ matrix.turn }}
+    strategy:
+      fail-fast: false
+      matrix:
+        layer: [lights, snow, leaves]
+        turn: [0, 1, 2, 3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      LAYER: ${{ matrix.layer }}
+      TURNS: ${{ matrix.turn }}
+      SMALL: '0.5'
+      SAMPLES: '32'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install bpy==4.5.18 numpy pillow
+      - run: sudo apt-get update && sudo apt-get install -y pngquant libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6
+      - name: Draw
+        run: |
+          set -o pipefail
+          folder=$PWD/drawn
+          cd art
+          for script in city grand ranch tall worn; do python $script.py "$folder" 0 1 | { grep DONE || true; }; done
+          cd "$folder"
+          rm -rf part*
+          pngquant --quality 60-92 --speed 1 --strip --force --ext .png -- *.png || [ $? -eq 99 ]
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.layer }}${{ matrix.turn }}
+          path: drawn
+          retention-days: 7
+
+  together:
+    needs: draw
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install bpy==4.5.18 numpy pillow
+      - run: sudo apt-get update && sudo apt-get install -y libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6
+      - uses: actions/download-artifact@v4
+        with:
+          path: drawn
+      - name: Put them on a branch
+        run: |
+          art=$PWD/app/Unity/Assets/Resources/Art
+          (cd art && python letters.py "$art/letter" | tail -1)
+          python art/layers.py drawn "$art/letter" src/Screens/CityLayers.cs
+          rm "$art/letter/letters.json"
+          python art/silver.py "$art/letter" "$art/silverletter"
+          for layer in lights0 lights1 lights2 lights3 snow0 snow1 snow2 snow3 leaves0 leaves1 leaves2 leaves3; do
+            mkdir -p "$art/$layer"
+            cp drawn/$layer/*.png "$art/$layer/"
+          done
+          python art/coats_to_file.py "$art" "$art/city-coats.bytes"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f app/Unity/Assets/Resources/Art src/Screens/CityLayers.cs
+          git commit -qm 'Lights, snow, leaves and letters for the city'
+          git push -f origin HEAD:refs/heads/claude/drawn-layers

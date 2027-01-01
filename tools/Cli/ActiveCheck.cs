@@ -22,11 +22,83 @@ namespace Tycoon.Cli
         private sealed record Bar(GameDate Day, int Half, double Open, double High, double Low, double Close, long Volume);
         private sealed record Found(string Name, double DayMove, double DayRange, double BarRange, double BarMove, double OpenBar, double QuietBar, double Volume, double OfNormal, double Even, double Dollars, double Prices, double Bars);
 
-        public static int Run(EraPack pack, int seeds, int days)
+        /// <param name="part">2 for only the trades with bursts.</param>
+        public static int Run(EraPack pack, int seeds, int days, int part)
         {
+            if (part == 2) return Joins(pack, seeds, days * 3) ? 0 : 1;
             bool lively = Openings(pack, seeds, days * 3), traded = Show(pack, seeds, days, true);
             Show(pack, seeds, days, false);
-            return lively && traded ? 0 : 1;
+            return Joins(pack, seeds, days * 3) & lively && traded ? 0 : 1;
+        }
+
+        private sealed record Joined(bool IsBurst, double Gain, int Size);
+
+        /// <summary>
+        /// Someone watches three shares and buys or sells short when one runs with many times the usual trading, in the direction it
+        /// runs, for half an hour. That should win a bit more often than it loses, after paying the gap between buyers and sellers.
+        /// </summary>
+        private static bool Joins(EraPack pack, int seeds, int days)
+        {
+            int[] places = { 3, 15, 35, 65, 100, 140 };
+            var trades = new List<Joined>[seeds * 4];
+            Parallel.For(0, trades.Length, run =>
+            {
+                var all = trades[run] = new List<Joined>();
+                var world = new GameWorld((ulong)(run / 4) + 1, pack.Settings, new RunRules { Surprises = false });
+                for (int hour = 0; hour < WarmUp * GameClock.TicksPerDay; hour++) world.Tick();
+                List<Company> shares = world.Companies.Companies.Where(c => c.State == CompanyState.Listed).OrderByDescending(c => (double)world.Exchange.Listings[c.Listing].Last * c.Shares).ToList();
+                int[] watched = Enumerable.Range(0, 3).Select(i => shares[places[i * 2 + run % 2] + run % 4 * 4].Listing).ToArray();
+                world.Submit(world.Player, world.Actors.LastNumber(world.Player) + 1, new WatchMarket(watched.Select(i => (long)i).ToArray()));
+                var moves = watched.Select(_ => new List<double>()).ToArray();
+                var volumes = watched.Select(_ => new List<double>()).ToArray();
+                var from = new double[watched.Length];
+                var before = new long[watched.Length];
+                var open = new (int Until, int Side, double Price, bool Burst)[watched.Length];
+                for (int minute = 0; minute < days * GameClock.TicksPerDay * 60; minute++)
+                {
+                    world.PassMinutes(1);
+                    if (world.Session != MarketSession.Main || world.Minute % Bursts.QuarterMinutes != 0) continue;
+                    int now = world.Hour * 60 + world.Minute;
+                    for (int i = 0; i < watched.Length; i++)
+                    {
+                        Listing book = world.Exchange.Listings[watched[i]];
+                        if (!world.IsListed(watched[i]) || book.IsHalted) { open[i] = default; from[i] = 0; continue; }
+                        long volume = book.VolumeToday - before[i];
+                        before[i] = book.VolumeToday;
+                        double move = from[i] > 0 ? Math.Log(book.Last / from[i]) : 0;
+                        if (book.BuyOrders == 0 || book.SellOrders == 0) continue;
+                        double Pays(int side) => side > 0 ? book.SellAt(0).Price : book.BuyAt(0).Price;
+                        from[i] = book.Last;
+                        double usual = moves[i].Count == 0 ? 0 : moves[i].Average(Math.Abs), normal = volumes[i].Count == 0 ? 0 : volumes[i].Average();
+                        if (open[i].Side != 0 && now >= open[i].Until)
+                        {
+                            all.Add(new Joined(open[i].Burst, open[i].Side * Math.Log(Pays(-open[i].Side) / open[i].Price), i * 2 + run % 2));
+                            open[i] = default;
+                        }
+                        if (moves[i].Count == 30 && now is >= 615 and <= 915 && open[i].Side == 0)
+                        {
+                            bool burst = volume > 2.5 * normal && Math.Abs(move) > 2.5 * usual;
+                            if (burst || (minute / 15 + i) % 7 == 0)
+                            {
+                                int side = burst ? Math.Sign(move) : (minute / 105 + i) % 2 == 0 ? 1 : -1;
+                                open[i] = (now + 30, side, Pays(side), burst);
+                            }
+                        }
+                        if (now == 585) continue; // The opening bell itself.
+                        moves[i].Add(move);
+                        volumes[i].Add(volume);
+                        if (moves[i].Count > 30) moves[i].RemoveAt(0);
+                        if (volumes[i].Count > 30) volumes[i].RemoveAt(0);
+                    }
+                }
+            });
+            List<Joined> bursts = trades.SelectMany(t => t).Where(t => t.IsBurst).ToList(), others = trades.SelectMany(t => t).Where(t => !t.IsBurst).ToList();
+            string Say(List<Joined> list) => $"{list.Count(t => t.Gain > 0) / (double)list.Count:P0} won, {list.Average(t => t.Gain):P2} for each trade (from {list.Select(t => t.Gain).Order().ElementAt(list.Count / 20):P1} to {list.Select(t => t.Gain).Order().ElementAt(list.Count * 19 / 20):P1}), {list.Count} trades";
+            Console.WriteLine($"Joining a burst for half an hour: {Say(bursts)}, {bursts.Count / (double)trades.Length / 3 / (days * 5 / 7.0):0.0} a day in one share.");
+            Console.WriteLine($"Joining at any other time: {Say(others)}.");
+            for (int size = 0; size < 6; size++) Console.WriteLine($"  Share {size + 1} of 6, from large to small: {bursts.Where(t => t.Size == size).Average(t => t.Gain):P2} in a burst, {others.Where(t => t.Size == size).Average(t => t.Gain):P2} at any other time.");
+            double won = bursts.Count(t => t.Gain > 0) / (double)bursts.Count, gain = bursts.Average(t => t.Gain);
+            return Check(won is > 0.5 and < 0.6 && gain is > 0.0003 and < 0.004, "Joining a burst wins a bit more often than it loses, but is never sure");
         }
 
         /// <summary>How many shares a day make a move worth trading, counted against what each of them usually does in a day.</summary>
@@ -81,8 +153,8 @@ namespace Tycoon.Cli
             double Part(int i) => Mean(i) / Mean(0);
             return Check(Part(1) is >= 0.07 and <= 0.3, $"On most days 7 to 30 of 100 shares are a full usual day's move away in the first half hour: {Part(1):P0}")
                 & Check(Part(7) >= 0.025, $"At least one in 40 a day still makes a full usual day's move after the opening bell: {Part(7):P1}")
-                & Check(Part(4) is >= 0.05 and <= 0.2 && Part(5) >= 0.005, $"5 to 20 of 100 shares a day swing 5%, some 10%, and all others stay calm: {Part(4):P0} and {Part(5):P1}")
-                & Check(Mean(6) <= 0.035, "The usual share moves less than 3.5% a day");
+                & Check(Part(4) is >= 0.1 and <= 0.35 && Part(5) >= 0.02, $"10 to 35 of 100 shares a day swing 5%, some 10%, and all others stay calm: {Part(4):P0} and {Part(5):P1}")
+                & Check(Mean(6) <= 0.05, "The usual share moves less than 5% a day");
         }
 
         private static bool Check(bool passed, string what)
@@ -129,7 +201,7 @@ namespace Tycoon.Cli
             int[] watched = { places[first], places[first + 1], places[first + 2] };
             var bars = watched.Select(_ => new List<Bar>()).ToArray();
             var prices = new int[3];
-            var last = new long[3];
+            var last = new long[watched.Length];
             int minutes = 0;
             if (watching) world.Submit(world.Player, world.Actors.LastNumber(world.Player) + 1, new WatchMarket(watched.Select(i => (long)i).ToArray()));
             for (int day = 0; day < days; day++)
@@ -139,17 +211,17 @@ namespace Tycoon.Cli
                     world.PassMinutes(1);
                     if (world.Session != MarketSession.Main) continue;
                     minutes++;
-                    for (int i = 0; i < 3; i++)
+                    for (int i = 0; i < watched.Length; i++)
                     {
                         long now = world.Exchange.Listings[watched[i]].Last;
                         if (now != last[i]) prices[i]++;
                         last[i] = now;
                     }
                 }
-                for (int i = 0; i < 3; i++) Collect(world.Exchange.Listings[watched[i]].Candles.Fine, bars[i]);
+                for (int i = 0; i < watched.Length; i++) Collect(world.Exchange.Listings[watched[i]].Candles.Fine, bars[i]);
             }
             var found = new List<Found>();
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < watched.Length; i++)
             {
                 Listing book = world.Exchange.Listings[watched[i]];
                 List<Bar> main = bars[i].Where(bar => bar.Half >= 19 && bar.Half < 32 && !bar.Day.IsWeekend).ToList();

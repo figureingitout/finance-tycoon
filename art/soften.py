@@ -11,7 +11,7 @@ SIDES, ENDS = .22, .12
 def soften(job):
     source, target = job
     im = np.array(Image.open(source).convert('RGBA')); h, w = im.shape[:2]
-    if os.path.basename(os.path.dirname(source)) == 'city':
+    if os.path.basename(os.path.dirname(source)).startswith('city'):
         shade = (im[..., :3].max(-1) < 40) & (im[..., 3] < 235)
         x, y = np.arange(w), np.arange(h)
         near = np.minimum((np.minimum(x, w - 1 - x) / (w * SIDES))[None, :], (np.minimum(y, h - 1 - y) / (h * ENDS))[:, None]).clip(0, 1)

@@ -18,30 +18,33 @@ namespace Tycoon.Sim.Companies
         private const int TradingDaysInYear = 260;
 
         // Yearly swings before a company's own risk is counted. Daily ones divide by the square root of 365.
+        private static readonly Fix StrayCash = Fix.Ratio(3, 2);
         private static readonly Fix HiddenTrendSwing = Fix.Ratio(35, 1000);
         private static readonly Fix HiddenMarginSwing = Fix.Ratio(12, 1000);
         private static readonly Fix GrowthSwing = Fix.Ratio(8, 1000);
         private static readonly Fix OutlookSwing = Fix.Ratio(10, 100);
-        private static readonly Fix MoodSwing = Fix.Ratio(9, 100);
+        private static readonly Fix MoodSwing = Fix.Ratio(14, 100);
+        private static readonly Fix FromMoreRisk = Fix.Ratio(40, 100);
         private static readonly Fix SectorSwing = Fix.Ratio(7, 100);
-        private static readonly Fix MarketSwing = Fix.Ratio(14, 100);
+        private static readonly Fix MarketSwing = Fix.Ratio(11, 100);
 
         // Quiet weeks and wild ones: how much livelier the whole market is, as a power of e.
         private static readonly Fix WeatherStays = Fix.Ratio(90, 100), WeatherSwing = Fix.Ratio(19, 100), AverageWeather = Fix.Ratio(19, 100), MostMarketStir = Fix.Ratio(18, 10);
 
         // One share in eleven swings two and a half to six times as far each day. The others make up for part of that.
-        private static readonly Fix StirChance = Fix.Ratio(1, 11), LeastStir = Fix.Ratio(25, 10), MostStir = Fix.FromInt(6), AfterTheBell = Fix.Ratio(25, 10), StirStays = Fix.Ratio(35, 100), OrdinaryDay = Fix.Ratio(82, 100);
+        private static readonly Fix StirChance = Fix.Ratio(1, 11), LeastStir = Fix.Ratio(25, 10), MostStir = Fix.FromInt(6), AfterTheBell = Fix.Ratio(25, 10), WildestBurst = Fix.FromInt(8), BurstLean = Fix.Ratio(115, 100), StirStays = Fix.Ratio(35, 100), OrdinaryDay = Fix.Ratio(82, 100);
 
         // How much of each gap closes in a year.
         private static readonly Fix GrowthFade = Fix.Ratio(15, 100);
         private static readonly Fix MarginFade = Fix.Ratio(25, 100);
         private static readonly Fix OutlookFade = Fix.Ratio(7, 100);
-        private static readonly Fix MoodFade = Fix.FromInt(2);
+        private static readonly Fix MoodFade = Fix.Ratio(4, 10);
 
         /// <summary>The part of what is left of a pull that happens in a day, before the hours are counted, which add up to 0.6.</summary>
         private static readonly Fix PullSpeed = Fix.Ratio(20, 100);
         private static readonly Fix WildestPull = Fix.FromInt(3);
-        private static readonly Fix MarketFade = Fix.Ratio(7, 10);
+        private static readonly Fix MarketFade = Fix.Ratio(9, 10);
+        private static readonly Fix FarFromCalm = Fix.Ratio(10, 100);
 
         private static readonly Fix RootDays = Fix.FromRaw(19_104_973_174); // The square root of 365.
         private static readonly Fix Quarter = Fix.Ratio(1, 4);
@@ -55,8 +58,17 @@ namespace Tycoon.Sim.Companies
         /// <summary>A company that sells more than this share of the economy's yearly output runs out of new customers. The largest real ones sell about 2.5%.</summary>
         private static readonly Fix CrowdedShare = Fix.Ratio(3, 100);
         private static readonly Fix WorstCrowding = Fix.Ratio(10, 100);
+        /// <summary>The part of all debt that is paid back and borrowed anew each day, at the day's rate. In a quarter it comes to a twentieth.</summary>
+        private static readonly Fix NewDebtPerDay = Fix.Ratio(56, 100_000);
+
         private static readonly Fix SmallestEarnings = Fix.Ratio(5, 1000);
+
+        /// <summary>The most of itself a company buys back in one quarter.</summary>
+        private static readonly Fix MostBoughtBack = Fix.Ratio(3, 100);
         private static readonly Fix Half = Fix.Ratio(1, 2);
+
+        /// <summary>A quarter for the swings themselves, and for the lean of a burst its square, over the four quarters of an hour it lasts at most.</summary>
+        private static readonly Fix InABurst = Quarter * (Fix.One + BurstLean * BurstLean * Fix.FromInt(4));
         private static readonly Fix ShareOfRunAtNight = Fix.Ratio(4, 10);
         private static readonly Fix NormalBurst = Fix.Ratio(60, 100);
 
@@ -68,6 +80,9 @@ namespace Tycoon.Sim.Companies
         private static readonly Fix CrazeOdds = Fix.Ratio(120, 100);
         private static readonly Fix HotSwing = Fix.Ratio(16, 10);
         private static readonly Fix HottestHeat = Fix.Ratio(22, 10);
+
+        /// <summary>A crowd can lift a small company tenfold, but not one that is already worth a good part of what the economy makes in a year.</summary>
+        private static readonly Fix TooBigToLift = Fix.Ratio(15, 100), LeastLift = Fix.Ratio(10, 100);
         private static readonly Fix CashYield = Fix.Ratio(8, 10);
 
         /// <summary>Half of all goods are bought and sold at prices agreed long before, so only the rest follows the market.</summary>
@@ -316,7 +331,8 @@ namespace Tycoon.Sim.Companies
                 if (c.State != CompanyState.Listed) continue;
                 if (newQuarter && !IsClosed(c, today.AddDays(-1))) CloseQuarter(c, today.AddDays(-1));
                 MoveCompany(c);
-                MoveFeelings(c, MarketHours.MorningMotion, Fix.One);
+                c.DebtRate += (RateFor(c) - c.DebtRate) * NewDebtPerDay;
+                MoveFeelings(c, MarketHours.MorningMotion, Fix.One, Fix.Zero);
                 if (!today.IsWeekend && _rng.Chance(DisasterChance)) Suffer(c, today, news);
                 if (c.Settings.Hype > Fix.Zero && !today.IsWeekend) MoveCraze(c, news);
                 if (c.Waiting != null && today >= c.NextReport && (!ReportsLate(c) || today > c.NextReport)) Publish(c, today, news);
@@ -375,7 +391,9 @@ namespace Tycoon.Sim.Companies
             // Now and then a day is far bigger than usual, as in real markets.
             Fix swing = _rng.Chance(Fix.Ratio(1, 90)) ? MarketSwing * Fix.FromInt(3) : MarketSwing;
             Fix fade = MarketFade * (part * part);
-            _marketMood += Daily(swing * part) - PerDay(_marketMood * fade);
+            // The further everybody's mood has run, up or down, the harder it comes back.
+            Fix far = _marketMood / FarFromCalm;
+            _marketMood += Daily(swing * part) - PerDay(_marketMood * fade * (Fix.One + far * far));
             for (int i = 0; i < _sectorMoods.Length; i++) _sectorMoods[i] += Daily(SectorSwing * part) - PerDay(_sectorMoods[i] * fade);
         }
 
@@ -439,6 +457,10 @@ namespace Tycoon.Sim.Companies
             news.Add(new CompanyNews(c.Listing, CompanyNewsKind.Disaster, before <= 0 ? Fix.Zero : Fix.Ratio(c.Value, before) - Fix.One, c.Settings.Name + " " + what));
         }
 
+        /// <summary>How fast a craze lifts the price today, in a day. It slows down in a giant.</summary>
+        private Fix SpeedOf(Company c) =>
+            c.HeatSpeed * Fix.Clamp(Fix.One - Share(Money.FromCents(WideMath.MulDiv(c.Shares, c.Value, 100)), _macro.AnnualGdp) / TooBigToLift, LeastLift, Fix.One);
+
         /// <summary>
         /// Crazes come and go in a few shares. A climb can end any morning, and the higher it is the further it falls. The
         /// odds are set so that joining in is close to a fair bet: most crazes fizzle, and a few multiply the price.
@@ -455,11 +477,11 @@ namespace Tycoon.Sim.Companies
                 news.Add(new CompanyNews(c.Listing, CompanyNewsKind.CrazeBegan, FixMath.Exp(jump) - Fix.One, CrazeText(c, true)));
                 return;
             }
-            Fix climb = FixMath.Exp(c.HeatSpeed) - Fix.One;
+            Fix speed = SpeedOf(c), climb = FixMath.Exp(speed) - Fix.One;
             Fix fall = Fix.One - FixMath.Exp(-((c.Heat - ColdestHeat) * NormalBurst));
             if (c.Heat < HottestHeat && !_rng.Chance(Fix.Min(Half, climb / (climb + fall) * CrazeOdds)))
             {
-                c.Heat += c.HeatSpeed * ShareOfRunAtNight;
+                c.Heat += speed * ShareOfRunAtNight;
                 return;
             }
             Fix lost = (c.Heat - ColdestHeat) * Fix.Ratio(45 + _rng.NextBelow(31), 100);
@@ -468,12 +490,21 @@ namespace Tycoon.Sim.Companies
             news.Add(new CompanyNews(c.Listing, CompanyNewsKind.CrazeEnded, FixMath.Exp(-lost) - Fix.One, CrazeText(c, false)));
         }
 
-        private void MoveFeelings(Company c, Fix part, Fix stir)
+        private void MoveFeelings(Company c, Fix part, Fix stir, Fix lean)
         {
-            Fix risk = c.Settings.Risk * part * stir * OrdinaryDay;
-            if (c.IsHot) risk *= HotSwing;
+            Fix lively = part * stir * OrdinaryDay;
+            if (c.IsHot) lively *= HotSwing;
+            // Risk above the usual adds less than half as much. Feelings come back, so whoever evens out a mix of the wildest shares
+            // every month is paid for their swings alone, without any skill.
+            Fix risk = c.Settings.Risk;
+            if (risk > Fix.One) risk = Fix.One + (risk - Fix.One) * FromMoreRisk;
+            risk *= lively;
             c.Outlook += Daily(OutlookSwing * risk);
-            c.Mood += Daily(MoodSwing * risk);
+            // Half of what wide swings would add to the average price is taken out again. The other half goes as moods fade.
+            // A burst that keeps leaning one way swings much wider than its minutes would on their own.
+            Fix usual = MoodSwing * risk;
+            c.Mood += Daily(usual) - PerDay(usual * usual) * (lean == Fix.Zero ? Quarter : InABurst);
+            if (lean != Fix.Zero) c.Mood += usual / RootDays * FixMath.Sqrt(Fix.Max(lean, -lean)) * (lean > Fix.Zero ? BurstLean : -BurstLean);
         }
 
         /// <summary>About half of all companies wait for the closing bell before they say how the quarter went. The others do it early in the morning.</summary>
@@ -508,7 +539,9 @@ namespace Tycoon.Sim.Companies
         /// <summary>One company's own news and feelings in some minutes of a stretch of trading.</summary>
         /// <param name="climb">The part of a craze's daily climb that happens now. Whoever follows a chart buys and sells at the same hours.</param>
         /// <param name="firstHour">True in the hour after the opening bell. What the night's news is worth is fought out then, one candle at a time, and nobody knows who wins.</param>
-        public void StepCompany(Company c, Fix motion, Fix climb, GameDate today, bool firstHour)
+        /// <param name="burst">How lively this quarter of an hour is. A share that everybody talks about anyway hardly gets wilder.</param>
+        /// <param name="lean">How much of a quarter of an hour passes, above zero if the burst leans to a rise and below for a fall.</param>
+        public void StepCompany(Company c, Fix motion, Fix climb, GameDate today, bool firstHour, Fix burst, Fix lean)
         {
             if (c.State != CompanyState.Listed) return;
             if (c.Pull != Fix.Zero && climb > Fix.Zero)
@@ -517,8 +550,9 @@ namespace Tycoon.Sim.Companies
                 c.Pull -= carried;
                 c.Mood += carried;
             }
-            if (motion > Fix.Zero) MoveFeelings(c, motion, firstHour ? Fix.One + (c.Stir - Fix.One) * AfterTheBell : c.Stir);
-            if (c.IsHot) c.Heat += c.HeatSpeed * climb;
+            Fix stir = firstHour ? Fix.One + (c.Stir - Fix.One) * AfterTheBell : c.Stir;
+            if (motion > Fix.Zero) MoveFeelings(c, motion, Fix.Min(stir * burst, Fix.Max(stir, WildestBurst)), lean);
+            if (c.IsHot) c.Heat += SpeedOf(c) * climb;
             c.Value = ValueNow(c, today);
         }
 
@@ -538,7 +572,7 @@ namespace Tycoon.Sim.Companies
         private const int Followed = 60;
 
         // For each kind of setup, how far it carries a share of ordinary risk, and how far back it falls when it fails.
-        private static readonly int[] PullsPerMille = { 0, 14, 22, 48 }, LetsDownPerMille = { 0, 9, 14, 26 };
+        private static readonly int[] PullsPerMille = { 0, 10, 16, 46 }, LetsDownPerMille = { 0, 9, 12, 27 };
 
         private static Fix MoveTrend(Fix trend, Fix yearlyGrowth, Fix swing) =>
             Fix.Clamp(trend * (Fix.One + PerDay(yearlyGrowth) + swing), SmallestTrend, LargestTrend);
@@ -561,7 +595,7 @@ namespace Tycoon.Sim.Companies
             Fix passing = s.Cyclicality * _macro.PublicGap * lasting * Fix.FromInt(2);
             Fix goods = FromGoods(s, c.BuysAt, c.SellsAt, out _, out _) * (spread / (spread + GoodsFade)) * Fix.FromInt(2);
             Money profit = revenue * ((Fix.One + passing) * (s.NormalMargin + c.SeenGap * lasting + goods + PlanGap(c) * spread));
-            Money afterTax = (profit - (c.Debt + c.Damage) * c.DebtRate - c.Emergency * c.EmergencyRate + SeenCash(c) * (_macro.BaseRate * CashYield)) * (Fix.One - _profitTax());
+            Money afterTax = (profit - (SeenDebt(c, today) + c.Damage) * c.DebtRate - c.Emergency * c.EmergencyRate + SeenCash(c) * (_macro.BaseRate * CashYield)) * (Fix.One - _profitTax());
             afterTax = Money.Max(afterTax, revenue * SmallestEarnings);
 
             Fix growth = FixMath.Exp(Fix.Clamp(c.SeenGrowth / GrowthFade, -Fix.One, Fix.FromInt(2)));
@@ -580,6 +614,16 @@ namespace Tycoon.Sim.Companies
             long built = Math.Max(0, Math.Min(period, today.DayNumber - c.LastDividend.DayNumber));
             return Math.Max(1, WithBuyers(c, value) + c.Dividend * built / period);
         }
+
+        /// <summary>
+        /// The debt that investors know of. What was borrowed in a quarter that is not published yet is left out, because the
+        /// cash it brought is not in <see cref="SeenCash"/> either, and a damage that it paid for still counts. Otherwise a price would
+        /// jump on the day a quarter ends, without any news.
+        /// </summary>
+        private static Money SeenDebt(Company c, GameDate today) => Money.Max(Money.Zero, c.Debt - Unpublished(c, today));
+
+        private static Money Unpublished(Company c, GameDate today) =>
+            c.Waiting == null || (c.LastCase.DayNumber != 0 && today.DayNumber - c.LastCase.DayNumber < CautiousDays) ? Money.Zero : c.Waiting.Borrowed - c.Waiting.OneTime;
 
         private static Money SeenCash(Company c) => c.Statements[c.Statements.Count - 1].Cash + c.NewCash;
 
@@ -654,7 +698,6 @@ namespace Tycoon.Sim.Companies
             c.Emergency -= back;
             borrow -= back;
             q.Borrowed = borrow;
-            c.DebtRate += (RateFor(c) - c.DebtRate) * Fix.Ratio(5, 100);
 
             // Tax goes to the government. Everything else is with people and firms outside the listed companies.
             Money change = q.FreeCash + borrow;
@@ -691,7 +734,7 @@ namespace Tycoon.Sim.Companies
                 wear += c.Statements[i].Depreciation;
             }
             Statement newest = c.Statements[c.Statements.Count - 1];
-            return RatingMath.Points(profit, wear, c.YearRevenue(), newest.Debt + c.Damage, newest.Cash, c.DebtRate);
+            return RatingMath.Points(profit, wear, c.YearRevenue(), newest.Debt + c.Damage, newest.Cash, c.DebtRate, LivesOffProperty(c) ? newest.Property : Money.Zero);
         }
 
         private static void Rate(Company c, List<CompanyNews> news)
@@ -699,6 +742,26 @@ namespace Tycoon.Sim.Companies
             CreditRating before = c.Rating;
             c.Rating = RatingMath.Next(before, RatingPoints(c));
             if (c.Rating != before) news.Add(new CompanyNews(c.Listing, CompanyNewsKind.Rating, Fix.FromInt(before - c.Rating)));
+        }
+
+        private static bool LivesOffProperty(Company c) => c.Settings.Sector == Sector.RealEstate || c.Settings.Sector == Sector.Utilities;
+
+        /// <summary>
+        /// For a game from before landlords and power companies were rated by what they own. They get the better rating and
+        /// its rate at once, and their shares keep today's price, so nobody is given anything.
+        /// </summary>
+        public void RateAnew(GameDate today)
+        {
+            foreach (Company c in _companies)
+            {
+                if (!LivesOffProperty(c) || c.State != CompanyState.Listed || c.InCourt) continue;
+                CreditRating rating = RatingMath.For(RatingPoints(c));
+                if (rating >= c.Rating) continue;
+                long before = ValueNow(c, today);
+                c.Rating = rating;
+                c.DebtRate = Fix.Min(c.DebtRate, RateFor(c));
+                c.StartFactor *= Fix.Ratio(before, ValueNow(c, today));
+            }
         }
 
         /// <summary>Worth less than $2 billion, in the money of the first year. Smaller companies can go bankrupt or be bought.</summary>
@@ -794,6 +857,23 @@ namespace Tycoon.Sim.Companies
             _gone.Add(c);
         }
 
+        /// <summary>
+        /// Takes out cash that never was this company's own, and returns how much: everything above what such a business
+        /// keeps, if there is far more than that. Healthy companies hold up to two and a half times what they keep.
+        /// </summary>
+        public Money TakeStrayCash(Company c, AccountId to)
+        {
+            Money keeps = c.StartRevenue * c.TrueTrend * Share(c.Settings.Cash, c.Settings.Revenue);
+            Money stray = _ledger.Get(c.Account).Balance - keeps;
+            if (stray < keeps * StrayCash || _ledger.Transfer(c.Account, to, stray) != TransferOutcome.Done) return Money.Zero;
+            c.BuybackBudget = Money.Zero;
+
+            // A published statement may have counted it.
+            Money seen = Money.Min(stray, SeenCash(c) - keeps);
+            if (seen > Money.Zero) c.NewCash -= seen;
+            return stray;
+        }
+
         private static Fix Share(Money part, Money whole) => Fix.Ratio(part.Cents, whole.Cents);
 
         private void Publish(Company c, GameDate today, List<CompanyNews> news)
@@ -827,11 +907,12 @@ namespace Tycoon.Sim.Companies
                 news.Add(new CompanyNews(c.Listing, CompanyNewsKind.Dividend, Fix.Ratio(c.Dividend - before, before)));
             c.NextDividend = today.AddDays(DaysFromReportToDividend).NextWorkday();
 
-            // Cash beyond what the business needs buys back shares, spread over the coming quarter.
+            // Cash beyond what the business needs buys back shares, spread over the coming quarter. However cheap the shares are, only so many come up for sale.
             Money revenue = c.StartRevenue * c.SeenTrend;
             Money needed = revenue * Share(c.Settings.Cash, c.Settings.Revenue) + DividendCost(c);
             Money spare = q.Cash - needed;
-            c.BuybackBudget = spare > Money.Zero && q.Profit > Money.Zero && !c.PaysNothingOut ? Money.Min(spare, revenue * Fix.Ratio(1, 5)) * (c.HasPlan ? c.Plan.Buybacks : Fix.One) : Money.Zero;
+            Money most = Money.Min(revenue * Fix.Ratio(1, 5), Money.FromCents(WideMath.MulDiv(c.Shares, c.Value, 100)) * MostBoughtBack);
+            c.BuybackBudget = spare > Money.Zero && q.Profit > Money.Zero && !c.PaysNothingOut ? Money.Min(spare, most) * (c.HasPlan ? c.Plan.Buybacks : Fix.One) : Money.Zero;
         }
 
         private long WantedDividend(Company c)

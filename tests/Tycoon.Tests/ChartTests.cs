@@ -124,6 +124,32 @@ public class ChartTests
         Assert.Contains("No data yet", ChartScreens.Price("Test", new CandleSeries(), ChartRange.All, ChartTools.Default, 390, 560, 13).Summary);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_players_average_price_is_a_line_on_the_chart_or_words_at_its_edge(bool simple)
+    {
+        CandleSeries series = SampleMarket.Create(2, GameDate.Of(2027, 1, 1), 365);
+        long last = series.Weekly[^1].Close;
+        PositionView Own(long price, long now) => new PositionView { Shares = 100, Cost = Exchange.Cost(price, 100), Quote = new QuoteView { Price = now } };
+        Drawing Draw(PositionView? own) => simple ? ChartScreens.Everyday("Test", series, ChartRange.Year, 390, 300, 13, own) : ChartScreens.Price("Test", series, ChartRange.Year, ChartTools.Default, 390, 560, 13, false, own);
+        Drawing plain = Draw(null), on = Draw(Own(last, last + 100)), far = Draw(Own(last * 9, last));
+        Assert.DoesNotContain("average is", plain.Summary);
+        Assert.Contains("Your average is " + Words.Price(last), on.Summary);
+        Assert.Contains(on.Labels, label => label.Text == "Your average" && label.Ink == Ink.Up);
+        Assert.DoesNotContain(on.Labels, label => label.Y < 0 || label.Y > on.Height);
+
+        // Two prices that are close together never cover each other.
+        LabelShape[] tags = on.Labels.Where(label => label.X > 340 && label.Align == TextAlign.Center).ToArray();
+        Assert.Equal(2, tags.Length);
+        Assert.True(Math.Abs(tags[0].Y - tags[1].Y) >= 13 * 1.5f);
+
+        // One far away does not squeeze the candles.
+        Assert.Contains(far.Labels, label => label.Text.StartsWith("\u25B2 Your average $", StringComparison.Ordinal) && label.Ink == Ink.Down);
+        Assert.Equal(plain.Boxes.Count, far.Boxes.Count);
+        Assert.Equal(plain.Boxes[^1].Y, far.Boxes[^1].Y);
+    }
+
     [Fact]
     public void Averages_match_hand_worked_numbers()
     {
@@ -276,6 +302,67 @@ public class ChartTests
         Assert.All(chart.Labels, l => Assert.True(Inside(l.X, l.Y)));
         bool Inside(float x, float y) => x >= 0 && x <= width && y >= 0 && y <= height;
     }
+
+    [Theory]
+    [InlineData(true, ChartRange.Day)]
+    [InlineData(true, ChartRange.TenDays)]
+    [InlineData(true, ChartRange.All)]
+    [InlineData(false, ChartRange.Week)]
+    [InlineData(false, ChartRange.TenDays)]
+    [InlineData(false, ChartRange.Year)]
+    public void A_price_chart_slides_until_its_newest_candle_is_in_the_middle(bool simple, ChartRange range)
+    {
+        CandleSeries series = SampleMarket.Create(2, GameDate.Of(2040, 1, 1), 1_200);
+        Drawing Draw(float slid, float width = 390, float text = 13) => simple ? ChartScreens.Everyday("Test", series, range, width, 300, text, null, slid) : ChartScreens.Price("Test", series, range, ChartTools.Default, width, 560, text, false, null, slid);
+        Drawing still = Draw(0), slid = Draw(0.5f), far = Draw(9);
+        int all = still.Moments!.Count;
+        float right = still.Moments.First + still.Moments.Step * (all - 0.5f), left = right - still.Slides!.Width;
+        Assert.Equal(series.For(range).Count, all);
+        Assert.Equal(0, still.Slides.Now);
+
+        // The newest candle is still there, half a candle before the middle, and it is where the newest time stands.
+        Assert.Equal(0.5f, slid.Slides!.Now);
+        Assert.Equal(0.5f, far.Slides!.Now);
+        float newest = slid.Moments!.First + slid.Moments.Step * (slid.Moments.Count - 1);
+        Assert.InRange(newest - (left + slid.Slides.Width / 2), -slid.Moments.Step, 0);
+        Assert.Equal(At(still, all - 1).Lines[0].Text, At(slid, slid.Moments.Count - 1).Lines[0].Text);
+        Assert.InRange(slid.Moments.Count, all / 2, all / 2 + 1);
+        Assert.DoesNotContain(slid.Boxes, box => (box.Ink == Ink.UpCandle || box.Ink == Ink.DownCandle) && box.X > newest + slid.Moments.Step);
+        Assert.Contains(slid.Boxes, box => box.Ink == Ink.MainButton);
+
+        // Back in time it stops at the first candle there is, and the newest price does not stand where it does not belong.
+        Drawing back = Draw(-99);
+        Assert.Equal(back.Slides!.Least, back.Slides.Now);
+        if (range == ChartRange.All) Assert.Equal(0, back.Slides.Least);
+        else Assert.True(back.Slides.Least < 0);
+        Assert.InRange(back.Moments!.Count, all - 1, all + 1);
+        foreach (float by in new[] { -99f, -0.37f, -0.004f, 0.003f, 0.11f, 0.26f, 0.43f, 0.5f })
+        foreach ((float width, float text) in new[] { (390f, 13f), (320f, 19f), (900f, 13f) })
+        {
+            Drawing chart = Draw(by, width, text);
+            float edge = chart.Slides!.Width + (simple ? 0 : text) + 0.01f, start = simple ? 0 : text;
+            Assert.All(chart.Boxes.Where(box => box.Ink is Ink.BandFill), box => Assert.True(box.X >= start - 0.01f && box.X + box.Width <= edge && box.Width >= 0));
+            Assert.All(chart.Lines, line => Assert.True(line.X1 >= start - 0.01f && line.X2 <= edge));
+            Assert.All(chart.Boxes, box => Assert.InRange(box.Y, 0, chart.Height));
+            Assert.All(chart.Labels, label => Assert.InRange(label.Y, 0, chart.Height));
+            for (int i = 0; i < chart.Moments!.Count; i += 7) Assert.InRange(chart.Moments.First + chart.Moments.Step * i, start, edge);
+            LabelShape[] times = chart.Labels.Where(label => label.Y > chart.Height - text * 1.1f).ToArray();
+            Assert.InRange(times.Length, 1, 3);
+        }
+    }
+
+    [Fact]
+    public void Room_beside_the_newest_price_stays_but_going_back_in_time_is_for_one_chart()
+    {
+        var slide = new ChartSlide();
+        slide.For("a Day").By = 0.5f;
+        Assert.Equal(0.5f, slide.For("b Day").By);
+        slide.By = -2;
+        Assert.Equal(-2, slide.For("b Day").By);
+        Assert.Equal(0, slide.For("b Year").By);
+    }
+
+    private static Reading At(Drawing chart, int i) => chart.Moments!.At(i);
 
     [Fact]
     public void An_average_from_before_a_crash_does_not_press_the_candles_flat()

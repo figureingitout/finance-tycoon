@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Tycoon.Charts;
 
@@ -12,14 +13,68 @@ namespace Tycoon.Screens
         /// <summary>For a white picture: the color to give it.</summary>
         public readonly Ink? Tint;
 
-        public MapSprite(string name, float x, float y, float width, float height, Ink? tint = null)
+        /// <summary>What the light of the hour does to it, and for leaves which of the autumn colors they get.</summary>
+        public readonly Coat Coat;
+        public readonly int Hue;
+
+        /// <summary>For a map that turns: what it is, and where on the ground its nearest left corner stands.</summary>
+        internal readonly SpritePlace Place;
+
+        public MapSprite(string name, float x, float y, float width, float height, Ink? tint = null) : this(name, x, y, width, height, tint, default)
         {
+        }
+
+        internal MapSprite(string name, float x, float y, float width, float height, Ink? tint, SpritePlace place, Coat coat = Coat.None, int hue = 0)
+        {
+            Coat = tint == null ? coat : Coat.Bright;
+            Hue = hue;
+            Place = place;
             Name = name;
             X = x;
             Y = y;
             Width = width;
             Height = height;
             Tint = tint;
+        }
+    }
+
+    internal enum SpriteKind
+    {
+        /// <summary>The roads and the sidewalk of a block.</summary>
+        Street = 0,
+
+        /// <summary>A building or a park.</summary>
+        Lot = 1,
+
+        /// <summary>The strip along the front of a lot.</summary>
+        Edge = 2,
+
+        /// <summary>The trees and lamps along the sidewalk.</summary>
+        Front = 3,
+
+        /// <summary>A letter on a roof. It stands upright along the front edge, so its width or its depth is 1 and the other one 0.</summary>
+        Sign = 4,
+    }
+
+    /// <summary>What a picture of a neighborhood shows, and where it stands. Meters, as the ground lies from the side of its scene.</summary>
+    internal readonly struct SpritePlace
+    {
+        public readonly SpriteKind Kind;
+
+        /// <summary>The block, and the lot in it or 0. The same from every side.</summary>
+        public readonly int Block, Lot;
+        public readonly float X, Y, Wide, Deep, Up;
+
+        public SpritePlace(SpriteKind kind, int block, int lot, float x, float y, float wide, float deep, float up = 0)
+        {
+            Up = up;
+            Kind = kind;
+            Block = block;
+            Lot = lot;
+            X = x;
+            Y = y;
+            Wide = wide;
+            Deep = deep;
         }
     }
 
@@ -49,8 +104,12 @@ namespace Tycoon.Screens
         public readonly Ink Ink;
         public readonly float Dot;
 
-        public MapPin(string text, float x, float y, PinStyle style, Ink ink = Ink.Text, float dot = 0)
+        /// <summary>The lot it stands on, to find it on the same map from another side. -1 for none.</summary>
+        public readonly int Lot;
+
+        public MapPin(string text, float x, float y, PinStyle style, Ink ink = Ink.Text, float dot = 0, int lot = -1)
         {
+            Lot = lot;
             Text = text;
             X = x;
             Y = y;
@@ -99,6 +158,38 @@ namespace Tycoon.Screens
         }
     }
 
+    /// <summary>One thing that moves, at one moment: a part of a sheet of pictures, and where it is drawn.</summary>
+    public readonly struct MapMover
+    {
+        /// <summary>The sheet, and which of its pictures, counted from the top left.</summary>
+        public readonly string Sheet;
+        public readonly int Column, Row;
+        public readonly float X, Y, Width, Height;
+
+        public MapMover(string sheet, int column, int row, float x, float y, float width, float height)
+        {
+            Sheet = sheet;
+            Column = column;
+            Row = row;
+            X = x;
+            Y = y;
+            Width = width;
+            Height = height;
+        }
+    }
+
+    /// <summary>Things that move over a map by themselves. Where they are depends only on the time, so nothing has to be kept.</summary>
+    public abstract class MapMovers
+    {
+        /// <summary>How many pictures a sheet has side by side and below each other.</summary>
+        public abstract int Columns { get; }
+        public abstract int Rows { get; }
+
+        /// <summary>Fills in everything that moves, back to front. Always the same number of things.</summary>
+        /// <param name="seconds">Any time. Without movement it is always 0.</param>
+        public abstract void At(double seconds, List<MapMover> into);
+    }
+
     /// <summary>Everything on a map, back to front. The phone and the picture maker draw the same scene.</summary>
     public sealed class MapScene
     {
@@ -116,12 +207,88 @@ namespace Tycoon.Screens
         public string Place = "";
         public float LookX, LookY;
 
+        /// <summary>From which side the ground is seen, 0 to 3. One more turns it a quarter to the left.</summary>
+        public int Turn { get; private set; }
+
+        /// <summary>Buttons that turn the map a quarter, or none.</summary>
+        public PageButton? TurnLeft, TurnRight;
+
+        /// <summary>The same map from another side, 0 to 3, for the way there. None if it does not turn.</summary>
+        public Func<int, MapScene>? Side;
+
+        /// <summary>Tells the page that the map was turned to a side, 0 to 3, by hand.</summary>
+        public Func<int, PageButton>? TurnedTo;
+
+        // How the ground lies on the drawing: its size in meters, where its nearest left corner is, and points for each meter.
+        private float _wide, _deep, _left, _top, _across, _down;
+        internal float Wide => _wide;
+        internal float Deep => _deep;
+        internal float Across => _across;
+        internal float Down => _down;
+
+        internal void LieDown(int turn, float wide, float deep, float left, float top, float across, float down)
+        {
+            (Turn, _wide, _deep, _left, _top, _across, _down) = (turn, wide, deep, left, top, across, down);
+        }
+
+        /// <summary>The place on the ground, as it lies when nothing is turned, under a point of the drawing.</summary>
+        public (float X, float Y) Ground(float pointX, float pointY)
+        {
+            if (_across <= 0) return (pointX, pointY);
+            float sum = (pointX - _left) / _across, off = (pointY - _top) / _down, x = (sum + off) / 2, y = (sum - off) / 2, wide = _wide, deep = _deep;
+            for (int i = 0; i < Turn; i++)
+            {
+                (x, y) = (y, wide - x);
+                (wide, deep) = (deep, wide);
+            }
+            return (x, y);
+        }
+
+        /// <summary>The point of the drawing that shows a place on the ground.</summary>
+        public (float X, float Y) Point(float groundX, float groundY)
+        {
+            if (_across <= 0) return (groundX, groundY);
+            (float x, float y) = Lie(groundX, groundY);
+            return OnMap(x, y);
+        }
+
+        /// <summary>How far apart two places on the ground are, as it lies when nothing is turned, that are this far apart on the drawing while it is on its way.</summary>
+        /// <param name="quarters">How far it is turned to the left from side 0, with parts of a quarter.</param>
+        public (float X, float Y) Apart(float quarters, float pointsX, float pointsY)
+        {
+            if (_across <= 0) return (pointsX, pointsY);
+            double angle = quarters * Math.PI / 2;
+            float cos = (float)Math.Cos(angle), sin = (float)Math.Sin(angle), across = pointsX / _across, down = pointsY / _down, sum = across * cos - down * sin, off = across * sin + down * cos;
+            return ((sum + off) / 2, (sum - off) / 2);
+        }
+
+        /// <summary>Where a place on the ground lies from this side, in meters.</summary>
+        internal (float X, float Y) Lie(float groundX, float groundY)
+        {
+            float x = groundX, y = groundY, wide = Turn % 2 == 0 ? _wide : _deep, deep = Turn % 2 == 0 ? _deep : _wide;
+            for (int i = 0; i < Turn; i++)
+            {
+                (x, y) = (deep - y, x);
+                (wide, deep) = (deep, wide);
+            }
+            return (x, y);
+        }
+
+        /// <summary>The point of the drawing for a place as it lies from this side.</summary>
+        internal (float X, float Y) OnMap(float x, float y) => (_left + (x + y) * _across, _top + (x - y) * _down);
+
+        /// <summary>The light and the weather over it. Only the colors follow it, so it is not a part of the key.</summary>
+        public Sky Sky = Sky.Plain;
+
         /// <summary>What it shows, for VoiceOver. Lists beside the map hold the details.</summary>
         public string Words = "";
 
         /// <summary>Land behind everything else, or none.</summary>
         public List<MapShape> Shapes { get; } = new List<MapShape>();
         public List<MapSprite> Sprites { get; } = new List<MapSprite>();
+
+        /// <summary>What moves over the pictures, or null.</summary>
+        public MapMovers? Movers;
         public List<MapPin> Pins { get; } = new List<MapPin>();
         public List<MapSpot> Spots { get; } = new List<MapSpot>();
 
@@ -157,6 +324,8 @@ namespace Tycoon.Screens
                     if (spot.Tap != last) yield return spot.Tap; // A state can have several islands.
                     last = spot.Tap;
                 }
+                if (Scene.TurnLeft != null) yield return Scene.TurnLeft;
+                if (Scene.TurnRight != null) yield return Scene.TurnRight;
             }
         }
 

@@ -16,11 +16,12 @@ namespace Tycoon.Screens
         private static readonly string[] MonthNames = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
 
         /// <param name="bare">True for a chart on a monitor that says the name and the price itself.</param>
-        public static Drawing Price(string title, CandleSeries series, ChartRange range, ChartTools tools, float width, float height, float textSize, bool bare = false)
-        {
-            ChartStudy study = Study(series, range, tools);
-            return ChartBuilder.Candles(title, Period(range), study, width, height, textSize, ToolWords.Latest(study), bare);
-        }
+        public static Drawing Price(string title, CandleSeries series, ChartRange range, ChartTools tools, float width, float height, float textSize, bool bare = false, PositionView? own = null, float slid = 0) =>
+            Price(title, range, Study(series, range, tools), width, height, textSize, bare, own, slid);
+
+        /// <summary>The same, for a chart that is drawn many times while a finger slides it.</summary>
+        public static Drawing Price(string title, ChartRange range, ChartStudy study, float width, float height, float textSize, bool bare = false, PositionView? own = null, float slid = 0) =>
+            ChartBuilder.Candles(title, Period(range), study, width, height, textSize, ToolWords.Latest(study), bare, Own(own), slid);
 
         /// <summary>What the chosen tools make of a chart.</summary>
         public static ChartStudy Study(CandleSeries series, ChartRange range, ChartTools tools)
@@ -30,11 +31,19 @@ namespace Tycoon.Screens
         }
 
         /// <summary>The simpler chart on a company's own page.</summary>
-        public static Drawing Everyday(string title, CandleSeries series, ChartRange range, float width, float height, float textSize)
-        {
-            List<ChartCandle> candles = Read(series, range, out int shown);
-            return ChartBuilder.Simple(title, Period(range), candles, shown, width, height, textSize);
-        }
+        public static Drawing Everyday(string title, CandleSeries series, ChartRange range, float width, float height, float textSize, PositionView? own = null, float slid = 0) =>
+            Everyday(title, range, Study(series, range, Plain), width, height, textSize, own, slid);
+
+        /// <summary>The same, for a chart that is drawn many times while a finger slides it.</summary>
+        /// <param name="study">Made with <see cref="Plain"/>.</param>
+        public static Drawing Everyday(string title, ChartRange range, ChartStudy study, float width, float height, float textSize, PositionView? own = null, float slid = 0) =>
+            ChartBuilder.Simple(title, Period(range), study.Candles, study.Candles.Count - study.First, width, height, textSize, Own(own), slid);
+
+        /// <summary>No tools at all.</summary>
+        public static readonly ChartTools Plain = ChartTools.Read("0,0,0;0,0,0;0,0,0;0,0,0;0,0,0;0,0,0;0,0,0;0,0,0;0,0,0");
+
+        /// <summary>What the player paid on average, or got for what they sold short.</summary>
+        private static PriceMark? Own(PositionView? own) => own == null || own.Shares == 0 ? (PriceMark?)null : new PriceMark("Your average", own.AveragePrice / 10000.0, own.GainNow >= Money.Zero);
 
         private static string Period(ChartRange range) => range == ChartRange.All ? "all time" : range == ChartRange.Quarter ? "past 3 months" : range == ChartRange.TenDays ? "past 10 trading days" : "past " + range.ToString().ToLowerInvariant();
 
@@ -184,6 +193,24 @@ namespace Tycoon.Screens
                 rent.Add(rents[i] / 100);
             }
             return ChartBuilder.Percentages("Home prices and rents against the first day", labels, new[] { new ChartLine("Prices", Ink.LineA, price), new ChartLine("Rents", Ink.LineB, rent) }, width, height, textSize, when);
+        }
+
+        /// <summary>What a dollar in an ETF and in the whole market gained or lost since the first day.</summary>
+        public static Drawing Against(string title, string name, IReadOnlyList<GameDate> dates, IReadOnlyList<double> own, IReadOnlyList<double> market, float width, float height, float textSize)
+        {
+            bool years = dates[dates.Count - 1].DayNumber - dates[0].DayNumber > 300;
+            var labels = new List<string>(dates.Count);
+            var when = new List<string>(dates.Count);
+            var mine = new List<double>(dates.Count);
+            var all = new List<double>(dates.Count);
+            for (int i = 0; i < dates.Count; i++)
+            {
+                labels.Add(Label(dates[i], years));
+                when.Add(dates[i].Words);
+                mine.Add(own[i] - 1);
+                all.Add(market[i] - 1);
+            }
+            return ChartBuilder.Percentages(title, labels, new[] { new ChartLine(name, Ink.LineA, mine), new ChartLine("The whole market", Ink.LineB, all) }, width, height, textSize, when);
         }
 
         private static GameDate StartOfQuarter(GameDate day, int before)

@@ -108,6 +108,7 @@ namespace Tycoon.Service
                 view.Buyer = buyer.Settings.Name;
             }
             view.MyPart = world.PartOf(world.Player, company);
+            OwnerReader.Add(world, company, view);
             view.IsMine = company.Boss == world.Player.Value;
             if (company.State != CompanyState.Listed) return;
             TakeoverOffer? offer = world.OfferFor(company.Listing);
@@ -128,6 +129,16 @@ namespace Tycoon.Service
             };
             Fix skill = world.PlayerPerson.Skills.Management * Fix.Ratio(1, 100);
             for (int i = 0; i < CompanyPlan.Levers; i++) control.Advice.Add(world.Companies.Advice(company, (PlanLever)i, skill, world.Seed, world.Today));
+            foreach (bool merge in new[] { false, true })
+            {
+                foreach (int parts in GameWorld.SplitParts)
+                {
+                    string why = world.WhyNoSplit(company, parts, merge);
+                    if (why.Length == 0) control.Splits.Add((parts, merge, GameWorld.PriceAfter(world.Exchange.Listings[company.Listing].Last, parts, merge)));
+                    else if (control.WhyNoSplits.Length == 0) control.WhyNoSplits = why;
+                }
+            }
+            if (control.Splits.Count > 0) control.WhyNoSplits = "";
             view.Control = control;
         }
 
@@ -140,7 +151,7 @@ namespace Tycoon.Service
             long last = world.Exchange.Listings[company.Listing].Last;
             var view = new OfferPlanView { BoardPrice = world.BoardPrice(company), LowestPrice = open == null ? last : Math.Max(open.Price, open.RivalPrice) + 100 };
             Firm? firm = number == 0 || !world.HasFirms ? null : world.Firms.Find(number);
-            BrokerAccount? account = firm == null ? world.PlayerBroker : world.Broker.AccountOf(firm.Actor);
+            BrokerAccount? account = number == GameWorld.FundNumber ? MarketReader.FundAccount(world) : firm == null ? world.PlayerBroker : world.Broker.AccountOf(firm.Actor);
             if (account != null) view.FreeCash = world.Broker.FreeCash(account) + (open != null && open.Actor == account.Actor ? open.SetAside : Money.Zero);
             if (firm != null) view.FreeCash += world.Firms.CashOf(firm);
             if (price <= 0) return view;

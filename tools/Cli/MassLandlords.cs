@@ -132,7 +132,7 @@ namespace Tycoon.Cli
                 double score = 0;
                 for (int i = 0; i < 8; i++)
                 {
-                    foreach (Lot ground in estate.Lots.In(choices.Next(estate.Map.Neighborhoods.Count)))
+                    foreach (Lot ground in estate.Lots.In(choices.Next(estate.Map.CityPlaces)))
                     {
                         Holding lot = estate.Of(ground);
                         if (lot.Owner != null || lot.Building < 0 || estate.AuctionOf(lot.Lot) != null) continue;
@@ -165,7 +165,7 @@ namespace Tycoon.Cli
             if (world.LedgerSum() != Money.Zero) throw new InvalidOperationException("Money does not add up.");
         }
 
-        /// <summary>The finish or the thing to add that brings the most above its cost and a good rent for it, or nothing.</summary>
+        /// <summary>The finish, the floors or the thing to add that brings the most above its cost and a good rent for it, or nothing.</summary>
         private static (JobWork, int)? BestUpgrade(GameWorld world, Holding lot, Money free)
         {
             Estate estate = world.Estate;
@@ -185,6 +185,12 @@ namespace Tycoon.Cli
                 Holding then = Estate.Plain(lot);
                 estate.Improve(then, finish, Fix.One, Fix.One);
                 Look(JobWork.Renovation, finish, world.RenovationPrice(lot, finish), then);
+            }
+            for (int floors = 1; floors <= estate.FloorsLeft(lot); floors++)
+            {
+                Holding then = Estate.Plain(lot);
+                estate.RaiseHigher(then, floors);
+                Look(JobWork.Floors, floors, world.FloorPrice(lot, floors) + world.FloorFee(lot, floors), then);
             }
             for (int i = 0; i < estate.Map.Extras.Count; i++)
             {

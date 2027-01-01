@@ -104,15 +104,13 @@ public class UpgradeTests
     }
 
     [Fact]
-    public void Floors_need_an_empty_building_and_the_right_from_the_city()
+    public void Floors_go_on_top_while_tenants_stay_and_need_the_right_from_the_city()
     {
         GameWorld world = World();
         Estate estate = world.Estate;
         Holding lot = Buy(world, "walkup");
         Assert.Equal(2, estate.FloorsLeft(lot));
-        Assert.Contains("tenants", Do(world, new UpgradeLot(lot.Lot, JobWork.Floors, 2)).Message);
-        Must(world, new SetLetting(lot.Lot, false, Fix.One, Care.Full, true));
-        for (int i = 0; i < 6_000 && lot.Let > 0; i++) Days(world, 1);
+        Assert.True(lot.Let > 3);
         Assert.Contains("does not allow", Do(world, new UpgradeLot(lot.Lot, JobWork.Floors, 3)).Message);
         Assert.Equal(CommandCode.NotAvailable, Do(world, new UpgradeLot(lot.Lot, JobWork.Floors, 0)).Code);
 
@@ -122,8 +120,27 @@ public class UpgradeTests
         Assert.True(fee > Money.Zero);
         Must(world, new ChooseBuilder(lot.Lot, 1));
         Assert.Equal(before - fee, Cash(world));
-        Assert.Equal(CommandCode.NotAvailable, Do(world, new SetLetting(lot.Lot, true, Fix.One, Care.Full, true)).Code);
-        Finish(world, lot);
+        Must(world, new SetLetting(lot.Lot, true, Fix.One, Care.Full, true));
+        for (int i = 0; i < 400 && job.State != JobState.Building; i++)
+        {
+            Assert.False(estate.GetsTaller(lot.Lot));
+            Days(world, 1);
+        }
+
+        // Until it is done tenants pay a quarter less and nobody new moves in.
+        Assert.True(estate.GetsTaller(lot.Lot) && lot.Let > 0);
+        double Full() => (lot.LetRent * Fix.Ratio(1, 12)).ToDecimal() is decimal foot ? (double)foot * lot.Area * lot.Let / estate.UnitsOf(lot) : 0;
+        Assert.InRange((double)estate.RentNow(lot).Cents / 100 / Full(), 0.749, 0.751);
+        int let = lot.Let;
+        for (int i = 0; i < 1_500 && world.JobOn(lot.Lot) != null; i++)
+        {
+            Days(world, 1);
+            if (world.JobOn(lot.Lot) == null) break;
+            Assert.InRange(lot.Let, 0, let);
+            let = lot.Let;
+        }
+        Assert.False(estate.GetsTaller(lot.Lot));
+        if (lot.Let > 0) Assert.InRange((double)estate.RentNow(lot).Cents / 100 / Full(), 0.999, 1.001);
         Assert.Equal(area * 6 / 4, lot.Area);
         Assert.Equal(units * 6 / 4, estate.UnitsOf(lot));
         Assert.Equal(0, estate.FloorsLeft(lot));
@@ -133,6 +150,37 @@ public class UpgradeTests
         for (int i = 0; i < 1_500 && lot.Let <= units; i++) Days(world, 1);
         Assert.InRange(lot.Let, units + 1, units * 6 / 4);
         Assert.True(estate.RentNow(lot) <= estate.FullRent(lot) * Fix.Ratio(110, 100));
+    }
+
+    [Fact]
+    public void New_floors_do_not_change_what_a_tenant_pays_or_who_lives_there()
+    {
+        GameWorld world = World();
+        Estate estate = world.Estate;
+        foreach (string id in new[] { "walkup", "shop" })
+        {
+            Holding lot = Buy(world, id);
+            Must(world, new SetLetting(lot.Lot, true, Fix.One, Care.Full, true));
+            for (int i = 0; i < 1_500 && lot.Let == 0; i++) Days(world, 1);
+            int let = lot.Let;
+            Money rent = estate.RentNow(lot);
+            estate.RaiseHigher(lot, 1);
+            Assert.Equal(let, lot.Let);
+            Assert.InRange((double)estate.RentNow(lot).Cents / rent.Cents, 0.999, 1.001);
+            Assert.True(lot.Letting);
+        }
+
+        // The owner of a block of flats can stay in one of them.
+        Holding flats = Buy(world, "walkup");
+        Must(world, new SetLetting(flats.Lot, false, Fix.One, Care.Full, true));
+        for (int i = 0; i < 1_500 && flats.Let >= estate.UnitsOf(flats); i++) Days(world, 1);
+        Must(world, new MoveInto(flats.Lot));
+        Ask(world, flats, JobWork.Floors, 1);
+        Must(world, new ChooseBuilder(flats.Lot, 0));
+        Finish(world, flats);
+        Assert.True(flats.IsHome);
+        Assert.Equal(1, flats.ExtraFloors);
+        Assert.False(flats.Letting);
     }
 
     [Fact]

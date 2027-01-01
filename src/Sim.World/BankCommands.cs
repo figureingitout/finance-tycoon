@@ -93,6 +93,20 @@ namespace Tycoon.Sim.World
         }
     }
 
+    /// <summary>Careful, balanced or aggressive. Everything else about the plan follows from it.</summary>
+    public sealed class SetBankStyle : BankCommand
+    {
+        public SetBankStyle(int bank, BankStyle style) : base(bank) { Style = style; }
+        public BankStyle Style { get; private set; }
+        public override string Kind => "set_bank_style";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            Style = (BankStyle)s.Value("style", (int)Style);
+        }
+    }
+
     /// <summary>Whether the plan is changed by the owner, by the manager, or by the manager after asking.</summary>
     public sealed class SetBankControl : BankCommand
     {

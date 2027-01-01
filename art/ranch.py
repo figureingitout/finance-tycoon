@@ -38,6 +38,7 @@ def animal(G,m,x,y,turn,body,horse=True,grazing=False,z=.2):
         up=-.55 if grazing else .2;egg(G,B,w(1.0,0,leg+.4+up*.4),(.4,.2,.26),turn,up);egg(G,B,w(1.36,0,leg+.42+up*.9),(.3,.17,.2),turn,-.4);egg(G,m['muzzle'],w(1.56,0,leg+.32+up*.9),(.12,.13,.14),turn);egg(G,m['mane'],w(-1.0,0,leg+.2),(.05,.05,.45),turn)
 def low(G,m,R,x,y,w,d,wall,roof,fl=1,rise=1.7,z=.2,over=.9,lit=.45,along='x'):
     facade(G,m,R,(x,y,0),(1,0,0),(0,-1,0),w,z,fl,'big',wall,'framew',lit);facade(G,m,R,(x+w,y,0),(0,1,0),(1,0,0),d,z,fl,'punch',wall,'framew',lit)
+    if BACK[0]: backs(G,m,x,y,w,d,z,fl,'punch',wall,'framew',lit)
     H=z+fl*FH;G.flat(m['bitumen'],x,y,x+w,y+d,H-.05);gable(G,m,x,y,x+w,y+d,H,rise,roof,wall,over=over,along=along);return H
 def porch(G,m,x0,x1,y,dp,roof,z=.2,h=2.75):
     G.box(m['deck'],x0,y-dp,z,x1,y,z+.28);n=max(2,round((x1-x0)/2.6))
@@ -63,6 +64,7 @@ def ranch_house(G,m,R,k):
     if 'pool' in ADDED: grand_mats(m);G.box(m['deck'],10.2,1.0,.1,17.6,4.0,.32);G.box(m['marble'],10.8,1.4,.2,17,3.6,.38);G.flat(m['pool'],11,1.6,16.8,3.4,.4)
     rails(G,m,.6,.6,w-.6,.6,gap=(6.8,8.6) if k==1 else None) if k!=2 else None
     if k!=2: rails(G,m,w-.6,.6,w-.6,d-.6)
+    if k!=2 and BACK[0]: rails(G,m,.6,d-.6,w-.6,d-.6);rails(G,m,.6,.6,.6,d-.6)
     if 'pool' not in ADDED: tree(m,R,15.6,2.2,.62)
     tree(m,R,1.9,3.0,.8);tree(m,R,1.8,12.4,.95)
     if 'wide' not in ADDED: tree(m,R,27,11.4,.9);tree(m,R,27.2,4.4,.55)
@@ -76,6 +78,7 @@ def barn(G,m,x,y,w,d,h,wall,roof,z=.2):
     for (a,za),(b,zb) in zip(P,P[1:]):
         G.quad(m[roof],(a,y-.5,za+.12),(b,y-.5,zb+.12),(b,y+d+.5,zb+.12),(a,y+d+.5,za+.12),[(0,0),(0,3),(d,3),(d,0)]);G.quad(m['white'],(a,y-.5,za-.1),(b,y-.5,zb-.1),(b,y-.5,zb+.14),(a,y-.5,za+.14))
         G.quad(M,(max(x,a),y,h),(min(x+w,b),y,h),(min(x+w,b),y,zb),(max(x,a),y,za),[(a,h),(b,h),(b,zb),(a,za)])
+        if BACK[0]: G.quad(M,(max(x,a),y+d,h),(min(x+w,b),y+d,h),(min(x+w,b),y+d,zb),(max(x,a),y+d,za),[(a,h),(b,h),(b,zb),(a,za)]);G.quad(m['white'],(a,y+d+.5,za-.1),(b,y+d+.5,zb-.1),(b,y+d+.5,zb+.14),(a,y+d+.5,za+.14))
     a,b=c-1.7,c+1.7;G.box(m['white'],a-.2,y-.1,z,b+.2,y-.03,3.9);G.box(M,a,y-.14,z,b,y-.09,3.7)
     for u,v in((a,c-.06),(c+.06,b)):
         for t in range(14): s=t/14;X=u+(v-u)*s;Z=z+.1+3.4*s;G.box(m['white'],X,y-.18,Z,X+.2,y-.13,Z+.34);G.box(m['white'],X,y-.18,3.5-3.4*s,X+.2,y-.13,3.5-3.4*s+.34)
@@ -83,6 +86,11 @@ def barn(G,m,x,y,w,d,h,wall,roof,z=.2):
         G.box(m['white'],u,y-.18,z+1.65,v,y-.13,z+1.82)
     G.box(m['white'],c-.95,y-.1,h+.35,c+.95,y-.03,h+2.15);G.box(m['l3'],c-.75,y-.14,h+.5,c+.75,y-.09,h+2);G.box(m['white'],c-.05,y-.17,h+.5,c+.05,y-.13,h+2)
     for k in range(int((d-1)/3)): G.box(m['white'],x+w,y+1.2+k*3,1.7,x+w+.08,y+2.5+k*3,2.8);G.box(m['l3'] if k%2 else m['gd'],x+w+.02,y+1.35+k*3,1.82,x+w+.11,y+2.35+k*3,2.68)
+    if BACK[0]:
+        for k in range(int(d/.75)): G.box(M,x-.04,y+k*.75,z,x,y+k*.75+.3,h)
+        for k in range(int(w/.75)): G.box(M,x+k*.75,y+d,z,x+k*.75+.3,y+d+.04,h)
+        for k in range(int((d-1)/3)): G.box(m['white'],x-.08,y+1.2+k*3,1.7,x,y+2.5+k*3,2.8);G.box(m['l3'] if k%2 else m['gd'],x-.11,y+1.35+k*3,1.82,x-.02,y+2.35+k*3,2.68)
+        G.box(m['white'],c-1.5,y+d+.03,z,c+1.5,y+d+.1,3.5);G.box(M,c-1.35,y+d+.09,z,c+1.35,y+d+.14,3.35);G.box(m['white'],c-.06,y+d+.1,z,c+.06,y+d+.18,3.35);G.box(m['white'],c-.95,y+d+.03,h+.35,c+.95,y+d+.1,h+2.15);G.box(m['l3'],c-.75,y+d+.09,h+.5,c+.75,y+d+.14,h+2)
     t=P[2][1];G.box(m['white'],c-.6,y+d/2-.6,t-.2,c+.6,y+d/2+.6,t+1.1);G.cyl(m[roof],c,y+d/2,t+1.1,t+1.9,.95,4,.02)
 def windmill(G,m,x,y,h=9.5,z=.2):
     S=m['steel']
@@ -114,6 +122,7 @@ def ranch(G,m,R,k):
     for x,y in((23.4,2.6),(25.0,2.6),(26.6,2.6),(24.2,4.2),(25.8,4.2)): bale(G,m,x-.6,y)
     bale(G,m,23.6,3.4,1.3);G.box(m['dirt'],19.9,14.6,.2,25,16.3,.25)
     f(.7,.7,w-.7,.7,gap=(15.2,20.6));f(w-.7,.7,w-.7,15.6)
+    if BACK[0]: f(.7,.7,.7,14.6)
     for x in(15.2,20.6): G.box(m['rail'],x-.16,.5,.2,x+.16,.9,4.4)
     G.box(m['rail'],14.6,.55,4.2,21.2,.85,4.55);G.box(m['plank'],16.6,.6,3.4,19.2,.72,4.1)
     tree(m,R,1.9,12.9,1.0);tree(m,R,14.9,3.4,.62);tree(m,R,27.4,14.2,.8) if k else None;tree(m,R,2,4,.5)
@@ -124,4 +133,4 @@ if __name__=='__main__':
     import sys,os,time
     folder=os.path.abspath(sys.argv[1]);part,parts=int(sys.argv[2]),int(sys.argv[3]);os.makedirs(folder,exist_ok=True);names=sys.argv[4:] or [n for n in T if n.startswith('ranch')]
     for i,n in enumerate(names):
-        if i%parts==part: t=time.time();w,d,h,f=T[n];shot(folder,n,w,d,h,f,int(os.environ.get('SAMPLES','48')));print('DONE',n,round(time.time()-t,1),flush=True)
+        if i%parts==part and (sys.argv[4:] or not os.path.exists('%s/%s.json'%(folder,n))): t=time.time();w,d,h,f=T[n];shot(folder,n,w,d,h,f,int(os.environ.get('SAMPLES','48')));print('DONE',n,round(time.time()-t,1),flush=True)

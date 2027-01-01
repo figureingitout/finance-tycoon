@@ -12,6 +12,9 @@ namespace Tycoon.Service
     {
         Idea = 0,
         Problem = 1,
+
+        /// <summary>A game report, see ReportBook.</summary>
+        Report = 2,
     }
 
     /// <summary>One note to the maker of the game, exactly as it is sent.</summary>
@@ -29,7 +32,7 @@ namespace Tycoon.Service
 
         internal JObject ToJson() => new JObject
         {
-            ["id"] = Id, ["kind"] = Kind == FeedbackKind.Idea ? "idea" : "problem", ["body"] = Text, ["screen"] = Screen, ["app_version"] = Version, ["device"] = Device,
+            ["id"] = Id, ["kind"] = Kind == FeedbackKind.Idea ? "idea" : Kind == FeedbackKind.Report ? "report" : "problem", ["body"] = Text, ["screen"] = Screen, ["app_version"] = Version, ["device"] = Device,
         };
 
         /// <summary>Null if something is missing.</summary>
@@ -37,7 +40,7 @@ namespace Tycoon.Service
         {
             if (!(token is JObject from)) return null;
             string Read(string name) => from[name]?.Type == JTokenType.String ? (string)from[name]! : "";
-            var note = new FeedbackNote { Id = Read("id"), Kind = Read("kind") == "problem" ? FeedbackKind.Problem : FeedbackKind.Idea, Text = Read("body"), Screen = Read("screen"), Version = Read("app_version"), Device = Read("device") };
+            var note = new FeedbackNote { Id = Read("id"), Kind = Read("kind") == "problem" ? FeedbackKind.Problem : Read("kind") == "report" ? FeedbackKind.Report : FeedbackKind.Idea, Text = Read("body"), Screen = Read("screen"), Version = Read("app_version"), Device = Read("device") };
             return Guid.TryParse(note.Id, out _) && note.Text.Length > 0 ? note : null;
         }
     }
@@ -51,11 +54,11 @@ namespace Tycoon.Service
 
     /// <summary>
     /// Notes from the player. They wait in a file on the phone until they are sent, so the game never needs the
-    /// internet. Only what the player wrote here is sent, never anything about a run.
+    /// internet. Only what the player wrote here is sent, never anything about a run, unless they send a game report.
     /// </summary>
     public sealed class FeedbackBox
     {
-        public const int MostLetters = 4_000;
+        public const int MostLetters = 4_000, MostInReport = 16_000;
         public const int MostWaiting = 50;
         private const int LongestScreen = 80, LongestVersion = 40, LongestDevice = 120;
         private const long FirstWait = 30_000, LongestWait = 3_600_000;
@@ -97,7 +100,7 @@ namespace Tycoon.Service
                 message = "Notes cannot be sent from here.";
                 return false;
             }
-            text = Clean(text, MostLetters);
+            text = Clean(text, kind == FeedbackKind.Report ? MostInReport : MostLetters);
             if (text.Length < 3)
             {
                 message = "Write a few words first.";

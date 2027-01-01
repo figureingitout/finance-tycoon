@@ -55,6 +55,8 @@ namespace Tycoon.Sim.World
                 case "open_brokerage": return new OpenBrokerage(default);
                 case "place_order": return new PlaceOrder("", default, default, 0, 0, false);
                 case "cancel_order": return new CancelOrder(0);
+                case "change_order": return new ChangeOrder(0, 0, 0, false);
+                case "roll_future": return new RollFuture("", default);
                 case "move_brokerage_cash": return new MoveBrokerageCash(default, false);
                 case "set_margin": return new SetMargin(false);
                 case "watch_market": return new WatchMarket();
@@ -84,6 +86,7 @@ namespace Tycoon.Sim.World
                 case "withdraw_offer": return new WithdrawOffer("");
                 case "set_company_plan": return new SetCompanyPlan("", default, false);
                 case "issue_shares": return new IssueShares("", default);
+                case "split_shares": return new SplitShares("", 2, false);
                 case "go_public": return new GoPublic(0, "", default, 0);
                 case "move_firm": return new MoveFirm(0, 0);
                 case "rename_firm": return new RenameFirm(0, "");
@@ -94,6 +97,7 @@ namespace Tycoon.Sim.World
                 case "close_sale": return new CloseSale(0, default);
                 case "set_letting": return new SetLetting(0, false, default, default, false);
                 case "repair_lot": return new RepairLot(0);
+                case "paint_lot": return new PaintLot(0, default);
                 case "move_into": return new MoveInto(0);
                 case "take_mortgage": return new TakeMortgage(0, default, 0);
                 case "use_lot": return new UseLot(0, 0);
@@ -131,11 +135,43 @@ namespace Tycoon.Sim.World
                 case "open_office": return new OpenOffice("", 0);
                 case "staff_office": return new StaffOffice("", default, 0);
                 case "close_office": return new CloseOffice("");
+                case "answer_rival": return new AnswerRival(0, RivalAnswer.None);
+                case "race_rivals": return new RaceRivals(false);
+                case "buy_thing": return new BuyThing("");
+                case "sell_thing": return new SellThing(0);
+                case "start_fund": return new StartFund("", default);
+                case "move_fund_money": return new MoveFundMoney(default, false);
+                case "set_fund_clients": return new SetFundClients(false);
+                case "close_fund": return new CloseFund();
+                case "start_manager": return new StartManager("");
+                case "move_manager_money": return new MoveManagerMoney(default, false);
+                case "launch_etf": return new LaunchEtf("", "", default, default, new long[0], null, default);
+                case "change_etf": return new ChangeEtf("", default, new long[0], null);
+                case "set_etf_fee": return new SetEtfFee("", default);
+                case "close_etf": return new CloseEtf("");
+                case "sell_manager": return new SellManager();
+                case "rest_on_board": return new RestOnBoard(0);
+                case "throw_party": return new ThrowParty(0);
+                case "give_thing": return new GiveThing(0);
+                case "visit_casino": return new VisitCasino("");
+                case "leave_casino": return new LeaveCasino();
+                case "deal_blackjack": return new DealBlackjack(default);
+                case "play_blackjack": return new PlayBlackjack(default);
+                case "deal_holdem": return new DealHoldem(default);
+                case "play_holdem": return new PlayHoldem(default);
+                case "spin_roulette": return new SpinRoulette();
+                case "pull_slots": return new PullSlots(default);
+                case "set_table_limits": return new SetTableLimits(0, default);
+                case "buy_animals": return new BuyAnimals(0, "", 0);
+                case "sell_animals": return new SellAnimals(0, "", 0);
+                case "set_herd": return new SetHerd(0, "", false);
+                case "decide": return new Decide(0, 0);
                 case "apply_for_bank": return new ApplyForBank("", "", "", default);
                 case "apply_to_buy_bank": return new ApplyToBuyBank(0, default);
                 case "apply_for_bank_size": return new ApplyForBankSize(0);
                 case "withdraw_bank_application": return new WithdrawBankApplication();
                 case "set_bank_plan": return new SetBankPlan(0, default, false);
+                case "set_bank_style": return new SetBankStyle(0, default);
                 case "set_bank_control": return new SetBankControl(0, default);
                 case "answer_bank_idea": return new AnswerBankIdea(0, false);
                 case "set_bank_boss": return new SetBankBoss(0, 0);
@@ -534,7 +570,7 @@ namespace Tycoon.Sim.World
             Lasting = lasting;
         }
 
-        /// <summary>The business that pays, or 0 for the player's own account.</summary>
+        /// <summary>The business that pays, or 0 for the player's own account, or <see cref="GameWorld.FundNumber"/> for their hedge fund.</summary>
         public int Firm { get; private set; }
         public string Company { get; private set; }
         public TradeSide Side { get; private set; }
@@ -566,6 +602,49 @@ namespace Tycoon.Sim.World
         }
     }
 
+    /// <summary>Gives a waiting order another amount, other prices or another end.</summary>
+    public sealed class ChangeOrder : Command
+    {
+        public ChangeOrder(long order, long shares, long price, bool lasting, int firm = 0, long exitStop = 0, long exitTarget = 0)
+        {
+            Order = order;
+            Shares = shares;
+            Price = price;
+            Lasting = lasting;
+            Firm = firm;
+            ExitStop = exitStop;
+            ExitTarget = exitTarget;
+        }
+
+        public long Order { get; private set; }
+
+        /// <summary>How many are still to trade.</summary>
+        public long Shares { get; private set; }
+
+        /// <summary>The limit or stop price in ten-thousandths of a dollar. Zero for exit orders.</summary>
+        public long Price { get; private set; }
+
+        /// <summary>True to keep it until cancelled. Otherwise it ends at the next close.</summary>
+        public bool Lasting { get; private set; }
+
+        /// <summary>The business whose order it is, or 0 for the player's own.</summary>
+        public int Firm { get; private set; }
+        public long ExitStop { get; private set; }
+        public long ExitTarget { get; private set; }
+        public override string Kind => "change_order";
+
+        public override void Sync(StateSync s)
+        {
+            Order = s.Value("order", Order);
+            Shares = s.Value("shares", Shares);
+            Price = s.Value("price", Price);
+            Lasting = s.Value("lasting", Lasting);
+            Firm = s.Value("firm", Firm);
+            ExitStop = s.Value("exit_stop", ExitStop);
+            ExitTarget = s.Value("exit_target", ExitTarget);
+        }
+    }
+
     public sealed class CancelOrder : Command
     {
         public CancelOrder(long order, int firm = 0)
@@ -583,6 +662,36 @@ namespace Tycoon.Sim.World
         {
             Order = s.Value("order", Order);
             Firm = s.Value("firm", Firm);
+        }
+    }
+
+    public enum RollChoice
+    {
+        /// <summary>Move the whole position into the next one now.</summary>
+        Now = 0,
+
+        /// <summary>Have the broker do it by itself before each last day, or no longer.</summary>
+        Always = 1,
+        Never = 2,
+    }
+
+    /// <summary>Moves a position in a future into the same one with a later last day.</summary>
+    public sealed class RollFuture : Command
+    {
+        public RollFuture(string contract, RollChoice choice)
+        {
+            Contract = contract;
+            Choice = choice;
+        }
+
+        public string Contract { get; private set; }
+        public RollChoice Choice { get; private set; }
+        public override string Kind => "roll_future";
+
+        public override void Sync(StateSync s)
+        {
+            Contract = s.Value("contract", Contract);
+            Choice = (RollChoice)s.Value("choice", (int)Choice);
         }
     }
 

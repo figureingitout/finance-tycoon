@@ -23,7 +23,7 @@ namespace Tycoon.Cli
             foreach (LineShape l in drawing.Lines)
             {
                 string dash = l.Dashed ? " stroke-dasharray=\"4 4\"" : "";
-                svg.Append(CultureInfo.InvariantCulture, $"<line x1=\"{l.X1:0.##}\" y1=\"{l.Y1:0.##}\" x2=\"{l.X2:0.##}\" y2=\"{l.Y2:0.##}\" stroke=\"{Color(l.Ink, choice)}\" stroke-width=\"{l.Thickness}\" stroke-linecap=\"round\"{dash}/>\n");
+                svg.Append(CultureInfo.InvariantCulture, $"<line x1=\"{l.X1:0.##}\" y1=\"{l.Y1:0.##}\" x2=\"{l.X2:0.##}\" y2=\"{l.Y2:0.##}\" stroke=\"{Color(l.Ink, choice)}\" stroke-width=\"{l.Thickness}\" stroke-linecap=\"{(l.Thickness > 4 ? "butt" : "round")}\"{dash}/>\n");
             }
             foreach (LabelShape t in drawing.Labels)
             {

@@ -12,7 +12,7 @@
         { "at": "portfolio", "points": "worth", "text": "This is your net worth: everything you own, less everything you owe. Making it grow is what the game is about." },
         { "at": "portfolio", "points": "@money", "text": "This is the money in your bank account. You can spend it right now, and it stays in view on every page." },
         { "at": "portfolio", "points": "@clock", "text": "Time always goes on, and a day takes a minute. Below it you see if the stock market is busy or quiet." },
-        { "at": "portfolio", "points": "@clock", "text": "While you look at a share, an hour takes a minute, so you can trade in peace. Lessons slow time down in the same way." },
+        { "at": "portfolio", "points": "@clock", "text": "While you look at a share and the market is open, an hour takes a minute, so you can trade in peace. Nights pass quickly. Lessons slow time down too." },
         { "at": "portfolio", "points": "@tabs", "text": "Everything is behind these six tabs. Look around as much as you like. Looking costs nothing." },
         { "at": "portfolio", "points": "@help", "text": "This question mark explains the page you are on. Inside a page, small circles explain single words." },
         { "at": "portfolio", "points": "@tabs", "text": "That is all you need to begin. A good next step is a job, on the Profile tab under Work." }
@@ -175,7 +175,7 @@
       "title": "How a bank works",
       "text": "What a bank lives from, and what can bring it down.",
       "minutes": 2,
-      "offer": ["banks", "openbank"],
+      "offer": ["openbank"],
       "steps": [
         { "at": "banks", "points": "about", "text": "A bank pays a little for savings and lends them out for more. It lives from the difference." },
         { "at": "banks", "points": "bank ", "text": "Open any bank to look inside.", "until": "open:bank" },

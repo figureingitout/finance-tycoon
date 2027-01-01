@@ -3,38 +3,48 @@ Start with a rented room and a few hundred dollars. End with a fortune, a family
 Bricks & Tickers is a finance tycoon and life sim in one economy where everything is connected. When steel gets expensive, builders earn less, their shares fall, and the tower you ordered costs more.
 
 THE STOCK MARKET
-• 80 made-up companies with real order books, quarterly results and news
+• 250 made-up companies, from penny stocks to one that costs hundreds of thousands of dollars a share
+• Real order books, quarterly results and news
+• 10,000 private investors and 40 hedge funds trade with you and against you
 • A market that never closes, busy after the opening bell and quiet at night
 • Sit down at your trading desk, with charts, news and buyers and sellers side by side
 • Real chart tools, stop-losses and profit targets. A big order moves the price, and wild trading gets a share halted
 • Rumors, scandals, takeover fights and wild shares that can multiply or collapse
 • Funds, bonds, futures, currencies and new companies coming to the exchange
 • Buy enough of a company and run it yourself
+• Start a hedge fund, or make your own ETFs and take them public
 
 PROPERTY
 • All 50 American states, with 60 cities and 480 neighborhoods in 3D
-• Ranches with hundreds of acres, brownstones, towers and everything between
+• Oceanfront homes, brownstones, towers and everything between
+• Ranches with up to tens of thousands of acres, where your cattle, horses and bison roam
 • Every state has its own taxes, rents and pay. Choose where to live, travel, and open offices across the country
 • Look through homes for sale with pictures from the street, save your favorites, and make an offer
 • Homes, shops, offices, hotels and skyscrapers to rent out, repair and sell
-• Renovate, add a story, a side wing or a pool
+• Renovate, paint, add a story, a side wing or a pool
 • Build your own, or own the construction company that does the building
 
 BUSINESS
-• 23 kinds of business, from a coffee cart to a shipping line
+• 33 kinds of business, from a coffee cart to a casino resort
 • Set prices, pay and suppliers, or hire a manager who asks before changing anything
 • 40 goods with prices that follow supply and demand
 • Open a bank, lend to others, and keep your depositors calm
 
+FANCY THINGS
+• 82 boats, planes, cars, motorcycles and rarities, up to a house on the Moon
+• Seven dealers to shop at, and dealerships to own
+• Casinos where you play blackjack, roulette, slots and Texas hold 'em with the game's own money
+
 LIFE
 • Jobs, courses, rent, taxes and a credit score that remembers
 • Marriage, children, trusts, and an inheritance to plan for
+• Weekly goals, story choices and a look back at every year
 • When your story ends, play on as one of your children
 
 A WORLD THAT MOVES
 • Recessions, booms, new technology, hacks and bank panics, usually with warning signs
 • A Central Bank that raises and cuts rates
-• Rivals who build fortunes of their own
+• Rivals from the rich list who get in your way
 
 PLAY YOUR WAY
 • Pick a goal and a time limit, or play without an end
@@ -47,5 +57,7 @@ FAIR AND PRIVATE
 • Free, without ads and without anything to buy
 • Works fully without internet, and needs no account
 • Your games stay on your iPhone and in your own iCloud
+
+For adults: the casino games are simulated. You cannot bet or win real money or anything of value, and doing well in them does not mean you would do well with real money.
 
 All companies, people, neighborhoods and events are fictional, and there is no real money in the game. Nothing in it is financial, tax or legal advice.

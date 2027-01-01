@@ -113,7 +113,7 @@ namespace Tycoon.Sim.World
             made.Lines.Add(new CaseLine(Creditor.Shareholders, Money.Zero, Markets.Exchange.Cost(made.PerShare, company.Shares)));
 
             Companies.BeginToFail(company, made.Ends, made.PerShare);
-            _assets?.DropCompany(company.Listing);
+            DropFromFunds(company.Listing, " is bankrupt");
             _companyNews.Add(new CompanyNews(company.Listing, CompanyNewsKind.Failing, -Fix.One));
             if (PlayerHolds(company.Listing))
                 Tell(Player, NoticeKind.Urgent, company.Settings.Name + " is bankrupt. Its shares can be sold until " + made.Ends.Words + ". After that they are worth " + (made.PerShare == 0 ? "nothing." : Dollars(made.PerShare) + " each, which you are paid."), NoticeTopic.Orders, Money.Zero, company.Listing);

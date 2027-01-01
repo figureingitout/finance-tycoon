@@ -21,7 +21,7 @@ namespace Tycoon.Cli
     /// <summary>Plays a sensible life for a few years, then writes every screen of the app as a web page.</summary>
     internal static class ScreenPictures
     {
-        public static async Task WriteAsync(EraPack pack, GuideBook guide, string repository, string folder, ulong seed, int years, bool onlyEstate, bool onlyBank, bool onlyBanks, bool onlyContracts, bool onlyGoals, bool onlyFamily, bool onlyGroups, bool onlyGrand, bool onlyEvents, bool onlyLessons, bool onlyAlerts, bool onlyStates, bool onlyStocks)
+        public static async Task WriteAsync(EraPack pack, GuideBook guide, string repository, string folder, ulong seed, int years, bool onlyEstate, bool onlyBank, bool onlyBanks, bool onlyContracts, bool onlyGoals, bool onlyFamily, bool onlyGroups, bool onlyGrand, bool onlyEvents, bool onlyLessons, bool onlyAlerts, bool onlyStates, bool onlyStocks, bool onlyMoments, bool onlyDesk, bool onlyFirst, bool onlySky, bool onlyYears, bool onlyRivals, bool onlyChoices, bool onlyThings, bool onlyInvestors, bool onlyBeach, bool onlyCasino, bool onlyEtfs, bool large, bool onlyRanches)
         {
             Directory.CreateDirectory(folder);
             string saves = Path.Combine(Path.GetTempPath(), "tycoon-screens-" + Guid.NewGuid().ToString("N"));
@@ -32,7 +32,7 @@ namespace Tycoon.Cli
                 var phone = new AlertPictures.PretendPhone();
                 var session = new GameSession(pack, new SaveStore(Path.Combine(saves, "saves")), "pictures", () => phone.Now, shared);
                 var settings = new DeviceSettings();
-                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "1.0", Notes = phone, Widget = phone, SelfTest = () => "", OpenLink = _ => { }, Feedback = onlyGroups ? new FeedbackBox(Path.Combine(saves, "notes.json"), new NoMail(), () => 1_798_200_000_000, "1.0", "Pictures") : null, Extra = onlyBank || onlyBanks || onlyGoals || onlyEvents ? new OwnerScreens(Path.Combine(saves, "copies")) : null });
+                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "1.0", Notes = phone, Widget = phone, SelfTest = () => "", OpenLink = _ => { }, Share = (_, _) => { }, Feedback = onlyGroups ? new FeedbackBox(Path.Combine(saves, "notes.json"), new NoMail(), () => 1_798_200_000_000, "1.0", "Pictures") : null, Reports = onlyGroups ? new ReportBook(() => GameDate.Of(2027, 1, 1), "1.0") { ForPlayers = true } : null, Extra = onlyBank || onlyBanks || onlyGoals || onlyEvents ? new OwnerScreens(Path.Combine(saves, "copies")) : null });
                 var options = new LayoutOptions { Width = 440, Height = 956, Safe = new Edges(59, 0, 34, 0) };
                 string art = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Art"))).AbsoluteUri;
                 string fonts = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Fonts"))).AbsoluteUri;
@@ -40,7 +40,11 @@ namespace Tycoon.Cli
                 async Task Shoot(string name, LayoutOptions? other = null, string toast = "")
                 {
                     LayoutOptions used = other ?? options;
-                    View view = new PageLayout(used).Screen(await app.BuildAsync(), toast.Length == 0 ? null : PageButton.Do(toast, toast, () => ""));
+                    // The smallest iPhone with the largest text, for tools/check-reading.js.
+                    if (large) used = used.Sideways ? new LayoutOptions { Width = 812, Height = 375, Safe = new Edges(0, 47, 21, 47), TextScale = 2.2f, Bold = true } : new LayoutOptions { Width = 375, Height = Math.Max(812, used.Height), Safe = new Edges(47, 0, 34, 0), TextScale = 2.2f, Bold = true };
+                    AppFrame frame = await app.PageAsync();
+                    if (frame.Result != null) toast = frame.Result.Words;
+                    View view = new PageLayout(used).Screen(frame, toast.Length == 0 ? null : PageButton.Do(toast, toast, () => ""), frame.Result);
                     File.WriteAllText(Path.Combine(folder, name + ".html"), HtmlWriter.Write(view, used, settings.Colors, art, fonts));
                 }
 
@@ -51,11 +55,29 @@ namespace Tycoon.Cli
                     HtmlWriter.Finger = -1;
                 }
 
+                if (onlyFirst)
+                {
+                    await FirstPictures.ShootAsync(app, session, (name, other) => Shoot(name, other));
+                    return;
+                }
+
+                // The chart slid to a side, and the page scrolled.
+                async Task Slide(string name, float by, float scrolled = 0, LayoutOptions? other = null)
+                {
+                    AppFrame frame = await app.BuildAsync();
+                    ChartSlide? slide = (frame.Sheet ?? frame.Page).Items.Select(item => item is ChartItem chart ? chart.Slide : item is DeskItem desk ? desk.Slide : null).FirstOrDefault(found => found != null);
+                    if (slide != null) slide.By = by;
+                    HtmlWriter.Scrolled = scrolled;
+                    await Shoot(name, other);
+                    HtmlWriter.Scrolled = 0;
+                    if (slide != null) slide.By = 0;
+                }
+
                 await Shoot("start");
                 if (onlyGoals) await GoalPictures.ShootStartAsync(app, (name, other) => Shoot(name, other));
                 if (onlyStates) await StatePictures.ShootStartAsync(app, (name, other) => Shoot(name, other));
                 if (onlyEvents) await EventPictures.ShootStartAsync(app, (name, other) => Shoot(name, other));
-                RunRules rules = RunRules.WealthTarget(Money.FromUnits(1_000_000));
+                RunRules rules = RunRules.WealthTarget(Money.FromUnits(onlySky || onlyYears || onlyRivals || onlyChoices || onlyThings || onlyInvestors || onlyBeach || onlyCasino || onlyEtfs || onlyGrand ? 100_000_000_000 : onlyGoals ? 1_000_000 : 10_000_000));
                 (rules.Start, rules.PlayerName) = ("graduate", "Alex Reed");
                 rules.Aging = onlyFamily || onlyGroups;
                 session.Start(seed, rules);
@@ -69,15 +91,88 @@ namespace Tycoon.Cli
                     return;
                 }
                 settings.Tips = settings.Lessons = false;
+                if (onlyGroups)
+                {
+                    while (game.PlayMilliseconds < 21 * 60_000) session.Update(1_000);
+                    app.Show("portfolio");
+                    await Shoot("reports-question");
+                    app.Show("profile");
+                    app.Show("report");
+                    await Shoot("reports-page");
+                }
+                if (onlySky)
+                {
+                    settings.FirstSteps = false;
+                    await SkyPictures.ShootAsync(app, session, (name, other) => Shoot(name, other));
+                    return;
+                }
+                if (onlyRivals)
+                {
+                    settings.FirstSteps = false;
+                    await RivalPictures.ShootAsync(app, session, (name, other) => Shoot(name, other));
+                    return;
+                }
+                if (onlyCasino)
+                {
+                    settings.FirstSteps = false;
+                    await CasinoPictures.ShootAsync(app, session, (name, other) => Shoot(name, other));
+                    return;
+                }
+                if (onlyEtfs)
+                {
+                    settings.FirstSteps = false;
+                    await EtfPictures.ShootAsync(app, session, (name, other) => Shoot(name, other));
+                    return;
+                }
+                if (onlyThings)
+                {
+                    settings.FirstSteps = false;
+                    await ThingPictures.ShootAsync(app, session, (name, other) => Shoot(name, other));
+                    return;
+                }
+                if (onlyInvestors)
+                {
+                    settings.FirstSteps = false;
+                    await InvestorPictures.ShootAsync(app, session, (name, other) => Shoot(name, other));
+                    return;
+                }
+                if (onlyChoices)
+                {
+                    settings.FirstSteps = false;
+                    await ChoicePictures.ShootAsync(app, session, (name, other) => Shoot(name, other));
+                    return;
+                }
+                if (onlyBeach)
+                {
+                    settings.FirstSteps = false;
+                    await BeachPictures.ShootAsync(app, game, (name, other) => Shoot(name, other));
+                    return;
+                }
+                if (onlyRanches)
+                {
+                    settings.FirstSteps = false;
+                    await RanchPictures.ShootAsync(app, game, (name, other) => Shoot(name, other));
+                    return;
+                }
                 if (onlyEstate)
                 {
                     await EstatePictures.ShootAsync(app, game, (name, other) => Shoot(name, other));
+                    return;
+                }
+                if (onlyDesk)
+                {
+                    await DeskPictures.ShootAsync(app, game, (name, other) => Shoot(name, other));
                     return;
                 }
                 await PlayAsync(game, years);
                 if (onlyGoals)
                 {
                     await GoalPictures.ShootAsync(app, game, (name, other) => Shoot(name, other));
+                    return;
+                }
+                if (onlyYears)
+                {
+                    await SkyPictures.ShootYearsAsync(app, game, (name, other) => Shoot(name, other));
                     return;
                 }
                 if (onlyAlerts)
@@ -110,6 +205,11 @@ namespace Tycoon.Cli
                     await StatePictures.ShootAsync(app, game, (name, other) => Shoot(name, other));
                     return;
                 }
+                if (onlyMoments)
+                {
+                    await MomentPictures.ShootAsync(app, game, (name, other) => Shoot(name, other));
+                    return;
+                }
                 if (onlyGrand)
                 {
                     await GrandPictures.ShootAsync(app, game, (name, other) => Shoot(name, other));
@@ -122,7 +222,7 @@ namespace Tycoon.Cli
                 }
                 if (onlyBanks)
                 {
-                    await OwnBankPictures.ShootAsync(app, game, name => Shoot(name));
+                    await OwnBankPictures.ShootAsync(app, game, (name, other) => Shoot(name, other));
                     return;
                 }
                 if (onlyBank)
@@ -165,7 +265,7 @@ namespace Tycoon.Cli
                 app.Show("market");
                 await (await app.BuildAsync()).Page.AllButtons().First(button => button.Label == "Goods").Run();
                 await Shoot("market-goods");
-                foreach (string choice in new[] { "Companies", "Chart signs" }) await (await app.BuildAsync()).Page.Items.OfType<ChipsItem>().SelectMany(chips => chips.Choices).First(button => button.Label == choice).Run();
+                foreach (string choice in new[] { "Companies", "More", "Chart signs" }) await (await app.BuildAsync()).Page.Items.OfType<ChipsItem>().SelectMany(chips => chips.Choices).First(button => button.Label == choice).Run();
                 await Shoot("market-signs");
                 app.Show("good:framing_lumber");
                 await Shoot("good");
@@ -213,6 +313,8 @@ namespace Tycoon.Cli
                 app.Show("company:" + own);
                 await Shoot("company");
                 await Touch("company-touched", 0.62f);
+                await Slide("company-slid", 0.5f);
+                await Slide("company-scrolled", 0.5f, 180);
                 const string Message = "Bought 12 shares at $184.20. The order is done, and the money has left your brokerage account.";
                 await Shoot("company-message", null, Message);
                 app.Show("company:" + wild);
@@ -220,6 +322,8 @@ namespace Tycoon.Cli
                 app.Show("chart:" + own);
                 await Shoot("chart");
                 await Touch("chart-touched", 0.3f);
+                await Slide("chart-slid", 0.5f);
+                await Slide("chart-slid-back", -1f);
                 await Shoot("chart-sideways", new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
                 await Touch("chart-sideways-touched", 0.5f, new LayoutOptions { Width = 956, Height = 440, Safe = new Edges(0, 59, 21, 59) });
                 async Task Range(string label) => await (await app.BuildAsync()).Page.Items.OfType<ChipsItem>().First().Choices.First(chip => chip.Label == label).Run();

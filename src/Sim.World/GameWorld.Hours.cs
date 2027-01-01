@@ -53,6 +53,7 @@ namespace Tycoon.Sim.World
             {
                 if (_exchange != null)
                 {
+                    if (_watched.Count > 0) TradeFunds(StretchAt(_clock.Minute), _clock.Minute + 1, _watched);
                     foreach (long listing in _watched) TradeMinute((int)listing);
                     if (_watched.Count > 0) AfterMinute();
                 }
@@ -74,7 +75,14 @@ namespace Tycoon.Sim.World
         private void FinishHour()
         {
             if (_exchange == null) return;
-            if (IsOpeningBell(59)) RingOpeningBell();
+            if (IsOpeningBell(59))
+            {
+                _clock.SetMinute(MarketHours.OpenMinute);
+                RingOpeningBell();
+            }
+
+            // Pauses count from the clock, so it must show the same whether the hour went by at once or minute by minute.
+            _clock.SetMinute(59);
 
             // Between the bells an hour goes by in parts, so that charts of half hours show what happened.
             if (MarketHours.SessionAt(Today.IsWeekend, Hour, 59) == MarketSession.Main)
@@ -86,6 +94,9 @@ namespace Tycoon.Sim.World
             _ahead.Clear();
             _allReached = _moodReached = 0;
         }
+
+        /// <summary>What counted as the usual price before an auction is forgotten when it lies further from the new one than this.</summary>
+        private static readonly Fix FarFromAuction = Fix.Ratio(3, 100);
 
         private int ReachedBy(int listing)
         {
@@ -122,6 +133,7 @@ namespace Tycoon.Sim.World
             _allReached = reached;
             if (_assets != null) _assets.SharesAhead = Fix.Zero;
             MoveMoods(stretch, minute, false);
+            TradeFunds(stretch, minute, null);
             foreach (Company company in Companies.Companies) TradeCompany(company, stretch, minute);
 
             // Funds are priced from the shares inside them, and futures from both, so each waits for what it is made of.
@@ -129,7 +141,7 @@ namespace Tycoon.Sim.World
             if (_assets != null)
             {
                 _assets.Update();
-                foreach (Fund fund in _assets.Funds) TradeAsset(fund.Listing, stretch, minute);
+                foreach (Fund fund in _assets.All()) TradeAsset(fund.Listing, stretch, minute);
                 foreach (Bond bond in _assets.Bonds) TradeAsset(bond.Listing, stretch, minute);
             }
             if (_contracts != null)
@@ -138,6 +150,7 @@ namespace Tycoon.Sim.World
                 foreach (Contract contract in _contracts.Contracts) TradeContract(contract, stretch, minute);
             }
             Exchange.SetMinute(minute - 1);
+            if (minute == 60) TradePeople(stretch);
             _allReached = minute;
             _tradedMood = Companies.MarketMood;
             Broker.StepHour(stretch.IsMain);
@@ -159,25 +172,33 @@ namespace Tycoon.Sim.World
             int minutes = minute - Math.Max(_moodReached, stretch.From);
             if (minutes <= 0) return;
             _moodReached = minute;
-            Fix motion = stretch.MotionIn(minutes);
+            Fix usual = stretch.MotionIn(minutes), motion = usual * BurstOf(Bursts.WholeMarket, minute);
             Companies.StepMoods(motion);
             if (_assets != null && early) _assets.SharesAhead = Companies.MarketMood - _tradedMood;
-            motion *= Companies.Liveliness;
-            _assets?.Step(motion);
+            usual *= Companies.Liveliness;
+            _assets?.Step(usual * BurstOf(Bursts.GoldAndRates, minute));
 
             // Other countries' banks rest on weekends.
-            _contracts?.Step(Today.IsWeekend ? Fix.Zero : motion);
+            if (Today.IsWeekend) usual = Fix.Zero;
+            _contracts?.Step(usual, usual * BurstOf(Bursts.OtherMoney, minute), listing => BurstOf(listing, minute));
             if (early) _contracts?.Update(Hour);
         }
+
+        /// <summary>How lively the quarter of an hour is that ends with a minute of this hour, or is still going on.</summary>
+        private Fix BurstOf(int place, int minute) => Bursts.At(Seed, place, Today, Hour * 60 + minute - 1);
+
+        /// <summary>The same for something that trades. Contracts and funds follow what they are made of.</summary>
+        private Fix BurstIn(Contract contract, int minute) => BurstOf(contract.Settings.Kind == ContractKind.Good ? _contracts!.FirstOf(contract).Listing : contract.Settings.Kind == ContractKind.Currency ? Bursts.OtherMoney : Bursts.WholeMarket, minute);
 
         private void TradeCompany(Company company, TradingStretch stretch, int minute)
         {
             int from = Math.Max(ReachedBy(company.Listing), stretch.From);
             if (from >= minute || !IsListed(company.Listing)) return;
             int minutes = minute - from;
+            Fix burst = Bursts.At(Seed, company.Listing, Today, Hour * 60 + minute - 1, out int side);
             Companies.StepCompany(company, stretch.MotionIn(minutes), minutes == stretch.Minutes ? stretch.Climb : stretch.Climb * Fix.Ratio(minutes, stretch.Minutes), Today,
-                MarketHours.IsFirstHour(Today.IsWeekend, Hour, minute));
-            if (!Exchange.Listings[company.Listing].IsHalted) _crowd!.Trade(company, stretch, Hour, from, minute);
+                MarketHours.IsFirstHour(Today.IsWeekend, Hour, minute), burst, Fix.Ratio(side * minutes, Bursts.QuarterMinutes));
+            if (!Exchange.Listings[company.Listing].IsHalted) _crowd!.Trade(company, stretch.Busier(burst), Hour, from, minute);
         }
 
         private void TradeAsset(int listing, TradingStretch stretch, int minute)
@@ -185,7 +206,7 @@ namespace Tycoon.Sim.World
             int from = Math.Max(ReachedBy(listing), stretch.From);
             if (from >= minute) return;
             Exchange.SetMinute(from);
-            _assetTraders!.Trade(Hour, listing, stretch.Pace * Companies.Liveliness, TraderCrowd.WiderIn(stretch.Session), Fix.Ratio(minute - from, stretch.Minutes));
+            _assetTraders!.Trade(Hour, listing, stretch.Pace * (Companies.Liveliness * BurstOf(Bursts.WholeMarket, minute)), TraderCrowd.WiderIn(stretch.Session), Fix.Ratio(minute - from, stretch.Minutes));
         }
 
         private void TradeContract(Contract contract, TradingStretch stretch, int minute)
@@ -193,7 +214,7 @@ namespace Tycoon.Sim.World
             int from = Math.Max(ReachedBy(contract.Listing), stretch.From);
             if (from >= minute) return;
             Exchange.SetMinute(from);
-            _contractTraders!.Trade(Hour, contract, stretch.Pace * Companies.Liveliness, TraderCrowd.WiderIn(stretch.Session), Fix.Ratio(minute - from, stretch.Minutes));
+            _contractTraders!.Trade(Hour, contract, stretch.Pace * (Companies.Liveliness * BurstIn(contract, minute)), TraderCrowd.WiderIn(stretch.Session), Fix.Ratio(minute - from, stretch.Minutes));
         }
 
         // ---- Watching --------------------------------------------------------------------------------------
@@ -227,6 +248,7 @@ namespace Tycoon.Sim.World
             if (ReachedBy(listing) >= minute) return;
             TradingStretch stretch = StretchAt(minute - 1);
             MoveMoods(stretch, minute, true);
+            TradeFunds(stretch, minute, new long[] { listing });
             if (Companies.At(listing) is Company company) TradeCompany(company, stretch, minute);
             else if (_contracts?.At(listing) is Contract contract) TradeContract(contract, stretch, minute);
             else TradeAsset(listing, stretch, minute);
@@ -243,15 +265,16 @@ namespace Tycoon.Sim.World
             MoveMoods(stretch, minute + 1, true);
             if (Companies.At(listing) is Company company)
             {
-                Companies.StepCompany(company, stretch.MotionIn(1), stretch.Climb * part, Today, MarketHours.IsFirstHour(Today.IsWeekend, Hour, minute + 1));
-                if (!Exchange.Listings[listing].IsHalted) _crowd!.TradeMinute(company, stretch, Hour, minute);
+                Fix burst = Bursts.At(Seed, listing, Today, Hour * 60 + minute, out int side);
+                Companies.StepCompany(company, stretch.MotionIn(1), stretch.Climb * part, Today, MarketHours.IsFirstHour(Today.IsWeekend, Hour, minute + 1), burst, Fix.Ratio(side, Bursts.QuarterMinutes));
+                if (!Exchange.Listings[listing].IsHalted) _crowd!.TradeMinute(company, stretch.Busier(burst), Hour, minute);
             }
             else
             {
                 Exchange.SetMinute(minute);
                 Fix wider = TraderCrowd.WiderIn(stretch.Session);
-                if (_contracts?.At(listing) is Contract contract) _contractTraders!.Trade(minute, contract, stretch.Pace * Companies.Liveliness, wider, part);
-                else _assetTraders!.Trade(minute, listing, stretch.Pace * Companies.Liveliness, wider, part);
+                if (_contracts?.At(listing) is Contract contract) _contractTraders!.Trade(minute, contract, stretch.Pace * (Companies.Liveliness * BurstIn(contract, minute + 1)), wider, part);
+                else _assetTraders!.Trade(minute, listing, stretch.Pace * (Companies.Liveliness * BurstOf(Bursts.WholeMarket, minute + 1)), wider, part);
             }
             SetReached(listing, minute + 1);
         }
@@ -300,6 +323,7 @@ namespace Tycoon.Sim.World
                 _crowd!.LineUp(company, pace);
                 Exchange.OpenPart(company.Listing, 1);
                 _crowd.Remember(company.Listing);
+                Exchange.KeepSteadyNear(company.Listing, FarFromAuction);
 
                 // A price that everyone agreed on at once is a fresh start. Only what comes after it can bring a pause.
                 Exchange.StartHour(company.Listing);
@@ -307,7 +331,7 @@ namespace Tycoon.Sim.World
             if (_assets != null)
             {
                 _assets.Update();
-                foreach (Fund fund in _assets.Funds) OpenAsset(fund.Listing, pace);
+                foreach (Fund fund in _assets.All()) OpenAsset(fund.Listing, pace);
                 foreach (Bond bond in _assets.Bonds) OpenAsset(bond.Listing, pace);
             }
             if (_contracts != null)
@@ -325,6 +349,7 @@ namespace Tycoon.Sim.World
 
         private void OpenAsset(int listing, Fix pace)
         {
+            if (Exchange.Listings[listing].IsHalted) return;
             _assetTraders!.Trade(Hour, listing, pace, Fix.One, Fix.One);
             Exchange.OpenPart(listing, 1);
         }

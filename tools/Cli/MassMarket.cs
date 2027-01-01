@@ -124,7 +124,7 @@ namespace Tycoon.Cli
         }
 
         private sealed record Game(Trick Trick, double YearlyReturn, double Index, double IndexSwing, double WorstFall, double StockSwing, double Gap,
-            double Volume, double Echo, double PriceToProfit, int Splits, bool Sound);
+            double Volume, double Echo, double PriceToProfit, int Splits, double Dear, bool Sound);
 
         public static int Run(EraPack pack, int seeds, int years, int from = 0, int to = 99)
         {
@@ -144,7 +144,7 @@ namespace Tycoon.Cli
             Print("One share's swings", quiet, g => g.StockSwing);
             Print("Price away from value", quiet, g => g.Gap);
             Console.WriteLine($"Price is {Middle(quiet, g => g.PriceToProfit):0.0} times profit, trading is {Middle(quiet, g => g.Volume):0.00} of normal, "
-                + $"one day echoes {Middle(quiet, g => g.Echo):0.00} into the next, {quiet.Average(g => g.Splits) / years:0.0} splits a year");
+                + $"one day echoes {Middle(quiet, g => g.Echo):0.00} into the next, {quiet.Average(g => g.Splits) / years:0.0} splits a year, {quiet.Average(g => g.Dear):0.0%} of shares cost more than $1,500 at the end");
             Console.WriteLine();
 
             double hold = Mean(games, Trick.Hold);
@@ -171,7 +171,7 @@ namespace Tycoon.Cli
                 ("It never falls more than 65% from a high", quiet.All(g => g.WorstFall < 0.65)),
                 ("Prices stay within 3% of value on average", quiet.All(g => g.Gap < 0.03)),
                 ("Yesterday's move says little about today's", quiet.All(g => Within(g.Echo, -0.2, 0.1))),
-                ("Trading stays near normal", quiet.All(g => Within(g.Volume, 0.6, 1.6))),
+                ("Trading stays between six tenths and just over twice the normal, bursts included", quiet.All(g => Within(g.Volume, 0.6, 2.2))),
             };
             foreach (Trick trick in tricks.Where(t => t > Trick.HoldBorrowed))
             {
@@ -235,7 +235,7 @@ namespace Tycoon.Cli
             Company[] alive = world.Companies.Companies.ToArray();
             double worth = alive.Sum(c => (double)Exchange.Cost(world.Exchange.Listings[c.Listing].Last, c.Shares).Cents), profit = alive.Sum(c => (double)c.YearProfit().Cents);
             return new Game(trick, Math.Pow(Math.Max(0.0001, player.Growth), 1.0 / years) - 1, Math.Pow(index[^1] / index[0], 1.0 / years) - 1, Swing(index), fall,
-                closes.Where(c => c.Count > 200).Select(Swing).Order().ElementAt(count / 2), gap / watched, volume / watched, closes.Where(c => c.Count > 200).Average(Echo), worth / profit, splits, sound);
+                closes.Where(c => c.Count > 200).Select(Swing).Order().ElementAt(count / 2), gap / watched, volume / watched, closes.Where(c => c.Count > 200).Average(Echo), worth / profit, splits, alive.Average(c => world.Exchange.Listings[c.Listing].Last > 15_000_000 ? 1.0 : 0.0), sound);
         }
 
         /// <summary>One computer player who knows only what the screens show.</summary>

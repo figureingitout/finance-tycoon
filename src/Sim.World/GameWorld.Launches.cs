@@ -233,7 +233,7 @@ namespace Tycoon.Sim.World
                     : "You got " + Count(shares, company.Listing) + " of " + name + " at " + Dollars(price) + " each, out of " + bid.Shares.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " you asked for. They trade from the next workday.";
                 Tell(bid.Actor, NoticeKind.Info, text, NoticeTopic.Orders, -cost, company.Listing);
             }
-            _companyNews.Add(new CompanyNews(company.Listing, CompanyNewsKind.Launched, Fix.Zero, name + " joins the stock market at " + Dollars(price) + " a share. Trading starts on the next workday"));
+            _companyNews.Add(new CompanyNews(company.Listing, CompanyNewsKind.Launched, Fix.Zero, name + " joins the stock market at " + Dollars(price) + " a share. Trading starts next workday"));
             if (firm == null) AddFounder(company, launch.Shares - launch.Offered);
             if (firm != null && owner != null)
                 Tell(owner.Actor, NoticeKind.Info, name + " is now a listed company. It raised " + Markets.Exchange.Cost(price, launch.Offered) + " before the bank's fee, and you own " + Percent(Fix.Ratio(kept, launch.Shares).RoundTo(Fix.Ratio(1, 1000))) + " of it.", NoticeTopic.Orders, Money.Zero, company.Listing);
@@ -413,6 +413,7 @@ namespace Tycoon.Sim.World
         {
             CompanySettings c = launch.Settings;
             Fix size = Fix.One / _macro.Size;
+            if (firm.Owner == Player && AnyRival() is Rival speaker) Say(speaker, RivalCause.WentPublic, Money.Zero);
             Money sales = Money.Max(Money.FromUnits(1), firm.LastYear(q => q.Sales));
             Money raised = Markets.Exchange.Cost(price, launch.Offered);
             Fix Part(Money amount) => Fix.Ratio(amount.Cents, sales.Cents);

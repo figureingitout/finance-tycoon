@@ -28,7 +28,7 @@ namespace Tycoon.Cli
 
         private static async Task Press(AppScreens app, string spoken)
         {
-            var frame = await app.BuildAsync();
+            var frame = await app.PageAsync();
             PageButton? button = (frame.Sheet ?? frame.Page).AllButtons().FirstOrDefault(item => item.Spoken == spoken);
             if (button == null) throw new InvalidOperationException("No button says \"" + spoken + "\".");
             await button.Run();

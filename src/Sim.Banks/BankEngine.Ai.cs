@@ -91,7 +91,7 @@ namespace Tycoon.Sim.Banks
             // What is not in loans, cash and buildings is in bonds bought over the last years, a little below today's rates.
             bank.BondYears = Fix.FromInt(plan.BondYears);
             bank.BondRate = BondYield(bank.BondYears) - Fix.Ratio(3, 1000);
-            Fix goal = Rules.Lowest + Rules.Buffer + Cushion(bank);
+            Fix goal = Rules.Lowest + Rules.Buffer + Cushion(bank.Appetite);
             bank.Bonds = Money.Max(deposits * Fix.Ratio(3, 100), deposits - lent - cash - bank.Property);
             Take(bank, cash);
             Money capital = Money.Max(RiskAssets(bank) * goal, bank.Size.Capital);
@@ -105,12 +105,12 @@ namespace Tycoon.Sim.Banks
         }
 
         /// <summary>Capital that this bank likes to have above what it needs.</summary>
-        private static Fix Cushion(Bank bank) => Fix.Ratio(38, 1000) - bank.Appetite * Fix.Ratio(29, 1000);
+        private static Fix Cushion(Fix appetite) => Fix.Ratio(38, 1000) - appetite * Fix.Ratio(29, 1000);
 
         /// <summary>The plan that suits the people who run it. Bold ones lend more, to weaker borrowers, and keep less in cash.</summary>
-        private BankPlan Temper(Bank bank)
+        private BankPlan Temper(Bank bank) => Temper(bank, bank.Appetite, bank.Style);
+        private static BankPlan Temper(Bank bank, Fix bold, BankStyle style)
         {
-            Fix bold = bank.Appetite;
             BankPlan plan = BankPlan.Usual;
             plan.LowestBand = bold > Fix.Ratio(93, 100) ? 1 : bold > Fix.Ratio(75, 100) ? 2 : bold < Fix.Ratio(25, 100) ? 4 : 3;
             plan.Lend = Fix.Ratio(60, 100) + bold * Fix.Ratio(18, 100);
@@ -123,6 +123,10 @@ namespace Tycoon.Sim.Banks
             plan.Business = 100 - plan.Mortgage - plan.Personal - plan.Margin;
             plan.Controls = Fix.Ratio(120, 100) - bold * Fix.Ratio(35, 100);
             plan.Payout = Fix.Ratio(40, 100);
+
+            // Who chooses to be aggressive also asks for higher rates, and pays for the risk in the bad years.
+            if (style == BankStyle.Aggressive) plan.MortgageExtra = plan.PersonalExtra = plan.BusinessExtra = plan.MarginExtra = Hundredth * Half;
+            if (style != BankStyle.Own) plan.Controls = Fix.Clamp(ControlsToPass(bank, plan), plan.Controls, Fix.FromInt(2));
             return plan;
         }
 
@@ -154,20 +158,21 @@ namespace Tycoon.Sim.Banks
         /// <summary>How many branches to add: a few while there is capital for them and people know the bank.</summary>
         private int BranchesWanted(Bank bank, Fix spare, GameDate today)
         {
-            Fix goal = Cushion(bank);
+            Fix goal = Cushion(bank.Appetite);
             int more = Math.Min(Math.Max(1, bank.Branches * 2 / 100), bank.Size.MostBranches - bank.Branches);
             Money price = BranchPriceFor(bank.Size) * Fix.FromInt(more), start = price * Fix.Ratio(1, 5);
             return more > 0 && bank.Stage == BankStage.Sound && spare > goal * Fix.Ratio(12, 10) && bank.Known > Fix.Ratio(80, 100) && !_macro.InRecession && (spare > goal * Fix.FromInt(4) ? Liquid(bank) : CashOf(bank)) - ReservesNeeded(bank) > (price + start) * Fix.FromInt(2) && today >= bank.StoppedUntil ? more : 0;
         }
 
-        private BankPlan Improve(Bank bank)
+        private BankPlan Improve(Bank bank) => Improve(bank, bank.Appetite, bank.Style);
+        private BankPlan Improve(Bank bank, Fix appetite, BankStyle style)
         {
-            BankPlan was = bank.Plan, plan = Temper(bank);
-            Fix spare = RatioOf(bank) - NeededBy(bank), goal = Cushion(bank);
+            BankPlan was = bank.Plan, plan = Temper(bank, appetite, style);
+            Fix spare = RatioOf(bank) - NeededBy(bank), goal = Cushion(appetite);
             if (_macro.InRecession)
             {
                 plan.Lend -= Fix.Ratio(6, 100);
-                if (bank.Appetite < Fix.Ratio(70, 100)) plan.LowestBand = Math.Min(5, plan.LowestBand + 1);
+                if (appetite < Fix.Ratio(70, 100)) plan.LowestBand = Math.Min(5, plan.LowestBand + 1);
             }
 
             // The best managers buy no long bonds while rates are low, as those lose most when rates rise again.

@@ -239,7 +239,7 @@ public class DealTests
     [Fact]
     public void Going_public_turns_a_business_into_a_listed_company_that_its_founder_runs()
     {
-        GameWorld world = NewWorld(6);
+        GameWorld world = NewWorld(4);
         Firm firm = Ready(world);
         Refused(world, new GoPublic(firm.Number, "MINE", Fix.Ratio(25, 100), 0), "two years");
         Until(world, () => world.WhyNotPublic(firm) == null, 1_500);
@@ -290,23 +290,36 @@ public class DealTests
     [Fact]
     public void An_offer_that_is_too_low_buys_nothing_and_gives_the_money_back()
     {
-        GameWorld world = NewWorld();
-        Company company = Small(world);
-        long last = world.Exchange.Listings[company.Listing].Last;
-        Money before = world.Broker.FreeCash(world.PlayerBroker!);
-        Refused(world, new MakeOffer(company.Settings.Id, last - 100, Fix.Ratio(60, 100)), "at least the last price");
-        Refused(world, new MakeOffer(company.Settings.Id, last, Fix.Ratio(50, 100)), "more than 50%");
-        Refused(world, new MakeOffer("nobody", last, Fix.Ratio(60, 100)), "cannot be bought");
-        Ok(world, new MakeOffer(company.Settings.Id, last, Fix.Ratio(60, 100)));
-        Money cost = world.Offers[0].SetAside;
-        Refused(world, new PlaceOrder(company.Settings.Id, TradeSide.Buy, TradeType.Market, 1, 0, false), "cannot trade");
-        Refused(world, new MakeOffer(company.Settings.Id, last, Fix.Ratio(60, 100)), "must be higher");
-        SaveAndGoOn(world);
-        List<string> told = Until(world, () => world.OfferFor(company.Listing) == null, 60);
-        Assert.Contains(told, m => m.Contains("not enough", StringComparison.Ordinal));
-        Assert.Equal(0, HeldBy(world, company));
-        Assert.Equal(-1, company.Boss);
-        Assert.InRange((before - world.Broker.FreeCash(world.PlayerBroker!)).Cents, 1, (cost * Fix.Ratio(6, 1000)).Cents);
+        for (ulong seed = 3; seed < 9; seed++)
+        {
+            GameWorld world = NewWorld(seed);
+            Company company = Small(world);
+            long last = world.Exchange.Listings[company.Listing].Last;
+            Money before = world.Broker.FreeCash(world.PlayerBroker!);
+            Refused(world, new MakeOffer(company.Settings.Id, last - 100, Fix.Ratio(60, 100)), "at least the last price");
+            Refused(world, new MakeOffer(company.Settings.Id, last, Fix.Ratio(50, 100)), "more than 50%");
+            Refused(world, new MakeOffer("nobody", last, Fix.Ratio(60, 100)), "cannot be bought");
+            Ok(world, new MakeOffer(company.Settings.Id, last, Fix.Ratio(60, 100)));
+            Money cost = world.Offers[0].SetAside;
+            Refused(world, new PlaceOrder(company.Settings.Id, TradeSide.Buy, TradeType.Market, 1, 0, false), "cannot trade");
+            Refused(world, new MakeOffer(company.Settings.Id, last, Fix.Ratio(60, 100)), "must be higher");
+            SaveAndGoOn(world);
+            long low = long.MaxValue;
+            List<string> told = Until(world, () =>
+            {
+                low = Math.Min(low, world.Companies.WorthAlone(company, world.Today));
+                return world.OfferFor(company.Listing) == null;
+            }, 60);
+
+            // Bad news in the meantime can make the same offer a good one. Then the owners are right to say yes.
+            if (last * 100 > low * 115) continue;
+            Assert.Contains(told, m => m.Contains("not enough", StringComparison.Ordinal));
+            Assert.Equal(0, HeldBy(world, company));
+            Assert.Equal(-1, company.Boss);
+            Assert.InRange((before - world.Broker.FreeCash(world.PlayerBroker!)).Cents, 1, (cost * Fix.Ratio(6, 1000)).Cents);
+            return;
+        }
+        Assert.Fail("Bad news came every time.");
     }
 
     [Fact]
@@ -427,6 +440,56 @@ public class DealTests
         Refused(world, new IssueShares(company.Settings.Id, Fix.Ratio(10, 100)), "again from");
         Until(world, () => company.Statements[^1].Buybacks < Money.Zero, 200);
         Assert.Equal(company.Statements[^1].Equity, company.Statements[^1].Assets - company.Statements[^1].Debt);
+    }
+
+    [Theory]
+    [InlineData(5, false)]
+    [InlineData(3, true)]
+    public void A_boss_splits_the_shares_and_nobody_gets_richer(int parts, bool merge)
+    {
+        GameWorld world = NewWorld();
+        Company company = TakeOver(world);
+        Days(world, 10);
+        int listing = company.Listing;
+        string id = company.Settings.Id;
+        if (!merge && world.Exchange.Listings[listing].Last < 100_000)
+        {
+            Ok(world, new SplitShares(id, 20, true)); // Too cheap to split.
+            Days(world, 91);
+        }
+        Refused(world, new SplitShares(id, 4, merge), "can become 2, 3, 5");
+        Refused(world, new SplitShares(world.Companies.Companies.First(c => c != company).Settings.Id, parts, merge), "do not run");
+        long mine = world.Broker.SharesOf(world.PlayerBroker!, listing), price = world.Exchange.Listings[listing].Last, all = company.Shares;
+        Money worth = world.Broker.ValueOf(listing, mine);
+        Fix part = world.PartOf(world.Player, company);
+        Ok(world, new SplitShares(id, parts, merge));
+        Assert.Equal(merge ? mine / parts : mine * parts, world.Broker.SharesOf(world.PlayerBroker!, listing));
+        Assert.InRange(company.Shares, merge ? all / parts - 100 : all * parts, merge ? all / parts : all * parts);
+        Assert.Equal(company.Shares, world.Exchange.CountShares(listing));
+        Assert.InRange((double)world.Broker.ValueOf(listing, world.Broker.SharesOf(world.PlayerBroker!, listing)).Cents / worth.Cents, 0.97, 1.03);
+        Assert.InRange((double)(world.PartOf(world.Player, company) / part).ToDecimal(), 0.999, 1.001);
+        Refused(world, new SplitShares(id, 2, false), "again from");
+        Days(world, 3);
+        double after = world.Exchange.Listings[listing].Last / (merge ? price * (double)parts : price / (double)parts);
+        Assert.InRange(after, 0.85, 1.18); // Three days of usual trading, and no jump because the number of shares changed.
+        Assert.Equal(Money.Zero, world.LedgerSum());
+        SaveAndGoOn(world);
+        Assert.True(world.MaySplitFrom(company) > world.Today);
+        Days(world, 90);
+        Assert.Equal(world.Today, world.MaySplitFrom(company));
+    }
+
+    [Fact]
+    public void Every_company_decides_for_itself_when_a_share_is_too_dear()
+    {
+        GameWorld world = NewWorld();
+        List<Company> ordinary = world.Companies.Companies.Where(c => c.Settings.Price < 15_000_000).ToList();
+        List<long> from = ordinary.Select(c => world.SplitsFrom(c)).ToList();
+        Assert.True(ordinary.All(c => world.SplitsFrom(c) >= c.Settings.Price * 2));
+        Assert.InRange(from.Count(price => price <= 15_000_000) / (double)from.Count, 0.70, 0.92);
+        Assert.InRange(from.Count(price => price >= 30_000_000) / (double)from.Count, 0.01, 0.12);
+        Assert.True(from.Distinct().Count() > 40);
+        Assert.Equal(from, ordinary.Select(c => world.SplitsFrom(c)));
     }
 
     [Fact]

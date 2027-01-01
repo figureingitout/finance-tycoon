@@ -49,6 +49,18 @@ namespace Tycoon.Screens.Layout
 
         /// <summary>From below the edge of the screen.</summary>
         Slides,
+
+        /// <summary>A picture from the ground up, with a soft edge.</summary>
+        Rises,
+
+        /// <summary>Comes a little nearer all the time. What is in it comes in by itself.</summary>
+        Nears,
+
+        /// <summary>A little too large at first, with a light that runs over it.</summary>
+        Shines,
+
+        /// <summary>From a little above, slowly.</summary>
+        Sinks,
     }
 
     public readonly struct Edges
@@ -104,6 +116,9 @@ namespace Tycoon.Screens.Layout
         public Ink? Fill;
         public float FillStrength = 1;
 
+        /// <summary>A color that is not one of the app's own, such as one of a paint shop: six letters and digits. Empty for none.</summary>
+        public string FillColor = "";
+
         /// <summary>The color at the top, which has run into <see cref="Fill"/> after <see cref="SkyHeight"/> points. Null for one color.</summary>
         public Ink? FillTop;
         public const float SkyHeight = 240;
@@ -118,8 +133,14 @@ namespace Tycoon.Screens.Layout
         /// <summary>Whatever scrolls moves once so that this can be seen, each time these words change. Empty for never.</summary>
         public string Reveal = "";
 
+        /// <summary>The key of something that scrolls. This is seen only while that is out of sight above, or only while it is not. Empty for always.</summary>
+        public string OnceGone = "", UntilGone = "";
+
         /// <summary>How it comes in when it was not there before.</summary>
         public Entrance Enters;
+
+        /// <summary>How long it waits before it comes in, and how long that takes, in milliseconds. 0 for what is usual.</summary>
+        public int After, Lasts;
 
         // ---- Text ----
         public string Words = "";
@@ -131,11 +152,30 @@ namespace Tycoon.Screens.Layout
         public Place Align;
         public bool OneLine;
 
+        /// <summary>For text that is an amount: when it changes, the text runs through the amounts in between.</summary>
+        public long? Amount;
+
+        /// <summary>What it runs from when it comes in, or null to be there at once.</summary>
+        public long? AmountFrom;
+
+        /// <summary>How long it runs, in milliseconds, or 0 for what is usual.</summary>
+        public int AmountTakes;
+
+        /// <summary>The text for an amount. It gives <see cref="Words"/> for <see cref="Amount"/>.</summary>
+        public Func<long, string>? Reads;
+
         // ---- Special kinds ----
         public Func<float, float, Drawing>? Draw;
 
+        /// <summary>For a chart: how far a finger has slid it to a side, which the drawer changes. Null if it stays put.</summary>
+        public ChartSlide? Slide;
+
         /// <summary>For a chart: true if touches fall through it, so that a tap anywhere on it reaches what it lies on.</summary>
         public bool IsStill;
+
+        /// <summary>For a chart: true while it is drawn anew for every frame, and what a touch does then.</summary>
+        public bool Lives;
+        public PageButton? Skips;
 
         /// <summary>For a chart whose size its surroundings decide: about how large that is, for a drawer that cannot measure. Below zero for a whole page.</summary>
         public float LikelyWidth = -1, LikelyHeight = -1;
@@ -163,6 +203,9 @@ namespace Tycoon.Screens.Layout
 
         /// <summary>For something that scrolls: what pulling it down past its top does, or null.</summary>
         public PageButton? Pulled;
+
+        /// <summary>What flicking it up or to a side does, or null if it stays put. It follows the finger until then.</summary>
+        public PageButton? Swiped;
 
         /// <summary>True if dragging it up or down is the same as a tap.</summary>
         public bool Drags;
