@@ -77,7 +77,7 @@ namespace Tycoon.Screens
         private const float SignsTo = 62;
 
         /// <summary>The same in a home: how far behind, how far above and how steep.</summary>
-        private const float BackInside = 2.4f, InsideFar = 17, InsideTilt = 1.08f, InsideDown = -0.17f;
+        private const float BackInside = 2.4f, InsideFar = 17, InsideTilt = 1.08f, InsideDown = -0.13f;
 
         private readonly WalkPaths _paths;
         private List<(float X, float Y)> _way = new List<(float X, float Y)>();
@@ -557,8 +557,8 @@ namespace Tycoon.Screens
                 return new WalkCamera { X = Riding.X - MathF.Cos(_look) * off, Y = Riding.Y - MathF.Sin(_look) * off, Z = MathF.Max(0.6f, 1.35f - MathF.Sin(down) * _far), Angle = _look, Tilt = down, Opening = opening };
             }
             if (Sight == WalkSight.Eyes) return new WalkCamera { X = Player.X, Y = Player.Y, Z = Player.Ground + Eyes, Angle = _look, Tilt = _tilt, Opening = opening };
+            if (Inside != null) return Behind(_tilt - 0.16f * MathF.Min(1, _far / BackInside), opening); // With a wall right behind, it looks at the room and not at the floor.
             float tilt = _tilt - 0.16f, level = MathF.Cos(tilt) * _far;
-            if (Inside != null) return Behind(tilt, opening);
             return new WalkCamera
             {
                 X = Player.X + MathF.Sin(_look) * 0.45f - MathF.Cos(_look) * level, Y = Player.Y - MathF.Cos(_look) * 0.45f - MathF.Sin(_look) * level,

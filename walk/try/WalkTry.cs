@@ -248,8 +248,6 @@ namespace Tycoon.App
                 Now.GoTo(lot);
                 for (int i = 0; i < 9000 && Now.IsOnTheWay; i++) Now.Step(1 / 30f);
                 for (int i = 0; i < 150; i++) Now.Step(1 / 30f);
-                float look = (float)Get(Now, "_look")!;
-                (Now.Player.X, Now.Player.Y) = (Now.Player.X - Mathf.Cos(look) * 5, Now.Player.Y - Mathf.Sin(look) * 5);
                 yield return Shoot("style-" + picture.Split('-')[0]);
             }
             yield return Measure("among styles", 4);
@@ -362,6 +360,7 @@ namespace Tycoon.App
                 else
                 {
                     Cost("before driving");
+                    yield return Frames(3); // The time it took to find that out does not count as driving.
                     yield return Measure("driving", 5);
                     Log("at speed " + Now.Riding?.Speed);
                     Cost("driving");

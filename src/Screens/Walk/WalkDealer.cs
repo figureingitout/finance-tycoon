@@ -90,7 +90,7 @@ namespace Tycoon.Screens
             At(16.3f, 7.4f, 0);
             Stand(0, 0, 0, 2);
             At(0, 0, 0);
-            foreach (float x in new[] { 3.4f, 10, 16, 25.4f }) Plant(x, .6f, 1.35f);
+            foreach (float x in new[] { 10, 16, 25.4f }) Plant(x, .6f, 1.35f);
             Rows();
         }
 

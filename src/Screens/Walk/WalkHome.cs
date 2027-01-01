@@ -181,6 +181,7 @@ namespace Tycoon.Screens
                 _counter = new Look(rich == 0 ? 0x8f8a80u : 0xdcd8d0u, .16f, rich == 0 ? Stuff.Plain : Stuff.Marble);
                 Work();
                 (StartX, StartZ, StartAngle) = plan.IsHouse ? (DoorAt, .85f, MathF.PI / 2 - .35f) : (.8f, 1.6f, .55f);
+                if (plan.Trade == WalkTrade.Cars || plan.Trade == WalkTrade.Bikes) StartAngle = .52f; // At what is for sale, not at the desk.
                 return;
             }
 
