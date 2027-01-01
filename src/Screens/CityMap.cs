@@ -334,7 +334,7 @@ namespace Tycoon.Screens
             {
                 const float land = 2 * Pitch;
                 scene.Movers = RangeMap.Corner(draw, outside, 0, 0, key);
-                scene.Pins.Add(new MapPin(outside.Name, draw.X(land * 0.5f, land * 0.35f), draw.Y(land * 0.5f, land * 0.35f) + 6, outside.Mine > 0 ? PinStyle.Light : PinStyle.Dark));
+                scene.Pins.Add(new MapPin(outside.Name, draw.X(land * 0.25f, land * 0.6f), draw.Y(land * 0.25f, land * 0.6f) + 6, outside.Mine > 0 ? PinStyle.Light : PinStyle.Dark));
                 scene.Spots.Add(new MapSpot(draw.Outline(0, 0, land, land, 2), tap(outside)));
                 key.Append(outside.Mine > 0 ? '1' : '0');
             }

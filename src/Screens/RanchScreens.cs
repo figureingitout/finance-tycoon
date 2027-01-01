@@ -138,7 +138,7 @@ namespace Tycoon.Screens
             });
             if (animal.Grown > 0)
             {
-                page.Add("have", new FiguresItem().Add("You have", Words.Number(animal.Grown)).Add(Capital(animal.Youngs), Words.Number(animal.Young)).Add("They cost", Words.Money(animal.Paid)).Add("They would bring", Words.Money(animal.Worth), null, Words.ToneOf(animal.Worth - animal.Paid)));
+                page.Add("have", new FiguresItem().Add("You have", Words.Number(animal.Grown)).Add(Capital(animal.Youngs), Words.Number(animal.Young)).Add("They cost", Words.Money(animal.Paid)).Add("They would bring", Words.Money(animal.Worth)));
                 bool grow = animal.Grow;
                 page.Add("grow", new ToggleItem { Title = "Let the herd grow", Detail = "Up to half of the " + animal.Youngs + " stay each fall, as long as there is grass.", On = grow, Tap = _kit.Act("Let the herd grow", grow ? "Sell all " + animal.Youngs + " in fall" : "Keep some " + animal.Youngs + " in fall", new SetHerd(number, animal.Id, !grow)) });
             }
