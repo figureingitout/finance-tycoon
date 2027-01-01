@@ -324,6 +324,7 @@ public sealed class PageTests : IDisposable
         }
         for (int town = 0; town < 8; town++) await Learn(town);
         foreach (LotQuote lot in await game.GetGrandAsync()) lots["lot " + lot.Number] = lot;
+        foreach (LotQuote lot in await game.GetShoreAsync()) lots["lot " + lot.Number] = lot;
         async Task<List<LotQuote>> Shown() => (await Front()).Items.Where(item => item.Key.StartsWith("lot ", StringComparison.Ordinal)).Select(item => lots[item.Key]).ToList();
         async Task Ordered(Func<LotQuote, decimal> by, bool up = false)
         {
@@ -339,7 +340,7 @@ public sealed class PageTests : IDisposable
             Assert.Equal(by + " first", (await Item<HeadingItem>("sort")).Link!.Label);
         }
 
-        foreach (string place in new[] { "town:0", "grand", "ranches", "citylots:0" })
+        foreach (string place in new[] { "town:0", "grand", "ranches", "shore", "citylots:0" })
         {
             _app.Show(place);
             int all = (await Shown()).Count;
@@ -1022,7 +1023,7 @@ public sealed class PageTests : IDisposable
     public async Task Every_main_screen_has_an_explanation()
     {
         await Start();
-        foreach (string screen in new[] { "market", "economy", "reserve", "cases", "case:1", "askreserve:lot:1", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "sheet:peach", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper", "stories", "launches", "launch:1", "launchpack:x.csv", "founding", "founding:coffee_shop", "gopublic:1", "firmshares:1", "firmowner:1", "soon:Nobody", "feedback", "offer:peach", "boss:peach", "banks", "openbank", "openbank:national", "bank:1", "bankplan:1", "bankboss:1", "bankmoney:1", "bankloan:1", "bankbranches:1", "bankrules:1", "banksell:1", "family", "partner", "newchild", "passing", "trusts", "newtrust", "town:0", "townmap:0", "citylots:0", "savedlots", "lot:0", "grand", "ranches", "auctions" })
+        foreach (string screen in new[] { "market", "economy", "reserve", "cases", "case:1", "askreserve:lot:1", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "sheet:peach", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper", "stories", "launches", "launch:1", "launchpack:x.csv", "founding", "founding:coffee_shop", "gopublic:1", "firmshares:1", "firmowner:1", "soon:Nobody", "feedback", "offer:peach", "boss:peach", "banks", "openbank", "openbank:national", "bank:1", "bankplan:1", "bankboss:1", "bankmoney:1", "bankloan:1", "bankbranches:1", "bankrules:1", "banksell:1", "family", "partner", "newchild", "passing", "trusts", "newtrust", "town:0", "townmap:0", "citylots:0", "savedlots", "lot:0", "grand", "ranches", "shore", "auctions" })
         {
             _app.Show(screen);
             await Tap("?");
