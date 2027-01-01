@@ -43,6 +43,7 @@ namespace Tycoon.App
         private static WalkModels? _models;
         private static WalkPeople? _people;
         private static WalkBikes? _bikes;
+        private static WalkAnimals? _animals;
 
         /// <summary>The last walk, for the way back to it.</summary>
         private static (int Town, int Visit, int Goes, Walk Walk)? _last;
@@ -76,6 +77,7 @@ namespace Tycoon.App
         /// <summary>A room could not be made. Trying again would end the same way.</summary>
         private static bool _isStuck;
         private int _late, _frames;
+        private float _untold, _atDoor;
         private float _platesIn;
 
         public WalkView(Action<PageButton> tapped)
@@ -115,6 +117,9 @@ namespace Tycoon.App
         /// <summary>The last frame in which somebody walked.</summary>
         internal static int WalkedOn { get; private set; } = -10;
 
+        /// <summary>What the player does on the walk, for how smoothly it runs.</summary>
+        internal static string Doing { get; private set; } = "walk";
+
         private void Leave()
         {
             foreach (int finger in new List<int>(_fingers.Keys)) Lift(finger);
@@ -148,7 +153,7 @@ namespace Tycoon.App
         /// <summary>Unpacks the buildings on another thread.</summary>
         private static Task<WalkTown> Open(TownView town)
         {
-            byte[]? file = null, people = null, bikes = null;
+            byte[]? file = null, people = null, bikes = null, animals = null;
             if (_models == null)
             {
                 var packed = Resources.Load<TextAsset>("Art/city-models");
@@ -160,11 +165,15 @@ namespace Tycoon.App
                 packed = Resources.Load<TextAsset>("Art/city-rides");
                 bikes = packed.bytes;
                 Resources.UnloadAsset(packed);
+                packed = Resources.Load<TextAsset>("Art/city-animals");
+                animals = packed.bytes;
+                Resources.UnloadAsset(packed);
             }
             return Task.Run(() =>
             {
                 _people ??= new WalkPeople(people!);
                 _bikes ??= new WalkBikes(bikes!);
+                _animals ??= new WalkAnimals(animals!);
                 WalkModels models = _models ??= new WalkModels(file!);
                 var walked = new WalkTown(town, models);
                 _ = walked.Air; // Worked out here, so that no picture has to wait for it.
@@ -183,7 +192,7 @@ namespace Tycoon.App
         private static HashSet<WalkModel> ModelsOf(WalkTown town)
         {
             var models = new HashSet<WalkModel>();
-            for (int row = town.FirstRow; row < town.Rows; row++) for (int column = 0; column < WalkTown.Columns; column++) foreach (WalkThing thing in town.Things(column, row)) models.Add(thing.Model);
+            for (int row = town.FirstRow; row < town.Rows; row++) for (int column = 0; column < town.Columns; column++) foreach (WalkThing thing in town.Things(column, row)) models.Add(thing.Model);
             return models;
         }
 
@@ -209,7 +218,7 @@ namespace Tycoon.App
         {
             if (_coming == null || !_coming.IsCompleted) return;
             WalkTown town = _coming.Result;
-            _painter ??= new WalkPainter(_models!, _people!, _bikes!);
+            _painter ??= new WalkPainter(_models!, _people!, _bikes!, _animals!);
             if (!_painter.Prepare(town, 5)) return;
             _painter.Keep(ModelsOf(town));
             _coming = null;
@@ -255,14 +264,21 @@ namespace Tycoon.App
                 if (to == null) _walk.GoOut();
                 else
                 {
+                    _atDoor += seconds;
                     Task<(WalkHome Home, WalkGlow Glow)> work = Furnish(_scene.PlanOf(to));
                     waits = work.Status != TaskStatus.RanToCompletion;
                     if (work.IsFaulted && !_isStuck)
                     {
                         _isStuck = true;
+                        _walk.Notes.Add("doors that did not open", 1);
                         Debug.LogException(work.Exception!.InnerException ?? work.Exception); // Once, and not in every frame.
                     }
-                    if (!waits) _walk.GoIn(new WalkInside(work.Result.Home, work.Result.Glow, to, _walk));
+                    if (!waits)
+                    {
+                        if (_atDoor > 2) _walk.Notes.Add("doors that took longer than 2 seconds", 1);
+                        _atDoor = 0;
+                        _walk.GoIn(new WalkInside(work.Result.Home, work.Result.Glow, to, _walk));
+                    }
                 }
             }
             _dark.style.display = _darkness > 0 ? DisplayStyle.Flex : DisplayStyle.None;
@@ -285,7 +301,12 @@ namespace Tycoon.App
             Enter(seconds);
             _walk.Step(seconds);
             if (wasGoing && _walk.GoingTo == null && _walk.Riding == null && _scene.GetOut != null) _tapped(_scene.GetOut); // The player walked off instead.
-            WalkedOn = Time.frameCount;
+            (WalkedOn, Doing) = (Time.frameCount, WalkNotes.Doing(_walk));
+            if ((_untold += seconds) > 2)
+            {
+                _untold = 0;
+                _walk.Notes.Take(_scene.Tell);
+            }
             CasinoGame stands = _walk.Table?.Game ?? default;
             _told -= seconds;
             if (stands != _scene.Stands && _scene.At != null && _scene.Inside != null && _darkness <= 0 && _told <= 0)
@@ -306,7 +327,11 @@ namespace Tycoon.App
             _frames++;
             if (Time.unscaledDeltaTime > Late) _late++;
             if (_frames < Counted) return;
-            if (_late > Counted / 2) _sharp = Mathf.Max(Coarse, _sharp - Coarser);
+            if (_late > Counted / 2)
+            {
+                if (_sharp > Coarse) _walk!.Notes.Add("times made less sharp to stay fast", 1);
+                _sharp = Mathf.Max(Coarse, _sharp - Coarser);
+            }
             (_frames, _late) = (0, 0);
         }
 

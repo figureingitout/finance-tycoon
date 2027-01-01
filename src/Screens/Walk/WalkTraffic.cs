@@ -64,6 +64,12 @@ namespace Tycoon.Screens
             }
         }
 
+        /// <summary>Nobody drives here.</summary>
+        internal void Empty()
+        {
+            for (int i = 0; i < Count; i++) Cars[i].X = Cars[i].Y = float.NaN;
+        }
+
         /// <summary>True if a car whose middle is this far away is here.</summary>
         internal static bool Covers(float x, float y, bool goesNorth, float half, float longHalf) =>
             goesNorth ? MathF.Abs(x) < half && MathF.Abs(y) < longHalf : MathF.Abs(x) < longHalf && MathF.Abs(y) < half;

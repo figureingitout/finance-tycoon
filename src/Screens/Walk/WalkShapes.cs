@@ -359,6 +359,34 @@ namespace Tycoon.Screens
             return tree;
         }
 
+        /// <summary>How long a side of a piece of grass is, in meters.</summary>
+        public const float GrassSide = 6;
+
+        /// <summary>Clumps of grass around the middle of a square piece of ground. A color says how light a blade is, which of three kinds of grass it is, how far up this is, and a number by chance. The spot is where the blade grows.</summary>
+        public static WalkShape Grass()
+        {
+            var luck = new WalkLuck(5);
+            var grass = new WalkShape();
+            for (int clump = 0; clump < 330; clump++)
+            {
+                (float x, float z, float high, int kind) = ((luck.Next() - .5f) * GrassSide, (luck.Next() - .5f) * GrassSide, .09f + luck.Next() * .15f, luck.Below(3));
+                for (int blade = 0; blade < 5; blade++)
+                {
+                    float angle = luck.Next() * 2 * MathF.PI, atX = x + (luck.Next() + luck.Next() - 1) * .34f, atZ = z + (luck.Next() + luck.Next() - 1) * .34f, tall = high * (.6f + luck.Next() * .6f), light = .8f + luck.Next() * .4f;
+                    (float halfX, float halfZ) = (MathF.Cos(angle) * .009f, MathF.Sin(angle) * .009f);
+                    var tip = new Vector3(atX + (luck.Next() - .5f) * tall * .9f, tall, atZ + (luck.Next() - .5f) * tall * .9f);
+                    Vector3 normal = Vector3.Normalize(new Vector3(-MathF.Sin(angle) * .5f, 1, MathF.Cos(angle) * .5f));
+                    int first = grass.Places.Count;
+                    float chance = luck.Next();
+                    grass.Add(new Vector3(atX - halfX, 0, atZ - halfZ), normal, new Vector4(light * .8f, kind, 0, chance), new Vector2(atX, atZ));
+                    grass.Add(new Vector3(atX + halfX, 0, atZ + halfZ), normal, new Vector4(light * .8f, kind, 0, chance), new Vector2(atX, atZ));
+                    grass.Add(tip, normal, new Vector4(light * 1.25f, kind, 1, chance), new Vector2(atX, atZ));
+                    grass.Triangles.AddRange(new[] { first, first + 1, first + 2 });
+                }
+            }
+            return grass;
+        }
+
         /// <summary>The leaves of one kind of tree: small flat pieces, each with a picture of many leaves.</summary>
         public static WalkShape Crown(int kind)
         {

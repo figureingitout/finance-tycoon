@@ -12,6 +12,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ART = os.path.join(HERE, '..', '..', 'art')
 sys.path.insert(0, ART)
+import pasture
 
 def wanted(folder):
     names = {'street-%d' % k for k in range(3)} | {'front-%d' % k for k in range(3)} | {'park-0', 'park-1'}
@@ -21,6 +22,7 @@ def wanted(folder):
     kinds = ['villa_' + k for k in ('tuscan', 'spanish', 'island', 'farmhouse', 'japanese', 'beach')] + ['mansion_' + k for k in ('chateau', 'tudor', 'victorian', 'shingle', 'glass', 'lodge')] + ['estate_' + k for k in ('castle', 'palace', 'lake', 'curves')]
     names |= {n.replace('street', 'street_shore') for n in names if n.startswith('street')}  # Where a street ends at the dunes.
     names |= {'casino_' + k + '-0' for k in ('brass_magpie', 'marigold_court', 'midnight_orchard', 'card_room', 'casino', 'casino_resort', 'casino_city')} | {'dealer_' + k for k in DEALERS}
+    names |= set(pasture.table(None))
     return sorted(names | {k + look + '-0' for k in kinds for look in ('', '_tall', '_wide', '_tall_wide', '_worn')})  # The styles of homes.py.
 
 DEALERS = ('cardealer', 'bikedealer', 'jeweler')  # Of dealers_light.py
@@ -90,6 +92,8 @@ def part(names, worn, out):
         else: looks[name] = dict(c=[round(x, 4) for x in kit.hexc(col)[:3]], r=rough, m=metal, e=emit, n=noise, s=nscale, b=int(bool(brick)), a=alpha)
         return plain(name, col, rough, metal, emit, noise, nscale, bump, brick, spec, alpha, trans)
     for module in (kit, city, grand, ranch, shore, casino_buildings, dealers_light): module.mat = noted
+    ranch.animal = lambda *a, **q: None  # Those in the pens move, see WalkHerds.cs.
+    city.T.update(pasture.table(noted))
     seen = {'trees': [], 'cars': []}
     def tree(m, R, x, y, s=1):
         R.choice(range(4)); up = s * R.uniform(.9, 1.15); turn = R.uniform(0, 6)

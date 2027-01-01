@@ -13,7 +13,7 @@ static const float Squeezed = 327.67;
 float4 _Colors[256], _Rough[256], _Kinds[256];
 float4 _Coats[4]; // The paint of walls, roof and front door from 1 to 3, with 1 in the fourth place if there is any.
 float _Gone; // For the pass that cuts a building open: how much of what is over the ground floor is gone, from 0 to 1.
-float _Clears; // On the beach: over this height, things between the eye and the player dissolve, such as an umbrella. 0 for never.
+float _Clears; // Over this height, things between the eye and the player dissolve, such as an umbrella on the beach or a fence. 0 for never.
 
 struct Pixel
 {

@@ -17,12 +17,14 @@ namespace Tycoon.Screens
 
         private readonly WalkTown _town;
         private readonly WalkTraffic _traffic;
+        private readonly WalkHerds? _herds;
 
-        /// <summary>True while a way also has to go around the cars that are there right now.</summary>
+        /// <summary>True while a way also has to go around the cars and animals that are there right now.</summary>
         private bool _avoidsCars;
 
-        public WalkPaths(WalkTown town, WalkTraffic traffic)
+        public WalkPaths(WalkTown town, WalkTraffic traffic, WalkHerds? herds)
         {
+            _herds = herds;
             _town = town;
             _traffic = traffic;
         }
@@ -38,7 +40,9 @@ namespace Tycoon.Screens
         }
 
         /// <summary>True if somebody can stand here now.</summary>
-        public bool IsFree(float x, float y) => HasRoom(x, y, Body) && !_traffic.Blocks(x, y);
+        public bool IsFree(float x, float y) => HasRoom(x, y, Body) && !IsBusy(x, y);
+
+        private bool IsBusy(float x, float y) => _traffic.Blocks(x, y) || (_herds != null && _herds.Blocks(x, y));
 
         /// <summary>True if somebody can stand here and also walk away from here to several sides.</summary>
         public bool IsOpen(float x, float y)
@@ -58,7 +62,7 @@ namespace Tycoon.Screens
             for (int i = 1; i <= parts; i++)
             {
                 float x = fromX + (toX - fromX) * i / parts, y = fromY + (toY - fromY) * i / parts;
-                if (!HasRoom(x, y, Planned) || (_avoidsCars && _traffic.Blocks(x, y))) return false;
+                if (!HasRoom(x, y, Planned) || (_avoidsCars && IsBusy(x, y))) return false;
             }
             return true;
         }
@@ -118,7 +122,7 @@ namespace Tycoon.Screens
                     int acrossBy = i % 3 - 1, upBy = i / 3 - 1, nextColumn = column + acrossBy, nextRow = row + upBy;
                     if (i == 4 || nextColumn < 0 || nextRow < 0 || nextColumn >= size || nextRow >= size) continue;
                     int next = nextRow * size + nextColumn;
-                    float total = cost[at] + Far(acrossBy, upBy) * (_town.IsRoad(left + nextColumn, near + nextRow, 0) ? Road : 1);
+                    float total = cost[at] + Far(acrossBy, upBy) * (_town.IsRoad(left + nextColumn, near + nextRow, 0) && _town.Range == null ? Road : 1);
                     if (total >= cost[next] - 1e-4f || !IsClear(left + column, near + row, left + nextColumn, near + nextRow)) continue;
                     cost[next] = total;
                     from[next] = at;

@@ -19,7 +19,7 @@ public class WalkTests
     private static readonly GameWorld World = new(3, TestPack.Modern.Settings, new RunRules { Surprises = false });
     private static readonly List<TownView> Towns = Enumerable.Range(0, World.Settings.Map!.Neighborhoods.Count).Select(n => EstateReader.Town(World, n)!).ToList();
 
-    private static string Repository([CallerFilePath] string here = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", ".."));
+    internal static string Repository([CallerFilePath] string here = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", ".."));
 
     [Fact]
     public void Homes_keep_their_paint()
@@ -71,6 +71,7 @@ public class WalkTests
             var data = new TheoryData<int>();
             foreach (Predicate<TownView> kind in new Predicate<TownView>[] { town => !town.Quote.IsPoor && !town.Quote.IsCountry, town => town.Quote.IsPoor, town => town.Quote.IsCountry, town => town.Lots.Exists(lot => lot.IsGrand) && town != Towns[0], town => town.Quote.Name == "Deco Beach" })
                 if (Towns.FindIndex(kind) is int found && found >= 0) data.Add(found);
+            foreach (LandLook look in Enum.GetValues<LandLook>()) data.Add(FirstRange(look));
             return data;
         }
     }
@@ -97,7 +98,7 @@ public class WalkTests
             }
             // The neighborhood repeats, so the nearest of its copies counts.
             (float x, float y, _) = WalkTown.InFrontOf(lot);
-            (x, y) = (x + walk.PlaceOf(lot).X - WalkTown.PlaceOf(lot).X, y + walk.PlaceOf(lot).Y - WalkTown.PlaceOf(lot).Y);
+            (x, y) = town.Quote.Range != null ? (WalkTraffic.Near(x, walk.Player.X, WalkRange.Around), WalkTraffic.Near(y, walk.Player.Y, WalkRange.Around)) : (x + walk.PlaceOf(lot).X - WalkTown.PlaceOf(lot).X, y + walk.PlaceOf(lot).Y - WalkTown.PlaceOf(lot).Y);
             Assert.True(MathF.Abs(walk.Player.X - x) < 1.6f && MathF.Abs(walk.Player.Y - y) < 1.6f, "Did not reach " + lot.Address + " (" + lot.Kind + ") at " + x + ", " + y + " but " + walk.Player.X + ", " + walk.Player.Y);
         }
     }
@@ -198,6 +199,113 @@ public class WalkTests
 
     private static float Square(float value) => value * value;
 
+    // One of each kind of land outside the cities.
+    public static TheoryData<int> Ranges
+    {
+        get
+        {
+            var data = new TheoryData<int>();
+            foreach (LandLook look in Enum.GetValues<LandLook>()) data.Add(FirstRange(look));
+            return data;
+        }
+    }
+
+    private static int FirstRange(LandLook look) => Towns.FindIndex(town => town.Quote.Range?.Look == look);
+
+    /// <summary>A ranch is entered through its gate, and nobody climbs a fence or wades through a pond.</summary>
+    [Fact]
+    public void Every_ranch_is_entered_through_its_gate()
+    {
+        int ranches = 0, ponds = 0;
+        foreach (TownView town in Towns.Where(town => town.Quote.Range != null))
+        {
+            var streets = new WalkTown(town, Models);
+            Assert.Equal(WalkRange.Fields * WalkRange.Fields, town.Lots.Sum(lot => lot.FieldsWide * lot.FieldsDeep));
+            const float step = 0.5f;
+            const int side = (int)(WalkRange.Around / step);
+            static int Of(float x, float y) => ((int)MathF.Floor(y / step) % side + side) % side * side + ((int)MathF.Floor(x / step) % side + side) % side;
+            var reached = new bool[side * side];
+            bool isOpen = false; // With the gates, or without them.
+            void Spread(float fromX, float fromY)
+            {
+                Array.Clear(reached);
+                var open = new Queue<int>();
+                open.Enqueue(Of(fromX, fromY));
+                reached[open.Peek()] = true;
+                while (open.TryDequeue(out int at))
+                {
+                    (float x, float y) = ((at % side + 0.5f) * step, (at / side + 0.5f) * step);
+                    foreach ((float toX, float toY) in new[] { (x + step, y), (x - step, y), (x, y + step), (x, y - step) })
+                    {
+                        int to = Of(toX, toY);
+                        if (reached[to] || streets.IsSolid(toX, toY) || streets.IsSolid((x + toX) / 2, (y + toY) / 2)) continue;
+                        if (!isOpen && streets.Range!.Ranches.Any(ranch => MathF.Abs(WalkTraffic.Near(toX, ranch.X + WalkRange.Drive, WalkRange.Around) - ranch.X - WalkRange.Drive) < 2.5f && MathF.Abs(WalkTraffic.Near(toY, ranch.Y, WalkRange.Around) - ranch.Y + WalkRange.Out) < 0.8f)) continue;
+                        reached[to] = true;
+                        open.Enqueue(to);
+                    }
+                }
+            }
+            (float startX, float startY, _) = WalkTown.InFrontOf(town.Lots[0]);
+            Spread(startX, startY);
+            foreach (WalkRange.Ranch ranch in streets.Range!.Ranches) Assert.False(reached[Of(ranch.X + WalkRange.Drive, ranch.Y + 4)], ranch.Lot.Address + " is open although its gate is shut");
+            isOpen = true;
+            Spread(startX, startY);
+            foreach (WalkRange.Ranch ranch in streets.Range.Ranches)
+            {
+                ranches++;
+                Assert.True(reached[Of(ranch.X + WalkRange.Drive, ranch.Y + 4)], ranch.Lot.Address + " is shut");
+                (float doorX, float doorY, _) = WalkTown.AtDoorOf(ranch.Lot);
+                if (ranch.HasHouse) Assert.True(reached[Of(doorX, doorY)], ranch.Lot.Address + ": no way to the house");
+            }
+            for (float y = 0.25f; y < WalkRange.Around; y += 2) for (float x = 0.25f; x < WalkRange.Around; x += 2)
+            {
+                if (streets.Range.InPond(x, y) >= 0.85f) continue;
+                ponds++;
+                Assert.False(reached[Of(x, y)], "walks on the water at " + x + ", " + y);
+            }
+        }
+        Assert.True(ranches > 200 && ponds > 500, ranches + " ranches, " + ponds + " places in ponds");
+    }
+
+    /// <summary>The herds stay on their ranch and out of its ponds and its yard, never jump, and let the player through.</summary>
+    [Theory]
+    [MemberData(nameof(Ranges))]
+    public void Herds_graze_inside_their_fences(int number)
+    {
+        var walk = new Walk(new WalkTown(Towns[number], Models));
+        WalkRange range = walk.Town.Range!;
+        WalkHerds herds = walk.Herds!;
+        Assert.True(herds.Animals.Count > 20, herds.Animals.Count + " animals");
+        const float moment = 1 / 30f;
+        walk.Step(moment);
+        List<(float X, float Y, float Angle, float Grazes)> before = herds.Animals.ConvertAll(one => (one.X, one.Y, one.Angle, one.Grazes));
+        int grazing = 0, walking = 0;
+        for (int step = 0; step < 9_000; step++)
+        {
+            if (step % 900 == 0) walk.GoTo(range.Nicest);
+            if (step % 900 == 450 && herds.Animals[step / 900 * 7 % herds.Animals.Count] is WalkHerds.Animal near) walk.GoTo(near.X + 3, near.Y);
+            walk.Step(moment);
+            for (int i = 0; i < herds.Animals.Count; i++)
+            {
+                WalkHerds.Animal one = herds.Animals[i];
+                (float x, float y, float angle, float grazes) = before[i];
+                before[i] = (one.X, one.Y, one.Angle, one.Grazes);
+                float moved = MathF.Sqrt(Square(WalkTraffic.Near(x, one.X, WalkRange.Around) - one.X) + Square(WalkTraffic.Near(y, one.Y, WalkRange.Around) - one.Y));
+                Assert.True(moved < 4.2f * moment, $"{WalkAnimals.Looks[one.Look]} {i} ran {moved / moment:0.0} m/s at step {step}");
+                Assert.True(MathF.Abs(WalkCrowd.Shortest(one.Angle - angle)) < 1.5f * moment, $"{WalkAnimals.Looks[one.Look]} {i} spun around at step {step}: {angle} {one.Angle}, walks {one.Walks}");
+                Assert.InRange(MathF.Abs(one.Grazes - grazes), 0, 0.12f);
+                (grazing, walking) = (grazing + (one.Grazes > 0.5f ? 1 : 0), walking + (one.Walks > 0.5f ? 1 : 0));
+                if (step % 15 != 0 || one.Ground > 0.1f) continue; // Those in the pen of a barn are kept there.
+                float away = range.Away(one.X, one.Y, out WalkRange.Ranch ranch, out float inX, out float inY);
+                Assert.True(away < -0.5f && range.InPond(one.X, one.Y) > 1, $"{WalkAnimals.Looks[one.Look]} {i} is outside: {one.X} {one.Y}");
+                Assert.False(ranch.HasHouse && inX < WalkTown.Block && inY > ranch.Deep - WalkTown.Block, $"{WalkAnimals.Looks[one.Look]} {i} stands in the yard");
+            }
+        }
+        float all = 9_000f * herds.Animals.Count;
+        Assert.InRange(grazing / all, 0.3f, 0.8f);
+        Assert.InRange(walking / all, 0.03f, 0.5f);
+    }
+
     [Fact]
     public void The_thumb_walks_into_nothing_and_a_tap_finds_the_building_in_front()
     {
@@ -263,6 +371,7 @@ public class WalkTests
     }
 
     private static readonly WalkBikes Bikes = new(File.ReadAllBytes(Path.Combine(Repository(), "app/Unity/Assets/Resources/Art/city-rides.bytes")));
+    private static readonly WalkAnimals Animals = new(File.ReadAllBytes(Path.Combine(Repository(), "app/Unity/Assets/Resources/Art/city-animals.bytes")));
     private static readonly WalkPeople People = new(File.ReadAllBytes(Path.Combine(Repository(), "app/Unity/Assets/Resources/Art/city-people.bytes")));
 
     private static List<Vector3> Places(WalkCrowd.Person one, WalkRide? ride = null)
@@ -371,7 +480,7 @@ public class WalkTests
         }
     }
 
-    private static IEnumerable<TownView> Some => new[] { 0, 5, 60, 112 }.Select(number => Towns[number]);
+    private static IEnumerable<TownView> Some => new[] { 0, 5, 60, 112, FirstRange(LandLook.Green), FirstRange(LandLook.Dry) }.Select(number => Towns[number]);
 
     private static List<WalkRide> Owned() => new List<WalkRide> { new WalkRide("a", WalkRideKind.Supercar, 0xb3401a), new WalkRide("b", WalkRideKind.Motorcycle, 0x1d3a5f), new WalkRide("c", WalkRideKind.Sedan, 0x1d3a5f), new WalkRide("d", WalkRideKind.Classic, 0x8c1220), new WalkRide("e", WalkRideKind.Sports, 0x1d5fae) };
 
@@ -456,7 +565,7 @@ public class WalkTests
     [Fact]
     public void Lanes_are_free()
     {
-        foreach (TownView quote in Some)
+        foreach (TownView quote in Some.Where(town => town.Quote.Range == null)) // Nobody drives on ranch land but the player.
         {
             var town = new WalkTown(quote, Models);
             var walk = new Walk(town);
@@ -560,12 +669,12 @@ public class WalkTests
         {
             var streets = new WalkTown(town, Models);
             int cars = 0;
-            for (int column = 0; column < WalkTown.Columns; column++) for (int row = 0; row < streets.Rows; row++) foreach (WalkThing thing in streets.Things(column, row)) foreach (WalkCar car in thing.Cars)
+            for (int column = 0; column < streets.Columns; column++) for (int row = 0; row < streets.Rows; row++) foreach (WalkThing thing in streets.Things(column, row)) foreach (WalkCar car in thing.Cars)
             {
                 cars++;
                 Assert.True(streets.IsSolid(column * WalkTown.Pitch + car.X, row * WalkTown.Pitch + car.Y), $"{column} {row}: {car.X} {car.Y}");
             }
-            Assert.True(cars > 20, cars + " cars");
+            Assert.True(cars > 20 || town.Quote.Range != null, cars + " cars");
         }
     }
 
@@ -582,7 +691,7 @@ public class WalkTests
             var streets = new WalkTown(town, Models);
             foreach (LotQuote lot in town.Dealers)
             {
-                WalkThing thing = streets.Things(block % WalkTown.Columns, LotMaker.Side - 1 - block / WalkTown.Columns).Single(one => one.Lot == lot);
+                WalkThing thing = streets.Things(block % streets.Columns, LotMaker.Side - 1 - block / streets.Columns).Single(one => one.Lot == lot);
                 Assert.Equal(lot.Dealer == "jeweler" ? 0 : 4, thing.Shown.Length);
                 Assert.All(thing.Shown, ride => Assert.True(ride.X > thing.X + 1 && ride.X < thing.X + thing.Wide - 1 && ride.Y > thing.Y + 1 && ride.Y < thing.Y + thing.Deep - 1));
                 for (float x = 2; x < thing.Wide - 2; x += 0.1f)

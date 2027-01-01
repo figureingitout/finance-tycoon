@@ -224,7 +224,8 @@ Shader "Tycoon/WalkThings"
         float4 ColorSoft(Pixel pixel) : SV_Target
         {
             float2 off = pixel.spot * 2 - 1;
-            float dark = saturate(1 - dot(off, off));
+            float2 wide = off * off;
+            float dark = saturate(1 - dot(wide, lerp(float2(1, 1), wide * wide, _Flat.r))); // Round, or with corners under a car.
             return float4(0, 0, 0, smoothstep(0, 0.75, dark) * _Flat.a);
         }
 
@@ -348,6 +349,144 @@ Shader "Tycoon/WalkThings"
             clip(tex2D(_Leaves, pixel.spot).g - 0.45);
             return pixel.deep;
         }
+
+        // ---- Ranch land. See WalkRange.cs and WalkHerds.cs. ----
+
+        sampler2D _Worn; // From above: bare earth, ponds, how far the middle of a lane is, and grass.
+        float4 _Soil[7]; // The ground, where it is lighter and darker, bare earth, and three kinds of grass. The fourth number of the first is how thick the grass stands.
+        float4 _Legs[2]; // For the front legs and the hind legs: how far ahead and how high the hip is, and the same for the knee.
+        float4 _Poses[COPIES]; // How far the head is down, how much the legs move, and where they are in their stride.
+
+        #define AROUND 321.6
+
+        float4 ColorPasture(Pixel pixel) : SV_Target
+        {
+            float2 at = pixel.world.xz;
+            float far = length(pixel.world - _Eye), near = 1 - smoothstep(10, 60, far);
+            float4 worn = tex2D(_Worn, at / AROUND);
+            float2 broad = tex2D(_Spots, at * 0.0125).rg, middle = tex2D(_Spots, at * 0.07 + 0.3).rg, fine = tex2D(_Spots, at * 0.9).rg;
+            float3 toEye = normalize(_Eye - pixel.world), normal = float3(0, 1, 0);
+
+            // Grass in patches of a lighter and a darker kind.
+            float patches = broad.r * 0.6 + middle.r * 0.4;
+            float3 paint = lerp(_Soil[2].rgb, _Soil[0].rgb, smoothstep(0.32, 0.5, patches));
+            paint = lerp(paint, _Soil[1].rgb, smoothstep(0.5, 0.7, patches));
+            paint *= lerp(1, 0.62 + 0.76 * fine.r, 0.35 + 0.65 * near) * (0.86 + 0.28 * middle.g);
+
+            // Bare earth where animals walk, and lanes with two tracks.
+            float lane = worn.b * 4, bare = smoothstep(0.35, 0.75, worn.r + (middle.r * 0.6 + fine.g * 0.4 - 0.5) * 0.9);
+            float road = saturate(1.25 - lane / 2.5 + (middle.g - 0.5) * 0.5) * 0.9, track = exp(-pow((lane - 0.85) / 0.34, 2));
+            float dust = max(bare, road * (0.55 + 0.45 * track)), pebbles = smoothstep(0.62, 0.7, fine.g) * near;
+            float3 earth = _Soil[3].rgb * (0.78 + 0.4 * broad.g) * (0.85 + 0.3 * fine.r) * (1 + 0.16 * track * road) * (1 + 0.35 * pebbles);
+            paint = lerp(paint, earth, dust);
+            float rough = 0.95;
+            normal.xz += (fine - 0.5) * lerp(0.5, 0.22, dust) * near;
+            normal = normalize(normal);
+
+            // Ponds, with a dark wet edge.
+            float wet = smoothstep(0.24, 0.46, worn.g), water = smoothstep(0.485, 0.515, worn.g);
+            paint *= 1 - 0.5 * wet;
+            if (water > 0)
+            {
+                float2 ripples = tex2D(_Spots, at * 0.13 + float2(_Seconds * 0.008, _Seconds * 0.013)).rg + tex2D(_Spots, at.yx * 0.19 - float2(_Seconds * 0.011, _Seconds * 0.006)).gr - 1;
+                float3 still = normalize(float3(ripples.x * 0.05, 1, ripples.y * 0.05));
+                normal = normalize(lerp(normal, still, water));
+                paint = lerp(paint, lerp(_Soil[3].rgb * 0.35, float3(0.022, 0.048, 0.045), smoothstep(0.5, 0.75, worn.g)), water);
+                rough = lerp(rough, 0.08, water);
+            }
+            return Seen(Lit(paint, rough, 0, normal, toEye, pixel.world), pixel.world);
+        }
+
+        struct Blade
+        {
+            float4 place : SV_POSITION;
+            float3 world : TEXCOORD0;
+            float3 color : TEXCOORD1;
+        };
+
+        // Each blade gets its light where it grows. Near ponds it is taller, on bare earth and far away there is none.
+        Blade PlaceGrass(Corner corner)
+        {
+            Blade blade;
+            int copy = (int)(corner.copy.x + 0.5);
+            float3 root = Turned(float3(corner.spot.x, 0, corner.spot.y), _Where[copy].w) + _Where[copy].xyz;
+            float4 worn = tex2Dlod(_Worn, float4(root.xz / AROUND, 0, 0));
+            float patches = tex2Dlod(_Spots, float4(root.xz * 0.045, 0, 0)).r, off = length(root - _Eye);
+            float high = worn.a * smoothstep(24, 13, off) * (0.55 + 0.9 * patches) * (1 + 2.2 * smoothstep(0.12, 0.35, worn.g));
+            high *= _Sizes[copy].x * step(corner.color.a, _Soil[0].w * (0.35 + 1.3 * patches)) * step(0.15, worn.a);
+            float3 way = Turned(corner.place.xyz - float3(corner.spot.x, 0, corner.spot.y), _Where[copy].w) * high;
+            way.xz += float2(0.8, 0.45) * way.y * (0.10 + 0.12 * sin(_Seconds * 1.5 + root.x * 0.45 + root.z * 0.3)) * corner.color.b;
+            blade.world = root + way;
+            blade.place = mul(UNITY_MATRIX_VP, float4(blade.world, 1));
+            float3 sunAt = float3(dot(_SunAcross, float4(root + Sun * 0.25, 1)), dot(_SunUp, float4(root + Sun * 0.25, 1)), dot(_SunDeep, float4(root + Sun * 0.25, 1)) - 0.0005);
+            float sun = max(abs(sunAt.x - 0.5), abs(sunAt.y - 0.5)) > 0.48 ? 1 : step(sunAt.z, tex2Dlod(_SunDepths, float4(sunAt.xy, 0, 0)).r);
+            float through = saturate(dot(normalize(root - _Eye), Sun)) * corner.color.b; // The sun shines through blades in front of it.
+            float2 air = Air(root, float3(0, 1, 0));
+            blade.color = _Soil[4 + (int)(corner.color.g + 0.5)].rgb * corner.color.r * (SunLight / UNITY_PI * sun * (0.62 + 0.5 * through) + Around(float3(0, 1, 0)) * air.x);
+            return blade;
+        }
+
+        float4 ColorGrass(Blade blade) : SV_Target { return Seen(blade.color, blade.world); }
+
+        float2 Swung(float2 at, float2 around, float angle)
+        {
+            float across = sin(angle), down = cos(angle);
+            at -= around;
+            return around + float2(at.x * down - at.y * across, at.y * down + at.x * across);
+        }
+
+        // An animal: the head goes down to the grass, and the legs walk. Ahead is z.
+        float3 Alive(Corner corner, float3 pose, inout float3 normal)
+        {
+            float3 place = corner.place.xyz;
+            float2 moved = corner.spot.yx * pose.x; // Ahead and up.
+            float bend = min(length(moved) / (length(place.zy - _Legs[0].xy) + 0.15), 1.35), across = sin(bend), up = cos(bend);
+            normal.zy = float2(normal.z * up + normal.y * across, normal.y * up - normal.z * across);
+            place.zy += moved;
+            int leg = (int)(corner.color.a + 0.5);
+            if (leg > 0)
+            {
+                float4 turns = _Legs[leg > 2 ? 1 : 0];
+                float round = pose.z + (leg == 1 ? 1.5708 : leg == 2 ? 4.7124 : leg == 3 ? 0 : 3.1416), lift = max(cos(round), 0) * pose.y; // A hind leg, the front leg on its side, and then the other side.
+                float swing = sin(round) * 0.32 * pose.y, share = smoothstep(turns.y * 0.88, turns.y * 0.62, place.y), fold = lift * (leg > 2 ? 0.6 : 0.8) * smoothstep(turns.w * 1.12, turns.w * 0.85, place.y);
+                place.zy = Swung(place.zy, turns.zw, -fold);
+                place.zy = Swung(place.zy, turns.xy, swing * share);
+            }
+            return place;
+        }
+
+        float3 Animated(Corner corner, out int copy, out float3 normal)
+        {
+            copy = (int)(corner.copy.x + 0.5);
+            normal = corner.normal;
+            float3 place = Alive(corner, _Poses[copy].xyz, normal) * _Sizes[copy].x;
+            normal = Turned(normal, _Where[copy].w);
+            return Turned(place, _Where[copy].w) + _Where[copy].xyz;
+        }
+
+        Pixel PlaceAnimal(Corner corner)
+        {
+            Pixel pixel;
+            int copy;
+            pixel.world = Animated(corner, copy, pixel.normal);
+            pixel.place = mul(UNITY_MATRIX_VP, float4(pixel.world, 1));
+            pixel.color = float4(corner.color.rgb, 1);
+            pixel.part = float4(corner.place.xyz, 0);
+            pixel.spot = corner.place.zy + corner.place.x * float2(0.3, 0.7);
+            return pixel;
+        }
+
+        // A coat of short hair: a little lighter at the edge, where the sun gets into it.
+        float4 ColorFur(Pixel pixel) : SV_Target
+        {
+            float3 toEye = normalize(_Eye - pixel.world), normal = Facing(pixel, toEye);
+            float2 hair = tex2D(_Spots, pixel.spot * float2(0.9, 2.1)).rg - 0.5;
+            float near = 1 - smoothstep(8, 30, length(pixel.world - _Eye)), edge = 1 - saturate(dot(normal, toEye));
+            float3 paint = pixel.color.rgb * (1 + hair.r * 0.5 * near);
+            float3 lit = Lit(paint, 0.72, 0, normal, toEye, pixel.world);
+            lit += paint * Around(normal) * edge * edge * 0.6;
+            return Seen(lit, pixel.world);
+        }
         ENDCG
 
         Pass // 0: cars and trunks
@@ -435,6 +574,30 @@ Shader "Tycoon/WalkThings"
             CGPROGRAM
             #pragma vertex PlacePlain
             #pragma fragment ColorSea
+            ENDCG
+        }
+        Pass // 10: pasture, lanes and ponds
+        {
+            Cull Off
+            CGPROGRAM
+            #pragma vertex PlacePlain
+            #pragma fragment ColorPasture
+            ENDCG
+        }
+        Pass // 11: grass
+        {
+            Cull Off
+            CGPROGRAM
+            #pragma vertex PlaceGrass
+            #pragma fragment ColorGrass
+            ENDCG
+        }
+        Pass // 12: animals
+        {
+            Cull Off
+            CGPROGRAM
+            #pragma vertex PlaceAnimal
+            #pragma fragment ColorFur
             ENDCG
         }
     }

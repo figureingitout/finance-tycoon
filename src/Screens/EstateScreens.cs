@@ -396,7 +396,7 @@ namespace Tycoon.Screens
             page.Subtitle = town.Quote.CityName + (_kit.Settings.LivingSky ? " \u00B7 " + sky.Words : "");
             if (town.Quote.Range != null)
             {
-                page.Add("map", new MapItem { Scene = RangeMap.Country(town, sky, _picked, -1, false, Look), Fills = true });
+                page.Add("map", new MapItem { Scene = RangeMap.Country(town, sky, _picked, -1, false, Look), Fills = true, Walk = ToStreet("Walk here", "Walk through the ranch country of " + town.Quote.CityName, town.Quote.Index, -1) });
                 await AddPickedAsync(page, town);
                 return;
             }
@@ -450,9 +450,9 @@ namespace Tycoon.Screens
         {
             TownView? found = await FindTownAsync(about);
             page.Title = found?.Quote.Name ?? "Neighborhood";
-            if (found == null || found.Quote.Range != null)
+            if (found == null)
             {
-                page.Text("none", found == null ? "There is no such neighborhood." : "There are no streets here to walk along.");
+                page.Text("none", "There is no such neighborhood.");
                 return;
             }
             TownView town = found;
@@ -483,6 +483,7 @@ namespace Tycoon.Screens
                 scene.Casinos[lot.Number] = new WalkHomePlan(WalkHome.HouseOf(place.Picture), place.Name, lot.Number);
             }
             scene.Stands = _table;
+            scene.Tell = _kit.Usage.Walked;
             scene.At = game => PageButton.Do("Look", "Look at the table", () => { _table = game; return ""; });
             scene.Owned.AddRange(WalkOwned.Of(await _kit.Game.GetThingsAsync()));
             WalkOwned? driven = scene.Owned.Find(one => one.Id == _drives);
@@ -496,7 +497,7 @@ namespace Tycoon.Screens
                 if (words.Length > 0) scene.Signs.Add(new WalkSign(lot.Number, words, lot == picked));
                 if (IsOffered(lot)) signs++;
             }
-            scene.Words = "A street in " + town.Quote.Name + ". " + Words.Count(signs, "place") + " for sale. The list of the neighborhood shows each of them.";
+            scene.Words = (town.Quote.Range != null ? "A lane in " : "A street in ") + town.Quote.Name + ". " + Words.Count(signs, "place") + " for sale. The list of the neighborhood shows each of them.";
             page.Add("walk", new WalkItem { Scene = scene });
             if (inside != null && casinos?.Find(inside.Casino) is CasinoView house)
             {
@@ -1054,8 +1055,7 @@ namespace Tycoon.Screens
             if (quote.IsShore) page.Text("sea", SeaOf(lot), Tone.Normal);
             if (!quote.Mine) _ranches.AddOffer(page, lot);
             page.Text("town", lot.TownAbout + ".");
-            if (WalkTown.Has(quote)) page.Actions("map", FromAbove(lot, "Show it on the map"), ToStreet("Walk there", "Walk past " + quote.Address, lot.TownIndex, quote.Number));
-            else page.Actions("map", FromAbove(lot, "Show it on the map"));
+            page.Actions("map", FromAbove(lot, "Show it on the map"), ToStreet("Walk there", "Walk past " + quote.Address, lot.TownIndex, quote.Number));
         }
 
         private PageButton FromAbove(LotView lot, string label) => PageButton.Do(label, "Show " + lot.Quote.Address + " and its neighborhood from above", () => { _picked = lot.Quote.Number; _kit.Nav.Go("townmap:" + lot.TownIndex); return ""; });

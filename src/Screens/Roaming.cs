@@ -123,7 +123,7 @@ namespace Tycoon.Screens
         }
 
         /// <summary>Where an animal stands after a walk: its own place in the herd, which slowly moves over the land.</summary>
-        private static (float X, float Y) Spot(Herd herd, int number, long round)
+        internal static (float X, float Y) Spot(Herd herd, int number, long round)
         {
             long stay = FloorDiv(round, Stays);
             float reach = Math.Min(Math.Min(herd.Wide, herd.Deep) * 0.34f, 5 + 2.6f * (float)Math.Sqrt(herd.Grown)), x = 0, y = 0;
@@ -142,7 +142,7 @@ namespace Tycoon.Screens
         }
 
         /// <summary>Where an animal is on its walk. If a pond or a yard lies in the way, it bends its path early to the nearer side.</summary>
-        private static (float X, float Y) Way(Herd herd, float fromX, float fromY, float toX, float toY, float part)
+        internal static (float X, float Y) Way(Herd herd, float fromX, float fromY, float toX, float toY, float part)
         {
             float x = fromX + (toX - fromX) * part, y = fromY + (toY - fromY) * part, all = Length(toX - fromX, toY - fromY);
             if (all < 0.5f) return Clear(herd, x, y);
@@ -160,7 +160,7 @@ namespace Tycoon.Screens
         }
 
         /// <summary>Keeps out of ponds and yards, and inside the fence.</summary>
-        private static (float X, float Y) Clear(Herd herd, float x, float y)
+        internal static (float X, float Y) Clear(Herd herd, float x, float y)
         {
             foreach ((float placeX, float placeY, float far) in herd.Around)
             {
@@ -184,7 +184,7 @@ namespace Tycoon.Screens
         }
 
         /// <summary>A number from 0 up to 1 that is always the same for the same two numbers.</summary>
-        private static double Part(long a, long b)
+        internal static double Part(long a, long b)
         {
             unchecked
             {

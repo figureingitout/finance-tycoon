@@ -32,13 +32,13 @@ namespace Tycoon.Screens
         internal WalkAir(WalkTown town, WalkModels models)
         {
             South = town.Shore != null ? 3 : 0;
-            (Wide, Deep, _town) = (WalkTown.Columns * Fine, (town.Rows + South) * Fine, town.Rows * Fine);
+            (Wide, Deep, _town) = (town.Columns * Fine, (town.Rows + South) * Fine, town.Rows * Fine);
             Dots = new byte[4 * Wide * Deep];
             var high = new float[Wide * Deep];
             var glow = new float[Wide * Deep];
             for (int row = town.FirstRow; row < town.Rows; row++)
             {
-                for (int column = 0; column < WalkTown.Columns; column++)
+                for (int column = 0; column < town.Columns; column++)
                 {
                     foreach (WalkThing thing in town.Things(column, row)) Add(thing, column * WalkTown.Pitch + thing.X, row * WalkTown.Pitch + thing.Y, models.Looks, high, glow);
                 }

@@ -23,6 +23,9 @@ namespace Tycoon.Screens
         /// <summary>True for a piece of beach, which is wider than its block and lies in front of it. See <see cref="WalkShore"/>.</summary>
         public bool IsBeach;
 
+        /// <summary>True for a side of a fence on ranch land, which reaches over several blocks, and for the gate in it. See <see cref="WalkRange"/>.</summary>
+        public bool IsFence, IsGate;
+
         /// <summary>The lot, or null for a park or a street.</summary>
         public LotQuote? Lot;
         public float Wide, Deep;
@@ -65,14 +68,14 @@ namespace Tycoon.Screens
     /// <summary>
     /// A neighborhood to walk through, the same as on the map. Meters: x goes east and y goes north from the nearest left corner of the map, z
     /// goes up. Beyond its edge the neighborhood begins again, so that no street ends in nothing. At the sea it does not go on to the south: there
-    /// the blocks at the beach are row -1, and after them comes the beach.
+    /// the blocks at the beach are row -1, and after them comes the beach. Ranch land has no streets, but lanes between its fields.
     /// </summary>
     public sealed class WalkTown
     {
         public const float Lot = 14.6f, Block = 2 * Lot, Street = 11, Pitch = Block + Street, Sidewalk = 2.2f;
 
         /// <summary>So many blocks from west to east before the neighborhood begins again.</summary>
-        public const int Columns = LotMaker.Side;
+        public readonly int Columns = LotMaker.Side;
 
         /// <summary>The size of the squares it remembers as free or not. Fine enough for a fence.</summary>
         private const float Fine = 0.15f;
@@ -86,6 +89,9 @@ namespace Tycoon.Screens
 
         /// <summary>The beach, or null inland.</summary>
         public readonly WalkShore? Shore;
+
+        /// <summary>The fields of ranch land, or null in a city.</summary>
+        public readonly WalkRange? Range;
 
         public readonly TownView View;
 
@@ -103,6 +109,15 @@ namespace Tycoon.Screens
             _models = models;
             View = town;
             Key = KeyOf(town);
+            if (town.Quote.Range != null)
+            {
+                Range = new WalkRange(town);
+                Rows = Columns = WalkRange.Blocks;
+                _blocks = new List<WalkThing>[Columns * Rows];
+                for (int i = 0; i < _blocks.Length; i++) _blocks[i] = new List<WalkThing>();
+                Range.Furnish(_blocks, models);
+                return;
+            }
             Rows = town.Lots.Exists(lot => lot.IsGrand) ? LotMaker.Side + 1 : LotMaker.Side;
             if (town.Lots.Exists(lot => lot.IsShore)) Shore = new WalkShore(town.Quote.Index, town.Quote.Sky.North < Mild, models);
             _blocks = new List<WalkThing>[LotMaker.Side * (Rows - FirstRow)];
@@ -164,7 +179,7 @@ namespace Tycoon.Screens
         /// <summary>Every lot one can walk to, and the casinos and dealers, which nobody can buy.</summary>
         public static IEnumerable<LotQuote> All(TownView town)
         {
-            foreach (LotQuote lot in town.Lots) if (Has(lot)) yield return lot;
+            foreach (LotQuote lot in town.Lots) yield return lot;
             foreach (LotQuote lot in town.Casinos) yield return lot;
             foreach (LotQuote lot in town.Dealers) yield return lot;
         }
@@ -191,25 +206,23 @@ namespace Tycoon.Screens
 
         private static bool IsSpecial(WalkThing thing) => thing.Lot?.Dealer.Length > 0 || thing.Lot?.Building.StartsWith("casino_", StringComparison.Ordinal) == true;
 
-        /// <summary>True if one can walk there. The ranch land outside a city is not part of the walk yet.</summary>
-        public static bool Has(LotQuote lot) => !lot.IsRange;
-
         /// <summary>The light between the buildings. It takes a moment the first time.</summary>
         public WalkAir Air => _air ??= new WalkAir(this, _models);
 
         /// <summary>How high the building on a lot is, in meters.</summary>
-        internal float HighOf(LotQuote lot) => _blocks[NumberOf(lot.Block)].Find(thing => thing.Lot?.Number == lot.Number)?.Model.High ?? 0;
+        internal float HighOf(LotQuote lot) => lot.IsRange ? 0 : _blocks[NumberOf(lot.Block)].Find(thing => thing.Lot?.Number == lot.Number)?.Model.High ?? 0;
 
         /// <summary>Changes if a building looks different now, not if only a price does.</summary>
         public static string KeyOf(TownView town)
         {
             var key = new System.Text.StringBuilder().Append(town.Quote.Index);
             foreach (LotQuote lot in All(town)) key.Append('|').Append(CityMap.PictureOf(lot));
+            foreach (LotQuote lot in town.Lots) foreach (GrazingView herd in lot.Grazing) key.Append('|').Append(lot.Number).Append(herd.Kind).Append(RangeMap.Shown(herd.Grown, lot)).Append(',').Append(Math.Min(herd.Young, 9));
             return key.ToString();
         }
 
         /// <summary>Places the trees and cars of a thing.</summary>
-        private static void Furnish(WalkThing thing)
+        internal static void Furnish(WalkThing thing)
         {
             WalkModel model = thing.Model;
             (float X, float Y) Turn(float x, float y) => thing.Back ? (thing.X + model.Wide - x, thing.Y + model.Deep - y) : (thing.X + x, thing.Y + y);
@@ -250,7 +263,8 @@ namespace Tycoon.Screens
         /// <summary>What stands in a block. The first one is in the south west.</summary>
         public List<WalkThing> Things(int column, int row)
         {
-            (column, row) = (Wrap(column, LotMaker.Side), RowOf(row));
+            (column, row) = (Wrap(column, Columns), RowOf(row));
+            if (Range != null) return _blocks[row * Columns + column];
             if (row < 0) return row == -1 ? _blocks[LotMaker.Side * Rows + column] : Nothing;
             return _blocks[row == LotMaker.Side ? LotMaker.Blocks + column : (LotMaker.Side - 1 - row) * LotMaker.Side + column];
         }
@@ -258,8 +272,10 @@ namespace Tycoon.Screens
         internal static (int Column, int Row) BlockAt(float x, float y) => ((int)MathF.Floor(x / Pitch), (int)MathF.Floor(y / Pitch));
 
         /// <summary>The nearest left corner of a lot.</summary>
+        /// <remarks>On ranch land it is the one of the house, in the far left corner of the ranch.</remarks>
         public static (float X, float Y) PlaceOf(LotQuote lot)
         {
+            if (lot.IsRange) return (lot.Block % WalkRange.Fields * WalkRange.Field, (WalkRange.Fields - 1 - lot.Block / WalkRange.Fields) * WalkRange.Field + Pitch);
             int column = lot.Block % LotMaker.Side, row = lot.Block >= LotMaker.AllBlocks ? -1 : lot.Block >= LotMaker.Blocks ? LotMaker.Side : LotMaker.Side - 1 - lot.Block / LotMaker.Side;
             return (column * Pitch + lot.Corner % 2 * Lot, row * Pitch + (lot.Size == 4 || lot.Corner >= 2 ? 0 : Lot));
         }
@@ -269,19 +285,24 @@ namespace Tycoon.Screens
         {
             (float x, float y) = PlaceOf(lot);
             float wide = lot.Size == 1 ? Lot : Block;
+            if (lot.IsRange) return (x + WalkRange.Drive, NearOf(lot) - Street / 2, MathF.PI / 2); // In the lane in front of the gate.
             if (lot.IsOceanfront) return (x + wide / 2, WalkShore.Sand + 1, MathF.PI / 2); // From the boardwalk.
             return lot.Size < 4 && lot.Corner < 2 ? (x + wide / 2, y + Lot + Street - 1.7f, -MathF.PI / 2) : (x + wide / 2, y - Street + 1.7f, MathF.PI / 2);
         }
 
-        /// <summary>On the sidewalk right in front of a lot, looking away from it.</summary>
+        /// <summary>Where a ranch ends at the lane with its gate, in the south.</summary>
+        internal static float NearOf(LotQuote lot) => (WalkRange.Fields - lot.Block / WalkRange.Fields - lot.FieldsDeep) * WalkRange.Field;
+
+        /// <summary>On the sidewalk right in front of a lot, looking away from it. On a ranch it is in front of the house.</summary>
         internal static (float X, float Y, float Angle) AtDoorOf(LotQuote lot)
         {
             (float x, float y, float angle) = InFrontOf(lot);
+            if (lot.IsRange) return (PlaceOf(lot).X + Lot, PlaceOf(lot).Y - 1.5f, -angle);
             return (x, lot.IsOceanfront ? PlaceOf(lot).Y - 1.5f : y + (angle > 0 ? 1 : -1) * (Street - 3.2f), -angle);
         }
 
         /// <summary>How high the ground is for somebody who walks. In meters.</summary>
-        internal float HighAt(float x, float y) => Shore != null && y < WalkShore.Ends ? Shore.HighAt(x, y) : Outside;
+        internal float HighAt(float x, float y) => Range != null ? Range.HighAt(x, y) : Shore != null && y < WalkShore.Ends ? Shore.HighAt(x, y) : Outside;
 
         /// <summary>Who wants to go out on the water gets as far as its edge. From north to south.</summary>
         internal float Ashore(float x, float y) => Shore != null && Shore.IsWater(x, y) ? WalkShore.WaterAt(x) + 0.5f : y;
@@ -293,6 +314,7 @@ namespace Tycoon.Screens
         /// <param name="more">So many meters of the sidewalk count too.</param>
         internal bool IsRoad(float x, float y, float more)
         {
+            if (Range != null) return Range.IsRoad(x, y, more);
             float inX = x - MathF.Floor(x / Pitch) * Pitch, inY = y - MathF.Floor(y / Pitch) * Pitch, low = Block + Sidewalk - more, high = Pitch - Sidewalk + more;
             if (Shore != null && y < WalkShore.Ends - more) return false;
             return (inX > low && inX < high) || (inY > low && inY < high && (Shore == null || y > -Pitch));
@@ -304,7 +326,7 @@ namespace Tycoon.Screens
             (int column, int row) = BlockAt(x, y);
             float inX = x - column * Pitch, inY = y - row * Pitch;
             (left, near) = (0, 0);
-            if (inX > Block || inY > Block) return null;
+            if (Range == null && (inX > Block || inY > Block)) return null;
             foreach (WalkThing thing in Things(column, row))
             {
                 if (thing.Lot == null || inX < thing.X || inX >= thing.X + thing.Wide || inY < thing.Y || inY >= thing.Y + thing.Deep) continue;
@@ -319,7 +341,7 @@ namespace Tycoon.Screens
         {
             if (Shore != null && y < WalkShore.Water - 5 && Shore.IsSolid(x, y)) return true; // Far out nothing has to be remembered.
             (int column, int row) = BlockAt(x, y);
-            (int, int) block = (Wrap(column, LotMaker.Side), RowOf(row));
+            (int, int) block = (Wrap(column, Columns), RowOf(row));
             if (!_known.TryGetValue(block, out byte[]? known)) _known[block] = known = new byte[FineSide * FineSide];
             int across = Math.Min(FineSide - 1, (int)((x - column * Pitch) / Fine)), down = Math.Min(FineSide - 1, (int)((y - row * Pitch) / Fine)), at = down * FineSide + across;
             if (known[at] == 0)
@@ -328,6 +350,7 @@ namespace Tycoon.Screens
                 (float inX, float inY) = ((across + 0.5f) * Fine, (down + 0.5f) * Fine);
                 bool stands = Stands(Things(column, row), inX, inY) || Stands(Things(column, row + 1), inX, inY - Pitch);
                 if (!stands && Shore != null && row < -1) stands = row * Pitch + inY < WalkShore.Ends && Shore.IsSolid(column * Pitch + inX, row * Pitch + inY);
+                if (!stands && Range != null) stands = Range.IsSolid(column * Pitch + inX, row * Pitch + inY);
                 known[at] = (byte)(stands ? 2 : 1);
             }
             return known[at] == 2;
@@ -339,7 +362,7 @@ namespace Tycoon.Screens
             {
                 foreach (WalkTree tree in thing.Trees) if (tree.Z < 1 && (x - tree.X) * (x - tree.X) + (y - tree.Y) * (y - tree.Y) < 0.09f) return true;
                 foreach (WalkCar car in thing.Cars) if (WalkTraffic.Covers(x - car.X, y - car.Y, car.GoesNorth, 1, 2.35f)) return true;
-                if (!thing.IsStreet && !thing.IsBeach && In(thing, x - thing.X, y - thing.Y)) return true;
+                if (!thing.IsStreet && !thing.IsBeach && !thing.IsFence && In(thing, x - thing.X, y - thing.Y)) return true;
             }
             return false;
         }
@@ -350,7 +373,7 @@ namespace Tycoon.Screens
         internal bool IsWall(float x, float y)
         {
             WalkThing? thing = LotAt(x, y, out float left, out float near);
-            return thing != null && thing.Lot!.Building.Length > 0 && In(thing, x - left, y - near);
+            return thing != null && !thing.IsGate && thing.Lot!.Building.Length > 0 && In(thing, x - left, y - near);
         }
 
         /// <summary>Up to here one still sees a building that is cut open because it hides the player from above. In meters.</summary>
@@ -371,15 +394,20 @@ namespace Tycoon.Screens
         /// <returns>False if it goes to the sky.</returns>
         internal bool Meets(float x, float y, float z, float wayX, float wayY, float wayZ, float playerY, out LotQuote? lot, out float atX, out float atY)
         {
-            for (float far = 0; far < 220; far += 0.4f)
+            for (float far = 0; far < (Range == null ? 220 : 320); far += 0.4f)
             {
                 (atX, atY) = (x + wayX * far, y + wayY * far);
                 float high = z + wayZ * far;
                 lot = null;
-                if (high <= (Shore != null && atY < WalkShore.Ends ? Shore.HighAt(atX, atY) : 0.15f)) return true;
+                if (high <= (Range != null ? 0 : Shore != null && atY < WalkShore.Ends ? Shore.HighAt(atX, atY) : 0.15f)) return true;
                 WalkThing? thing = LotAt(atX, atY, out float left, out float near);
                 if (thing == null || high >= thing.Model.High * 0.96f) continue;
                 if (high >= CutAt && !float.IsNaN(playerY) && GoneOf(playerY - near - thing.Deep, thing.Model.High) > 0.5f) continue;
+                if (thing.IsGate)
+                {
+                    lot = thing.Lot;
+                    return true;
+                }
                 float side = MathF.Min(MathF.Min(atX - left, thing.Wide - atX + left), MathF.Min(atY - near, thing.Deep - atY + near));
 
                 // Empty land has a fence around it. A house stands a little inside its lot, and over a low roof one sees what is behind it.

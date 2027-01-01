@@ -101,7 +101,7 @@ namespace Tycoon.Screens
         }
 
         /// <summary>Everybody goes round a block of their own, or along the beach. They wait if the player stands in their way.</summary>
-        public void Walk(float seconds, float x, float y, WalkTown town)
+        public void Walk(float seconds, float x, float y, WalkTown town, WalkHerds? herds = null)
         {
             const float around = LotMaker.Side * Pitch;
             for (int i = 0; i < Count; i++)
@@ -109,6 +109,11 @@ namespace Tycoon.Screens
                 Person one = People[i];
                 bool isNew = float.IsNaN(one.X), waits = !isNew && (one.X - x) * (one.X - x) + (one.Y - y) * (one.Y - y) < 1.7f;
                 one.Pace += ((waits ? 0 : one.Speed) - one.Pace) * MathF.Min(1, seconds * 5);
+                if (town.Range != null)
+                {
+                    Tends(one, i, isNew, seconds, x, y, town.Range, herds);
+                    continue;
+                }
                 if (town.Shore != null && Strolls(one, i, isNew, seconds, x, y, town)) continue;
                 one.At = ((one.At + one.Pace * one.Way * seconds) % (4 * Block) + 4 * Block) % (4 * Block);
                 int edge = Math.Min(3, (int)(one.At / Block));
@@ -121,6 +126,30 @@ namespace Tycoon.Screens
                 float goal = one.Way > 0 ? angle : angle + MathF.PI;
                 one.Angle = isNew ? goal : one.Angle + Shortest(goal - one.Angle) * MathF.Min(1, seconds * 6);
                 Step(one, seconds);
+            }
+        }
+
+        /// <summary>On ranch land somebody walks up and down the drive of each house. Nobody else is there.</summary>
+        private static void Tends(Person one, int number, bool isNew, float seconds, float x, float y, WalkRange range, WalkHerds? herds)
+        {
+            int house = number % WalkPeople.Kinds == 3 ? number / WalkPeople.Kinds * 2 : number % WalkPeople.Kinds == 2 ? number / WalkPeople.Kinds * 2 + 1 : int.MaxValue; // Those in a sweater, and those with a bag.
+            foreach (WalkRange.Ranch ranch in range.Ranches)
+            {
+                if (!ranch.HasHouse || house-- > 0) continue;
+                float way = ranch.Deep - Block - 6, step = one.Pace * seconds, at = (one.At + step) % (2 * way), end = Turning(at, way), along = at < way ? at : 2 * way - at;
+                float toX = WalkTraffic.Near(ranch.X + WalkRange.DriveAt(3 + along), x, WalkRange.Around) + (at < way ? 1 : -1) * 0.5f * end, toY = WalkTraffic.Near(ranch.Y + 3 + along, y, WalkRange.Around);
+                (float offX, float offY) = (toX - one.X, toY - one.Y);
+                bool isNear = offX * offX + offY * offY < 1;
+                float goal = isNear && offX * offX + offY * offY > 1e-8f ? MathF.Atan2(offY, offX) : isNear ? one.Angle : at < way ? MathF.PI / 2 : -MathF.PI / 2;
+                if (!isNew && isNear && herds != null && herds.Blocks(toX + MathF.Cos(goal) * 0.7f, toY + MathF.Sin(goal) * 0.7f))
+                {
+                    one.Pace = 0; // An animal is in the way.
+                    return;
+                }
+                (one.At, one.X, one.Y, one.Ground) = (at, toX, toY, WalkRange.Low);
+                one.Angle = isNear ? one.Angle + Shortest(goal - one.Angle) * MathF.Min(1, seconds * 6) : goal;
+                Step(one, seconds);
+                return;
             }
         }
 

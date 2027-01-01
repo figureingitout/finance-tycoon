@@ -236,7 +236,7 @@ namespace Tycoon.App
                 int size = model.Deep > 20 ? 4 : model.Wide > 20 ? 2 : 1;
                 LotQuote? lot = ((WalkScene)Get(_view, "_scene")!).Town.Lots.Find(one => one.Building.Length > 0 && one.Size == size);
                 if (lot == null) { Log("no lot for " + picture); continue; }
-                for (int row = 0; row < Now.Town.Rows; row++) for (int column = 0; column < WalkTown.Columns; column++) foreach (WalkThing thing in Now.Town.Things(column, row))
+                for (int row = 0; row < Now.Town.Rows; row++) for (int column = 0; column < Now.Town.Columns; column++) foreach (WalkThing thing in Now.Town.Things(column, row))
                 {
                     if (thing.Lot?.Number != lot.Number) continue;
                     typeof(WalkThing).GetField("Model", All)!.SetValue(thing, model);
@@ -365,6 +365,82 @@ namespace Tycoon.App
             }
         }
 
+        /// <summary>Ranch country and a beach: the views, a herd from nearby, a walk, a drive, and the house of a ranch.</summary>
+        private IEnumerator Country()
+        {
+            foreach (int town in new[] { 480, 493, 501, 98 })
+            {
+                yield return Open("walk:" + town);
+                foreach (string sight in new[] { "Eyes", "Above", "Behind" })
+                {
+                    yield return Sight(sight);
+                    yield return Frames(20);
+                    yield return Shoot(town + "-" + sight.ToLowerInvariant());
+                }
+                Now.PushAhead = 0.8f;
+                yield return Measure("walking in " + town, 6);
+                Cost("walking in " + town);
+                Now.PushAhead = 0;
+                yield return Shoot(town + "-walked");
+                if (Now.Town.Range == null)
+                {
+                    Now.GoTo(Now.Player.X, -60);
+                    for (int i = 0; i < 6000 && Now.IsOnTheWay; i++) Now.Step(1 / 30f);
+                    yield return Shoot(town + "-sand");
+                    yield return Measure("on the sand", 4);
+                    Cost("on the sand");
+                    continue;
+                }
+                Log(Now.Herds!.Animals.Count + " animals");
+                WalkHerds.Animal one = Now.Herds.Animals.Where(animal => animal.Ground < 0.1f).OrderByDescending(animal => Now.Herds.Animals.Count(other => Mathf.Abs(other.X - animal.X) + Mathf.Abs(other.Y - animal.Y) < 14)).First();
+                float turned = one.Angle + 1.1f;
+                (Now.Player.X, Now.Player.Y, Now.Player.Angle) = (one.X + Mathf.Cos(turned) * 9, one.Y + Mathf.Sin(turned) * 9, turned + Mathf.PI);
+                foreach (string field in new[] { "_look", "_lookGoal" }) Set(Now, field, turned + Mathf.PI);
+                foreach (string sight in new[] { "Eyes", "Behind" })
+                {
+                    yield return Sight(sight);
+                    yield return Frames(20);
+                    yield return Shoot(town + "-herd-" + sight.ToLowerInvariant());
+                }
+                yield return Measure("next to a herd in " + town, 5);
+                Cost("next to a herd in " + town);
+            }
+
+            // Into the house of a ranch, and then a drive.
+            yield return Open("walk:480");
+            var tapped = (Action<PageButton>)Get(_view, "_tapped")!;
+            LotQuote ranch = ((WalkScene)Get(_view, "_scene")!).Town.Lots.First(lot => lot.Building.Length > 0 && WalkHomePlan.Has(lot));
+            tapped(((WalkScene)Get(_view, "_scene")!).Tap(ranch));
+            yield return Frames(4);
+            Now.GoTo(ranch);
+            for (int i = 0; i < 9000 && Now.IsOnTheWay; i++) Now.Step(1 / 30f);
+            for (int i = 0; i < 90; i++) Now.Step(1 / 30f);
+            yield return Shoot("ranch-card");
+            Set(Get(_screens, "_estate")!, "_inside", ranch.Number);
+            Set(_app, "_stale", true);
+            yield return LookAround("ranch", Time.realtimeSinceStartup);
+            yield return Press("Go out");
+            yield return new WaitForSecondsRealtime(2);
+            _view = _root.Query<WalkView>().ToList().First();
+            Log(Now.Inside == null ? "outside again" : "STILL INSIDE");
+            yield return Shoot("ranch-outside");
+            var street = (WalkScene)Get(_view, "_scene")!;
+            tapped(street.Take(street.Owned[0]));
+            yield return Frames(3);
+            for (int i = 0; i < 9000 && Now.Riding == null; i++) Now.Step(1 / 30f);
+            if (Now.Riding == null) Log("NEVER GOT IN");
+            yield return Sight("Behind");
+            Now.PushAhead = 1;
+            yield return Measure("driving in ranch country", 6);
+            Cost("driving in ranch country");
+            yield return Shoot("ranch-drive");
+            Now.PushAhead = 0;
+            var notes = _app.GetType().GetField("_reports", All)!.GetValue(_app) as ReportBook;
+            string report = notes == null ? "" : (string)typeof(ReportBook).GetMethod("SoFar", All)!.Invoke(notes, new object?[] { ((GameSession)Get(_app, "_session")!).Game })!;
+            int from = report.IndexOf("ON WALKS", StringComparison.Ordinal), rest = report.IndexOf("FRAMES", StringComparison.Ordinal);
+            Log("report of " + report.Length + " letters: " + (from < 0 ? "NOTHING" : report.Substring(from, Mathf.Min(900, report.Length - from))) + (rest < 0 ? "" : report.Substring(rest, Mathf.Min(900, report.Length - rest))));
+        }
+
         private IEnumerator Play()
         {
             yield return new WaitForSecondsRealtime(2);
@@ -391,7 +467,7 @@ namespace Tycoon.App
             yield return Frames(8);
             yield return Shoot("map");
             float play = Application.isEditor ? 1 : 6;
-            foreach (int town in Application.isEditor ? new[] { 0 } : new[] { 5 })
+            foreach (int town in Application.isEditor ? new[] { 480 } : new[] { 5 })
             {
                 yield return Open("walk:" + town);
                 foreach (string sight in Application.isEditor ? new[] { "Behind", "Above" } : new[] { "Behind", "Eyes", "Above" })
@@ -421,7 +497,7 @@ namespace Tycoon.App
 
             // Gets in, drives, and gets out again.
             yield return Open("walk:0");
-            foreach (int which in Application.isEditor ? new[] { 0 } : new[] { 0, 1, 2, 3, 4 })
+            foreach (int which in new[] { 0 })
             {
                 var street = (WalkScene)Get(_view, "_scene")!;
                 ((Action<PageButton>)Get(_view, "_tapped")!)(street.Take(street.Owned[which]));
@@ -459,8 +535,7 @@ namespace Tycoon.App
             }
             if (Application.isEditor) yield break;
 
-            yield return Casinos(session);
-            yield return Dealers();
+            yield return Country();
             yield return Open("walk:0");
 
             // To a house for sale, and a tap on it.

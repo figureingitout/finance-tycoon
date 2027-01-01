@@ -13,7 +13,7 @@ face, then a byte for what a player can paint: 0 nothing, 1 walls, 2 roof, 3 fro
 import gzip, json, re, struct, sys
 import numpy as np
 
-GROUNDS = [(('asphalt', 'asphalt2', 'patch'), 5), (('grass', 'lawn', 'pasture', 'weed'), 6), (('deck', 'plank', 'plankw', 'wood', 'rail', 'barn', 'board', 'log', 'beam', 'paintD_wood'), 7), (('leaf', 'leaf2', 'hedge', 'pine', 'flower'), 8), (('sand',), 18), (('paintW_shingle', 'paintR_slate'), 2), (('paintR_tile',), 9),
+GROUNDS = [(('asphalt', 'asphalt2', 'patch'), 5), (('grass', 'lawn', 'pasture', 'weed'), 6), (('deck', 'plank', 'plankw', 'wood', 'rail', 'barn', 'board', 'log', 'beam', 'paintD_wood', 'post', 'post2'), 7), (('leaf', 'leaf2', 'hedge', 'pine', 'flower'), 8), (('sand',), 18), (('paintW_shingle', 'paintR_slate'), 2), (('paintR_tile',), 9),
            (('lime',), 10), (('stone', 'ashlar', 'gray', 'fieldstone', 'paintW_stone'), 11), (('concrete',), 12), (('metal', 'metalb', 'metalw', 'tin', 'paintR_metal'), 13), (('bitumen',), 14), (('path', 'pave'), 15),
            (('white', 'terra', 'sage', 'bluegray', 'teal', 'marble', 'trim', 'snowy', 'paintW_plain', 'paintR_plain'), 16), (('l1', 'l2', 'l3', 'gd', 'gb', 'shopl', 'paper'), 17)]
 folder, target = sys.argv[1:3]

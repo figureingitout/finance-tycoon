@@ -95,6 +95,9 @@ namespace Tycoon.Screens
         /// <summary>Tells the page which game the player stands at now, or none.</summary>
         public Func<CasinoGame, PageButton>? At;
 
+        /// <summary>Takes down for the reports what happens on the walk.</summary>
+        public Action<string, long> Tell = (what, amount) => { };
+
         /// <summary>Where the page thinks the player stands.</summary>
         public CasinoGame Stands;
 

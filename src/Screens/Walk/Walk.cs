@@ -77,7 +77,7 @@ namespace Tycoon.Screens
         private const float AboveFar = 62, AboveTilt = 0.95f;
 
         /// <summary>How far away one can still read a sign, in meters.</summary>
-        private const float SignsTo = 62;
+        private const float SignsTo = 62, SignsToOnLand = 230;
 
         /// <summary>The same in a home: how far behind, how far above and how steep.</summary>
         private const float BackInside = 2.4f, InsideFar = 17, InsideTilt = 1.08f, InsideDown = -0.13f;
@@ -99,6 +99,12 @@ namespace Tycoon.Screens
         public readonly WalkTown Town;
         public readonly WalkTraffic Traffic;
         public readonly WalkCrowd Crowd;
+
+        /// <summary>For the reports to the maker of the game.</summary>
+        public readonly WalkNotes Notes;
+
+        /// <summary>The animals of ranch land and of ranches in a city, or null where there are none.</summary>
+        public readonly WalkHerds? Herds;
 
         public WalkSight Sight { get; private set; } = WalkSight.Behind;
 
@@ -132,7 +138,14 @@ namespace Tycoon.Screens
             var luck = new WalkLuck(41);
             Traffic = new WalkTraffic(luck);
             Crowd = new WalkCrowd(luck);
-            _paths = new WalkPaths(town, Traffic);
+            if (town.Range != null)
+            {
+                Traffic.Empty();
+                start ??= town.Range.Nicest;
+            }
+            Herds = HerdsOf(town, null);
+            Notes = new WalkNotes();
+            _paths = new WalkPaths(town, Traffic, Herds);
             (float x, float y, float angle) = start != null ? WalkTown.InFrontOf(start) : (3 * WalkTown.Pitch + 9, 3 * WalkTown.Pitch - 1, 0.1f);
             Put(x, y, angle);
         }
@@ -143,7 +156,9 @@ namespace Tycoon.Screens
             Town = town;
             Traffic = before.Traffic;
             Crowd = before.Crowd;
-            _paths = new WalkPaths(town, Traffic);
+            Herds = HerdsOf(town, before.Herds);
+            Notes = before.Notes;
+            _paths = new WalkPaths(town, Traffic, Herds);
             (Riding, _brought, Inside) = (before.Riding, before._brought, before.Inside);
             (_look, _lookGoal, _tilt, _tiltGoal, _far, Sight) = (before._look, before._lookGoal, before._tilt, before._tiltGoal, before._far, before.Sight);
         }
@@ -177,6 +192,7 @@ namespace Tycoon.Screens
         {
             if (Riding != null) return;
             Inside = inside;
+            Notes.Add("went into " + WalkNotes.PlaceOf(inside.Home.Plan.Trade), 1);
             (float x, float y, float angle) = inside.Start;
             Stand(x, y, angle, inside.Z);
             _far = 1.4f;
@@ -254,6 +270,7 @@ namespace Tycoon.Screens
             _way.Clear();
             _faces = float.NaN;
             _getsOut = false;
+            Notes.Add(ride.IsBike ? "got on a motorcycle" : "got into a car", 1);
             Glide(() =>
             {
                 Riding = ride;
@@ -368,10 +385,8 @@ namespace Tycoon.Screens
         /// <summary>Goes to the sidewalk in front of a lot and looks at it.</summary>
         public void GoTo(LotQuote lot)
         {
-            (float x, float y, float angle) = WalkTown.InFrontOf(lot);
-            (float startX, float startY) = WalkTown.PlaceOf(lot);
-            (float nearX, float nearY) = PlaceOf(lot);
-            GoTo(nearX + x - startX, nearY + y - startY);
+            (float x, float y, float angle) = InFrontOf(lot);
+            GoTo(x, y);
             _faces = angle;
             if (_way.Count == 0) Face();
         }
@@ -459,12 +474,28 @@ namespace Tycoon.Screens
             return lot;
         }
 
+        private static WalkHerds? HerdsOf(WalkTown town, WalkHerds? before)
+        {
+            var herds = new WalkHerds(town, before);
+            return herds.Animals.Count > 0 ? herds : null;
+        }
+
+        /// <summary>Where one sees all of a lot, like <see cref="WalkTown.InFrontOf"/>, but in the round of the neighborhood that is nearest to the player.</summary>
+        private (float X, float Y, float Angle) InFrontOf(LotQuote lot)
+        {
+            (float x, float y, float angle) = WalkTown.InFrontOf(lot);
+            if (Town.Range != null) return (WalkTraffic.Near(x, Player.X, WalkRange.Around), WalkTraffic.Near(y, Player.Y, WalkRange.Around), angle);
+            (float startX, float startY) = WalkTown.PlaceOf(lot);
+            (float nearX, float nearY) = PlaceOf(lot);
+            return (nearX + x - startX, nearY + y - startY, angle);
+        }
+
         /// <summary>The nearest left corner of a lot, in the round of the neighborhood that is nearest to the player.</summary>
         public (float X, float Y) PlaceOf(LotQuote lot)
         {
             (float x, float y) = WalkTown.PlaceOf(lot);
             float half = WalkTown.Block / 2;
-            return (WalkTraffic.Near(x + half, Player.X, LotMaker.Side * WalkTown.Pitch) - half, Town.NearY(y + half, Player.Y) - half);
+            return (WalkTraffic.Near(x + half, Player.X, Town.Columns * WalkTown.Pitch) - half, Town.NearY(y + half, Player.Y) - half);
         }
 
         /// <summary>Where a sign over a lot belongs: above its front, or over its roof when seen from above.</summary>
@@ -472,15 +503,14 @@ namespace Tycoon.Screens
         public bool SignOf(LotQuote lot, float aspect, out float across, out float down, out float far)
         {
             (float x, float y) = PlaceOf(lot);
-            (float frontX, float frontY, _) = WalkTown.InFrontOf(lot);
-            (float startX, float startY) = WalkTown.PlaceOf(lot);
             (across, down) = (0, 0);
             WalkCamera camera = Camera(aspect);
-            if (Sight == WalkSight.Above) (x, y) = (x + (lot.Size == 1 ? WalkTown.Lot : WalkTown.Block) / 2, y + (lot.Size == 4 ? WalkTown.Block : WalkTown.Lot) / 2);
-            else (x, y) = (x + frontX - startX, y + frontY - startY);
+            if (Sight == WalkSight.Above && !lot.IsRange) (x, y) = (x + (lot.Size == 1 ? WalkTown.Lot : WalkTown.Block) / 2, y + (lot.Size == 4 ? WalkTown.Block : WalkTown.Lot) / 2);
+            else (x, y, _) = InFrontOf(lot);
+            if (lot.IsRange) y += WalkTown.Street / 2 - WalkRange.Out; // Over the gate.
             far = MathF.Sqrt((x - Player.X) * (x - Player.X) + (y - Player.Y) * (y - Player.Y));
-            if (far > SignsTo || Inside != null) return false;
-            float z = Sight != WalkSight.Above ? 3.5f : (WalkTown.GoneOf(Player.Y - y - (lot.Size == 4 ? WalkTown.Block : WalkTown.Lot) / 2, Town.HighOf(lot)) > 0.5f ? WalkTown.CutAt : MathF.Min(Town.HighOf(lot), 24)) + 1;
+            if (far > (lot.IsRange ? SignsToOnLand : SignsTo) || Inside != null) return false;
+            float z = lot.IsRange ? 5.1f : Sight != WalkSight.Above ? 3.5f : (WalkTown.GoneOf(Player.Y - y - (lot.Size == 4 ? WalkTown.Block : WalkTown.Lot) / 2, Town.HighOf(lot)) > 0.5f ? WalkTown.CutAt : MathF.Min(Town.HighOf(lot), 24)) + 1;
             if (!camera.Shows(x, y, z, aspect, out across, out down) || across < 0 || across > 1 || down < 0 || down > 1) return false;
             if (Sight == WalkSight.Above) return true;
             float wayX = x - camera.X, wayY = y - camera.Y, wayZ = z - camera.Z, length = MathF.Sqrt(wayX * wayX + wayY * wayY + wayZ * wayZ);
@@ -499,10 +529,12 @@ namespace Tycoon.Screens
             _look += (_lookGoal - _look) * soft;
             _tilt += (_tiltGoal - _tilt) * soft;
             if (Inside != null) foreach (WalkCrowd.Person one in Inside.People) one.Waits += seconds;
-            Crowd.Walk(seconds, Player.X, Player.Y, Town);
-            Traffic.Drive(seconds, Player.X, Player.Y, Town.Shore != null);
+            Herds?.Graze(seconds, Player.X, Player.Y);
+            Crowd.Walk(seconds, Player.X, Player.Y, Town, Herds);
+            if (Town.Range == null) Traffic.Drive(seconds, Player.X, Player.Y, Town.Shore != null);
             KeepBack(seconds);
             FindTable();
+            Notes.Notice(this, seconds);
         }
 
         private void StepOn(float seconds)

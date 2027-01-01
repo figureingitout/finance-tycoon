@@ -139,6 +139,38 @@ public sealed class ReportTests : IDisposable
     }
 
     [Fact]
+    public async Task It_tells_what_happened_on_walks_without_any_names()
+    {
+        await Front();
+        await StartRun();
+        await Front();
+        Assert.DoesNotContain("ON WALKS", _book.SoFar(_session.Game));
+        var models = new WalkModels(File.ReadAllBytes(Path.Combine(WalkTests.Repository(), "app/Unity/Assets/Resources/Art/city-models.bytes")));
+        TownView town = EstateReader.Town(_session.Game!.World, 480)!;
+        var walk = new Walk(new WalkTown(town, models));
+        Assert.Equal("walk in ranch country", WalkNotes.Doing(walk));
+        walk.PushAhead = 1;
+        for (int i = 0; i < 300; i++) walk.Step(1 / 30f);
+        walk.PushAhead = 0;
+        LotQuote lot = town.Lots.First(WalkHomePlan.Has);
+        var home = new WalkHome(WalkHomePlan.Of(lot));
+        walk.GoIn(new WalkInside(home, new WalkGlow(home), lot, walk));
+        Assert.Equal("walk inside", WalkNotes.Doing(walk));
+        for (int i = 0; i < 90; i++) walk.Step(1 / 30f);
+        walk.Notes.Take(_app.Kit.Usage.Walked);
+        walk.Notes.Take(_app.Kit.Usage.Walked); // What was told is not told again.
+        string text = _book.SoFar(_session.Game), walks = text[text.IndexOf("\nON WALKS", StringComparison.Ordinal)..text.IndexOf("\nREFUSED", StringComparison.Ordinal)];
+        Assert.Matches("seconds on foot (9|10)\\b", walks);
+        Assert.Matches("seconds inside [23]\\b", walks);
+        Assert.Matches("seconds in ranch country 1[23]\\b", walks);
+        Assert.Matches("meters on foot [1-9]", walks);
+        Assert.Contains("went into a home 1", walks);
+        Assert.DoesNotContain("solid", walks);
+        Assert.DoesNotContain("stuck", walks);
+        Assert.DoesNotContain(lot.Address, walks);
+    }
+
+    [Fact]
     public async Task Every_part_of_the_run_is_watched_and_what_looks_wrong_stands_first()
     {
         await Front();
