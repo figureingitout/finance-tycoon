@@ -508,7 +508,11 @@ namespace Tycoon.App
                 style.position = Position.Absolute;
                 style.left = style.top = style.right = style.bottom = 0;
                 generateVisualContent += Paint;
-                _falls = schedule.Execute(() => MarkDirtyRepaint()).Every(FallStep);
+                _falls = schedule.Execute(() =>
+                {
+                    Frames.Falling();
+                    MarkDirtyRepaint();
+                }).Every(FallStep);
                 _falls.Pause();
             }
 
@@ -595,6 +599,7 @@ namespace Tycoon.App
         /// <summary>Puts the drawing where it belongs on the screen.</summary>
         private void Place()
         {
+            Frames.Smooth(0.1f);
             if (_scene == null || !(layout.width > 1) || !(layout.height > 1)) return;
             if (_turns)
             {
@@ -786,6 +791,7 @@ namespace Tycoon.App
 
         private void Step(TimerState timer)
         {
+            Frames.Smooth(0.1f);
             float time = Mathf.Clamp(timer.deltaTime / 1000f, 0.001f, 0.05f);
             if (_calm < 1)
             {

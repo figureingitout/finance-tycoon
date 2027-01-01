@@ -24,13 +24,13 @@ namespace Tycoon.App.Editor
         }
 
         /// <summary>
-        /// Marks have only four colors. The other three sides of the sixteen styles, such as city2/villa_tuscan-0, are only seen from far away.
-        /// Both can be smaller still.
+        /// Marks have only four colors. Lights, snow and leaves lie over the buildings and are soft. The other three sides of the sixteen styles, such as city2/villa_tuscan-0, are only seen from far away.
+        /// All of them can be smaller still.
         /// </summary>
         private static bool IsPlain(string path)
         {
             string[] parts = path.Substring("Assets/Resources/Art/".Length).Split('/');
-            return parts[0].StartsWith("mark", System.StringComparison.Ordinal) || (parts[0].Length == 5 && parts[0].StartsWith("city", System.StringComparison.Ordinal) && Styled.IsMatch(parts[1]));
+            return System.Array.Exists(new[] { "mark", "lights", "snow", "leaves" }, coat => parts[0].StartsWith(coat, System.StringComparison.Ordinal)) || (parts[0].Length == 5 && parts[0].StartsWith("city", System.StringComparison.Ordinal) && Styled.IsMatch(parts[1]));
         }
 
         private static readonly System.Text.RegularExpressions.Regex Styled = new System.Text.RegularExpressions.Regex("^(villa|mansion|estate)_(?!tall|wide|pool|worn)");

@@ -21,6 +21,11 @@ namespace Tycoon.Sim.Core
             }
         }
 
+        public void Write(long[] values, int count)
+        {
+            for (int i = 0; i < count; i++) Write(values[i]);
+        }
+
         public void Write(long value) => Write(unchecked((ulong)value));
         public void Write(bool value) => Write(value ? 1UL : 0UL);
         public void Write(Fix value) => Write(value.Raw);

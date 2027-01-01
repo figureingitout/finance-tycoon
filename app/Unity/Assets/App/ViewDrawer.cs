@@ -23,6 +23,9 @@ namespace Tycoon.App
 
         private const int LeaveFor = 450;
 
+        /// <summary>Seconds in which a movement that started a little late still ends smoothly.</summary>
+        private const float LateBy = 0.15f;
+
         /// <summary>How long a finger must stay before a tap repeats, and how often it then does, in milliseconds.</summary>
         private const float RoomAbove = 70, RoomBelow = 60;
 
@@ -104,6 +107,7 @@ namespace Tycoon.App
         {
             ScrollView? scroll = element.GetFirstAncestorOfType<ScrollView>();
             if (scroll == null) return;
+            Frames.Smooth(LateBy);
             Rect block = element.worldBound, room = scroll.contentViewport.worldBound;
             if (block.yMin >= room.yMin && block.yMax + RoomBelow <= room.yMax) return;
             float above = Mathf.Clamp(room.height - block.height - RoomBelow, 0, RoomAbove);
@@ -299,6 +303,7 @@ namespace Tycoon.App
         private static void Animate(VisualElement element, int after, int lasts, Action<float> put, bool eases = true)
         {
             put(0);
+            Frames.Smooth((after + lasts) / 1000f + LateBy);
             void Start() => element.experimental.animation.Start(0, 1, lasts, (_, part) => put(part)).Ease(eases ? Easing.OutCubic : Easing.Linear).OnCompleted(() => put(1));
             if (after > 0) element.schedule.Execute(Start).ExecuteLater(after);
             else Start();
@@ -351,6 +356,7 @@ namespace Tycoon.App
                 });
             }
             Put(0);
+            Frames.Smooth((view.After + (view.AmountTakes > 0 ? view.AmountTakes : RunFor)) / 1000f + LateBy);
             if (view.After > 0) label.schedule.Execute(Start).ExecuteLater(view.After);
             else Start();
         }
@@ -507,6 +513,7 @@ namespace Tycoon.App
             scroller.RegisterCallback<PointerCancelEvent>(_ => isHeld = false, TrickleDown.TrickleDown);
             scroller.verticalScroller.valueChanged += value =>
             {
+                Frames.Smooth(LateBy);
                 if (!isHeld || value > -PullFor || node.View.Pulled == null) return;
                 isHeld = false;
                 _tapped(node.View.Pulled);

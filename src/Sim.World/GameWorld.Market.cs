@@ -119,7 +119,7 @@ namespace Tycoon.Sim.World
             ActorId lender = register(BrokerName);
             _broker = new Broker(_ledger, _exchange, _ledger.Open(lender, AccountKind.Outside)) { ExtraBorrowFee = FeeForWeakness };
             _index = new MarketIndex();
-            PriceHistory.Fill(_exchange, _companies, _index, Rng.ForStream(Seed, "history"), Today);
+            if (!_awaitsSave) PriceHistory.Fill(_exchange, _companies, _index, Rng.ForStream(Seed, "history"), Today);
             _assets = null;
             OpenDeals();
             _contracts = null;

@@ -105,11 +105,14 @@ namespace Tycoon.Sim.World
         private readonly List<MacroNews> _news = new List<MacroNews>();
         private readonly List<GameEvent> _events = new List<GameEvent>();
 
+        /// <summary>True while a saved game is built, before the save is read into it. Past prices are left out then, because the save brings its own.</summary>
+        private bool _awaitsSave;
+
         public GameWorld(ulong seed, WorldSettings settings, RunRules? rules = null) : this(seed, settings, rules, false) { }
 
-        /// <param name="isLoading">True if a save fills this world next, so that slow work nobody would see is left out.</param>
-        private GameWorld(ulong seed, WorldSettings settings, RunRules? rules, bool isLoading)
+        private GameWorld(ulong seed, WorldSettings settings, RunRules? rules, bool awaitsSave)
         {
+            _awaitsSave = awaitsSave;
             Seed = seed;
             Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             Rules = (rules ?? new RunRules()).Copy();
@@ -160,7 +163,7 @@ namespace Tycoon.Sim.World
             if (settings.Choices != null) OpenChoices();
             if (settings.Things != null) OpenThings();
             if (settings.Map?.Country != null) OpenAnimals();
-            if (!isLoading) OpenBuyers();
+            if (!awaitsSave) OpenBuyers();
             if (settings.Casinos != null) OpenCasinos();
         }
 
@@ -168,7 +171,7 @@ namespace Tycoon.Sim.World
         /// <exception cref="ArgumentException">The log was changed, or the save names something the era pack no longer has.</exception>
         public static GameWorld Load(ulong seed, WorldSettings settings, RunRules rules, StateSync saved, IEnumerable<LoggedCommand> log)
         {
-            var world = new GameWorld(seed, settings, rules, true);
+            var world = new GameWorld(seed, settings, rules, true) { _awaitsSave = false };
             world.Sync(saved);
             foreach (LoggedCommand entry in log)
             {

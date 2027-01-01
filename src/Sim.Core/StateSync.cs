@@ -67,6 +67,26 @@ namespace Tycoon.Sim.Core
             values.Clear();
             PackedNumbers.Unpack(Value(name, ""), values);
         }
+
+        private long[] _row = new long[64];
+
+        /// <summary>Room for a long row of numbers, used again for every row. Price history is most of a save, so that copying it once less counts.</summary>
+        public long[] Row(int count)
+        {
+            if (_row.Length < count) _row = new long[Math.Max(count, _row.Length * 2)];
+            return _row;
+        }
+
+        /// <summary>The same as <see cref="Packed"/> for the first numbers in <see cref="Row"/>. Not for loading.</summary>
+        public virtual void PackRow(string name, int count) => Value(name, PackedNumbers.Pack(new ArraySegment<long>(_row, 0, count)));
+
+        /// <summary>Puts a saved row of numbers into <see cref="Row"/>.</summary>
+        /// <returns>How many there are.</returns>
+        public int UnpackRow(string name)
+        {
+            string text = Value(name, "");
+            return PackedNumbers.Unpack(text, Row(PackedNumbers.CountIn(text)));
+        }
     }
 
     /// <summary>
@@ -104,39 +124,56 @@ namespace Tycoon.Sim.Core
             return text.ToString();
         }
 
+        /// <summary>How many numbers a text holds.</summary>
+        internal static int CountIn(string text)
+        {
+            int count = 0;
+            if (text.Length > 0 && text[0] == Mark)
+            {
+                for (int i = 1; i < text.Length; i++) if (text[i] < Meaning.Length && Meaning[text[i]] < More) count++;
+                return count;
+            }
+            foreach (byte part in Convert.FromBase64String(text)) if (part < 0x80) count++;
+            return count;
+        }
+
         public static void Unpack(string text, List<long> values)
         {
+            var row = new long[CountIn(text)];
+            Unpack(text, row);
+            if (values.Capacity < values.Count + row.Length) values.Capacity = values.Count + row.Length;
+            values.AddRange(row);
+        }
+
+        /// <returns>How many numbers there were.</returns>
+        internal static int Unpack(string text, long[] into)
+        {
+            int count = 0, shift = 0;
+            ulong value = 0;
             if (text.Length == 0 || text[0] != Mark)
             {
-                UnpackBytes(text, values);
-                return;
+                foreach (byte part in Convert.FromBase64String(text)) Take(into, (ulong)(part & 0x7F), 7, (part & 0x80) != 0, ref count, ref value, ref shift);
             }
-            ulong value = 0;
-            int shift = 0;
-            for (int i = 1; i < text.Length; i++)
+            else
             {
-                int part = text[i] < Meaning.Length ? Meaning[text[i]] : -1;
-                if (part < 0) throw new FormatException("A packed number has a letter that means nothing.");
-                Take(values, (ulong)(part & (More - 1)), Bits, (part & More) != 0, ref value, ref shift);
+                for (int i = 1; i < text.Length; i++)
+                {
+                    int part = text[i] < Meaning.Length ? Meaning[text[i]] : -1;
+                    if (part < 0) throw new FormatException("A packed number has a letter that means nothing.");
+                    Take(into, (ulong)(part & (More - 1)), Bits, (part & More) != 0, ref count, ref value, ref shift);
+                }
             }
             if (shift != 0) throw new FormatException("A packed number is cut off.");
+            return count;
         }
 
-        private static void UnpackBytes(string text, List<long> values)
-        {
-            ulong value = 0;
-            int shift = 0;
-            foreach (byte part in Convert.FromBase64String(text)) Take(values, (ulong)(part & 0x7F), 7, (part & 0x80) != 0, ref value, ref shift);
-            if (shift != 0) throw new FormatException("A packed number is cut off.");
-        }
-
-        private static void Take(List<long> values, ulong part, int bits, bool more, ref ulong value, ref int shift)
+        private static void Take(long[] into, ulong part, int bits, bool more, ref int count, ref ulong value, ref int shift)
         {
             if (shift > 63) throw new FormatException("A packed number is too long.");
             value |= part << shift;
             shift += bits;
             if (more) return;
-            values.Add(unchecked((long)(value >> 1) ^ -(long)(value & 1)));
+            into[count++] = unchecked((long)(value >> 1) ^ -(long)(value & 1));
             value = 0;
             shift = 0;
         }
@@ -167,6 +204,12 @@ namespace Tycoon.Sim.Core
         {
             _hash.Write((long)values.Count);
             foreach (long value in values) _hash.Write(value);
+        }
+
+        public override void PackRow(string name, int count)
+        {
+            _hash.Write((long)count);
+            _hash.Write(Row(count), count);
         }
 
         protected override void Open(string name) { }

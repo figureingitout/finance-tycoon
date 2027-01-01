@@ -48,6 +48,7 @@ namespace Tycoon.Sim.World
             BuildContracts(settings);
             Contracts.Begin();
             Contracts.List();
+            if (_awaitsSave) return;
             ContractHistory.Fill(Exchange, Contracts, item => item.Kind == ContractKind.Market ? _index.Candles.Daily
                 : item.Kind == ContractKind.Fund ? Exchange.Listings[FundOf(item.FundId).Listing].Candles.Daily : null, Rng.ForStream(Seed, "contract history"));
         }

@@ -30,7 +30,7 @@ namespace Tycoon.Sim.World
             _crowd!.SettleClientMoney();
             _crowd.ForFunds = _assets.SharesForFunds;
             _assets.GapOf = _crowd.GapOf;
-            AssetHistory.Fill(Exchange, _assets, Rng.ForStream(Seed, "asset history"));
+            if (!_awaitsSave) AssetHistory.Fill(Exchange, _assets, Rng.ForStream(Seed, "asset history"));
         }
 
         private void SyncAssets(StateSync s)

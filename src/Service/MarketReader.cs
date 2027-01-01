@@ -20,6 +20,7 @@ namespace Tycoon.Service
         {
             var view = new MarketView { Exists = world.HasMarket, Open = world.IsStockMarketOpen };
             if (!world.HasMarket) return view;
+            view.Quotes.Capacity = world.Exchange.Listings.Count;
             view.Index = world.Index.Value;
             view.IndexBefore = world.Index.AtClose;
             view.IndexCandles = world.Index.Candles;

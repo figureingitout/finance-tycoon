@@ -65,6 +65,7 @@ namespace Tycoon.App
 
             // A strip that was scrolled away costs nothing.
             if (parent != null && !parent.worldBound.Overlaps(panel.visualTree.worldBound)) return;
+            Frames.Falling();
             MarkDirtyRepaint();
         }
 
