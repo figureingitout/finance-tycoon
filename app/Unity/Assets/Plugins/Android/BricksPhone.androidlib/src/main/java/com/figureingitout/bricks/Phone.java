@@ -21,6 +21,7 @@ import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
+import android.view.WindowManager;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -47,18 +48,29 @@ public final class Phone {
     public static void start(Activity game) {
         activity = game;
         game.runOnUiThread(() -> {
-            drawBehindBars(game.getWindow());
+            Window window = game.getWindow();
+            window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+            window.setStatusBarColor(Color.TRANSPARENT);
+            window.setNavigationBarColor(Color.TRANSPARENT);
+            window.setNavigationBarContrastEnforced(false);
             look();
         });
     }
 
-    /** The game fills the whole screen, and its own pages keep clear of the clock, the camera and the bar at the bottom. */
-    private static void drawBehindBars(Window window) {
-        if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false);
-        else window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-        window.setStatusBarColor(Color.TRANSPARENT);
-        window.setNavigationBarColor(Color.TRANSPARENT);
-        window.setNavigationBarContrastEnforced(false);
+    /**
+     * The game fills the whole screen, and its own pages keep clear of the clock, the camera and the bar at the bottom. Unity can either
+     * fill the screen or leave the clock visible, so it is told to fill the screen and this brings the clock back, also each time Unity hides it again.
+     */
+    private static void showBars(Window window, WindowInsets insets) {
+        View all = window.getDecorView();
+        if (Build.VERSION.SDK_INT >= 30) {
+            if (insets.isVisible(WindowInsets.Type.statusBars()) && insets.isVisible(WindowInsets.Type.navigationBars())) return;
+            window.setDecorFitsSystemWindows(false);
+            if (window.getInsetsController() != null) window.getInsetsController().show(WindowInsets.Type.systemBars());
+        } else {
+            int wanted = View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+            if (all.getSystemUiVisibility() != wanted) all.setSystemUiVisibility(wanted);
+        }
     }
 
     /** What the clock, the camera and Android's own buttons cover at the left, top, right and bottom, and what the keyboard covers, each as a part of the game's picture from 0 to 1. */
@@ -72,6 +84,7 @@ public final class Phone {
         View all = activity.getWindow().getDecorView(), game = activity.findViewById(android.R.id.content);
         WindowInsets insets = all.getRootWindowInsets();
         if (insets == null || game == null || game.getWidth() == 0 || game.getHeight() == 0) return;
+        showBars(activity.getWindow(), insets);
         int left, top, right, bottom, keyboard;
         if (Build.VERSION.SDK_INT >= 30) {
             Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());

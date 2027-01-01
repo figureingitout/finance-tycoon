@@ -100,8 +100,8 @@ namespace Tycoon.App.Editor
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel36;
             PlayerSettings.Android.applicationEntry = AndroidApplicationEntry.Activity;
 
-            // The clock and the battery stay visible, and the game draws behind them. AndroidPhone says what they cover.
-            PlayerSettings.Android.startInFullscreen = false;
+            // The game draws on the whole screen. Phone.java then shows the clock and the battery over it, and says what they cover.
+            PlayerSettings.Android.startInFullscreen = true;
             PlayerSettings.Android.renderOutsideSafeArea = true;
             PlayerSettings.Android.predictiveBackSupport = false; // With it, Unity would not hear of the back button.
             PlayerSettings.Android.optimizedFramePacing = false; // The game itself decides how often the screen is drawn, see Frames.

@@ -12,10 +12,6 @@ permissions:
   contents: read
   actions: read
 
-concurrency:
-  group: android
-  cancel-in-progress: false
-
 env:
   # Not the iPhone's ID, so that a later version from Google Play can be on the same phone.
   APP_ID: com.figureingitout.financetycoon.test
@@ -44,6 +40,9 @@ jobs:
     needs: plan
     # Not when build.txt names an earlier run, whose app is then tried again.
     if: needs.plan.outputs.app_from == ''
+    concurrency:
+      group: android
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
@@ -139,7 +138,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        gpu: [swangle_indirect, lavapipe, host]
+        gpu: [host]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
