@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 36;
+        public const int Format = 37;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -764,6 +764,14 @@ namespace Tycoon.Service
                 if (!(CommandLog.Need(state, "market")["assets"]?["engine"] is JObject engine)) return;
                 engine["made"] = new JArray();
                 engine["market_track"] = new JObject { ["last"] = 0, ["paid"] = 0, ["grown"] = Fix.One.Raw };
+            },
+
+            // In format 36 casinos stood nowhere, and nobody chose a city for one. They get their places when the save is loaded.
+            (header, body) =>
+            {
+                JToken casino = CommandLog.Need((JObject)CommandLog.Need(body, "state"), "casino");
+                if (casino["guests"] != null) casino["map"] = new JObject { ["placed"] = 0, ["grounds"] = new JArray() };
+                foreach (JToken entry in (JArray)CommandLog.Need(body, "log")) if ((string?)entry["kind"] == "found_firm") CommandLog.Need((JObject)entry, "data")["city"] = "";
             },
         };
 

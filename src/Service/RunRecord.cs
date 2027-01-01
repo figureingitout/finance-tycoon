@@ -96,6 +96,13 @@ namespace Tycoon.Service
         /// <summary>What can stand on a roof: capital letters, numbers, spaces and four marks. Anything else is left out.</summary>
         public static string SignFrom(string typed)
         {
+            string text = Letters(typed);
+            return text.Substring(0, Math.Min(LongestSign, text.Length)).TrimEnd();
+        }
+
+        /// <summary>The same for a name of any length.</summary>
+        internal static string Letters(string typed)
+        {
             var text = new StringBuilder();
             foreach (char c in typed.Trim().ToUpperInvariant())
             {
@@ -104,7 +111,7 @@ namespace Tycoon.Service
                 bool space = letter == ' ';
                 if (space ? text.Length > 0 && text[text.Length - 1] != ' ' : (letter >= 'A' && letter <= 'Z') || (letter >= '0' && letter <= '9') || letter == '&' || letter == '\'' || letter == '-' || letter == '.') text.Append(letter);
             }
-            return text.ToString(0, Math.Min(LongestSign, text.Length)).TrimEnd();
+            return text.ToString().TrimEnd();
         }
 
         /// <param name="text">Empty takes the letters down.</param>

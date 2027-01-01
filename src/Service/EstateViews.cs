@@ -117,8 +117,10 @@ namespace Tycoon.Service
         /// <summary>For the ranch land outside a city: how it looks and what it costs. Null in the city.</summary>
         public RangeView? Range;
 
-        /// <summary>The lots of its four middle blocks, for the picture of the city.</summary>
+        /// <summary>The lots of four of its blocks, for the picture of the city, and the row and column of the first of them. They are in the middle, or where its casino stands.</summary>
         public List<LotQuote> Middle { get; } = new List<LotQuote>();
+        public int Row = 2, Column = 2;
+        public List<LotQuote> Casinos { get; } = new List<LotQuote>();
     }
 
     public sealed class CityView
@@ -164,6 +166,12 @@ namespace Tycoon.Service
         /// <summary>The animals one sees there, and what the player's own would bring.</summary>
         public List<GrazingView> Grazing { get; } = new List<GrazingView>();
         public Money Animals;
+
+        /// <summary>What to open for the casino that stands here, such as "brass_magpie" or "own-12", or empty. Nobody can buy such a lot.</summary>
+        public string Casino = "";
+
+        /// <summary>For a casino of the player that is being built: the day it opens.</summary>
+        public GameDate Ready;
 
         /// <summary>The ID of the building, or empty for land.</summary>
         public string Building = "";
@@ -252,6 +260,9 @@ namespace Tycoon.Service
     {
         public TownQuote Quote = new TownQuote();
         public List<LotQuote> Lots { get; } = new List<LotQuote>();
+
+        /// <summary>The casinos, each on a whole block that was a park.</summary>
+        public List<LotQuote> Casinos { get; } = new List<LotQuote>();
         public List<SpaceView> Spaces { get; } = new List<SpaceView>();
         public GameDate Today;
     }

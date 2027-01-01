@@ -16,6 +16,16 @@ namespace Tycoon.Screens
 
         public GroupScreens(ScreenKit kit) { _kit = kit; }
 
+        /// <summary>The buildings of a casino, and where they stand.</summary>
+        public void AddGrounds(Page page, FirmView firm)
+        {
+            foreach (LotQuote lot in firm.Grounds.GetRange(0, Math.Min(MostGrounds, firm.Grounds.Count)))
+                page.Add("ground " + lot.Number, new RowItem { Icon = "property", Title = (lot.Works >= Fix.Zero ? "Building site in " : "In ") + lot.City, Detail = lot.Town + (lot.Works >= Fix.Zero ? "\nOpens on " + lot.Ready.Words : ""), Tap = EstateScreens.ToCasinoDoor(_kit, lot) });
+            if (firm.Grounds.Count > MostGrounds) page.Text("more-grounds", "And " + (firm.Grounds.Count - MostGrounds) + " more on the map.");
+        }
+
+        private const int MostGrounds = 6;
+
         // ---- Whose money ------------------------------------------------------------------------------------
 
         /// <summary>Lets the player choose between their own money and that of their businesses. Shows nothing if there is no choice.</summary>

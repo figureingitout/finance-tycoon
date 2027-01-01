@@ -6,6 +6,7 @@ using Tycoon.Screens.Layout;
 using Tycoon.Service;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
+using Tycoon.Sim.Property;
 using Tycoon.Sim.World;
 
 namespace Tycoon.Cli
@@ -19,6 +20,25 @@ namespace Tycoon.Cli
             GameWorld world = game.World;
             LayoutOptions Tall(int height) => new LayoutOptions { Width = 440, Height = height, Safe = new Edges(59, 0, 34, 0) };
             var small = new LayoutOptions { Width = 375, Height = 812, Safe = new Edges(50, 0, 34, 0) };
+            foreach (CasinoPlace place in world.Settings.Casinos!.Places)
+            {
+                int town = world.GroundOf(place)!.Value.Neighborhood;
+                app.Show("casino:" + place.Id);
+                await (await app.BuildAsync()).Page.AllButtons().First(button => button.Label == "Map").Run();
+                await shoot("map-" + place.Id, null);
+                app.Show("city:" + world.Estate.Map.Neighborhoods[town].City);
+                await shoot("city-" + place.Id, Tall(1_900));
+                app.Show("town:" + town);
+                await shoot("town-" + place.Id, null);
+            }
+            game.Pass(13);
+            foreach (CasinoPlace place in world.Settings.Casinos!.Places)
+            {
+                app.Show("casino:" + place.Id);
+                await shoot("door-" + place.Id, null);
+                await (await app.BuildAsync()).Page.AllButtons().First(button => button.Label == "Map").Run();
+                await shoot("day-" + place.Id, null);
+            }
             app.Show("casinos");
             await shoot("casinos-new", Tall(3_700));
             app.Show("casino:midnight_orchard");
@@ -126,10 +146,24 @@ namespace Tycoon.Cli
             await game.SubmitAsync(new LeaveCasino());
             app.Show("casinos");
             await shoot("casinos-after", null);
-            await game.SubmitAsync(new FoundFirm("casino", world.Goods.Settings.Regions[0].Id, "Copperfield Palace", Money.FromUnits(200_000_000), 0));
+            app.Show("founding:casino");
+            await shoot("founding-casino", Tall(2_000));
+            await game.SubmitAsync(new FoundFirm("casino", "west", "Copperfield Palace", Money.FromUnits(200_000_000), 0, city: "neonmere"));
             Firm firm = world.Firms.OwnersFirms(world.Player).First();
             await game.SubmitAsync(new SetFirmBoss(firm.Number, 2, 0));
-            game.Pass(24 * 900);
+            CasinoGround ground = world.GroundsOf(firm.Number)[0];
+            string door = "casinolot:" + (ground.Neighborhood * LotMaker.NumbersPerPlace + ground.Block * 4);
+            foreach ((string name, int days) in new[] { ("begun", 20), ("halfway", firm.Kind.DaysToOpen / 2), ("open", firm.Kind.DaysToOpen / 2) })
+            {
+                game.Pass(24 * days);
+                app.Show("casinos");
+                await app.BuildAsync();
+                app.Show(name == "open" ? "casino:own-" + firm.Number : door);
+                if (name != "open") await shoot("own-" + name, null);
+                await (await app.BuildAsync()).Page.AllButtons().First(button => button.Label is "Map" or "Show it on the map").Run();
+                await shoot("own-map-" + name, null);
+            }
+            game.Pass(24 * 700);
             await game.SubmitAsync(new SetTableLimits(firm.Number, TableLimits.High));
             app.Show("firm:" + firm.Number);
             await shoot("casino-own", Tall(2_000));

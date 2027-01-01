@@ -1,0 +1,86 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
+using Tycoon.Sim.Property;
+using Tycoon.Sim.World;
+
+namespace Tycoon.Service
+{
+    /// <summary>The casinos as buildings on the map. They look like lots, but nobody can buy one there.</summary>
+    internal static class GroundReader
+    {
+        /// <summary>The start of the ID of a building whose owner is somebody else now.</summary>
+        public const string Old = "old-";
+
+        private static readonly Fix AlmostDone = Fix.Ratio(99, 100);
+
+        private static string Text(int number) => number.ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>A park has no lots, so the numbers of its block are free.</summary>
+        private static int NumberOf(int town, int block) => town * LotMaker.NumbersPerPlace + block * 4;
+
+        /// <summary>What stands in one neighborhood: first the houses of others, then those that players built.</summary>
+        public static void AddTo(GameWorld world, int town, List<LotQuote> casinos)
+        {
+            if (!world.HasCasinos || !world.HasEstate) return;
+            foreach (CasinoPlace place in world.Settings.Casinos!.Places)
+            {
+                if (!(world.GroundOf(place) is (int Neighborhood, int Block) at) || at.Neighborhood != town) continue;
+                LotQuote lot = Put(world, town, at.Block, place.Id, place.Name, place.Kind);
+                lot.Casino = place.Id;
+                casinos.Add(lot);
+            }
+            foreach (CasinoGround ground in world.Grounds)
+            {
+                if (ground.Neighborhood != town || !(world.Firms.Settings.Find(ground.Kind) is FirmKind kind)) continue;
+                LotQuote lot = Put(world, town, ground.Block, ground.Kind, ground.Name, kind.Name);
+                lot.Mine = ground.Firm > 0 && world.Firms.Find(ground.Firm)?.Owner == world.Player;
+                lot.Casino = lot.Mine ? CasinoReader.Own + Text(ground.Firm) : Old + Text(lot.Number);
+                lot.Ready = ground.Opens;
+                long left = Math.Max(0, ground.Opens.DayNumber - world.Today.DayNumber);
+                bool isOpen = left == 0 && (ground.Firm == 0 || world.Firms.Find(ground.Firm) is Firm firm && world.GroundsOf(ground.Firm).IndexOf(ground) < firm.Sites);
+                if (!isOpen) lot.Works = Fix.Clamp(Fix.One - Fix.Ratio(left, Math.Max(1, kind.DaysToOpen)), Fix.Zero, AlmostDone);
+                casinos.Add(lot);
+            }
+        }
+
+        private static LotQuote Put(GameWorld world, int town, int block, string picture, string name, string kind)
+        {
+            MapSettings map = world.Estate.Map;
+            int city = map.Neighborhoods[town].City;
+            string sign = name.StartsWith("The ", StringComparison.Ordinal) ? name.Substring(4) : name;
+            return new LotQuote
+            {
+                Number = NumberOf(town, block), Address = name, Kind = kind, Sign = RunRecord.Letters(sign), Town = map.Neighborhoods[town].Name, City = map.PlaceName(city), CityIndex = city, State = map.Cities[city].State,
+                Block = block, Size = 4, Building = "casino_" + picture,
+            };
+        }
+
+        /// <summary>Tells where a casino stands that can be visited.</summary>
+        public static void Place(GameWorld world, CasinoView view, CasinoPlace? place)
+        {
+            (int Neighborhood, int Block)? at = place != null ? world.GroundOf(place) : null;
+            if (place == null && world.GroundsOf(view.Firm) is List<CasinoGround> all && all.Count > 0) at = (all[0].Neighborhood, all[0].Block);
+            if (!(at is (int Neighborhood, int Block) ground)) return;
+            MapSettings map = world.Estate.Map;
+            view.Lot = NumberOf(ground.Neighborhood, ground.Block);
+            view.Town = map.Neighborhoods[ground.Neighborhood].Name;
+            view.City = map.PlaceName(map.Neighborhoods[ground.Neighborhood].City);
+        }
+
+        /// <summary>Every place of one business that is on the map.</summary>
+        public static List<LotQuote> Of(GameWorld world, int firm)
+        {
+            var found = new List<LotQuote>();
+            foreach (CasinoGround ground in world.GroundsOf(firm))
+            {
+                var there = new List<LotQuote>();
+                AddTo(world, ground.Neighborhood, there);
+                found.Add(there.Find(lot => lot.Block == ground.Block)!);
+            }
+            return found;
+        }
+    }
+}
