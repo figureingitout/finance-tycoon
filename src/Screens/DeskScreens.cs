@@ -27,6 +27,9 @@ namespace Tycoon.Screens
         private bool _micro;
         private readonly MarketScreens _market;
 
+        /// <summary>Who trades here: the player, or their hedge fund.</summary>
+        private int _firm;
+
         public DeskScreens(ScreenKit kit, MarketScreens market)
         {
             _kit = kit;
@@ -55,10 +58,14 @@ namespace Tycoon.Screens
 
         public async Task AddDeskAsync(Page page, string id)
         {
-            CompanyView company = (await _kit.Game.GetCompanyAsync(id))!;
+            OwnFundView fund = await _kit.Game.GetOwnFundAsync();
+            bool hasFund = fund.Exists && !fund.IsClosing, hasAccount = !hasFund || (await _kit.Game.GetPortfolioAsync()).HasAccount;
+            if (!hasFund) _firm = 0;
+            else if (!hasAccount) _firm = GameWorld.FundNumber; // Someone without an account of their own has only the fund to trade for.
+            CompanyView company = (await _kit.Game.GetCompanyAsync(id, _firm))!;
             QuoteView quote = company.Quote;
             ClockView clock = await _kit.Game.GetClockAsync();
-            page.Title = "Your desk";
+            page.Title = _firm == 0 ? "Your desk" : "Desk of " + fund.Name;
             var desk = page.Add("desk", new DeskItem
             {
                 IsDark = clock.Hour < 7 || clock.Hour >= 18, Name = quote.Name, Ticker = quote.Ticker, Price = Words.Price(quote.Price), Change = Words.Move(quote.Change), Tone = Words.ToneOf(quote.Change),
@@ -75,20 +82,39 @@ namespace Tycoon.Screens
             _market.AddRanges(desk.Ranges);
             ChartRange range = _market.Range;
             ChartTools tools = _kit.Settings.Tools;
-            PortfolioView mine = await _kit.Game.GetPortfolioAsync();
+            PortfolioView mine = await _kit.Game.GetPortfolioAsync(_firm);
             PositionView? position = mine.Positions.Find(item => item.Quote.Id == id);
             ChartStudy study = ChartScreens.Study(company.Candles, range, tools);
             ChartSlide slide = desk.Slide = _market.Slide(id);
             desk.Draw = (width, height, text) => ChartScreens.Price(quote.Name, range, study, width, height, text, true, position, slide.By);
-            if (mine.HasAccount && company.State != CompanyState.Failed && company.State != CompanyState.Bought) desk.Pad = await PadAsync(company, mine, position);
+            if (mine.HasAccount && company.State != CompanyState.Failed && company.State != CompanyState.Bought) desk.Pad = await PadAsync(company, mine, position, hasFund && hasAccount ? fund : null);
             else await _market.AddFooterAsync(page, company);
         }
 
-        public void Reset() => _tradedId = "";
+        public void Reset()
+        {
+            _tradedId = "";
+            _firm = 0;
+        }
+
+        /// <summary>Goes to the desk to trade for somebody.</summary>
+        /// <param name="id">What the chart shows, or empty for the first thing on the list.</param>
+        public async Task SitDownAsync(int firm, string id)
+        {
+            if (id.Length == 0)
+            {
+                List<QuoteView> list = await ListAsync(await _kit.Game.GetMarketAsync(), "", 1);
+                if (list.Count == 0) return;
+                id = list[0].Id;
+            }
+            _tradedId = "";
+            _firm = firm;
+            _kit.Nav.Go("desk:" + id);
+        }
 
         // ---- Trading at once --------------------------------------------------------------------------------
 
-        private async Task<DeskPad> PadAsync(CompanyView company, PortfolioView mine, PositionView? position)
+        private async Task<DeskPad> PadAsync(CompanyView company, PortfolioView mine, PositionView? position, OwnFundView? fund)
         {
             QuoteView quote = company.Quote;
             bool chooses = quote.IsContract && quote.Full > 1;
@@ -103,7 +129,7 @@ namespace Tycoon.Screens
             int unit = chooses && !_micro ? quote.Full : 1;
             var pad = new DeskPad
             {
-                Held = position == null ? "You have none" : (position.Shares < 0 ? "Short " : quote.IsContract ? "You hold " : "You own ") + (quote.IsContract ? Words.Units(position.Shares, quote) : Words.Number(Math.Abs(position.Shares))) + " at " + Words.Price(position.AveragePrice),
+                Held = position == null ? (_firm == 0 ? "You have none" : "It has none") : (position.Shares < 0 ? "Short " : quote.IsContract ? (_firm == 0 ? "You hold " : "It holds ") : _firm == 0 ? "You own " : "It owns ") + (quote.IsContract ? Words.Units(position.Shares, quote) : Words.Number(Math.Abs(position.Shares))) + " at " + Words.Price(position.AveragePrice),
                 Unit = chooses ? _micro ? "Micros" : "Contracts" : char.ToUpperInvariant(Words.UnitName(quote.Kind)[0]) + Words.UnitName(quote.Kind).Substring(1) + "s",
                 Amount = new FieldItem { Label = "How many", Value = _amount, Hint = "0", Numeric = true, MostLetters = 11, Typed = text => _amount = text, Refreshes = true },
             };
@@ -116,6 +142,18 @@ namespace Tycoon.Screens
             }
             pad.Today = Words.Money(Words.Size(mine.GainToday));
             pad.TodayTone = Words.ToneOf(mine.GainToday);
+
+            if (fund != null)
+            {
+                int other = _firm == 0 ? GameWorld.FundNumber : 0;
+                pad.TodayOf = _firm == 0 ? "You, today" : "Fund, today";
+                pad.ChangeTrader = PageButton.Do(pad.TodayOf, _firm == 0 ? "Trade for " + fund.Name + " instead of yourself" : "Trade for yourself instead of " + fund.Name, () =>
+                {
+                    _firm = other;
+                    _tradedId = "";
+                    return "";
+                });
+            }
 
             if (chooses)
                 pad.ChangeUnit = PageButton.Do(pad.Unit, _micro ? "Count in whole contracts instead of micro ones" : "Count in micro contracts instead of whole ones", () => { _micro = !_micro; return ""; });
@@ -135,7 +173,7 @@ namespace Tycoon.Screens
                 _amount = (most / unit).ToString(CultureInfo.InvariantCulture);
                 return "";
             }));
-            pad.More = _kit.Sheet("More", "Trade at your own price, or with a stop-loss and a target", "order:" + quote.Id + (quote.Held > 0 ? ":sell" : quote.Held < 0 ? ":cover" : ":buy"));
+            pad.More = _kit.Sheet("More", "Trade at your own price, or with a stop-loss and a target", "order:" + quote.Id + (quote.Held > 0 ? ":sell" : quote.Held < 0 ? ":cover" : ":buy") + (_firm == 0 ? "" : ":" + _firm.ToString(CultureInfo.InvariantCulture)));
 
             bool counted = long.TryParse(_amount.Replace(",", "").Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out long number2) && number2 > 0 && number2 <= Exchange.MostShares / unit;
             long shares = counted ? number2 * unit : 0, held = Math.Abs(quote.Held);
@@ -157,7 +195,7 @@ namespace Tycoon.Screens
                 string what = count > 0 ? " " + Words.Units(count, quote) + " of " + quote.Name : " " + quote.Name;
                 bool explains = side == TradeSide.Short && !quote.IsContract && !mine.Margin;
                 PageButton button = explains ? _kit.Sheet(label, label + what + ". First you turn on borrowing", "order:" + quote.Id + ":short", style)
-                    : new PageButton(label, label + what, () => TradeAsync(new PlaceOrder(quote.Id, side, TradeType.Market, count, 0, false), quote), style);
+                    : new PageButton(label, label + what, () => TradeAsync(new PlaceOrder(quote.Id, side, TradeType.Market, count, 0, false, _firm), quote), style);
                 (string note, Tone tone) = explains ? ("Turn on first", Tone.Quiet) : count <= 0 ? ("", Tone.Quiet) : await NoteAsync(company, side, count);
                 pad.Trades.Add((button, note, tone));
             }
@@ -186,7 +224,7 @@ namespace Tycoon.Screens
         }
 
         private async Task<EstimateView?> EstimateAsync(QuoteView quote, TradeSide side, long shares) =>
-            await _kit.Game.GetEstimateAsync(new PlaceOrder(quote.Id, side, TradeType.Market, shares, 0, false));
+            await _kit.Game.GetEstimateAsync(new PlaceOrder(quote.Id, side, TradeType.Market, shares, 0, false, _firm));
 
         /// <summary>How many the whole account would buy, whatever it is in now, so that the numbers on offer do not depend on what is held already.</summary>
         private static long AbleToBuy(CompanyView company, PortfolioView mine)

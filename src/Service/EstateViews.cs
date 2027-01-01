@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
 using Tycoon.Sim.Property;
+using Tycoon.Sim.World;
 
 namespace Tycoon.Service
 {
@@ -121,6 +122,12 @@ namespace Tycoon.Service
         /// <summary>True if the street behind the others is a country road.</summary>
         public bool IsCountry;
 
+        /// <summary>True if the sea is in front of it, and what its beach is like.</summary>
+        public bool HasBeach;
+        public string Beach = "";
+        /// <summary>For the ranch land outside a city: how it looks and what it costs. Null in the city.</summary>
+        public RangeView? Range;
+
         /// <summary>The lots of its four middle blocks, for the picture of the city.</summary>
         public List<LotQuote> Middle { get; } = new List<LotQuote>();
     }
@@ -133,6 +140,9 @@ namespace Tycoon.Service
         /// <summary>The country, for a city abroad.</summary>
         public NationView? Abroad;
         public List<TownQuote> Towns { get; } = new List<TownQuote>();
+
+        /// <summary>The ranch land outside, or null.</summary>
+        public TownQuote? Outside;
         public GameDate Today;
         public GameDate Started;
 
@@ -161,9 +171,26 @@ namespace Tycoon.Service
         /// <summary>The place on the map: a block, its first quarter, and how many quarters.</summary>
         public int Block, Corner, Size;
 
+        /// <summary>For ranch land outside the city: how many fields it has side by side and behind each other. 0 in the city.</summary>
+        public int FieldsWide, FieldsDeep;
+        public bool IsRange => FieldsWide > 0;
+
+        /// <summary>The animals one sees there, and what the player's own would bring.</summary>
+        public List<GrazingView> Grazing { get; } = new List<GrazingView>();
+        public Money Animals;
+
         /// <summary>The ID of the building, or empty for land.</summary>
         public string Building = "";
         public string Kind = "";
+
+        /// <summary>The ID of its style, such as "tuscan", or empty for the first look of its kind.</summary>
+        public string Style = "";
+        public string StyleName = "";
+
+        /// <summary>The colors its walls, roof and front door are painted in, six letters and digits each, or empty for the original ones.</summary>
+        public string WallColor = "";
+        public string RoofColor = "";
+        public string DoorColor = "";
 
         /// <summary>True if floors were added on top.</summary>
         public bool Tall;
@@ -184,6 +211,12 @@ namespace Tycoon.Service
         public bool IsLuxury;
         public bool IsCountry;
         public bool IsOneHome;
+
+        /// <summary>True in the row along the beach, and true right on the sand.</summary>
+        public bool IsShore;
+        public bool IsOceanfront;
+        /// <summary>For empty land among ranches: how the land looks there, green, prairie or dry. Otherwise empty.</summary>
+        public string Pasture = "";
         public Money Value;
 
         /// <summary>A year's rent at market prices, against the value.</summary>
@@ -207,6 +240,9 @@ namespace Tycoon.Service
 
         /// <summary>For a sign outside: how many days it has been up, and what the owner took off the first price since.</summary>
         public int DaysForSale;
+
+        /// <summary>True if the owner has to sell and will take less.</summary>
+        public bool Hurries;
         public Money PriceCut;
         public bool HasAuction;
         public GameDate AuctionDay;
@@ -261,6 +297,35 @@ namespace Tycoon.Service
         /// <summary>What the lot would be worth with it, and a full month's rent, at today's prices.</summary>
         public Money Worth;
         public Money Rent;
+
+        /// <summary>The ways it can look besides the first one, in the order of their numbers from 1.</summary>
+        public List<StyleView> Styles { get; } = new List<StyleView>();
+    }
+
+    public sealed class StyleView
+    {
+        public string Id = "";
+        public string Name = "";
+        public string About = "";
+    }
+
+    /// <summary>What painters could do for a house, or are doing.</summary>
+    public sealed class PaintView
+    {
+        /// <summary>The colors now, and while painters are at work those that come.</summary>
+        public HomePaint Now;
+        public HomePaint Next;
+        public bool IsPainting;
+        public GameDate DoneOn;
+        public int Days;
+
+        /// <summary>What the walls, the roof and the front door cost today.</summary>
+        public Money WallCost;
+        public Money RoofCost;
+        public Money DoorCost;
+        public List<PaintColor> Walls { get; } = new List<PaintColor>();
+        public List<PaintColor> Roofs { get; } = new List<PaintColor>();
+        public List<PaintColor> Doors { get; } = new List<PaintColor>();
     }
 
     /// <summary>A way to make a building nicer, taller or bigger.</summary>
@@ -357,9 +422,21 @@ namespace Tycoon.Service
         public int TownIndex;
         public string TownAbout = "";
 
+        /// <summary>The grazing land and its animals, or null where nothing may graze.</summary>
+        public RanchView? Ranch;
+
         /// <summary>What homes cost to rent in this neighborhood, compared with an ordinary one in the same city.</summary>
         public Fix TownLevel;
         public string Owner = "";
+
+        /// <summary>The private investor or hedge fund that owns it, or null.</summary>
+        public LotOwnerView? KnownOwner;
+
+        /// <summary>Why they sell, if a sign is up.</summary>
+        public LotReason Why;
+
+        /// <summary>Who made the offer for the player's lot, if they are known by name.</summary>
+        public string OfferFrom = "";
 
         /// <summary>Rivals who will bid at the auction because the player does.</summary>
         public List<string> Bidders { get; } = new List<string>();
@@ -384,6 +461,16 @@ namespace Tycoon.Service
         public Fix Empty;
         public Money Keep;
         public Money Tax;
+
+        /// <summary>By the sea: what that adds to price and rent, the comfort it gives, and a month's insurance there and for the same building inland.</summary>
+        public Fix SeaPrice;
+        public Fix SeaRent;
+        public int SeaComfort;
+
+        /// <summary>For empty land at the sea: what may be built there, in a few words.</summary>
+        public string SeaPlan = "";
+        public Money Insurance;
+        public Money InlandInsurance;
 
         // ---- Buying ----
 
@@ -446,6 +533,9 @@ namespace Tycoon.Service
         public Money QuickPrice;
         public Fix SellingFee;
         public bool Repairing;
+
+        /// <summary>Null for everything that is no house of the player.</summary>
+        public PaintView? Paint;
         public GameDate RepairedOn;
         public Money RepairCost;
         public int UsedBy;

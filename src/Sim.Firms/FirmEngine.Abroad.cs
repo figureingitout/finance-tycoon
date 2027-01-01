@@ -63,8 +63,8 @@ namespace Tycoon.Sim.Firms
         /// <summary>True if businesses can be opened in other countries.</summary>
         public bool WorksAbroad => Trade != null && Around != null && PeopleOf != null;
 
-        /// <summary>Carriers, stores and builders live from routes, goods and jobs at home.</summary>
-        public static bool CanGoAbroad(FirmKind kind) => kind.Way < 0 && !kind.Stores && !kind.Builds;
+        /// <summary>Carriers, stores and builders live from routes, goods and jobs at home, and a casino's license is good in one country only.</summary>
+        public static bool CanGoAbroad(FirmKind kind) => kind.Way < 0 && !kind.Stores && !kind.Builds && !kind.IsCasino;
 
         private Rng DiceOf(int country) => country < 0 ? _rng : _abroad;
 

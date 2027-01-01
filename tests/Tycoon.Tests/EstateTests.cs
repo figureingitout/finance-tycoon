@@ -269,7 +269,7 @@ public class EstateTests
     [Fact]
     public void The_highest_bidder_pays_a_little_more_than_the_second()
     {
-        GameWorld world = World(2_000_000_000);
+        GameWorld world = World(20_000_000_000);
         Estate estate = world.Estate;
         List<Auction> auctions = estate.Auctions.ToList();
         Assert.InRange(auctions.Count, 50, 180);

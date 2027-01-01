@@ -278,7 +278,7 @@ namespace Tycoon.Service
 
         private static void AddAssets(GameWorld world, BrokerAccount account, List<ComingUpView> found)
         {
-            foreach (Fund fund in world.Assets.Funds)
+            foreach (Fund fund in world.Assets.All())
             {
                 long units = world.Broker.SharesOf(account, fund.Listing);
                 if (units == 0 || !fund.PaysOut) continue;

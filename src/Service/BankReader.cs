@@ -94,6 +94,16 @@ namespace Tycoon.Service
                 LoanBook book = bank.Of(terms.Kind);
                 view.Loans.Add(new BankLoansView { Kind = terms.Kind, Name = terms.Name, About = terms.About, Balance = book.Balance, Rate = banks.RateOf(bank, terms.Kind), Loss = book.Loss * banks.Cycle(terms.Kind), Weight = terms.Weight });
             }
+            view.CanLose = Money.Max(Money.Zero, banks.CountedCapital(bank) - banks.RiskAssets(bank) * banks.NeededBy(bank));
+            view.CrisisRatio = banks.StressTest(bank);
+            view.PaysWithinDays = banks.Liquid(bank);
+            if (view.Quote.Mine)
+            {
+                view.Style = bank.Style;
+                view.Outlook = banks.OutlookOf(bank, banks.PlanOf(bank), bank.Style);
+                foreach (BankStyle style in BankEngine.Styles) view.Styles.Add(new BankStyleView { Style = style, Outlook = banks.OutlookOf(bank, banks.PlanFor(bank, style), style) });
+                view.YearPaid = bank.LastYear(report => report.PaidOut) * bank.OwnerPart;
+            }
             view.Managers.AddRange(banks.ManagersFor(bank));
             for (int i = bank.Reports.Count - 1; i >= 0; i--) view.Reports.Add(bank.Reports[i]);
             for (int i = bank.Notes.Count - 1; i >= 0; i--) view.Notes.Add(bank.Notes[i]);

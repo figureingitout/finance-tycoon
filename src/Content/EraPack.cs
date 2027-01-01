@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using Tycoon.Sim.Actors;
 using Tycoon.Sim.Assets;
 using Tycoon.Sim.Banks;
 using Tycoon.Sim.Companies;
@@ -107,6 +108,8 @@ namespace Tycoon.Content
             RivalsSettings? rivals = null;
             ChoicesSettings? choices = null;
             ThingsSettings? things = null;
+            InvestorsSettings? investors = null;
+            CasinoSettings? casinos = null;
             FieldReader? list = pack.Section("files");
             if (list != null)
             {
@@ -125,6 +128,8 @@ namespace Tycoon.Content
                 file = PlainName(list, "map");
                 string? states = PlainName(list, "states");
                 if (file != null && states != null && goods != null) map = MapPack.Read(files, file, states, goods, problems);
+                file = list.Has("country") ? PlainName(list, "country") : null;
+                if (file != null && map != null) CountryPack.Read(files, file, map, problems);
                 file = PlainName(list, "businesses");
                 if (file != null && goods != null) firms = FirmsPack.Read(files, file, goods, problems);
                 file = PlainName(list, "companies");
@@ -158,14 +163,18 @@ namespace Tycoon.Content
                 file = PlainName(list, "choices");
                 if (file != null) choices = ChoicesPack.Read(files, file, problems);
                 file = PlainName(list, "things");
-                if (file != null) things = ThingsPack.Read(files, file, problems);
+                if (file != null) things = ThingsPack.Read(files, file, firms, problems);
+                file = PlainName(list, "investors");
+                if (file != null) investors = InvestorsPack.Read(files, file, companies, problems);
+                file = PlainName(list, "casino");
+                if (file != null) casinos = CasinoPack.Read(files, file, problems);
                 file = PlainName(list, "look");
                 if (file != null) look = EraLook.Read(files, file, companies, problems);
                 list.RejectUnknownFields();
             }
             pack.RejectUnknownFields();
-            return macro == null || life == null || tax == null || companies == null || companies.Stories == null || assets == null || launches == null || look == null || plan == null || firms == null || map == null || banks == null || contracts == null || rich == null || family == null || events == null || rivals == null || choices == null || things == null ? null
-                : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax, plan, firms, companies, assets, launches, map, banks, contracts, rich, family, events, rivals, choices, things), look);
+            return macro == null || life == null || tax == null || companies == null || companies.Stories == null || assets == null || launches == null || look == null || plan == null || firms == null || map == null || banks == null || contracts == null || rich == null || family == null || events == null || rivals == null || choices == null || things == null || investors == null || casinos == null ? null
+                : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax, plan, firms, companies, assets, launches, map, banks, contracts, rich, family, events, rivals, choices, things, investors, casinos), look);
         }
 
         private static string? PlainName(FieldReader list, string field)

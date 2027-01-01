@@ -11,6 +11,23 @@ namespace Tycoon.Sim.World
         Watch = 4,
         Jewel = 5,
         Art = 6,
+        Motorcycle = 7,
+
+        /// <summary>Homes and rockets for people who have everything else.</summary>
+        Place = 8,
+
+        /// <summary>Old bottles to own.</summary>
+        Bottle = 9,
+
+        /// <summary>Coins and stamps.</summary>
+        Coin = 10,
+
+        /// <summary>Baseball cards and comics.</summary>
+        Card = 11,
+        Music = 12,
+
+        /// <summary>Rare finds from the ground, from the sky and from old palaces.</summary>
+        Find = 13,
     }
 
     /// <summary>One fancy thing that money can buy. Everything about it comes from the era pack, so more can be added there.</summary>
@@ -63,10 +80,29 @@ namespace Tycoon.Sim.World
         public bool IsCollected => LosesAYear == Fix.Zero;
     }
 
+    /// <summary>A place that sells some of the fancy things. Everybody can shop there, and people can own a business of the same kind.</summary>
+    public sealed class DealerKind
+    {
+        public string Id = "";
+        public string Name = "";
+        public string About = "";
+
+        /// <summary>What it sells, in a few words.</summary>
+        public string Sells = "";
+        public List<ThingGroup> Groups { get; } = new List<ThingGroup>();
+
+        /// <summary>The kind of private business that people own to be a dealer like this one, or empty if nobody can.</summary>
+        public string Business = "";
+    }
+
     /// <summary>The boats, cars and other fancy things of an era.</summary>
     public sealed class ThingsSettings
     {
         public List<ThingKind> Kinds { get; } = new List<ThingKind>();
+
+        /// <summary>Who sells them. Each group has one dealer.</summary>
+        public List<DealerKind> Dealers { get; } = new List<DealerKind>();
+        public DealerKind? DealerOf(ThingKind kind) => Dealers.Find(dealer => dealer.Groups.Contains(kind.Group));
         public ThingKind? Find(string id) => Kinds.Find(kind => kind.Id == id);
     }
 

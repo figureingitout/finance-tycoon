@@ -11,7 +11,7 @@ Approved by Justin on December 31, 2026 and built. Not in a released version yet
 
 ## Rules
 
-**Which kinds.** 17 of the 23. Carriers, warehouses and builders live from routes, goods and jobs at home, so they stay there.
+**Which kinds.** 23 of the 33. Carriers, warehouses and builders live from routes, goods and jobs at home, and a casino needs a license that only the home country gives, so they stay there. A dealership abroad earns like any shop but gives its owner no dealer price at home.
 
 **Shops and services** charge and pay what is usual there. A country with low pay makes a smaller business in dollars and not a better one.
 

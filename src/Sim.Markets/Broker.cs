@@ -104,6 +104,13 @@ namespace Tycoon.Sim.Markets
             return account;
         }
 
+        /// <summary>Traders were put in before the accounts, so each account's place on the exchange is further on.</summary>
+        public void MovePlaces(int count)
+        {
+            foreach (BrokerAccount account in _accounts) account.Trader += count;
+            _exchange.ReportFrom = _accounts.Count == 0 ? int.MaxValue : _accounts[0].Trader;
+        }
+
         public BrokerAccount? AccountOf(ActorId actor) => _accounts.Find(item => item.Actor == actor);
 
         public void SetTime(GameDate today, int hour)
@@ -791,31 +798,40 @@ namespace Tycoon.Sim.Markets
             return TradeOutcome.Done;
         }
 
-        /// <summary>What moving a position would take, and whether it can be done.</summary>
+        /// <summary>
+        /// How much of a position fits into the next future, below zero for a short one. All of it does when nothing is there
+        /// yet, because moving is no larger bet than keeping. Otherwise both together stay within the most one player may hold.
+        /// </summary>
+        public long RollPart(BrokerAccount account, int from, int to)
+        {
+            long held = SharesOf(account, from), there = Math.Abs(SharesOf(account, to));
+            foreach (PlayerOrder order in account.Orders) if (order.Listing == to && order.IsOpening) there += order.Remaining;
+            long most = there == 0 ? Math.Abs(held) : Math.Min(Math.Abs(held), Math.Max(0, MostOf(to) - there));
+            return held < 0 ? -most : most;
+        }
+
+        /// <summary>
+        /// What moving a position would take, and whether it can be done. It takes what keeping the new one does, not what
+        /// opening it would, because the bet stays as large as it is.
+        /// </summary>
         /// <param name="closing">What the old future is worth, with what players hold of it.</param>
-        /// <param name="opening">What the new one will be worth once this position is in it, so that nobody gains by moving.</param>
+        /// <param name="opening">What the new one will be worth once <see cref="RollPart"/> is in it, so that nobody gains by moving.</param>
         public RollResult PlanRoll(BrokerAccount account, int from, int to, long closing, long opening)
         {
-            long held = SharesOf(account, from), size = Math.Abs(held), there = SharesOf(account, to);
+            long held = SharesOf(account, from), part = RollPart(account, from, to), size = Math.Abs(part), there = SharesOf(account, to);
             // As with any two trades, each costs a tick.
             closing = _exchange.Fit(from, held < 0, Math.Max(Exchange.Tick, closing + (held < 0 ? 1 : -1) * _exchange.StepOf(from)));
             opening = _exchange.Fit(to, held > 0, Math.Max(Exchange.Tick, opening + (held < 0 ? -1 : 1) * _exchange.StepOf(to)));
-            Money needed = CostOf(to, opening, size) * ToOpenFor(to), room = RoomToOpen(account) + ValueOf(from, size) * ToOpenFor(from) - Ordered(account, false);
-            return new RollResult(Outcome(), held, closing, opening, needed, room);
+            Money needed = CostOf(to, opening, size) * ToKeepFor(to, held < 0), room = Backing(account) - MustBack(account) + ValueOf(from, size) * ToKeepFor(from, held < 0);
+            return new RollResult(Outcome(), part, closing, opening, needed, room);
 
             TradeOutcome Outcome()
             {
                 if (held == 0) return TradeOutcome.NotEnoughShares;
                 if (account.State == MarginState.Selling) return TradeOutcome.BrokerIsSelling;
                 if (there != 0 && there > 0 != held > 0) return TradeOutcome.WrongWay;
-                long most = MostOf(to) - Math.Abs(there);
-                foreach (PlayerOrder order in account.Orders)
-                {
-                    if (order.Listing != to) continue;
-                    if (IsLong(order.Side) != held > 0) return TradeOutcome.WrongWay;
-                    if (order.IsOpening) most -= order.Remaining;
-                }
-                if (size > most) return TradeOutcome.TooLarge;
+                foreach (PlayerOrder order in account.Orders) if (order.Listing == to && IsLong(order.Side) != held > 0) return TradeOutcome.WrongWay;
+                if (part == 0) return TradeOutcome.TooLarge;
                 return account.State == MarginState.Called || needed > room ? TradeOutcome.NotEnoughMoney : TradeOutcome.Done;
             }
         }
@@ -829,11 +845,14 @@ namespace Tycoon.Sim.Markets
         {
             RollResult plan = PlanRoll(account, from, to, closing, opening);
             if (plan.Outcome != TradeOutcome.Done) return plan;
+            bool all = plan.Shares == SharesOf(account, from), goesOn = Rolls(account, from);
+            long left = Math.Abs(plan.Shares);
             for (int i = account.Orders.Count - 1; i >= 0; i--)
             {
                 PlayerOrder order = account.Orders[i];
                 if (order.Listing != from || (order.IsOpening && order.Type != TradeType.Exit)) continue;
-                if (order.Type != TradeType.Exit && order.Type != TradeType.Roll)
+                if (order.Type == TradeType.Roll) continue;
+                if (order.Type != TradeType.Exit)
                 {
                     Cancel(account, order.Number);
                     Events.Add(new BrokerEvent(account, BrokerEventKind.OrderDropped, from, order.Value, order));
@@ -841,13 +860,25 @@ namespace Tycoon.Sim.Markets
                 }
                 if (order.BookId != 0) _exchange.Cancel(from, order.BookId);
                 order.BookId = 0;
-                order.Listing = to;
-                order.ExitStop = Along(order.ExitStop);
-                order.ExitTarget = Along(order.ExitTarget);
+                if (left == 0) continue;
+                long moves = Math.Min(left, order.Remaining);
+                left -= moves;
+                PlayerOrder moved = order;
+                if (!all && moves < order.Remaining)
+                {
+                    // The rest stays behind with the same prices.
+                    order.Shares -= moves;
+                    moved = new PlayerOrder { Number = ++account.LastOrder, Side = order.Side, Type = TradeType.Exit, Shares = moves, ExitStop = order.ExitStop, ExitTarget = order.ExitTarget, Lasting = true, Placed = order.Placed };
+                    account.Orders.Add(moved);
+                }
+                moved.Listing = to;
+                moved.ExitStop = Along(moved.ExitStop);
+                moved.ExitTarget = Along(moved.ExitTarget);
             }
             bool rises = plan.Shares > 0;
             Cross(from, !rises, rises ? TradeSide.Sell : TradeSide.Cover, plan.Closed);
             Cross(to, rises, rises ? TradeSide.Buy : TradeSide.Short, plan.Opened);
+            if (goesOn) SetRolls(account, to, true);
             FinishOrders(account);
             TidyLoan(account);
             return plan;

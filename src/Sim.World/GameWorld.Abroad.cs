@@ -6,6 +6,7 @@ using Tycoon.Sim.Firms;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Property;
 using Tycoon.Sim.Tax;
+using CountrySettings = Tycoon.Sim.Contracts.CountrySettings;
 
 namespace Tycoon.Sim.World
 {

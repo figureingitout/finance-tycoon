@@ -32,6 +32,7 @@ internal sealed class TestPack : IPackFiles
         ["states.json"] = File.ReadAllText(Path.Combine(Folder, "states.json")),
         ["trade.json"] = File.ReadAllText(Path.Combine(Folder, "trade.json")),
         ["world.json"] = File.ReadAllText(Path.Combine(Folder, "world.json")),
+        ["country.json"] = File.ReadAllText(Path.Combine(Folder, "country.json")),
         ["map.json"] = File.ReadAllText(Path.Combine(Folder, "map.json")),
         ["contracts.json"] = File.ReadAllText(Path.Combine(Folder, "contracts.json")),
         ["forecasts.json"] = File.ReadAllText(Path.Combine(Folder, "forecasts.json")),
@@ -42,7 +43,9 @@ internal sealed class TestPack : IPackFiles
         ["choices.json"] = File.ReadAllText(Path.Combine(Folder, "choices.json")),
         ["rivals.json"] = File.ReadAllText(Path.Combine(Folder, "rivals.json")),
         ["pulls.json"] = File.ReadAllText(Path.Combine(Folder, "pulls.json")),
+        ["casino.json"] = File.ReadAllText(Path.Combine(Folder, "casino.json")),
         ["things.json"] = File.ReadAllText(Path.Combine(Folder, "things.json")),
+        ["investors.json"] = File.ReadAllText(Path.Combine(Folder, "investors.json")),
         ["businesses.json"] = File.ReadAllText(Path.Combine(Folder, "businesses.json")),
     };
 

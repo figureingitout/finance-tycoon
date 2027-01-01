@@ -112,7 +112,9 @@ namespace Tycoon.Sim.Firms
         private Money Going(Firm firm)
         {
             Money things = firm.StockValue * Fix.Ratio(7, 10) + firm.Property * Fix.Ratio(6, 10);
-            Money profit = firm.LastYear(q => q.OperatingProfit);
+
+            // Luck at the tables is no reason to pay more or less for a casino.
+            Money profit = firm.LastYear(q => q.OperatingProfit) - firm.Tables.LastYear;
             if (firm.Reports.Count > 0 && firm.Reports.Count < 4) profit = profit * Fix.Ratio(4, firm.Reports.Count);
             profit -= UnpaidManager(firm);
             if (profit <= Money.Zero) return things;
@@ -652,7 +654,7 @@ namespace Tycoon.Sim.Firms
         /// <summary>Lenders go by yearly profit before wear and by what could be sold. The owner's own promise adds to both.</summary>
         public FirmLoanOffer LoanFor(Firm firm, bool guaranteed)
         {
-            Money earns = Money.Max(Money.Zero, firm.LastYear(q => q.OperatingProfit) + firm.LastYear(q => q.Wear));
+            Money earns = Money.Max(Money.Zero, firm.LastYear(q => q.OperatingProfit) - firm.Tables.LastYear + firm.LastYear(q => q.Wear));
             Money most = earns * Fix.Ratio(6, 10) + (firm.Property + firm.StockValue) * Fix.Ratio(25, 100);
             if (guaranteed) most *= Fix.Ratio(13, 10);
             most = Rounded(Money.Max(Money.Zero, most - firm.Debt - firm.Emergency - firm.Bills));

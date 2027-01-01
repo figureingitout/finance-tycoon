@@ -93,6 +93,15 @@ namespace Tycoon.Sim.Core
 
         /// <summary>Boats, cars and other fancy things.</summary>
         Things = 29,
+
+        /// <summary>The player's own hedge fund: clients, fees and trouble.</summary>
+        Fund = 30,
+
+        /// <summary>A visit to a casino.</summary>
+        Casino = 31,
+
+        /// <summary>The player's own asset manager and its ETFs.</summary>
+        Etfs = 32,
     }
 
     /// <summary>Something that happened to one person, in words ready to show. The simulation never reads these back.</summary>

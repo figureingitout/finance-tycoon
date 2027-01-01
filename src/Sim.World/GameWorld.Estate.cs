@@ -31,6 +31,7 @@ namespace Tycoon.Sim.World
             _estate.GetsTaller = lot => AnyJob(lot, job => job.State == JobState.Building && job.Work == JobWork.Floors);
             SetUpPlaces();
             _estate.OwnerKnown = KnownOwnerOf;
+            _estate.HandedOver = lot => _buyers?.Lose(lot);
             _estate.RivalBids = BidsOfRivals;
             _estate.CanPay = (actor, lot, most) => _ledger.Get(_life.PersonOf(actor).Cash).Balance >= most + most * map.BuyingFeeIn(_estate.CityOf(lot));
         }
@@ -81,7 +82,7 @@ namespace Tycoon.Sim.World
             if (_estate == null) return total;
             foreach (Holding holding in _estate.Holdings)
             {
-                if (IsMine(holding, person)) total += _estate.ValueOf(holding);
+                if (IsMine(holding, person)) total += _estate.ValueOf(holding) + AnimalsWorth(holding);
             }
             return total;
         }
@@ -92,7 +93,7 @@ namespace Tycoon.Sim.World
             if (_estate == null) return total;
             foreach (Holding holding in _estate.Holdings)
             {
-                if (IsMine(holding, person)) total += _estate.QuickPrice(holding);
+                if (IsMine(holding, person)) total += _estate.QuickPrice(holding) + AnimalsWorth(holding);
             }
             return total;
         }
@@ -114,6 +115,7 @@ namespace Tycoon.Sim.World
             if (_estate == null || Hour != GoodsHour) return;
             _estate.StepDay(Today);
             HandleEstateEvents();
+            StepBuyers();
             foreach (Holding holding in _estate.Holdings)
             {
                 if (holding.Owner is ActorId owner && holding.Loan != 0) WatchMortgage(holding, _life.PersonOf(owner));
@@ -170,11 +172,14 @@ namespace Tycoon.Sim.World
                     case EstateEventKind.Repaired:
                         TellAbout(item.Lot, NoticeKind.Info, "The repairs at " + address + " are done.");
                         break;
+                    case EstateEventKind.Painted:
+                        TellAbout(item.Lot, NoticeKind.Info, "The painters are done. " + address + " has its new colors.");
+                        break;
                     case EstateEventKind.OfferCame:
-                        TellAbout(item.Lot, NoticeKind.Info, "A buyer offers " + item.Amount + " for " + address + ". You ask " + item.Lot.Asking + ". The offer stands until " + item.Lot.OfferUntil.Words + ".", item.Amount);
+                        TellAbout(item.Lot, NoticeKind.Info, OfferFrom(item.Lot, item.Amount) + item.Amount + " for " + address + ". You ask " + item.Lot.Asking + ". The offer stands until " + item.Lot.OfferUntil.Words + ".", item.Amount);
                         break;
                     case EstateEventKind.SaleAgreed:
-                        Sell(person, item.Lot, item.Amount, _macro);
+                        Sell(person, item.Lot, item.Amount, _macro, _buyers?.BuyerFor(item.Lot, item.Amount) ?? 0);
                         break;
                     case EstateEventKind.AuctionWon:
                         PayForLot(person, item.Lot, item.Amount);
@@ -188,7 +193,7 @@ namespace Tycoon.Sim.World
                             RivalAuction(winner, item.Lot, true, item.Amount);
                             break;
                         }
-                        Tell(item.Person, NoticeKind.Info, item.Amount > Money.Zero ? address + " went to somebody else at the auction, for " + item.Amount + "." : address + " was not sold at the auction. No bid reached the starting price.", NoticeTopic.Property, default, item.Lot.Lot);
+                        Tell(item.Person, NoticeKind.Info, item.Amount > Money.Zero ? address + " went to " + WinnerOf(item.Lot, item.Amount) + " at the auction, for " + item.Amount + "." : address + " was not sold at the auction. No bid reached the starting price.", NoticeTopic.Property, default, item.Lot.Lot);
                         break;
                     case EstateEventKind.LeaseEnded:
                         LoseTenant(item);
@@ -251,7 +256,7 @@ namespace Tycoon.Sim.World
             BuildingKind kind = Estate.KindOf(holding)!;
             Fix level = Estate.Map.LevelOf(Estate.Map.Neighborhoods[LotMaker.PlaceOf(holding.Lot)], kind.Use);
             Fix size = Fix.Ratio(holding.Area, Estate.UnitsIn(kind, holding) * 1_000L);
-            Fix added = Fix.FromInt(Estate.ComfortOfExtras(holding) + 2 * holding.ExtraFloors);
+            Fix added = Fix.FromInt(Estate.ComfortOfExtras(holding) + 2 * holding.ExtraFloors + (Estate.SeaOf(holding.Lot)?.Comfort ?? 0));
 
             // Builders are loud, and most of all when they open the roof or dig up the garden.
             if (holding.IsHome) added -= Fix.FromInt(NoiseAt(holding.Lot));
@@ -264,15 +269,18 @@ namespace Tycoon.Sim.World
             StopWorks(holding);
             Money fee = price * Map.BuyingFeeIn(Estate.CityOf(holding.Lot));
             _ledger.Transfer(person.Cash, OutsideAccount, price + fee);
+            _buyers?.Sold(holding.Lot, price, person.Actor == Player ? HomeBuyers.You : 0, 0, Today);
             holding = Estate.HandOver(holding, person.Actor, price + fee);
             RivalSold(person, holding);
         }
 
-        /// <summary>A person's lot changes hands to a buyer outside the game. The mortgage is paid first.</summary>
-        private void Sell(Person person, Holding holding, Money price, Macro.MacroEngine macro)
+        /// <summary>A person's lot changes hands to a buyer outside the books. The mortgage is paid first.</summary>
+        /// <param name="buyer">A buyer known by name, or 0.</param>
+        private void Sell(Person person, Holding holding, Money price, Macro.MacroEngine macro, int buyer = 0)
         {
             string address = AddressOf(holding);
             StopWorks(holding);
+            SellAllAnimals(person, holding);
             Money fee = price * Estate.Map.SellingFee, gain = price - fee - (holding.Paid - holding.WrittenOff) - holding.LossKept;
             if (holding.DaysLived >= DaysLivedForRelief && gain > Money.Zero) gain -= Money.Min(gain, HomeRelief * macro.PriceLevel);
             TaxYear year = _taxes.FileOf(person.Actor).Year;
@@ -284,9 +292,10 @@ namespace Tycoon.Sim.World
 
             Money owed = LifeEngine.OwedOn(person, holding.Loan), debt = holding.Loan == 0 ? Money.Zero : _life.ClearMortgage(person, holding.Loan, Today);
             if (person.HomeLot == holding.Lot) _life.LeaveOwnHome(person);
-            Tell(person.Actor, debt > Money.Zero ? NoticeKind.Urgent : NoticeKind.Income, address + " was sold for " + price + ". The agent took " + fee + (abroad > Money.Zero ? ", " + Map.StateOf(Estate.CityOf(holding.Lot)).Name + " took " + abroad + " of tax on the gain" : "") + (owed > Money.Zero ? " and the bank got " + (owed - debt) + " for the mortgage" : "")
+            Tell(person.Actor, debt > Money.Zero ? NoticeKind.Urgent : NoticeKind.Income, address + " was sold " + (buyer == 0 ? "" : "to " + NameOfBuyer(buyer) + " ") + "for " + price + ". The agent took " + fee + (abroad > Money.Zero ? ", " + Map.StateOf(Estate.CityOf(holding.Lot)).Name + " took " + abroad + " of tax on the gain" : "") + (owed > Money.Zero ? " and the bank got " + (owed - debt) + " for the mortgage" : "")
                 + (debt > Money.Zero ? ". You still owe " + debt + ", which is now a debt paid off each month." : "."), NoticeTopic.Property, price - fee - abroad, holding.Lot);
             Estate.HandOver(holding, null, Money.Zero);
+            _buyers?.Sold(holding.Lot, price, buyer, person.Actor == Player ? HomeBuyers.You : 0, Today);
         }
 
         private void GiveUpEstate(Person person)
@@ -389,7 +398,11 @@ namespace Tycoon.Sim.World
             OfferAnswer answer = Estate.Ask(holding, price, person.Skills.Negotiation * MostTalk, VisitGets(person, city), out Money wants);
             if (answer != OfferAnswer.Accepted)
             {
-                if (answer == OfferAnswer.Counter && person.Actor == Player && RivalsRace && !Map.IsAbroad(city)) WantLot(holding.Lot);
+                if (answer == OfferAnswer.Counter && person.Actor == Player && !Map.IsAbroad(city))
+                {
+                    if (RivalsRace) WantLot(holding.Lot);
+                    _buyers?.Want(holding.Lot, Today);
+                }
                 message = answer == OfferAnswer.Counter ? "The owner says no to " + price + ", and would take " + wants + "."
                     : answer == OfferAnswer.NotTalking ? "The owner already gave an answer. The price is " + wants + "." : "The owner says no. The price is " + wants + ".";
                 return LifeOutcome.Done;
@@ -472,7 +485,7 @@ namespace Tycoon.Sim.World
             switch (command)
             {
                 case UpgradeLot upgrade: return Upgrade(person, holding, upgrade, address, out message);
-                case OrderBuilding order: return Order(person, holding, order.Building, address, out message);
+                case OrderBuilding order: return Order(person, holding, order.Building, order.Style, address, out message);
                 case ChooseBuilder choose: return Choose(person, holding, choose, out message);
                 case RushJob rush: return Rush(person, holding, rush, out message);
                 case SellLot sell:
@@ -485,6 +498,8 @@ namespace Tycoon.Sim.World
                 case CloseSale close: return Close(person, holding, close.Way, auction, address, out message);
                 case UseLot use: return Use(person, holding, use.Use, address, out message);
                 case SetLetting let: return Let(person, holding, let, out message);
+                case HerdCommand herd: return DoToHerd(person, holding, herd, address, out message);
+                case PaintLot paint: return Paint(person, holding, paint, address, out message);
                 case RepairLot _: return Repair(person, holding, address, out message);
                 case MoveInto _:
                     if (!CanLiveIn(holding)) return No("Nobody can live there.", out message);
@@ -510,7 +525,7 @@ namespace Tycoon.Sim.World
                 case QuickSale.TakeOffer:
                     if (auction != null && auction.Forced) return No("The bank is selling this lot at auction.", out message);
                     if (holding.Offer <= Money.Zero || Today > holding.OfferUntil) return No("There is no offer for this lot now.", out message);
-                    Sell(person, holding, holding.Offer, _macro);
+                    Sell(person, holding, holding.Offer, _macro, holding.OfferBy);
                     break;
                 case QuickSale.Now:
                     Sell(person, holding, Estate.QuickPrice(holding), _macro);

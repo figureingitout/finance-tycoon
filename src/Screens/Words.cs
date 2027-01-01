@@ -177,6 +177,7 @@ namespace Tycoon.Screens
             if (quote.Kind == AssetKind.Currency) return "Per " + quote.PricedPer;
             if (quote.Multiple < 0) return "Daily, the other way";
             if (quote.Multiple > 1) return "Daily, " + quote.Multiple + " times the move";
+            if (quote.Fund == FundKind.Own) return "ETF";
             return quote.Fund == FundKind.Gold ? "Gold" : quote.Fund == FundKind.Shares ? quote.IsBroad ? "Index fund" : "Fund of shares" : "Fund of bonds";
         }
 

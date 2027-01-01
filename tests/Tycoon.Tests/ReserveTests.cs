@@ -241,8 +241,13 @@ public class ReserveTests
     [Fact]
     public void A_business_that_banks_turn_away_can_ask_the_central_bank()
     {
-        GameWorld world = TestPack.NewWorld(4, new RunRules { Surprises = false, StartingCash = Money.FromUnits(3_000_000) });
-        Firm firm = world.Firms.Firms.Where(f => f.IsForSale && f.Kind.Inputs.Count > 0 && f.Asking < Money.FromUnits(2_000_000) && f.Asking > Money.FromUnits(150_000)).OrderByDescending(f => (double)f.LastYear(q => q.Profit).Cents / f.Asking.Cents).First();
+        // Not every world has a fitting one for sale at the start.
+        static bool Fits(Firm f) => f.IsForSale && f.Kind.Inputs.Count > 0 && f.Asking < Money.FromUnits(2_000_000) && f.Asking > Money.FromUnits(150_000);
+        ulong seed = 4;
+        GameWorld world;
+        do world = TestPack.NewWorld(seed++, new RunRules { Surprises = false, StartingCash = Money.FromUnits(3_000_000) });
+        while (!world.Firms.Firms.Any(Fits) && seed < 40);
+        Firm firm = world.Firms.Firms.Where(Fits).OrderByDescending(f => (double)f.LastYear(q => q.Profit).Cents / f.Asking.Cents).First();
         Ok(world, new BuyFirm(firm.Number, firm.Asking));
         Refused(Do(world, new AskReserveForFirm(firm.Number, Money.FromUnits(1_000))), "Ordinary lenders");
         Ok(world, new BorrowForFirm(firm.Number, world.Firms.LoanFor(firm, false).Most, false));
@@ -303,7 +308,7 @@ public class ReserveTests
         Days(world, 1);
         OwnerOk(world, new TakeBack(world.Player, world.GetAccount(world.PlayerCash).Balance));
         Days(world, 400);
-        Assert.Empty(world.Reserve.Loans);
+        Assert.DoesNotContain(world.Reserve.Loans, other => other.Number == loan.Number); // Companies in trouble may have loans there too.
         Assert.NotEqual(world.Player, world.Estate.Find(lot.Lot)?.Owner);
     }
 

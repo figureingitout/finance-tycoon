@@ -129,6 +129,6 @@ namespace Tycoon.Screens
         }
 
         /// <param name="picture">As in a map: city/house-0, or city1/house-0 for the next side. They share a model.</param>
-        internal Model? Of(string picture) => _all.TryGetValue(picture.Substring(picture.IndexOf('/') + 1), out Model? model) ? model : null;
+        internal Model? Of(string picture) => _all.TryGetValue(HomeColors.Bare(picture.Substring(picture.IndexOf('/') + 1)), out Model? model) ? model : null;
     }
 }

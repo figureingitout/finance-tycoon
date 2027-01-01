@@ -1,6 +1,6 @@
 {
   "versions": [
-    {"number": "0.33.1", "date": "2026-12-31", "changes": [
+    {"number": "0.41.0", "date": "2027-01-01", "changes": [
       "Other countries. Buy, build, rent out and sell property in 23 countries and 54 of their cities, from London and Tokyo to Shanghai and Dubai.",
       "A world map. Find it under Property, next to the map of the United States, with closer views of Europe, Asia with Australia, and the Americas.",
       "Prices and rents abroad follow each country's own money, so a building can gain in yen and still lose in dollars. Every country has its own taxes.",
@@ -10,6 +10,65 @@
       "Businesses in other countries. Start or buy one in any of the 23 countries, with a manager from there, local pay and prices, and the tax of that country.",
       "The currencies you can trade are now those of these countries."
     ]},
+    {"number": "0.40.0", "date": "2027-01-01", "changes": [
+      "Sharper pictures. Every building on the maps, every street photo and every room is drawn anew, with real brick, glass and plants, cars that light up at night and snow in winter.",
+      "Beaches. Eleven neighborhoods in ten cities now lie at the open sea, with waves, a boardwalk, umbrellas and a pier. Find them in Miami, Los Angeles, Honolulu, Virginia Beach, New York, The Hamptons, San Diego, San Francisco, Charleston and Portland.",
+      "Oceanfront property. A new row of lots lies right at the sand. They cost about twice as much as inland, bring more rent and are nicer to live in, but storms make their insurance dearer.",
+      "Two new buildings that stand only there: the beach cottage, which you can paint, build higher and give a pool, and the beach shop.",
+      "See every place for sale by the sea on one page: Property, then Oceanfront property.",
+      "Texas hold 'em at the casino. Sit down with five computer players and check, call, raise or go all in. Ten regulars take turns at the table, and each plays in a way of their own.",
+      "Big blinds go from $10 at The Brass Magpie to $1 billion at The Midnight Orchard. You never lose more in a hand than the chips in front of you.",
+      "The casino takes 5% of a pot, at most three big blinds, and nothing when the hand ends before the first three cards are open. At your own casino that money is yours.",
+      "Ranch country: about ten ranches outside each of the sixty cities, from a few hundred acres to tens of thousands. What an acre costs depends on the state, as in real life.",
+      "Raise cattle, bison, horses, sheep and goats. Young ones are born in April and sold in October, and you decide how many stay.",
+      "Animals roam over the land. They walk, graze and look up, on the map and on the page of your own ranch.",
+      "The ranches you already own stay as they are. The ones with land for it can have animals too.",
+      "Banks are simple to run now. Choose careful, balanced or aggressive, and rates, loans, cash and checks follow from that. Each choice shows what it would earn in a normal year and what a deep crisis would do.",
+      "The page of your bank says in plain words how safe it is and what it earns you. Everything you could set before is still there, under Advanced.",
+      "How to run a bank: run a small practice bank for three years, with a rumor, an examiner and a bad year. It takes about five minutes and never touches your money. You find it on the page about banks.",
+      "Start your own asset manager and make ETFs. Choose up to 50 shares, gold and bond funds, decide how much of each, and see how that mix would have done before.",
+      "Take your ETF public with a name, a ticker and a yearly fee. It trades on the exchange like any share, and its price follows what is inside.",
+      "People join an ETF that beats the market and costs little, and leave one that does not. Their money buys the shares inside.",
+      "Your business earns the fee on all the money in its ETFs, in good and bad years. Change what is inside, end an ETF, or sell the whole business.",
+      "A hedge fund is still its own thing: there you trade the money of a few rich clients yourself. You can have both.",
+      "Easier on the battery. The phone draws the screen far less often while nothing on it moves. Everything that moves is as smooth as before.",
+      "The pictures of lights, snow and leaves take less room in the app.",
+      "Your game opens faster, and the Portfolio and Market pages need less work."
+    ]},
+    {"number": "0.38.0", "date": "2026-12-31", "changes": [
+      "Casinos. Go to The Brass Magpie, Marigold Court or The Midnight Orchard whenever you like and play blackjack, American roulette or the slot machines. Cards are dealt, the wheel turns and the reels roll, and a tap skips ahead.",
+      "Every game shows its odds. The house wins a little more than it pays, as in real life, so playing for long costs money. What you win counts as income for your taxes.",
+      "Own a casino: a card room, a casino, a casino resort, or a whole casino city for the richest. You choose how high guests may bet. High limits bring richer guests, and days on which the house loses a lot.",
+      "Play at your own casino too. What you lose there goes into its till."
+    ]},
+    {"number": "0.37.0", "date": "2026-12-31", "changes": [
+      "Paint your house. Pick colors for the walls, the roof and the front door, and see them before you pay. The painters need a few days, and your house shows its new colors everywhere, also on the map.",
+      "Sixteen styles of villas, mansions and estates: a Tuscan villa, a beach house, a Tudor manor, a castle and more. They stand around the cities and some are for sale.",
+      "When you build a villa, a mansion or an estate, you choose its style.",
+      "A new style or a new color does not change what a home is worth. Homes you already own keep their look."
+    ]},
+    {"number": "0.36.0", "date": "2026-12-31", "changes": [
+      "Fifty-eight more fancy things, eighty-two in all: an island, your own rocket, a home that circles the Earth, and a $2 trillion house on the Moon.",
+      "Eleven motorcycles, from a town scooter to one that runs on its own tiny star.",
+      "Things to collect: old bottles, coins and stamps, baseball cards and comics, instruments, a dinosaur and a piece of Mars. Many gain value in a usual year, but prices can also fall.",
+      "Seven dealers to shop at, from Kickstand Row for motorcycles to Pemberwick's for everything rare.",
+      "Own a dealership yourself. It earns money like any other business, and while yours is open you pay about a tenth less for most of what it sells."
+    ]},
+    {"number": "0.35.0", "date": "2026-12-31", "changes": [
+      "The people and hedge funds from the stock market buy homes and buildings too. Thousands of places now belong to somebody you can look up, from a beginner with a first flat to a fund with office towers.",
+      "They sell for a reason: a good profit, falling prices, or heavy losses on the stock market. Somebody who has to sell asks less and takes less.",
+      "They compete with you. One of them may buy the house you were haggling over, win the auction you bid at, or make an offer for a building of yours.",
+      "Every city shows who bought and sold there last. You hear it when a home on your saved list is gone.",
+      "The page of an investor or a hedge fund shows the homes and buildings they own, what they paid and what they gained."
+    ]},
+    {"number": "0.34.0", "date": "2026-12-31", "changes": [
+      "Ten thousand private investors trade next to you now, from beginners who follow the talk to patient savers. Each has their own money, their own shares and their own reasons.",
+      "Forty hedge funds move billions. See what each one has bet on, bet against it, and watch what happens when it has to get out. A few may grow to trillions, and some lose everything.",
+      "Every company's page names everyone who owns more than 5% of it: people, hedge funds, the Central Bank, and you with your businesses, trusts and fund. One tap further you see who bets on its fall, and who bought and sold last.",
+      "Start a hedge fund of your own. Trade with your clients' money, borrow and sell short with it, and earn a yearly fee and a part of what they gain. They leave if you lose too much.",
+      "At your desk, one tap switches between trading for yourself and for your fund.",
+      "Find it all on the Market tab under Who else trades."
+    ]},
     {"number": "0.33.0", "date": "2026-12-31", "changes": [
       "Boats, cars, aircraft, watches, jewelry and art. Twenty-four things to buy, from a watch for $9,000 to the largest yacht for $450 million. Find them under Profile.",
       "Take a week off on your yacht, or give a party that people talk about. A watch or a jewel makes a present for the person you are married to.",
@@ -18,6 +77,7 @@
       "Everything counts toward your net worth, and your family inherits it.",
       "Slide any price chart with your finger: left until the newest price is in the middle, right to go back in time. Hold your finger on it for a moment first to read the price at each point.",
       "Scroll down on the page of a company and its price stays at the top, smaller.",
+      "Repaired: a very large future can now always be rolled over. Before, the next one could have a smaller limit and refuse it. Rolling over also takes no more money than keeping what you have.",
       "Landlords and power companies pay fairer interest on their loans, because lenders now look at what they own. Companies with large debts no longer jump in price on the day a quarter ends."
     ]},
     {"number": "0.32.0", "date": "2026-12-31", "changes": [

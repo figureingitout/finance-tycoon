@@ -104,7 +104,7 @@ namespace Tycoon.Sim.World
                     int count = Estate.JobsThisWeek(_macro.PublicGap);
                     for (int i = 0; i < count; i++)
                     {
-                        if (!Estate.FindSite(region, kind.SmallestJob, kind.LargestJob, lot => Firms.JobOn(lot) != null, out Holding? site, out int building)) continue;
+                        if (!Estate.FindSite(region, kind.SmallestJob, kind.LargestJob, lot => Firms.JobOn(lot) != null || IsKnownOwner(lot), out Holding? site, out int building)) continue;
                         BuildingKind plan = Estate.Map.Buildings[building];
                         Firms.Ask(site!.Lot, building, plan.Area, plan.Name + ", " + AddressOf(site) + ", " + CityOf(site), region, BaseCost(plan), plan.BuildDays, null, default, Today);
                     }
@@ -168,7 +168,7 @@ namespace Tycoon.Sim.World
                         if (job.Work == JobWork.Renovation) Estate.Improve(site, job.Goal, Fix.One, job.Standing);
                         else if (job.Work == JobWork.Floors) Estate.RaiseHigher(site, job.Goal, job.Area);
                         else if (job.Work != JobWork.New) Estate.Attach(site, job.Goal, job.Area);
-                        else Estate.Raise(site, job.Building, job.Area, job.Standing);
+                        else Estate.Raise(site, job.Building, job.Area, job.Standing, job.Style);
                         TellClient(job, NoticeKind.Info, "The " + job.Name + " is finished. You paid the last " + item.Amount + ". " + (site.IsHome ? "Your home is worth more now." : job.Work == JobWork.New || (job.Work == JobWork.Floors && site.Let == 0 && site.UsedBy == 0) ? "You can now rent it out, use it or sell it." : job.Work == JobWork.Floors && Estate.KindOf(site)?.Units > 1 ? "The new floors are ready to use." : "It is worth more now, and tenants pay more as their leases are renewed."), -item.Amount);
                         if (firm != null && !own) TellOwner(firm, NoticeKind.Income, firm.Name + " finished a job " + (Today <= job.Due ? "on time" : Today.DayNumber - job.Due.DayNumber + " days late") + ": " + job.Name + ". It brought in " + job.Paid + ".", item.Amount);
                         break;
@@ -257,7 +257,7 @@ namespace Tycoon.Sim.World
             return LifeOutcome.Done;
         }
 
-        private LifeOutcome Order(Person person, Holding holding, int building, string address, out string message)
+        private LifeOutcome Order(Person person, Holding holding, int building, int style, string address, out string message)
         {
             Lot ground = Estate.GroundOf(holding);
             if (_firms == null || !Estate.MayBuild(ground, building)) return No("The city does not allow that building here.", out message);
@@ -274,8 +274,24 @@ namespace Tycoon.Sim.World
                 if (LifeEngine.OwedOn(person, holding.Loan) > Money.Zero) return No("The old building stands behind your mortgage. Pay it off before you tear the building down.", out message);
             }
             BuildingKind kind = Estate.Map.Buildings[building];
-            Job job = Firms.Ask(holding.Lot, building, kind.Area, kind.Name + " at " + address, RegionOf(holding.Lot), BaseCost(kind), kind.BuildDays, person.Actor, person.Cash, Today);
+            if (style < 0 || style > kind.Styles.Count) return No("Builders do not know that style.", out message);
+            Job job = Firms.Ask(holding.Lot, building, kind.Area, (kind.StyleAt(style)?.Name ?? kind.Name) + " at " + address, RegionOf(holding.Lot), BaseCost(kind), kind.BuildDays, person.Actor, person.Cash, Today, style);
             message = "Builders will name their prices by " + job.Next.Words + ". Expect about " + Firms.UsualPrice(job) + (holding.Building >= 0 ? ", and " + TearDownCost(holding) + " for tearing down what is there" : "") + ".";
+            return LifeOutcome.Done;
+        }
+
+        private LifeOutcome Paint(Person person, Holding holding, PaintLot command, string address, out string message)
+        {
+            if (Estate.KindOf(holding)?.TakesPaint != true) return No("Painters only work on houses.", out message);
+            if (!Estate.Map.Paints.Knows(command.Paint)) return No("The painters do not have that color.", out message);
+            if (MustStayEmpty(holding.Lot)) return No("Builders are at work there.", out message);
+            if (holding.Painting) return No("Painters are at work until " + holding.PaintedOn.Words + ".", out message);
+            if (command.Paint.Equals(holding.Paint)) return No("The house already has those colors.", out message);
+            Money cost = Estate.PaintPrice(holding, command.Paint);
+            if (_ledger.Get(person.Cash).Balance < cost) return TooPoor(person, cost, out message);
+            _ledger.Transfer(person.Cash, OutsideAccount, cost);
+            Estate.StartPainting(holding, command.Paint, cost);
+            message = "The painters at " + address + " cost " + cost + " and are done on " + holding.PaintedOn.Words + ".";
             return LifeOutcome.Done;
         }
 

@@ -174,7 +174,13 @@ namespace Tycoon.Service
         public Fix Income;
         public int Companies;
 
-        /// <summary>The largest companies in the fund, largest first.</summary>
+        /// <summary>True for an ETF that an asset manager made, and whether that is the player's. The house is empty once nobody the player knows runs it.</summary>
+        public bool IsMade, IsOwn;
+        public string House = "";
+        public GameDate Born;
+        public bool IsClosing, HasEnded;
+
+        /// <summary>The largest companies in the fund, largest first. Cash in one that somebody made has no id.</summary>
         public List<FundPart> Largest { get; } = new List<FundPart>();
     }
 
@@ -281,6 +287,11 @@ namespace Tycoon.Service
 
         /// <summary>The part that the player owns, and whether the player runs it.</summary>
         public Fix MyPart;
+
+        /// <summary>Everyone who owns more than 5% of the company, the largest first, and the part of all others. False for something that is not a company, or one that is gone.</summary>
+        public bool ShowsOwners;
+        public List<BigOwnerView> Owners { get; } = new List<BigOwnerView>();
+        public Fix EveryoneElse;
         public bool IsMine;
 
         /// <summary>Only while the player runs it.</summary>
@@ -365,8 +376,9 @@ namespace Tycoon.Service
         /// <summary>For futures: true if the broker moves it into the next one by itself before the last day.</summary>
         public bool Rolls;
 
-        /// <summary>For futures: the one with the next later last day, or null when none trades yet, the price to open it at, and the deposit it needs.</summary>
+        /// <summary>For futures: the one with the next later last day, or null when none trades yet, the price to open it at, the deposit it needs, and how much of the position fits.</summary>
         public QuoteView? RollsTo;
+        public long RollShares;
         public long RollPrice;
         public Money RollDeposit;
     }

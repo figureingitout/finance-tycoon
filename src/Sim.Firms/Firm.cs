@@ -269,6 +269,9 @@ namespace Tycoon.Sim.Firms
         internal bool Rehearsing;
         internal Money RehearsalCash, RehearsalKeeps;
 
+        /// <summary>Only used by casinos.</summary>
+        public TableBook Tables { get; internal set; } = new TableBook();
+
         public bool IsForSale => Asking > Money.Zero;
 
         /// <summary>True for players without a manager, and for small shops whose owner stands behind the counter.</summary>
@@ -391,6 +394,9 @@ namespace Tycoon.Sim.Firms
 
         /// <summary>It handed one of the businesses it owns to whoever holds it, which counts as a payout of its value.</summary>
         HandedOver = 13,
+
+        /// <summary>Guests of a casino with high limits won the amount in one day.</summary>
+        BigWinner = 14,
     }
 
     /// <summary>Something that the owner needs to hear about or pay tax on.</summary>

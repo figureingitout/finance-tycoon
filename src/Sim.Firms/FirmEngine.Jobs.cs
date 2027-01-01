@@ -110,11 +110,11 @@ namespace Tycoon.Sim.Firms
 
         /// <summary>Asks builders for prices.</summary>
         /// <param name="value">What it costs in the prices of the era's first year.</param>
-        public Job Ask(int lot, int building, int area, string name, int region, Money value, int days, ActorId? client, AccountId account, GameDate today)
+        public Job Ask(int lot, int building, int area, string name, int region, Money value, int days, ActorId? client, AccountId account, GameDate today, int style = -1)
         {
             var job = new Job
             {
-                Number = ++_lastJob, Lot = lot, Building = building, Area = area, Name = name, Region = region, Value = value, UsualDays = days, Client = client, ClientAccount = client == null ? _outside : account,
+                Number = ++_lastJob, Lot = lot, Building = building, Style = style, Area = area, Name = name, Region = region, Value = value, UsualDays = days, Client = client, ClientAccount = client == null ? _outside : account,
                 Next = today.AddDays(client == null ? BiddingDays * 2 : BiddingDays), Started = today, Due = today, UnpaidSince = today,
             };
             _jobs.Add(job);

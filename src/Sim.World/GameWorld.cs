@@ -86,12 +86,15 @@ namespace Tycoon.Sim.World
     public sealed partial class GameWorld
     {
         /// <summary>Raise this whenever a change to the engine changes results. Replays only match within a version.</summary>
-        public const int EngineVersion = 21;
+        public const int EngineVersion = 23;
 
         private const int TaxHour = 5;
         private static readonly Fix LargestShock = Fix.Ratio(20, 100);
 
         private readonly LedgerBook _ledger = new LedgerBook();
+
+        /// <summary>For tests that need a gain or a loss out of nowhere.</summary>
+        internal LedgerBook Books => _ledger;
         private readonly ActorRegistry _actors = new ActorRegistry();
         private readonly GameClock _clock;
         private readonly MacroEngine _macro;
@@ -102,8 +105,14 @@ namespace Tycoon.Sim.World
         private readonly List<MacroNews> _news = new List<MacroNews>();
         private readonly List<GameEvent> _events = new List<GameEvent>();
 
-        public GameWorld(ulong seed, WorldSettings settings, RunRules? rules = null)
+        /// <summary>True while a saved game is built, before the save is read into it. Past prices are left out then, because the save brings its own.</summary>
+        private bool _awaitsSave;
+
+        public GameWorld(ulong seed, WorldSettings settings, RunRules? rules = null) : this(seed, settings, rules, false) { }
+
+        private GameWorld(ulong seed, WorldSettings settings, RunRules? rules, bool awaitsSave)
         {
+            _awaitsSave = awaitsSave;
             Seed = seed;
             Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             Rules = (rules ?? new RunRules()).Copy();
@@ -153,13 +162,16 @@ namespace Tycoon.Sim.World
             if (settings.Rivals != null) OpenRivals();
             if (settings.Choices != null) OpenChoices();
             if (settings.Things != null) OpenThings();
+            if (settings.Map?.Country != null) OpenAnimals();
+            if (!awaitsSave) OpenBuyers();
+            if (settings.Casinos != null) OpenCasinos();
         }
 
         /// <summary>Rebuilds a world from a save. The log is checked against its own chain of fingerprints.</summary>
         /// <exception cref="ArgumentException">The log was changed, or the save names something the era pack no longer has.</exception>
         public static GameWorld Load(ulong seed, WorldSettings settings, RunRules rules, StateSync saved, IEnumerable<LoggedCommand> log)
         {
-            var world = new GameWorld(seed, settings, rules);
+            var world = new GameWorld(seed, settings, rules, true) { _awaitsSave = false };
             world.Sync(saved);
             foreach (LoggedCommand entry in log)
             {
@@ -196,6 +208,11 @@ namespace Tycoon.Sim.World
             s.Group("rivals", SyncRivals);
             s.Group("choices", SyncChoices);
             s.Group("things", SyncThings);
+            s.Group("own_funds", SyncOwnFunds);
+            s.Group("buyers", SyncBuyers);
+            s.Group("casino", SyncCasinos);
+            s.Group("animals", SyncAnimals);
+            s.Group("managers", SyncManagers);
             s.Group("trade", SyncTrade);
         }
 
@@ -243,6 +260,8 @@ namespace Tycoon.Sim.World
             StepTrips();
             StepEstate();
             StepThings();
+            StepCasinos();
+            StepAnimals();
             StepOffices();
             StepWorks();
             StepLeases();
@@ -360,6 +379,10 @@ namespace Tycoon.Sim.World
                 HashOf("rivals", h => SyncRivals(new HashSync(h))),
                 HashOf("choices", h => SyncChoices(new HashSync(h))),
                 HashOf("things", h => SyncThings(new HashSync(h))),
+                HashOf("animals", h => SyncAnimals(new HashSync(h))),
+                HashOf("own_funds", h => SyncOwnFunds(new HashSync(h))),
+                HashOf("casino", h => SyncCasinos(new HashSync(h))),
+                HashOf("managers", h => SyncManagers(new HashSync(h))),
                 HashOf("trade", h => SyncTrade(new HashSync(h))),
                 HashOf("commands", h =>
                 {
@@ -469,6 +492,9 @@ namespace Tycoon.Sim.World
                 case PlaceCommand c: return ApplyToPlace(person, c, out message);
                 case RivalCommand c: return ApplyToRivals(actor, c, out message);
                 case ThingCommand c: return ApplyToThings(person, c, out message);
+                case FundCommand c: return ApplyToFund(person, c, out message);
+                case ManagerCommand c: return ApplyToManager(person, c, out message);
+                case CasinoCommand c: return ApplyToCasino(person, c, out message);
                 case Decide c: return ApplyDecide(person, c, out message);
                 default:
                     message = "This version of the game does not know that action.";
@@ -550,6 +576,11 @@ namespace Tycoon.Sim.World
             if (IsBankAccount(transfer.From) || IsBankAccount(transfer.To))
             {
                 message = "Move money in or out of a bank from its own page, because it changes your tax.";
+                return CommandCode.NotAllowed;
+            }
+            if (IsManagerAccount(transfer.From) || IsManagerAccount(transfer.To))
+            {
+                message = "Move money in or out of an asset manager from its own page.";
                 return CommandCode.NotAllowed;
             }
             switch (_ledger.Transfer(transfer.From, transfer.To, transfer.Amount))

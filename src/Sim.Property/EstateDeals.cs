@@ -59,6 +59,12 @@ namespace Tycoon.Sim.Property
         public static readonly Fix QuickPart = Fix.Ratio(85, 100);
         private static readonly Fix OnMarket = Fix.Ratio(9, 100);
 
+        /// <summary>A city has only ten ranches outside, so more of them have a sign: about two at any time.</summary>
+        private static readonly Fix RanchOnMarket = Fix.Ratio(45, 100);
+
+        /// <summary>What an owner who has to sell asks, against others, and how much further down they go.</summary>
+        private static readonly Fix HurryAsks = Fix.Ratio(94, 100), HurryGives = Fix.Ratio(4, 100);
+
         // ---- Buying ----------------------------------------------------------------------------------------
 
         /// <summary>
@@ -68,16 +74,11 @@ namespace Tycoon.Sim.Property
         public Listing ListingOf(Holding holding)
         {
             if (LeasebackOf(holding.Lot) is Leaseback deal) return new Listing(holding.Lot, true, deal.Price, deal.Price);
-            long at = _today.DayNumber + holding.Lot * 37L % SaleDays;
-            int days = (int)(at % SaleDays);
-            Rng rng = Rng.ForStream(_seed, "sale:" + holding.Lot + ":" + at / SaleDays);
-            KnownOwner? known = OwnerKnown?.Invoke(holding.Lot);
-            GameDate since = known?.Since ?? holding.Since;
-            bool newOwner = since != default && _today.DayNumber - since.DayNumber < 365;
-            bool forSale = rng.Chance(OnMarket) && days < DaysOnMarket && !newOwner;
+            bool forSale = SignOf(holding, out Rng rng, out int days, out KnownOwner? known);
             Fix ask = forSale ? Fix.Ratio(97 + rng.NextBelow(16), 100) : Fix.Ratio(118 + rng.NextBelow(35), 100);
-            if (known != null) ask *= known.Value.Asks;
+            if (known != null) ask *= known.Value.Hurries ? HurryAsks : known.Value.Asks;
             Fix give = Fix.Ratio(930 + rng.NextBelow(71), 1_000);
+            if (known?.Hurries == true) give -= HurryGives;
             Money value = ValueOf(holding), asking = Rounded(value * ask), lowest = Rounded(asking * give);
             if (!forSale) return new Listing(holding.Lot, false, asking, lowest);
 
@@ -93,6 +94,26 @@ namespace Tycoon.Sim.Property
             return new Listing(holding.Lot, true, now, Money.Min(lowest, now), days, asking - now);
         }
 
+        /// <summary>True if a sign stands outside, without working out what the lot is worth.</summary>
+        public bool HasSign(Holding holding) => LeasebackOf(holding.Lot) != null || SignOf(holding, out _, out _, out _);
+
+        private bool SignOf(Holding holding, out Rng rng, out int days, out KnownOwner? known)
+        {
+            known = OwnerKnown?.Invoke(holding.Lot);
+            if (known is KnownOwner owner && owner.Decides && owner.Sign != default)
+            {
+                days = (int)Math.Max(0, _today.DayNumber - owner.Sign.DayNumber);
+                rng = Rng.ForStream(_seed, "sale:" + holding.Lot + ":on " + owner.Sign.DayNumber);
+                return true;
+            }
+            long at = _today.DayNumber + holding.Lot * 37L % SaleDays;
+            days = (int)(at % SaleDays);
+            rng = Rng.ForStream(_seed, "sale:" + holding.Lot + ":" + at / SaleDays);
+            GameDate since = known?.Since ?? holding.Since;
+            bool newOwner = since != default && _today.DayNumber - since.DayNumber < 365;
+            return rng.Chance(_map.IsRange(LotMaker.PlaceOf(holding.Lot)) ? RanchOnMarket : OnMarket) && days < DaysOnMarket && !newOwner && known?.Decides != true;
+        }
+
         /// <summary>
         /// When a building was last sold and for how much. For a sale in the game only the year is known. What happened before it
         /// began follows from the seed, so that it never changes.
@@ -100,13 +121,15 @@ namespace Tycoon.Sim.Property
         /// <returns>Year 0 for land nobody has sold.</returns>
         public (int Year, Money Price) LastSaleOf(Holding holding)
         {
+            if (OwnerKnown?.Invoke(holding.Lot) is KnownOwner known && known.Paid > Money.Zero) return (known.Since.Year, known.Paid);
             if (holding.Since != default) return (holding.Since.Year, Money.Zero);
             Lot lot = GroundOf(holding);
             if (lot.Building < 0) return (0, Money.Zero);
             Rng rng = Rng.ForStream(_seed, "sold:" + holding.Lot);
             int year = Math.Max(lot.YearBuilt, Lots.FirstYear - 1 - (int)rng.NextBelow(24));
-            Fix luck = Fix.Ratio(88 + rng.NextBelow(25), 100), price = Market.FirstPriceOf(lot.Neighborhood, _map.Buildings[lot.Building].Use) * _map.Buildings[lot.Building].Luxury;
-            Money sold = Total(price * lot.Quality * luck, lot.Area);
+            Fix luck = Fix.Ratio(88 + rng.NextBelow(25), 100), price = Market.FirstPriceOf(lot.Neighborhood, _map.Buildings[lot.Building].Use) * _map.Buildings[lot.Building].Luxury * (_map.SeaOf(lot)?.Price ?? Fix.One);
+            Money sold = Total(price * PartOfCity(lot.Neighborhood, _map.Buildings[lot.Building]) * lot.Quality * luck, lot.Area);
+            if (IsRange(lot)) sold += RangeValue(lot) * (luck * Market.FirstPriceOf(lot.Neighborhood, 0) / Market.Of(lot.Neighborhood, 0).Price);
 
             // Prices rose about four in a hundred each year.
             for (int back = Lots.FirstYear; back > year; back--) sold *= Fix.Ratio(962, 1_000);

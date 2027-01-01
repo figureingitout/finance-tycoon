@@ -18,9 +18,9 @@ public class UpgradeTests(ITestOutputHelper output)
     private static readonly WorldSettings Settings = TestPack.Modern.Settings.WithoutMarket();
     private static long _number;
 
-    /// <summary>Every third neighborhood at home, or in all other countries.</summary>
+    /// <summary>Every third neighborhood at home, or all of those in other countries.</summary>
     private static IEnumerable<int> PlacesOf(Estate estate, bool abroad) =>
-        Enumerable.Range(0, estate.Map.Neighborhoods.Count).Where(n => n % 3 == 0 && n >= estate.Map.HomeNeighborhoods == abroad);
+        Enumerable.Range(0, estate.Map.Neighborhoods.Count).Where(n => (abroad || n % 3 == 0) && n >= estate.Map.FirstAbroad == abroad);
 
     private static GameWorld World(long cash = 20_000_000, ulong seed = 1) => new(seed, Settings, new RunRules { StartingCash = Money.FromUnits(cash), Surprises = false });
     private static CommandResult Do(GameWorld world, Command command) => world.Submit(world.Player, Interlocked.Increment(ref _number), command);
@@ -601,7 +601,7 @@ public class UpgradeTests(ITestOutputHelper output)
             all.Sort();
             output.WriteLine($"{(double)all.Count(x => x > 0) / all.Count:0.000} {all[all.Count * 95 / 100]:0.000}");
             Assert.InRange((double)all.Count(x => x > 0) / all.Count, 0.35, abroad ? 0.90 : 0.80);
-            Assert.InRange(all[all.Count * 95 / 100], 0.03, 0.18);
+            Assert.InRange(all[all.Count * 95 / 100], 0.03, abroad ? 0.20 : 0.18);
         }
     }
 

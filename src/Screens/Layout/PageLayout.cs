@@ -531,6 +531,7 @@ namespace Tycoon.Screens.Layout
                 case FiguresItem figures: return Figures(figures);
                 case TableItem table: return Table(table);
                 case ChipsItem chips: return Chips(chips);
+                case SwatchesItem swatches: return Swatches(swatches);
                 case ButtonsItem buttons: return ButtonRow(buttons.All);
                 case FieldItem field: return Field(field);
                 case ChartItem chart: return Chart(chart);
@@ -642,7 +643,7 @@ namespace Tycoon.Screens.Layout
             {
                 case "property": case "world": case "freight": case "ship": case "plane": return Ink.Coral;
                 case "companies": case "desk": case "goods": case "runs": case "work": return Ink.Teal;
-                case "savings": case "goal": case "medal": case "taxes": case "alert": case "rivals": case "weekly": case "things": return Ink.Gold;
+                case "savings": case "goal": case "medal": case "taxes": case "alert": case "rivals": case "weekly": case "things": case "hedgefund": case "etf": case "casino": return Ink.Gold;
                 case "economy": case "score": case "family": case "living": return Ink.Green;
                 case "journal": case "book": case "study": case "list": case "news": case "choice": return Ink.Violet;
                 default: return Ink.Blue;
@@ -769,6 +770,21 @@ namespace Tycoon.Screens.Layout
             return item.Title.Length == 0 ? row : new View().Add(Text(item.Title, Sized(13), Ink.QuietText), row);
         }
 
+        private View Swatches(SwatchesItem item)
+        {
+            var row = new View { Row = true, Wraps = true, Margin = Edges.Of(0, 0) };
+            foreach ((PageButton choice, string color) in item.Choices)
+            {
+                // The ring around the chosen color stays outside of it, so it can be seen on every color.
+                var ring = new View { Width = 42, Height = 42, Corner = 12, Along = Place.Center, Across = Place.Center, LineAround = choice.Selected, LineWidth = 2.5f, Line = choice.Selected ? Ink.Accent : (Ink?)null }
+                    .Add(new View { Width = 32, Height = 32, Corner = 8, FillColor = color, LineAround = true, Line = Ink.Track });
+                row.Add(Tappable(new View { Width = 46, Height = Touch + 2, Along = Place.Center, Across = Place.Center }.Add(ring), choice));
+            }
+            string chosen = item.Chosen;
+            var title = new View { Row = true, Wraps = true, Along = Place.Between, Across = Place.Center, Margin = new Edges(0, 0, 4, 0) }.Add(Text(item.Title, Sized(15), Ink.Text, 600), Text(chosen, Sized(14), Ink.QuietText));
+            return new View().Add(Speak(title, Sentence(item.Title, chosen), Role.Text), row);
+        }
+
         private View ButtonRow(IReadOnlyList<PageButton> buttons)
         {
             // Side by side only when every label has room.
@@ -816,7 +832,7 @@ namespace Tycoon.Screens.Layout
         private View Chart(ChartItem item)
         {
             float text = ChartText;
-            var chart = new View { Kind = ViewKind.Chart, Draw = (width, height) => item.Draw(width, height, text), Slide = item.Slide, Role = Role.Image };
+            var chart = new View { Kind = ViewKind.Chart, Draw = (width, height) => item.Draw(width, height, text), Slide = item.Slide, Role = Role.Image, Lives = item.Lives, Skips = item.Skips };
             if (item.Fills) chart.Grow = 1;
             else chart.Height = item.Height * Math.Min(1.35f, 0.7f + 0.3f * _scale);
             chart.Spoken = "chart"; // The drawer asks the drawing for its words, because they change with the data.

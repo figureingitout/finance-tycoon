@@ -50,6 +50,46 @@ namespace Tycoon.Sim.Property
             site.Building = -1;
             site.Area = site.Let = site.ExtraFloors = site.Extras = 0;
             site.Letting = false;
+            ScrapeOff(site);
+        }
+
+        /// <summary>The look and the colors go with the building.</summary>
+        private static void ScrapeOff(Holding site)
+        {
+            site.Style = 0;
+            site.Paint = site.NextPaint = default;
+            site.Painting = false;
+        }
+
+        /// <summary>
+        /// How a building looks that nobody in the game ordered. It follows from the lot's number and takes no random number, so that
+        /// styles change nothing else. The first look stands twice as often as each of the others.
+        /// </summary>
+        private int StyleFor(int lot, int building)
+        {
+            int styles = _map.Buildings[building].Styles.Count;
+            if (styles == 0) return 0;
+            ulong mixed = unchecked((_seed ^ (ulong)lot) * 0x9E3779B97F4A7C15UL);
+            mixed = unchecked((mixed ^ (mixed >> 29)) * 0xBF58476D1CE4E5B9UL);
+            return Math.Max(0, (int)((mixed >> 33) % (ulong)(styles + 2)) - 1);
+        }
+
+        // ---- Paint -----------------------------------------------------------------------------------------
+
+        /// <summary>What painters ask for these colors today. Only what changes is painted.</summary>
+        public Money PaintPrice(Holding holding, HomePaint paint)
+        {
+            PaintShop shop = _map.Paints;
+            Money foot = (paint.Walls == holding.Paint.Walls ? Money.Zero : shop.WallCost) + (paint.Roof == holding.Paint.Roof ? Money.Zero : shop.RoofCost) + (paint.Door == holding.Paint.Door ? Money.Zero : shop.DoorCost);
+            return foot * Fix.FromInt(holding.Area) * Market.WorkLevelIn(CityOf(holding.Lot));
+        }
+
+        public void StartPainting(Holding holding, HomePaint paint, Money cost)
+        {
+            holding.Painting = true;
+            holding.NextPaint = paint;
+            holding.PaintedOn = _today.AddDays(_map.Paints.Days);
+            holding.Paid += cost;
         }
 
         /// <summary>A client paid for a part of the work.</summary>
@@ -64,13 +104,16 @@ namespace Tycoon.Sim.Property
         public void LoseWorks(Holding site) => site.Works = site.Works * Half;
 
         /// <summary>A new building stands on the lot.</summary>
-        public void Raise(Holding site, int building, int area, Fix standing)
+        /// <param name="style">The look that was ordered, or -1 if the many owners outside the game choose one.</param>
+        public void Raise(Holding site, int building, int area, Fix standing, int style = 0)
         {
             site = Keep(site);
             BuildingKind kind = _map.Buildings[building];
             site.Building = building;
             site.Area = area;
             site.ExtraFloors = site.Extras = 0;
+            ScrapeOff(site);
+            site.Style = style < 0 ? StyleFor(site.Lot, building) : style;
             site.Quality = Fix.Clamp(Fix.Ratio(102, 100) + (standing - Fix.One) * Half, Fix.Ratio(90, 100), Fix.Ratio(120, 100));
             site.Condition = Fix.One;
             site.YearBuilt = _today.Year;

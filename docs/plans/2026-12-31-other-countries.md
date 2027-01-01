@@ -9,7 +9,7 @@
 
 ## Rules
 
-**Map.** `world.json` holds 23 countries with 54 cities and 432 neighborhoods. It is made by `tools/world_map/make.mjs`. The foreign cities stand behind the 60 American ones, so every lot at home keeps its number, building, address and owner. A new American city would shift the foreign lots: it has to go in before this does, or behind them. `MapSettings.HomeCities` and `HomeNeighborhoods` say where home ends.
+**Map.** `world.json` holds 23 countries with 54 cities and 432 neighborhoods. It is made by `tools/world_map/make.mjs`. The foreign cities stand behind the 60 American ones and the ranch land outside each of these (places 480 to 539), so every lot at home keeps its number, building, address and owner. A new American city would shift the foreign lots: it has to go in before this does, or behind them. `MapSettings.HomeCities`, `HomeNeighborhoods` and `FirstAbroad` say where home ends.
 
 **Money.** A country's rents and prices are kept in its own money and shown in dollars, with the local price beside a building. They follow that country's inflation, interest and growth from the currency engine. A crash of the money makes a building cheaper in dollars on that day.
 
@@ -23,11 +23,11 @@
 
 **Building.** Local builders with local names do the work at local costs. Their bids do not come from the player's own building companies.
 
-**Not abroad yet.** Living there, moving there, a business or storage of the player in a building there, rivals, AI investors, sudden events and story choices. Luxury homes and ranches are listed for the United States only. No bans or extra charges for buyers from abroad.
+**Not abroad yet.** Living there, moving there, a business or storage of the player in a building there, rivals, AI investors, sudden events and story choices, animals, ranch country, beaches and casinos. Luxury homes and ranches are listed for the United States only. No bans or extra charges for buyers from abroad.
 
 ## Saves
 
-Format 28. The eight made-up currencies become euro, yen, pound, Swiss franc, Australian dollar, Norwegian krone, real and lira, also in old news, and what the player held stays the same. The new currencies and the foreign cities open when the save is loaded.
+Format 37, on top of version 0.40.0. The eight made-up currencies become euro, yen, pound, Swiss franc, Australian dollar, Norwegian krone, real and lira, also in old news, and what the player held stays the same. The new currencies and the foreign cities open when the save is loaded. One made-up currency was called a crown, as a jewel is, so names of things are left alone.
 
 ## Tests and checks
 

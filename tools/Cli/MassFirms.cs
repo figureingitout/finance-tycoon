@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Tycoon.Content;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
+using Tycoon.Sim.Goods;
 using Tycoon.Sim.World;
 
 namespace Tycoon.Cli
@@ -16,6 +17,12 @@ namespace Tycoon.Cli
         internal enum Way { Manager, Owner, Builder, Borrower, Squeezer, Dreamer, Flipper, Starter }
 
         private sealed record Result(double Growth, int Failed, bool Balanced, string? Wrong, double Millions, string Kind);
+
+        /// <summary>
+        /// The middle of 16 games says little about growth, because one owner buys a bakery and the next a builder of homes. Whatever
+        /// changes the random numbers changes who buys what, so the growth of a good owner is the middle of this many times more games.
+        /// </summary>
+        private const int MoreForGrowth = 10;
 
         public static int Run(EraPack pack, int seeds, int years)
         {
@@ -40,6 +47,12 @@ namespace Tycoon.Cli
                 Console.WriteLine($"  started {kind.Key,-18}{kind.Select(item => item.Growth).Order().ElementAt(kind.Count() / 2),8:0.0%} a year, closed {kind.Average(item => item.Failed):0.00} times");
             Console.WriteLine();
             if (ways.Length == 1) return 0;
+            int played = Array.IndexOf(ways, Way.Builder);
+            var grown = new Result[seeds * MoreForGrowth];
+            Parallel.For(0, grown.Length, i => grown[i] = i < seeds ? results[played, i] : Play(pack, (ulong)i + 1, years, Way.Builder));
+            double good = grown.Select(item => item.Growth).Order().ElementAt((grown.Length - 1) / 2);
+            every = every.Concat(grown.Skip(seeds)).ToArray();
+            Console.WriteLine($"A good owner over {grown.Length} games: {good:0.0%} a year in the middle, {grown.Count(item => item.Growth < 0) * 100 / grown.Length} % of them lose, at {timer.Elapsed.TotalSeconds:0} s");
             var checks = new List<(string Name, bool Passed)>
             {
                 ("Every quarter's accounts balance", every.All(item => item.Wrong == null)),
@@ -47,7 +60,7 @@ namespace Tycoon.Cli
                 ("Building up a business beats leaving it alone", middle[Way.Builder] > middle[Way.Manager]),
                 ("Running it badly loses to running it well", middle[Way.Squeezer] < middle[Way.Owner] && middle[Way.Dreamer] < middle[Way.Owner]),
                 ("Buying and selling quickly does not beat running", middle[Way.Flipper] < middle[Way.Builder] && middle[Way.Flipper] < 0.10),
-                ("Middle growth of a good owner is 5% to 35% a year", middle[Way.Builder] > 0.05 && middle[Way.Builder] < 0.35),
+                ("Middle growth of a good owner is 5% to 35% a year", good > 0.05 && good < 0.35),
             };
             foreach ((string name, bool passed) in checks) Console.WriteLine((passed ? "PASS  " : "FAIL  ") + name);
             return checks.All(check => check.Passed) ? 0 : 1;
@@ -118,8 +131,27 @@ namespace Tycoon.Cli
         private static void Take(GameWorld world, Firm firm, Way way, Func<Command, CommandResult> act)
         {
             if (way is Way.Owner or Way.Builder or Way.Borrower) act(new SetFirmBoss(firm.Number, 0, Math.Min(45, FirmEngine.HoursNeeded(firm))));
+            if (firm.Kind.Builds && (way is Way.Owner or Way.Builder or Way.Borrower)) PayIn(world, firm, act);
             if (way is Way.Manager) act(new SetFirmPlan(firm.Number, firm.NextPlan, true));
             if (way is Way.Flipper) act(new OfferFirm(firm.Number, firm.Bought * Fix.Ratio(103, 100)));
+        }
+
+        /// <summary>
+        /// Crews and materials cost money long before a client pays, so a builder only gets jobs that its own money can carry.
+        /// A careful owner keeps enough to live on and leaves the rest in the business.
+        /// </summary>
+        private static void PayIn(GameWorld world, Firm firm, Func<Command, CommandResult> act)
+        {
+            Money spare = world.GetAccount(world.PlayerCash).Balance - Money.FromUnits(60_000) * world.Macro.PriceLevel;
+            if (spare > Money.FromUnits(10_000)) act(new MoveFirmMoney(firm.Number, spare, true));
+        }
+
+        /// <summary>The price that leaves the most after materials and advertising, when crews have time for every customer.</summary>
+        private static Fix BestPrice(FirmKind kind)
+        {
+            Fix each = kind.OtherMaterials + Fix.Ratio(5, 100);
+            foreach (GoodShare input in kind.Inputs) each += input.Share;
+            return each * kind.Elasticity / (kind.Elasticity - Fix.One);
         }
 
         internal static void Manage(GameWorld world, Firm firm, Way way, Func<Command, CommandResult> act)
@@ -139,6 +171,21 @@ namespace Tycoon.Cli
                     plan.Staff = way == Way.Starter ? Fix.Clamp(q.Busy * plan.Staff + Fix.Ratio(12, 100), Fix.Ratio(60, 100), Fix.One) : Fix.Ratio(95, 100);
                     plan.Marketing = Fix.Ratio(3, 100);
                     plan.Research = Fix.Ratio(2, 100);
+                    bool builds = firm.Kind.Builds && way != Way.Starter;
+                    if (builds)
+                    {
+                        // Between jobs there is less to do, so it keeps only the crews it needs, and cheaper repairs would bring little.
+                        plan.Price = Fix.One;
+                        plan.Staff = Fix.Clamp(q.Busy * firm.Plan.Staff + Fix.Ratio(12, 100), Fix.Ratio(60, 100), Fix.One);
+                        if (way != Way.Owner) PayIn(world, firm, act);
+                        cash = world.Firms.CashOf(firm);
+                    }
+                    if (!builds && BestPrice(firm.Kind) is Fix best && best > Fix.One)
+                    {
+                        // Most of each sale goes to suppliers, so full crews with cheap sales earn next to nothing.
+                        plan.Price = best;
+                        plan.Staff = Fix.Clamp(q.Busy * firm.Plan.Staff + Fix.Ratio(12, 100), Fix.Ratio(60, 100), Fix.One);
+                    }
                     plan.Payout = way == Way.Owner ? Fix.Ratio(8, 10) : Fix.Zero;
                     act(new SetFirmPlan(firm.Number, plan, false));
                     if (firm.RunByOwner && FirmEngine.HoursNeeded(firm) > 60) act(new SetFirmBoss(firm.Number, 2, 0));
@@ -149,6 +196,12 @@ namespace Tycoon.Cli
                         Money most = world.Firms.LoanFor(firm, true).Most;
                         if (most > site) act(new BorrowForFirm(firm.Number, most, true));
                         cash = world.Firms.CashOf(firm);
+                    }
+                    if (builds)
+                    {
+                        // Money for a new crew is no longer there for jobs.
+                        if (q.Busy > Fix.Ratio(85, 100) && firm.Opening.Count == 0 && cash > site + world.Firms.DailyCosts(firm) * Fix.FromInt(75)) act(new OpenFirmSites(firm.Number, 1));
+                        break;
                     }
                     int count = 0;
                     while (cash > site + reserve && count < Math.Max(2, firm.Sites) - firm.Opening.Count) { cash -= site; count++; }

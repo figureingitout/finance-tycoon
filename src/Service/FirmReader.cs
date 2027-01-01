@@ -142,6 +142,11 @@ namespace Tycoon.Service
                 view.PayAbroad = firms.PayLevel(firm.Country) / world.Macro.PriceLevel;
                 view.Abroad = NationReader.Of(world, world.Estate.Map.States[world.NationOfTrade(firm.Country).State]);
             }
+            if (kind.IsCasino)
+            {
+                (view.IsCasino, view.Limits, view.TablesWin, view.Luck) = (true, firm.Tables.Limits, firms.TablesWin(firm), firm.Tables.Luck);
+                foreach (Money luck in firm.Tables.Past) view.PastLuck += luck;
+            }
             if (view.Quote.Mine) AddGroup(world, firm, view);
             view.Managers.AddRange(firms.Managers(firm));
             view.Opening.AddRange(firm.Opening);

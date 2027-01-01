@@ -29,3 +29,5 @@ A new page must be added to a part in `UsageLog.Parts`, or a test fails.
 `ReportBook` keeps three logs side by side, for the day, the week and the month, in `reports.txt`. When one is over, its report goes into the same box as the notes from "Suggestions and problems" (`FeedbackBox`), with the kind `report`. At most ten reports wait for the internet, so they never crowd out the player's own notes. The database takes up to 16,000 letters for a report.
 
 If reports are ever wanted from everyone: ask each player first, change the privacy policy and Apple's App Privacy answers, and only then take the symbol away.
+
+For casinos: rounds, bets and payouts of each game, visits, and what each of the player's own casinos wins. A game that is far from its rules after many rounds stands under what looks wrong.

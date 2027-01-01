@@ -120,7 +120,9 @@ public class ReadingTests
             while (world.Hour < 5) world.Tick();
             prices[world.Today.Words] = Dollars((double)(good.Days[^1] / (decimal)Good.HistoryScale * good.Settings.Price.Cents / 100));
             rates[world.Today.Words] = (await game.GetRouteAsync(route))!.Weeks[^1];
-            if (world.Today.Day == 1 && world.Today.Month % 3 == 1) homes[world.Today.Words] = (await game.GetCityAsync(2))!.Prices[^1];
+
+            // The price at midnight, because investors who buy and sell in the night move it a little before five.
+            if (world.Today.Day == 1 && world.Today.Month % 3 == 1) homes[world.Today.Words] = world.Estate.Market.Cities[2].HomePrices[^1] / 100.0;
             if (day < 399) while (world.Hour >= 5) world.Tick();
         }
         GoodView view = (await game.GetGoodAsync(id))!;

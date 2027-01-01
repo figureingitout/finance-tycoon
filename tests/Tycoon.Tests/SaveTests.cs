@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using Tycoon.Service;
+using Tycoon.Sim.Banks;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Firms;
@@ -264,6 +265,11 @@ public class SaveTests
             Assert.Equal(format >= 20 ? format == 27 ? new[] { 12 } : new[] { 345, 12 } : new int[0], await game.GetSavedLotsAsync());
             Assert.Equal(format >= 24 ? 2 : 0, world.Estate.Holdings.Count(lot => game.Record.SignOn(lot.Lot) == "RILEY & CO."));
             Assert.Equal(format >= 24 ? new[] { 2028, 2027 } : new int[0], (await game.GetYearsAsync()).Select(year => year.Year));
+            InvestorTests.AddsUp(world);
+            if (format >= 28) Assert.True(world.FundOf(world.Player) is { } fund && fund.Units > fund.Mine && world.Broker.AccountOf(fund.Actor)!.Lots.Exists(lot => lot.Shares < 0));
+            else Assert.Null(world.FundOf(world.Player));
+            if (format >= 36) Assert.True(world.ManagerOf(world.Player) is { } house && house.Fees > Money.Zero && world.EtfsOf(house) is { Count: 2 } etfs && etfs.TrueForAll(etf => world.Assets.OthersIn(etf) > Money.Zero) && etfs.Exists(etf => etf.Made!.Next != null));
+            else Assert.True(world.ManagerOf(world.Player) == null && world.Assets.Made.Count == 0);
             Assert.Equal("Riley", world.Actors.NameOf(world.Player));
             Assert.Equal("office_clerk", world.PlayerPerson.Job);
             Assert.Equal(GameDate.Of(2029, 1, 1), world.Today);
@@ -283,8 +289,14 @@ public class SaveTests
             }
             if (file.Contains("format-9")) Assert.True(world.Reserve.OwnerActed && world.Reserve.Stakes.Count > 0 && world.Companies.Companies.Any(company => company.InCourt) && world.Reserve.Loans.Any(loan => loan.Kind == BorrowerKind.Firm));
             if (file.Contains("format-10")) Assert.True(world.Banks.OwnerLoans.Count > 0 && world.Banks.Failures.Count > 0 && world.Banks.Applications.Count > 0 && world.Banks.Banks.Any(bank => bank.Owner == world.Player));
+            Assert.Equal(format >= 34, world.Banks.Banks.Any(bank => bank.Style == BankStyle.Aggressive && bank.Owner == world.Player));
             if (file.Contains("format-11")) Assert.True(world.PlayerBroker!.Contracts.Count >= 3 && world.PlayerBroker.Contracts.Exists(item => item.Interest != Money.Zero));
             if (file.Contains("format-12")) Assert.Contains(world.Companies.Companies, company => company.Story is { IsOver: false } story && story.Lines.Count > 1);
+            if (file.Contains("format-30")) Assert.Contains(world.Estate.Holdings, lot => lot.Owner == world.Player && lot.Paint.Equals(new HomePaint(3, 4, 5)));
+            if (format >= 31) Assert.True(world.GuestOf(world.Player) is { IsPlaying: true, Firm: 0 } guest && guest.Rounds > 3 && world.Firms.Firms.Any(firm => firm.Owner == world.Player && firm.Kind.IsCasino && firm.Tables.Limits == TableLimits.High && firm.Tables.Past.Count > 0));
+            else Assert.Null(world.GuestOf(world.Player));
+            Assert.Equal(format >= 32, world.GuestOf(world.Player)?.Poker is { IsOver: false });
+            if (format >= 33) Assert.Contains(world.Estate.Holdings, lot => lot.Owner == world.Player && lot.Herds.Count > 0 && lot.HerdCosts > Money.Zero);
             if (file.Contains("format-13")) Assert.True(world.Firms.Firms.Any(firm => firm.HasIdea) && world.Goal.IsDone && world.Rules.HoldDays == 20 && (await game.GetAchievementsAsync()).Count(item => item.IsEarned) >= 10);
             else if (format < 14) Assert.False((await game.GetGoalAsync()).IsDone);
             Assert.Equal(format >= 14, world.Rules.Aging);
@@ -319,9 +331,9 @@ public class SaveTests
             if (format >= 27) Assert.Contains(world.Things, thing => thing.GivenTo.Length > 0);
             Assert.Equal(50, world.RichList().Count);
             Assert.Equal(53, world.Contracts.Contracts.Count);
-            Assert.Equal(format >= 28, world.Trade!.Loads.Any(load => load.IsExport) && world.Trade.Loads.Any(load => !load.IsExport && load.Firm == 0) && world.Trade.Loads.Any(load => load.Firm != 0));
-            Assert.Equal(format >= 28, world.Estate.Holdings.Any(lot => lot.Owner == world.Player && lot.Let > 0 && world.Estate.Map.IsAbroad(world.Estate.CityOf(lot.Lot))));
-            Assert.Equal(format >= 28, world.OfficeIn(world.PlayerPerson, world.Estate.Map.Cities[world.Estate.Map.FindCity("munich")].State) != null);
+            Assert.Equal(format >= 37, world.Trade!.Loads.Any(load => load.IsExport) && world.Trade.Loads.Any(load => !load.IsExport && load.Firm == 0) && world.Trade.Loads.Any(load => load.Firm != 0));
+            Assert.Equal(format >= 37, world.Estate.Holdings.Any(lot => lot.Owner == world.Player && lot.Let > 0 && world.Estate.Map.IsAbroad(world.Estate.CityOf(lot.Lot))));
+            Assert.Equal(format >= 37, world.OfficeIn(world.PlayerPerson, world.Estate.Map.Cities[world.Estate.Map.FindCity("munich")].State) != null);
             Assert.True(world.Banks.Banks.Count >= 15);
             Assert.Equal(40, world.Goods.Goods.Count);
             Assert.True(world.Firms.Firms.Count >= 32);
@@ -494,6 +506,19 @@ public class SaveTests
                 if (c.LastNews != world.Today) Assert.InRange(c.Value, value * 3 / 4, value * 4 / 3);
             }
         }
+    }
+
+    /// <summary>One of the made-up currencies was called a crown, and so is a jewel.</summary>
+    [Fact]
+    public void A_crown_to_wear_does_not_become_money()
+    {
+        JObject body = JObject.Parse(Unpack(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "golden", "saves", "format-36.tycoonsave"))));
+        ((JArray)body["log"]!).Add(new JObject { ["kind"] = "buy_thing", ["data"] = new JObject { ["thing"] = "crown" } });
+        ((JArray)body["log"]!).Add(new JObject { ["kind"] = "place_order", ["data"] = new JObject { ["company"] = "crown" } });
+        SaveMigrations.Steps[35](new JObject(), body);
+        Assert.Contains(body["state"]!["things"]!["prices"]!, price => (string?)price["kind"] == "crown");
+        Assert.Equal("crown", (string?)body["log"]![((JArray)body["log"]!).Count - 2]!["data"]!["thing"]);
+        Assert.Equal("norwegian_krone", (string?)body["log"]!.Last!["data"]!["company"]);
     }
 
     private static string Unpack(byte[] save)
@@ -670,7 +695,8 @@ public class SaveTests
         // Since trading goes on day and night, the charts of the last day and the last week take 500 KB more: five-minute
         // candles for 24 hours and hourly ones for a week, of everything on the exchange. That does not grow either.
         // The chart of ten days in half hours adds about 250 KB. With 250 companies there is three times as much history:
-        // between 7 and 9 MB, depending on the machine that packs it.
-        Assert.True(bytes.Length < 9_500_000, bytes.Length + " bytes");
+        // between 7 and 9 MB, depending on the machine that packs it. The many computer traders and what they own add 0.6 MB,
+        // and the livelier exchange 0.3 MB. Neither grows with the years. Linux packs all of it into 7.5 MB, Windows into 9.5.
+        Assert.True(bytes.Length < 10_500_000, bytes.Length + " bytes");
     }
 }

@@ -12,6 +12,10 @@ namespace Tycoon.Cli
     /// <summary>Draws a map as web page elements, the way the phone shows it when it opens.</summary>
     internal static class MapWriter
     {
+        /// <summary>At which second what moves over a map is shown, and how many pictures follow it for a film, 30 a second. The page then has a function show(number).</summary>
+        public static double Second = 20;
+        public static int Film;
+
         public static string Write(MapScene scene, bool moves, float still, LayoutOptions options, ColorChoice choice, string art)
         {
             var html = new StringBuilder();
@@ -62,7 +66,9 @@ namespace Tycoon.Cli
                 }
             }
             if (filters.Length > 0) html.Append("<svg width=\"0\" height=\"0\" style=\"position:absolute\">").Append(filters).Append("</svg>");
-            html.Append(drawing).Append(Falling(scene.Sky, scene.Width * zoom, scene.Height * zoom));
+            html.Append(drawing);
+            if (scene.Movers != null) html.Append(Moving(scene, scene.Movers, zoom, art));
+            html.Append(Falling(scene.Sky, scene.Width * zoom, scene.Height * zoom));
             foreach (MapPin pin in scene.Pins)
             {
                 string text = WebUtility.HtmlEncode(pin.Text), x = N(pin.X * zoom), y = N(pin.Y * zoom);
@@ -82,6 +88,30 @@ namespace Tycoon.Cli
                 html.Append($"<div style=\"position:absolute;left:{x}px;top:{y}px;transform:translate(-50%,-100%)\"><div style=\"background:{plate};color:{words};font-size:12px;font-weight:600;padding:5px 9px;border-radius:7px;white-space:nowrap\">{text}</div><div style=\"width:0;height:0;margin:0 auto;border:5px solid transparent;border-top-color:{plate};border-bottom:0\"></div></div>");
             }
             return html.Append("</div>").ToString();
+        }
+
+        /// <summary>Animals and other things that move, at one moment or for a film.</summary>
+        private static string Moving(MapScene scene, MapMovers movers, float zoom, string art)
+        {
+            string N(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+            (float r, float g, float b, _) = scene.Sky.Of(Coat.None, 0);
+            var html = new StringBuilder(FormattableString.Invariant($"<svg width=\"0\" height=\"0\" style=\"position:absolute\"><filter id=\"roam\" color-interpolation-filters=\"sRGB\"><feColorMatrix values=\"{r:0.###} 0 0 0 0 0 {g:0.###} 0 0 0 0 0 {b:0.###} 0 0 0 0 0 1 0\"/></filter></svg><div style=\"position:absolute;left:0;top:0;filter:url(#roam);width:{scene.Width * zoom:0}px;height:{scene.Height * zoom:0}px\">"));
+            var now = new List<MapMover>();
+            string Look(MapMover mover) => $"left:{N(mover.X * zoom)}px;top:{N(mover.Y * zoom)}px;width:{N(mover.Width * zoom)}px;height:{N(mover.Height * zoom)}px;background:url('{art}/{mover.Sheet}.png') {N(100f * mover.Column / (movers.Columns - 1))}% {N(100f * mover.Row / (movers.Rows - 1))}%/{movers.Columns * 100}% {movers.Rows * 100}%";
+            movers.At(Second, now);
+            foreach (MapMover mover in now) html.Append("<div class=\"roams\" style=\"position:absolute;").Append(Look(mover)).Append("\"></div>");
+            html.Append("</div>");
+            if (Film == 0) return html.ToString();
+            html.Append("<script>const roams=[");
+            for (int i = 0; i < Film; i++)
+            {
+                now.Clear();
+                movers.At(Second + i / 30.0, now);
+                html.Append('[');
+                foreach (MapMover mover in now) html.Append('"').Append(Look(mover).Replace(art, "")).Append("\",");
+                html.Append("],");
+            }
+            return html.Append("];window.show=n=>document.querySelectorAll('.roams').forEach((e,i)=>e.style.cssText='position:absolute;'+roams[n][i].replace(\"url('\",\"url('" + art + "\"))</script>").ToString();
         }
 
         /// <summary>Rain or snow at one moment. The phone lets it fall.</summary>

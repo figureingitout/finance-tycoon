@@ -87,7 +87,7 @@ public class AbroadTests(ITestOutputHelper output)
     public void Every_neighborhood_has_real_street_names_and_no_address_twice()
     {
         GameWorld world = World();
-        for (int n = Map.HomeNeighborhoods; n < Map.Neighborhoods.Count; n++)
+        for (int n = Map.FirstAbroad; n < Map.Neighborhoods.Count; n++)
         {
             Nation nation = Map.NationOf(Map.Neighborhoods[n].City)!;
             List<string> addresses = world.Estate.Lots.In(n).Select(lot => lot.Address).ToList();
@@ -297,11 +297,26 @@ public class AbroadTests(ITestOutputHelper output)
         Assert.Equal(2, (await again.GetEstateAsync()).Mine.Count);
     }
 
-    /// <summary>A game from before there were other countries keeps its homes, and what it held in made-up money is the real one now.</summary>
+    /// <summary>Saves know lots by their numbers, so what was there before other countries keeps its place.</summary>
     [Fact]
-    public void An_old_game_opens_with_the_new_countries()
+    public void Cities_abroad_come_after_everything_at_home()
     {
-        string file = Path.Combine(AppContext.BaseDirectory, "golden", "saves", "format-27.tycoonsave");
+        Assert.Equal((480, 60, 540), (Map.HomeNeighborhoods, Map.Ranges, Map.FirstAbroad));
+        for (int n = 0; n < Map.Neighborhoods.Count; n++)
+        {
+            Assert.Equal(n >= Map.FirstAbroad, Map.IsAbroad(Map.Neighborhoods[n].City));
+            Assert.Equal(n >= 480 && n < 540, Map.IsRange(n));
+            if (Map.IsRange(n)) Assert.Equal(n - 480, Map.Neighborhoods[n].City);
+        }
+    }
+
+    /// <summary>A game from before there were other countries keeps its homes, and what it held in made-up money is the real one now.</summary>
+    [Theory]
+    [InlineData(27)]
+    [InlineData(36)]
+    public void An_old_game_opens_with_the_new_countries(int format)
+    {
+        string file = Path.Combine(AppContext.BaseDirectory, "golden", "saves", "format-" + format + ".tycoonsave");
         LocalGameService game = LocalGameService.Open(SaveFile.FromBytes(File.ReadAllBytes(file)), TestPack.Modern);
         GameWorld world = game.World;
         Assert.Empty(Map.Nations.Select(nation => nation.Money).Except(world.Contracts.Foreign.Countries.Select(country => country.Settings.Id)));
@@ -312,6 +327,7 @@ public class AbroadTests(ITestOutputHelper output)
             Assert.True(world.Estate.Market.Of(Map.Cities[city].First, 0).Price > Fix.Zero);
             Assert.Equal(Of(world.Contracts.Foreign.Level(world.MoneyOf(nation)!.Index)), Of(world.Estate.Market.EconomyOf(city).Rate), 1);
         }
+        if (format == 36) Assert.Contains(world.Estate.Holdings, lot => lot.Owner == world.Player && Map.IsRange(LotMaker.PlaceOf(lot.Lot)) && lot.Herds.Count > 0);
         Hours(world, 24 * 35);
         Assert.Equal(world.StateHash(), LocalGameService.Open(SaveFile.FromBytes(game.Save("phone", 1).ToBytes()), TestPack.Modern).World.StateHash());
     }

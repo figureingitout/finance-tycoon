@@ -13,10 +13,29 @@ namespace Tycoon.App
         private const string Scenes = "moment/";
         private readonly Dictionary<string, Texture2D> _all = new Dictionary<string, Texture2D>();
         private readonly Dictionary<string, ResourceRequest> _coming = new Dictionary<string, ResourceRequest>();
+        private readonly HomePainter _painter = new HomePainter();
         private Task<SpriteShapes>? _shapes;
 
-        /// <summary>Waits for a picture that is not here yet.</summary>
-        public Texture2D Get(string name)
+        /// <summary>Waits for a picture that is not here yet. One with colors in its name is painted first.</summary>
+        public Texture Get(string name)
+        {
+            if (!HomeColors.IsPainted(name)) return Drawn(name);
+            if (_painter.Find(name) is Texture ready) return ready;
+            if (!(HomeColors.JobOf(name) is PaintJob job)) return Drawn(HomeColors.Bare(name));
+            Texture2D picture = Drawn(job.Picture), mark = Drawn(job.Mark);
+            if (picture == null || mark == null) return picture!;
+            Texture painted = _painter.Paint(name, job, picture, mark);
+
+            // Nothing else needs the mark.
+            _all.Remove(job.Mark);
+            Resources.UnloadAsset(mark);
+            return painted;
+        }
+
+        /// <summary>False for a painted picture that is gone, so whoever shows it has to ask for it again.</summary>
+        public bool Holds(string name) => !HomeColors.IsPainted(name) || _painter.Find(name) != null || HomeColors.JobOf(name) == null;
+
+        private Texture2D Drawn(string name)
         {
             if (_all.TryGetValue(name, out Texture2D picture)) return picture;
             if (_coming.TryGetValue(name, out ResourceRequest request))
@@ -56,6 +75,13 @@ namespace Tycoon.App
         /// <summary>Loads a picture in the background, a little in every frame.</summary>
         public void Prepare(string name)
         {
+            if (HomeColors.JobOf(name) is PaintJob job)
+            {
+                if (_painter.Find(name) != null) return;
+                Prepare(job.Picture);
+                Prepare(job.Mark);
+                return;
+            }
             if (_all.ContainsKey(name) || _coming.ContainsKey(name)) return;
             Application.backgroundLoadingPriority = ThreadPriority.Low;
             _coming[name] = Resources.LoadAsync<Texture2D>("Art/" + name);
@@ -94,12 +120,13 @@ namespace Tycoon.App
         /// <summary>The city takes memory for each of its sides, 0 to 3, so those that are not needed go.</summary>
         public void KeepSides(Predicate<int> needed)
         {
+            _painter.Drop(name => SideOf(name) is int side && side >= 0 && !needed(side));
             var others = new List<string>();
             foreach (string name in _all.Keys) if (SideOf(name) is int side && side >= 0 && !needed(side)) others.Add(name);
             foreach (string name in _coming.Keys) if (SideOf(name) is int side && side >= 0 && !needed(side) && _coming[name].isDone) others.Add(name);
             foreach (string name in others)
             {
-                Texture2D picture = Get(name);
+                Texture2D picture = Drawn(name);
                 if (picture != null) Resources.UnloadAsset(picture);
                 _all.Remove(name);
             }

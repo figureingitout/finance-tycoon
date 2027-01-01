@@ -216,6 +216,11 @@ namespace Tycoon.Service
     /// <summary>Everything about one private business.</summary>
     public sealed class FirmView
     {
+        /// <summary>For a casino: how high guests may bet, what the tables win in a usual year, and their luck this quarter and in the last four.</summary>
+        public bool IsCasino;
+        public TableLimits Limits;
+        public Money TablesWin, Luck, PastLuck;
+
         /// <summary>The most the owner can take out now, so that its debts stay covered.</summary>
         public Money MostOut;
 

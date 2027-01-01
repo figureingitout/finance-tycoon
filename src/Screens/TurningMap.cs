@@ -204,7 +204,15 @@ namespace Tycoon.Screens
                     // Roads lie on the right and in front of the blocks from every side, so each side has its own.
                     var thing = new Thing { Kind = place.Kind, LastPlace = place, NextPlace = place };
                     (thing.Last, thing.Next) = isNext ? (thing.Last, print) : (print, thing.Next);
-                    if (shapes.Of(sprite.Name) is SpriteShapes.Model model) Take(thing, model, 0, 0, (x, y) => InFirst(x, y, place, isNext), (x, y) => (x, y), (x, y) => (x, y));
+                    if (shapes.Of(sprite.Name) is SpriteShapes.Model model)
+                    {
+                        // A beach does have a picture for each side.
+                        int turn = scene.Turn;
+                        bool isBeach = place.Wide != place.Deep; // Streets are as wide as they are deep.
+                        (float wide, float deep) = turn % 2 == 0 ? (place.Wide, place.Deep) : (place.Deep, place.Wide);
+                        (float X, float Y) At(float x, float y) => isBeach ? Turned(x, y, wide, deep, turn) : (x, y);
+                        Take(thing, model, 0, 0, (x, y) => { (x, y) = At(x, y); return InFirst(x, y, place, isNext); }, At, At);
+                    }
                     if (place.Kind == SpriteKind.Street) (block.Street, block.NextStreet) = isNext ? (block.Street, thing) : (thing, block.NextStreet);
                     else (block.Front, block.NextFront) = isNext ? (block.Front, thing) : (thing, block.NextFront);
                     if (!isNext) (block.Sum, block.Off) = Middle(place, false);

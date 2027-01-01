@@ -114,6 +114,7 @@ namespace Tycoon.Service
                 view.Buyer = buyer.Settings.Name;
             }
             view.MyPart = world.PartOf(world.Player, company);
+            OwnerReader.Add(world, company, view);
             view.IsMine = company.Boss == world.Player.Value;
             if (company.State != CompanyState.Listed) return;
             TakeoverOffer? offer = world.OfferFor(company.Listing);
@@ -156,7 +157,7 @@ namespace Tycoon.Service
             long last = world.Exchange.Listings[company.Listing].Last;
             var view = new OfferPlanView { BoardPrice = world.BoardPrice(company), LowestPrice = open == null ? last : Math.Max(open.Price, open.RivalPrice) + 100 };
             Firm? firm = number == 0 || !world.HasFirms ? null : world.Firms.Find(number);
-            BrokerAccount? account = firm == null ? world.PlayerBroker : world.Broker.AccountOf(firm.Actor);
+            BrokerAccount? account = number == GameWorld.FundNumber ? MarketReader.FundAccount(world) : firm == null ? world.PlayerBroker : world.Broker.AccountOf(firm.Actor);
             if (account != null) view.FreeCash = world.Broker.FreeCash(account) + (open != null && open.Actor == account.Actor ? open.SetAside : Money.Zero);
             if (firm != null) view.FreeCash += world.Firms.CashOf(firm);
             if (price <= 0) return view;

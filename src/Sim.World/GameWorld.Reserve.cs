@@ -53,6 +53,8 @@ namespace Tycoon.Sim.World
             }
             GameOwner = new ActorId(s.Value("owner", GameOwner.Value));
             Reserve.Sync(s);
+            if (_moved > 0 && Reserve.Trader >= 0) Reserve.Trader += _moved;
+            _moved = 0;
             if (HasMarket) Exchange.Keeper = Reserve.Trader;
         }
 

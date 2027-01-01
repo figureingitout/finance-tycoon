@@ -138,7 +138,7 @@ namespace Tycoon.Screens
             if (next != null)
                 page.Add("roll", new RowItem
                 {
-                    Title = "Roll over to " + next.Ends.Words, Detail = "Closes this one and opens the same in the next at " + Words.Price(position.RollPrice) + ". It needs a deposit of " + Words.Money(position.RollDeposit) + ".",
+                    Title = "Roll over to " + next.Ends.Words, Detail = (position.RollShares < Math.Abs(position.Shares) && position.RollShares > 0 ? "Moves " + Words.Units(position.RollShares, quote) + ", as many as one person may hold of the next," : "Closes this one and opens the same in the next") + " at " + Words.Price(position.RollPrice) + ". It needs a deposit of " + Words.Money(position.RollDeposit) + ".",
                     Tap = _kit.Act("Roll over", "Roll " + quote.Name + " over to " + next.Ends.Words, new RollFuture(quote.Id, RollChoice.Now)),
                 });
             else page.Text("roll-later", "You can roll it over once the next one trades. That starts when the one before it ends.");

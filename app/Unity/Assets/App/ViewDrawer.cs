@@ -23,6 +23,9 @@ namespace Tycoon.App
 
         private const int LeaveFor = 450;
 
+        /// <summary>Seconds in which a movement that started a little late still ends smoothly.</summary>
+        private const float LateBy = 0.15f;
+
         /// <summary>How long a finger must stay before a tap repeats, and how often it then does, in milliseconds.</summary>
         private const float RoomAbove = 70, RoomBelow = 60;
 
@@ -104,6 +107,7 @@ namespace Tycoon.App
         {
             ScrollView? scroll = element.GetFirstAncestorOfType<ScrollView>();
             if (scroll == null) return;
+            Frames.Smooth(LateBy);
             Rect block = element.worldBound, room = scroll.contentViewport.worldBound;
             if (block.yMin >= room.yMin && block.yMax + RoomBelow <= room.yMax) return;
             float above = Mathf.Clamp(room.height - block.height - RoomBelow, 0, RoomAbove);
@@ -195,7 +199,7 @@ namespace Tycoon.App
         private Node Make(View view)
         {
             var node = new Node { View = view };
-            node.Element = view.Kind == ViewKind.Text ? new Label { enableRichText = false } : view.Kind == ViewKind.Icon ? new IconView() : view.Kind == ViewKind.Chart ? new ChartView()
+            node.Element = view.Kind == ViewKind.Text ? new Label { enableRichText = false } : view.Kind == ViewKind.Icon ? new IconView() : view.Kind == ViewKind.Chart ? new ChartView(_tapped)
                 : view.Kind == ViewKind.Map ? new MapView(view.Moves, _pictures, () => Moves, _tapped) : view.Kind == ViewKind.Field ? MakeField(node) : view.Scrolls ? MakeScroller(node) : view.Kind == ViewKind.Picture && view.Enters == Entrance.Rises ? new RisingPicture() : new VisualElement();
             Style(node, null, view);
             if (view.Tap != null) Press(node);
@@ -299,6 +303,7 @@ namespace Tycoon.App
         private static void Animate(VisualElement element, int after, int lasts, Action<float> put, bool eases = true)
         {
             put(0);
+            Frames.Smooth((after + lasts) / 1000f + LateBy);
             void Start() => element.experimental.animation.Start(0, 1, lasts, (_, part) => put(part)).Ease(eases ? Easing.OutCubic : Easing.Linear).OnCompleted(() => put(1));
             if (after > 0) element.schedule.Execute(Start).ExecuteLater(after);
             else Start();
@@ -351,6 +356,7 @@ namespace Tycoon.App
                 });
             }
             Put(0);
+            Frames.Smooth((view.After + (view.AmountTakes > 0 ? view.AmountTakes : RunFor)) / 1000f + LateBy);
             if (view.After > 0) label.schedule.Execute(Start).ExecuteLater(view.After);
             else Start();
         }
@@ -507,6 +513,7 @@ namespace Tycoon.App
             scroller.RegisterCallback<PointerCancelEvent>(_ => isHeld = false, TrickleDown.TrickleDown);
             scroller.verticalScroller.valueChanged += value =>
             {
+                Frames.Smooth(LateBy);
                 if (!isHeld || value > -PullFor || node.View.Pulled == null) return;
                 isHeld = false;
                 _tapped(node.View.Pulled);
@@ -589,6 +596,7 @@ namespace Tycoon.App
             // Colors are always set, because the player can choose others. Unity skips values that did not change.
             Color fill = view.Fill is Ink ink ? (Color)Palette.Of(ink) : Color.clear;
             fill.a *= view.FillStrength;
+            if (view.FillColor.Length > 0) ColorUtility.TryParseHtmlString("#" + view.FillColor, out fill);
             style.backgroundColor = fill;
             if (view.FillTop is Ink top)
             {
@@ -630,17 +638,18 @@ namespace Tycoon.App
                     ((IconView)element).Show(view.Name, Palette.Of(view.Ink), view.Size, view.Solid);
                     break;
                 case ViewKind.Chart:
-                    ((ChartView)element).Show(view.Draw!, view.Slide);
+                    ((ChartView)element).Show(view.Draw!, view.Slide, view.Lives, view.Skips);
                     break;
                 case ViewKind.Map:
                     ((MapView)element).Show(view.Map!, view.Zoom);
                     break;
                 case ViewKind.Picture:
-                    if (old != null && old.Name == view.Name) break;
+                    if (old != null && old.Name == view.Name && _pictures.Holds(view.Name)) break;
                     if (element is RisingPicture rising) rising.Show(_pictures.Get(view.Name));
                     else
                     {
-                        style.backgroundImage = new StyleBackground(_pictures.Get(view.Name));
+                        Texture picture = _pictures.Get(view.Name);
+                        style.backgroundImage = new StyleBackground(picture is RenderTexture painted ? Background.FromRenderTexture(painted) : Background.FromTexture2D((Texture2D)picture));
                         style.backgroundSize = new BackgroundSize(view.Crops ? BackgroundSizeType.Cover : BackgroundSizeType.Contain);
                         style.backgroundRepeat = new BackgroundRepeat(Repeat.NoRepeat, Repeat.NoRepeat);
                         style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Center);

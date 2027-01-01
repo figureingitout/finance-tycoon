@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Tycoon.Sim.Assets;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Contracts;
 using Tycoon.Sim.Core;
@@ -51,8 +52,8 @@ namespace Tycoon.Sim.World
         /// <summary>What a player's order would do right now. A business may pay with all the cash it has.</summary>
         public SweepPlan EstimateOrder(int listing, PlaceOrder order)
         {
-            Firm? firm = order.Firm == 0 ? null : _firms?.Find(order.Firm);
-            BrokerAccount? account = firm == null ? PlayerBroker : Broker.AccountOf(firm.Actor);
+            Firm? firm = order.Firm <= 0 ? null : _firms?.Find(order.Firm);
+            BrokerAccount? account = firm != null ? Broker.AccountOf(firm.Actor) : order.Firm == FundNumber && FundOf(Player) is OwnFund fund ? Broker.AccountOf(fund.Actor) : PlayerBroker;
             long limit = order.Type == TradeType.Limit ? order.Price : 0;
             if (firm == null && account != null) return Broker.Estimate(account, listing, order.Side, order.Shares, limit);
             bool buys = order.Side == TradeSide.Buy || order.Side == TradeSide.Cover;
@@ -140,6 +141,15 @@ namespace Tycoon.Sim.World
                 if (!book.IsHalted || book.HaltedUntil > now || (watched && !_watched.Contains(company.Listing))) continue;
                 Exchange.EndHalt(company.Listing);
                 (over ??= new List<long>()).Add(company.Listing);
+            }
+            if (_assets != null)
+            {
+                // A new fund needs no auction of its own. Its makers know what it is worth from what is inside.
+                foreach (Fund fund in _assets.Made)
+                {
+                    Listing book = Exchange.Listings[fund.Listing];
+                    if (book.IsHalted && book.HaltedUntil <= now && (!watched || _watched.Contains(fund.Listing))) Exchange.EndHalt(fund.Listing);
+                }
             }
             if (over == null || !auction) return;
             HoldAuction(over, Fix.Max(MarketHours.NewsPace, MarketHours.At(Today.IsWeekend, Hour, Minute).Pace), Minute);

@@ -9,12 +9,12 @@ namespace Tycoon.App
         /// <summary>How high the soft edge is, as a part of the picture.</summary>
         private const float Soft = 0.22f;
 
-        private Texture2D? _picture;
+        private Texture? _picture;
         private float _part = 1;
 
         public RisingPicture() { generateVisualContent += Paint; }
 
-        public void Show(Texture2D picture)
+        public void Show(Texture picture)
         {
             _picture = picture;
             MarkDirtyRepaint();

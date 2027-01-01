@@ -56,7 +56,7 @@ public class FirmsAbroadTests
     public void Starting_one_costs_what_was_shown_and_needs_no_hours()
     {
         StartFirmView starts = DealReader.Starts(World, "JPN");
-        Assert.Equal(("Japan", 17), (starts.Nation!.Name, starts.Kinds.Count));
+        Assert.Equal(("Japan", 23), (starts.Nation!.Name, starts.Kinds.Count));
         StartKindView bakery = starts.Kinds.Single(item => item.Id == "bakery"), home = DealReader.Starts(World).Kinds.Single(item => item.Id == "bakery");
         Assert.True(bakery.Papers > home.Papers);
         Assert.Equal(home.DaysToOpen + FirmEngine.MoreDaysAbroad, bakery.DaysToOpen);
@@ -82,7 +82,7 @@ public class FirmsAbroadTests
     {
         No(new FoundFirm("bakery", "XXX", "Nowhere", Money.FromUnits(900_000), 0), "region");
         string[] homeOnly = Firms.Settings.Kinds.Where(kind => !FirmEngine.CanGoAbroad(kind)).Select(kind => kind.Id).ToArray();
-        Assert.Equal(6, homeOnly.Length);
+        Assert.Equal(10, homeOnly.Length);
         foreach (string kind in homeOnly) No(new FoundFirm(kind, "DEU", "Not There", Money.FromUnits(20_000_000), 0), "home");
         Firm firm = Start("furniture_maker", "DEU", "Werkstatt");
         int number = firm.Number;
@@ -188,7 +188,7 @@ public class FirmsAbroadTests
     [Fact]
     public void An_old_game_gets_offers_in_every_country_within_weeks()
     {
-        string file = Path.Combine(AppContext.BaseDirectory, "golden", "saves", "format-27.tycoonsave");
+        string file = Path.Combine(AppContext.BaseDirectory, "golden", "saves", "format-36.tycoonsave");
         GameWorld old = LocalGameService.Open(SaveFile.FromBytes(File.ReadAllBytes(file)), TestPack.Modern).World;
         Assert.DoesNotContain(old.Firms.Firms, firm => firm.IsAbroad);
         for (int i = 0; i < 24 * 30; i++) old.Tick();

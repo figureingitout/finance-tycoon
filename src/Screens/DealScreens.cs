@@ -233,7 +233,7 @@ namespace Tycoon.Screens
             }
             if (starts.Nation != null)
             {
-                page.Text("only-home", "Carriers, warehouses and builders only work at home.");
+                page.Text("only-home", "Carriers, warehouses, builders and casinos only work at home.");
                 return;
             }
             if (starts.WorksAbroad) page.Add("abroad", new RowItem { Icon = "economy", Title = "Start it in another country", Detail = "Compare taxes, pay and customers", Tap = _kit.Go("Open", "Compare business in other countries", "firmnations") });
@@ -434,7 +434,7 @@ namespace Tycoon.Screens
                 return;
             }
             page.Subtitle = "Offer for the whole company";
-            if (!mine.HasAccount && _payer == 0 && !(await _kit.Game.GetFirmsAsync()).Mine.Exists(firm => firm.WhyNoShares.Length == 0))
+            if (!mine.HasAccount && _payer == 0 && !(await _kit.Game.GetOwnFundAsync()).Exists && !(await _kit.Game.GetFirmsAsync()).Mine.Exists(firm => firm.WhyNoShares.Length == 0))
             {
                 await OrderScreens.AddAccountAsync(page, _kit, true);
                 return;
@@ -445,7 +445,7 @@ namespace Tycoon.Screens
             page.Actions("more", _kit.Sheet("How takeovers work", "How takeovers work", "term:takeover", ButtonStyle.Quiet));
             page.Add("figures", new FiguresItem().Add("Last price", Words.Price(company.Quote.Price), _kit.Term("price")).Add("The board would back", "About " + Words.Price(plan.BoardPrice), _kit.Term("board_backing")).Add("You own now", Words.Percent(company.MyPart, "0.0#")).Add("Company worth", Words.Short(company.Quote.Worth), _kit.Term("company_worth")));
             page.Heading("Your offer");
-            if (company.Offer == null) await GroupScreens.AddPayersAsync(page, _kit, "Who pays", _payer, firm => _payer = firm, firm => firm.WhyNoShares.Length == 0, firm => firm.WhyNoShares);
+            if (company.Offer == null) await GroupScreens.AddPayersAsync(page, _kit, "Who pays", _payer, firm => _payer = firm, firm => firm.WhyNoShares.Length == 0, firm => firm.WhyNoShares, true);
             else if (_payer != 0) page.Text("payer", company.Offer.Payer + " pays for it.", Tone.Normal);
             page.Add("price", new FieldItem { Label = "Price for each share", Value = _price, Hint = Words.Typed(plan.BoardPrice), Numeric = true, MostLetters = 12, Typed = text => _price = text, Refreshes = true });
             var prices = page.Add("prices", new ChipsItem());

@@ -2,9 +2,9 @@
   "format": 1,
   "id": "modern",
   "name": "Modern",
-  "version": "0.33.1",
-  "min_engine_version": 21,
-  "max_engine_version": 21,
+  "version": "0.41.0",
+  "min_engine_version": 23,
+  "max_engine_version": 23,
   "start_date": "2027-01-01",
   "files": {
     "macro": "macro.json",
@@ -15,6 +15,7 @@
     "freight": "freight.json",
     "map": "map.json",
     "states": "states.json",
+    "country": "country.json",
     "world": "world.json",
     "trade": "trade.json",
     "businesses": "businesses.json",
@@ -32,6 +33,8 @@
     "rivals": "rivals.json",
     "choices": "choices.json",
     "things": "things.json",
+    "investors": "investors.json",
+    "casino": "casino.json",
     "look": "look.json"
   }
 }

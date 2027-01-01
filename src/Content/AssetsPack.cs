@@ -69,6 +69,21 @@ namespace Tycoon.Content
                 item.RejectUnknownFields();
                 assets.Bonds.Add(bond);
             }
+            if (file.Has("managers"))
+            {
+                foreach (FieldReader item in file.Items("managers", 1, 1))
+                {
+                    assets.Makers = new MakerRules
+                    {
+                        Setup = item.Amount("setup", 0m, 10_000_000m), Launch = item.Amount("launch", 0m, 10_000_000m), LeastSeed = item.Amount("least_seed", 1_000m, 1_000_000_000m),
+                        Staff = item.Amount("staff", 0m, 1_000_000m), StaffEach = item.Amount("staff_each", 0m, 1_000_000m), StaffPart = item.Rate("staff_part", 0m, 0.01m),
+                        MostFee = item.Rate("most_fee", 0.001m, 0.05m), UsualFee = item.Rate("usual_fee", 0m, 0.05m), FirstBuyers = item.Amount("first_buyers", 0m, 1_000_000_000m),
+                        MostComes = item.Rate("most_comes", 0m, 1m), MostGoes = item.Rate("most_goes", 0m, 1m), MostOfCompany = item.Rate("most_of_company", 0.001m, 0.25m),
+                        MostFunds = item.WholeNumber("most_funds", 1, 50), MostEver = item.WholeNumber("most_ever", 1, 1000), YearsPaid = item.Rate("years_paid", 0m, 50m),
+                    };
+                    item.RejectUnknownFields();
+                }
+            }
             file.RejectUnknownFields();
             return assets;
         }

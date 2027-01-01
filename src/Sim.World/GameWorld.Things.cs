@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.Life;
 
 namespace Tycoon.Sim.World
@@ -11,6 +12,7 @@ namespace Tycoon.Sim.World
         public const int DaysBetweenWeeksOff = 28, DaysBetweenParties = 28;
         private const int WorkdaysOff = 5, CloserInAWeek = 8, CloserAtAParty = 2;
         private static readonly Fix LeastLeft = Fix.Ratio(10, 100), LowestLevel = Fix.Ratio(15, 100), UsualGrowth = Fix.Ratio(2, 100), MonthRoot = Fix.Ratio(288675, 1_000_000);
+        private static readonly Fix LowestForDealers = Fix.Ratio(90, 100), StillLost = Fix.Ratio(2, 100);
         private static readonly Fix Together = Fix.Ratio(6, 10), Alone = Fix.Ratio(8, 10), MissedAsPresent = Fix.Ratio(3, 2);
 
         private readonly List<Thing> _things = new List<Thing>();
@@ -95,6 +97,30 @@ namespace Tycoon.Sim.World
         /// <summary>What a new one costs today, or the only one.</summary>
         public Money PriceOf(ThingKind kind) => kind.Price * (kind.IsCollected ? _thingLevels[Settings.Things!.Kinds.IndexOf(kind)] : _macro.PriceLevel);
 
+        /// <summary>
+        /// What this person pays for it today. Whoever owns a dealer that sells it pays what the maker asks of dealers, about a
+        /// tenth less. That always stays above what selling it at once would bring, so nobody can earn by buying and selling.
+        /// </summary>
+        public Money PriceFor(Person person, ThingKind kind) => PriceOf(kind) * (OwnDealerFor(person, kind) == null ? Fix.One : DealersShare(kind));
+
+        /// <summary>The part of the price that a dealer pays. There is no maker to ask for what only exists once.</summary>
+        private static Fix DealersShare(ThingKind kind) =>
+            kind.OnlyOne ? Fix.One : Fix.Clamp((Fix.One - kind.LosesAtOnce) * (Fix.One - kind.SellingFee) + StillLost, LowestForDealers, Fix.One);
+
+        /// <summary>The person's own open business that sells this, or null. One in a trust, below another business or in another country does not count.</summary>
+        public Firm? OwnDealerFor(Person person, ThingKind kind)
+        {
+            string business = Settings.Things!.DealerOf(kind)?.Business ?? "";
+            return business.Length == 0 ? null : OwnDealer(person, business);
+        }
+
+        public Firm? OwnDealer(Person person, string business)
+        {
+            if (_firms == null || business.Length == 0) return null;
+            foreach (Firm firm in _firms.Firms) if (firm.Owner == person.Actor && firm.IsHeldDirectly && !firm.IsAbroad && firm.Sites > 0 && firm.Kind.Id == business) return firm;
+            return null;
+        }
+
         public Money ValueOf(Thing thing) => PriceOf(KindOf(thing)) * thing.Left;
 
         /// <summary>What the owner would get today, after the dealer's part.</summary>
@@ -123,7 +149,7 @@ namespace Tycoon.Sim.World
         public Fix ThingComfort(Person person)
         {
             int all = 0;
-            for (ThingGroup group = ThingGroup.Boat; group <= ThingGroup.Art; group++)
+            for (ThingGroup group = ThingGroup.Boat; group <= ThingGroup.Find; group++)
             {
                 int best = 0;
                 foreach (Thing thing in _things)
@@ -212,7 +238,7 @@ namespace Tycoon.Sim.World
             message = WhyNotBuy(kind);
             if (message.Length > 0) return CommandCode.NotAvailable;
             if (person.IsMinor) return Deny("You can do that when you are 18.", out message);
-            Money price = PriceOf(kind);
+            Money price = PriceFor(person, kind);
             CommandCode code = CodeOf(_life.BuyForFamily(person, price, out message));
             if (code != CommandCode.Accepted) return code;
             _things.Add(new Thing { Number = ++_lastThing, Kind = kind.Id, Owner = person.Actor, Bought = Today, Paid = price, Left = Fix.One - kind.LosesAtOnce });
@@ -263,9 +289,12 @@ namespace Tycoon.Sim.World
             bool works = person.Job.Length > 0;
             if (works) person.MissedDays += WorkdaysOff;
             bool together = Closer(person, CloserInAWeek);
-            message = "A week on " + kind.Name + (together ? " with your family" : "") + ". You feel rested." + (works ? " Your employer does not pay for the week." : "");
+            message = "A week " + On(kind) + (together ? " with your family" : "") + ". You feel rested." + (works ? " Your employer does not pay for the week." : "");
             return CommandCode.Accepted;
         }
+
+        /// <summary>People are on a yacht, but at a house or a rocket.</summary>
+        private static string On(ThingKind kind) => (kind.Group == ThingGroup.Place ? "at " : "on ") + kind.Name;
 
         private CommandCode Invite(Person person, ThingKind kind, out string message)
         {
@@ -279,7 +308,7 @@ namespace Tycoon.Sim.World
             _lastParty = Today;
             person.Reputation = LifeEngine.Grow(person.Reputation, Fix.FromInt(kind.PartyFame));
             Closer(person, CloserAtAParty);
-            message = "Your party on " + kind.Name + " cost " + cost + ", and everybody who matters was there. Your reputation grew.";
+            message = "Your party " + On(kind) + " cost " + cost + ", and everybody who matters was there. Your reputation grew.";
             return CommandCode.Accepted;
         }
 

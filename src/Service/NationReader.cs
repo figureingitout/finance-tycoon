@@ -3,6 +3,7 @@ using Tycoon.Sim.Contracts;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Property;
 using Tycoon.Sim.World;
+using CountrySettings = Tycoon.Sim.Contracts.CountrySettings;
 
 namespace Tycoon.Service
 {

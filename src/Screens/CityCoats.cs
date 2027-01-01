@@ -59,6 +59,16 @@ namespace Tycoon.Screens
         /// <summary>Where a coat lies on a picture that is seen from one side, or null if it has none.</summary>
         public static Cut? Of(string folder, int turn, string picture) => Cuts.TryGetValue(folder + turn + "/" + picture, out Cut cut) ? cut : (Cut?)null;
 
+        /// <summary>
+        /// The picture whose coats lie on this one. Paint changes nothing about them, and a home in one of the styles has the same shape
+        /// when nobody takes care of it.
+        /// </summary>
+        public static string NameOf(string picture)
+        {
+            picture = HomeColors.Bare(picture);
+            return HomeColors.HasStyle(picture) ? picture.Replace("_worn-", "-") : picture;
+        }
+
         /// <summary>True if there is room for a name on the roof.</summary>
         public static bool HasRoof(string picture) => Roofs.ContainsKey("0/" + picture);
 

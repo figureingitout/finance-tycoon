@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 28;
+        public const int Format = 37;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -693,7 +693,80 @@ namespace Tycoon.Service
             // Format 26 had no boats, cars and other fancy things. The shops open when the save is loaded.
             (header, body) => ((JObject)CommandLog.Need(body, "state"))["things"] = new JObject { ["open"] = 0 },
 
-            // Format 27 had eight invented countries. Each became a real one, and what people held in its money stays theirs.
+            // Format 27 had only the nine large traders on the stock market. Private investors and hedge funds join when the save is loaded.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["own_funds"] = new JObject { ["last_ended"] = 0, ["funds"] = new JArray() };
+                var market = (JObject)CommandLog.Need(state, "market");
+                if (market["companies"] is JObject) market["investors"] = new JObject { ["open"] = 0 };
+            },
+
+            // In format 28 investors and hedge funds owned no homes and buildings, and nobody noted who made an offer for one.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["buyers"] = new JObject { ["open"] = 0 };
+                if (CommandLog.Need(state, "estate")["holdings"] is JArray lots)
+                    foreach (JToken lot in lots) lot["offer_by"] = 0;
+            },
+
+            // Format 29 had one look for each kind of building and no paint. What the player owns stays as it is.
+            (header, body) =>
+            {
+                AddPaint((JObject)CommandLog.Need(body, "state"));
+                foreach (JToken entry in (JArray)CommandLog.Need(body, "log")) if ((string?)entry["kind"] == "order_building") CommandLog.Need((JObject)entry, "data")["style"] = 0;
+            },
+
+            // Format 30 had no casinos, and no tax on what is won there. They open when the save is loaded.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["casino"] = new JObject { ["houses"] = new JObject { ["tables"] = new JArray() }, ["open"] = 0 };
+                foreach (JToken file in CommandLog.Need((JObject)CommandLog.Need(state, "tax"), "files")) file["year"]!["winnings"] = 0;
+            },
+
+            // Format 31 had casinos without poker.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                if (CommandLog.Need(state, "casino")["guests"] is JArray guests) foreach (JToken guest in guests) guest["at_poker"] = 0;
+            },
+
+            // Format 32 had no animals on ranches. All ranches stay as they are, without any.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["animals"] = new JObject { ["open"] = 0 };
+                if (CommandLog.Need(state, "estate")["holdings"] is JArray lots)
+                    foreach (JToken lot in lots)
+                    {
+                        lot["herds"] = new JArray();
+                        foreach (string added in new[] { "herd_earned", "herd_costs", "herd_loss" }) lot[added] = 0;
+                    }
+            },
+
+            // In format 33 nobody could choose how careful their bank is. All banks keep the plan they have.
+            (header, body) =>
+            {
+                JToken banks = CommandLog.Need((JObject)CommandLog.Need(body, "state"), "banks");
+                if (banks["banks"] is JArray all) foreach (JToken bank in all) bank["style"] = 0;
+            },
+
+            // Nothing changed in format 35. Its number is kept for the other countries, which are still to come.
+            (header, body) => { },
+
+            // Format 35 had no asset managers, and no funds that people made.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["managers"] = new JObject { ["last_sold"] = 0, ["managers"] = new JArray() };
+                if (!(CommandLog.Need(state, "market")["assets"]?["engine"] is JObject engine)) return;
+                engine["made"] = new JArray();
+                engine["market_track"] = new JObject { ["last"] = 0, ["paid"] = 0, ["grown"] = Fix.One.Raw };
+            },
+
+            // Format 36 had eight invented countries. Each became a real one, and what people held in its money stays theirs.
             // Buildings stood in one country only. The other countries and trade with them open when the save is loaded, and nobody has earned anything there yet.
             (header, body) =>
             {
@@ -728,7 +801,7 @@ namespace Tycoon.Service
             return written;
         }
 
-        private static readonly (string Old, string New)[] MoneySince28 =
+        private static readonly (string Old, string New)[] MoneySince37 =
         {
             ("Merovane florin", "Euro"), ("Kosaru ryn", "Japanese yen"), ("Albrough sovereign", "British pound"), ("Bergmere thaler", "Swiss franc"),
             ("Corrawind talent", "Australian dollar"), ("Skeldmark crown", "Norwegian krone"), ("Tolvara escoro", "Brazilian real"), ("Ozmara mirra", "Turkish lira"),
@@ -736,7 +809,7 @@ namespace Tycoon.Service
             ("Corrawind", "Australia"), ("Skeldmark", "Norway"), ("Tolvara", "Brazil"), ("Ozmara", "Turkey"),
         };
 
-        private static readonly Dictionary<string, string> MoneyIdsSince28 = new Dictionary<string, string>
+        private static readonly Dictionary<string, string> MoneyIdsSince37 = new Dictionary<string, string>
         {
             ["florin"] = "euro", ["ryn"] = "yen", ["sovereign"] = "pound", ["thaler"] = "swiss_franc",
             ["talent"] = "australian_dollar", ["crown"] = "norwegian_krone", ["escoro"] = "brazilian_real", ["mirra"] = "turkish_lira",
@@ -744,11 +817,21 @@ namespace Tycoon.Service
 
         private static void RenameMoney(JObject body)
         {
-            Rename(body, MoneySince28);
+            Rename(body, MoneySince37);
             foreach (JToken token in new List<JToken>(body.Descendants()))
             {
-                if (token.Type == JTokenType.String && MoneyIdsSince28.TryGetValue((string)token!, out string? now)) ((JValue)token).Value = now;
+                // One of the jewels is a crown as well.
+                if (token.Parent is JProperty { Name: "kind" or "thing" }) continue;
+                if (token.Type == JTokenType.String && MoneyIdsSince37.TryGetValue((string)token!, out string? now)) ((JValue)token).Value = now;
             }
+        }
+
+        private static void AddPaint(JObject state)
+        {
+            JToken estate = CommandLog.Need(state, "estate");
+            if (estate["holdings"] is JArray holdings) foreach (JToken holding in holdings) foreach (string added in new[] { "style", "paint", "painting", "next_paint", "painted_on" }) holding[added] = 0;
+            JToken firms = CommandLog.Need(state, "firms");
+            if (firms["jobs"] is JArray jobs) foreach (JToken job in jobs) job["style"] = 0;
         }
 
         private static void AddHalfHours(JObject market)

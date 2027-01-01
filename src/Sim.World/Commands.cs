@@ -99,6 +99,7 @@ namespace Tycoon.Sim.World
                 case "close_sale": return new CloseSale(0, default);
                 case "set_letting": return new SetLetting(0, false, default, default, false);
                 case "repair_lot": return new RepairLot(0);
+                case "paint_lot": return new PaintLot(0, default);
                 case "move_into": return new MoveInto(0);
                 case "take_mortgage": return new TakeMortgage(0, default, 0);
                 case "use_lot": return new UseLot(0, 0);
@@ -140,15 +141,39 @@ namespace Tycoon.Sim.World
                 case "race_rivals": return new RaceRivals(false);
                 case "buy_thing": return new BuyThing("");
                 case "sell_thing": return new SellThing(0);
+                case "start_fund": return new StartFund("", default);
+                case "move_fund_money": return new MoveFundMoney(default, false);
+                case "set_fund_clients": return new SetFundClients(false);
+                case "close_fund": return new CloseFund();
+                case "start_manager": return new StartManager("");
+                case "move_manager_money": return new MoveManagerMoney(default, false);
+                case "launch_etf": return new LaunchEtf("", "", default, default, new long[0], null, default);
+                case "change_etf": return new ChangeEtf("", default, new long[0], null);
+                case "set_etf_fee": return new SetEtfFee("", default);
+                case "close_etf": return new CloseEtf("");
+                case "sell_manager": return new SellManager();
                 case "rest_on_board": return new RestOnBoard(0);
                 case "throw_party": return new ThrowParty(0);
                 case "give_thing": return new GiveThing(0);
+                case "visit_casino": return new VisitCasino("");
+                case "leave_casino": return new LeaveCasino();
+                case "deal_blackjack": return new DealBlackjack(default);
+                case "play_blackjack": return new PlayBlackjack(default);
+                case "deal_holdem": return new DealHoldem(default);
+                case "play_holdem": return new PlayHoldem(default);
+                case "spin_roulette": return new SpinRoulette();
+                case "pull_slots": return new PullSlots(default);
+                case "set_table_limits": return new SetTableLimits(0, default);
+                case "buy_animals": return new BuyAnimals(0, "", 0);
+                case "sell_animals": return new SellAnimals(0, "", 0);
+                case "set_herd": return new SetHerd(0, "", false);
                 case "decide": return new Decide(0, 0);
                 case "apply_for_bank": return new ApplyForBank("", "", "", default);
                 case "apply_to_buy_bank": return new ApplyToBuyBank(0, default);
                 case "apply_for_bank_size": return new ApplyForBankSize(0);
                 case "withdraw_bank_application": return new WithdrawBankApplication();
                 case "set_bank_plan": return new SetBankPlan(0, default, false);
+                case "set_bank_style": return new SetBankStyle(0, default);
                 case "set_bank_control": return new SetBankControl(0, default);
                 case "answer_bank_idea": return new AnswerBankIdea(0, false);
                 case "set_bank_boss": return new SetBankBoss(0, 0);
@@ -547,7 +572,7 @@ namespace Tycoon.Sim.World
             Lasting = lasting;
         }
 
-        /// <summary>The business that pays, or 0 for the player's own account.</summary>
+        /// <summary>The business that pays, or 0 for the player's own account, or <see cref="GameWorld.FundNumber"/> for their hedge fund.</summary>
         public int Firm { get; private set; }
         public string Company { get; private set; }
         public TradeSide Side { get; private set; }
