@@ -146,6 +146,26 @@ namespace Tycoon.Charts
         }
     }
 
+    /// <summary>How far a chart can slide to a side. Every number but the first is a part of that width.</summary>
+    public sealed class Slides
+    {
+        public Slides(float width, float now, float least, float most)
+        {
+            Width = width;
+            Now = now;
+            Least = least;
+            Most = most;
+        }
+
+        /// <summary>How wide the candles are all together, in points.</summary>
+        public float Width { get; }
+
+        /// <summary>Above zero there is that much room to the right of the newest candle. Below zero it goes back in time.</summary>
+        public float Now { get; }
+        public float Least { get; }
+        public float Most { get; }
+    }
+
     /// <summary>A finished picture made of simple shapes. The phone app and the test renderer both draw this.</summary>
     public sealed class Drawing
     {
@@ -161,6 +181,9 @@ namespace Tycoon.Charts
 
         /// <summary>The same information in words, for VoiceOver.</summary>
         public string Summary { get; }
+
+        /// <summary>How far a finger can slide it to a side, or null if it stays put.</summary>
+        public Slides? Slides { get; internal set; }
 
         /// <summary>What a finger can read on it, or null.</summary>
         public Moments? Moments { get; internal set; }

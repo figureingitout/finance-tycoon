@@ -194,7 +194,7 @@ namespace Tycoon.Sim.Property
             }
         }
 
-        /// <summary>Up to eleven times as large as the smallest with as many fields. Written in small steps, because the iPhone simulator once got 0 from one long line.</summary>
+        /// <summary>Up to eleven times as large as the smallest with as many fields.</summary>
         private static int AcresOf(Rng rng, int fields, Fix scale)
         {
             long least = 160, spread = 85;

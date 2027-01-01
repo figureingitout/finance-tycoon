@@ -53,3 +53,4 @@ namespace Tycoon.App
         }
     }
 }
+// Second look after the repair of large numbers on iPhones.

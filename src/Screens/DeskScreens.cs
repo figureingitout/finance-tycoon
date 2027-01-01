@@ -84,7 +84,9 @@ namespace Tycoon.Screens
             ChartTools tools = _kit.Settings.Tools;
             PortfolioView mine = await _kit.Game.GetPortfolioAsync(_firm);
             PositionView? position = mine.Positions.Find(item => item.Quote.Id == id);
-            desk.Draw = (width, height, text) => ChartScreens.Price(quote.Name, company.Candles, range, tools, width, height, text, true, position);
+            ChartStudy study = ChartScreens.Study(company.Candles, range, tools);
+            ChartSlide slide = desk.Slide = _market.Slide(id);
+            desk.Draw = (width, height, text) => ChartScreens.Price(quote.Name, range, study, width, height, text, true, position, slide.By);
             if (mine.HasAccount && company.State != CompanyState.Failed && company.State != CompanyState.Bought) desk.Pad = await PadAsync(company, mine, position, hasFund && hasAccount ? fund : null);
             else await _market.AddFooterAsync(page, company);
         }

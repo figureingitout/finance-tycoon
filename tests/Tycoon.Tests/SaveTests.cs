@@ -9,7 +9,10 @@ using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using Tycoon.Service;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Companies;
 using Tycoon.Sim.Firms;
+using Tycoon.Sim.Ledger;
+using Tycoon.Sim.Markets;
 using Tycoon.Sim.Property;
 using Tycoon.Sim.World;
 using Xunit;
@@ -339,6 +342,115 @@ public class SaveTests
         }
     }
 
+    /// <summary>
+    /// Games begun before there were 250 companies had another number of accounts. Their broker then lent out the money of
+    /// some small company, so large purchases on credit could not be paid, and the loan was written down all the same.
+    /// </summary>
+    [Fact]
+    public void The_broker_in_an_old_save_lends_its_own_money()
+    {
+        for (int format = 2; format <= SaveFile.Format; format++)
+        {
+            SaveFile file = SaveFile.FromBytes(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "golden", "saves", "format-" + format + ".tycoonsave")));
+            bool owed = format >= 4 && format <= 6;
+            GameWorld world = LocalGameService.Open(file, TestPack.Modern).World;
+            AccountView lender = world.GetAccount(world.Broker.Lender);
+            Assert.Equal("Brokerage firm", world.Actors.NameOf(lender.Owner));
+            Assert.Equal(AccountKind.Outside, lender.Kind);
+            if (owed) Assert.Equal(Money.Zero, world.PlayerBroker!.Loan);
+
+            world.TakeEvents();
+            world.Tick();
+            List<GameEvent> told = world.TakeEvents();
+            Assert.Equal(owed, told.Exists(item => item.Message.Contains("wrote off your loan")));
+            Assert.DoesNotContain(told, item => item.Message.Contains("gave back"));
+            if (format % 4 != 2) continue;
+
+            // Far more than any small company has.
+            BrokerAccount account = world.PlayerBroker!;
+            Send(world.GameOwner, new OwnerAction(OwnerReason.Test, new GiveMoney(world.Player, Money.FromUnits(900_000_000_000))));
+            Send(world.Player, new MoveBrokerageCash(Money.FromUnits(800_000_000_000), true));
+            Send(world.Player, new SetMargin(true));
+            while (!world.IsStockMarketOpen || world.Hour < 11) world.Tick();
+            Company giant = world.Companies.Companies.Where(company => company.State == CompanyState.Listed).MaxBy(company => Exchange.Cost(world.Exchange.Listings[company.Listing].Last, company.Shares).Cents)!;
+            Money before = world.GetAccount(world.Broker.Lender).Balance, loan = account.Loan;
+            long shares = Exchange.Affordable(Money.FromUnits(1_000_000_000_000), world.Exchange.Listings[giant.Listing].Last);
+            Send(world.Player, new PlaceOrder(giant.Settings.Id, TradeSide.Buy, TradeType.Market, shares, 0, false));
+            Assert.True(account.Loan > loan + Money.FromUnits(100_000_000_000), "format " + format + " lent " + account.Loan);
+            Assert.Equal(before - world.GetAccount(world.Broker.Lender).Balance, account.Loan - loan);
+            Assert.True(world.Broker.SharesOf(account, giant.Listing) >= shares / 2);
+            TestPack.Run(world, 48);
+            Assert.Equal(Money.Zero, world.LedgerSum());
+
+            // What those games were left with: an order that broke off, and a loan nobody paid out.
+            Send(world.GameOwner, new OwnerAction(OwnerReason.Test, new GiveMoney(world.Player, Money.FromUnits(900_000_000_000))));
+            Send(world.Player, new MoveBrokerageCash(Money.FromUnits(800_000_000_000), true));
+            while (!world.IsStockMarketOpen || world.Hour < 11) world.Tick();
+            AccountId right = world.Broker.Lender;
+            world.Broker.UseLender(world.Companies.Companies.MinBy(company => world.GetAccount(company.Account).Balance.Cents)!.Account);
+            long most = Exchange.Affordable(world.Broker.BuyingPower(account), world.Exchange.Listings[giant.Listing].Last);
+            var order = new PlaceOrder(giant.Settings.Id, TradeSide.Buy, TradeType.Market, most / 10 * 9, 0, false);
+            Assert.Equal(0, world.Exchange.Unpaid);
+            Money owing = account.Loan;
+            Send(world.Player, order);
+            Assert.True(world.Exchange.Unpaid > 0 && account.Loan - owing < Money.FromUnits(1_000_000_000) && !account.Orders.Exists(item => item.Type == TradeType.Market));
+
+            // An order that waits for its price meets sellers minute by minute. It goes, and time moves on.
+            long waits = world.Exchange.Unpaid, last = world.Exchange.Listings[giant.Listing].Last;
+            Send(world.Player, new PlaceOrder(giant.Settings.Id, TradeSide.Buy, TradeType.Limit, most / 2, Exchange.RoundPrice(last * 999 / 1000), true));
+            Send(world.Player, new WatchMarket(giant.Listing));
+            long tick = world.CurrentTick;
+            world.PassMinutes(24 * 60);
+            Assert.Equal(tick + 24, world.CurrentTick);
+            Assert.True(world.Exchange.Unpaid > waits && !account.Orders.Exists(item => item.Type == TradeType.Limit && item.Shares == most / 2));
+            Send(world.Player, new WatchMarket());
+            world.Broker.UseLender(right);
+            world.Broker.ForgiveLoans();
+            Assert.Equal(Money.Zero, account.Loan);
+            Send(world.Player, new PlaceOrder(giant.Settings.Id, TradeSide.Buy, TradeType.Market, most / 2, 0, false));
+            TestPack.Run(world, 2);
+            Assert.Equal(Money.Zero, world.LedgerSum());
+
+            void Send(ActorId actor, Command command)
+            {
+                CommandResult result = world.Submit(actor, world.Actors.LastNumber(actor) + 1, command);
+                Assert.True(result.Accepted, "format " + format + ": " + result.Message);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Two games played in 0.27.1 from a save of format 22: $4 trillion from the owner, 800 purchases that broke off and
+    /// wrote down loans nobody paid out, and money moved in to pay those off. In the first $68.5 billion of false loans is
+    /// left. In the second all of it was paid, and a hundred days went by.
+    /// </summary>
+    [Theory]
+    [InlineData("false-loan", 68_536_855_913, 206)]
+    [InlineData("false-loan-paid", 0, 276)]
+    public void Money_paid_towards_false_loans_comes_back(string name, long owed, long billionsPaid)
+    {
+        GameWorld world = LocalGameService.Open(SaveFile.FromBytes(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "golden", "damaged", name + ".tycoonsave"))), TestPack.Modern).World;
+        BrokerAccount account = world.PlayerBroker!;
+        Assert.Equal(Money.Zero, account.Loan);
+        Assert.Equal(Money.Zero, world.LedgerSum());
+
+        // All the money that ever came in, in the bank, at the broker or in what the shares cost.
+        Money all = world.GetAccount(world.PlayerCash).Balance + world.Broker.Cash(account) - account.GainsTaken - account.DividendsPaid + account.CostsPaid;
+        foreach (Sim.Markets.Lot lot in account.Lots)
+        {
+            if (!world.Broker.IsContract(lot.Listing)) all += lot.Cost;
+        }
+        Assert.InRange((all - Money.FromUnits(4_008_045_370_568)).Cents, -2_000_000_000_00, 2_000_000_000_00);
+        Assert.True(world.Broker.FreeCash(account) >= Money.FromUnits((billionsPaid - 2) * 1_000_000_000));
+
+        world.TakeEvents();
+        world.Tick();
+        List<GameEvent> told = world.TakeEvents();
+        GameEvent back = told.Find(item => item.Message.Contains("gave back"));
+        Assert.Contains("gave back $" + billionsPaid, back.Message);
+        Assert.Equal(owed > 0, told.Exists(item => item.Message.Contains("wrote off your loan of $" + (owed / 1_000_000_000))));
+    }
+
     /// <summary>Twelve companies got new names after format 17, also in what happened before.</summary>
     [Fact]
     public void Old_saves_use_the_new_company_names()
@@ -352,6 +464,39 @@ public class SaveTests
             string now = Unpack(game.Save("phone", 1).ToBytes());
             Assert.DoesNotMatch(old, now);
             Assert.Contains("Quaymantle Property Trust", now);
+        }
+    }
+
+    [Fact]
+    public void Landlords_in_an_old_game_get_a_fairer_rating_but_no_dearer_shares()
+    {
+        // The sample of format 23 comes from before landlords and power companies were rated by what they own.
+        LocalGameService game = LocalGameService.Open(SaveFile.FromBytes(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "golden", "saves", "format-23.tycoonsave"))), TestPack.Modern);
+        GameWorld world = game.World;
+        List<Company> landlords = world.Companies.Companies.Where(c => c.State == CompanyState.Listed && !c.InCourt && c.Settings.Sector == Sector.RealEstate).ToList();
+        Assert.Contains(landlords, c => c.Settings.Id == "towerbeam" && c.Rating <= CreditRating.BBB);
+        foreach (Company c in landlords)
+        {
+            long before = c.Value;
+            world.Companies.Revalue(world.Today);
+            Assert.InRange(c.Value, before * 97 / 100, before * 103 / 100);
+        }
+    }
+
+    [Fact]
+    public void No_large_company_jumps_when_a_quarter_ends_without_news()
+    {
+        var world = new GameWorld(2, TestPack.Modern.Settings, new RunRules());
+        for (int quarter = 0; quarter < 4; quarter++)
+        {
+            do world.Tick();
+            while (world.Hour != 6 || world.Today.Day != 1 || (world.Today.Month - 1) % 3 != 0);
+            var before = world.Companies.Companies.Where(c => c.State == CompanyState.Listed && !world.Companies.IsSmall(c)).Select(c => (Company: c, c.Value)).ToList();
+            world.Tick();
+            foreach ((Company c, long value) in before)
+            {
+                if (c.LastNews != world.Today) Assert.InRange(c.Value, value * 3 / 4, value * 4 / 3);
+            }
         }
     }
 
@@ -529,7 +674,8 @@ public class SaveTests
         // Since trading goes on day and night, the charts of the last day and the last week take 500 KB more: five-minute
         // candles for 24 hours and hourly ones for a week, of everything on the exchange. That does not grow either.
         // The chart of ten days in half hours adds about 250 KB. With 250 companies there is three times as much history:
-        // between 7 and 9 MB, depending on the machine that packs it.
-        Assert.True(bytes.Length < 9_500_000, bytes.Length + " bytes");
+        // between 7 and 9 MB, depending on the machine that packs it. The many computer traders and what they own add 0.6 MB,
+        // and the livelier exchange 0.3 MB. Neither grows with the years. Linux packs all of it into 7.5 MB, Windows into 9.5.
+        Assert.True(bytes.Length < 10_500_000, bytes.Length + " bytes");
     }
 }
