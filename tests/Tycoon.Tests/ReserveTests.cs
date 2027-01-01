@@ -308,7 +308,7 @@ public class ReserveTests
         Days(world, 1);
         OwnerOk(world, new TakeBack(world.Player, world.GetAccount(world.PlayerCash).Balance));
         Days(world, 400);
-        Assert.Empty(world.Reserve.Loans);
+        Assert.DoesNotContain(world.Reserve.Loans, other => other.Number == loan.Number); // Companies in trouble may have loans there too.
         Assert.NotEqual(world.Player, world.Estate.Find(lot.Lot)?.Owner);
     }
 
