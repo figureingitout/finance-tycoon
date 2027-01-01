@@ -1180,7 +1180,7 @@ public sealed class PageTests : IDisposable
                 Send(world.GameOwner, new OwnerAction(OwnerReason.Test, new DecideBank(other.Number, BankStep.Close)));
             }
             if (step % 20 == 8 && (await _session.Game!.GetBanksAsync()).Mine is { Count: > 0 } myBanks)
-                _app.Show(new[] { "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell" }[step / 20 % 8] + ":" + myBanks[0].Number);
+                _app.Show(new[] { "bank", "bankplan", "bankadvanced", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell" }[step / 20 % 9] + ":" + myBanks[0].Number);
             if (step % 40 == 21) _app.Show("stories");
             if (step % 200 == 117) _app.Show("worth");
             if (step % 120 == 101) _app.Show(new[] { "desk:peach", "desk:vantree" }[step / 120 % 2]);
@@ -1215,7 +1215,7 @@ public sealed class PageTests : IDisposable
             }
             if (step > 1_000 && step % 50 == 13 && _session.Game!.World.PlayerPerson.IsMinor)
                 Send(_session.Game.World.GameOwner, new OwnerAction(OwnerReason.Test, new AgeFamily(_session.Game.World.Player, 20)));
-            if (step % 60 == 33) _app.Show(new[] { "banks", "openbank", "openbank:community", "openbank:regional" }[choices.NextBelow(4)]);
+            if (step % 60 == 33) _app.Show(new[] { "banks", "openbank", "openbank:community", "openbank:regional", "bankguide" }[choices.NextBelow(5)]);
             if (step % 180 == 93 && (await _session.Game!.GetBanksAsync()).Others is { Count: > 0 } theirs) _app.Show("bank:" + theirs[(int)choices.NextBelow(theirs.Count)].Number);
             // Buttons picked at random rarely leave an order waiting, so one is placed far below the price.
             if (step % 150 == 57 && (await _session.Game!.GetPortfolioAsync()) is { HasAccount: true } held)
@@ -1233,7 +1233,7 @@ public sealed class PageTests : IDisposable
             "credit", "borrow", "loan", "newcard", "card", "bankruptcy",
             "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks", "firmshares", "firmowner", "soon", "feedback", "freight", "route", "keep", "kept", "firmorder",
             "stories", "launches", "launch", "launchpack", "founding", "gopublic", "offer", "boss", "reserve", "cases", "case", "askreserve",
-            "banks", "openbank", "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell", "bankbooks", "bankfailure", "goal", "result", "richlist", "rich", "achievements", "records",
+            "banks", "openbank", "bank", "bankadvanced", "bankguide", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell", "bankbooks", "bankfailure", "goal", "result", "richlist", "rich", "achievements", "records",
             "desk", "yourlist", "rivals", "rival", "choices", "choice", "things", "thing", "dealer", "investors", "investor", "hedgefund", "traders", "citysales", "myfund", "fundmoney", "casinos", "casino", "blackjack", "roulette", "slots", "holdem", "firmtables", "weekly", "years", "year", "family", "partner", "relative", "newchild", "passing", "trusts", "trust", "newtrust", "farewell",
         };
         Assert.Empty(expected.Except(seen));
@@ -1322,7 +1322,7 @@ public sealed class PageTests : IDisposable
     public async Task Every_main_screen_has_an_explanation()
     {
         await Start();
-        foreach (string screen in new[] { "market", "economy", "reserve", "cases", "case:1", "askreserve:lot:1", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "sheet:peach", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper", "stories", "launches", "launch:1", "launchpack:x.csv", "founding", "founding:coffee_shop", "gopublic:1", "firmshares:1", "firmowner:1", "soon:Nobody", "feedback", "offer:peach", "boss:peach", "banks", "openbank", "openbank:national", "bank:1", "bankplan:1", "bankboss:1", "bankmoney:1", "bankloan:1", "bankbranches:1", "bankrules:1", "banksell:1", "family", "partner", "newchild", "passing", "trusts", "newtrust", "town:0", "townmap:0", "citylots:0", "savedlots", "lot:0", "grand", "ranches", "shore", "auctions" })
+        foreach (string screen in new[] { "market", "economy", "reserve", "cases", "case:1", "askreserve:lot:1", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "sheet:peach", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper", "stories", "launches", "launch:1", "launchpack:x.csv", "founding", "founding:coffee_shop", "gopublic:1", "firmshares:1", "firmowner:1", "soon:Nobody", "feedback", "offer:peach", "boss:peach", "banks", "openbank", "openbank:national", "bank:1", "bankadvanced:1", "bankguide", "bankguide:3", "bankguide:7", "bankplan:1", "bankboss:1", "bankmoney:1", "bankloan:1", "bankbranches:1", "bankrules:1", "banksell:1", "family", "partner", "newchild", "passing", "trusts", "newtrust", "town:0", "townmap:0", "citylots:0", "savedlots", "lot:0", "grand", "ranches", "shore", "auctions" })
         {
             _app.Show(screen);
             await Tap("?");

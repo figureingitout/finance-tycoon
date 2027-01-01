@@ -164,6 +164,7 @@ namespace Tycoon.Sim.World
                 case "apply_for_bank_size": return new ApplyForBankSize(0);
                 case "withdraw_bank_application": return new WithdrawBankApplication();
                 case "set_bank_plan": return new SetBankPlan(0, default, false);
+                case "set_bank_style": return new SetBankStyle(0, default);
                 case "set_bank_control": return new SetBankControl(0, default);
                 case "answer_bank_idea": return new AnswerBankIdea(0, false);
                 case "set_bank_boss": return new SetBankBoss(0, 0);

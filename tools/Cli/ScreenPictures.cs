@@ -207,7 +207,7 @@ namespace Tycoon.Cli
                 }
                 if (onlyBanks)
                 {
-                    await OwnBankPictures.ShootAsync(app, game, name => Shoot(name));
+                    await OwnBankPictures.ShootAsync(app, game, (name, other) => Shoot(name, other));
                     return;
                 }
                 if (onlyBank)

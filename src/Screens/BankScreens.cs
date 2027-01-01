@@ -16,6 +16,7 @@ namespace Tycoon.Screens
         private const int OthersShown = 12, FailuresShown = 6, ReportsShown = 8, NotesShown = 6;
 
         private readonly ScreenKit _kit;
+        private readonly BankGuideScreens _guide;
 
         // What is being typed or planned, and for which screen.
         private string _about = "", _amount = "", _name = "", _region = "";
@@ -23,7 +24,11 @@ namespace Tycoon.Screens
         private int _months = 60, _count = 1;
         private bool _all, _onlyForSale;
 
-        public BankScreens(ScreenKit kit) { _kit = kit; }
+        public BankScreens(ScreenKit kit, BankGuideScreens guide)
+        {
+            _kit = kit;
+            _guide = guide;
+        }
 
         public void Reset()
         {
@@ -126,6 +131,8 @@ namespace Tycoon.Screens
                 return;
             }
             page.Text("about", "A bank takes in savings, pays a little for them and lends them out for more. It must always keep enough of its own money, or people take theirs out.", Tone.Normal);
+            _guide.AddOffer(page);
+            _guide.AddLink(page);
             AddWaiting(page, banks);
             if (banks.Mine.Count > 0)
             {
@@ -274,17 +281,145 @@ namespace Tycoon.Screens
                 Label = "What your part is worth", Value = Words.Money(quote.Worth), Change = Result(quote.LastProfit) + " last quarter", ChangeTone = Words.ToneOf(quote.LastProfit), Note = "You paid " + Words.Money(bank.Basis) + " so far",
             });
             AddAlerts(page, bank);
-            if (bank.HasIdea) AddIdea(page, bank, true);
-            AddSafety(page, bank);
+            _guide.AddOffer(page);
+            if (bank.HasIdea && bank.Style != BankStyle.Own) AddIdea(page, bank, true);
+            AddStyles(page, bank);
+            if (bank.HasIdea && bank.Style == BankStyle.Own) AddIdea(page, bank, true);
+            AddVerdict(page, bank);
+            AddEarnings(page, bank);
             page.Heading("Decide");
-            string boss = bank.Manager.Length == 0 ? "Your staff" : bank.Manager;
-            Row(page, "bankplan", number, "Rates and lending", quote.Stage == BankStage.Managed ? "The Central Bank decides now" : bank.Control == PlanControl.Owner ? "Only you decide" : boss + (bank.Manager.Length == 0 ? (bank.Control == PlanControl.Asks ? " ask before a change" : " adjust it every quarter") : bank.Control == PlanControl.Asks ? " asks before a change" : " adjusts it every quarter"));
+            Row(page, "bankmoney", number, "Put money in or take it out", bank.MostOut > Money.Zero ? "You could take out " + Words.Money(Round(bank.MostOut)) : "It needs all it has right now");
             Row(page, "bankboss", number, "Who runs it", bank.ManagerLevel > 0 ? bank.Manager + ", " + Words.Money(bank.ManagerPay) + " a year" : "You, " + bank.HoursNeeded + " hours a week");
-            Row(page, "bankmoney", number, "Money and capital", "Put in, take out, bonds, emergency loans");
             Row(page, "bankloan", number, "Borrow from it", bank.OwedByOwner > Money.Zero ? "You owe it " + Words.Money(bank.OwedByOwner) : "A loan from your own bank");
-            Row(page, "bankbranches", number, "Branches", Words.Count(quote.Branches, "branch").Replace("branchs", "branches"));
-            Row(page, "bankrules", number, "Exams and rules", bank.HasStress ? "Last stress test: " + (bank.StressRatio >= bank.StressPass ? "passed" : "failed") : "First exam on " + bank.NextExam.Words);
             Row(page, "banksell", number, "Sell, rename or grow", bank.Asking > Money.Zero ? "For sale from " + Words.Money(bank.Asking) : "About " + Words.Money(quote.Worth));
+            _guide.AddLink(page);
+            page.Actions("advanced", _kit.Go("Advanced", "Open rates, loans, branches, exams and the books", "bankadvanced:" + number));
+        }
+
+        // ---- The one choice ---------------------------------------------------------------------------------
+
+        public static string StyleName(BankStyle style) => style == BankStyle.Careful ? "Careful" : style == BankStyle.Balanced ? "Balanced" : style == BankStyle.Aggressive ? "Aggressive" : "As it is set now";
+
+        private static string About(BankStyle style)
+        {
+            switch (style)
+            {
+                case BankStyle.Careful: return "Lends only to people with very good credit, and keeps a lot in cash and bonds.";
+                case BankStyle.Balanced: return "Lends to people with good credit, as most banks do.";
+                default: return "Lends as much as it can, also to people with fair credit, and asks more for it. Expect a warning from the Central Bank every few years.";
+            }
+        }
+
+        /// <summary>A year's profit in a normal year, and what would happen to it in a deep crisis.</summary>
+        private static string Crisis(BankOutlook outlook) => outlook.Crisis < Money.Zero ? "A deep crisis would cost it about " + Words.Short(-outlook.Crisis) + " in a year." : "Even a year of deep crisis would bring about " + Words.Short(outlook.Crisis) + ".";
+
+        private static string Yearly(BankOutlook outlook) => (outlook.Normal < Money.Zero ? "-" : "") + Words.Short(Words.Size(outlook.Normal));
+
+        private void AddStyles(Page page, BankView bank)
+        {
+            int number = bank.Quote.Number;
+            page.Heading("How it is run");
+            if (bank.Quote.Stage == BankStage.Managed)
+            {
+                page.Text("managed", "The Central Bank runs this bank now and decides everything.", Tone.Normal);
+                return;
+            }
+            bool own = bank.Style == BankStyle.Own;
+            if (own) page.Text("styles", "Choose one, and everything else follows from it: rates, loans, cash, bonds and checks.", Tone.Normal);
+            foreach (BankStyleView item in bank.Styles)
+            {
+                bool chosen = bank.Style == item.Style;
+                string name = StyleName(item.Style);
+                page.Add("style " + name.ToLowerInvariant(), new RowItem
+                {
+                    Title = name, Detail = About(item.Style) + "\n" + Crisis(item.Outlook), Value = Yearly(item.Outlook), Note = "in a normal year", NoteTone = Tone.Quiet, Chosen = chosen,
+                    Tap = chosen ? null : _kit.Act("Choose", "Run the bank this way: " + name + ". " + About(item.Style), new SetBankStyle(number, item.Style)),
+                });
+            }
+            if (own)
+            {
+                page.Add("style own", new RowItem
+                {
+                    Title = StyleName(BankStyle.Own), Detail = "Its own settings, which you find under Advanced. Choosing one of the three above replaces them.\n" + Crisis(bank.Outlook), Value = Yearly(bank.Outlook), Note = "in a normal year", NoteTone = Tone.Quiet, Chosen = true,
+                });
+            }
+            else
+            {
+                bool asks = bank.Control == PlanControl.Asks;
+                page.Add("asks", new ToggleItem
+                {
+                    Title = "Ask me before each change", On = asks,
+                    Detail = asks ? "Every quarter you get a suggestion. Without your yes, everything stays as it is." : "It adjusts itself every quarter, and opens new branches when it can pay for them.",
+                    Tap = _kit.Act(asks ? "Turn off" : "Turn on", asks ? "Let the bank adjust itself without asking" : "Ask me before each change", new SetBankControl(number, asks ? PlanControl.Manager : PlanControl.Asks)),
+                });
+            }
+            page.Text("foreseen", (bank.Known < Fix.Ratio(80, 100) ? "So far only " + Words.Percent(bank.Known, "0") + " of the people near its branches know the bank. The profits above are for later, when everybody does. Until then expect less, or a loss." : "The profits above are after tax, once the old loans have been replaced by new ones. That takes about three years.") + " Nobody can promise them.");
+        }
+
+        // ---- In plain words ---------------------------------------------------------------------------------
+
+        /// <summary>How the bank would come through a deep crisis, in one sentence.</summary>
+        internal static string InCrisis(BankView bank) =>
+            bank.CrisisRatio >= bank.Quote.Needed ? "In a deep crisis it would still have more of its own money than it needs." : bank.CrisisRatio >= bank.StressPass ? "In a deep crisis it would run low, but it would get through."
+            : "In a deep crisis it would need new money from you.";
+
+        private static string Verdict(BankView bank) =>
+            bank.Quote.Stage != BankStage.Sound || bank.Quote.IsRun ? "In trouble" : bank.CrisisRatio >= bank.Quote.Needed ? "Very safe" : bank.CrisisRatio >= bank.StressPass ? "Safe" : "Thin";
+
+        private void AddVerdict(Page page, BankView bank)
+        {
+            BankQuote quote = bank.Quote;
+            string verdict = Verdict(bank);
+            page.Heading("How safe it is");
+            page.Add("capital", new RowItem
+            {
+                Icon = verdict == "In trouble" ? "alert" : "", Title = verdict,
+                Detail = (bank.CanLose > Money.Zero ? "It has " + Words.Short(bank.Capital) + " of its own money. It could lose " + Words.Short(bank.CanLose) + " before the Central Bank steps in." : "It has " + Words.Short(bank.Capital) + " of its own money, which is less than it needs.") + "\n" + InCrisis(bank),
+                Meter = (double)Fix.Clamp(quote.Ratio / (quote.Needed * Fix.FromInt(2)), Fix.Zero, Fix.One).ToDecimal(), Tap = _kit.Sheet("What it means", "What capital means", "term:bank_capital"),
+            });
+            page.Add("safety", new FiguresItem()
+                .Add("People trust it", quote.Trust >= Fix.Ratio(90, 100) ? "Fully" : quote.Trust >= Fix.Ratio(75, 100) ? "Mostly" : quote.Trust >= BankEngine.RunBelow ? "Less and less" : "No more", _kit.Term("bank_run"), TrustTone(quote.Trust))
+                .Add("Could pay out within days", quote.Deposits <= Money.Zero ? "Everything" : BankGuideScreens.WithinDays(bank) + " of savings", _kit.Term("bank_reserves"), bank.Cash < bank.ReservesNeeded ? Tone.Warning : Tone.Normal));
+        }
+
+        private void AddEarnings(Page page, BankView bank)
+        {
+            page.Heading("What it earns you");
+            int quarters = Math.Min(4, bank.Reports.Count);
+            if (quarters == 0) page.Text("earned", "The first results come after the quarter ends.", Tone.Normal);
+            else
+            {
+                Money profit = Money.Zero, loans = Money.Zero, bonds = Money.Zero, fees = Money.Zero;
+                for (int i = 0; i < quarters; i++)
+                {
+                    BankReport report = bank.Reports[i];
+                    profit += report.Profit;
+                    loans += report.Interest - report.Losses;
+                    bonds += report.BondIncome;
+                    fees += report.Fees;
+                }
+                string period = quarters == 4 ? "the last year" : quarters == 1 ? "the last quarter" : "the last " + quarters + " quarters";
+                var figures = page.Add("earnings", new FiguresItem().Add("Profit in " + period, Result(profit), _kit.Term("bank_spread"), Words.ToneOf(profit)).Add("Of that paid to you", bank.YearPaid > Money.Zero ? Words.Short(bank.YearPaid) : "Nothing"));
+                if (quarters == 4 && bank.Basis > Money.Zero) figures.Add("For each $100 you put in", Words.Cents(Words.Size(Money.FromUnits(100) * Fix.Ratio(profit.Cents, bank.Basis.Cents))) + (profit < Money.Zero ? " lost" : " a year"), null, Words.ToneOf(profit));
+                string most = loans >= bonds && loans >= fees ? "loans, after those that were not paid back" : bonds >= fees ? "government bonds" : "fees";
+                page.Text("earned", (profit < Money.Zero ? "It did not earn enough to pay for its offices, staff and savers. " : "") + "Most of its income comes from " + most + "." + (profit > bank.YearPaid && profit > Money.Zero ? " What it does not pay out stays in the bank and lets it grow." : ""), Tone.Normal);
+            }
+        }
+
+        /// <summary>Everything an owner can set or read, for those who want to.</summary>
+        public async Task AddAdvancedAsync(Page page, string about)
+        {
+            BankView? bank = await FindAsync(page, about);
+            if (bank == null) return;
+            BankQuote quote = bank.Quote;
+            int number = quote.Number;
+            page.Subtitle = "Advanced";
+            string boss = bank.Manager.Length == 0 ? "Your staff" : bank.Manager;
+            Row(page, "bankplan", number, "Rates and lending", quote.Stage == BankStage.Managed ? "The Central Bank decides now" : bank.Style != BankStyle.Own ? "Set by your choice: " + StyleName(bank.Style).ToLowerInvariant()
+                : bank.Control == PlanControl.Owner ? "Only you decide" : boss + (bank.Manager.Length == 0 ? (bank.Control == PlanControl.Asks ? " ask before a change" : " adjust it every quarter") : bank.Control == PlanControl.Asks ? " asks before a change" : " adjusts it every quarter"));
+            Row(page, "bankbranches", number, "Branches", quote.Branches == 1 ? "1 branch" : Words.Number(quote.Branches) + " branches");
+            Row(page, "bankrules", number, "Exams and rules", bank.HasStress ? "Last stress test: " + (bank.StressRatio >= bank.StressPass ? "passed" : "failed") : "First exam on " + bank.NextExam.Words);
+            AddSafety(page, bank);
             AddBooks(page, bank);
             AddReports(page, bank);
         }
@@ -312,6 +447,7 @@ namespace Tycoon.Screens
         }
 
         /// <summary>What the manager wants to change, with a yes and a no.</summary>
+        /// <param name="link">True for only what changes, with a way to the numbers.</param>
         private void AddIdea(Page page, BankView bank, bool link)
         {
             int number = bank.Quote.Number;
@@ -333,10 +469,17 @@ namespace Tycoon.Screens
             Line("Controls", now.Controls, idea.Controls);
             Line("Paid out to you", now.Payout, idea.Payout);
             if (bank.IdeaBranches > 0) lines.Add(bank.IdeaBranches == 1 ? "One more branch" : bank.IdeaBranches + " more branches");
-            var card = page.Add("idea", new CardItem { Kind = CardKind.Step, Title = (bank.Manager.Length == 0 ? "Your staff ask" : bank.Manager + " asks") + " for your yes", Detail = string.Join("\n", lines) });
+            string detail = string.Join("\n", lines);
+            if (link)
+            {
+                int settings = lines.Count - (bank.IdeaBranches > 0 ? 1 : 0);
+                string branches = bank.IdeaBranches == 1 ? "open one more branch" : "open " + bank.IdeaBranches + " more branches";
+                detail = settings == 0 ? char.ToUpperInvariant(branches[0]) + branches.Substring(1) + "." : "Change " + Words.Count(settings, "setting") + (bank.Style == BankStyle.Own ? "" : " to stay " + StyleName(bank.Style).ToLowerInvariant()) + (bank.IdeaBranches > 0 ? ", and " + branches : "") + ".";
+            }
+            var card = page.Add("idea", new CardItem { Kind = CardKind.Step, Title = (bank.Manager.Length == 0 ? "Your staff ask" : bank.Manager + " asks") + " for your yes", Detail = detail });
             card.Actions.Add(_kit.Act("Yes", "Say yes to the new plan", new AnswerBankIdea(number, true), ButtonStyle.Main));
             card.Actions.Add(_kit.Act("No", "Say no. Everything stays as it is", new AnswerBankIdea(number, false)));
-            if (link) card.Actions.Add(_kit.Go("Change it", "Open the plan to set it yourself", "bankplan:" + number));
+            if (link) card.Actions.Add(_kit.Go("See the numbers", "See what would change, or set it yourself", "bankplan:" + number));
         }
 
         private static string Signed(Fix value, string format) => (value < Fix.Zero ? "-" : "") + Words.Percent(value < Fix.Zero ? -value : value, format);
