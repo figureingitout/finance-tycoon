@@ -14,10 +14,20 @@ sudo udevadm trigger --name-match=kvm
 set +o pipefail
 yes | sdkmanager --install platform-tools emulator "$system" > /dev/null
 set -o pipefail
+# Both tools must look for the phone in the same folder, which they do not by themselves on GitHub's computers.
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
+df -h "$HOME" | tail -1
 echo no | avdmanager create avd -n phone -k "$system" -d pixel_6 --force
+emulator -accel-check || true
 emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -memory 6144 -cores 4 -gpu swiftshader_indirect > emulator.log 2>&1 &
+phone=$!
 trap 'adb emu kill > /dev/null 2>&1 || true' EXIT
-timeout 600 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+for i in $(seq 1 200); do
+  if [ "$(timeout 20 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ]; then break; fi
+  if [ "$i" = 200 ] || ! kill -0 $phone; then echo "::error::The simulated phone did not start."; tail -60 emulator.log; exit 1; fi
+  sleep 3
+done
 adb shell getprop ro.product.cpu.abilist
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell input keyevent 82
