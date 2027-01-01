@@ -107,6 +107,7 @@ namespace Tycoon.App
             session.Start(1, new RunRules { Start = "graduate", PlayerName = "Alex Reed" });
             Set(_app, "_stale", true);
             yield return new WaitForSecondsRealtime(3);
+            SameNumbers.Write(session.Pack, Log);
             _screens = (AppScreens)Get(_app, "_screens")!;
             _root = (VisualElement)Get(_app, "_root")!;
             LocalGameService game = session.Game!;
@@ -133,6 +134,7 @@ namespace Tycoon.App
                 yield return Open("ranches");
                 yield return Shoot("ranches");
             }
+            Log("self-test: " + typeof(GameApp).GetMethod("SelfTest", All)!.Invoke(_app, null));
         }
     }
 }

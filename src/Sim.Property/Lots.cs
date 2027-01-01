@@ -177,11 +177,10 @@ namespace Tycoon.Sim.Property
                 for (int y = row; y < row + deep; y++) for (int x = column; x < column + wide; x++) taken[y * Fields + x] = true;
                 int kind = Pick(rng, character.Mix, total, 0), age = (int)(rng.NextBelow(60) + rng.NextBelow(40)), fields = wide * deep, block = row * Fields + column;
                 bool isLand = kind == _map.Buildings.Count;
-                Fix acres = Fix.FromInt(fields == LargeFields ? 6_000 : fields == MediumFields ? 1_200 : 160) * FixMath.Exp(Fix.Ratio(rng.NextBelow(1_000), 1_000) * ElevenTimes * Fix.Ratio(fields == 1 ? 85 : 75, 100)) * scale;
-                long step = acres < Fix.FromInt(1_000) ? 5 : 50;
+                int acres = AcresOf(rng, fields, scale);
                 var lot = new Lot
                 {
-                    Number = place.Index * NumbersPerPlace + block * 4, Neighborhood = place.Index, Block = block, Size = 4, Building = isLand ? -1 : kind, Wide = wide, Deep = deep, Acres = (int)(acres.Raw / Fix.Scale / step * step),
+                    Number = place.Index * NumbersPerPlace + block * 4, Neighborhood = place.Index, Block = block, Size = 4, Building = isLand ? -1 : kind, Wide = wide, Deep = deep, Acres = acres,
                     Grass = Fix.Clamp(Fix.One + rng.NextNormal() * Fix.Ratio(12, 100), Fix.Ratio(75, 100), Fix.Ratio(130, 100)).RoundTo(Fix.Ratio(1, 100)),
                     Quality = QualityOf(rng.NextNormal() * Fix.Ratio(1, 10)), Condition = ConditionOf(age, rng.NextNormal() * Fix.Ratio(1, 10)), YearBuilt = _year - 1 - age,
                 };
@@ -193,6 +192,19 @@ namespace Tycoon.Sim.Property
                 lot.Owner = family ? "The " + name + " family" : name + CompanyWords[(int)rng.NextBelow(CompanyWords.Length)];
                 lots.Add(lot);
             }
+        }
+
+        /// <summary>Up to eleven times as large as the smallest with as many fields. Written in small steps, because the iPhone simulator once got 0 from one long line.</summary>
+        private static int AcresOf(Rng rng, int fields, Fix scale)
+        {
+            long least = 160, spread = 85;
+            if (fields == MediumFields) (least, spread) = (1_200, 75);
+            if (fields == LargeFields) (least, spread) = (6_000, 75);
+            Fix times = FixMath.Exp(Fix.Ratio(rng.NextBelow(1_000), 1_000) * ElevenTimes * Fix.Ratio(spread, 100));
+            Fix acres = Fix.FromInt(least) * times * scale;
+            long whole = acres.Raw / Fix.Scale, step = 50;
+            if (whole < 1_000) step = 5;
+            return (int)(whole - whole % step);
         }
 
         /// <summary>The grand street has its own random numbers, so the lots that were there before it stay as they were.</summary>
