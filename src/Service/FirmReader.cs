@@ -96,6 +96,7 @@ namespace Tycoon.Service
             {
                 (view.IsCasino, view.Limits, view.TablesWin, view.Luck) = (true, firm.Tables.Limits, firms.TablesWin(firm), firm.Tables.Luck);
                 foreach (Money luck in firm.Tables.Past) view.PastLuck += luck;
+                view.Grounds.AddRange(GroundReader.Of(world, firm.Number));
             }
             if (view.Quote.Mine) AddGroup(world, firm, view);
             view.Managers.AddRange(firms.Managers(firm));

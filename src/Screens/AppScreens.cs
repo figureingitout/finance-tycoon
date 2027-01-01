@@ -192,7 +192,7 @@ namespace Tycoon.Screens
             _rivals = new RivalScreens(_kit);
             _choices = new ChoiceScreens(_kit);
             _things = new ThingScreens(_kit);
-            _casinos = new CasinoScreens(_kit);
+            _casinos = new CasinoScreens(_kit) { ToMap = _estate.ToCasino };
             _managers = new ManagerScreens(_kit);
             _weekly = new WeeklyScreens(_kit);
             _alerts = new AlertScreens(_kit);
@@ -652,6 +652,7 @@ namespace Tycoon.Screens
                 case "thing": await _things.AddThingAsync(page, about); break;
                 case "casinos": await _casinos.AddCasinosAsync(page); break;
                 case "casino": await _casinos.AddCasinoAsync(page, about); break;
+                case "casinolot": await _estate.AddCasinoLotAsync(page, about); break;
                 case "blackjack": await _casinos.AddBlackjackAsync(page); break;
                 case "holdem": await _casinos.AddHoldemAsync(page); break;
                 case "roulette": await _casinos.AddRouletteAsync(page); break;

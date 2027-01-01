@@ -16,6 +16,9 @@ namespace Tycoon.Sim.World
 
         /// <summary>What a guest must own to be let in, when the game begins.</summary>
         public Money Worth;
+
+        /// <summary>The city in which it stands, by its place in the list, or -1.</summary>
+        public int City = -1;
     }
 
     /// <summary>One picture on the reels of a slot machine.</summary>

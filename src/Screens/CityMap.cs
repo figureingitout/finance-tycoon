@@ -143,6 +143,7 @@ namespace Tycoon.Screens
             if (lot.Works >= Fix.Ratio(35, 100)) return "site1-" + lot.Size;
             if (lot.Works >= Fix.Zero) return "site0-" + lot.Size;
             if (lot.Building.Length == 0) return "land-" + lot.Size;
+            if (lot.Casino.Length > 0) return CitySprites.Pick(lot.Building, 0);
             string picture = CitySprites.Pick(lot.Style.Length == 0 ? lot.Building : lot.Building + "_" + lot.Style, lot.Number / 3, lot.Tall, lot.Wide, lot.Pool, lot.Worn);
             return HomeColors.Paint(picture, lot.WallColor, lot.RoofColor, lot.DoorColor);
         }
@@ -171,7 +172,9 @@ namespace Tycoon.Screens
             const float margin = 24;
 
             // Towers at the back need room above the city.
-            foreach (LotQuote lot in town.Lots)
+            var all = new List<LotQuote>(town.Lots);
+            all.AddRange(town.Casinos);
+            foreach (LotQuote lot in all)
             {
                 (float atX, float atY, _, _) = Turned(Ground(lot, Column(lot.Block), land.Row(lot.Block)), land, turn);
                 top = Math.Max(top, (CitySprites.Of(PictureOf(lot), lot.Size, turn).Y - (atX - atY + depth) * Down) * TownScale + 30);
@@ -192,7 +195,7 @@ namespace Tycoon.Screens
 
             var blocks = new List<LotQuote>[LotMaker.ShoreBlocks];
             for (int i = 0; i < blocks.Length; i++) blocks[i] = new List<LotQuote>();
-            foreach (LotQuote lot in town.Lots) blocks[lot.Block].Add(lot);
+            foreach (LotQuote lot in all) blocks[lot.Block].Add(lot);
             List<(int Block, float X, float Y)> order = BackToFront(land, turn);
             foreach ((int block, float x, float y) in order) draw.PutDressed(CitySprites.Pick("street", block * 7 + town.Quote.Index, worn: town.Quote.IsPoor), x, y, block, new SpritePlace(SpriteKind.Street, block, 0, x, y, Block, Block));
             var palms = new List<(int Block, float X, float Y)>();
@@ -221,14 +224,14 @@ namespace Tycoon.Screens
                 foreach ((LotQuote lot, (float atX, float atY, float wide, float deep)) in lots)
                 {
                     string picture = PictureOf(lot);
-                    bool isPicked = lot.Number == picked;
+                    bool isPicked = lot.Number == picked, isCasino = lot.Casino.Length > 0;
                     int step = StepOf(ValueOf(lot, layer), least, most);
                     draw.PutTurned(picture, atX, atY, lot.Size, turn, lot.Number, SignOn(lot), lot.Rival.Length > 0, new SpritePlace(SpriteKind.Lot, block, lot.Number, atX, atY, wide, deep));
-                    draw.Put("edge-" + lot.Size + (lot.Size == 2 && turn % 2 == 1 ? "_turned" : ""), atX, atY, isPicked || lot.Mine ? Ink.Text : lot.Building.Length == 0 && layer != MapLayer.Price ? Ink.Track : Edges[step], new SpritePlace(SpriteKind.Edge, block, lot.Number, atX, atY, wide, deep));
+                    draw.Put("edge-" + lot.Size + (lot.Size == 2 && turn % 2 == 1 ? "_turned" : ""), atX, atY, isPicked || lot.Mine ? Ink.Text : isCasino || lot.Building.Length == 0 && layer != MapLayer.Price ? Ink.Track : Edges[step], new SpritePlace(SpriteKind.Edge, block, lot.Number, atX, atY, wide, deep));
                     float rise = Math.Max(4, draw.Rise(picture, lot.Size, turn) - deep * Down * TownScale);
                     scene.Spots.Add(new MapSpot(draw.Outline(atX, atY, wide, deep, rise * 0.92f), tap(lot)));
                     float pinX = draw.X(atX + wide / 2, atY + deep / 2), pinY = draw.Y(atX + wide / 2, atY + deep / 2) - rise;
-                    string words = lot.Mine ? lot.IsHome ? "Home" : "Yours" : lot.HasAuction ? "Auction" : lot.ForSale || isPicked ? Words.Short(lot.ForSale ? lot.Asking : lot.Value) : lot.Leaseback.Length > 0 ? "Leaseback" : "";
+                    string words = isCasino ? isPicked || !lot.Mine ? lot.Address : "Yours" : lot.Mine ? lot.IsHome ? "Home" : "Yours" : lot.HasAuction ? "Auction" : lot.ForSale || isPicked ? Words.Short(lot.ForSale ? lot.Asking : lot.Value) : lot.Leaseback.Length > 0 ? "Leaseback" : "";
                     if (lot.ForSale || lot.HasAuction) signs++;
                     if (isPicked)
                     {
@@ -402,9 +405,10 @@ namespace Tycoon.Screens
                 {
                     for (int row = Math.Max(0, line - 1); row <= Math.Min(1, line); row++)
                     {
-                        int column = line - row, block = (row + 2) * LotMaker.Side + column + 2;
+                        int column = line - row, block = (row + town.Row) * LotMaker.Side + column + town.Column;
                         float x = left + column * Pitch, y = near + (1 - row) * Pitch;
                         List<LotQuote> lots = town.Middle.FindAll(lot => lot.Block == block);
+                        lots.AddRange(town.Casinos.FindAll(lot => lot.Block == block));
                         if (lots.Count == 0) draw.PutDressed(CitySprites.Pick("park", block, worn: town.IsPoor), x, y, block);
                         foreach (LotQuote lot in lots)
                         {

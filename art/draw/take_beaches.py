@@ -1,8 +1,9 @@
 # Puts what draw/beaches.sh drew into the app, next to the pictures that are there. Everything else stays as it is.
+# OURS=casino_ does the same for what draw/casinos.sh drew.
 # Usage: take_beaches.py <drawn> [<folder with the shapes of these buildings>]. Without shapes the models for turning stay as they are.
 import glob, json, os, shutil, subprocess, sys
 here = os.path.dirname(os.path.abspath(__file__)); drawn, shapes = os.path.abspath(sys.argv[1]), len(sys.argv) > 2 and os.path.abspath(sys.argv[2]); root = os.path.abspath(here + '/../..'); art = root + '/app/Unity/Assets/Resources/Art'
-OURS = ('beach-', 'beach_calm', 'beach_cottage', 'beach_shop', 'palm-'); number = lambda v: ('%.1f' % v).removesuffix('.0')
+OURS = tuple(os.environ.get('OURS', 'beach- beach_calm beach_cottage beach_shop palm-').split()); number = lambda v: ('%.1f' % v).removesuffix('.0')
 folders = {}
 for path in sorted(glob.glob(drawn + '/*/*')):
     folder, name = path.split(os.sep)[-2:]

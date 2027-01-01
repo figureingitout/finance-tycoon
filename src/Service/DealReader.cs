@@ -6,6 +6,7 @@ using Tycoon.Sim.Firms;
 using Tycoon.Sim.Goods;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Markets;
+using Tycoon.Sim.Property;
 using Tycoon.Sim.World;
 
 namespace Tycoon.Service
@@ -70,11 +71,18 @@ namespace Tycoon.Service
                 view.Kinds.Add(new StartKindView
                 {
                     Id = kind.Id, Name = kind.Name, About = kind.About, Site = kind.Site, SiteCost = site, Papers = papers, Reserve = reserve, SiteSales = kind.SiteSales * world.Macro.PriceLevel,
-                    DaysToOpen = kind.DaysToOpen, HoursNeeded = kind.BossHours, Staff = kind.Staff,
+                    DaysToOpen = kind.DaysToOpen, HoursNeeded = kind.BossHours, Staff = kind.Staff, HasCity = kind.IsCasino && world.HasCasinos && world.HasEstate,
                 });
             }
             view.Kinds.Sort((a, b) => a.Needed != b.Needed ? a.Needed.CompareTo(b.Needed) : string.CompareOrdinal(a.Id, b.Id));
             foreach (RegionSettings region in world.Goods.Settings.Regions) view.Regions.Add((region.Id, region.Name));
+            if (!view.Kinds.Exists(kind => kind.HasCity)) return view;
+            MapSettings map = world.Estate.Map;
+            var order = new List<int>();
+            for (int i = 0; i < map.Cities.Count; i++) order.Add(i);
+            int Known(int city) => (world.Settings.Casinos!.Places.FindIndex(place => place.City == city) + order.Count + 1) % (order.Count + 1);
+            order.Sort((a, b) => Known(a) != Known(b) ? Known(a).CompareTo(Known(b)) : map.Cities[a].Size != map.Cities[b].Size ? map.Cities[b].Size.CompareTo(map.Cities[a].Size) : a.CompareTo(b));
+            foreach (int i in order) view.Cities.Add((map.Cities[i].Id, map.PlaceName(i), world.Goods.Settings.Regions[map.Cities[i].Region].Id));
             return view;
         }
 
