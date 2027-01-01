@@ -47,7 +47,7 @@ namespace Tycoon.Sim.Markets
 
         private readonly LedgerBook _ledger;
         private readonly Exchange _exchange;
-        private readonly AccountId _lender;
+        private AccountId _lender;
         private readonly List<BrokerAccount> _accounts = new List<BrokerAccount>();
         private GameDate _today;
         private int _hour;
@@ -67,6 +67,31 @@ namespace Tycoon.Sim.Markets
         }
 
         public IReadOnlyList<BrokerAccount> Accounts => _accounts;
+
+        /// <summary>Where loans come from and gains on contracts are paid from.</summary>
+        public AccountId Lender => _lender;
+
+        /// <summary>A saved game can hold more or fewer accounts than a new one, so its lender has another number.</summary>
+        public void UseLender(AccountId lender) => _lender = lender;
+
+        /// <summary>
+        /// Ends every loan without any money moving, for games in which the broker charged for money that never came. Orders
+        /// that broke off halfway go too: they wait for nothing, and keep money and shares from being used.
+        /// Returns the accounts that owed something, with how much.
+        /// </summary>
+        public List<(BrokerAccount Account, Money Owed)> ForgiveLoans()
+        {
+            var forgiven = new List<(BrokerAccount Account, Money Owed)>();
+            foreach (BrokerAccount account in _accounts)
+            {
+                account.Orders.RemoveAll(order => order.BookId == 0 && (order.Type == TradeType.Market || order.Type == TradeType.Limit));
+                if (account.Loan <= Money.Zero) continue;
+                forgiven.Add((account, account.Loan));
+                account.Loan = Money.Zero;
+                CashMoved(account);
+            }
+            return forgiven;
+        }
 
         /// <summary>What happened since the game world last looked. It clears this after reading.</summary>
         public List<BrokerEvent> Events { get; } = new List<BrokerEvent>();
@@ -535,17 +560,17 @@ namespace Tycoon.Sim.Markets
 
         // ---- Fills -----------------------------------------------------------------------------------------
 
-        private void BeforeFill(Fill fill)
+        private bool BeforeFill(Fill fill)
         {
             BrokerAccount? buyer = _accounts.Find(item => item.Trader == fill.Buyer);
-            if (buyer == null || IsContract(fill.Listing)) return;
+            if (buyer == null || IsContract(fill.Listing)) return true;
             Money free = Cash(buyer);
             if (buyer.Margin)
             {
                 long covered = Math.Min(fill.Shares, Math.Max(0, -SharesOf(buyer, fill.Listing)));
                 free = Money.Max(Money.Zero, free - ShortValue(buyer) + ValueOf(fill.Listing, covered));
             }
-            if (fill.Value > free) Lend(buyer, fill.Value - free);
+            return fill.Value <= free || Lend(buyer, fill.Value - free);
         }
 
         private void AfterFill(Fill fill)
@@ -690,10 +715,11 @@ namespace Tycoon.Sim.Markets
             account.GainsTaken += gain;
             if (gain > Money.Zero)
             {
-                _ledger.Transfer(_lender, cash, gain);
+                TransferOutcome paid = _ledger.Transfer(_lender, cash, gain);
+                if (paid != TransferOutcome.Done) throw new InvalidOperationException("A gain of " + gain + " could not be paid: " + paid + ".");
                 return;
             }
-            if (Cash(account) < -gain) Lend(account, -gain - Cash(account));
+            if (Cash(account) < -gain && !Lend(account, -gain - Cash(account))) throw new InvalidOperationException("The broker could not lend what a contract lost.");
             _ledger.Transfer(cash, _lender, -gain);
         }
 
@@ -862,11 +888,13 @@ namespace Tycoon.Sim.Markets
 
         // ---- Loans -----------------------------------------------------------------------------------------
 
-        private void Lend(BrokerAccount account, Money amount)
+        /// <summary>False, with nothing owed, if the broker has no money. That only happens if <see cref="Lender"/> is the wrong account.</summary>
+        private bool Lend(BrokerAccount account, Money amount)
         {
-            if (amount <= Money.Zero) return;
-            _ledger.Transfer(_lender, _exchange.Traders[account.Trader].Cash, amount);
+            if (amount <= Money.Zero) return true;
+            if (_ledger.Transfer(_lender, _exchange.Traders[account.Trader].Cash, amount) != TransferOutcome.Done) return false;
             account.Loan += amount;
+            return true;
         }
 
         /// <summary>Cash from selling short stays as security. Any other cash pays the loan down by itself.</summary>

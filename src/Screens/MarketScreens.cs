@@ -324,6 +324,8 @@ namespace Tycoon.Screens
                 Label = "Price", Value = Words.Price(quote.Price), Change = Words.Move(quote.Change) + " today", ChangeTone = Words.ToneOf(quote.Change), Picture = quote.Kind == AssetKind.Share ? _kit.Look.Building(id, quote.Sector) : "",
                 Note = quote.IsWild ? "Wild: crazes form around it" : Words.KindName(quote),
             });
+            PositionView? position = mine.Positions.Find(item => item.Quote.Id == id);
+            if (position != null) AddOwned(page, quote, position);
             if (quote.Kind == AssetKind.Share) _deals.AddControl(page, id, company, mine.HasAccount);
             AddHalt(page, _kit, quote);
             if (quote.IsHot)
@@ -338,7 +340,6 @@ namespace Tycoon.Screens
                 daily.Actions.Add(_kit.Term("daily_fund"));
             }
             ChartRange range = _range;
-            PositionView? position = mine.Positions.Find(item => item.Quote.Id == id);
             page.Add("chart", new ChartItem
             {
                 Draw = (width, height, text) => ChartScreens.Everyday(quote.Name, company.Candles, range, width, height, text, position),
@@ -350,7 +351,7 @@ namespace Tycoon.Screens
 
             if (position != null)
             {
-                page.Heading(position.Shares > 0 ? (quote.IsContract ? "You hold " : "You own ") + Words.Units(position.Shares, quote) : "You are short " + Words.Units(position.Shares, quote), _kit.Go("Journal", "Open the trade journal", "journal"));
+                page.Heading("Your position", _kit.Go("Journal", "Open the trade journal", "journal"));
                 if (quote.IsContract) _contracts.AddPosition(page, position);
                 else page.Add("position", new FiguresItem()
                     .Add(position.Shares > 0 ? "Worth now" : "To buy back", Words.Money(position.Value))
@@ -374,6 +375,19 @@ namespace Tycoon.Screens
             else AddBusiness(page, id, company);
             page.Text("note", Words.Disclaimer);
             AddFooter(page, company, mine);
+        }
+
+        /// <summary>How much of it the player has, right under the price, so that a trade that went through shows at once.</summary>
+        private static void AddOwned(Page page, QuoteView quote, PositionView position)
+        {
+            string many = Words.Units(position.Shares, quote);
+            page.Add("owned", new RowItem
+            {
+                Icon = "portfolio", Title = position.Shares < 0 ? "You are short " + many : (quote.IsContract ? "You hold " : "You own ") + many,
+                Detail = (quote.IsContract ? "Gain or loss" : position.Shares > 0 ? "Worth now" : "To buy back") + ", average price " + Words.Price(position.AveragePrice),
+                Value = Words.Money(quote.IsContract ? position.Gain : position.Value),
+                Note = quote.IsContract ? "" : Words.Money(Words.Size(position.Gain)) + (position.Gain < Money.Zero ? " loss" : " gain"), NoteTone = Words.ToneOf(position.Gain),
+            });
         }
 
         /// <summary>The buttons to buy and sell, for whatever can be done now.</summary>
