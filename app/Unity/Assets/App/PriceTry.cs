@@ -205,14 +205,28 @@ namespace Tycoon.App
             Log("errors " + _errors);
         }
 
+        private IEnumerator LookOut(LocalGameService game)
+        {
+            var seen = new System.Collections.Generic.HashSet<string>();
+            while (true)
+            {
+                SimTrace.Movers(game, null, seen, Log);
+                yield return null;
+            }
+        }
+
         private IEnumerator Play()
         {
             yield return new WaitForSecondsRealtime(3);
             _app = FindFirstObjectByType<GameApp>();
             Log(Screen.width + "x" + Screen.height + " " + Screen.safeArea);
             var session = (GameSession)Get(_app, "_session")!;
+            Log("self-test: " + typeof(GameApp).GetMethod("SelfTest", All)!.Invoke(_app, null));
+            foreach (bool watched in new[] { false, true })
+            foreach (int frame in new[] { 200, 17 }) SimTrace.Day(session.Pack, watched, frame, Log);
             session.Start(1, new RunRules { Start = "graduate", PlayerName = "Alex Reed", StartingCash = Money.FromUnits(50_000) });
             LocalGameService game = session.Game!;
+            StartCoroutine(LookOut(game));
             Log("broker: " + game.SubmitAsync(new OpenBrokerage(Money.FromUnits(20_000))).Result.Message);
             string id = "";
             foreach (QuoteView quote in game.GetMarketAsync().Result.Quotes)

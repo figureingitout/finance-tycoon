@@ -285,7 +285,7 @@ public sealed class ReportTests : IDisposable
     public async Task A_report_goes_out_once_for_each_request()
     {
         await Front();
-        await Tap("Start", "start fresh_start");
+        await StartRun();
         await Front();
         _book.Asked(0);
         Assert.False(_book.Update(_box, true, _session.Game, 1));
@@ -303,6 +303,19 @@ public sealed class ReportTests : IDisposable
         _book.Update(_box, false, _session.Game, 4);
         _book.Update(_box, true, _session.Game, 5);
         Assert.Single(Waiting()); // Reports were off when it came.
+
+        // On the start page it waits for a run, because it only knows old numbers there. In the end it says so.
+        Assert.DoesNotContain("No run is open", sent);
+        _book.Asked(9);
+        Assert.False(_book.Update(_box, true, null, 6));
+        Assert.True(_book.Update(_box, true, _session.Game, 7));
+        Assert.Equal(2, Waiting().Length);
+        _book.Left(_session.Game);
+        _book.Asked(10);
+        Assert.False(_book.Update(_box, true, null, 8));
+        Assert.False(_book.Update(_box, true, null, 7 + ReportBook.SecondsForRun));
+        Assert.True(_book.Update(_box, true, null, 8 + ReportBook.SecondsForRun));
+        Assert.Contains(Waiting(), text => text.StartsWith("REPORT ON REQUEST 10,") && text.Contains("No run is open. Its numbers are from when one was last open.\n") && text.Contains("seed: 5"));
     }
 
     [Fact]
