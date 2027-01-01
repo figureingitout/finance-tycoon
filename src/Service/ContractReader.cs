@@ -112,7 +112,7 @@ namespace Tycoon.Service
             RollResult? roll = world.PlanRoll(account, listing);
             return new PositionView
             {
-                Rolls = broker.Rolls(account, listing), RollsTo = next == null ? null : Quote(world, next), RollPrice = roll?.Opened ?? 0, RollDeposit = roll?.Needed ?? Money.Zero,
+                Rolls = broker.Rolls(account, listing), RollsTo = next == null ? null : Quote(world, next), RollShares = Math.Abs(roll?.Shares ?? 0), RollPrice = roll?.Opened ?? 0, RollDeposit = roll?.Needed ?? Money.Zero,
                 Quote = MarketReader.Quote(world, listing), Shares = shares, Value = size, Cost = item.Entry < Money.Zero ? -item.Entry : item.Entry, Gain = now - item.Entry,
                 Deposit = size * broker.OwnMoneyToKeep(listing, shares < 0), Interest = item.Interest, Unsettled = broker.UnsettledOf(account, item),
             };

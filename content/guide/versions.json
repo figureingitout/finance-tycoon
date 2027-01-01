@@ -23,6 +23,7 @@
       "Everything counts toward your net worth, and your family inherits it.",
       "Slide any price chart with your finger: left until the newest price is in the middle, right to go back in time. Hold your finger on it for a moment first to read the price at each point.",
       "Scroll down on the page of a company and its price stays at the top, smaller.",
+      "Repaired: a very large future can now always be rolled over. Before, the next one could have a smaller limit and refuse it. Rolling over also takes no more money than keeping what you have.",
       "Landlords and power companies pay fairer interest on their loans, because lenders now look at what they own. Companies with large debts no longer jump in price on the day a quarter ends."
     ]},
     {"number": "0.32.0", "date": "2026-12-31", "changes": [
