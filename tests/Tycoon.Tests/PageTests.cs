@@ -967,7 +967,10 @@ public sealed class PageTests : IDisposable
                 await _session.Game.SubmitAsync(new BuyFirm(offers[0].Number, offers[0].Asking));
             }
             if (step % 40 == 25 && (await _session.Game!.GetFirmsAsync()).Mine is { Count: > 0 } mine)
-                _app.Show(new[] { "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "gopublic", "firmsheet", "firmshares", "firmowner" }[(step / 40 + step / 440) % 11] + ":" + mine[step / 40 % mine.Count].Number);
+            {
+                string[] places = { "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "gopublic", "firmsheet", "firmshares", "firmowner" };
+                _app.Show((places.FirstOrDefault(place => !seen.Contains(place)) ?? places[(step / 40 + step / 440) % 11]) + ":" + mine[step / 40 % mine.Count].Number);
+            }
             if (step % 200 == 130)
             {
                 // Not every business needs something that comes in loads.
