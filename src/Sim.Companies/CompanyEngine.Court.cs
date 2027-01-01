@@ -49,7 +49,7 @@ namespace Tycoon.Sim.Companies
         public Money WorthOwing(Company c, Money debt, Money emergency, Fix emergencyRate, GameDate today)
         {
             (Money oldDebt, Fix oldRate, Money oldEmergency, Fix oldEmergencyRate, CreditRating oldRating, GameDate until) = (c.Debt, c.DebtRate, c.Emergency, c.EmergencyRate, c.Rating, c.CourtUntil);
-            (c.Debt, c.Emergency, c.EmergencyRate, c.Rating, c.CourtUntil) = (debt, emergency, emergencyRate, CreditRating.B, default);
+            (c.Debt, c.Emergency, c.EmergencyRate, c.Rating, c.CourtUntil) = (debt + Unpublished(c, today), emergency, emergencyRate, CreditRating.B, default);
             c.DebtRate = RateFor(c);
             long value = ValueNow(c, today);
             (c.Debt, c.DebtRate, c.Emergency, c.EmergencyRate, c.Rating, c.CourtUntil) = (oldDebt, oldRate, oldEmergency, oldEmergencyRate, oldRating, until);
