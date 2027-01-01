@@ -43,7 +43,7 @@
     {
       "id": "company",
       "title": "One investment",
-      "text": "The price is at the top, with how far it has moved since the last close. The chart shows how it got there. The buttons under it go from one day to all time. Touch the chart and move your finger to read the price on any day. Larger opens it large, with more lines.\nBelow are key figures and what you own. A company also shows its results every quarter and any story that is going on around it, a fund shows what is inside, and a bond shows what it pays and when. A future or currency shows what one contract covers, what a tick is worth and the deposit it takes. Tap a figure to read what it means.\nBuy and Sell stay at the bottom. Nothing is bought until you confirm.",
+      "text": "The price is at the top, with how far it has moved since the last close. The chart shows how it got there. The buttons under it go from one day to all time. Slide the chart with a finger: left until the newest price is in the middle, right to go back in time. Hold your finger on it for a moment first, then move it, to read the price on any day. Larger opens it large, with more lines. When you scroll down, a small price stays at the top.\nBelow are key figures and what you own. A company also shows its results every quarter and any story that is going on around it, a fund shows what is inside, and a bond shows what it pays and when. A future or currency shows what one contract covers, what a tick is worth and the deposit it takes. Tap a figure to read what it means.\nBuy and Sell stay at the bottom. Nothing is bought until you confirm.",
       "terms": [
         {
           "id": "candle"
@@ -127,7 +127,7 @@
     {
       "id": "desk",
       "title": "Your desk",
-      "text": "Everything a trader watches at once. Tap a monitor and what it shows fills your iPhone.\nYour list has what you chose to keep an eye on and what you own, filled up with the biggest moves of the day. Tap it to choose what the chart shows.\nTrade right here: choose how many, then tap Buy, Sell or Sell short. It trades at once at the best price on offer, and no page opens. The small line under a button says what it costs or brings in. More opens the page for your own price, a stop-loss or a target.\nAbove the buttons stands what you have won or lost on the one you hold, and on all your trades today. The dashed line on the chart is your average price. If you run a hedge fund, tap the result of today to trade for the fund, and tap again to trade for yourself.\nTurn your iPhone sideways for three monitors. The one on the right shows who waits to buy and to sell, and at which price.\nTime runs slowly while you sit here, so prices can move every second.",
+      "text": "Everything a trader watches at once. Tap a monitor and what it shows fills your iPhone.\nYour list has what you chose to keep an eye on and what you own, filled up with the biggest moves of the day. Tap it to choose what the chart shows.\nTrade right here: choose how many, then tap Buy, Sell or Sell short. It trades at once at the best price on offer, and no page opens. The small line under a button says what it costs or brings in. More opens the page for your own price, a stop-loss or a target.\nAbove the buttons stands what you have won or lost on the one you hold, and on all your trades today. The dashed line on the chart is your average price. Slide the chart with a finger to make room beside the newest price. If you run a hedge fund, tap the result of today to trade for the fund, and tap again to trade for yourself.\nTurn your iPhone sideways for three monitors. The one on the right shows who waits to buy and to sell, and at which price.\nTime runs slowly while you sit here, so prices can move every second.",
       "terms": [
         {
           "id": "candle"
@@ -146,7 +146,7 @@
     {
       "id": "chart",
       "title": "The large chart",
-      "text": "Touch the chart and move your finger to read the date and the price anywhere on it.\nEach candle is one stretch of time. 10D has ten trading days, half an hour a candle, from the opening to the closing bell. After the closing bell its last candle shows what has happened since. All goes back to the first day the price is known, or 50 years at most. The bars at the bottom are volume, how much changed hands.\nTools opens the lines you can draw over the prices: averages, Bollinger Bands, VWAP and a regression channel. Your choice stays for every chart. An arrow marks where two averages cross, a ring where the price reaches a band.\nTurn your iPhone sideways for more room. Everything here describes the past. Many traders act on the same lines, so they say a little about what may come next, and never for sure.",
+      "text": "Slide the chart with a finger: left until the newest candle is in the middle, right to go back in time. Hold your finger on it for a moment first, then move it, to read the date and the price anywhere on it.\nEach candle is one stretch of time. 10D has ten trading days, half an hour a candle, from the opening to the closing bell. After the closing bell its last candle shows what has happened since. All goes back to the first day the price is known, or 50 years at most. The bars at the bottom are volume, how much changed hands.\nTools opens the lines you can draw over the prices: averages, Bollinger Bands, VWAP and a regression channel. Your choice stays for every chart. An arrow marks where two averages cross, a ring where the price reaches a band.\nTurn your iPhone sideways for more room. Everything here describes the past. Many traders act on the same lines, so they say a little about what may come next, and never for sure.",
       "terms": [
         {
           "id": "candle"
@@ -1885,6 +1885,50 @@
           "id": "reputation"
         }
       ]
+    },
+    {
+      "id": "casinos",
+      "title": "Casinos",
+      "text": "Where you can play with the money of the game, and what kinds of casino you can own.\nPlaying is for fun: the house has the better odds in every game, so the longer you play, the more you lose. Owning the house is the business. No real money is ever used or won.",
+      "terms": [
+        {
+          "id": "net_worth"
+        }
+      ]
+    },
+    {
+      "id": "casino",
+      "title": "One casino",
+      "text": "How high the bets are, and what the house keeps of each game on average. Go in to play, and leave whenever you like.\nThe quiet rooms only let in guests who own a lot. In a casino of your own you play against your own till.\nWhat you win in a year counts as income, less what you lost in the same year.",
+      "terms": [
+        {
+          "id": "net_worth"
+        }
+      ]
+    },
+    {
+      "id": "blackjack",
+      "title": "Blackjack",
+      "text": "Your cards are below, the dealer's are above. Get closer to 21 without going over.\nHit takes a card, Stand stops. Double puts in the same bet again for exactly one more card. Split makes two hands out of a pair.\nA good rule to start with: stand on 17 or more. With 12 to 16, stand if the dealer shows a 6 or less, and hit if not.",
+      "terms": []
+    },
+    {
+      "id": "roulette",
+      "title": "Roulette",
+      "text": "Pick one or more places, choose the bet for each, and spin. The ball lies at the top of the wheel, and the number is in the middle.\nA single number pays 35 times your bet but wins only once in 38 spins. Red or black wins almost every second time. On average all bets cost the same.",
+      "terms": []
+    },
+    {
+      "id": "slots",
+      "title": "Slot machines",
+      "text": "Three equal pictures win, and two bricks win a little. The pictures that pay the most are the rarest.\nOf the three games this one costs the most, because the house keeps more of every dollar.",
+      "terms": []
+    },
+    {
+      "id": "firmtables",
+      "title": "Table limits",
+      "text": "How high guests of your casino may bet. Higher limits earn more in a usual year, but the luck of a few guests can cost a lot in a bad one.\nKeep enough money in the bank of the casino, so that it can pay a big winner and its staff in the same week.",
+      "terms": []
     },
     {
       "id": "rivals",

@@ -549,6 +549,7 @@ namespace Tycoon.Service
         public ValueTask<OwnFundView> GetOwnFundAsync() => new ValueTask<OwnFundView>(InvestorReader.Own(World));
 
         public ValueTask<ThingsView> GetThingsAsync() => new ValueTask<ThingsView>(ThingReader.All(World));
+        public ValueTask<CasinosView> GetCasinosAsync() => new ValueTask<CasinosView>(CasinoReader.All(World));
 
         public ValueTask<RivalsView> GetRivalsAsync()
         {

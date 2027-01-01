@@ -297,7 +297,7 @@ public sealed class PulseTests : IDisposable
         string unity = Path.Combine(Repository, "app", "Unity", "Assets");
         string code = File.ReadAllText(Path.Combine(unity, "App", "PhoneSound.cs"));
         string[] files = Directory.GetFiles(Path.Combine(unity, "Resources", "Sound"), "*.ogg").Select(file => Path.GetFileNameWithoutExtension(file)!).ToArray();
-        Assert.Equal(8, files.Length);
+        Assert.Equal(13, files.Length);
         Assert.All(files, name => Assert.Contains("\"" + name + "\"", code, StringComparison.Ordinal));
         Assert.All(Enum.GetNames<Cue>().Where(name => name != nameof(Cue.None)), name => Assert.Contains("case Cue." + name + ":", code, StringComparison.Ordinal));
     }

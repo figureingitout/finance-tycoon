@@ -40,6 +40,10 @@ namespace Tycoon.App
         private readonly List<(Node Node, double From)> _runs = new List<(Node, double)>();
         private string _revealed = "";
 
+        // What is seen only while something has scrolled out of sight, or only while it has not, and that something.
+        private readonly List<Node> _followers = new List<Node>();
+        private VisualElement? _followed;
+
         /// <param name="typed">Called when something was typed that the page depends on.</param>
         public ViewDrawer(Action<PageButton> tapped, Action typed)
         {
@@ -73,6 +77,11 @@ namespace Tycoon.App
                 Root.Add(_top.Element);
             }
             Reveal(_top);
+            _followers.Clear();
+            _followed = null;
+            LookForFollowers(_top);
+            _followed = _followers.Count == 0 ? null : FindKey(_top, _followers[0].View.OnceGone + _followers[0].View.UntilGone)?.Element;
+            Follow();
             if (_pictures.HasScenes && !HasScene()) Root.schedule.Execute(DropScenes).ExecuteLater(2 * LeaveFor);
             return changed;
         }
@@ -111,6 +120,32 @@ namespace Tycoon.App
                 if (found != null) return found;
             }
             return null;
+        }
+
+        private void LookForFollowers(Node node)
+        {
+            if (node.View.OnceGone.Length + node.View.UntilGone.Length > 0) _followers.Add(node);
+            foreach (Node child in node.Children) LookForFollowers(child);
+        }
+
+        private static Node? FindKey(Node node, string key)
+        {
+            if (node.View.Key == key) return node;
+            foreach (Node child in node.Children)
+            {
+                Node? found = FindKey(child, key);
+                if (found != null) return found;
+            }
+            return null;
+        }
+
+        /// <summary>Shows a small price at the top once the large one has scrolled away, and what stood there before once it is back.</summary>
+        private void Follow()
+        {
+            if (_followed == null) return;
+            ScrollView? scroll = _followed.GetFirstAncestorOfType<ScrollView>();
+            bool isGone = scroll != null && _followed.layout.height > 0 && _followed.worldBound.yMax <= scroll.contentViewport.worldBound.yMin;
+            foreach (Node node in _followers) node.Element.style.opacity = isGone == (node.View.OnceGone.Length > 0) ? 1 : 0;
         }
 
         /// <summary>What VoiceOver should offer, in reading order. With a sheet open, only the sheet and what is above it.</summary>
@@ -160,7 +195,7 @@ namespace Tycoon.App
         private Node Make(View view)
         {
             var node = new Node { View = view };
-            node.Element = view.Kind == ViewKind.Text ? new Label { enableRichText = false } : view.Kind == ViewKind.Icon ? new IconView() : view.Kind == ViewKind.Chart ? new ChartView()
+            node.Element = view.Kind == ViewKind.Text ? new Label { enableRichText = false } : view.Kind == ViewKind.Icon ? new IconView() : view.Kind == ViewKind.Chart ? new ChartView(_tapped)
                 : view.Kind == ViewKind.Map ? new MapView(view.Moves, _pictures, () => Moves, _tapped) : view.Kind == ViewKind.Field ? MakeField(node) : view.Scrolls ? MakeScroller(node) : view.Kind == ViewKind.Picture && view.Enters == Entrance.Rises ? new RisingPicture() : new VisualElement();
             Style(node, null, view);
             if (view.Tap != null) Press(node);
@@ -384,6 +419,7 @@ namespace Tycoon.App
                 if (node.View.Key != "scrim" && !IsScene(node.View)) element.style.opacity = Pressed;
             }, TrickleDown.TrickleDown);
             if (node.View.Swiped != null) Swipe(node, () => held = true);
+            if (element is ChartView chart) chart.Slid = () => held = true;
             element.RegisterCallback<PointerUpEvent>(_ => Release(), TrickleDown.TrickleDown);
             element.RegisterCallback<PointerCancelEvent>(_ => Release(), TrickleDown.TrickleDown);
             element.RegisterCallback<PointerCaptureOutEvent>(_ => Release());
@@ -460,6 +496,9 @@ namespace Tycoon.App
 
             // On a sheet the content decides the height, up to what fits.
             if (view.Grow <= 0) scroller.contentContainer.RegisterCallback<GeometryChangedEvent>(change => scroller.style.flexBasis = change.newRect.height);
+
+            scroller.verticalScroller.valueChanged += _ => Follow();
+            scroller.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => Follow());
 
             // Pulling the page down past its top. Rolling back to the top by itself is no pull.
             bool isHeld = false;
@@ -592,7 +631,7 @@ namespace Tycoon.App
                     ((IconView)element).Show(view.Name, Palette.Of(view.Ink), view.Size, view.Solid);
                     break;
                 case ViewKind.Chart:
-                    ((ChartView)element).Show(view.Draw!);
+                    ((ChartView)element).Show(view.Draw!, view.Slide, view.Lives, view.Skips);
                     break;
                 case ViewKind.Map:
                     ((MapView)element).Show(view.Map!, view.Zoom);

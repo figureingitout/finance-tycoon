@@ -103,6 +103,9 @@ namespace Tycoon.Sim.World
                     case FirmEventKind.BillsUnpaid:
                         TellOwner(firm, NoticeKind.Urgent, firm.Name + " cannot pay its bills. Put money in, borrow or sell. After " + FirmEngine.DaysUntilClosed + " days it is closed.", item.Amount);
                         break;
+                    case FirmEventKind.BigWinner:
+                        TellOwner(firm, NoticeKind.Info, "A guest had a very lucky night at " + firm.Name + ". The house lost " + item.Amount + " more than on a usual day.", -item.Amount);
+                        break;
                     case FirmEventKind.ContractEnded:
                         TellOwner(firm, NoticeKind.Info, "A supply contract of " + firm.Name + " has ended. It buys at market prices again.");
                         break;
@@ -270,6 +273,7 @@ namespace Tycoon.Sim.World
                 case RenameFirm c: return Firms.Rename(firm, c.Name, out message);
                 case BidForJob c: return Firms.Bid(firm, c.Job, c.Price, out message);
                 case SetJobMargin c: return Firms.SetJobMargin(firm, c.Margin, out message);
+                case SetTableLimits c: return Firms.SetTables(firm, c.Limits, out message);
                 case SetFirmTax c: return Firms.SetTax(firm, c.PassesThrough, out message);
                 default:
                     message = "This version of the game does not know that action.";

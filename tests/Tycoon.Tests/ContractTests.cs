@@ -345,25 +345,123 @@ public class ContractTests
         Assert.Equal(Money.Zero, _world.LedgerSum());
     }
 
+    [Theory]
+    [InlineData("market_future")]
+    [InlineData("gold_future")]
+    [InlineData("crude_oil_future")]
+    [InlineData("base_rate_future")]
+    public void Even_the_largest_position_can_always_be_rolled_over(string kind)
+    {
+        Fund(9_000_000_000_000);
+        string[] ids = { kind + "_1", kind + "_2" };
+        Array.Sort(ids, (a, b) => _world.Contracts.At(At(a))!.Ends.CompareTo(_world.Contracts.At(At(b))!.Ends));
+        int from = At(ids[0]), to = At(ids[1]);
+        Assert.True(Trade(TradeSide.Buy, ids[0], Broker.MostOf(from) / 2).Accepted);
+        RunTo(12);
+        while (_world.Today < _world.Contracts.At(from)!.Ends.AddDays(-5)) _world.Tick();
+
+        // One more than anybody may order of the next one.
+        long held = Held(ids[0]);
+        Assert.True(held > 0);
+        _world.Exchange.SetNormalVolume(to, held / Broker.MostDaysOfTrade - 1);
+        Assert.True(Broker.MostOf(to) < held);
+        CommandResult rolled = Do(new RollFuture(ids[0], RollChoice.Now));
+        Assert.True(rolled.Accepted, rolled.Message);
+        Assert.Equal((0L, held), (Held(ids[0]), Held(ids[1])));
+        Assert.False(Trade(TradeSide.Buy, ids[1], 1).Accepted);
+    }
+
     [Fact]
-    public void Without_money_for_the_next_deposit_it_says_how_much_is_missing_and_ends_in_cash()
+    public void Rolling_over_takes_no_more_money_than_keeping_it()
+    {
+        // All the money goes into it, and then it loses a little. Nobody could open it again, but it can be kept and so rolled.
+        Fund(20_000);
+        string id = _world.Contracts.At(At("crude_oil_future_1"))!.Ends < _world.Contracts.At(At("crude_oil_future_2"))!.Ends ? "crude_oil_future_1" : "crude_oil_future_2";
+        Assert.True(Trade(TradeSide.Short, id, Broker.BuyingPower(Mine, At(id)).Cents * 98 / 100 / Broker.ValueOf(At(id), 1).Cents).Accepted);
+        Assert.True(Do(new MoveBrokerageCash(Broker.FreeCash(Mine), false)).Accepted);
+        long held = Held(id);
+        for (int hour = 0; hour < 24 * 30 && Broker.BuyingPower(Mine, At(id)) > Money.Zero; hour++) _world.Tick();
+        Assert.Equal((Money.Zero, held, MarginState.Fine), (Broker.BuyingPower(Mine, At(id)), Held(id), Mine.State));
+        CommandResult rolled = Do(new RollFuture(id, RollChoice.Now));
+        Assert.True(rolled.Accepted, rolled.Message);
+        Assert.Equal(0, Held(id));
+    }
+
+    [Theory]
+    [InlineData(TradeSide.Buy)]
+    [InlineData(TradeSide.Short)]
+    public void When_only_a_part_fits_that_part_rolls_over_and_keeps_its_stop_loss(TradeSide side)
+    {
+        Fund(9_000_000_000_000);
+        long way = side == TradeSide.Buy ? 1 : -1;
+        string[] ids = { "market_future_1", "market_future_2" };
+        Array.Sort(ids, (a, b) => _world.Contracts.At(At(a))!.Ends.CompareTo(_world.Contracts.At(At(b))!.Ends));
+        int from = At(ids[0]), to = At(ids[1]);
+        long last = _world.Exchange.Listings[from].Last, stop = Exchange.RoundTo(2_500, last - way * last / 5);
+        CommandResult placed = Do(new PlaceOrder(ids[0], side, TradeType.Market, 1_000, 0, false, 0, stop, 0));
+        Assert.True(placed.Accepted, placed.Message);
+        placed = Trade(side, ids[1], 400);
+        Assert.True(placed.Accepted, placed.Message);
+        Assert.Equal((way * 1_000, way * 400), (Held(ids[0]), Held(ids[1])));
+        Assert.True(Do(new RollFuture(ids[0], RollChoice.Always)).Accepted);
+        _world.Exchange.SetNormalVolume(to, 1_000 / Broker.MostDaysOfTrade);
+
+        CommandResult rolled = Do(new RollFuture(ids[0], RollChoice.Now));
+        Assert.True(rolled.Accepted, rolled.Message);
+        Assert.Contains("nobody may hold more than", rolled.Message);
+        Assert.Equal((way * 400, way * 1_000), (Held(ids[0]), Held(ids[1])));
+        Assert.Equal(new[] { (from, 400L), (to, 600L) }, Mine.Orders.Where(o => o.Type == TradeType.Exit).Select(o => (o.Listing, o.Remaining)).OrderBy(o => o.Remaining));
+        Assert.Equal(stop, Mine.Orders.Single(o => o.Type == TradeType.Exit && o.Listing == from).ExitStop);
+        Assert.True(Broker.Rolls(Mine, from) && Broker.Rolls(Mine, to));
+
+        // Nothing more fits now.
+        Assert.Contains("the most one person may hold", Do(new RollFuture(ids[0], RollChoice.Now)).Message);
+        Assert.Equal(Money.Zero, _world.LedgerSum());
+        Assert.Equal(0, _world.Exchange.CountShares(from));
+        Assert.Equal(0, _world.Exchange.CountShares(to));
+    }
+
+    [Theory]
+    [InlineData("market_future", 100, 0)]
+    [InlineData("market_future", 70, 70)]
+    [InlineData("crude_oil_future", 100, 30)]
+    [InlineData("crude_oil_future", 50, 10)]
+    public void Nobody_gains_by_pushing_a_future_and_rolling_over(string kind, int first, int second)
+    {
+        string[] ids = { kind + "_1", kind + "_2" };
+        Array.Sort(ids, (a, b) => _world.Contracts.At(At(a))!.Ends.CompareTo(_world.Contracts.At(At(b))!.Ends));
+        Fund(9_000_000_000_000);
+        foreach (TradeSide side in new[] { TradeSide.Buy, TradeSide.Short })
+        {
+            // Everything happens within one hour, so nothing but the orders themselves moves the prices.
+            TradeSide back = side == TradeSide.Buy ? TradeSide.Sell : TradeSide.Cover;
+            Money before = Broker.Equity(Mine);
+            Assert.True(Trade(side, ids[0], Broker.MostOf(At(ids[0])) * first / 100).Accepted);
+            if (second > 0) Assert.True(Trade(side, ids[1], Broker.MostOf(At(ids[1])) * second / 100).Accepted);
+            long there = Held(ids[1]);
+            CommandResult rolled = Do(new RollFuture(ids[0], RollChoice.Now));
+            Assert.True(rolled.Accepted, rolled.Message);
+            Assert.True(Math.Abs(Held(ids[1])) > Math.Abs(there));
+            for (int i = 0; i < 20; i++)
+            {
+                foreach (string id in ids) if (Held(id) != 0) Trade(back, id, Math.Min(Math.Abs(Held(id)), Broker.MostOf(At(id))));
+            }
+            Assert.Equal((0L, 0L), (Held(ids[0]), Held(ids[1])));
+            Assert.True(Broker.Equity(Mine) < before, $"{kind} {side}: {Broker.Equity(Mine) - before}");
+            RunTo(12);
+        }
+    }
+
+    [Fact]
+    public void During_a_margin_call_nothing_rolls_over()
     {
         Fund(20_000);
         string id = _world.Contracts.At(At("crude_oil_future_1"))!.Ends < _world.Contracts.At(At("crude_oil_future_2"))!.Ends ? "crude_oil_future_1" : "crude_oil_future_2";
         Assert.True(Trade(TradeSide.Short, id, Broker.BuyingPower(Mine, At(id)).Cents * 98 / 100 / Broker.ValueOf(At(id), 1).Cents).Accepted);
-        Assert.True(Do(new RollFuture(id, RollChoice.Always)).Accepted);
         Assert.True(Do(new MoveBrokerageCash(Broker.FreeCash(Mine), false)).Accepted);
         long held = Held(id);
-
-        // Less than opening takes, but still enough to keep it.
-        bool missing = false;
-        for (int hour = 0; hour < 24 * 80 && !missing && Held(id) == held; hour++)
-        {
-            _world.Tick();
-            RollResult? plan = _world.PlanRoll(Mine, At(id));
-            missing = plan?.Outcome == TradeOutcome.NotEnoughMoney && Mine.State == MarginState.Fine;
-        }
-        Assert.True(missing);
+        for (int hour = 0; hour < 24 * 80 && Mine.State != MarginState.Called && Held(id) == held; hour++) _world.Tick();
+        Assert.Equal((MarginState.Called, held), (Mine.State, Held(id)));
         CommandResult refused = Do(new RollFuture(id, RollChoice.Now));
         Assert.Equal(CommandCode.NotEnoughMoney, refused.Code);
         Assert.Contains("The deposit for the next one is $", refused.Message);
@@ -390,7 +488,8 @@ public class ContractTests
         Assert.True(sold.Accepted && Held(id) == 0, up / day + " " + sold.Message + " " + Held(id));
         decimal back = _world.Exchange.Listings[listing].Last / (decimal)before - 1;
         Assert.InRange(back / day, -7.5m, 2m);
-        Assert.True(Broker.Equity(Mine) < Money.FromUnits(9_000_000_000_000), "Buying and selling at once must cost something.");
+        decimal traded = Exchange.Cost(before, most).Cents * (decimal)(_world.Exchange.Listings[listing].Terms?.Size ?? 1), lost = (Money.FromUnits(9_000_000_000_000) - Broker.Equity(Mine)).Cents / traded;
+        Assert.True(lost > 0.002m, "Buying and selling at once must cost something, not " + lost.ToString("P3"));
     }
 
     [Fact]

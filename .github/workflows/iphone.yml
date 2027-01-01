@@ -80,7 +80,7 @@ jobs:
           targetPlatform: iOS
           buildMethod: Tycoon.App.Editor.PhoneBuild.Run
           versioning: Custom
-          version: 0.37.0
+          version: 0.38.0
           customParameters: -bundleId ${{ env.BUNDLE_ID }} -buildNumber ${{ github.run_number }}.${{ github.run_attempt }} -ownerMenu ${{ inputs.owner_menu }}
       - name: Check that the owner's menu is only in test builds
         env:
@@ -99,6 +99,16 @@ jobs:
               exit 1
             fi
           done
+      # Unity once put the answer of a 64-bit division into a 32-bit box, so that large amounts of money came out far too small.
+      - name: Check that no large number is cut short
+        run: |
+          core=$(find build/iOS/iOS -name 'Tycoon.Sim.Core.cpp' | head -1)
+          if [ -z "$core" ]; then echo "::error::The iPhone code of the simulation was not found."; exit 1; fi
+          folder=$(dirname "$core")
+          if grep -nE 'G_B[0-9]+_[0-9]+ = \(+int32_t\)\(+u?int64_t' "$folder"/Tycoon.*.cpp | grep -v '? 1 : 0'; then
+            echo "::error::The iPhone code cuts large numbers short here."
+            exit 1
+          fi
       # An archive keeps the "may run" marks on Unity's scripts, which a plain upload loses.
       - run: tar -czf xcode-project.tar.gz -C build/iOS iOS
       - uses: actions/upload-artifact@v4
