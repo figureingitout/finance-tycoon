@@ -9,6 +9,7 @@ import bpy,bmesh,math,os,random,sys,json
 import numpy as np
 from mathutils import Vector as V,Matrix,noise
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import kit
 from kit import hexc,reset,camera,light,render
 EL=36;PX=14.6;SIN=math.sin(math.radians(EL));R2=math.sqrt(2)/2
 
@@ -187,7 +188,7 @@ def animal(look,step,size=1.0):
     root=bpy.data.objects.new('root',None);S.objects.link(root)
     for x in objs: x.parent=root
     root.scale=(size,)*3;return root
-def scene(samples): reset();light(sun=3.4,skys=.95);s=bpy.context.scene;return s
+def scene(samples): reset();kit.MATS.clear();light(sun=3.4,skys=.95);s=bpy.context.scene;return s
 def catcher(z=0,size=60):
     bpy.ops.mesh.primitive_plane_add(size=size,location=(0,0,z));o=bpy.context.object;o.is_shadow_catcher=True;return o
 CELL=160;STEPS=8;HEADS=8
