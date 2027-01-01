@@ -46,7 +46,7 @@ namespace Tycoon.Cli
             string city = world.Estate.Map.Cities[0].Id;
             await game.SubmitAsync(new BeginGiant("island", "Long Shallows", "flamingrove", 0));
             await game.SubmitAsync(new BeginGiant("space", "Farther Out", "flamingrove", 0));
-            await game.SubmitAsync(new BeginGiant("team", "New York Ironclads", city, 0, "football", 1, 11));
+            await game.SubmitAsync(new BeginGiant("team", "New York Mudhammers", city, 0, "football", 1, 11));
             await game.SubmitAsync(new BeginGiant("district", "North Meadows", city, 0));
             await Look("district", "district-begin", 2_200);
             await Look("team", "team-new", 2_200);

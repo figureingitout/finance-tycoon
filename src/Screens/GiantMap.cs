@@ -111,7 +111,7 @@ namespace Tycoon.Screens
 
         public static MapScene District(GiantView own, Sky sky)
         {
-            const float scale = 0.09f, margin = 8, wide = Side * Pitch;
+            const float scale = 0.09f, margin = 13, wide = Side * Pitch;
             float top = Math.Max(30, Over(own, Large, wide) * scale + 12);
             var scene = new MapScene { Width = 2 * wide * CityMap.Across * scale + 2 * margin, Height = 2 * wide * CityMap.Down * scale + top + 2 * margin, Area = "district:" + own.Number, Sky = sky };
             var draw = new CityMap.Drawer(scene, scale, margin + Street * CityMap.Across * scale, top + margin + wide * CityMap.Down * scale);

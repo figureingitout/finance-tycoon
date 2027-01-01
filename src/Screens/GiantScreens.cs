@@ -313,7 +313,7 @@ namespace Tycoon.Screens
                 });
             }
             if (own.Earned == Money.Zero && own.Team != null) return;
-            page.Text("earned", own.Earned == Money.Zero ? "New places fill up over their first years, and do worse while the economy does." : "So far it has " + (own.Earned < Money.Zero ? "cost " : "brought you ") + Words.Money(Words.Size(own.Earned)) + " after running costs. Last month it was " + Words.Money(own.LastProfit) + ".");
+            page.Text("earned", own.Earned == Money.Zero ? "New places fill up over their first years, and do worse while the economy does." : "So far it has " + (own.Earned < Money.Zero ? "cost " : "brought you ") + Words.Short(Words.Size(own.Earned)) + " after running costs. Last month it " + (own.LastProfit < Money.Zero ? "cost " : "brought ") + Words.Short(Words.Size(own.LastProfit)) + ".");
         }
 
         private void AddNext(Page page, GiantView own, GiantStepView next, Money cash)

@@ -168,6 +168,28 @@ def space_yard(_):
     for a in (-.7, -1.9, -2.6): lamp('SPOT', (math.cos(a) * 50, math.sin(a) * 50, 3), (0, 0, 42), 260000, '#fff0d8', 46)
     lamp(*SUN); camera_at((58, -124, 11), (9, 0, 46), 42); bloom(.35)
 
+def billows(far=84, high=40):
+    """The steam a rocket leaves on the ground: real fog, thickest low and at its rolling edge, which the fire lights from inside."""
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, high / 2)); o = bpy.context.object; o.scale = (far * 2.5, far * 2.2, high); m = bpy.data.materials.new('billows'); m.use_nodes = True; n = m.node_tree.nodes; k = m.node_tree.links; n.clear()
+    def calc(op, a, b_=None, c=None):
+        x = n.new('ShaderNodeMath'); x.operation = op
+        for i, v in enumerate((a, b_, c)):
+            if v is None: continue
+            if isinstance(v, (int, float)): x.inputs[i].default_value = v
+            else: k.new(v, x.inputs[i])
+        return x.outputs[0]
+    at = n.new('ShaderNodeNewGeometry').outputs['Position']; s = n.new('ShaderNodeSeparateXYZ'); k.new(at, s.inputs[0]); x, y, z = s.outputs
+    def lumps(scale, kind='ShaderNodeTexNoise'):
+        q = n.new(kind); q.inputs['Scale'].default_value = scale; k.new(at, q.inputs['Vector'])
+        if kind == 'ShaderNodeTexNoise': q.inputs['Detail'].default_value = 5; q.inputs['Roughness'].default_value = .55; return q.outputs[0]
+        q.feature = 'SMOOTH_F1'; return q.outputs['Distance']
+    away = calc('SQRT', calc('ADD', calc('POWER', x, 2), calc('MULTIPLY', calc('POWER', y, 2), 1.5))); part = calc('DIVIDE', away, far)
+    top = calc('ADD', 4, calc('MULTIPLY', 17, calc('POWER', part, 1.2))); big = calc('SUBTRACT', .55, lumps(.085, 'ShaderNodeTexVoronoi')); small = calc('SUBTRACT', lumps(.22), .5)
+    edge = calc('MULTIPLY', calc('SUBTRACT', 1, part), 46); shape = calc('ADD', calc('MINIMUM', calc('SUBTRACT', top, z), edge), calc('ADD', calc('MULTIPLY', big, 20), calc('MULTIPLY', small, 15)))
+    thick = calc('MULTIPLY', calc('MINIMUM', calc('MAXIMUM', calc('DIVIDE', shape, 2.5), 0), 1), .55)
+    v = n.new('ShaderNodeVolumePrincipled'); v.inputs['Color'].default_value = (.93, .9, .88, 1); v.inputs['Anisotropy'].default_value = .2; k.new(thick, v.inputs['Density']); out = n.new('ShaderNodeOutputMaterial'); k.new(v.outputs[0], out.inputs['Volume']); o.data.materials.append(m)
+    c = bpy.context.scene.cycles; c.volume_bounces = 4; c.volume_step_rate = 1; c.volume_max_steps = 256; return o
+
 @stages('space', 1)
 def space_start(_):
     """It flies."""
@@ -175,8 +197,7 @@ def space_start(_):
     before = set(bpy.data.objects); ship(70, 5, M); grouped(set(bpy.data.objects) - before, (0, .03, 0), (0, 0, 62))
     core = mat('flame', '#fff3d6', .5, emit=60); mid_ = mat('flame2', '#ffb04d', .5, emit=16, alpha=.55); out = mat('flame3', '#ff7a2a', .5, emit=5, alpha=.25)
     turned((0, 0, 60), [(3.4, 0), (3.9, -8), (2.6, -22), (.2, -40)], core); turned((0, 0, 60), [(4.6, .5), (6.2, -12), (5, -32), (.3, -56)], mid_); turned((0, 0, 60), [(5, 1), (8.5, -16), (8, -40), (1, -60)], out)
-    smoke = mat('smoke', '#f1e4d8', 1, noise=.15, nscale=.5, bump=.9, spec=.05); hot = mat('hotsmoke', '#ffc58a', 1, emit=.9)
-    for i in range(2600): a = R.uniform(0, 6.283); q = R.random() ** .7 * 74; h = R.uniform(0, 5 + 15 * (q / 74) ** 1.4); ball((q * math.cos(a), q * math.sin(a) * .8, h), R.uniform(1.2, 5) * (.5 + q / 80), hot if q < 20 else smoke)
+    billows()
     gantry(-26, 4, 84, beam); ball((-26, 4, 86), .6, mat('beacon', '#ff4a30', .4, emit=40)); [block((-20, 4, z), (9, 2.4, .7), beam, .2, 0) for z in (34, 56, 74)]
     turned((36, 30, 0), [(6, 0), (6, 16), (4, 21), (0, 22)], M['white'], 48); turned((52, 34, 0), [(5, 0), (5, 14), (0, 18)], M['white'], 48)
     lamp('POINT', (0, 0, 44), (0, 0, 0), 2600000, '#ffb469'); lamp('POINT', (0, -14, 20), (0, 0, 0), 500000, '#ff9a4a'); lamp('SPOT', (70, -90, 4), (0, 0, 95), 420000, '#dfe9ff', 34); lamp(*SUN)

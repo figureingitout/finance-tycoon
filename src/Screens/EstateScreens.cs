@@ -119,7 +119,6 @@ namespace Tycoon.Screens
             page.Heading("Look around", _kit.Go("All cities", "See all cities as a list", "cities"));
             page.Add("map", new MapItem { Scene = CountryMap.Country(country, state => _kit.Go("Open", "Open " + state.Name, "state:" + state.Index), own => _kit.Go("Open", "Open " + own.Name, "giant:" + own.Number)) });
             page.Add("map-key", new LegendItem { Low = "You own property", High = "You live there", Inks = new List<Ink> { Ink.EdgeLow, Ink.EdgeMiddle } });
-            AddGiants(page, country.Giants);
             page.Add("states", new RowItem { Icon = "list", Title = "All states", Detail = "Cities and taxes side by side", Tap = _kit.Go("Open", "See all states as a list", "states") });
             TravelView travel = await _kit.Game.GetTravelAsync();
             page.Add("travel", new RowItem { Icon = "freight", Title = "Travel", Detail = travel.IsBound ? "On the way to " + travel.TripPlace : travel.IsThere ? "You are in " + travel.TripPlace + " until " + travel.Leaves.Words : travel.IsAway ? "On the way home" : "Visit other states to bid and to bargain in person", Tap = _kit.Go("Open", "Open travel", "travel") });
@@ -147,6 +146,7 @@ namespace Tycoon.Screens
                 Icon = "companies", Title = "Companies that sell and stay", Detail = "Buy a building and the company rents it back for years", Value = Words.Number(estate.Leasebacks.Count), Tap = _kit.Go("Open", "Open companies that sell and stay", "leasebacks"),
             });
             await AddHomeRowAsync(page);
+            AddGiants(page, country.Giants);
         }
 
         private void AddOwned(Page page, EstateView estate)

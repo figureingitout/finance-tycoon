@@ -245,10 +245,10 @@
   "league": {"teams": 30, "last": 16, "television": 210000000, "gate": 140000000, "fans": 90000000, "payroll": 190000000, "staff": 80000000, "title": 60000000,
     "pay_levels": [0.7, 1, 1.6, 3], "strengths": [40, 50, 62, 74], "ticket_levels": [0.7, 1, 1.4, 1.9], "trouble": 0.14,
     "sports": [
-      {"id": "football", "name": "Football", "ground": "a stadium", "size": 1.6, "start_month": 9, "weeks": 18, "games": 17, "names": ["Ironclads", "Night Owls", "Longhaulers"]},
-      {"id": "basketball", "name": "Basketball", "ground": "an arena", "size": 1.4, "start_month": 10, "weeks": 24, "games": 82, "names": ["Skyhooks", "Comets", "Fastbreakers"]},
-      {"id": "baseball", "name": "Baseball", "ground": "a ballpark", "size": 1.1, "start_month": 4, "weeks": 25, "games": 162, "names": ["Sluggers", "River Cats", "Lamplighters"]},
-      {"id": "hockey", "name": "Ice hockey", "ground": "an arena", "size": 1, "start_month": 10, "weeks": 25, "games": 82, "names": ["Icebreakers", "North Stars", "Snow Hawks"]},
-      {"id": "soccer", "name": "Soccer", "ground": "a stadium", "size": 1, "start_month": 3, "weeks": 32, "games": 34, "ties": true, "names": ["United", "Rovers", "Athletic"]}
+      {"id": "football", "name": "Football", "ground": "a stadium", "size": 1.6, "start_month": 9, "weeks": 18, "games": 17, "names": ["Mudhammers"]},
+      {"id": "basketball", "name": "Basketball", "ground": "an arena", "size": 1.4, "start_month": 10, "weeks": 24, "games": 82, "names": ["Jumpsmiths"]},
+      {"id": "baseball", "name": "Baseball", "ground": "a ballpark", "size": 1.1, "start_month": 4, "weeks": 25, "games": 162, "names": ["Lamplighters"]},
+      {"id": "hockey", "name": "Ice hockey", "ground": "an arena", "size": 1, "start_month": 10, "weeks": 25, "games": 82, "names": ["Frostlanterns"]},
+      {"id": "soccer", "name": "Soccer", "ground": "a stadium", "size": 1, "start_month": 3, "weeks": 32, "games": 34, "ties": true, "names": ["Touchliners"]}
     ]}
 }

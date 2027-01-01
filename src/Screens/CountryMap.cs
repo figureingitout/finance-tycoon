@@ -71,8 +71,9 @@ namespace Tycoon.Screens
             var corners = new float[Coast.Length];
             for (int i = 0; i < corners.Length; i++) corners[i] = (i % 2 == 0 ? x : y) + Coast[i] * wide;
             scene.Shapes.Add(new MapShape(corners, Ink.Gold));
+            float half = 14 + own.Name.Length * 3.5f; // The whole name stays on the map.
             scene.Spots.Add(new MapSpot(new[] { x - 18, y - 16, x + 18, y - 16, x + 18, y + 14, x - 18, y + 14 }, open));
-            scene.Pins.Add(new MapPin(own.Name, Math.Max(44, Math.Min(Wide - 44, x)), y - wide, PinStyle.Light));
+            scene.Pins.Add(new MapPin(own.Name, Math.Max(half, Math.Min(Wide - half, x)), y - wide, PinStyle.Light));
         }
 
         /// <summary>The nearest place with water all around it.</summary>
