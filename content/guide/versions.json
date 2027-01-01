@@ -13,7 +13,9 @@
       "Futures roll over: with one tap you move a position into the next one, or you switch it on and your broker does it before each last day.",
       "Repaired: in games begun before version 0.26.0 the broker ran out of money. Purchases on credit failed, time stood still on trading pages, and your loan grew by money you never got. Money you moved to your brokerage went into that loan.",
       "If that happened to you, the broker gives back what you paid, writes off the loan, and tells you how much.",
-      "Repaired: typing over a whole number could mix up the words on the screen."
+      "The page where you move money shows what you owe your broker, and says when money pays that back.",
+      "How many shares you own, and what they are worth, stands right under the price on every company's page.",
+      "Repaired: typing over a whole number could mix up the words on the screen, and the keyboard hid the box you were typing in."
     ], "tests": "The owner's menu gives or lends up to $100 trillion at a time."},
     {"number": "0.27.1", "date": "2026-12-31", "changes": [
       "Turning the map is smooth now. The ground stays level and follows your two fingers like a model on a table, and when you let go it glides softly to the nearest side. Nothing tilts or jumps.",
