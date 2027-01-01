@@ -13,7 +13,9 @@
       "Take a week off on your yacht, or give a party that people talk about. A watch or a jewel makes a present for the person you are married to.",
       "Your own helicopter or jet takes you to another city in an hour, at any time.",
       "They cost money to keep, and most lose value every year. Rare watches, an old racing car, jewels and art can gain value, and art follows the economy.",
-      "Everything counts toward your net worth, and your family inherits it."
+      "Everything counts toward your net worth, and your family inherits it.",
+      "Slide any price chart with your finger: left until the newest price is in the middle, right to go back in time. Hold your finger on it for a moment first to read the price at each point.",
+      "Scroll down on the page of a company and its price stays at the top, smaller."
     ]},
     {"number": "0.32.0", "date": "2026-12-31", "changes": [
       "Choices with a story. A few times a year somebody asks you for something, or something falls into your lap: a friend with an idea, a locked safe behind a wall, a piano on the third floor.",
@@ -54,8 +56,13 @@
       "Every other company now decides for itself too, instead of all of them splitting at $1,500. Most do it earlier, some wait, and a few let one share climb to many thousands of dollars.",
       "Large orders no longer throw the price of futures, currencies, funds, bonds and shares around. More people stand ready to trade, by day and at night, and several small orders no longer cost more than one large one.",
       "Set your own price with buttons: a little lower or higher, the last price, or a few percent away. What you type stays in sight above the keyboard, and a price between two ticks moves to the nearest one.",
-      "Futures roll over: with one tap you move a position into the next one, or you switch it on and your broker does it before each last day."
-    ], "tests": "The owner's menu gives or lends up to $100 trillion at a time."},
+      "Futures roll over: with one tap you move a position into the next one, or you switch it on and your broker does it before each last day.",
+      "Repaired: in games begun before version 0.26.0 the broker ran out of money. Purchases on credit failed, time stood still on trading pages, and your loan grew by money you never got. Money you moved to your brokerage went into that loan.",
+      "If that happened to you, the broker gives back what you paid, writes off the loan, and tells you how much.",
+      "The page where you move money shows what you owe your broker, and says when money pays that back.",
+      "How many shares you own, and what they are worth, stands right under the price on every company's page.",
+      "Repaired: typing over a whole number could mix up the words on the screen, and the keyboard hid the box you were typing in."
+    ], "tests": "The owner's menu gives or lends up to $100 trillion at a time. A game report now also goes out by itself when something new breaks, at most three a day, and when the maker asks for one."},
     {"number": "0.27.1", "date": "2026-12-31", "changes": [
       "Turning the map is smooth now. The ground stays level and follows your two fingers like a model on a table, and when you let go it glides softly to the nearest side. Nothing tilts or jumps.",
       "The round button turns the map in one calm move. If your iPhone is set to reduce motion, the next side fades in instead.",
