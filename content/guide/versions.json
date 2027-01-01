@@ -15,7 +15,8 @@
       "They cost money to keep, and most lose value every year. Rare watches, an old racing car, jewels and art can gain value, and art follows the economy.",
       "Everything counts toward your net worth, and your family inherits it.",
       "Slide any price chart with your finger: left until the newest price is in the middle, right to go back in time. Hold your finger on it for a moment first to read the price at each point.",
-      "Scroll down on the page of a company and its price stays at the top, smaller."
+      "Scroll down on the page of a company and its price stays at the top, smaller.",
+      "Landlords and power companies pay fairer interest on their loans, because lenders now look at what they own. Companies with large debts no longer jump in price on the day a quarter ends."
     ]},
     {"number": "0.32.0", "date": "2026-12-31", "changes": [
       "Choices with a story. A few times a year somebody asks you for something, or something falls into your lap: a friend with an idea, a locked safe behind a wall, a piano on the third floor.",
@@ -61,6 +62,7 @@
       "If that happened to you, the broker gives back what you paid, writes off the loan, and tells you how much.",
       "The page where you move money shows what you owe your broker, and says when money pays that back.",
       "How many shares you own, and what they are worth, stands right under the price on every company's page.",
+      "Repaired: since version 0.25.0 the iPhone worked out some large amounts far too small. Orders above about $43 million could cost too little or pay out too little, and a few shares lost most of their price on the first morning.",
       "Repaired: typing over a whole number could mix up the words on the screen, and the keyboard hid the box you were typing in."
     ], "tests": "The owner's menu gives or lends up to $100 trillion at a time. A game report now also goes out by itself when something new breaks, at most three a day, and when the maker asks for one."},
     {"number": "0.27.1", "date": "2026-12-31", "changes": [
