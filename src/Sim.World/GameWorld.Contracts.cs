@@ -134,12 +134,12 @@ namespace Tycoon.Sim.World
 
         /// <summary>What moving a position into the next future would take now. Null when there is nothing to move, or nowhere to.</summary>
         public RollResult? PlanRoll(BrokerAccount account, int listing) =>
-            HasContracts && Contracts.At(listing) is Contract contract && Contracts.After(contract) is Contract next && Broker.SharesOf(account, listing) is long held && held != 0
-                ? Broker.PlanRoll(account, listing, next.Listing, Contracts.QuotedWith(contract, 0), Contracts.QuotedWith(next, held)) : (RollResult?)null;
+            HasContracts && Contracts.At(listing) is Contract contract && Contracts.After(contract) is Contract next && Broker.SharesOf(account, listing) != 0
+                ? Broker.PlanRoll(account, listing, next.Listing, Contracts.QuotedWith(contract, 0), Contracts.QuotedWith(next, Broker.RollPart(account, listing, next.Listing))) : (RollResult?)null;
 
         private RollResult Roll(BrokerAccount account, Contract contract, Contract next)
         {
-            RollResult done = Broker.Roll(account, contract.Listing, next.Listing, Contracts.QuotedWith(contract, 0), Contracts.QuotedWith(next, Broker.SharesOf(account, contract.Listing)), TraderCrowd.Public);
+            RollResult done = Broker.Roll(account, contract.Listing, next.Listing, Contracts.QuotedWith(contract, 0), Contracts.QuotedWith(next, Broker.RollPart(account, contract.Listing, next.Listing)), TraderCrowd.Public);
             if (done.Outcome != TradeOutcome.Done) return done;
             Contracts.Requote(contract);
             Contracts.Requote(next);
@@ -180,7 +180,7 @@ namespace Tycoon.Sim.World
             }
             string before = NameOf(listing);
             RollResult done = Roll(account, contract, next);
-            message = done.Outcome == TradeOutcome.Done ? RollWords(done, before, next) : RollTrouble(done, contract, next);
+            message = done.Outcome == TradeOutcome.Done ? RollWords(done, before, next) + RollRest(account, contract, next) : RollTrouble(done, contract, next);
             HandleBrokerEvents();
             return done.Outcome == TradeOutcome.Done ? CommandCode.Accepted : done.Outcome == TradeOutcome.NotEnoughMoney ? CommandCode.NotEnoughMoney : CommandCode.NotAvailable;
         }
@@ -198,7 +198,7 @@ namespace Tycoon.Sim.World
                     if (!Broker.Rolls(account, contract.Listing)) continue;
                     string before = NameOf(contract.Listing);
                     RollResult done = Roll(account, contract, next);
-                    if (done.Outcome == TradeOutcome.Done) Tell(account.Actor, NoticeKind.Info, RollWords(done, before, next), NoticeTopic.Orders, default, next.Listing);
+                    if (done.Outcome == TradeOutcome.Done) Tell(account.Actor, NoticeKind.Info, RollWords(done, before, next) + RollRest(account, contract, next), NoticeTopic.Orders, default, next.Listing);
                     else Tell(account.Actor, NoticeKind.Urgent, before + " could not be rolled over. " + RollTrouble(done, contract, next) + (contract.Ends > Today ? " Your broker tries again tomorrow at 3 PM." : " It pays out in cash today at 4 PM."), NoticeTopic.Orders, default, contract.Listing);
                 }
             }
@@ -206,6 +206,13 @@ namespace Tycoon.Sim.World
 
         private string RollWords(RollResult done, string before, Contract next) =>
             "Rolled " + Count(Math.Abs(done.Shares), next.Listing) + " over from " + before + " at " + PriceText(done.Closed) + " to " + NameOf(next.Listing) + " at " + PriceText(done.Opened) + ".";
+
+        /// <summary>What stays behind when only a part fits into the next one.</summary>
+        private string RollRest(BrokerAccount account, Contract contract, Contract next)
+        {
+            long rest = Math.Abs(Broker.SharesOf(account, contract.Listing));
+            return rest == 0 ? "" : " The other " + Count(rest, contract.Listing) + " would not fit, because nobody may hold more than " + Count(Broker.MostOf(next.Listing), next.Listing) + ". If you keep them, they pay out in cash on " + contract.Ends.Words + ".";
+        }
 
         private string RollTrouble(RollResult plan, Contract contract, Contract next)
         {
