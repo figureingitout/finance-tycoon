@@ -466,6 +466,39 @@ public class SaveTests
         }
     }
 
+    [Fact]
+    public void Landlords_in_an_old_game_get_a_fairer_rating_but_no_dearer_shares()
+    {
+        // The sample of format 23 comes from before landlords and power companies were rated by what they own.
+        LocalGameService game = LocalGameService.Open(SaveFile.FromBytes(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "golden", "saves", "format-23.tycoonsave"))), TestPack.Modern);
+        GameWorld world = game.World;
+        List<Company> landlords = world.Companies.Companies.Where(c => c.State == CompanyState.Listed && !c.InCourt && c.Settings.Sector == Sector.RealEstate).ToList();
+        Assert.Contains(landlords, c => c.Settings.Id == "towerbeam" && c.Rating <= CreditRating.BBB);
+        foreach (Company c in landlords)
+        {
+            long before = c.Value;
+            world.Companies.Revalue(world.Today);
+            Assert.InRange(c.Value, before * 97 / 100, before * 103 / 100);
+        }
+    }
+
+    [Fact]
+    public void No_large_company_jumps_when_a_quarter_ends_without_news()
+    {
+        var world = new GameWorld(2, TestPack.Modern.Settings, new RunRules());
+        for (int quarter = 0; quarter < 4; quarter++)
+        {
+            do world.Tick();
+            while (world.Hour != 6 || world.Today.Day != 1 || (world.Today.Month - 1) % 3 != 0);
+            var before = world.Companies.Companies.Where(c => c.State == CompanyState.Listed && !world.Companies.IsSmall(c)).Select(c => (Company: c, c.Value)).ToList();
+            world.Tick();
+            foreach ((Company c, long value) in before)
+            {
+                if (c.LastNews != world.Today) Assert.InRange(c.Value, value * 3 / 4, value * 4 / 3);
+            }
+        }
+    }
+
     private static string Unpack(byte[] save)
     {
         int start = Array.IndexOf(save, (byte)'\n', Array.IndexOf(save, (byte)'\n') + 1) + 1;
