@@ -414,7 +414,7 @@ namespace Tycoon.Service
         public ValueTask<EventsView> GetEventsAsync() => new ValueTask<EventsView>(EventReader.All(World));
         public ValueTask<CompanyView?> GetCompanyAsync(string id, int firm = 0) => new ValueTask<CompanyView?>(MarketReader.Company(World, id, firm));
         public ValueTask<PortfolioView> GetPortfolioAsync(int firm = 0) => new ValueTask<PortfolioView>(MarketReader.Portfolio(World, firm));
-        public ValueTask<TradePreview?> GetTradePreviewAsync(string id, TradeSide side, long shares, long price) => new ValueTask<TradePreview?>(ContractReader.Preview(World, id, side, shares, price));
+        public ValueTask<TradePreview?> GetTradePreviewAsync(string id, TradeSide side, long shares, long price, int firm = 0) => new ValueTask<TradePreview?>(ContractReader.Preview(World, id, side, shares, price, firm));
         public ValueTask<EstimateView?> GetEstimateAsync(PlaceOrder order) => new ValueTask<EstimateView?>(MarketReader.Estimate(World, order));
         public ValueTask<IReadOnlyList<ForeignCountryView>> GetCountriesAsync() => new ValueTask<IReadOnlyList<ForeignCountryView>>(ContractReader.Countries(World));
         public ValueTask<GoodsView> GetGoodsAsync() => new ValueTask<GoodsView>(GoodsReader.All(World));
@@ -460,6 +460,8 @@ namespace Tycoon.Service
         public ValueTask<TravelView> GetTravelAsync() => new ValueTask<TravelView>(PlaceReader.Travel(World));
         public ValueTask<TripPlanView?> GetTripPlanAsync(int city, int nights) => new ValueTask<TripPlanView?>(PlaceReader.Trip(World, city, nights));
         public ValueTask<OfficeView?> GetOfficeAsync(int state) => new ValueTask<OfficeView?>(PlaceReader.OfficeIn(World, state));
+        public ValueTask<CitySalesView?> GetCitySalesAsync(int city) => new ValueTask<CitySalesView?>(BuyersReader.City(World, city));
+
         public ValueTask<TownView?> GetTownAsync(int town) => new ValueTask<TownView?>(WithSigns(EstateReader.Town(World, town)));
 
         private TownView? WithSigns(TownView? town)
@@ -536,6 +538,14 @@ namespace Tycoon.Service
         }
 
         public ValueTask<ChoicesView> GetChoicesAsync() => new ValueTask<ChoicesView>(ChoiceReader.All(World));
+
+        /// <summary>False in a world without private investors and hedge funds.</summary>
+        public bool HasInvestors => World.HasInvestors;
+        public ValueTask<InvestorsView> GetInvestorsAsync() => new ValueTask<InvestorsView>(InvestorReader.All(World));
+        public ValueTask<InvestorView?> GetInvestorAsync(int number) => new ValueTask<InvestorView?>(InvestorReader.Investor(World, number));
+        public ValueTask<HedgeFundView?> GetHedgeFundAsync(int number) => new ValueTask<HedgeFundView?>(InvestorReader.Fund(World, number));
+        public ValueTask<TradersView?> GetTradersAsync(string company) => new ValueTask<TradersView?>(InvestorReader.Traders(World, company));
+        public ValueTask<OwnFundView> GetOwnFundAsync() => new ValueTask<OwnFundView>(InvestorReader.Own(World));
 
         public ValueTask<ThingsView> GetThingsAsync() => new ValueTask<ThingsView>(ThingReader.All(World));
 

@@ -150,6 +150,7 @@ namespace Tycoon.Service
             Append(_days, day, DaysKept);
             Append(_dayWorth, worth, DaysKept);
             Announce(world.Today, Marks.Look(world, Money.FromCents(worth)));
+            foreach (NewsItem news in BuyersReader.SoldOn(world, world.Today.AddDays(-1), SavedLots())) Keep(news);
             if (!first && world.Today.Day != 1) return;
             Append(_months, day, MonthsKept);
             Append(_monthWorth, worth, MonthsKept);

@@ -486,6 +486,13 @@ namespace Tycoon.Sim.Assets
             return (long)Math.Max(-Most, Math.Min(Most, total));
         }
 
+        /// <summary>How many shares of a company lie in a fund. Those that promise a multiple do it with bets instead, so they have none.</summary>
+        public long SharesIn(Fund fund, int company)
+        {
+            int at = fund.Settings.Multiple == 1 ? fund.Members.IndexOf(company) : -1;
+            return at < 0 ? 0 : (long)((decimal)_exchange.Listings[fund.Listing].Shares * (fund.Core / Fund.Fine) * fund.Amounts[at] / Math.Max(1, fund.BaseAtClose));
+        }
+
         // ---- Timetable -------------------------------------------------------------------------------------
 
         private Fix Daily(Fix yearly) => _rng.NextNormal() * yearly / RootDays;

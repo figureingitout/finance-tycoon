@@ -104,6 +104,13 @@ namespace Tycoon.Sim.Markets
             return account;
         }
 
+        /// <summary>Traders were put in before the accounts, so each account's place on the exchange is further on.</summary>
+        public void MovePlaces(int count)
+        {
+            foreach (BrokerAccount account in _accounts) account.Trader += count;
+            _exchange.ReportFrom = _accounts.Count == 0 ? int.MaxValue : _accounts[0].Trader;
+        }
+
         public BrokerAccount? AccountOf(ActorId actor) => _accounts.Find(item => item.Actor == actor);
 
         public void SetTime(GameDate today, int hour)

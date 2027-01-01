@@ -126,6 +126,7 @@ namespace Tycoon.Sim.World
             if (Settings.Assets != null) OpenAssets(Settings.Assets);
             if (HasAssets && HasGoods && Settings.Contracts != null) OpenContracts(Settings.Contracts);
             SetMarketTime();
+            OpenInvestors(Exchange.Traders.Count);
             if (_life.IsPerson(Player) && PlayerPerson.HasBrokerage) _broker.Open(Player, PlayerPerson.Brokerage);
             HoldAuction(null, MarketHours.NewsPace, Minute);
         }
@@ -150,6 +151,7 @@ namespace Tycoon.Sim.World
             s.Group("deals", SyncDeals);
             s.Group("contracts", SyncContracts);
             s.Group("hours", SyncHours);
+            s.Group("investors", SyncInvestors);
             if (s.Loading) ListMissing();
         }
 
@@ -193,6 +195,8 @@ namespace Tycoon.Sim.World
             {
                 Exchange.StartDay();
                 if (Today.Day == 1) _crowd!.StepMonth();
+                PeopleMorning();
+                StepOwnFunds();
             }
             else if (Hour == CompanyEngine.ResultsHour)
             {
@@ -221,7 +225,11 @@ namespace Tycoon.Sim.World
                 AnnounceCompanies();
             }
             else if (weekday && Hour == RollHour) RollOver();
-            else if (weekday && Hour == BillsHour) SellForBills();
+            else if (weekday && Hour == BillsHour)
+            {
+                SellForBills();
+                SellForClients();
+            }
             else if (weekday && Hour == GameClock.MarketCloseHour)
             {
                 Exchange.Close(TraderCrowd.MakerCount);
@@ -238,6 +246,7 @@ namespace Tycoon.Sim.World
                 EndShares();
                 CloseLaunches();
                 CloseOffers();
+                TellOfFunds();
                 AnnounceCompanies();
                 _index.Rebase(Exchange.Listings, IsShare);
                 foreach (Company company in Companies.Companies)
@@ -368,7 +377,7 @@ namespace Tycoon.Sim.World
                 if (item.Listing >= 0 && item.Kind != CompanyNewsKind.Moved && Companies.At(item.Listing) is Company named)
                 {
                     named.LastNews = Today;
-                    if (item.Kind != CompanyNewsKind.JoinedFund && item.Kind != CompanyNewsKind.LeftFund && item.Kind != CompanyNewsKind.Halted)
+                    if (item.Kind != CompanyNewsKind.JoinedFund && item.Kind != CompanyNewsKind.LeftFund && item.Kind != CompanyNewsKind.Halted && item.Kind != CompanyNewsKind.Fund)
                     {
                         _reactTo.Add(item.Listing);
                         if (item.Kind != CompanyNewsKind.Split && item.Kind != CompanyNewsKind.Merged) Companies.Excite(named, item.Kind == CompanyNewsKind.Results ? item.Size * ResultsMatter : item.Size);
@@ -405,21 +414,25 @@ namespace Tycoon.Sim.World
             {
                 ActorId actor = item.Account.Actor;
                 if (FirmBehind(actor) is Firm firm && CountForFirm(firm, item)) continue;
-                if (!_taxes.Has(actor)) continue;
-                TaxYear year = _taxes.FileOf(actor).Year;
+                OwnFund? fund = FundBehind(actor);
+                if (fund == null && !_taxes.Has(actor)) continue;
+
+                // A hedge fund pays no tax itself. Its founder does, for their own part of what it earns.
+                TaxYear year = _taxes.FileOf(fund?.Owner ?? actor).Year;
+                Money mine = fund == null ? item.Amount : item.Amount * FounderPart(fund);
                 switch (item.Kind)
                 {
                     case BrokerEventKind.ShortTermGain:
-                        year.ShortGains += item.Amount;
+                        year.ShortGains += mine;
                         break;
                     case BrokerEventKind.LongTermGain:
-                        year.LongGains += item.Amount;
+                        year.LongGains += mine;
                         break;
                     case BrokerEventKind.ContractGain:
-                        AddContractGain(year, item.Amount);
+                        AddContractGain(year, mine);
                         break;
                     case BrokerEventKind.CurrencyInterest:
-                        year.ShortGains += item.Amount;
+                        year.ShortGains += mine;
                         break;
                     case BrokerEventKind.ContractEnded:
                         Tell(actor, item.Amount < Money.Zero ? NoticeKind.Payment : NoticeKind.Income, NameOf(item.Listing) + " reached its last day. " + (item.Amount < Money.Zero ? "You lost " + -item.Amount : "You made " + item.Amount)
@@ -429,17 +442,17 @@ namespace Tycoon.Sim.World
                         // Dividends owed on borrowed shares count as a trading loss.
                         if (item.Amount < Money.Zero)
                         {
-                            year.ShortGains += item.Amount;
+                            year.ShortGains += mine;
                             Tell(actor, NoticeKind.Payment, "You paid " + -item.Amount + " because " + NameOf(item.Listing) + (PaysInterest(item.Listing) ? " paid interest while" : " paid a dividend while") + " you were short.", NoticeTopic.Dividends, item.Amount, item.Listing);
                             break;
                         }
                         if (PaysInterest(item.Listing))
                         {
-                            year.Interest += item.Amount;
+                            year.Interest += mine;
                             Tell(actor, NoticeKind.Income, NameOf(item.Listing) + " paid you interest of " + item.Amount + ".", NoticeTopic.Interest, item.Amount, item.Listing);
                             break;
                         }
-                        year.Dividends += item.Amount;
+                        year.Dividends += mine;
                         Tell(actor, NoticeKind.Income, NameOf(item.Listing) + " paid you a dividend of " + item.Amount + ".", NoticeTopic.Dividends, item.Amount, item.Listing);
                         break;
                     case BrokerEventKind.OrderFilled:
@@ -474,6 +487,9 @@ namespace Tycoon.Sim.World
                     case BrokerEventKind.SellingDone:
                         Tell(actor, NoticeKind.Info, "Your broker has finished closing positions. You can trade again.", NoticeTopic.Margin);
                         break;
+                    case BrokerEventKind.Shortfall when fund != null:
+                        Tell(actor, NoticeKind.Urgent, "Closing the positions did not cover the loan. Your broker loses the last " + item.Amount + ". You owe nothing.", NoticeTopic.Fund, item.Amount);
+                        break;
                     case BrokerEventKind.Shortfall:
                         _life.AddBrokerDebt(_life.PersonOf(actor), item.Amount, Broker.LoanRate(item.Account, _macro.BaseRate) + Fix.Ratio(4, 100), Today);
                         Tell(actor, NoticeKind.Urgent, "Closing your positions did not cover your broker loan. The last " + item.Amount + " is now a debt you pay off each month.", NoticeTopic.Debts, item.Amount);
@@ -487,6 +503,7 @@ namespace Tycoon.Sim.World
         {
             // What a business did is told to whoever decides about it.
             if (FirmBehind(actor) is Firm firm) _notices.Add(new Notice(firm.Owner!.Value, kind, firm.Name + ": " + LowerYou(text), topic, amount, listing));
+            else if (FundBehind(actor) is OwnFund fund) _notices.Add(new Notice(fund.Owner, kind, fund.Name + ": " + LowerYou(text), topic, amount, listing));
             else _notices.Add(new Notice(actor, kind, text, topic, amount, listing));
         }
 
@@ -511,7 +528,7 @@ namespace Tycoon.Sim.World
         /// <summary>Everything one person owns less everything they owe, with shares at their last price.</summary>
         public Money NetWorthOf(Person person)
         {
-            Money total = _life.NetWorth(person, Today) + BusinessWorth(person) + BankWorth(person) + GoodsWorth(person) + EstateWorth(person) + ThingsWorth(person);
+            Money total = _life.NetWorth(person, Today) + BusinessWorth(person) + BankWorth(person) + GoodsWorth(person) + EstateWorth(person) + ThingsWorth(person) + FundStake(person);
             BrokerAccount? account = _broker?.AccountOf(person.Actor);
             return account == null ? total : total + Broker.HeldValue(account) - Broker.ShortValue(account) + Broker.Unsettled(account) - account.Loan;
         }

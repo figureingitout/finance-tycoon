@@ -386,6 +386,9 @@ namespace Tycoon.Sim.Companies
 
         /// <summary>Trading stopped for a while after a wild move. The text says it. The size is the move.</summary>
         Halted = 31,
+
+        /// <summary>A hedge fund took a large position, opened or closed. The text says it. The size is its part of the shares, below zero for a bet on a fall.</summary>
+        Fund = 32,
     }
 
     public readonly struct CompanyNews

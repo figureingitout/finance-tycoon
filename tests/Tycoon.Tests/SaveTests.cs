@@ -264,6 +264,9 @@ public class SaveTests
             Assert.Equal(format >= 20 ? format == 27 ? new[] { 12 } : new[] { 345, 12 } : new int[0], await game.GetSavedLotsAsync());
             Assert.Equal(format >= 24 ? 2 : 0, world.Estate.Holdings.Count(lot => game.Record.SignOn(lot.Lot) == "RILEY & CO."));
             Assert.Equal(format >= 24 ? new[] { 2028, 2027 } : new int[0], (await game.GetYearsAsync()).Select(year => year.Year));
+            InvestorTests.AddsUp(world);
+            if (format >= 28) Assert.True(world.FundOf(world.Player) is { } fund && fund.Units > fund.Mine && world.Broker.AccountOf(fund.Actor)!.Lots.Exists(lot => lot.Shares < 0));
+            else Assert.Null(world.FundOf(world.Player));
             Assert.Equal("Riley", world.Actors.NameOf(world.Player));
             Assert.Equal("office_clerk", world.PlayerPerson.Job);
             Assert.Equal(GameDate.Of(2029, 1, 1), world.Today);
@@ -667,7 +670,8 @@ public class SaveTests
         // Since trading goes on day and night, the charts of the last day and the last week take 500 KB more: five-minute
         // candles for 24 hours and hourly ones for a week, of everything on the exchange. That does not grow either.
         // The chart of ten days in half hours adds about 250 KB. With 250 companies there is three times as much history:
-        // between 7 and 9 MB, depending on the machine that packs it.
-        Assert.True(bytes.Length < 9_500_000, bytes.Length + " bytes");
+        // between 7 and 9 MB, depending on the machine that packs it. The many computer traders and what they own add 0.6 MB,
+        // and the livelier exchange 0.3 MB. Neither grows with the years. Linux packs all of it into 7.5 MB, Windows into 9.5.
+        Assert.True(bytes.Length < 10_500_000, bytes.Length + " bytes");
     }
 }

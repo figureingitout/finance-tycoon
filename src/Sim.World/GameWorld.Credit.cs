@@ -19,13 +19,13 @@ namespace Tycoon.Sim.World
         private static bool MovesMoney(Command command) =>
             (command is FamilyCommand family && family.MovesMoney) || (command is PlaceCommand place && place.MovesMoney) || command is ChooseLiving || command is StartCourse || command is SetRetirementShare || command is WithdrawRetirement || command is PayDebt
             || command is PayTaxes || command is TakeLoan || command is OpenCard || command is CloseCard || command is TakeCardCash || command is FileBankruptcy
-            || command is OpenBrokerage || command is PlaceOrder || command is RollFuture || command is MoveBrokerageCash || command is SetMargin || command is FirmCommand || command is StorageCommand || command is BankCommand || command is EstateCommand || command is ThingCommand;
+            || command is OpenBrokerage || command is PlaceOrder || command is RollFuture || command is MoveBrokerageCash || command is SetMargin || command is FirmCommand || command is StorageCommand || command is BankCommand || command is EstateCommand || command is ThingCommand || command is FundCommand;
 
         /// <summary>What could be used to pay debts: everything except retirement savings and a home deposit. Businesses count at the price of a quick sale.</summary>
         public Money CanPayWith(Person person)
         {
             Money total = _ledger.Get(person.Cash).Balance + _ledger.Get(person.TaxSavings).Balance + person.Credit.Deposits();
-            total += QuickBusinessWorth(person) + QuickBankWorth(person) + GoodsWorth(person) + QuickEstateWorth(person) + QuickThingsWorth(person);
+            total += QuickBusinessWorth(person) + QuickBankWorth(person) + GoodsWorth(person) + QuickEstateWorth(person) + QuickThingsWorth(person) + FundStake(person);
             BrokerAccount? account = _broker?.AccountOf(person.Actor);
             if (account != null) return total + Broker.Equity(account);
             return person.HasBrokerage ? total + _ledger.Get(person.Brokerage).Balance : total;
@@ -54,6 +54,7 @@ namespace Tycoon.Sim.World
             GiveUpBanks(person);
             GiveUpEstate(person);
             GiveUpThings(person);
+            GiveUpFund(person);
             BrokerAccount? account = _broker?.AccountOf(person.Actor);
             DropBids(person.Actor);
             bool sells = account != null && Broker.CloseEverything(account);
@@ -68,7 +69,7 @@ namespace Tycoon.Sim.World
         {
             foreach (Person person in _life.People)
             {
-                if (!person.Credit.Filing || GiveUpBusinesses(person)) continue;
+                if (!person.Credit.Filing || GiveUpBusinesses(person) || GiveUpFund(person)) continue;
                 BrokerAccount? account = _broker?.AccountOf(person.Actor);
                 if (account != null && (account.State == MarginState.Selling || !Broker.IsEmpty(account))) continue;
                 _life.SettleBankruptcy(person, Today, _notices);

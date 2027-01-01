@@ -22,7 +22,7 @@ namespace Tycoon.Sim.World
         }
 
         /// <summary>Who decides about an account: the owner of the business, or the account's own holder.</summary>
-        public ActorId DeciderOf(ActorId actor) => FirmBehind(actor)?.Owner ?? actor;
+        public ActorId DeciderOf(ActorId actor) => FirmBehind(actor)?.Owner ?? FundBehind(actor)?.Owner ?? actor;
 
         /// <summary>Whoever gets what a business pays out, as the middle of a sentence.</summary>
         public string HolderOf(Firm firm) => firm.Parent != 0 ? (Firms.Find(firm.Parent) ?? JustGone(firm.Parent)).Name : firm.Trust >= 0 ? _actors.NameOf(new ActorId(firm.Trust)) : "you";
@@ -58,6 +58,13 @@ namespace Tycoon.Sim.World
             firm = null;
             if (number == 0) return FindAccount(person, out account, out message);
             account = null!;
+            if (number == FundNumber)
+            {
+                OwnFund? fund = FundOf(person.Actor);
+                message = fund == null ? "You do not have a hedge fund." : fund.IsClosing && buys ? fund.Name + " is closing. It cannot buy anything new." : "";
+                if (fund != null) account = Broker.AccountOf(fund.Actor)!;
+                return message.Length == 0;
+            }
             firm = _firms?.Find(number);
             if (firm == null || firm.Owner != person.Actor || _broker == null)
             {
@@ -177,15 +184,21 @@ namespace Tycoon.Sim.World
                 BrokerAccount account = Broker.AccountOf(firm.Actor)!;
                 if (firm.Bills == Money.Zero || account.State == MarginState.Selling) continue;
                 Money needed = firm.Bills + _firms.DailyCosts(firm) * Fix.FromInt(15) - Broker.FreeCash(account);
-                foreach (PlayerOrder order in account.Orders.ToArray()) Broker.Cancel(account, order.Number);
-                while (needed > Money.Zero && Largest(account) is int listing && listing >= 0)
-                {
-                    long held = Broker.SharesOf(account, listing), price = Exchange.Listings[listing].Last;
-                    long shares = Math.Min(held, Math.Min(SharesFor(needed, price) + 1, Math.Max(1, Exchange.Listings[listing].NormalVolume / 4)));
-                    if (Broker.Place(account, listing, TradeSide.Sell, TradeType.Market, shares, 0, false, out _) != TradeOutcome.Done) break;
-                    needed -= Broker.ValueOf(listing, shares);
-                    if (shares < held) break;
-                }
+                SellSome(account, needed);
+            }
+        }
+
+        /// <summary>Sells the largest positions first until there is about as much as is needed, no faster than the market can take it.</summary>
+        private void SellSome(BrokerAccount account, Money needed)
+        {
+            foreach (PlayerOrder order in account.Orders.ToArray()) Broker.Cancel(account, order.Number);
+            while (needed > Money.Zero && Largest(account) is int listing && listing >= 0)
+            {
+                long held = Broker.SharesOf(account, listing), price = Exchange.Listings[listing].Last;
+                long shares = Math.Min(held, Math.Min(SharesFor(needed, price) + 1, Math.Max(1, Exchange.Listings[listing].NormalVolume / 4)));
+                if (Broker.Place(account, listing, TradeSide.Sell, TradeType.Market, shares, 0, false, out _) != TradeOutcome.Done) break;
+                needed -= Broker.ValueOf(listing, shares);
+                if (shares < held) break;
             }
         }
 

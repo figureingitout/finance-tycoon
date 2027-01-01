@@ -207,7 +207,7 @@ public class ContractTests
         {
             int listing = At(id);
             long price = _world.Exchange.Listings[listing].Terms!.Mark, size = _world.Exchange.Listings[listing].Terms!.Size;
-            TradePreview view = ContractReader.Preview(_world, id, side, count, price)!;
+            TradePreview view = ContractReader.Preview(_world, id, side, count, price, 0)!;
             Assert.True(view.IsLeveraged && view.Backing > view.MustKeep);
             decimal sign = side == TradeSide.Buy ? 1 : -1, keep = Broker.OwnMoneyToKeep(listing, false).ToDecimal();
             decimal left = view.Backing.Cents / 100m + sign * count * size * (view.CallPrice - price) / 10_000m;
@@ -219,9 +219,9 @@ public class ContractTests
         Assert.True(Do(new SetMargin(true)).Accepted);
         string share = _world.Companies.At(0)!.Settings.Id;
         long last = _world.Exchange.Listings[0].Last;
-        TradePreview plain = ContractReader.Preview(_world, share, TradeSide.Buy, 1, last)!;
+        TradePreview plain = ContractReader.Preview(_world, share, TradeSide.Buy, 1, last, 0)!;
         Assert.False(plain.IsLeveraged);
-        TradePreview borrowed = ContractReader.Preview(_world, share, TradeSide.Buy, 350_000_000 / last, last)!;
+        TradePreview borrowed = ContractReader.Preview(_world, share, TradeSide.Buy, 350_000_000 / last, last, 0)!;
         Assert.True(borrowed.IsLeveraged);
         Near(last * (1 - 20 / 35m) / 0.75m, borrowed.CallPrice, last * 0.02m);
         await Task.CompletedTask;

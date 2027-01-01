@@ -889,6 +889,16 @@
       "id": "price_alert",
       "name": "Price alert",
       "text": "A price you want to hear about. You are told once, when a share, fund, bond, future, currency or good gets there. It never buys or sells anything."
+    },
+    {
+      "id": "hedge_fund",
+      "name": "Hedge fund",
+      "text": "A fund for people with a lot of money. It may bet on falls as well as rises, borrow, and put a lot on one share.\nWhoever runs it gets a fee every year, and a part of what clients gain. Clients who are unhappy take their money back."
+    },
+    {
+      "id": "fund_cut",
+      "name": "Your part of the gains",
+      "text": "On New Year's Day you get a part of what your clients gained in the year. If the fund fell before, it first has to climb back above its old best. So nobody pays twice for the same gain."
     }
   ]
 }

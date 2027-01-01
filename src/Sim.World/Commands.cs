@@ -138,6 +138,10 @@ namespace Tycoon.Sim.World
                 case "race_rivals": return new RaceRivals(false);
                 case "buy_thing": return new BuyThing("");
                 case "sell_thing": return new SellThing(0);
+                case "start_fund": return new StartFund("", default);
+                case "move_fund_money": return new MoveFundMoney(default, false);
+                case "set_fund_clients": return new SetFundClients(false);
+                case "close_fund": return new CloseFund();
                 case "rest_on_board": return new RestOnBoard(0);
                 case "throw_party": return new ThrowParty(0);
                 case "give_thing": return new GiveThing(0);
@@ -545,7 +549,7 @@ namespace Tycoon.Sim.World
             Lasting = lasting;
         }
 
-        /// <summary>The business that pays, or 0 for the player's own account.</summary>
+        /// <summary>The business that pays, or 0 for the player's own account, or <see cref="GameWorld.FundNumber"/> for their hedge fund.</summary>
         public int Firm { get; private set; }
         public string Company { get; private set; }
         public TradeSide Side { get; private set; }

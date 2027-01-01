@@ -116,6 +116,21 @@ namespace Tycoon.Sim.Markets
         public long Mark { get; internal set; }
     }
 
+    /// <summary>What can happen to everyone who holds a share.</summary>
+    public enum HolderChange
+    {
+        Dividend,
+
+        /// <summary>Each share became several.</summary>
+        Split,
+
+        /// <summary>Several became one. What did not make a whole new share was paid out.</summary>
+        Merged,
+
+        /// <summary>Everyone sold a part of what they had, or all of it, at one price.</summary>
+        Paid,
+    }
+
     /// <summary>Anyone who can own shares.</summary>
     public sealed class Trader
     {
@@ -292,6 +307,32 @@ namespace Tycoon.Sim.Markets
             book.PushedFrom = 0;
         }
 
+        /// <summary>Tells whoever keeps shares for many people what happened to all holders of a share, after it happened.</summary>
+        public Action<HolderChange, int, int>? ForHolders;
+
+        /// <summary>Makes places for new traders before one that is there already. Everyone from that place on moves up.</summary>
+        public void MakeRoom(int at, int count)
+        {
+            var places = new Trader[count];
+            for (int i = 0; i < count; i++) places[i] = new Trader { Shares = new long[_listings.Count] };
+            _traders.InsertRange(at, places);
+            foreach (Listing book in _listings)
+            {
+                for (int i = 0; i < book.Buys.Count; i++) if (book.Buys[i].Trader >= at) book.Buys[i].Trader += count;
+                for (int i = 0; i < book.Sells.Count; i++) if (book.Sells[i].Trader >= at) book.Sells[i].Trader += count;
+            }
+            if (Keeper >= at) Keeper += count;
+            if (ReportFrom != int.MaxValue && ReportFrom >= at) ReportFrom += count;
+        }
+
+        /// <summary>Someone takes a place that was made for them.</summary>
+        public void TakePlace(int trader, ActorId actor, AccountId cash, bool mayShort)
+        {
+            _traders[trader].Actor = actor;
+            _traders[trader].Cash = cash;
+            _traders[trader].MayShort = mayShort;
+        }
+
         public int AddTrader(ActorId actor, AccountId cash, bool mayShort)
         {
             _traders.Add(new Trader { Actor = actor, Cash = cash, MayShort = mayShort, Shares = new long[_listings.Count] });
@@ -359,6 +400,7 @@ namespace Tycoon.Sim.Markets
             }
             _listings[listing].Shorted += ShortChange(_traders[buyer].Shares[listing], bought);
             _traders[buyer].Shares[listing] += bought;
+            ForHolders?.Invoke(HolderChange.Paid, listing, 0);
             return bought;
         }
 
@@ -737,6 +779,7 @@ namespace Tycoon.Sim.Markets
             if (book.PushedFrom != 0) book.PushedFrom = Math.Max(Tick, RoundPrice(book.PushedFrom - perShare));
             book.Steady = Math.Max(Tick, book.Steady - perShare);
             book.Average = Math.Max(Tick, book.Average - perShare);
+            ForHolders?.Invoke(HolderChange.Dividend, listing, 0);
             return total;
         }
 
@@ -763,6 +806,7 @@ namespace Tycoon.Sim.Markets
             book.Shares = book.Shorted = book.VolumeToday = 0;
             book.Halted = HaltKind.None;
             book.HaltedUntil = 0;
+            ForHolders?.Invoke(HolderChange.Paid, listing, 0);
         }
 
         /// <summary>Most of an ended share's old prices are dropped, so that saves stay small.</summary>
@@ -823,6 +867,7 @@ namespace Tycoon.Sim.Markets
             book.PushedFrom *= parts;
             book.Average *= parts;
             book.Candles.Merge(parts);
+            ForHolders?.Invoke(HolderChange.Merged, listing, parts);
         }
 
         /// <summary>Shares that became several or were merged since the hour began, for anyone who remembers prices. Not part of the state.</summary>
@@ -847,6 +892,7 @@ namespace Tycoon.Sim.Markets
             if (book.PushedFrom != 0) book.PushedFrom = RoundPrice(book.PushedFrom / parts);
             book.Average = Math.Max(Tick, book.Average / parts);
             book.Candles.Split(parts);
+            ForHolders?.Invoke(HolderChange.Split, listing, parts);
         }
 
         /// <summary>All positions in one share. Always the same as the shares issued.</summary>

@@ -326,6 +326,10 @@ namespace Tycoon.Screens
         public string Today = "";
         public Tone TodayTone;
 
+        /// <summary>Whose trades these are, or empty where only the player trades. Then a tap changes who trades.</summary>
+        public string TodayOf = "";
+        public PageButton? ChangeTrader;
+
         /// <summary>How many to trade, and what is counted. For futures a tap changes it.</summary>
         public FieldItem Amount = new FieldItem();
         public string Unit = "";
@@ -382,6 +386,7 @@ namespace Tycoon.Screens
                 foreach (PageButton range in Ranges.Choices) yield return range;
                 yield return OpenOrders;
                 if (Pad == null) yield break;
+                if (Pad.ChangeTrader != null) yield return Pad.ChangeTrader;
                 if (Pad.ChangeUnit != null) yield return Pad.ChangeUnit;
                 foreach (PageButton amount in Pad.Amounts) yield return amount;
                 yield return Pad.More;
@@ -391,7 +396,7 @@ namespace Tycoon.Screens
 
         public override string Words => Join(Name, Price, Change, string.Join("\n", List.ConvertAll(quote => quote.Ticker + " " + quote.Price + " " + quote.Change)), string.Join("\n", News.ConvertAll(news => news.When + " " + news.Text)), Ranges.Words,
             string.Join("\n", Sellers.ConvertAll(order => order.Price + " " + order.Shares)), Apart, string.Join("\n", Buyers.ConvertAll(order => order.Price + " " + order.Shares)),
-            Pad == null ? "" : Join(Pad.Held, Pad.Gain, Pad.Today, Pad.Unit, Pad.Amount.Value, string.Join("\n", Pad.Trades.ConvertAll(trade => trade.Note))));
+            Pad == null ? "" : Join(Pad.Held, Pad.Gain, Pad.TodayOf, Pad.Today, Pad.Unit, Pad.Amount.Value, string.Join("\n", Pad.Trades.ConvertAll(trade => trade.Note))));
     }
 
     public sealed class PictureItem : PageItem
