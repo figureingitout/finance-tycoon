@@ -127,6 +127,9 @@ namespace Tycoon.Service
         /// <summary>The player's own part of the hedge fund they run.</summary>
         public Money HedgeFund;
 
+        /// <summary>What the player's asset manager is worth, with the money in its account.</summary>
+        public Money AssetManager;
+
         /// <summary>What the player's stored goods and loads would bring today.</summary>
         public Money Goods;
 

@@ -195,6 +195,24 @@ namespace Tycoon.Screens
             return ChartBuilder.Percentages("Home prices and rents against the first day", labels, new[] { new ChartLine("Prices", Ink.LineA, price), new ChartLine("Rents", Ink.LineB, rent) }, width, height, textSize, when);
         }
 
+        /// <summary>What a dollar in an ETF and in the whole market gained or lost since the first day.</summary>
+        public static Drawing Against(string title, string name, IReadOnlyList<GameDate> dates, IReadOnlyList<double> own, IReadOnlyList<double> market, float width, float height, float textSize)
+        {
+            bool years = dates[dates.Count - 1].DayNumber - dates[0].DayNumber > 300;
+            var labels = new List<string>(dates.Count);
+            var when = new List<string>(dates.Count);
+            var mine = new List<double>(dates.Count);
+            var all = new List<double>(dates.Count);
+            for (int i = 0; i < dates.Count; i++)
+            {
+                labels.Add(Label(dates[i], years));
+                when.Add(dates[i].Words);
+                mine.Add(own[i] - 1);
+                all.Add(market[i] - 1);
+            }
+            return ChartBuilder.Percentages(title, labels, new[] { new ChartLine(name, Ink.LineA, mine), new ChartLine("The whole market", Ink.LineB, all) }, width, height, textSize, when);
+        }
+
         private static GameDate StartOfQuarter(GameDate day, int before)
         {
             int quarter = day.Year * 4 + day.Quarter - 1 - before;

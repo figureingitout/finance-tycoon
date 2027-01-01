@@ -86,7 +86,7 @@ namespace Tycoon.Sim.World
     public sealed partial class GameWorld
     {
         /// <summary>Raise this whenever a change to the engine changes results. Replays only match within a version.</summary>
-        public const int EngineVersion = 21;
+        public const int EngineVersion = 22;
 
         private const int TaxHour = 5;
         private static readonly Fix LargestShock = Fix.Ratio(20, 100);
@@ -209,6 +209,7 @@ namespace Tycoon.Sim.World
             s.Group("buyers", SyncBuyers);
             s.Group("casino", SyncCasinos);
             s.Group("animals", SyncAnimals);
+            s.Group("managers", SyncManagers);
         }
 
         public ulong Seed { get; }
@@ -376,6 +377,7 @@ namespace Tycoon.Sim.World
                 HashOf("animals", h => SyncAnimals(new HashSync(h))),
                 HashOf("own_funds", h => SyncOwnFunds(new HashSync(h))),
                 HashOf("casino", h => SyncCasinos(new HashSync(h))),
+                HashOf("managers", h => SyncManagers(new HashSync(h))),
                 HashOf("commands", h =>
                 {
                     h.Write((long)_log.Count);
@@ -485,6 +487,7 @@ namespace Tycoon.Sim.World
                 case RivalCommand c: return ApplyToRivals(actor, c, out message);
                 case ThingCommand c: return ApplyToThings(person, c, out message);
                 case FundCommand c: return ApplyToFund(person, c, out message);
+                case ManagerCommand c: return ApplyToManager(person, c, out message);
                 case CasinoCommand c: return ApplyToCasino(person, c, out message);
                 case Decide c: return ApplyDecide(person, c, out message);
                 default:
@@ -567,6 +570,11 @@ namespace Tycoon.Sim.World
             if (IsBankAccount(transfer.From) || IsBankAccount(transfer.To))
             {
                 message = "Move money in or out of a bank from its own page, because it changes your tax.";
+                return CommandCode.NotAllowed;
+            }
+            if (IsManagerAccount(transfer.From) || IsManagerAccount(transfer.To))
+            {
+                message = "Move money in or out of an asset manager from its own page.";
                 return CommandCode.NotAllowed;
             }
             switch (_ledger.Transfer(transfer.From, transfer.To, transfer.Amount))

@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 34;
+        public const int Format = 36;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -751,6 +751,19 @@ namespace Tycoon.Service
             {
                 JToken banks = CommandLog.Need((JObject)CommandLog.Need(body, "state"), "banks");
                 if (banks["banks"] is JArray all) foreach (JToken bank in all) bank["style"] = 0;
+            },
+
+            // Nothing changed in format 35. Its number is kept for the other countries, which are still to come.
+            (header, body) => { },
+
+            // Format 35 had no asset managers, and no funds that people made.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["managers"] = new JObject { ["last_sold"] = 0, ["managers"] = new JArray() };
+                if (!(CommandLog.Need(state, "market")["assets"]?["engine"] is JObject engine)) return;
+                engine["made"] = new JArray();
+                engine["market_track"] = new JObject { ["last"] = 0, ["paid"] = 0, ["grown"] = Fix.One.Raw };
             },
         };
 

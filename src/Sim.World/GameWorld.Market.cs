@@ -197,6 +197,7 @@ namespace Tycoon.Sim.World
                 if (Today.Day == 1) _crowd!.StepMonth();
                 PeopleMorning();
                 StepOwnFunds();
+                StepManagers();
             }
             else if (Hour == CompanyEngine.ResultsHour)
             {
@@ -243,6 +244,7 @@ namespace Tycoon.Sim.World
                 Broker.EndDay();
                 CloseContracts();
                 CloseAssets();
+                CloseManagers();
                 EndShares();
                 CloseLaunches();
                 CloseOffers();
@@ -365,8 +367,8 @@ namespace Tycoon.Sim.World
             if (holds) Tell(Player, NoticeKind.Info, "Every " + parts + " of your " + NameOf(listing) + " shares became 1 share worth " + parts + " times as much. Any left over were paid out.", NoticeTopic.Orders, Money.Zero, listing);
         }
 
-        /// <summary>False once a company's shares have ended.</summary>
-        public bool IsListed(int listing) => (Companies.At(listing)?.State ?? CompanyState.Listed) <= CompanyState.Failing;
+        /// <summary>False once a company's shares or a fund have ended.</summary>
+        public bool IsListed(int listing) => Companies.At(listing) is Company company ? company.State <= CompanyState.Failing : _assets?.FundAt(listing)?.IsListed ?? true;
 
         private bool IsShare(int listing) => Companies.At(listing) != null;
 
@@ -528,7 +530,7 @@ namespace Tycoon.Sim.World
         /// <summary>Everything one person owns less everything they owe, with shares at their last price.</summary>
         public Money NetWorthOf(Person person)
         {
-            Money total = _life.NetWorth(person, Today) + BusinessWorth(person) + BankWorth(person) + GoodsWorth(person) + EstateWorth(person) + ThingsWorth(person) + FundStake(person);
+            Money total = _life.NetWorth(person, Today) + BusinessWorth(person) + BankWorth(person) + GoodsWorth(person) + EstateWorth(person) + ThingsWorth(person) + FundStake(person) + ManagerWorth(person);
             BrokerAccount? account = _broker?.AccountOf(person.Actor);
             return account == null ? total : total + Broker.HeldValue(account) - Broker.ShortValue(account) + Broker.Unsettled(account) - account.Loan;
         }
@@ -569,7 +571,7 @@ namespace Tycoon.Sim.World
                 message = "A business can buy and sell shares, funds and bonds. It cannot sell short or trade futures and currencies.";
                 return CommandCode.NotAvailable;
             }
-            if (MayNotTrade(person.Actor, listing, out message)) return CommandCode.NotAvailable;
+            if (MayNotTrade(person.Actor, listing, out message) || IsOwnEtf(person, listing, command, out message)) return CommandCode.NotAvailable;
             if (payer != null && command.Side == TradeSide.Buy && command.Shares > 0 && command.Shares <= Markets.Exchange.MostShares) SendToBroker(payer, account, CostAtMost(listing, command));
             TradeOutcome outcome = Broker.Place(account, listing, command.Side, command.Type, command.Shares, command.Price, command.Lasting, out PlayerOrder? order, command.ExitStop, command.ExitTarget);
             if (payer != null) BringBack(payer);

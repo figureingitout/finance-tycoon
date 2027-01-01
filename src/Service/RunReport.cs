@@ -7,6 +7,7 @@ using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.Property;
+using Tycoon.Sim.Assets;
 using Tycoon.Sim.Banks;
 using Tycoon.Sim.Firms;
 using Tycoon.Sim.World;
@@ -55,6 +56,22 @@ namespace Tycoon.Service
             if (world.PlayerBroker is BrokerAccount broker) Line(text, "different things held, contracts, waiting orders", Whole(broker.Lots.Count) + ", " + Whole(broker.Contracts.Count) + ", " + Whole(broker.Orders.Count));
             if (world.FundOf(world.Player) is OwnFund fund)
                 Line(text, "hedge fund, worth, the player's part, clients' money, below its best", world.WorthOf(fund).Said + ", " + world.StakeIn(fund).Said + ", " + world.ClientsMoney(fund).Said + ", " + Percent(world.FallOf(fund)));
+            if (world.MayHaveManagers && world.ManagerOf(world.Player) is AssetManager manager)
+            {
+                Money inAll = Money.Zero, others = Money.Zero;
+                List<Fund> etfs = world.EtfsOf(manager);
+                foreach (Fund etf in etfs)
+                {
+                    inAll += world.Assets.WorthOf(etf);
+                    others += world.Assets.OthersIn(etf);
+                }
+                Line(text, "asset manager, ETFs, money in them, other people's part, fees so far, costs so far, its account", Whole(etfs.Count) + ", " + inAll.Said + ", " + others.Said + ", " + manager.Fees.Said + ", " + manager.Costs.Said + ", " + world.TillOf(manager).Said);
+                foreach (Fund etf in etfs)
+                {
+                    (Fix year, Fix market) = world.YearOf(etf);
+                    Line(text, "ETF, things inside, fee, money, other people's part, last year or since it began, the market", Whole(etf.Members.Count) + ", " + Percent(etf.Settings.Fee) + ", " + world.Assets.WorthOf(etf).Said + ", " + world.Assets.OthersIn(etf).Said + ", " + Percent(year) + ", " + Percent(market));
+                }
+            }
             int shown = 0;
             if (world.HasFirms)
             {

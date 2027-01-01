@@ -896,6 +896,16 @@
       "text": "A fund for people with a lot of money. It may bet on falls as well as rises, borrow, and put a lot on one share.\nWhoever runs it gets a fee every year, and a part of what clients gain. Clients who are unhappy take their money back."
     },
     {
+      "id": "etf",
+      "name": "ETF",
+      "text": "Short for exchange-traded fund. It is a basket of shares, gold or bonds that is bought and sold on the exchange like a single share.\nIf everything inside gains 10%, the ETF gains about 10%, less a small yearly fee. When more people want in, their money buys more of what is inside. When they leave, some of it is sold."
+    },
+    {
+      "id": "asset_manager",
+      "name": "Asset manager",
+      "text": "A business that makes ETFs and looks after them. It decides what goes inside and earns a yearly fee on all the money in them, whether prices rise or fall.\nPeople join an ETF that does better than the whole market and costs little. They leave one that does worse or costs a lot. So the business grows with good choices, a low fee and time.\nA hedge fund is different: there you trade the money of a few rich clients yourself, and get a part of what they gain."
+    },
+    {
       "id": "fund_cut",
       "name": "Your part of the gains",
       "text": "On New Year's Day you get a part of what your clients gained in the year. If the fund fell before, it first has to climb back above its old best. So nobody pays twice for the same gain."

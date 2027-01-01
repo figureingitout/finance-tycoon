@@ -8,6 +8,7 @@ using Tycoon.Content;
 using Tycoon.Screens;
 using Tycoon.Screens.Layout;
 using Tycoon.Service;
+using Tycoon.Sim.Assets;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Banks;
 using Tycoon.Sim.Core;
@@ -1095,6 +1096,25 @@ public sealed class PageTests : IDisposable
             if (step % 200 == 16 && _session.Game!.HasInvestors) _app.Show(new[] { "investor:7", "hedgefund:3", "traders:peach" }[choices.NextBelow(3)]);
             if (step % 100 == 85) _app.Show("myfund");
             if (step % 200 == 89) _app.ShowSheet("fundmoney");
+            if (step % 100 == 39)
+            {
+                // Most buttons need an ETF, and a player who taps at random rarely has the money for one. No other page opens on this step.
+                GameWorld world = _session.Game!.World;
+                Send(world.CentralBank, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(2_000_000)));
+                await _session.Game.SubmitAsync(new StartManager("Quillfeather Funds"));
+                string ticker = "Q" + (char)('A' + step / 100 / 26) + (char)('A' + step / 100 % 26);
+                await _session.Game.SubmitAsync(new LaunchEtf("Quillfeather " + ticker, ticker, Fix.Ratio(1, 200), (MixWay)(1 + step / 100 % 2), new long[] { world.FindListing("peach"), world.FindListing("gold_fund") }, null, Money.FromUnits(500_000)));
+                if ((await _session.Game.GetManagerAsync()).Etfs is { Count: > 0 } etfs)
+                {
+                    string etf = etfs[(int)choices.NextBelow(etfs.Count)].Quote.Id;
+                    _app.Show(new[] { "assetmanager", "etfbuild", "etfpick", "etf:" + etf, "etfbuild:" + etf, "company:" + etf }[step / 100 % 6]);
+                }
+            }
+            if (step % 200 == 43)
+            {
+                if (step % 400 == 43) _app.ShowSheet("managermoney");
+                else if ((await _session.Game!.GetManagerAsync()).Etfs is { Count: > 0 } run) _app.ShowSheet("etffee:" + run[^1].Quote.Id);
+            }
             if (step % 100 == 72) _app.Show("thing:" + new[] { "dayboat", "goldwatch", "landscape", "superyacht", "lightjet" }[choices.NextBelow(5)]);
             if (step % 40 == 32)
             {
@@ -1234,7 +1254,7 @@ public sealed class PageTests : IDisposable
             "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks", "firmshares", "firmowner", "soon", "feedback", "freight", "route", "keep", "kept", "firmorder",
             "stories", "launches", "launch", "launchpack", "founding", "gopublic", "offer", "boss", "reserve", "cases", "case", "askreserve",
             "banks", "openbank", "bank", "bankadvanced", "bankguide", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell", "bankbooks", "bankfailure", "goal", "result", "richlist", "rich", "achievements", "records",
-            "desk", "yourlist", "rivals", "rival", "choices", "choice", "things", "thing", "dealer", "investors", "investor", "hedgefund", "traders", "citysales", "myfund", "fundmoney", "casinos", "casino", "blackjack", "roulette", "slots", "holdem", "firmtables", "weekly", "years", "year", "family", "partner", "relative", "newchild", "passing", "trusts", "trust", "newtrust", "farewell",
+            "desk", "yourlist", "rivals", "rival", "choices", "choice", "things", "thing", "dealer", "investors", "investor", "hedgefund", "traders", "citysales", "myfund", "fundmoney", "assetmanager", "managermoney", "etfbuild", "etfpick", "etf", "etffee", "casinos", "casino", "blackjack", "roulette", "slots", "holdem", "firmtables", "weekly", "years", "year", "family", "partner", "relative", "newchild", "passing", "trusts", "trust", "newtrust", "farewell",
         };
         Assert.Empty(expected.Except(seen));
         Assert.True(tapped.Count > 150, tapped.Count + " different buttons");

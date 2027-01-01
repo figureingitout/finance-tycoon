@@ -28,7 +28,7 @@ namespace Tycoon.Service
                     : world.PlayerBroker == null ? world.GetAccount(person.Brokerage).Balance : world.Broker.Equity(world.PlayerBroker),
                 BrokerageMinimum = life.Settings.BrokerageMinimum,
                 NetWorth = world.NetWorthOf(person),
-                Businesses = world.BusinessWorth(person), Banks = world.BankWorth(person), Property = world.EstateWorth(person), Things = world.ThingsWorth(person), HedgeFund = world.FundOf(person.Actor) is OwnFund fund ? world.StakeIn(fund) : Money.Zero,
+                Businesses = world.BusinessWorth(person), Banks = world.BankWorth(person), Property = world.EstateWorth(person), Things = world.ThingsWorth(person), HedgeFund = world.FundOf(person.Actor) is OwnFund fund ? world.StakeIn(fund) : Money.Zero, AssetManager = world.ManagerWorth(person),
                 Goods = world.GoodsWorth(person), Deposits = person.RentDeposit + person.Credit.Deposits(), TaxDue = life.TaxDue(person, world.Today),
                 MonthlySpending = life.MonthlySpending(person),
                 RetirementShare = person.RetirementShare,

@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Tycoon.Content;
+using Tycoon.Sim.Assets;
 using Tycoon.Sim.Banks;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
@@ -547,6 +548,10 @@ namespace Tycoon.Service
         public ValueTask<HedgeFundView?> GetHedgeFundAsync(int number) => new ValueTask<HedgeFundView?>(InvestorReader.Fund(World, number));
         public ValueTask<TradersView?> GetTradersAsync(string company) => new ValueTask<TradersView?>(InvestorReader.Traders(World, company));
         public ValueTask<OwnFundView> GetOwnFundAsync() => new ValueTask<OwnFundView>(InvestorReader.Own(World));
+        public ValueTask<ManagerView> GetManagerAsync() => new ValueTask<ManagerView>(ManagerReader.Own(World));
+        public ValueTask<EtfView?> GetEtfAsync(string id) => new ValueTask<EtfView?>(ManagerReader.Etf(World, id));
+        public ValueTask<IReadOnlyList<HoldableView>> GetHoldablesAsync() => new ValueTask<IReadOnlyList<HoldableView>>(ManagerReader.Holdables(World));
+        public ValueTask<MixView> TryMixAsync(Mix mix, Money seed, Fix fee) => new ValueTask<MixView>(ManagerReader.Mix(World, mix, seed, fee));
 
         public ValueTask<ThingsView> GetThingsAsync() => new ValueTask<ThingsView>(ThingReader.All(World));
         public ValueTask<CasinosView> GetCasinosAsync() => new ValueTask<CasinosView>(CasinoReader.All(World));
