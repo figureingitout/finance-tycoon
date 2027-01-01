@@ -1,0 +1,25 @@
+diff --git a/src/Sim.Actors/HedgeFunds.cs b/src/Sim.Actors/HedgeFunds.cs
+index f04c06e3..6072ea21 100644
+--- a/src/Sim.Actors/HedgeFunds.cs
++++ b/src/Sim.Actors/HedgeFunds.cs
+@@ -299,6 +299,7 @@ namespace Tycoon.Sim.Actors
+             {
+                 long most = Math.Max(1, WideMath.MulDiv(book.NormalVolume, pace.Raw, Fix.Scale * HoursOfTrade * PartOfHour)), shares = Math.Min(Math.Abs(gap), most);
+                 bool buy = gap > 0;
++                if (_companies.At(bet.Listing) is Company about && (buy ? book.Last > about.Value : book.Last < about.Value)) return;
+                 long price = Math.Max(Exchange.Tick, book.Last + WideMath.MulDiv(book.Last, buy ? Reach.Raw : -Reach.Raw, Fix.Scale));
+                 Money cash = _exchange.CashOf(fund.Trader);
+                 _exchange.Place(bet.Listing, fund.Trader, buy, Math.Min(Exchange.HighestPrice, _exchange.Fit(bet.Listing, buy, price)), shares, false, false);
+diff --git a/src/Sim.Actors/TraderCrowd.cs b/src/Sim.Actors/TraderCrowd.cs
+index 6a2aeea0..22075280 100644
+--- a/src/Sim.Actors/TraderCrowd.cs
++++ b/src/Sim.Actors/TraderCrowd.cs
+@@ -68,7 +68,7 @@ namespace Tycoon.Sim.Actors
+ 
+         private static readonly Fix MostForFunds = Fix.Ratio(45, 100);
+         private static readonly Fix DailyTurnover = Fix.Ratio(55, 10_000);
+-        private static readonly Fix Eagerness = Fix.FromInt(3);
++        private static readonly Fix Eagerness = Fix.FromInt(4);
+         private static readonly Fix OpinionSwing = Fix.Ratio(3, 1000);
+         private static readonly Fix OpinionStays = Fix.Ratio(97, 100);
+         private static readonly Fix WantedMargin = Fix.Ratio(4, 1000);

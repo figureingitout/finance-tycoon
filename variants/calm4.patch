@@ -1,0 +1,61 @@
+diff --git a/src/Sim.Actors/HedgeFunds.cs b/src/Sim.Actors/HedgeFunds.cs
+index f04c06e3..ef04c20e 100644
+--- a/src/Sim.Actors/HedgeFunds.cs
++++ b/src/Sim.Actors/HedgeFunds.cs
+@@ -85,7 +85,7 @@ namespace Tycoon.Sim.Actors
+ 
+     /// <summary>
+     /// The hedge funds. Each one has its own money, its own idea of what shares are worth and its own way of working. They
+-    /// build up large bets over many hours, on rises and on falls, and get out in a hurry when a bet goes wrong.
++    /// build up large bets over many days, on rises and on falls, and get out in a hurry when a bet goes wrong.
+     /// </summary>
+     public sealed class HedgeFunds
+     {
+@@ -299,6 +299,7 @@ namespace Tycoon.Sim.Actors
+             {
+                 long most = Math.Max(1, WideMath.MulDiv(book.NormalVolume, pace.Raw, Fix.Scale * HoursOfTrade * PartOfHour)), shares = Math.Min(Math.Abs(gap), most);
+                 bool buy = gap > 0;
++                if (!IsInAHurry(fund, bet, held) && _companies.At(bet.Listing) is Company company && (buy ? book.Last > company.Value : book.Last < company.Value)) return;
+                 long price = Math.Max(Exchange.Tick, book.Last + WideMath.MulDiv(book.Last, buy ? Reach.Raw : -Reach.Raw, Fix.Scale));
+                 Money cash = _exchange.CashOf(fund.Trader);
+                 _exchange.Place(bet.Listing, fund.Trader, buy, Math.Min(Exchange.HighestPrice, _exchange.Fit(bet.Listing, buy, price)), shares, false, false);
+@@ -310,6 +311,16 @@ namespace Tycoon.Sim.Actors
+             else Tell(fund, bet, held);
+         }
+ 
++        /// <summary>
++        /// Funds are patient: they only buy below what analysts think a share is worth, and only sell above it. So they don't
++        /// push a price away that then comes back, which would be easy money for everyone else. But a loss that grows too
++        /// large has to go at any price, and so does everything when the fund closes.
++        /// </summary>
++        private bool IsInAHurry(HedgeFund fund, FundBet bet, long held) => bet.IsLeaving && (fund.IsClosing || LostTooMuch(fund, bet, held));
++
++        private bool LostTooMuch(HedgeFund fund, FundBet bet, long held) =>
++            held != 0 && Fix.Ratio(Value(bet.Listing, held) - bet.Paid.Cents, Math.Max(1, Math.Abs(bet.Paid.Cents))) < -StyleOf(fund).GivesUp;
++
+         /// <summary>Keeps count of what the shares in a bet cost. Shares that go take their part of the cost along.</summary>
+         private static void Count(FundBet bet, long before, long now, Money spent)
+         {
+@@ -344,8 +355,7 @@ namespace Tycoon.Sim.Actors
+                     continue;
+                 }
+                 if (bet.IsLeaving || held == 0) continue;
+-                Fix gain = Fix.Ratio(Value(bet.Listing, held) - bet.Paid.Cents, Math.Max(1, Math.Abs(bet.Paid.Cents)));
+-                if (gain < -style.GivesUp || today.DayNumber - bet.Since.DayNumber > style.Longest) Leave(bet);
++                if (LostTooMuch(fund, bet, held) || today.DayNumber - bet.Since.DayNumber > style.Longest) Leave(bet);
+             }
+         }
+ 
+diff --git a/src/Sim.Actors/TraderCrowd.cs b/src/Sim.Actors/TraderCrowd.cs
+index 6a2aeea0..22075280 100644
+--- a/src/Sim.Actors/TraderCrowd.cs
++++ b/src/Sim.Actors/TraderCrowd.cs
+@@ -68,7 +68,7 @@ namespace Tycoon.Sim.Actors
+ 
+         private static readonly Fix MostForFunds = Fix.Ratio(45, 100);
+         private static readonly Fix DailyTurnover = Fix.Ratio(55, 10_000);
+-        private static readonly Fix Eagerness = Fix.FromInt(3);
++        private static readonly Fix Eagerness = Fix.FromInt(4);
+         private static readonly Fix OpinionSwing = Fix.Ratio(3, 1000);
+         private static readonly Fix OpinionStays = Fix.Ratio(97, 100);
+         private static readonly Fix WantedMargin = Fix.Ratio(4, 1000);

@@ -11,11 +11,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: fair worth, patch: worth, run: setups content/eras/modern --seeds 72 --years 5}
-          - {name: fair worthhalf, patch: worthhalf, run: setups content/eras/modern --seeds 72 --years 5}
-          - {name: fair worthall, patch: worthall, run: setups content/eras/modern --seeds 72 --years 5}
-          - {name: fair worthfast, patch: worthfast, run: setups content/eras/modern --seeds 72 --years 5}
-          - {name: fair tether, patch: tether, run: setups content/eras/modern --seeds 72 --years 5}
+          - {name: fair calm, patch: calm, run: setups content/eras/modern --seeds 72 --years 5}
+          - {name: fair calm4, patch: calm4, run: setups content/eras/modern --seeds 72 --years 5}
+          - {name: fair calm5, patch: calm5, run: setups content/eras/modern --seeds 72 --years 5}
+          - {name: fair worthall4, patch: worthall4, run: setups content/eras/modern --seeds 72 --years 5}
+          - {name: active calm, patch: calm, run: active content/eras/modern --seeds 6 --days 20}
+          - {name: traders calm, patch: calm, run: traders content/eras/modern --seeds 40 --years 5}
+          - {name: active calm4, patch: calm4, run: active content/eras/modern --seeds 6 --days 20}
+          - {name: traders calm4, patch: calm4, run: traders content/eras/modern --seeds 40 --years 5}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
