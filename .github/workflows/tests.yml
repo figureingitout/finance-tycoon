@@ -50,8 +50,11 @@ jobs:
             run: market --seeds 32 --years 4 --from-trick 15 --to-trick 15
           - name: market 3
             run: market --seeds 8 --years 4 --from-trick 20 --to-trick 26
+          # These two put everything on a few stories, so one game ends at half and the next at double.
+          - name: stories
+            run: market --seeds 40 --years 4 --from-trick 27 --to-trick 28
           - name: market 4
-            run: market --seeds 8 --years 4 --from-trick 27 --to-trick 33
+            run: market --seeds 8 --years 4 --from-trick 29 --to-trick 33
           - name: triple trend
             run: market --seeds 40 --years 4 --from-trick 19 --to-trick 19
           - name: futures
