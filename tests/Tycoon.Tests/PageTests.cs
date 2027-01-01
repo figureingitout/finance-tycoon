@@ -256,6 +256,31 @@ public sealed class PageTests : IDisposable
     }
 
     [Fact]
+    public async Task A_building_business_without_money_for_jobs_says_so()
+    {
+        await Start();
+        LocalGameService game = _session.Game!;
+        GameWorld world = game.World;
+        world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(9_000_000)));
+        FirmKind kind = world.Firms.Settings.Find("home_builder")!;
+        (Money site, _, Money reserve) = world.Firms.StartCosts(kind);
+        Assert.True((await game.SubmitAsync(new FoundFirm(kind.Id, world.Goods.Settings.Regions[0].Id, "Thin Walls", site + reserve, 30))).Accepted);
+        int firm = world.Firms.Firms[^1].Number;
+        async Task<JobsView> Jobs() => (await game.GetBuildingJobsAsync(firm))!;
+        bool Short(JobsView jobs) => jobs.Under.Count == 0 && jobs.Open.Count > 0 && jobs.Open.All(job => !job.CanCarry);
+        for (int day = 0; day < 200 && !Short(await Jobs()); day++) TestPack.Run(world, 1);
+        Assert.True(Short(await Jobs()));
+        await Front(); // A goal may be reached on the way, and its result comes first.
+        if ((await Front()).AllButtons().Any(button => button.Label == "Keep playing")) await Tap("Keep playing");
+        _app.Show("firmjobs:" + firm);
+        Assert.Contains((await Front()).Items, item => item.Key == "short");
+
+        Assert.True((await game.SubmitAsync(new MoveFirmMoney(firm, Money.FromUnits(8_000_000), true))).Accepted);
+        Assert.Contains((await Jobs()).Open, job => job.CanCarry);
+        Assert.DoesNotContain((await Front()).Items, item => item.Key == "short");
+    }
+
+    [Fact]
     public async Task The_desk_shows_the_list_and_the_list_chooses_the_chart()
     {
         await Start();
