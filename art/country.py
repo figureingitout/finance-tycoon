@@ -233,14 +233,15 @@ def photo(folder,look):
 FIELD,LANE=80.4,11.0
 KEEP=(0,42,38,80.4) # the corner for the houses, farthest from the viewer
 SOIL=dict(green=dict(base='#596a34',light='#758045',dark='#44562a',dirt='#736049',tuft=('#5f7a30','#7a8b3e','#47602a'),tree='#3f6a2e',trees=7,shrub=10),
-  prairie=dict(base='#837a3e',light='#a39452',dark='#686a33',dirt='#80694c',tuft=('#9a8c4a','#b3a35e','#74753a'),tree='#56702f',trees=4,shrub=26),
-  dry=dict(base='#93784f',light='#b0946a',dark='#7a6a43',dirt='#957c5f',tuft=('#a08f5c','#bba673','#7c7d55'),tree='#5f6d3c',trees=2,shrub=60))
+  prairie=dict(base='#80784a',light='#9f935e',dark='#67693c',dirt='#80694c',tuft=('#9a8c4a','#b3a35e','#74753a'),tree='#56702f',trees=4,shrub=26),
+  dry=dict(base='#8f7a57',light='#b0946a',dark='#7a6a43',dirt='#957c5f',tuft=('#a08f5c','#bba673','#7c7d55'),tree='#5f6d3c',trees=2,shrub=60))
+PLACE=[0] # every field has its own patches
 def soil(look,kind='grass'):
     """kind: grass with worn earth in it, road with soft edges, or mud around a pond."""
     s=SOIL[look];m=bpy.data.materials.new(kind);m.use_nodes=True;nt=m.node_tree;N=nt.nodes;L=nt.links.new;b=N['Principled BSDF'];b.inputs['Roughness'].default_value=.95;b.inputs['Specular IOR Level'].default_value=.1
     g=N.new('ShaderNodeNewGeometry')
     def tex(scale,detail=5,shift=0):
-        q=N.new('ShaderNodeVectorMath');q.operation='ADD';q.inputs[1].default_value=(shift,shift*2,0);L(g.outputs['Position'],q.inputs[0]);n=N.new('ShaderNodeTexNoise');n.inputs['Scale'].default_value=scale;n.inputs['Detail'].default_value=detail;L(q.outputs[0],n.inputs['Vector']);return n.outputs['Fac']
+        q=N.new('ShaderNodeVectorMath');q.operation='ADD';q.inputs[1].default_value=(shift+PLACE[0]*173,shift*2+PLACE[0]*61,0);L(g.outputs['Position'],q.inputs[0]);n=N.new('ShaderNodeTexNoise');n.inputs['Scale'].default_value=scale;n.inputs['Detail'].default_value=detail;L(q.outputs[0],n.inputs['Vector']);return n.outputs['Fac']
     def math_(op,x,y=0.0,z=0.0):
         n=N.new('ShaderNodeMath');n.operation=op
         for i,v in enumerate((x,y,z)):
@@ -311,7 +312,8 @@ def field(look,k):
         for q in(T.get('mill'),): r=np.maximum(r,np.clip(1.3-np.hypot(x-q[0]-2,y-q[1]+3)/6,0,.9)) if q else r
         if pond: r=np.maximum(r,np.clip(3.3-2.4*np.hypot((x-pond[0])/pond[2],(y-pond[1])/pond[3]),0,1))
         return r,np.clip(e/14,0,1),1
-    sheet(soil(look),-.15,-.15,FIELD+.15,FIELD+.15,1.0,0,worn)
+    PLACE[0]=k;ground=soil(look);PLACE[0]=0
+    sheet(ground,-.15,-.15,FIELD+.15,FIELD+.15,1.0,0,worn)
     n=dict(green=26000,prairie=20000,dry=9000)[look];xy=Q.uniform(0,FIELD,(n,2));keep=Q.uniform(0,1,n)>worn(xy[:,0],xy[:,1])[0]*1.3
     if pond: keep&=np.hypot((xy[:,0]-pond[0])/pond[2],(xy[:,1]-pond[1])/pond[3])>1.05
     xy=xy[keep];i=Q.integers(0,3,len(xy))
