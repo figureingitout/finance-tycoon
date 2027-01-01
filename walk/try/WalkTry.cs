@@ -254,45 +254,113 @@ namespace Tycoon.App
             Cost("among styles");
         }
 
-        /// <summary>Goes into dealers. The game has none yet, so a shop is furnished as one.</summary>
+        /// <summary>Presses a button of the page that is open, like a thumb would.</summary>
+        private IEnumerator Press(string label)
+        {
+            System.Threading.Tasks.Task<AppFrame> built = _screens.BuildAsync();
+            while (!built.IsCompleted) yield return null;
+            Page page = built.Result.Sheet ?? built.Result.Page;
+            PageButton? button = page.AllButtons().FirstOrDefault(one => one.Label == label);
+            if (button == null) { Log("NO BUTTON " + label + " among " + string.Join(", ", page.AllButtons().Select(one => one.Label))); yield break; }
+            System.Threading.Tasks.Task<string> run = button.Run();
+            while (!run.IsCompleted) yield return null;
+            if (run.Result.Length > 0) Log(label + ": " + run.Result);
+            Set(_app, "_stale", true);
+            yield return Frames(3);
+        }
+
+        /// <summary>Waits for the rooms behind a door, looks around in them and measures how fast they are.</summary>
+        private IEnumerator LookAround(string name, float from)
+        {
+            while (!(bool)Get(_view, "_isReady")! && Time.realtimeSinceStartup - from < 60) yield return null;
+            Log(name + ": the street was ready after " + (Time.realtimeSinceStartup - from).ToString("0.00") + " s");
+            while (Now.Inside == null && Time.realtimeSinceStartup - from < 60) yield return null;
+            Log("inside " + name + " after " + (Time.realtimeSinceStartup - from).ToString("0.00") + " s, " + (Now.Inside == null ? "NOTHING" : Now.Inside.Home.Plan.Trade + " " + Now.Inside.Home.Wide + "x" + Now.Inside.Home.Deep));
+            if (Now.Inside == null) yield break;
+            yield return new WaitForSecondsRealtime(1);
+            foreach (string sight in new[] { "Eyes", "Behind", "Above" })
+            {
+                yield return Sight(sight);
+                yield return Shoot(name + "-" + sight.ToLowerInvariant());
+            }
+            yield return Sight("Eyes");
+            yield return Measure("in " + name, 4);
+            Cost("in " + name);
+        }
+
+        /// <summary>To each casino: the front of it, its rooms, a table, and out again.</summary>
+        private IEnumerator Casinos(GameSession session)
+        {
+            CasinosView all = session.Game!.GetCasinosAsync().AsTask().Result;
+            foreach (CasinoView place in all.Places.Where(one => one.Lot >= 0))
+            {
+                int town = Tycoon.Sim.Property.LotMaker.PlaceOf(place.Lot);
+                yield return Open("walk:" + town);
+                LotQuote lot = ((WalkScene)Get(_view, "_scene")!).Town.Casinos.First(one => one.Number == place.Lot);
+                ((Action<PageButton>)Get(_view, "_tapped")!)(((WalkScene)Get(_view, "_scene")!).Tap(lot));
+                yield return Sight("Eyes");
+                (float x, float y, float angle) = WalkTown.InFrontOf(lot);
+                (Now.Player.X, Now.Player.Y, Now.Player.Angle) = (x, y, angle);
+                foreach (string field in new[] { "_look", "_lookGoal" }) Set(Now, field, angle);
+                foreach (string field in new[] { "_tilt", "_tiltGoal" }) Set(Now, field, 0.3f);
+                yield return Frames(20);
+                yield return Shoot(place.Id + "-front");
+                Cost(place.Id + " from the street");
+                yield return Press("Go in");
+                yield return LookAround(place.Id, Time.realtimeSinceStartup);
+                if (Now.Inside == null) continue;
+                foreach (string game in new[] { "Blackjack", "Slots" })
+                {
+                    WalkTable? table = Now.Inside.Home.Tables.Cast<WalkTable?>().FirstOrDefault(one => one!.Value.Game.ToString() == game);
+                    if (table == null) { Log("no " + game + " here"); continue; }
+                    Now.GoTo(table.Value);
+                    for (int i = 0; i < 3000 && Now.IsOnTheWay; i++) Now.Step(1 / 30f);
+                    for (int i = 0; i < 90; i++) Now.Step(1 / 30f);
+                    yield return new WaitForSecondsRealtime(1.5f);
+                    yield return Shoot(place.Id + "-" + game.ToLowerInvariant());
+                    Log("stands at " + Now.Table?.Game + ", the page says " + ((WalkScene)Get(_view, "_scene")!).Stands);
+                }
+                yield return Press("Go out");
+                yield return new WaitForSecondsRealtime(2);
+                _view = _root.Query<WalkView>().ToList().First();
+                Log(Now.Inside == null ? "outside again" : "STILL INSIDE");
+            }
+
+            // The button on the casino's own page.
+            _screens.Show("casino:brass_magpie");
+            Set(_app, "_stale", true);
+            yield return Frames(4);
+            yield return Shoot("casino-page");
+            float from = Time.realtimeSinceStartup;
+            yield return Press("Walk in");
+            _view = _root.Query<WalkView>().ToList().First();
+            while (Now.Inside == null && Time.realtimeSinceStartup - from < 60) yield return null;
+            Log("from the page inside after " + (Time.realtimeSinceStartup - from).ToString("0.00") + " s");
+            yield return Press("Go out");
+        }
+
+        /// <summary>From the page of each dealer to its windows, and in.</summary>
         private IEnumerator Dealers()
         {
-            var tapped = (Action<PageButton>)Get(_view, "_tapped")!;
-            var town = ((WalkScene)Get(_view, "_scene")!).Town;
-            int at = 0;
-            foreach (LotQuote lot in town.Lots.Where(one => WalkHomePlan.Has(one) && one.Space == "shops").Take(2).ToList())
+            foreach (string id in new[] { "cardealer", "bikedealer", "jeweler" })
             {
-                WalkHomePlan shop = WalkHomePlan.Of(lot), dealer = new WalkHomePlan(2, 0, lot.Number, true, at++ == 0 ? WalkTrade.Cars : WalkTrade.Bikes);
-                string key = shop.Class + "," + shop.Bedrooms + "," + shop.Seed + "," + shop.IsHouse + "," + shop.Trade;
-                double light = 0;
-                float from = Time.realtimeSinceStartup;
-                System.Threading.Tasks.Task<(WalkHome Home, WalkGlow Glow)> work = System.Threading.Tasks.Task.Run(() =>
-                {
-                    var home = new WalkHome(dealer);
-                    var clock = System.Diagnostics.Stopwatch.StartNew();
-                    var glow = new WalkGlow(home);
-                    light = clock.Elapsed.TotalSeconds;
-                    return (home, glow);
-                });
-                typeof(WalkView).GetField("_furnished", All)!.SetValue(_view, ((string Key, System.Threading.Tasks.Task<(WalkHome Home, WalkGlow Glow)> Work)?)(key, work));
-                tapped(((WalkScene)Get(_view, "_scene")!).Tap(lot));
+                _screens.Show("dealer:" + id);
+                Set(_app, "_stale", true);
                 yield return Frames(4);
-                Set(Get(_screens, "_estate")!, "_inside", lot.Number);
-                Set(_app, "_stale", true);
-                while (Now.Inside == null && Time.realtimeSinceStartup - from < 30) yield return null;
-                Log("inside " + dealer.Trade + " after " + (Time.realtimeSinceStartup - from).ToString("0.00") + " s, " + (Now.Inside == null ? "nothing" : Now.Inside.Home.Plan.Trade + " with " + Now.Inside.Rides.Count + " rides") + ", the light took " + light.ToString("0.00") + " s");
+                yield return Shoot(id + "-page");
+                yield return Press("Walk there");
+                _view = _root.Query<WalkView>().ToList().First();
+                float from = Time.realtimeSinceStartup;
+                while (!(bool)Get(_view, "_isReady")! && Time.realtimeSinceStartup - from < 60) yield return null;
+                yield return Sight("Eyes");
+                yield return Frames(10);
+                yield return Shoot(id + "-front");
+                Cost(id + " from the street");
+                yield return Press("Go in");
+                yield return LookAround(id, Time.realtimeSinceStartup);
+                yield return Press("Go out");
                 yield return new WaitForSecondsRealtime(1);
-                foreach (string sight in new[] { "Behind", "Eyes" })
-                {
-                    yield return Sight(sight);
-                    yield return Shoot("dealer-" + sight.ToLowerInvariant());
-                }
-                yield return Measure("in a dealer", 4);
-                Cost("in a dealer");
-                Set(Get(_screens, "_estate")!, "_inside", -1);
-                Set(_app, "_stale", true);
-                yield return new WaitForSecondsRealtime(2);
-                Log(Now.Inside == null ? "outside again" : "STILL INSIDE");
+                _view = _root.Query<WalkView>().ToList().First();
             }
         }
 
@@ -312,16 +380,15 @@ namespace Tycoon.App
             yield return Frames(10);
             _screens = (AppScreens)Get(_app, "_screens")!;
             _root = (VisualElement)Get(_app, "_root")!;
-            Set(Get(_screens, "_estate")!, "_owned", new System.Collections.Generic.List<WalkOwned>
-            {
-                new WalkOwned("a", "Your supercar", WalkRideKind.Supercar, 0xb3401a), new WalkOwned("b", "Your motorcycle", WalkRideKind.Motorcycle, 0x2f4f3a), new WalkOwned("c", "Your sedan", WalkRideKind.Sedan, 0x1d3a5f), new WalkOwned("d", "Your classic", WalkRideKind.Classic, 0x8c1220),
-            });
+            var world = (Tycoon.Sim.World.GameWorld)session.Game!.GetType().GetProperty("World", All)!.GetValue(session.Game)!;
+            world.Submit(world.CentralBank, 1, new Tycoon.Sim.World.TransferMoney(world.MoneyIssuer, world.PlayerCash, Tycoon.Sim.Core.Money.FromUnits(40_000_000)));
+            foreach (string thing in new[] { "classic", "convertible", "sedan", "cruisebike", "supercar" }) Log(thing + ": " + session.Game.SubmitAsync(new Tycoon.Sim.World.BuyThing(thing)).AsTask().Result.Message); // The last one comes first.
             _screens.Show("townmap:0");
             Set(_app, "_stale", true);
             yield return Frames(8);
             yield return Shoot("map");
             float play = Application.isEditor ? 1 : 6;
-            foreach (int town in Application.isEditor ? new[] { 0 } : new[] { 5, 112 })
+            foreach (int town in Application.isEditor ? new[] { 0 } : new[] { 5 })
             {
                 yield return Open("walk:" + town);
                 foreach (string sight in Application.isEditor ? new[] { "Behind", "Above" } : new[] { "Behind", "Eyes", "Above" })
@@ -351,7 +418,7 @@ namespace Tycoon.App
 
             // Gets in, drives, and gets out again.
             yield return Open("walk:0");
-            foreach (int which in Application.isEditor ? new[] { 0 } : new[] { 0, 1 })
+            foreach (int which in Application.isEditor ? new[] { 0 } : new[] { 0, 1, 2, 3, 4 })
             {
                 var street = (WalkScene)Get(_view, "_scene")!;
                 ((Action<PageButton>)Get(_view, "_tapped")!)(street.Take(street.Owned[which]));
@@ -388,10 +455,9 @@ namespace Tycoon.App
             }
             if (Application.isEditor) yield break;
 
-            yield return Styles();
-            yield return Open("walk:0");
-            yield return Faces();
+            yield return Casinos(session);
             yield return Dealers();
+            yield return Open("walk:0");
 
             // To a house for sale, and a tap on it.
             var scene = (WalkScene)Get(_view, "_scene")!;
