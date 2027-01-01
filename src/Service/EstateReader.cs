@@ -217,6 +217,7 @@ namespace Tycoon.Service
                 quote.IsOneHome = lot.Planned >= 0 && estate.Map.Buildings[lot.Planned].Units == 1;
             }
             if (estate.IsRange(lot)) (quote.FieldsWide, quote.FieldsDeep, quote.IsCountry, quote.IsOneHome) = (lot.Wide, lot.Deep, true, true);
+            if (quote.IsCountry && quote.Building.Length == 0 && estate.Map.Country != null) quote.Pasture = estate.Map.LandOf(estate.Map.Neighborhoods[lot.Neighborhood].City).Look.ToString().ToLowerInvariant();
             RanchReader.AddGrazing(world, lot, holding, quote.Grazing);
             if (mine && world.HasAnimals) quote.Animals = world.AnimalsWorth(holding);
             if (estate.AuctionOf(lot.Number) is Auction auction)

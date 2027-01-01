@@ -194,6 +194,9 @@ namespace Tycoon.Service
         public bool IsLuxury;
         public bool IsCountry;
         public bool IsOneHome;
+
+        /// <summary>For empty land among ranches: how the land looks there, green, prairie or dry. Otherwise empty.</summary>
+        public string Pasture = "";
         public Money Value;
 
         /// <summary>A year's rent at market prices, against the value.</summary>

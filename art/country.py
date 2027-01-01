@@ -214,19 +214,19 @@ def close(folder,look,steps=(6,0,4)):
     catcher();w=K['span']*3;camera((0,0,K['span']*.2),1,1200,480,elev=EL);bpy.context.scene.camera.data.ortho_scale=w;render('%s/close-%s.png'%(folder,look),48,film=True,exposure=.5)
 
 def photo(folder,look):
-    """A herd on its pasture in low light, seen from the air like a picture of land for sale."""
-    scene(0);K=KINDS[LOOKS[look]];big=K['span']/3.5;ground=dict(bison='prairie',goat='dry').get(look,'green');s=SOIL[ground];Q=np.random.default_rng(5+len(look))
+    """A herd on its pasture in low light, seen from the air like a picture of land for sale. pasture_green, pasture_prairie and pasture_dry are land without animals."""
+    empty=look.startswith('pasture_');scene(0);big=2.7 if empty else KINDS[LOOKS[look]]['span']/3.5;ground=look[8:] if empty else dict(bison='prairie',goat='dry').get(look,'green');s=SOIL[ground];Q=np.random.default_rng(5+len(look))
     field(ground,1);sheet(soil(ground),-260,-160,160,260,2.0,-.03,lambda x,y:(0*x,1,1));tuft=[plain('tuft%d'%j,c) for j,c in enumerate(s['tuft'])]
     def more(n,x0,y0,x1,y1,h,w):
         xy=np.stack([Q.uniform(x0,x1,n),Q.uniform(y0,y1,n)],1);xy=xy[np.hypot((xy[:,0]-54)/13,(xy[:,1]-24)/9)>1.05];i=Q.integers(0,3,len(xy))
         for j in range(3): blades(Q,xy[i==j],Q.uniform(.5,1.2,int((i==j).sum()))*h,w,tuft[j],wide=.2)
     more(90000 if ground!='dry' else 25000,10,0,85,70,.22,.014);more(90000,-90,0,10,180,.3,.03);more(60000,10,70,110,180,.3,.03)
     at=V((54-6*max(1,big),24+10*max(1,big),0)) # where the herd stands, beside the pond
-    for k,(x,y,step,turn) in enumerate([(0,-2.2,6,30),(-4.6,1.2,4,200),(3.6,2.6,5,75),(-2.2,6.4,0,20),(-8.6,-3.4,4,310),(-10.5,4.6,6,150),(5.0,8.2,4,240),(-5.6,11.2,7,15),(-15,1.0,5,95),(1.6,14.6,4,330),(-13.6,10.4,2,35),(-19.5,7.4,4,265)]):
+    for k,(x,y,step,turn) in enumerate([] if empty else [(0,-2.2,6,30),(-4.6,1.2,4,200),(3.6,2.6,5,75),(-2.2,6.4,0,20),(-8.6,-3.4,4,310),(-10.5,4.6,6,150),(5.0,8.2,4,240),(-5.6,11.2,7,15),(-15,1.0,5,95),(1.6,14.6,4,330),(-13.6,10.4,2,35),(-19.5,7.4,4,265)]):
         o=animal(look,step,.94+.1*Q.random());o.location=at+V((x*big,y*big,0));o.rotation_euler=(0,0,math.radians(turn))
-    aim=at+V((-3.4*big,3.4*big,.2));e,z=math.radians(27),math.radians(-45);d=V((math.cos(e)*math.cos(z),math.cos(e)*math.sin(z),math.sin(e)));cam=bpy.data.cameras.new('c');o=bpy.data.objects.new('c',cam);o.location=aim+d*34*big;o.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler();cam.lens=52;cam.clip_end=2000
+    aim=V((40,38,.2)) if empty else at+V((-3.4*big,3.4*big,.2));e,z=math.radians(27),math.radians(-45);d=V((math.cos(e)*math.cos(z),math.cos(e)*math.sin(z),math.sin(e)));cam=bpy.data.cameras.new('c');o=bpy.data.objects.new('c',cam);o.location=aim+d*34*big;o.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler();cam.lens=52;cam.clip_end=2000
     r=bpy.context.scene;r.collection.objects.link(o);r.camera=o;r.render.resolution_x,r.render.resolution_y=1008,704
-    render('%s/animal-%s.png'%(folder,look),int(os.environ.get('SAMPLES','64')),exposure=.6)
+    render('%s/%s.png'%(folder,look.replace('_','-',1) if empty else 'animal-'+look),int(os.environ.get('SAMPLES','64')),exposure=.6)
 
 # ---- Land ---------------------------------------------------------------------------------------------------------------
 # A field is as large as the distance from one lane to the next, so that fields of one ranch lie side by side without a seam.
