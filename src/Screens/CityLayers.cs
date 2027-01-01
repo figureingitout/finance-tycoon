@@ -876,6 +876,45 @@ lights0/apartments_worn-0 35.4 -210.8 248 248
 lights0/apartments_worn-1 29.4 -228.8 226 222
 lights0/apartments_worn-2 45.4 -202.8 212 278
 lights0/apartments_worn-3 57.4 -218.8 198 216
+lights0/beach-0 833.9 -439.9 230 142
+lights0/beach-1 833.9 -439.9 230 142
+lights0/beach-2 833.9 -439.9 230 142
+lights0/beach-3 243.5 -439.5 822 504
+lights0/beach_calm-0 833.9 -439.9 230 142
+lights0/beach_calm-1 833.9 -439.9 230 142
+lights0/beach_calm-2 833.9 -439.9 230 142
+lights0/beach_calm-3 243.5 -439.5 822 504
+lights0/beach_cottage-0 158.3 -6 6 6
+lights0/beach_cottage-1 216.3 -60 34 38
+lights0/beach_cottage-2 154.3 -34 44 44
+lights0/beach_cottage_pool-0 172.3 -14 6 6
+lights0/beach_cottage_pool-1 230.3 -68 34 38
+lights0/beach_cottage_pool-2 168.3 -44 46 46
+lights0/beach_cottage_tall-0 155.7 -51 70 62
+lights0/beach_cottage_tall-1 115.7 -99 138 110
+lights0/beach_cottage_tall-2 69.7 -109 186 120
+lights0/beach_cottage_tall_pool-0 171.7 -59 70 62
+lights0/beach_cottage_tall_pool-1 129.7 -107 138 108
+lights0/beach_cottage_tall_pool-2 83.7 -119 186 120
+lights0/beach_cottage_tall_wide-0 159.7 -45 104 62
+lights0/beach_cottage_tall_wide-1 115.7 -99 134 118
+lights0/beach_cottage_tall_wide-2 69.7 -109 194 132
+lights0/beach_cottage_tall_wide_pool-0 173.7 -55 104 62
+lights0/beach_cottage_tall_wide_pool-1 129.7 -107 134 118
+lights0/beach_cottage_tall_wide_pool-2 83.7 -119 194 134
+lights0/beach_cottage_wide-0 158.3 -46 104 62
+lights0/beach_cottage_wide-1 196.3 -46 66 62
+lights0/beach_cottage_wide-2 154.3 -36 82 58
+lights0/beach_cottage_wide_pool-0 172.3 -54 106 60
+lights0/beach_cottage_wide_pool-1 212.3 -54 66 60
+lights0/beach_cottage_wide_pool-2 168.3 -46 82 60
+lights0/beach_cottage_worn-2 158.3 -6 6 6
+lights0/beach_shop-0 97.9 -93.6 186 130
+lights0/beach_shop-1 65.9 -113.6 218 146
+lights0/beach_shop_tall-0 65.3 -154.6 222 190
+lights0/beach_shop_tall-1 65.3 -132.6 218 166
+lights0/beach_shop_worn-0 97.9 -93.6 186 130
+lights0/beach_shop_worn-1 65.9 -113.6 218 146
 lights0/cottage-0 76.7 -54.4 110 68
 lights0/cottage-1 72.7 -62.4 138 78
 lights0/cottage-2 76.7 -54.4 50 38
@@ -1239,6 +1278,44 @@ lights1/apartments_worn-0 21.4 -186.8 244 248
 lights1/apartments_worn-1 21.4 -200.8 254 264
 lights1/apartments_worn-2 45.4 -202.8 232 278
 lights1/apartments_worn-3 9.4 -240.8 266 298
+lights1/beach-0 179.9 -195.9 230 142
+lights1/beach-1 179.9 -195.9 232 304
+lights1/beach-2 179.9 -195.9 230 142
+lights1/beach-3 181.5 -195.5 800 510
+lights1/beach_calm-0 179.9 -195.9 230 142
+lights1/beach_calm-1 179.9 -195.9 232 304
+lights1/beach_calm-2 179.9 -195.9 230 142
+lights1/beach_calm-3 181.5 -195.5 800 510
+lights1/beach_cottage-0 36.3 -58 96 74
+lights1/beach_cottage-1 64.3 -38 34 38
+lights1/beach_cottage-2 36.3 -60 66 62
+lights1/beach_cottage_pool-0 22.3 -68 96 76
+lights1/beach_cottage_pool-1 50.3 -46 34 38
+lights1/beach_cottage_pool-2 22.3 -68 64 62
+lights1/beach_cottage_tall-0 37.7 -97 96 114
+lights1/beach_cottage_tall-1 33.7 -93 164 96
+lights1/beach_cottage_tall-2 35.7 -103 184 120
+lights1/beach_cottage_tall_pool-0 23.7 -105 96 114
+lights1/beach_cottage_tall_pool-1 19.7 -103 164 98
+lights1/beach_cottage_tall_pool-2 21.7 -111 184 120
+lights1/beach_cottage_tall_wide-0 37.7 -97 96 114
+lights1/beach_cottage_tall_wide-1 33.7 -93 188 96
+lights1/beach_cottage_tall_wide-2 35.7 -103 190 120
+lights1/beach_cottage_tall_wide_pool-0 23.7 -105 96 114
+lights1/beach_cottage_tall_wide_pool-1 19.7 -103 188 98
+lights1/beach_cottage_tall_wide_pool-2 21.7 -111 190 120
+lights1/beach_cottage_wide-0 36.3 -58 96 74
+lights1/beach_cottage_wide-1 64.3 -38 34 38
+lights1/beach_cottage_wide-2 36.3 -60 66 62
+lights1/beach_cottage_wide_pool-0 22.3 -68 96 76
+lights1/beach_cottage_wide_pool-1 50.3 -46 34 38
+lights1/beach_cottage_wide_pool-2 22.3 -68 64 62
+lights1/beach_shop-0 19.9 -93.6 186 130
+lights1/beach_shop-1 17.9 -113.6 218 150
+lights1/beach_shop_tall-0 15.3 -154.6 220 190
+lights1/beach_shop_tall-1 19.3 -132.6 216 168
+lights1/beach_shop_worn-0 47.9 -93.6 158 130
+lights1/beach_shop_worn-1 17.9 -113.6 218 150
 lights1/cottage-0 78.7 -10.4 52 44
 lights1/cottage-1 80.7 -42.4 112 78
 lights1/cottage-2 26.7 -42.4 110 74
@@ -1590,6 +1667,44 @@ lights2/apartments_worn-0 61.4 -186.8 222 248
 lights2/apartments_worn-1 21.4 -232.8 258 248
 lights2/apartments_worn-2 25.4 -202.8 232 278
 lights2/apartments_worn-3 21.4 -186.8 254 262
+lights2/beach-0 179.9 -55.9 230 144
+lights2/beach-1 179.9 -55.9 476 144
+lights2/beach-2 179.9 -55.9 230 144
+lights2/beach-3 181.5 -361.5 818 448
+lights2/beach_calm-0 179.9 -55.9 230 144
+lights2/beach_calm-1 179.9 -55.9 476 144
+lights2/beach_calm-2 179.9 -55.9 230 144
+lights2/beach_calm-3 181.5 -361.5 818 448
+lights2/beach_cottage-0 50.3 -46 182 80
+lights2/beach_cottage-1 170.3 -20 34 38
+lights2/beach_cottage-2 50.3 -46 158 82
+lights2/beach_cottage_pool-0 36.3 -38 182 82
+lights2/beach_cottage_pool-1 156.3 -10 34 38
+lights2/beach_cottage_pool-2 34.3 -38 158 82
+lights2/beach_cottage_tall-0 47.7 -85 186 90
+lights2/beach_cottage_tall-1 73.7 -75 136 112
+lights2/beach_cottage_tall-2 45.7 -85 188 120
+lights2/beach_cottage_tall_pool-0 33.7 -75 186 88
+lights2/beach_cottage_tall_pool-1 59.7 -67 136 112
+lights2/beach_cottage_tall_pool-2 31.7 -77 188 120
+lights2/beach_cottage_tall_wide-0 35.7 -85 198 90
+lights2/beach_cottage_tall_wide-1 73.7 -75 136 112
+lights2/beach_cottage_tall_wide-2 45.7 -85 188 120
+lights2/beach_cottage_tall_wide_pool-0 21.7 -77 198 90
+lights2/beach_cottage_tall_wide_pool-1 59.7 -67 136 112
+lights2/beach_cottage_tall_wide_pool-2 31.7 -77 188 120
+lights2/beach_cottage_wide-0 48.3 -62 184 96
+lights2/beach_cottage_wide-1 170.3 -20 34 38
+lights2/beach_cottage_wide-2 50.3 -46 158 82
+lights2/beach_cottage_wide_pool-0 32.3 -54 186 98
+lights2/beach_cottage_wide_pool-1 156.3 -10 34 38
+lights2/beach_cottage_wide_pool-2 34.3 -38 158 82
+lights2/beach_shop-0 17.9 -85.6 218 150
+lights2/beach_shop-1 49.9 -65.6 186 130
+lights2/beach_shop_tall-0 49.3 -102.6 190 166
+lights2/beach_shop_tall-1 19.3 -126.6 216 190
+lights2/beach_shop_worn-0 17.9 -85.6 218 150
+lights2/beach_shop_worn-1 49.9 -65.6 186 130
 lights2/cottage-0 122.7 -16.4 108 72
 lights2/cottage-1 90.7 -10.4 138 68
 lights2/cottage-2 94.7 -2.4 112 64
@@ -1937,6 +2052,44 @@ lights3/apartments_worn-0 35.4 -226.8 246 270
 lights3/apartments_worn-1 29.4 -192.8 220 268
 lights3/apartments_worn-2 45.4 -232.8 232 308
 lights3/apartments_worn-3 21.4 -192.8 234 268
+lights3/beach-0 833.9 188.1 230 144
+lights3/beach-1 833.9 188.1 230 144
+lights3/beach-2 833.9 188.1 230 144
+lights3/beach-3 247.5 -127.5 818 460
+lights3/beach_calm-0 833.9 188.1 230 144
+lights3/beach_calm-1 833.9 188.1 230 144
+lights3/beach_calm-2 833.9 188.1 230 144
+lights3/beach_calm-3 247.5 -127.5 818 460
+lights3/beach_cottage-0 156.3 -10 34 38
+lights3/beach_cottage-1 134.3 -12 34 38
+lights3/beach_cottage-2 80.3 -48 134 76
+lights3/beach_cottage_pool-0 170.3 -2 34 38
+lights3/beach_cottage_pool-1 148.3 -4 34 40
+lights3/beach_cottage_pool-2 94.3 -38 134 74
+lights3/beach_cottage_tall-0 79.7 -91 184 120
+lights3/beach_cottage_tall-1 79.7 -69 136 98
+lights3/beach_cottage_tall-2 79.7 -71 140 104
+lights3/beach_cottage_tall_pool-0 93.7 -83 184 120
+lights3/beach_cottage_tall_pool-1 93.7 -61 138 98
+lights3/beach_cottage_tall_pool-2 95.7 -63 138 106
+lights3/beach_cottage_tall_wide-0 71.7 -91 192 132
+lights3/beach_cottage_tall_wide-1 99.7 -69 116 104
+lights3/beach_cottage_tall_wide-2 71.7 -71 148 106
+lights3/beach_cottage_tall_wide_pool-0 85.7 -83 192 132
+lights3/beach_cottage_tall_wide_pool-1 113.7 -61 118 104
+lights3/beach_cottage_tall_wide_pool-2 85.7 -63 148 108
+lights3/beach_cottage_wide-0 70.3 -28 120 68
+lights3/beach_cottage_wide-1 70.3 -28 96 64
+lights3/beach_cottage_wide-2 70.3 -26 144 54
+lights3/beach_cottage_wide_pool-0 84.3 -18 120 68
+lights3/beach_cottage_wide_pool-1 84.3 -18 96 62
+lights3/beach_cottage_wide_pool-2 86.3 -18 142 54
+lights3/beach_shop-0 65.9 -85.6 218 150
+lights3/beach_shop-1 65.9 -87.6 218 152
+lights3/beach_shop_tall-0 63.3 -126.6 224 190
+lights3/beach_shop_tall-1 65.3 -104.6 218 168
+lights3/beach_shop_worn-0 65.9 -85.6 218 150
+lights3/beach_shop_worn-1 65.9 -87.6 218 152
 lights3/cottage-0 104.7 -36.4 164 44
 lights3/cottage-1 106.7 -40.4 166 56
 lights3/cottage-2 214.7 -32.4 54 46
@@ -2285,6 +2438,47 @@ snow0/apartments_worn-0 7.4 -330.8 288 414
 snow0/apartments_worn-1 7.4 -330.8 288 414
 snow0/apartments_worn-2 7.4 -334.8 288 418
 snow0/apartments_worn-3 7.4 -330.8 288 414
+snow0/beach-0 497.9 -491.9 748 488
+snow0/beach-1 385.9 -491.9 860 478
+snow0/beach-2 357.9 -491.9 888 444
+snow0/beach-3 213.5 -489.5 1032 578
+snow0/beach_calm-0 497.9 -491.9 748 444
+snow0/beach_calm-1 497.9 -491.9 748 444
+snow0/beach_calm-2 497.9 -491.9 748 444
+snow0/beach_calm-3 213.5 -489.5 1032 578
+snow0/beach_cottage-0 6.3 -138 288 222
+snow0/beach_cottage-1 6.3 -132 288 216
+snow0/beach_cottage-2 6.3 -138 288 222
+snow0/beach_cottage_pool-0 6.3 -146 288 234
+snow0/beach_cottage_pool-1 6.3 -140 288 228
+snow0/beach_cottage_pool-2 6.3 -146 288 234
+snow0/beach_cottage_tall-0 5.7 -175 290 258
+snow0/beach_cottage_tall-1 5.7 -171 290 254
+snow0/beach_cottage_tall-2 5.7 -175 290 258
+snow0/beach_cottage_tall_pool-0 5.7 -185 290 274
+snow0/beach_cottage_tall_pool-1 5.7 -179 290 268
+snow0/beach_cottage_tall_pool-2 5.7 -185 290 274
+snow0/beach_cottage_tall_wide-0 5.7 -175 290 258
+snow0/beach_cottage_tall_wide-1 5.7 -171 290 254
+snow0/beach_cottage_tall_wide-2 5.7 -175 290 258
+snow0/beach_cottage_tall_wide_pool-0 5.7 -185 290 274
+snow0/beach_cottage_tall_wide_pool-1 5.7 -179 290 268
+snow0/beach_cottage_tall_wide_pool-2 5.7 -185 290 274
+snow0/beach_cottage_wide-0 6.3 -138 288 222
+snow0/beach_cottage_wide-1 6.3 -132 288 216
+snow0/beach_cottage_wide-2 6.3 -138 288 222
+snow0/beach_cottage_wide_pool-0 6.3 -146 288 234
+snow0/beach_cottage_wide_pool-1 6.3 -140 288 228
+snow0/beach_cottage_wide_pool-2 6.3 -146 288 234
+snow0/beach_cottage_worn-0 6.3 -138 288 222
+snow0/beach_cottage_worn-1 6.3 -132 288 216
+snow0/beach_cottage_worn-2 6.3 -138 288 222
+snow0/beach_shop-0 5.9 -171.6 290 254
+snow0/beach_shop-1 5.9 -159.6 290 242
+snow0/beach_shop_tall-0 5.3 -212.6 290 296
+snow0/beach_shop_tall-1 5.3 -198.6 290 282
+snow0/beach_shop_worn-0 5.9 -171.6 290 254
+snow0/beach_shop_worn-1 5.9 -159.6 290 242
 snow0/cottage-0 4.7 -132.4 290 216
 snow0/cottage-1 4.7 -132.4 290 216
 snow0/cottage-2 4.7 -132.4 290 216
@@ -2487,6 +2681,8 @@ snow0/office_tower_tall-2 7.4 -1124.1 438 1296
 snow0/office_tower_worn-0 5.4 -851.2 440 1022
 snow0/office_tower_worn-1 5.4 -851.2 440 1022
 snow0/office_tower_worn-2 5.4 -851.2 440 1022
+snow0/palm-0 -0.5 -97.8 62 44
+snow0/palm-1 1.5 -105.8 60 46
 snow0/park-0 3.5 -222.8 596 396
 snow0/park-1 3.5 -260.8 596 434
 snow0/park_worn-0 3.5 -222.8 596 396
@@ -2658,6 +2854,47 @@ snow1/apartments_worn-0 7.4 -318.8 288 402
 snow1/apartments_worn-1 7.4 -318.8 288 402
 snow1/apartments_worn-2 7.4 -324.8 288 408
 snow1/apartments_worn-3 7.4 -318.8 288 402
+snow1/beach-0 -2.1 -245.9 830 442
+snow1/beach-1 -2.1 -245.9 816 502
+snow1/beach-2 -2.1 -245.9 748 520
+snow1/beach-3 -0.5 -247.5 1034 580
+snow1/beach_calm-0 -2.1 -245.9 748 442
+snow1/beach_calm-1 -2.1 -245.9 748 442
+snow1/beach_calm-2 -2.1 -245.9 748 442
+snow1/beach_calm-3 -0.5 -247.5 1034 580
+snow1/beach_cottage-0 6.3 -130 288 214
+snow1/beach_cottage-1 6.3 -126 288 210
+snow1/beach_cottage-2 6.3 -130 288 214
+snow1/beach_cottage_pool-0 6.3 -138 300 222
+snow1/beach_cottage_pool-1 6.3 -134 300 218
+snow1/beach_cottage_pool-2 6.3 -138 300 222
+snow1/beach_cottage_tall-0 5.7 -169 290 252
+snow1/beach_cottage_tall-1 5.7 -163 290 246
+snow1/beach_cottage_tall-2 5.7 -169 290 252
+snow1/beach_cottage_tall_pool-0 5.7 -177 300 260
+snow1/beach_cottage_tall_pool-1 5.7 -173 300 256
+snow1/beach_cottage_tall_pool-2 5.7 -177 300 260
+snow1/beach_cottage_tall_wide-0 5.7 -169 290 252
+snow1/beach_cottage_tall_wide-1 5.7 -163 290 246
+snow1/beach_cottage_tall_wide-2 5.7 -169 290 252
+snow1/beach_cottage_tall_wide_pool-0 5.7 -177 302 260
+snow1/beach_cottage_tall_wide_pool-1 5.7 -173 302 256
+snow1/beach_cottage_tall_wide_pool-2 5.7 -177 302 260
+snow1/beach_cottage_wide-0 6.3 -130 288 214
+snow1/beach_cottage_wide-1 6.3 -130 288 214
+snow1/beach_cottage_wide-2 6.3 -130 288 214
+snow1/beach_cottage_wide_pool-0 6.3 -138 300 222
+snow1/beach_cottage_wide_pool-1 6.3 -138 300 222
+snow1/beach_cottage_wide_pool-2 6.3 -138 300 222
+snow1/beach_cottage_worn-0 6.3 -130 288 214
+snow1/beach_cottage_worn-1 6.3 -126 288 210
+snow1/beach_cottage_worn-2 6.3 -130 288 214
+snow1/beach_shop-0 5.9 -161.6 290 244
+snow1/beach_shop-1 5.9 -161.6 290 244
+snow1/beach_shop_tall-0 5.3 -200.6 290 284
+snow1/beach_shop_tall-1 5.3 -200.6 290 284
+snow1/beach_shop_worn-0 5.9 -161.6 290 244
+snow1/beach_shop_worn-1 5.9 -161.6 290 244
 snow1/cottage-0 4.7 -120.4 290 204
 snow1/cottage-1 4.7 -120.4 290 204
 snow1/cottage-2 4.7 -122.4 290 206
@@ -3022,6 +3259,47 @@ snow2/apartments_worn-0 7.4 -318.8 288 402
 snow2/apartments_worn-1 7.4 -318.8 288 402
 snow2/apartments_worn-2 7.4 -324.8 288 408
 snow2/apartments_worn-3 7.4 -318.8 288 402
+snow2/beach-0 -2.1 -251.9 748 496
+snow2/beach-1 -2.1 -243.9 860 488
+snow2/beach-2 -2.1 -195.9 888 440
+snow2/beach-3 -0.5 -409.5 1034 654
+snow2/beach_calm-0 -2.1 -195.9 748 440
+snow2/beach_calm-1 -2.1 -195.9 748 440
+snow2/beach_calm-2 -2.1 -195.9 748 440
+snow2/beach_calm-3 -0.5 -409.5 1034 654
+snow2/beach_cottage-0 6.3 -112 288 196
+snow2/beach_cottage-1 6.3 -112 288 196
+snow2/beach_cottage-2 6.3 -112 288 196
+snow2/beach_cottage_pool-0 6.3 -104 288 188
+snow2/beach_cottage_pool-1 6.3 -104 288 188
+snow2/beach_cottage_pool-2 6.3 -104 288 188
+snow2/beach_cottage_tall-0 5.7 -151 290 234
+snow2/beach_cottage_tall-1 5.7 -145 290 228
+snow2/beach_cottage_tall-2 5.7 -151 290 234
+snow2/beach_cottage_tall_pool-0 5.7 -141 290 224
+snow2/beach_cottage_tall_pool-1 5.7 -137 290 220
+snow2/beach_cottage_tall_pool-2 5.7 -141 290 224
+snow2/beach_cottage_tall_wide-0 5.7 -151 290 234
+snow2/beach_cottage_tall_wide-1 5.7 -145 290 228
+snow2/beach_cottage_tall_wide-2 5.7 -151 290 234
+snow2/beach_cottage_tall_wide_pool-0 5.7 -141 290 224
+snow2/beach_cottage_tall_wide_pool-1 5.7 -137 290 220
+snow2/beach_cottage_tall_wide_pool-2 5.7 -141 290 224
+snow2/beach_cottage_wide-0 6.3 -112 288 196
+snow2/beach_cottage_wide-1 6.3 -112 288 196
+snow2/beach_cottage_wide-2 6.3 -112 288 196
+snow2/beach_cottage_wide_pool-0 6.3 -104 288 188
+snow2/beach_cottage_wide_pool-1 6.3 -104 288 188
+snow2/beach_cottage_wide_pool-2 6.3 -104 288 188
+snow2/beach_cottage_worn-0 6.3 -112 288 196
+snow2/beach_cottage_worn-1 6.3 -112 288 196
+snow2/beach_cottage_worn-2 6.3 -112 288 196
+snow2/beach_shop-0 5.9 -133.6 290 216
+snow2/beach_shop-1 5.9 -133.6 290 216
+snow2/beach_shop_tall-0 5.3 -172.6 290 256
+snow2/beach_shop_tall-1 5.3 -172.6 290 256
+snow2/beach_shop_worn-0 5.9 -133.6 290 216
+snow2/beach_shop_worn-1 5.9 -133.6 290 216
 snow2/cottage-0 4.7 -102.4 290 186
 snow2/cottage-1 4.7 -104.4 290 188
 snow2/cottage-2 4.7 -104.4 290 188
@@ -3386,6 +3664,47 @@ snow3/apartments_worn-0 7.4 -318.8 288 402
 snow3/apartments_worn-1 7.4 -318.8 288 402
 snow3/apartments_worn-2 7.4 -324.8 288 406
 snow3/apartments_worn-3 7.4 -318.8 288 402
+snow3/beach-0 415.9 48.1 830 440
+snow3/beach-1 429.9 -27.9 816 516
+snow3/beach-2 497.9 -41.9 748 530
+snow3/beach-3 213.5 -165.5 1034 654
+snow3/beach_calm-0 497.9 48.1 748 440
+snow3/beach_calm-1 497.9 46.1 748 442
+snow3/beach_calm-2 497.9 48.1 748 440
+snow3/beach_calm-3 213.5 -165.5 1034 654
+snow3/beach_cottage-0 6.3 -120 288 204
+snow3/beach_cottage-1 6.3 -120 288 204
+snow3/beach_cottage-2 6.3 -120 288 204
+snow3/beach_cottage_pool-0 -5.7 -112 300 196
+snow3/beach_cottage_pool-1 -5.7 -112 300 196
+snow3/beach_cottage_pool-2 -5.7 -112 300 196
+snow3/beach_cottage_tall-0 5.7 -157 290 240
+snow3/beach_cottage_tall-1 5.7 -153 290 236
+snow3/beach_cottage_tall-2 5.7 -157 290 240
+snow3/beach_cottage_tall_pool-0 -4.3 -149 300 232
+snow3/beach_cottage_tall_pool-1 -4.3 -143 300 226
+snow3/beach_cottage_tall_pool-2 -4.3 -149 300 232
+snow3/beach_cottage_tall_wide-0 5.7 -157 290 240
+snow3/beach_cottage_tall_wide-1 5.7 -153 290 236
+snow3/beach_cottage_tall_wide-2 5.7 -157 290 240
+snow3/beach_cottage_tall_wide_pool-0 -4.3 -149 300 232
+snow3/beach_cottage_tall_wide_pool-1 -4.3 -143 300 226
+snow3/beach_cottage_tall_wide_pool-2 -4.3 -149 300 232
+snow3/beach_cottage_wide-0 6.3 -120 288 204
+snow3/beach_cottage_wide-1 6.3 -120 288 204
+snow3/beach_cottage_wide-2 6.3 -120 288 204
+snow3/beach_cottage_wide_pool-0 -5.7 -112 300 196
+snow3/beach_cottage_wide_pool-1 -5.7 -112 300 196
+snow3/beach_cottage_wide_pool-2 -5.7 -112 300 196
+snow3/beach_cottage_worn-0 6.3 -120 288 204
+snow3/beach_cottage_worn-1 6.3 -120 288 204
+snow3/beach_cottage_worn-2 6.3 -120 288 204
+snow3/beach_shop-0 5.9 -133.6 290 216
+snow3/beach_shop-1 5.9 -133.6 290 216
+snow3/beach_shop_tall-0 5.3 -172.6 290 256
+snow3/beach_shop_tall-1 5.3 -172.6 290 256
+snow3/beach_shop_worn-0 5.9 -133.6 290 216
+snow3/beach_shop_worn-1 5.9 -133.6 290 216
 snow3/cottage-0 4.7 -124.4 290 208
 snow3/cottage-1 4.7 -114.4 290 198
 snow3/cottage-2 4.7 -116.4 290 200
@@ -3752,6 +4071,33 @@ snow3/warehouse_worn-1 18.3 -230.6 420 302";
 0/apartments_worn-1 1.4 1.4 13.2 1.4 19.8 13.2 1.4 13.2 13.2 19.8
 0/apartments_worn-2 1.4 1.4 13.2 1.4 19.8 13.2 1.4 13.2 13.2 19.8
 0/apartments_worn-3 1.4 1.4 13.2 1.4 19.8 13.2 1.4 13.2 13.2 19.8
+0/beach_cottage-0 2 5 11.4 5 5 11.4 5 11.4 12.6 5
+0/beach_cottage-1 2 5 11.4 5 5 11.4 5 11.4 12.6 5
+0/beach_cottage-2 2 5 11.4 5 5 11.4 5 11.4 12.6 5
+0/beach_cottage_pool-0 2 6.4 11.4 6.4 5 11.4 6.4 11.4 14 5
+0/beach_cottage_pool-1 2 6.4 11.4 6.4 5 11.4 6.4 11.4 14 5
+0/beach_cottage_pool-2 2 6.4 11.4 6.4 5 11.4 6.4 11.4 14 5
+0/beach_cottage_tall-0 2 5 11.4 5 8.3 11.4 5 11.4 12.6 8.3
+0/beach_cottage_tall-1 2 5 11.4 5 8.3 11.4 5 11.4 12.6 8.3
+0/beach_cottage_tall-2 2 5 11.4 5 8.3 11.4 5 11.4 12.6 8.3
+0/beach_cottage_tall_pool-0 2 6.4 11.4 6.4 8.3 11.4 6.4 11.4 14 8.3
+0/beach_cottage_tall_pool-1 2 6.4 11.4 6.4 8.3 11.4 6.4 11.4 14 8.3
+0/beach_cottage_tall_pool-2 2 6.4 11.4 6.4 8.3 11.4 6.4 11.4 14 8.3
+0/beach_cottage_tall_wide-0 2 5 11.4 5 8.3 11.4 5 11.4 12.6 8.3
+0/beach_cottage_tall_wide-1 2 5 11.4 5 8.3 11.4 5 11.4 12.6 8.3
+0/beach_cottage_tall_wide-2 2 5 11.4 5 8.3 11.4 5 11.4 12.6 8.3
+0/beach_cottage_tall_wide_pool-0 2 6.4 11.4 6.4 8.3 11.4 6.4 11.4 14 8.3
+0/beach_cottage_tall_wide_pool-1 2 6.4 11.4 6.4 8.3 11.4 6.4 11.4 14 8.3
+0/beach_cottage_tall_wide_pool-2 2 6.4 11.4 6.4 8.3 11.4 6.4 11.4 14 8.3
+0/beach_cottage_wide-0 2 5 11.4 5 5 11.4 5 11.4 12.6 5
+0/beach_cottage_wide-1 2 5 11.4 5 5 11.4 5 11.4 12.6 5
+0/beach_cottage_wide-2 2 5 11.4 5 5 11.4 5 11.4 12.6 5
+0/beach_cottage_wide_pool-0 2 6.4 11.4 6.4 5 11.4 6.4 11.4 14 5
+0/beach_cottage_wide_pool-1 2 6.4 11.4 6.4 5 11.4 6.4 11.4 14 5
+0/beach_cottage_wide_pool-2 2 6.4 11.4 6.4 5 11.4 6.4 11.4 14 5
+0/beach_cottage_worn-0 2 5 11.4 5 5 11.4 5 11.4 12.6 5
+0/beach_cottage_worn-1 2 5 11.4 5 5 11.4 5 11.4 12.6 5
+0/beach_cottage_worn-2 2 5 11.4 5 5 11.4 5 11.4 12.6 5
 0/cottage-0 1.6 5.6 9.6 5.6 3.5 9.6 5.6 9.6 13 3.5
 0/cottage-1 1.6 5.6 9.6 5.6 3.5 9.6 5.6 9.6 13 3.5
 0/cottage-2 1.6 5.6 9.6 5.6 3.5 9.6 5.6 9.6 13 3.5
@@ -4027,6 +4373,33 @@ snow3/warehouse_worn-1 18.3 -230.6 420 302";
 1/apartments_worn-1 1.4 1.4 13.2 1.4 19.8 13.2 1.4 13.2 13.2 19.8
 1/apartments_worn-2 1.4 1.4 13.2 1.4 19.8 13.2 1.4 13.2 13.2 19.8
 1/apartments_worn-3 1.4 1.4 13.2 1.4 19.8 13.2 1.4 13.2 13.2 19.8
+1/beach_cottage-0 2 2 9.6 2 5 9.6 2 9.6 11.4 5
+1/beach_cottage-1 2 2 9.6 2 5 9.6 2 9.6 11.4 5
+1/beach_cottage-2 2 2 9.6 2 5 9.6 2 9.6 11.4 5
+1/beach_cottage_pool-0 0.6 2 8.2 2 5 8.2 2 8.2 11.4 5
+1/beach_cottage_pool-1 0.6 2 8.2 2 5 8.2 2 8.2 11.4 5
+1/beach_cottage_pool-2 0.6 2 8.2 2 5 8.2 2 8.2 11.4 5
+1/beach_cottage_tall-0 2 2 9.6 2 8.3 9.6 2 9.6 11.4 8.3
+1/beach_cottage_tall-1 2 2 9.6 2 8.3 9.6 2 9.6 11.4 8.3
+1/beach_cottage_tall-2 2 2 9.6 2 8.3 9.6 2 9.6 11.4 8.3
+1/beach_cottage_tall_pool-0 0.6 2 8.2 2 8.3 8.2 2 8.2 11.4 8.3
+1/beach_cottage_tall_pool-1 0.6 2 8.2 2 8.3 8.2 2 8.2 11.4 8.3
+1/beach_cottage_tall_pool-2 0.6 2 8.2 2 8.3 8.2 2 8.2 11.4 8.3
+1/beach_cottage_tall_wide-0 2 2 9.6 2 8.3 9.6 2 9.6 11.4 8.3
+1/beach_cottage_tall_wide-1 2 2 9.6 2 8.3 9.6 2 9.6 11.4 8.3
+1/beach_cottage_tall_wide-2 2 2 9.6 2 8.3 9.6 2 9.6 11.4 8.3
+1/beach_cottage_tall_wide_pool-0 0.6 2 8.2 2 8.3 8.2 2 8.2 11.4 8.3
+1/beach_cottage_tall_wide_pool-1 0.6 2 8.2 2 8.3 8.2 2 8.2 11.4 8.3
+1/beach_cottage_tall_wide_pool-2 0.6 2 8.2 2 8.3 8.2 2 8.2 11.4 8.3
+1/beach_cottage_wide-0 2 2 9.6 2 5 9.6 2 9.6 11.4 5
+1/beach_cottage_wide-1 2 2 9.6 2 5 9.6 2 9.6 11.4 5
+1/beach_cottage_wide-2 2 2 9.6 2 5 9.6 2 9.6 11.4 5
+1/beach_cottage_wide_pool-0 0.6 2 8.2 2 5 8.2 2 8.2 11.4 5
+1/beach_cottage_wide_pool-1 0.6 2 8.2 2 5 8.2 2 8.2 11.4 5
+1/beach_cottage_wide_pool-2 0.6 2 8.2 2 5 8.2 2 8.2 11.4 5
+1/beach_cottage_worn-0 2 2 9.6 2 5 9.6 2 9.6 11.4 5
+1/beach_cottage_worn-1 2 2 9.6 2 5 9.6 2 9.6 11.4 5
+1/beach_cottage_worn-2 2 2 9.6 2 5 9.6 2 9.6 11.4 5
 1/cottage-0 1.6 1.6 9 1.6 3.5 9 1.6 9 9.6 3.5
 1/cottage-1 1.6 1.6 9 1.6 3.5 9 1.6 9 9.6 3.5
 1/cottage-2 1.6 1.6 9 1.6 3.5 9 1.6 9 9.6 3.5
@@ -4302,6 +4675,33 @@ snow3/warehouse_worn-1 18.3 -230.6 420 302";
 2/apartments_worn-1 1.4 1.4 13.2 1.4 19.8 13.2 1.4 13.2 13.2 19.8
 2/apartments_worn-2 1.4 1.4 13.2 1.4 19.8 13.2 1.4 13.2 13.2 19.8
 2/apartments_worn-3 1.4 1.4 13.2 1.4 19.8 13.2 1.4 13.2 13.2 19.8
+2/beach_cottage-0 3.2 2 12.6 2 5 12.6 2 12.6 9.6 5
+2/beach_cottage-1 3.2 2 12.6 2 5 12.6 2 12.6 9.6 5
+2/beach_cottage-2 3.2 2 12.6 2 5 12.6 2 12.6 9.6 5
+2/beach_cottage_pool-0 3.2 0.6 12.6 0.6 5 12.6 0.6 12.6 8.2 5
+2/beach_cottage_pool-1 3.2 0.6 12.6 0.6 5 12.6 0.6 12.6 8.2 5
+2/beach_cottage_pool-2 3.2 0.6 12.6 0.6 5 12.6 0.6 12.6 8.2 5
+2/beach_cottage_tall-0 3.2 2 12.6 2 8.3 12.6 2 12.6 9.6 8.3
+2/beach_cottage_tall-1 3.2 2 12.6 2 8.3 12.6 2 12.6 9.6 8.3
+2/beach_cottage_tall-2 3.2 2 12.6 2 8.3 12.6 2 12.6 9.6 8.3
+2/beach_cottage_tall_pool-0 3.2 0.6 12.6 0.6 8.3 12.6 0.6 12.6 8.2 8.3
+2/beach_cottage_tall_pool-1 3.2 0.6 12.6 0.6 8.3 12.6 0.6 12.6 8.2 8.3
+2/beach_cottage_tall_pool-2 3.2 0.6 12.6 0.6 8.3 12.6 0.6 12.6 8.2 8.3
+2/beach_cottage_tall_wide-0 3.2 2 12.6 2 8.3 12.6 2 12.6 9.6 8.3
+2/beach_cottage_tall_wide-1 3.2 2 12.6 2 8.3 12.6 2 12.6 9.6 8.3
+2/beach_cottage_tall_wide-2 3.2 2 12.6 2 8.3 12.6 2 12.6 9.6 8.3
+2/beach_cottage_tall_wide_pool-0 3.2 0.6 12.6 0.6 8.3 12.6 0.6 12.6 8.2 8.3
+2/beach_cottage_tall_wide_pool-1 3.2 0.6 12.6 0.6 8.3 12.6 0.6 12.6 8.2 8.3
+2/beach_cottage_tall_wide_pool-2 3.2 0.6 12.6 0.6 8.3 12.6 0.6 12.6 8.2 8.3
+2/beach_cottage_wide-0 3.2 2 12.6 2 5 12.6 2 12.6 9.6 5
+2/beach_cottage_wide-1 3.2 2 12.6 2 5 12.6 2 12.6 9.6 5
+2/beach_cottage_wide-2 3.2 2 12.6 2 5 12.6 2 12.6 9.6 5
+2/beach_cottage_wide_pool-0 3.2 0.6 12.6 0.6 5 12.6 0.6 12.6 8.2 5
+2/beach_cottage_wide_pool-1 3.2 0.6 12.6 0.6 5 12.6 0.6 12.6 8.2 5
+2/beach_cottage_wide_pool-2 3.2 0.6 12.6 0.6 5 12.6 0.6 12.6 8.2 5
+2/beach_cottage_worn-0 3.2 2 12.6 2 5 12.6 2 12.6 9.6 5
+2/beach_cottage_worn-1 3.2 2 12.6 2 5 12.6 2 12.6 9.6 5
+2/beach_cottage_worn-2 3.2 2 12.6 2 5 12.6 2 12.6 9.6 5
 2/cottage-0 5 1.6 13 1.6 3.5 13 1.6 13 9 3.5
 2/cottage-1 5 1.6 13 1.6 3.5 13 1.6 13 9 3.5
 2/cottage-2 5 1.6 13 1.6 3.5 13 1.6 13 9 3.5
@@ -4577,6 +4977,33 @@ snow3/warehouse_worn-1 18.3 -230.6 420 302";
 3/apartments_worn-1 1.4 1.4 13.2 1.4 19.8 13.2 1.4 13.2 13.2 19.8
 3/apartments_worn-2 1.4 1.4 13.2 1.4 19.8 13.2 1.4 13.2 13.2 19.8
 3/apartments_worn-3 1.4 1.4 13.2 1.4 19.8 13.2 1.4 13.2 13.2 19.8
+3/beach_cottage-0 5 3.2 12.6 3.2 5 12.6 3.2 12.6 12.6 5
+3/beach_cottage-1 5 3.2 12.6 3.2 5 12.6 3.2 12.6 12.6 5
+3/beach_cottage-2 5 3.2 12.6 3.2 5 12.6 3.2 12.6 12.6 5
+3/beach_cottage_pool-0 6.4 3.2 14 3.2 5 14 3.2 14 12.6 5
+3/beach_cottage_pool-1 6.4 3.2 14 3.2 5 14 3.2 14 12.6 5
+3/beach_cottage_pool-2 6.4 3.2 14 3.2 5 14 3.2 14 12.6 5
+3/beach_cottage_tall-0 5 3.2 12.6 3.2 8.3 12.6 3.2 12.6 12.6 8.3
+3/beach_cottage_tall-1 5 3.2 12.6 3.2 8.3 12.6 3.2 12.6 12.6 8.3
+3/beach_cottage_tall-2 5 3.2 12.6 3.2 8.3 12.6 3.2 12.6 12.6 8.3
+3/beach_cottage_tall_pool-0 6.4 3.2 14 3.2 8.3 14 3.2 14 12.6 8.3
+3/beach_cottage_tall_pool-1 6.4 3.2 14 3.2 8.3 14 3.2 14 12.6 8.3
+3/beach_cottage_tall_pool-2 6.4 3.2 14 3.2 8.3 14 3.2 14 12.6 8.3
+3/beach_cottage_tall_wide-0 5 3.2 12.6 3.2 8.3 12.6 3.2 12.6 12.6 8.3
+3/beach_cottage_tall_wide-1 5 3.2 12.6 3.2 8.3 12.6 3.2 12.6 12.6 8.3
+3/beach_cottage_tall_wide-2 5 3.2 12.6 3.2 8.3 12.6 3.2 12.6 12.6 8.3
+3/beach_cottage_tall_wide_pool-0 6.4 3.2 14 3.2 8.3 14 3.2 14 12.6 8.3
+3/beach_cottage_tall_wide_pool-1 6.4 3.2 14 3.2 8.3 14 3.2 14 12.6 8.3
+3/beach_cottage_tall_wide_pool-2 6.4 3.2 14 3.2 8.3 14 3.2 14 12.6 8.3
+3/beach_cottage_wide-0 5 3.2 12.6 3.2 5 12.6 3.2 12.6 12.6 5
+3/beach_cottage_wide-1 5 3.2 12.6 3.2 5 12.6 3.2 12.6 12.6 5
+3/beach_cottage_wide-2 5 3.2 12.6 3.2 5 12.6 3.2 12.6 12.6 5
+3/beach_cottage_wide_pool-0 6.4 3.2 14 3.2 5 14 3.2 14 12.6 5
+3/beach_cottage_wide_pool-1 6.4 3.2 14 3.2 5 14 3.2 14 12.6 5
+3/beach_cottage_wide_pool-2 6.4 3.2 14 3.2 5 14 3.2 14 12.6 5
+3/beach_cottage_worn-0 5 3.2 12.6 3.2 5 12.6 3.2 12.6 12.6 5
+3/beach_cottage_worn-1 5 3.2 12.6 3.2 5 12.6 3.2 12.6 12.6 5
+3/beach_cottage_worn-2 5 3.2 12.6 3.2 5 12.6 3.2 12.6 12.6 5
 3/cottage-0 5.6 5 13 5 3.5 13 5 13 13 3.5
 3/cottage-1 5.6 5 13 5 3.5 13 5 13 13 3.5
 3/cottage-2 5.6 5 13 5 3.5 13 5 13 13 3.5
