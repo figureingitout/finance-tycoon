@@ -488,6 +488,23 @@ namespace Tycoon.App
             return scroller;
         }
 
+        /// <summary>
+        /// Scrolls until a box to type in can be seen. The keyboard takes up to half of the phone, and the page gets that much
+        /// shorter only when it is drawn again, so this waits a moment.
+        /// </summary>
+        public static void KeepInSight(VisualElement box) => box.schedule.Execute(() =>
+        {
+            var scroller = box.GetFirstAncestorOfType<ScrollView>();
+            if (scroller == null || box.panel == null) return;
+            Rect seen = scroller.contentViewport.worldBound, at = box.worldBound;
+            float under = at.yMax + RoomAroundBox - seen.yMax, over = seen.yMin + RoomAroundBox - at.yMin;
+            if (under > 0) scroller.scrollOffset += new Vector2(0, under);
+            else if (over > 0) scroller.scrollOffset -= new Vector2(0, over);
+        }).ExecuteLater(MomentToDraw);
+
+        private const float RoomAroundBox = 64;
+        private const long MomentToDraw = 120;
+
         private TextField MakeField(Node node)
         {
             FieldItem item = node.View.Field!;
@@ -510,6 +527,7 @@ namespace Tycoon.App
                 box.verticalScrollerVisibility = ScrollerVisibility.Hidden;
             }
             inside.style.color = (Color)Palette.Of(Ink.Text);
+            box.RegisterCallback<FocusInEvent>(_ => KeepInSight(box));
             box.RegisterValueChangedCallback(change =>
             {
                 node.Typed = change.newValue;
@@ -532,6 +550,7 @@ namespace Tycoon.App
             // Colors are always set, because the player can choose others. Unity skips values that did not change.
             Color fill = view.Fill is Ink ink ? (Color)Palette.Of(ink) : Color.clear;
             fill.a *= view.FillStrength;
+            if (view.FillColor.Length > 0) ColorUtility.TryParseHtmlString("#" + view.FillColor, out fill);
             style.backgroundColor = fill;
             if (view.FillTop is Ink top)
             {
@@ -579,11 +598,12 @@ namespace Tycoon.App
                     ((MapView)element).Show(view.Map!, view.Zoom);
                     break;
                 case ViewKind.Picture:
-                    if (old != null && old.Name == view.Name) break;
+                    if (old != null && old.Name == view.Name && _pictures.Holds(view.Name)) break;
                     if (element is RisingPicture rising) rising.Show(_pictures.Get(view.Name));
                     else
                     {
-                        style.backgroundImage = new StyleBackground(_pictures.Get(view.Name));
+                        Texture picture = _pictures.Get(view.Name);
+                        style.backgroundImage = new StyleBackground(picture is RenderTexture painted ? Background.FromRenderTexture(painted) : Background.FromTexture2D((Texture2D)picture));
                         style.backgroundSize = new BackgroundSize(view.Crops ? BackgroundSizeType.Cover : BackgroundSizeType.Contain);
                         style.backgroundRepeat = new BackgroundRepeat(Repeat.NoRepeat, Repeat.NoRepeat);
                         style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Center);

@@ -1,6 +1,6 @@
 # Finds a simple model behind every picture of the city, so that the map can turn smoothly: roofs and lawns as rectangles that may slope, the
 # walls between them, and trees. The game lays the pictures over it. Nothing is drawn here, so this takes minutes, not a day.
-# Usage: shapes.py <folder> <part> <parts> [names...]
+# Usage: shapes.py <folder> <part> <parts> [names...]   (STYLES=1 for the styles of homes.py, and once more with WORN=1)
 import sys, os, json, math, runpy, random, collections
 import numpy as np
 import bpy, city
@@ -144,7 +144,7 @@ def move(old, new):
 os.replace = move
 if __name__ == '__main__':
     folder, part, parts, only = os.path.abspath(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4:]; os.makedirs(folder, exist_ok=True); import grand, ranch
-    for i, n in enumerate(sorted(city.T)):
+    for i, n in enumerate(sorted(city.T) if not os.environ.get('STYLES') else ()):
         if (n in only) if only else (i % int(parts) == int(part)): w, d, h, f = city.T[n]; model(folder, n, w, d, h, f, 1)
     # The same scripts that draw the changed buildings.
-    for script in () if only else ('tall', 'worn'): sys.argv = [script + '.py', folder, part, parts]; runpy.run_path(script + '.py', run_name='__main__')
+    for script in () if only else ('homes',) if os.environ.get('STYLES') else ('tall', 'worn'): sys.argv = [script + '.py', folder, part, parts]; runpy.run_path(script + '.py', run_name='__main__')

@@ -122,7 +122,8 @@ public class TurnTests
                     using (FileStream open = File.OpenRead(file)) open.ReadExactly(head);
                     int wide = head[18] << 8 | head[19], high = head[22] << 8 | head[23];
                     CitySprite sprite = CitySprites.Of(name);
-                    if (Math.Abs(wide - sprite.Width * 0.8f) > 1.5f || Math.Abs(high - sprite.Height * 0.8f) > 1.5f) missing.Add(file + " has another size: " + wide + " by " + high);
+                    float size = HomeColors.HasStyle(name) ? 0.7f : 0.8f;
+                    if (Math.Abs(wide - sprite.Width * size) > 1.5f || Math.Abs(high - sprite.Height * size) > 1.5f) missing.Add(file + " has another size: " + wide + " by " + high);
                 }
             }
         }

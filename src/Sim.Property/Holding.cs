@@ -35,6 +35,15 @@ namespace Tycoon.Sim.Property
         /// <summary>One bit for each thing that was added, in the order of the map's list.</summary>
         public int Extras;
 
+        /// <summary>Which look of its kind it has: 0 for the first one, or a place in the kind's list of styles, counted from 1.</summary>
+        public int Style;
+        public HomePaint Paint;
+
+        /// <summary>While painters are at work: the colors they bring, and the day they are done.</summary>
+        public bool Painting;
+        public HomePaint NextPaint;
+        public GameDate PaintedOn;
+
         /// <summary>0 if it went up after the game began and nobody noted the year.</summary>
         public int YearBuilt;
 
@@ -105,6 +114,9 @@ namespace Tycoon.Sim.Property
         public Money Offer;
         public GameDate OfferUntil;
 
+        /// <summary>Who made the offer, as the world counts people, or 0 for somebody it does not know.</summary>
+        public int OfferBy;
+
         /// <summary>The day repairs are done, or the day it was bought if none are under way.</summary>
         public GameDate RepairedOn;
         public bool Repairing;
@@ -127,6 +139,11 @@ namespace Tycoon.Sim.Property
             h.ExtraFloors = s.Value("extra_floors", h.ExtraFloors);
             h.Extras = s.Value("extras", h.Extras);
             h.YearBuilt = s.Value("year_built", h.YearBuilt);
+            h.Style = s.Value("style", h.Style);
+            h.Paint = HomePaint.From(s.Value("paint", h.Paint.Number));
+            h.Painting = s.Value("painting", h.Painting);
+            h.NextPaint = HomePaint.From(s.Value("next_paint", h.NextPaint.Number));
+            h.PaintedOn = s.Value("painted_on", h.PaintedOn);
             h.Letting = s.Value("letting", h.Letting);
             h.RentLevel = s.Value("rent_level", h.RentLevel);
             h.Care = (Care)s.Value("care", (int)h.Care);
@@ -154,6 +171,7 @@ namespace Tycoon.Sim.Property
             h.Asking = s.Value("asking", h.Asking);
             h.Offer = s.Value("offer", h.Offer);
             h.OfferUntil = s.Value("offer_until", h.OfferUntil);
+            h.OfferBy = s.Value("offer_by", h.OfferBy);
             h.Repairing = s.Value("repairing", h.Repairing);
             h.RepairedOn = s.Value("repaired_on", h.RepairedOn);
             h.Renovating = s.Value("renovating", h.Renovating);
@@ -184,6 +202,9 @@ namespace Tycoon.Sim.Property
 
         /// <summary>A company's long lease ran out and it moved out.</summary>
         LeaseEnded = 10,
+
+        /// <summary>The painters are done.</summary>
+        Painted = 11,
     }
 
     /// <summary>Something that happened to a lot. The world turns it into money, tax and messages.</summary>
@@ -219,10 +240,24 @@ namespace Tycoon.Sim.Property
         /// <summary>What they ask, against an owner nobody knows.</summary>
         public readonly Fix Asks;
 
-        public KnownOwner(GameDate since, Fix asks)
+        /// <summary>What they paid, or zero if nobody noted it.</summary>
+        public readonly Money Paid;
+
+        /// <summary>True for an owner who decides on their own when to put up a sign. Then <see cref="Sign"/> is that day, or the empty date.</summary>
+        public readonly bool Decides;
+        public readonly GameDate Sign;
+
+        /// <summary>True for an owner who has to sell and takes less.</summary>
+        public readonly bool Hurries;
+
+        public KnownOwner(GameDate since, Fix asks, Money paid = default, bool decides = false, GameDate sign = default, bool hurries = false)
         {
             Since = since;
             Asks = asks;
+            Paid = paid;
+            Decides = decides;
+            Sign = sign;
+            Hurries = hurries;
         }
     }
 

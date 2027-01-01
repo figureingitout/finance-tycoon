@@ -84,10 +84,13 @@ namespace Tycoon.Service
                         if (cheapest != null) world.Submit(world.CentralBank, ++bankNumber, new TransferMoney(world.MoneyIssuer, world.PlayerCash, world.Banks.WantedFor(cheapest) * Fix.Ratio(3, 2)));
                         world.Submit(world.Player, ++playerNumber, mine != null ? BankAction(world, mine, choices) : cheapest != null ? new ApplyToBuyBank(cheapest.Number, world.Banks.WantedFor(cheapest)) : (Command)new WithdrawBankApplication());
                         break;
+                    case 24:
+                        if (world.HasInvestors) world.Submit(world.Player, ++playerNumber, FundAction(world, choices));
+                        break;
                     case 23:
                         if (world.HasThings) world.Submit(world.Player, ++playerNumber, ThingAction(world, choices));
                         break;
-                    case 24:
+                    case 25:
                         if (!world.HasCasinos) break;
                         for (int i = 0; i < 12; i++) world.Submit(world.Player, ++playerNumber, CasinoAction(world, choices));
                         break;
@@ -129,6 +132,21 @@ namespace Tycoon.Service
                 case 19: return choices.NextBelow(3) == 0 ? (Command)new FileBankruptcy() : new CloseCard((int)choices.NextBelow(8));
                 default: return choices.NextBelow(2) == 0 ? (Command)new PayDebt((int)choices.NextBelow(8), Money.FromCents(choices.NextBelow(100_000)))
                     : new OpenBrokerage(Money.FromCents(choices.NextBelow(500_000)));
+            }
+        }
+
+        private static Command FundAction(GameWorld world, Rng choices)
+        {
+            switch (choices.NextBelow(8))
+            {
+                case 0: return new StartFund("Silver Lantern", Money.FromUnits(250_000 + choices.NextBelow(5_000_000)));
+                case 1: return new MoveFundMoney(Money.FromUnits(choices.NextBelow(400_000)), true);
+                case 2: return new MoveFundMoney(Money.FromUnits(choices.NextBelow(400_000)), false);
+                case 3: return new SetFundClients(choices.NextBelow(4) != 0);
+                case 4: return choices.NextBelow(10) == 0 ? new CloseFund() : (Command)new SetFundClients(true);
+                default:
+                    int listing = (int)choices.NextBelow(8);
+                    return new PlaceOrder(world.IdOf(listing), (TradeSide)(1 + choices.NextBelow(4)), TradeType.Market, 1 + choices.NextBelow(400), 0, false, GameWorld.FundNumber);
             }
         }
 
@@ -178,6 +196,7 @@ namespace Tycoon.Service
                 case 2: return new MoveBrokerageCash(Money.FromCents(choices.NextBelow(300_000)), false);
                 case 3:
                 case 4: return new MoveBrokerageCash(Money.FromCents(choices.NextBelow(1_000_000)), true);
+                case 5 when world.HasContracts: return new RollFuture(choices.NextBelow(2) == 0 ? "copper_ore_future_1" : "base_rate_future_2", (RollChoice)choices.NextBelow(3));
                 default:
                     // Few companies, so that positions are closed as well as opened.
                     int listing = (int)choices.NextBelow(11);

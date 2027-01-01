@@ -1,11 +1,16 @@
 # Photos from the street for the pages with homes and buildings for sale: every model by day, new and worn, from two sides.
 # Usage: photos.py <folder> <part> <parts> [worn] [names...]   (SAMPLES, WIDE and HIGH from the environment)
+# STYLES=1 takes the styles of homes.py, each only from the front. MARK=1 draws which parts of a home can be painted, as marks.py does.
 import os, random, sys, time
 import bpy
 from mathutils import Vector as V
 OLD = 'worn' in sys.argv
+STYLED, MARK = os.environ.get('STYLES'), os.environ.get('MARK')
+if OLD and STYLED: os.environ['WORN'] = '1'
 import kit, city, grand, ranch
 if OLD: import worn
+if STYLED or MARK: import homes
+if MARK: import marks
 from kit import *
 T, L = city.T, 14.6
 SKIP = ('land-', 'site', 'front-', 'street-', 'park-')
@@ -18,6 +23,7 @@ USUAL = ['apartments-%d', 'walkup-%d', 'office_small-%d']
 LOW = {'cottage', 'house', 'ranch_house', 'villa', 'mansion', 'estate', 'ranch'}
 def name_of(n):
     kind, k = n.rsplit('-', 1); return kind + ('_worn-' if OLD else '-') + k
+def city_kinds(): return {n.rsplit('-', 1)[0] for n in T if not STYLED or n.rsplit('-', 1)[0] not in {'%s_%s' % (v[0], k) for k, v in homes.STYLES.items()}}
 def scene(name):
     reset(); MATS.clear(); TREES.clear()
     light(sun=4.2, sunc='#ffe2bd', elev=32, az=-28, skys=1.0, sky='#3f78c4', ang=1.2)
@@ -27,10 +33,14 @@ def scene(name):
     m = city.more(P()); city.grand_mats(m)
     def put(n, dx, dy, seed):
         w, d, h, f = T[n]; before = set(bpy.data.objects); G = Geo()
+        if MARK:
+            # The neighbors keep their colors.
+            marks.ON[0] = n == name and dx == dy == 0
+            if marks.ON[0]: f = marks.mark_of(n)[3]
         (worn.draw(n, f, w, d) if OLD else f)(G, m, random.Random(seed)); G.build(n + str(dx) + str(dy))
         for o in set(bpy.data.objects) - before: o.location = o.location + V((dx, dy, 0))
         return w
-    kind = name.rsplit('-', 1)[0]; w, d, h, _ = T[name]; put(name, 0, 0, name); R = random.Random(name + 'x'); near = SIDES.get(kind, USUAL); low = kind in LOW
+    kind = name.rsplit('-', 1)[0]; w, d, h, _ = T[name]; put(name, 0, 0, name); R = random.Random(name + 'x'); plain = kind if kind in city_kinds() else kind.split('_')[0]; near = SIDES.get(plain, USUAL); low = plain in LOW
     def one(i):
         k = near[i % len(near)]; return k % R.randrange(sum(1 for q in T if q.rsplit('-', 1)[0] == k[:-3]))
     if kind != 'ranch':
@@ -68,12 +78,13 @@ def shoot(path, w, d, h, low, side):
     aim = V((w * .5 - (.4 if side == 0 else -1), d * .25 if side == 0 else d * .4, h * (.34 if low else .45 if not tall else .48)))
     o.location = at; o.rotation_euler = (aim - at).to_track_quat('-Z', 'Y').to_euler(); c.dof.use_dof = False
     s.render.resolution_x = int(os.environ.get('WIDE', '1120')); s.render.resolution_y = int(os.environ.get('HIGH', '780'))
+    if MARK: return homes.mark(path)
     render(path, int(os.environ.get('SAMPLES', '40')), exposure=.75)
 if __name__ == '__main__':
     a = [x for x in sys.argv if x != 'worn']; folder, part, parts = os.path.abspath(a[1]), int(a[2]), int(a[3]); os.makedirs(folder, exist_ok=True)
-    names = a[4:] or sorted((n for n in T if not n.startswith(SKIP)), key=lambda n: -T[n][0] * T[n][1] * (T[n][2] + 10))
+    names = a[4:] or sorted((n for n in T if not n.startswith(SKIP) and (not (STYLED or MARK) or (n.rsplit('-', 1)[0] in marks.KINDS if not STYLED else n.rsplit('-', 1)[0] not in city_kinds()))), key=lambda n: -T[n][0] * T[n][1] * (T[n][2] + 10))
     for i, n in enumerate(names):
-        if i % parts != part or os.path.exists('%s/%s-b.png' % (folder, name_of(n))): continue
+        if i % parts != part or os.path.exists('%s/%s-%s.png' % (folder, name_of(n), 'a' if STYLED else 'b')): continue
         t = time.time(); box = scene(n)
-        for side in (0, 1): shoot('%s/%s-%s.png' % (folder, name_of(n), 'ab'[side]), *box, side)
+        for side in (0,) if STYLED else (0, 1): shoot('%s/%s-%s.png' % (folder, name_of(n), 'ab'[side]), *box, side)
         print('DONE', name_of(n), round(time.time() - t, 1), flush=True)

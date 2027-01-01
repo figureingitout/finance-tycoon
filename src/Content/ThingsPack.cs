@@ -5,10 +5,10 @@ using Tycoon.Sim.World;
 
 namespace Tycoon.Content
 {
-    /// <summary>Reads the boats, cars, aircraft, watches, jewelry and art that money can buy, and who sells them.</summary>
+    /// <summary>Reads the boats, cars, art and other fancy things that money can buy, and who sells them.</summary>
     internal static class ThingsPack
     {
-        private static readonly string[] Groups = { "boat", "car", "aircraft", "watch", "jewelry", "art", "motorcycle" };
+        private static readonly string[] Groups = { "boat", "car", "aircraft", "watch", "jewelry", "art", "motorcycle", "place", "bottle", "coin", "card", "music", "find" };
 
         public static ThingsSettings? Read(IPackFiles files, string name, FirmsSettings? firms, List<PackProblem> problems)
         {
@@ -23,7 +23,7 @@ namespace Tycoon.Content
                 var kind = new ThingKind
                 {
                     Id = item.NewId("id", ids), Group = (ThingGroup)(1 + System.Array.IndexOf(Groups, group)), Name = item.Text("name"), Kind = item.Text("kind"), About = item.Text("about"),
-                    Price = item.Amount("price", 1_000m, 10_000_000_000_000m), OnlyOne = item.Has("only_one") && item.Flag("only_one"), Keep = item.Rate("keep", 0m, 1m), SellingFee = item.Rate("selling_fee", 0m, 0.5m), Comfort = Points(item, "comfort", 20),
+                    Price = item.Amount("price", 100m, 10_000_000_000_000m), OnlyOne = item.Has("only_one") && item.Flag("only_one"), Keep = item.Rate("keep", 0m, 1m), SellingFee = item.Rate("selling_fee", 0m, 0.5m), Comfort = Points(item, "comfort", 20),
                 };
                 if (kind.Group == 0) item.Problem("group", "must be one of " + string.Join(", ", Groups));
                 if (!names.Add(kind.Name)) item.Problem("name", "is there twice");

@@ -91,6 +91,7 @@ namespace Tycoon.Sim.Property
         private Holding Fresh(Lot lot)
         {
             var holding = new Holding { Lot = lot.Number, OwnerName = lot.Owner, Building = lot.Building, Area = lot.Building < 0 ? 0 : lot.Area, Quality = lot.Quality, Condition = lot.Condition, YearBuilt = lot.YearBuilt };
+            if (lot.Building >= 0) holding.Style = StyleFor(lot.Number, lot.Building);
             if (lot.Building >= 0 || lot.Grows < 0) return holding;
             Space space = Market.Of(lot.Neighborhood, _map.Buildings[lot.Grows].Use);
             if (space.Peak < lot.GrowsAt) return holding;
@@ -100,6 +101,7 @@ namespace Tycoon.Sim.Property
             holding.Area = lot.Area;
             holding.Condition = Fix.Ratio(95, 100);
             holding.YearBuilt = 0;
+            holding.Style = StyleFor(lot.Number, lot.Grows);
             return holding;
         }
 
@@ -147,6 +149,10 @@ namespace Tycoon.Sim.Property
             Money plain = value * PlainPart(holding, kind);
             return plain >= least ? value : least + value - plain;
         }
+
+        /// <summary>What a building is worth for its size, its place and its shape. Quick, and close enough for people who only look around.</summary>
+        public Money RoughValueOf(Holding holding) =>
+            KindOf(holding) is BuildingKind kind ? Total(Market.Of(LotMaker.PlaceOf(holding.Lot), kind.Use).Price * kind.Luxury, holding.Area) * GradeOf(holding) : Money.Zero;
 
         /// <summary>
         /// How much ground belongs to a lot. In a street that follows from the block. Behind a country road the land goes on: a
@@ -273,6 +279,12 @@ namespace Tycoon.Sim.Property
                     holding.Condition = Fix.Max(holding.Condition, AfterRepair);
                     Events.Add(new EstateEvent(EstateEventKind.Repaired, holding, owner, Money.Zero));
                 }
+                if (holding.Painting && today >= holding.PaintedOn)
+                {
+                    holding.Painting = false;
+                    holding.Paint = holding.NextPaint;
+                    Events.Add(new EstateEvent(EstateEventKind.Painted, holding, owner, Money.Zero));
+                }
                 if (today.Weekday == 1 && holding.Asking > Money.Zero) LookForBuyer(holding, owner);
             }
             HoldAuctions();
@@ -377,7 +389,7 @@ namespace Tycoon.Sim.Property
             holding.Paid = paid;
             holding.Works = holding.WrittenOff = holding.LossKept = holding.Asking = holding.Offer = Money.Zero;
             holding.Loan = 0;
-            holding.IsHome = holding.Repairing = holding.Renovating = holding.HasOffice = holding.ByOffice = false;
+            holding.IsHome = holding.Repairing = holding.Painting = holding.Renovating = holding.HasOffice = holding.ByOffice = false;
             ClearUse(holding);
             holding.DaysLived = 0;
             if (to == null)
@@ -385,9 +397,14 @@ namespace Tycoon.Sim.Property
                 holding.OwnerName = _map.Owners[(int)_rng.NextBelow(_map.Owners.Count)] + " Partners";
                 holding.Let = 0;
             }
+            holding.OfferBy = 0;
             _auctions.RemoveAll(item => item.Lot == holding.Lot);
+            HandedOver?.Invoke(holding.Lot);
             return holding;
         }
+
+        /// <summary>Hears of every lot that somebody in the books got or gave away. The world sets this.</summary>
+        public Action<int>? HandedOver { get; set; }
 
         public void StartRepairs(Holding holding, Money cost)
         {

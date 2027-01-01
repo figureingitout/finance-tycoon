@@ -274,6 +274,25 @@ public sealed class RivalTests : IDisposable
     }
 
     [Fact]
+    public async Task One_who_just_left_the_rich_list_can_still_be_looked_at()
+    {
+        var game = new LocalGameService(3, TestPack.Modern, new RunRules { StartingCash = Money.FromUnits(5_000_000_000), Surprises = false });
+        while ((await game.GetRivalsAsync()).All.All(item => item.Rich == 0))
+        {
+            Assert.True(game.World.Today.Year < 2030, "Nobody from the rich list came.");
+            game.Pass(24 * 10);
+        }
+        RivalView before = (await game.GetRivalsAsync()).All.First(item => item.Rich != 0);
+        Assert.InRange(before.Place, 1, 200);
+        // Somebody new with more money takes the last place in the middle of a month.
+        var people = (List<RichPerson>)typeof(GameWorld).GetField("_rich", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(game.World)!;
+        Assert.Equal(1, people.RemoveAll(person => person.Number == before.Rich));
+        RivalView after = (await game.GetRivalsAsync()).All.First(item => item.Number == before.Number);
+        Assert.Equal(0, after.Place);
+        Assert.True(after.Worth > Money.FromUnits(1_000_000_000), after.Worth.Said);
+    }
+
+    [Fact]
     public async Task Saved_and_opened_again_rivals_go_on_as_before()
     {
         var game = new LocalGameService(5, TestPack.Modern, new RunRules { StartingCash = Money.FromUnits(20_000_000) });

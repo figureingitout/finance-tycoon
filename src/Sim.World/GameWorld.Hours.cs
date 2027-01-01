@@ -148,6 +148,7 @@ namespace Tycoon.Sim.World
                 foreach (Contract contract in _contracts.Contracts) TradeContract(contract, stretch, minute);
             }
             Exchange.SetMinute(minute - 1);
+            if (minute == 60) TradePeople(stretch);
             _allReached = minute;
             _tradedMood = Companies.MarketMood;
             Broker.StepHour(stretch.IsMain);

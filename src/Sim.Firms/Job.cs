@@ -98,6 +98,9 @@ namespace Tycoon.Sim.Firms
         /// <summary>The finish that is wanted, the number of new floors or the thing that is added. Nothing for a new building.</summary>
         public int Goal { get; internal set; }
 
+        /// <summary>For a new building: the look that was ordered, or -1 to leave it to chance.</summary>
+        public int Style { get; internal set; } = -1;
+
         /// <summary>The first stage this work needs. A renovation has no foundation.</summary>
         public int First { get; internal set; }
         public string Name { get; internal set; } = "";
@@ -151,6 +154,7 @@ namespace Tycoon.Sim.Firms
             j.Area = s.Value("area", j.Area);
             j.Work = (JobWork)s.Value("work", (int)j.Work);
             j.Goal = s.Value("goal", j.Goal);
+            j.Style = s.Value("style", j.Style);
             j.First = s.Value("first", j.First);
             j.Name = s.Value("name", j.Name);
             j.Region = s.Value("region", j.Region);

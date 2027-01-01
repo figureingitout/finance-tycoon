@@ -311,6 +311,7 @@ namespace Tycoon.App
             var phone = LookAtPhone();
             if (!phone.Equals(_phone))
             {
+                if (phone.Item6 != _phone.Keyboard && _root.focusController?.focusedElement is TextField box) ViewDrawer.KeepInSight(box);
                 _phone = phone;
                 _stale = true;
             }

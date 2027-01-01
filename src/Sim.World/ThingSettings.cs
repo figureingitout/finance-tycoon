@@ -12,6 +12,22 @@ namespace Tycoon.Sim.World
         Jewel = 5,
         Art = 6,
         Motorcycle = 7,
+
+        /// <summary>Homes and rockets for people who have everything else.</summary>
+        Place = 8,
+
+        /// <summary>Old bottles to own.</summary>
+        Bottle = 9,
+
+        /// <summary>Coins and stamps.</summary>
+        Coin = 10,
+
+        /// <summary>Baseball cards and comics.</summary>
+        Card = 11,
+        Music = 12,
+
+        /// <summary>Rare finds from the ground, from the sky and from old palaces.</summary>
+        Find = 13,
     }
 
     /// <summary>One fancy thing that money can buy. Everything about it comes from the era pack, so more can be added there.</summary>

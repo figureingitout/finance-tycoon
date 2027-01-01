@@ -281,6 +281,11 @@ namespace Tycoon.Service
 
         /// <summary>The part that the player owns, and whether the player runs it.</summary>
         public Fix MyPart;
+
+        /// <summary>Everyone who owns more than 5% of the company, the largest first, and the part of all others. False for something that is not a company, or one that is gone.</summary>
+        public bool ShowsOwners;
+        public List<BigOwnerView> Owners { get; } = new List<BigOwnerView>();
+        public Fix EveryoneElse;
         public bool IsMine;
 
         /// <summary>Only while the player runs it.</summary>
@@ -361,6 +366,14 @@ namespace Tycoon.Service
         public Money Deposit;
         public Money Interest;
         public Money Unsettled;
+
+        /// <summary>For futures: true if the broker moves it into the next one by itself before the last day.</summary>
+        public bool Rolls;
+
+        /// <summary>For futures: the one with the next later last day, or null when none trades yet, the price to open it at, and the deposit it needs.</summary>
+        public QuoteView? RollsTo;
+        public long RollPrice;
+        public Money RollDeposit;
     }
 
     public sealed class OrderView

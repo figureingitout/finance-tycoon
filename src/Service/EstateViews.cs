@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
 using Tycoon.Sim.Property;
+using Tycoon.Sim.World;
 
 namespace Tycoon.Service
 {
@@ -151,6 +152,15 @@ namespace Tycoon.Service
         public string Building = "";
         public string Kind = "";
 
+        /// <summary>The ID of its style, such as "tuscan", or empty for the first look of its kind.</summary>
+        public string Style = "";
+        public string StyleName = "";
+
+        /// <summary>The colors its walls, roof and front door are painted in, six letters and digits each, or empty for the original ones.</summary>
+        public string WallColor = "";
+        public string RoofColor = "";
+        public string DoorColor = "";
+
         /// <summary>True if floors were added on top.</summary>
         public bool Tall;
 
@@ -193,6 +203,9 @@ namespace Tycoon.Service
 
         /// <summary>For a sign outside: how many days it has been up, and what the owner took off the first price since.</summary>
         public int DaysForSale;
+
+        /// <summary>True if the owner has to sell and will take less.</summary>
+        public bool Hurries;
         public Money PriceCut;
         public bool HasAuction;
         public GameDate AuctionDay;
@@ -247,6 +260,35 @@ namespace Tycoon.Service
         /// <summary>What the lot would be worth with it, and a full month's rent, at today's prices.</summary>
         public Money Worth;
         public Money Rent;
+
+        /// <summary>The ways it can look besides the first one, in the order of their numbers from 1.</summary>
+        public List<StyleView> Styles { get; } = new List<StyleView>();
+    }
+
+    public sealed class StyleView
+    {
+        public string Id = "";
+        public string Name = "";
+        public string About = "";
+    }
+
+    /// <summary>What painters could do for a house, or are doing.</summary>
+    public sealed class PaintView
+    {
+        /// <summary>The colors now, and while painters are at work those that come.</summary>
+        public HomePaint Now;
+        public HomePaint Next;
+        public bool IsPainting;
+        public GameDate DoneOn;
+        public int Days;
+
+        /// <summary>What the walls, the roof and the front door cost today.</summary>
+        public Money WallCost;
+        public Money RoofCost;
+        public Money DoorCost;
+        public List<PaintColor> Walls { get; } = new List<PaintColor>();
+        public List<PaintColor> Roofs { get; } = new List<PaintColor>();
+        public List<PaintColor> Doors { get; } = new List<PaintColor>();
     }
 
     /// <summary>A way to make a building nicer, taller or bigger.</summary>
@@ -347,6 +389,15 @@ namespace Tycoon.Service
         public Fix TownLevel;
         public string Owner = "";
 
+        /// <summary>The private investor or hedge fund that owns it, or null.</summary>
+        public LotOwnerView? KnownOwner;
+
+        /// <summary>Why they sell, if a sign is up.</summary>
+        public LotReason Why;
+
+        /// <summary>Who made the offer for the player's lot, if they are known by name.</summary>
+        public string OfferFrom = "";
+
         /// <summary>Rivals who will bid at the auction because the player does.</summary>
         public List<string> Bidders { get; } = new List<string>();
 
@@ -429,6 +480,9 @@ namespace Tycoon.Service
         public Money QuickPrice;
         public Fix SellingFee;
         public bool Repairing;
+
+        /// <summary>Null for everything that is no house of the player.</summary>
+        public PaintView? Paint;
         public GameDate RepairedOn;
         public Money RepairCost;
         public int UsedBy;

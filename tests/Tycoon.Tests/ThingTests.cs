@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -78,7 +79,7 @@ public sealed class ThingTests
     [Fact]
     public void Every_thing_has_its_picture_and_something_it_is_good_for()
     {
-        Assert.Equal(35, Pack.Kinds.Count);
+        Assert.Equal(82, Pack.Kinds.Count);
         foreach (ThingGroup group in Enum.GetValues<ThingGroup>()) Assert.True(Pack.Kinds.Count(kind => kind.Group == group) >= 3, group.ToString());
         foreach (ThingKind kind in Pack.Kinds)
         {
@@ -86,7 +87,7 @@ public sealed class ThingTests
             Assert.True(kind.Comfort > 0 && kind.Keep > Fix.Zero && kind.SellingFee > Fix.Zero, kind.Id);
             Assert.Equal(kind.Group == ThingGroup.Aircraft, kind.Miles > 0);
             Assert.Equal(kind.Group == ThingGroup.Watch || kind.Group == ThingGroup.Jewel, kind.Present > 0);
-            if (kind.Rest > 0) Assert.Equal(ThingGroup.Boat, kind.Group);
+            if (kind.Rest > 0) Assert.True(kind.Group == ThingGroup.Boat || kind.Group == ThingGroup.Place, kind.Id);
         }
     }
 
@@ -118,8 +119,9 @@ public sealed class ThingTests
         foreach (DealerKind dealer in Pack.Dealers)
         {
             Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "art", "photo", "dealer-" + dealer.Id + ".jpg")), dealer.Id);
-            Assert.NotNull(TestPack.Modern.Settings.Firms!.Find(dealer.Business));
+            if (dealer.Business.Length > 0) Assert.NotNull(TestPack.Modern.Settings.Firms!.Find(dealer.Business));
         }
+        Assert.Equal("privateoffice", Assert.Single(Pack.Dealers, dealer => dealer.Business.Length == 0).Id);
         Assert.Equal(Pack.Dealers.Count, Pack.Dealers.Select(dealer => dealer.Business).Distinct().Count());
     }
 
@@ -130,7 +132,8 @@ public sealed class ThingTests
         _world = game.World;
         ThingKind boat = Pack.Find("superyacht")!, car = Pack.Find("sports")!;
         Assert.Equal(_world.PriceOf(boat), _world.PriceFor(Me, boat));
-        foreach (DealerKind dealer in Pack.Dealers)
+        List<DealerKind> owned = Pack.Dealers.FindAll(dealer => dealer.Business.Length > 0);
+        foreach (DealerKind dealer in owned)
         {
             Tycoon.Sim.Firms.FirmKind kind = _world.Firms.Settings.Find(dealer.Business)!;
             Ok(new FoundFirm(kind.Id, _world.Goods.Settings.Regions[0].Id, "Own " + dealer.Id, kind.SiteCost * Fix.FromInt(3), 0));
@@ -138,7 +141,7 @@ public sealed class ThingTests
         }
 
         // It counts from the day the first place opens.
-        for (int day = 0; day < 400 && Pack.Dealers.Any(dealer => _world.OwnDealer(Me, dealer.Business) == null); day++) TestPack.Run(_world, 1);
+        for (int day = 0; day < 400 && owned.Any(dealer => _world.OwnDealer(Me, dealer.Business) == null); day++) TestPack.Run(_world, 1);
         GetVeryRich();
         int cheaper = 0;
         foreach (ThingKind kind in Pack.Kinds)
@@ -156,7 +159,8 @@ public sealed class ThingTests
         Assert.True(cheaper > 20, cheaper + " cheaper");
 
         ThingsView view = await game.GetThingsAsync();
-        Assert.All(view.Dealers, dealer => Assert.True(dealer.IsOwned && dealer.OwnName == "Own " + dealer.Id));
+        Assert.All(view.Dealers, dealer => Assert.Equal(dealer.Business.Length > 0 ? "Own " + dealer.Id : "", dealer.OwnName));
+        Assert.True(_world.PriceFor(Me, Pack.Find("island")!) == _world.PriceOf(Pack.Find("island")!));
         Assert.True(view.Find(car.Id)!.OwnPrice < view.Find(car.Id)!.Price);
         Ok(new CloseFirm(view.Dealers.Find(dealer => dealer.Id == "boatdealer")!.OwnFirm));
         Assert.Equal(_world.PriceOf(boat), _world.PriceFor(Me, boat));
@@ -233,6 +237,17 @@ public sealed class ThingTests
         TestPack.Run(_world, GameWorld.DaysBetweenParties);
         Ok(new RestOnBoard(yacht.Number));
         Ok(new ThrowParty(yacht.Number));
+    }
+
+    [Fact]
+    public void A_week_and_a_party_at_the_house_on_the_Moon()
+    {
+        GetVeryRich();
+        Thing house = Bought("moonhouse"), bottle = Bought("smallbatch");
+        No(new RestOnBoard(bottle.Number));
+        Assert.StartsWith("A week at Earthrise House", Ok(new RestOnBoard(house.Number)));
+        Assert.StartsWith("Your party at Earthrise House", Ok(new ThrowParty(house.Number)));
+        Assert.True(_world.ThingComfort(Me) == Fix.FromInt(_world.KindOf(house).Comfort + _world.KindOf(bottle).Comfort));
     }
 
     [Fact]
@@ -313,7 +328,7 @@ public sealed class ThingTests
         ThingsView view = await again.GetThingsAsync();
         Assert.Equal(new[] { "landscape", "sailing" }, view.Mine.Select(own => own.Offer.Id));
         Assert.Equal(again.World.ThingsWorth(again.World.PlayerPerson), view.Worth);
-        Assert.Equal(35, view.Offers.Count);
+        Assert.Equal(82, view.Offers.Count);
         Assert.Contains("worth", ThingScreens.Summary(view));
     }
 

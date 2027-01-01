@@ -290,8 +290,10 @@ public class DealTests
     [Fact]
     public void An_offer_that_is_too_low_buys_nothing_and_gives_the_money_back()
     {
-        GameWorld world = NewWorld(5);
-        Company company = Small(world);
+        GameWorld world = NewWorld();
+
+        // Holders compare an offer with what a share is worth, so this must not be a share that trades far above that.
+        Company company = world.Companies.Companies.Where(c => c.State == CompanyState.Listed && world.Companies.IsSmall(c)).OrderBy(c => world.Exchange.Listings[c.Listing].Last / (decimal)world.BoardPrice(c)).First();
         long last = world.Exchange.Listings[company.Listing].Last;
         Money before = world.Broker.FreeCash(world.PlayerBroker!);
         Refused(world, new MakeOffer(company.Settings.Id, last - 100, Fix.Ratio(60, 100)), "at least the last price");

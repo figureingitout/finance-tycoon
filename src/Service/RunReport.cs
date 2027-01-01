@@ -1,5 +1,8 @@
+using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using Tycoon.Sim.Actors;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Markets;
@@ -16,9 +19,10 @@ namespace Tycoon.Service
     /// </summary>
     internal static class RunReport
     {
+        private const int MostShown = 12, MostThings = 30;
         private static readonly Fix BigMove = Fix.Ratio(5, 100);
 
-        public static string Make(GameWorld world, long playMilliseconds)
+        public static string Make(GameWorld world, RunMarks marks, WeeklyGoals week, long playMilliseconds)
         {
             var text = new StringBuilder("\nTHE RUN\n");
             RunRules rules = world.Rules;
@@ -36,8 +40,144 @@ namespace Tycoon.Service
             if (world.HasBanks) foreach (Bank bank in world.Banks.Banks) if (bank.Owner == world.Player) banks++;
             Line(text, "businesses, buildings and lots, banks", Whole(firms) + ", " + Whole(lots) + ", " + Whole(banks));
             if (world.Reserve.OwnerActed) Line(text, "owner's menu", "used");
+            AddOwned(text, world);
+            AddLife(text, world, marks, week);
             AddWorld(text, world);
             return text.ToString();
+        }
+
+        /// <summary>What the wealth is made of, and how each business, bank and kind of building does.</summary>
+        private static void AddOwned(StringBuilder text, GameWorld world)
+        {
+            text.Append("\nWHAT THE PLAYER OWNS, minus debts\n");
+            Money[] parts = RunWatch.PartsOf(world);
+            for (int i = 0; i < parts.Length; i++) if (parts[i] != Money.Zero) Line(text, RunWatch.PartName(i), parts[i].Said);
+            if (world.PlayerBroker is BrokerAccount broker) Line(text, "different things held, contracts, waiting orders", Whole(broker.Lots.Count) + ", " + Whole(broker.Contracts.Count) + ", " + Whole(broker.Orders.Count));
+            if (world.FundOf(world.Player) is OwnFund fund)
+                Line(text, "hedge fund, worth, the player's part, clients' money, below its best", world.WorthOf(fund).Said + ", " + world.StakeIn(fund).Said + ", " + world.ClientsMoney(fund).Said + ", " + Percent(world.FallOf(fund)));
+            int shown = 0;
+            if (world.HasFirms)
+            {
+                foreach (Firm firm in world.Firms.Firms)
+                {
+                    if (firm.Owner != world.Player || ++shown > MostShown) continue;
+                    FirmReport? quarter = firm.Reports.Count == 0 ? null : firm.Reports[firm.Reports.Count - 1];
+                    Line(text, "business " + firm.Kind.Id + ", places, staff, cash, debt, last quarter's sales and profit", Whole(firm.Sites) + ", " + Whole(firm.Staff) + ", " + world.GetAccount(firm.Account).Balance.Said + ", " + firm.Debt.Said
+                        + (quarter == null ? ", none yet" : ", " + quarter.Sales.Said + ", " + quarter.OwnProfit.Said));
+                }
+            }
+            if (world.HasFirms)
+            {
+                foreach (Firm firm in world.Firms.Firms)
+                {
+                    if (firm.Owner != world.Player || !firm.Kind.IsCasino) continue;
+                    Money luck = firm.Tables.Luck;
+                    foreach (Money past in firm.Tables.Past) luck += past;
+                    Line(text, "casino " + firm.Kind.Id + ", limits, tables win in a usual year, lucky or unlucky by, last year's sales and profit", firm.Tables.Limits + ", " + world.Firms.TablesWin(firm).Said + ", " + luck.Said + ", " + firm.LastYear(q => q.Sales).Said + ", " + firm.LastYear(q => q.OwnProfit).Said);
+                }
+            }
+            if (world.HasBanks)
+            {
+                foreach (Bank bank in world.Banks.Banks)
+                {
+                    if (bank.Owner != world.Player) continue;
+                    BankReport? quarter = bank.Reports.Count == 0 ? null : bank.Reports[bank.Reports.Count - 1];
+                    Line(text, "bank " + bank.Size.Id + ", deposits, own money against loans, lent to its owner, last quarter's profit", bank.Deposits.Said + ", " + Percent(world.Banks.RatioOf(bank)) + ", " + bank.OwnerLoans.Said + ", " + (quarter == null ? "none yet" : quarter.Profit.Said));
+                }
+            }
+            if (world.HasEstate) AddLots(text, world);
+            if (world.HasThings && world.Things.Count > 0)
+            {
+                var kinds = new List<(string Kind, int Count, Money Worth)>();
+                foreach (Thing thing in world.Things)
+                {
+                    int at = kinds.FindIndex(item => item.Kind == thing.Kind);
+                    if (at < 0) kinds.Add((thing.Kind, 1, world.ValueOf(thing)));
+                    else kinds[at] = (thing.Kind, kinds[at].Count + 1, kinds[at].Worth + world.ValueOf(thing));
+                }
+                kinds.Sort((a, b) => a.Worth != b.Worth ? b.Worth.CompareTo(a.Worth) : string.CompareOrdinal(a.Kind, b.Kind));
+                var list = new List<string>();
+                for (int i = 0; i < Math.Min(MostThings, kinds.Count); i++) list.Add((kinds[i].Count > 1 ? Whole(kinds[i].Count) + " " : "") + kinds[i].Kind + " " + kinds[i].Worth.Said);
+                Line(text, "boats, cars and other things, " + Whole(world.Things.Count) + " of " + Whole(kinds.Count) + " kinds", string.Join(", ", list) + (kinds.Count > MostThings ? ", and " + Whole(kinds.Count - MostThings) + " more kinds" : ""));
+            }
+            if (!world.HasThings) return;
+            var dealers = new List<string>();
+            foreach (DealerKind dealer in world.Settings.Things!.Dealers) if (world.OwnDealer(world.PlayerPerson, dealer.Business) != null) dealers.Add(dealer.Id);
+            if (dealers.Count > 0) Line(text, "pays what dealers pay at", string.Join(", ", dealers));
+        }
+
+        private static void AddLots(StringBuilder text, GameWorld world)
+        {
+            var kinds = new SortedDictionary<string, int>(StringComparer.Ordinal);
+            var styles = new SortedDictionary<string, int>(StringComparer.Ordinal);
+            int let = 0, empty = 0, works = 0, painted = 0, painting = 0;
+            Money rent = Money.Zero, costs = Money.Zero, owed = Money.Zero;
+            foreach (Holding lot in world.Estate.Holdings)
+            {
+                if (lot.Owner != world.Player) continue;
+                string kind = lot.Building < 0 ? "empty lot" : world.Estate.Map.Buildings[lot.Building].Id;
+                kinds.TryGetValue(kind, out int before);
+                kinds[kind] = before + 1;
+                if (lot.Building >= 0 && world.Estate.Map.Buildings[lot.Building].Styles.Count > 0)
+                {
+                    string style = RunWatch.StyleName(world.Estate.Map.Buildings[lot.Building], lot.Style);
+                    styles.TryGetValue(style, out int same);
+                    styles[style] = same + 1;
+                }
+                if (!lot.Paint.IsOriginal) painted++;
+                if (lot.Painting) painting++;
+                if (lot.Let > 0) let++;
+                else if (lot.Letting) empty++;
+                if (world.JobOn(lot.Lot) != null) works++;
+                rent += lot.LastRent;
+                costs += lot.LastCosts;
+                owed += Sim.Life.LifeEngine.OwedOn(world.PlayerPerson, lot.Loan);
+            }
+            if (kinds.Count == 0) return;
+            var list = new List<string>();
+            foreach (KeyValuePair<string, int> kind in kinds) list.Add(Whole(kind.Value) + " " + kind.Key);
+            Line(text, "buildings", string.Join(", ", list));
+            if (styles.Count > 0)
+            {
+                list.Clear();
+                foreach (KeyValuePair<string, int> style in styles) list.Add(Whole(style.Value) + " " + style.Key);
+                Line(text, "styles of villas, mansions and estates", string.Join(", ", list));
+            }
+            if (painted + painting > 0) Line(text, "houses painted, painters at work", Whole(painted) + ", " + Whole(painting));
+            Line(text, "let, looking for a tenant, being worked on, last month's rent and costs, owed on them", Whole(let) + ", " + Whole(empty) + ", " + Whole(works) + ", " + rent.Said + ", " + costs.Said + ", " + owed.Said);
+        }
+
+        /// <summary>Work, debts, family and goals. No names.</summary>
+        private static void AddLife(StringBuilder text, GameWorld world, RunMarks marks, WeeklyGoals week)
+        {
+            text.Append("\nTHE PLAYER'S LIFE\n");
+            Sim.Life.Person person = world.PlayerPerson;
+            Line(text, "age, job, pay a year, studying", Whole(person.AgeOn(world.Today)) + ", " + (person.Job.Length == 0 ? "none" : person.Job) + ", " + person.YearlyPay.Said + ", " + (person.Course.Length == 0 ? "nothing" : person.Course));
+            Line(text, "credit score, owed, unpaid bills, bankruptcies", Whole(world.Life.ScoreOf(person, world.Today).Value) + ", " + person.Credit.Owed().Said + ", " + Whole(person.Overdue.Count) + ", " + Whole(person.Credit.Bankruptcies.Count));
+            if (world.HasCasinos && world.GuestOf(world.Player) is CasinoGuest guest)
+                Line(text, "casinos, visits, bet, won or lost, best round, there now", Whole(guest.Visits) + ", " + guest.Bet.Said + ", " + guest.Ever.Said + ", " + guest.BestRound.Said + ", " + (guest.IsThere ? "yes" : "no"));
+            if (world.HasFamilies)
+            {
+                Family family = world.FamilyOf(world.Player);
+                Line(text, "partner, children, trusts, generations before", (family.Partner == null ? "none" : family.Partner.Tie.ToString()) + ", " + Whole(family.Children().Count) + ", " + Whole(family.Trusts.Count) + ", " + Whole(family.Ancestors.Count));
+            }
+            if (world.HasRivals)
+            {
+                foreach (Rival rival in world.Rivals)
+                    Line(text, "rival " + rival.Name + ", worth, mood, won, lost, remarks", world.WorthOf(rival).Said + ", " + Whole(rival.Mood) + ", " + Whole(rival.Won) + ", " + Whole(rival.Lost) + ", " + Whole(rival.Remarks.Count));
+            }
+            if (world.HasChoices && world.Choices.Count > 0)
+            {
+                var told = new List<string>();
+                foreach (Choice choice in world.Choices)
+                    told.Add(choice.Story + (choice.IsOpen ? " open" : choice.Picked == Choice.Passed ? " not answered" : " " + Whole(choice.Picked + 1)) + (choice.IsWaiting ? ", goes on" : ""));
+                Line(text, "story choices and the answer picked", string.Join("; ", told));
+            }
+            Line(text, "weekly goals reached, in a row, best", Whole(week.DoneEver) + ", " + Whole(week.Streak) + ", " + Whole(week.BestStreak));
+            Line(text, "goal", GoalReader.Short(world).Length == 0 ? "none" : GoalReader.Short(world) + (world.Goal.IsDone ? ", over" : ""));
+            var earned = new List<string>();
+            foreach (EarnedAchievement item in marks.Earned) earned.Add(item.Id);
+            Line(text, "achievements, " + Whole(earned.Count) + " of " + Whole(Honors.All.Count), earned.Count == 0 ? "none" : string.Join(", ", earned));
         }
 
         /// <summary>Whether the economy and the exchange still behave after many years.</summary>
@@ -68,6 +208,18 @@ namespace Tycoon.Service
             }
             Line(text, "index (10,000,000 at the start)", Whole(world.Index.Value));
             Line(text, "shares listed, gone, halted", Whole(listed) + ", " + Whole(gone) + ", " + Whole(halted));
+            if (world.HasInvestors)
+            {
+                int open = 0;
+                Money together = Money.Zero;
+                foreach (HedgeFund item in world.HedgeFunds.Funds)
+                {
+                    if (!item.IsOpen) continue;
+                    open++;
+                    together += world.HedgeFunds.WorthOf(item);
+                }
+                Line(text, "private investors, gave up, hedge funds open, worth together", Whole(world.Investors.Count) + ", " + Whole(world.Investors.GaveUp) + ", " + Whole(open) + ", " + together.Said);
+            }
             Line(text, "at " + Whole(world.Hour) + ":00, up, down, moved 5% or more, furthest", Whole(up) + ", " + Whole(down) + ", " + Whole(big) + ", " + Percent(most));
         }
 

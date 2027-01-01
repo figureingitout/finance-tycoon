@@ -172,6 +172,7 @@ namespace Tycoon.Screens
                 case NoticeTopic.Year: return "Your year";
                 case NoticeTopic.Rival: return "Your rival";
                 case NoticeTopic.Choice: return "Your choice";
+                case NoticeTopic.Fund: return "Your hedge fund";
                 case NoticeTopic.Things: return "Boats, cars and art";
                 case NoticeTopic.Casino: return "Casino";
                 case NoticeTopic.Weekly: return "Weekly goal";

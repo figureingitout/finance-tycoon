@@ -194,6 +194,13 @@ namespace Tycoon.Service
                 Mine = mine, IsHome = holding.IsHome && mine, Value = value, Condition = kind == null ? Fix.One : holding.Condition, PerFoot = value * Fix.Ratio(1, Math.Max(1, kind == null ? world.Estate.SquareFeetOf(lot) : holding.Area)), Space = kind == null ? "" : estate.Map.Uses[kind.Use].Id, Units = kind == null ? 0 : Estate.UnitsIn(kind, holding), Area = kind == null ? 0 : holding.Area, Ground = world.Estate.SquareFeetOf(lot),
                 Yield = kind == null || value <= Money.Zero ? Fix.Zero : Part((holding.Tenant >= 0 ? estate.RentNow(holding) : estate.FullRent(holding)) * Twelve, value),
             };
+            if (kind != null)
+            {
+                PaintShop paints = estate.Map.Paints;
+                string Color(List<PaintColor> colors, int number) => number > 0 && number <= colors.Count ? colors[number - 1].Color : "";
+                if (kind.StyleAt(holding.Style) is HomeStyle style) (quote.Style, quote.StyleName) = (style.Id, style.Name);
+                (quote.WallColor, quote.RoofColor, quote.DoorColor) = (Color(paints.Walls, holding.Paint.Walls), Color(paints.Roofs, holding.Paint.Roof), Color(paints.Doors, holding.Paint.Door));
+            }
             if (lot.IsGrand)
             {
                 BuildingKind? plan = kind ?? (lot.Planned < 0 ? null : estate.Map.Buildings[lot.Planned]);
@@ -219,6 +226,7 @@ namespace Tycoon.Service
                 {
                     quote.DaysForSale = listing.Days;
                     quote.PriceCut = listing.Cut;
+                    quote.Hurries = world.HasBuyers && world.Buyers.Known(lot.Number)?.Hurries == true;
                 }
             }
             if (holding.Owner == null && world.RivalsRace && world.RivalAt(lot.Number) is Rival rival) (quote.Rival, quote.RivalNumber) = (rival.Name, rival.Number);
@@ -302,6 +310,12 @@ namespace Tycoon.Service
             };
             view.TownLevel = map.Characters[map.Neighborhoods[lot.Neighborhood].Character].Levels[Homes];
             if (view.Quote.Rival.Length > 0) view.Owner = view.Quote.Rival;
+            else if (holding.Owner == null && BuyersReader.OwnerOf(world, number) is LotOwnerView owner)
+            {
+                view.KnownOwner = owner;
+                view.Owner = owner.Name;
+                if (view.Quote.ForSale) view.Why = world.Buyers.Find(number)!.Value.Why;
+            }
             (view.SoldIn, view.SoldFor) = estate.LastSaleOf(holding);
             view.LoanYears.AddRange(map.Mortgages.Years);
             for (int i = 0; i < map.Extras.Count; i++) if (Estate.HasExtra(holding, i)) view.Extras.Add(map.Extras[i].Name);
@@ -351,10 +365,12 @@ namespace Tycoon.Service
                 view.DaysLate = LifeEngine.DaysLate(person, holding.Loan, world.Today);
             }
             view.OfferUntil = holding.OfferUntil;
+            if (holding.Offer > Money.Zero && holding.OfferBy != 0) view.OfferFrom = world.NameOfBuyer(holding.OfferBy);
             view.QuickPrice = estate.QuickPrice(holding);
             view.Repairing = holding.Repairing;
             view.RepairedOn = holding.RepairedOn;
             view.RepairCost = estate.RepairCost(holding);
+            if (kind?.TakesPaint == true) view.Paint = PaintOf(estate, holding);
             view.UsedBy = holding.UsedBy;
             view.TearDown = world.TearDownCost(holding);
             if (kind != null)
@@ -380,6 +396,23 @@ namespace Tycoon.Service
             return view;
         }
 
+        private static PaintView PaintOf(Estate estate, Holding holding)
+        {
+            // The price of each part follows from a coat of any other color.
+            PaintShop shop = estate.Map.Paints;
+            HomePaint now = holding.Paint;
+            var view = new PaintView
+            {
+                Now = now, Next = holding.NextPaint, IsPainting = holding.Painting, DoneOn = holding.PaintedOn, Days = shop.Days,
+                WallCost = estate.PaintPrice(holding, new HomePaint(now.Walls == 0 ? 1 : 0, now.Roof, now.Door)), RoofCost = estate.PaintPrice(holding, new HomePaint(now.Walls, now.Roof == 0 ? 1 : 0, now.Door)),
+                DoorCost = estate.PaintPrice(holding, new HomePaint(now.Walls, now.Roof, now.Door == 0 ? 1 : 0)),
+            };
+            view.Walls.AddRange(shop.Walls);
+            view.Roofs.AddRange(shop.Roofs);
+            view.Doors.AddRange(shop.Doors);
+            return view;
+        }
+
         private static string CompanyId(GameWorld world, int listing) => world.HasMarket ? world.Companies.At(listing)?.Settings.Id ?? "" : "";
 
         private static PlanView Plan(GameWorld world, Holding holding, Lot lot, int building)
@@ -388,10 +421,12 @@ namespace Tycoon.Service
 
             // What it would be worth new, on the same ground.
             var done = new Holding { Lot = lot.Number, Building = building, Area = kind.Area, Quality = Fix.One, Condition = Fix.One };
-            return new PlanView
+            var plan = new PlanView
             {
                 Building = building, Id = kind.Id, Name = kind.Name, Area = kind.Area, Units = kind.Units, Days = kind.BuildDays, Cost = world.BuildPrice(holding, building), Worth = world.Estate.ValueOf(done), Rent = world.Estate.FullRent(done),
             };
+            foreach (HomeStyle style in kind.Styles) plan.Styles.Add(new StyleView { Id = style.Id, Name = style.Name, About = style.About });
+            return plan;
         }
 
         private static void AddUpgrades(GameWorld world, Holding holding, List<UpgradeView> upgrades)
