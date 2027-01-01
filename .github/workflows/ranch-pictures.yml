@@ -1,0 +1,95 @@
+name: Draw the ranch country
+
+# The animals that roam (eight headings, eight steps each), the fields they roam on, and a photo of each kind. Runs when their script
+# changes on the branch of ranch country, and puts the pictures on that same branch. Remove it before a merge.
+on:
+  push:
+    branches: [claude/project-thread-rrvmqn]
+    paths: [art/country.py, .github/workflows/ranch-pictures.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ranch-pictures
+  cancel-in-progress: true
+
+jobs:
+  draw:
+    name: ${{ matrix.what }} ${{ matrix.names }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {what: herd, names: cow_brown}
+          - {what: herd, names: cow_black}
+          - {what: herd, names: horse_bay}
+          - {what: herd, names: horse_cream}
+          - {what: herd, names: sheep}
+          - {what: herd, names: goat}
+          - {what: herd, names: bison}
+          - {what: photo, names: cow_brown horse_bay sheep goat bison}
+          - {what: land, names: field-green-0 field-green-1 field-green-2}
+          - {what: land, names: field-prairie-0 field-prairie-1 field-prairie-2}
+          - {what: land, names: field-dry-0 field-dry-1 field-dry-2}
+          - {what: land, names: snow-green-0 snow-green-1 snow-green-2 snow-prairie-0 snow-prairie-1 snow-prairie-2 snow-dry-0 snow-dry-1 snow-dry-2}
+          - {what: lanes, names: green}
+          - {what: lanes, names: prairie}
+          - {what: lanes, names: dry}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      WHAT: ${{ matrix.what }}
+      NAMES: ${{ matrix.names }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install bpy==4.5.18 numpy pillow
+      - run: sudo apt-get update && sudo apt-get install -y pngquant libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6
+      - name: Draw
+        run: |
+          set -o pipefail
+          root=$PWD; mkdir -p drawn/animals drawn/country drawn/photo; cd art
+          case $WHAT in
+            herd) SAMPLES=32 python country.py herd "$root/drawn/animals" $NAMES | grep -E 'DONE|STEP' ;;
+            photo) SAMPLES=160 python country.py photo "$root/png" $NAMES | grep DONE; python photos_to_jpg.py "$root/png" "$root/drawn/photo" ;;
+            land) python country.py land "$root/drawn/country" $NAMES | grep -E 'DONE|SIZE' ;;
+            lanes)
+              list="lane-$NAMES lane-${NAMES}_turned drive-$NAMES"; for m in 3 5 6 7 9 10 11 12 13 14 15; do list="$list crossing-$NAMES-$m"; done
+              python country.py land "$root/drawn/country" $list | grep -E 'DONE|SIZE' ;;
+          esac
+          cd "$root/drawn"
+          find . -name '*.png' -exec pngquant --quality 80-96 --speed 1 --strip --force --ext .png {} + || [ $? -eq 99 ]
+          find . -type f | xargs ls -l
+      - id: name
+        run: echo "name=${NAMES%% *}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.what }}-${{ steps.name.outputs.name }}
+          path: drawn
+          retention-days: 7
+
+  together:
+    needs: draw
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/download-artifact@v4
+        with:
+          path: /tmp/drawn
+          merge-multiple: true
+      - name: Put them on the branch
+        run: |
+          cp -r /tmp/drawn/* app/Unity/Assets/Resources/Art/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app/Unity/Assets/Resources/Art
+          git diff --cached --quiet && exit 0
+          git commit -qm 'Pictures of the ranch country'
+          for try in 1 2 3 4; do git push origin HEAD:${{ github.ref_name }} && exit 0; git pull -q --rebase origin ${{ github.ref_name }}; done; exit 1

@@ -100,6 +100,9 @@ namespace Tycoon.Service
         {
             var kinds = new SortedDictionary<string, int>(StringComparer.Ordinal);
             var styles = new SortedDictionary<string, int>(StringComparer.Ordinal);
+            var herds = new SortedDictionary<string, int>(StringComparer.Ordinal);
+            long acres = 0;
+            Money animals = Money.Zero, earned = Money.Zero, care = Money.Zero;
             int let = 0, empty = 0, works = 0, painted = 0, painting = 0;
             Money rent = Money.Zero, costs = Money.Zero, owed = Money.Zero;
             foreach (Holding lot in world.Estate.Holdings)
@@ -114,6 +117,16 @@ namespace Tycoon.Service
                     styles.TryGetValue(style, out int same);
                     styles[style] = same + 1;
                 }
+                Sim.Property.Lot ground = world.Estate.GroundOf(lot);
+                if (world.Estate.IsRange(ground)) acres += ground.Acres;
+                foreach (Herd herd in lot.Herds)
+                {
+                    herds.TryGetValue(herd.Kind, out int same);
+                    herds[herd.Kind] = same + herd.Grown + herd.Young;
+                }
+                if (world.HasAnimals) animals += world.AnimalsWorth(lot);
+                earned += lot.HerdEarned;
+                care += lot.HerdCosts;
                 if (!lot.Paint.IsOriginal) painted++;
                 if (lot.Painting) painting++;
                 if (lot.Let > 0) let++;
@@ -132,6 +145,13 @@ namespace Tycoon.Service
                 list.Clear();
                 foreach (KeyValuePair<string, int> style in styles) list.Add(Whole(style.Value) + " " + style.Key);
                 Line(text, "styles of villas, mansions and estates", string.Join(", ", list));
+            }
+            if (acres > 0) Line(text, "acres of ranch country", Whole(acres));
+            if (herds.Count > 0 || care > Money.Zero)
+            {
+                list.Clear();
+                foreach (KeyValuePair<string, int> herd in herds) list.Add(Whole(herd.Value) + " " + herd.Key);
+                Line(text, "animals, worth, young ones brought in so far, feed and care so far", (list.Count == 0 ? "none" : string.Join(", ", list)) + "; " + animals.Said + "; " + earned.Said + "; " + care.Said);
             }
             if (painted + painting > 0) Line(text, "houses painted, painters at work", Whole(painted) + ", " + Whole(painting));
             Line(text, "let, looking for a tenant, being worked on, last month's rent and costs, owed on them", Whole(let) + ", " + Whole(empty) + ", " + Whole(works) + ", " + rent.Said + ", " + costs.Said + ", " + owed.Said);

@@ -1,5 +1,11 @@
 {
   "versions": [
+    {"number": "0.38.0", "date": "2026-12-31", "changes": [
+      "Ranch country: about ten ranches outside each of the sixty cities, from a few hundred acres to tens of thousands. What an acre costs depends on the state, as in real life.",
+      "Raise cattle, bison, horses, sheep and goats. Young ones are born in April and sold in October, and you decide how many stay.",
+      "Animals roam over the land. They walk, graze and look up, on the map and on the page of your own ranch.",
+      "The ranches you already own stay as they are. The ones with land for it can have animals too."
+    ]},
     {"number": "0.37.0", "date": "2026-12-31", "changes": [
       "Paint your house. Pick colors for the walls, the roof and the front door, and see them before you pay. The painters need a few days, and your house shows its new colors everywhere, also on the map.",
       "Sixteen styles of villas, mansions and estates: a Tuscan villa, a beach house, a Tudor manor, a castle and more. They stand around the cities and some are for sale.",

@@ -101,9 +101,17 @@ namespace Tycoon.Sim.World
             if (holding.Herds.Count == 0) return Money.Zero;
             Money year = Money.Zero;
             foreach (Herd herd in holding.Herds) year += Times(KeepOf(Estate.Livestock(herd)), herd.Grown);
+            return year * YearTwelfth + MonthlyHay(holding);
+        }
+
+        /// <summary>Hay for a year for one cow that the land does not feed.</summary>
+        public Money HayNow => Settings.Map!.Country!.Hay * _macro.PriceLevel;
+
+        /// <summary>A month of hay for the animals that the land does not feed.</summary>
+        public Money MonthlyHay(Holding holding)
+        {
             Fix hungry = Estate.RoomTaken(holding) - Estate.RoomFor(Estate.GroundOf(holding));
-            if (hungry > Fix.Zero) year += Settings.Map!.Country!.Hay * _macro.PriceLevel * hungry;
-            return year * YearTwelfth;
+            return hungry > Fix.Zero ? HayNow * hungry * YearTwelfth : Money.Zero;
         }
 
         // ---- The year on a ranch ---------------------------------------------------------------------------

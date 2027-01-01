@@ -158,6 +158,39 @@ namespace Tycoon.Screens
         }
     }
 
+    /// <summary>One thing that moves, at one moment: a part of a sheet of pictures, and where it is drawn.</summary>
+    public readonly struct MapMover
+    {
+        /// <summary>The sheet, and which of its pictures, counted from the top left.</summary>
+        public readonly string Sheet;
+        public readonly int Column, Row;
+        public readonly float X, Y, Width, Height;
+
+        public MapMover(string sheet, int column, int row, float x, float y, float width, float height)
+        {
+            Sheet = sheet;
+            Column = column;
+            Row = row;
+            X = x;
+            Y = y;
+            Width = width;
+            Height = height;
+        }
+    }
+
+    /// <summary>Things that move over a map by themselves. Where they are depends only on the time, so nothing has to be kept.</summary>
+    public abstract class MapMovers
+    {
+        /// <summary>The sheets they need, and how many pictures a sheet has side by side and below each other.</summary>
+        public abstract IReadOnlyList<string> Sheets { get; }
+        public abstract int Columns { get; }
+        public abstract int Rows { get; }
+
+        /// <summary>Fills in everything that moves, back to front. Always the same number of things.</summary>
+        /// <param name="seconds">Any time. Without movement it is always 0.</param>
+        public abstract void At(double seconds, List<MapMover> into);
+    }
+
     /// <summary>Everything on a map, back to front. The phone and the picture maker draw the same scene.</summary>
     public sealed class MapScene
     {
@@ -254,6 +287,9 @@ namespace Tycoon.Screens
         /// <summary>Land behind everything else, or none.</summary>
         public List<MapShape> Shapes { get; } = new List<MapShape>();
         public List<MapSprite> Sprites { get; } = new List<MapSprite>();
+
+        /// <summary>What moves over the pictures, or null.</summary>
+        public MapMovers? Movers;
         public List<MapPin> Pins { get; } = new List<MapPin>();
         public List<MapSpot> Spots { get; } = new List<MapSpot>();
 

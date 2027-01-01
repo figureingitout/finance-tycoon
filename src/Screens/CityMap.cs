@@ -21,15 +21,15 @@ namespace Tycoon.Screens
     internal static class CityMap
     {
         // The city is seen from above at an angle, with both street directions going down to the sides. Meters.
-        private const float Lot = 14.6f, Block = 2 * Lot, Street = 11, Pitch = Block + Street;
-        private const float Across = 0.70710678f * CitySprites.Pixels, Down = 0.41562694f * CitySprites.Pixels, Upward = 0.80901699f * CitySprites.Pixels;
+        internal const float Lot = 14.6f, Block = 2 * Lot, Street = 11, Pitch = Block + Street;
+        internal const float Across = 0.70710678f * CitySprites.Pixels, Down = 0.41562694f * CitySprites.Pixels, Upward = 0.80901699f * CitySprites.Pixels;
 
         /// <summary>Points for one pixel of a picture at zoom 1.</summary>
         private const float TownScale = 1 / 3.6f;
         private static readonly Ink[] Edges = { Ink.EdgeLow, Ink.EdgeMiddle, Ink.EdgeHigh, Ink.EdgeTop };
 
         /// <summary>Draws one part of a city.</summary>
-        private sealed class Drawer
+        internal sealed class Drawer
         {
             private readonly MapScene _scene;
             private readonly float _scale, _left, _top;
@@ -42,6 +42,7 @@ namespace Tycoon.Screens
                 _top = top;
             }
 
+            public Sky Sky => _scene.Sky;
             public float X(float x, float y) => _left + (x + y) * Across * _scale;
             public float Y(float x, float y) => _top + (x - y) * Down * _scale;
 
@@ -78,6 +79,10 @@ namespace Tycoon.Screens
                     _scene.Sprites.Add(new MapSprite(folder + turn + "/" + name, X(x, y) + cut.Left * _scale, Y(x, y) + cut.Top * _scale, cut.Width * _scale, cut.Height * _scale, null, place, coat, hue));
                 }
             }
+
+            /// <summary>A picture from another folder than the city's.</summary>
+            public void Put(string folder, CitySprite sprite, string name, float x, float y, Ink? tint = null, Coat coat = Coat.None) =>
+                _scene.Sprites.Add(new MapSprite(folder + name, X(x, y) - sprite.X * _scale, Y(x, y) - sprite.Y * _scale, sprite.Width * _scale, sprite.Height * _scale, tint, default, coat));
 
             private void Put(string folder, CitySprite sprite, string name, float x, float y, Ink? tint, SpritePlace place) =>
                 _scene.Sprites.Add(new MapSprite(folder + name, X(x, y) - sprite.X * _scale, Y(x, y) - sprite.Y * _scale, sprite.Width * _scale, sprite.Height * _scale, tint, place));
@@ -131,7 +136,7 @@ namespace Tycoon.Screens
         };
 
         /// <summary>The name on the roof: gold for the player, silver for a rival.</summary>
-        private static string SignOn(LotQuote lot) => lot.Rival.Length == 0 || Array.IndexOf(Signed, lot.Building) >= 0 ? lot.Sign : "";
+        internal static string SignOn(LotQuote lot) => lot.Rival.Length == 0 || Array.IndexOf(Signed, lot.Building) >= 0 ? lot.Sign : "";
 
         /// <summary>True if the player can put a name on its roof.</summary>
         public static bool TakesSign(LotQuote lot) => lot.Mine && lot.Works < Fix.Zero && Array.IndexOf(Signed, lot.Building) >= 0 && CityCoats.HasRoof(PictureOf(lot));
@@ -284,8 +289,10 @@ namespace Tycoon.Screens
         {
             const float gap = 24, side = 2 * Pitch + gap, scale = 0.112f, top = 44, margin = 8;
             float middle = 3 * side - gap;
-            var scene = new MapScene { Width = (2 * middle - side) * Across * scale + 2 * margin, Height = 2 * middle * Down * scale + top + 2 * margin, Area = "city:" + city.Quote.Index, Sky = sky };
-            var draw = new Drawer(scene, scale, margin + (Street - side) * Across * scale, top + margin + middle * Down * scale);
+            // The ranch land lies in the corner on the left. Without it the map starts where the city does.
+            float cut = city.Outside == null ? side : 20;
+            var scene = new MapScene { Width = (2 * middle - cut) * Across * scale + 2 * margin, Height = 2 * middle * Down * scale + top + 2 * margin, Area = "city:" + city.Quote.Index, Sky = sky };
+            var draw = new Drawer(scene, scale, margin + (Street - cut) * Across * scale, top + margin + middle * Down * scale);
             var order = new List<int>();
             for (int i = 0; i < city.Towns.Count && i < Cells.Length; i++) order.Add(i);
             order.Sort((a, b) => Cells[a].Column + Cells[a].Row != Cells[b].Column + Cells[b].Row ? (Cells[a].Column + Cells[a].Row).CompareTo(Cells[b].Column + Cells[b].Row) : a.CompareTo(b));
@@ -322,6 +329,14 @@ namespace Tycoon.Screens
                 scene.Pins.Add(new MapPin(town.Name, draw.X(left + half, near + half), draw.Y(left + half, near + half) - Math.Min(highest, 46) - 6, town.Mine > 0 ? PinStyle.Light : PinStyle.Dark));
                 scene.Spots.Add(new MapSpot(draw.Outline(left, near, 2 * Pitch - Street, 2 * Pitch - Street, 12), tap(town)));
                 key.Append(town.Mine > 0 ? '1' : '0');
+            }
+            if (city.Outside is TownQuote outside)
+            {
+                const float land = 2 * Pitch;
+                scene.Movers = RangeMap.Corner(draw, outside, 0, 0, key);
+                scene.Pins.Add(new MapPin(outside.Name, draw.X(land * 0.5f, land * 0.35f), draw.Y(land * 0.5f, land * 0.35f) + 6, outside.Mine > 0 ? PinStyle.Light : PinStyle.Dark));
+                scene.Spots.Add(new MapSpot(draw.Outline(0, 0, land, land, 2), tap(outside)));
+                key.Append(outside.Mine > 0 ? '1' : '0');
             }
             scene.Key = key.ToString();
             scene.Words = "Map of " + city.Quote.Name + " with its neighborhoods. The list below shows each of them.";

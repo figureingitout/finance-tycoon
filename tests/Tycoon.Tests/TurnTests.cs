@@ -14,7 +14,7 @@ namespace Tycoon.Tests;
 public class TurnTests
 {
     private static readonly GameWorld World = new(3, TestPack.Modern.Settings.WithoutMarket(), new RunRules { Surprises = false });
-    private static readonly List<TownView> Towns = Enumerable.Range(0, World.Settings.Map!.Neighborhoods.Count).Select(n => EstateReader.Town(World, n)!).ToList();
+    private static readonly List<TownView> Towns = Enumerable.Range(0, World.Settings.Map!.CityPlaces).Select(n => EstateReader.Town(World, n)!).ToList();
 
     private static MapScene Scene(TownView town, int turn, int picked = -1, Sky? sky = null) => CityMap.Town(town, sky ?? Sky.Plain, MapLayer.Price, picked, turn, false, lot => PageButton.Do("Look", lot.Number.ToString(), () => ""), out _, out _);
 

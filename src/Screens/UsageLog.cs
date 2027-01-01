@@ -51,6 +51,7 @@ namespace Tycoon.Screens
             new GamePart("map", "the city map", 0, "town townmap layers"),
             new GamePart("homes", "looking for a home or building", 0, "property home lots lot city cities citylots citysales savedlots buylot selllot sortlots"),
             new GamePart("grand", "luxury homes and ranches", 2_000_000, "grand ranches"),
+            new GamePart("animals", "animals on a ranch", 250_000, "animals herd"),
             new GamePart("auctions", "property auctions", 20_000, "auctions bidlot leasebacks"),
             new GamePart("landlord", "renting out property", 20_000, "rentout uselot mortgage"),
             new GamePart("building", "building and upgrades", 30_000, "upgrade build style paint rushjob firmjobs bidjob sign"),
