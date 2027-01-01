@@ -16,7 +16,7 @@
       "The page where you move money shows what you owe your broker, and says when money pays that back.",
       "How many shares you own, and what they are worth, stands right under the price on every company's page.",
       "Repaired: typing over a whole number could mix up the words on the screen, and the keyboard hid the box you were typing in."
-    ], "tests": "The owner's menu gives or lends up to $100 trillion at a time."},
+    ], "tests": "The owner's menu gives or lends up to $100 trillion at a time. A game report now also goes out by itself when something new breaks, at most three a day, and when the maker asks for one."},
     {"number": "0.27.1", "date": "2026-12-31", "changes": [
       "Turning the map is smooth now. The ground stays level and follows your two fingers like a model on a table, and when you let go it glides softly to the nearest side. Nothing tilts or jumps.",
       "The round button turns the map in one calm move. If your iPhone is set to reduce motion, the next side fades in instead.",
