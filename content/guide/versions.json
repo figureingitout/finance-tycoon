@@ -1,5 +1,11 @@
 {
   "versions": [
+    {"number": "0.40.0", "date": "2026-12-31", "changes": [
+      "Beaches. Eleven neighborhoods in ten cities now lie at the open sea, with waves, a boardwalk, umbrellas and a pier. Find them in Miami, Los Angeles, Honolulu, Virginia Beach, New York, The Hamptons, San Diego, San Francisco, Charleston and Portland.",
+      "Oceanfront property. A new row of lots lies right at the sand. They cost about twice as much as inland, bring more rent and are nicer to live in, but storms make their insurance dearer.",
+      "Two new buildings that stand only there: the beach cottage, which you can paint, build higher and give a pool, and the beach shop.",
+      "See every place for sale by the sea on one page: Property, then Oceanfront property."
+    ]},
     {"number": "0.38.0", "date": "2026-12-31", "changes": [
       "Casinos. Go to The Brass Magpie, Marigold Court or The Midnight Orchard whenever you like and play blackjack, American roulette or the slot machines. Cards are dealt, the wheel turns and the reels roll, and a tap skips ahead.",
       "Every game shows its odds. The house wins a little more than it pays, as in real life, so playing for long costs money. What you win counts as income for your taxes.",
