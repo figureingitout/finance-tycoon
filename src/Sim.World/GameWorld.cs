@@ -159,6 +159,7 @@ namespace Tycoon.Sim.World
             if (settings.Rivals != null) OpenRivals();
             if (settings.Choices != null) OpenChoices();
             if (settings.Things != null) OpenThings();
+            if (settings.Map?.Country != null) OpenAnimals();
             if (!isLoading) OpenBuyers();
         }
 
@@ -205,6 +206,7 @@ namespace Tycoon.Sim.World
             s.Group("things", SyncThings);
             s.Group("own_funds", SyncOwnFunds);
             s.Group("buyers", SyncBuyers);
+            s.Group("animals", SyncAnimals);
         }
 
         public ulong Seed { get; }
@@ -250,6 +252,7 @@ namespace Tycoon.Sim.World
             StepTrips();
             StepEstate();
             StepThings();
+            StepAnimals();
             StepOffices();
             StepWorks();
             StepLeases();
@@ -367,6 +370,7 @@ namespace Tycoon.Sim.World
                 HashOf("rivals", h => SyncRivals(new HashSync(h))),
                 HashOf("choices", h => SyncChoices(new HashSync(h))),
                 HashOf("things", h => SyncThings(new HashSync(h))),
+                HashOf("animals", h => SyncAnimals(new HashSync(h))),
                 HashOf("own_funds", h => SyncOwnFunds(new HashSync(h))),
                 HashOf("commands", h =>
                 {

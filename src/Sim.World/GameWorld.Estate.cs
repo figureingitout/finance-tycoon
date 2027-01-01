@@ -82,7 +82,7 @@ namespace Tycoon.Sim.World
             if (_estate == null) return total;
             foreach (Holding holding in _estate.Holdings)
             {
-                if (IsMine(holding, person)) total += _estate.ValueOf(holding);
+                if (IsMine(holding, person)) total += _estate.ValueOf(holding) + AnimalsWorth(holding);
             }
             return total;
         }
@@ -93,7 +93,7 @@ namespace Tycoon.Sim.World
             if (_estate == null) return total;
             foreach (Holding holding in _estate.Holdings)
             {
-                if (IsMine(holding, person)) total += _estate.QuickPrice(holding);
+                if (IsMine(holding, person)) total += _estate.QuickPrice(holding) + AnimalsWorth(holding);
             }
             return total;
         }
@@ -279,6 +279,7 @@ namespace Tycoon.Sim.World
         {
             string address = AddressOf(holding);
             StopWorks(holding);
+            SellAllAnimals(person, holding);
             Money fee = price * Estate.Map.SellingFee, gain = price - fee - (holding.Paid - holding.WrittenOff) - holding.LossKept;
             if (holding.DaysLived >= DaysLivedForRelief && gain > Money.Zero) gain -= Money.Min(gain, HomeRelief * macro.PriceLevel);
             TaxYear year = _taxes.FileOf(person.Actor).Year;
@@ -491,6 +492,7 @@ namespace Tycoon.Sim.World
                 case CloseSale close: return Close(person, holding, close.Way, auction, address, out message);
                 case UseLot use: return Use(person, holding, use.Use, address, out message);
                 case SetLetting let: return Let(person, holding, let, out message);
+                case HerdCommand herd: return DoToHerd(person, holding, herd, address, out message);
                 case PaintLot paint: return Paint(person, holding, paint, address, out message);
                 case RepairLot _: return Repair(person, holding, address, out message);
                 case MoveInto _:

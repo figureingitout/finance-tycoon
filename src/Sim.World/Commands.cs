@@ -146,6 +146,9 @@ namespace Tycoon.Sim.World
                 case "rest_on_board": return new RestOnBoard(0);
                 case "throw_party": return new ThrowParty(0);
                 case "give_thing": return new GiveThing(0);
+                case "buy_animals": return new BuyAnimals(0, "", 0);
+                case "sell_animals": return new SellAnimals(0, "", 0);
+                case "set_herd": return new SetHerd(0, "", false);
                 case "decide": return new Decide(0, 0);
                 case "apply_for_bank": return new ApplyForBank("", "", "", default);
                 case "apply_to_buy_bank": return new ApplyToBuyBank(0, default);

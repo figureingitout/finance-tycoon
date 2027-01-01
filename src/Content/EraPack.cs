@@ -127,6 +127,8 @@ namespace Tycoon.Content
                 file = PlainName(list, "map");
                 string? states = PlainName(list, "states");
                 if (file != null && states != null && goods != null) map = MapPack.Read(files, file, states, goods, problems);
+                file = list.Has("country") ? PlainName(list, "country") : null;
+                if (file != null && map != null) CountryPack.Read(files, file, map, problems);
                 file = PlainName(list, "businesses");
                 if (file != null && goods != null) firms = FirmsPack.Read(files, file, goods, problems);
                 file = PlainName(list, "companies");

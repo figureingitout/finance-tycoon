@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 30;
+        public const int Format = 31;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -709,6 +709,19 @@ namespace Tycoon.Service
             {
                 AddPaint((JObject)CommandLog.Need(body, "state"));
                 foreach (JToken entry in (JArray)CommandLog.Need(body, "log")) if ((string?)entry["kind"] == "order_building") CommandLog.Need((JObject)entry, "data")["style"] = 0;
+            },
+
+            // Format 30 had no animals on ranches. All ranches stay as they are, without any.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["animals"] = new JObject { ["open"] = 0 };
+                if (CommandLog.Need(state, "estate")["holdings"] is JArray lots)
+                    foreach (JToken lot in lots)
+                    {
+                        lot["herds"] = new JArray();
+                        foreach (string added in new[] { "herd_earned", "herd_costs", "herd_loss" }) lot[added] = 0;
+                    }
             },
         };
 

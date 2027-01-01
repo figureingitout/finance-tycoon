@@ -162,6 +162,9 @@ namespace Tycoon.Sim.Property
 
         /// <summary>True if that street is a country road with ranches, not a grand street.</summary>
         public bool IsCountry;
+
+        /// <summary>True for the ranch land outside a city. It has no blocks and no streets, only large pieces of land.</summary>
+        public bool IsRange;
     }
 
     public sealed class Neighborhood
@@ -281,7 +284,20 @@ namespace Tycoon.Sim.Property
 
         /// <summary>Lot numbers go by places in this list, so new ones go at the end.</summary>
         public List<City> Cities { get; } = new List<City>();
+
+        /// <summary>First those of all cities, and then the ranch land outside each city, in the same order.</summary>
         public List<Neighborhood> Neighborhoods { get; } = new List<Neighborhood>();
+
+        /// <summary>The ranch land and its animals, or null in an era without them.</summary>
+        public CountrySettings? Country { get; set; }
+
+        /// <summary>How many of the neighborhoods lie inside cities.</summary>
+        public int CityPlaces => Cities.Count * PerCity;
+        public bool IsRange(int neighborhood) => neighborhood >= CityPlaces;
+
+        /// <summary>The ranch land outside a city, or -1.</summary>
+        public int RangeOf(int city) => Country == null ? -1 : CityPlaces + city;
+        public StateLand LandOf(int city) => Country!.States[Cities[city].State];
 
         /// <summary>Where someone lives who never chose a city. Rent, pay and prices there are about what they are in the whole country.</summary>
         public int HomeCity;
