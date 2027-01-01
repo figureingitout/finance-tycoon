@@ -67,10 +67,10 @@ namespace Tycoon.Screens
             if (side == TradeSide.Short && !quote.IsContract && !mine.Margin)
             {
                 page.Heading("How it works", _kit.Term("short_selling"));
-                page.Text("what", "You borrow shares, sell them now and buy them back later. You gain if the price falls. If it rises, you lose, and there is no limit to that.", Tone.Normal);
+                page.Text("what", "You borrow " + (quote.IsCoin ? "coins" : "shares") + ", sell them now and buy them back later. You gain if the price falls. If it rises, you lose, and there is no limit to that.", Tone.Normal);
                 page.Heading("What you need", _kit.Term("margin"));
                 page.Text("needs", "For this, your broker must be allowed to lend to you. That is off now. You can turn it on here, and off again under Portfolio, Move money.", Tone.Normal);
-                page.Text("disclaimer", Words.Disclaimer);
+                page.Text("disclaimer", quote.IsCoin ? Words.CoinDisclaimer : Words.Disclaimer);
                 page.Footer.Add(_kit.Risky("margin", "Turn on borrowing", "Allow borrowing from your broker, so that you can sell short", new SetMargin(true), ButtonStyle.Main));
                 return;
             }
@@ -151,7 +151,7 @@ namespace Tycoon.Screens
                 if (_exits) AddExits(page, company, side, at);
             }
             if (payer == null) AddReasons(page, side, quote);
-            page.Text("disclaimer", Words.Disclaimer);
+            page.Text("disclaimer", quote.IsCoin ? Words.CoinDisclaimer : Words.Disclaimer);
             page.Footer.Add(new PageButton(Words.SideName(side) + (counted ? " " + Words.Units(shares, quote) : ""), Words.SideName(side) + (counted ? " " + Words.Units(shares, quote) : "") + " of " + quote.Name,
                 () => SendAsync(quote, side, mine, unit), ButtonStyle.Main));
         }
@@ -231,7 +231,7 @@ namespace Tycoon.Screens
                 });
                 if (_exits) AddExits(page, company, side, at);
             }
-            page.Text("disclaimer", Words.Disclaimer);
+            page.Text("disclaimer", quote.IsCoin ? Words.CoinDisclaimer : Words.Disclaimer);
             page.Footer.Add(new PageButton("Cancel order", "Cancel the order for " + order.Company, () => EndAsync(new CancelOrder(number, firm))));
             page.Footer.Add(new PageButton("Save changes", "Save the changes to your order for " + order.Company, () => SaveAsync(number, firm, side, unit, quote), ButtonStyle.Main));
         }
