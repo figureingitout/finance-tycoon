@@ -45,11 +45,16 @@ namespace Tycoon.Screens
         public string Key => Class + "," + Bedrooms + "," + Seed + "," + IsHouse + "," + Trade + "," + House + "," + Name;
 
         /// <summary>True if there are rooms to look at behind the door.</summary>
-        public static bool Has(LotQuote lot) => lot.Building.Length > 0 && (lot.Space == "homes" || lot.Space == "shops" || lot.Space == "offices") && lot.Units > 0 && lot.Works < Fix.Zero;
+        public static bool Has(LotQuote lot) => lot.Dealer.Length > 0 || lot.Building.Length > 0 && (lot.Space == "homes" || lot.Space == "shops" || lot.Space == "offices") && lot.Units > 0 && lot.Works < Fix.Zero;
 
         /// <summary>The home, shop or office on a lot, or one of them if there are several.</summary>
         public static WalkHomePlan Of(LotQuote lot)
         {
+            if (lot.Dealer.Length > 0)
+            {
+                WalkTrade sells = lot.Dealer == "cardealer" ? WalkTrade.Cars : lot.Dealer == "bikedealer" ? WalkTrade.Bikes : WalkTrade.Jeweler;
+                return new WalkHomePlan(sells == WalkTrade.Bikes ? 1 : 2, 0, lot.Number, true, sells);
+            }
             if (lot.Space == "shops")
             {
                 bool isFine = lot.IsLuxury || lot.IsGrand;

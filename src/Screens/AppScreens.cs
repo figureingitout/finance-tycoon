@@ -191,7 +191,7 @@ namespace Tycoon.Screens
             _years = new YearScreens(_kit, tools.Share);
             _rivals = new RivalScreens(_kit);
             _choices = new ChoiceScreens(_kit);
-            _things = new ThingScreens(_kit);
+            _things = new ThingScreens(_kit) { WalkThere = _estate.ToStreet };
             _casinos = new CasinoScreens(_kit) { ToMap = _estate.ToCasino, WalkIn = _estate.ToCasinoFloor };
             _managers = new ManagerScreens(_kit);
             _weekly = new WeeklyScreens(_kit);

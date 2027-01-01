@@ -26,6 +26,9 @@ namespace Tycoon.Screens
 
         /// <summary>From the nearest left corner of the block.</summary>
         public WalkTree[] Trees = Array.Empty<WalkTree>();
+
+        /// <summary>What a dealer shows behind the windows. Meters from the corner of the block, like everything here.</summary>
+        public WalkRide[] Shown = Array.Empty<WalkRide>();
         public WalkCar[] Cars = Array.Empty<WalkCar>();
 
         /// <summary>The colors of walls, roof and front door. Linear, with 1 in the fourth place, or 0 there if that part looks as it was made. Null if nothing was painted.</summary>
@@ -107,11 +110,15 @@ namespace Tycoon.Screens
                 if (things.Count == 0) things.Add(new WalkThing { Model = models.Get(CitySprites.Pick("park", block, worn: town.Quote.IsPoor)), Wide = Block, Deep = Block });
                 things.Add(new WalkThing { Model = models.Get(CitySprites.Pick("street", block * 7 + town.Quote.Index, worn: town.Quote.IsPoor)), IsStreet = true });
                 things.Add(new WalkThing { Model = models.Get(CitySprites.Pick("front", block * 5 + town.Quote.Index)), IsStreet = true });
-                foreach (WalkThing thing in things) Furnish(thing);
-                if (!things.Exists(IsCasino)) continue;
                 foreach (WalkThing thing in things)
                 {
-                    // Nothing stands between the street and the doors of a casino.
+                    Furnish(thing);
+                    Show(thing);
+                }
+                if (!things.Exists(IsSpecial)) continue;
+                foreach (WalkThing thing in things)
+                {
+                    // Nothing stands between the street and the doors of a casino, or the windows of a dealer.
                     if (!thing.IsStreet) continue;
                     thing.Trees = Array.FindAll(thing.Trees, tree => tree.Y > 0 || MathF.Abs(tree.X - Lot) > 7);
                     thing.Cars = Array.FindAll(thing.Cars, car => car.Y > 0 || MathF.Abs(car.X - Lot) > 7);
@@ -119,14 +126,35 @@ namespace Tycoon.Screens
             }
         }
 
-        /// <summary>Every lot one can walk to, and the casinos, which nobody can buy.</summary>
+        /// <summary>Every lot one can walk to, and the casinos and dealers, which nobody can buy.</summary>
         public static IEnumerable<LotQuote> All(TownView town)
         {
             foreach (LotQuote lot in town.Lots) if (Has(lot)) yield return lot;
             foreach (LotQuote lot in town.Casinos) yield return lot;
+            foreach (LotQuote lot in town.Dealers) yield return lot;
         }
 
-        private static bool IsCasino(WalkThing thing) => thing.Lot?.Building.StartsWith("casino_", StringComparison.Ordinal) == true;
+        /// <summary>What stands in the windows of each dealer, in meters from the left front corner of its lot: where, and the way it looks, in degrees to the left from the right.</summary>
+        private static readonly (string Dealer, WalkRideKind Kind, uint Paint, float X, float Y, float Degrees)[] Windows =
+        {
+            ("cardealer", WalkRideKind.Classic, 0x7a1f24, 5.4f, 9, -28), ("cardealer", WalkRideKind.Supercar, 0xb3401a, 11.3f, 8.8f, -28), ("cardealer", WalkRideKind.Convertible, 0x1f3f73, 17.3f, 9, -28), ("cardealer", WalkRideKind.Coachbuilt, 0x22262b, 23.4f, 9, -28),
+            ("bikedealer", WalkRideKind.CruiseBike, 0x4a0f16, 2.9f, 5.4f, -25), ("bikedealer", WalkRideKind.GoldBike, 0xe0a23a, 5.2f, 7.4f, -35), ("bikedealer", WalkRideKind.SportBike, 0xc8d21a, 9.6f, 5.4f, -25), ("bikedealer", WalkRideKind.Scooter, 0x1f7f86, 12, 5.6f, -25),
+        };
+
+        private static void Show(WalkThing thing)
+        {
+            if (!(thing.Lot is LotQuote lot) || lot.Dealer.Length == 0) return;
+            var shown = new List<WalkRide>();
+            foreach ((string dealer, WalkRideKind kind, uint paint, float x, float y, float degrees) in Windows)
+            {
+                if (dealer != lot.Dealer) continue;
+                float angle = degrees * MathF.PI / 180, ground = dealer == "cardealer" ? 0.33f : 0.23f; // The floors of dealers_light.py.
+                shown.Add(thing.Back ? new WalkRide("", kind, paint) { Ground = ground, X = thing.X + thing.Model.Wide - x, Y = thing.Y + thing.Model.Deep - y, Angle = angle + MathF.PI } : new WalkRide("", kind, paint) { Ground = ground, X = thing.X + x, Y = thing.Y + y, Angle = angle });
+            }
+            thing.Shown = shown.ToArray();
+        }
+
+        private static bool IsSpecial(WalkThing thing) => thing.Lot?.Dealer.Length > 0 || thing.Lot?.Building.StartsWith("casino_", StringComparison.Ordinal) == true;
 
         /// <summary>True if one can walk there. The beach and the ranch land outside a city are not part of the walk yet.</summary>
         public static bool Has(LotQuote lot) => !lot.IsShore && !lot.IsRange;

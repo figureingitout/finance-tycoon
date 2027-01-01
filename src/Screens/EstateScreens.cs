@@ -466,7 +466,12 @@ namespace Tycoon.Screens
                 sights.Choices.Add(chip);
             }
             CasinosView? casinos = town.Casinos.Count > 0 ? await _kit.Game.GetCasinosAsync() : null;
-            LotQuote? picked = town.Lots.Find(lot => lot.Number == _picked && WalkTown.Has(lot)) ?? town.Casinos.Find(lot => lot.Number == _picked), inside = town.Lots.Find(lot => lot.Number == _inside && WalkHomePlan.Has(lot)) ?? town.Casinos.Find(lot => lot.Number == _inside && casinos?.Find(lot.Casino) != null);
+            LotQuote? picked = null, inside = null;
+            foreach (LotQuote lot in WalkTown.All(town))
+            {
+                if (lot.Number == _picked) picked = lot;
+                if (lot.Number == _inside && (WalkHomePlan.Has(lot) || casinos?.Find(lot.Casino) != null)) inside = lot;
+            }
             var scene = new WalkScene
             {
                 Town = town, Visit = _visit, Start = picked, Picked = picked, Sight = _sight, Goes = _goes, Inside = inside,
@@ -503,7 +508,8 @@ namespace Tycoon.Screens
                 // The rooms need the whole page, so there is only a way out and one to the price.
                 page.Subtitle = inside.Address;
                 scene.Words = "Inside " + inside.Address + ".";
-                page.Actions("inside", PageButton.Do("Go out", "Go back out to the street", () => { _inside = -1; return ""; }), _kit.Go(inside.Mine ? "Manage it" : "Details", "See everything about " + inside.Address, "lot:" + inside.Number));
+                PageButton more = inside.Dealer.Length > 0 ? _kit.Go("See what they sell", "See everything that " + inside.Address + " sells", "dealer:" + inside.Dealer, ButtonStyle.Main) : _kit.Go(inside.Mine ? "Manage it" : "Details", "See everything about " + inside.Address, "lot:" + inside.Number);
+                page.Actions("inside", PageButton.Do("Go out", "Go back out to the street", () => { _inside = -1; return ""; }), more);
                 return;
             }
             if (picked == null)
@@ -524,6 +530,16 @@ namespace Tycoon.Screens
                     if (refused.Length == 0) (_inside, _table) = (picked.Number, CasinoGame.None);
                     return refused;
                 }, ButtonStyle.Main));
+                page.Add("picked", card);
+                return;
+            }
+            if (picked.Dealer.Length > 0)
+            {
+                var card = new PanelItem();
+                card.About.Subject = "dealer " + picked.Number;
+                card.About.Add("name", new RowItem { Title = picked.Address, Detail = picked.Kind, Tap = _kit.Go("Open", "Open " + picked.Address, "dealer:" + picked.Dealer) });
+                card.Actions.Add(driven != null ? scene.GetOut! : PageButton.Do("Walk there", "Walk to " + picked.Address, () => { _goes++; return ""; }));
+                if (driven == null) card.Actions.Add(PageButton.Do("Go in", "Go into " + picked.Address, () => { _inside = picked.Number; return ""; }, ButtonStyle.Main));
                 page.Add("picked", card);
                 return;
             }
@@ -554,6 +570,15 @@ namespace Tycoon.Screens
         {
             (CasinoGame.Blackjack, "blackjack", "blackjack"), (CasinoGame.Roulette, "roulette", "roulette"), (CasinoGame.Slots, "slots", "the slot machines"), (CasinoGame.Holdem, "holdem", "Texas hold 'em"),
         };
+
+        /// <summary>To the sidewalk in front of a building.</summary>
+        internal PageButton ToStreet(int number, string name) => PageButton.Do("Walk there", "Walk to " + name + " in the street", () =>
+        {
+            (_picked, _inside, _table, _drives) = (number, -1, CasinoGame.None, "");
+            _visit++;
+            _kit.Nav.Go("walk:" + LotMaker.PlaceOf(number));
+            return "";
+        });
 
         /// <summary>Straight through the door of a casino, from its own page.</summary>
         internal PageButton ToCasinoFloor(CasinoView place) => new PageButton("Walk in", "Walk around inside " + place.Name, async () =>

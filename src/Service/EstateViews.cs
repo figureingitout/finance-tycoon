@@ -170,6 +170,9 @@ namespace Tycoon.Service
         /// <summary>What to open for the casino that stands here, such as "brass_magpie" or "own-12", or empty. Nobody can buy such a lot.</summary>
         public string Casino = "";
 
+        /// <summary>The dealer that stands here, such as "cardealer", or empty. Nobody can buy such a lot either.</summary>
+        public string Dealer = "";
+
         /// <summary>For a casino of the player that is being built: the day it opens.</summary>
         public GameDate Ready;
 
@@ -263,6 +266,9 @@ namespace Tycoon.Service
 
         /// <summary>The casinos, each on a whole block that was a park.</summary>
         public List<LotQuote> Casinos { get; } = new List<LotQuote>();
+
+        /// <summary>The dealers of cars, motorcycles and jewelry, who share what was a park in one neighborhood of each city. So far only the walk shows them.</summary>
+        public List<LotQuote> Dealers { get; } = new List<LotQuote>();
         public List<SpaceView> Spaces { get; } = new List<SpaceView>();
         public GameDate Today;
     }

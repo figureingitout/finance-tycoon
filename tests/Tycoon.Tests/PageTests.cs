@@ -572,6 +572,31 @@ public sealed class PageTests : IDisposable
     }
 
     [Fact]
+    public async Task On_a_walk_one_finds_the_dealers_of_the_city_and_sees_what_they_sell()
+    {
+        await Start();
+        foreach (string id in new[] { "cardealer", "bikedealer", "jeweler" })
+        {
+            _app.Show("dealer:" + id);
+            string name = (await Front()).Title;
+            await Tap("Walk there", "walk");
+            WalkScene scene = (await Item<WalkItem>("walk")).Scene;
+            LotQuote lot = scene.Town.Dealers.Single(one => one.Dealer == id);
+            Assert.Equal((lot.Number, name, _session.Game!.World.PlayerPerson.City), (scene.Picked!.Number, lot.Address, lot.CityIndex));
+            Assert.Contains(scene.Signs, sign => sign.Lot == lot.Number && sign.Text == name);
+            await Tap("Go in", "picked");
+            scene = (await Item<WalkItem>("walk")).Scene;
+            Assert.True(scene.HasRooms(scene.Inside!));
+            Assert.Equal(id == "cardealer" ? WalkTrade.Cars : id == "bikedealer" ? WalkTrade.Bikes : WalkTrade.Jeweler, scene.PlanOf(scene.Inside!).Trade);
+            await Tap("See what they sell", "inside");
+            Assert.Equal("dealer:" + id, (await Front()).Subject);
+            _app.Show("walk:" + LotMaker.PlaceOf(lot.Number));
+            await Tap("Go out", "inside");
+            Assert.Null((await Item<WalkItem>("walk")).Scene.Inside);
+        }
+    }
+
+    [Fact]
     public async Task A_guest_goes_into_a_casino_plays_all_three_games_and_leaves()
     {
         await Start();

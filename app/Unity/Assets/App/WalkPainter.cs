@@ -72,6 +72,8 @@ namespace Tycoon.App
         private readonly CommandBuffer _commands = new CommandBuffer { name = "Walk" };
         private readonly Dictionary<WalkModel, Mesh> _meshes = new Dictionary<WalkModel, Mesh>();
         private readonly Mesh _trunk = MeshOf(WalkShapes.Trunk(), Copies), _dome = MakeDome(), _sheet = MakeSheet();
+        /// <summary>What stands in the windows of the dealers that are on the screen, and where their block begins.</summary>
+        private readonly List<(WalkRide Ride, float Left, float Near)> _forSale = new List<(WalkRide, float, float)>();
         private readonly Dictionary<WalkRideKind, Mesh> _rides = new Dictionary<WalkRideKind, Mesh>();
         private readonly Mesh[] _crowns = new Mesh[WalkShapes.Trees], _people = new Mesh[WalkPeople.Kinds], _distant = new Mesh[WalkPeople.Kinds], _near = new Mesh[WalkShapes.Cars], _far = new Mesh[WalkShapes.Cars];
         private readonly WalkPeople _bodies;
@@ -337,6 +339,7 @@ namespace Tycoon.App
         private void DrawCity(Walk walk, in WalkCamera camera, float aspect)
         {
             foreach (WalkRide ride in walk.Rides) if ((ride != walk.Riding || walk.Sight != WalkSight.Eyes) && Near(ride.X, ride.Y, camera, CarsTo) && camera.MaySee(ride.X, ride.Y, 0.7f, 3, aspect)) DrawRide(ride);
+            foreach ((WalkRide ride, float left, float near) in _forSale) DrawRide(ride, Solid, left, near);
             foreach (WalkCrowd.Person one in walk.Crowd.People) if (camera.MaySee(one.X, one.Y, 1, 1.2f, aspect) && Near(one.X, one.Y, camera, PeopleTo)) DrawPerson(one, Near(one.X, one.Y, camera, FacesTo));
             DrawCars(Solid, camera.X, camera.Y, 16);
             bool isOpen = walk.Sight == WalkSight.Above;
@@ -360,6 +363,7 @@ namespace Tycoon.App
         {
             _seen.Clear();
             _cars.Clear();
+            _forSale.Clear();
             foreach (List<(float, WalkTree)> kind in _trees) kind.Clear();
             WalkTown town = walk.Town;
             (float x, float y) = (walk.Player.X, walk.Player.Y);
@@ -384,6 +388,7 @@ namespace Tycoon.App
                             float away = Mathf.Sqrt((treeX - x) * (treeX - x) + (treeY - y) * (treeY - y));
                             if (away < TreesTo && camera.MaySee(treeX, treeY, tree.Z + 3.2f * tree.High, 4 * Mathf.Max(tree.High, tree.Wide), aspect)) _trees[KindOf(tree)].Add((away, new WalkTree(treeX, treeY, tree.Z, tree.Wide, tree.High, tree.Angle)));
                         }
+                        foreach (WalkRide ride in thing.Shown) if (_inside == null && Near(left + ride.X, near + ride.Y, camera, CarsTo) && camera.MaySee(left + ride.X, near + ride.Y, 0.7f, 3, aspect)) _forSale.Add((ride, left, near));
                         foreach (WalkCar car in thing.Cars) AddCar(left + car.X, near + car.Y, car.GoesNorth ? 0 : Mathf.PI / 2, Parked(car, column, row, town.Rows), camera, aspect);
                     }
                 }
@@ -432,11 +437,11 @@ namespace Tycoon.App
         }
 
         /// <summary>What the player owns has a shape of its own, so it is not drawn with the other cars.</summary>
-        private void DrawRide(WalkRide ride, int pass = Solid)
+        private void DrawRide(WalkRide ride, int pass = Solid, float left = 0, float near = 0)
         {
             if (!_rides.TryGetValue(ride.Kind, out Mesh mesh)) _rides[ride.Kind] = mesh = MeshOf(ride.Kind == WalkRideKind.Motorcycle ? WalkShapes.Ride() : _bikes[ride.Kind], 1);
             Array.Clear(_sizes, 0, Copies);
-            (_where[0], _sizes[0]) = (new Vector4(ride.X, ride.Ground + ride.Hovers, ride.Y, Mathf.PI / 2 - ride.Angle), new Vector4(1, 1, ride.Lean, 0));
+            (_where[0], _sizes[0]) = (new Vector4(left + ride.X, ride.Ground + ride.Hovers, near + ride.Y, Mathf.PI / 2 - ride.Angle), new Vector4(1, 1, ride.Lean, 0));
             _paints[0] = Linear((ride.Paint >> 16 & 255) / 255f, (ride.Paint >> 8 & 255) / 255f, (ride.Paint & 255) / 255f);
             Vector4 light = default;
             if (_inside != null && _inside.Rides.Contains(ride))
@@ -542,6 +547,7 @@ namespace Tycoon.App
                 return;
             }
             foreach (WalkCrowd.Person one in walk.Crowd.People) if (camera.MaySee(one.X, one.Y, 0.2f, 0.5f, aspect) && Near(one.X, one.Y, camera, 40)) Under(one.X, one.Y, 0.19f, 0.42f, 0.42f, 0);
+            foreach ((WalkRide ride, float left, float near) in _forSale) Under(left + ride.X, near + ride.Y, ride.Ground + 0.012f, ride.WideHalf * 1.4f, ride.LongHalf * 1.15f, Mathf.PI / 2 - ride.Angle, true);
             foreach ((float x, float y, float angle, _) in _cars) if (Near(x, y, camera, 60)) Under(x, y, 0.03f, 1.35f, 2.9f, angle, true);
         }
 

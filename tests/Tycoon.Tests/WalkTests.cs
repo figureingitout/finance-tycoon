@@ -6,6 +6,7 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using Tycoon.Screens;
 using Tycoon.Service;
+using Tycoon.Sim.Property;
 using Tycoon.Sim.World;
 using Xunit;
 
@@ -15,7 +16,7 @@ namespace Tycoon.Tests;
 public class WalkTests
 {
     private static readonly WalkModels Models = new(File.ReadAllBytes(Path.Combine(Repository(), "app/Unity/Assets/Resources/Art/city-models.bytes")));
-    private static readonly GameWorld World = new(3, TestPack.Modern.Settings.WithoutMarket(), new RunRules { Surprises = false });
+    private static readonly GameWorld World = new(3, TestPack.Modern.Settings, new RunRules { Surprises = false });
     private static readonly List<TownView> Towns = Enumerable.Range(0, World.Settings.Map!.Neighborhoods.Count).Select(n => EstateReader.Town(World, n)!).ToList();
 
     private static string Repository([CallerFilePath] string here = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", ".."));
@@ -437,6 +438,32 @@ public class WalkTests
                 Assert.True(streets.IsSolid(column * WalkTown.Pitch + car.X, row * WalkTown.Pitch + car.Y), $"{column} {row}: {car.X} {car.Y}");
             }
             Assert.True(cars > 20, cars + " cars");
+        }
+    }
+
+    [Fact]
+    public void Every_city_has_its_dealers_on_one_block_and_nobody_walks_through_their_windows()
+    {
+        foreach (IGrouping<int, TownView> city in Towns.GroupBy(town => town.Quote.City))
+        {
+            TownView town = Assert.Single(city, one => one.Dealers.Count > 0);
+            Assert.Equal(new[] { "bikedealer", "jeweler", "cardealer" }, town.Dealers.Select(lot => lot.Dealer));
+            int block = Assert.Single(town.Dealers.Select(lot => lot.Block).Distinct());
+            Assert.DoesNotContain(WalkTown.All(town), lot => lot.Dealer.Length == 0 && lot.Block == block);
+            Assert.Equal(WalkTown.All(town).Count(), WalkTown.All(town).Select(lot => lot.Number).Distinct().Count());
+            var streets = new WalkTown(town, Models);
+            foreach (LotQuote lot in town.Dealers)
+            {
+                WalkThing thing = streets.Things(block % WalkTown.Columns, LotMaker.Side - 1 - block / WalkTown.Columns).Single(one => one.Lot == lot);
+                Assert.Equal(lot.Dealer == "jeweler" ? 0 : 4, thing.Shown.Length);
+                Assert.All(thing.Shown, ride => Assert.True(ride.X > thing.X + 1 && ride.X < thing.X + thing.Wide - 1 && ride.Y > thing.Y + 1 && ride.Y < thing.Y + thing.Deep - 1));
+                for (float x = 2; x < thing.Wide - 2; x += 0.1f)
+                {
+                    bool stops = false;
+                    for (float y = 0; y < 7 && !stops; y += 0.1f) stops = thing.Model.IsSolid(x, y);
+                    Assert.True(stops, $"{lot.Address} at {x}");
+                }
+            }
         }
     }
 
