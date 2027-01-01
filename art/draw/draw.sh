@@ -9,11 +9,11 @@ quality=85-98
 case $what in
   city)
     size=0.8 styles=0.7; [ "$TURNS" = 0 ] && size=1.6 styles=1.6
-    for script in city grand ranch tall worn; do run SMALL=$size $P real.py $script "$folder"; done
+    for script in city grand ranch shore tall worn; do run SMALL=$size $P real.py $script "$folder"; done
     run SMALL=$styles $P real.py homes "$folder"; run SMALL=$styles WORN=1 $P real.py homes "$folder";;
   lights|snow|leaves)
     quality=60-92; export LAYER=$what SMALL=0.5 SAMPLES=32
-    for script in city grand ranch tall worn homes; do run $P real.py $script "$folder"; done; run WORN=1 $P real.py homes "$folder";;
+    for script in city grand ranch shore tall worn homes; do run $P real.py $script "$folder"; done; run WORN=1 $P real.py homes "$folder";;
   mark)
     quality=60-92; export SMALL=0.5; run $P real.py marks "$folder"; run MARK=1 $P real.py homes "$folder";;
   photo)

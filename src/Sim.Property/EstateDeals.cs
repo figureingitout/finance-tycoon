@@ -124,7 +124,7 @@ namespace Tycoon.Sim.Property
             if (lot.Building < 0) return (0, Money.Zero);
             Rng rng = Rng.ForStream(_seed, "sold:" + holding.Lot);
             int year = Math.Max(lot.YearBuilt, Lots.FirstYear - 1 - (int)rng.NextBelow(24));
-            Fix luck = Fix.Ratio(88 + rng.NextBelow(25), 100), price = Market.FirstPriceOf(lot.Neighborhood, _map.Buildings[lot.Building].Use) * _map.Buildings[lot.Building].Luxury;
+            Fix luck = Fix.Ratio(88 + rng.NextBelow(25), 100), price = Market.FirstPriceOf(lot.Neighborhood, _map.Buildings[lot.Building].Use) * _map.Buildings[lot.Building].Luxury * (_map.SeaOf(lot)?.Price ?? Fix.One);
             Money sold = Total(price * lot.Quality * luck, lot.Area);
 
             // Prices rose about four in a hundred each year.

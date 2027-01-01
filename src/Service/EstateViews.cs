@@ -111,6 +111,10 @@ namespace Tycoon.Service
         /// <summary>True if the street behind the others is a country road.</summary>
         public bool IsCountry;
 
+        /// <summary>True if the sea is in front of it, and what its beach is like.</summary>
+        public bool HasBeach;
+        public string Beach = "";
+
         /// <summary>The lots of its four middle blocks, for the picture of the city.</summary>
         public List<LotQuote> Middle { get; } = new List<LotQuote>();
     }
@@ -180,6 +184,10 @@ namespace Tycoon.Service
         public bool IsLuxury;
         public bool IsCountry;
         public bool IsOneHome;
+
+        /// <summary>True in the row along the beach, and true right on the sand.</summary>
+        public bool IsShore;
+        public bool IsOceanfront;
         public Money Value;
 
         /// <summary>A year's rent at market prices, against the value.</summary>
@@ -421,6 +429,13 @@ namespace Tycoon.Service
         public Fix Empty;
         public Money Keep;
         public Money Tax;
+
+        /// <summary>By the sea: what that adds to price and rent, the comfort it gives, and a month's insurance there and for the same building inland.</summary>
+        public Fix SeaPrice;
+        public Fix SeaRent;
+        public int SeaComfort;
+        public Money Insurance;
+        public Money InlandInsurance;
 
         // ---- Buying ----
 

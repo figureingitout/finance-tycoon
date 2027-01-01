@@ -117,9 +117,11 @@ def model(folder, n, w, d, h, f, samples):
     trees = [o for o in bpy.context.scene.objects if o.type == 'MESH' and o.data.name.startswith('tree')]
     for o in trees: o.hide_viewport = True
     bpy.context.view_layer.update()
-    if n.startswith('front'): tops, sides, lines = [], [], [[]] * 4
+    if n.startswith(('front', 'palm')): tops, sides, lines = [], [], [[]] * 4
     else:
-        high, tilt, sx, sy = look_down(x0, y0, x1, y1); found = simple(high, tilt, sx, sy, random.Random(1)); sides = walls(found, high.shape, sx, sy); lines = order(found); tops = []
+        high, tilt, sx, sy = look_down(x0, y0, x1, y1)
+        if n.startswith(('beach-', 'beach_calm-')): high[:] = .05; tilt[:] = 0  # people, umbrellas and the pier turn flat with the sand
+        found = simple(high, tilt, sx, sy, random.Random(1)); sides = walls(found, high.shape, sx, sy); lines = order(found); tops = []
         for r, own in zip(found, sides):
             z = lambda i, j: r[4] + r[5] * sx * i + r[6] * sy * j; at = lambda i, j, up=0: V((x0 + i * sx, y0 + j * sy, z(i, j) + up)); part = (.12, .5, .88)
             top = [at(r[0] + (r[2] - r[0]) * a, r[1] + (r[3] - r[1]) * b) for a in part for b in part]; made = []
@@ -133,6 +135,7 @@ def model(folder, n, w, d, h, f, samples):
     out = []
     for o in trees:
         s = o.scale[0]; up = o.scale[2]; c = V((o.location.x, o.location.y, o.location.z + 4.5 * up)); out.append([round(c.x, 2), round(c.y, 2), round(c.z, 2), round(2.75 * s, 2), seen([c, c + V((0, 0, s)), c - V((0, 0, s))], None, 3.2 * s)])
+    if n.startswith('palm'): out.append([1.5, 1.5, 7.0 + int(n[-1]), 2.6, 15])
     json.dump(dict(tops=tops, order=lines, trees=out), open('%s/%s.shape' % (folder, n), 'w')); json.dump({}, open('%s/%s.json' % (folder, n), 'w')); open('%s/%s.png' % (folder, n), 'w').close()
     print('MODEL', n, len(tops), sum(len(t['walls']) for t in tops), len(out), flush=True)
 city.shot = model
@@ -143,7 +146,7 @@ def move(old, new):
     replace(old, new)
 os.replace = move
 if __name__ == '__main__':
-    folder, part, parts, only = os.path.abspath(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4:]; os.makedirs(folder, exist_ok=True); import grand, ranch
+    folder, part, parts, only = os.path.abspath(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4:]; os.makedirs(folder, exist_ok=True); import grand, ranch, shore
     for i, n in enumerate(sorted(city.T) if not os.environ.get('STYLES') else ()):
         if (n in only) if only else (i % int(parts) == int(part)): w, d, h, f = city.T[n]; model(folder, n, w, d, h, f, 1)
     # The same scripts that draw the changed buildings.

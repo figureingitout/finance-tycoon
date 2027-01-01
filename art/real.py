@@ -463,4 +463,4 @@ if __name__ == '__main__':
     script = SCRIPT[0] = sys.argv[1]; sys.argv = sys.argv[1:]; here = os.path.dirname(os.path.abspath(__file__)); os.chdir(here); homes_too(); import grand; grand.palm = palm; import city, ranch
     path = os.path.join(here, script + '.py'); code = open(path).read()
     if script == 'grand': code = code.replace('def palm(', 'def old_palm(')  # it would otherwise bring its own back
-    sys.modules['__main__'].__dict__.update(palm=palm); exec(compile(code, path, 'exec'), dict(__name__='__main__', __file__=path, palm=palm))
+    sys.modules['__main__'].__dict__.update(palm=palm); exec(compile(code, path, 'exec'), dict(__name__='__main__', __file__=path, palm=palm, osl=osl))

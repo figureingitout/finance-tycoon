@@ -1,0 +1,42 @@
+name: Draw the beaches
+
+# Only the pictures of the beaches, after a change in art/draw/beaches.sh. They wait as files of this run, art/draw/take_beaches.sh puts them
+# into the app. Once the branch of the beaches is joined, new-look.yml draws them with everything else, and this file can go.
+on:
+  push:
+    branches: [claude/project-thread-55h0b2]
+    paths: [art/draw/beaches.sh]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beach-pictures
+  cancel-in-progress: true
+
+jobs:
+  draw:
+    name: ${{ matrix.what }} side ${{ matrix.turn }}
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [sand, city, lights, snow, leaves, mark]
+        turn: [0, 1, 2, 3]
+        include:
+          - {what: photo, turn: 0}
+          - {what: markphoto, turn: 0}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install bpy==4.5.18 numpy pillow
+      - run: sudo apt-get update && sudo apt-get install -y pngquant libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6
+      - run: bash art/draw/beaches.sh "$PWD/drawn" ${{ matrix.what }} ${{ matrix.turn }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.what }}${{ matrix.turn }}
+          path: drawn
+          retention-days: 7
