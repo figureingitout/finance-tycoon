@@ -1,4 +1,4 @@
-"""Packs the player's motorcycles, drawn by art/fancy_more.py and kept as light shapes in walk/models/rides, into one file for the walk.
+"""Packs the player's motorcycles and the cars of cars.py, drawn by art/fancy_more.py and kept as light shapes in walk/models/rides, into one file for the walk.
 
 Usage: python rides.py <city-rides.bytes>        Needs numpy.
 
@@ -8,7 +8,8 @@ import json, os, struct, sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-NAMES = ['scooter', 'cruisebike', 'sportbike', 'sidecar', 'recordbike', 'oneoff', 'goldbike', 'flybike', 'rocketbike', 'moonbike', 'starbike']  # In the order of WalkRideKind.
+NAMES = ['scooter', 'cruisebike', 'sportbike', 'sidecar', 'recordbike', 'oneoff', 'goldbike', 'flybike', 'rocketbike', 'moonbike', 'starbike',
+         'offroader', 'convertible', 'hypercar', 'racer', 'coachbuilt', 'supercar', 'sports', 'sedan', 'classic']  # In the order of WalkRideKind, but the first four cars come last.
 WHAT = dict(plain=0, paint=1, glass=2, light=3, metal=6)  # See WalkShape.
 SHARP = np.cos(np.radians(38))
 
@@ -38,7 +39,7 @@ def one(name):
     out = struct.pack('<ii', len(places), len(order))
     for x, y, z, a, b, c, color, what in places: out += struct.pack('<hhhbbbBBBB', x, y, z, a, b, c, color >> 16, color >> 8 & 255, color & 255, what)
     size = data['size']; seat, hands, feet = ([v[0] - middle[0], *v[1:]] for v in (data['seat'], data['hands'], data['feet']))
-    side = middle[1]
+    side = data.get('side', middle[1]) # How far to the right the driver sits.
     f = lambda *v: ', '.join('%.3ff' % x for x in v)
     print('            new WalkBike(%s), // %s: %d corners, %d triangles' % (f((size[0][1] - size[0][0]) / 2, (size[1][1] - size[1][0]) / 2, size[2][1], side, seat[0], seat[1], *hands, *feet), name, len(places), len(order) // 3))
     return out + np.array(order, '<u2').tobytes()

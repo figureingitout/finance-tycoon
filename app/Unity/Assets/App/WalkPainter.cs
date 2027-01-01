@@ -315,7 +315,7 @@ namespace Tycoon.App
             _commands.SetViewProjectionMatrices(Matrix4x4.Scale(new Vector3(1, 1, -1)) * Matrix4x4.TRS(eye, turn, Vector3.one).inverse, Matrix4x4.Perspective(camera.Opening * Mathf.Rad2Deg, aspect, walk.Sight == WalkSight.Above ? 4 : _inside != null ? 0.08f : 0.12f, 700));
 
             bool isClose = walk.Sight == WalkSight.Behind && _inside != null && (new Vector2(walk.Player.X, walk.Player.Y) - new Vector2(camera.X, camera.Y)).sqrMagnitude < 0.8f; // With the back to a wall, the head would hide the room.
-            if (walk.Sight != WalkSight.Eyes && !isClose && (walk.Riding == null || walk.Riding.IsBike)) DrawPerson(walk.Player, true, walk.Riding);
+            if (walk.Sight != WalkSight.Eyes && !isClose && (walk.Riding == null || walk.Riding.IsOpen)) DrawPerson(walk.Player, true, walk.Riding);
             if (_inside != null)
             {
                 _commands.DrawMesh(_home!, PlaceOf(_inside), _room, 0, 0);
@@ -434,7 +434,7 @@ namespace Tycoon.App
         /// <summary>What the player owns has a shape of its own, so it is not drawn with the other cars.</summary>
         private void DrawRide(WalkRide ride, int pass = Solid)
         {
-            if (!_rides.TryGetValue(ride.Kind, out Mesh mesh)) _rides[ride.Kind] = mesh = MeshOf(ride.Kind > WalkRideKind.Motorcycle ? _bikes[ride.Kind] : WalkShapes.Ride(ride.Kind), 1);
+            if (!_rides.TryGetValue(ride.Kind, out Mesh mesh)) _rides[ride.Kind] = mesh = MeshOf(ride.Kind == WalkRideKind.Motorcycle ? WalkShapes.Ride() : _bikes[ride.Kind], 1);
             Array.Clear(_sizes, 0, Copies);
             (_where[0], _sizes[0]) = (new Vector4(ride.X, ride.Ground + ride.Hovers, ride.Y, Mathf.PI / 2 - ride.Angle), new Vector4(1, 1, ride.Lean, 0));
             _paints[0] = Linear((ride.Paint >> 16 & 255) / 255f, (ride.Paint >> 8 & 255) / 255f, (ride.Paint & 255) / 255f);

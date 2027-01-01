@@ -35,6 +35,25 @@ namespace Tycoon.Screens
         {
             (Id, Name, Kind, Paint) = (id, name, kind, paint);
         }
+
+        /// <summary>What one can drive of all that a player owns, in the colors of the pictures in the shop. The newest first.</summary>
+        /// <param name="most">No more than so many, or the street would be full of them.</param>
+        public static List<WalkOwned> Of(ThingsView things, int most = 12)
+        {
+            var all = new List<WalkOwned>();
+            foreach (OwnThingView one in things.Mine)
+                if (one.GivenTo.Length == 0 && all.Count < most && KindOf(one.Offer.Id) is (WalkRideKind kind, uint paint)) all.Add(new WalkOwned("thing-" + one.Number, one.Offer.Name, kind, paint));
+            return all;
+        }
+
+        private static (WalkRideKind, uint)? KindOf(string thing) => thing switch
+        {
+            "sports" => (WalkRideKind.Sports, 0x1d5fae), "sedan" => (WalkRideKind.Sedan, 0x1d3a5f), "supercar" => (WalkRideKind.Supercar, 0xb3401a), "classic" => (WalkRideKind.Classic, 0x8c1220),
+            "offroader" => (WalkRideKind.OffRoader, 0x2f4a3a), "convertible" => (WalkRideKind.Convertible, 0xe9e4d8), "hypercar" => (WalkRideKind.Hypercar, 0x0f1d38), "racer" => (WalkRideKind.Racer, 0x0f4a8a), "coachbuilt" => (WalkRideKind.Coachbuilt, 0x5b0f1e),
+            "scooter" => (WalkRideKind.Scooter, 0x1f7f86), "cruisebike" => (WalkRideKind.CruiseBike, 0x4a0f16), "sportbike" => (WalkRideKind.SportBike, 0xc8d21a), "sidecar" => (WalkRideKind.SideCar, 0x12291f), "recordbike" => (WalkRideKind.RecordBike, 0x173f86), "oneoff" => (WalkRideKind.OneOff, 0x0a0b0e),
+            "goldbike" => (WalkRideKind.GoldBike, 0xe0a23a), "flybike" => (WalkRideKind.FlyBike, 0xb3261e), "rocketbike" => (WalkRideKind.RocketBike, 0xc4321c), "moonbike" => (WalkRideKind.MoonBike, 0xd9641e), "starbike" => (WalkRideKind.StarBike, 0x101318),
+            _ => null,
+        };
     }
 
     /// <summary>What a page shows of a walk. The walk itself goes on from frame to frame and belongs to the phone.</summary>

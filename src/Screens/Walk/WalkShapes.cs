@@ -158,32 +158,11 @@ namespace Tycoon.Screens
 
         // ---- What the player owns --------------------------------------------------------------------------
 
-        /// <summary>Something one can drive, towards z. The bodies follow the same tables as the pictures of these cars, see art/fancy.py.</summary>
-        public static WalkShape Ride(WalkRideKind kind)
+        /// <summary>The plain motorcycle. All others, and the cars, come from a file, see WalkBikes.cs.</summary>
+        public static WalkShape Ride()
         {
             var ride = new WalkShape();
-            switch (kind)
-            {
-                case WalkRideKind.Supercar:
-                    Coach(ride, new[,] { { -2.22f, 0.8f, 0.32f, 0.82f }, { -2.05f, 0.95f, 0.2f, 0.92f }, { -1.45f, 1f, 0.13f, 0.97f }, { -0.7f, 0.95f, 0.12f, 0.86f }, { 0.1f, 0.92f, 0.12f, 0.74f }, { 0.9f, 0.96f, 0.12f, 0.79f }, { 1.35f, 0.99f, 0.12f, 0.83f }, { 1.8f, 0.94f, 0.13f, 0.68f }, { 2.1f, 0.8f, 0.15f, 0.47f }, { 2.24f, 0.6f, 0.19f, 0.34f } },
-                        new[,] { { -1.75f, 0.5f, 0.72f, 0.9f }, { -1.1f, 0.68f, 0.7f, 1.03f }, { -0.45f, 0.71f, 0.66f, 1.14f }, { 0.15f, 0.7f, 0.62f, 1.11f }, { 0.75f, 0.66f, 0.6f, 0.9f }, { 1.2f, 0.55f, 0.56f, 0.68f } }, -1.38f, 1.32f, 0.35f, 1f, 0x8d939b, 0.57f, 0.74f, true);
-                    break;
-                case WalkRideKind.Sports:
-                    Coach(ride, new[,] { { -2.05f, 0.7f, 0.34f, 0.84f }, { -1.9f, 0.86f, 0.22f, 0.92f }, { -1.4f, 0.93f, 0.17f, 0.94f }, { -0.6f, 0.9f, 0.16f, 0.86f }, { 0.3f, 0.88f, 0.16f, 0.83f }, { 1f, 0.92f, 0.16f, 0.84f }, { 1.45f, 0.92f, 0.17f, 0.81f }, { 1.9f, 0.8f, 0.18f, 0.64f }, { 2.1f, 0.57f, 0.24f, 0.48f } },
-                        new[,] { { -1.55f, 0.55f, 0.8f, 0.92f }, { -1f, 0.68f, 0.78f, 1.14f }, { -0.45f, 0.72f, 0.76f, 1.25f }, { 0.05f, 0.71f, 0.74f, 1.24f }, { 0.6f, 0.67f, 0.72f, 1.02f }, { 0.95f, 0.58f, 0.7f, 0.82f } }, -1.28f, 1.3f, 0.335f, 0.93f, 0xc4c8cd, 0.6f, 0.76f, true);
-                    break;
-                case WalkRideKind.Sedan:
-                    Coach(ride, new[,] { { -2.62f, 0.74f, 0.42f, 0.98f }, { -2.45f, 0.9f, 0.28f, 1.06f }, { -1.7f, 0.96f, 0.2f, 1.06f }, { -0.6f, 0.95f, 0.19f, 1.02f }, { 0.6f, 0.95f, 0.19f, 1f }, { 1.5f, 0.96f, 0.2f, 1f }, { 2.1f, 0.93f, 0.22f, 0.97f }, { 2.45f, 0.84f, 0.25f, 0.88f }, { 2.58f, 0.7f, 0.32f, 0.76f } },
-                        new[,] { { -2f, 0.62f, 0.98f, 1.1f }, { -1.35f, 0.74f, 0.96f, 1.4f }, { -0.5f, 0.77f, 0.94f, 1.52f }, { 0.2f, 0.76f, 0.92f, 1.5f }, { 0.85f, 0.72f, 0.9f, 1.24f }, { 1.25f, 0.64f, 0.88f, 1f } }, -1.62f, 1.74f, 0.37f, 0.94f, 0xc9cdd3, 0.72f, 0.88f, true);
-                    break;
-                case WalkRideKind.Classic:
-                    Coach(ride, new[,] { { -2f, 0.4f, 0.52f, 0.74f }, { -1.85f, 0.66f, 0.36f, 0.88f }, { -1.3f, 0.86f, 0.24f, 0.98f }, { -0.6f, 0.84f, 0.2f, 0.88f }, { 0.1f, 0.8f, 0.19f, 0.84f }, { 0.8f, 0.84f, 0.2f, 0.88f }, { 1.35f, 0.88f, 0.22f, 0.9f }, { 1.85f, 0.74f, 0.28f, 0.78f }, { 2.15f, 0.46f, 0.38f, 0.64f } },
-                        new[,] { { -1.35f, 0.42f, 0.84f, 0.94f }, { -0.95f, 0.6f, 0.82f, 1.12f }, { -0.45f, 0.64f, 0.8f, 1.2f }, { -0.05f, 0.62f, 0.78f, 1.1f }, { 0.25f, 0.54f, 0.76f, 0.9f } }, -1.22f, 1.32f, 0.345f, 0.86f, 0xd8dade, 0.62f, 0.72f, true);
-                    break;
-                default:
-                    Motorcycle(ride);
-                    break;
-            }
+            Motorcycle(ride);
             return ride;
         }
 

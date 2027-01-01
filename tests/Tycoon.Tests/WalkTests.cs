@@ -425,6 +425,22 @@ public class WalkTests
     }
 
     [Fact]
+    public void Nobody_walks_or_parks_in_a_car_that_is_parked()
+    {
+        foreach (TownView town in Towns)
+        {
+            var streets = new WalkTown(town, Models);
+            int cars = 0;
+            for (int column = 0; column < WalkTown.Columns; column++) for (int row = 0; row < streets.Rows; row++) foreach (WalkThing thing in streets.Things(column, row)) foreach (WalkCar car in thing.Cars)
+            {
+                cars++;
+                Assert.True(streets.IsSolid(column * WalkTown.Pitch + car.X, row * WalkTown.Pitch + car.Y), $"{column} {row}: {car.X} {car.Y}");
+            }
+            Assert.True(cars > 20, cars + " cars");
+        }
+    }
+
+    [Fact]
     public void A_tap_finds_what_the_player_owns()
     {
         var walk = new Walk(new WalkTown(Towns[0], Models));
@@ -436,13 +452,13 @@ public class WalkTests
         Assert.Null(walk.RideAt(0.5f, 0.02f, 0.5f));
         foreach (WalkRideKind kind in Enum.GetValues<WalkRideKind>())
         {
-            WalkShape shape = kind > WalkRideKind.Motorcycle ? Bikes[kind] : WalkShapes.Ride(kind);
+            WalkShape shape = kind == WalkRideKind.Motorcycle ? WalkShapes.Ride() : Bikes[kind];
             var one = new WalkRide("", kind, 0);
             Assert.All(shape.Normals, normal => Assert.InRange(normal.Length(), 0.99f, 1.01f));
             Assert.InRange(shape.Places.Max(place => MathF.Abs(place.Z)), one.LongHalf - 0.25f, one.LongHalf + 0.1f);
-            if (kind > WalkRideKind.Motorcycle) Assert.InRange(shape.Places.Max(place => MathF.Abs(place.X)), one.WideHalf - 0.01f, one.WideHalf + 0.01f);
+            if (kind > WalkRideKind.Motorcycle && one.IsBike) Assert.InRange(shape.Places.Max(place => MathF.Abs(place.X)), one.WideHalf - 0.01f, one.WideHalf + 0.01f);
             Assert.InRange(shape.Places.Min(place => place.Y), -0.06f, 0.07f);
-            Assert.InRange(shape.Places.Count, 500, 9000);
+            Assert.InRange(shape.Places.Count, 500, one.IsBike ? 9000 : 11_000);
         }
     }
 
@@ -468,7 +484,7 @@ public class WalkTests
         get
         {
             var data = new TheoryData<WalkRideKind>();
-            foreach (WalkRideKind kind in Enum.GetValues<WalkRideKind>()) if (kind >= WalkRideKind.Motorcycle) data.Add(kind);
+            foreach (WalkRideKind kind in Enum.GetValues<WalkRideKind>()) if (new WalkRide("", kind, 0).IsOpen) data.Add(kind);
             return data;
         }
     }

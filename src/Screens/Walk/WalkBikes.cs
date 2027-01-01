@@ -4,7 +4,7 @@ using System.Text;
 
 namespace Tycoon.Screens
 {
-    /// <summary>How big a motorcycle is, and where its rider sits. In meters from its middle on the ground.</summary>
+    /// <summary>How big a motorcycle or a car is, and where its rider sits. In meters from its middle on the ground.</summary>
     public readonly struct WalkBike
     {
         /// <summary>Half its length, half its width and its height. Side is where the rider sits, to the right of the middle: with a sidecar that is not the middle.</summary>
@@ -19,9 +19,9 @@ namespace Tycoon.Screens
             (GripAhead, GripAside, GripHigh, PegAhead, PegAside, PegHigh) = (gripAhead, gripAside, gripHigh, pegAhead, pegAside, pegHigh);
         }
 
-        public static WalkBike Of(WalkRideKind kind) => All[kind - WalkRideKind.Motorcycle];
+        public static WalkBike Of(WalkRideKind kind) => All[kind < WalkRideKind.Motorcycle ? WalkBikes.Count - (int)WalkRideKind.Motorcycle + 1 + (int)kind : kind - WalkRideKind.Motorcycle];
 
-        /// <summary>In the order of the kinds. walk/models/rides.py prints all but the first.</summary>
+        /// <summary>In the order of the kinds, but the first four cars come last. walk/models/rides.py prints all but the first.</summary>
         private static readonly WalkBike[] All =
         {
             new WalkBike(1.05f, 0.4f, 1.1f, 0, -0.34f, 0.79f, 0.298f, 0.337f, 1.027f, 0.015f, 0.205f, 0.188f),
@@ -36,14 +36,23 @@ namespace Tycoon.Screens
             new WalkBike(1.892f, 0.621f, 1.360f, 0.000f, -0.129f, 0.790f, 0.602f, 0.270f, 0.800f, -0.288f, 0.250f, 0.350f), // rocketbike
             new WalkBike(1.280f, 0.417f, 1.550f, -0.046f, -0.372f, 0.850f, 0.368f, 0.330f, 1.055f, 0.058f, 0.270f, 0.380f), // moonbike
             new WalkBike(1.490f, 0.333f, 1.009f, 0.000f, -0.520f, 0.860f, 0.370f, 0.300f, 0.935f, -0.430f, 0.200f, 0.320f), // starbike
+            new WalkBike(2.490f, 1.130f, 2.102f, -0.400f, 0.010f, 0.950f, 0.460f, 0.160f, 1.200f, 0.860f, 0.110f, 0.600f), // offroader
+            new WalkBike(2.175f, 1.087f, 1.240f, -0.360f, -0.520f, 0.580f, 0.100f, 0.160f, 0.960f, 0.360f, 0.110f, 0.320f), // convertible
+            new WalkBike(2.465f, 1.097f, 1.280f, -0.340f, -0.275f, 0.360f, 0.225f, 0.160f, 0.700f, 0.775f, 0.110f, 0.200f), // hypercar
+            new WalkBike(1.966f, 0.940f, 1.126f, 0.000f, -0.614f, 0.600f, -0.174f, 0.160f, 1.020f, 0.136f, 0.110f, 0.360f), // racer
+            new WalkBike(2.609f, 0.955f, 1.500f, -0.320f, -0.709f, 0.620f, -0.259f, 0.160f, 1.000f, 0.141f, 0.110f, 0.400f), // coachbuilt
+            new WalkBike(2.258f, 1.065f, 1.150f, -0.340f, -0.120f, 0.420f, 0.280f, 0.160f, 0.750f, 0.880f, 0.110f, 0.200f), // supercar
+            new WalkBike(2.103f, 0.927f, 1.260f, -0.340f, -0.134f, 0.460f, 0.266f, 0.160f, 0.800f, 0.766f, 0.110f, 0.250f), // sports
+            new WalkBike(2.623f, 0.959f, 1.530f, -0.360f, 0.115f, 0.680f, 0.515f, 0.160f, 1.000f, 0.965f, 0.110f, 0.350f), // sedan
+            new WalkBike(2.098f, 0.894f, 1.210f, -0.330f, -0.430f, 0.500f, 0.020f, 0.160f, 0.850f, 0.520f, 0.110f, 0.300f), // classic
         };
     }
 
-    /// <summary>The shapes of the player's motorcycles, packed by walk/models/rides.py.</summary>
+    /// <summary>The shapes of the player's motorcycles and of some cars, packed by walk/models/rides.py.</summary>
     public sealed class WalkBikes
     {
         /// <summary>How many there are, after the plain one that WalkShapes.cs makes.</summary>
-        public const int Count = WalkRideKind.StarBike - WalkRideKind.Motorcycle;
+        public const int Count = (int)WalkRideKind.Coachbuilt;
 
         private readonly WalkShape[] _all = new WalkShape[Count];
 
@@ -68,6 +77,6 @@ namespace Tycoon.Screens
             }
         }
 
-        public WalkShape this[WalkRideKind kind] => _all[kind - WalkRideKind.Motorcycle - 1];
+        public WalkShape this[WalkRideKind kind] => _all[kind < WalkRideKind.Motorcycle ? Count - (int)WalkRideKind.Motorcycle + (int)kind : kind - WalkRideKind.Motorcycle - 1];
     }
 }

@@ -39,8 +39,6 @@ namespace Tycoon.Screens
         /// <summary>The game the player stands at in a casino.</summary>
         private CasinoGame _table;
 
-        /// <summary>The cars and motorcycles that wait in the street.</summary>
-        private List<WalkOwned> _owned = new List<WalkOwned>(); // Filled once the game sells them. The trial of a walk puts some in.
         private TownView? _town;
         private long _townStamp;
 
@@ -474,8 +472,8 @@ namespace Tycoon.Screens
             }
             scene.Stands = _table;
             scene.At = game => PageButton.Do("Look", "Look at the table", () => { _table = game; return ""; });
-            scene.Owned.AddRange(_owned);
-            WalkOwned? driven = _owned.Find(one => one.Id == _drives);
+            scene.Owned.AddRange(WalkOwned.Of(await _kit.Game.GetThingsAsync()));
+            WalkOwned? driven = scene.Owned.Find(one => one.Id == _drives);
             scene.Drives = driven?.Id ?? "";
             scene.Take = one => PageButton.Do("Drive", "Drive your " + one.Name, () => { (_drives, _picked) = (one.Id, -1); return ""; });
             if (driven != null) scene.GetOut = PageButton.Do("Get out", "Get out of your " + driven.Name, () => { _drives = ""; return ""; });

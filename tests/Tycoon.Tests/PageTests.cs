@@ -504,12 +504,14 @@ public sealed class PageTests : IDisposable
         Assert.DoesNotContain((await Front()).Items, item => item is PanelItem);
 
         // A car that the player owns waits in the street.
-        FieldInfo estate = typeof(AppScreens).GetField("_estate", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        typeof(EstateScreens).GetField("_owned", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(estate.GetValue(_app), new List<WalkOwned> { new("car", "Drakhelm", WalkRideKind.Supercar, 0x1d3a5f) });
+        Assert.Empty((await Item<WalkItem>("walk")).Scene.Owned);
+        world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(20_000_000)));
+        foreach (string thing in new[] { "dayboat", "scooter", "supercar" }) Assert.True((await _session.Game.SubmitAsync(new BuyThing(thing))).Accepted);
         after = (await Item<WalkItem>("walk")).Scene;
         Assert.Equal("", after.Drives);
-        await after.Take(after.Owned.Single()).Run();
-        Assert.Equal("car", (await Item<WalkItem>("walk")).Scene.Drives);
+        Assert.Equal(new[] { WalkRideKind.Supercar, WalkRideKind.Scooter }, after.Owned.Select(one => one.Kind));
+        await after.Take(after.Owned[0]).Run();
+        Assert.Equal(after.Owned[0].Id, (await Item<WalkItem>("walk")).Scene.Drives);
         await Tap("Get out", "drive");
         Assert.Equal("", (await Item<WalkItem>("walk")).Scene.Drives);
     }

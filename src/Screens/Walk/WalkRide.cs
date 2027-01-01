@@ -22,6 +22,11 @@ namespace Tycoon.Screens
         RocketBike = 13,
         MoonBike = 14,
         StarBike = 15,
+        OffRoader = 16,
+        Convertible = 17,
+        Hypercar = 18,
+        Racer = 19,
+        Coachbuilt = 20,
     }
 
     /// <summary>
@@ -70,9 +75,12 @@ namespace Tycoon.Screens
             (Id, Kind, Paint) = (id, kind, paint);
         }
 
-        public bool IsBike => Kind >= WalkRideKind.Motorcycle;
+        public bool IsBike => Kind >= WalkRideKind.Motorcycle && Kind <= WalkRideKind.StarBike;
 
-        /// <summary>Its size and its seat, if it is a motorcycle.</summary>
+        /// <summary>True without a roof, so one sees who drives.</summary>
+        public bool IsOpen => IsBike || Kind == WalkRideKind.Convertible || Kind == WalkRideKind.Racer;
+
+        /// <summary>Its size and its seat.</summary>
         internal WalkBike Bike => WalkBike.Of(Kind);
 
         /// <summary>How high the floor under it is. One in a shop stands on that floor.</summary>
@@ -82,12 +90,12 @@ namespace Tycoon.Screens
         public float Hovers => Kind == WalkRideKind.FlyBike && Speed != 0 ? MathF.Min(1, MathF.Abs(Speed) / 3) * 0.3f : 0;
 
         /// <summary>Half its length and half its width, in meters.</summary>
-        public float LongHalf => IsBike ? Bike.LongHalf : Kind == WalkRideKind.Sedan ? 2.6f : 2.2f;
+        public float LongHalf => Bike.LongHalf;
         public float WideHalf => IsBike ? Bike.WideHalf : 0.97f;
-        public float High => IsBike ? Bike.High : Kind == WalkRideKind.Sedan ? 1.52f : 1.25f;
+        public float High => Bike.High;
 
         /// <summary>From where the driver looks: how high, how far ahead of the middle and how far to the left. In meters.</summary>
-        internal (float Up, float Ahead, float Left) Seat => IsBike ? (Bike.SeatHigh + 0.83f + Hovers, Bike.SeatAhead + 0.39f, -Bike.Side) : Kind == WalkRideKind.Sedan ? (1.36f, 0.25f, 0.36f) : (1.14f, 0.1f, 0.34f);
+        internal (float Up, float Ahead, float Left) Seat => IsBike ? (Bike.SeatHigh + 0.83f + Hovers, Bike.SeatAhead + 0.39f, -Bike.Side) : (Bike.SeatHigh + (IsOpen ? 0.74f : 0.68f), Bike.SeatAhead + 0.2f, -Bike.Side);
 
         /// <summary>True if a place is inside of it, or closer to it than the room.</summary>
         public bool Covers(float x, float y, float room = 0)
