@@ -1,0 +1,76 @@
+name: Draw the whole game again
+
+# Every picture of the game with art/real.py: the map from four sides, its lights, snow, leaves and marks, the street photos, the
+# rooms and the company buildings. For the branch of the new look only, after a change in art/draw.
+on:
+  push:
+    branches: [claude/project-thread-8ovnxw]
+    paths: [art/draw/**]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: new-look
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.list.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        run: echo "jobs=$(python3 art/draw/jobs.py)" >> "$GITHUB_OUTPUT"
+
+  draw:
+    needs: plan
+    name: ${{ matrix.what }} side ${{ matrix.turn }} part ${{ matrix.part }}
+    strategy:
+      fail-fast: false
+      max-parallel: 8 # the other branches need computers too
+      matrix:
+        include: ${{ fromJson(needs.plan.outputs.jobs) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install bpy==4.5.18 numpy pillow
+      - run: sudo apt-get update && sudo apt-get install -y pngquant libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6
+      - run: bash art/draw/draw.sh "$PWD/drawn" ${{ matrix.what }} ${{ matrix.turn }} ${{ matrix.part }} ${{ matrix.parts }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.what }}${{ matrix.turn }}-${{ matrix.part }}
+          path: drawn
+          retention-days: 7
+
+  together:
+    needs: draw
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install bpy==4.5.18 numpy pillow
+      - run: sudo apt-get update && sudo apt-get install -y libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6
+      - uses: actions/download-artifact@v4
+        with:
+          path: drawn
+          merge-multiple: true
+      - name: Put them on this branch
+        run: |
+          bash art/draw/together.sh "$PWD/drawn"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f app/Unity/Assets/Resources/Art src/Screens/CityLayers.cs art/draw/places.json
+          git commit -qm 'Every picture in the new look'
+          git push origin HEAD:${{ github.ref_name }}

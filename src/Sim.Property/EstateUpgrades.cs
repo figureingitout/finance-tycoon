@@ -55,7 +55,7 @@ namespace Tycoon.Sim.Property
                 steps += (FinishQuality[i] - from) * FinishStep[i];
                 from = FinishQuality[i];
             }
-            Fix price = Market.Of(LotMaker.PlaceOf(holding.Lot), kind.Use).Price * kind.Luxury;
+            Fix price = PriceOn(holding.Lot, kind);
             return Total(steps * (Market.BuildCostOf(kind) * FittingsOfBuilding + price * FittingsOfPrice), holding.Area) + RepairCost(holding);
         }
 
@@ -94,7 +94,7 @@ namespace Tycoon.Sim.Property
         {
             BuildingKind? kind = KindOf(holding);
             if (kind == null) return Money.Zero;
-            Money worth = Total(Market.Of(LotMaker.PlaceOf(holding.Lot), kind.Use).Price * kind.Luxury * holding.Quality, area);
+            Money worth = Total(PriceOn(holding.Lot, kind) * holding.Quality, area);
             return Money.Max(cost * Fix.Ratio(2, 100), (worth - cost) * CityPart);
         }
 
@@ -164,7 +164,7 @@ namespace Tycoon.Sim.Property
             BuildingKind? kind = KindOf(holding);
             if (kind == null) return Money.Zero;
             Extra plan = _map.Extras[extra];
-            Fix price = Market.Of(LotMaker.PlaceOf(holding.Lot), kind.Use).Price * kind.Luxury, build = Market.BuildCostOf(kind);
+            Fix price = PriceOn(holding.Lot, kind), build = Market.BuildCostOf(kind);
             return Total(build * plan.Cost, ExtraArea(holding, extra)) + Total((build * ExtraOfBuilding + price * ExtraOfPrice) * plan.Worth * plan.Cost, holding.Area);
         }
 

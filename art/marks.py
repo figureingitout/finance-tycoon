@@ -2,7 +2,7 @@
 # Two houses that stand together on one lot have two colors: the walls of the second one are green, since nobody sees their flat roofs.
 # Usage: marks.py <folder> <part> <parts> [names...]   (TURNS and SMALL as in city.py). For the styles: MARK=1 homes.py
 import os, sys, time
-import kit, city, grand, ranch, tall, homes
+import kit, city, grand, ranch, shore, tall, homes
 from kit import mat
 NOW, ON = {}, [True]
 quad, facade, hip, dormer, home = kit.Geo.quad, kit.facade, grand.hip, grand.dormer, city.home
@@ -43,7 +43,7 @@ def mark_of(name):
 # The barn, the fence and the stone parts keep their own look.
 RANCH = {'ranch_house-0': dict(redbrick='W', shingle='R'), 'ranch_house-1': dict(clap='W', tin='R'), 'ranch_house-2': dict(buff='W', tile='R'), 'ranch-0': dict(clap='W', shingle='R'), 'ranch-1': dict(fieldstone='W')}
 HOUSES = {'townhouse-0': dict(redbrick='W', lime='R'), 'townhouse-1': dict(brown='W', sage='R'), 'townhouse-2': dict(buff='W', redbrick='R')}
-KINDS = ('cottage', 'house', 'townhouse', 'villa', 'mansion', 'estate', 'ranch_house', 'ranch')
+KINDS = ('cottage', 'house', 'townhouse', 'villa', 'mansion', 'estate', 'ranch_house', 'ranch', 'beach_cottage')
 if __name__ == '__main__':
     folder = os.path.abspath(sys.argv[1]); part, parts = int(sys.argv[2]), int(sys.argv[3]); os.makedirs(folder, exist_ok=True)
     names = sys.argv[4:] or sorted(n for n in city.T if n.rsplit('-', 1)[0] in KINDS)

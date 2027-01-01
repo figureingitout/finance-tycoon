@@ -116,6 +116,9 @@ namespace Tycoon.Service
         /// <summary>The luxury and landmark buildings of the whole country that are for sale now, the cheapest first.</summary>
         ValueTask<IReadOnlyList<LotQuote>> GetGrandAsync();
 
+        /// <summary>Everything along the beaches of all cities that can be bought now, the cheapest first.</summary>
+        ValueTask<IReadOnlyList<LotQuote>> GetShoreAsync();
+
         /// <summary>All lots of a city that can be bought now, the cheapest first.</summary>
         ValueTask<IReadOnlyList<LotQuote>> GetForSaleAsync(int city);
 

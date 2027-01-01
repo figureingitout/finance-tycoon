@@ -933,6 +933,19 @@
       ]
     },
     {
+      "id": "shore",
+      "title": "Oceanfront property",
+      "text": "Homes, buildings and empty land along a beach that you can buy now. The buttons at the top show only one kind. Tap the words on the right to sort them by price, rent yield, size, condition or city.\nA lot right on the beach costs about twice as much as the same one inland, and one lot behind it still costs more. Rents are higher too, but not by as much, and storms make insurance dearer. The page of each lot shows what the sea adds.\nBeach cottages and beach shops stand only here. You can build them on empty land that is meant for them.",
+      "terms": [
+        {
+          "id": "comfort"
+        },
+        {
+          "id": "rent_yield"
+        }
+      ]
+    },
+    {
       "id": "leasebacks",
       "title": "Companies that sell and stay",
       "text": "Each row is a building a listed company works in and would sell to you. It would then rent all of it from you for years.\nThe rent is as safe as the company, so look at its results first.",
