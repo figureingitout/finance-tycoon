@@ -295,9 +295,9 @@ namespace Tycoon.Screens
                 else if (PushAhead < -0.35f) (goal, steer) = (PushAhead * WalkRide.Backward, -PushRight);
                 else
                 {
-                    // Straight ahead means along the street, so nobody has to steer to stay in it.
+                    // Straight ahead means along the street and in its lane, so nobody has to steer to stay there, or to get past cars at the curb.
                     float off = WalkRide.OffStreet(ride.Angle);
-                    (goal, steer) = (push * WalkRide.Fastest, MathF.Abs(PushRight) < 0.22f && MathF.Abs(off) < 0.6f ? MathF.Max(-1, MathF.Min(1, off * 1.4f)) : -PushRight * MathF.Abs(PushRight));
+                    (goal, steer) = (push * WalkRide.Fastest, MathF.Abs(PushRight) < 0.22f && MathF.Abs(off) < 0.6f ? MathF.Max(-1, MathF.Min(1, (off + ride.ToLane()) * 1.4f)) : -PushRight * MathF.Abs(PushRight));
                 }
             }
             ride.Drive(goal, steer, seconds, Town, Traffic, Crowd);

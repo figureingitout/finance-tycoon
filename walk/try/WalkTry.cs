@@ -357,9 +357,15 @@ namespace Tycoon.App
                 for (int i = 0; i < 3000 && Now.Riding == null; i++) Now.Step(1 / 30f);
                 for (int i = 0; i < 90; i++) Now.Step(1 / 30f);
                 yield return Shoot("in-" + which);
-                (Now.PushAhead, Now.PushRight) = (1, -0.05f);
+                (Now.PushAhead, Now.PushRight) = (1, 0);
                 if (Application.isEditor) for (int i = 0; i < 150; i++) Now.Step(1 / 30f);
-                else yield return Measure("driving", 5);
+                else
+                {
+                    Cost("before driving");
+                    yield return Measure("driving", 5);
+                    Log("at speed " + Now.Riding?.Speed);
+                    Cost("driving");
+                }
                 yield return Shoot("drives-" + which);
                 (Now.PushAhead, Now.PushRight) = (0.8f, 0.6f);
                 for (int i = 0; i < 24; i++) Now.Step(1 / 30f);

@@ -295,6 +295,27 @@ public class WalkTests
         }
     }
 
+    /// <summary>The thumb straight up is enough to leave the curb, get past the cars that are parked there, and drive on.</summary>
+    [Fact]
+    public void Who_drives_straight_ahead_gets_away_from_the_curb()
+    {
+        foreach (TownView town in Some)
+        {
+            for (int which = 0; which < 5; which++)
+            {
+                var walk = new Walk(new WalkTown(town, Models));
+                walk.Bring(Owned());
+                WalkRide ride = walk.Rides[which];
+                walk.GetIn(ride);
+                for (int i = 0; i < 3000 && walk.Riding == null; i++) walk.Step(1 / 30f);
+                (float x, float y) = (ride.X, ride.Y);
+                walk.PushAhead = 1;
+                for (int i = 0; i < 30 * 40; i++) walk.Step(1 / 30f);
+                Assert.True(MathF.Abs(ride.X - x) + MathF.Abs(ride.Y - y) > 60, ride.Kind + " in " + town.Quote.Name + " got " + (MathF.Abs(ride.X - x) + MathF.Abs(ride.Y - y)) + " m");
+            }
+        }
+    }
+
     /// <summary>A driver who pushes the thumb around without a plan. Nothing is ever hit, and the view never jumps or turns fast.</summary>
     [Theory]
     [InlineData(WalkSight.Behind, 0)]

@@ -12,6 +12,9 @@ namespace Tycoon.Screens
         private const int Count = 16;
         private const float Block = WalkTown.Block, Street = WalkTown.Street, Pitch = WalkTown.Pitch, Around = Pitch * LotMaker.Side;
 
+        /// <summary>Where cars drive, from the edge of the block in the west or south. In meters.</summary>
+        internal const float Lane = Street / 2 + 1.1f;
+
         /// <summary>From the middle of a car to the next one in front of it, in meters, and where it stops before a crossing.</summary>
         private const float Gap = 6.2f, Line = 9;
 
@@ -60,7 +63,7 @@ namespace Tycoon.Screens
             {
                 ref Car car = ref Cars[i];
                 int lane = car.Lane + (int)MathF.Floor((car.GoesNorth ? x : y) / Pitch);
-                float side = car.GoesNorth ? lane * Pitch + Block + Street / 2 + 1.1f : lane * Pitch - Street / 2 + 1.1f;
+                float side = car.GoesNorth ? lane * Pitch + Block + Lane : lane * Pitch - Street + Lane;
                 car.Way = WayOf(lane, car.GoesNorth);
                 car.At = Near(car.At, car.GoesNorth ? y : x, Around);
                 (car.X, car.Y) = car.GoesNorth ? (side, car.At) : (car.At, side);

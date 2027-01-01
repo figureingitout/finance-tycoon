@@ -122,6 +122,16 @@ namespace Tycoon.Screens
         /// <summary>How far to turn to go along a street. An angle, less than an eighth of a round.</summary>
         internal static float OffStreet(float angle) => MathF.Round(angle / (MathF.PI / 2)) * (MathF.PI / 2) - angle;
 
+        /// <summary>How far to turn away from the direction of the street to get into the lane, where the other cars drive. An angle, to the left.</summary>
+        internal float ToLane()
+        {
+            bool goesNorth = ((int)MathF.Round(Angle / (MathF.PI / 2)) & 1) != 0;
+            float aside = goesNorth ? X : Y, inside = aside - MathF.Floor(aside / WalkTown.Pitch) * WalkTown.Pitch;
+            if (inside < WalkTown.Block) return 0;
+            float off = WalkTown.Block + WalkTraffic.Lane - inside, left = goesNorth ? -MathF.Sign(MathF.Sin(Angle)) : MathF.Sign(MathF.Cos(Angle));
+            return MathF.Max(-0.3f, MathF.Min(0.3f, off * 0.16f)) * left;
+        }
+
         /// <summary>Along a wall or a curb it slides and turns along the street, instead of stopping.</summary>
         private bool Go(float x, float y, float angle, float length, float seconds, WalkTown town, WalkTraffic traffic)
         {

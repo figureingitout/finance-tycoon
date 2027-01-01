@@ -25,11 +25,11 @@ namespace Tycoon.App
         private const float SeesTo = 235, TreesTo = 130, CarsTo = 110, PeopleTo = 75, FacesTo = 9, Detailed = 62, DetailedHigh = 0.3f;
 
         /// <summary>In meters around the player: where there are shadows, and after how many steps they are drawn again.</summary>
-        private const float Shaded = 62, ShadedInside = 26, Redrawn = 9;
+        private const float Shaded = 62, ShadedInside = 26, Redrawn = 9, RedrawnRiding = 15;
 
         /// <summary>For what shines: the street around the player in four pictures of so many dots, drawn again after so many meters. The new ones come up within so many steps.</summary>
         private const int RoundDots = 192, RoundSteps = 24;
-        private const float RoundRedrawn = 7, RoundSees = 150;
+        private const float RoundRedrawn = 7, RoundRedrawnRiding = 18, RoundSees = 150; // Somebody who rides gets ahead so fast that it would all be drawn several times a second.
 
         /// <summary>How often the light that spills over is made half as large.</summary>
         private const int Spills = 4;
@@ -99,6 +99,7 @@ namespace Tycoon.App
         private int _newer, _missing, _shown = RoundSteps;
         private Vector2 _roundAt;
         private Vector2 _shadedAt;
+        private bool _isShading;
         private WalkTown? _shadedTown;
         private WalkInside? _shadedIn;
 
@@ -563,7 +564,9 @@ namespace Tycoon.App
         private void DrawShadows(Walk walk)
         {
             var at = new Vector2(walk.Player.X, walk.Player.Y);
-            if (_sun != null && _sun.IsCreated() && _shadedTown == walk.Town && _shadedIn == walk.Inside && (at - _shadedAt).sqrMagnitude < Redrawn * Redrawn) return;
+            float redrawn = walk.Riding == null ? Redrawn : RedrawnRiding;
+            _isShading = _sun == null || !_sun.IsCreated() || _shadedTown != walk.Town || _shadedIn != walk.Inside || (at - _shadedAt).sqrMagnitude >= redrawn * redrawn;
+            if (!_isShading) return;
             if (_sun == null) _sun = new RenderTexture(SunDots, SunDots, 16, RenderTextureFormat.RFloat, RenderTextureReadWrite.Linear) { name = "Sun", hideFlags = HideFlags.HideAndDontSave, filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
             if (!_sun.IsCreated()) _sun.Create();
             (_shadedAt, _shadedTown, _shadedIn) = (at, walk.Town, walk.Inside);
@@ -673,7 +676,8 @@ namespace Tycoon.App
             var at = new Vector2(walk.Player.X, walk.Player.Y);
             bool isNew = _roundOf != walk.Town || _round[0] == null || !_round[0]!.IsCreated();
             for (int i = 0; i < 2; i++) if (_round[i] == null || !_round[i]!.IsCreated()) _round[i] = Screen("Round", 4 * RoundDots, RoundDots, RenderTextureFormat.ARGBHalf, 24);
-            if (isNew || (_missing == 0 && _shown >= RoundSteps && (at - _roundAt).sqrMagnitude > RoundRedrawn * RoundRedrawn))
+            float redrawn = walk.Riding == null ? RoundRedrawn : RoundRedrawnRiding;
+            if (isNew || (!_isShading && _missing == 0 && _shown >= RoundSteps && (at - _roundAt).sqrMagnitude > redrawn * redrawn)) // Not in the same frame as the shadows.
             {
                 _newer = 1 - _newer;
                 (_roundAt, _roundOf, _missing, _shown) = (at, walk.Town, 4, 0);
@@ -687,7 +691,7 @@ namespace Tycoon.App
                 _commands.SetRenderTarget(before);
                 _commands.ClearRenderTarget(true, true, new Color(0.16f, 0.16f, 0.18f, 1));
             }
-            for (int most = isNew ? 4 : 1; most > 0 && _missing > 0; most--)
+            for (int most = isNew ? 4 : _isShading ? 0 : 1; most > 0 && _missing > 0; most--)
             {
                 int side = 4 - _missing--;
                 _commands.SetRenderTarget(now);
