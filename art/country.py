@@ -327,7 +327,7 @@ def field(look,k):
         b=bmesh.new();a=np.linspace(0,2*math.pi,72,endpoint=False);b.faces.new([b.verts.new((pond[0]+math.cos(q)*pond[2]*(.86+.09*math.sin(3*q)+.05*math.sin(5*q+1)),pond[1]+math.sin(q)*pond[3]*(.86+.09*math.sin(3*q)+.05*math.sin(5*q+1)),.03)) for q in a]);me=bpy.data.meshes.new('water');b.to_mesh(me);b.free();me.materials.append(m);bpy.context.scene.collection.objects.link(bpy.data.objects.new('water',me))
         q=Q.uniform(0,6.28,160);xy=np.stack([pond[0]+np.cos(q)*pond[2]*Q.uniform(.9,1.05,160),pond[1]+np.sin(q)*pond[3]*Q.uniform(.9,1.05,160)],1);blades(Q,xy[xy[:,0]<pond[0]],np.full(int((xy[:,0]<pond[0]).sum()),.9),.03,plain('reed','#6c7238'),each=8)
     if 'bales' in T or 'mill' in T:
-        m=kit.P();ranch.mats(m);G=kit.Geo()
+        m=kit.P();ranch.mats(m);m['water']=kit.mat('trough','#2f4a4a',.1,spec=.8);G=kit.Geo()
         for x,y in T.get('bales',[]): ranch.bale(G,m,x,y,0,.8,1.4)
         if 'mill' in T: x,y=T['mill'];ranch.windmill(G,m,x,y,9.5,0);G.cyl(m['steel'],x+3.4,y-3,0,.7,1.5,28);G.cyl(m['water'],x+3.4,y-3,.6,.72,1.36,28)
         G.build()
