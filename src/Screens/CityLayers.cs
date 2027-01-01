@@ -1016,6 +1016,13 @@ lights0/beach_shop_tall-0 65.3 -154.6 222 190
 lights0/beach_shop_tall-1 65.3 -132.6 218 166
 lights0/beach_shop_worn-0 97.9 -93.6 186 130
 lights0/beach_shop_worn-1 65.9 -113.6 218 146
+lights0/casino_brass_magpie-0 57.4 -493.7 540 640
+lights0/casino_card_room-0 39.9 -240.2 542 386
+lights0/casino_casino-0 25.4 -807 568 962
+lights0/casino_casino_city-0 69.4 -1367.4 544 1494
+lights0/casino_casino_resort-0 79.4 -1089.5 518 1220
+lights0/casino_marigold_court-0 83.4 -242.8 482 362
+lights0/casino_midnight_orchard-0 31.4 -1258.1 560 1416
 lights0/cottage-0 76.7 -54.4 110 68
 lights0/cottage-1 72.7 -62.4 138 78
 lights0/cottage-2 76.7 -54.4 50 38
@@ -1433,6 +1440,13 @@ lights1/beach_shop_tall-0 15.3 -154.6 220 190
 lights1/beach_shop_tall-1 19.3 -132.6 216 168
 lights1/beach_shop_worn-0 47.9 -93.6 158 130
 lights1/beach_shop_worn-1 17.9 -113.6 218 150
+lights1/casino_brass_magpie-0 5.4 -493.7 572 630
+lights1/casino_card_room-0 19.9 -264.2 540 412
+lights1/casino_casino-0 9.4 -827 562 984
+lights1/casino_casino_city-0 -8.6 -1479.4 544 1616
+lights1/casino_casino_resort-0 5.4 -1089.5 518 1220
+lights1/casino_marigold_court-0 33.4 -244.8 484 364
+lights1/casino_midnight_orchard-0 9.4 -1334.1 558 1488
 lights1/cottage-0 78.7 -12.4 60 48
 lights1/cottage-1 80.7 -42.4 112 78
 lights1/cottage-2 26.7 -42.4 110 74
@@ -1837,6 +1851,13 @@ lights2/beach_shop_tall-0 49.3 -102.6 190 166
 lights2/beach_shop_tall-1 19.3 -126.6 216 190
 lights2/beach_shop_worn-0 17.9 -85.6 218 150
 lights2/beach_shop_worn-1 49.9 -65.6 186 130
+lights2/casino_brass_magpie-0 5.4 -419.7 544 586
+lights2/casino_card_room-0 19.9 -204.2 542 360
+lights2/casino_casino-0 11.4 -769 568 932
+lights2/casino_casino_city-0 1.4 -1365.4 544 1534
+lights2/casino_casino_resort-0 7.4 -983.5 516 1150
+lights2/casino_marigold_court-0 33.4 -202.8 482 344
+lights2/casino_midnight_orchard-0 11.4 -1246.1 544 1418
 lights2/cottage-0 122.7 -16.4 108 72
 lights2/cottage-1 90.7 -10.4 138 68
 lights2/cottage-2 94.7 -2.4 112 64
@@ -2237,6 +2258,13 @@ lights3/beach_shop_tall-0 63.3 -126.6 224 190
 lights3/beach_shop_tall-1 65.3 -104.6 218 168
 lights3/beach_shop_worn-0 65.9 -85.6 218 150
 lights3/beach_shop_worn-1 65.9 -87.6 218 152
+lights3/casino_brass_magpie-0 25.4 -419.7 574 586
+lights3/casino_card_room-0 43.9 -204.2 538 358
+lights3/casino_casino-0 31.4 -769 560 932
+lights3/casino_casino_city-0 57.4 -1255.4 556 1432
+lights3/casino_casino_resort-0 79.4 -983.5 516 1150
+lights3/casino_marigold_court-0 87.4 -202.8 482 350
+lights3/casino_midnight_orchard-0 31.4 -1170.1 562 1328
 lights3/cottage-0 104.7 -36.4 164 44
 lights3/cottage-1 106.7 -40.4 166 56
 lights3/cottage-2 214.7 -32.4 54 46
@@ -2641,6 +2669,13 @@ snow0/beach_shop_tall-0 5.3 -212.6 290 296
 snow0/beach_shop_tall-1 5.3 -198.6 290 282
 snow0/beach_shop_worn-0 5.9 -171.6 290 254
 snow0/beach_shop_worn-1 5.9 -159.6 290 242
+snow0/casino_brass_magpie-0 7.4 -559.7 590 732
+snow0/casino_card_room-0 41.9 -256.2 526 400
+snow0/casino_casino-0 7.4 -823 590 996
+snow0/casino_casino_city-0 7.4 -1351.4 590 1522
+snow0/casino_casino_resort-0 7.4 -1093.5 590 1266
+snow0/casino_marigold_court-0 5.4 -338.8 592 510
+snow0/casino_midnight_orchard-0 7.4 -1252.1 590 1424
 snow0/cottage-0 4.7 -132.4 290 216
 snow0/cottage-1 4.7 -132.4 290 216
 snow0/cottage-2 4.7 -132.4 290 216
@@ -3073,6 +3108,13 @@ snow1/beach_shop_tall-0 5.3 -200.6 290 284
 snow1/beach_shop_tall-1 5.3 -200.6 290 284
 snow1/beach_shop_worn-0 5.9 -161.6 290 244
 snow1/beach_shop_worn-1 5.9 -161.6 290 244
+snow1/casino_brass_magpie-0 7.4 -549.7 590 722
+snow1/casino_card_room-0 35.9 -248.2 522 394
+snow1/casino_casino-0 7.4 -815 590 988
+snow1/casino_casino_city-0 7.4 -1463.4 590 1634
+snow1/casino_casino_resort-0 7.4 -1093.5 590 1266
+snow1/casino_marigold_court-0 5.4 -338.8 592 510
+snow1/casino_midnight_orchard-0 7.4 -1326.1 590 1498
 snow1/cottage-0 4.7 -122.4 290 206
 snow1/cottage-1 4.7 -122.4 290 206
 snow1/cottage-2 4.7 -122.4 290 206
@@ -3494,6 +3536,13 @@ snow2/beach_shop_tall-0 5.3 -172.6 290 256
 snow2/beach_shop_tall-1 5.3 -172.6 290 256
 snow2/beach_shop_worn-0 5.9 -133.6 290 216
 snow2/beach_shop_worn-1 5.9 -133.6 290 216
+snow2/casino_brass_magpie-0 7.4 -477.7 590 650
+snow2/casino_card_room-0 35.9 -188.2 526 330
+snow2/casino_casino-0 7.4 -757 590 930
+snow2/casino_casino_city-0 7.4 -1349.4 590 1520
+snow2/casino_casino_resort-0 7.4 -995.5 590 1168
+snow2/casino_marigold_court-0 5.4 -298.8 592 470
+snow2/casino_midnight_orchard-0 7.4 -1238.1 590 1410
 snow2/cottage-0 4.7 -104.4 290 188
 snow2/cottage-1 4.7 -102.4 290 186
 snow2/cottage-2 4.7 -108.4 290 192
@@ -3915,6 +3964,13 @@ snow3/beach_shop_tall-0 5.3 -172.6 290 256
 snow3/beach_shop_tall-1 5.3 -172.6 290 256
 snow3/beach_shop_worn-0 5.9 -133.6 290 216
 snow3/beach_shop_worn-1 5.9 -133.6 290 216
+snow3/casino_brass_magpie-0 7.4 -477.7 590 650
+snow3/casino_card_room-0 43.9 -188.2 524 330
+snow3/casino_casino-0 7.4 -757 590 930
+snow3/casino_casino_city-0 7.4 -1239.4 590 1410
+snow3/casino_casino_resort-0 7.4 -995.5 590 1168
+snow3/casino_marigold_court-0 5.4 -298.8 592 470
+snow3/casino_midnight_orchard-0 7.4 -1194.1 590 1366
 snow3/cottage-0 4.7 -128.4 290 212
 snow3/cottage-1 4.7 -118.4 290 202
 snow3/cottage-2 4.7 -118.4 290 202
@@ -4324,6 +4380,13 @@ snow3/warehouse_worn-1 18.3 -230.6 420 302";
 0/beach_cottage_worn-0 2 5 11.4 5 5 11.4 5 11.4 12.6 5
 0/beach_cottage_worn-1 2 5 11.4 5 5 11.4 5 11.4 12.6 5
 0/beach_cottage_worn-2 2 5 11.4 5 5 11.4 5 11.4 12.6 5
+0/casino_brass_magpie-0 1.2 6.2 28 6.2 7.8 28 6.2 28 28 7.8
+0/casino_card_room-0 1.9 11.7 27.3 11.7 7.8 27.3 11.7 27.3 27.3 7.8
+0/casino_casino-0 1.4 7 27.8 7 11.1 27.8 7 27.8 27.8 11.1
+0/casino_casino_city-0 1 7.4 28.2 7.4 7.5 28.2 7.4 28.2 28.2 7.5
+0/casino_casino_resort-0 1.2 11 28 11 7.8 28 11 28 28 7.8
+0/casino_marigold_court-0 2 9 27.2 9 13.4 27.2 9 27.2 27.2 13.4
+0/casino_midnight_orchard-0 2 4 27.2 4 7.5 27.2 4 27.2 27.2 7.5
 0/cottage-0 1.6 5.6 9.6 5.6 3.5 9.6 5.6 9.6 13 3.5
 0/cottage-1 1.6 5.6 9.6 5.6 3.5 9.6 5.6 9.6 13 3.5
 0/cottage-2 1.6 5.6 9.6 5.6 3.5 9.6 5.6 9.6 13 3.5
@@ -4691,6 +4754,13 @@ snow3/warehouse_worn-1 18.3 -230.6 420 302";
 1/beach_cottage_worn-0 2 2 9.6 2 5 9.6 2 9.6 11.4 5
 1/beach_cottage_worn-1 2 2 9.6 2 5 9.6 2 9.6 11.4 5
 1/beach_cottage_worn-2 2 2 9.6 2 5 9.6 2 9.6 11.4 5
+1/casino_brass_magpie-0 1.2 1.2 23 1.2 7.8 23 1.2 23 28 7.8
+1/casino_card_room-0 1.9 1.9 17.5 1.9 7.8 17.5 1.9 17.5 27.3 7.8
+1/casino_casino-0 1.4 1.4 22.2 1.4 11.1 22.2 1.4 22.2 27.8 11.1
+1/casino_casino_city-0 1 1 21.8 1 7.5 21.8 1 21.8 28.2 7.5
+1/casino_casino_resort-0 1.2 1.2 18.2 1.2 7.8 18.2 1.2 18.2 28 7.8
+1/casino_marigold_court-0 2 2 20.2 2 13.4 20.2 2 20.2 27.2 13.4
+1/casino_midnight_orchard-0 2 2 25.2 2 7.5 25.2 2 25.2 27.2 7.5
 1/cottage-0 1.6 1.6 9 1.6 3.5 9 1.6 9 9.6 3.5
 1/cottage-1 1.6 1.6 9 1.6 3.5 9 1.6 9 9.6 3.5
 1/cottage-2 1.6 1.6 9 1.6 3.5 9 1.6 9 9.6 3.5
@@ -5058,6 +5128,13 @@ snow3/warehouse_worn-1 18.3 -230.6 420 302";
 2/beach_cottage_worn-0 3.2 2 12.6 2 5 12.6 2 12.6 9.6 5
 2/beach_cottage_worn-1 3.2 2 12.6 2 5 12.6 2 12.6 9.6 5
 2/beach_cottage_worn-2 3.2 2 12.6 2 5 12.6 2 12.6 9.6 5
+2/casino_brass_magpie-0 1.2 1.2 28 1.2 7.8 28 1.2 28 23 7.8
+2/casino_card_room-0 1.9 1.9 27.3 1.9 7.8 27.3 1.9 27.3 17.5 7.8
+2/casino_casino-0 1.4 1.4 27.8 1.4 11.1 27.8 1.4 27.8 22.2 11.1
+2/casino_casino_city-0 1 1 28.2 1 7.5 28.2 1 28.2 21.8 7.5
+2/casino_casino_resort-0 1.2 1.2 28 1.2 7.8 28 1.2 28 18.2 7.8
+2/casino_marigold_court-0 2 2 27.2 2 13.4 27.2 2 27.2 20.2 13.4
+2/casino_midnight_orchard-0 2 2 27.2 2 7.5 27.2 2 27.2 25.2 7.5
 2/cottage-0 5 1.6 13 1.6 3.5 13 1.6 13 9 3.5
 2/cottage-1 5 1.6 13 1.6 3.5 13 1.6 13 9 3.5
 2/cottage-2 5 1.6 13 1.6 3.5 13 1.6 13 9 3.5
@@ -5425,6 +5502,13 @@ snow3/warehouse_worn-1 18.3 -230.6 420 302";
 3/beach_cottage_worn-0 5 3.2 12.6 3.2 5 12.6 3.2 12.6 12.6 5
 3/beach_cottage_worn-1 5 3.2 12.6 3.2 5 12.6 3.2 12.6 12.6 5
 3/beach_cottage_worn-2 5 3.2 12.6 3.2 5 12.6 3.2 12.6 12.6 5
+3/casino_brass_magpie-0 6.2 1.2 28 1.2 7.8 28 1.2 28 28 7.8
+3/casino_card_room-0 11.7 1.9 27.3 1.9 7.8 27.3 1.9 27.3 27.3 7.8
+3/casino_casino-0 7 1.4 27.8 1.4 11.1 27.8 1.4 27.8 27.8 11.1
+3/casino_casino_city-0 7.4 1 28.2 1 7.5 28.2 1 28.2 28.2 7.5
+3/casino_casino_resort-0 11 1.2 28 1.2 7.8 28 1.2 28 28 7.8
+3/casino_marigold_court-0 9 2 27.2 2 13.4 27.2 2 27.2 27.2 13.4
+3/casino_midnight_orchard-0 4 2 27.2 2 7.5 27.2 2 27.2 27.2 7.5
 3/cottage-0 5.6 5 13 5 3.5 13 5 13 13 3.5
 3/cottage-1 5.6 5 13 5 3.5 13 5 13 13 3.5
 3/cottage-2 5.6 5 13 5 3.5 13 5 13 13 3.5
