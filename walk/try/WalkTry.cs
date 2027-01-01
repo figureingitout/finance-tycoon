@@ -294,7 +294,7 @@ namespace Tycoon.App
             CasinosView all = session.Game!.GetCasinosAsync().AsTask().Result;
             foreach (CasinoView place in all.Places.Where(one => one.Lot >= 0))
             {
-                int town = Tycoon.Sim.Property.LotMaker.PlaceOf(place.Lot);
+                int town = place.Lot / 256;
                 yield return Open("walk:" + town);
                 LotQuote lot = ((WalkScene)Get(_view, "_scene")!).Town.Casinos.First(one => one.Number == place.Lot);
                 ((Action<PageButton>)Get(_view, "_tapped")!)(((WalkScene)Get(_view, "_scene")!).Tap(lot));
@@ -381,7 +381,9 @@ namespace Tycoon.App
             _screens = (AppScreens)Get(_app, "_screens")!;
             _root = (VisualElement)Get(_app, "_root")!;
             var world = (Tycoon.Sim.World.GameWorld)session.Game!.GetType().GetProperty("World", All)!.GetValue(session.Game)!;
-            world.Submit(world.CentralBank, 1, new Tycoon.Sim.World.TransferMoney(world.MoneyIssuer, world.PlayerCash, Tycoon.Sim.Core.Money.FromUnits(40_000_000)));
+            object? Of(string name) => world.GetType().GetProperty(name, All)?.GetValue(world) ?? world.GetType().GetField(name, All)?.GetValue(world); // The app does not know these types.
+            object money = Activator.CreateInstance(typeof(Tycoon.Sim.World.TransferMoney), All, null, new[] { Of("MoneyIssuer"), Of("PlayerCash"), Tycoon.Sim.Core.Money.FromUnits(40_000_000) }, null)!;
+            world.GetType().GetMethods(All).First(one => one.Name == "Submit" && one.GetParameters().Length == 3).Invoke(world, new[] { Of("CentralBank"), 1L, money });
             foreach (string thing in new[] { "classic", "convertible", "sedan", "cruisebike", "supercar" }) Log(thing + ": " + session.Game.SubmitAsync(new Tycoon.Sim.World.BuyThing(thing)).AsTask().Result.Message); // The last one comes first.
             _screens.Show("townmap:0");
             Set(_app, "_stale", true);
