@@ -443,13 +443,13 @@ namespace Tycoon.Sim.World
         }
 
         /// <summary>A company leaves the exchange. Funds that hold it keep the money as cash until they are balanced again.</summary>
-        private void DropFromFunds(int listing)
+        private void DropFromFunds(int listing, string why)
         {
             if (_assets == null) return;
             foreach (Fund etf in _assets.Made)
             {
                 if (etf.IsListed && etf.Members.Contains(listing) && ManagerOf(etf.Made!.Owner) != null)
-                    _notices.Add(new Notice(etf.Made.Owner, NoticeKind.Info, NameOf(listing) + " left the exchange, so it is no longer in " + etf.Settings.Name + ". The others share its part from the next quarter on.", NoticeTopic.Etfs, Money.Zero, etf.Listing));
+                    _notices.Add(new Notice(etf.Made.Owner, NoticeKind.Info, NameOf(listing) + why + ", so it is no longer in " + etf.Settings.Name + ". The others share its part from the next quarter on.", NoticeTopic.Etfs, Money.Zero, etf.Listing));
             }
             _assets.DropCompany(listing);
         }

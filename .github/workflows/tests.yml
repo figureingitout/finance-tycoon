@@ -61,6 +61,8 @@ jobs:
               launches --seeds 6 --years 4
               active --seeds 6 --days 20
               funds --seeds 12 --years 15
+          - name: own ETFs
+            run: etfs --seeds 8
           - name: chart patterns
             run: setups --seeds 72 --years 5
           - name: large orders

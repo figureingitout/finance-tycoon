@@ -17,11 +17,11 @@
     "difficulty": 2
   },
   "era": "modern",
-  "content_version": "0.38.0",
-  "engine_version": 21,
+  "content_version": "0.40.0",
+  "engine_version": 22,
   "end_tick": 43824,
   "end_minute": 0,
-  "final_hash": "3d6f3a0306fa75c5",
+  "final_hash": "f18f21985b2d94f0",
   "commands": [
     {
       "tick": 81,

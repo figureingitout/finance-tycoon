@@ -88,6 +88,7 @@ namespace Tycoon.Service
                 Id = world.IdOf(index), Name = world.NameOf(index), Ticker = fund == null ? bond!.Settings.Ticker : fund.Settings.Ticker, Kind = fund == null ? AssetKind.Bond : AssetKind.Fund,
                 Price = listing.Last, PreviousClose = listing.PreviousClose, Worth = Exchange.Cost(listing.Last, listing.Shares), MonthChange = MonthChange(listing), Held = Held(world, index),
                 Yield = fund == null ? BondMath.YieldAt(listing.Last, bond!.Coupon, bond.PaymentsLeft, world.Assets.ToNext(bond)) : world.Assets.YieldOf(fund),
+                Halt = listing.IsHalted ? world.HaltWords(index) : "", NotOpenYet = listing.Halted == HaltKind.NotOpenYet,
             };
             if (fund != null)
             {

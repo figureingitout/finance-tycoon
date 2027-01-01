@@ -606,7 +606,7 @@ namespace Tycoon.Screens
             }
             ManagerView house = await _kit.Game.GetManagerAsync();
             page.Title = etf.Quote.Name;
-            page.Subtitle = etf.Quote.Ticker + ", on the exchange since " + etf.Born.Words;
+            page.Subtitle = etf.Quote.Ticker + (etf.Quote.NotOpenYet ? ", starts trading soon" : ", on the exchange since " + etf.Born.Words);
             string time = etf.IsYoung ? " since it began" : " in twelve months";
             page.Add("size", new HeroItem { Label = "Money in it", Value = Words.Money(etf.InAll), Amount = etf.InAll, Change = Words.Signed(etf.Year) + time, ChangeTone = Words.ToneOf(etf.Year), Note = "The whole market: " + Words.Signed(etf.MarketYear) });
             if (etf.Quote.NotOpenYet) page.Add("halt", new CardItem { Title = "Not trading yet", Detail = etf.Quote.Halt });
