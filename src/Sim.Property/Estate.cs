@@ -350,6 +350,7 @@ namespace Tycoon.Sim.Property
             if (kind == null) return Fix.One;
             Fix usual = Market.Of(LotMaker.PlaceOf(holding.Lot), kind.Use).Empty;
             Fix dear = FixMath.Exp((rentLevel - Fix.One) * Fix.FromInt(10));
+            if (holding.Owner is ActorId owner) dear *= TenantsStay(owner);
             return Fix.Clamp(usual * dear, Fix.Ratio(1, 100), Fix.Ratio(95, 100));
         }
 
@@ -395,6 +396,7 @@ namespace Tycoon.Sim.Property
         {
             holding = Keep(holding);
             bool wasAnybodys = holding.Owner == null;
+            _calls.RemoveAll(item => item.Lot == holding.Lot);
             BuildingKind? kind = KindOf(holding);
             if (wasAnybodys && to != null && kind != null)
             {
@@ -448,6 +450,7 @@ namespace Tycoon.Sim.Property
             s.List("holdings", _holdings, Holding.Sync);
             s.List("auctions", _auctions, Auction.Sync);
             s.List("leasebacks", _leasebacks, Leaseback.Sync);
+            s.List("calls", _calls, OwnersCall.Sync);
             s.List("refusals", _refusals, (x, item) => new Refusal(x.Value("lot", item.Lot), x.Value("until", item.Until), x.Value("wants", item.Wants)));
             if (!s.Loading) return;
             int last = -1;

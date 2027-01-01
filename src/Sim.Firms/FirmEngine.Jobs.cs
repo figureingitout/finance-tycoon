@@ -246,6 +246,7 @@ namespace Tycoon.Sim.Firms
             {
                 // In good times builders are busy and ask more.
                 Fix mood = Fix.One + Fix.Clamp(_macro.PublicGap * Fix.FromInt(2), Fix.Ratio(-8, 100), Fix.Ratio(8, 100));
+                if (job.Client is ActorId client) mood *= BuildersAsk(client);
                 for (long left = 2 + _rng.NextBelow(3); left > 0; left--)
                 {
                     Fix standing = Between(85, 118), price = mood * Between(98, 116) * (Fix.One + (standing - Fix.One) * Fix.Ratio(3, 10));

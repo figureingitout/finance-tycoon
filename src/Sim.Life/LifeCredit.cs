@@ -53,6 +53,9 @@ namespace Tycoon.Sim.Life
         /// <summary>Everything someone owns less everything they owe. The world sets this, because it also knows their investments.</summary>
         public Func<Person, Money>? WealthOf { get; set; }
 
+        /// <summary>What the town thinks of a person, in points that it adds to their reputation in the long run. The world knows it.</summary>
+        public Func<Person, Fix>? TownAdds { get; set; }
+
         /// <summary>What a lender counts of the rent a person takes in during a year. The world sets this.</summary>
         public Func<Person, Money>? RentOf { get; set; }
 

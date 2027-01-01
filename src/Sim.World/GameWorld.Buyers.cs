@@ -47,7 +47,7 @@ namespace Tycoon.Sim.World
 
         /// <summary>True for a building that somebody outside the books could sell today.</summary>
         private bool MayChangeHands(Holding holding) =>
-            holding.Owner == null && holding.Building >= 0 && Estate.AuctionOf(holding.Lot) == null && Estate.LeasebackOf(holding.Lot) == null && JobOn(holding.Lot) == null && (!HasRivals || RivalAt(holding.Lot) == null);
+            holding.Owner == null && holding.Building >= 0 && Estate.AuctionOf(holding.Lot) == null && !Estate.IsFixed(holding.Lot) && JobOn(holding.Lot) == null && (!HasRivals || RivalAt(holding.Lot) == null);
 
         private bool IsKnownOwner(int lot) => _buyers != null && _buyers.Find(lot) != null;
 

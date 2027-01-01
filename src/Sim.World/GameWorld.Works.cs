@@ -121,6 +121,7 @@ namespace Tycoon.Sim.World
                 Firm? firm = item.Firm == 0 ? null : Firms.Find(item.Firm);
                 if (firm?.Owner == null) firm = null;
                 bool own = firm != null && firm.Owner == job.Client;
+                NoteJob(job, item.Kind);
                 switch (item.Kind)
                 {
                     case JobEventKind.BidsIn:

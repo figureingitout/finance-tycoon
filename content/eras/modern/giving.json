@@ -1,0 +1,111 @@
+{
+  "least": 25,
+  "pledge_from": 50000,
+  "pledge_years": 5,
+  "pledge_waits_days": 60,
+  "in_the_news_from": 1000000,
+  "causes": [
+    {"id": "hospital", "name": "Children's hospital", "place": "children's hospital",
+      "about": "Treats every sick child in the city, whether the family can pay or not. Gifts pay for what insurance never does.",
+      "gifts": [
+        {"id": "bench", "name": "A bench in the garden", "about": "Where parents sit for a minute between two visits.", "sign": "Bench", "price": 1500, "days": 14, "lasting": 1, "opening": "{sign} stands in the garden of {place} now. A father was asleep on it an hour later."},
+        {"id": "room", "name": "A patient room", "about": "One room with a bed for the child and a second one for a parent.", "sign": "Room", "price": 60000, "days": 45, "lasting": 4, "opening": "{sign} is ready at {place}. The first family moved in this morning, and for the first time both parents could stay the night."},
+        {"id": "imaging", "name": "Imaging suite", "about": "A new scanner that is quiet and fast, so that small children can stay awake for it.", "sign": "Imaging Suite", "price": 2000000, "days": 150, "lasting": 9, "opening": "{sign} opened at {place}. The first patient, six years old, asked if the machine could do that again."},
+        {"id": "newborn", "name": "Newborn intensive care unit", "about": "Thirty places for babies who came too early.", "sign": "Newborn Care Unit", "price": 5000000, "days": 240, "lasting": 12, "opening": "{sign} opened at {place}. Nine babies were moved in overnight, and by morning all nine were asleep."},
+        {"id": "cancer", "name": "Children's cancer center", "about": "A wing with its own doctors, its own school and a kitchen for families.", "sign": "Cancer Center", "price": 30000000, "days": 500, "lasting": 17, "opening": "{sign} opened at {place}. On the wall at the entrance hangs a bell. Children ring it on their last day of treatment."},
+        {"id": "building", "name": "A new children's hospital", "about": "A whole new hospital for the city, paid for by you.", "sign": "Children's Hospital", "price": 400000000, "days": 1100, "lasting": 30, "opening": "{sign} opened its doors in the city. Ambulances came from the old building all day, and nurses stood along the hallway and clapped.", "building": true},
+        {"id": "country", "name": "A children's hospital in every state", "about": "Fifty new hospitals, so that no family has to drive for half a day.", "sign": "Children's Hospitals", "price": 30000000000, "days": 2200, "lasting": 55, "opening": "The last of the {sign} opened today. Every state has one now. No family in the country lives more than a few hours from a doctor for children.", "country": true}
+      ],
+      "letters": [
+        "A mother writes: \"We spent eleven nights near {sign}. Nobody asked us what we could pay. She is home now and bossing her brother around.\"",
+        "A nurse at {place} writes: \"You never see it, so I want to tell you. {sign} was full every single day this month, and it made a difference every single day.\"",
+        "A boy sent a drawing to you by way of {place}. It shows {sign}, a very large dog, and you, in a cape.",
+        "A doctor at {place} writes: \"Ten years ago I would have had to send that child away. Today I did not. Thank you for {sign}.\""
+      ]},
+    {"id": "school", "name": "Public school", "place": "public school",
+      "about": "Takes every child in the neighborhood. What the city cannot pay for, somebody has to give.",
+      "gifts": [
+        {"id": "books", "name": "Books for a classroom", "about": "Two hundred new books that no one has scribbled in yet.", "sign": "Classroom Library", "price": 800, "days": 7, "lasting": 1, "opening": "{sign} is on the shelves at {place}. By noon half of the books were gone, which is the idea."},
+        {"id": "computers", "name": "A computer room", "about": "Thirty computers that start before the lesson is over.", "sign": "Computer Room", "price": 75000, "days": 45, "lasting": 4, "opening": "{sign} opened at {place}. The first thing the children did was to change every background to a cat."},
+        {"id": "lab", "name": "A science lab", "about": "Gas, water, good microscopes and a hood that works.", "sign": "Science Lab", "price": 400000, "days": 120, "lasting": 7, "opening": "{sign} opened at {place}. There was one small explosion, and it was on purpose."},
+        {"id": "gym", "name": "A gym", "about": "A floor that does not creak, for teams that had to practice in a hallway.", "sign": "Gymnasium", "price": 3000000, "days": 300, "lasting": 11, "opening": "{sign} opened at {place}. The home team lost its first game there and did not care at all."},
+        {"id": "arts", "name": "A theater and music wing", "about": "A stage, practice rooms, and instruments to borrow for free.", "sign": "Theater and Music Wing", "price": 9000000, "days": 400, "lasting": 14, "opening": "{sign} opened at {place}. Forty children who had never held a violin held one tonight. It was loud, and everybody stood up."},
+        {"id": "building", "name": "A new school", "about": "A whole new school with room for nine hundred children.", "sign": "School", "price": 60000000, "days": 700, "lasting": 26, "opening": "{sign} opened in the city. Nine hundred children walked in, and two of them cried. Both were fine by lunch.", "building": true},
+        {"id": "country", "name": "Three new schools in every state", "about": "One hundred and fifty schools where the old ones were falling apart.", "sign": "Schools", "price": 9000000000, "days": 1800, "lasting": 48, "opening": "The last of the {sign} opened today. One hundred and fifty schools carry the name, and a hundred thousand children learn in them.", "country": true}
+      ],
+      "letters": [
+        "A teacher at {place} writes: \"I had a boy who never said a word. {sign} got him talking. Now I cannot make him stop, and I do not want to.\"",
+        "Class 4B at {place} sent twenty-six letters. Twenty-five say thank you for {sign}. One asks how much money you have.",
+        "A former student writes: \"I was the first in my family to finish school. I did my homework in {sign}, because it was quiet there. I start college in September.\"",
+        "The principal of {place} writes: \"We used to lose good teachers every summer. This summer we lost none. {sign} is a part of that.\""
+      ]},
+    {"id": "college", "name": "College", "place": "college",
+      "about": "Young people who could not pay for it otherwise study here, and so does whoever comes back at forty.",
+      "gifts": [
+        {"id": "seat", "name": "A seat in the lecture hall", "about": "Row F, seat 12, with a small brass plate.", "sign": "Seat", "price": 1000, "days": 14, "lasting": 1, "opening": "{sign} is taken, at {place}. Somebody already sat on it and ate a sandwich."},
+        {"id": "scholarship", "name": "A scholarship", "about": "Pays everything for one student, every year, for good.", "sign": "Scholarship", "price": 400000, "days": 60, "lasting": 8, "opening": "The first student with the {sign} began today at {place}. She wants to build bridges."},
+        {"id": "chair", "name": "A professorship", "about": "Pays one professor for good, to work on what matters and not on what sells.", "sign": "Professorship", "price": 3000000, "days": 180, "lasting": 11, "opening": "The first holder of the {sign} gave a lecture at {place} today. People sat on the stairs."},
+        {"id": "hall", "name": "A lecture hall", "about": "Six hundred seats, and you can hear in the last row.", "sign": "Hall", "price": 8000000, "days": 400, "lasting": 14, "opening": "{sign} opened at {place}. Six hundred students came, and four hundred of them looked at the ceiling first."},
+        {"id": "medicine", "name": "A school of medicine", "about": "Trains a hundred and twenty new doctors a year, who pay nothing.", "sign": "School of Medicine", "price": 120000000, "days": 800, "lasting": 22, "opening": "{sign} at {place} welcomed its first class today. None of them will ever pay a bill for it."},
+        {"id": "building", "name": "A new science building", "about": "Labs, classrooms and a roof garden, in a building of its own.", "sign": "Science Center", "price": 150000000, "days": 900, "lasting": 28, "opening": "{sign} opened in the city. The lights in the labs were still on at two in the morning.", "building": true},
+        {"id": "country", "name": "Two free years of college for everybody", "about": "Everybody in the country who wants to study can, for the next ten years.", "sign": "College Promise", "price": 110000000000, "days": 900, "lasting": 60, "opening": "{sign} begins today. From this fall on, everybody in the country who wants to study gets two years for free. Lines formed before sunrise.", "country": true}
+      ],
+      "letters": [
+        "A student at {place} writes: \"My father drove a truck for thirty years so that I could maybe do this. Because of {sign} he can stop early. He asked me to say thank you, and so do I.\"",
+        "A professor at {place} writes: \"We found something small this year that may turn out to be something big. It began in {sign}, if that is a thing one can say about it.\"",
+        "A graduate of {place} writes: \"I am forty-four and got my degree last week. My kids took a picture of me under your name.\"",
+        "The student paper of {place} did a story on {sign}. The headline: \"Who is this, and can we have coffee with them?\""
+      ]},
+    {"id": "library", "name": "Public library", "place": "public library",
+      "about": "Warm, free, and open to everybody. Books, computers, help with forms, and a place to sit.",
+      "gifts": [
+        {"id": "shelf", "name": "A shelf of new books", "about": "Two hundred books, chosen by the people who will have to find them again.", "sign": "Shelf", "price": 500, "days": 10, "lasting": 1, "opening": "{sign} is full at {place}. The librarian put her own favorite in the middle."},
+        {"id": "corner", "name": "A reading corner", "about": "Two good chairs, a lamp and a window.", "sign": "Reading Corner", "price": 12000, "days": 30, "lasting": 3, "opening": "{sign} is open at {place}. The same old man has had the left chair since ten this morning."},
+        {"id": "children", "name": "A children's room", "about": "Low shelves, soft floor, and a story every Saturday.", "sign": "Children's Room", "price": 300000, "days": 120, "lasting": 7, "opening": "{sign} opened at {place}. Saturday's story was about a bear. It had to be read four times."},
+        {"id": "reading", "name": "A reading room", "about": "Long oak tables and green lamps, the way a library should be.", "sign": "Reading Room", "price": 1500000, "days": 240, "lasting": 10, "opening": "{sign} opened at {place}. It was completely silent, and completely full."},
+        {"id": "wing", "name": "A new wing", "about": "Twice the room, a hall for the neighborhood and longer hours.", "sign": "Wing", "price": 9000000, "days": 420, "lasting": 14, "opening": "{sign} opened at {place}. It stays open until ten at night now, and somebody is always there."},
+        {"id": "building", "name": "A new library", "about": "A whole new library in the middle of the city.", "sign": "Library", "price": 45000000, "days": 650, "lasting": 26, "opening": "{sign} opened its doors in the city. The first book borrowed was overdue by the next month.", "building": true},
+        {"id": "country", "name": "A new library in every county", "about": "Three thousand libraries, from the largest county to the smallest.", "sign": "Libraries", "price": 25000000000, "days": 2000, "lasting": 52, "opening": "The last of the {sign} opened today, in a county with nine hundred people. Six hundred of them came.", "country": true}
+      ],
+      "letters": [
+        "The librarian of {place} writes: \"Somebody filled out a job application in {sign} last week. She came back today to say that she got it.\"",
+        "A girl writes: \"I have read everything about sharks at {place}. Could you please buy more about sharks? I like {sign}.\"",
+        "A man writes: \"When I lost my apartment I spent my days in {place}. Nobody ever asked me to leave. I have a home again. I still come to {sign}.\"",
+        "The staff of {place} sent a card. In it is a library card with your name and the words \"no fines, ever\"."
+      ]},
+    {"id": "museum", "name": "City museum", "place": "city museum",
+      "about": "Dinosaurs on the ground floor, paintings upstairs, and school classes everywhere.",
+      "gifts": [
+        {"id": "bench", "name": "A bench in front of a painting", "about": "For people who need longer than a minute.", "sign": "Bench", "price": 5000, "days": 14, "lasting": 1, "opening": "{sign} stands in front of the big landscape at {place}. People sit on it and forget the time."},
+        {"id": "visits", "name": "Free school visits for ten years", "about": "Every class in the city can come, and the bus is paid for.", "sign": "School Visits", "price": 600000, "days": 60, "lasting": 7, "opening": "The first class came to {place} today on the {sign}. They ran straight past the paintings to the dinosaur."},
+        {"id": "curator", "name": "A curator", "about": "Pays for somebody who finds, looks after and explains the collection, for good.", "sign": "Curator", "price": 2500000, "days": 180, "lasting": 10, "opening": "The first holder of the title {sign} began at {place} today, and already found something in the basement that nobody knew was there."},
+        {"id": "gallery", "name": "A gallery", "about": "One large room with good light.", "sign": "Gallery", "price": 6000000, "days": 240, "lasting": 12, "opening": "{sign} opened at {place}. The light in there is so good that people whisper."},
+        {"id": "wing", "name": "A new wing", "about": "Room for everything that has been in storage for fifty years.", "sign": "Wing", "price": 40000000, "days": 600, "lasting": 18, "opening": "{sign} opened at {place}. Two thousand things came up from the basement, and some of them had not been seen since 1971."},
+        {"id": "building", "name": "A new museum", "about": "A whole new museum, and entry is free on Sundays.", "sign": "Museum", "price": 250000000, "days": 1000, "lasting": 30, "opening": "{sign} opened its doors in the city. The line went around the block twice.", "building": true},
+        {"id": "country", "name": "Free museums, everywhere, for good", "about": "Nobody in the country ever pays to get into a city museum again.", "sign": "Free Museums", "price": 40000000000, "days": 500, "lasting": 52, "opening": "{sign} begins today. Nobody in the country pays to get into a city museum anymore. Every one of them was full.", "country": true}
+      ],
+      "letters": [
+        "A guard at {place} writes: \"I have stood near {sign} for a year now. The best part is when somebody comes in for the rain and stays for two hours.\"",
+        "A grandmother writes: \"I took my grandson to {place}. He asked who you are. I said: somebody who shares. I hope that is right.\"",
+        "A painter writes: \"I copied pictures in {place} every Sunday for eight years. Next month one of mine hangs there, not far from {sign}.\"",
+        "The director of {place} writes: \"We counted. Since {sign} there are a third more children in the building. It is also a third louder. We love it.\""
+      ]},
+    {"id": "shelter", "name": "Animal shelter", "place": "animal shelter",
+      "about": "Takes in dogs, cats and now and then a goat, and finds them somebody.",
+      "gifts": [
+        {"id": "kennel", "name": "A kennel", "about": "Dry, warm, and with a door to the yard.", "sign": "Kennel", "price": 1000, "days": 14, "lasting": 1, "opening": "{sign} is ready at {place}. A brown dog with one ear moved in and turned around three times."},
+        {"id": "cats", "name": "A cat room", "about": "Shelves to climb, a window, and a door that keeps the dogs out.", "sign": "Cat Room", "price": 15000, "days": 30, "lasting": 3, "opening": "{sign} opened at {place}. Eleven cats looked at it and pretended not to care."},
+        {"id": "yard", "name": "A play yard", "about": "Half an acre of grass with a fence.", "sign": "Play Yard", "price": 90000, "days": 60, "lasting": 5, "opening": "{sign} opened at {place}. All the dogs ran at once. It took an hour to get them back in."},
+        {"id": "clinic", "name": "An animal clinic", "about": "A vet on every day of the week, for free if somebody cannot pay.", "sign": "Animal Clinic", "price": 900000, "days": 150, "lasting": 8, "opening": "{sign} opened at {place}. The first patient was a parrot with a cold, and it complained all the way."},
+        {"id": "adoption", "name": "An adoption center", "about": "Bright rooms in which people and animals can get to know each other.", "sign": "Adoption Center", "price": 3000000, "days": 240, "lasting": 11, "opening": "{sign} opened at {place}. Nineteen animals went home with somebody on the first day."},
+        {"id": "building", "name": "A new animal shelter", "about": "A whole new shelter, in which nobody has to leave because there is no room.", "sign": "Animal Shelter", "price": 18000000, "days": 450, "lasting": 22, "opening": "{sign} opened its doors in the city. Nobody will be turned away there for lack of room, whether they have fur, feathers or a shell.", "building": true},
+        {"id": "country", "name": "A good shelter in every county", "about": "Three thousand shelters, and no healthy animal is ever put down again.", "sign": "Animal Shelters", "price": 20000000000, "days": 1600, "lasting": 46, "opening": "The last of the {sign} opened today. No healthy animal in the country has to die anymore because there is no room for it.", "country": true}
+      ],
+      "letters": [
+        "A family writes: \"We got Biscuit at {place}. He has eaten two couches. We would not give him back for anything. Thank you for {sign}.\"",
+        "The vet at {place} writes: \"We used to have to choose whom to help. Since {sign} we help, and that is all.\"",
+        "A widower writes: \"I went to {place} just to look. I came home with an old cat. The house is not quiet anymore.\"",
+        "{place} sent you its calendar. You are June, right after a goat named Gerald."
+      ]}
+  ]
+}

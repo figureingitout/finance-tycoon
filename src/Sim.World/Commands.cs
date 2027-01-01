@@ -137,6 +137,9 @@ namespace Tycoon.Sim.World
                 case "close_office": return new CloseOffice("");
                 case "answer_rival": return new AnswerRival(0, RivalAnswer.None);
                 case "race_rivals": return new RaceRivals(false);
+                case "give_named": return new GiveNamed("", "", "", "", false);
+                case "give_to_cause": return new GiveToCause("", "", default);
+                case "pay_pledge": return new PayPledge(0);
                 case "buy_thing": return new BuyThing("");
                 case "sell_thing": return new SellThing(0);
                 case "start_fund": return new StartFund("", default);
