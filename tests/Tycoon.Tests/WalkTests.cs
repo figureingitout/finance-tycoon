@@ -295,6 +295,62 @@ public class WalkTests
         }
     }
 
+    /// <summary>Whoever pushes ahead but steers badly is never stuck for long: it backs up and drives around what is in the way.</summary>
+    [Fact]
+    public void Nobody_gets_stuck_while_driving()
+    {
+        for (uint seed = 1; seed <= 24; seed++)
+        {
+            var walk = new Walk(new WalkTown(Some.ElementAt((int)seed % 4), Models));
+            walk.Bring(Owned());
+            WalkRide ride = walk.Rides[(int)seed % 2];
+            walk.GetIn(ride);
+            for (int i = 0; i < 3000 && walk.Riding == null; i++) walk.Step(1 / 30f);
+            var luck = new WalkLuck(seed);
+            float since = 0, longest = 0;
+            for (int i = 0; i < 30 * 60; i++)
+            {
+                if (i % 45 == 0)
+                {
+                    float turn = (luck.Next() - 0.5f) * 1.4f;
+                    (walk.PushRight, walk.PushAhead) = (MathF.Sin(turn), MathF.Cos(turn));
+                }
+                walk.Step(1 / 30f);
+                since = MathF.Abs(ride.Speed) < 0.3f ? since + 1 / 30f : 0;
+                longest = MathF.Max(longest, since);
+            }
+            Assert.True(longest < 8, ride.Kind + " " + seed + " stood for " + longest + " s");
+        }
+    }
+
+    /// <summary>Nothing stands where cars drive, and what the player owns is not parked in their way.</summary>
+    [Fact]
+    public void Lanes_are_free()
+    {
+        foreach (TownView quote in Some)
+        {
+            var town = new WalkTown(quote, Models);
+            var walk = new Walk(town);
+            walk.Bring(Owned());
+            for (int street = 0; street < 7; street++)
+            {
+                foreach (bool north in new[] { true, false })
+                {
+                    for (float along = 0; along < 7 * WalkTown.Pitch; along += 0.25f)
+                    {
+                        foreach (float side in new[] { -1.05f, 0, 1.05f })
+                        {
+                            float lane = street * WalkTown.Pitch + WalkTown.Block + WalkTraffic.LaneOf(north) + side;
+                            (float x, float y) = north ? (lane, along) : (along, lane);
+                            Assert.False(town.IsSolid(x, y), quote.Quote.Name + (north ? " north " : " east ") + x + ", " + y);
+                            foreach (WalkRide ride in walk.Rides) Assert.False(ride.Covers(x, y), ride.Kind + " stands in the lane");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// <summary>The thumb straight up is enough to leave the curb, get past the cars that are parked there, and drive on.</summary>
     [Fact]
     public void Who_drives_straight_ahead_gets_away_from_the_curb()
