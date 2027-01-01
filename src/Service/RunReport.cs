@@ -82,7 +82,7 @@ namespace Tycoon.Service
                 {
                     if (bank.Owner != world.Player) continue;
                     BankReport? quarter = bank.Reports.Count == 0 ? null : bank.Reports[bank.Reports.Count - 1];
-                    Line(text, "bank " + bank.Size.Id + ", deposits, own money against loans, lent to its owner, last quarter's profit", bank.Deposits.Said + ", " + Percent(world.Banks.RatioOf(bank)) + ", " + bank.OwnerLoans.Said + ", " + (quarter == null ? "none yet" : quarter.Profit.Said));
+                    Line(text, "bank " + bank.Size.Id + ", deposits, own money against loans, lent to its owner, last quarter's profit, how it is run", bank.Deposits.Said + ", " + Percent(world.Banks.RatioOf(bank)) + ", " + bank.OwnerLoans.Said + ", " + (quarter == null ? "none yet" : quarter.Profit.Said) + ", " + (bank.Style == BankStyle.Own ? "own settings" : bank.Style.ToString()) + " " + bank.Control);
                 }
             }
             if (world.HasEstate) AddLots(text, world);

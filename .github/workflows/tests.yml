@@ -84,6 +84,7 @@ jobs:
             run: |
               banks --seeds 60 --years 60
               bankers --seeds 48 --years 10
+              styles --seeds 40 --years 20
           # What a skilled boss adds is small next to luck, so this needs many games.
           - name: bosses 1
             run: bosses --seeds 80 --years 4 --part 1 --parts 2

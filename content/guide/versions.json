@@ -1,5 +1,10 @@
 {
   "versions": [
+    {"number": "0.40.0", "date": "2027-01-01", "changes": [
+      "Banks are simple to run now. Choose careful, balanced or aggressive, and rates, loans, cash and checks follow from that. Each choice shows what it would earn in a normal year and what a deep crisis would do.",
+      "The page of your bank says in plain words how safe it is and what it earns you. Everything you could set before is still there, under Advanced.",
+      "How to run a bank: run a small practice bank for three years, with a rumor, an examiner and a bad year. It takes about five minutes and never touches your money. You find it on the page about banks."
+    ]},
     {"number": "0.38.0", "date": "2026-12-31", "changes": [
       "Casinos. Go to The Brass Magpie, Marigold Court or The Midnight Orchard whenever you like and play blackjack, American roulette or the slot machines. Cards are dealt, the wheel turns and the reels roll, and a tap skips ahead.",
       "Every game shows its odds. The house wins a little more than it pays, as in real life, so playing for long costs money. What you win counts as income for your taxes.",

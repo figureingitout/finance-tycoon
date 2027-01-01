@@ -422,7 +422,7 @@
     {
       "id": "bank",
       "title": "A bank",
-      "text": "The capital line matters most. If it falls too low, the Central Bank steps in, and people start taking their money out.\nWhat the bank has and what it owes are listed below. The difference between the two is its capital.",
+      "text": "Choose how your bank is run, and everything else follows from that. More risk earns more in most years and costs more in bad ones.\nBelow it stands how safe the bank is. Its own money matters most: if it falls too low, the Central Bank steps in, and people start taking their savings out.\nAt a bank of others you see what it has and what it owes. The difference between the two is its own money, also called capital.",
       "terms": [
         {
           "id": "bank_capital"
@@ -435,6 +435,41 @@
         },
         {
           "id": "bank_reserves"
+        }
+      ]
+    },
+    {
+      "id": "bankadvanced",
+      "title": "Everything about the bank",
+      "text": "You never have to open this page. It is for owners who want to set each rate themselves, count branches or read the books.\nChanging a rate or who gets a loan ends the careful, balanced or aggressive way. You can go back to it at any time.",
+      "terms": [
+        {
+          "id": "bank_capital"
+        },
+        {
+          "id": "bank_spread"
+        },
+        {
+          "id": "bank_reserves"
+        }
+      ]
+    },
+    {
+      "id": "bankguide",
+      "title": "How to run a bank",
+      "text": "Three years at a small practice bank, in seven decisions. What you decide early has effects later, and you can go back and try something else.\nNothing here touches your money. Below each decision stands how things are at your own bank, if you have one.",
+      "terms": [
+        {
+          "id": "bank_spread"
+        },
+        {
+          "id": "bank_capital"
+        },
+        {
+          "id": "bank_run"
+        },
+        {
+          "id": "rate_risk"
         }
       ]
     },

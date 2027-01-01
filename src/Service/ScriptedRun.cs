@@ -285,8 +285,9 @@ namespace Tycoon.Service
         {
             int number = bank.Number;
             if (bank.HasIdea && choices.NextBelow(4) == 0) return new AnswerBankIdea(number, choices.NextBelow(3) > 0);
-            switch (choices.NextBelow(16))
+            switch (choices.NextBelow(17))
             {
+                case 16: return new SetBankStyle(number, (BankStyle)(1 + (int)choices.NextBelow(3)));
                 case 3: return new SetBankControl(number, (PlanControl)(1 + (int)choices.NextBelow(3)));
                 case 0:
                 case 1:

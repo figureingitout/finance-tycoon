@@ -127,6 +127,7 @@ namespace Tycoon.Screens
         private readonly StateScreens _states;
         private readonly ReserveScreens _reserve;
         private readonly BankScreens _banks;
+        private readonly BankGuideScreens _bankGuide;
         private readonly HelpScreens _help;
         private readonly AwayScreens _away;
         private readonly GoalScreens _goals;
@@ -175,7 +176,8 @@ namespace Tycoon.Screens
             _life = new LifeScreens(_kit);
             _credit = new CreditScreens(_kit);
             _family = new FamilyScreens(_kit);
-            _banks = new BankScreens(_kit);
+            _bankGuide = new BankGuideScreens(_kit);
+            _banks = new BankScreens(_kit, _bankGuide);
             _places = new PlaceScreens(_kit, _firms, _banks, _events);
             _states = new StateScreens(_kit);
             _estate = new EstateScreens(_kit, _states);
@@ -303,6 +305,7 @@ namespace Tycoon.Screens
                 _freight.Reset();
                 _reserve.Reset();
                 _banks.Reset();
+                _bankGuide.Reset();
                 _pulse.Reset();
                 _casinos.Show.End();
                 await _goals.ResetAsync();
@@ -377,7 +380,7 @@ namespace Tycoon.Screens
                 frame.Sheet.Help = PageButton.Do("Close", "Close", () => { _kit.Nav.CloseSheet(); return ""; });
             }
             if (game != null) frame.Lesson = await _kit.Lessons.LeadAsync(frame, sheet.Length > 0 && !_farewellWaits && !_resultWaits);
-            if (game != null) game.ReadsSlowly = _kit.Session.Away != null || _kit.Lessons.Explains;
+            if (game != null) game.ReadsSlowly = _kit.Session.Away != null || _kit.Lessons.Explains || BankGuideScreens.IsAt(_kit.Nav.Here);
             CountOpened(frame);
             if (game != null)
             {
@@ -512,6 +515,8 @@ namespace Tycoon.Screens
                 case "banks": await _banks.AddBanksAsync(page); break;
                 case "openbank": await _banks.AddOpenAsync(page, about); break;
                 case "bank": await _banks.AddBankAsync(page, about); break;
+                case "bankadvanced": await _banks.AddAdvancedAsync(page, about); break;
+                case "bankguide": await _bankGuide.AddAsync(page, about); break;
                 case "bankplan": await _banks.AddPlanAsync(page, about); break;
                 case "bankboss": await _banks.AddBossAsync(page, about); break;
                 case "bankmoney": await _banks.AddMoneyAsync(page, about); break;
