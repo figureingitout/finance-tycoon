@@ -115,14 +115,14 @@ public class TurnTests
             {
                 string file = Path.Combine(art, turn == 0 ? "city" : "city" + turn, name + ".png");
                 if (!File.Exists(file)) missing.Add(file);
-                else if (turn > 0)
+                else if (!name.StartsWith("edge", StringComparison.Ordinal))
                 {
-                    // Bytes 16 to 23 of a PNG are its width and height. Pictures from other sides are a little smaller, but show the same part.
+                    // Bytes 16 to 23 of a PNG are its width and height. The front is sharper than the usual size and the other sides are a little smaller, but all show the same part.
                     byte[] head = new byte[24];
                     using (FileStream open = File.OpenRead(file)) open.ReadExactly(head);
                     int wide = head[18] << 8 | head[19], high = head[22] << 8 | head[23];
                     CitySprite sprite = CitySprites.Of(name);
-                    float size = HomeColors.HasStyle(name) ? 0.7f : 0.8f;
+                    float size = turn == 0 ? 1.6f : HomeColors.HasStyle(name) ? 0.7f : 0.8f;
                     if (Math.Abs(wide - sprite.Width * size) > 1.5f || Math.Abs(high - sprite.Height * size) > 1.5f) missing.Add(file + " has another size: " + wide + " by " + high);
                 }
             }

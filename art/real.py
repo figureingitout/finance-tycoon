@@ -21,7 +21,7 @@ color vary(color c, float hue, float light) { vector h = transformc("rgb", "hsv"
 '''
 WALL = HEAD + '''
 // Uv is in meters along the wall. Pos is in meters in the world.
-shader wall(string kind = "brick", color Base = .5, float Rough = .8, float Wide = .23, float High = .085, float Inside = 0, point Uv = 0, point Pos = 0, vector Dir = 0,
+shader wall(string kind = "brick", color Base = .5, float Rough = .8, float Wide = .23, float High = .085, float Inside = 0, float Old = 0, point Uv = 0, point Pos = 0, vector Dir = 0,
             output color Col = 0, output float Roughness = .8, output float Height = 0)
 {
     float big = fbm(Pos * .35), mid = fbm(Pos * 1.7 + 9), fine = fbm(Pos * 14);
@@ -60,6 +60,9 @@ shader wall(string kind = "brick", color Base = .5, float Rough = .8, float Wide
     else if (kind == "metal") { float f = mod(side > .5 ? Pos[0] + Pos[1] : Pos[0], .3) / .3; float rib = smoothstep(.0, .12, f) * (1 - smoothstep(.38, .5, f)); c = Base * (.86 + .14 * rib); Height = rib * .03; streak = mix(streak, .5, .3); }
     // Weather: rain streaks, a darker foot, and large soft patches.
     if (side > .5 && Inside < .5) { c *= 1 - .30 * smoothstep(.52, .78, streak); c *= .74 + .26 * smoothstep(.1, 1.3, Pos[2] + (mid - .5) * .9); }
+    if (Old > .5) { // years without care: stains, moss from below, paint that comes off
+        float stain = smoothstep(.50, .74, fbm(point((Pos[0] + Pos[1]) * 1.1, Pos[2] * .35, 11))); float bare = smoothstep(.60, .66, fbm(Pos * 2.1 + 30));
+        c = mix(c, color(.045, .038, .028), .50 * stain); if (side > .5) c = mix(c, color(.07, .075, .03), .55 * smoothstep(1.6, .1, Pos[2] + mid)); c = mix(c, mix(color(.24, .20, .15), c, .4), .55 * bare); Height += bare * -.003; }
     c *= .86 + .28 * big; Col = c; Roughness = clamp(Roughness + (mid - .5) * .15, .05, 1);
 }
 '''.replace('''    } else if (kind == "rubble") {
@@ -186,9 +189,9 @@ def surf(kind, *names, **k):
 surf('brick', 'redbrick', 'brown', 'tan', 'buff', Wide=.23, High=.085)
 surf('siding', 'clap', 'clapb', 'clapy', High=.16)
 surf('roof', 'shingle', 'slate', 'slated', 'R', Wide=.26, High=.17); surf('tile', 'tile', Wide=.26, High=.36)
-surf('stone', 'lime', Wide=.85, High=.42); surf('stone', 'stone', 'ashlar', 'gray', 'fieldstone', Wide=.5, High=.26); surf('panel', 'concrete', Wide=1.8, High=1.1)
-surf('plaster', 'white', 'terra', 'sage', 'bluegray', 'teal', 'marble', 'trim', 'W', 'snowy'); surf('metal', 'metal', 'metalb', 'metalw', 'tin')
-GROUNDS = dict(grass='grass', lawn='grass', asphalt='asphalt', walk='slabs', curb='slabs', path='pavers', pave='pavers', bitumen='roofing', gravel='gravel', dirt='gravel', deck='planks', hedge='gravel', flo='boards', oak='wood', walnut='wood', leather='hide', tanl='hide', duv='cloth', lin='cloth', duvg='cloth', wool='cloth', drape='cloth', rug='woven', rug2='carpet', rug3='carpet')
+surf('stone', 'lime', Wide=.85, High=.42); surf('stone', 'stone', 'ashlar', 'gray', 'fieldstone', 'rock', Wide=.5, High=.26); surf('panel', 'concrete', 'roofw', Wide=1.8, High=1.1); surf('siding', 'barn', 'plank', High=.2)
+surf('plaster', 'white', 'terra', 'sage', 'bluegray', 'teal', 'marble', 'trim', 'snowy', 'plinth', 'cream'); surf('metal', 'metal', 'metalb', 'metalw', 'tin', 'rust', 'copper', 'corr', 'corr2')
+GROUNDS = dict(grass='grass', lawn='grass', asphalt='asphalt', walk='slabs', curb='slabs', path='pavers', pave='pavers', bitumen='roofing', gravel='gravel', dirt='gravel', deck='planks', hedge='gravel', pine='gravel', pasture='grass', yard='gravel', sand='gravel', wood='wood', beam='wood', log='wood', teak='wood', rail='wood', flo='boards', oak='wood', walnut='wood', leather='hide', tanl='hide', duv='cloth', lin='cloth', duvg='cloth', wool='cloth', drape='cloth', rug='woven', rug2='carpet', rug3='carpet')
 MARBLE = [False]
 PANES = dict(l1=(1.0, 0, 0), l2=(.62, 0, 0), l3=(.32, 0, 0), gd=(0, 0, 0), gb=(0, 0, 0), shopl=(1.0, 1, 0), cw=(0, 0, 1), cwg=(0, 0, 1), cwb=(0, 0, 1), cwd=(0, 0, 1))
 TINT = dict(cw='#7fb2da', cwg='#74bcb2', cwb='#c49c6c', cwd='#6f9fd0')
@@ -203,23 +206,28 @@ def dress(m):
     def uvs(layer): n = add('ShaderNodeUVMap'); n.uv_map = layer; return n.outputs[0]
     def bumped(height, strength=1.0):
         p = add('ShaderNodeBump'); p.inputs['Strength'].default_value = strength; p.inputs['Distance'].default_value = 1; L(height, p.inputs['Height']); return p.outputs[0]
-    if name in KINDS:
-        kind, k = KINDS[name]; n = osl(nt, 'wall', WALL, kind=kind, Base=base[:3] + (1,), Rough=b.inputs['Roughness'].default_value, Inside=float(ROOM[0]), **k); g = add('ShaderNodeNewGeometry')
+    if name in KINDS or name in ('W', 'R'):
+        if name == 'W': kind, k = ('brick', dict(Wide=.23, High=.085)) if m.get('brick') else ('plaster', {})
+        elif name == 'R': kind, k = ('metal', {}) if m.get('metal') else ('tile', dict(Wide=.26, High=.36)) if base[0] > 1.9 * base[2] and base[0] > .15 else ('roof', dict(Wide=.26, High=.17))
+        else: kind, k = KINDS[name]
+        n = osl(nt, 'wall', WALL, kind=kind, Base=base[:3] + (1,), Rough=b.inputs['Roughness'].default_value, Inside=float(ROOM[0]), Old=float(kit.WORN[0]), **k); g = add('ShaderNodeNewGeometry')
         L(uvs('UVMap'), n.inputs['Uv']); L(co(), n.inputs['Pos']); L(g.outputs['Normal'], n.inputs['Dir'])
         L(n.outputs['Col'], b.inputs['Base Color']); L(n.outputs['Roughness'], b.inputs['Roughness']); L(bumped(n.outputs['Height']), b.inputs['Normal'])
     elif name in GROUNDS:
-        n = osl(nt, 'ground', GROUND, kind=GROUNDS[name], Base=tuple(q * (lawn if name in ('grass', 'lawn') else 1) for q, lawn in zip(base[:3], (1.75, 1.38, 1.0) if not STREET[0] else (1, 1, 1))) + (1,)); L(co(), n.inputs['Pos']); L(add('ShaderNodeNewGeometry').outputs['Random Per Island'], n.inputs['Pick']); L(n.outputs['Col'], b.inputs['Base Color']); L(n.outputs['Roughness'], b.inputs['Roughness']); L(bumped(n.outputs['Height']), b.inputs['Normal'])
+        n = osl(nt, 'ground', GROUND, kind=GROUNDS[name], Base=tuple(q * (lawn if name in ('grass', 'lawn') else 1) for q, lawn in zip(base[:3], (1.3, 1.15, 1.0) if kit.WORN[0] else (1.75, 1.38, 1.0) if not STREET[0] else (1, 1, 1))) + (1,)); L(co(), n.inputs['Pos']); L(add('ShaderNodeNewGeometry').outputs['Random Per Island'], n.inputs['Pick']); L(n.outputs['Col'], b.inputs['Base Color']); L(n.outputs['Roughness'], b.inputs['Roughness']); L(bumped(n.outputs['Height']), b.inputs['Normal'])
     elif name in PANES:
         lit, shop, office = PANES[name]; n = osl(nt, 'window', WINDOW, Lit=lit * LAMP(), Shop=shop, Office=office, Above=0.0 if STREET[0] else 1.0); g = add('ShaderNodeNewGeometry')
         L(g.outputs['Random Per Island'], n.inputs['Pick']); L(uvs('unit'), n.inputs['Unit']); L(uvs('size'), n.inputs['Size']); L(g.outputs['Incoming'], n.inputs['View']); L(g.outputs['True Normal'], n.inputs['Nor'])
         room = add('ShaderNodeEmission'); L(n.outputs['Room'], room.inputs[0]); cloth = add('ShaderNodeBsdfDiffuse'); L(n.outputs['ClothColor'], cloth.inputs[0])
         both = add('ShaderNodeAddShader'); L(room.outputs[0], both.inputs[0]); L(cloth.outputs[0], both.inputs[1]); inside = add('ShaderNodeMixShader'); L(n.outputs['Cloth'], inside.inputs[0]); L(room.outputs[0], inside.inputs[1]); L(both.outputs[0], inside.inputs[2])
+        if office: # tinted glass also shows its own color in the sun
+            tint = add('ShaderNodeBsdfDiffuse'); tint.inputs[0].default_value = tuple(min(1, q * .75) for q in hexc(TINT.get(name, '#7fb2da'))[:3]) + (1,); more = add('ShaderNodeAddShader'); L(inside.outputs[0], more.inputs[0]); L(tint.outputs[0], more.inputs[1]); inside = more
         gl = add('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = .015; gl.inputs['Color'].default_value = hexc(TINT.get(name, '#f2f6fa'))
         nz = add('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = .9; L(co(), nz.inputs['Vector']); L(bumped(nz.outputs['Fac'], .0025 if office else .012), gl.inputs['Normal'])
         f = add('ShaderNodeFresnel'); f.inputs['IOR'].default_value = 1.52; r = add('ShaderNodeMapRange'); L(f.outputs[0], r.inputs['Value']); r.inputs['From Min'].default_value = .04; r.inputs['To Min'].default_value = .80 if office else .10; r.inputs['To Max'].default_value = 1
         s = add('ShaderNodeMixShader'); L(r.outputs[0], s.inputs[0]); L(inside.outputs[0], s.inputs[1]); L(gl.outputs[0], s.inputs[2]); L(s.outputs[0], out.inputs[0])
     elif name in ('leaf', 'leaf2'):
-        n = osl(nt, 'leaf', LEAF, Base=hexc(('#5d7a36' if name == 'leaf' else '#7b9447') if STREET[0] else ('#46803c' if name == 'leaf' else '#62994c'))); g = add('ShaderNodeNewGeometry'); o = add('ShaderNodeObjectInfo'); L(g.outputs['Random Per Island'], n.inputs['Pick']); L(o.outputs['Random'], n.inputs['Tree'])
+        n = osl(nt, 'leaf', LEAF, Base=hexc(('#66703a' if name == 'leaf' else '#7d8142') if kit.WORN[0] else ('#5d7a36' if name == 'leaf' else '#7b9447') if STREET[0] else ('#46803c' if name == 'leaf' else '#62994c'))); g = add('ShaderNodeNewGeometry'); o = add('ShaderNodeObjectInfo'); L(g.outputs['Random Per Island'], n.inputs['Pick']); L(o.outputs['Random'], n.inputs['Tree'])
         d = add('ShaderNodeBsdfDiffuse'); t = add('ShaderNodeBsdfTranslucent'); s = add('ShaderNodeMixShader'); s.inputs[0].default_value = .38; y = add('ShaderNodeHueSaturation'); y.inputs['Value'].default_value = 1.7; y.inputs['Hue'].default_value = .485
         L(n.outputs['Col'], d.inputs[0]); L(n.outputs['Col'], y.inputs['Color']); L(y.outputs[0], t.inputs[0]); L(d.outputs[0], s.inputs[1]); L(t.outputs[0], s.inputs[2]); L(s.outputs[0], out.inputs[0])
     elif name == 'flame':
@@ -234,7 +242,7 @@ def dress(m):
 # ---- Shapes -----------------------------------------------------------------------------------------------------------
 old_mat = kit.mat
 def mat(name, col, *a, **k):
-    m = old_mat(name, col, *a, **k); m['col'] = hexc(col); return m
+    m = old_mat(name, col, *a, **k); m['col'] = hexc(col); m['brick'] = int(bool(k.get('brick'))); m['metal'] = int(k.get('metal', 0) > .2); return m
 def build(s, name='g'):
     """As before, but every surface also knows its own corners and how large it is."""
     if ROOM[0] or SCRIPT[0] == 'rooms': furnish(s)
@@ -402,6 +410,14 @@ def lawns(cam, near=46):
     for o in hide: o.hide_viewport = False
     print('GRASS', made, flush=True)
 
+old_reset = kit.reset
+def reset(): old_reset(); kit.TREES.clear(); CARS.clear(); BUSH.clear()
+kit.reset = reset
+old_box = kit.Geo.box
+def box(s, mt, x0, y0, z0, x1, y1, z1, bottom=False):
+    """Two faces in one plane come out black or speckled. So every box is up to half a centimeter larger than the one before."""
+    s.count = getattr(s, 'count', 0) + 1; e = (s.count * 37 % 101) * .00005; old_box(s, mt, x0 - e, y0 - e, z0, x1 + e, y1 + e, z1 + e, bottom)
+kit.Geo.box = box
 old_light, old_render = kit.light, kit.render
 SUN = [V((1, 0, .5))]
 def light(sun=2.6, sunc='#ffd2a1', elev=30, az=18, sky='#6f93bd', skys=.55, ang=3):
@@ -417,6 +433,7 @@ def far_trees(m):
         a = R.uniform(.15, 2.99); d = R.uniform(150, 330); x, y = math.cos(a) * d, math.sin(a) * d
         kit.tree(m, R, x, y, R.uniform(1.6, 2.6))
 def render(path, samples=96, film=False, exposure=0, look='AgX - Medium High Contrast'):
+    if os.environ.get('LAYER') or os.environ.get('MARK') or SCRIPT[0] == 'marks': return old_render(path, samples, film, exposure, look)
     s = bpy.context.scene; first = not s.get('real')
     if first:
         s['real'] = 1; s.render.engine = 'CYCLES'; s.cycles.shading_system = True
