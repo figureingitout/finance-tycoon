@@ -1015,7 +1015,12 @@ public sealed class PageTests : IDisposable
             if (step % 150 == 95 && (await _session.Game!.GetLaunchesAsync()).Coming is { Count: > 0 } coming) _app.Show("soon:" + coming[0].Name);
             if (step % 300 == 140) _app.Show("feedback");
             if (step % 400 == 250) _app.Show("years");
-            if (step % 200 == 130) _app.Show("rivals");
+            if (step % 200 == 134)
+            {
+                // A button picked at random may have turned them off. Step 130 already opens an order for a business.
+                if (!seen.Contains("rival")) await _session.Game!.SubmitAsync(new RaceRivals(true));
+                _app.Show("rivals");
+            }
             if (step % 200 == 135 && (await _session.Game!.GetRivalsAsync()).All is { Count: > 0 } rivals) _app.ShowSheet("rival:" + rivals[0].Number);
             if (step % 200 == 40) _app.Show("weekly");
             if (step % 200 == 70) _app.Show("things");
@@ -1044,8 +1049,9 @@ public sealed class PageTests : IDisposable
                 else if ((await _session.Game!.GetManagerAsync()).Etfs is { Count: > 0 } run) _app.ShowSheet("etffee:" + run[^1].Quote.Id);
             }
             if (step % 100 == 72) _app.Show("thing:" + new[] { "dayboat", "goldwatch", "landscape", "superyacht", "lightjet" }[choices.NextBelow(5)]);
-            if (step % 40 == 28)
+            if (step % 40 == 32)
             {
+                // Not on a step that opens the player's own bank, which would cover it.
                 GameWorld world = _session.Game!.World;
                 string place = new[] { "brass_magpie", "marigold_court", "midnight_orchard" }[choices.NextBelow(3)];
                 Send(world.CentralBank, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(2_000_000)));
@@ -1093,7 +1099,8 @@ public sealed class PageTests : IDisposable
                 target = world.Companies.Companies.First(c => world.Companies.IsSmall(c) && c.State == CompanyState.Listed);
                 await _session.Game.SubmitAsync(new MakeOffer(target.Settings.Id, world.BoardPrice(target) * 2 / 100 * 100, Fix.Ratio(80, 100)));
             }
-            if (step % 60 == 45 && target != null) _app.Show((target.Boss == _session.Game!.World.Player.Value && choices.NextBelow(4) > 0 ? "boss:" : "company:") + target.Settings.Id);
+            // Every fifteenth step opens another page further down, which would cover this one.
+            if (step % 60 == 50 && target != null) _app.Show((target.Boss == _session.Game!.World.Player.Value && choices.NextBelow(4) > 0 ? "boss:" : "company:") + target.Settings.Id);
             if (step % 150 == 75) _app.Show("offer:" + _session.Game!.World.Companies.Companies[(int)choices.NextBelow(_session.Game.World.Companies.Companies.Count)].Settings.Id);
             if (step % 30 == 16 && _session.Game!.World.Launches is { Count: > 0 } launches) _app.Show("launch:" + launches[0].Number);
             if (step % 40 == 35) _app.Show(new[] { "freight", "keep:chips", "keep:paper", "keep:electricity", "kept:chips:north", "route:sea-east-west" }[choices.NextBelow(6)]);

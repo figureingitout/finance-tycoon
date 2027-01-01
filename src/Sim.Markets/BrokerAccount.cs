@@ -307,7 +307,7 @@ namespace Tycoon.Sim.Markets
     {
         public readonly TradeOutcome Outcome;
 
-        /// <summary>What moved. Below zero when short.</summary>
+        /// <summary>What moves, which can be a part of what is held. Below zero when short.</summary>
         public readonly long Shares;
         public readonly long Closed;
         public readonly long Opened;
