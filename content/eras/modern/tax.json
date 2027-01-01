@@ -27,6 +27,7 @@
   "estate_exemption": 15480000,
   "yearly_gift_allowance": 20000,
   "retirement_limit": 25500,
+  "gifts": {"most_of_income": 0.60, "counts_above": 0.005, "saves_at_most": 0.35, "for_everybody": 1000},
   "investment_loss_limit": 3000,
   "quarterly_payments_from": 1000,
   "late_fee_per_month": 0.005,

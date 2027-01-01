@@ -110,6 +110,7 @@ namespace Tycoon.Content
             ThingsSettings? things = null;
             InvestorsSettings? investors = null;
             CasinoSettings? casinos = null;
+            GivingSettings? giving = null;
             FieldReader? list = pack.Section("files");
             if (list != null)
             {
@@ -164,13 +165,15 @@ namespace Tycoon.Content
                 if (file != null) investors = InvestorsPack.Read(files, file, companies, problems);
                 file = PlainName(list, "casino");
                 if (file != null) casinos = CasinoPack.Read(files, file, map, problems);
+                file = PlainName(list, "giving");
+                if (file != null) giving = GivingPack.Read(files, file, problems);
                 file = PlainName(list, "look");
                 if (file != null) look = EraLook.Read(files, file, companies, problems);
                 list.RejectUnknownFields();
             }
             pack.RejectUnknownFields();
-            return macro == null || life == null || tax == null || companies == null || companies.Stories == null || assets == null || launches == null || look == null || plan == null || firms == null || map == null || banks == null || contracts == null || rich == null || family == null || events == null || rivals == null || choices == null || things == null || investors == null || casinos == null ? null
-                : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax, plan, firms, companies, assets, launches, map, banks, contracts, rich, family, events, rivals, choices, things, investors, casinos), look);
+            return macro == null || life == null || tax == null || companies == null || companies.Stories == null || assets == null || launches == null || look == null || plan == null || firms == null || map == null || banks == null || contracts == null || rich == null || family == null || events == null || rivals == null || choices == null || things == null || investors == null || casinos == null || giving == null ? null
+                : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax, plan, firms, companies, assets, launches, map, banks, contracts, rich, family, events, rivals, choices, things, investors, casinos, giving), look);
         }
 
         private static string? PlainName(FieldReader list, string field)

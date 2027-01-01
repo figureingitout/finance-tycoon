@@ -20,7 +20,9 @@ Real 2027 US rules for a single person, simplified.
 | Income brackets, standard deduction and long-term gain brackets for 2027 | [IRS Revenue Procedure 2026-35](https://www.irs.gov/pub/irs-drop/rp-26-35.pdf) |
 | Workplace retirement limit ($25,500), Social Security limit ($192,300), Social Security, Medicare and extra Medicare rates | [2027 limits, quoting IRS Notice 2026-66 and the Social Security Administration](https://www.financewonk.com/references/annual-limits-2027) |
 
-Design choices: the 4.5% local income rate, 7% sales tax and 1% property tax are single stand-ins for state and city taxes that really vary by place. The late fee (0.5% a month) has no upper limit in the game. Late interest is 3 points above the base rate. All dollar limits rise with prices, though in real life a few never do. Marriage, tax credits, itemized deductions, the extra tax on investment income and the penalty for early retirement withdrawals are left out. The property rate is not used until buildings arrive. Interest on a broker loan cannot be deducted, and there is no rule against selling at a loss and buying straight back.
+Design choices: the 4.5% local income rate, 7% sales tax and 1% property tax are single stand-ins for state and city taxes that really vary by place. The late fee (0.5% a month) has no upper limit in the game. Late interest is 3 points above the base rate. All dollar limits rise with prices, though in real life a few never do. Marriage, tax credits, itemized deductions other than gifts, the extra tax on investment income and the penalty for early retirement withdrawals are left out. The property rate is not used until buildings arrive. Interest on a broker loan cannot be deducted, and there is no rule against selling at a loss and buying straight back.
+
+Gifts lower the tax as they do in real life for money given to public charities, by the rules that began in 2026: up to 60% of the income counts, only what is above 0.5% of the income counts, it saves at most 35 cents per dollar, the rest waits for up to five years, and who takes the standard deduction may still take off $1,000 ([Regions](https://www.regions.com/insights/wealth/article/2026-charitable-deduction-rules), [Holland & Knight](https://www.hklaw.com/en/insights/publications/2025/11/year-end-charitable-planning-big-changes-coming-for-2026)).
 
 ## Pay, in `life.json`
 
@@ -75,6 +77,12 @@ What a business may own, how trusts hold one, and which income is free of tax in
 - The amount that passes on without estate tax ($15,480,000 a person in 2027), the yearly gift allowance ($20,000) and the child tax credit ($2,300) are from the US Internal Revenue Service, release IR-2026-133 of November 5, 2026: https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2027-taxpayers-continue-to-benefit-from-the-working-families-tax-cuts . The estate and gift tax rate above that is 40%.
 - The chance to die at each age is rounded from the 2023 period life table of the US Social Security Administration, the average of men and women, up to age 90: https://www.ssa.gov/oact/STATS/table4c6.html . Below 65 nobody dies in the game, and the values above 90 are design choices.
 - What children, schools, weddings, adoption, trusts and court cases cost, how closeness grows and fades, the first names and the plans of the trusts are design choices. The rules for estates and trusts follow how US ones usually work, much simplified: gifts to a trust are final, a living trust avoids court, and shares count as bought on the day of death.
+
+## Giving, in `giving.json`
+
+What a name costs was set between public price lists of American hospitals, libraries and universities, and rounded: [Children's Nebraska](https://childrensnebraska.org/how-to-donate/named-endowments-facilities) ($2,500 for a small station, $60,000 for a room for two, $3 million for a cancer center, $5 million for a unit for newborns), [University of Georgia Libraries](https://library.uga.edu/node/470) ($250,000 to $500,000 for study rooms and a wing, paid over five years), [University at Buffalo](https://www.buffalo.edu/administrative-services/policy-compliance-and-internal-controls/policy/ub-policy-lib/naming/naming-opportunities-guidelines.html) (half of what a new building costs, $1.5 million for a professor's chair) and [St. Lawrence University](https://www.stlawu.edu/offices/advancement/donor-relations/naming-opportunities) ($150,000 to $500,000 for classrooms and labs, up to $1 million for a hall).
+
+The gifts to the whole country, what people think of a gift, and how long they remember are design choices. So is everything about trust: people only remember what somebody did to them, never how rich somebody is.
 
 ## Ranch country, in `country.json`
 

@@ -194,6 +194,7 @@ namespace Tycoon.Sim.World
             family.LastOuting = default;
             foreach (Trust trust in family.Trusts) trust.PaysForChildren = false;
             foreach (Thing thing in _things) if (thing.Owner == person.Actor) thing.GivenTo = "";
+            PassOnName(person);
             MakeTime(family, person);
             family.Candidates.Clear();
             if (family.Partner == null && !person.IsMinor) MeetPeople(family, person);

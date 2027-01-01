@@ -247,6 +247,8 @@ namespace Tycoon.Screens
             }
             bool good = Words.TryMoney(_amount, out Money amount);
             Money cash = (await _kit.Game.GetPlayerAsync()).Cash;
+            GivingScreens.AddWord(page, await _kit.Game.GetGivingAsync(), TrustGroup.Sellers);
+            if (good && amount < quote.Asking * GameWorld.FairOffer) page.Text("insult", "An offer this low insults the owner, and other owners hear about it.", Tone.Warning);
             page.Text("fee", "A lawyer and the paperwork cost 2% on top" + (good && amount <= quote.Asking ? ": " + Words.Money(amount + FirmEngine.FeeOn(amount)) + " in all" : "") + (payer == null ? ". You have " + Words.Money(cash) + " in the bank" : "") + ". If you offer too little, the owner stops talking for a few days.");
             page.Footer.Add(new PageButton("Make the offer", "Make the offer for " + quote.Name, async () =>
                 good ? await _kit.AskAsync("buy_firm", async () => (await _kit.SubmitAsync(new BuyFirm(quote.Number, amount, _payer))).Message) : Words.BadMoney, ButtonStyle.Main));

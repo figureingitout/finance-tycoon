@@ -49,6 +49,12 @@ namespace Tycoon.Sim.Firms
         /// <summary>How many more or fewer customers events bring to a line of business, as a part.</summary>
         public Func<Companies.Sector, Fix>? CustomersIn;
 
+        /// <summary>What the staff think of an owner, as something to add to how content they are.</summary>
+        public Func<ActorId, Fix> StaffFeels = owner => Fix.Zero;
+
+        /// <summary>What outside builders ask a client, compared with others.</summary>
+        public Func<ActorId, Fix> BuildersAsk = client => Fix.One;
+
         public FirmEngine(FirmsSettings settings, Rng rng, GoodsEngine goods, MacroEngine macro, LedgerBook ledger, AccountId outside, AccountId government,
             Func<Fix> profitTax, Func<string, ActorId> register, GameDate today)
         {
@@ -280,7 +286,7 @@ namespace Tycoon.Sim.Firms
                 firm.MarketingRoot = FixMath.Sqrt(plan.Marketing * Fix.FromInt(50));
             }
             Fix run = Fix.Ratio(made, Math.Max(1, couldMake)), skill = SkillNow(firm);
-            Fix happy = Fix.One + (plan.Pay - Fix.One) * Fix.Ratio(9, 10) - Fix.Max(Fix.Zero, run - Fix.Ratio(93, 100)) * Fix.FromInt(2) - (firm.Bills > Money.Zero ? Fix.Ratio(3, 10) : Fix.Zero);
+            Fix happy = Fix.One + (plan.Pay - Fix.One) * Fix.Ratio(9, 10) - Fix.Max(Fix.Zero, run - Fix.Ratio(93, 100)) * Fix.FromInt(2) - (firm.Bills > Money.Zero ? Fix.Ratio(3, 10) : Fix.Zero) + (firm.Owner is ActorId owner ? StaffFeels(owner) : Fix.Zero);
             firm.Morale += (Fix.Clamp(happy, Fix.Ratio(3, 10), Fix.Ratio(125, 100)) - firm.Morale) * MoraleSpeed;
             Fix good = Fix.Ratio(75, 100) + firm.ResearchRoot * Fix.Ratio(25, 100) + (skill - Half) * Fix.Ratio(3, 10) + (firm.Morale - Fix.One) * Fix.Ratio(3, 10);
             firm.Quality += (Fix.Clamp(good, Fix.Ratio(4, 10), Fix.Ratio(2, 1)) - firm.Quality) * QualitySpeed;

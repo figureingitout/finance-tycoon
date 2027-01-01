@@ -30,9 +30,9 @@ namespace Tycoon.Cli
                     && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("gold_fund")) > 0 && world.Broker.SharesOf(world.PlayerBroker, world.Assets.Find("peach_bond")) > 0
                     && FirmOf(world) is Firm firm && firm.Contracts.Count > 0 && firm.Debt > Money.Zero && firm.Reports.Count > 4
                     && world.Storage.Rooms.Count > 0 && world.Goods.Sent.Any(load => load.Firm == 0) && world.Goods.Sent.Any(load => load.Firm == firm.Number)
-                    && world.Offers.Any(offer => offer.SetAside > Money.Zero) && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(c => c.Boss == world.Player.Value) && HasEveryKindOfLot(world) && HasBankWork(world) && HasBanks(world) && HasContracts(world) && HasStory(world) && HasFamily(world) && HasGroup(world) && HasEvent(world) && HasRivals(world) && HasChoices(world) && HasThings(world) && HasFund(world) && HasManager(world) && HasCasino(world) && world.Firms.Firms.Any(item => item.HasIdea) && world.Goal.IsDone && game.Record.Marks.Earned.Count >= 10) return Pack(pack, game);
+                    && world.Offers.Any(offer => offer.SetAside > Money.Zero) && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(c => c.Boss == world.Player.Value) && HasEveryKindOfLot(world) && HasBankWork(world) && HasBanks(world) && HasContracts(world) && HasStory(world) && HasFamily(world) && HasGroup(world) && HasEvent(world) && HasRivals(world) && HasChoices(world) && HasThings(world) && HasFund(world) && HasManager(world) && HasCasino(world) && HasGiving(world) && world.Firms.Firms.Any(item => item.HasIdea) && world.Goal.IsDone && game.Record.Marks.Earned.Count >= 10) return Pack(pack, game);
                 System.Console.WriteLine($"seed {seed}: {world.PlayerPerson.Job}, {world.PlayerBroker?.Lots.Count} lots, {world.PlayerBroker?.Orders.Count} orders, {world.PlayerPerson.Credit.Accounts.Count} accounts, " +
-                    $"{world.Offers.Count} offers, {world.Launches.Count} launches, {world.Companies.Companies.Count(c => c.Boss == world.Player.Value)} companies, {FirmOf(world)?.Contracts.Count} contracts, {world.Goods.Sent.Count} loads, {(HasEveryKindOfLot(world) ? "all" : "not all")} kinds of lots: {Lots(world)}; builders {world.Firms.Firms.Count(firm => firm.Owner == world.Player && firm.Kind.Builds)}, {world.Estate.Auctions.Count} auctions, {world.GetAccount(world.PlayerCash).Balance}, fund {HasFund(world)} ({(world.FundOf(world.Player) is OwnFund own ? own.Units + " units, " + own.Mine + " own, " + world.Broker.AccountOf(own.Actor)?.Lots.Count + " lots" : "none")}), story {HasStory(world)}, contracts {HasContracts(world)}, event {HasEvent(world)}, choices {HasChoices(world)}, things {HasThings(world)}, casino {HasCasino(world)}, manager {HasManager(world)}, bank work {HasBankWork(world)}: {world.Reserve.Stakes.Count} stakes, {world.Reserve.Loans.Count} loans, {world.Companies.Companies.Count(c => c.InCourt)} in court, group {HasGroup(world)}, rivals {HasRivals(world)} ({world.PastRivals.Count} past, {string.Join(", ", world.Rivals.Select(rival => rival.Place + "/" + rival.Rich + "/" + rival.Lots.Count + "/" + rival.Remarks.Count(item => item.Answer == RivalAnswer.Tease) + "/" + rival.MonthsApart + "/" + world.WorthOf(rival).Said))}), family {HasFamily(world)}, banks {HasBanks(world)}: {string.Join(", ", world.Banks.Banks.Where(bank => bank.Owner == world.Player).Select(bank => bank.Name + " " + bank.OwnerLoans))}");
+                    $"{world.Offers.Count} offers, {world.Launches.Count} launches, {world.Companies.Companies.Count(c => c.Boss == world.Player.Value)} companies, {FirmOf(world)?.Contracts.Count} contracts, {world.Goods.Sent.Count} loads, {(HasEveryKindOfLot(world) ? "all" : "not all")} kinds of lots: {Lots(world)}; builders {world.Firms.Firms.Count(firm => firm.Owner == world.Player && firm.Kind.Builds)}, {world.Estate.Auctions.Count} auctions, {world.GetAccount(world.PlayerCash).Balance}, fund {HasFund(world)} ({(world.FundOf(world.Player) is OwnFund own ? own.Units + " units, " + own.Mine + " own, " + world.Broker.AccountOf(own.Actor)?.Lots.Count + " lots" : "none")}), story {HasStory(world)}, contracts {HasContracts(world)}, event {HasEvent(world)}, choices {HasChoices(world)}, things {HasThings(world)}, casino {HasCasino(world)}, manager {HasManager(world)}, bank work {HasBankWork(world)}: {world.Reserve.Stakes.Count} stakes, {world.Reserve.Loans.Count} loans, {world.Companies.Companies.Count(c => c.InCourt)} in court, giving {HasGiving(world)}, group {HasGroup(world)}, rivals {HasRivals(world)} ({world.PastRivals.Count} past, {string.Join(", ", world.Rivals.Select(rival => rival.Place + "/" + rival.Rich + "/" + rival.Lots.Count + "/" + rival.Remarks.Count(item => item.Answer == RivalAnswer.Tease) + "/" + rival.MonthsApart + "/" + world.WorthOf(rival).Said))}), family {HasFamily(world)}, banks {HasBanks(world)}: {string.Join(", ", world.Banks.Banks.Where(bank => bank.Owner == world.Player).Select(bank => bank.Name + " " + bank.OwnerLoans))}");
             }
         }
 
@@ -114,6 +114,20 @@ namespace Tycoon.Cli
             Do(world, new BuyThing(jewel.Id));
             Thing? present = world.Things.FirstOrDefault(thing => thing.Kind == jewel.Id);
             if (present != null) Do(world, new GiveThing(present.Number));
+        }
+
+        /// <summary>A name that is up, a building that is promised and not paid, and people who remember things.</summary>
+        private static bool HasGiving(GameWorld world) =>
+            world.NamedGifts.Any(gift => gift.IsOpen && gift.Owed == Money.Zero) && world.NamedGifts.Any(gift => !gift.IsOpen && gift.Owed > Money.Zero && gift.Block >= 0) && world.FindName(world.Player) is GoodName name && name.Deeds.Count > 3;
+
+        private static void GiveAway(GameWorld world)
+        {
+            string city = world.Estate.Map.Cities[world.PlayerPerson.City].Id;
+            GiftKind books = world.Giving.Find("school")!.Gifts[0], shelter = world.Giving.Find("shelter")!.Gifts.First(gift => gift.IsBuilding);
+            world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, world.PriceOf(books) + world.PartOf(world.PriceOf(shelter)) + Money.FromUnits(5_000)));
+            Do(world, new GiveNamed("school", books.Id, city, "Riley", false));
+            Do(world, new GiveNamed("shelter", shelter.Id, city, "Riley", true));
+            Do(world, new GiveToCause("hospital", city, Money.FromUnits(5_000)));
         }
 
         private static LocalGameService Play(EraPack pack, ulong seed)
@@ -208,6 +222,7 @@ namespace Tycoon.Cli
             if (world.Today.Year == 2028 && world.Today.Month == 12) TradeContracts(world);
             if (world.Today == GameDate.Of(2028, 3, 12)) OpenCasino(world);
             if (world.Today == GameDate.Of(2028, 12, 31)) PlayAtCasino(world);
+            if (world.Today == GameDate.Of(2028, 12, 8)) GiveAway(world);
             if (world.Today.Year == 2028 && world.Today.Month >= 7) RunBanks(world);
             if (world.Today.Day != 5) return;
             if (world.PlayerPerson.Job != "office_clerk" && world.PlayerPerson.Applications.Count == 0) Do(world, new ApplyForJob("office_clerk"));

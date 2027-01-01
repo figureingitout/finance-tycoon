@@ -232,6 +232,9 @@ namespace Tycoon.Service
         /// <summary>Boats, cars and other fancy things, for sale and owned.</summary>
         ValueTask<ThingsView> GetThingsAsync();
 
+        /// <summary>What the player gave to hospitals, schools and other places, and what people think of the player.</summary>
+        ValueTask<GivingView> GetGivingAsync();
+
         /// <summary>The casinos, and the table the player sits at.</summary>
         ValueTask<CasinosView> GetCasinosAsync();
 

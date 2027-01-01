@@ -271,6 +271,9 @@ public class SaveTests
             if (format >= 36) Assert.True(world.ManagerOf(world.Player) is { } house && house.Fees > Money.Zero && world.EtfsOf(house) is { Count: 2 } etfs && etfs.TrueForAll(etf => world.Assets.OthersIn(etf) > Money.Zero) && etfs.Exists(etf => etf.Made!.Next != null));
             else Assert.True(world.ManagerOf(world.Player) == null && world.Assets.Made.Count == 0);
             if (format >= 37) Assert.Contains(world.Grounds, ground => ground.Firm > 0 && world.Estate.Map.Cities[world.Estate.Map.Neighborhoods[ground.Neighborhood].City].Id == "new_yarrow");
+            Assert.True(world.HasGiving);
+            if (format >= 42) Assert.True(world.NamedGifts.Count == 2 && world.NamedGifts[0].IsOpen && world.NamedGifts[1].Owed > Money.Zero && world.NamedGifts[1].Block >= 0 && world.FindName(world.Player)!.Deeds.Count > 3);
+            else Assert.Empty(world.NamedGifts);
             Assert.Equal("Riley", world.Actors.NameOf(world.Player));
             Assert.Equal("office_clerk", world.PlayerPerson.Job);
             Assert.Equal(GameDate.Of(2029, 1, 1), world.Today);

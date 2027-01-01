@@ -9,6 +9,7 @@ using Newtonsoft.Json.Linq;
 using Tycoon.Content;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Credit;
+using Tycoon.Sim.Tax;
 using Tycoon.Sim.World;
 
 namespace Tycoon.Service
@@ -130,7 +131,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 37;
+        public const int Format = 42;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -772,6 +773,32 @@ namespace Tycoon.Service
                 JToken casino = CommandLog.Need((JObject)CommandLog.Need(body, "state"), "casino");
                 if (casino["guests"] != null) casino["map"] = new JObject { ["placed"] = 0, ["grounds"] = new JArray() };
                 foreach (JToken entry in (JArray)CommandLog.Need(body, "log")) if ((string?)entry["kind"] == "found_firm") CommandLog.Need((JObject)entry, "data")["city"] = "";
+            },
+
+            // Nothing changed in formats 37 to 40 here. The numbers after them are kept for other countries, crypto, options and giant projects, which are made at the same time.
+            (header, body) => { },
+            (header, body) => { },
+            (header, body) => { },
+            (header, body) => { },
+
+            // In format 41 nobody gave anything away, nobody remembered a deal, and no owner called anybody first.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["giving"] = new JObject { ["open"] = 0 };
+                if (CommandLog.Need(state, "estate")["leasebacks"] != null) state["estate"]!["calls"] = new JArray();
+                var tax = (JObject)CommandLog.Need(state, "tax");
+                JToken rules = CommandLog.Need(tax, "rules");
+                rules["gift_limit"] = Fix.Ratio(60, 100).Raw;
+                rules["gift_floor"] = Fix.Ratio(5, 1_000).Raw;
+                rules["gifts_at_most"] = Fix.Ratio(35, 100).Raw;
+                rules["gifts_for_all"] = Money.FromUnits(1_000).Cents;
+                foreach (JToken file in CommandLog.Need(tax, "files"))
+                {
+                    JToken year = file["year"]!;
+                    year["gifts"] = 0;
+                    for (int i = 0; i < TaxYear.YearsToCarry; i++) year["gifts_carried_" + i] = 0;
+                }
             },
         };
 
