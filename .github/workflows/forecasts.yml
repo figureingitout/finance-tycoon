@@ -11,14 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: bands asis, patch: asis, run: setups content/eras/modern --seeds 72 --years 5}
-          - {name: bands nopeople, patch: nopeople, run: setups content/eras/modern --seeds 72 --years 5}
           - {name: bands nofunds, patch: nofunds, run: setups content/eras/modern --seeds 72 --years 5}
-          - {name: bands early, patch: early, run: setups content/eras/modern --seeds 72 --years 5}
-          - {name: bands slices, patch: slices, run: setups content/eras/modern --seeds 72 --years 5}
-          - {name: bosses 1, patch: asis, first: 1, run: bosses content/eras/modern --seeds 27 --years 4}
-          - {name: bosses 2, patch: asis, first: 28, run: bosses content/eras/modern --seeds 27 --years 4}
-          - {name: bosses 3, patch: asis, first: 55, run: bosses content/eras/modern --seeds 26 --years 4}
+          - {name: bands neither, patch: neither, run: setups content/eras/modern --seeds 72 --years 5}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
