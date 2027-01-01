@@ -149,6 +149,30 @@ public class TradingTests
     }
 
     [Fact]
+    public void Money_moved_back_and_forth_never_gets_lost()
+    {
+        Fund(100_000);
+        Do(new SetMargin(true));
+        RunToTrading();
+        for (int i = 0; i < 20; i++) Trade(TradeSide.Buy, i, Math.Max(1, (long)(6_000m / (_world.Exchange.Listings[i].Last / 10_000m))));
+        Assert.InRange(Mine.Loan.Cents, 1_000_000, 3_000_000);
+        Assert.True(_world.Submit(_world.CentralBank, _world.Actors.LastNumber(_world.CentralBank) + 1, new TransferMoney(_world.MoneyIssuer, _world.PlayerCash, Money.FromUnits(50_000))).Accepted);
+        Money All() => _world.GetAccount(_world.PlayerCash).Balance + _world.Broker.Cash(Mine) - Mine.Loan;
+        Money all = All(), loan = Mine.Loan;
+
+        CommandResult part = Do(new MoveBrokerageCash(Money.FromUnits(5_000), true));
+        Assert.Equal("Moved $5,000.00 to your brokerage account. All of it went to pay back your broker's loan. You still owe " + (loan - Money.FromUnits(5_000)) + ".", part.Message);
+        CommandResult rest = Do(new MoveBrokerageCash(Money.FromUnits(40_000), true));
+        Assert.Equal("Moved $40,000.00 to your brokerage account. " + (loan - Money.FromUnits(5_000)) + " went to pay back your broker's loan.", rest.Message);
+        Assert.Equal(all, All());
+        Assert.Equal(Money.FromUnits(45_000) - loan, _world.Broker.FreeCash(Mine));
+        Assert.True(Do(new MoveBrokerageCash(_world.Broker.FreeCash(Mine), false)).Accepted);
+        Assert.Equal("Moved $1,000.00 to your brokerage account.", Do(new MoveBrokerageCash(Money.FromUnits(1_000), true)).Message);
+        Assert.Equal(all, All());
+        Assert.Equal(Money.Zero, Mine.Loan);
+    }
+
+    [Fact]
     public void Everything_borrowed_in_a_crash_ends_in_an_ordinary_debt()
     {
         Fund(100_000);

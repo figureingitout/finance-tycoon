@@ -206,6 +206,7 @@ namespace Tycoon.Service
                 if (size >= BigMove) big++;
                 most = Fix.Max(most, size);
             }
+            if (world.Exchange.Unpaid > 0) Line(text, "BROKEN: trades nobody paid for since the game was opened", Whole(world.Exchange.Unpaid));
             Line(text, "index (10,000,000 at the start)", Whole(world.Index.Value));
             Line(text, "shares listed, gone, halted", Whole(listed) + ", " + Whole(gone) + ", " + Whole(halted));
             if (world.HasInvestors)

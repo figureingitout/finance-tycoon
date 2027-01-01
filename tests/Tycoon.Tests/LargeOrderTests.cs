@@ -21,11 +21,13 @@ public class LargeOrderTests
         Assert.InRange(far / (double)near, 3.99, 4.01);
         Assert.InRange(LargeOrders.Between(worth, worth * 1_009 / 1_000, worth, Usual, normal, Fix.One, false), 990_000, 1_010_000);
 
-        // It does not matter how many orders it takes to get there, nor which way.
+        // It does not matter how many orders it takes to get there.
         long parts = 0;
         for (long price = worth; price < worth * 104 / 100; price += 2_000) parts += LargeOrders.Between(price, price + 2_000, worth, Usual, normal, Fix.One, false);
         Assert.InRange(parts, far - 25, far + 25);
-        Assert.Equal(far, LargeOrders.Between(worth * 104 / 100, worth, worth, Usual, normal, Fix.One, true));
+
+        // Three quarters of them are there on the way back, so a huge round trip always costs something.
+        Assert.InRange(LargeOrders.Between(worth * 104 / 100, worth, worth, Usual, normal, Fix.One, true), far * 3 / 4 - 25, far * 3 / 4 + 25);
     }
 
     [Fact]

@@ -209,9 +209,15 @@ namespace Tycoon.Sim.Markets
         /// <summary>True when orders match as soon as they arrive. It is only ever false for the moment of an auction.</summary>
         public bool IsOpen => _open;
 
-        /// <summary>Called for each fill of a trader who wants to know, before the money moves.</summary>
-        public Action<Fill>? BeforeFill;
+        /// <summary>Called for each fill of a trader who wants to know, before the money moves. False if the buyer cannot pay after all.</summary>
+        public Func<Fill, bool>? BeforeFill;
         public Action<Fill>? AfterFill;
+
+        /// <summary>
+        /// How many trades fell through since the game was opened because nobody paid. Always 0 unless something is broken: the
+        /// order is withdrawn then, so that one bad trade can never hold up the whole market. Game reports show it.
+        /// </summary>
+        public long Unpaid { get; private set; }
 
         /// <summary>The first trader whose fills are reported. AI traders come before it and look after themselves.</summary>
         public int ReportFrom = int.MaxValue;
@@ -472,7 +478,16 @@ namespace Tycoon.Sim.Markets
                     others.RemoveFirst();
                     continue;
                 }
-                Settle(index, buy ? order.Id : best.Id, buy ? best.Id : order.Id, buy ? order.Trader : best.Trader, buy ? best.Trader : order.Trader, price, shares);
+                if (!Settle(index, buy ? order.Id : best.Id, buy ? best.Id : order.Id, buy ? order.Trader : best.Trader, buy ? best.Trader : order.Trader, price, shares))
+                {
+                    if (buy)
+                    {
+                        order.Shares = 0;
+                        return;
+                    }
+                    others.RemoveFirst();
+                    continue;
+                }
                 order.Shares -= shares;
                 best.Shares -= shares;
                 if (best.Shares == 0) others.RemoveFirst();
@@ -494,21 +509,27 @@ namespace Tycoon.Sim.Markets
         }
 
         /// <summary>Two traders agreed on a price for a contract between themselves. It counts as a trade like any other.</summary>
-        public void Cross(int listing, int buyer, int seller, long price, long shares) => Settle(listing, Unlisted, Unlisted, buyer, seller, price, shares);
+        public void Cross(int listing, int buyer, int seller, long price, long shares)
+        {
+            if (!Settle(listing, Unlisted, Unlisted, buyer, seller, price, shares)) throw new InvalidOperationException("A trade that both sides agreed on could not be paid.");
+        }
 
         /// <summary>The number of an order that never stood in the book.</summary>
         private const long Unlisted = -1;
 
-        private void Settle(int listing, long buyOrder, long sellOrder, int buyer, int seller, long price, long shares)
+        /// <summary>Moves the money and the shares. False, with nothing moved, if the buyer cannot pay.</summary>
+        private bool Settle(int listing, long buyOrder, long sellOrder, int buyer, int seller, long price, long shares)
         {
             Trader to = _traders[buyer], from = _traders[seller];
             bool report = buyer >= ReportFrom || seller >= ReportFrom;
             ContractTerms? terms = _listings[listing].Terms;
             var fill = new Fill(listing, buyOrder, sellOrder, buyer, seller, price, shares, terms?.Size ?? 1);
-            if (report) BeforeFill?.Invoke(fill);
-
-            TransferOutcome paid = terms != null ? TransferOutcome.Done : _ledger.Transfer(to.Cash, from.Cash, Cost(price, shares));
-            if (paid != TransferOutcome.Done) throw new InvalidOperationException("A trade could not be paid: " + paid + ".");
+            bool ready = !report || BeforeFill == null || BeforeFill(fill);
+            if (!ready || (terms == null && _ledger.Transfer(to.Cash, from.Cash, Cost(price, shares)) != TransferOutcome.Done))
+            {
+                Unpaid++;
+                return false;
+            }
             Listing book = _listings[listing];
             book.Shorted += ShortChange(from.Shares[listing], -shares) + ShortChange(to.Shares[listing], shares);
             from.Shares[listing] -= shares;
@@ -520,6 +541,7 @@ namespace Tycoon.Sim.Markets
             book.Steady += WideMath.MulDiv(price - book.Steady, Math.Min(shares, hour), hour);
             book.Candles.Add(_today, _hour, _minute, price, shares);
             if (report) AfterFill?.Invoke(fill);
+            return true;
         }
 
         private static long ShortChange(long before, long change) => Math.Max(0, -(before + change)) - Math.Max(0, -before);
@@ -651,7 +673,11 @@ namespace Tycoon.Sim.Markets
                     else book.Sells.RemoveFirst();
                     continue;
                 }
-                Settle(index, buy.Id, sell.Id, buy.Trader, sell.Trader, price, shares);
+                if (!Settle(index, buy.Id, sell.Id, buy.Trader, sell.Trader, price, shares))
+                {
+                    book.Buys.RemoveFirst();
+                    continue;
+                }
                 buy.Shares -= shares;
                 sell.Shares -= shares;
                 if (buy.Shares == 0) book.Buys.RemoveFirst();

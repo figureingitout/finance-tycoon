@@ -1,4 +1,5 @@
-// Small things that Unity does not offer: whether the player asked for less motion, a light knock on a tap, sharing a picture, and the age check.
+// Small things that Unity does not offer: whether the player asked for less motion, a light knock on a tap, how much of
+// the screen the keyboard covers, sharing a picture, and the age check.
 #import <UIKit/UIKit.h>
 
 #if !__has_feature(objc_arc)
@@ -7,7 +8,38 @@
 
 extern UIViewController *UnityGetGLViewController(void);
 
+// How much of the screen's height the keyboard covers, from 0 to 1. Unity says 0 for a keyboard without its own text line.
+static float keyboardPart = 0;
+
+@interface TycoonKeyboard : NSObject
+@end
+
+@implementation TycoonKeyboard
+
++ (void)load {
+    NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+    [center addObserver:self selector:@selector(changed:) name:UIKeyboardWillChangeFrameNotification object:nil];
+    [center addObserver:self selector:@selector(changed:) name:UIKeyboardDidChangeFrameNotification object:nil];
+    [center addObserver:self selector:@selector(hidden:) name:UIKeyboardWillHideNotification object:nil];
+}
+
++ (void)changed:(NSNotification *)note {
+    CGRect keyboard = [note.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue], screen = UIScreen.mainScreen.bounds;
+    CGFloat covered = CGRectGetMaxY(screen) - CGRectGetMinY(keyboard);
+    keyboardPart = screen.size.height > 0 && covered > 0 ? (float)MIN(covered / screen.size.height, 1) : 0;
+}
+
++ (void)hidden:(NSNotification *)note {
+    keyboardPart = 0;
+}
+
+@end
+
 extern "C" {
+
+float TycoonPhoneKeyboardPart(void) {
+    return keyboardPart;
+}
 
 int TycoonPhoneReducesMotion(void) {
     return UIAccessibilityIsReduceMotionEnabled() ? 1 : 0;

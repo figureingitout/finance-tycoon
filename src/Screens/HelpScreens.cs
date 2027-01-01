@@ -197,7 +197,7 @@ namespace Tycoon.Screens
             }
 
             if (Box != null && _tools.Reports != null)
-                page.Row("report", "Game reports", _kit.Settings.Reports ? "This test version sends one a day, a week and a month" : "Turned off", "", _kit.Go("Open", "Open the game reports", "report"));
+                page.Row("report", "Game reports", _kit.Settings.Reports ? "This test version sends them by itself" : "Turned off", "", _kit.Go("Open", "Open the game reports", "report"));
 
             page.Heading("About");
             page.Row("versions", "What's new", _tools.Version.Length == 0 ? "What changed in each version" : "You have version " + _tools.Version, "", _kit.Go("Open", "Open the list of versions and what changed", "versions"));
@@ -310,7 +310,7 @@ namespace Tycoon.Screens
                 page.Text("none", "No reports are sent from here.");
                 return;
             }
-            page.Text("about", "This test version tells the maker of the game by itself how it runs on this iPhone, what you use, what you leave alone, what got in the way and how your run is doing. It sends a report after each day, week and month in which you played. There is no name and no email address in it.", Tone.Normal);
+            page.Text("about", "This test version tells the maker of the game by itself how it runs on this iPhone, what you use, what you leave alone, what got in the way and how your run is doing. It sends a report after each day, week and month in which you played, one when something breaks, and one when the maker asks for it. There is no name and no email address in it.", Tone.Normal);
             DeviceSettings settings = _kit.Settings;
             Toggle(page, "on", "Send reports by itself", "Turn this off, and nothing is sent unless you tap Send now", settings.Reports, on => settings.Reports = on);
             string report = _tools.Reports.SoFar(_kit.Session.Game);
