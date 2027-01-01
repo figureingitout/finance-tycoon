@@ -263,7 +263,7 @@ namespace Tycoon.Service
                 int behind = EventReader.Behind(world, item.Message);
                 return behind == 0 ? "" : behind.ToString(CultureInfo.InvariantCulture);
             }
-            int number = item.Kind == GameEventKind.Personal ? item.Notice.Listing : item.Kind == GameEventKind.CompanyNews || item.Kind == GameEventKind.ForeignNews ? item.Company.Listing : -1;
+            int number = item.Kind == GameEventKind.Personal ? item.Notice.Listing : item.Kind == GameEventKind.CompanyNews || item.Kind == GameEventKind.ForeignNews || item.Kind == GameEventKind.CoinNews ? item.Company.Listing : -1;
             if (number < 0) return item.Kind == GameEventKind.CompanyNews && item.Company.Kind == CompanyNewsKind.Moved ? NewsItem.WholeMarket : "";
             return item.Kind == GameEventKind.Personal && (item.Notice.Topic == NoticeTopic.OwnBusiness || item.Notice.Topic == NoticeTopic.Bank || item.Notice.Topic == NoticeTopic.Property || item.Notice.Topic == NoticeTopic.Offices || item.Notice.Topic == NoticeTopic.Rival || item.Notice.Topic == NoticeTopic.Choice) ? number.ToString(CultureInfo.InvariantCulture) : world.IdOf(number);
         }

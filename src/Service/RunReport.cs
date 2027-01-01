@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using Tycoon.Sim.Actors;
+using Tycoon.Sim.Coins;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Markets;
@@ -54,6 +55,17 @@ namespace Tycoon.Service
             Money[] parts = RunWatch.PartsOf(world);
             for (int i = 0; i < parts.Length; i++) if (parts[i] != Money.Zero) Line(text, RunWatch.PartName(i), parts[i].Said);
             if (world.PlayerBroker is BrokerAccount broker) Line(text, "different things held, contracts, waiting orders", Whole(broker.Lots.Count) + ", " + Whole(broker.Contracts.Count) + ", " + Whole(broker.Orders.Count));
+            if (world.PlayerBroker is BrokerAccount trader && (trader.Options.Count > 0 || trader.OptionOrders.Count > 0 || trader.OptionHistory.Count > 0))
+            {
+                long owned = 0, sold = 0;
+                foreach (OptionPosition item in trader.Options)
+                {
+                    if (item.Contracts > 0) owned += item.Contracts;
+                    else sold -= item.Contracts;
+                }
+                Line(text, "options, kinds, contracts owned and sold, waiting orders, worth, kept behind them, entries in their history", Whole(trader.Options.Count) + ", " + Whole(owned) + ", " + Whole(sold) + ", " + Whole(trader.OptionOrders.Count) + ", " + world.Broker.OptionValue(trader).Said + ", " + world.Broker.OptionDeposit(trader).Said + ", " + Whole(trader.OptionHistory.Count));
+            }
+            if (world.PlayerBroker is BrokerAccount holder && world.HasCoins) AddCoins(text, world, holder);
             if (world.FundOf(world.Player) is OwnFund fund)
                 Line(text, "hedge fund, worth, the player's part, clients' money, below its best", world.WorthOf(fund).Said + ", " + world.StakeIn(fund).Said + ", " + world.ClientsMoney(fund).Said + ", " + Percent(world.FallOf(fund)));
             if (world.MayHaveManagers && world.ManagerOf(world.Player) is AssetManager manager)
@@ -122,6 +134,28 @@ namespace Tycoon.Service
             var dealers = new List<string>();
             foreach (DealerKind dealer in world.Settings.Things!.Dealers) if (world.OwnDealer(world.PlayerPerson, dealer.Business) != null) dealers.Add(dealer.Id);
             if (dealers.Count > 0) Line(text, "pays what dealers pay at", string.Join(", ", dealers));
+        }
+
+        private static void AddCoins(StringBuilder text, GameWorld world, BrokerAccount account)
+        {
+            var list = new List<string>();
+            Money atBroker = Money.Zero, locked = Money.Zero, earned = Money.Zero;
+            foreach (Coin coin in world.Coins.Coins)
+            {
+                if (coin.Listing < 0) continue;
+                long held = world.Broker.SharesOf(account, coin.Listing);
+                WalletCoins? own = Broker.WalletOf(account, coin.Listing);
+                if (held == 0 && own == null) continue;
+                long price = world.Exchange.Listings[coin.Listing].Last;
+                atBroker += Exchange.Cost(price, held);
+                if (own != null)
+                {
+                    locked += Exchange.Cost(price, own.Locked + own.Leaving);
+                    earned += own.Earned;
+                }
+                if (list.Count < MostShown) list.Add(coin.Settings.Name);
+            }
+            if (list.Count > 0) Line(text, "crypto, which, at the broker, in the own wallet, of it locked up, earned with that", string.Join(" + ", list) + ", " + atBroker.Said + ", " + world.Broker.WalletValue(account).Said + ", " + locked.Said + ", " + earned.Said);
         }
 
         private static void AddLots(StringBuilder text, GameWorld world)
@@ -249,6 +283,19 @@ namespace Tycoon.Service
             if (world.Exchange.Unpaid > 0) Line(text, "BROKEN: trades nobody paid for since the game was opened", Whole(world.Exchange.Unpaid));
             Line(text, "index (10,000,000 at the start)", Whole(world.Index.Value));
             Line(text, "shares listed, gone, halted", Whole(listed) + ", " + Whole(gone) + ", " + Whole(halted));
+            if (world.HasCoins)
+            {
+                int main = 0, small = 0, dead = 0;
+                Money worth = Money.Zero;
+                foreach (Coin coin in world.Coins.Coins)
+                {
+                    if (coin.State == CoinState.Dead) dead++;
+                    else if (coin.IsSmall) small++;
+                    else main++;
+                    if (coin.State != CoinState.Dead) worth += world.Coins.WorthOf(coin);
+                }
+                Line(text, "main coins, small coins, dead ones, all coins together", Whole(main) + ", " + Whole(small) + ", " + Whole(dead) + ", " + worth.Said);
+            }
             if (world.HasInvestors)
             {
                 int open = 0;

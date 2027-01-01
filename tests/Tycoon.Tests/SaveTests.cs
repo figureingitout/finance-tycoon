@@ -330,6 +330,16 @@ public class SaveTests
             else Assert.True(week.Offers.Count == 3 && week.DoneEver == 0 && world.HasChoices && world.Choices.Count == 0);
             Assert.Equal(format >= 27 ? 2 : 0, world.Things.Count);
             if (format >= 27) Assert.Contains(world.Things, thing => thing.GivenTo.Length > 0);
+            Assert.True(world.HasCoins && world.Coins.Coins.Count >= 8 && world.Coins.Coins.All(coin => coin.Listing >= 0));
+            if (format >= 39)
+            {
+                WalletCoins wallet = Broker.WalletOf(world.PlayerBroker!, world.FindListing("vaporloom"))!;
+                Assert.True(wallet.Locked > 0 && wallet.Leaving > 0 && wallet.Free > 0 && wallet.Earned > Money.Zero);
+            }
+            else Assert.True(world.PlayerBroker == null || world.PlayerBroker.Wallet.Count == 0);
+            BrokerAccount? account = world.PlayerBroker;
+            if (format >= 40) Assert.True(account!.Options.Exists(item => item.Contracts > 0) && account.Options.Exists(item => item.Contracts < 0) && account.OptionOrders.Exists(order => order.Legs.Count == 2) && account.OptionHistory.Count >= 3);
+            else Assert.True(account == null || account.Options.Count + account.OptionOrders.Count + account.OptionHistory.Count == 0);
             Assert.Equal(50, world.RichList().Count);
             Assert.Equal(44, world.Contracts.Contracts.Count);
             Assert.True(world.Banks.Banks.Count >= 15);

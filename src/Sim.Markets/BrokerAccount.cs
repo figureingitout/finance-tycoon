@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Tycoon.Sim.Core;
 
@@ -78,7 +79,8 @@ namespace Tycoon.Sim.Markets
         public bool IsAsleep => (Type == TradeType.Stop || Type == TradeType.Exit) && BookId == 0;
 
         /// <summary>Each share became several, so a sleeping order now stands for more of them at lower prices.</summary>
-        internal void Split(int parts)
+        /// <param name="fine">True for things whose prices move in hundredths of a cent.</param>
+        internal void Split(int parts, bool fine)
         {
             Shares *= parts;
             Filled *= parts;
@@ -86,7 +88,20 @@ namespace Tycoon.Sim.Markets
             Stop = Less(Stop);
             ExitStop = Less(ExitStop);
             ExitTarget = Less(ExitTarget);
-            long Less(long price) => price == 0 ? 0 : Exchange.RoundPrice(price / parts);
+            long Less(long price) => price == 0 ? 0 : fine ? Math.Max(Exchange.Tick, price / parts) : Exchange.RoundPrice(price / parts);
+        }
+
+        /// <summary>The same for units that were joined. Returns false if nothing is left to order.</summary>
+        internal bool Join(int parts)
+        {
+            Shares /= parts;
+            Filled /= parts;
+            Limit = More(Limit);
+            Stop = More(Stop);
+            ExitStop = More(ExitStop);
+            ExitTarget = More(ExitTarget);
+            return Remaining > 0;
+            long More(long price) => Math.Min(Exchange.HighestPrice, price * parts);
         }
 
         internal static PlayerOrder Sync(StateSync s, PlayerOrder o)
@@ -236,6 +251,14 @@ namespace Tycoon.Sim.Markets
         public List<ContractPosition> Contracts { get; } = new List<ContractPosition>();
         public List<TradeRecord> History { get; } = new List<TradeRecord>();
 
+        /// <summary>Coins the owner keeps where the broker cannot reach them.</summary>
+        public List<WalletCoins> Wallet { get; } = new List<WalletCoins>();
+
+        /// <summary>Options held, and options sold that the player still answers for.</summary>
+        public List<OptionPosition> Options { get; } = new List<OptionPosition>();
+        public List<OptionOrder> OptionOrders { get; } = new List<OptionOrder>();
+        public List<OptionRecord> OptionHistory { get; } = new List<OptionRecord>();
+
         /// <summary>Totals since the account opened.</summary>
         public Money GainsTaken { get; internal set; }
         public Money DividendsPaid { get; internal set; }
@@ -263,6 +286,10 @@ namespace Tycoon.Sim.Markets
             s.List("lots", Lots, Lot.Sync);
             s.List("contracts", Contracts, ContractPosition.Sync);
             s.List("history", History, TradeRecord.Sync);
+            s.List("wallet", Wallet, WalletCoins.Sync);
+            s.List("options", Options, OptionPosition.Sync);
+            s.List("option_orders", OptionOrders, OptionOrder.Sync);
+            s.List("option_history", OptionHistory, OptionRecord.Sync);
         }
     }
 
@@ -300,6 +327,23 @@ namespace Tycoon.Sim.Markets
 
         /// <summary>A future reached its last day. The amount is the whole gain or loss since it was opened.</summary>
         ContractEnded = 15,
+
+        /// <summary>Coins came back to the broker, or are no longer locked up.</summary>
+        CoinsArrived = 16,
+        CoinsUnlocked = 17,
+
+        /// <summary>New coins for coins that are locked up. The amount is what they were worth that day.</summary>
+        Reward = 18,
+
+        /// <summary>Thieves took coins that the broker kept.</summary>
+        Stolen = 19,
+
+        /// <summary>An order for options found its price, or was dropped.</summary>
+        OptionsFilled = 20,
+        OptionsDropped = 21,
+
+        /// <summary>Options were used or paid out, or ended worthless.</summary>
+        OptionsEnded = 22,
     }
 
     /// <summary>What became of moving a position in a future to a later last day.</summary>
@@ -336,8 +380,18 @@ namespace Tycoon.Sim.Markets
         public readonly Money Amount;
         public readonly PlayerOrder? Order;
 
-        public BrokerEvent(BrokerAccount account, BrokerEventKind kind, int listing, Money amount, PlayerOrder? order = null)
+        /// <summary>How many coins it is about. Zero for everything else.</summary>
+        public readonly long Units;
+
+        /// <summary>For orders of options, and for options that ended.</summary>
+        public readonly OptionOrder? Options;
+        public readonly OptionRecord? Record;
+
+        public BrokerEvent(BrokerAccount account, BrokerEventKind kind, int listing, Money amount, PlayerOrder? order = null, long units = 0, OptionOrder? options = null, OptionRecord? record = null)
         {
+            Options = options;
+            Record = record;
+            Units = units;
             Account = account;
             Kind = kind;
             Listing = listing;
@@ -378,5 +432,8 @@ namespace Tycoon.Sim.Markets
 
         /// <summary>A stop-loss or profit target on the wrong side of the price.</summary>
         BadExit = 15,
+
+        /// <summary>The shares stand behind calls that the player sold.</summary>
+        BehindOptions = 16,
     }
 }

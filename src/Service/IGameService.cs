@@ -67,6 +67,15 @@ namespace Tycoon.Service
         ValueTask<EventsView> GetEventsAsync();
         ValueTask<PortfolioView> GetPortfolioAsync(int firm = 0);
 
+        /// <summary>The options on something, for one side and one last day. A day that is not on offer means the usual one. Null if there is no such thing.</summary>
+        ValueTask<OptionChainView?> GetOptionsAsync(string id, bool call, GameDate lastDay);
+
+        /// <summary>What an order for options would do, and what could come of it. Null without a brokerage account, or if it makes no sense.</summary>
+        ValueTask<OptionDealView?> GetOptionDealAsync(TradeOptions order);
+
+        /// <summary>What became of the player's options, newest first.</summary>
+        ValueTask<IReadOnlyList<OptionPastView>> GetPastOptionsAsync();
+
         /// <summary>What an order would change if all of it traded at a price. Null without a brokerage account.</summary>
         ValueTask<TradePreview?> GetTradePreviewAsync(string id, TradeSide side, long shares, long price, int firm = 0);
 

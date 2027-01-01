@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Tycoon.Sim.Actors;
 using Tycoon.Sim.Assets;
 using Tycoon.Sim.Banks;
+using Tycoon.Sim.Coins;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Contracts;
 using Tycoon.Sim.Core;
@@ -102,6 +103,7 @@ namespace Tycoon.Content
             MapSettings? map = null;
             BanksSettings? banks = null;
             ContractsSettings? contracts = null;
+            CoinsSettings? coins = null;
             RichSettings? rich = null;
             FamilySettings? family = null;
             EventsSettings? events = null;
@@ -146,6 +148,15 @@ namespace Tycoon.Content
                 file = PlainName(list, "contracts");
                 string? forecasts = PlainName(list, "forecasts");
                 if (file != null && forecasts != null) contracts = ContractsPack.Read(files, file, forecasts, goods, companies, assets, problems);
+                if (list.Has("coins"))
+                {
+                    // An era long before crypto simply has no coins.
+                    var ids = new HashSet<string>();
+                    var tickers = new HashSet<string>();
+                    Taken(companies, assets, contracts, ids, tickers);
+                    file = PlainName(list, "coins");
+                    if (file != null) coins = CoinsPack.Read(files, file, ids, tickers, problems);
+                }
                 file = PlainName(list, "people");
                 if (file != null) rich = RichPack.Read(files, file, problems);
                 file = PlainName(list, "family");
@@ -170,7 +181,22 @@ namespace Tycoon.Content
             }
             pack.RejectUnknownFields();
             return macro == null || life == null || tax == null || companies == null || companies.Stories == null || assets == null || launches == null || look == null || plan == null || firms == null || map == null || banks == null || contracts == null || rich == null || family == null || events == null || rivals == null || choices == null || things == null || investors == null || casinos == null ? null
-                : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax, plan, firms, companies, assets, launches, map, banks, contracts, rich, family, events, rivals, choices, things, investors, casinos), look);
+                : new EraPack(id, name, version, new WorldSettings(id, version, start, macro, life, tax, plan, firms, companies, assets, launches, map, banks, contracts, rich, family, events, rivals, choices, things, investors, casinos, coins), look);
+        }
+
+        /// <summary>The ids and tickers that something else on the exchange already has.</summary>
+        private static void Taken(CompaniesSettings? companies, AssetsSettings? assets, ContractsSettings? contracts, HashSet<string> ids, HashSet<string> tickers)
+        {
+            foreach (CompanySettings item in companies?.Companies ?? new List<CompanySettings>()) Add(item.Id, item.Ticker);
+            foreach (Sim.Assets.FundSettings item in assets?.Funds ?? new List<Sim.Assets.FundSettings>()) Add(item.Id, item.Ticker);
+            foreach (BondSettings item in assets?.Bonds ?? new List<BondSettings>()) Add(item.Id, item.Ticker);
+            foreach (ContractSettings item in contracts?.Contracts ?? new List<ContractSettings>()) Add(item.Id, item.Ticker);
+
+            void Add(string id, string ticker)
+            {
+                ids.Add(id);
+                tickers.Add(ticker);
+            }
         }
 
         private static string? PlainName(FieldReader list, string field)

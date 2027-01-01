@@ -141,6 +141,7 @@ namespace Tycoon.Sim.World
             }
             else if (price < MergeBelow)
             {
+                Broker.PayOutOptions(listing, null);
                 Exchange.Merge(listing, MergeParts, OutsideAccount, (trader, held, amount) => Broker.RecordClosing(trader, listing, held, amount, false));
                 Broker.RecordMerge(listing, MergeParts);
                 Assets.RecordFundSplit(fund, MergeParts, true);

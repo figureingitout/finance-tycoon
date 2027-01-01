@@ -95,6 +95,7 @@ namespace Tycoon.Sim.World
         {
             int listing = company.Listing;
             EndStakes(listing, perShare);
+            Broker.PayOutOptions(listing, perShare);
             HandleBrokerEvents();
             Exchange.Redeem(listing, payer, perShare, (trader, held, amount) => Broker.RecordClosing(trader, listing, held, amount, true));
             Broker.DropOrders(listing);

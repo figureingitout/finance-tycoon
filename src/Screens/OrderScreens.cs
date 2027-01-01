@@ -52,7 +52,7 @@ namespace Tycoon.Screens
             PortfolioView mine = await _kit.Game.GetPortfolioAsync(_firm);
             QuoteView quote = company.Quote;
             page.Title = Words.SideName(side) + " " + quote.Name;
-            page.Subtitle = "Last price " + Words.Price(quote.Price);
+            page.Subtitle = "Last price " + Words.Price(quote.Price, quote);
             bool buys = side == TradeSide.Buy;
             // A business can own shares, but only people and hedge funds sell short or trade contracts.
             bool forFirms = !quote.IsContract && (buys || side == TradeSide.Sell);
@@ -75,7 +75,7 @@ namespace Tycoon.Screens
                 return;
             }
 
-            long most = Most(company, side);
+            long most = Most(company, side, _firm);
             if (most > 0 && _type == TradeType.Market && (side == TradeSide.Buy || side == TradeSide.Short)) most = Math.Min(most, (await EstimateAsync(quote, side, most, 0))?.Shares ?? most);
             if (quote.Halt.Length > 0) page.Text("halt", quote.Halt + " An order at your own price can wait for the first minute of trading.", Tone.Warning);
             bool closes = side == TradeSide.Sell || side == TradeSide.Cover, chooses = quote.IsContract && quote.Full > 1;
@@ -83,40 +83,40 @@ namespace Tycoon.Screens
             int unit = chooses && !micro ? quote.Full : 1;
             string unitName = chooses ? micro ? "micro" : "contract" : Words.UnitName(quote.Kind);
             if (chooses) AddSizes(page, quote, micro);
-            page.Add("shares", new FieldItem { Label = "How many " + unitName + "s", Value = _shares, Hint = "0", Numeric = true, MostLetters = 15, Typed = text => _shares = text, Refreshes = true });
-            AddAmounts(page, side, most / unit, unitName);
+            page.Add("shares", new FieldItem { Label = "How many " + unitName + "s", Value = _shares, Hint = "0", Numeric = true, MostLetters = quote.IsCoin ? 24 : 15, Typed = text => _shares = text, Refreshes = true });
+            AddAmounts(page, side, most / unit, unitName, quote);
 
             var kinds = page.Add("kind", new ChipsItem());
-            AddKind(kinds, "Now", "Market order, trades right away", TradeType.Market, quote.Price);
-            AddKind(kinds, "At my price", "Limit order, waits for your price", TradeType.Limit, quote.Price);
-            AddKind(kinds, "When it reaches", "Stop order, sleeps until a price is reached", TradeType.Stop, quote.Price);
+            AddKind(kinds, "Now", "Market order, trades right away", TradeType.Market, quote);
+            AddKind(kinds, "At my price", "Limit order, waits for your price", TradeType.Limit, quote);
+            AddKind(kinds, "When it reaches", "Stop order, sleeps until a price is reached", TradeType.Stop, quote);
             bool opens = side == TradeSide.Buy || side == TradeSide.Short;
-            if (!opens) AddKind(kinds, "Stop and target", "Get out by itself at a loss or with a profit, whichever comes first", TradeType.Exit, quote.Price);
+            if (!opens) AddKind(kinds, "Stop and target", "Get out by itself at a loss or with a profit, whichever comes first", TradeType.Exit, quote);
             page.Text("kind-means", _type == TradeType.Exit ? "It waits until the price reaches one of the two, and then gets out by itself. Whichever comes first ends the other." : _type == TradeType.Market ? "A market order. It trades right away, for whatever others ask or offer. A very large one moves the price."
                 : _type == TradeType.Limit ? "A limit order. It trades only at your price or better, so it may never fill." : "A stop order. When the price reaches yours, it trades at once.");
             if (_type == TradeType.Exit) AddExits(page, company, side, quote.Price);
             else if (_type != TradeType.Market)
             {
-                page.Add("price", new FieldItem { Label = "Your price", Value = _price, Hint = Words.Typed(quote.Price), Numeric = true, MostLetters = 12, Typed = text => _price = text, Refreshes = true });
+                page.Add("price", new FieldItem { Label = "Your price", Value = _price, Hint = Words.Typed(quote.Price, quote), Numeric = true, MostLetters = quote.IsCoin ? 24 : 12, Typed = text => _price = text, Refreshes = true });
                 AddPrices(page, side, quote);
                 page.Add("lasting", new ToggleItem
                 {
-                    Title = "Keep waiting", Detail = _lasting ? "It waits until you cancel it." : "It ends at the next close.", On = _lasting,
+                    Title = "Keep waiting", Detail = _lasting ? "It waits until you cancel it." : quote.IsCoin ? "It ends at midnight." : "It ends at the next close.", On = _lasting,
                     Tap = PageButton.Do("Keep waiting", "Keep the order until cancelled", () => { _lasting = !_lasting; return ""; }),
                 });
             }
 
-            bool counted = TryShares(unit, out long shares);
+            bool counted = TryShares(quote, unit, out long shares);
             Money value = Money.Zero;
-            long at = _type != TradeType.Market && _type != TradeType.Exit && TryPrice(_price, out long own) ? own : quote.Price;
+            long at = _type != TradeType.Market && _type != TradeType.Exit && TryPrice(_price, quote, out long own) ? own : quote.Price;
             if (counted) value = quote.Cost(at, shares);
             EstimateView? estimate = counted && quote.Halt.Length == 0 && (_type == TradeType.Market || _type == TradeType.Limit) ? await EstimateAsync(quote, side, shares, _type == TradeType.Limit ? at : 0) : null;
             if (_type == TradeType.Market && estimate != null && estimate.Shares > 0) value = estimate.Value;
             bool spends = side == TradeSide.Buy || side == TradeSide.Cover;
             page.Add("cost", new FiguresItem()
                 .Add(quote.IsContract ? "Full value" : spends ? "Costs about" : "Brings in about", counted ? Words.Money(value) : "-", quote.IsContract ? _kit.Term("full_value") : null)
-                .Add(side == TradeSide.Buy || side == TradeSide.Short ? payer == null ? "Buying power" : "It can spend" : side == TradeSide.Cover ? payer == null ? "You are short" : "It is short" : payer == null ? "You own" : "It owns",
-                    side == TradeSide.Buy || side == TradeSide.Short ? Words.Money(company.BuyingPower) : Words.Number(Math.Abs(quote.Held)),
+                .Add(side == TradeSide.Buy || side == TradeSide.Short ? payer == null ? "Buying power" : "It can spend" : side == TradeSide.Cover ? payer == null ? "You are short" : "It is short" : payer == null ? quote.IsCoin ? "At your broker" : "You own" : "It owns",
+                    side == TradeSide.Buy || side == TradeSide.Short ? Words.Money(company.BuyingPower) : Words.Amount(Held(company, _firm), quote),
                     (side == TradeSide.Buy || side == TradeSide.Short) && payer == null ? _kit.Term("buying_power") : null));
             if (estimate != null) AddEstimate(page, estimate, shares, quote, spends);
             if (payer == null && (buys || side == TradeSide.Short))
@@ -135,10 +135,10 @@ namespace Tycoon.Screens
             }
             if (counted) ContractScreens.AddPreview(page, _kit, quote, await _kit.Game.GetTradePreviewAsync(quote.Id, side, shares, at, _firm));
             if (side == TradeSide.Short && !quote.IsContract)
-                page.Text("borrow", Words.Units(company.SharesToBorrow, quote.Kind) + " can be borrowed, for " + Words.Percent(company.BorrowFee) + " a year. Losses have no limit if the price climbs.", Tone.Warning);
+                page.Text("borrow", Words.Units(company.SharesToBorrow, quote) + " can be borrowed, for " + Words.Percent(company.BorrowFee) + " a year. Losses have no limit if the price climbs.", Tone.Warning);
             if (mine.Margin && quote.Multiple != 1 && side == TradeSide.Buy)
                 page.Text("own-money", Words.Percent(company.OwnMoney, "0") + " of the price must be your own money, because this fund swings so far.");
-            if ((await _kit.Game.GetClockAsync()).Session != MarketSession.Main)
+            if (!quote.IsCoin && (await _kit.Game.GetClockAsync()).Session != MarketSession.Main)
                 page.Text("quiet", "Few people trade right now, so a big order moves the price more. Stop orders wait for the main hours, 9:30 AM to 4 PM on weekdays.");
 
             if (opens)
@@ -179,36 +179,36 @@ namespace Tycoon.Screens
             {
                 Clear("change:" + about, firm);
                 _micro = left % quote.Full != 0;
-                _shares = (left / (_micro == true ? 1 : quote.Full)).ToString(CultureInfo.InvariantCulture);
+                _shares = quote.IsCoin ? Words.TypedCoins(left, quote.Power) : (left / (_micro == true ? 1 : quote.Full)).ToString(CultureInfo.InvariantCulture);
                 _type = order.Type;
-                if (order.Type != TradeType.Exit) _price = Words.Typed(order.Price);
+                if (order.Type != TradeType.Exit) _price = Words.Typed(order.Price, quote);
                 _lasting = order.Lasting;
                 _exits = order.ExitStop > 0 || order.ExitTarget > 0;
-                if (order.ExitStop > 0) _stop = Words.Typed(order.ExitStop);
-                if (order.ExitTarget > 0) _target = Words.Typed(order.ExitTarget);
+                if (order.ExitStop > 0) _stop = Words.Typed(order.ExitStop, quote);
+                if (order.ExitTarget > 0) _target = Words.Typed(order.ExitTarget, quote);
             }
             TradeSide side = order.Side;
             bool opens = side == TradeSide.Buy || side == TradeSide.Short, chooses = quote.IsContract && quote.Full > 1, micro = _micro == true;
             int unit = chooses && !micro ? quote.Full : 1;
             string unitName = chooses ? micro ? "micro" : "contract" : Words.UnitName(quote.Kind);
             page.Title = "Change your order";
-            page.Subtitle = Words.SideName(side) + " " + quote.Name + ". Last price " + Words.Price(quote.Price);
+            page.Subtitle = Words.SideName(side) + " " + quote.Name + ". Last price " + Words.Price(quote.Price, quote);
             if (order.Filled > 0) page.Text("done", Words.Units(order.Filled, quote) + " of this order " + (order.Filled == 1 ? "has" : "have") + " already traded. You are changing the rest.");
             if (chooses) AddSizes(page, quote, micro);
-            page.Add("shares", new FieldItem { Label = "How many " + unitName + "s", Value = _shares, Hint = "0", Numeric = true, MostLetters = 15, Typed = text => _shares = text, Refreshes = true });
-            if (!opens) AddAmounts(page, side, Math.Abs(quote.Held) / unit, unitName);
+            page.Add("shares", new FieldItem { Label = "How many " + unitName + "s", Value = _shares, Hint = "0", Numeric = true, MostLetters = quote.IsCoin ? 24 : 15, Typed = text => _shares = text, Refreshes = true });
+            if (!opens) AddAmounts(page, side, Held(company, firm) / unit, unitName, quote);
             if (_type != TradeType.Exit)
             {
-                page.Add("price", new FieldItem { Label = _type == TradeType.Stop ? "When the price reaches" : "Your price", Value = _price, Hint = Words.Typed(quote.Price), Numeric = true, MostLetters = 12, Typed = text => _price = text, Refreshes = true });
+                page.Add("price", new FieldItem { Label = _type == TradeType.Stop ? "When the price reaches" : "Your price", Value = _price, Hint = Words.Typed(quote.Price, quote), Numeric = true, MostLetters = quote.IsCoin ? 24 : 12, Typed = text => _price = text, Refreshes = true });
                 AddPrices(page, side, quote);
                 page.Add("lasting", new ToggleItem
                 {
-                    Title = "Keep waiting", Detail = _lasting ? "It waits until you cancel it." : "It ends at the next close.", On = _lasting,
+                    Title = "Keep waiting", Detail = _lasting ? "It waits until you cancel it." : quote.IsCoin ? "It ends at midnight." : "It ends at the next close.", On = _lasting,
                     Tap = PageButton.Do("Keep waiting", "Keep the order until cancelled", () => { _lasting = !_lasting; return ""; }),
                 });
             }
-            long at = _type != TradeType.Exit && TryPrice(_price, out long own) ? own : quote.Price;
-            bool counted = TryShares(unit, out long shares);
+            long at = _type != TradeType.Exit && TryPrice(_price, quote, out long own) ? own : quote.Price;
+            bool counted = TryShares(quote, unit, out long shares);
             Money value = counted ? quote.Cost(at, shares) : Money.Zero;
             page.Add("cost", new FiguresItem()
                 .Add(quote.IsContract ? "Full value" : side == TradeSide.Buy || side == TradeSide.Cover ? "Costs about" : "Brings in about", counted ? Words.Money(value) : "-", quote.IsContract ? _kit.Term("full_value") : null)
@@ -238,10 +238,10 @@ namespace Tycoon.Screens
 
         private async Task<string> SaveAsync(long number, int firm, TradeSide side, int unit, QuoteView quote)
         {
-            if (!TryShares(unit, out long shares)) return "Enter a whole number above zero.";
+            if (!TryShares(quote, unit, out long shares)) return quote.IsCoin ? "Enter how many coins, such as 0.25." : "Enter a whole number above zero.";
             long price = 0;
-            if (_type != TradeType.Exit && !TryPrice(_price, out price)) return "Enter a price such as 12.50.";
-            string wrong = ReadExits(side, out long stop, out long target);
+            if (_type != TradeType.Exit && !TryPrice(_price, quote, out price)) return "Enter a price such as 12.50.";
+            string wrong = ReadExits(side, quote, out long stop, out long target);
             if (wrong.Length > 0) return wrong;
             return await EndAsync(new ChangeOrder(number, shares, Tradable(quote, price), _lasting, firm, Tradable(quote, stop), Tradable(quote, target)));
         }
@@ -257,12 +257,12 @@ namespace Tycoon.Screens
         }
 
         /// <summary>The stop-loss and the target as typed, or what is wrong with them.</summary>
-        private string ReadExits(TradeSide side, out long stop, out long target)
+        private string ReadExits(TradeSide side, QuoteView quote, out long stop, out long target)
         {
             stop = target = 0;
             if (_type != TradeType.Exit && !(_exits && (side == TradeSide.Buy || side == TradeSide.Short))) return "";
-            if (_stop.Trim().Length > 0 && !TryPrice(_stop, out stop)) return "Enter a stop-loss such as 12.50, or leave it empty.";
-            if (_target.Trim().Length > 0 && !TryPrice(_target, out target)) return "Enter a profit target such as 12.50, or leave it empty.";
+            if (_stop.Trim().Length > 0 && !TryPrice(_stop, quote, out stop)) return "Enter a stop-loss such as 12.50, or leave it empty.";
+            if (_target.Trim().Length > 0 && !TryPrice(_target, quote, out target)) return "Enter a profit target such as 12.50, or leave it empty.";
             return stop == 0 && target == 0 ? "Enter a stop-loss, a profit target, or both." : "";
         }
 
@@ -280,17 +280,17 @@ namespace Tycoon.Screens
         {
             // Whoever waits for a better price sells higher or buys lower. Whoever waits for a sign does it the other way round.
             bool above = (side == TradeSide.Buy || side == TradeSide.Cover) == (_type == TradeType.Stop);
-            long typed = TryPrice(_price, out long own) ? own : quote.Price, small = Math.Max(quote.Step, Exchange.RoundTo(quote.Step, typed / 1_000));
+            long typed = TryPrice(_price, quote, out long own) ? own : quote.Price, small = Math.Max(quote.Step, Exchange.RoundTo(quote.Step, typed / 1_000));
             var prices = page.Add("prices", new ChipsItem());
-            Offer("- " + Words.Price(small), "Lower the price by " + Words.Price(small), typed - small, false);
-            Offer("+ " + Words.Price(small), "Raise the price by " + Words.Price(small), typed + small, false);
-            if (_type == TradeType.Limit) Offer("Last price", "The last price, " + Words.Price(quote.Price), quote.Price, true);
+            Offer("- " + Words.Price(small, quote), "Lower the price by " + Words.Price(small, quote), typed - small, false);
+            Offer("+ " + Words.Price(small, quote), "Raise the price by " + Words.Price(small, quote), typed + small, false);
+            if (_type == TradeType.Limit) Offer("Last price", "The last price, " + Words.Price(quote.Price, quote), quote.Price, true);
             foreach (int percent in new[] { 1, 2, 5 })
                 Offer(percent + "% " + (above ? "above" : "below"), percent + "% " + (above ? "above" : "below") + " the last price", Away(quote.Price, quote.Step, above ? percent : -percent), true);
 
             void Offer(string label, string spoken, long price, bool marks)
             {
-                string words = Words.Typed(Tradable(quote, Math.Max(quote.Step, price)));
+                string words = Words.Typed(Tradable(quote, Math.Max(quote.Step, price)), quote);
                 PageButton chip = PageButton.Do(label, spoken, () => { _price = words; return ""; });
                 chip.Selected = marks && _price == words;
                 prices.Choices.Add(chip);
@@ -298,7 +298,7 @@ namespace Tycoon.Screens
         }
 
         /// <summary>The nearest price that can be traded at. Futures move in ticks of their own, and shares in cents.</summary>
-        private static long Tradable(QuoteView quote, long price) => price <= 0 ? price : quote.IsContract ? Exchange.RoundTo(quote.Step, price) : Exchange.RoundPrice(price);
+        private static long Tradable(QuoteView quote, long price) => price <= 0 || quote.IsCoin ? price : quote.IsContract ? Exchange.RoundTo(quote.Step, price) : Exchange.RoundPrice(price);
 
         /// <summary>The two prices at which to get out, with a few usual choices.</summary>
         /// <param name="from">The price of the position: what an order would pay, or the last price.</param>
@@ -307,15 +307,15 @@ namespace Tycoon.Screens
             bool rises = side == TradeSide.Buy || side == TradeSide.Sell;
             QuoteView quote = company.Quote;
             long step = quote.Step;
-            page.Add("exit-stop", new FieldItem { Label = "Stop-loss", Value = _stop, Hint = Words.Typed(Away(from, step, rises ? -10 : 10)), Numeric = true, MostLetters = 12, Typed = text => _stop = text, Refreshes = true });
+            page.Add("exit-stop", new FieldItem { Label = "Stop-loss", Value = _stop, Hint = Words.Typed(Away(from, step, rises ? -10 : 10), quote), Numeric = true, MostLetters = quote.IsCoin ? 24 : 12, Typed = text => _stop = text, Refreshes = true });
             var stops = page.Add("exit-stops", new ChipsItem());
             foreach (int percent in new[] { 5, 10, 20 })
                 Offer(stops, percent + "% " + (rises ? "below" : "above"), "Stop-loss " + percent + "% " + (rises ? "below" : "above") + " the price", Away(from, step, rises ? -percent : percent), true);
             long average = AverageClose(company.Candles.Daily, 50);
             if (average > 0 && (rises ? average < from : average > from)) Offer(stops, "50-day average", "Stop-loss at the average price of 50 days", Exchange.RoundTo(step, average), true);
 
-            page.Add("exit-target", new FieldItem { Label = "Profit target", Value = _target, Hint = Words.Typed(Away(from, step, rises ? 20 : -20)), Numeric = true, MostLetters = 12, Typed = text => _target = text, Refreshes = true });
-            bool stopped = TryPrice(_stop, out long stop) && (rises ? stop < from : stop > from);
+            page.Add("exit-target", new FieldItem { Label = "Profit target", Value = _target, Hint = Words.Typed(Away(from, step, rises ? 20 : -20), quote), Numeric = true, MostLetters = quote.IsCoin ? 24 : 12, Typed = text => _target = text, Refreshes = true });
+            bool stopped = TryPrice(_stop, quote, out long stop) && (rises ? stop < from : stop > from);
             if (stopped)
             {
                 var targets = page.Add("exit-targets", new ChipsItem());
@@ -326,18 +326,18 @@ namespace Tycoon.Screens
                 }
             }
             page.Text("exits-mean", !stopped ? "The stop-loss gets you out when the price goes against you. The target takes your profit."
-                : "You risk " + Apart(stop) + (quote.IsContract ? "" : " a " + Words.UnitName(quote.Kind)) + (TryPrice(_target, out long target) && (rises ? target > from : target < from) ? " to win " + Apart(target) : "") + ". After bad news the price can jump past a stop-loss, and then you get less.");
+                : "You risk " + Apart(stop) + (quote.IsContract ? "" : " a " + Words.UnitName(quote.Kind)) + (TryPrice(_target, quote, out long target) && (rises ? target > from : target < from) ? " to win " + Apart(target) : "") + ". After bad news the price can jump past a stop-loss, and then you get less.");
 
             // Whoever trades futures counts in ticks, and in dollars for one contract.
             string Apart(long at)
             {
                 long way = Math.Abs(at - from);
-                return !quote.IsContract ? Words.Price(way) : Words.Count(way / step, "tick") + ", or " + Words.Money(quote.Cost(way, quote.Full)) + " a contract,";
+                return !quote.IsContract ? Words.Price(way, quote) : Words.Count(way / step, "tick") + ", or " + Words.Money(quote.Cost(way, quote.Full)) + " a contract,";
             }
 
             void Offer(ChipsItem chips, string label, string spoken, long at, bool isStop)
             {
-                string typed = Words.Typed(at);
+                string typed = Words.Typed(at, quote);
                 PageButton chip = PageButton.Do(label, spoken, () =>
                 {
                     if (isStop) _stop = typed;
@@ -349,7 +349,7 @@ namespace Tycoon.Screens
             }
         }
 
-        private static long Away(long price, long step, int percent) => Exchange.RoundTo(step, price + price / 100 * percent);
+        private static long Away(long price, long step, int percent) => Exchange.RoundTo(step, Math.Max(1, WideMath.MulDiv(price, 100 + percent, 100)));
 
         private async Task<EstimateView?> EstimateAsync(QuoteView quote, TradeSide side, long shares, long limit) =>
             await _kit.Game.GetEstimateAsync(new PlaceOrder(quote.Id, side, limit > 0 ? TradeType.Limit : TradeType.Market, shares, limit, _lasting, _firm));
@@ -362,11 +362,11 @@ namespace Tycoon.Screens
             Fix moved = Fix.Max(estimate.Move, -estimate.Move);
             if (moved < Noticed || estimate.Shares == 0) return;
             page.Add("lands", new FiguresItem()
-                .Add("Price afterwards", "About " + Words.Price(estimate.LastPrice), _kit.Term("big_order"))
+                .Add("Price afterwards", "About " + Words.Price(estimate.LastPrice, quote), _kit.Term("big_order"))
                 .Add("Your order moves it", Words.Move(estimate.Move), _kit.Term("big_order"), Words.ToneOf(estimate.Move)));
             if (moved < Large && !estimate.Pauses && !estimate.Suspends) return;
             string then = spends ? "Once you stop buying, it falls back part of the way." : "Once you stop selling, it climbs back part of the way.";
-            page.Text("moves", "This order is larger than what is on offer near today's price, so " + (spends ? "each share costs more than the last. " : "each share brings in less than the last. ") + then
+            page.Text("moves", "This order is larger than what is on offer near today's price, so " + (spends ? "each one costs more than the last. " : "each one brings in less than the last. ") + then
                 + (estimate.Suspends ? " The SEC would stop all trading in it for two weeks." : estimate.Pauses ? " The exchange would pause trading in it for an hour." : ""), Tone.Warning);
         }
 
@@ -399,11 +399,14 @@ namespace Tycoon.Screens
             _stop = _target = "";
         }
 
+        /// <summary>What can be sold or bought back. Coins in the player's own wallet have to come to the broker first.</summary>
+        public static long Held(CompanyView company, int firm) => company.Coin != null && firm == 0 ? Math.Abs(company.Coin.AtBroker) : Math.Abs(company.Quote.Held);
+
         /// <summary>The most that the money buys at the last price. Futures and currencies are counted in micro contracts.</summary>
-        public static long Most(CompanyView company, TradeSide side)
+        public static long Most(CompanyView company, TradeSide side, int firm)
         {
             QuoteView quote = company.Quote;
-            if (side == TradeSide.Sell || side == TradeSide.Cover) return Math.Abs(quote.Held);
+            if (side == TradeSide.Sell || side == TradeSide.Cover) return Held(company, firm);
             Money spend = Money.Max(Money.Zero, company.BuyingPower);
             long most = Math.Min(Exchange.MostShares, WideMath.MulDiv(spend.Cents, 100, checked(Math.Max(1, quote.Price) * quote.Size)));
             return company.Contract == null ? most : Math.Max(0, Math.Min(most, company.Contract.Most - Math.Abs(quote.Held)));
@@ -428,34 +431,44 @@ namespace Tycoon.Screens
             Offer("Micro", "Micro contracts", true, quote.StepWorth);
         }
 
-        private void AddAmounts(Page page, TradeSide side, long most, string unit)
+        private void AddAmounts(Page page, TradeSide side, long most, string unit, QuoteView quote)
         {
             var amounts = page.Add("amounts", new ChipsItem());
             void Offer(string label, string spoken, long shares)
             {
                 if (shares <= 0) return;
-                string typed = shares.ToString(CultureInfo.InvariantCulture);
+                string typed = quote.IsCoin ? Words.TypedCoins(shares, quote.Power) : shares.ToString(CultureInfo.InvariantCulture);
                 PageButton chip = PageButton.Do(label, spoken, () => { _shares = typed; return ""; });
                 chip.Selected = _shares == typed;
                 amounts.Choices.Add(chip);
             }
-            if (side == TradeSide.Buy || side == TradeSide.Short)
+            string Many(long number) => quote.IsCoin ? Words.Coins(number, quote.Power) : Words.Count(number, unit);
+            if (quote.IsCoin && (side == TradeSide.Buy || side == TradeSide.Short))
+            {
+                // Few people want a whole number of coins. They want some for a hundred dollars.
+                foreach (int dollars in new[] { 100, 1_000, 10_000 })
+                {
+                    long units = WideMath.MulDiv(dollars, 10_000, Math.Max(1, quote.Price));
+                    if (units < most) Offer("$" + Words.Number(dollars), "About as many as " + Words.Number(dollars) + " dollars pay for", units);
+                }
+            }
+            else if (side == TradeSide.Buy || side == TradeSide.Short)
             {
                 Offer("1", "One " + unit, Math.Min(1, most));
                 if (most > 10) Offer("10", Words.Count(10, unit), 10);
                 if (most > 100) Offer("100", Words.Count(100, unit), 100);
             }
-            if (most > 3) Offer("Half", "Half of what is possible, " + Words.Count(most / 2, unit), most / 2);
-            Offer(side == TradeSide.Buy || side == TradeSide.Short ? "The most" : "All", "All that is possible, " + Words.Count(most, unit), most);
+            if (most > 3) Offer("Half", "Half of what is possible, " + Many(most / 2), most / 2);
+            Offer(side == TradeSide.Buy || side == TradeSide.Short ? "The most" : "All", "All that is possible, " + Many(most), most);
             if (amounts.Choices.Count == 0) page.Items.Remove(amounts);
         }
 
-        private void AddKind(ChipsItem kinds, string label, string spoken, TradeType type, long last)
+        private void AddKind(ChipsItem kinds, string label, string spoken, TradeType type, QuoteView quote)
         {
             PageButton chip = PageButton.Do(label, spoken, () =>
             {
                 _type = type;
-                if (type != TradeType.Market && type != TradeType.Exit && _price.Length == 0) _price = Words.Typed(last);
+                if (type != TradeType.Market && type != TradeType.Exit && _price.Length == 0) _price = Words.Typed(quote.Price, quote);
                 return "";
             });
             chip.Selected = _type == type;
@@ -463,15 +476,17 @@ namespace Tycoon.Screens
         }
 
         /// <param name="unit">How many micro contracts one of what was typed is, or 1.</param>
-        private bool TryShares(int unit, out long shares)
+        private bool TryShares(QuoteView quote, int unit, out long shares)
         {
+            if (quote.IsCoin) return Words.TryCoins(_shares, quote.Power, out shares);
             if (!long.TryParse(_shares.Replace(",", "").Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out shares) || shares <= 0 || shares > Exchange.MostShares / unit) return false;
             shares *= unit;
             return true;
         }
 
-        private static bool TryPrice(string text, out long price)
+        private static bool TryPrice(string text, QuoteView quote, out long price)
         {
+            if (quote.IsCoin) return Words.TryPrice(text, quote, out price);
             price = 0;
             if (!decimal.TryParse(text.Replace("$", "").Replace(",", "").Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal typed)
                 || typed <= 0 || typed > 10_000_000m) return false;
@@ -481,10 +496,10 @@ namespace Tycoon.Screens
 
         private async Task<string> SendAsync(QuoteView quote, TradeSide side, PortfolioView mine, int unit)
         {
-            if (!TryShares(unit, out long shares)) return "Enter a whole number above zero.";
+            if (!TryShares(quote, unit, out long shares)) return quote.IsCoin ? "Enter an amount such as 0.5. The smallest is " + Words.Coins(1, quote.Power) + "." : "Enter a whole number above zero.";
             long price = 0;
-            if (_type != TradeType.Market && _type != TradeType.Exit && !TryPrice(_price, out price)) return "Enter a price such as 12.50.";
-            string wrong = ReadExits(side, out long stop, out long target);
+            if (_type != TradeType.Market && _type != TradeType.Exit && !TryPrice(_price, quote, out price)) return "Enter a price such as 12.50.";
+            string wrong = ReadExits(side, quote, out long stop, out long target);
             if (wrong.Length > 0) return wrong;
             var order = new PlaceOrder(quote.Id, side, _type, shares, Tradable(quote, price), _lasting, _firm, Tradable(quote, stop), Tradable(quote, target));
             if (quote.IsContract && (side == TradeSide.Buy || side == TradeSide.Short)) return await _kit.AskAsync("contract", () => PlaceAsync(order));
@@ -495,6 +510,7 @@ namespace Tycoon.Screens
 
             Money value = Exchange.Cost(quote.Price, shares), all = mine.BankCash + mine.Equity;
             if (quote.IsHot) return await _kit.AskAsync("craze", () => PlaceAsync(order));
+            if (quote.IsCoin) return await _kit.AskAsync(quote.IsSmall ? "small_coin" : "coin", () => PlaceAsync(order));
             if (quote.Multiple != 1) return await _kit.AskAsync("daily_fund", () => PlaceAsync(order));
             if (quote.Kind == AssetKind.Bond && quote.Rating >= CreditRating.BB) return await _kit.AskAsync("risky_bond", () => PlaceAsync(order));
 

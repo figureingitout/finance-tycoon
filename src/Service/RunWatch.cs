@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Tycoon.Sim.Actors;
+using Tycoon.Sim.Coins;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
@@ -57,11 +58,11 @@ namespace Tycoon.Service
     public sealed class RunWatch
     {
         // Beyond these the world is not the one the checks of the balance were made for. In hundredths of a percent.
-        private const long HighInflation = 1_200, LowInflation = -400, ManyJobless = 1_800, HighRate = 1_800, IndexDay = 1_000, SmallDay = 15_000, LargeDay = 4_000, HomeYear = 3_500, BusinessMargin = 6_000, MuchForFunds = 4_000;
+        private const long HighInflation = 1_200, LowInflation = -400, ManyJobless = 1_800, HighRate = 1_800, IndexDay = 1_000, SmallDay = 15_000, LargeDay = 4_000, HomeYear = 3_500, BusinessMargin = 6_000, MuchForFunds = 4_000, CoinDay = 6_000;
         private const long Jump = 2_000, LastHour = 23;
         private const int MessagesADay = 40, Most = 3_000;
         private static readonly Money LeastJump = Money.FromUnits(1_000), NearTheLargest = Money.FromUnits(40_000_000_000_000_000), LargeCompany = Money.FromUnits(50_000_000_000);
-        private static readonly string[] PartNames = { "cash, savings and debts", "the broker", "businesses", "banks", "stored goods", "property", "boats, cars and other things", "the hedge fund", "the asset manager" };
+        private static readonly string[] PartNames = { "cash, savings and debts", "the broker", "businesses", "banks", "stored goods", "property", "boats, cars and other things", "the hedge fund", "the asset manager", "coins in their own wallet", "options" };
 
         private readonly GameWorld _world;
         private readonly Dictionary<int, Money> _worths = new Dictionary<int, Money>();
@@ -74,6 +75,10 @@ namespace Tycoon.Service
         private readonly Money[] _parts = new Money[PartNames.Length];
         private GameDate _day, _late, _nextWeekOff, _nextParty;
         private TradeRecord? _trade;
+        private OptionRecord? _option;
+
+        /// <summary>What one main coin cost a day ago, by its place on the exchange, and the units its price was for.</summary>
+        private readonly Dictionary<int, (long Price, int Power)> _coins = new Dictionary<int, (long, int)>();
         private Money _net;
         private long _index;
         private int _messages, _actions, _lastJob;
@@ -104,6 +109,7 @@ namespace Tycoon.Service
             _world = world;
             _day = _late = world.Today;
             _trade = NewestTrade();
+            _option = NewestOption();
             RememberThings();
             RememberHomes();
             RememberRound();
@@ -179,6 +185,7 @@ namespace Tycoon.Service
         internal void Look()
         {
             LookAtTrades();
+            LookAtOptions();
             LookAtThings();
             LookAtCasino();
             if (_acted || _day != _world.Today)
@@ -193,6 +200,7 @@ namespace Tycoon.Service
             LookAtWorth();
             LookAtEconomy();
             LookAtShares();
+            LookAtCoins();
             LookAtBusinesses();
             LookAtInvestors();
             if (_world.Today.Day == 2 && _world.HasEstate) LookAtHomes();
@@ -215,6 +223,9 @@ namespace Tycoon.Service
             {
                 if (company.State == CompanyState.Listed) _worths[company.Listing] = WorthOf(company);
             }
+            _coins.Clear();
+            if (!_world.HasCoins) return;
+            foreach (Coin coin in _world.Coins.Coins) if (coin.Listing >= 0 && coin.State == CoinState.Trading) _coins[coin.Listing] = (_world.Exchange.Listings[coin.Listing].Last, coin.UnitPower);
         }
 
         /// <summary>What the player owns, minus debts, part by part. Together they are the net worth.</summary>
@@ -240,7 +251,10 @@ namespace Tycoon.Service
             parts[6] = world.ThingsWorth(person);
             parts[7] = world.FundOf(world.Player) is OwnFund fund ? world.StakeIn(fund) : Money.Zero;
             parts[8] = world.ManagerWorth(person);
-            parts[0] = world.NetWorthOf(person) - parts[1] - parts[2] - parts[3] - parts[4] - parts[5] - parts[6] - parts[7] - parts[8];
+            parts[9] = world.PlayerBroker is BrokerAccount own ? world.Broker.WalletValue(own) : Money.Zero;
+            parts[10] = world.PlayerBroker is BrokerAccount trader ? world.Broker.OptionValue(trader) : Money.Zero;
+            parts[0] = world.NetWorthOf(person);
+            for (int i = 1; i < parts.Length; i++) parts[0] -= parts[i];
         }
 
         private static Money Sum(Money[] parts)
@@ -303,6 +317,29 @@ namespace Tycoon.Service
             }
         }
 
+        /// <summary>Coins trade day and night, so each of them should have traded since yesterday, and none should be free.</summary>
+        private void LookAtCoins()
+        {
+            if (!_world.HasCoins) return;
+            int small = 0;
+            foreach (Coin coin in _world.Coins.Coins)
+            {
+                if (coin.Listing < 0 || coin.State != CoinState.Trading) continue;
+                if (coin.IsSmall) small++;
+                long price = _world.Exchange.Listings[coin.Listing].Last;
+                if (price <= 0) Odd("a coin that costs nothing and is not dead", 1, coin.Settings.Name);
+
+                // After a day on which its units were split or joined the prices cannot be compared.
+                if (!_coins.TryGetValue(coin.Listing, out (long Price, int Power) before) || before.Price <= 0 || before.Power != coin.UnitPower) continue;
+                long move = Percent(price - before.Price, before.Price);
+                if (Math.Abs(move) >= 1_000) Count("world", coin.IsSmall ? "small coins that moved 10% or more in a day" : "main coins that moved 10% or more in a day");
+                if (!coin.IsSmall) Range("main coins in one day", move);
+                if (!coin.IsSmall && Math.Abs(move) >= CoinDay) Odd("a main coin that moved 60% or more in one day", Math.Abs(move), coin.Settings.Name + " " + Said(move));
+            }
+            Add("world", "small coins, most", FactKind.Most, FactUnit.Count, small);
+            Add("world", "small coins, least", FactKind.Least, FactUnit.Count, small);
+        }
+
         /// <summary>Just before midnight, when the day's trading is done.</summary>
         private void LookAtTheClose()
         {
@@ -334,6 +371,24 @@ namespace Tycoon.Service
             }
             _trade = newest;
         }
+
+        private void LookAtOptions()
+        {
+            OptionRecord? newest = NewestOption();
+            if (newest == null || ReferenceEquals(newest, _option)) return;
+            List<OptionRecord> history = _world.PlayerBroker!.OptionHistory;
+            for (int i = history.Count - 1; i >= 0 && !ReferenceEquals(history[i], _option); i--)
+            {
+                OptionRecord item = history[i];
+                string kind = item.Series.Call ? "Call" : "Put";
+                Count("options", kind + ", " + item.Act);
+                if (item.Paid != Money.Zero) Dollars("options", item.Paid > Money.Zero ? "paid" : "received", Money.FromCents(Size(item.Paid)));
+                if (item.Gain != Money.Zero) Dollars("options", item.Gain > Money.Zero ? "gains" : "losses", item.Gain);
+            }
+            _option = newest;
+        }
+
+        private OptionRecord? NewestOption() => _world.PlayerBroker is BrokerAccount account && account.OptionHistory.Count > 0 ? account.OptionHistory[account.OptionHistory.Count - 1] : null;
 
         private TradeRecord? NewestTrade() => _world.PlayerBroker is BrokerAccount account && account.History.Count > 0 ? account.History[account.History.Count - 1] : null;
 

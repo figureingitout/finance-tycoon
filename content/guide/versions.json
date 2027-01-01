@@ -1,9 +1,12 @@
 {
   "versions": [
-    {"number": "1.0", "date": "2027-01-01", "changes": [
-      "The first version in the App Store. Everything from the test versions below is in it.",
-      "After a while the game asks if it may send reports about how it runs and what you use. Nothing is sent unless you say yes.",
-      "The game leaves less lying around in memory, so phones with little of it close it less often."
+    {"number": "0.43.0", "date": "2027-01-01", "changes": [
+      "Crypto: eight made-up coins that trade day and night, every day of the year, with charts, limit orders, alerts and loans like shares.",
+      "Your own wallet: coins in it are safe from thieves at the broker, and some can be locked up to earn more of them.",
+      "Small joke coins come and go. A few go up tenfold, and nearly all of them end worthless.",
+      "Options on shares and funds: calls and puts for many last days and strikes, alone or as spreads. Buy them, sell them, use them early, or let them end. The page shows the most you can lose, the chance of a profit and the result at each price.",
+      "Big bets on options move the share itself, because whoever takes the other side has to buy or sell shares.",
+      "Two new lessons: Look at crypto, and Understand options."
     ]},
     {"number": "0.41.0", "date": "2027-01-01", "changes": [
       "Casinos are real buildings on the map now. The Brass Magpie stands in Las Vegas, Marigold Court in New Orleans, and The Midnight Orchard in New York, each on a whole block with its name in lights. Tap one to go in.",

@@ -2,6 +2,7 @@ using System;
 using Tycoon.Sim.Actors;
 using Tycoon.Sim.Assets;
 using Tycoon.Sim.Banks;
+using Tycoon.Sim.Coins;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Contracts;
 using Tycoon.Sim.Core;
@@ -18,7 +19,7 @@ namespace Tycoon.Sim.World
     public sealed class WorldSettings
     {
         public WorldSettings(string eraId, string contentVersion, GameDate start, MacroSettings macro, LifeSettings life, TaxRules tax, GoodsPlan? goods = null, FirmsSettings? firms = null,
-            CompaniesSettings? companies = null, AssetsSettings? assets = null, LaunchesSettings? launches = null, MapSettings? map = null, BanksSettings? banks = null, ContractsSettings? contracts = null, RichSettings? rich = null, FamilySettings? family = null, EventsSettings? events = null, RivalsSettings? rivals = null, ChoicesSettings? choices = null, ThingsSettings? things = null, InvestorsSettings? investors = null, CasinoSettings? casinos = null)
+            CompaniesSettings? companies = null, AssetsSettings? assets = null, LaunchesSettings? launches = null, MapSettings? map = null, BanksSettings? banks = null, ContractsSettings? contracts = null, RichSettings? rich = null, FamilySettings? family = null, EventsSettings? events = null, RivalsSettings? rivals = null, ChoicesSettings? choices = null, ThingsSettings? things = null, InvestorsSettings? investors = null, CasinoSettings? casinos = null, CoinsSettings? coins = null)
         {
             EraId = eraId ?? throw new ArgumentNullException(nameof(eraId));
             ContentVersion = contentVersion ?? throw new ArgumentNullException(nameof(contentVersion));
@@ -34,6 +35,7 @@ namespace Tycoon.Sim.World
             Map = map;
             Banks = banks;
             Contracts = contracts;
+            Coins = coins;
             Rich = rich;
             Family = family;
             Events = events;
@@ -74,6 +76,9 @@ namespace Tycoon.Sim.World
 
         /// <summary>Futures and currencies, or null for a market without them. They need goods, companies and funds.</summary>
         public ContractsSettings? Contracts { get; }
+
+        /// <summary>Null in an era without crypto.</summary>
+        public CoinsSettings? Coins { get; }
 
         /// <summary>The richest people in the world, or null for a world without a rich list. They need companies.</summary>
         public RichSettings? Rich { get; }

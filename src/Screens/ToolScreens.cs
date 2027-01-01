@@ -29,7 +29,7 @@ namespace Tycoon.Screens
                 string shortName = tools.ShortName(tool), name = ToolWords.Name(tool), key = "tool " + i;
                 page.Add(key, new ToggleItem
                 {
-                    Title = setting.On && ChartTools.IsAverage(tool) ? shortName : name, Detail = ToolWords.Says(study, tool, range), On = setting.On,
+                    Title = setting.On && ChartTools.IsAverage(tool) ? shortName : name, Detail = ToolWords.Says(study, tool, range, candles.AroundTheClock), On = setting.On,
                     Tap = PageButton.Do(name, name, () => Keep(tool, setting.Turned(!setting.On))),
                 });
                 if (!setting.On) continue;

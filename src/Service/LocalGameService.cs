@@ -451,6 +451,9 @@ namespace Tycoon.Service
         public ValueTask<EventsView> GetEventsAsync() => new ValueTask<EventsView>(EventReader.All(World));
         public ValueTask<CompanyView?> GetCompanyAsync(string id, int firm = 0) => new ValueTask<CompanyView?>(MarketReader.Company(World, id, firm));
         public ValueTask<PortfolioView> GetPortfolioAsync(int firm = 0) => firm == 0 ? Seen(ref _portfolio, world => MarketReader.Portfolio(world, 0)) : new ValueTask<PortfolioView>(MarketReader.Portfolio(World, firm));
+        public ValueTask<OptionChainView?> GetOptionsAsync(string id, bool call, GameDate lastDay) => new ValueTask<OptionChainView?>(OptionReader.Chain(World, id, call, lastDay));
+        public ValueTask<OptionDealView?> GetOptionDealAsync(TradeOptions order) => new ValueTask<OptionDealView?>(OptionReader.Deal(World, order));
+        public ValueTask<IReadOnlyList<OptionPastView>> GetPastOptionsAsync() => new ValueTask<IReadOnlyList<OptionPastView>>(OptionReader.Past(World));
         public ValueTask<TradePreview?> GetTradePreviewAsync(string id, TradeSide side, long shares, long price, int firm = 0) => new ValueTask<TradePreview?>(ContractReader.Preview(World, id, side, shares, price, firm));
         public ValueTask<EstimateView?> GetEstimateAsync(PlaceOrder order) => new ValueTask<EstimateView?>(MarketReader.Estimate(World, order));
         public ValueTask<IReadOnlyList<ForeignCountryView>> GetCountriesAsync() => new ValueTask<IReadOnlyList<ForeignCountryView>>(ContractReader.Countries(World));

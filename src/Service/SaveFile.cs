@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 37;
+        public const int Format = 40;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -772,6 +772,34 @@ namespace Tycoon.Service
                 JToken casino = CommandLog.Need((JObject)CommandLog.Need(body, "state"), "casino");
                 if (casino["guests"] != null) casino["map"] = new JObject { ["placed"] = 0, ["grounds"] = new JArray() };
                 foreach (JToken entry in (JArray)CommandLog.Need(body, "log")) if ((string?)entry["kind"] == "found_firm") CommandLog.Need((JObject)entry, "data")["city"] = "";
+            },
+
+            // Nothing changed in format 38. Its number is kept for the other countries.
+            (header, body) => { },
+
+            // Format 38 had no crypto. It is listed when the save is loaded, and nothing before it traded day and night.
+            (header, body) =>
+            {
+                var market = (JObject)CommandLog.Need((JObject)CommandLog.Need(body, "state"), "market");
+                if (!(bool)CommandLog.Need(market, "open")) return;
+                foreach (JToken listing in (JArray)CommandLog.Need((JObject)CommandLog.Need(market, "exchange"), "listings")) listing["never_closes"] = 0;
+                market["coins"] = new JObject { ["open"] = 0 };
+                foreach (JToken account in (JArray)CommandLog.Need((JObject)CommandLog.Need(market, "broker"), "accounts")) account["wallet"] = new JArray();
+            },
+
+            // Format 39 had no options.
+            (header, body) =>
+            {
+                var market = (JObject)CommandLog.Need((JObject)CommandLog.Need(body, "state"), "market");
+                if (!(bool)CommandLog.Need(market, "open")) return;
+                var broker = (JObject)CommandLog.Need(market, "broker");
+                broker["option_maker"] = -1;
+                foreach (JToken account in (JArray)CommandLog.Need(broker, "accounts"))
+                {
+                    account["options"] = new JArray();
+                    account["option_orders"] = new JArray();
+                    account["option_history"] = new JArray();
+                }
             },
         };
 

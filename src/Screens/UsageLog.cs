@@ -42,6 +42,8 @@ namespace Tycoon.Screens
             new GamePart("stocks", "the stock market", 0, "market company order book"),
             new GamePart("charts", "the big chart and its tools", 0, "chart tools"),
             new GamePart("desk", "the trading desk", 0, "desk yourlist"),
+            new GamePart("options", "options on shares", 1_000, "options option optionown optionpast"),
+            new GamePart("wallet", "your own crypto wallet", 100, "wallet"),
             new GamePart("alerts", "price alerts", 0, "alert alerts"),
             new GamePart("books", "company accounts and stories", 0, "sheet statement stories"),
             new GamePart("news", "the news", 0, "news event world"),

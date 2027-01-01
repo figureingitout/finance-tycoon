@@ -72,6 +72,14 @@ jobs:
             run: |
               orders --seeds 6 --part 2
               orders --seeds 12 --part 4
+          - name: coins
+            run: |
+              coins --seeds 12 --years 6
+              coin-tricks --seeds 6 --years 2
+          - name: options
+            run: |
+              option-tricks --seeds 12 --years 4 --part 2
+              option-tricks --seeds 32 --years 3 --part 3
           - name: companies
             run: |
               firms --seeds 16 --years 8

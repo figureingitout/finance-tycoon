@@ -189,7 +189,7 @@ namespace Tycoon.Service
         public string CompanyId = "";
         public string Company = "";
         public AssetKind Kind;
-        public int Full = 1;
+        public int Full = 1, Power;
         public TradeSide Side;
         public long Shares;
         public long Price;

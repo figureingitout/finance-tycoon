@@ -20,6 +20,8 @@ namespace Tycoon.Screens
 
         public void Reset() => _about = _price = "";
 
+        private static bool Read(string text, QuoteView quote, out long price) => quote.IsCoin ? Words.TryPrice(text, quote, out price) : Words.TryPrice(text, out price);
+        private static string PriceOf(PriceAlertView alert, long price) => Words.Price(price, alert.IsCoin ? AssetKind.Coin : AssetKind.Share, alert.Power);
 
         /// <summary>The place that shows what an alert is about.</summary>
         public static string PlaceOf(string about) => about.Length == 0 ? "alerts" : about.StartsWith(Good, StringComparison.Ordinal) ? about : "company:" + about;
@@ -31,7 +33,7 @@ namespace Tycoon.Screens
             var at = new List<string>();
             foreach (PriceAlertView alert in await kit.Game.GetPriceAlertsAsync())
             {
-                if (alert.About == about) at.Add(Words.Price(alert.Price));
+                if (alert.About == about) at.Add(PriceOf(alert, alert.Price));
             }
             page.Add("alert", new RowItem
             {
@@ -49,6 +51,7 @@ namespace Tycoon.Screens
             }
             string name, unit = "";
             long now;
+            var quote = new QuoteView();
             if (about.StartsWith(Good, StringComparison.Ordinal))
             {
                 GoodQuote good = (await _kit.Game.GetGoodAsync(about.Substring(Good.Length)))!.Quote;
@@ -58,35 +61,35 @@ namespace Tycoon.Screens
             }
             else
             {
-                QuoteView quote = (await _kit.Game.GetCompanyAsync(about))!.Quote;
+                quote = (await _kit.Game.GetCompanyAsync(about))!.Quote;
                 name = quote.Name;
                 now = quote.Price;
             }
             page.Title = "Price alert";
-            page.Subtitle = name + ", now " + Words.Price(now) + unit;
-            page.Add("price", new FieldItem { Label = "Tell me when the price gets to", Value = _price, Hint = Words.Typed(now), Numeric = true, MostLetters = 12, Typed = text => _price = text, Refreshes = true });
+            page.Subtitle = name + ", now " + Words.Price(now, quote) + unit;
+            page.Add("price", new FieldItem { Label = "Tell me when the price gets to", Value = _price, Hint = Words.Typed(now, quote), Numeric = true, MostLetters = 12, Typed = text => _price = text, Refreshes = true });
             var steps = page.Add("steps", new ChipsItem());
             foreach (int step in Steps)
             {
-                string typed = Words.Typed(Math.Max(100, now / 100 * (100 + step)));
+                string typed = Words.Typed(quote.IsCoin ? Math.Max(1, WideMath.MulDiv(now, 100 + step, 100)) : Math.Max(100, now / 100 * (100 + step)), quote);
                 PageButton chip = PageButton.Do((step > 0 ? "+" : "-") + Math.Abs(step) + "%", Math.Abs(step) + "% " + (step > 0 ? "higher" : "lower") + " than now", () => { _price = typed; return ""; });
                 chip.Selected = _price == typed;
                 steps.Choices.Add(chip);
             }
-            bool typedWell = Words.TryPrice(_price, out long wanted);
+            bool typedWell = Read(_price, quote, out long wanted);
             page.Text("means", !typedWell ? "Type a price, or pick how far it should move." : wanted == now ? "That is the price now. Pick one above or below it."
-                : "You hear once, when " + name + (wanted > now ? " rises to " : " falls to ") + Words.Price(wanted) + ". That is " + Words.Move(Fix.Ratio(wanted - now, now)) + (wanted > now ? " above" : " below") + " the price now.", Tone.Normal);
+                : "You hear once, when " + name + (wanted > now ? " rises to " : " falls to ") + Words.Price(wanted, quote) + ". That is " + Words.Move(Fix.Ratio(wanted - now, now)) + (wanted > now ? " above" : " below") + " the price now.", Tone.Normal);
             page.Text("how", "Prices are checked around the clock. An alert only tells you. It never buys or sells. For that, place an order with your own price.");
 
             List<PriceAlertView> mine = new List<PriceAlertView>(await _kit.Game.GetPriceAlertsAsync()).FindAll(item => item.About == about);
             if (mine.Count > 0) page.Heading("Waiting", _kit.Go("All alerts", "Open all price alerts", "alerts"));
             foreach (PriceAlertView alert in mine) AddAlert(page, alert, false);
-            page.Footer.Add(new PageButton("Set alert", "Set the price alert", () => SetAsync(about), ButtonStyle.Main));
+            page.Footer.Add(new PageButton("Set alert", "Set the price alert", () => SetAsync(about, quote), ButtonStyle.Main));
         }
 
-        private async Task<string> SetAsync(string about)
+        private async Task<string> SetAsync(string about, QuoteView quote)
         {
-            if (!Words.TryPrice(_price, out long price)) return "Enter a price such as 12.50.";
+            if (!Read(_price, quote, out long price)) return "Enter a price such as 12.50.";
             CommandResult result = await _kit.Game.AddPriceAlertAsync(about, price);
             if (!result.Accepted) return result.Message;
             _kit.Settings.Count("action price alert");
@@ -103,7 +106,7 @@ namespace Tycoon.Screens
             foreach (PriceAlertView alert in all) AddAlert(page, alert, true);
             if (all.Count == 0)
             {
-                page.Text("none", "None yet. Open a company, fund, bond, future, currency or good on the Market tab, and tap Price alert.", Tone.Normal);
+                page.Text("none", "None yet. Open a company, fund, bond, coin, future, currency or good on the Market tab, and tap Price alert.", Tone.Normal);
                 page.Actions("market", _kit.Go("Open the market", "Open the market", "market"));
             }
             page.Row("notes", "Notifications", _kit.Settings.Notes ? "On" : "Hear about it while the app is closed", "", _kit.Go("Open", "Open the notification settings", "notifications"));
@@ -111,9 +114,9 @@ namespace Tycoon.Screens
 
         private void AddAlert(Page page, PriceAlertView alert, bool named)
         {
-            string way = (alert.Rises ? "Rises to " : "Falls to ") + Words.Price(alert.Price);
+            string way = (alert.Rises ? "Rises to " : "Falls to ") + PriceOf(alert, alert.Price);
             int number = alert.Number;
-            if (named) page.Add("open " + number, new RowItem { Title = alert.Name, Detail = way + ". Now " + Words.Price(alert.Now), Tap = _kit.Go("Open", "Open " + alert.Name, PlaceOf(alert.About)) });
+            if (named) page.Add("open " + number, new RowItem { Title = alert.Name, Detail = way + ". Now " + PriceOf(alert, alert.Now), Tap = _kit.Go("Open", "Open " + alert.Name, PlaceOf(alert.About)) });
             page.Actions("delete " + number, new PageButton(named ? "Delete this alert" : way + ". Delete", "Delete the alert: " + alert.Name + " " + way.ToLowerInvariant(), async () =>
             {
                 await _kit.Game.RemovePriceAlertAsync(number);

@@ -36,6 +36,9 @@ namespace Tycoon.Sim.World
 
         /// <summary>Something happened to the whole country, a line of business or a city. The message says it all.</summary>
         WorldNews = 10,
+
+        /// <summary>Something happened to a coin, or to all of them. The message says it all.</summary>
+        CoinNews = 11,
     }
 
     /// <summary>Something that happened, for screens and notifications. Never read back by the simulation.</summary>
@@ -86,7 +89,7 @@ namespace Tycoon.Sim.World
     public sealed partial class GameWorld
     {
         /// <summary>Raise this whenever a change to the engine changes results. Replays only match within a version.</summary>
-        public const int EngineVersion = 23;
+        public const int EngineVersion = 25;
 
         private const int TaxHour = 5;
         private static readonly Fix LargestShock = Fix.Ratio(20, 100);
@@ -471,6 +474,10 @@ namespace Tycoon.Sim.World
                 case CancelOrder c: return ApplyCancel(person, c, out message);
                 case ChangeOrder c: return ApplyChange(person, c, out message);
                 case RollFuture c: return ApplyRoll(person, c, out message);
+                case TradeOptions c: return ApplyOptions(person, c, out message);
+                case CancelOptionOrder c: return ApplyCancelOptions(person, c, out message);
+                case UseOptions c: return ApplyUseOptions(person, c, out message);
+                case MoveCoins c: return ApplyMoveCoins(person, c, out message);
                 case MoveBrokerageCash c: return ApplyMoveCash(person, c, out message);
                 case SetMargin c: return ApplyMargin(person, c, out message);
                 case BidForLaunch c: return ApplyBid(person, c, out message);

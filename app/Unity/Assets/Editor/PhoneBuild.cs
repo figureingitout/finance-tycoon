@@ -73,6 +73,7 @@ namespace Tycoon.App.Editor
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             PlayerSettings.allowedAutorotateToLandscapeLeft = true;
             PlayerSettings.allowedAutorotateToLandscapeRight = true;
+            PlayerSettings.gcIncremental = true; // Memory is tidied up in small steps, so nobody sees the picture stop.
             PlayerSettings.SplashScreen.show = false;
             PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.iOS, ManagedStrippingLevel.Low);
         }

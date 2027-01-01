@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Tycoon.Sim.Assets;
+using Tycoon.Sim.Coins;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Contracts;
 using Tycoon.Sim.Core;
@@ -73,13 +74,14 @@ namespace Tycoon.Sim.World
         }
 
         /// <summary>How far apart the prices are at which others are asked. Very many people trade what is not a single share.</summary>
-        private Fix StepAway(int listing) => Companies.At(listing) != null ? Fix.Ratio(1, 1_000) : LargeOrders.StepOf(_contracts?.At(listing) is Contract contract ? ContractEngine.DailySwing(contract.Settings) : _assetTraders!.DailySwing(listing));
+        private Fix StepAway(int listing) => Companies.At(listing) != null ? Fix.Ratio(1, 1_000) : LargeOrders.StepOf(_coins?.At(listing) is Coin coin ? _coinTraders!.DailySwing(coin) : _contracts?.At(listing) is Contract contract ? ContractEngine.DailySwing(contract.Settings) : _assetTraders!.DailySwing(listing));
 
         /// <summary>Who else would deal with a player, one step further from the last price.</summary>
         private void AskOthers(int listing, bool selling, long from, long price, List<HiddenOffer> offers)
         {
             Fix busy = MarketHours.CrowdIn(Session);
             if (Companies.At(listing) is Company company) _crowd!.Others(company, selling, from, price, busy, offers);
+            else if (_coins?.At(listing) is Coin coin) _coinTraders!.Others(coin, from, price, offers);
             else if (_contracts?.At(listing) is Contract contract) _contractTraders!.Others(contract, from, price, MarketHours.DepthIn(Session), offers);
             else _assetTraders!.Others(listing, from, price, MarketHours.DepthIn(Session), offers);
         }
