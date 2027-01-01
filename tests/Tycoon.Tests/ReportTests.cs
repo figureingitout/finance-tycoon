@@ -240,6 +240,72 @@ public sealed class ReportTests : IDisposable
     }
 
     [Fact]
+    public void A_new_fault_is_told_at_once_but_the_same_one_only_once_a_day()
+    {
+        _book.Opened();
+        Assert.False(_book.Update(_box, true, null, 100));
+        _book.Broke("order", "A trade could not be paid: 1,234.\nat Settle");
+        _book.Broke("order", "Cannot draw.\nat Begin");
+        Assert.False(_book.Update(_box, true, null, 101));
+        Assert.False(_book.Update(_box, true, null, 120));
+        for (int i = 0; i < 50; i++) _book.Broke("desk", "A trade could not be paid: " + i + ".\nat Settle");
+        Assert.True(_book.Update(_box, true, null, 121.5));
+        string told = Assert.Single(Waiting());
+        Assert.StartsWith("REPORT ABOUT A FAULT, Jan 13, 2027\nVersion 0.27.1\n", told);
+        Assert.Contains("1x on order: A trade could not be paid: 1,234.", told);
+        Assert.Contains("1x on order: Cannot draw.", told);
+
+        // The same again, also after the app was closed, says nothing new.
+        _book = ReportBook.Read(_book.Write(), () => _today, "0.27.1");
+        _book.Broke("desk", "A trade could not be paid: 99.\nat Settle");
+        for (int i = 0; i < 100; i++) _book.Update(_box, true, null, i);
+        Assert.Single(Waiting());
+
+        // At most three a day, whatever breaks.
+        for (int i = 0; i < 9; i++)
+        {
+            _book.Broke("market", "Another fault " + (char)('a' + i));
+            _book.Update(_box, true, null, 200 + i * 50);
+            _book.Update(_box, true, null, 230 + i * 50);
+        }
+        Assert.Equal(ReportBook.MostAboutFaults, Waiting().Length);
+
+        // One that came just before the app closed is told the next time.
+        _today = _today.AddDays(1);
+        _book.Update(_box, true, null, 1_000);
+        int before = Waiting().Length;
+        _book.Broke("desk", "A trade could not be paid: 99.\nat Settle");
+        _book = ReportBook.Read(_book.Write(), () => _today, "0.27.1");
+        _book.Update(_box, true, null, 3);
+        Assert.True(_book.Update(_box, true, null, 24));
+        Assert.Equal(before + 1, Waiting().Length);
+    }
+
+    [Fact]
+    public async Task A_report_goes_out_once_for_each_request()
+    {
+        await Front();
+        await Tap("Start", "start fresh_start");
+        await Front();
+        _book.Asked(0);
+        Assert.False(_book.Update(_box, true, _session.Game, 1));
+        _book.Asked(7);
+        Assert.True(_book.Update(_box, true, _session.Game, 2));
+        string sent = Assert.Single(Waiting());
+        Assert.StartsWith("REPORT ON REQUEST 7, this week, Jan 13, 2027\n", sent);
+        Assert.Contains("seed: 5", sent);
+
+        _book = ReportBook.Read(_book.Write(), () => _today, "0.27.1");
+        _book.Asked(7);
+        Assert.False(_book.Update(_box, true, _session.Game, 3));
+        Assert.Single(Waiting());
+        _book.Asked(8);
+        _book.Update(_box, false, _session.Game, 4);
+        _book.Update(_box, true, _session.Game, 5);
+        Assert.Single(Waiting()); // Reports were off when it came.
+    }
+
+    [Fact]
     public async Task Nothing_is_sent_for_a_child_or_by_a_player_who_turned_it_off_or_from_a_build_for_players()
     {
         await Front();
