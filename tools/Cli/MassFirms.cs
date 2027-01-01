@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Tycoon.Content;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
+using Tycoon.Sim.Goods;
 using Tycoon.Sim.World;
 
 namespace Tycoon.Cli
@@ -145,6 +146,14 @@ namespace Tycoon.Cli
             if (spare > Money.FromUnits(10_000)) act(new MoveFirmMoney(firm.Number, spare, true));
         }
 
+        /// <summary>The price that leaves the most after materials and advertising, when crews have time for every customer.</summary>
+        private static Fix BestPrice(FirmKind kind)
+        {
+            Fix each = kind.OtherMaterials + Fix.Ratio(5, 100);
+            foreach (GoodShare input in kind.Inputs) each += input.Share;
+            return each * kind.Elasticity / (kind.Elasticity - Fix.One);
+        }
+
         private static void Manage(GameWorld world, Firm firm, Way way, Func<Command, CommandResult> act)
         {
             if (firm.Reports.Count == 0) return;
@@ -170,6 +179,12 @@ namespace Tycoon.Cli
                         plan.Staff = Fix.Clamp(q.Busy * firm.Plan.Staff + Fix.Ratio(12, 100), Fix.Ratio(60, 100), Fix.One);
                         if (way != Way.Owner) PayIn(world, firm, act);
                         cash = world.Firms.CashOf(firm);
+                    }
+                    if (!builds && BestPrice(firm.Kind) is Fix best && best > Fix.One)
+                    {
+                        // Most of each sale goes to suppliers, so full crews with cheap sales earn next to nothing.
+                        plan.Price = best;
+                        plan.Staff = Fix.Clamp(q.Busy * firm.Plan.Staff + Fix.Ratio(12, 100), Fix.Ratio(60, 100), Fix.One);
                     }
                     plan.Payout = way == Way.Owner ? Fix.Ratio(8, 10) : Fix.Zero;
                     act(new SetFirmPlan(firm.Number, plan, false));
