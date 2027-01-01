@@ -31,6 +31,14 @@ namespace Tycoon.Cli
                 app.Show("town:" + town);
                 await shoot("town-" + place.Id, null);
             }
+            game.Pass(13);
+            foreach (CasinoPlace place in world.Settings.Casinos!.Places)
+            {
+                app.Show("casino:" + place.Id);
+                await shoot("door-" + place.Id, null);
+                await (await app.BuildAsync()).Page.AllButtons().First(button => button.Label == "Map").Run();
+                await shoot("day-" + place.Id, null);
+            }
             app.Show("casinos");
             await shoot("casinos-new", Tall(3_700));
             app.Show("casino:midnight_orchard");
