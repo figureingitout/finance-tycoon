@@ -329,7 +329,9 @@ namespace Tycoon.Service
             new ValueTask<ClockView>(new ClockView(World.Today, World.Hour, World.CurrentTick, World.Minute, World.Session, IsSlow, IsHurrying));
 
         public ValueTask<LaunchesView> GetLaunchesAsync() => new ValueTask<LaunchesView>(DealReader.Launches(World));
-        public ValueTask<StartFirmView> GetStartsAsync() => new ValueTask<StartFirmView>(DealReader.Starts(World));
+        public ValueTask<StartFirmView> GetStartsAsync(string country = "") => new ValueTask<StartFirmView>(DealReader.Starts(World, country));
+        public ValueTask<List<FirmNationQuote>> GetFirmNationsAsync() => new ValueTask<List<FirmNationQuote>>(FirmReader.Nations(World));
+        public ValueTask<FirmNationView?> GetFirmNationAsync(string country) => new ValueTask<FirmNationView?>(FirmReader.Nation(World, country));
         public ValueTask<GoPublicView?> GetGoPublicAsync(int firm, Fix sold) => new ValueTask<GoPublicView?>(DealReader.GoPublic(World, firm, sold));
         public ValueTask<OfferPlanView?> GetOfferPlanAsync(string company, long price, Fix wanted, int firm = 0) => new ValueTask<OfferPlanView?>(DealReader.Offer(World, company, price, wanted, firm));
 

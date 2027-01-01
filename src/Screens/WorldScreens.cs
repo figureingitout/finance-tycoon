@@ -51,8 +51,8 @@ namespace Tycoon.Screens
             {
                 Scene = WorldMap.Draw(country, _view, state => _kit.Go("Open", "Open " + state.Name, "state:" + state.Index), part => See(part, "Look closer", "Show this part of the world larger"), See("", "United States", "Show the map of the United States")),
             });
-            page.Add("map-key", new LegendItem { Low = "You own property", High = "You live there", Inks = new List<Ink> { Ink.EdgeLow, Ink.EdgeMiddle } });
-            page.Text("map-later", "You can buy in " + Words.Number(country.Abroad.Count) + " other countries" + ", the ones with dots for their cities. The rest opens later.");
+            page.Add("map-key", new LegendItem { Low = "You own something", High = "You live there", Inks = new List<Ink> { Ink.EdgeLow, Ink.EdgeMiddle } });
+            page.Text("map-later", "You can buy and do business in " + Words.Number(country.Abroad.Count) + " other countries" + ", the ones with dots for their cities. The rest opens later.");
             page.Add("nations", new RowItem { Icon = "list", Title = "All countries", Detail = "Taxes, money and rents side by side", Tap = _kit.Go("Open", "See all other countries as a list", "nations") });
         }
 

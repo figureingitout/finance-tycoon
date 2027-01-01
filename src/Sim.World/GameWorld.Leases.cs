@@ -94,7 +94,7 @@ namespace Tycoon.Sim.World
             if (IsWorkedOn(holding.Lot)) return No("Builders are at work there.", out message);
             if (holding.HasOffice) return No("Your own office is there. Move it first.", out message);
             if (holding.UsedBy == 0 && holding.Let > 0) return No("There are still tenants. Stop looking for new ones and wait until they leave.", out message);
-            if (use != 0 && Map.IsAbroad(Estate.CityOf(holding.Lot))) return No("Your businesses and goods are at home. Buildings abroad can only be let.", out message);
+            if (use == Estate.ForStorage && Map.IsAbroad(Estate.CityOf(holding.Lot))) return No("Your goods are stored at home.", out message);
             string space = Estate.Map.Uses[kind.Use].Id;
             if (use == 0)
             {
@@ -111,7 +111,7 @@ namespace Tycoon.Sim.World
             }
             Firm? firm = _firms?.Find(use);
             if (firm == null || firm.Owner != person.Actor) return No("You do not own that business.", out message);
-            if (firm.Region != RegionOf(holding.Lot)) return No(firm.Name + " works in another region.", out message);
+            if (!IsNear(firm, holding.Lot)) return No(firm.Name + " works " + (firm.IsAbroad || Map.IsAbroad(Estate.CityOf(holding.Lot)) ? "in another country." : "in another region."), out message);
             if (firm.Kind.Space != space) return No(firm.Name + " cannot work in this kind of building.", out message);
             Estate.UseFor(holding, use);
             message = firm.Name + " moves to " + address + " and pays its rent to you.";

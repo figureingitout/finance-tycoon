@@ -325,6 +325,13 @@ namespace Tycoon.Service
                 Money kept = quarter.OwnProfit;
                 Count("businesses", firm.Kind.Id + (kept > Money.Zero ? ", quarters with a profit" : ", quarters with a loss"));
                 Dollars("businesses", firm.Kind.Id + ", profit", kept);
+                if (firm.IsAbroad)
+                {
+                    string there = _world.Trade!.Settings.Countries[firm.Country].Name;
+                    Count("businesses abroad", there + (kept > Money.Zero ? ", quarters with a profit" : ", quarters with a loss"));
+                    Dollars("businesses abroad", there + ", profit", kept);
+                    Dollars("businesses abroad", "taxes paid there", quarter.Tax);
+                }
                 long margin = Percent(kept.Cents, quarter.Sales.Cents);
                 if (margin >= BusinessMargin) Odd("a business that keeps 60% or more of its sales", margin, firm.Kind.Id + " keeps " + Said(margin) + " of " + quarter.Sales.Said);
             }

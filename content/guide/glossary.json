@@ -909,6 +909,11 @@
       "id": "price_alert",
       "name": "Price alert",
       "text": "A price you want to hear about. You are told once, when a share, fund, bond, future, currency or good gets there. It never buys or sells anything."
+    },
+    {
+      "id": "business_abroad",
+      "name": "A business in another country",
+      "text": "It pays the country's own tax on its profit first. What it then pays out to you is taxed at home as a dividend.\nPrices, pay and rent there are in the country's own money. When that money gets cheaper, both sales and costs shrink in dollars. Customers come and go with that country's good and bad times, not with those at home.\nThe tax rates here are one simple number for each country, close to the real ones."
     }
   ]
 }

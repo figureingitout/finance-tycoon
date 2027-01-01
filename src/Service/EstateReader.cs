@@ -364,7 +364,7 @@ namespace Tycoon.Service
                 view.CanStore = space == "industry" && view.Abroad == null;
                 foreach (Firm firm in world.Firms.Firms)
                 {
-                    if (firm.Owner == world.Player && firm.Kind.Space == space && firm.Region == world.RegionOf(number)) view.Users.Add((firm.Number, firm.Name));
+                    if (firm.Owner == world.Player && firm.Kind.Space == space && world.IsNear(firm, number)) view.Users.Add((firm.Number, firm.Name));
                 }
             }
             view.HasOffice = holding.HasOffice;

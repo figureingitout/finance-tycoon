@@ -60,7 +60,7 @@ namespace Tycoon.Content
             {
                 string id = item.Text("id");
                 State? state = map.States.Find(each => each.Id == id && each.Abroad != null);
-                var country = new TradeCountry { Id = id, Name = state?.Name ?? "", Nation = state?.Abroad!.Index ?? -1, Size = item.Rate("size", 0.001m, 10m), Duty = item.Rate("duty", 0m, 2m), Makes = new int[goods.Goods.Count] };
+                var country = new TradeCountry { Id = id, Name = state?.Name ?? "", Nation = state?.Abroad!.Index ?? -1, Costs = state?.Abroad!.Costs ?? Fix.One, Size = item.Rate("size", 0.001m, 10m), Duty = item.Rate("duty", 0m, 2m), Makes = new int[goods.Goods.Count] };
                 if (state == null) item.Problem("id", "names \"" + id + "\", which is not one of the other countries");
                 if (all.Find(id) >= 0) item.Problem("id", "is used twice");
                 foreach (TradeWay way in all.Ways)

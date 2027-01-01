@@ -73,7 +73,7 @@ namespace Tycoon.Cli
             while (firm == null)
             {
                 Days(30);
-                firm = world.Firms.Firms.Where(f => f.IsForSale && f.Asking > Money.FromUnits(2_000_000) && f.LastYear(q => q.Profit) > f.Asking * Fix.Ratio(8, 100)).OrderByDescending(f => f.Asking).FirstOrDefault();
+                firm = world.Firms.Firms.Where(f => f.IsForSale && !f.IsAbroad && f.Asking > Money.FromUnits(2_000_000) && f.LastYear(q => q.Profit) > f.Asking * Fix.Ratio(8, 100)).OrderByDescending(f => f.Asking).FirstOrDefault();
             }
             Do(new BuyFirm(firm.Number, firm.Asking));
             Do(new SetFirmBoss(firm.Number, 3, 0));

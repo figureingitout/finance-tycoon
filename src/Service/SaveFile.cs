@@ -702,6 +702,12 @@ namespace Tycoon.Service
                     market["random_abroad"] = Stream(seed, "cities abroad");
                     market["economies"] = new JArray();
                 }
+                var firms = (JObject)CommandLog.Need(state, "firms");
+                if ((bool)CommandLog.Need(firms, "open"))
+                {
+                    firms["random_abroad"] = Stream(CommandLog.FromHex(CommandLog.Need(body, "seed")), "firms abroad");
+                    foreach (JToken firm in CommandLog.Need(firms, "firms")) firm["country"] = "";
+                }
                 foreach (JToken file in CommandLog.Need((JObject)CommandLog.Need(state, "tax"), "files"))
                     foreach (string added in new[] { "abroad_profit", "abroad_profit_tax", "abroad_short_gains", "abroad_long_gains", "abroad_gains_tax" }) file["year"]![added] = 0;
             },

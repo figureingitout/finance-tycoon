@@ -55,7 +55,7 @@ namespace Tycoon.Cli
             await (await app.BuildAsync()).Sheet!.Help!.Run();
             await Show("records", "records");
             Give(6_000_000);
-            Firm[] mine = world.Firms.Firms.Where(firm => firm.IsForSale && firm.Asking < Money.FromUnits(1_500_000)).Take(3).ToArray();
+            Firm[] mine = world.Firms.Firms.Where(firm => firm.IsForSale && !firm.IsAbroad && firm.Asking < Money.FromUnits(1_500_000)).Take(3).ToArray();
             foreach (Firm firm in mine) await game.SubmitAsync(new BuyFirm(firm.Number, firm.Asking));
             for (int day = 0; day < 300 && mine.Count(firm => firm.HasIdea) < 2; day++) Days(1);
             Firm asks = mine.First(firm => firm.HasIdea);

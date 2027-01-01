@@ -27,7 +27,7 @@ namespace Tycoon.Content
                 var nation = new Nation
                 {
                     Index = map.Nations.Count, State = map.States.Count, Money = item.Text("money"), Part = item.Text("part"), About = item.Text("about"), ExtraYield = item.Rate("extra_yield", -0.03m, 0.20m),
-                    RealGrowth = item.Rate("real_growth", -0.02m, 0.12m), RentTax = item.Rate("rent_tax", 0m, 0.60m), GainTax = item.Rate("gain_tax", 0m, 0.60m), BuyingFee = item.Rate("buying_fee", 0m, 0.20m),
+                    RealGrowth = item.Rate("real_growth", -0.02m, 0.12m), RentTax = item.Rate("rent_tax", 0m, 0.60m), GainTax = item.Rate("gain_tax", 0m, 0.60m), BusinessTax = item.Rate("business_tax", 0m, 0.60m), BuyingFee = item.Rate("buying_fee", 0m, 0.20m),
                     Costs = item.Rate("costs", 0.10m, 3m), NumberAfter = item.Flag("number_after"),
                 };
                 var state = new State { Id = item.Text("id"), Name = item.Text("name"), PropertyTax = item.Rate("property_tax", 0m, 0.05m), ByRoad = false, Abroad = nation };

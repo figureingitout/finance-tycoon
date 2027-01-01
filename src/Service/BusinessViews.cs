@@ -110,6 +110,13 @@ namespace Tycoon.Service
         public string Kind = "";
         public string Region = "";
 
+        /// <summary>As it reads in a sentence: "in the South" or "in Japan".</summary>
+        public string Where = "";
+
+        /// <summary>The country it works in, by its three letters, or empty at home.</summary>
+        public string CountryId = "";
+        public bool IsAbroad => CountryId.Length > 0;
+
         /// <summary>What one place of work is called, such as "shop".</summary>
         public string Site = "";
         public int Sites;
@@ -162,6 +169,9 @@ namespace Tycoon.Service
     {
         /// <summary>False in runs without private businesses.</summary>
         public bool Exists;
+
+        /// <summary>True if they can be in other countries too.</summary>
+        public bool WorksAbroad;
 
         /// <summary>Everything the player owns, together.</summary>
         public Money Worth;
@@ -250,6 +260,10 @@ namespace Tycoon.Service
         public int Staff;
         public Money SiteCost;
         public int DaysToOpen;
+
+        /// <summary>For a business abroad: the tax there on its profit, what people earn against home, and its money.</summary>
+        public Fix TaxAbroad, PayAbroad;
+        public NationView? Abroad;
         public List<GameDate> Opening { get; } = new List<GameDate>();
 
         // Money

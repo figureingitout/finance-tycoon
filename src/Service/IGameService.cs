@@ -154,7 +154,12 @@ namespace Tycoon.Service
         ValueTask<LaunchesView> GetLaunchesAsync();
 
         /// <summary>The kinds of business the player can start, and what each takes.</summary>
-        ValueTask<StartFirmView> GetStartsAsync();
+        /// <param name="country">Three letters, or empty for home.</param>
+        ValueTask<StartFirmView> GetStartsAsync(string country = "");
+
+        /// <summary>What business is like in every other country, and in one with the businesses there.</summary>
+        ValueTask<List<FirmNationQuote>> GetFirmNationsAsync();
+        ValueTask<FirmNationView?> GetFirmNationAsync(string country);
 
         /// <summary>What selling a part of a business on the stock market would bring, or null if it is not the player's.</summary>
         ValueTask<GoPublicView?> GetGoPublicAsync(int firm, Fix sold);

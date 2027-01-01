@@ -203,26 +203,48 @@ namespace Tycoon.Screens
 
         // ---- Starting a business ----------------------------------------------------------------------------
 
-        public async Task AddStartsAsync(Page page)
+        /// <param name="about">Nothing for the list, a kind, a country such as "JPN", or both as "JPN:bakery".</param>
+        public Task AddFoundingAsync(Page page, string about)
         {
-            page.Title = "Start a business";
-            StartFirmView starts = await _kit.Game.GetStartsAsync();
-            page.Text("about", "You choose what it does, where and what it is called. You pay for the first place of work and need some money until customers know you. You have " + Words.Money(starts.Cash) + " in the bank.");
+            string[] parts = about.Split(':');
+            bool isAbroad = parts[0].Length == 3 && char.IsUpper(parts[0][0]);
+            string country = isAbroad ? parts[0] : "", kind = isAbroad ? parts.Length > 1 ? parts[1] : "" : parts[0];
+            return kind.Length == 0 ? AddStartsAsync(page, country) : AddStartAsync(page, country, kind);
+        }
+
+        private async Task AddStartsAsync(Page page, string country)
+        {
+            StartFirmView starts = await _kit.Game.GetStartsAsync(country);
+            page.Title = starts.Nation == null ? "Start a business" : "Start in " + starts.Nation.Called;
+            if (country.Length > 0 && starts.Nation == null)
+            {
+                page.Text("gone", "You cannot start a business there.");
+                return;
+            }
+            if (starts.Nation != null) page.Text("about", "Papers, a local lawyer and a longer wait make a start here dearer than at home, and a manager from here runs it from the first day. Costs and sales are in dollars at today's exchange rate. You have " + Words.Money(starts.Cash) + " in the bank.");
+            else page.Text("about", "You choose what it does, where and what it is called. You pay for the first place of work and need some money until customers know you. You have " + Words.Money(starts.Cash) + " in the bank.");
             foreach (StartKindView kind in starts.Kinds)
             {
                 page.Add("kind " + kind.Id, new RowItem
                 {
                     Title = kind.Name, Detail = kind.About, Value = Words.Money(kind.Needed), Note = kind.Needed <= starts.Cash ? "You have enough" : "To start well", NoteTone = kind.Needed <= starts.Cash ? Tone.Accent : Tone.Quiet,
-                    Tap = _kit.Go("Open", "Start: " + kind.Name, "founding:" + kind.Id),
+                    Tap = _kit.Go("Open", "Start: " + kind.Name, "founding:" + (country.Length > 0 ? country + ":" : "") + kind.Id),
                 });
             }
+            if (starts.Nation != null)
+            {
+                page.Text("only-home", "Carriers, warehouses and builders only work at home.");
+                return;
+            }
+            if (starts.WorksAbroad) page.Add("abroad", new RowItem { Icon = "economy", Title = "Start it in another country", Detail = "Compare taxes, pay and customers", Tap = _kit.Go("Open", "Compare business in other countries", "firmnations") });
             page.Text("or", "Buying a running business costs more for the same size, but it earns from the first day.");
             page.Actions("buy", _kit.Go("See businesses for sale", "See businesses for sale", "firms"));
         }
 
-        public async Task AddStartAsync(Page page, string id)
+        private async Task AddStartAsync(Page page, string country, string id)
         {
-            StartFirmView starts = await _kit.Game.GetStartsAsync();
+            string screen = "founding:" + (country.Length > 0 ? country + ":" : "") + id;
+            StartFirmView starts = await _kit.Game.GetStartsAsync(country);
             StartKindView? kind = starts.Kinds.Find(item => item.Id == id);
             if (kind == null)
             {
@@ -231,40 +253,45 @@ namespace Tycoon.Screens
                 return;
             }
             page.Title = kind.Name;
-            page.Subtitle = "Start from nothing";
+            page.Subtitle = starts.Nation == null ? "Start from nothing" : "Start in " + starts.Nation.Called;
             page.Text("about", kind.About, Tone.Normal);
-            page.Add("figures", new FiguresItem()
+            var figures = page.Add("figures", new FiguresItem()
                 .Add("First " + kind.Site, Words.Money(kind.SiteCost)).Add("Papers", Words.Money(kind.Papers)).Add("For the first months", Words.Money(kind.Reserve), _kit.Term("reserve")).Add("To start well", Words.Money(kind.Needed))
-                .Add("Opens after", Words.Count(kind.DaysToOpen, "day")).Add("Sales once it is known", Words.Money(kind.SiteSales) + " a year", _kit.Term("sales")).Add("Staff", Words.Number(kind.Staff)).Add("Hours a week for you", Words.Number(kind.HoursNeeded)));
+                .Add("Opens after", Words.Count(kind.DaysToOpen, "day")).Add("Sales once it is known", Words.Money(kind.SiteSales) + " a year", _kit.Term("sales")).Add("Staff", Words.Number(kind.Staff)));
+            if (starts.Nation == null) figures.Add("Hours a week for you", Words.Number(kind.HoursNeeded));
+            else figures.Add("A manager from there", Words.Money(kind.ManagerPay) + " a year").Add("Tax on profit there", Words.Percent(starts.Nation.Tax, "0"), _kit.Term("business_abroad"));
             page.Text("slow", "At first nobody knows it. Most new businesses lose money for some months, so keep a reserve.");
-            if (IsNew("founding:" + id))
+            if (IsNew(screen))
             {
                 _name = "";
-                _region = starts.Regions.Count == 0 ? "" : starts.Regions[0].Id;
-                _hours = Math.Min(starts.FreeHours, kind.HoursNeeded);
+                _region = starts.Nation != null ? country : starts.Regions.Count == 0 ? "" : starts.Regions[0].Id;
+                _hours = starts.Nation != null ? 0 : Math.Min(starts.FreeHours, kind.HoursNeeded);
                 _amount = Words.Typed(Money.FromUnits((kind.SiteCost + kind.Reserve).Cents / 100));
                 _payer = 0;
             }
             page.Heading("Your business");
             page.Add("name", new FieldItem { Label = "Name", Value = _name, Hint = "2 to 32 letters", MostLetters = 32, Typed = text => _name = text });
-            page.Heading("Where");
-            var regions = page.Add("region", new ChipsItem());
-            foreach ((string region, string name) in starts.Regions)
+            if (starts.Nation == null)
             {
-                PageButton chip = PageButton.Do(name, "Start it in " + name, () => { _region = region; return ""; });
-                chip.Selected = _region == region;
-                regions.Choices.Add(chip);
+                page.Heading("Where");
+                var regions = page.Add("region", new ChipsItem());
+                foreach ((string region, string name) in starts.Regions)
+                {
+                    PageButton chip = PageButton.Do(name, "Start it in " + name, () => { _region = region; return ""; });
+                    chip.Selected = _region == region;
+                    regions.Choices.Add(chip);
+                }
             }
-            page.Heading("Money and time");
+            page.Heading(starts.Nation == null ? "Money and time" : "Money");
             await GroupScreens.AddPayersAsync(page, _kit, "Who pays and owns it", _payer, firm => _payer = firm, firm => firm.WhyNoFirms.Length == 0, firm => firm.WhyNoFirms);
             page.Add("amount", new FieldItem { Label = "Money to put in", Value = _amount, Hint = "0", Numeric = true, MostLetters = 14, Typed = text => _amount = text });
             page.Text("amount-means", "The first " + kind.Site + " is paid from it, and the rest stays in the bank account of the business. The papers cost extra.");
-            page.Add("hours", new StepperItem
+            if (starts.Nation == null) page.Add("hours", new StepperItem
             {
                 Title = "Your hours each week", Detail = "It needs about " + kind.HoursNeeded + ". You have " + starts.FreeHours + " free. You can hire a manager later.", Value = Words.Count(_hours, "hour"),
                 Less = PageButton.Do("Less", "Fewer hours", () => { _hours = Math.Max(0, _hours - 1); return ""; }), More = PageButton.Do("More", "More hours", () => { _hours = Math.Min(60, _hours + 1); return ""; }),
             });
-            string here = "founding:" + id;
+            string here = screen;
             page.Footer.Add(new PageButton("Start it", "Start this business", async () => !Words.TryMoney(_amount, out Money amount) ? Words.BadMoney : await _kit.AskAsync("found_firm", async () =>
             {
                 CommandResult result = await _kit.SubmitAsync(new FoundFirm(id, _region, _name, amount, _hours, _payer));

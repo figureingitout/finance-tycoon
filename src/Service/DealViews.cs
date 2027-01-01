@@ -89,11 +89,47 @@ namespace Tycoon.Service
         public int DaysToOpen;
         public int HoursNeeded;
         public int Staff;
+
+        /// <summary>What the manager costs a year, who is needed from the first day abroad.</summary>
+        public Money ManagerPay;
         public Money Needed => SiteCost + Papers + Reserve;
+    }
+
+    /// <summary>What another country means for a business there.</summary>
+    public sealed class FirmNationQuote
+    {
+        public string Id = "";
+        public string Name = "";
+
+        /// <summary>The name inside a sentence, such as "the Netherlands".</summary>
+        public string Called = "";
+
+        /// <summary>Its place in the list of states.</summary>
+        public int State;
+
+        /// <summary>The tax on profit, and what people earn and customers buy there against home.</summary>
+        public Fix Tax, Pay, Size;
+
+        /// <summary>How far the country is from its usual pace. Below zero in a slump.</summary>
+        public Fix Gap;
+        public int ForSale, Mine;
+    }
+
+    public sealed class FirmNationView
+    {
+        public FirmNationQuote Quote = new FirmNationQuote();
+        public NationView? Money;
+        public List<FirmQuote> Mine { get; } = new List<FirmQuote>();
+        public List<FirmQuote> ForSale { get; } = new List<FirmQuote>();
     }
 
     public sealed class StartFirmView
     {
+        /// <summary>The country these would start in, or null at home.</summary>
+        public FirmNationQuote? Nation;
+
+        /// <summary>True if businesses can be opened in other countries too.</summary>
+        public bool WorksAbroad;
         public Money Cash;
         public int FreeHours;
 

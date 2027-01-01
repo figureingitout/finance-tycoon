@@ -1282,7 +1282,7 @@ namespace Tycoon.Screens
                 page.Text("none", "There is no building here yet.");
                 return;
             }
-            if (lot.Abroad != null) page.Text("abroad", "You live and work at home, so a building in another country can be let or hold your office there.", Tone.Normal);
+            if (lot.Abroad != null) page.Text("abroad", "You live at home, so a building in another country can be let, hold your office there or be used by a business of yours in the same country.", Tone.Normal);
             else if (lot.CanLive)
             {
                 if (lot.Quote.IsHome) page.Text("home", "You live here. To move out, pick another home on the Property tab.", Tone.Normal);

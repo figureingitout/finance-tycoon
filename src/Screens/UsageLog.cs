@@ -58,6 +58,7 @@ namespace Tycoon.Screens
             new GamePart("travel", "travel, moving and offices", 0, "travel trip move states state offices office homecity"),
             new GamePart("abroad", "property in other countries", 100_000, "nations"),
             new GamePart("firms", "running your own business", 2_000, "firms firm founding firmplan firmboss firmmoney firmgoods firmsites firmshares firmowner firmbooks firmsheet firmorder firmsell"),
+            new GamePart("firmsabroad", "businesses in other countries", 50_000, "firmnations firmnation"),
             new GamePart("launches", "new companies on the stock market", 1_000, "launches launch soon launchpack"),
             new GamePart("control", "buying whole companies and going public", 5_000_000, "offer gopublic boss"),
             new GamePart("banks", "owning a bank", 10_000_000, "openbank bankplan bankboss bankmoney bankloan bankbranches bankbooks banks bank bankrules banksell bankfailure"),

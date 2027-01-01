@@ -59,18 +59,24 @@ namespace Tycoon.Service
             };
         }
 
-        public static StartFirmView Starts(GameWorld world)
+        /// <param name="nation">Three letters, or empty for home.</param>
+        public static StartFirmView Starts(GameWorld world, string nation = "")
         {
+            int country = nation.Length > 0 && world.HasFirms && world.Firms.WorksAbroad ? world.Trade!.Settings.Find(nation) : -1;
             Person person = world.PlayerPerson;
             var view = new StartFirmView { Cash = world.GetAccount(world.PlayerCash).Balance, FreeHours = Math.Max(0, LifeEngine.MostWeeklyHours - world.Life.PlannedHours(person) - person.ShiftHours) };
-            if (!world.HasFirms) return view;
+            if (!world.HasFirms || (nation.Length > 0 && country < 0)) return view;
+            view.WorksAbroad = world.Firms.WorksAbroad;
+            if (country >= 0) view.Nation = FirmReader.Nation(world, nation)!.Quote;
             foreach (FirmKind kind in world.Firms.Settings.Kinds)
             {
-                (Money site, Money papers, Money reserve) = world.Firms.StartCosts(kind);
+                if (country >= 0 && !FirmEngine.CanGoAbroad(kind)) continue;
+                (Money site, Money papers, Money reserve) = world.Firms.StartCosts(kind, country);
                 view.Kinds.Add(new StartKindView
                 {
-                    Id = kind.Id, Name = kind.Name, About = kind.About, Site = kind.Site, SiteCost = site, Papers = papers, Reserve = reserve, SiteSales = kind.SiteSales * world.Macro.PriceLevel,
-                    DaysToOpen = kind.DaysToOpen, HoursNeeded = kind.BossHours, Staff = kind.Staff,
+                    Id = kind.Id, Name = kind.Name, About = kind.About, Site = kind.Site, SiteCost = site, Papers = papers, Reserve = reserve, SiteSales = kind.SiteSales * (country < 0 ? world.Macro.PriceLevel : world.Firms.UsualPrice(kind, -1, country)),
+                    DaysToOpen = FirmEngine.DaysToOpen(kind, country >= 0), HoursNeeded = kind.BossHours, Staff = (int)Math.Round((Fix.FromInt(kind.Staff) * world.Firms.HandsIn(kind, country)).ToDecimal()),
+                    ManagerPay = country < 0 ? Money.Zero : world.Firms.ManagerPay(kind, country, 1, Fix.Ratio(35, 100)),
                 });
             }
             view.Kinds.Sort((a, b) => a.Needed != b.Needed ? a.Needed.CompareTo(b.Needed) : string.CompareOrdinal(a.Id, b.Id));

@@ -92,7 +92,7 @@ const lines = places.countries.map(item => {
       + `"rent": ${rent}, "pay": ${pay}, "prices": ${prices}, "neighborhoods": [${list.split(',').map(part => `{"name": "${part.split(':')[0]}", "character": "${part.split(':')[1]}"}`).join(', ')}]}`;
   });
   const names = list => '[' + list.map(name => `"${name}"`).join(', ') + ']', part = value => (value / 100).toFixed(4).replace(/0+$/, '').replace(/\.$/, '.0');
-  return `    {"id": "${item.id}", "name": "${item.name}", "money": "${item.money}", "part": "${item.part}", "about": "${item.about}", "extra_yield": ${part(item.risk)}, "real_growth": ${part(item.growth)}, "property_tax": ${part(item.property_tax)}, "rent_tax": ${part(item.rent_tax)}, "gain_tax": ${part(item.gain_tax)}, "buying_fee": ${part(item.buying_fee)}, "costs": ${item.cost}, "number_after": ${item.number_after},\n`
+  return `    {"id": "${item.id}", "name": "${item.name}", "money": "${item.money}", "part": "${item.part}", "about": "${item.about}", "extra_yield": ${part(item.risk)}, "real_growth": ${part(item.growth)}, "property_tax": ${part(item.property_tax)}, "rent_tax": ${part(item.rent_tax)}, "gain_tax": ${part(item.gain_tax)}, "business_tax": ${part(item.business_tax)}, "buying_fee": ${part(item.buying_fee)}, "costs": ${item.cost}, "number_after": ${item.number_after},\n`
     + `     "streets": ${names(item.streets)}, "owners": ${names(item.owners)}, "first_names": ${names(item.first)},\n     "world_land": ${text(onGlobe(item.id))},\n     "land": ${text(land)},\n     "cities": [\n${cities.join(',\n')}]}`;
 });
 /** Leaves out points until no corner is flatter than a small triangle of this size. */

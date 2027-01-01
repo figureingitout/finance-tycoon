@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Tycoon.Sim.Contracts;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Property;
 using Tycoon.Sim.Tax;
@@ -38,6 +39,21 @@ namespace Tycoon.Sim.World
             Economy economy = Estate.Market.EconomyOf(city);
             return economy.Level * economy.Rate / _macro.PriceLevel;
         }
+
+        /// <summary>A country of the trade list, as the map knows it.</summary>
+        public Nation NationOfTrade(int country) => Settings.Map!.Nations[_trade!.Settings.Countries[country].Nation];
+
+        private Surroundings AroundBusinesses(int country)
+        {
+            Nation nation = NationOfTrade(country);
+            Economy economy = Estate.Market.EconomyOf(Map.States[nation.State].Cities[0]);
+            return new Surroundings(economy.CostNow, economy.Level * economy.Rate / _macro.PriceLevel, economy.Size, economy.Gap, nation.BusinessTax);
+        }
+
+        private (IReadOnlyList<string>, IReadOnlyList<string>) PeopleIn(int country) => (NationOfTrade(country).Owners, NationOfTrade(country).FirstNames);
+
+        /// <summary>True if a business works where a building stands: in the same region at home, or in the same country.</summary>
+        public bool IsNear(Firm firm, int lot) => firm.IsAbroad ? NationOfTrade(firm.Country) == Map.NationOf(Estate.CityOf(lot)) : firm.Region == RegionOf(lot);
 
         /// <summary>What building on a lot abroad costs against the prices of the first year at home.</summary>
         private Fix BuildingAbroad(int lot) => Estate.Market.EconomyOf(Estate.CityOf(lot)).CostNow;

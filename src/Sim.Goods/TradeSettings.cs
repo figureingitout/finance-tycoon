@@ -33,11 +33,21 @@ namespace Tycoon.Sim.Goods
         public string Id = "";
         public string Name = "";
 
+        /// <summary>Its name inside a sentence, such as "the Netherlands".</summary>
+        public string Called => NameIn(Name);
+
+        /// <summary>A country's name as it reads after a word like "in".</summary>
+        public static string NameIn(string name) =>
+            name.StartsWith("United ", System.StringComparison.Ordinal) || name.EndsWith("lands", System.StringComparison.Ordinal) || name.EndsWith("Republic", System.StringComparison.Ordinal) || name == "Philippines" || name == "Bahamas" ? "the " + name : name;
+
         /// <summary>Its place in the list of nations.</summary>
         public int Nation;
 
         /// <summary>How much it uses against the player's own country.</summary>
         public Fix Size;
+
+        /// <summary>What work costs there against the player's country on the first day.</summary>
+        public Fix Costs = Fix.One;
 
         /// <summary>What it charges on goods that come in, as a part of their price.</summary>
         public Fix Duty;

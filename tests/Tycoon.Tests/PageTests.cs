@@ -1036,6 +1036,85 @@ public sealed class PageTests : IDisposable
         await Look("state:" + munich.State);
     }
 
+    [Fact]
+    public async Task Pages_about_businesses_in_other_countries_say_and_do_what_they_should()
+    {
+        await Start();
+        LocalGameService game = _session.Game!;
+        GameWorld world = game.World;
+        world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(200_000_000)));
+        var layout = new PageLayout(new LayoutOptions { Width = 375 });
+        async Task<Page> Look(string place)
+        {
+            _app.Show("market");
+            _app.Show(place);
+            AppFrame frame = await _app.BuildAsync();
+            Check(layout, frame);
+            return frame.Sheet ?? frame.Page;
+        }
+        async Task Tap(string label)
+        {
+            AppFrame frame = await _app.BuildAsync();
+            Page page = frame.Sheet ?? frame.Page;
+            PageButton button = page.AllButtons().FirstOrDefault(item => item.Label == label) ?? throw new InvalidOperationException(label + " is not on " + page.Screen);
+            await button.Run();
+            Check(layout, await _app.BuildAsync());
+        }
+
+        Pass(24 * 30);
+        if ((await _app.BuildAsync()).Sheet is Page { Title: "You reached your goal" }) await Tap("Close"); // The starting money reaches it.
+        Page list = await Look("firmnations");
+        foreach (string sort in new[] { "Most customers", "Lowest tax", "Lowest pay", "Doing best", "Yours", "Name" }) await Tap(sort);
+        List<FirmNationQuote> nations = await game.GetFirmNationsAsync();
+        Assert.Equal(23, nations.Count);
+        foreach (FirmNationQuote nation in nations)
+        {
+            Assert.Contains(list.Items.OfType<RowItem>(), row => row.Title == nation.Name);
+            Page page = await Look("firmnation:" + nation.Id);
+            Assert.Equal("Business in " + nation.Called, page.Title);
+            Assert.Single(page.Items.OfType<RowItem>(), row => row.Key.StartsWith("offer ", StringComparison.Ordinal));
+            Assert.Equal("Start in " + nation.Called, (await Look("founding:" + nation.Id)).Title);
+            Assert.Contains((await Look("state:" + nation.State)).Items.OfType<RowItem>(), row => row.Key == "firmnation");
+        }
+        foreach (StartKindView kind in (await game.GetStartsAsync("NLD")).Kinds)
+        {
+            Page page = await Look("founding:NLD:" + kind.Id);
+            Assert.Equal("Start in the Netherlands", page.Subtitle);
+            Assert.DoesNotContain(page.Items, item => item.Key is "hours" or "region");
+        }
+        foreach (string nowhere in new[] { "founding:XXX", "founding:NLD:warehouse", "firmnation:XXX", "firmnation:" }) await Look(nowhere);
+
+        await Look("founding:NLD:furniture_maker");
+        FieldItem name = (await _app.BuildAsync()).Page.Items.OfType<FieldItem>().First(item => item.Key == "name");
+        name.Typed!("Tulip Chairs");
+        await Tap("Start it");
+        if ((await _app.BuildAsync()).Sheet != null) await Tap("Start it");
+        FirmQuote mine = Assert.Single((await game.GetFirmsAsync()).Mine);
+        Assert.Equal(("Tulip Chairs", "in the Netherlands"), (mine.Name, mine.Where));
+        FirmQuote offer = (await game.GetFirmNationAsync("JPN"))!.ForSale[0];
+        await Look("firms");
+        await Look("firm:" + offer.Number);
+        Assert.True((await game.SubmitAsync(new BuyFirm(offer.Number, offer.Asking))).Accepted);
+        Pass(24 * 100);
+        foreach (FirmQuote firm in (await game.GetFirmsAsync()).Mine)
+        {
+            Page page = await Look("firm:" + firm.Number);
+            Assert.Contains(page.Items.OfType<HeadingItem>(), item => item.Title == "In " + firm.Region);
+            Assert.DoesNotContain(page.Items, item => item.Key == "gopublic");
+            foreach (string place in new[] { "firmplan:", "firmboss:", "firmgoods:", "firmsites:", "firmmoney:", "firmsheet:", "firmshares:", "firmowner:", "firmsell:", "firmorder:" }) await Look(place + firm.Number);
+            Assert.DoesNotContain((await Look("firmmoney:" + firm.Number)).Items, item => item.Key is "reserve" or "tax");
+            Assert.DoesNotContain((await Look("firmboss:" + firm.Number)).AllButtons(), button => button.Label == "Run it myself");
+        }
+        Assert.Contains((await Look("firmnation:NLD")).Items.OfType<HeadingItem>(), item => item.Title == "Yours");
+        await Look("companies");
+        await Look("portfolio");
+        await Look("property");
+        await Tap("World");
+        string report = game.GetRunReport();
+        Assert.Contains("business furniture_maker in Netherlands", report);
+        Assert.DoesNotContain("Tulip", report);
+    }
+
     private void Pass(int hours)
     {
         _session.Game!.Pass(hours);

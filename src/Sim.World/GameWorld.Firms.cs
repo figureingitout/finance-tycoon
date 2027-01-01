@@ -19,8 +19,8 @@ namespace Tycoon.Sim.World
 
         private void OpenFirms(FirmsSettings settings)
         {
-            _firms = new FirmEngine(settings, Rng.ForStream(Seed, "firms"), Goods, _macro, _ledger, OutsideAccount, GovernmentCash, () => _taxes.Rules.Corporate,
-                name => _actors.Add(name, Role.Ai), Today) { AskShares = SharesOf, CustomersIn = CustomersIn, CostsAbroad = BuildingAbroad, NamesAbroad = NamesAbroad, Trade = _trade };
+            _firms = new FirmEngine(settings, Rng.ForStream(Seed, "firms"), Rng.ForStream(Seed, "firms abroad"), Goods, _macro, _ledger, OutsideAccount, GovernmentCash, () => _taxes.Rules.Corporate,
+                name => _actors.Add(name, Role.Ai), Today) { AskShares = SharesOf, CustomersIn = CustomersIn, CostsAbroad = BuildingAbroad, NamesAbroad = NamesAbroad, Trade = _trade, Around = AroundBusinesses, PeopleOf = PeopleIn };
             OpenStorage();
         }
 
@@ -209,15 +209,15 @@ namespace Tycoon.Sim.World
         private FirmOutcome Found(Person person, FoundFirm command, out string message)
         {
             FirmKind? kind = Firms.Settings.Find(command.Type);
-            int region = Goods.Settings.FindRegion(command.Region);
-            if (kind == null || region < 0)
+            int region = Goods.Settings.FindRegion(command.Region), country = region < 0 && _trade != null ? _trade.Settings.Find(command.Region) : -1;
+            if (kind == null || (region < 0 && country < 0))
             {
                 message = "Choose a kind of business and a region.";
                 return FirmOutcome.NotAvailable;
             }
-            if (!HasHoursFor(person, command.WeeklyHours, 0, out message)) return FirmOutcome.OutOfRange;
+            if (country < 0 && !HasHoursFor(person, command.WeeklyHours, 0, out message)) return FirmOutcome.OutOfRange;
             if (!FindParent(person, command.Parent, out Firm? parent, out message)) return FirmOutcome.NotAvailable;
-            return Firms.Found(kind, region, command.Name, command.Money, command.WeeklyHours, person.Actor, parent?.Account ?? person.Cash, person.Skills.Management * Fix.Ratio(1, 100), Today, out message, parent);
+            return Firms.Found(kind, region, command.Name, command.Money, country < 0 ? command.WeeklyHours : 0, person.Actor, parent?.Account ?? person.Cash, person.Skills.Management * Fix.Ratio(1, 100), Today, out message, parent, country);
         }
 
         private bool HasHoursFor(Person person, int hours, int already, out string message)

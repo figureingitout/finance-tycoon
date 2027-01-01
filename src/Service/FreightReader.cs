@@ -186,7 +186,7 @@ namespace Tycoon.Service
             Firm? firm = world.HasFirms ? world.Firms.Find(number) : null;
             int good = firm == null ? -1 : world.Goods.Settings.Find(id);
             int input = firm == null ? -1 : firm.Kind.Inputs.FindIndex(item => item.Good == good);
-            if (firm == null || firm.Owner != world.Player || input < 0 || days < 1 || days > 365) return null;
+            if (firm == null || firm.Owner != world.Player || firm.IsAbroad || input < 0 || days < 1 || days > 365) return null;
             GoodsEngine goods = world.Goods;
             GoodSettings settings = goods.Settings.Goods[good];
             long amount = world.Firms.DailyNeed(firm, input) * days;

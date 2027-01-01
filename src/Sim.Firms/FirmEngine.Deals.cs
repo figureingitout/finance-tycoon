@@ -69,7 +69,7 @@ namespace Tycoon.Sim.Firms
             _laidOff = 0;
             foreach (Firm firm in _firms)
             {
-                if (firm.Owner == null) continue;
+                if (firm.Owner == null || firm.IsAbroad) continue;
                 if (firm.StaffCounted >= 0) hired += firm.Staff - firm.StaffCounted;
                 firm.StaffCounted = firm.Staff;
             }
@@ -120,7 +120,7 @@ namespace Tycoon.Sim.Firms
             // A growing name is worth a little more, and one that was squeezed for quick profit less.
             Fix health = Fix.Clamp((firm.Quality + firm.Reputation) * Half, Fix.Ratio(7, 10), Fix.Ratio(12, 10));
             Fix money = Fix.Clamp(Fix.One - (_macro.Yield10Year - Fix.Ratio(4, 100)) * Fix.FromInt(4), Fix.Ratio(6, 10), Fix.Ratio(12, 10));
-            return Money.Max(things, profit * (YearsPaid(profit) * health * money));
+            return Money.Max(things, profit * (YearsPaid(profit, WorkLevel(firm.Kind, firm.Country)) * health * money));
         }
 
         /// <summary>
@@ -136,10 +136,10 @@ namespace Tycoon.Sim.Firms
         }
 
         /// <summary>From 2.5 years of profit for a corner shop to 7 for a business earning tens of millions.</summary>
-        private Fix YearsPaid(Money profit)
+        private static Fix YearsPaid(Money profit, Fix level)
         {
             Fix years = Fix.Ratio(25, 10);
-            Money step = Money.FromUnits(50_000) * _macro.PriceLevel;
+            Money step = Money.FromUnits(50_000) * level;
             for (int i = 0; i < 9 && profit > step; i++)
             {
                 years += Half;
@@ -150,31 +150,35 @@ namespace Tycoon.Sim.Firms
 
         // ---- Businesses that others own --------------------------------------------------------------------
 
-        private Firm Create(GameDate today, bool small = false)
+        /// <param name="country">-1 at home.</param>
+        private Firm Create(GameDate today, bool small = false, int country = -1)
         {
-            FirmKind kind = PickKind(small);
+            Rng dice = DiceOf(country);
+            bool abroad = country >= 0;
+            FirmKind kind = PickKind(small, abroad, dice);
+            Fix level = WorkLevel(kind, country);
             int sites = 1;
             if (!small)
             {
                 // Small ones are far more common than large ones.
-                long roll = _rng.NextBelow(1_000);
+                long roll = dice.NextBelow(1_000);
                 sites = 1 + (int)((kind.MostSites - 1) * roll * roll * roll / 1_000_000_000);
             }
             var firm = new Firm
             {
-                Number = ++_lastNumber, Kind = kind, Region = PickRegion(), Sites = sites, Rehearsing = true, OwnedSince = today, StoppedUntil = today, TalksFrom = today, ListedUntil = today, BillsSince = today,
-                Quality = Between(85, 118), Reputation = Between(85, 118), Morale = Between(90, 106), Skill = Between(35, 70), Manager = sites == 1 && kind.SiteSales < Money.FromUnits(700_000) ? "" : Pick(_settings.ManagerNames),
-                Property = SiteCostNow(kind) * Fix.FromInt(sites) * Between(45, 85), Control = PlanControl.Manager, Luck = _rng.NextNormal() * Fix.Ratio(7, 100),
+                Number = ++_lastNumber, Kind = kind, Region = abroad ? -1 : PickRegion(), Country = country, Hands = HandsIn(kind, country), Sites = sites, Rehearsing = true, OwnedSince = today, StoppedUntil = today, TalksFrom = today, ListedUntil = today, BillsSince = today,
+                Quality = Between(85, 118, dice), Reputation = Between(85, 118, dice), Morale = Between(90, 106, dice), Skill = Between(35, 70, dice), Manager = sites == 1 && kind.SiteSales < Money.FromUnits(700_000) ? "" : NewManager(country),
+                Property = SiteCostNow(kind, country) * Fix.FromInt(sites) * Between(45, 85, dice), Control = PlanControl.Manager, Luck = dice.NextNormal() * Fix.Ratio(7, 100),
             };
-            firm.Name = NewName(kind);
+            firm.Name = NewName(kind, country);
             for (int i = 0; i < kind.Inputs.Count; i++) firm.Stocks.Add(new FirmStock { Good = kind.Inputs[i].Good });
             var plan = FirmPlan.Usual;
-            plan.Price = Between(95, 106);
-            plan.Research = Fix.Ratio(5 + _rng.NextBelow(12), 1_000);
-            plan.Marketing = Fix.Ratio(12 + _rng.NextBelow(16), 1_000);
+            plan.Price = Between(95, 106, dice);
+            plan.Research = Fix.Ratio(5 + dice.NextBelow(12), 1_000);
+            plan.Marketing = Fix.Ratio(12 + dice.NextBelow(16), 1_000);
             firm.Plan = firm.NextPlan = plan;
-            Money yearly = kind.SiteSales * _macro.PriceLevel * Fix.FromInt(sites);
-            if (_rng.Chance(Fix.Ratio(4, 10))) SetDebt(firm, yearly * Between(3, 15), _macro.Yield10Year + Fix.Ratio(5, 100));
+            Money yearly = kind.SiteSales * level * Fix.FromInt(sites);
+            if (dice.Chance(Fix.Ratio(4, 10))) SetDebt(firm, yearly * Between(3, 15, dice), _macro.Yield10Year + Fix.Ratio(5, 100));
 
             // It works through the last four quarters at today's prices, so that a buyer has a record to look at.
             Money keeps = yearly * Fix.Ratio(8, 100);
@@ -202,17 +206,17 @@ namespace Tycoon.Sim.Firms
             return firm;
         }
 
-        private Fix Between(int low, int high) => Fix.Ratio(low + _rng.NextBelow(high - low + 1), 100);
-        private string Pick(IReadOnlyList<string> list) => list[(int)_rng.NextBelow(list.Count)];
+        private Fix Between(int low, int high, Rng? dice = null) => Fix.Ratio(low + (dice ?? _rng).NextBelow(high - low + 1), 100);
+        private string Pick(IReadOnlyList<string> list, Rng? dice = null) => list[(int)(dice ?? _rng).NextBelow(list.Count)];
 
-        private FirmKind PickKind(bool small)
+        private FirmKind PickKind(bool small, bool abroad, Rng dice)
         {
             int total = 0;
-            foreach (FirmKind kind in _settings.Kinds) total += Counts(kind, small) ? kind.Weight : 0;
-            long roll = _rng.NextBelow(total);
+            foreach (FirmKind kind in _settings.Kinds) total += Counts(kind, small, abroad) ? kind.Weight : 0;
+            long roll = dice.NextBelow(total);
             foreach (FirmKind kind in _settings.Kinds)
             {
-                if (!Counts(kind, small)) continue;
+                if (!Counts(kind, small, abroad)) continue;
                 roll -= kind.Weight;
                 if (roll < 0) return kind;
             }
@@ -220,7 +224,7 @@ namespace Tycoon.Sim.Firms
         }
 
         /// <summary>The kinds that someone with modest savings could buy.</summary>
-        private static bool Counts(FirmKind kind, bool small) => !small || kind.SiteCost <= Money.FromUnits(SmallSite);
+        private static bool Counts(FirmKind kind, bool small, bool abroad = false) => (!abroad || CanGoAbroad(kind)) && (!small || kind.SiteCost <= Money.FromUnits(SmallSite));
         public const int SmallSite = 60_000;
 
         private int PickRegion()
@@ -234,12 +238,12 @@ namespace Tycoon.Sim.Firms
             return 0;
         }
 
-        private string NewName(FirmKind kind)
+        private string NewName(FirmKind kind, int country = -1)
         {
             string name = "";
             for (int i = 0; i < 50; i++)
             {
-                name = Pick(_settings.NameStarts) + " " + Pick(kind.NameEndings);
+                name = Pick(country < 0 ? _settings.NameStarts : PeopleOf!(country).Families, DiceOf(country)) + " " + Pick(kind.NameEndings, DiceOf(country));
                 if (!_firms.Exists(firm => firm.Name == name)) return name;
             }
             return name + " " + _lastNumber;
@@ -248,9 +252,10 @@ namespace Tycoon.Sim.Firms
         private void PutUpForSale(Firm firm, GameDate today)
         {
             Money value = ValueOf(firm);
-            firm.Asking = Rounded(Money.Max(value * Between(LeastAsked, MostAsked), Money.FromUnits(2_000) * _macro.PriceLevel));
-            firm.Patience = Fix.Ratio(_rng.NextBelow(13), 100);
-            firm.ListedUntil = today.AddDays(90 + _rng.NextBelow(180));
+            Rng dice = DiceOf(firm.Country);
+            firm.Asking = Rounded(Money.Max(value * Between(LeastAsked, MostAsked, dice), Money.FromUnits(2_000) * _macro.PriceLevel));
+            firm.Patience = Fix.Ratio(dice.NextBelow(13), 100);
+            firm.ListedUntil = today.AddDays(90 + dice.NextBelow(180));
         }
 
         /// <summary>What an owner asks, in hundredths of what the business is worth.</summary>
@@ -277,6 +282,7 @@ namespace Tycoon.Sim.Firms
         /// <summary>New offers appear, old ones end, and buyers look at what players sell.</summary>
         private void StepSales(GameDate today)
         {
+            StepOffersAbroad(today);
             int others = 0, listed = 0, small = 0;
             var meeting = new List<Firm>();
             for (int i = _firms.Count - 1; i >= 0; i--)
@@ -287,6 +293,7 @@ namespace Tycoon.Sim.Firms
                     if (firm.IsForSale && today.Weekday == 3 && !GroupHasShares(firm)) meeting.Add(firm);
                     continue;
                 }
+                if (firm.IsAbroad) continue;
                 if (firm.IsForSale && today >= firm.ListedUntil)
                 {
                     // Someone else bought it, or the owner changed their mind.
@@ -312,14 +319,15 @@ namespace Tycoon.Sim.Firms
 
         private void OfferAnother(GameDate today)
         {
-            List<Firm> quiet = _firms.FindAll(firm => firm.Owner == null && !firm.IsForSale && firm.Bills == Money.Zero);
+            List<Firm> quiet = _firms.FindAll(firm => firm.Owner == null && !firm.IsAbroad && !firm.IsForSale && firm.Bills == Money.Zero);
             if (quiet.Count > 0) PutUpForSale(quiet[(int)_rng.NextBelow(quiet.Count)], today);
         }
 
         private void MeetBuyer(Firm firm, GameDate today)
         {
-            if (!_rng.Chance(Fix.Ratio(4, 10))) return;
-            Money offer = Rounded(PriceOf(firm, Between(82, 104)));
+            Rng dice = DiceOf(firm.Country);
+            if (!dice.Chance(Fix.Ratio(4, 10))) return;
+            Money offer = Rounded(PriceOf(firm, Between(82, 104, dice)));
             if (offer <= Money.Zero) return;
             if (offer >= firm.Asking) HandOver(firm, offer, today);
             else Events.Add(new FirmEvent(firm, FirmEventKind.OfferRefused, offer));
@@ -396,7 +404,7 @@ namespace Tycoon.Sim.Firms
             bool leaves = firm.RunByOwner;
             if (leaves)
             {
-                firm.Manager = Pick(_settings.ManagerNames);
+                firm.Manager = NewManager(firm.Country);
                 firm.Skill = Fix.Ratio(ManagerSkills[0], 100);
             }
             message = "You bought " + firm.Name + " for " + offer + ". " + (leaves ? "The old owner ran it alone, so " + firm.Manager + ", who is new to the job, looks after it for now." : firm.Manager + " keeps running it for now.");
@@ -404,26 +412,37 @@ namespace Tycoon.Sim.Firms
         }
 
         /// <summary>What starting a business of a kind takes today: the first place of work, the papers, and money to get through the first weeks.</summary>
-        public (Money Site, Money Papers, Money Reserve) StartCosts(FirmKind kind)
+        public (Money Site, Money Papers, Money Reserve) StartCosts(FirmKind kind, int country = -1)
         {
             // Two months of sales for wages and rent while customers are few, and what fills the store for a month.
-            Money sales = kind.SiteSales * _macro.PriceLevel;
+            Money sales = kind.SiteSales * WorkLevel(kind, country);
             Fix materials = kind.OtherMaterials;
             foreach (GoodShare input in kind.Inputs) materials += input.Share;
-            return (SiteCostNow(kind), StartPapers * _macro.PriceLevel, Rounded(sales * (Fix.Ratio(16, 100) + materials * Fix.Ratio(1, 12))));
+            Money reserve = sales * (Fix.Ratio(16, 100) + materials * Fix.Ratio(1, 12));
+            if (country < 0) return (SiteCostNow(kind), StartPapers * _macro.PriceLevel, Rounded(reserve));
+
+            // Nobody can stand behind a counter in another country, so a manager is paid from the first day.
+            return (SiteCostNow(kind, country), StartPapers * (PayLevel(country) * PapersAbroad), Rounded(reserve + ManagerPay(kind, country, 1, FirstManager) * Fix.Ratio(DaysToOpen(kind, true) + 90, DaysInYear)));
         }
 
+        private static Fix FirstManager => Fix.Ratio(ManagerSkills[0], 100);
+
         /// <summary>Starts a new business with one place of work, which opens after the kind's usual time. Nobody knows it yet.</summary>
-        public FirmOutcome Found(FirmKind kind, int region, string name, Money money, int hours, ActorId owner, AccountId account, Fix skill, GameDate today, out string message, Firm? parent = null)
+        public FirmOutcome Found(FirmKind kind, int region, string name, Money money, int hours, ActorId owner, AccountId account, Fix skill, GameDate today, out string message, Firm? parent = null, int country = -1)
         {
             if (parent != null && !MayInvest(parent, 1, out message)) return FirmOutcome.NotAvailable;
+            if (country >= 0 && (!WorksAbroad || !CanGoAbroad(kind)))
+            {
+                message = "A " + kind.Name.ToLowerInvariant() + " can only be opened at home.";
+                return FirmOutcome.NotAvailable;
+            }
             if (OwnedBy(owner) >= MostOwned)
             {
                 message = "You can own at most " + MostOwned + " businesses.";
                 return FirmOutcome.OutOfRange;
             }
             if (hours < 0 || hours > 60) return SetBossProblem(out message);
-            (Money site, Money papers, _) = StartCosts(kind);
+            (Money site, Money papers, _) = StartCosts(kind, country);
             if (money < site)
             {
                 message = "The first " + kind.Site + " costs " + site + ". Put in at least that.";
@@ -437,9 +456,15 @@ namespace Tycoon.Sim.Firms
             }
             var firm = new Firm
             {
-                Kind = kind, Region = region, OwnedSince = today, StoppedUntil = today, TalksFrom = today, ListedUntil = today, BillsSince = today, Owner = owner, OwnerAccount = account,
+                Kind = kind, Region = country < 0 ? region : -1, Country = country, Hands = HandsIn(kind, country), OwnedSince = today, StoppedUntil = today, TalksFrom = today, ListedUntil = today, BillsSince = today, Owner = owner, OwnerAccount = account,
                 StaffCounted = 0, Reputation = NewSiteReputation, Skill = skill, OwnerHours = hours, Bought = papers, PutIn = money,
             };
+            if (country >= 0)
+            {
+                firm.Manager = NewManager(country);
+                firm.Skill = FirstManager;
+                firm.OwnerHours = 0;
+            }
             FirmPlan plan = FirmPlan.Usual;
             plan.Staff = Fix.Ratio(75, 100);
             plan.Marketing = Fix.Ratio(4, 100);
@@ -459,7 +484,7 @@ namespace Tycoon.Sim.Firms
             _firms.Add(firm);
             OrderSite(firm, today);
             firm.NewUntil = firm.Opening[0].AddDays(365);
-            message = "You started " + firm.Name + ". Its first " + kind.Site + " opens on " + firm.Opening[0].Words + ".";
+            message = "You started " + firm.Name + ". Its first " + kind.Site + " opens on " + firm.Opening[0].Words + "." + (country < 0 ? "" : " " + firm.Manager + ", who is new to the job, runs it for you.");
             return FirmOutcome.Done;
         }
 
@@ -534,6 +559,11 @@ namespace Tycoon.Sim.Firms
         {
             if (level < 0 || level > ManagerSkills.Length || ownerHours < 0 || ownerHours > 60)
                 return SetBossProblem(out message);
+            if (level == 0 && firm.IsAbroad)
+            {
+                message = "You live at home, so " + firm.Name + " needs a manager there.";
+                return FirmOutcome.NotAvailable;
+            }
             firm.HasIdea = false;
             if (level == 0)
             {
@@ -544,7 +574,7 @@ namespace Tycoon.Sim.Firms
             }
             firm.OwnerHours = 0;
             firm.Skill = Fix.Ratio(ManagerSkills[level - 1], 100);
-            firm.Manager = Pick(_settings.ManagerNames);
+            firm.Manager = NewManager(firm.Country);
             message = firm.Manager + " now runs " + firm.Name + " for " + ManagerPay(firm, firm.Skill) + " a year.";
             return FirmOutcome.Done;
         }
@@ -626,9 +656,11 @@ namespace Tycoon.Sim.Firms
             Money most = earns * Fix.Ratio(6, 10) + (firm.Property + firm.StockValue) * Fix.Ratio(25, 100);
             if (guaranteed) most *= Fix.Ratio(13, 10);
             most = Rounded(Money.Max(Money.Zero, most - firm.Debt - firm.Emergency - firm.Bills));
+            if (firm.IsAbroad) most = Rounded(most * LentAbroad);
             if (firm.Bills > Money.Zero) most = Money.Zero;
             Fix rate = _macro.Yield10Year + RatingMath.SpreadOf(RatingOf(firm, most * Half)) * (_macro.CreditSpread / _macro.NormalCreditSpread) + Fix.Ratio(2, 100);
             if (guaranteed) rate -= Fix.Ratio(15, 1_000);
+            if (firm.IsAbroad) rate += LoanExtraAbroad;
             return new FirmLoanOffer(most, rate.RoundTo(Fix.Ratio(1, 1_000)));
         }
 
@@ -684,7 +716,7 @@ namespace Tycoon.Sim.Firms
 
         /// <summary>The fixed price a supplier asks for, a little above today's for each half year.</summary>
         public Money ContractPrice(Firm firm, int good, int months) =>
-            _goods.PriceOf(good, firm.Region) * (Fix.One + Fix.Ratio(2, 100) + Fix.Ratio(months, 600));
+            MaterialPrice(firm, good) * (Fix.One + Fix.Ratio(2, 100) + Fix.Ratio(months, 600));
 
         private int InputOf(Firm firm, int good)
         {
@@ -738,7 +770,7 @@ namespace Tycoon.Sim.Firms
                 message = "There is no room for more than about a year of materials.";
                 return FirmOutcome.OutOfRange;
             }
-            Money cost = _goods.CostOf(good, firm.Region, amount);
+            Money cost = MaterialCost(firm, good, amount);
             if (cost > CashOf(firm))
             {
                 message = "That costs " + cost + ", and the business has " + CashOf(firm) + ".";
@@ -754,6 +786,7 @@ namespace Tycoon.Sim.Firms
         /// <summary>Buys some days of a material in another region and has it brought here.</summary>
         public FirmOutcome Order(Firm firm, int good, int from, int way, int days, GameDate today, out string message)
         {
+            if (firm.IsAbroad) return HomeOnly(firm, "Ordering from elsewhere", out message);
             int input = InputOf(firm, good);
             if (input < 0 || days < 1 || days > 365)
             {
@@ -818,6 +851,7 @@ namespace Tycoon.Sim.Firms
         /// <summary>Buys some days of a material in another country and has it brought.</summary>
         public FirmOutcome OrderAbroad(Firm firm, int good, int country, int way, int days, GameDate today, out string message)
         {
+            if (firm.IsAbroad) return HomeOnly(firm, "Ordering from elsewhere", out message);
             int input = InputOf(firm, good);
             if (input < 0 || days < 1 || days > 365)
             {
@@ -855,7 +889,7 @@ namespace Tycoon.Sim.Firms
             firm.OnTheWay += cost;
             stock.Coming += amount * 1_000;
             TradeLoad load = Trade.Send(good, amount, country, firm.Region, way, false, firm.Owner!.Value, firm.OwnerAccount.Value, firm.Number, cost, today);
-            message = "Ordered " + days + " days of " + item.Name.ToLowerInvariant() + " from " + Trade.Settings.Countries[country].Name + " for " + cost + ". Arrives " + load.Arrives.Words + ".";
+            message = "Ordered " + days + " days of " + item.Name.ToLowerInvariant() + " from " + Trade.Settings.Countries[country].Called + " for " + cost + ". Arrives " + load.Arrives.Words + ".";
             return FirmOutcome.Done;
         }
 
@@ -881,14 +915,14 @@ namespace Tycoon.Sim.Firms
                 message = "A business can have as many sites under way as it already runs, or two if that is more.";
                 return FirmOutcome.OutOfRange;
             }
-            Money cost = SiteCostNow(firm.Kind) * Fix.FromInt(count), cash = CashOf(firm);
+            Money cost = SiteCostNow(firm) * Fix.FromInt(count), cash = CashOf(firm);
             if (cost > cash)
             {
                 message = "That costs " + cost + ", and the business has " + cash + ".";
                 return FirmOutcome.NotEnoughMoney;
             }
             for (int i = 0; i < count; i++) OrderSite(firm, today);
-            message = "Ordered for " + cost + ". Opens on " + today.AddDays(firm.Kind.DaysToOpen).Words + ".";
+            message = "Ordered for " + cost + ". Opens on " + today.AddDays(DaysToOpen(firm.Kind, firm.IsAbroad)).Words + ".";
             return FirmOutcome.Done;
         }
 
@@ -978,6 +1012,11 @@ namespace Tycoon.Sim.Firms
 
         public FirmOutcome SetTax(Firm firm, bool passesThrough, out string message)
         {
+            if (firm.IsAbroad)
+            {
+                message = "A business abroad always pays the tax of its country.";
+                return FirmOutcome.NotAvailable;
+            }
             if (!firm.IsHeldDirectly)
             {
                 message = "A business that belongs to " + (firm.Trust >= 0 ? "a trust" : "another business") + " always pays its own tax.";

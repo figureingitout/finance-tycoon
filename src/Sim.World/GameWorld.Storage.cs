@@ -48,7 +48,7 @@ namespace Tycoon.Sim.World
             {
                 TradeWay way = _trade.Settings.Ways[load.Way];
                 if (load.Country != country || way.Trouble.Length == 0) continue;
-                Tell(load.Owner, NoticeKind.Urgent, way.Trouble + " in " + _trade.Settings.Countries[country].Name + ". Your " + Goods.Settings.Goods[load.Good].Name.ToLowerInvariant() + " will be " + load.Late + " days late and should arrive " + load.Arrives.Words + ".", NoticeTopic.Storage);
+                Tell(load.Owner, NoticeKind.Urgent, way.Trouble + " in " + _trade.Settings.Countries[country].Called + ". Your " + Goods.Settings.Goods[load.Good].Name.ToLowerInvariant() + " will be " + load.Late + " days late and should arrive " + load.Arrives.Words + ".", NoticeTopic.Storage);
             }
         }
 
@@ -58,7 +58,7 @@ namespace Tycoon.Sim.World
             {
                 Person person = _life.PersonOf(item.Owner);
                 _taxes.FileOf(item.Owner).Year.ShortGains += item.Taxed;
-                string region = item.Kind == StorageEventKind.SoldAbroad || item.Kind == StorageEventKind.GivenUpAbroad ? _trade!.Settings.Countries[item.Region].Name : Goods.Settings.Regions[item.Region].Name;
+                string region = item.Kind == StorageEventKind.SoldAbroad || item.Kind == StorageEventKind.GivenUpAbroad ? _trade!.Settings.Countries[item.Region].Called : Goods.Settings.Regions[item.Region].Name;
                 string good = item.Good < 0 ? "" : Goods.Settings.Goods[item.Good].Name;
                 switch (item.Kind)
                 {

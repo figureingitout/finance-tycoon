@@ -232,6 +232,7 @@ namespace Tycoon.Sim.World
         {
             FirmLoanOffer offer = Firms.EmergencyOffer(firm);
             if (Reserve.Refuses(BorrowerKind.Firm, firm.Number) || (firm.Owner is ActorId owner && Reserve.Refuses(BorrowerKind.Person, owner.Value))) return new CreditOffer(ReserveSaysNo, Money.Zero, offer.Rate);
+            if (firm.IsAbroad) return new CreditOffer("The Central Bank only lends to businesses at home.", Money.Zero, offer.Rate);
             Money others = Firms.LoanFor(firm, false).Most;
             if (offer.Most > Money.Zero && others * Fix.FromInt(4) >= offer.Most) return new CreditOffer("Ordinary lenders would still give " + others + ". The Central Bank only steps in when they do not.", Money.Zero, offer.Rate);
             return offer.Most > Money.Zero ? new CreditOffer("", offer.Most, offer.Rate)

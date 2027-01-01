@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Property;
 using Tycoon.Sim.World;
@@ -39,6 +40,9 @@ namespace Tycoon.Service
                 IncomeTax = world.IncomeTaxIn(state.Cities[0]), PropertyTax = world.Estate.Market.PropertyTaxIn(state.Cities[0]),
             };
             foreach (int city in state.Cities) view.Mine += cities[city].Mine;
+            if (view.Abroad != null && world.HasFirms)
+                foreach (Firm firm in world.Firms.Firms)
+                    if (firm.IsAbroad && firm.Owner == world.Player && world.NationOfTrade(firm.Country).State == index) view.Firms++;
             return view;
         }
 

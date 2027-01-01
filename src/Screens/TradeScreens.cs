@@ -5,6 +5,7 @@ using Tycoon.Charts;
 using Tycoon.Service;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
+using Tycoon.Sim.Goods;
 using Tycoon.Sim.World;
 
 namespace Tycoon.Screens
@@ -71,7 +72,7 @@ namespace Tycoon.Screens
                 page.Add("deal " + price.CountryId + " " + price.Good, new RowItem
                 {
                     Title = price.Name + (deal.IsExport ? " to " : " from ") + price.Country, Detail = (deal.IsExport ? "Buy in the " + deal.Region + ", sell there" : "Sell in the " + deal.Region) + "\n" + trip, Value = Words.Percent(gain < Fix.Zero ? -gain : gain), Note = gain < Fix.Zero ? "loss" : "gain", NoteTone = gain < Fix.Zero ? Tone.Down : Tone.Up,
-                    Tap = deal.IsExport ? _kit.Go("Buy", "Buy " + price.Name.ToLowerInvariant() + " to send to " + price.Country, "keep:" + price.Good) : _kit.Go("Buy", "Buy " + price.Name.ToLowerInvariant() + " in " + price.Country, "import:" + price.Good + ":" + price.CountryId),
+                    Tap = deal.IsExport ? _kit.Go("Buy", "Buy " + price.Name.ToLowerInvariant() + " to send to " + TradeCountry.NameIn(price.Country), "keep:" + price.Good) : _kit.Go("Buy", "Buy " + price.Name.ToLowerInvariant() + " in " + TradeCountry.NameIn(price.Country), "import:" + price.Good + ":" + price.CountryId),
                 });
             }
 
@@ -101,8 +102,8 @@ namespace Tycoon.Screens
                 if (item.Brings > dear.Brings) dear = item;
             }
             page.Heading("In other countries", kit.Go("All", "Prices of " + found.Quote.Name.ToLowerInvariant() + " in all countries", "goodabroad:" + good));
-            page.Add("cheap", new RowItem { Title = "Cheapest from " + cheap.Country, Detail = "With customs and the trip", Value = Words.Money(cheap.Landed), Note = Compared(cheap.Landed, cheap.Home), NoteTone = Tone.Quiet, Tap = kit.Go("Open", "Buy " + found.Quote.Name.ToLowerInvariant() + " in " + cheap.Country, "import:" + good + ":" + cheap.CountryId) });
-            page.Add("dear", new RowItem { Title = "Brings most in " + dear.Country, Detail = "After customs and the trip", Value = Words.Money(dear.Brings), Note = Compared(dear.Brings, dear.Home), NoteTone = Tone.Quiet, Tap = kit.Go("Open", "Prices of " + found.Quote.Name.ToLowerInvariant() + " in all countries", "goodabroad:" + good) });
+            page.Add("cheap", new RowItem { Title = "Cheapest from " + TradeCountry.NameIn(cheap.Country), Detail = "With customs and the trip", Value = Words.Money(cheap.Landed), Note = Compared(cheap.Landed, cheap.Home), NoteTone = Tone.Quiet, Tap = kit.Go("Open", "Buy " + found.Quote.Name.ToLowerInvariant() + " in " + TradeCountry.NameIn(cheap.Country), "import:" + good + ":" + cheap.CountryId) });
+            page.Add("dear", new RowItem { Title = "Brings most in " + TradeCountry.NameIn(dear.Country), Detail = "After customs and the trip", Value = Words.Money(dear.Brings), Note = Compared(dear.Brings, dear.Home), NoteTone = Tone.Quiet, Tap = kit.Go("Open", "Prices of " + found.Quote.Name.ToLowerInvariant() + " in all countries", "goodabroad:" + good) });
         }
 
         public async Task AddGoodAsync(Page page, string good)
@@ -137,7 +138,7 @@ namespace Tycoon.Screens
                 page.Add("in " + item.CountryId, new RowItem
                 {
                     Title = item.Country, Detail = "Price there " + Words.Money(item.Price) + (item.Makes > 0 ? "\nSells it to the world" : item.Makes < 0 ? "\nMust buy it from others" : ""), Value = Words.Money(price), Note = Compared(price, item.Home), NoteTone = Tone.Quiet,
-                    Tap = _sell ? _kit.Go("Open", "Open " + item.Country, "state:" + item.State) : _kit.Go("Buy", "Buy " + item.Name.ToLowerInvariant() + " in " + item.Country, "import:" + good + ":" + item.CountryId),
+                    Tap = _sell ? _kit.Go("Open", "Open " + item.Country, "state:" + item.State) : _kit.Go("Buy", "Buy " + item.Name.ToLowerInvariant() + " in " + TradeCountry.NameIn(item.Country), "import:" + good + ":" + item.CountryId),
                 });
             }
             if (!_sell) return;
@@ -157,7 +158,7 @@ namespace Tycoon.Screens
             {
                 page.Add("makes " + item.Good, new RowItem
                 {
-                    Title = item.Name, Detail = "A " + item.Unit + " costs " + Words.Money(item.Price) + " there", Value = Words.Money(item.Landed), Note = "once it is here", NoteTone = Tone.Quiet, Tap = kit.Go("Buy", "Buy " + item.Name.ToLowerInvariant() + " in " + item.Country, "import:" + item.Good + ":" + item.CountryId),
+                    Title = item.Name, Detail = "A " + item.Unit + " costs " + Words.Money(item.Price) + " there", Value = Words.Money(item.Landed), Note = "once it is here", NoteTone = Tone.Quiet, Tap = kit.Go("Buy", "Buy " + item.Name.ToLowerInvariant() + " in " + TradeCountry.NameIn(item.Country), "import:" + item.Good + ":" + item.CountryId),
                 });
             }
             if (trade.Needs.Count > 0) page.Heading("What it must buy", kit.Term("customs"));
@@ -241,7 +242,7 @@ namespace Tycoon.Screens
             }
             page.Text("note", "You pay everything today. The goods go into your store when they arrive, and prices can change until then.");
             string region = buy.RegionId, way = buy.Trip.Id;
-            page.Footer.Add(new PageButton(fits ? "Buy for " + Words.Money(buy.Cost) : "Buy", "Buy " + (typed ? FreightWords.Of(buy.AmountWords, name) : name) + " in " + buy.Country + " and bring it to the " + buy.Region + " by " + buy.Trip.Way.ToLowerInvariant(), async () =>
+            page.Footer.Add(new PageButton(fits ? "Buy for " + Words.Money(buy.Cost) : "Buy", "Buy " + (typed ? FreightWords.Of(buy.AmountWords, name) : name) + " in " + TradeCountry.NameIn(buy.Country) + " and bring it to the " + buy.Region + " by " + buy.Trip.Way.ToLowerInvariant(), async () =>
                 FreightScreens.TryUnits(_amount, out long now) ? (await _kit.SubmitAsync(new BuyAbroad(good, region, country, way, now))).Message : FreightScreens.BadAmount, ButtonStyle.Main));
         }
     }

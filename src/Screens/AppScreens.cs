@@ -577,11 +577,13 @@ namespace Tycoon.Screens
                 case "soon": await _deals.AddSoonAsync(page, about); break;
                 case "launch": await _deals.AddLaunchAsync(page, about); break;
                 case "launchpack": _deals.AddPack(page, about); break;
-                case "founding": await (about.Length == 0 ? _deals.AddStartsAsync(page) : _deals.AddStartAsync(page, about)); break;
+                case "founding": await _deals.AddFoundingAsync(page, about); break;
                 case "gopublic": await _deals.AddGoPublicAsync(page, about); break;
                 case "offer": await _deals.AddOfferAsync(page, about); break;
                 case "boss": await _deals.AddBossAsync(page, about); break;
                 case "firms": await _firms.AddForSaleAsync(page); break;
+                case "firmnations": await _firms.AddNationsAsync(page); break;
+                case "firmnation": await _firms.AddNationAsync(page, about); break;
                 case "firm": await _firms.AddFirmAsync(page, about); break;
                 case "firmplan": await _firms.AddPlanAsync(page, about); break;
                 case "firmboss": await _firms.AddBossAsync(page, about); break;

@@ -15,6 +15,7 @@ namespace Tycoon.Service
         {
             var view = new FirmsView { Exists = world.HasFirms, Worth = world.BusinessWorth(world.PlayerPerson) };
             if (!world.HasFirms) return view;
+            view.WorksAbroad = world.Firms.WorksAbroad;
             foreach (Firm firm in world.Firms.Firms)
             {
                 if (firm.Owner == world.Player) view.Mine.Add(Quote(world, firm));
@@ -64,9 +65,52 @@ namespace Tycoon.Service
                 view.Holders.Add(new HolderChoice { Number = -trust.Number, Name = trust.Name, Problem = world.WhyNotGive(family, world.PlayerPerson, firm, trust) ?? "", GiftTax = world.GiftTaxOn(family, firms.ValueOf(firm)) });
         }
 
+        private static string RegionOf(GameWorld world, Firm firm) => firm.IsAbroad ? world.Trade!.Settings.Countries[firm.Country].Name : world.Goods.Settings.Regions[firm.Region].Name;
+
+        /// <summary>What business is like in every other country.</summary>
+        public static List<FirmNationQuote> Nations(GameWorld world)
+        {
+            var all = new List<FirmNationQuote>();
+            if (!world.HasFirms || !world.Firms.WorksAbroad) return all;
+            for (int c = 0; c < world.Trade!.Settings.Countries.Count; c++) all.Add(NationQuote(world, c));
+            return all;
+        }
+
+        private static FirmNationQuote NationQuote(GameWorld world, int country)
+        {
+            TradeCountry item = world.Trade!.Settings.Countries[country];
+            Surroundings around = world.Firms.Around!(country);
+            var quote = new FirmNationQuote
+            {
+                Id = item.Id, Name = item.Name, Called = item.Called, State = world.NationOfTrade(country).State, Tax = around.Tax, Pay = around.Costs / world.Macro.PriceLevel, Size = item.Size * around.Size, Gap = around.Gap,
+            };
+            foreach (Firm firm in world.Firms.Firms)
+            {
+                if (firm.Country != country) continue;
+                if (firm.Owner == world.Player) quote.Mine++;
+                else if (firm.Owner == null && firm.IsForSale) quote.ForSale++;
+            }
+            return quote;
+        }
+
+        /// <summary>One country with the businesses there, or null.</summary>
+        public static FirmNationView? Nation(GameWorld world, string id)
+        {
+            int country = world.HasFirms && world.Firms.WorksAbroad ? world.Trade!.Settings.Find(id) : -1;
+            if (country < 0) return null;
+            var view = new FirmNationView { Quote = NationQuote(world, country), Money = NationReader.Of(world, world.Estate.Map.States[world.NationOfTrade(country).State]) };
+            foreach (Firm firm in world.Firms.Firms)
+            {
+                if (firm.Country != country) continue;
+                if (firm.Owner == world.Player) view.Mine.Add(Quote(world, firm));
+                else if (firm.Owner == null && firm.IsForSale) view.ForSale.Add(Quote(world, firm));
+            }
+            return view;
+        }
+
         private static FirmQuote Basics(GameWorld world, Firm firm) => new FirmQuote
         {
-            Number = firm.Number, Name = firm.Name, Kind = firm.Kind.Name, Region = world.Goods.Settings.Regions[firm.Region].Name, Site = firm.Kind.Site, Sites = firm.Sites, Mine = firm.Owner == world.Player,
+            Number = firm.Number, Name = firm.Name, Kind = firm.Kind.Name, Region = RegionOf(world, firm), Where = "in " + (firm.IsAbroad ? world.Trade!.Settings.Countries[firm.Country].Called : "the " + RegionOf(world, firm)), CountryId = firm.IsAbroad ? world.Trade!.Settings.Countries[firm.Country].Id : "", Site = firm.Kind.Site, Sites = firm.Sites, Mine = firm.Owner == world.Player,
             Asking = firm.Asking, Sales = firm.LastYear(q => q.Sales), Profit = firm.LastYear(q => q.Profit), Worth = world.Firms.ValueOf(firm), Bills = firm.Bills, IsStopped = firm.StoppedUntil > world.Today, Asks = firm.HasIdea,
             LastProfit = firm.Reports.Count == 0 ? Money.Zero : firm.Reports[firm.Reports.Count - 1].Profit,
         };
@@ -85,13 +129,19 @@ namespace Tycoon.Service
                 Quality = firm.Quality, Reputation = firm.Reputation, Morale = firm.Morale, StoppedUntil = firm.StoppedUntil, Plan = firm.Plan, NextPlan = firm.NextPlan, Control = firm.Control, HasIdea = firm.HasIdea, Idea = firm.Idea, IdeaSite = firm.IdeaSite,
                 Manager = firm.Manager, Skill = FirmEngine.SkillNow(firm), OwnerHours = firm.OwnerHours, HoursNeeded = FirmEngine.HoursNeeded(firm), ManagerPay = firm.RunByOwner ? Money.Zero : firms.ManagerPay(firm, firm.Skill),
                 FreeHours = Math.Max(0, LifeEngine.MostWeeklyHours - world.Life.PlannedHours(person) - person.ShiftHours + firm.OwnerHours),
-                Staff = kind.Staff * firm.Sites, SiteCost = firms.SiteCostNow(kind), DaysToOpen = kind.DaysToOpen,
+                Staff = firm.UsualStaff, SiteCost = firms.SiteCostNow(firm), DaysToOpen = FirmEngine.DaysToOpen(kind, firm.IsAbroad),
                 Cash = firms.CashOf(firm), MostOut = firms.MostOut(firm), DailyCosts = firms.DailyCosts(firm), Debt = firm.Debt, DebtRate = firm.DebtRate, Payment = Money.Min(firm.Payment, firm.Debt), Guaranteed = firm.Guaranteed, CanGuarantee = firm.Parent != 0 || (firm.Trust < 0 && world.CanGuarantee(person)),
                 Loan = firms.LoanFor(firm, false), GuaranteedLoan = firms.LoanFor(firm, true), ClosesOn = firm.BillsSince.AddDays(FirmEngine.DaysUntilClosed),
                 Emergency = firm.Emergency, EmergencyRate = firm.EmergencyRate, EmergencyPayment = Money.Min(firm.Emergency, firm.EmergencyPayment),
                 FreeOfTax = Money.Max(Money.Zero, firm.PutIn + firm.TaxedProfit), Basis = FirmEngine.Basis(firm), PassesThrough = firm.PassesThrough, PassesNextYear = firm.PassesNextYear,
                 QuickPrice = firms.QuickPrice(firm), Fee = FirmEngine.FeeOn(firm.Asking), TalksFrom = firm.TalksFrom, Current = firm.Current,
             };
+            if (firm.IsAbroad)
+            {
+                view.TaxAbroad = firms.TaxRateOf(firm);
+                view.PayAbroad = firms.PayLevel(firm.Country) / world.Macro.PriceLevel;
+                view.Abroad = NationReader.Of(world, world.Estate.Map.States[world.NationOfTrade(firm.Country).State]);
+            }
             if (view.Quote.Mine) AddGroup(world, firm, view);
             view.Managers.AddRange(firms.Managers(firm));
             view.Opening.AddRange(firm.Opening);
@@ -123,8 +173,8 @@ namespace Tycoon.Service
             long daily = world.Firms.DailyNeed(firm, input);
             var view = new MaterialView
             {
-                Good = settings.Id, Name = settings.Name, Unit = settings.Unit, Price = world.Goods.PriceOf(good, firm.Region), MonthChange = GoodsReader.Change(world.Goods.Goods[good].Days, 30), Share = firm.Kind.Inputs[input].Share,
-                DaysComing = (int)Math.Min(9_999, stock.Coming / 1_000 / daily), CanOrder = settings.Moves == GoodMoves.Loads, InStore = stock.Value, Days = (int)Math.Min(9_999, stock.Amount / 1_000 / daily), MonthCost = world.Goods.CostOf(good, firm.Region, daily * 30),
+                Good = settings.Id, Name = settings.Name, Unit = settings.Unit, Price = world.Firms.MaterialPrice(firm, good), MonthChange = GoodsReader.Change(world.Goods.Goods[good].Days, 30), Share = firm.Kind.Inputs[input].Share,
+                DaysComing = (int)Math.Min(9_999, stock.Coming / 1_000 / daily), CanOrder = settings.Moves == GoodMoves.Loads && !firm.IsAbroad, InStore = stock.Value, Days = (int)Math.Min(9_999, stock.Amount / 1_000 / daily), MonthCost = world.Firms.MaterialCost(firm, good, daily * 30),
             };
             FirmContract? contract = firm.Contracts.Find(item => item.Good == good);
             if (contract != null)

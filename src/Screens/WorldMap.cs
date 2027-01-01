@@ -67,7 +67,7 @@ namespace Tycoon.Screens
             foreach (StateView state in country.Abroad)
             {
                 NationView nation = state.Abroad!;
-                Ink ink = state.Mine > 0 || state.HasOffice ? Ink.EdgeLow : Ink.Track;
+                Ink ink = state.Mine > 0 || state.Firms > 0 || state.HasOffice ? Ink.EdgeLow : Ink.Track;
                 float size = Size(nation.WorldLand, scale);
                 PageButton tap = view == World && size < Small ? zoom(nation.Part) : open(state);
                 Add(nation.WorldLand, ink, tap, out float[]? land);

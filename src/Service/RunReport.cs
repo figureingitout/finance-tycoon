@@ -60,7 +60,7 @@ namespace Tycoon.Service
                 {
                     if (firm.Owner != world.Player || ++shown > MostShown) continue;
                     FirmReport? quarter = firm.Reports.Count == 0 ? null : firm.Reports[firm.Reports.Count - 1];
-                    Line(text, "business " + firm.Kind.Id + ", places, staff, cash, debt, last quarter's sales and profit", Whole(firm.Sites) + ", " + Whole(firm.Staff) + ", " + world.GetAccount(firm.Account).Balance.Said + ", " + firm.Debt.Said
+                    Line(text, "business " + firm.Kind.Id + (firm.IsAbroad ? " in " + world.Trade!.Settings.Countries[firm.Country].Name : "") + ", places, staff, cash, debt, last quarter's sales and profit", Whole(firm.Sites) + ", " + Whole(firm.Staff) + ", " + world.GetAccount(firm.Account).Balance.Said + ", " + firm.Debt.Said
                         + (quarter == null ? ", none yet" : ", " + quarter.Sales.Said + ", " + quarter.OwnProfit.Said));
                 }
             }

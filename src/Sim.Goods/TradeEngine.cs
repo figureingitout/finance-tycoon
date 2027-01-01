@@ -118,7 +118,12 @@ namespace Tycoon.Sim.Goods
             {
                 for (int g = 0; g < _count; g++)
                 {
-                    if (!Moves(g)) continue;
+                    if (!Moves(g))
+                    {
+                        // What cannot be sent, such as power and concrete, is half local work.
+                        _place[c * _count + g] = FixMath.Ln((Fix.One + settings.Countries[c].Costs) * Fix.Ratio(1, 2));
+                        continue;
+                    }
                     int makes = settings.Countries[c].Makes[g];
                     Fix trip = CheapestTrip(c, g);
                     if (makes > 0) _place[c * _count + g] = -FixMath.Ln(Fix.One + settings.Duties[g] + trip);
@@ -173,12 +178,15 @@ namespace Tycoon.Sim.Goods
         public void SetMoney(int country, Fix level) => _money[country] = FixMath.Ln(Fix.Clamp(level, Fix.Ratio(1, 10), Fix.FromInt(10)));
 
         /// <summary>The price in a country against the normal price at the start of the era, without inflation at home.</summary>
-        private Fix LevelOf(int country, int good)
+        public Fix LevelOf(int country, int good)
         {
             Good item = _goods.Goods[good];
             int at = country * _count + good;
             return FixMath.Exp(FixMath.Ln(item.RealPrice) * HomeCounts + item.World * WorldCounts + _money[country] * MoneyCounts + _place[at] + Fix.FromRaw(_local[at]));
         }
+
+        /// <summary>The same in an ordinary year.</summary>
+        public Fix UsualOf(int country, int good) => FixMath.Exp(_place[country * _count + good]);
 
         /// <summary>Today's price of one unit there, in dollars and before customs.</summary>
         public Money PriceOf(int country, int good) => _goods.Settings.Goods[good].Price * (LevelOf(country, good) * _macro.PriceLevel);

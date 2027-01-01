@@ -81,7 +81,7 @@ namespace Tycoon.Cli
                         kindTried = start.Id;
                         continue;
                     }
-                    Firm? pick = world.Firms.Firms.Where(firm => firm.IsForSale && firm.Asking > cash * Fix.Ratio(1, 3) && firm.Asking < cash * Fix.Ratio(85, 100) && firm.TalksFrom <= world.Today)
+                    Firm? pick = world.Firms.Firms.Where(firm => firm.IsForSale && !firm.IsAbroad && firm.Asking > cash * Fix.Ratio(1, 3) && firm.Asking < cash * Fix.Ratio(85, 100) && firm.TalksFrom <= world.Today)
                         .OrderByDescending(firm => Worth(world, firm)).FirstOrDefault();
                     if (pick == null) continue;
                     if (!Do(new BuyFirm(pick.Number, pick.Asking * Fix.Ratio(94, 100))).Accepted) continue;
@@ -122,12 +122,12 @@ namespace Tycoon.Cli
             if (way is Way.Flipper) act(new OfferFirm(firm.Number, firm.Bought * Fix.Ratio(103, 100)));
         }
 
-        private static void Manage(GameWorld world, Firm firm, Way way, Func<Command, CommandResult> act)
+        internal static void Manage(GameWorld world, Firm firm, Way way, Func<Command, CommandResult> act)
         {
             if (firm.Reports.Count == 0) return;
             FirmPlan plan = firm.NextPlan;
             FirmReport q = firm.Reports[^1];
-            Money cash = world.Firms.CashOf(firm), site = world.Firms.SiteCostNow(firm.Kind), reserve = world.Firms.DailyCosts(firm) * Fix.FromInt(30);
+            Money cash = world.Firms.CashOf(firm), site = world.Firms.SiteCostNow(firm), reserve = world.Firms.DailyCosts(firm) * Fix.FromInt(30);
             switch (way)
             {
                 case Way.Owner:

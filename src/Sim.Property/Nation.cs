@@ -26,6 +26,9 @@ namespace Tycoon.Sim.Property
         /// <summary>What the country takes of the profit from rent, and of the gain from a sale.</summary>
         public Fix RentTax, GainTax;
 
+        /// <summary>What the country takes of a business's profit.</summary>
+        public Fix BusinessTax;
+
         /// <summary>Taxes, lawyers and the land office, as a part of the price. The buyer pays them.</summary>
         public Fix BuyingFee;
 
@@ -117,8 +120,12 @@ namespace Tycoon.Sim.Property
         public Fix CostNow => Costs * Level * Rate;
 
         // What it was on the day the country opened, and how much more it makes since.
-        internal Fix FirstLevel = Fix.One, FirstRate = Fix.One, Size = Fix.One, Growth;
-        internal Fix Inflation, Gap;
+        internal Fix FirstLevel = Fix.One, FirstRate = Fix.One, Growth;
+        public Fix Size { get; private set; } = Fix.One;
+        internal Fix Inflation;
+
+        /// <summary>How far the country is from its usual pace.</summary>
+        public Fix Gap { get; private set; }
 
         /// <summary>What a calm building should bring a year, before what its use and the city add.</summary>
         internal Fix Yield = Fix.Ratio(4, 100);

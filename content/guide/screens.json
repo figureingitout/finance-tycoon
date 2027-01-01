@@ -589,7 +589,7 @@
     {
       "id": "nations",
       "title": "All countries",
-      "text": "Every other country where you can own land and buildings. The number on the right is what a year's rent brings against the price. Countries where more can go wrong usually pay more.\nYou can look and buy from home. To bid at an auction, or to sit down with an owner for a lower price, travel there or open an office. You cannot live there, and your businesses stay at home.",
+      "text": "Every other country where you can own land and buildings. The number on the right is what a year's rent brings against the price. Countries where more can go wrong usually pay more.\nYou can look and buy from home. To bid at an auction, or to sit down with an owner for a lower price, travel there or open an office. You cannot live there, but you can own businesses there too.",
       "terms": [
         {
           "id": "tax_abroad"
@@ -1472,13 +1472,42 @@
     {
       "id": "firms",
       "title": "Businesses for sale",
-      "text": "Each row shows the asking price and last year's profit. Open one to see its books, what it needs and who runs it.\nCompare the price with the profit. A business that costs four times its yearly profit earns its price back in about four years, if nothing changes.\nYou can buy it yourself, or let one of your businesses buy it.",
+      "text": "Each row shows the asking price and last year's profit. Open one to see its books, what it needs and who runs it.\nThose in other countries come after the ones at home.\nCompare the price with the profit. A business that costs four times its yearly profit earns its price back in about four years, if nothing changes.\nYou can buy it yourself, or let one of your businesses buy it.",
       "terms": [
         {
           "id": "price_to_profit"
         },
         {
           "id": "profit"
+        }
+      ]
+    },
+    {
+      "id": "firmnations",
+      "title": "Business in other countries",
+      "text": "Every country with its tax on profit. Pay and customers are shown against home: with pay at 20%, a shop there also takes in about a fifth as much for each customer.\nSo a cheap country makes a business smaller in dollars, not better by itself. Look at the tax, the number of customers and how the country is doing.\nCarriers, warehouses and builders only work at home.",
+      "terms": [
+        {
+          "id": "business_abroad"
+        },
+        {
+          "id": "money_abroad"
+        }
+      ]
+    },
+    {
+      "id": "firmnation",
+      "title": "Business in one country",
+      "text": "Your businesses there and one that is for sale. You can also start one from nothing.\nA manager from there runs it, so you do not have to travel. If you own a building in the same country, your business can move in and pay its rent to you.",
+      "terms": [
+        {
+          "id": "business_abroad"
+        },
+        {
+          "id": "money_abroad"
+        },
+        {
+          "id": "price_to_profit"
         }
       ]
     },
@@ -1558,7 +1587,7 @@
     {
       "id": "firmboss",
       "title": "Who runs it",
-      "text": "A better manager costs more, wastes less and makes better things. Running it yourself saves that pay but takes hours every week, on top of your job.\nA very small business often cannot pay a manager.",
+      "text": "A better manager costs more, wastes less and makes better things. Running it yourself saves that pay but takes hours every week, on top of your job.\nA very small business often cannot pay a manager.\nA business in another country always has a manager from there.",
       "terms": [
         {
           "id": "skills"
@@ -1724,7 +1753,7 @@
     {
       "id": "founding",
       "title": "Start a business",
-      "text": "Pick what the business does. The price shown covers the first place of work, the papers and the first months.\nIt opens after some weeks and starts with few customers. Good quality, fair prices and some marketing make it known during the first year.",
+      "text": "Pick what the business does. The price shown covers the first place of work, the papers and the first months.\nYou can also start in another country. That costs more for papers, takes a month longer and needs a manager from there.\nIt opens after some weeks and starts with few customers. Good quality, fair prices and some marketing make it known during the first year.",
       "terms": [
         {
           "id": "reserve"
