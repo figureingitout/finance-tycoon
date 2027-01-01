@@ -43,7 +43,8 @@ namespace Tycoon.App
         private PhoneSound _sound = null!;
         private long _moment;
         private float _toastUntil, _drawAgainAt, _milliseconds;
-        private bool _busy, _drawing, _stale, _gameMoved, _canTurn;
+        private float _nextNewPanel;
+        private bool _busy, _drawing, _stale, _gameMoved, _canTurn, _timeFailed, _panelFailed;
         private (int Width, int Height, Rect Safe, float Text, bool Bold, float Keyboard) _phone;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -125,6 +126,7 @@ namespace Tycoon.App
 
         private void Start()
         {
+            Application.logMessageReceived += (text, _, __) => _panelFailed |= text.Contains("Begin can only be called when there is no target set");
             _reports = NewReports();
             if (_reports != null)
             {
@@ -285,6 +287,7 @@ namespace Tycoon.App
 
         private void Update()
         {
+            if (_panelFailed) MakeNewPanel();
             Notice();
             _milliseconds += Time.unscaledDeltaTime * 1000;
             int whole = (int)_milliseconds;
@@ -295,7 +298,17 @@ namespace Tycoon.App
 
             // With nothing passing, the session still keeps saves and the cloud in step.
             _watch.Restart();
-            _session.Update(_screens.HoldsTime ? 0 : whole);
+            try
+            {
+                _session.Update(_screens.HoldsTime ? 0 : whole);
+            }
+            catch (Exception error)
+            {
+                // Drawing, buttons and reports go on, so the player can see what is wrong and do something about it.
+                Debug.LogException(error);
+                if (!_timeFailed) Say("Something went wrong while time passed: " + error.Message);
+                _timeFailed = true;
+            }
             double passing = _watch.Elapsed.TotalMilliseconds;
             if (passing >= 1) _reports?.Time("letting time pass, when it takes 1 ms or more", passing, 16);
             if (_session.Moment != _moment)
@@ -322,6 +335,38 @@ namespace Tycoon.App
 
             // New prices can wait until the finger is up, so a button never changes under it.
             if (_stale || (_gameMoved && !_drawer.IsPressed && Time.unscaledTime >= _drawAgainAt)) Draw();
+        }
+
+        /// <summary>
+        /// Runs before Unity draws. While a whole number is marked, the first new digit makes the keyboard's text shorter than
+        /// what is marked. Unity then tells the keyboard to mark letters it no longer has, which fails halfway through
+        /// drawing, and from then on nothing on the screen is drawn right.
+        /// </summary>
+        private void LateUpdate()
+        {
+            if (!_keepMarksShort || !(_root.focusController?.focusedElement is TextField box)) return;
+            TouchScreenKeyboard? keyboard = box.textEdition.touchScreenKeyboard;
+            if (keyboard == null) return;
+            int letters = keyboard.text?.Length ?? 0;
+            ITextSelection marked = box.textSelection;
+            if (Math.Max(marked.cursorIndex, marked.selectIndex) > letters) marked.SelectRange(letters, letters);
+        }
+
+        private static bool _keepMarksShort = true; // The trial in a simulator turns it off to see the fault.
+
+        /// <summary>Unity cannot draw on a panel again once drawing broke off halfway. A new one shows the same things.</summary>
+        private void MakeNewPanel()
+        {
+            _panelFailed = false;
+            if (_drawer == null || Time.unscaledTime < _nextNewPanel) return;
+            _nextNewPanel = Time.unscaledTime + 2;
+            _reports?.Count("made a new panel after drawing broke off");
+            _drawer.Root.RemoveFromHierarchy();
+            DestroyImmediate(GetComponent<UIDocument>());
+            Destroy(_panel);
+            BuildPanel();
+            _root.Add(_drawer.Root);
+            _stale = true;
         }
 
         /// <summary>Sends notes that wait, if it is time to try.</summary>
@@ -366,7 +411,7 @@ namespace Tycoon.App
         }
 
         private static (int, int, Rect, float, bool, float) LookAtPhone() => (Screen.width, Screen.height, Screen.safeArea, AccessibilitySettings.fontScale, AccessibilitySettings.isBoldTextEnabled,
-            TouchScreenKeyboard.visible ? TouchScreenKeyboard.area.height : 0);
+            TouchScreenKeyboard.visible ? Mathf.Max(TouchScreenKeyboard.area.height, PhoneFeel.KeyboardPart * Screen.height) : 0);
 
         private LayoutOptions Options()
         {
