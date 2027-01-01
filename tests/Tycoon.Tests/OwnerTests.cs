@@ -187,7 +187,7 @@ public sealed class OwnerTests : IDisposable
             PageButton[] buttons = page.Screen == "ownerdo" ? page.AllButtons().Where(b => choices.NextBelow(3) == 0 || b.Label == "Do it").ToArray() : page.AllButtons().ToArray();
             PageButton button = buttons[choices.NextBelow(buttons.Length)];
             string message = await button.Run();
-            Assert.True(message.Length == 0 || message.EndsWith('.'), button.Spoken + ": " + message);
+            Assert.True(message.Length == 0 || message[^1] is '.' or '\u201d', button.Spoken + ": " + message);
             if (step % 5 == 0) TestPack.Run(World, 1);
         }
         foreach (OwnerEntry entry in OwnerLog.Read(World)) Assert.DoesNotContain("Unknown", entry.Text);

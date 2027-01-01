@@ -19,7 +19,7 @@ namespace Tycoon.Screens
 
         private readonly SortedDictionary<string, long> _counts = new SortedDictionary<string, long>(StringComparer.Ordinal);
         private readonly SortedSet<string> _marks = new SortedSet<string>(StringComparer.Ordinal);
-        private bool _tips = true, _steps = true, _lessons = true, _movement = true, _taps = true, _sounds = true, _notes, _reports = true;
+        private bool _tips = true, _steps = true, _lessons = true, _movement = true, _taps = true, _sounds = true, _sky = true, _notes, _reports = true;
         private ColorChoice _colors;
         private string _widgetRun = "";
         private ChartTools _tools = ChartTools.Default;
@@ -44,6 +44,9 @@ namespace Tycoon.Screens
 
         /// <summary>Whether bells, orders, big moments and the city can be heard.</summary>
         public bool Sounds { get => _sounds; set => Set(ref _sounds, value); }
+
+        /// <summary>Whether the maps of cities show the hour, the season and the weather.</summary>
+        public bool LivingSky { get => _sky; set => Set(ref _sky, value); }
 
         /// <summary>Whether the phone may tell the player what happens while the app is closed. Off until the player turns it on.</summary>
         public bool Notes { get => _notes; set => Set(ref _notes, value); }
@@ -180,6 +183,7 @@ namespace Tycoon.Screens
                 else if (key == "movement") settings._movement = value != "off";
                 else if (key == "taps") settings._taps = value != "off";
                 else if (key == "sounds") settings._sounds = value != "off";
+                else if (key == "sky") settings._sky = value != "off";
                 else if (key == "tools") settings._tools = ChartTools.Read(value);
                 else if (key == "widget") settings._widgetRun = value;
                 else if (key == "notes") settings._notes = value == "on";
@@ -197,7 +201,7 @@ namespace Tycoon.Screens
         {
             var text = new StringBuilder();
             text.Append("tips=").Append(_tips ? "on" : "off").Append("\nsteps=").Append(_steps ? "on" : "off").Append("\nlessons=").Append(_lessons ? "on" : "off")
-                .Append("\nmovement=").Append(_movement ? "on" : "off").Append("\ntaps=").Append(_taps ? "on" : "off").Append("\nsounds=").Append(_sounds ? "on" : "off")
+                .Append("\nmovement=").Append(_movement ? "on" : "off").Append("\ntaps=").Append(_taps ? "on" : "off").Append("\nsounds=").Append(_sounds ? "on" : "off").Append("\nsky=").Append(_sky ? "on" : "off")
                 .Append("\ncolors=").Append(((int)_colors).ToString(CultureInfo.InvariantCulture)).Append('\n');
             text.Append("tools=").Append(_tools.Write()).Append('\n');
             text.Append("widget=").Append(_widgetRun).Append('\n').Append("notes=").Append(_notes ? "on" : "off").Append("\nreports=").Append(_reports ? "on" : "off").Append('\n');

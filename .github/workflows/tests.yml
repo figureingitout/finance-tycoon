@@ -62,7 +62,7 @@ jobs:
               active --seeds 6 --days 20
               funds --seeds 12 --years 15
           - name: chart patterns
-            run: setups --seeds 36 --years 5
+            run: setups --seeds 72 --years 5
           - name: large orders
             run: |
               orders --seeds 6 --part 2

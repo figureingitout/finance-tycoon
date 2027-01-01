@@ -196,14 +196,46 @@ namespace Tycoon.Sim.Property
         public readonly Money Costs;
         public readonly Money Tax;
 
-        public EstateEvent(EstateEventKind kind, Holding lot, ActorId person, Money amount, Money costs = default, Money tax = default)
+        /// <summary>At an auction: the rival who won it, or the strongest one who lost it. Otherwise 0.</summary>
+        public readonly int Rival;
+
+        public EstateEvent(EstateEventKind kind, Holding lot, ActorId person, Money amount, Money costs = default, Money tax = default, int rival = 0)
         {
+            Rival = rival;
             Kind = kind;
             Lot = lot;
             Person = person;
             Amount = amount;
             Costs = costs;
             Tax = tax;
+        }
+    }
+
+    /// <summary>Somebody the world follows by name who owns a lot outside the books.</summary>
+    public readonly struct KnownOwner
+    {
+        public readonly GameDate Since;
+
+        /// <summary>What they ask, against an owner nobody knows.</summary>
+        public readonly Fix Asks;
+
+        public KnownOwner(GameDate since, Fix asks)
+        {
+            Since = since;
+            Asks = asks;
+        }
+    }
+
+    /// <summary>The most a rival will pay at an auction.</summary>
+    public readonly struct NamedBid
+    {
+        public readonly int Rival;
+        public readonly Money Most;
+
+        public NamedBid(int rival, Money most)
+        {
+            Rival = rival;
+            Most = most;
         }
     }
 

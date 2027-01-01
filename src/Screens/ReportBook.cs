@@ -23,6 +23,9 @@ namespace Tycoon.Screens
         /// <summary>So that everything that breaks together is in one report.</summary>
         public const double SecondsAfterFault = 20;
 
+        /// <summary>How long a request waits for a run to be opened, so that the report is about the run as it is now.</summary>
+        public const double SecondsForRun = 120;
+
         private const int MostRefused = 40, MostKinds = 100, LongestKind = 160;
         private static readonly string[] Names = { "DAILY", "WEEKLY", "MONTHLY" };
 
@@ -35,7 +38,7 @@ namespace Tycoon.Screens
         private GameDate _toldOn;
         private int _toldTimes;
         private bool _faultWaits;
-        private double _faultAt = -1;
+        private double _faultAt = -1, _askedAt = -1;
         private long _request, _answered;
 
         /// <param name="today">The day by the phone's calendar.</param>
@@ -101,7 +104,7 @@ namespace Tycoon.Screens
             foreach (HealthLog log in _logs) log.Use(what, amount);
         }
 
-        /// <summary>Takes down the player's own orders that moved a price a lot. Call often.</summary>
+        /// <summary>Takes down what the run noticed since the last time. Call often.</summary>
         internal void Watch(LocalGameService? game)
         {
             if (game == null) return;
@@ -109,6 +112,11 @@ namespace Tycoon.Screens
             {
                 foreach (HealthLog log in _logs) log.Moved(move);
             }
+            if (game.Watcher.IsEmpty) return;
+            game.Watcher.Take(
+                fact => { foreach (HealthLog log in _logs) log.Add(fact); },
+                odd => { foreach (HealthLog log in _logs) log.Add(odd); },
+                jump => { foreach (HealthLog log in _logs) log.Jumped(jump); });
         }
 
         /// <summary>The app came to the front.</summary>
@@ -165,6 +173,12 @@ namespace Tycoon.Screens
                 _told.Clear();
             }
             bool asked = _request > _answered, broke = false;
+            if (asked && game == null)
+            {
+                // Without a run there are only its old numbers to tell. Most of the time one opens soon.
+                if (_askedAt < 0 || _askedAt > seconds) _askedAt = seconds;
+                asked = seconds >= _askedAt + SecondsForRun;
+            }
             if (_faultWaits)
             {
                 if (_faultAt < 0 || _faultAt > seconds + SecondsAfterFault) _faultAt = seconds + SecondsAfterFault;
@@ -178,9 +192,9 @@ namespace Tycoon.Screens
             {
                 LookAt(game);
                 DropOldest(box);
-                box.Add(FeedbackKind.Report, Make(asked ? 1 : 0, today, asked ? "REPORT ON REQUEST " + _request.ToString(CultureInfo.InvariantCulture) + ", this week" : "REPORT ABOUT A FAULT"), "", out _);
+                box.Add(FeedbackKind.Report, Make(asked ? 1 : 0, today, asked ? "REPORT ON REQUEST " + _request.ToString(CultureInfo.InvariantCulture) + ", this week" : "REPORT ABOUT A FAULT", game != null), "", out _);
             }
-            if (asked) _answered = _request;
+            if (asked) (_answered, _askedAt) = (_request, -1);
             return true;
         }
 
@@ -216,13 +230,17 @@ namespace Tycoon.Screens
         }
 
         /// <summary>What matters most comes first, because a very long report is cut off at the end.</summary>
-        private string Make(int kind, GameDate last, string title = "")
+        private string Make(int kind, GameDate last, string title = "", bool isOpen = true)
         {
             HealthLog log = _logs[kind];
             var text = new StringBuilder(title.Length > 0 ? title : Names[kind] + " REPORT").Append(", ").Append(log.Since.Words);
             if (last > log.Since) text.Append(" to ").Append(last.Words);
-            text.Append("\nVersion ").Append(_version).Append('\n').Append(_run);
+            text.Append("\nVersion ").Append(_version).Append('\n');
+            log.AddOddThings(text);
+            if (!isOpen) text.Append("No run is open. Its numbers are from when one was last open.\n");
+            text.Append(_run);
             log.AddMoves(text);
+            log.AddFacts(text);
             UsageLog.AddTo(text, log, _best, MostRefused);
             log.AddTo(text);
             text.Append("\nEVERYTHING COUNTED\n");

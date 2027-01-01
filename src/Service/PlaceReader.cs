@@ -121,9 +121,10 @@ namespace Tycoon.Service
             {
                 City = city, CityId = map.Cities[city].Id, Place = map.PlaceName(city), StateName = map.StateOf(city).Name, From = map.PlaceName(from), Miles = map.MilesBetween(from, city), Nights = nights, Night = night, HasBed = night == Money.Zero, Cash = world.GetAccount(person.Cash).Balance,
             };
-            for (TripWay way = TripWay.Drive; way <= TripWay.Charter; way++)
+            for (TripWay way = TripWay.Drive; way <= TripWay.Own; way++)
             {
-                Journey there = world.JourneyBy(way, from, city), back = world.JourneyBy(way, city, person.City);
+                if (way == TripWay.Own && !world.HasAircraft(person)) continue;
+                Journey there = world.JourneyBy(person, way, from, city), back = world.JourneyBy(person, way, city, person.City);
                 long arrives = world.CurrentTick + there.Hours, home = arrives + nights * GameClock.TicksPerDay + back.Hours;
                 var item = new JourneyView
                 {

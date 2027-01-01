@@ -365,8 +365,9 @@ namespace Tycoon.Service
         /// <summary>For futures: true if the broker moves it into the next one by itself before the last day.</summary>
         public bool Rolls;
 
-        /// <summary>For futures: the one with the next later last day, or null when none trades yet, the price to open it at, and the deposit it needs.</summary>
+        /// <summary>For futures: the one with the next later last day, or null when none trades yet, the price to open it at, the deposit it needs, and how much of the position fits.</summary>
         public QuoteView? RollsTo;
+        public long RollShares;
         public long RollPrice;
         public Money RollDeposit;
     }

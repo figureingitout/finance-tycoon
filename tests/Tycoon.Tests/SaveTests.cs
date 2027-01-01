@@ -259,7 +259,11 @@ public class SaveTests
             GameWorld world = game.World;
             int format = int.Parse(Path.GetFileNameWithoutExtension(file).Substring("format-".Length));
             Assert.Equal(format >= 17 ? new[] { "good:structural_steel", "peach" } : new string[0], (await game.GetPriceAlertsAsync()).Select(alert => alert.About).Order(StringComparer.Ordinal));
-            Assert.Equal(format >= 20 ? new[] { 345, 12 } : new int[0], await game.GetSavedLotsAsync());
+
+            // The city of the sample for format 27 has no lot 345.
+            Assert.Equal(format >= 20 ? format == 27 ? new[] { 12 } : new[] { 345, 12 } : new int[0], await game.GetSavedLotsAsync());
+            Assert.Equal(format >= 24 ? 2 : 0, world.Estate.Holdings.Count(lot => game.Record.SignOn(lot.Lot) == "RILEY & CO."));
+            Assert.Equal(format >= 24 ? new[] { 2028, 2027 } : new int[0], (await game.GetYearsAsync()).Select(year => year.Year));
             Assert.Equal("Riley", world.Actors.NameOf(world.Player));
             Assert.Equal("office_clerk", world.PlayerPerson.Job);
             Assert.Equal(GameDate.Of(2029, 1, 1), world.Today);
@@ -306,6 +310,13 @@ public class SaveTests
                 Assert.True(mine.Exists(world.Firms.HasShares) && mine.Exists(firm => firm.Parent != 0) && mine.Exists(firm => firm.Trust >= 0));
             }
             else Assert.DoesNotContain(world.Firms.Firms, firm => firm.Parent != 0 || firm.Trust >= 0 || world.Firms.HasShares(firm));
+            if (format >= 25) Assert.True(world.PastRivals.Count > 0 && world.Rivals.Any(rival => rival.Lots.Count > 0) && world.Rivals.Any(rival => rival.Remarks.Exists(item => item.Answer == RivalAnswer.Tease)));
+            else Assert.True(world.RivalsRace && world.Rivals.Count == 0);
+            WeeklyView week = await game.GetWeeklyAsync();
+            if (format >= 26) Assert.True(week.Picked != null && world.Choices.Any(choice => choice.IsWaiting) && world.Choices.Any(choice => choice.IsOver && choice.End >= 0 && world.EndOf(choice).Length > 0));
+            else Assert.True(week.Offers.Count == 3 && week.DoneEver == 0 && world.HasChoices && world.Choices.Count == 0);
+            Assert.Equal(format >= 27 ? 2 : 0, world.Things.Count);
+            if (format >= 27) Assert.Contains(world.Things, thing => thing.GivenTo.Length > 0);
             Assert.Equal(50, world.RichList().Count);
             Assert.Equal(44, world.Contracts.Contracts.Count);
             Assert.True(world.Banks.Banks.Count >= 15);
@@ -314,6 +325,8 @@ public class SaveTests
             Assert.Equal(14, world.Assets.Funds.Count);
             Assert.InRange(world.Life.ScoreOf(world.PlayerPerson, world.Today).Value, 500, 850);
             TestPack.Run(world, 400);
+            Assert.NotEmpty(world.Rivals);
+            Assert.NotEmpty(world.Choices);
             Assert.True(world.Goods.Loads.Count > 100, Path.GetFileName(file) + " has only " + world.Goods.Loads.Count + " loads on the way.");
             Assert.Empty(world.Goods.Goods.Where(good => good.Missing != 0).Select(good => Path.GetFileName(file) + " " + good.Settings.Id + " " + good.Missing));
             Assert.Equal(Money.Zero, world.LedgerSum());
@@ -444,6 +457,39 @@ public class SaveTests
             string now = Unpack(game.Save("phone", 1).ToBytes());
             Assert.DoesNotMatch(old, now);
             Assert.Contains("Quaymantle Property Trust", now);
+        }
+    }
+
+    [Fact]
+    public void Landlords_in_an_old_game_get_a_fairer_rating_but_no_dearer_shares()
+    {
+        // The sample of format 23 comes from before landlords and power companies were rated by what they own.
+        LocalGameService game = LocalGameService.Open(SaveFile.FromBytes(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "golden", "saves", "format-23.tycoonsave"))), TestPack.Modern);
+        GameWorld world = game.World;
+        List<Company> landlords = world.Companies.Companies.Where(c => c.State == CompanyState.Listed && !c.InCourt && c.Settings.Sector == Sector.RealEstate).ToList();
+        Assert.Contains(landlords, c => c.Settings.Id == "towerbeam" && c.Rating <= CreditRating.BBB);
+        foreach (Company c in landlords)
+        {
+            long before = c.Value;
+            world.Companies.Revalue(world.Today);
+            Assert.InRange(c.Value, before * 97 / 100, before * 103 / 100);
+        }
+    }
+
+    [Fact]
+    public void No_large_company_jumps_when_a_quarter_ends_without_news()
+    {
+        var world = new GameWorld(2, TestPack.Modern.Settings, new RunRules());
+        for (int quarter = 0; quarter < 4; quarter++)
+        {
+            do world.Tick();
+            while (world.Hour != 6 || world.Today.Day != 1 || (world.Today.Month - 1) % 3 != 0);
+            var before = world.Companies.Companies.Where(c => c.State == CompanyState.Listed && !world.Companies.IsSmall(c)).Select(c => (Company: c, c.Value)).ToList();
+            world.Tick();
+            foreach ((Company c, long value) in before)
+            {
+                if (c.LastNews != world.Today) Assert.InRange(c.Value, value * 3 / 4, value * 4 / 3);
+            }
         }
     }
 

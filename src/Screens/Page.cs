@@ -97,6 +97,9 @@ namespace Tycoon.Screens
         public ReadableLine? Line;
         public string LineWords = "";
 
+        /// <summary>True to keep the value in sight under the name of the page once it has scrolled away.</summary>
+        public bool Stays;
+
         /// <summary>A picture beside the figure, or empty.</summary>
         public string Picture = "";
         public PageButton? Tap;
@@ -249,11 +252,32 @@ namespace Tycoon.Screens
         public override string Words => Join(Title, Detail);
     }
 
+    /// <summary>How far the player has slid the price charts to a side. They all share it.</summary>
+    public sealed class ChartSlide
+    {
+        private string _of = "";
+
+        /// <summary>A part of the width of the candles. Above zero there is that much room to the right of the newest one. Below zero it goes back in time.</summary>
+        public float By;
+
+        /// <summary>The room to the right stays from one chart to the next. Going back in time was only meant for the chart it was done on.</summary>
+        /// <param name="chart">What is on it, and how much time it covers.</param>
+        public ChartSlide For(string chart)
+        {
+            if (_of != chart && By < 0) By = 0;
+            _of = chart;
+            return this;
+        }
+    }
+
     /// <summary>A chart. A finger on it reads the values, so it is never a button.</summary>
     public sealed class ChartItem : PageItem
     {
         /// <summary>Makes a drawing for a width, a height and a text size.</summary>
         public Func<float, float, float, Drawing> Draw = null!;
+
+        /// <summary>How far a finger has slid it to a side, or null if it stays put.</summary>
+        public ChartSlide? Slide;
         public float Height = 260;
 
         /// <summary>True to fill everything the page has left.</summary>
@@ -334,6 +358,9 @@ namespace Tycoon.Screens
         /// <summary>Makes the chart for a width, a height and a text size.</summary>
         public Func<float, float, float, Drawing> Draw = null!;
 
+        /// <summary>How far a finger has slid the chart to a side.</summary>
+        public ChartSlide? Slide;
+
         /// <summary>The best price first.</summary>
         public List<DeskOrder> Sellers = new List<DeskOrder>();
         public List<DeskOrder> Buyers = new List<DeskOrder>();
@@ -409,6 +436,9 @@ namespace Tycoon.Screens
     {
         public string Photo = "";
 
+        /// <summary>True for a photo that needs more room, such as one with a mast.</summary>
+        public bool IsTall;
+
         /// <summary>A word or two on the photo, such as "New today", or empty.</summary>
         public string Tag = "";
         public string Price = "";
@@ -416,9 +446,9 @@ namespace Tycoon.Screens
         public string Place = "";
         public PageButton Tap = null!;
 
-        /// <summary>Saves it to look at again. Selected if it is saved.</summary>
-        public PageButton Heart = null!;
-        public override IEnumerable<PageButton> Buttons => new[] { Tap, Heart };
+        /// <summary>Saves it to look at again, selected if it is saved. Null for what nobody can save.</summary>
+        public PageButton? Heart;
+        public override IEnumerable<PageButton> Buttons => Heart == null ? new[] { Tap } : new[] { Tap, Heart };
         public override string Words => Join(Tag, Price, Facts, Place);
     }
 

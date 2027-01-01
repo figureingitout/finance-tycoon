@@ -43,7 +43,7 @@
     {
       "id": "company",
       "title": "One investment",
-      "text": "The price is at the top, with how far it has moved since the last close. The chart shows how it got there. The buttons under it go from one day to all time. Touch the chart and move your finger to read the price on any day. Larger opens it large, with more lines.\nBelow are key figures and what you own. A company also shows its results every quarter and any story that is going on around it, a fund shows what is inside, and a bond shows what it pays and when. A future or currency shows what one contract covers, what a tick is worth and the deposit it takes. Tap a figure to read what it means.\nBuy and Sell stay at the bottom. Nothing is bought until you confirm.",
+      "text": "The price is at the top, with how far it has moved since the last close. The chart shows how it got there. The buttons under it go from one day to all time. Slide the chart with a finger: left until the newest price is in the middle, right to go back in time. Hold your finger on it for a moment first, then move it, to read the price on any day. Larger opens it large, with more lines. When you scroll down, a small price stays at the top.\nBelow are key figures and what you own. A company also shows its results every quarter and any story that is going on around it, a fund shows what is inside, and a bond shows what it pays and when. A future or currency shows what one contract covers, what a tick is worth and the deposit it takes. Tap a figure to read what it means.\nBuy and Sell stay at the bottom. Nothing is bought until you confirm.",
       "terms": [
         {
           "id": "candle"
@@ -127,7 +127,7 @@
     {
       "id": "desk",
       "title": "Your desk",
-      "text": "Everything a trader watches at once. Tap a monitor and what it shows fills your iPhone.\nYour list has what you chose to keep an eye on and what you own, filled up with the biggest moves of the day. Tap it to choose what the chart shows.\nTrade right here: choose how many, then tap Buy, Sell or Sell short. It trades at once at the best price on offer, and no page opens. The small line under a button says what it costs or brings in. More opens the page for your own price, a stop-loss or a target.\nAbove the buttons stands what you have won or lost on the one you hold, and on all your trades today. The dashed line on the chart is your average price.\nTurn your iPhone sideways for three monitors. The one on the right shows who waits to buy and to sell, and at which price.\nTime runs slowly while you sit here, so prices can move every second.",
+      "text": "Everything a trader watches at once. Tap a monitor and what it shows fills your iPhone.\nYour list has what you chose to keep an eye on and what you own, filled up with the biggest moves of the day. Tap it to choose what the chart shows.\nTrade right here: choose how many, then tap Buy, Sell or Sell short. It trades at once at the best price on offer, and no page opens. The small line under a button says what it costs or brings in. More opens the page for your own price, a stop-loss or a target.\nAbove the buttons stands what you have won or lost on the one you hold, and on all your trades today. The dashed line on the chart is your average price. Slide the chart with a finger to make room beside the newest price.\nTurn your iPhone sideways for three monitors. The one on the right shows who waits to buy and to sell, and at which price.\nTime runs slowly while you sit here, so prices can move every second.",
       "terms": [
         {
           "id": "candle"
@@ -146,7 +146,7 @@
     {
       "id": "chart",
       "title": "The large chart",
-      "text": "Touch the chart and move your finger to read the date and the price anywhere on it.\nEach candle is one stretch of time. 10D has ten trading days, half an hour a candle, from the opening to the closing bell. After the closing bell its last candle shows what has happened since. All goes back to the first day the price is known, or 50 years at most. The bars at the bottom are volume, how much changed hands.\nTools opens the lines you can draw over the prices: averages, Bollinger Bands, VWAP and a regression channel. Your choice stays for every chart. An arrow marks where two averages cross, a ring where the price reaches a band.\nTurn your iPhone sideways for more room. Everything here describes the past. Many traders act on the same lines, so they say a little about what may come next, and never for sure.",
+      "text": "Slide the chart with a finger: left until the newest candle is in the middle, right to go back in time. Hold your finger on it for a moment first, then move it, to read the date and the price anywhere on it.\nEach candle is one stretch of time. 10D has ten trading days, half an hour a candle, from the opening to the closing bell. After the closing bell its last candle shows what has happened since. All goes back to the first day the price is known, or 50 years at most. The bars at the bottom are volume, how much changed hands.\nTools opens the lines you can draw over the prices: averages, Bollinger Bands, VWAP and a regression channel. Your choice stays for every chart. An arrow marks where two averages cross, a ring where the price reaches a band.\nTurn your iPhone sideways for more room. Everything here describes the past. Many traders act on the same lines, so they say a little about what may come next, and never for sure.",
       "terms": [
         {
           "id": "candle"
@@ -779,7 +779,7 @@
     {
       "id": "bidlot",
       "title": "Bidding at an auction",
-      "text": "Type the most you would pay. If you win, you pay a little more than the second highest bidder, never more than you typed.",
+      "text": "Type the most you would pay. If you win, you pay a little more than the second highest bidder, never more than you typed.\nIf a rival bids too, their name shows. When you win, they pay nothing, but they may sulk about it.",
       "terms": [
         {
           "id": "foreclosure"
@@ -1788,6 +1788,97 @@
         },
         {
           "id": "share"
+        }
+      ]
+    },
+    {
+      "id": "choices",
+      "title": "Your choices",
+      "text": "Everything you had to decide, with what you did and what came of it. The newest is on top.\n\"Still open\" means that something may still come of a choice. That can take weeks, or years.",
+      "terms": [
+        {
+          "id": "choice"
+        }
+      ]
+    },
+    {
+      "id": "choice",
+      "title": "A choice",
+      "text": "Something happens, and you decide what to do. It cannot be taken back, and how it turns out is not told before. You have about a month. After that it passes by itself.\nAn amount on a choice is what it costs you at once. No choice is a sure way to get rich, and none can ruin you.",
+      "terms": [
+        {
+          "id": "choice"
+        },
+        {
+          "id": "reputation"
+        },
+        {
+          "id": "energy"
+        }
+      ]
+    },
+    {
+      "id": "weekly",
+      "title": "Weekly goals",
+      "text": "Every Monday of your own calendar there are three goals that fit how you play. Two are from what you do most, and one is from somewhere else. Pick one, ask for three others, or take none.\nA goal you picked stays until you reach it. Goals pay nothing, and you miss nothing without them.",
+      "terms": [
+        {
+          "id": "weekly_goal"
+        }
+      ]
+    },
+    {
+      "id": "things",
+      "title": "Boats, cars and art",
+      "text": "Everything money can buy for the joy of it. What is yours comes first, with what it is worth today.\nMost things lose value and cost money every month for crews, insurance and repairs. Rare watches, jewels and art can gain value, but their prices swing, and a dealer keeps a part when you sell.",
+      "terms": [
+        {
+          "id": "net_worth"
+        },
+        {
+          "id": "reputation"
+        }
+      ]
+    },
+    {
+      "id": "thing",
+      "title": "One fancy thing",
+      "text": "What it costs to buy and to keep, and what happens to its value.\nWhat you can do with it depends on what it is: a week off or a party on a yacht, trips with your own jet, a present for the person you are married to.",
+      "terms": [
+        {
+          "id": "net_worth"
+        },
+        {
+          "id": "reputation"
+        }
+      ]
+    },
+    {
+      "id": "rivals",
+      "title": "Rivals",
+      "text": "People who race you, and what they said last. Say something kind, tease them back, or let it pass. They remember.\nA friend stops bidding against you and sells to you for less. An angry rival bids more often, and sometimes too much. Passing a rival who is ahead of you ends that race, and somebody new turns up.\nIf you would rather play alone, turn them off at the bottom.",
+      "terms": [
+        {
+          "id": "rival"
+        },
+        {
+          "id": "net_worth"
+        }
+      ]
+    },
+    {
+      "id": "rival",
+      "title": "A rival",
+      "text": "What this person has, how they feel about you and what they said. Below are the buildings that carry their name.\nYou can make an offer for any of these buildings. How much they ask depends on how they feel about you.",
+      "terms": [
+        {
+          "id": "rival"
+        },
+        {
+          "id": "net_worth"
+        },
+        {
+          "id": "foreclosure"
         }
       ]
     },

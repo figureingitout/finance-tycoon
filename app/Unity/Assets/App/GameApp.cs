@@ -150,7 +150,7 @@ namespace Tycoon.App
                 _feedback = new FeedbackBox(Path.Combine(PrivateFolder, "feedback.json"), new PhoneMail(), () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Application.version, SystemInfo.deviceModel + ", " + SystemInfo.operatingSystem);
                 _screens = new AppScreens(_session, _settings, guide, new AppTools
                 {
-                    NewSeed = () => (ulong)DateTime.UtcNow.Ticks, SelfTest = SelfTest, Version = Application.version, Extra = NewExtra(), Feedback = _feedback, Reports = _reports, Notes = _notes, Widget = NewWidget(), OpenLink = Application.OpenURL,
+                    NewSeed = () => (ulong)DateTime.UtcNow.Ticks, SelfTest = SelfTest, Version = Application.version, Extra = NewExtra(), Feedback = _feedback, Reports = _reports, Notes = _notes, Widget = NewWidget(), OpenLink = Application.OpenURL, Share = (poster, words) => SharedPicture.Make(PageLayout.Shared(poster), PageLayout.PosterWidth, PageLayout.PosterHeight, picture => PhoneFeel.Share(picture, words)),
                 });
                 _screens.ComeBack();
                 NoticeOpened();

@@ -51,6 +51,10 @@ namespace Tycoon.Screens
             (Order.Mine, "Mine", "Only what you own", new[] { AssetKind.Share, AssetKind.Fund, AssetKind.Bond, AssetKind.Future, AssetKind.Currency }),
         };
 
+        /// <summary>For shares these stay behind "More" until the player has opened them once.</summary>
+        private static readonly Order[] Special = { Order.Month, Order.Signs, Order.Cheap, Order.Small, Order.Mine };
+        private const string MoreOrders = "more orders";
+
         private readonly ScreenKit _kit;
         private ChartRange _range = ChartRange.Year;
         private Order _order;
@@ -119,7 +123,7 @@ namespace Tycoon.Screens
             page.Add("launches", new RowItem { Icon = "companies", Title = "New on the market", Detail = launches.Open.Count == 0 ? "Companies that will sell their first shares" : Words.Count(launches.Open.Count, "company").Replace("companys", "companies") + (launches.Open.Count == 1 ? " takes" : " take") + " orders now", Tap = _kit.Go("Open", "Open new companies", "launches") });
             foreach (LaunchView launch in launches.Open) DealScreens.AddLaunchRow(page, _kit, "launch " + launch.Number, launch);
             int alerts = (await _kit.Game.GetPriceAlertsAsync()).Count;
-            page.Add("alerts", new RowItem { Icon = "bell", Title = "Price alerts", Detail = alerts == 0 ? "Hear when a price gets where you want it" : alerts + " waiting", Tap = _kit.Go("Open", "Open your price alerts", "alerts") });
+            if (alerts > 0) page.Add("alerts", new RowItem { Icon = "bell", Title = "Price alerts", Detail = alerts + " waiting", Tap = _kit.Go("Open", "Open your price alerts", "alerts") });
 
             page.Heading("What to look at");
             var kinds = page.Add("kinds", new ChipsItem());
@@ -131,9 +135,9 @@ namespace Tycoon.Screens
                 chip.Selected = !_goods && _kind == kind;
                 kinds.Choices.Add(chip);
             }
-            PageButton all = PageButton.Do("Goods", "Show goods", () => { _goods = true; _search = ""; return ""; });
-            all.Selected = _goods;
-            kinds.Choices.Add(all);
+            PageButton goods = PageButton.Do("Goods", "Show goods", () => { _goods = true; _search = ""; return ""; });
+            goods.Selected = _goods;
+            kinds.Choices.Add(goods);
             if (_goods)
             {
                 page.Add("search", new FieldItem { Hint = "Find a good", Value = _search, Typed = text => _search = text, Refreshes = true });
@@ -148,14 +152,16 @@ namespace Tycoon.Screens
             }
             page.Add("search", new FieldItem { Hint = _kind == AssetKind.Share ? "Find a company" : "Find a " + OneOf(_kind), Value = _search, Typed = text => { _search = text; _rows = FirstRows; }, Refreshes = true });
             var sort = page.Add("order", new ChipsItem());
+            bool all = _kind != AssetKind.Share || Array.IndexOf(Special, _order) >= 0 || _kit.Settings.CountOf(MoreOrders) > 0;
             foreach ((Order order, string label, string spoken, AssetKind[] kindsFor) in Orders)
             {
-                if (Array.IndexOf(kindsFor, _kind) < 0) continue;
+                if (Array.IndexOf(kindsFor, _kind) < 0 || (!all && Array.IndexOf(Special, order) >= 0)) continue;
                 Order target = order;
                 PageButton chip = PageButton.Do(label, spoken, () => { _order = target; _rows = FirstRows; return ""; });
                 chip.Selected = _order == order;
                 sort.Choices.Add(chip);
             }
+            if (!all) sort.Choices.Add(PageButton.Do("More", "Show more ways to look at the list", () => { _kit.Settings.Count(MoreOrders); return ""; }));
             if (_order == Order.Wild)
                 page.Text("wild", "Now and then everyone wants one of these. They can multiply in weeks, and lose half in one morning.");
             if (_order == Order.Small) page.Text("small", "Small companies swing more than large ones. Some grow many times over, some are bought, and some go bankrupt.");
@@ -249,6 +255,12 @@ namespace Tycoon.Screens
         /// <summary>What the charts cover now.</summary>
         public ChartRange Range => _range;
 
+        /// <summary>How far the price charts are slid to a side: the one on a company's page, the large one and the one on the desk.</summary>
+        /// <param name="id">What is on the chart.</param>
+        public ChartSlide Slide(string id) => _slide.For(id + " " + _range);
+
+        private readonly ChartSlide _slide = new ChartSlide();
+
         /// <param name="last">Opens the large chart, or its tools.</param>
         private void AddRanges(Page page, PageButton last)
         {
@@ -291,9 +303,10 @@ namespace Tycoon.Screens
             page.Subtitle = "Turn your iPhone for more room";
             AddRanges(page, _kit.Sheet("Tools", "Choose what the chart draws over the prices", "tools:" + id));
             ChartRange range = _range;
-            ChartTools tools = _kit.Settings.Tools;
-            page.Add("chart", new ChartItem { Fills = true, Draw = (width, height, text) => ChartScreens.Price(name, candles, range, tools, width, height, text, false, own) });
-            string latest = ToolWords.Latest(ChartScreens.Study(candles, range, tools));
+            ChartStudy study = ChartScreens.Study(candles, range, _kit.Settings.Tools);
+            ChartSlide slide = Slide(id);
+            page.Add("chart", new ChartItem { Fills = true, Slide = slide, Draw = (width, height, text) => ChartScreens.Price(name, range, study, width, height, text, false, own, slide.By) });
+            string latest = ToolWords.Latest(study);
             if (latest.Length > 0) page.Text("says", latest);
         }
 
@@ -315,7 +328,7 @@ namespace Tycoon.Screens
             page.Subtitle = company.Business.Length == 0 ? quote.Ticker : quote.Ticker + " \u00B7 " + company.Business;
             page.Add("price", new HeroItem
             {
-                Label = "Price", Value = Words.Price(quote.Price), Change = Words.Move(quote.Change) + " today", ChangeTone = Words.ToneOf(quote.Change), Picture = quote.Kind == AssetKind.Share ? _kit.Look.Building(id, quote.Sector) : "",
+                Stays = true, Label = "Price", Value = Words.Price(quote.Price), Change = Words.Move(quote.Change) + " today", ChangeTone = Words.ToneOf(quote.Change), Picture = quote.Kind == AssetKind.Share ? _kit.Look.Building(id, quote.Sector) : "",
                 Note = quote.IsWild ? "Wild: crazes form around it" : Words.KindName(quote),
             });
             PositionView? position = mine.Positions.Find(item => item.Quote.Id == id);
@@ -334,10 +347,9 @@ namespace Tycoon.Screens
                 daily.Actions.Add(_kit.Term("daily_fund"));
             }
             ChartRange range = _range;
-            page.Add("chart", new ChartItem
-            {
-                Draw = (width, height, text) => ChartScreens.Everyday(quote.Name, company.Candles, range, width, height, text, position),
-            });
+            ChartStudy study = ChartScreens.Study(company.Candles, range, ChartScreens.Plain);
+            ChartSlide slide = Slide(id);
+            page.Add("chart", new ChartItem { Slide = slide, Draw = (width, height, text) => ChartScreens.Everyday(quote.Name, range, study, width, height, text, position, slide.By) });
             AddRanges(page, _kit.Go("Larger", "Open the large chart", "chart:" + id));
             if (quote.Setup != SetupKind.None)
                 page.Add("setup", new RowItem { Icon = "economy", Title = "Chart traders saw a sign", Detail = Words.SetupName(quote), Tap = _kit.Sheet("Open", "How chart traders trade this", "term:chart_setup") });
@@ -414,6 +426,7 @@ namespace Tycoon.Screens
             page.Heading("Key figures");
             page.Add("figures", new FiguresItem()
                 .Add("Company worth", Words.Short(company.Quote.Worth), _kit.Term("company_worth"))
+                .Add("Total shares", Words.Number(company.Shares), _kit.Term("total_shares"))
                 .Add("Price to profit", company.PriceToProfit <= Fix.Zero ? "No profit" : Words.Times(company.PriceToProfit), _kit.Term("price_to_profit"))
                 .Add("Dividend yield", company.Dividend == 0 ? "None" : Words.Percent(company.DividendYield, "0.0#") + " a year", _kit.Term("dividend_yield"))
                 .Add("Dividend", company.Dividend == 0 ? "None" : Words.Price(company.Dividend, true) + " a quarter", _kit.Term("dividend"))

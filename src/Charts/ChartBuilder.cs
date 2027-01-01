@@ -64,6 +64,42 @@ namespace Tycoon.Charts
         public IReadOnlyList<double> Values { get; }
     }
 
+    /// <summary>Which candles of a chart can be seen after it was slid to a side.</summary>
+    internal readonly struct ChartWindow
+    {
+        /// <summary>How far the newest candle can go: to the middle of the chart.</summary>
+        public const float MostRoom = 0.5f;
+        private readonly float _start, _left, _slot;
+
+        /// <param name="first">The first candle of a chart that was not slid. Earlier ones are there to slide back to.</param>
+        /// <param name="slid">How far it was slid, as a part of the width of the candles. Above zero there is room to the right of the newest candle, below zero it goes back in time.</param>
+        public ChartWindow(int candles, int first, float left, float right, float slid)
+        {
+            int count = candles - first;
+            _left = left;
+            _slot = (right - left) / count;
+            Most = MostRoom;
+            Least = -(float)first / count;
+            Slid = Math.Max(Least, Math.Min(Most, slid));
+            _start = first + Slid * count;
+
+            // Only candles whose middle is on the chart are drawn. The little extra keeps the first and the last one of a chart that stands still.
+            From = Math.Max(0, (int)Math.Ceiling(_start - 0.501f));
+            To = Math.Min(candles - 1, (int)Math.Floor(_start + count - 0.499f));
+        }
+
+        /// <summary>The first and the last candle that can be seen.</summary>
+        public int From { get; }
+        public int To { get; }
+        public int Count => To - From + 1;
+        public float Least { get; }
+        public float Most { get; }
+        public float Slid { get; }
+
+        /// <summary>The middle of a candle.</summary>
+        public float X(int candle) => _left + _slot * (candle - _start + 0.5f);
+    }
+
     /// <summary>A line that a finger can read: the values, the exact time of each, and how to say them.</summary>
     public sealed class ReadableLine
     {
@@ -97,15 +133,18 @@ namespace Tycoon.Charts
         /// <param name="study">The candles with what the tools say about them. Candles before its first one only feed the tools.</param>
         /// <param name="said">What the tools say in words, for someone who listens to the chart.</param>
         /// <param name="bare">True for only the chart, on the background: the names of the lines and the price stand elsewhere, and a finger does not read it.</param>
-        public static Drawing Candles(string title, string period, ChartStudy study, float width, float height, float textSize, string said = "", bool bare = false, PriceMark? own = null)
+        /// <param name="slid">How far it was slid to a side, as a part of the width of the candles. Above zero there is room to the right of the newest candle, below zero it goes back in time.</param>
+        public static Drawing Candles(string title, string period, ChartStudy study, float width, float height, float textSize, string said = "", bool bare = false, PriceMark? own = null, float slid = 0)
         {
             RequireSize(width, height, textSize);
             IReadOnlyList<ChartCandle> candles = study.Candles;
             int first = study.First, count = candles.Count - first;
             if (count <= 0) return Empty(title, width, height, textSize);
 
+            // The prices on the axis decide how wide it is, which decides where the candles stand, but never which ones can be seen.
+            ChartWindow window = new ChartWindow(candles.Count, first, 0, 1, slid);
             double low = double.MaxValue, high = double.MinValue, busiest = 0;
-            for (int i = first; i < candles.Count; i++)
+            for (int i = window.From; i <= window.To; i++)
             {
                 low = Math.Min(low, candles[i].Low);
                 high = Math.Max(high, candles[i].High);
@@ -123,12 +162,13 @@ namespace Tycoon.Charts
                 Copy(study.LowerBand), Copy(study.UpperBand), top, middle, floor, Copy(study.Vwap),
                 Copy(study.Average(ChartTool.ThirdAverage)), Copy(study.Average(ChartTool.SecondAverage)), Copy(study.Average(ChartTool.FirstAverage)),
             };
-            KeepNear(ref low, ref high, first, lines);
+            KeepNear(ref low, ref high, window.From, window.To, lines);
             KeepNear(ref low, ref high, own);
 
             var drawing = new Drawing(width, height, Describe(title, period, candles, first, study.Support, study.Resistance) + (said.Length > 0 ? " " + said : "") + Describe(own));
             float gap = textSize, small = textSize * 0.85f;
             float left = gap, right = width - AxisWidth(textSize, low, high) - textSize * 0.4f;
+            window = new ChartWindow(candles.Count, first, left, right, slid);
 
             // A phone on its side has little height, so there the header is one line.
             bool isShort = height < textSize * ShortChart && width > textSize * WideChart;
@@ -148,48 +188,54 @@ namespace Tycoon.Charts
             }
 
             double last = candles[candles.Count - 1].Close;
-            float lastY = price.Y(last), slot = (right - left) / count, bar = Math.Max(1f, slot * 0.62f), ownY = TagY(own, price, lastY, textSize);
+            float lastY = last < price.Low || last > price.High ? OffTheChart : price.Y(last), slot = (right - left) / count, bar = Math.Max(1f, slot * 0.62f), ownY = TagY(own, price, lastY, textSize);
             foreach (double mark in Marks(price))
             {
                 drawing.Lines.Add(new LineShape(left, price.Y(mark), right, price.Y(mark), 1, Ink.Grid));
                 if (Math.Abs(price.Y(mark) - lastY) > textSize * 1.5f && Math.Abs(price.Y(mark) - ownY) > textSize * 1.5f)
                     drawing.Labels.Add(new LabelShape(right + textSize * 0.5f, price.Y(mark), small, Short(mark), Ink.QuietText, TextAlign.Left));
             }
-            for (int i = first; i < study.LowerBand.Length; i++)
+            for (int i = window.From; i <= Math.Min(window.To, study.LowerBand.Length - 1); i++)
             {
                 // A band can leave the chart for a while. The space between them is still filled up to the edge.
                 if (!(study.LowerBand[i] is double from) || !(study.UpperBand[i] is double to)) continue;
                 float upper = Math.Max(price.Top, price.Y(to)), lower = Math.Min(price.Bottom, price.Y(from));
-                if (lower > upper) drawing.Boxes.Add(new BoxShape(left + slot * (i - first), upper, slot, lower - upper, Ink.BandFill));
+                float start = Math.Max(left, window.X(i) - slot / 2), end = Math.Min(right, window.X(i) + slot / 2);
+                if (lower > upper) drawing.Boxes.Add(new BoxShape(start, upper, end - start, lower - upper, Ink.BandFill));
             }
-            for (int i = first; i < candles.Count; i++) Bar(drawing, candles[i], left + slot * (i - first + 0.5f), bar, price, busiest, bottom, bottom - volumeTop);
+            for (int i = window.From; i <= window.To; i++) Bar(drawing, candles[i], window.X(i), bar, price, busiest, bottom, bottom - volumeTop);
 
-            for (int i = 0; i < 2; i++) Average(drawing, lines[i], first, left, slot, price, Ink.Level, 1.25f);
-            for (int i = 2; i < 5; i++) Through(drawing, lines[i], first, left, slot, price, Ink.Gold, i == 3);
-            Average(drawing, lines[5], first, left, slot, price, Ink.Teal);
-            for (int i = 6; i < 9; i++) Average(drawing, lines[i], first, left, slot, price, ChartTools.InkOf((ChartTool)(8 - i)));
+            for (int i = 0; i < 2; i++) Average(drawing, lines[i], window, price, Ink.Level, 1.25f);
+            for (int i = 2; i < 5; i++) Through(drawing, lines[i], window, price, Ink.Gold, i == 3);
+            Average(drawing, lines[5], window, price, Ink.Teal);
+            for (int i = 6; i < 9; i++) Average(drawing, lines[i], window, price, ChartTools.InkOf((ChartTool)(8 - i)));
             if (study.Support != null) Level(drawing, "Support", study.Support.Value, price, left, right, textSize, 1f);
             if (study.Resistance != null) Level(drawing, "Resistance", study.Resistance.Value, price, left, right, textSize, -1f);
             if (hasVolume)
             {
                 // The bars and their average share one scale, which the tallest bar fills.
-                Average(drawing, study.VolumeAverage, first, left, slot, new Scale(0, busiest, volumeTop, bottom, true), Ink.QuietText, 1.25f);
+                Average(drawing, study.VolumeAverage, window, new Scale(0, busiest, volumeTop, bottom, true), Ink.QuietText, 1.25f);
                 if (!bare) drawing.Labels.Add(new LabelShape(left, volumeTop - textSize * 0.7f, small, study.VolumeAverage.Length > 0 ? "Volume, with its average" : "Volume", Ink.QuietText, TextAlign.Left));
             }
-            foreach (ChartSign sign in study.Signs) Sign(drawing, study, sign, left + slot * (sign.Index - first + 0.5f), price, textSize);
+            foreach (ChartSign sign in study.Signs)
+                if (sign.Index >= window.From && sign.Index <= window.To) Sign(drawing, study, sign, window.X(sign.Index), price, textSize);
             Mark(drawing, own, price, left, right, right + textSize * 0.2f, width, ownY, textSize);
 
             float tag = textSize * 1.6f, tagLeft = right + textSize * 0.2f;
-            drawing.Boxes.Add(new BoxShape(tagLeft, lastY - tag / 2, width - tagLeft, tag, Ink.MainButton));
-            drawing.Labels.Add(new LabelShape(tagLeft + (width - tagLeft) / 2, lastY, small, Short(last), Ink.MainButtonText, TextAlign.Center));
-            TimeLabels(drawing, count, i => candles[first + i].Label, left, right, slot, height - gap, textSize);
+            if (lastY != OffTheChart)
+            {
+                drawing.Boxes.Add(new BoxShape(tagLeft, lastY - tag / 2, width - tagLeft, tag, Ink.MainButton));
+                drawing.Labels.Add(new LabelShape(tagLeft + (width - tagLeft) / 2, lastY, small, Short(last), Ink.MainButtonText, TextAlign.Center));
+            }
+            TimeLabels(drawing, candles, window, left, right, height - gap, textSize);
+            drawing.Slides = new Slides(right - left, window.Slid, window.Least, window.Most);
             if (bare) return drawing;
-            drawing.Moments = Read(candles, first, count, left, slot, price, headerBottom, bottom, textSize);
+            drawing.Moments = Read(candles, window, slot, price, headerBottom, bottom, textSize);
             drawing.Moments.Header = (over, reading) =>
             {
                 over.Boxes.Add(new BoxShape(0, 0, width, headerBottom - textSize * 0.2f, Ink.Panel));
                 Header(over, isShort ? "" : reading.When, reading.Lines[0].Text, (isShort ? reading.When + ChartReader.Gap : "") + reading.Change, reading.ChangeInk, left, gap, textSize);
-                Legend(over, study, first + reading.Index, left, width - gap, legendTop, textSize, out _);
+                Legend(over, study, window.From + reading.Index, left, width - gap, legendTop, textSize, out _);
             };
             return drawing;
         }
@@ -223,13 +269,13 @@ namespace Tycoon.Charts
         private static string ValueAt(double?[] values, int index) => values[index] is double value ? Short(value) : "";
 
         /// <summary>One straight stroke along values that lie on a line.</summary>
-        private static void Through(Drawing drawing, double?[] values, int first, float left, float slot, Scale scale, Ink ink, bool dashed)
+        private static void Through(Drawing drawing, double?[] values, ChartWindow window, Scale scale, Ink ink, bool dashed)
         {
-            int from = first, to = values.Length - 1;
+            int from = window.From, to = Math.Min(window.To, values.Length - 1);
             while (from < to && values[from] == null) from++;
             while (to > from && values[to] == null) to--;
             if (from >= to) return;
-            drawing.Lines.Add(new LineShape(left + slot * (from - first + 0.5f), scale.Y(values[from]!.Value), left + slot * (to - first + 0.5f), scale.Y(values[to]!.Value), 1.25f, ink, dashed));
+            drawing.Lines.Add(new LineShape(window.X(from), scale.Y(values[from]!.Value), window.X(to), scale.Y(values[to]!.Value), 1.25f, ink, dashed));
         }
 
         private static double?[] Copy(double?[] values) => (double?[])values.Clone();
@@ -264,7 +310,7 @@ namespace Tycoon.Charts
         /// The everyday price chart: candles, one average, volume and the last price. It has no title, because the
         /// page around it already says what it shows.
         /// </summary>
-        public static Drawing Simple(string title, string period, IReadOnlyList<ChartCandle> candles, int shown, float width, float height, float textSize, PriceMark? own = null)
+        public static Drawing Simple(string title, string period, IReadOnlyList<ChartCandle> candles, int shown, float width, float height, float textSize, PriceMark? own = null, float slid = 0)
         {
             RequireSize(width, height, textSize);
             int count = Math.Min(shown, candles.Count);
@@ -274,21 +320,23 @@ namespace Tycoon.Charts
             double low = double.MaxValue, high = double.MinValue, busiest = 0;
             for (int i = 0; i < candles.Count; i++) closes[i] = candles[i].Close;
             double?[] average = Indicators.Sma(closes, 20);
-            for (int i = first; i < candles.Count; i++)
+            ChartWindow window = new ChartWindow(candles.Count, first, 0, 1, slid);
+            for (int i = window.From; i <= window.To; i++)
             {
                 low = Math.Min(low, candles[i].Low);
                 high = Math.Max(high, candles[i].High);
                 busiest = Math.Max(busiest, candles[i].Volume);
             }
-            KeepNear(ref low, ref high, first, average);
+            KeepNear(ref low, ref high, window.From, window.To, average);
             KeepNear(ref low, ref high, own);
 
             var drawing = new Drawing(width, height, Describe(title, period, candles, first, null, null) + Describe(own));
             double last = closes[closes.Length - 1];
             float small = textSize * 0.85f, right = width - AxisWidth(textSize, low, high);
+            window = new ChartWindow(candles.Count, first, 0, right, slid);
             float bottom = height - textSize * 2f;
             var price = new Scale(low, high, textSize * 0.6f, bottom * 0.78f);
-            float lastY = price.Y(last), ownY = TagY(own, price, lastY, textSize);
+            float lastY = last < price.Low || last > price.High ? OffTheChart : price.Y(last), ownY = TagY(own, price, lastY, textSize);
             foreach (double mark in Marks(price))
             {
                 drawing.Lines.Add(new LineShape(0, price.Y(mark), right, price.Y(mark), 1, Ink.Grid));
@@ -296,26 +344,30 @@ namespace Tycoon.Charts
                     drawing.Labels.Add(new LabelShape(right + textSize * 0.5f, price.Y(mark), small, Short(mark), Ink.QuietText, TextAlign.Left));
             }
             float slot = right / count, bar = Math.Max(1f, slot * 0.62f);
-            for (int i = first; i < candles.Count; i++) Bar(drawing, candles[i], slot * (i - first + 0.5f), bar, price, busiest, bottom, bottom * 0.17f);
-            Average(drawing, average, first, 0, slot, price, Ink.FastAverage);
+            for (int i = window.From; i <= window.To; i++) Bar(drawing, candles[i], window.X(i), bar, price, busiest, bottom, bottom * 0.17f);
+            Average(drawing, average, window, price, Ink.FastAverage);
             Mark(drawing, own, price, 0, right, right + 2, width, ownY, textSize);
 
             float tag = textSize * 1.6f;
-            drawing.Boxes.Add(new BoxShape(right + 2, lastY - tag / 2, width - right - 2, tag, Ink.MainButton));
-            drawing.Labels.Add(new LabelShape(right + 2 + (width - right - 2) / 2, lastY, small, Short(last), Ink.MainButtonText, TextAlign.Center));
-            TimeLabels(drawing, count, i => candles[first + i].Label, 0, right, slot, height - textSize * 0.6f, textSize);
-            drawing.Moments = Read(candles, first, count, 0, slot, price, price.Top, bottom, textSize);
+            if (lastY != OffTheChart)
+            {
+                drawing.Boxes.Add(new BoxShape(right + 2, lastY - tag / 2, width - right - 2, tag, Ink.MainButton));
+                drawing.Labels.Add(new LabelShape(right + 2 + (width - right - 2) / 2, lastY, small, Short(last), Ink.MainButtonText, TextAlign.Center));
+            }
+            TimeLabels(drawing, candles, window, 0, right, height - textSize * 0.6f, textSize);
+            drawing.Slides = new Slides(right, window.Slid, window.Least, window.Most);
+            drawing.Moments = Read(candles, window, slot, price, price.Top, bottom, textSize);
             return drawing;
         }
 
         /// <summary>The price at the end of each candle, and how far it is from where the chart starts.</summary>
-        private static Moments Read(IReadOnlyList<ChartCandle> candles, int first, int count, float left, float slot, Scale price, float top, float bottom, float textSize) =>
-            new Moments(count, left + slot / 2, slot, top, bottom, textSize, i =>
+        private static Moments Read(IReadOnlyList<ChartCandle> candles, ChartWindow window, float slot, Scale price, float top, float bottom, float textSize) =>
+            new Moments(window.Count, window.X(window.From), slot, top, bottom, textSize, i =>
             {
-                ChartCandle candle = candles[first + i];
-                double start = candles[first].Open, change = candle.Close - start;
+                ChartCandle candle = candles[window.From + i];
+                double start = candles[window.From].Open, change = candle.Close - start;
                 string moved = ChartReader.Part(start, candle.Close);
-                return new Reading(candle.When, moved.Length == 0 ? "" : ChartReader.Moved(change, moved + " since " + candles[first].From), ChartReader.InkOf(change),
+                return new Reading(candle.When, moved.Length == 0 ? "" : ChartReader.Moved(change, moved + " since " + candles[window.From].From), ChartReader.InkOf(change),
                     new ReadingLine(price.Y(candle.Close), Price(candle.Close), Ink.LineA)) { Index = i };
             });
 
@@ -511,12 +563,12 @@ namespace Tycoon.Charts
         /// Makes room for averages close to the candles and leaves out the rest. After a crash an average starts far
         /// above, and showing all of it would press the candles flat.
         /// </summary>
-        private static void KeepNear(ref double low, ref double high, int first, params double?[][] averages)
+        private static void KeepNear(ref double low, ref double high, int from, int to, params double?[][] averages)
         {
             double room = (high - low) / 4, lowest = low - room, highest = high + room;
             foreach (double?[] average in averages)
             {
-                for (int i = first; i < average.Length; i++)
+                for (int i = from; i <= Math.Min(to, average.Length - 1); i++)
                 {
                     if (!(average[i] is double value)) continue;
                     if (value < lowest || value > highest)
@@ -542,10 +594,13 @@ namespace Tycoon.Charts
 
         private const float TagHeight = 1.6f;
 
+        /// <summary>Where a price stands that is above or below everything that can be seen.</summary>
+        private const float OffTheChart = float.MinValue / 4;
+
         /// <summary>Where the player's own price stands beside the chart: next to the last price, never over it. Far away without one on the chart.</summary>
         private static float TagY(PriceMark? own, Scale price, float lastY, float textSize)
         {
-            if (!(own is PriceMark mark) || mark.Price < price.Low || mark.Price > price.High) return float.MinValue / 4;
+            if (!(own is PriceMark mark) || mark.Price < price.Low || mark.Price > price.High) return OffTheChart;
             float y = price.Y(mark.Price), tag = textSize * TagHeight;
             if (Math.Abs(y - lastY) >= tag) return y;
             bool above = y < lastY || (y == lastY && lastY - tag >= price.Top);
@@ -575,13 +630,12 @@ namespace Tycoon.Charts
 
         private static string Describe(PriceMark? own) => own is PriceMark mark ? " " + mark.Name + " is " + Price(mark.Price) + "." : "";
 
-        private static void Average(Drawing drawing, double?[] values, int first, float left, float slot, Scale scale, Ink ink, float thickness = 1.75f)
+        private static void Average(Drawing drawing, double?[] values, ChartWindow window, Scale scale, Ink ink, float thickness = 1.75f)
         {
-            for (int i = first + 1; i < values.Length; i++)
+            for (int i = window.From + 1; i <= Math.Min(window.To, values.Length - 1); i++)
             {
                 if (values[i - 1] == null || values[i] == null) continue;
-                drawing.Lines.Add(new LineShape(left + slot * (i - first - 0.5f), scale.Y(values[i - 1]!.Value),
-                    left + slot * (i - first + 0.5f), scale.Y(values[i]!.Value), thickness, ink));
+                drawing.Lines.Add(new LineShape(window.X(i - 1), scale.Y(values[i - 1]!.Value), window.X(i), scale.Y(values[i]!.Value), thickness, ink));
             }
         }
 
@@ -597,6 +651,28 @@ namespace Tycoon.Charts
             drawing.Labels.Add(new LabelShape(left, y, textSize * 0.85f, label(0), Ink.QuietText, TextAlign.Left));
             if (count > 2) drawing.Labels.Add(new LabelShape(left + slot * (count / 2 + 0.5f), y, textSize * 0.85f, label(count / 2), Ink.QuietText, TextAlign.Center));
             if (count > 1) drawing.Labels.Add(new LabelShape(right, y, textSize * 0.85f, label(count - 1), Ink.QuietText, TextAlign.Right));
+        }
+
+        /// <summary>The times under candles, which may end before the chart does.</summary>
+        private static void TimeLabels(Drawing drawing, IReadOnlyList<ChartCandle> candles, ChartWindow window, float left, float right, float y, float textSize)
+        {
+            float size = textSize * 0.85f, middle = window.X(window.From + window.Count / 2);
+            string first = candles[window.From].Label, last = candles[window.To].Label, between = candles[window.From + window.Count / 2].Label;
+            if (window.Slid <= 0 || window.To < candles.Count - 1)
+            {
+                drawing.Labels.Add(new LabelShape(left, y, size, first, Ink.QuietText, TextAlign.Left));
+                if (window.Count > 2) drawing.Labels.Add(new LabelShape(middle, y, size, between, Ink.QuietText, TextAlign.Center));
+                if (window.Count > 1) drawing.Labels.Add(new LabelShape(right, y, size, last, Ink.QuietText, TextAlign.Right));
+                return;
+            }
+
+            // The newest time stands under the newest candle. The others need enough room before it.
+            float half = ChartReader.Wide(last, size) / 2, at = Math.Max(left + half, Math.Min(right - half, window.X(window.To)));
+            drawing.Labels.Add(new LabelShape(at, y, size, last, Ink.QuietText, TextAlign.Center));
+            float free = at - half - size, start = left + ChartReader.Wide(first, size);
+            if (window.Count > 1 && start <= free) drawing.Labels.Add(new LabelShape(left, y, size, first, Ink.QuietText, TextAlign.Left));
+            half = ChartReader.Wide(between, size) / 2;
+            if (window.Count > 2 && middle - half >= start + size && middle + half <= free) drawing.Labels.Add(new LabelShape(middle, y, size, between, Ink.QuietText, TextAlign.Center));
         }
 
         private static Drawing Empty(string title, float width, float height, float textSize)

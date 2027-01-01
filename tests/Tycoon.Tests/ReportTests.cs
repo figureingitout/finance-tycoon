@@ -28,8 +28,11 @@ public sealed class ReportTests : IDisposable
     private AppScreens _app;
     private ulong _seed = 5;
 
-    public ReportTests()
+    private readonly Xunit.Abstractions.ITestOutputHelper _output;
+
+    public ReportTests(Xunit.Abstractions.ITestOutputHelper output)
     {
+        _output = output;
         _session = new GameSession(TestPack.Modern, new SaveStore(Path.Combine(_folder, "saves")), "phone", () => 1_000_000, Path.Combine(_folder, "shared"));
         _box = new FeedbackBox(Path.Combine(_folder, "feedback.json"), _mail, () => 1_000_000, "0.27.1", "iPhone, iOS");
         _book = new ReportBook(() => _today, "0.27.1");
@@ -57,6 +60,13 @@ public sealed class ReportTests : IDisposable
         return await (key == null ? page.AllButtons() : page.Items.Single(item => item.Key == key).Buttons).First(button => button.Label == label).Run();
     }
 
+    private async Task StartRun()
+    {
+        await Tap("Change", "beginning");
+        await Tap("Pick", "start fresh_start");
+        await Tap("Start playing");
+    }
+
     private async Task Visit(string place, int milliseconds)
     {
         _app.Show(place);
@@ -69,7 +79,7 @@ public sealed class ReportTests : IDisposable
     {
         _book.Opened();
         await Front();
-        await Tap("Start", "start fresh_start");
+        await StartRun();
         await Front(); // The run opens on its first page.
         await Visit("market", 60_000);
         await _app.LeaveAsync(1_000_000);
@@ -107,7 +117,7 @@ public sealed class ReportTests : IDisposable
     public async Task It_tells_what_is_used_what_is_not_and_what_got_in_the_way()
     {
         await Front();
-        await Tap("Start", "start fresh_start");
+        await StartRun();
         await Front(); // The run opens on its first page.
         await Visit("market", 30_000);
         await Visit("journal", 1_500);
@@ -126,10 +136,45 @@ public sealed class ReportTests : IDisposable
     }
 
     [Fact]
+    public async Task Every_part_of_the_run_is_watched_and_what_looks_wrong_stands_first()
+    {
+        await Front();
+        await StartRun();
+        await Front(); // The run opens on its first page.
+        LocalGameService game = _session.Game!;
+        GameWorld world = game.World;
+        Assert.Contains("LOOKS WRONG (times, the largest one)\n  nothing\n", _book.SoFar(game));
+
+        game.Pass(24 * 40);
+        Assert.True(world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(5_000_000))).Accepted);
+        game.Pass(24);
+        Company company = world.Companies.Companies.First(c => c.State == CompanyState.Listed && c.Settings.Risk <= Fix.One);
+        foreach (Command command in new Command[] { new OpenBrokerage(Money.FromUnits(1_000_000)), new PlaceOrder(company.Settings.Id, TradeSide.Buy, TradeType.Market, 100, 0, false) }) Assert.True((await game.SubmitAsync(command)).Accepted);
+        game.Pass(24 * 3);
+        Assert.True((await game.SubmitAsync(new PlaceOrder(company.Settings.Id, TradeSide.Sell, TradeType.Market, 100, 0, false))).Accepted);
+        game.Pass(24 * 3);
+        string text = _book.SoFar(game);
+        _output.WriteLine(text);
+        Assert.Contains("\nDAYS ON WHICH THE NET WORTH CHANGED BY 20% OR MORE", text);
+        Assert.Matches("to \\$5[^\n]* million, most of it cash, savings and debts", text);
+        Assert.Matches("  money out: Living \\$[1-9]", text);
+        Assert.Contains("  trades: Share, Buy 1; ", text);
+        Assert.Matches("closed with a (gain|loss) 1", text);
+        Assert.Matches("game days 47", text);
+        Assert.Matches("inflation, least -?[0-9.]+%", text);
+        foreach (string title in new[] { "WHAT THE PLAYER OWNS", "THE PLAYER'S LIFE", "THE WORLD", "WHAT HAPPENED IN THE RUN" }) Assert.Contains("\n" + title, text);
+
+        // The same things are still known after the app was closed.
+        string kept = ReportBook.Read(_book.Write(), () => _today, "0.27.1").SoFar(null);
+        Assert.Equal(text, kept);
+        Assert.True(text.Length < 16_000, text.Length + " letters");
+    }
+
+    [Fact]
     public async Task The_players_own_orders_that_move_a_price_a_lot_are_listed_the_furthest_first()
     {
         await Front();
-        await Tap("Start", "start fresh_start");
+        await StartRun();
         await Front(); // The run opens on its first page.
         LocalGameService game = _session.Game!;
         GameWorld world = game.World;
@@ -240,7 +285,7 @@ public sealed class ReportTests : IDisposable
     public async Task A_report_goes_out_once_for_each_request()
     {
         await Front();
-        await Tap("Start", "start fresh_start");
+        await StartRun();
         await Front();
         _book.Asked(0);
         Assert.False(_book.Update(_box, true, _session.Game, 1));
@@ -258,13 +303,26 @@ public sealed class ReportTests : IDisposable
         _book.Update(_box, false, _session.Game, 4);
         _book.Update(_box, true, _session.Game, 5);
         Assert.Single(Waiting()); // Reports were off when it came.
+
+        // On the start page it waits for a run, because it only knows old numbers there. In the end it says so.
+        Assert.DoesNotContain("No run is open", sent);
+        _book.Asked(9);
+        Assert.False(_book.Update(_box, true, null, 6));
+        Assert.True(_book.Update(_box, true, _session.Game, 7));
+        Assert.Equal(2, Waiting().Length);
+        _book.Left(_session.Game);
+        _book.Asked(10);
+        Assert.False(_book.Update(_box, true, null, 8));
+        Assert.False(_book.Update(_box, true, null, 7 + ReportBook.SecondsForRun));
+        Assert.True(_book.Update(_box, true, null, 8 + ReportBook.SecondsForRun));
+        Assert.Contains(Waiting(), text => text.StartsWith("REPORT ON REQUEST 10,") && text.Contains("No run is open. Its numbers are from when one was last open.\n") && text.Contains("seed: 5"));
     }
 
     [Fact]
     public async Task Nothing_is_sent_for_a_child_or_by_a_player_who_turned_it_off_or_from_a_build_for_players()
     {
         await Front();
-        await Tap("Start", "start fresh_start");
+        await StartRun();
         await Front(); // The run opens on its first page.
         await Visit("settings", 10_000);
         await Tap("Open", "report");
@@ -326,7 +384,7 @@ public sealed class ReportTests : IDisposable
         string[] named = UsageLog.Parts.SelectMany(part => part.Pages).ToArray();
         Assert.Equal("", string.Join(" ", named.Except(pages)));
         Assert.Equal(named.Length, named.Distinct().Count());
-        string[] everyday = { "profile", "settings", "statistics", "privacy", "versions", "report", "explain", "term", "warning", "result" };
+        string[] everyday = { "profile", "settings", "statistics", "privacy", "versions", "report", "explain", "term", "warning", "result", "beginnings", "copies" };
         Assert.Equal("", string.Join(" ", pages.Except(named).Except(everyday).Order()));
     }
 }

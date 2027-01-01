@@ -30,6 +30,8 @@ namespace Tycoon.Sim.World
             _estate.RentFromOwn = RentFromOwn;
             _estate.GetsTaller = lot => AnyJob(lot, job => job.State == JobState.Building && job.Work == JobWork.Floors);
             SetUpPlaces();
+            _estate.OwnerKnown = KnownOwnerOf;
+            _estate.RivalBids = BidsOfRivals;
             _estate.CanPay = (actor, most) => _ledger.Get(_life.PersonOf(actor).Cash).Balance >= most + most * map.BuyingFee;
         }
 
@@ -177,8 +179,15 @@ namespace Tycoon.Sim.World
                     case EstateEventKind.AuctionWon:
                         PayForLot(person, item.Lot, item.Amount);
                         TellAbout(item.Lot, NoticeKind.Info, "You won the auction of " + address + " in " + CityOf(item.Lot) + " for " + item.Amount + ".", item.Amount);
+                        if (RivalOf(item.Rival) is Rival beaten) RivalAuction(beaten, item.Lot, false, item.Amount);
                         break;
                     case EstateEventKind.AuctionLost:
+                        if (RivalOf(item.Rival) is Rival winner)
+                        {
+                            Tell(item.Person, NoticeKind.Info, winner.Name + " won the auction of " + address + ", for " + item.Amount + ".", NoticeTopic.Property, default, item.Lot.Lot);
+                            RivalAuction(winner, item.Lot, true, item.Amount);
+                            break;
+                        }
                         Tell(item.Person, NoticeKind.Info, item.Amount > Money.Zero ? address + " went to somebody else at the auction, for " + item.Amount + "." : address + " was not sold at the auction. No bid reached the starting price.", NoticeTopic.Property, default, item.Lot.Lot);
                         break;
                     case EstateEventKind.LeaseEnded:
@@ -254,7 +263,8 @@ namespace Tycoon.Sim.World
             StopWorks(holding);
             Money fee = price * Estate.Map.BuyingFee;
             _ledger.Transfer(person.Cash, OutsideAccount, price + fee);
-            Estate.HandOver(holding, person.Actor, price + fee);
+            holding = Estate.HandOver(holding, person.Actor, price + fee);
+            RivalSold(person, holding);
         }
 
         /// <summary>A person's lot changes hands to a buyer outside the game. The mortgage is paid first.</summary>
@@ -373,6 +383,7 @@ namespace Tycoon.Sim.World
             OfferAnswer answer = Estate.Ask(holding, price, person.Skills.Negotiation * MostTalk, VisitGets(person, city), out Money wants);
             if (answer != OfferAnswer.Accepted)
             {
+                if (answer == OfferAnswer.Counter && person.Actor == Player && RivalsRace) WantLot(holding.Lot);
                 message = answer == OfferAnswer.Counter ? "The owner says no to " + price + ", and would take " + wants + "."
                     : answer == OfferAnswer.NotTalking ? "The owner already gave an answer. The price is " + wants + "." : "The owner says no. The price is " + wants + ".";
                 return LifeOutcome.Done;

@@ -25,7 +25,7 @@ namespace Tycoon.Cli
             }
             async Task Press(string label)
             {
-                AppFrame frame = await app.BuildAsync();
+                AppFrame frame = await app.PageAsync();
                 await (frame.Sheet ?? frame.Page).AllButtons().First(button => button.Label == label).Run();
             }
             async Task Do(Command command)

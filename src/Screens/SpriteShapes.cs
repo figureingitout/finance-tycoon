@@ -40,9 +40,21 @@ namespace Tycoon.Screens
 
         private readonly SortedDictionary<string, Model> _all = new SortedDictionary<string, Model>(StringComparer.Ordinal);
 
+        /// <summary>For lights, snow and leaves: 16 rows of 16 cells, with a bit for each cell in which something can be seen.</summary>
+        private readonly SortedDictionary<string, ushort[]> _cells = new SortedDictionary<string, ushort[]>(StringComparer.Ordinal);
+
         /// <param name="file">What art/shapes_to_file.py wrote.</param>
-        public SpriteShapes(byte[] file)
+        /// <param name="coats">What art/coats_to_file.py wrote.</param>
+        public SpriteShapes(byte[] file, byte[] coats)
         {
+            for (int i = 0; i < coats.Length;)
+            {
+                string coat = Encoding.ASCII.GetString(coats, i + 1, coats[i]);
+                i += coats[i] + 1;
+                var rows = new ushort[16];
+                for (int row = 0; row < rows.Length; row++, i += 2) rows[row] = (ushort)(coats[i] | coats[i + 1] << 8);
+                _cells[coat] = rows;
+            }
             int at = 0;
             float Meters()
             {
@@ -99,6 +111,22 @@ namespace Tycoon.Screens
         }
 
         public int Count => _all.Count;
+
+        internal bool Knows(string coat) => _cells.ContainsKey(coat);
+
+        /// <summary>True if a coat shows something between these places, from 0 to 1.</summary>
+        internal bool Shows(string coat, float left, float top, float right, float bottom)
+        {
+            if (right <= 0 || bottom <= 0 || left >= 1 || top >= 1) return false;
+            if (!_cells.TryGetValue(coat, out ushort[]? rows)) return true;
+            int Cell(float at) => Math.Max(0, Math.Min(15, (int)(at * 16)));
+            int columns = (2 << Cell(right)) - (1 << Cell(left));
+            for (int row = Cell(top); row <= Cell(bottom); row++)
+            {
+                if ((rows[row] & columns) != 0) return true;
+            }
+            return false;
+        }
 
         /// <param name="picture">As in a map: city/house-0, or city1/house-0 for the next side. They share a model.</param>
         internal Model? Of(string picture) => _all.TryGetValue(picture.Substring(picture.IndexOf('/') + 1), out Model? model) ? model : null;

@@ -58,6 +58,9 @@ namespace Tycoon.Sim.Companies
         /// <summary>A company that sells more than this share of the economy's yearly output runs out of new customers. The largest real ones sell about 2.5%.</summary>
         private static readonly Fix CrowdedShare = Fix.Ratio(3, 100);
         private static readonly Fix WorstCrowding = Fix.Ratio(10, 100);
+        /// <summary>The part of all debt that is paid back and borrowed anew each day, at the day's rate. In a quarter it comes to a twentieth.</summary>
+        private static readonly Fix NewDebtPerDay = Fix.Ratio(56, 100_000);
+
         private static readonly Fix SmallestEarnings = Fix.Ratio(5, 1000);
 
         /// <summary>The most of itself a company buys back in one quarter.</summary>
@@ -328,6 +331,7 @@ namespace Tycoon.Sim.Companies
                 if (c.State != CompanyState.Listed) continue;
                 if (newQuarter && !IsClosed(c, today.AddDays(-1))) CloseQuarter(c, today.AddDays(-1));
                 MoveCompany(c);
+                c.DebtRate += (RateFor(c) - c.DebtRate) * NewDebtPerDay;
                 MoveFeelings(c, MarketHours.MorningMotion, Fix.One, Fix.Zero);
                 if (!today.IsWeekend && _rng.Chance(DisasterChance)) Suffer(c, today, news);
                 if (c.Settings.Hype > Fix.Zero && !today.IsWeekend) MoveCraze(c, news);
@@ -591,7 +595,7 @@ namespace Tycoon.Sim.Companies
             Fix passing = s.Cyclicality * _macro.PublicGap * lasting * Fix.FromInt(2);
             Fix goods = FromGoods(s, c.BuysAt, c.SellsAt, out _, out _) * (spread / (spread + GoodsFade)) * Fix.FromInt(2);
             Money profit = revenue * ((Fix.One + passing) * (s.NormalMargin + c.SeenGap * lasting + goods + PlanGap(c) * spread));
-            Money afterTax = (profit - (c.Debt + c.Damage) * c.DebtRate - c.Emergency * c.EmergencyRate + SeenCash(c) * (_macro.BaseRate * CashYield)) * (Fix.One - _profitTax());
+            Money afterTax = (profit - (SeenDebt(c, today) + c.Damage) * c.DebtRate - c.Emergency * c.EmergencyRate + SeenCash(c) * (_macro.BaseRate * CashYield)) * (Fix.One - _profitTax());
             afterTax = Money.Max(afterTax, revenue * SmallestEarnings);
 
             Fix growth = FixMath.Exp(Fix.Clamp(c.SeenGrowth / GrowthFade, -Fix.One, Fix.FromInt(2)));
@@ -610,6 +614,16 @@ namespace Tycoon.Sim.Companies
             long built = Math.Max(0, Math.Min(period, today.DayNumber - c.LastDividend.DayNumber));
             return Math.Max(1, WithBuyers(c, value) + c.Dividend * built / period);
         }
+
+        /// <summary>
+        /// The debt that investors know of. What was borrowed in a quarter that is not published yet is left out, because the
+        /// cash it brought is not in <see cref="SeenCash"/> either, and a damage that it paid for still counts. Otherwise a price would
+        /// jump on the day a quarter ends, without any news.
+        /// </summary>
+        private static Money SeenDebt(Company c, GameDate today) => Money.Max(Money.Zero, c.Debt - Unpublished(c, today));
+
+        private static Money Unpublished(Company c, GameDate today) =>
+            c.Waiting == null || (c.LastCase.DayNumber != 0 && today.DayNumber - c.LastCase.DayNumber < CautiousDays) ? Money.Zero : c.Waiting.Borrowed - c.Waiting.OneTime;
 
         private static Money SeenCash(Company c) => c.Statements[c.Statements.Count - 1].Cash + c.NewCash;
 
@@ -684,7 +698,6 @@ namespace Tycoon.Sim.Companies
             c.Emergency -= back;
             borrow -= back;
             q.Borrowed = borrow;
-            c.DebtRate += (RateFor(c) - c.DebtRate) * Fix.Ratio(5, 100);
 
             // Tax goes to the government. Everything else is with people and firms outside the listed companies.
             Money change = q.FreeCash + borrow;
@@ -721,7 +734,7 @@ namespace Tycoon.Sim.Companies
                 wear += c.Statements[i].Depreciation;
             }
             Statement newest = c.Statements[c.Statements.Count - 1];
-            return RatingMath.Points(profit, wear, c.YearRevenue(), newest.Debt + c.Damage, newest.Cash, c.DebtRate);
+            return RatingMath.Points(profit, wear, c.YearRevenue(), newest.Debt + c.Damage, newest.Cash, c.DebtRate, LivesOffProperty(c) ? newest.Property : Money.Zero);
         }
 
         private static void Rate(Company c, List<CompanyNews> news)
@@ -729,6 +742,26 @@ namespace Tycoon.Sim.Companies
             CreditRating before = c.Rating;
             c.Rating = RatingMath.Next(before, RatingPoints(c));
             if (c.Rating != before) news.Add(new CompanyNews(c.Listing, CompanyNewsKind.Rating, Fix.FromInt(before - c.Rating)));
+        }
+
+        private static bool LivesOffProperty(Company c) => c.Settings.Sector == Sector.RealEstate || c.Settings.Sector == Sector.Utilities;
+
+        /// <summary>
+        /// For a game from before landlords and power companies were rated by what they own. They get the better rating and
+        /// its rate at once, and their shares keep today's price, so nobody is given anything.
+        /// </summary>
+        public void RateAnew(GameDate today)
+        {
+            foreach (Company c in _companies)
+            {
+                if (!LivesOffProperty(c) || c.State != CompanyState.Listed || c.InCourt) continue;
+                CreditRating rating = RatingMath.For(RatingPoints(c));
+                if (rating >= c.Rating) continue;
+                long before = ValueNow(c, today);
+                c.Rating = rating;
+                c.DebtRate = Fix.Min(c.DebtRate, RateFor(c));
+                c.StartFactor *= Fix.Ratio(before, ValueNow(c, today));
+            }
         }
 
         /// <summary>Worth less than $2 billion, in the money of the first year. Smaller companies can go bankrupt or be bought.</summary>
