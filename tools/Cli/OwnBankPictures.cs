@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Tycoon.AdminTools;
 using Tycoon.Screens;
+using Tycoon.Screens.Layout;
 using Tycoon.Service;
 using Tycoon.Sim.Banks;
 using Tycoon.Sim.Core;
@@ -13,8 +14,12 @@ namespace Tycoon.Cli
     /// <summary>Pictures of banks: buying one, running it, borrowing from it, trouble, and the owner's tools.</summary>
     internal static class OwnBankPictures
     {
-        public static async Task ShootAsync(AppScreens app, LocalGameService game, Func<string, Task> shoot)
+        /// <summary>A phone so high that a whole page fits.</summary>
+        private static LayoutOptions Long(int height) => new LayoutOptions { Width = 440, Height = height, Safe = new Edges(59, 0, 34, 0) };
+
+        public static async Task ShootAsync(AppScreens app, LocalGameService game, Func<string, LayoutOptions?, Task> shootAs)
         {
+            Task shoot(string name) => shootAs(name, null);
             GameWorld world = game.World;
             async Task Show(string place, string name)
             {
@@ -56,8 +61,24 @@ namespace Tycoon.Cli
             int number = (await game.GetBanksAsync()).Mine[0].Number;
             await Do(new MoveBankMoney(number, Money.FromUnits(20_000_000), true));
             Days(200);
+            if ((await app.PageAsync()).Sheet != null) await Press("Keep playing");
             await Show("companies", "companies-bank");
             await Show("bank" + mine, "bank");
+            await Do(new SetBankStyle(number, BankStyle.Balanced));
+            Days(30);
+            await Show("bank" + mine, "bank-balanced");
+            await shootAs("bank-balanced-long", Long(1_900));
+            await Show("bankadvanced" + mine, "bankadvanced");
+            await Show("bankguide:0", "bankguide-0");
+            foreach (int choice in new[] { 0, 1, 2, 0, 2, 1, 0 })
+            {
+                AppFrame frame = await app.PageAsync();
+                await frame.Page.Items.OfType<RowItem>().First(item => item.Key == "choice " + choice).Tap!.Run();
+                int part = frame.Page.Subject[^1] - '0';
+                await shootAs("bankguide-" + part + "-answer", Long(1_500));
+                await Press("Next");
+            }
+            await shootAs("bankguide-7", Long(1_500));
             foreach (string page in new[] { "bankplan", "bankboss", "bankmoney", "bankbranches", "bankrules", "banksell" }) await Show(page + mine, page);
             await Show("bankloan" + mine, "bankloan-empty");
             await Press("Half");

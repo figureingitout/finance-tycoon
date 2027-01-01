@@ -58,7 +58,7 @@ namespace Tycoon.Screens
             new GamePart("firms", "running your own business", 2_000, "firms firm founding firmplan firmboss firmmoney firmgoods firmsites firmshares firmowner firmbooks firmsheet firmorder firmsell"),
             new GamePart("launches", "new companies on the stock market", 1_000, "launches launch soon launchpack"),
             new GamePart("control", "buying whole companies and going public", 5_000_000, "offer gopublic boss"),
-            new GamePart("banks", "owning a bank", 10_000_000, "openbank bankplan bankboss bankmoney bankloan bankbranches bankbooks banks bank bankrules banksell bankfailure"),
+            new GamePart("banks", "owning a bank", 10_000_000, "openbank bankguide bankadvanced bankplan bankboss bankmoney bankloan bankbranches bankbooks banks bank bankrules banksell bankfailure"),
             new GamePart("work", "work and study", 0, "work study living"),
             new GamePart("credit", "loans and cards", 0, "credit borrow loan newcard card debts bankruptcy"),
             new GamePart("family", "family and trusts", 0, "family partner relative newchild trusts trust newtrust passing farewell"),
