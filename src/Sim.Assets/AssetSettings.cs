@@ -10,6 +10,9 @@ namespace Tycoon.Sim.Assets
         GovernmentBonds = 2,
         CompanyBonds = 3,
         Gold = 4,
+
+        /// <summary>A fund that a person made and took public. What is inside is up to them.</summary>
+        Own = 5,
     }
 
     /// <summary>A fund as it stands when the market opens.</summary>
@@ -65,11 +68,46 @@ namespace Tycoon.Sim.Assets
         public Money Amount;
     }
 
+    /// <summary>What it takes to run an asset manager, and how its funds find buyers. Amounts are in the money of the era's first year.</summary>
+    public sealed class MakerRules
+    {
+        /// <summary>What lawyers and licenses cost at the start, and what it costs to take one fund public.</summary>
+        public Money Setup, Launch;
+
+        /// <summary>The least of the maker's own money that each new fund begins with.</summary>
+        public Money LeastSeed;
+
+        /// <summary>What office and staff cost: an amount every month, an amount every month for each fund, and a part of all money every year.</summary>
+        public Money Staff, StaffEach;
+        public Fix StaffPart;
+
+        /// <summary>The highest yearly fee, and the one that buyers find neither dear nor cheap.</summary>
+        public Fix MostFee, UsualFee;
+
+        /// <summary>The money that is ready to look at a new fund from somebody with a perfect name.</summary>
+        public Money FirstBuyers;
+
+        /// <summary>The most that comes and goes in one month, as a part of other people's money in a fund.</summary>
+        public Fix MostComes, MostGoes;
+
+        /// <summary>The most of any company that all these funds together may own.</summary>
+        public Fix MostOfCompany;
+
+        /// <summary>How many funds one person can run, and how many can ever be made in one game.</summary>
+        public int MostFunds, MostEver;
+
+        /// <summary>Whoever buys the business pays this many years of what it earns.</summary>
+        public Fix YearsPaid;
+    }
+
     public sealed class AssetsSettings
     {
         /// <summary>What the public pays yearly swings of gold are, before anything else moves it.</summary>
         public Fix GoldSwing;
         public List<FundSettings> Funds { get; } = new List<FundSettings>();
         public List<BondSettings> Bonds { get; } = new List<BondSettings>();
+
+        /// <summary>The rules for people who make funds of their own, or null where nobody can.</summary>
+        public MakerRules? Makers { get; set; }
     }
 }

@@ -66,13 +66,24 @@ namespace Tycoon.Sim.Actors
         {
             if (_assets.FundAt(listing) is Fund fund)
             {
+                if (!fund.IsListed || _exchange.Listings[listing].IsHalted) return;
                 int weight = Math.Abs(fund.Settings.Multiple);
-                Trade(turn, listing, fund.Value, TraderCrowd.Public, FundSteps[Math.Min(weight, FundSteps.Length) - 1] * wider, weight, pace, part);
+                if (fund.Made != null)
+                {
+                    (long low, long high) = _assets.FairValueOf(fund);
+                    Trade(turn, listing, low, high, TraderCrowd.Public, GapOf(fund) * wider, 1, pace, part);
+                }
+                else Trade(turn, listing, fund.Value, fund.Value, TraderCrowd.Public, FundSteps[Math.Min(weight, FundSteps.Length) - 1] * wider, weight, pace, part);
             }
-            else if (_assets.BondAt(listing) is Bond bond) Trade(turn, listing, bond.Value, TraderCrowd.PensionManagers, (bond.IsGovernment ? GovernmentStep : CompanyStep) * wider, 1, pace, part);
+            else if (_assets.BondAt(listing) is Bond bond) Trade(turn, listing, bond.Value, bond.Value, TraderCrowd.PensionManagers, (bond.IsGovernment ? GovernmentStep : CompanyStep) * wider, 1, pace, part);
         }
 
-        private void Trade(int turn, int listing, long value, int holder, Fix step, int weight, Fix pace, Fix part)
+        /// <summary>Makers never quote a fund much tighter than what is inside it. Otherwise somebody could buy the fund while the last trade of a small company was at the buyers' price, and sell it when it was at the sellers'.</summary>
+        private Fix GapOf(Fund fund) => FundSteps[0] + _assets.QuotesOf(fund).Gap;
+
+        /// <param name="low">What it is worth to those who buy it.</param>
+        /// <param name="high">What it is worth to those who sell it. The same, unless somebody pushed the price of what is inside.</param>
+        private void Trade(int turn, int listing, long low, long high, int holder, Fix step, int weight, Fix pace, Fix part)
         {
             _exchange.CancelAll(listing, holder);
             long held = 0;
@@ -85,22 +96,22 @@ namespace Tycoon.Sim.Actors
             long normal = _exchange.Listings[listing].NormalVolume, hourly = Math.Max(10, WideMath.MulDiv(normal, pace.Raw, Fix.Scale * 12)), limit = Math.Max(10, normal / 12) * HoursOfStock;
             int maker = (turn + listing) % TraderCrowd.MakerCount;
             Fix lean = Fix.Clamp(Fix.Ratio(held, limit), -Fix.One, Fix.One);
-            long middle = Move(value, -lean * step * Fix.FromInt(2));
+            long bid = Move(low, -lean * step * Fix.FromInt(2)), ask = low == high ? bid : Move(high, -lean * step * Fix.FromInt(2));
             for (int level = 0; level < 3; level++)
             {
                 long size = hourly * (1 + level) / 2;
-                if (held < limit) Buy(listing, maker, Move(middle, -step * Fix.FromInt(1 + 2 * level)), size);
-                if (held > -limit) Sell(listing, maker, Move(middle, step * Fix.FromInt(1 + 2 * level)), size);
+                if (held < limit) Buy(listing, maker, Move(bid, -step * Fix.FromInt(1 + 2 * level)), size);
+                if (held > -limit) Sell(listing, maker, Move(ask, step * Fix.FromInt(1 + 2 * level)), size);
             }
             for (int level = 0; level < Behind.Length; level++)
             {
-                Buy(listing, holder, Move(value, -Behind[level] * Fix.FromInt(weight)), hourly * BehindSize[level]);
-                Sell(listing, holder, Move(value, Behind[level] * Fix.FromInt(weight)), hourly * BehindSize[level]);
+                Buy(listing, holder, Move(low, -Behind[level] * Fix.FromInt(weight)), hourly * BehindSize[level]);
+                Sell(listing, holder, Move(high, Behind[level] * Fix.FromInt(weight)), hourly * BehindSize[level]);
             }
 
             // The holder takes over what the makers have too much of, and other people trade for reasons of their own.
-            Cross(listing, holder, value, _rng.NextBelow(2) == 0, Portion(WideMath.MulDiv(hourly, 30 + _rng.NextBelow(120), 100), part), step);
-            if (held != 0) Cross(listing, holder, value, held > 0, Math.Min(Math.Abs(held), Portion(hourly / 2, part)), step);
+            Cross(listing, holder, low, high, _rng.NextBelow(2) == 0, Portion(WideMath.MulDiv(hourly, 30 + _rng.NextBelow(120), 100), part), step);
+            if (held != 0) Cross(listing, holder, low, high, held > 0, Math.Min(Math.Abs(held), Portion(hourly / 2, part)), step);
         }
 
         /// <summary>A normal day's move, for how far large orders reach.</summary>
@@ -108,6 +119,7 @@ namespace Tycoon.Sim.Actors
         {
             if (_assets.BondAt(listing) is Bond bond) return YieldSwing * Fix.FromInt(Math.Max(1, bond.Settings.Years));
             Fund fund = _assets.FundAt(listing)!;
+            if (fund.Made != null) return _assets.QuotesOf(fund).Swing;
             return (fund.Settings.Kind == FundKind.Shares ? ShareSwing : fund.Settings.Kind == FundKind.Gold ? GoldSwing : YieldSwing * fund.Settings.Reach) * Fix.FromInt(Math.Abs(fund.Settings.Multiple));
         }
 
@@ -116,7 +128,16 @@ namespace Tycoon.Sim.Actors
         public void Others(int listing, long from, long to, Fix depth, List<HiddenOffer> offers)
         {
             Fund? fund = _assets.FundAt(listing);
-            long all = LargeOrders.Between(from, to, fund?.Value ?? _assets.BondAt(listing)!.Value, DailySwing(listing), _exchange.Listings[listing].NormalVolume, depth, _exchange.Undoes(listing, to > from));
+            long normal = _exchange.Listings[listing].NormalVolume, worth = fund?.Value ?? _assets.BondAt(listing)!.Value;
+            if (fund?.Made != null)
+            {
+                // Hardly anybody trades a small fund, but its makers can always buy or sell what is inside.
+                if (!fund.IsListed) return;
+                normal = Math.Max(normal, _assets.QuotesOf(fund).Depth);
+                (long low, long high) = _assets.FairValueOf(fund);
+                worth = to > from ? high : low;
+            }
+            long all = LargeOrders.Between(from, to, worth, DailySwing(listing), normal, depth, _exchange.Undoes(listing, to > from));
             if (all == 0) return;
             offers.Add(new HiddenOffer(fund != null ? TraderCrowd.Public : TraderCrowd.PensionManagers, fund != null ? Math.Max(1, all / 2) : all));
             if (fund != null) offers.Add(new HiddenOffer(0, Math.Max(1, all - all / 2)));
@@ -124,11 +145,11 @@ namespace Tycoon.Sim.Actors
 
         private static long Portion(long units, Fix part) => part >= Fix.One ? units : Math.Max(1, WideMath.MulDiv(units, part.Raw, Fix.Scale));
 
-        private void Cross(int listing, int trader, long value, bool buy, long units, Fix step)
+        private void Cross(int listing, int trader, long low, long high, bool buy, long units, Fix step)
         {
             if (units <= 0) return;
-            if (buy) Buy(listing, trader, Move(value, step * Fix.FromInt(6)), units, !_exchange.IsOpen);
-            else Sell(listing, trader, Move(value, -step * Fix.FromInt(6)), units, !_exchange.IsOpen);
+            if (buy) Buy(listing, trader, Move(low, step * Fix.FromInt(6)), units, !_exchange.IsOpen);
+            else Sell(listing, trader, Move(high, -step * Fix.FromInt(6)), units, !_exchange.IsOpen);
         }
 
         private static long Move(long price, Fix by) => price + WideMath.MulDiv(price, by.Raw, Fix.Scale);
@@ -152,7 +173,7 @@ namespace Tycoon.Sim.Actors
         /// </summary>
         public void SwapUnits()
         {
-            foreach (Fund fund in _assets.Funds)
+            foreach (Fund fund in _assets.All())
             {
                 for (int m = 0; m < TraderCrowd.MakerCount; m++)
                 {

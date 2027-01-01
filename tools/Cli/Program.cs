@@ -54,6 +54,8 @@ const string Help = """
         Show what each company would look like, then list them all in a throwaway game.
     tycoon futures <pack folder> [--seeds 8] [--years 6]
         Trade futures and currencies in many ways and check that none is a money machine.
+    tycoon etfs <pack folder> [--seeds 8] [--part 1] [--from-trick 1] [--to-trick 9]
+        Try to gain without risk from being both the maker of an ETF and a trader. With --part 2, see how ETFs find buyers over --years.
     tycoon funds <pack folder> [--seeds 12] [--years 20]
         Measure what each fund earns a year when it is kept, with payouts put back in.
     tycoon forecasts <pack folder> <file> [--seeds 200] [--years 10]
@@ -122,7 +124,7 @@ static async Task<int> RunAsync(string[] args)
     }
 
     var places = new List<string>();
-    var options = new Dictionary<string, int> { ["--seeds"] = args[0] == "orders" ? 1 : args[0] is "market" or "active" or "futures" or "setups" ? 8 : 200, ["--years"] = args[0] switch { "run" or "economy" => 30, "market" or "setups" => 5, "futures" => 6, "screens" => 4, _ => 10 }, ["--seed"] = 1, ["--days"] = 40, ["--only-estate"] = 0, ["--only-bank"] = 0, ["--only-banks"] = 0, ["--only-contracts"] = 0, ["--only-goals"] = 0, ["--only-family"] = 0, ["--only-groups"] = 0, ["--only-grand"] = 0, ["--only-events"] = 0, ["--only-lessons"] = 0, ["--only-alerts"] = 0, ["--only-states"] = 0, ["--only-stocks"] = 0, ["--only-moments"] = 0, ["--only-desk"] = 0, ["--only-first"] = 0, ["--only-sky"] = 0, ["--only-years"] = 0, ["--only-rivals"] = 0, ["--only-choices"] = 0, ["--only-things"] = 0, ["--only-investors"] = 0, ["--only-casino"] = 0, ["--large"] = 0, ["--part"] = 1, ["--parts"] = 1, ["--from-trick"] = 0, ["--to-trick"] = 99 };
+    var options = new Dictionary<string, int> { ["--seeds"] = args[0] == "orders" ? 1 : args[0] is "etfs" or "market" or "active" or "futures" or "setups" ? 8 : 200, ["--years"] = args[0] switch { "run" or "economy" => 30, "market" or "setups" => 5, "futures" => 6, "screens" => 4, _ => 10 }, ["--seed"] = 1, ["--days"] = 40, ["--only-estate"] = 0, ["--only-bank"] = 0, ["--only-banks"] = 0, ["--only-contracts"] = 0, ["--only-goals"] = 0, ["--only-family"] = 0, ["--only-groups"] = 0, ["--only-grand"] = 0, ["--only-events"] = 0, ["--only-lessons"] = 0, ["--only-alerts"] = 0, ["--only-states"] = 0, ["--only-stocks"] = 0, ["--only-moments"] = 0, ["--only-desk"] = 0, ["--only-first"] = 0, ["--only-sky"] = 0, ["--only-years"] = 0, ["--only-rivals"] = 0, ["--only-choices"] = 0, ["--only-things"] = 0, ["--only-investors"] = 0, ["--only-casino"] = 0, ["--large"] = 0, ["--part"] = 1, ["--parts"] = 1, ["--from-trick"] = 0, ["--to-trick"] = 99 };
     for (int i = 1; i < args.Length; i++)
     {
         if (!args[i].StartsWith("--", StringComparison.Ordinal))
@@ -135,8 +137,8 @@ static async Task<int> RunAsync(string[] args)
             throw new ArgumentException(args[i] + " needs a whole number from 1 to 1000000.");
         options[args[i++]] = value;
     }
-    int wanted = args[0] is "validate" or "people" or "groups" or "firms" or "run" or "economy" or "lives" or "market" or "active" or "orders" or "funds" or "setups" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "futures" or "rich" or "goals" or "families" or "rivals" or "choices" ? 1 : 2;
-    if (args[0] is not ("validate" or "people" or "groups" or "firms" or "run" or "economy" or "lives" or "market" or "active" or "orders" or "funds" or "setups" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "check-launches" or "preview-launches" or "futures" or "rich" or "goals" or "families" or "rivals" or "choices" or "forecasts" or "forecast-games" or "pulls" or "sample-save" or "record" or "replay" or "render" or "screens" or "turning") || places.Count != wanted)
+    int wanted = args[0] is "validate" or "people" or "groups" or "firms" or "run" or "economy" or "lives" or "market" or "active" or "orders" or "funds" or "setups" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "futures" or "rich" or "goals" or "families" or "rivals" or "choices" or "etfs" ? 1 : 2;
+    if (args[0] is not ("validate" or "etfs" or "people" or "groups" or "firms" or "run" or "economy" or "lives" or "market" or "active" or "orders" or "funds" or "setups" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "check-launches" or "preview-launches" or "futures" or "rich" or "goals" or "families" or "rivals" or "choices" or "forecasts" or "forecast-games" or "pulls" or "sample-save" or "record" or "replay" or "render" or "screens" or "turning") || places.Count != wanted)
         throw new ArgumentException(Help);
 
     var files = new FolderPackFiles(places[0]);
@@ -182,6 +184,8 @@ static async Task<int> RunAsync(string[] args)
             return MassMarket.Run(pack, options["--seeds"], years, options["--from-trick"], options["--to-trick"]);
         case "funds":
             return FundCheck.Run(pack, options["--seeds"], years);
+        case "etfs":
+            return options["--part"] == 2 ? EtfCheck.Grow(pack, options["--seeds"], years) : EtfCheck.Run(pack, options["--seeds"], options["--from-trick"], options["--to-trick"]);
         case "people":
             return PeopleTrial.Run(pack, (ulong)options["--seed"], options["--days"]);
         case "active":

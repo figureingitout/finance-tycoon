@@ -99,6 +99,9 @@ namespace Tycoon.Sim.Core
 
         /// <summary>A visit to a casino.</summary>
         Casino = 31,
+
+        /// <summary>The player's own asset manager and its ETFs.</summary>
+        Etfs = 32,
     }
 
     /// <summary>Something that happened to one person, in words ready to show. The simulation never reads these back.</summary>

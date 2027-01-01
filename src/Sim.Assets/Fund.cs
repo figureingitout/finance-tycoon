@@ -12,6 +12,9 @@ namespace Tycoon.Sim.Assets
         /// <summary>Values are kept in hundred-millionths of a dollar, so that small daily fees are not lost to rounding.</summary>
         internal const long Fine = 10_000;
 
+        /// <summary>Stands for cash among the holdings.</summary>
+        public const int Cash = -1;
+
         public FundSettings Settings = null!;
 
         /// <summary>Its place on the exchange.</summary>
@@ -29,7 +32,7 @@ namespace Tycoon.Sim.Assets
         public long UnitsAtStart { get; internal set; }
         internal GameDate LastClose;
 
-        /// <summary>Companies held, by their place on the exchange, and how much of each.</summary>
+        /// <summary>Companies held, by their place on the exchange, and how much of each. In a fund that a person made it can also be another fund, or <see cref="Cash"/>.</summary>
         public readonly List<long> Members = new List<long>();
         public readonly List<long> Amounts = new List<long>();
 
@@ -41,6 +44,13 @@ namespace Tycoon.Sim.Assets
 
         /// <summary>Collected for each unit and not paid out yet, in ten-thousandths of a dollar.</summary>
         public long Collected => Income / Fine;
+
+        /// <summary>For a fund that a person made, everything that is special about it.</summary>
+        public MadeFund? Made { get; internal set; }
+
+        /// <summary>False once everyone was paid out and it is gone from the exchange.</summary>
+        public bool IsListed => Made == null || !Made.IsOver;
+        internal Track? Track;
         public bool PaysOut => Settings.Multiple == 1 && Settings.Kind != FundKind.Gold;
         public IReadOnlyList<long> Companies => Members;
 

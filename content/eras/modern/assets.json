@@ -1,5 +1,8 @@
 {
   "gold_swing": 0.17,
+  "managers": [
+    {"setup": 25000, "launch": 10000, "least_seed": 250000, "staff": 3000, "staff_each": 1500, "staff_part": 0.0003, "most_fee": 0.02, "usual_fee": 0.005, "first_buyers": 25000000, "most_comes": 0.15, "most_goes": 0.12, "most_of_company": 0.05, "most_funds": 20, "most_ever": 200, "years_paid": 8}
+  ],
   "funds": [
     {"id": "whole_market_fund", "name": "Whole Market Fund", "ticker": "WHLMK", "about": "Owns a small part of every company on the exchange, larger companies more than smaller ones.", "kind": "shares", "most_in_one": 0.15, "fee": 0.0003, "price": 250, "units": 2000000000},
     {"id": "big_30_fund", "name": "Big 30 Fund", "ticker": "BIGTH", "about": "Owns the 30 largest companies, larger ones more than smaller ones.", "kind": "shares", "largest": 30, "most_in_one": 0.25, "news": true, "fee": 0.0005, "price": 400, "units": 1250000000},

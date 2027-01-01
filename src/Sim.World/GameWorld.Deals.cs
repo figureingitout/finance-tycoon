@@ -101,7 +101,7 @@ namespace Tycoon.Sim.World
             Exchange.ShortenHistory(listing);
             HandleBrokerEvents();
             Companies.Leave(company, why, Today);
-            _assets?.DropCompany(listing);
+            DropFromFunds(listing);
             MoveTenant(company, why == CompanyState.Bought ? Companies.At(company.Buyer) : null);
             if (why == CompanyState.Failed) _companyNews.Add(new CompanyNews(listing, CompanyNewsKind.Failed, -Fix.One));
         }
