@@ -72,7 +72,7 @@ def school(G, m, R):
     van(G, m, 17.6, 1, 'black', 'x', 7.6, 'yellow', 2.9); flag(G, m, 18.4, 7.4, 11)
     G.box(m['meadow'], 19.6, 4.6, .2, w - 1.6, 10.4, .32)
     for x, y, s in ((21.4, 9, .75), (26.6, 6.2, .8), (24, 6.6, .5), (1.7, 11, .5), (13.6, 2.2, .5)): tree(m, R, x, y, s)
-    bench(G, m, 21.6, 5); sign(2.4, 12, w - 2.4, w - 2.4, H - .5)
+    bench(G, m, 21.6, 5); sign(w - 8, 12, w - 1.6, w - 2.2, H - .5)  # only on the right wing, so that nobody misses the clock. The other sides are set by hand in CityLayers.cs.
 def college(G, m, R):
     # Pale stone around a green yard, with steep roofs and a clock tower at the back.
     more(m); m['bronze'] = mat('bronze', '#6b5330', .4, metal=.7); w = BK; c = w / 2; plaza(G, m, 'path')
@@ -91,7 +91,7 @@ def college(G, m, R):
     G.cyl(m['path'], c, 8.8, .2, .35, 2.5, 28); G.cyl(m['stone'], c, 8.8, .35, 1.7, .7, 12); G.cyl(m['bronze'], c, 8.8, 1.7, 3.4, .34, 10, .2); G.cyl(m['bronze'], c, 8.8, 3.4, 3.8, .24, 10, .2)
     for x, v, s in ((10.4, 3.6, .9), (w - 10.4, 4, .8), (10.6, 13.8, .7), (w - 10.2, 14, .9), (3.4, 2.8, .8), (w - 3.6, 3.4, 1), (w - 6.6, 5, .6)): tree(m, R, x, v, s)
     for x in (c - 1.6, c + 1.6): lamp(G, m, x, 2.6); lamp(G, m, x, 14.4)
-    bench(G, m, 11.4, 9.2); bench(G, m, w - 13, 7.9); sign(2, 5, w - 2, w - 2.2, H - .4)
+    bench(G, m, 11.4, 9.2); bench(G, m, w - 13, 7.9); sign(1.2, 1.2, 28, 28, .3)  # on the ground, so that nobody misses the clock
 def library(G, m, R):
     # Marble with a long row of columns over wide steps, and a low green dome.
     more(m); w = BK; c = w / 2; plaza(G, m, 'pave')

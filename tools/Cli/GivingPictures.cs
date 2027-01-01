@@ -72,6 +72,13 @@ namespace Tycoon.Cli
                 if (gift == first) app.Show("city:" + gift.City);
                 if (gift == first) await shoot("city", Tall(1_900));
             }
+            game.Pass(13);
+            foreach (NamedGift gift in world.NamedGifts)
+            {
+                app.Show("named:" + gift.Number);
+                await ToMap(app);
+                await shoot("day-" + gift.Cause, null);
+            }
             app.Show("profile");
             await shoot("profile", Tall(2_200));
             app.Show("taxes");
