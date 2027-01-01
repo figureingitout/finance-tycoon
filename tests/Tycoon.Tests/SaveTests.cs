@@ -286,6 +286,7 @@ public class SaveTests
             if (file.Contains("format-11")) Assert.True(world.PlayerBroker!.Contracts.Count >= 3 && world.PlayerBroker.Contracts.Exists(item => item.Interest != Money.Zero));
             if (file.Contains("format-12")) Assert.Contains(world.Companies.Companies, company => company.Story is { IsOver: false } story && story.Lines.Count > 1);
             if (file.Contains("format-30")) Assert.Contains(world.Estate.Holdings, lot => lot.Owner == world.Player && lot.Paint.Equals(new HomePaint(3, 4, 5)));
+            if (file.Contains("format-31")) Assert.Contains(world.Estate.Holdings, lot => lot.Owner == world.Player && lot.Herds.Count > 0 && lot.HerdCosts > Money.Zero);
             if (file.Contains("format-13")) Assert.True(world.Firms.Firms.Any(firm => firm.HasIdea) && world.Goal.IsDone && world.Rules.HoldDays == 20 && (await game.GetAchievementsAsync()).Count(item => item.IsEarned) >= 10);
             else if (format < 14) Assert.False((await game.GetGoalAsync()).IsDone);
             Assert.Equal(format >= 14, world.Rules.Aging);

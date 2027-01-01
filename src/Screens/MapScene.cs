@@ -181,8 +181,7 @@ namespace Tycoon.Screens
     /// <summary>Things that move over a map by themselves. Where they are depends only on the time, so nothing has to be kept.</summary>
     public abstract class MapMovers
     {
-        /// <summary>The sheets they need, and how many pictures a sheet has side by side and below each other.</summary>
-        public abstract IReadOnlyList<string> Sheets { get; }
+        /// <summary>How many pictures a sheet has side by side and below each other.</summary>
         public abstract int Columns { get; }
         public abstract int Rows { get; }
 

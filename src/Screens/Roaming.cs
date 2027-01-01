@@ -53,17 +53,14 @@ namespace Tycoon.Screens
 
         private readonly List<Herd> _herds;
         private readonly float _left, _top, _across, _down, _pixels;
-        private readonly List<string> _sheets = new List<string>();
         private readonly List<(float Depth, MapMover Mover)> _sorted = new List<(float, MapMover)>();
 
         public Roaming(List<Herd> herds, float left, float top, float across, float down, float pixels)
         {
             _herds = herds;
             (_left, _top, _across, _down, _pixels) = (left, top, across, down, pixels);
-            foreach (Herd herd in herds) foreach (string look in herd.Looks) if (!_sheets.Contains(look)) _sheets.Add(look);
         }
 
-        public override IReadOnlyList<string> Sheets => _sheets;
         public override int Columns => 8;
         public override int Rows => Headings;
 
