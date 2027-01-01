@@ -87,7 +87,7 @@ namespace Tycoon.App
 
         private void Tell(string when)
         {
-            string text = when + ": keyboard " + TouchScreenKeyboard.visible + " " + TouchScreenKeyboard.area;
+            string text = when + ": keyboard " + TouchScreenKeyboard.visible + " " + TouchScreenKeyboard.area.height + " part " + PhoneFeel.KeyboardPart;
             foreach (TextField box in _root.Query<TextField>().ToList())
             {
                 Rect seen = box.GetFirstAncestorOfType<ScrollView>()?.contentViewport.worldBound ?? default, at = box.worldBound;
@@ -103,6 +103,34 @@ namespace Tycoon.App
             if (keyboard != null) keyboard.text = text;
             else box.value = text;
             yield return new WaitForSecondsRealtime(1.5f);
+        }
+
+        /// <summary>Marks a whole number, types one digit, and draws before Unity has looked at the keyboard.</summary>
+        private IEnumerator Replace(bool guarded)
+        {
+            typeof(GameApp).GetField("_keepMarksShort", All)!.SetValue(null, guarded);
+            _root = (VisualElement)Get(_app, "_root")!;
+            _errors = 0;
+            Log("---- replace, " + (guarded ? "guarded" : "NOT guarded"));
+            yield return Tap(Box(1), "price");
+            TextField box = Box(1);
+            TouchScreenKeyboard keyboard = box.textEdition.touchScreenKeyboard;
+            box.textSelection.SelectAll();
+            yield return null;
+            Log("keyboard " + (keyboard == null ? "none" : "'" + keyboard.text + "'") + ", marked " + box.textSelection.cursorIndex + " to " + box.textSelection.selectIndex);
+            if (keyboard == null) yield break;
+            keyboard.text = "7";
+            TextElement words = box.Q<TextElement>(className: TextField.inputUssClassName + "--single-line") ?? box.Query<TextElement>().Last();
+            foreach (TextElement part in box.Query<TextElement>().ToList()) part.MarkDirtyRepaint();
+            yield return new WaitForEndOfFrame();
+            Log("drawn: errors " + _errors + ", marked " + box.textSelection.cursorIndex + " to " + box.textSelection.selectIndex);
+            yield return new WaitForSecondsRealtime(2.5f);
+            _root = (VisualElement)Get(_app, "_root")!;
+            int before = _errors;
+            yield return new WaitForSecondsRealtime(1);
+            Log("errors " + _errors + ", in the last second " + (_errors - before) + "; box '" + Box(1).value + "'");
+            _root.focusController?.focusedElement?.Blur();
+            yield return new WaitForSecondsRealtime(1);
         }
 
         private IEnumerator Play()
@@ -155,6 +183,16 @@ namespace Tycoon.App
             }
             yield return Tap(Words("2% above"), "2% above");
             Tell("after 2% above");
+            yield return new WaitForSecondsRealtime(1);
+            yield return Replace(true);
+            yield return Replace(true);
+            yield return Replace(false);
+            Tell("after the fault");
+            yield return Tap(Words("Last price"), "Last price");
+            Tell("after Last price");
+            yield return Replace(true);
+            yield return Tap(Words("Half"), "Half");
+            Tell("after Half");
             yield return new WaitForSecondsRealtime(3);
         }
     }
