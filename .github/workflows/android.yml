@@ -48,10 +48,11 @@ jobs:
           cat "$GITHUB_OUTPUT"
       - name: Free disk space for Unity
         run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/powershell && df -h /
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: cache
         with:
           path: app/Unity/Library
-          key: unity-android-${{ hashFiles('app/Unity/Assets/**', 'src/**') }}
+          key: unity-android-${{ hashFiles('app/Unity/Assets/**', 'app/Unity/Packages/**', 'src/**') }}
           restore-keys: unity-android-
       - uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00 # v4.8.2
         env:
@@ -70,6 +71,12 @@ jobs:
           customParameters: -bundleId ${{ env.APP_ID }} -buildNumber ${{ github.run_number }}${{ github.run_attempt }} -ownerMenu ${{ steps.what.outputs.owner_menu }} -keyFile ${{ steps.what.outputs.key }} -keyPassword bricks-and-tickers
       - run: rm -f app/Unity/bricks.keystore
         if: always()
+      # Also after a failed build, because reading in the pictures takes most of an hour.
+      - uses: actions/cache/save@v4
+        if: always() && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: app/Unity/Library
+          key: ${{ steps.cache.outputs.cache-primary-key }}
       - name: Find the app
         run: |
           find build -type f | head
