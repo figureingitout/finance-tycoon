@@ -29,7 +29,7 @@ jobs:
     name: ${{ matrix.what }} side ${{ matrix.turn }} part ${{ matrix.part }}
     strategy:
       fail-fast: false
-      max-parallel: 8 # the other branches need computers too
+      max-parallel: 5 # the other branches need computers too
       matrix:
         include: ${{ fromJson(needs.plan.outputs.jobs) }}
     runs-on: ubuntu-latest
@@ -53,6 +53,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -62,6 +63,16 @@ jobs:
           python-version: '3.11'
       - run: pip install bpy==4.5.18 numpy pillow
       - run: sudo apt-get update && sudo apt-get install -y libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6
+      # What an earlier run drew already, if art/draw/earlier.txt names one. Shares that failed there are not in it.
+      - id: earlier
+        run: echo "run=$(cat art/draw/earlier.txt 2>/dev/null)" >> "$GITHUB_OUTPUT"
+      - if: steps.earlier.outputs.run != ''
+        uses: actions/download-artifact@v4
+        with:
+          path: drawn
+          merge-multiple: true
+          run-id: ${{ steps.earlier.outputs.run }}
+          github-token: ${{ github.token }}
       - uses: actions/download-artifact@v4
         with:
           path: drawn
