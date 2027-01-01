@@ -1,1 +1,0 @@
-Change this file to draw the sides and layers of the styles again.
