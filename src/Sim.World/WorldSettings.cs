@@ -18,7 +18,7 @@ namespace Tycoon.Sim.World
     public sealed class WorldSettings
     {
         public WorldSettings(string eraId, string contentVersion, GameDate start, MacroSettings macro, LifeSettings life, TaxRules tax, GoodsPlan? goods = null, FirmsSettings? firms = null,
-            CompaniesSettings? companies = null, AssetsSettings? assets = null, LaunchesSettings? launches = null, MapSettings? map = null, BanksSettings? banks = null, ContractsSettings? contracts = null, RichSettings? rich = null, FamilySettings? family = null, EventsSettings? events = null, RivalsSettings? rivals = null, ChoicesSettings? choices = null, ThingsSettings? things = null, InvestorsSettings? investors = null, CasinoSettings? casinos = null)
+            CompaniesSettings? companies = null, AssetsSettings? assets = null, LaunchesSettings? launches = null, MapSettings? map = null, BanksSettings? banks = null, ContractsSettings? contracts = null, RichSettings? rich = null, FamilySettings? family = null, EventsSettings? events = null, RivalsSettings? rivals = null, ChoicesSettings? choices = null, ThingsSettings? things = null, InvestorsSettings? investors = null, CasinoSettings? casinos = null, ChallengesSettings? challenges = null)
         {
             EraId = eraId ?? throw new ArgumentNullException(nameof(eraId));
             ContentVersion = contentVersion ?? throw new ArgumentNullException(nameof(contentVersion));
@@ -42,6 +42,7 @@ namespace Tycoon.Sim.World
             Things = things;
             Investors = investors;
             Casinos = casinos;
+            Challenges = challenges;
         }
 
         public string EraId { get; }
@@ -98,16 +99,19 @@ namespace Tycoon.Sim.World
         /// <summary>Casinos to bet in, or null for a world without them.</summary>
         public CasinoSettings? Casinos { get; }
 
+        /// <summary>Runs with a hard beginning or narrow rules, or null for a world without them.</summary>
+        public ChallengesSettings? Challenges { get; }
+
         /// <summary>Only the economy and people, for tests of a hundred years of life.</summary>
-        public WorldSettings OnlyPeople() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, family: Family, things: Things, casinos: Casinos);
+        public WorldSettings OnlyPeople() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, family: Family, things: Things, casinos: Casinos, challenges: Challenges);
 
         /// <summary>The economy, people and banks, for long tests of banks.</summary>
         public WorldSettings OnlyBanks() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, banks: Banks, family: Family);
 
         /// <summary>The same world without a stock market, but with everybody in it and everything that happens to the player, for long tests of choices.</summary>
-        public WorldSettings OnlyStories() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, Goods, Firms, map: Map, banks: Banks, rich: Rich, family: Family, events: Events, rivals: Rivals, choices: Choices, things: Things, casinos: Casinos);
+        public WorldSettings OnlyStories() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, Goods, Firms, map: Map, banks: Banks, rich: Rich, family: Family, events: Events, rivals: Rivals, choices: Choices, things: Things, casinos: Casinos, challenges: Challenges);
 
         /// <summary>The same world without a stock market. Long tests of everything else run much faster on it.</summary>
-        public WorldSettings WithoutMarket() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, Goods, Firms, map: Map, banks: Banks, family: Family, events: Events, casinos: Casinos);
+        public WorldSettings WithoutMarket() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, Goods, Firms, map: Map, banks: Banks, family: Family, events: Events, casinos: Casinos, challenges: Challenges);
     }
 }

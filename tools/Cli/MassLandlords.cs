@@ -166,7 +166,7 @@ namespace Tycoon.Cli
         }
 
         /// <summary>The finish, the floors or the thing to add that brings the most above its cost and a good rent for it, or nothing.</summary>
-        private static (JobWork, int)? BestUpgrade(GameWorld world, Holding lot, Money free)
+        internal static (JobWork, int)? BestUpgrade(GameWorld world, Holding lot, Money free)
         {
             Estate estate = world.Estate;
             (JobWork, int)? best = null;

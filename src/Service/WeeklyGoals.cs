@@ -119,7 +119,7 @@ namespace Tycoon.Service
             if (_picked.Length == 0)
             {
                 // One that is reached by chance, or cannot be reached any more, is no goal.
-                if (_offers.Exists(id => !WeekGoals.Find(id)!.Fits(world, marks))) Draw(world, marks);
+                if (_offers.Exists(id => !Suits(world, marks, WeekGoals.Find(id)!))) Draw(world, marks);
                 return "";
             }
             WeekGoal goal = WeekGoals.Find(_picked)!;
@@ -155,7 +155,7 @@ namespace Tycoon.Service
         {
             if (_picked.Length > 0 || !_offers.Contains(id)) return false;
             WeekGoal goal = WeekGoals.Find(id)!;
-            if (!goal.Fits(world, marks)) return false;
+            if (!Suits(world, marks, goal)) return false;
             Prepare(world, marks, goal, _state);
             _picked = id;
             _offers.Clear();
@@ -198,13 +198,30 @@ namespace Tycoon.Service
             foreach (string id in _offers)
             {
                 WeekGoal goal = WeekGoals.Find(id)!;
-                if (!goal.Fits(world, marks)) continue;
+                if (!Suits(world, marks, goal)) continue;
                 var state = new WeekGoalState();
                 Prepare(world, marks, goal, state);
                 view.Offers.Add(One(world, marks, goal, state, false));
             }
             for (int i = _titles.Count - 1; i >= 0; i--) view.Latest.Add(_titles[i]);
             return view;
+        }
+
+        /// <summary>A challenge can leave out parts of the game. Goals from there would only lead to a closed door.</summary>
+        private static bool Suits(GameWorld world, RunMarks marks, WeekGoal goal) => (!world.IsInChallenge || world.Challenge!.Allows(PartOf(goal.Area))) && goal.Fits(world, marks);
+
+        private static PlayArea PartOf(GoalArea area)
+        {
+            switch (area)
+            {
+                case GoalArea.Trading: return PlayArea.Shares;
+                case GoalArea.Property: return PlayArea.Property;
+                case GoalArea.Business: return PlayArea.Businesses;
+                case GoalArea.Banking: return PlayArea.Banks;
+                case GoalArea.Family: return PlayArea.Family;
+                case GoalArea.Rivals: return PlayArea.Rivals;
+                default: return PlayArea.Life;
+            }
         }
 
         private static WeeklyGoalView One(GameWorld world, RunMarks marks, WeekGoal goal, WeekGoalState state, bool picked)
@@ -243,7 +260,7 @@ namespace Tycoon.Service
         private bool Add(GameWorld world, RunMarks marks, Rng rng, Predicate<WeekGoal> wanted)
         {
             var fits = new List<WeekGoal>();
-            foreach (WeekGoal goal in WeekGoals.All) if (wanted(goal) && !_offers.Contains(goal.Id) && goal.Fits(world, marks)) fits.Add(goal);
+            foreach (WeekGoal goal in WeekGoals.All) if (wanted(goal) && !_offers.Contains(goal.Id) && Suits(world, marks, goal)) fits.Add(goal);
             if (fits.Count == 0) return false;
 
             // Something new if there is any, or else whatever was offered longest ago.

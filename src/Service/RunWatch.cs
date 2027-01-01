@@ -195,6 +195,7 @@ namespace Tycoon.Service
             LookAtShares();
             LookAtBusinesses();
             LookAtInvestors();
+            if (_world.Challenge != null) LookAtChallenge(_world.Challenge);
             if (_world.Today.Day == 2 && _world.HasEstate) LookAtHomes();
             if (_world.LedgerSum() != Money.Zero) Odd("the books do not add up to zero", Size(_world.LedgerSum()), "off by " + _world.LedgerSum());
             if (_messages > MessagesADay) Odd("more than " + Whole(MessagesADay) + " messages in one game day", _messages, Whole(_messages) + " messages");
@@ -267,6 +268,25 @@ namespace Tycoon.Service
             long percent = Percent(change.Cents, Math.Max(100, Size(_net)));
             if (Size(change) < LeastJump.Cents || Math.Abs(percent) < Jump) return;
             _jumps.Add(new OwnMove((int)Math.Min(Math.Abs(percent), int.MaxValue), _world.Today.Words + ": " + _net.Said + " to " + net.Said + ", most of it " + PartNames[most] + " (" + (now[most] - _parts[most]).Said + "), " + Whole(_actions) + " things done that day"));
+        }
+
+        /// <summary>How far a challenge is, how it ends, and whether something turned up that it leaves out.</summary>
+        private void LookAtChallenge(ChallengeInfo challenge)
+        {
+            string name = challenge.Id + ", ";
+            GoalState goal = _world.Goal;
+            long days = _world.Today.DayNumber - _world.Started.DayNumber;
+            if (goal.IsDone)
+            {
+                if (goal.DoneOn != _world.Today) return;
+                Count("challenges", name + (goal.Medal != Medal.None ? "won, " + goal.Medal : "lost, " + goal.Loss));
+                Add("challenges", name + "days it took", FactKind.Most, FactUnit.Count, days);
+                return;
+            }
+            Count("challenges", name + "game days");
+            Add("challenges", name + "most done", FactKind.Most, FactUnit.Percent, Percent(_world.ChallengeProgress.Raw, Fix.Scale));
+            if (!challenge.Allows(PlayArea.Shares) && _world.PlayerBroker is BrokerAccount broker && broker.Lots.Count > 0) Odd("something a challenge leaves out", broker.Lots.Count, challenge.Id + ", shares");
+            if (!challenge.Allows(PlayArea.Businesses) && _world.HasFirms && _world.Firms.OwnersFirms(_world.Player).Count > 0) Odd("something a challenge leaves out", 1, challenge.Id + ", a business");
         }
 
         private void LookAtEconomy()

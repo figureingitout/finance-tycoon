@@ -68,7 +68,7 @@ namespace Tycoon.Screens
             }
             // One thing at a time: the account comes when no other first step is waiting.
             await AddStepAsync(page, life, mine);
-            if (!mine.HasAccount && !page.Items.Exists(item => item.Key == "step")) await OrderScreens.AddAccountAsync(page, _kit, false);
+            if (!mine.HasAccount && !page.Items.Exists(item => item.Key == "step") && await ChallengeScreens.IsOpenAsync(_kit, PlayArea.Shares)) await OrderScreens.AddAccountAsync(page, _kit, false);
             await WeeklyScreens.AddRowAsync(page, _kit, !mine.HasAccount || page.Items.Exists(item => item.Key == "step"));
 
             IReadOnlyList<ComingUpView> coming = await _kit.Game.GetComingUpAsync();
@@ -148,12 +148,14 @@ namespace Tycoon.Screens
                 if (!_kit.Settings.IsStepDone(step.Id) && await IsDoneAsync(step.Check, life, mine)) _kit.Settings.FinishStep(step.Id);
             }
             if (!_kit.Settings.FirstSteps) return;
-            GuideStep? next = _kit.Guide.Steps.Find(step => !_kit.Settings.IsStepDone(step.Id));
+            var steps = new List<GuideStep>();
+            foreach (GuideStep step in _kit.Guide.Steps) if (await ChallengeScreens.IsOpenAsync(_kit, step)) steps.Add(step);
+            GuideStep? next = steps.Find(step => !_kit.Settings.IsStepDone(step.Id));
 
             // Opening an account has a card of its own on this screen.
             if (next == null || next.Check == "has_brokerage") return;
-            int number = _kit.Guide.Steps.IndexOf(next) + 1;
-            var card = page.Add("step", new CardItem { Kind = CardKind.Step, Title = next.Title, Detail = next.Text + "\nFirst steps, " + number + " of " + _kit.Guide.Steps.Count });
+            int number = steps.IndexOf(next) + 1;
+            var card = page.Add("step", new CardItem { Kind = CardKind.Step, Title = next.Title, Detail = next.Text + "\nFirst steps, " + number + " of " + steps.Count });
             GuideLesson? lesson = _kit.Guide.Lesson(next.Lesson);
             if (lesson != null && !_kit.Settings.IsLessonDone(lesson.Id)) card.Actions.Add(_kit.Lessons.StartButton(lesson, "Start the lesson"));
             else card.Actions.Add(_kit.Go("Show me", "Show me where: " + next.Title, next.Opens, ButtonStyle.Main));

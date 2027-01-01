@@ -32,6 +32,9 @@ namespace Tycoon.Screens
         private GameMode _mode = GameMode.WealthTarget;
         private int _years = 10;
 
+        /// <summary>The ID of the challenge, or empty for the first one.</summary>
+        private string _challenge = "";
+
         /// <summary>In dollars. Zero is first place on the rich list, and below zero is whatever is typed.</summary>
         private long _target = 1_000_000;
         private string _typedTarget = "5000000";
@@ -67,11 +70,12 @@ namespace Tycoon.Screens
             }
             if (any || session.Records().HasAny)
                 page.Add("records", new RowItem { Icon = "medal", Title = "Best runs", Detail = "Your records on this iPhone, for each way to play", Tap = _kit.Sheet("Open", "Open your best runs", "records") });
+            ChallengeInfo? challenge = Challenge;
             if (any) page.Heading("New run");
             else
             {
                 page.Add("room", new PictureItem { Name = "home-room", Shows = "Your rented room at night" });
-                page.Text("welcome", "You are " + beginning.Age + ", you rent a room, and you have a few hundred dollars. Work, save, buy your first share or your first building, and see how far you get.", Tone.Normal);
+                page.Text("welcome", challenge != null ? challenge.About + " " + ChallengeAbout : "You are " + beginning.Age + ", you rent a room, and you have a few hundred dollars. Work, save, buy your first share or your first building, and see how far you get.", Tone.Normal);
             }
             page.Add("name", new FieldItem { Label = "Your name", Hint = "Player", Value = _name, MostLetters = RunRules.LongestName, Typed = text => _name = text });
             var genders = page.Add("gender", new ChipsItem { Title = "You are a" });
@@ -79,9 +83,12 @@ namespace Tycoon.Screens
             Choice(genders, "Woman", "Play as a woman", _gender == Gender.Woman, () => _gender = Gender.Woman);
 
             // Everything here has a good answer already, so a new player can start at once.
-            page.Add("beginning", new RowItem { Icon = "study", Title = beginning.Name, Detail = beginning.About, Tap = _kit.Sheet("Change", "Pick who you are at the start. Now: " + beginning.Name, "beginnings") });
+            if (challenge != null) page.Add("beginning", new RowItem { Icon = "study", Title = beginning.Name, Detail = "The challenge brings its own beginning, with " + Words.Money(challenge.Cash) + " in the bank." });
+            else page.Add("beginning", new RowItem { Icon = "study", Title = beginning.Name, Detail = beginning.About, Tap = _kit.Sheet("Change", "Pick who you are at the start. Now: " + beginning.Name, "beginnings") });
             AddHome(page);
             page.Add("rules", new RowItem { Icon = "goal", Title = Rules(), Detail = RulesDetail(), Tap = _kit.Sheet("Change", "Pick how to play. Now: " + Rules(), "howtoplay") });
+            if (challenge == null && ChallengeScreens.All(_kit).Count > 0)
+                page.Add("challenges", new RowItem { Icon = "medal", Title = "Challenges", Detail = "Harder ways to begin, each with a medal to win", Tap = _kit.Sheet("Open", "Open the challenges", "challenges") });
             page.Add("begin", new ButtonsItem()).All.Add(PageButton.Do("Start playing", "Start a new run", Start, ButtonStyle.Main));
 
             if (session.CloudProblem.Length > 0) page.Add("cloud-problem", new CardItem { Kind = CardKind.Alert, Title = "iCloud sync has a problem", Detail = session.CloudProblem });
@@ -91,7 +98,28 @@ namespace Tycoon.Screens
         }
 
         /// <summary>The first way to begin is the ordinary one.</summary>
-        private StartInfo Beginning => _kit.Session.Pack.Settings.Life.Starts.Find(start => start.Id == _start) ?? _kit.Session.Pack.Settings.Life.Starts[0];
+        private StartInfo Beginning => Challenge is ChallengeInfo challenge ? _kit.Session.Pack.Settings.Life.FindStart(challenge.Start)! : _kit.Session.Pack.Settings.Life.Starts.Find(start => start.Id == _start) ?? _kit.Session.Pack.Settings.Life.Starts[0];
+
+        /// <summary>The challenge that is picked, or null in the other ways to play.</summary>
+        private ChallengeInfo? Challenge
+        {
+            get
+            {
+                List<ChallengeInfo> all = ChallengeScreens.All(_kit);
+                return _mode != GameMode.Challenge || all.Count == 0 ? null : all.Find(item => item.Id == _challenge) ?? all[0];
+            }
+        }
+
+        /// <summary>Picking one here also picks the way to play.</summary>
+        public void AddChallenges(Page page)
+        {
+            page.Title = "Challenges";
+            page.Text("about", ChallengeAbout);
+            ChallengeScreens.AddList(page, _kit, Challenge?.Id ?? "", id => (_mode, _challenge) = (GameMode.Challenge, id));
+            if (Challenge != null) page.Footer.Add(PageButton.Do("Take this one", "Play this challenge", () => { _kit.Nav.CloseAllSheets(); return ""; }, ButtonStyle.Main));
+        }
+
+        private const string ChallengeAbout = "Each one has a hard beginning or tight rules, and one way to win it. Win or lose, you can play on afterwards.";
 
         public void AddBeginnings(Page page)
         {
@@ -171,13 +199,14 @@ namespace Tycoon.Screens
         /// <summary>The choice as it stands, such as "Reach $1 million".</summary>
         private string Rules()
         {
+            if (Challenge is ChallengeInfo challenge) return challenge.Name;
             if (_mode == GameMode.Sandbox) return "Play without a goal";
             if (_mode == GameMode.TimeBased) return "Get rich in " + Words.Count(_years, "year");
             if (_target == 0) return "Become the richest in the world";
             return "Reach " + (_target > 0 ? Money.FromUnits(_target).Said : Words.TryMoney(_typedTarget, out Money typed) ? Words.Money(typed) : "an amount you type");
         }
 
-        private string RulesDetail() => (_mode == GameMode.WealthTarget ? (_holdDays == 0 ? "As fast as you can" : "And hold it for " + (_holdDays == 365 ? "a year" : _holdDays + " days")) + ". " : "") + (_aging ? "You grow old, and your children play on." : "Nobody grows old.");
+        private string RulesDetail() => Challenge is ChallengeInfo challenge ? challenge.About : (_mode == GameMode.WealthTarget ? (_holdDays == 0 ? "As fast as you can" : "And hold it for " + (_holdDays == 365 ? "a year" : _holdDays + " days")) + ". " : "") + (_aging ? "You grow old, and your children play on." : "Nobody grows old.");
 
         public void AddRules(Page page)
         {
@@ -185,13 +214,19 @@ namespace Tycoon.Screens
             var modes = page.Add("mode", new ChipsItem());
             Choice(modes, "Money goal", "Play for a money goal", _mode == GameMode.WealthTarget, () => _mode = GameMode.WealthTarget);
             Choice(modes, "Years", "Play a number of years", _mode == GameMode.TimeBased, () => _mode = GameMode.TimeBased);
+            if (ChallengeScreens.All(_kit).Count > 0) Choice(modes, "Challenge", "Play a challenge", _mode == GameMode.Challenge, () => _mode = GameMode.Challenge);
             Choice(modes, "Sandbox", "Play without a goal", _mode == GameMode.Sandbox, () => _mode = GameMode.Sandbox);
             if (_mode == GameMode.WealthTarget) AddTarget(page);
             else if (_mode == GameMode.TimeBased) AddYears(page);
+            else if (_mode == GameMode.Challenge)
+            {
+                page.Text("mode-about", ChallengeAbout);
+                ChallengeScreens.AddList(page, _kit, Challenge?.Id ?? "", id => _challenge = id);
+            }
             else AddSandbox(page);
             page.Add("aging", new ToggleItem
             {
-                Title = "Grow old", On = _aging, Detail = _aging ? "From 65 on, any month can be your last. Then you play on as one of your children." : "Nobody dies. You can still marry and have children.",
+                Title = "Grow old", On = _aging, Detail = _mode == GameMode.Challenge && _aging ? "From 65 on, any month can be your last. A challenge has to be won in one lifetime." : _aging ? "From 65 on, any month can be your last. Then you play on as one of your children." : "Nobody dies. You can still marry and have children.",
                 Tap = PageButton.Do("Grow old", _aging ? "Play without growing old" : "Play with growing old", () => { _aging = !_aging; return ""; }),
             });
         }
@@ -273,10 +308,12 @@ namespace Tycoon.Screens
 
         private string Start()
         {
-            string start = Beginning.Id;
+            ChallengeInfo? challenge = Challenge;
+            string start = challenge == null ? Beginning.Id : "";
             string name = _name.Trim();
             var rules = new RunRules { Mode = _mode, Start = start, PlayerName = name.Length == 0 ? "Player" : name, Gender = _gender, Aging = _aging, City = _city };
-            if (_mode == GameMode.TimeBased) rules.Years = _years;
+            if (challenge != null) rules.Challenge = challenge.Id;
+            else if (_mode == GameMode.TimeBased) rules.Years = _years;
             else if (_mode == GameMode.WealthTarget)
             {
                 Money typed = Money.Zero;
@@ -299,7 +336,7 @@ namespace Tycoon.Screens
             }
             string? problem = rules.Problem();
             if (problem != null) return problem;
-            _kit.Settings.Count("action start " + start);
+            _kit.Settings.Count(challenge != null ? "action challenge " + challenge.Id : "action start " + start);
             _kit.Settings.Count("mode " + _mode);
             return _kit.Session.Start(_tools.NewSeed(), rules);
         }
@@ -350,6 +387,6 @@ namespace Tycoon.Screens
         private static string Describe(SaveHeader header) => "Saved " + DateTimeOffset.FromUnixTimeMilliseconds(header.SavedAt).ToLocalTime().ToString("MMM d, yyyy, h:mm tt", CultureInfo.InvariantCulture)
             + "\nGame date " + header.GameDate.Words + ", net worth " + Words.Money(header.NetWorth) + "\n" + Words.PlayTime(header.PlayMilliseconds);
 
-        private static string ModeName(GameMode mode) => mode == GameMode.TimeBased ? "time-based" : mode == GameMode.WealthTarget ? "wealth target" : "sandbox";
+        private static string ModeName(GameMode mode) => mode == GameMode.TimeBased ? "time-based" : mode == GameMode.WealthTarget ? "wealth target" : mode == GameMode.Challenge ? "challenge" : "sandbox";
     }
 }

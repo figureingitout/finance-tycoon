@@ -45,6 +45,27 @@ namespace Tycoon.Sim.Firms
         }
     }
 
+    /// <summary>How a business that someone inherits was doing a year ago, before it got worse. Debt and cash are shares of a year's usual sales, and 1 is usual for the rest, except for skill, which goes from 0 to 1.</summary>
+    public readonly struct FirmCondition
+    {
+        public readonly int Sites;
+        public readonly Fix Quality, Reputation, Morale, Skill, Price, Staff, Debt, Rate, Cash;
+
+        public FirmCondition(int sites, Fix quality, Fix reputation, Fix morale, Fix skill, Fix price, Fix staff, Fix debt, Fix rate, Fix cash)
+        {
+            Sites = sites;
+            Quality = quality;
+            Reputation = reputation;
+            Morale = morale;
+            Skill = skill;
+            Price = price;
+            Staff = staff;
+            Debt = debt;
+            Rate = rate;
+            Cash = cash;
+        }
+    }
+
     /// <summary>Buying, selling, borrowing and everything else an owner can do at once, and the businesses that others put up for sale.</summary>
     public sealed partial class FirmEngine
     {
@@ -178,8 +199,45 @@ namespace Tycoon.Sim.Firms
             Money yearly = kind.SiteSales * _macro.PriceLevel * Fix.FromInt(sites);
             if (_rng.Chance(Fix.Ratio(4, 10))) SetDebt(firm, yearly * Between(3, 15), _macro.Yield10Year + Fix.Ratio(5, 100));
 
+            Rehearse(firm, yearly * Fix.Ratio(8, 100), today);
+            return firm;
+        }
+
+        /// <summary>
+        /// Hands someone a business that has been losing money: poor goods, a poor name, tired staff and a loan. They paid nothing for
+        /// it. Whoever ran it stays, and is not very good at it.
+        /// </summary>
+        public Firm Inherit(FirmKind kind, int region, FirmCondition state, ActorId owner, AccountId account, GameDate today)
+        {
+            var firm = new Firm
+            {
+                Number = ++_lastNumber, Kind = kind, Region = region, Sites = state.Sites, Rehearsing = true, OwnedSince = today, StoppedUntil = today, TalksFrom = today, ListedUntil = today, BillsSince = today,
+                Quality = state.Quality, Reputation = state.Reputation, Morale = state.Morale, Skill = state.Skill, Manager = Pick(_settings.ManagerNames), Property = SiteCostNow(kind) * Fix.FromInt(state.Sites) * Half, Control = PlanControl.Asks,
+            };
+            firm.Name = NewName(kind);
+            for (int i = 0; i < kind.Inputs.Count; i++) firm.Stocks.Add(new FirmStock { Good = kind.Inputs[i].Good });
+            FirmPlan plan = FirmPlan.Usual;
+            plan.Price = state.Price;
+            plan.Staff = state.Staff;
+
+            // Next to nothing goes into better goods and into being known, so both get worse month by month.
+            plan.Marketing = Fix.Ratio(5, 1_000);
+            plan.Research = Fix.Ratio(4, 1_000);
+            plan.Payout = Fix.Zero;
+            firm.Plan = firm.NextPlan = plan;
+            Money yearly = kind.SiteSales * _macro.PriceLevel * Fix.FromInt(state.Sites);
+            SetDebt(firm, yearly * state.Debt, state.Rate);
+            Rehearse(firm, yearly * state.Cash, today);
+            firm.Owner = owner;
+            Hold(firm, account, null);
+            StepUp(firm);
+            return firm;
+        }
+
+        /// <param name="keeps">What is in the till at the end of each quarter.</param>
+        private void Rehearse(Firm firm, Money keeps, GameDate today)
+        {
             // It works through the last four quarters at today's prices, so that a buyer has a record to look at.
-            Money keeps = yearly * Fix.Ratio(8, 100);
             firm.RehearsalCash = keeps;
             var ends = new GameDate[4];
             ends[3] = GameDate.Of(today.Year, (today.Quarter - 1) * 3 + 1, 1).AddDays(-1);
@@ -201,7 +259,6 @@ namespace Tycoon.Sim.Firms
             firm.Account = _ledger.Open(firm.Actor, AccountKind.Cash);
             _ledger.Transfer(_outside, firm.Account, firm.RehearsalCash);
             _firms.Add(firm);
-            return firm;
         }
 
         private Fix Between(int low, int high) => Fix.Ratio(low + _rng.NextBelow(high - low + 1), 100);

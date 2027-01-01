@@ -66,6 +66,7 @@ namespace Tycoon.Screens
             new GamePart("family", "family and trusts", 0, "family partner relative newchild trusts trust newtrust passing farewell"),
             new GamePart("taxes", "taxes", 0, "taxes"),
             new GamePart("goals", "goals, achievements and the rich list", 0, "goal richlist rich achievements records"),
+            new GamePart("challenges", "challenge runs", 0, "challenges"),
             new GamePart("years", "the year in review", 0, "year years"),
             new GamePart("rivals", "your rivals", 0, "rival rivals"),
             new GamePart("choices", "story choices and weekly goals", 0, "choice choices weekly"),

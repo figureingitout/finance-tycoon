@@ -32,6 +32,9 @@ namespace Tycoon.Sim.Credit
 
         /// <summary>Estate tax and court costs that are paid off over years.</summary>
         EstatePlan = 10,
+
+        /// <summary>The debt that a challenge begins with.</summary>
+        OldDebt = 11,
     }
 
     /// <summary>What a card is used for without asking.</summary>

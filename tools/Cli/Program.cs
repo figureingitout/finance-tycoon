@@ -92,6 +92,8 @@ const string Help = """
         Follow the richest people in the world and check that fortunes stay believable.
     tycoon goals <pack folder> [--seeds 200] [--years 10] [--seed 1]
         Play whole runs with simple players and check how long the goals take.
+    tycoon challenges <pack folder> [--seeds 200] [--years 10] [--part 1]
+        Play one of the challenges, counted from 1, with players who try and players who do not, and check that it can be won and lost.
     tycoon families <pack folder> [--seeds 24] [--years 160]
         Follow families over several lifetimes and check marriages, children, deaths and what is passed on.
     tycoon choices <pack folder> [--seeds 200] [--years 10]
@@ -140,8 +142,8 @@ static async Task<int> RunAsync(string[] args)
             throw new ArgumentException(args[i] + " needs a whole number from 1 to 1000000.");
         options[args[i++]] = value;
     }
-    int wanted = args[0] is "validate" or "people" or "groups" or "firms" or "run" or "economy" or "lives" or "market" or "active" or "orders" or "funds" or "setups" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "styles" or "futures" or "rich" or "goals" or "families" or "rivals" or "choices" or "etfs" ? 1 : 2;
-    if (args[0] is not ("validate" or "etfs" or "people" or "groups" or "firms" or "run" or "economy" or "lives" or "market" or "active" or "orders" or "funds" or "setups" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "styles" or "check-launches" or "preview-launches" or "futures" or "rich" or "goals" or "families" or "rivals" or "choices" or "forecasts" or "forecast-games" or "pulls" or "sample-save" or "record" or "replay" or "render" or "screens" or "turning") || places.Count != wanted)
+    int wanted = args[0] is "validate" or "people" or "groups" or "firms" or "run" or "economy" or "lives" or "market" or "active" or "orders" or "funds" or "setups" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "styles" or "futures" or "rich" or "goals" or "families" or "rivals" or "challenges" or "choices" or "etfs" ? 1 : 2;
+    if (args[0] is not ("validate" or "etfs" or "people" or "groups" or "firms" or "run" or "economy" or "lives" or "market" or "active" or "orders" or "funds" or "setups" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "styles" or "check-launches" or "preview-launches" or "futures" or "rich" or "goals" or "families" or "rivals" or "challenges" or "choices" or "forecasts" or "forecast-games" or "pulls" or "sample-save" or "record" or "replay" or "render" or "screens" or "turning") || places.Count != wanted)
         throw new ArgumentException(Help);
 
     var files = new FolderPackFiles(places[0]);
@@ -217,6 +219,8 @@ static async Task<int> RunAsync(string[] args)
             return MassRich.Run(pack, options["--seeds"], years, options["--seed"]);
         case "goals":
             return MassGoals.Run(pack, options["--seeds"], years, options["--seed"]);
+        case "challenges":
+            return ChallengeCheck.Run(pack, options["--seeds"], years, pack.Settings.Challenges!.All[Math.Min(options["--part"], pack.Settings.Challenges.All.Count) - 1]);
         case "choices":
             return MassChoices.Run(pack, options["--seeds"], years);
         case "rivals":

@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 37;
+        public const int Format = 43;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -772,6 +772,23 @@ namespace Tycoon.Service
                 JToken casino = CommandLog.Need((JObject)CommandLog.Need(body, "state"), "casino");
                 if (casino["guests"] != null) casino["map"] = new JObject { ["placed"] = 0, ["grounds"] = new JArray() };
                 foreach (JToken entry in (JArray)CommandLog.Need(body, "log")) if ((string?)entry["kind"] == "found_firm") CommandLog.Need((JObject)entry, "data")["city"] = "";
+            },
+
+            // Formats 38 to 42 belong to parts of the game that are built on other branches: other countries, crypto,
+            // stock options, giant projects, and reputation and giving. Each step is filled in when its part joins.
+            (header, body) => { },
+            (header, body) => { },
+            (header, body) => { },
+            (header, body) => { },
+            (header, body) => { },
+
+            // Format 42 had no challenges, so none of its runs is one.
+            (header, body) =>
+            {
+                JToken rules = CommandLog.Need(body, "rules"), goal = CommandLog.Need((JObject)CommandLog.Need(body, "state"), "goal");
+                rules["challenge"] = "";
+                rules["gold_days"] = rules["silver_days"] = 0;
+                goal["loss"] = goal["medal"] = goal["debt"] = goal["firm"] = 0;
             },
         };
 

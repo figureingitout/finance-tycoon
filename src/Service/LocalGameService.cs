@@ -107,6 +107,9 @@ namespace Tycoon.Service
         /// <summary>True once the last of the family has died.</summary>
         public bool IsOver => World.HasFamilies && World.FamilyOf(World.Player).IsOver;
 
+        /// <summary>True while a challenge is neither won nor lost.</summary>
+        public bool IsInChallenge => World.IsInChallenge;
+
         /// <summary>Real time spent with the game open.</summary>
         public long PlayMilliseconds => _header.PlayMilliseconds;
 

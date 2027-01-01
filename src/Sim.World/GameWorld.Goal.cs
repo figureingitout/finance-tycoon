@@ -20,6 +20,12 @@ namespace Tycoon.Sim.World
         public Money Worth { get; internal set; }
         public long Place { get; internal set; }
 
+        /// <summary>For challenges: how it ended, and what it is about. The numbers are 0 when there is none.</summary>
+        public ChallengeLoss Loss { get; internal set; }
+        public Medal Medal { get; internal set; }
+        public int Debt { get; internal set; }
+        public int Firm { get; internal set; }
+
         internal void Sync(StateSync s)
         {
             HeldDays = s.Value("held_days", HeldDays);
@@ -28,6 +34,10 @@ namespace Tycoon.Sim.World
             EndedEarly = s.Value("ended_early", EndedEarly);
             Worth = s.Value("worth", Worth);
             Place = s.Value("place", Place);
+            Loss = (ChallengeLoss)s.Value("loss", (int)Loss);
+            Medal = (Medal)s.Value("medal", (int)Medal);
+            Debt = s.Value("debt", Debt);
+            Firm = s.Value("firm", Firm);
         }
     }
 
@@ -51,7 +61,8 @@ namespace Tycoon.Sim.World
         private void StepGoal()
         {
             if (_clock.Hour != 0 || Goal.IsDone) return;
-            if (Rules.Mode == GameMode.TimeBased)
+            if (Challenge != null) StepChallenge(Challenge);
+            else if (Rules.Mode == GameMode.TimeBased)
             {
                 if (Today >= GoalEnds) Finish("Your " + (Rules.Years == 1 ? "year is" : Rules.Years + " years are") + " over. ");
             }
@@ -85,6 +96,7 @@ namespace Tycoon.Sim.World
                 return;
             }
             Goal.EndedEarly = true;
+            if (Challenge != null) Goal.Loss = ChallengeLoss.Died;
             Finish(what, "Your family's story ends with ");
         }
 

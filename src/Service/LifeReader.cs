@@ -215,8 +215,8 @@ namespace Tycoon.Service
         public static RunView Run(GameWorld world, string eraName, long playMilliseconds)
         {
             RunRules rules = world.Rules;
-            string mode = rules.Mode == GameMode.TimeBased ? "Time-based" : rules.Mode == GameMode.WealthTarget ? "Wealth target" : "Sandbox";
-            string goal = rules.Mode == GameMode.TimeBased ? "Highest net worth after " + rules.Years + " years"
+            string mode = rules.Mode == GameMode.TimeBased ? "Time-based" : rules.Mode == GameMode.WealthTarget ? "Wealth target" : rules.Mode == GameMode.Challenge ? "Challenge" : "Sandbox";
+            string goal = world.Challenge != null ? world.Challenge.Name :  rules.Mode == GameMode.TimeBased ? "Highest net worth after " + rules.Years + " years"
                 : rules.Mode == GameMode.Sandbox ? "No goal"
                 : rules.Target > Money.Zero ? "Reach " + rules.Target : "Become the richest person in the world";
             return new RunView { Mode = mode, Goal = goal, EraName = eraName, PlayMilliseconds = playMilliseconds, OwnerActed = world.Reserve.OwnerActed };
