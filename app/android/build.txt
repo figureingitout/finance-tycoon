@@ -2,3 +2,4 @@ Pushing a change to this file on the Android branch builds the Android app. See 
 owner_menu=false
 publish=false
 trial=2
+app_from=

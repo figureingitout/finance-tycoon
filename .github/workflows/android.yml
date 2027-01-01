@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: android
@@ -21,22 +22,37 @@ env:
   FILE: Bricks-and-Tickers.apk
 
 jobs:
-  build:
-    name: Make the app
+  plan:
+    name: Read what to do
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 5
     outputs:
-      version: ${{ steps.what.outputs.version }}
-      publish: ${{ steps.what.outputs.publish }}
+      app_from: ${{ steps.plan.outputs.app_from }}
+      version: ${{ steps.plan.outputs.version }}
+      publish: ${{ steps.plan.outputs.publish }}
+      owner_menu: ${{ steps.plan.outputs.owner_menu }}
     steps:
       - uses: actions/checkout@v4
-      - name: Read what to build
-        id: what
+      - id: plan
+        run: |
+          grep -E '^(owner_menu|publish)=(true|false)$|^app_from=[0-9]*$' app/android/build.txt >> "$GITHUB_OUTPUT"
+          echo "version=$(python3 -c 'import json; print(json.load(open("content/guide/versions.json"))["versions"][0]["number"])')" >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
+  build:
+    name: Make the app
+    needs: plan
+    # Not when build.txt names an earlier run, whose app is then tried again.
+    if: needs.plan.outputs.app_from == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the key
+        id: key
         env:
           KEY: ${{ secrets.ANDROID_KEYSTORE }}
         run: |
-          for name in owner_menu publish; do grep -E "^$name=(true|false)$" app/android/build.txt | head -1 >> "$GITHUB_OUTPUT"; done
-          echo "version=$(python3 -c 'import json; print(json.load(open("content/guide/versions.json"))["versions"][0]["number"])')" >> "$GITHUB_OUTPUT"
           if [ -n "$KEY" ]; then
             base64 -d <<< "$KEY" > app/Unity/bricks.keystore
             echo "key=bricks.keystore" >> "$GITHUB_OUTPUT"
@@ -45,7 +61,6 @@ jobs:
             echo "key=none" >> "$GITHUB_OUTPUT"
             if grep -q '^publish=true$' app/android/build.txt; then echo "::error::A build without the key must not be published."; exit 1; fi
           fi
-          cat "$GITHUB_OUTPUT"
       - name: Free disk space for Unity
         run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/powershell && df -h /
       - uses: actions/cache/restore@v4
@@ -66,9 +81,9 @@ jobs:
           buildName: bricks
           buildMethod: Tycoon.App.Editor.PhoneBuild.Run
           versioning: Custom
-          version: ${{ steps.what.outputs.version }}
+          version: ${{ needs.plan.outputs.version }}
           # The password only opens the file. What keeps the key safe is that the file itself is a secret.
-          customParameters: -bundleId ${{ env.APP_ID }} -buildNumber ${{ github.run_number }}${{ github.run_attempt }} -ownerMenu ${{ steps.what.outputs.owner_menu }} -keyFile ${{ steps.what.outputs.key }} -keyPassword bricks-and-tickers
+          customParameters: -bundleId ${{ env.APP_ID }} -buildNumber ${{ github.run_number }}${{ github.run_attempt }} -ownerMenu ${{ needs.plan.outputs.owner_menu }} -keyFile ${{ steps.key.outputs.key }} -keyPassword bricks-and-tickers
       - run: rm -f app/Unity/bricks.keystore
         if: always()
       # Also after a failed build, because reading in the pictures takes most of an hour.
@@ -85,7 +100,7 @@ jobs:
           unzip -lv "$FILE" | sort -k3 -rn | head -25
       - name: Check that the owner's menu is only in test builds
         env:
-          WANTED: ${{ steps.what.outputs.owner_menu }}
+          WANTED: ${{ needs.plan.outputs.owner_menu }}
         run: |
           found=false
           unzip -p "$FILE" assets/bin/Data/Managed/Metadata/global-metadata.dat > names
@@ -110,7 +125,8 @@ jobs:
 
   trial:
     name: Try it on a simulated phone
-    needs: build
+    needs: [plan, build]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -118,6 +134,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: android-app
+          run-id: ${{ needs.plan.outputs.app_from || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Install it and play
         run: bash tools/android_trial.sh "$FILE" "$APP_ID" pictures
       - uses: actions/upload-artifact@v4
@@ -129,22 +147,25 @@ jobs:
 
   publish:
     name: Put it on the Releases page
-    needs: [build, trial]
-    if: needs.build.outputs.publish == 'true'
+    needs: [plan, trial]
+    if: ${{ !cancelled() && needs.trial.result == 'success' && needs.plan.outputs.publish == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: android-app
+          run-id: ${{ needs.plan.outputs.app_from || github.run_id }}
+          github-token: ${{ github.token }}
       # Always the same address, so a link that was sent to somebody keeps leading to the newest version.
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.build.outputs.version }}
+          VERSION: ${{ needs.plan.outputs.version }}
         run: |
           title="Bricks & Tickers for Android, test version $VERSION"
           if gh release view android-test > /dev/null 2>&1; then
