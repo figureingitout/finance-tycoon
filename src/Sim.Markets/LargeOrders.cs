@@ -19,6 +19,12 @@ namespace Tycoon.Sim.Markets
         /// <summary>What a position of three days of normal trade does to the price for as long as it is held.</summary>
         private static readonly Fix Lasting = Fix.Ratio(75, 100);
 
+        /// <summary>
+        /// How many of them are still there for somebody who pushed a price and wants to take it back. Were it all of them,
+        /// buying and selling a huge amount at once would cost nothing, and now and then even pay.
+        /// </summary>
+        private static readonly Fix WayBack = Fix.Ratio(75, 100);
+
         // However long the way, never more than this many normal moves count. It keeps the numbers small.
         private static readonly Fix Furthest = Fix.FromInt(1_000);
 
@@ -33,12 +39,12 @@ namespace Tycoon.Sim.Markets
         /// <param name="usual">A normal day's move.</param>
         /// <param name="normal">What trades on a normal day.</param>
         /// <param name="depth">How many of them are around at this hour.</param>
-        /// <param name="undoes">True if somebody's orders moved the price and this one takes it back. The same people then deal
-        /// at the same prices. An old price that nobody pushed is no reason to sell for less than something is worth, or to pay more.</param>
+        /// <param name="undoes">True if somebody's orders moved the price and this one takes it back. Most of the same people then
+        /// deal at the same prices. An old price that nobody pushed is no reason to sell for less than something is worth, or to pay more.</param>
         public static long Between(long from, long to, long worth, Fix usual, long normal, Fix depth, bool undoes)
         {
             if (!undoes) (from, to) = to > from ? (Math.Max(from, worth), Math.Max(to, worth)) : (Math.Min(from, worth), Math.Min(to, worth));
-            return from == to ? 0 : Math.Max(1, Math.Abs(Until(to, worth, usual, normal, depth) - Until(from, worth, usual, normal, depth)));
+            return from == to ? 0 : Math.Max(1, Math.Abs(Until(to, worth, usual, normal, undoes ? depth * WayBack : depth) - Until(from, worth, usual, normal, undoes ? depth * WayBack : depth)));
         }
 
         private static long Until(long price, long worth, Fix usual, long normal, Fix depth)
