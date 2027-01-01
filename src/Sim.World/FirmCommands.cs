@@ -17,8 +17,9 @@ namespace Tycoon.Sim.World
     /// <summary>Starts a new business with one place of work. Its number is given when it starts.</summary>
     public sealed class FoundFirm : FirmCommand
     {
-        public FoundFirm(string type, string region, string name, Money money, int weeklyHours, int parent = 0) : base(0)
+        public FoundFirm(string type, string region, string name, Money money, int weeklyHours, int parent = 0, string city = "") : base(0)
         {
+            City = city;
             Parent = parent;
             Type = type;
             Region = region;
@@ -38,6 +39,9 @@ namespace Tycoon.Sim.World
 
         /// <summary>The business that pays for it and owns it, or 0 for the player.</summary>
         public int Parent { get; private set; }
+
+        /// <summary>The city in which a casino goes up, or empty if it does not matter.</summary>
+        public string City { get; private set; }
         public override string Kind => "found_firm";
 
         public override void Sync(StateSync s)
@@ -49,6 +53,7 @@ namespace Tycoon.Sim.World
             Money = s.Value("cents", Money);
             WeeklyHours = s.Value("weekly_hours", WeeklyHours);
             Parent = s.Value("parent", Parent);
+            City = s.Value("city", City);
         }
     }
 

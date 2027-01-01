@@ -153,7 +153,7 @@ public class TurnTests
     public void A_turn_starts_and_ends_exactly_on_the_two_sides()
     {
         // Also in a winter night, when lights, snow and names lie over everything.
-        foreach ((TownView town, Sky sky) in Towns.Where((_, i) => i % 24 == 0).Select((town, i) => (town, i % 2 == 0 ? Sky.Plain : WinterNight)))
+        foreach ((TownView town, Sky sky) in Towns.Where((town, i) => i % 24 == 0 || town.Casinos.Count > 0).Select((town, i) => (town, i % 2 == 0 ? Sky.Plain : WinterNight)))
         {
             foreach (LotQuote lot in town.Lots.Where(lot => lot.Building.Contains("office"))) lot.Sign = "MILLER & CO.";
             for (int side = 0; side < 4; side++)

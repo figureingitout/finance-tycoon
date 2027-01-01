@@ -214,6 +214,7 @@ def render(path,samples=96,film=False,exposure=0,look='AgX - Medium High Contras
 # ---- Layers -----------------------------------------------------------------------------------------------------------
 # A layer lies over the usual picture of a building: its lights at night, snow, or its leaves in one light color that the game tints.
 LIGHTS={'l1':4.0,'l2':2.6,'l3':1.8,'shopl':3.4}
+GLOW={} # the color of other lights, by their material: the neon of casino_buildings.py
 OPEN=('glassrail',) # one can see through these
 AT_NIGHT={'gd':.34,'gb':.30,'cw':.30,'cwg':.30,'cwb':.30,'cwd':.30} # the part of the dark windows that is lit as well
 BARE=('asphalt','paint','water','pool','gd','gb','cw','cwg','cwb','cwd','l1','l2','l3','shopl','black','glassrail','net','solar') # no snow stays on these
@@ -225,7 +226,7 @@ def layer(kind):
         for l in list(out.inputs[0].links): nt.links.remove(l)
         hole=n.new('ShaderNodeHoldout') if m.name not in OPEN else n.new('ShaderNodeBsdfTransparent');shown=None;part=None
         if kind=='lights':
-            if m.name in LIGHTS: shown=n.new('ShaderNodeEmission');shown.inputs[0].default_value=hexc({'l2':'#ffd9a0','headlight':'#fff0d8','taillight':'#ff3020'}.get(m.name,'#ffc070'));shown.inputs[1].default_value=LIGHTS[m.name]*.3
+            if m.name in LIGHTS: shown=n.new('ShaderNodeEmission');shown.inputs[0].default_value=hexc({'l2':'#ffd9a0','headlight':'#fff0d8','taillight':'#ff3020',**GLOW}.get(m.name,'#ffc070'));shown.inputs[1].default_value=LIGHTS[m.name]*.3
             elif m.name in AT_NIGHT:
                 shown=n.new('ShaderNodeEmission');shown.inputs[0].default_value=hexc('#ffc983');shown.inputs[1].default_value=.7;g=n.new('ShaderNodeNewGeometry');c=n.new('ShaderNodeMath');c.operation='LESS_THAN';c.inputs[1].default_value=AT_NIGHT[m.name]*(.3 if WORN[0] else 1);nt.links.new(g.outputs['Random Per Island'],c.inputs[0]);part=c.outputs[0]
         elif kind=='leaves':

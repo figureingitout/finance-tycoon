@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Property;
 using Tycoon.Sim.World;
 
 namespace Tycoon.Content
@@ -7,7 +8,7 @@ namespace Tycoon.Content
     /// <summary>Reads the casinos that players can visit, and makes sure that the house keeps its advantage.</summary>
     internal static class CasinoPack
     {
-        public static CasinoSettings? Read(IPackFiles files, string name, List<PackProblem> problems)
+        public static CasinoSettings? Read(IPackFiles files, string name, MapSettings? map, List<PackProblem> problems)
         {
             FieldReader? file = FieldReader.Open(files, name, problems);
             if (file == null) return null;
@@ -21,6 +22,12 @@ namespace Tycoon.Content
                     Lowest = item.Amount("lowest", 1m, 1_000_000_000m), Highest = item.Amount("highest", 1m, 100_000_000_000m), Worth = item.Amount("worth", 0m, 10_000_000_000_000m),
                 };
                 if (place.Highest < place.Lowest) item.Problem("highest", "is below lowest");
+                if (item.Has("city"))
+                {
+                    string city = item.Text("city");
+                    place.City = map?.Cities.FindIndex(one => one.Id == city) ?? -1;
+                    if (map != null && place.City < 0) item.Problem("city", "names \"" + city + "\", which is not one of the cities");
+                }
                 item.RejectUnknownFields();
                 all.Places.Add(place);
             }

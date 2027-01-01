@@ -8,9 +8,10 @@ using Tycoon.Sim.Core;
 namespace Tycoon.Screens
 {
     /// <summary>
-    /// The reports that a test build sends to the maker of the game by itself: one about each day, each week and each
-    /// month in which somebody played. They go out the next time the app is open. One goes out at once when something new
-    /// breaks, and one when the maker asked for it. There is no name in them, and the player is asked nothing. Builds for players have no such book.
+    /// The reports that go to the maker of the game. A test build sends them by itself: one about each day, each week and
+    /// each month in which somebody played. They go out the next time the app is open. One goes out at once when something
+    /// new breaks, and one when the maker asked for it. A build for players sends nothing before the player said yes, and
+    /// then only one a week and at most one a day about something that broke. There is no name in any of them.
     /// </summary>
     public sealed class ReportBook
     {
@@ -20,12 +21,16 @@ namespace Tycoon.Screens
         /// <summary>Reports in one day about something that broke.</summary>
         public const int MostAboutFaults = 3;
 
+        /// <summary>The same two for a build for players, because there are many of them.</summary>
+        public const int MostWaitingForPlayers = 2, MostAboutFaultsForPlayers = 1;
+
         /// <summary>So that everything that breaks together is in one report.</summary>
         public const double SecondsAfterFault = 20;
 
         /// <summary>How long a request waits for a run to be opened, so that the report is about the run as it is now.</summary>
         public const double SecondsForRun = 120;
 
+        private const int Weekly = 1;
         private const int MostRefused = 40, MostKinds = 100, LongestKind = 160;
         private static readonly string[] Names = { "DAILY", "WEEKLY", "MONTHLY" };
 
@@ -48,6 +53,27 @@ namespace Tycoon.Screens
             _version = version;
             _toldOn = today();
             for (int i = 0; i < _logs.Length; i++) _logs[i] = new HealthLog(today());
+        }
+
+        /// <summary>True in a build for players. Nothing may leave such a phone before the player said yes.</summary>
+        public bool ForPlayers { get; set; }
+
+        /// <summary>Whether reports may be sent from this phone.</summary>
+        public bool MaySend(DeviceSettings settings) => ForPlayers ? settings.Agreed == true : settings.Reports;
+
+        /// <summary>
+        /// The player says whether reports may be sent. What was noticed before a yes is forgotten, and after a no the
+        /// reports that still wait are deleted.
+        /// </summary>
+        public void Answer(DeviceSettings settings, bool yes, FeedbackBox? box)
+        {
+            if (ForPlayers) settings.Agreed = yes;
+            else settings.Reports = yes;
+            if (!yes && box != null) foreach (FeedbackNote note in new List<FeedbackNote>(box.Waiting)) if (note.Kind == FeedbackKind.Report) box.Delete(note.Id);
+            if (!ForPlayers || !yes) return;
+            for (int i = 0; i < _logs.Length; i++) _logs[i] = new HealthLog(_today());
+            _told.Clear();
+            (_faultWaits, _faultAt) = (false, -1);
         }
 
         /// <summary>True from the moment the app opens until it is left. Still true at the next start if the app crashed.</summary>
@@ -153,7 +179,7 @@ namespace Tycoon.Screens
 
                 // A clock that was set back must not hold the reports up for long.
                 if (today >= log.Since.AddDays(-1) && (today <= log.Since || Stretch(i, today) == Stretch(i, log.Since))) continue;
-                if (send && !box.IsClosed && !log.IsEmpty)
+                if (send && !box.IsClosed && !log.IsEmpty && (!ForPlayers || i == Weekly))
                 {
                     DropOldest(box);
                     box.Add(FeedbackKind.Report, Make(i, today.AddDays(-1)), "", out _);
@@ -172,7 +198,7 @@ namespace Tycoon.Screens
                 _toldTimes = 0;
                 _told.Clear();
             }
-            bool asked = _request > _answered, broke = false;
+            bool asked = _request > _answered && !ForPlayers, broke = false;
             if (asked && game == null)
             {
                 // Without a run there are only its old numbers to tell. Most of the time one opens soon.
@@ -186,13 +212,13 @@ namespace Tycoon.Screens
             }
             if (!asked && !broke) return false;
             if (broke) (_faultWaits, _faultAt) = (false, -1);
-            bool faults = broke && _toldTimes < MostAboutFaults;
+            bool faults = broke && _toldTimes < (ForPlayers ? MostAboutFaultsForPlayers : MostAboutFaults);
             if (faults) _toldTimes++;
             if (send && !box.IsClosed && (asked || faults))
             {
                 LookAt(game);
                 DropOldest(box);
-                box.Add(FeedbackKind.Report, Make(asked ? 1 : 0, today, asked ? "REPORT ON REQUEST " + _request.ToString(CultureInfo.InvariantCulture) + ", this week" : "REPORT ABOUT A FAULT", game != null), "", out _);
+                box.Add(FeedbackKind.Report, Make(asked ? Weekly : 0, today, asked ? "REPORT ON REQUEST " + _request.ToString(CultureInfo.InvariantCulture) + ", this week" : "REPORT ABOUT A FAULT", game != null), "", out _);
             }
             if (asked) (_answered, _askedAt) = (_request, -1);
             return true;
@@ -200,18 +226,18 @@ namespace Tycoon.Screens
 
         private static long Stretch(int kind, GameDate day) => kind == 0 ? day.DayNumber : kind == 1 ? day.DayNumber - day.Weekday : day.Year * 12L + day.Month;
 
-        private static void DropOldest(FeedbackBox box)
+        private void DropOldest(FeedbackBox box)
         {
             var waiting = new List<string>();
             foreach (FeedbackNote note in box.Waiting) if (note.Kind == FeedbackKind.Report) waiting.Add(note.Id);
-            for (int i = 0; i <= waiting.Count - MostWaiting; i++) box.Delete(waiting[i]);
+            for (int i = 0; i <= waiting.Count - (ForPlayers ? MostWaitingForPlayers : MostWaiting); i++) box.Delete(waiting[i]);
         }
 
         /// <summary>This week until now, for a player who wants to send a report at once.</summary>
         internal string SoFar(LocalGameService? game)
         {
             LookAt(game);
-            return Make(1, _today());
+            return Make(Weekly, _today());
         }
 
         private void LookAt(LocalGameService? game)

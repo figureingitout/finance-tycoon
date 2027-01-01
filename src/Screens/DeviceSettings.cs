@@ -9,7 +9,8 @@ namespace Tycoon.Screens
 {
     /// <summary>
     /// Choices that belong to the phone and not to a run: help, warnings, colors and play statistics. Nothing here is
-    /// ever sent anywhere, not even with a note to the maker. Only a test build tells its <see cref="ReportBook"/> what is counted.
+    /// ever sent anywhere, not even with a note to the maker. Only the <see cref="ReportBook"/> hears what is counted, and a build
+    /// for players sends nothing of that before the player said yes.
     /// It is kept as plain lines of text, and anything unreadable falls back to its default.
     /// </summary>
     public sealed class DeviceSettings
@@ -20,6 +21,7 @@ namespace Tycoon.Screens
         private readonly SortedDictionary<string, long> _counts = new SortedDictionary<string, long>(StringComparer.Ordinal);
         private readonly SortedSet<string> _marks = new SortedSet<string>(StringComparer.Ordinal);
         private bool _tips = true, _steps = true, _lessons = true, _movement = true, _taps = true, _sounds = true, _sky = true, _notes, _reports = true;
+        private bool? _agreed;
         private ColorChoice _colors;
         private string _widgetRun = "";
         private ChartTools _tools = ChartTools.Default;
@@ -51,8 +53,11 @@ namespace Tycoon.Screens
         /// <summary>Whether the phone may tell the player what happens while the app is closed. Off until the player turns it on.</summary>
         public bool Notes { get => _notes; set => Set(ref _notes, value); }
 
-        /// <summary>Whether a test build sends its reports by itself. Builds for players have no reports.</summary>
+        /// <summary>Whether a test build sends its reports by itself. Builds for players ask first, see <see cref="Agreed"/>.</summary>
         public bool Reports { get => _reports; set => Set(ref _reports, value); }
+
+        /// <summary>What the player said when asked if this phone may send reports. Null until they answer, and until then nothing is sent.</summary>
+        public bool? Agreed { get => _agreed; set => Set(ref _agreed, value); }
 
         /// <summary>Hears of everything that is counted.</summary>
         internal Action<string, long>? Counted;
@@ -188,6 +193,7 @@ namespace Tycoon.Screens
                 else if (key == "widget") settings._widgetRun = value;
                 else if (key == "notes") settings._notes = value == "on";
                 else if (key == "reports") settings._reports = value != "off";
+                else if (key == "agreed") settings._agreed = value == "yes" ? true : value == "no" ? false : (bool?)null;
                 else if (key.StartsWith("tell ", StringComparison.Ordinal))
                 {
                     if (Enum.TryParse(key.Substring(5), out NoteKind kind) && Enum.IsDefined(typeof(NoteKind), kind)) settings._tells[(int)kind] = value == "on";
@@ -205,6 +211,7 @@ namespace Tycoon.Screens
                 .Append("\ncolors=").Append(((int)_colors).ToString(CultureInfo.InvariantCulture)).Append('\n');
             text.Append("tools=").Append(_tools.Write()).Append('\n');
             text.Append("widget=").Append(_widgetRun).Append('\n').Append("notes=").Append(_notes ? "on" : "off").Append("\nreports=").Append(_reports ? "on" : "off").Append('\n');
+            if (_agreed != null) text.Append("agreed=").Append(_agreed == true ? "yes" : "no").Append('\n');
             foreach (NoteKind kind in Enum.GetValues(typeof(NoteKind))) text.Append("tell ").Append(kind).Append('=').Append(_tells[(int)kind] ? "on" : "off").Append('\n');
             foreach (string mark in _marks) text.Append("mark=").Append(mark).Append('\n');
             foreach (KeyValuePair<string, long> item in _counts) text.Append("count ").Append(item.Key).Append('=').Append(item.Value.ToString(CultureInfo.InvariantCulture)).Append('\n');

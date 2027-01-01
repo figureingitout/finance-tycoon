@@ -11,8 +11,10 @@ HOW TO SEE THE MAIN PARTS
 6. Profile, Settings: colors, notifications, lessons, privacy, and "Suggestions and problems".
 
 THINGS YOU MAY WONDER ABOUT
+- The casino (Life page, "Casinos") has simulated blackjack, roulette, slot machines and Texas hold 'em against computer players. They use only the game's own money. Nothing can be bought, won, paid out or traded for anything real, and there are no other players. We answered "frequent" for simulated gambling.
 - Notifications are planned on the iPhone itself and are off until the player turns them on.
 - The widget and the app share the last net worth through a keychain group.
 - iCloud Drive keeps a copy of the player's own saved games.
-- Where Apple says that age features apply, the app asks for the declared age range. It only uses the answer to hide "Suggestions and problems" from children under 13. The answer is never saved or sent.
+- Where Apple says that age features apply, the app asks for the declared age range. It only uses the answer to turn off "Suggestions and problems" and game reports for children under 13. The answer is never saved or sent.
 - "Suggestions and problems" sends a note that the player writes to the developer. Other players never see it.
+- After about 20 minutes of play the game asks once: "May the game send reports?" Nothing is sent before a yes. Settings, "Game reports" shows the next report and turns them on or off.

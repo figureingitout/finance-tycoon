@@ -14,6 +14,9 @@ namespace Tycoon.Screens
         public const string PrivacyLink = HelpLink + "privacy.html";
 
         private readonly ScreenKit _kit;
+        /// <summary>Milliseconds of play before the game asks about reports.</summary>
+        private const long AsksAfter = 20 * 60_000;
+
         private readonly AppTools _tools;
         private string _search = "";
         private bool _neverAgain;
@@ -197,12 +200,12 @@ namespace Tycoon.Screens
             }
 
             if (Box != null && _tools.Reports != null)
-                page.Row("report", "Game reports", _kit.Settings.Reports ? "This test version sends them by itself" : "Turned off", "", _kit.Go("Open", "Open the game reports", "report"));
+                page.Row("report", "Game reports", !_tools.Reports.MaySend(_kit.Settings) ? "Turned off" : _tools.Reports.ForPlayers ? "One goes out each week" : "This test version sends them by itself", "", _kit.Go("Open", "Open the game reports", "report"));
 
             page.Heading("About");
             page.Row("versions", "What's new", _tools.Version.Length == 0 ? "What changed in each version" : "You have version " + _tools.Version, "", _kit.Go("Open", "Open the list of versions and what changed", "versions"));
             page.Row("privacy", "Privacy", "What stays on this iPhone, and what does not", "", _kit.Sheet("Open", "Read about privacy", "privacy"));
-            page.Row("statistics", "Play statistics", _tools.Reports == null ? "Kept on this iPhone only" : "How long you played and what you opened", "", _kit.Sheet("Open", "Open play statistics", "statistics"));
+            page.Row("statistics", "Play statistics", !Sends ? "Kept on this iPhone only" : "How long you played and what you opened", "", _kit.Sheet("Open", "Open play statistics", "statistics"));
             if (_tools.SelfTest != null)
                 page.Row("self-test", "Check this iPhone", "Replays a recorded game and tests saving", "", PageButton.Do("Run", "Check that this iPhone calculates and saves correctly", _tools.SelfTest));
             page.Text("about", (_tools.Version.Length == 0 ? "" : "Version " + _tools.Version + ". ") + "All companies, people and events are fictional. Any likeness to real ones is parody or chance. This is a game, not financial, tax or legal advice.");
@@ -231,9 +234,9 @@ namespace Tycoon.Screens
             page.Heading("What stays with you");
             page.Text("stays", "Your games, settings and play statistics are kept on this iPhone. With iCloud Drive, your games are also copied to your own iCloud, where only you can see them.", Tone.Normal);
             page.Heading("What you can send");
-            page.Text("sent", "Only the notes you write under Suggestions and problems, with the game's version and the kind of phone. They do not say who you are." + (_tools.Reports == null ? "" : " This test version also sends reports about how the game runs and what you use. You can read them and turn them off in Settings, under Game reports."), Tone.Normal);
+            page.Text("sent", "Only the notes you write under Suggestions and problems, with the game's version and the kind of phone. They do not say who you are." + (_tools.Reports == null ? "" : _tools.Reports.ForPlayers ? " If you say yes to game reports, the game also sends a short report once a week, and when something breaks: how it runs, what you use and how your run is doing. You can read it and change your mind in Settings, under Game reports." : " This test version also sends reports about how the game runs and what you use. You can read them and turn them off in Settings, under Game reports."), Tone.Normal);
             page.Heading("Your age");
-            page.Text("age", "In some places the law makes apps check how old a player is. Then your iPhone asks, and tells the game only an age range. The game forgets it when you close it, and turns off notes for children under 13.", Tone.Normal);
+            page.Text("age", "In some places the law makes apps check how old a player is. Then your iPhone asks, and tells the game only an age range. The game forgets it when you close it, and turns off notes and reports for children under 13.", Tone.Normal);
             if (_tools.OpenLink == null) return;
             page.Actions("links", PageButton.Do("Read the full privacy policy", "Open the privacy policy in your browser", () => { _tools.OpenLink(PrivacyLink); return ""; }),
                 PageButton.Do("Get help on our website", "Open the help page in your browser", () => { _tools.OpenLink(HelpLink); return ""; }));
@@ -300,7 +303,33 @@ namespace Tycoon.Screens
             }
         }
 
-        /// <summary>What a test build sends by itself, and what the next report says. Only in test builds.</summary>
+        /// <summary>Whether reports leave this phone.</summary>
+        private bool Sends => _tools.Reports != null && _tools.Reports.MaySend(_kit.Settings);
+
+        /// <summary>
+        /// Asks a player once if the game may send reports, after they have played for a while and know what it is about.
+        /// Both answers look the same, and either one is final until the player changes it in Settings.
+        /// </summary>
+        public async Task AddQuestionAsync(Page page)
+        {
+            if (Box == null || _tools.Reports == null || !_tools.Reports.ForPlayers || _kit.Settings.Agreed != null) return;
+            if ((await _kit.Game.GetRunAsync()).PlayMilliseconds < AsksAfter) return;
+            int below = Math.Max(page.Items.FindIndex(item => item.Key == "worth"), page.Items.FindIndex(item => item.Key == "goal"));
+            CardItem card = page.Add("reports", new CardItem { Kind = CardKind.Step, Title = "May the game send reports?", Detail = "Once a week, and when something breaks, the maker of the game would hear how it runs, what you use and how your run is doing. Without your name. This helps to make the game better, and you can change it in Settings." });
+            card.Actions.Add(PageButton.Do("Yes", "Yes, the game may send reports", () => Answer(true), ButtonStyle.Second));
+            card.Actions.Add(PageButton.Do("No", "No, the game may not send reports", () => Answer(false), ButtonStyle.Second));
+            card.Actions.Add(_kit.Go("Read more", "Read what is in a report", "report", ButtonStyle.Quiet));
+            page.Items.Remove(card);
+            page.Items.Insert(below + 1, card);
+        }
+
+        private string Answer(bool yes)
+        {
+            _tools.Reports!.Answer(_kit.Settings, yes, _tools.Feedback);
+            return yes ? "Thank you! You can read the reports in Settings." : "No reports are sent.";
+        }
+
+        /// <summary>What the game sends by itself, and what the next report says.</summary>
         public void AddReport(Page page)
         {
             page.Title = "Game reports";
@@ -310,9 +339,8 @@ namespace Tycoon.Screens
                 page.Text("none", "No reports are sent from here.");
                 return;
             }
-            page.Text("about", "This test version tells the maker of the game by itself how it runs on this iPhone, what you use, what you leave alone, what got in the way and how your run is doing. It sends a report after each day, week and month in which you played, one when something breaks, and one when the maker asks for it. There is no name and no email address in it.", Tone.Normal);
-            DeviceSettings settings = _kit.Settings;
-            Toggle(page, "on", "Send reports by itself", "Turn this off, and nothing is sent unless you tap Send now", settings.Reports, on => settings.Reports = on);
+            page.Text("about", _tools.Reports.ForPlayers ? "If you turn this on, the game tells its maker how it runs on this iPhone, what you use, what you leave alone, what got in the way and how your run is doing. It sends a report after each week in which you played, and at most one a day when something breaks. There is no name and no email address in it, and nothing from before you said yes." : "This test version tells the maker of the game by itself how it runs on this iPhone, what you use, what you leave alone, what got in the way and how your run is doing. It sends a report after each day, week and month in which you played, one when something breaks, and one when the maker asks for it. There is no name and no email address in it.", Tone.Normal);
+            Toggle(page, "on", "Send reports automatically", "When this is off, nothing is sent unless you tap Send now", Sends, on => Answer(on));
             string report = _tools.Reports.SoFar(_kit.Session.Game);
             page.Actions("do", PageButton.Do("Send now", "Send the report about this week until now", () => box.Add(FeedbackKind.Report, report, "", out string message) ? "The report is sent as soon as there is internet." : message, ButtonStyle.Main),
                 PageButton.Do("Save to Files", "Save the report as a text file", () => _kit.Session.SaveText("Game report.txt", report)));
@@ -320,12 +348,12 @@ namespace Tycoon.Screens
             page.Text("text", report, Tone.Normal);
         }
 
-        private string Statistics() => _kit.Settings.Statistics(_tools.Reports == null);
+        private string Statistics() => _kit.Settings.Statistics(!Sends);
 
         public void AddStatistics(Page page)
         {
             page.Title = "Play statistics";
-            page.Text("about", "This helps you see how you play, and helps fix the game if you choose to share it. " + (_tools.Reports == null ? "It never leaves this iPhone by itself." : "This test version also counts it in its reports, which you can turn off under Game reports."));
+            page.Text("about", "This helps you see how you play, and helps fix the game if you choose to share it. " + (!Sends ? "It never leaves this iPhone by itself." : "The game also counts it in its reports, which you can turn off under Game reports."));
             page.Text("text", Statistics(), Tone.Normal);
             page.Actions("do", PageButton.Do("Save to Files", "Save the statistics as a text file", () => _kit.Session.SaveText("Play statistics.txt", Statistics()), ButtonStyle.Main),
                 PageButton.Do("Clear", "Clear the statistics", () => { _kit.Settings.ClearStatistics(); return "The statistics are cleared."; }));

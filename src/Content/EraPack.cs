@@ -163,7 +163,7 @@ namespace Tycoon.Content
                 file = PlainName(list, "investors");
                 if (file != null) investors = InvestorsPack.Read(files, file, companies, problems);
                 file = PlainName(list, "casino");
-                if (file != null) casinos = CasinoPack.Read(files, file, problems);
+                if (file != null) casinos = CasinoPack.Read(files, file, map, problems);
                 file = PlainName(list, "look");
                 if (file != null) look = EraLook.Read(files, file, companies, problems);
                 list.RejectUnknownFields();
