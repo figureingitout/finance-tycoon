@@ -19,28 +19,28 @@ namespace Tycoon.Sim.World
         private const int SwingDays = 250;
 
         // How far prices usually go, counted in the share's own ordinary day. Measured with "tycoon options".
-        private static readonly Fix CalmPart = Fix.Ratio(75, 100), LivelyPart = Fix.Ratio(75, 100), LivelyStays = Fix.Ratio(85, 100);
+        private static readonly Fix CalmPart = Fix.Ratio(98, 100), LivelyPart = Fix.Ratio(50, 100), LivelyStays = Fix.Ratio(85, 100);
         private static readonly Fix SurpriseEachDay = Fix.Ratio(4, 100), SurpriseSize = Fix.Ratio(6, 1);
 
         // Results usually move a share this far, and now and then much further.
-        private static readonly Fix ResultsSize = Fix.Ratio(40, 10), ShockSize = Fix.Ratio(85, 10), ShockChance = Fix.Ratio(15, 100);
+        private static readonly Fix ResultsSize = Fix.Ratio(35, 10), ShockSize = Fix.Ratio(100, 10), ShockChance = Fix.Ratio(8, 100);
         private static readonly Fix WeekendPart = Fix.Ratio(158, 1000);
 
         // The same for funds, which follow the mood of the whole market and the economy's own news.
-        private static readonly Fix FundCalmPart = Fix.Ratio(42, 100), FundLivelyPart = Fix.Ratio(100, 100), FundNews = Fix.Ratio(2, 1);
+        private static readonly Fix FundCalmPart = Fix.Ratio(62, 100), FundLivelyPart = Fix.Ratio(78, 100), FundNews = Fix.Ratio(2, 1);
         private static readonly Fix FundSurpriseEachDay = Fix.Ratio(2, 100), FundSurpriseSize = Fix.Ratio(45, 10), GoldMoves = Fix.Ratio(145, 100), FundSlips = Fix.Ratio(80, 100), MostlyUsual = Fix.Ratio(50, 100);
 
         // News keeps moving prices the same way for a while, so a month goes further than its days alone say: the part of a
         // squared move that counts at once, and the part that comes with time.
-        private static readonly Fix AtOnce = Fix.Ratio(66, 100), WithTime = Fix.Ratio(30, 100), TrendStays = Fix.Ratio(85, 100), FundTrend = Fix.Ratio(75, 100), FundTrendStays = Fix.Ratio(90, 100);
+        private static readonly Fix AtOnce = Fix.Ratio(78, 100), WithTime = Fix.Ratio(13, 100), TrendStays = Fix.Ratio(85, 100), FundTrend = Fix.Ratio(40, 100), FundTrendStays = Fix.Ratio(90, 100);
 
-        // The biggest moves of a day come in its morning, and the last hours are quieter than their share of it: the part of an
-        // expected squared move that is left once the morning's news is out, for shares, and for funds, where it shrinks to the bell.
+        // Once the morning's news is out, the rest of a day goes this much of its share of an expected squared move, for shares,
+        // and for funds. Most of a day's news comes before the closing bell, so it is more than the share.
         private const int NewsIsOut = 7;
-        private static readonly Fix RestOfDay = Fix.Ratio(83, 100), FundRestOfDay = Fix.Ratio(70, 100), FundLastMinutes = Fix.Ratio(42, 100), FundRestGrows = Fix.Ratio(65, 100);
+        private static readonly Fix RestOfDay = Fix.Ratio(104, 100), FundRestOfDay = Fix.Ratio(117, 100);
 
         /// <summary>A craze usually keeps a share this many days in the wildest trading.</summary>
-        private static readonly Fix HotFor = Fix.FromInt(12);
+        private static readonly Fix HotFor = Fix.FromInt(22);
 
         /// <summary>The ordinary day of a share, by its place on the exchange, and the day it was worked out for. Can be worked out again at any time.</summary>
         private readonly List<(GameDate Day, Fix Squared)> _usualMoves = new List<(GameDate, Fix)>();
@@ -141,7 +141,7 @@ namespace Tycoon.Sim.World
             Fix days = SwingDaysTo(last), usual = UsualSquared(listing);
             long calendar = Math.Max(0, last.DayNumber - Today.DayNumber);
             if (days <= Fix.Zero || usual <= Fix.Zero) return default;
-            if (last <= Today && Hour >= NewsIsOut) usual *= Companies.At(listing) != null ? RestOfDay : Fix.Min(FundRestOfDay, FundLastMinutes + FundRestGrows * days);
+            if (last <= Today && Hour >= NewsIsOut) usual *= Companies.At(listing) != null ? RestOfDay : FundRestOfDay;
             Fix lively = Companies.Liveliness * Companies.Liveliness;
             if (!(Companies.At(listing) is Company company))
             {
