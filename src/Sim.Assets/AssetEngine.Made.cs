@@ -190,12 +190,12 @@ namespace Tycoon.Sim.Assets
         /// <summary>Puts a new fund on the exchange. Nobody owns any of it yet.</summary>
         /// <param name="seed">The money it begins with.</param>
         /// <param name="cost">The part of that money that buying everything costs.</param>
-        public Fund Make(string id, string name, string ticker, string about, Fix fee, ActorId owner, string house, Mix mix, Money seed, out Fix cost)
+        public Fund Make(string id, string name, string ticker, string about, Fix fee, ActorId owner, string house, GameDate born, Mix mix, Money seed, out Fix cost)
         {
             var fund = new Fund
             {
                 Settings = new FundSettings { Id = id, Name = name, Ticker = ticker, About = about, Kind = FundKind.Own, Fee = fee, Price = FirstPrice },
-                Made = new MadeFund { Owner = owner, House = house, Born = _today, Mix = mix, MarketAtBirth = _market.Grown }, LastClose = _today, NextPayout = PayoutAfter(_today),
+                Made = new MadeFund { Owner = owner, House = house, Born = born, Mix = mix, MarketAtBirth = _market.Grown }, LastClose = _today, NextPayout = PayoutAfter(_today),
             };
             cost = Fill(fund, seed);
             fund.Track = fund.Made.Track;

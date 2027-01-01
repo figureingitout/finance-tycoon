@@ -17,7 +17,7 @@ namespace Tycoon.Sim.World
     /// </summary>
     public sealed partial class GameWorld
     {
-        public const int LongestEtfName = 30, MostInEtf = 50;
+        public const int LongestEtfName = 30, MostInEtf = 50, DaysToProve = 3 * 365;
         private const int DaysBetweenManagers = 365, WorkdaysInMonth = 21, BuzzDays = 120, NewFundDays = 365;
 
         /// <summary>No fund begins with more units than this, so that there is always room for others to join.</summary>
@@ -26,7 +26,7 @@ namespace Tycoon.Sim.World
         // How much of other people's money joins in a month: a little always, more after a good year, above all one that was better
         // than the whole market, less for a high fee, and some just because the fund is new.
         private static readonly Fix AlwaysComes = Fix.Ratio(5, 1000), ForBetter = Fix.Ratio(12, 100), ForYear = Fix.Ratio(3, 100), Buzz = Fix.Ratio(5, 100);
-        private static readonly Fix FeeMatters = Fix.FromInt(3), FurthestYear = Fix.Ratio(50, 100), IdleStops = Fix.Ratio(20, 100);
+        private static readonly Fix FeeMatters = Fix.FromInt(3), DearMatters = Fix.FromInt(6), FurthestYear = Fix.Ratio(50, 100), IdleStops = Fix.Ratio(20, 100);
 
         /// <summary>A fund without an owner ends when less than this is left in it, in the money of the first year.</summary>
         private static readonly Money TooSmall = Money.FromUnits(500_000);
@@ -70,16 +70,26 @@ namespace Tycoon.Sim.World
             return (rules.Staff + rules.StaffEach * Fix.FromInt(etfs.Count)) * _macro.PriceLevel + all * rules.StaffPart * Month;
         }
 
-        /// <summary>What the funds bring in a year at today's size. Money of players does not count for a buyer of the business, because it can leave with them.</summary>
-        public Money YearlyFees(AssetManager manager, bool onlyOthers)
+        /// <summary>What the funds bring in a year at today's size.</summary>
+        public Money YearlyFees(AssetManager manager)
         {
             Money total = Money.Zero;
-            foreach (Fund etf in EtfsOf(manager)) total += (onlyOthers ? Assets.OthersIn(etf) : Assets.WorthOf(etf)) * etf.Settings.Fee;
+            foreach (Fund etf in EtfsOf(manager)) total += Assets.WorthOf(etf) * etf.Settings.Fee;
             return total;
         }
 
-        /// <summary>What somebody would pay for the business, without the money in its account.</summary>
-        public Money PriceOf(AssetManager manager) => Money.Max(Money.Zero, YearlyFees(manager, true) - ManagerCosts(manager) * Fix.FromInt(12)) * ManagerRules.YearsPaid;
+        /// <summary>
+        /// What somebody would pay for the business, without the money in its account. Money of players does not count, because it
+        /// can leave with them, nor does a fee above the usual one, because people leave a dear fund. A young business has shown
+        /// little, so they pay less for it.
+        /// </summary>
+        public Money PriceOf(AssetManager manager)
+        {
+            long days = Math.Min(DaysToProve, Today.DayNumber - manager.Since.DayNumber);
+            Money fees = Money.Zero;
+            foreach (Fund etf in EtfsOf(manager)) fees += Assets.OthersIn(etf) * Fix.Min(etf.Settings.Fee, ManagerRules.UsualFee);
+            return Money.Max(Money.Zero, fees - ManagerCosts(manager) * Fix.FromInt(12)) * ManagerRules.YearsPaid * Fix.Ratio(days, DaysToProve);
+        }
 
         /// <summary>The business and the money in its account.</summary>
         public Money ManagerWorth(Person person) => MayHaveManagers && ManagerOf(person.Actor) is AssetManager manager ? TillOf(manager) + PriceOf(manager) : Money.Zero;
@@ -144,7 +154,7 @@ namespace Tycoon.Sim.World
         {
             if (command.Amount <= Money.Zero) return Deny("Enter an amount above $0.00.", out message, CommandCode.InvalidAmount);
             Money most = command.Into ? _ledger.Get(person.Cash).Balance : TillOf(manager);
-            if (command.Amount > most) return Deny(command.Into ? "You have " + most + " in the bank." : manager.Name + " has " + most + ".", out message, CommandCode.NotEnoughMoney);
+            if (command.Amount > most) return Deny(command.Into ? "You have " + most + " in the bank." : "Your asset manager has " + most + ".", out message, CommandCode.NotEnoughMoney);
             _ledger.Transfer(command.Into ? person.Cash : manager.Till, command.Into ? manager.Till : person.Cash, command.Amount);
             message = command.Into ? "You put " + command.Amount + " into " + manager.Name + "." : "You took " + command.Amount + " out of " + manager.Name + ".";
             return CommandCode.Accepted;
@@ -191,12 +201,12 @@ namespace Tycoon.Sim.World
             MakerRules rules = ManagerRules;
             string name = command.Name;
             if (!FindAccount(person, out BrokerAccount account, out message)) return CommandCode.NotAvailable;
-            if (EtfsOf(manager).Count >= rules.MostFunds) return Deny(manager.Name + " can run at most " + rules.MostFunds + " ETFs at once.", out message);
+            if (EtfsOf(manager).Count >= rules.MostFunds) return Deny("An asset manager can run at most " + rules.MostFunds + " ETFs at once.", out message);
             if (Assets.Made.Count >= rules.MostEver) return Deny("The exchange takes no more new ETFs.", out message);
             if (name.Trim() != name || name.Length < 2 || name.Length > LongestEtfName || !IsPlain(name)) return Deny("Choose a name of 2 to " + LongestEtfName + " letters.", out message, CommandCode.OutOfRange);
-            if (IsListedName(name)) return Deny("Something on the exchange already has the name " + name + ".", out message);
+            if (IsListedName(name)) return Deny("Something on the exchange already has that name.", out message);
             if (!IsTicker(command.Ticker)) return Deny("A ticker has 1 to 5 capital letters.", out message, CommandCode.OutOfRange);
-            if (IsNameTaken(command.Ticker)) return Deny("The ticker " + command.Ticker + " is already taken.", out message);
+            if (IsNameTaken(command.Ticker)) return Deny("That ticker is already taken.", out message);
             if (!IsFeeFine(command.Fee, out message)) return CommandCode.OutOfRange;
             message = WhyNotMix(command.Way, command.Listings, command.Parts);
             if (message.Length > 0) return CommandCode.OutOfRange;
@@ -205,7 +215,7 @@ namespace Tycoon.Sim.World
             if (seed > cash - cost) return Deny("That needs " + (seed + cost) + " in the bank, with " + cost + " for the exchange and lawyers. You have " + cash + ".", out message, CommandCode.NotEnoughMoney);
             if (seed.Cents / (AssetEngine.FirstPrice / 100) > MostFirstUnits) return Deny("Nobody has ever started an ETF with that much. Begin with less.", out message, CommandCode.InvalidAmount);
 
-            Fund etf = Assets.Make("etf_" + (Assets.Made.Count + 1), name, command.Ticker, "", command.Fee, person.Actor, manager.Name, new Mix(command.Way, command.Listings, command.Parts), seed, out Fix lost);
+            Fund etf = Assets.Make("etf_" + (Assets.Made.Count + 1), name, command.Ticker, "", command.Fee, person.Actor, manager.Name, Today, new Mix(command.Way, command.Listings, command.Parts), seed, out Fix lost);
             long units = WideMath.MulDiv((seed - seed * lost).Cents, 100, AssetEngine.FirstPrice);
             _ledger.Transfer(person.Cash, OutsideAccount, seed + cost);
             _taxes.FileOf(person.Actor).Year.BusinessCosts += cost;
@@ -227,7 +237,7 @@ namespace Tycoon.Sim.World
             Fund? etf = EtfsOf(manager).Find(item => item.Settings.Id == command.Etf);
             if (etf == null) return Deny("That is not one of your ETFs.", out message);
             string name = etf.Settings.Name;
-            if (etf.Made!.IsClosing) return Deny(name + " is closing. Everyone is paid out after the next close.", out message);
+            if (etf.Made!.IsClosing) return Deny("This ETF is closing. Everyone is paid out after the next close.", out message);
             switch (command)
             {
                 case ChangeEtf c:
@@ -357,7 +367,7 @@ namespace Tycoon.Sim.World
             MakerRules rules = ManagerRules;
             (Fix year, Fix market) = YearOf(etf);
             int days = (int)(Today.DayNumber - etf.Made!.Born.DayNumber);
-            Fix pull = AlwaysComes + Fix.Clamp(year - market, -FurthestYear, FurthestYear) * ForBetter + Fix.Clamp(year, -FurthestYear, FurthestYear) * ForYear + (rules.UsualFee - etf.Settings.Fee) * FeeMatters;
+            Fix pull = AlwaysComes + Fix.Clamp(year - market, -FurthestYear, FurthestYear) * ForBetter + Fix.Clamp(year, -FurthestYear, FurthestYear) * ForYear + (rules.UsualFee - etf.Settings.Fee) * (etf.Settings.Fee > rules.UsualFee ? DearMatters : FeeMatters);
             if (days < BuzzDays) pull += Buzz * Fix.Ratio(BuzzDays - days, BuzzDays);
             return Fix.Clamp(pull, -rules.MostGoes, rules.MostComes);
         }
@@ -373,19 +383,22 @@ namespace Tycoon.Sim.World
             return first + Money.Min(Assets.PlayersIn(etf) * Fix.Ratio(1, 4), first * Fix.FromInt(10));
         }
 
+        /// <summary>How much of other people's money joins in a month if nothing changes, or leaves if it is below zero.</summary>
+        public Money MonthAhead(Fund etf)
+        {
+            Money there = Assets.OthersIn(etf);
+            Fix pull = PullOf(etf);
+            if (pull <= Fix.Zero) return there * pull;
+
+            // What could only lie around as cash is not worth a fee to anybody.
+            if (etf.Made!.Idle > IdleStops) return Money.Zero;
+            return (there + LookersAt(etf)) * (_funds == null ? pull : pull * _funds.RoomFor(Assets.WorthOf(etf)));
+        }
+
         private void MoveBuyers(Fund etf)
         {
             MadeFund made = etf.Made!;
-            Money there = Assets.OthersIn(etf);
-            Fix pull = PullOf(etf);
-            if (pull > Fix.Zero)
-            {
-                // What could only lie around as cash is not worth a fee to anybody.
-                if (made.Idle > IdleStops) return;
-                there += LookersAt(etf);
-                if (_funds != null) pull = pull * _funds.RoomFor(Assets.WorthOf(etf));
-            }
-            long units = WideMath.MulDiv((there * pull).Cents, 100, etf.Value) / WorkdaysInMonth;
+            long units = WideMath.MulDiv(MonthAhead(etf).Cents, 100, etf.Value) / WorkdaysInMonth;
             if (units < 0) units = -Math.Min(-units, Math.Min(Exchange.Traders[TraderCrowd.Public].SharesOf(etf.Listing), Exchange.Listings[etf.Listing].Shares - 1));
             else units = Math.Min(units, Markets.Exchange.MostShares - Exchange.Listings[etf.Listing].Shares);
             if (units == 0) return;

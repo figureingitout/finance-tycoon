@@ -2061,6 +2061,90 @@
           "id": "hedge_fund"
         }
       ]
+    },
+    {
+      "id": "assetmanager",
+      "title": "Your own asset manager",
+      "text": "Make ETFs out of shares, gold and bond funds, and take them public. Anyone can then buy them on the exchange, and your business earns a yearly fee on all the money in them.\nStaff and office cost money every month. Small ETFs do not cover that, large ones pay for it many times over.\nYou can sell the business. A buyer pays for what it earns on other people's money, and pays more once it is three years old.",
+      "terms": [
+        {
+          "id": "asset_manager"
+        },
+        {
+          "id": "etf"
+        },
+        {
+          "id": "fund_fee"
+        },
+        {
+          "id": "hedge_fund"
+        }
+      ]
+    },
+    {
+      "id": "managermoney",
+      "title": "Money of the business",
+      "text": "Move money between your bank account and your asset manager. Fees come into its account on the first of each month, and staff and office are paid from there. If there is not enough, you get the bill.",
+      "terms": [
+        {
+          "id": "asset_manager"
+        }
+      ]
+    },
+    {
+      "id": "etfbuild",
+      "title": "Make an ETF",
+      "text": "Choose what goes inside and how much of each. The chart shows how the same mix would have done before, next to the whole market.\nThen give it a name, a ticker and a yearly fee, and put in some of your own money. It starts trading at the next opening bell.\nAll your ETFs together may own at most 5% of any company. What does not fit waits as cash.",
+      "terms": [
+        {
+          "id": "etf"
+        },
+        {
+          "id": "fund_fee"
+        },
+        {
+          "id": "fund_value"
+        }
+      ]
+    },
+    {
+      "id": "etfpick",
+      "title": "What goes inside",
+      "text": "Everything that can go into an ETF: shares of companies, and funds of gold and bonds. Tap Add to put one in and Remove to take it out.",
+      "terms": [
+        {
+          "id": "etf"
+        },
+        {
+          "id": "dividend_yield"
+        }
+      ]
+    },
+    {
+      "id": "etf",
+      "title": "One of your ETFs",
+      "text": "How much money is in it, who came and left, and how it does against the whole market. People compare it with the market over twelve months and look at the fee.\nYou can change what is inside, the fee, or end it. Changes inside are made after the close and cost a little, because shares have to be sold and bought.",
+      "terms": [
+        {
+          "id": "etf"
+        },
+        {
+          "id": "fund_value"
+        },
+        {
+          "id": "fund_fee"
+        }
+      ]
+    },
+    {
+      "id": "etffee",
+      "title": "The yearly fee",
+      "text": "What your business earns on the money in this ETF. It is taken a little each day and paid to you every month. A higher fee earns more at first, but people leave.",
+      "terms": [
+        {
+          "id": "fund_fee"
+        }
+      ]
     }
   ]
 }

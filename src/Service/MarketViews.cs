@@ -174,7 +174,13 @@ namespace Tycoon.Service
         public Fix Income;
         public int Companies;
 
-        /// <summary>The largest companies in the fund, largest first.</summary>
+        /// <summary>True for an ETF that an asset manager made, and whether that is the player's. The house is empty once nobody the player knows runs it.</summary>
+        public bool IsMade, IsOwn;
+        public string House = "";
+        public GameDate Born;
+        public bool IsClosing, HasEnded;
+
+        /// <summary>The largest companies in the fund, largest first. Cash in one that somebody made has no id.</summary>
         public List<FundPart> Largest { get; } = new List<FundPart>();
     }
 

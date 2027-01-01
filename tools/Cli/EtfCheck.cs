@@ -141,7 +141,7 @@ namespace Tycoon.Cli
             })),
             new("Buy a company before the own ETF buys it with other people's money", (pack, seed) => Ahead(pack, seed)),
             new("Buy the ETF when what is inside last traded low, sell it when high", (pack, seed) => Bounce(pack, seed)),
-            new("Pay a fee of 2% a year to oneself", (pack, seed) => PayMyself(pack, seed)),
+            new("Pay a fee of 2% a year to oneself", (pack, seed) => PayMyself(pack, seed), 0.001),
             new("Start a business with many ETFs and sell it", (pack, seed) => StartAndSell(pack, seed), 0.02),
         };
 
@@ -268,16 +268,16 @@ namespace Tycoon.Cli
             return earned;
         }
 
+        /// <summary>Two ETFs of the same companies, one with the fee and one without. The fee must come back as a little less than it cost.</summary>
         private static List<double> PayMyself(EraPack pack, int seed)
         {
-            double Year(double fee)
-            {
-                var hand = new Hand(pack, seed);
-                hand.Make(5e9, fee, hand.BySize().Take(20).Select(company => company.Listing).ToArray());
-                hand.To(250, 11);
-                return hand.WorthWithHouse;
-            }
-            return new List<double> { (Year(0.02) - Year(0)) / 5e9 };
+            var hand = new Hand(pack, seed);
+            int[] inside = hand.BySize().Take(20).Select(company => company.Listing).ToArray();
+            Fund with = hand.Make(2e9, 0.02, inside), without = hand.Make(2e9, 0, inside);
+            AssetManager house = hand.World.ManagerOf(hand.World.Player)!;
+            hand.To(250, 11);
+            double Of(Fund etf) => hand.Has(etf.Listing) * (etf.Value / 1e4);
+            return new List<double> { (Of(with) + Dollars(house.Fees) - Dollars(house.Costs) / 2 - Of(without)) / 2e9 };
         }
 
         private static List<double> StartAndSell(EraPack pack, int seed)
@@ -324,27 +324,28 @@ namespace Tycoon.Cli
         /// <summary>One ETF of each kind in games of its own, with $250,000 from its maker. Shows other people's money in it, what it earned and what the business is worth.</summary>
         public static int Grow(EraPack pack, int seeds, int years)
         {
-            foreach ((string name, double fee, Func<Hand, int[]> inside) in Kinds)
+            var found = new (double Others, double Fees, double Profit, double Worth, double Dollar, double Market, double Idle)[Kinds.Length, seeds, years];
+            Parallel.For(0, Kinds.Length * seeds, AtOnce, game =>
             {
-                var found = new (double Others, double Profit, double Worth, double Dollar, double Market, double Idle)[seeds, years];
-                Parallel.For(0, seeds, AtOnce, seed =>
-                {
-                    var hand = new Hand(pack, seed + 1);
-                    Fund etf = hand.Make(250_000, fee, inside(hand));
-                    AssetManager house = hand.World.ManagerOf(hand.World.Player)!;
-                    for (int year = 0; year < years; year++)
-                    {
-                        hand.To(252, 11);
-                        found[seed, year] = (Dollars(hand.World.Assets.OthersIn(etf)), Dollars(house.Fees - house.Costs), Dollars(hand.World.PriceOf(house)), (double)etf.Made!.Track.Grown.ToDecimal(), (double)(hand.World.Assets.MarketGrown / etf.Made.MarketAtBirth).ToDecimal(), (double)etf.Made.Idle.ToDecimal());
-                    }
-                });
-                Console.WriteLine(name);
+                int kind = game % Kinds.Length, seed = game / Kinds.Length;
+                var hand = new Hand(pack, seed + 1);
+                Fund etf = hand.Make(250_000, Kinds[kind].Fee, Kinds[kind].Inside(hand));
+                AssetManager house = hand.World.ManagerOf(hand.World.Player)!;
                 for (int year = 0; year < years; year++)
                 {
-                    var line = Enumerable.Range(0, seeds).Select(seed => found[seed, year]).ToList();
-                    Console.WriteLine($"  year {year + 1}: others put in {string.Join(" ", line.Select(one => $"{one.Others / 1e6:N1}M"))}");
-                    if (year == years - 1) Console.WriteLine($"          profit {string.Join(" ", line.Select(one => $"{one.Profit / 1e6:N2}M"))}, worth {string.Join(" ", line.Select(one => $"{one.Worth / 1e6:N2}M"))}, dollar against market {string.Join(" ", line.Select(one => $"{one.Dollar:N2}/{one.Market:N2}"))}, idle {line.Average(one => one.Idle):P0}");
+                    hand.To(252, 11);
+                    found[kind, seed, year] = (Dollars(hand.World.Assets.OthersIn(etf)), Dollars(house.Fees), Dollars(house.Fees - house.Costs), Dollars(hand.World.PriceOf(house)), (double)etf.Made!.Track.Grown.ToDecimal(), (double)(hand.World.Assets.MarketGrown / etf.Made.MarketAtBirth).ToDecimal(), (double)etf.Made.Idle.ToDecimal());
                 }
+            });
+            for (int kind = 0; kind < Kinds.Length; kind++)
+            {
+                Console.WriteLine(Kinds[kind].Name);
+                for (int year = 0; year < years; year++)
+                    for (int seed = 0; seed < seeds; seed++)
+                    {
+                        (double others, double fees, double profit, double worth, double dollar, double market, double idle) = found[kind, seed, year];
+                        Console.WriteLine($"  year {year + 1}, game {seed + 1}: others put in {others / 1e6,8:N1}M, fees {fees / 1e6,6:N2}M, profit {profit / 1e6,6:N2}M, business worth {worth / 1e6,6:N2}M, a dollar became {dollar:N2}, in the market {market:N2}, idle {idle:P0}");
+                    }
             }
             return 0;
         }

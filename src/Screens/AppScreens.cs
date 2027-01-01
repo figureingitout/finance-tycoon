@@ -135,6 +135,7 @@ namespace Tycoon.Screens
         private readonly ChoiceScreens _choices;
         private readonly ThingScreens _things;
         private readonly CasinoScreens _casinos;
+        private readonly ManagerScreens _managers;
         private readonly WeeklyScreens _weekly;
         private readonly AlertScreens _alerts;
         private readonly NoteScreens _notes;
@@ -188,6 +189,7 @@ namespace Tycoon.Screens
             _choices = new ChoiceScreens(_kit);
             _things = new ThingScreens(_kit);
             _casinos = new CasinoScreens(_kit);
+            _managers = new ManagerScreens(_kit);
             _weekly = new WeeklyScreens(_kit);
             _alerts = new AlertScreens(_kit);
             _notes = new NoteScreens(_kit, tools);
@@ -295,6 +297,7 @@ namespace Tycoon.Screens
                 _family.Reset();
                 _saidGoodbye = false;
                 _market.Reset();
+                _managers.Reset();
                 _events.Reset();
                 _firms.Reset();
                 _deals.Reset();
@@ -461,6 +464,7 @@ namespace Tycoon.Screens
                 case "event": return (await game.GetEventsAsync()).Events.Exists(item => item.Number == number);
                 case "launch": return (await game.GetLaunchesAsync()).Open.Exists(item => item.Number == number);
                 case "office": return await game.GetOfficeAsync(number) != null;
+                case "etf": return await game.GetEtfAsync(about) != null;
                 case "rival": return (await game.GetRivalsAsync()).All.Exists(item => item.Number == number);
                 case "choice": return (await game.GetChoicesAsync()).Find(number) != null;
                 default: return false;
@@ -497,6 +501,12 @@ namespace Tycoon.Screens
                 case "traders": await _market.Investors.AddTradersAsync(page, about); break;
                 case "myfund": await _market.Investors.AddOwnFundAsync(page); break;
                 case "fundmoney": await _market.Investors.AddMoneyAsync(page); break;
+                case "assetmanager": await _managers.AddManagerAsync(page); break;
+                case "managermoney": await _managers.AddMoneyAsync(page); break;
+                case "etfbuild": await _managers.AddBuildAsync(page, about); break;
+                case "etfpick": await _managers.AddPickAsync(page); break;
+                case "etf": await _managers.AddEtfAsync(page, about); break;
+                case "etffee": await _managers.AddFeeAsync(page, about); break;
                 case "yourlist": await _market.Desk.AddListAsync(page, about); break;
                 case "tools": await _chartTools.AddAsync(page, about, _market.Range); break;
                 case "statement": await _market.AddStatementAsync(page, about); break;

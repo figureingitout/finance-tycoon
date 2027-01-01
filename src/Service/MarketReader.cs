@@ -252,6 +252,20 @@ namespace Tycoon.Service
                 Kind = fund.Settings.Kind, Multiple = fund.Settings.Multiple, Fee = fund.Settings.Fee, Value = fund.Value, PaysOut = fund.PaysOut, Collected = fund.Collected,
                 NextPayout = fund.NextPayout, Companies = fund.Companies.Count,
             };
+            if (fund.Made != null)
+            {
+                view.IsMade = true;
+                view.IsOwn = fund.IsListed && world.MayHaveManagers && world.ManagerOf(world.Player) != null && fund.Made.Owner == world.Player;
+                view.House = fund.Made.House;
+                view.Born = fund.Made.Born;
+                view.IsClosing = fund.Made.IsClosing;
+                view.HasEnded = !fund.IsListed;
+                view.PaysOut = fund.IsListed && fund.PaysOut;
+                if (view.HasEnded) return view;
+                view.Income = world.Assets.YieldOf(fund);
+                view.Largest.AddRange(ManagerReader.Parts(world, fund, Shown));
+                return view;
+            }
             if (fund.Settings.Kind != FundKind.Shares)
             {
                 view.Income = world.Assets.YieldOf(fund);

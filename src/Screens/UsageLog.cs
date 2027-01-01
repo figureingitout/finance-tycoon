@@ -69,6 +69,7 @@ namespace Tycoon.Screens
             new GamePart("choices", "story choices and weekly goals", 0, "choice choices weekly"),
             new GamePart("investors", "other investors and hedge funds", 0, "investors investor hedgefund traders"),
             new GamePart("myfund", "a hedge fund of your own", 1_000_000, "myfund fundmoney"),
+            new GamePart("etfs", "ETFs of your own", 300_000, "assetmanager managermoney etfbuild etfpick etf etffee"),
             new GamePart("things", "boats, cars and art", 50_000, "things thing dealer"),
             new GamePart("casino", "casinos", 0, "casinos casino blackjack roulette slots firmtables"),
             new GamePart("portfolio", "your portfolio and orders", 0, "portfolio worth coming orders change free money"),
