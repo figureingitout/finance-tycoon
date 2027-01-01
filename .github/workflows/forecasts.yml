@@ -11,9 +11,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: bands before, run: setups content/eras/modern --seeds 72 --years 5}
-          - {name: bosses before 1, first: 1, run: bosses content/eras/modern --seeds 40 --years 4}
-          - {name: bosses before 2, first: 41, run: bosses content/eras/modern --seeds 40 --years 4}
+          - {name: fair before, patch: nofunds, run: setups content/eras/modern --seeds 72 --years 5}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
