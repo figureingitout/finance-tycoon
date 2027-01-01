@@ -130,8 +130,19 @@ namespace Tycoon.Cli
         private static void Take(GameWorld world, Firm firm, Way way, Func<Command, CommandResult> act)
         {
             if (way is Way.Owner or Way.Builder or Way.Borrower) act(new SetFirmBoss(firm.Number, 0, Math.Min(45, FirmEngine.HoursNeeded(firm))));
+            if (firm.Kind.Builds && (way is Way.Owner or Way.Builder or Way.Borrower)) PayIn(world, firm, act);
             if (way is Way.Manager) act(new SetFirmPlan(firm.Number, firm.NextPlan, true));
             if (way is Way.Flipper) act(new OfferFirm(firm.Number, firm.Bought * Fix.Ratio(103, 100)));
+        }
+
+        /// <summary>
+        /// Crews and materials cost money long before a client pays, so a builder only gets jobs that its own money can carry.
+        /// A careful owner keeps enough to live on and leaves the rest in the business.
+        /// </summary>
+        private static void PayIn(GameWorld world, Firm firm, Func<Command, CommandResult> act)
+        {
+            Money spare = world.GetAccount(world.PlayerCash).Balance - Money.FromUnits(60_000) * world.Macro.PriceLevel;
+            if (spare > Money.FromUnits(10_000)) act(new MoveFirmMoney(firm.Number, spare, true));
         }
 
         private static void Manage(GameWorld world, Firm firm, Way way, Func<Command, CommandResult> act)
@@ -151,6 +162,15 @@ namespace Tycoon.Cli
                     plan.Staff = way == Way.Starter ? Fix.Clamp(q.Busy * plan.Staff + Fix.Ratio(12, 100), Fix.Ratio(60, 100), Fix.One) : Fix.Ratio(95, 100);
                     plan.Marketing = Fix.Ratio(3, 100);
                     plan.Research = Fix.Ratio(2, 100);
+                    bool builds = firm.Kind.Builds && way != Way.Starter;
+                    if (builds)
+                    {
+                        // Between jobs there is less to do, so it keeps only the crews it needs, and cheaper repairs would bring little.
+                        plan.Price = Fix.One;
+                        plan.Staff = Fix.Clamp(q.Busy * firm.Plan.Staff + Fix.Ratio(12, 100), Fix.Ratio(60, 100), Fix.One);
+                        if (way != Way.Owner) PayIn(world, firm, act);
+                        cash = world.Firms.CashOf(firm);
+                    }
                     plan.Payout = way == Way.Owner ? Fix.Ratio(8, 10) : Fix.Zero;
                     act(new SetFirmPlan(firm.Number, plan, false));
                     if (firm.RunByOwner && FirmEngine.HoursNeeded(firm) > 60) act(new SetFirmBoss(firm.Number, 2, 0));
@@ -161,6 +181,12 @@ namespace Tycoon.Cli
                         Money most = world.Firms.LoanFor(firm, true).Most;
                         if (most > site) act(new BorrowForFirm(firm.Number, most, true));
                         cash = world.Firms.CashOf(firm);
+                    }
+                    if (builds)
+                    {
+                        // Money for a new crew is no longer there for jobs.
+                        if (q.Busy > Fix.Ratio(85, 100) && firm.Opening.Count == 0 && cash > site + world.Firms.DailyCosts(firm) * Fix.FromInt(75)) act(new OpenFirmSites(firm.Number, 1));
+                        break;
                     }
                     int count = 0;
                     while (cash > site + reserve && count < Math.Max(2, firm.Sites) - firm.Opening.Count) { cash -= site; count++; }
