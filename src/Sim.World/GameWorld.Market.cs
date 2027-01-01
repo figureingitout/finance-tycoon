@@ -56,6 +56,55 @@ namespace Tycoon.Sim.World
             return company == null || company.Rating < CreditRating.CCC ? Fix.Zero : WeakFees[Math.Min((int)(company.Rating - CreditRating.CCC), WeakFees.Length - 1)];
         }
 
+        private const string BrokerName = "Brokerage firm";
+
+        /// <summary>
+        /// True if this game was loaded from a save with another number of companies than a new game has now. Until version
+        /// 0.28.0 the broker then lent out the money of some small company, and ran dry.
+        /// </summary>
+        private bool _hadWrongLender;
+
+        private AccountId _wrongLender;
+
+        private void FindLender()
+        {
+            for (int i = 0; i < _actors.Count; i++)
+            {
+                var actor = new ActorId(i);
+                if (_actors.RoleOf(actor) != Role.Ai || _actors.NameOf(actor) != BrokerName || !(_ledger.Find(actor, AccountKind.Outside) is AccountId lender)) continue;
+                _wrongLender = Broker.Lender;
+                _hadWrongLender = !lender.Equals(_wrongLender);
+                Broker.UseLender(lender);
+                return;
+            }
+            throw new ArgumentException("This save has a stock market without a broker.");
+        }
+
+        /// <summary>
+        /// Before version 0.28.0 a broker without money of its own wrote down loans that it never paid out. Nobody can tell
+        /// those from real ones afterwards, so all of them end. What was paid towards them lies with the company whose money
+        /// was lent out, and comes back.
+        /// </summary>
+        public void MakeGoodForWrongLender()
+        {
+            if (!HasMarket || !_hadWrongLender) return;
+            _hadWrongLender = false;
+            List<(BrokerAccount Account, Money Owed)> forgiven = Broker.ForgiveLoans();
+            Company? company = null;
+            foreach (Company item in Companies.Companies) if (item.Account.Equals(_wrongLender)) company = item;
+            if (company != null && PlayerBroker is BrokerAccount mine)
+            {
+                Money back = Companies.TakeStrayCash(company, PlayerPerson.Brokerage);
+                if (back > Money.Zero)
+                {
+                    Broker.CashMoved(mine);
+                    Tell(mine.Actor, NoticeKind.Info, "Your broker found a mistake in its books and gave back " + back + ". It is in your brokerage account.", NoticeTopic.Margin, back);
+                }
+            }
+            foreach ((BrokerAccount account, Money owed) in forgiven)
+                Tell(account.Actor, NoticeKind.Info, "Your broker found a mistake in its books and wrote off your loan of " + owed + ". You owe it nothing now.", NoticeTopic.Margin, owed);
+        }
+
         private static InvalidOperationException NoMarket() => new InvalidOperationException("This world has no stock market.");
 
         private void OpenMarket(CompaniesSettings settings)
@@ -67,7 +116,7 @@ namespace Tycoon.Sim.World
             _exchange.AskOthers = AskOthers;
             _exchange.StepAway = StepAway;
             _crowd = new TraderCrowd(_exchange, _companies, _ledger, OutsideAccount, Rng.ForStream(Seed, "traders"), register);
-            ActorId lender = register("Brokerage firm");
+            ActorId lender = register(BrokerName);
             _broker = new Broker(_ledger, _exchange, _ledger.Open(lender, AccountKind.Outside)) { ExtraBorrowFee = FeeForWeakness };
             _index = new MarketIndex();
             PriceHistory.Fill(_exchange, _companies, _index, Rng.ForStream(Seed, "history"), Today);
@@ -95,6 +144,7 @@ namespace Tycoon.Sim.World
             s.Group("companies", Companies.Sync);
             s.Group("exchange", Exchange.Sync);
             s.Group("broker", Broker.Sync);
+            if (s.Loading) FindLender();
             s.Group("traders", _crowd!.Sync);
             s.Group("index", _index.Sync);
             s.Group("assets", SyncAssets);
@@ -659,10 +709,13 @@ namespace Tycoon.Sim.World
                 return CommandCode.NotEnoughMoney;
             }
             _ledger.Transfer(command.ToBroker ? person.Cash : person.Brokerage, command.ToBroker ? person.Brokerage : person.Cash, command.Amount);
+            Money owed = account.Loan;
             Broker.CashMoved(account);
             HandleBrokerEvents();
             AnnounceNotices();
-            message = command.ToBroker ? "Moved " + command.Amount + " to your brokerage account." : "Moved " + command.Amount + " to your bank account.";
+            Money paid = command.ToBroker ? owed - account.Loan : Money.Zero;
+            message = paid > Money.Zero ? "Moved " + command.Amount + " to your brokerage account. " + (paid == command.Amount ? "All of it" : paid.ToString()) + " went to pay back your broker's loan." + (account.Loan > Money.Zero ? " You still owe " + account.Loan + "." : "")
+                : command.ToBroker ? "Moved " + command.Amount + " to your brokerage account." : "Moved " + command.Amount + " to your bank account.";
             return CommandCode.Accepted;
         }
 
