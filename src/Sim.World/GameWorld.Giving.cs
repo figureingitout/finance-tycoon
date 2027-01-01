@@ -57,6 +57,9 @@ namespace Tycoon.Sim.World
         /// <summary>Such as "the public library in Chicago".</summary>
         public string PlaceOf(CauseKind cause, int city) => city < 0 ? "every " + cause.Place + " in the country" : "the " + cause.Place + " in " + Map.Cities[city].Name;
 
+        /// <summary>A building of its own is in a city. Everything else is at a place there.</summary>
+        private string WhereIs(GiftKind kind, NamedGift gift) => kind.IsBuilding ? "in " + Map.Cities[gift.City].Name : "at " + PlaceOf(CauseOf(gift), gift.City);
+
         /// <summary>True if a gift is large enough to be promised and paid over years.</summary>
         public bool CanPledge(GiftKind gift) => PriceOf(gift) >= AtToday(Giving.PledgeFrom);
 
@@ -130,7 +133,7 @@ namespace Tycoon.Sim.World
                 gift.Block = block;
             }
             _gifts.Add(gift);
-            CountGift(person, price, worth, "You gave " + Spoken(price) + " for the " + SignOf(gift) + " at " + place + ".");
+            CountGift(person, price, worth, "You gave " + Spoken(price) + " for the " + SignOf(gift) + " " + WhereIs(kind, gift) + ".");
             if (price >= AtToday(Giving.NewsFrom))
                 _events.Add(new GameEvent(_clock.Tick, Today, GameEventKind.WorldNews, default, -1, _actors.NameOf(person.Actor) + " gives " + Spoken(price) + " to " + place + ". " + kind.Name + " will carry the name " + command.Name + "."));
             message = "Thank you. The " + SignOf(gift) + (kind.Days == 0 ? " is ready." : " opens on " + gift.Opens.Words + ".")
@@ -230,7 +233,7 @@ namespace Tycoon.Sim.World
             GiftKind kind = KindOf(gift);
             Person person = _life.PersonOf(gift.Giver);
             gift.IsOpen = true;
-            Remember(person, DeedKind.NameOpened, "The " + SignOf(gift) + " opened at " + PlaceOf(CauseOf(gift), gift.City) + ".");
+            Remember(person, DeedKind.NameOpened, "The " + SignOf(gift) + " opened " + WhereIs(kind, gift) + ".");
             if (!person.IsGone) Tell(gift.Giver, NoticeKind.Info, Filled(kind.Opening, gift), NoticeTopic.Giving, default, gift.Number);
             if (kind.IsBuilding || kind.IsCountry) _events.Add(new GameEvent(_clock.Tick, Today, GameEventKind.WorldNews, default, -1, "The " + SignOf(gift) + (gift.City < 0 ? " began today." : " opened its doors in " + Map.Cities[gift.City].Name + " today.")));
         }

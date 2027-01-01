@@ -242,7 +242,7 @@ namespace Tycoon.Screens
                     Title = "Pay over " + giving.PledgeYears + " years", On = _inParts, Detail = Words.Money(gift.Part) + " now, and the same on this day of the next " + (giving.PledgeYears - 1) + " years. If a part is " + giving.PledgeWaits + " days late, the name comes down.",
                     Tap = PageButton.Do("Pay over " + giving.PledgeYears + " years", _inParts ? "Pay everything now instead" : "Pay it in " + giving.PledgeYears + " parts", () => { _inParts = !_inParts; return ""; }),
                 });
-            if (gift.IsBuilding) page.Text("map", "It goes up on the map of the city, with the name on the roof, as long as a block there is free.");
+            if (gift.IsBuilding) page.Text("map", "It goes up on the map of the city, with the name on it, as long as a block there is free.");
             page.Text("good", (gift.Price >= giving.NewsFrom ? "The papers will write about it. " : "") + "The town thinks more of you for as long as the name is there.");
             page.Add("tax", new RowItem { Title = "It lowers your tax", Detail = "Up to 60% of a year's income, and what is left over counts in the next five years.", Tap = _kit.Term("gift_deduction") });
             if (giving.IsMinor)
