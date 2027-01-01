@@ -44,10 +44,11 @@ namespace Tycoon.Sim.Assets
         }
 
         /// <summary>Every fund on the exchange.</summary>
-        public IEnumerable<Fund> All()
+        public List<Fund> All()
         {
-            foreach (Fund fund in _funds) yield return fund;
-            foreach (Fund fund in _made) if (fund.IsListed) yield return fund;
+            var all = new List<Fund>(_funds);
+            foreach (Fund fund in _made) if (fund.IsListed) all.Add(fund);
+            return all;
         }
 
         private void FollowMarket()

@@ -166,10 +166,10 @@ namespace Tycoon.Sim.World
             if (way < MixWay.Equal || way > MixWay.Own) return "Choose how the money is shared out.";
             if (listings.Count == 0) return "Choose at least one thing to put inside.";
             if (listings.Count > MostInEtf) return "An ETF can hold at most " + MostInEtf + " different things.";
-            var seen = new HashSet<long>();
-            foreach (long listing in listings)
+            for (int i = 0; i < listings.Count; i++)
             {
-                if (!seen.Add(listing)) return "Something is in there twice.";
+                long listing = listings[i];
+                for (int j = 0; j < i; j++) if (listings[j] == listing) return "Something is in there twice.";
                 if (!Assets.MayHold(listing)) return listing >= 0 && listing < Exchange.Listings.Count && Companies.At((int)listing) is Company company ? company.Settings.Name + " cannot be bought now. Take it out." : "Only shares, gold funds and bond funds can go into an ETF.";
             }
             if (way != MixWay.Own) return "";
