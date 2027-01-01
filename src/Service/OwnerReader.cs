@@ -85,7 +85,7 @@ namespace Tycoon.Service
                     foreach (FamilyStake stake in place.Person.Stakes)
                         if (stake.Listing == company.Listing && Name(BigOwnerKind.Person, place.Person.Number, place.Person.Name, place.Person.Source, stake.Shares)) named += stake.Shares;
             if (world.HasAssets)
-                foreach (Fund fund in world.Assets.Funds)
+                foreach (Fund fund in world.Assets.All())
                 {
                     long shares = world.Assets.SharesIn(fund, company.Listing);
                     if (!Name(BigOwnerKind.IndexFund, fund.Listing, fund.Settings.Name, "", shares)) continue;

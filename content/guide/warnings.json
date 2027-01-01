@@ -293,6 +293,24 @@
       "title": "Close the fund?",
       "text": "Everything it holds is sold at the price of the moment, and what it sold short is bought back. Then clients get their part and you get yours.\nA year has to pass before you can start another.",
       "confirm": "Close it"
+    },
+    {
+      "id": "launch_etf",
+      "title": "Take it public?",
+      "text": "Your money buys everything inside, and you get shares of the ETF for it. They can rise and fall like any other share.\nYou can change what is inside and the fee later, but not the name or the ticker.",
+      "confirm": "Take it public"
+    },
+    {
+      "id": "close_etf",
+      "title": "End this ETF?",
+      "text": "After the next close, everything inside is sold and everyone is paid, you too. Your business loses the fees from it. This cannot be undone.",
+      "confirm": "End it"
+    },
+    {
+      "id": "sell_manager",
+      "title": "Sell the business?",
+      "text": "All its ETFs go to the buyer and keep trading. You get the price and the money in its account, and you keep your own shares in the ETFs.\nYou pay tax on the price, and a year has to pass before you can start another asset manager.",
+      "confirm": "Sell it"
     }
   ]
 }

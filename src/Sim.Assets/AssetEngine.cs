@@ -26,7 +26,7 @@ namespace Tycoon.Sim.Assets
     /// Works out what every fund and bond is worth, from share prices, interest rates and credit ratings. Like the
     /// company engine it never sets a price. Funds and bonds trade in the same order books as shares.
     /// </summary>
-    public sealed class AssetEngine
+    public sealed partial class AssetEngine
     {
         private const int DaysInYear = 365;
         private const int PayDay = 15;
@@ -79,11 +79,13 @@ namespace Tycoon.Sim.Assets
             _today = today;
             foreach (FundSettings start in settings.Funds) OpenFund(start);
             foreach (BondSettings start in settings.Bonds) OpenBond(start);
+            FollowMarket();
         }
 
+        /// <summary>The funds that came with the era. Those that people made are in <see cref="Made"/>.</summary>
         public IReadOnlyList<Fund> Funds => _funds;
         public IReadOnlyList<Bond> Bonds => _bonds;
-        public Fund? FundAt(int listing) => _funds.Count > 0 && listing >= _funds[0].Listing && listing < _funds[0].Listing + _funds.Count ? _funds[listing - _funds[0].Listing] : null;
+        public Fund? FundAt(int listing) => _funds.Count > 0 && listing >= _funds[0].Listing && listing < _funds[0].Listing + _funds.Count ? _funds[listing - _funds[0].Listing] : MadeAt(listing);
         public Bond? BondAt(int listing) => _bonds.Count > 0 && listing >= _bonds[0].Listing && listing < _bonds[0].Listing + _bonds.Count ? _bonds[listing - _bonds[0].Listing] : null;
         public string? NameOf(int listing) => FundAt(listing)?.Settings.Name ?? BondAt(listing)?.Settings.Name;
         public string? IdOf(int listing) => FundAt(listing)?.Settings.Id ?? BondAt(listing)?.Settings.Id;
@@ -95,6 +97,10 @@ namespace Tycoon.Sim.Assets
             {
                 if (fund.Settings.Id == id) return fund.Listing;
             }
+            foreach (Fund fund in _made)
+            {
+                if (fund.Settings.Id == id) return fund.IsListed ? fund.Listing : -1;
+            }
             foreach (Bond bond in _bonds)
             {
                 if (bond.Settings.Id == id) return bond.Listing;
@@ -102,7 +108,7 @@ namespace Tycoon.Sim.Assets
             return -1;
         }
 
-        public bool HasTicker(string ticker) => _funds.Exists(fund => fund.Settings.Ticker == ticker) || _bonds.Exists(bond => bond.Settings.Ticker == ticker);
+        public bool HasTicker(string ticker) => _funds.Exists(fund => fund.Settings.Ticker == ticker) || _made.Exists(fund => fund.Settings.Ticker == ticker) || _bonds.Exists(bond => bond.Settings.Ticker == ticker);
 
         /// <summary>What one unit is worth now, in ten-thousandths of a dollar.</summary>
         public long ValueOf(int listing) => FundAt(listing)?.Value ?? BondAt(listing)!.Value;
@@ -349,6 +355,7 @@ namespace Tycoon.Sim.Assets
         private long BaseOf(Fund fund)
         {
             if (fund.Settings.Kind == FundKind.Gold) return GoldLevel().Raw;
+            if (fund.Made != null) return BaseOfMade(fund);
             if (fund.Settings.Kind != FundKind.Shares) return Fix.Scale;
             long total = 0;
             for (int i = 0; i < fund.Members.Count; i++) total = checked(total + fund.Amounts[i] * PriceOf((int)fund.Members[i]));
@@ -377,6 +384,7 @@ namespace Tycoon.Sim.Assets
                 return change * change * reach * reach * Half - change * reach;
             }
             Fix move = Fix.Ratio(BaseOf(fund) - fund.BaseAtClose, fund.BaseAtClose);
+            if (fund.Made != null) return move + SharesAhead * fund.Made.InShares;
             return fund.Settings.Kind == FundKind.Shares ? move + SharesAhead : move;
         }
 
@@ -387,10 +395,10 @@ namespace Tycoon.Sim.Assets
             fund.Core = Math.Max(1, WideMath.MulDiv(fund.CoreAtClose, Fix.Max(SmallestMove, Fix.One + move).Raw, Fix.Scale));
         }
 
-        /// <summary>A company in some funds pays a dividend. The price falls by it, and the funds collect it.</summary>
+        /// <summary>A company in some funds pays a dividend, or a fund that lies in others. The price falls by it, and the funds collect it.</summary>
         public void RecordDividend(int company, long perShare)
         {
-            foreach (Fund fund in _funds)
+            foreach (Fund fund in All())
             {
                 int at = fund.Members.IndexOf(company);
                 if (at < 0 || perShare <= 0) continue;
@@ -402,7 +410,7 @@ namespace Tycoon.Sim.Assets
 
         public void RecordCompanySplit(int company, int parts)
         {
-            foreach (Fund fund in _funds)
+            foreach (Fund fund in All())
             {
                 int at = fund.Members.IndexOf(company);
                 if (at >= 0) fund.Amounts[at] = checked(fund.Amounts[at] * parts);
@@ -411,7 +419,7 @@ namespace Tycoon.Sim.Assets
 
         public void RecordCompanyMerge(int company, int parts)
         {
-            foreach (Fund fund in _funds)
+            foreach (Fund fund in All())
             {
                 int at = fund.Members.IndexOf(company);
                 if (at >= 0) fund.Amounts[at] = Math.Max(1, fund.Amounts[at] / parts);
@@ -425,6 +433,7 @@ namespace Tycoon.Sim.Assets
             {
                 if (fund.Members.Contains(company)) Choose(fund, null);
             }
+            foreach (Fund fund in _made) LeaveOut(fund, company);
         }
 
         public bool HasBonds(int company) => _bonds.Exists(bond => bond.Issuer == company);
@@ -432,6 +441,7 @@ namespace Tycoon.Sim.Assets
         /// <summary>One unit became several, or several became one.</summary>
         public void RecordFundSplit(Fund fund, int parts, bool merged)
         {
+            fund.Track?.Resize(parts, merged);
             if (merged)
             {
                 fund.Core *= parts;
@@ -448,6 +458,7 @@ namespace Tycoon.Sim.Assets
 
         public void RecordPayout(Fund fund, long perUnit)
         {
+            if (fund.Track != null) fund.Track.Paid += Math.Min(fund.Income, perUnit * Fund.Fine);
             fund.Income = Math.Max(0, fund.Income - perUnit * Fund.Fine);
             fund.NextPayout = PayoutAfter(_today);
         }
@@ -482,6 +493,7 @@ namespace Tycoon.Sim.Assets
                 long units = _exchange.Listings[fund.Listing].Shares - fund.UnitsAtStart;
                 total += (decimal)fund.Settings.Multiple * units * (fund.Core / Fund.Fine) * fund.Amounts[at] / Math.Max(1, fund.BaseAtClose);
             }
+            foreach (Fund fund in _made) total += SharesForOthers(fund, company);
             const decimal Most = 1_000_000_000_000m;
             return (long)Math.Max(-Most, Math.Min(Most, total));
         }
@@ -490,6 +502,7 @@ namespace Tycoon.Sim.Assets
         public long SharesIn(Fund fund, int company)
         {
             int at = fund.Settings.Multiple == 1 ? fund.Members.IndexOf(company) : -1;
+            if (fund.Made != null) return at < 0 ? 0 : SharesFor(fund, at, _exchange.Listings[fund.Listing].Shares);
             return at < 0 ? 0 : (long)((decimal)_exchange.Listings[fund.Listing].Shares * (fund.Core / Fund.Fine) * fund.Amounts[at] / Math.Max(1, fund.BaseAtClose));
         }
 
@@ -526,6 +539,9 @@ namespace Tycoon.Sim.Assets
         public void Update()
         {
             foreach (Fund fund in _funds) UpdateFund(fund);
+
+            // These can hold gold and bond funds, so they come after them.
+            foreach (Fund fund in _made) if (fund.IsListed) UpdateFund(fund);
             foreach (Bond bond in _bonds)
             {
                 if (bond.PaymentsLeft > 0) bond.Value = ValueNow(bond);
@@ -553,6 +569,7 @@ namespace Tycoon.Sim.Assets
                 if (chooseAgain && rules.Kind == FundKind.Shares) Choose(fund, changes);
                 else fund.BaseAtClose = Math.Max(1, BaseOf(fund));
             }
+            CloseMade(today);
         }
 
         public void Sync(StateSync s)
@@ -581,6 +598,9 @@ namespace Tycoon.Sim.Assets
                 bond.Sync(x);
                 return bond;
             });
+            s.List("made", _made, SyncMade);
+            s.Group("market_track", _market.Sync);
+            if (s.Loading) FollowMarket();
         }
     }
 }

@@ -143,6 +143,13 @@ namespace Tycoon.Sim.World
                 case "move_fund_money": return new MoveFundMoney(default, false);
                 case "set_fund_clients": return new SetFundClients(false);
                 case "close_fund": return new CloseFund();
+                case "start_manager": return new StartManager("");
+                case "move_manager_money": return new MoveManagerMoney(default, false);
+                case "launch_etf": return new LaunchEtf("", "", default, default, new long[0], null, default);
+                case "change_etf": return new ChangeEtf("", default, new long[0], null);
+                case "set_etf_fee": return new SetEtfFee("", default);
+                case "close_etf": return new CloseEtf("");
+                case "sell_manager": return new SellManager();
                 case "rest_on_board": return new RestOnBoard(0);
                 case "throw_party": return new ThrowParty(0);
                 case "give_thing": return new GiveThing(0);

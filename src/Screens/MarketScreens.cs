@@ -121,6 +121,7 @@ namespace Tycoon.Screens
             });
             await Desk.AddRowAsync(page, market);
             await Investors.AddRowAsync(page);
+            await ManagerScreens.AddRowAsync(page, _kit);
             page.Add("economy", new RowItem { Icon = "economy", Title = "The economy", Detail = "Rates, prices, jobs and growth", Tap = _kit.Go("Open", "Open the economy", "economy") });
 
             await _events.AddRowAsync(page, false);
@@ -505,6 +506,8 @@ namespace Tycoon.Screens
 
         private void AddFund(Page page, CompanyView company, FundView fund)
         {
+            if (fund.IsMade) ManagerScreens.AddMaker(page, _kit, company.Quote, fund);
+            if (fund.HasEnded) return;
             page.Heading("Key figures");
             var figures = page.Add("figures", new FiguresItem()
                 .Add("Yearly fee", Words.Percent(fund.Fee, "0.0##"), _kit.Term("fund_fee"))
@@ -525,6 +528,12 @@ namespace Tycoon.Screens
             else if (fund.Kind == FundKind.GovernmentBonds) page.Text("inside", "Hundreds of government bonds that end at different times. New ones are bought as old ones end.");
             else if (fund.Kind == FundKind.CompanyBonds) page.Text("inside", "Bonds of hundreds of companies. If one cannot pay, the fund loses a little, not everything.");
             if (fund.Companies == 0) return;
+            if (fund.IsMade)
+            {
+                foreach (FundPart part in fund.Largest) ManagerScreens.AddPart(page, _kit, part);
+                page.Text("inside-count", (fund.Companies > fund.Largest.Count ? "And " + Words.Count(fund.Companies - fund.Largest.Count, "smaller part") + ". " : "") + "Its asset manager decides what is inside. The parts are set right again every quarter.");
+                return;
+            }
             foreach (FundPart part in fund.Largest)
             {
                 page.Add("inside " + part.Id, new RowItem

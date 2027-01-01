@@ -295,6 +295,7 @@ namespace Tycoon.Screens
         private void AddStart(Page page, OwnFundView fund)
         {
             page.Text("what", "You trade with your own money and with the money of others. If they gain, you get a part of it. If you lose too much, they leave.", Tone.Normal);
+            page.Add("difference", new RowItem { Icon = "etf", Title = "Want to make ETFs instead?", Detail = "That is what an asset manager does", Tap = _kit.Go("Open", "See what an asset manager does", "assetmanager") });
             page.Actions("term", _kit.Sheet("How hedge funds work", "How hedge funds work", "term:hedge_fund", ButtonStyle.Quiet));
             page.Add("rules", new FiguresItem().Add("Your fee on clients' money, a year", Words.Percent(fund.Fee, "0.#")).Add("Your part of what they gain", Words.Percent(fund.Cut, "0.#"), _kit.Term("fund_cut")).Add("Lawyers and papers, once", Words.Money(fund.Setup)).Add("Your own money in it, at least", Words.Money(fund.LeastMoney)));
             if (fund.WhyNot.Length > 0)

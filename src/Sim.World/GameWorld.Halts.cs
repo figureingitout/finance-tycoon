@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Tycoon.Sim.Assets;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Contracts;
 using Tycoon.Sim.Core;
@@ -140,6 +141,15 @@ namespace Tycoon.Sim.World
                 if (!book.IsHalted || book.HaltedUntil > now || (watched && !_watched.Contains(company.Listing))) continue;
                 Exchange.EndHalt(company.Listing);
                 (over ??= new List<long>()).Add(company.Listing);
+            }
+            if (_assets != null)
+            {
+                // A new fund needs no auction of its own. Its makers know what it is worth from what is inside.
+                foreach (Fund fund in _assets.Made)
+                {
+                    Listing book = Exchange.Listings[fund.Listing];
+                    if (book.IsHalted && book.HaltedUntil <= now && (!watched || _watched.Contains(fund.Listing))) Exchange.EndHalt(fund.Listing);
+                }
             }
             if (over == null || !auction) return;
             HoldAuction(over, Fix.Max(MarketHours.NewsPace, MarketHours.At(Today.IsWeekend, Hour, Minute).Pace), Minute);
