@@ -51,7 +51,9 @@ namespace Tycoon.Service
                 if (kind == last || grown < 1) continue;
                 last = kind;
                 bool hasYoung = world.Today.Month >= Spring && world.Today.Month < Fall;
-                found.Add(Grazing(country.Livestock[kind], grown, hasYoung ? (int)((country.Livestock[kind].Born * Fix.FromInt(grown)).Raw / Fix.Scale) : 0));
+                int young = 0;
+                if (hasYoung) young = (int)((country.Livestock[kind].Born * Fix.FromInt(grown)).Raw / Fix.Scale);
+                found.Add(Grazing(country.Livestock[kind], grown, young));
             }
         }
 

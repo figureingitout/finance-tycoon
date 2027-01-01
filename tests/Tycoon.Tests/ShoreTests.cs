@@ -226,7 +226,7 @@ public class ShoreTests
             MapScene scene = CityMap.City(city, Sky.Plain, town => PageButton.Do("Look", town.Name, () => ""));
             Assert.Equal(beaches == 0 ? 0 : beaches * 3 - 1, scene.Sprites.Count(sprite => sprite.Name.StartsWith("city/beach-")));
             Assert.All(scene.Sprites, sprite => Assert.True(sprite.X > -30 && sprite.X + sprite.Width < scene.Width + 30 && sprite.Y + sprite.Height < scene.Height + 30, city.Quote.Name + " " + sprite.Name));
-            Assert.Equal(city.Towns.Count, scene.Pins.Count);
+            Assert.Equal(city.Towns.Count + (city.Outside == null ? 0 : 1), scene.Pins.Count);
         }
     }
 }
