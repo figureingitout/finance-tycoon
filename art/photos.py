@@ -39,6 +39,7 @@ def scene(name):
             marks.ON[0] = n == name and dx == dy == 0
             if marks.ON[0]: f = marks.mark_of(n)[3]
         (worn.draw(n, f, w, d) if OLD else f)(G, m, random.Random(seed)); G.build(n + str(dx) + str(dy))
+        for paint in 'WRD': MATS.pop(paint, None) # the next house has colors of its own
         for o in set(bpy.data.objects) - before: o.location = o.location + V((dx, dy, 0))
         return w
     kind = name.rsplit('-', 1)[0]; w, d, h, _ = T[name]; put(name, 0, 0, name); R = random.Random(name + 'x'); plain = kind if kind in city_kinds() else kind.split('_')[0]; near = SIDES.get(plain, USUAL); low = plain in LOW; sandy = plain in SANDY

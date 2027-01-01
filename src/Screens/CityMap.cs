@@ -274,7 +274,7 @@ namespace Tycoon.Screens
         private const float Walk = 2.2f, Sea = 2 * Pitch + Walk, Palm = 3;
 
         /// <summary>The name of a piece of beach. Nobody swims while the trees are bare, and only one piece of a row has the pier.</summary>
-        private static string BeachOf(Sky sky, int number) => CitySprites.Pick(sky.IsCold ? "beach_calm" : "beach", number);
+        private static string BeachOf(Sky sky, int number) => CitySprites.Pick(sky.IsQuiet ? "beach_calm" : "beach", number);
 
         /// <summary>Palms grow where winters are mild.</summary>
         private static bool HasPalms(SkyPlace place) => place.North < 3500;
