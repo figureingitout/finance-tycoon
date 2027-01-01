@@ -133,6 +133,7 @@ namespace Tycoon.App
                 Application.logMessageReceived += Noticed;
                 Application.lowMemory += () => _reports.Count("told by the phone that memory is low");
             }
+            if (NumberCheck.Problem() is string wrong && wrong.Length > 0) Debug.LogError(wrong);
             Application.targetFrameRate = 60;
             Turn(false);
             BuildPanel();
@@ -593,6 +594,8 @@ namespace Tycoon.App
                 ReplayOutcome outcome = Replay.FromJson(saved).Run(_session.Pack.Settings);
                 long replaying = timer.ElapsedMilliseconds;
                 string saves = SaveCheck.Run(_session.Pack, Path.Combine(Application.temporaryCachePath, "save-check"));
+                string wrong = NumberCheck.Problem();
+                if (wrong.Length > 0) return "Self-test FAILED. " + wrong;
                 return (outcome.Matched ? "Self-test passed" : "Self-test FAILED. " + outcome.Message) + " in " + replaying + " ms, " + outcome.FinalHash.ToString("x16") + ".\n" + saves;
             }
             catch (Exception error)
