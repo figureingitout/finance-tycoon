@@ -182,7 +182,9 @@ public sealed class OwnFundTests
         int peach = _world.FindListing("peach");
         Ok(new PlaceOrder("peach", TradeSide.Buy, TradeType.Market, Exchange.Affordable(_world.WorthOf(Fund) * Fix.Ratio(3, 2), _world.Exchange.Listings[peach].Last), 0, false, F));
         Assert.True(Account.Loan > Money.Zero);
-        Money clients = _world.ClientsMoney(Fund);
+
+        // Counted in units, because the share may have gone up in the meantime.
+        long clients = Fund.Units - Fund.Mine;
         Months(1);
         Assert.True(Fund.Asked > Money.Zero);
         long held = _world.Broker.SharesOf(Account, peach);
@@ -191,7 +193,7 @@ public sealed class OwnFundTests
         Pass(10);
         Assert.True(_world.Broker.SharesOf(Account, peach) < held);
         Assert.Equal(Money.Zero, Fund.Asked);
-        Assert.True(_world.ClientsMoney(Fund) < clients);
+        Assert.True(Fund.Units - Fund.Mine < clients);
     }
 
     [Fact]
