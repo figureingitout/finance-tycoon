@@ -136,6 +136,7 @@ namespace Tycoon.Screens
         private readonly RivalScreens _rivals;
         private readonly ChoiceScreens _choices;
         private readonly ThingScreens _things;
+        private readonly GiantScreens _giants;
         private readonly CasinoScreens _casinos;
         private readonly ManagerScreens _managers;
         private readonly WeeklyScreens _weekly;
@@ -192,6 +193,7 @@ namespace Tycoon.Screens
             _rivals = new RivalScreens(_kit);
             _choices = new ChoiceScreens(_kit);
             _things = new ThingScreens(_kit);
+            _giants = new GiantScreens(_kit);
             _casinos = new CasinoScreens(_kit) { ToMap = _estate.ToCasino };
             _managers = new ManagerScreens(_kit);
             _weekly = new WeeklyScreens(_kit);
@@ -319,6 +321,7 @@ namespace Tycoon.Screens
                 _firms.Reset();
                 _deals.Reset();
                 _estate.Reset();
+                _giants.Reset();
                 _ranches.Reset();
                 _states.Reset();
                 _freight.Reset();
@@ -598,6 +601,7 @@ namespace Tycoon.Screens
                 case "citylots": await _estate.AddCityLotsAsync(page, about); break;
                 case "savedlots": await _estate.AddSavedAsync(page); break;
                 case "sign": await _estate.AddSignAsync(page, about); break;
+                case "giantcity": await _giants.AddCitiesAsync(page, about); break;
                 case "sortlots": _estate.AddSortSheet(page, about); break;
                 case "auctions": await _estate.AddAuctionsAsync(page); break;
                 case "leasebacks": await _estate.AddLeasebacksAsync(page); break;
@@ -653,6 +657,11 @@ namespace Tycoon.Screens
                 case "things": await _things.AddThingsAsync(page); break;
                 case "dealer": await _things.AddDealerAsync(page, about); break;
                 case "thing": await _things.AddThingAsync(page, about); break;
+                case "giants": await _giants.AddGiantsAsync(page); break;
+                case "giantstart": await _giants.AddStartAsync(page, about); break;
+                case "giant": await _giants.AddGiantAsync(page, about); break;
+                case "giantteam": await _giants.AddTeamAsync(page, about); break;
+                case "stadium": await _estate.AddStadiumAsync(page, about); break;
                 case "casinos": await _casinos.AddCasinosAsync(page); break;
                 case "casino": await _casinos.AddCasinoAsync(page, about); break;
                 case "casinolot": await _estate.AddCasinoLotAsync(page, about); break;

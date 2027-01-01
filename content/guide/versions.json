@@ -5,6 +5,19 @@
       "After a while the game asks if it may send reports about how it runs and what you use. Nothing is sent unless you say yes.",
       "The game leaves less lying around in memory, so phones with little of it close it less often."
     ]},
+    {
+      "number": "0.44.0",
+      "date": "2027-01-01",
+      "changes": [
+        "Giant projects, for when you have billions: an island of your own, a space company, a sports team, and a whole new part of a city. Find them in your profile.",
+        "Each one takes years, step by step. You pay month by month, and the work waits if the money runs out. You can stop after any step and keep what stands.",
+        "Things go wrong on the way: storms, strikes, a rocket that blows up. Pay more, wait, or cut a corner and risk it.",
+        "The island lies in the sea off a coast you pick. First the land, then a harbor, hotels, and a town that pays you rent.",
+        "The space company begins with one rocket. Then come internet from space, a hotel in orbit, and a town on the Moon.",
+        "Pick the sport, the city, the name and the colors of your team. Its stadium goes up on the map, and its lights are on when there is a game. You decide what the players and the tickets cost, and a season is played every year.",
+        "Your new part of a city has its own map that fills up year after year, and ends with the tallest tower in the country."
+      ]
+    },
     {"number": "0.41.0", "date": "2027-01-01", "changes": [
       "Casinos are real buildings on the map now. The Brass Magpie stands in Las Vegas, Marigold Court in New Orleans, and The Midnight Orchard in New York, each on a whole block with its name in lights. Tap one to go in.",
       "Your own casino goes up on the map too. Choose the city when you start it, watch it being built, and see it light up at night once its doors are open.",

@@ -74,6 +74,9 @@ namespace Tycoon.Service
         /// <summary>The cities where the player lives and is now. The second is -1 on the way somewhere.</summary>
         public int Home;
         public int Now;
+
+        /// <summary>The player's giant projects, each in its city.</summary>
+        public List<GiantView> Giants { get; } = new List<GiantView>();
     }
 
     /// <summary>What decides how light it is over a city and what the weather is like there.</summary>
@@ -117,9 +120,11 @@ namespace Tycoon.Service
         /// <summary>For the ranch land outside a city: how it looks and what it costs. Null in the city.</summary>
         public RangeView? Range;
 
-        /// <summary>The lots of four of its blocks, for the picture of the city, and the row and column of the first of them. They are in the middle, or where its casino stands.</summary>
+        /// <summary>The lots of four of its blocks, for the picture of the city, and the row and column of the first of them. They are in the middle, or where its casino or stadium stands.</summary>
         public List<LotQuote> Middle { get; } = new List<LotQuote>();
         public int Row = 2, Column = 2;
+
+        /// <summary>Casinos and stadiums. They fill whole blocks that were parks.</summary>
         public List<LotQuote> Casinos { get; } = new List<LotQuote>();
     }
 
@@ -131,6 +136,9 @@ namespace Tycoon.Service
 
         /// <summary>The ranch land outside, or null.</summary>
         public TownQuote? Outside;
+
+        /// <summary>The player's giant projects here.</summary>
+        public List<GiantView> Giants { get; } = new List<GiantView>();
         public GameDate Today;
         public GameDate Started;
 
@@ -169,6 +177,16 @@ namespace Tycoon.Service
 
         /// <summary>What to open for the casino that stands here, such as "brass_magpie" or "own-12", or empty. Nobody can buy such a lot.</summary>
         public string Casino = "";
+
+        /// <summary>The sport that is played in the stadium that stands here, or empty, and the number of the player's project it belongs to, or 0.</summary>
+        public string Stadium = "";
+        public int Giant;
+
+        /// <summary>True on the evenings when its teams play at home. Then its lights are on.</summary>
+        public bool HasGame;
+
+        /// <summary>True for a casino or a stadium on a whole block, which is not a lot like the others.</summary>
+        public bool IsLandmark => Casino.Length > 0 || Stadium.Length > 0;
 
         /// <summary>For a casino of the player that is being built: the day it opens.</summary>
         public GameDate Ready;
@@ -262,6 +280,8 @@ namespace Tycoon.Service
         public List<LotQuote> Lots { get; } = new List<LotQuote>();
 
         /// <summary>The casinos, each on a whole block that was a park.</summary>
+
+        /// <summary>Casinos and stadiums. They fill whole blocks that were parks.</summary>
         public List<LotQuote> Casinos { get; } = new List<LotQuote>();
         public List<SpaceView> Spaces { get; } = new List<SpaceView>();
         public GameDate Today;

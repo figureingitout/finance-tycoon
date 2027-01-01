@@ -118,10 +118,26 @@ namespace Tycoon.Service
                 for (int i = 0; i < Math.Min(MostThings, kinds.Count); i++) list.Add((kinds[i].Count > 1 ? Whole(kinds[i].Count) + " " : "") + kinds[i].Kind + " " + kinds[i].Worth.Said);
                 Line(text, "boats, cars and other things, " + Whole(world.Things.Count) + " of " + Whole(kinds.Count) + " kinds", string.Join(", ", list) + (kinds.Count > MostThings ? ", and " + Whole(kinds.Count - MostThings) + " more kinds" : ""));
             }
+            if (world.HasGiants) AddGiants(text, world);
             if (!world.HasThings) return;
             var dealers = new List<string>();
             foreach (DealerKind dealer in world.Settings.Things!.Dealers) if (world.OwnDealer(world.PlayerPerson, dealer.Business) != null) dealers.Add(dealer.Id);
             if (dealers.Count > 0) Line(text, "pays what dealers pay at", string.Join(", ", dealers));
+        }
+
+        /// <summary>Giant projects, without the names the player gave them.</summary>
+        private static void AddGiants(StringBuilder text, GameWorld world)
+        {
+            foreach (Giant giant in world.Giants)
+            {
+                if (giant.Owner != world.Player) continue;
+                GiantKind kind = world.KindOf(giant);
+                var parts = new List<string>();
+                for (int i = 0; i < giant.Parts.Count; i++) parts.Add(kind.Steps[i].Id + " " + kind.Steps[i].Plans[giant.Parts[i].Plan].Id);
+                string now = !giant.IsBuilding ? "nothing" : kind.Steps[giant.Parts.Count].Id + " " + kind.Steps[giant.Parts.Count].Plans[giant.Plan].Id + " " + Percent(giant.Done) + (giant.IsPaused ? ", paused" : giant.IsShort ? ", short of money" : giant.Trouble.Length > 0 ? ", waits for an answer" : giant.Waits > 0 ? ", waits " + Whole(giant.Waits) + " months" : "");
+                Line(text, "giant project " + kind.Id + " in " + giant.City + ", finished, being built, a month of work, paid so far, worth, earns a year", (parts.Count == 0 ? "nothing yet" : string.Join(", ", parts)) + "; " + now + "; " + world.MonthlyPrice(giant).Said + "; " + giant.Spent.Said + "; " + world.WorthOf(giant).Said + "; " + world.YearlyProfit(giant).Said);
+                if (giant.Team is TeamState team) Line(text, "team " + team.Sport + ", pay and ticket levels, strength, fans, wins, losses, place, titles, seasons", Whole(team.Pay) + ", " + Whole(team.Tickets) + ", " + team.Strength.ToString() + ", " + team.Fans.ToString() + ", " + Whole(team.Wins) + ", " + Whole(team.Losses) + ", " + Whole(team.Place) + ", " + Whole(team.Titles) + ", " + Whole(team.Seasons.Count));
+            }
         }
 
         private static void AddLots(StringBuilder text, GameWorld world)

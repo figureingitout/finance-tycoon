@@ -124,6 +124,9 @@ namespace Tycoon.Service
         /// <summary>What boats, cars and other fancy things are worth.</summary>
         public Money Things;
 
+        /// <summary>What giant projects are worth, finished or not.</summary>
+        public Money Giants;
+
         /// <summary>The player's own part of the hedge fund they run.</summary>
         public Money HedgeFund;
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using Tycoon.Charts;
 using Tycoon.Service;
+using Tycoon.Sim.Core;
 
 namespace Tycoon.Screens
 {
@@ -14,7 +15,7 @@ namespace Tycoon.Screens
         /// <summary>States smaller than this are hard to hit with a finger, so the point of their city counts too.</summary>
         private const float Small = 380, Finger = 10;
 
-        public static MapScene Country(CountryView country, Func<StateView, PageButton> tap)
+        public static MapScene Country(CountryView country, Func<StateView, PageButton> tap, Func<GiantView, PageButton>? open = null)
         {
             var scene = new MapScene { Width = Wide, Height = 6_080 * Scale + Side, Area = "country", Words = "Map of the United States. The list of all states shows each of them." };
             int home = country.Cities[country.Home].State;
@@ -44,11 +45,57 @@ namespace Tycoon.Screens
                 scene.Pins.Add(new MapPin("", x, y, PinStyle.Dot, city.Mine > 0 || isHome || isNow ? Ink.Gold : Ink.Accent, isHome || isNow ? 7 : 4));
                 key.Append(city.Mine > 0 ? '1' : '0');
             }
+            if (open != null) foreach (GiantView own in country.Giants) AddGiant(scene, country, own, open(own), key);
             void Plate(int city, string text) => scene.Pins.Add(new MapPin(text, Side + country.Cities[city].X * Scale, Side + country.Cities[city].Y * Scale - 3, PinStyle.Light));
             Plate(country.Home, "Home");
             if (country.Now >= 0 && country.Now != country.Home) Plate(country.Now, "You");
             scene.Key = key.Append(country.Home).Append(':').Append(country.Now).ToString();
             return scene;
+        }
+
+        /// <summary>The corners of an island, as parts of its width to each side.</summary>
+        private static readonly float[] Coast = { -1, 0.1f, -0.75f, -0.45f, -0.2f, -0.6f, 0.35f, -0.5f, 0.9f, -0.2f, 1, 0.25f, 0.5f, 0.6f, -0.1f, 0.45f, -0.6f, 0.6f };
+
+        /// <summary>An island lies in the sea off its city. What belongs to a city gets a larger golden dot there.</summary>
+        private static void AddGiant(MapScene scene, CountryView country, GiantView own, PageButton open, StringBuilder key)
+        {
+            float x = Side + country.Cities[own.City].X * Scale, y = Side + country.Cities[own.City].Y * Scale;
+            key.Append('g').Append(own.Number).Append(own.Kind).Append(own.Finished).Append(own.Name);
+            if (own.Kind != "island")
+            {
+                scene.Pins.Add(new MapPin("", x, y, PinStyle.Dot, Ink.Gold, 7));
+                return;
+            }
+            (x, y) = OffShore(scene, x, y);
+            float wide = (own.Finished == 0 ? 3 : 6) * (own.Size > Fix.One ? 1.25f : own.Size < Fix.One ? 0.8f : 1);
+            var corners = new float[Coast.Length];
+            for (int i = 0; i < corners.Length; i++) corners[i] = (i % 2 == 0 ? x : y) + Coast[i] * wide;
+            scene.Shapes.Add(new MapShape(corners, Ink.Gold));
+            scene.Spots.Add(new MapSpot(new[] { x - 18, y - 16, x + 18, y - 16, x + 18, y + 14, x - 18, y + 14 }, open));
+            scene.Pins.Add(new MapPin(own.Name, Math.Max(44, Math.Min(Wide - 44, x)), y - wide, PinStyle.Light));
+        }
+
+        /// <summary>The nearest place with water all around it.</summary>
+        private static (float X, float Y) OffShore(MapScene scene, float x, float y)
+        {
+            const int ways = 16;
+            for (float far = 12; far <= 60; far += 4)
+            {
+                for (int way = 0; way < ways; way++)
+                {
+                    double angle = 2 * Math.PI * way / ways;
+                    float atX = x + far * (float)Math.Cos(angle), atY = y + far * (float)Math.Sin(angle);
+                    if (atX < 14 || atX > Wide - 14 || atY < 14 || atY > scene.Height - 14) continue;
+                    bool dry = false;
+                    for (int i = 0; i <= 8 && !dry; i++)
+                    {
+                        float byX = i == 8 ? atX : atX + 9 * (float)Math.Cos(Math.PI * i / 4), byY = i == 8 ? atY : atY + 9 * (float)Math.Sin(Math.PI * i / 4);
+                        foreach (MapSpot spot in scene.Spots) if (spot.Corners.Length > 8 && spot.Holds(byX, byY)) dry = true;
+                    }
+                    if (!dry) return (atX, atY);
+                }
+            }
+            return (x, y);
         }
 
         /// <summary>Where the two letters of a state can go: its middle, or next to that if a city's dot is in the way.</summary>

@@ -86,6 +86,12 @@ namespace Tycoon.Sim.World
             return size;
         }
 
+        /// <summary>How large the next step would be, or all of it once it is finished.</summary>
+        public Fix SizeNow(Giant giant) => SizeAt(giant, giant.Parts.Count);
+
+        /// <summary>What a step costs in normal times at today's prices.</summary>
+        public Money UsualPrice(GiantStep step) => AtToday(step.Price);
+
         /// <summary>What the materials of a step cost today in this part of the country, compared with normal times and the prices of everything else.</summary>
         private Fix MaterialsNow(GiantStep step, int city)
         {
@@ -535,6 +541,8 @@ namespace Tycoon.Sim.World
             }
             return best;
         }
+
+        public Money PartyCost(GiantStep step) => AtToday(step.Party);
 
         private CommandCode Visit(Person person, Giant giant, bool party, out string message)
         {

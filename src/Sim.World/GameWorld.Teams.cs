@@ -38,6 +38,9 @@ namespace Tycoon.Sim.World
 
         private bool FreeGround(int city, out int town, out int block) => FreeIn(city, HasCasinos ? Houses() : new List<(int Neighborhood, int Block)>(), true, out town, out block);
 
+        /// <summary>True if a stadium still finds a place in a city.</summary>
+        public bool HasGroundIn(int city) => FreeGround(city, out _, out _);
+
         private bool BreakGround(Giant giant)
         {
             if (!FreeGround(CityOf(giant), out int town, out int block)) return false;
@@ -65,18 +68,21 @@ namespace Tycoon.Sim.World
         private Money Scaled(TeamState team, Money amount) => AtToday(amount) * SportOf(team).Size;
 
         /// <summary>What the players cost in a year.</summary>
-        public Money Payroll(TeamState team) => Scaled(team, GiantPack.League.Payroll) * GiantPack.League.PayLevels[team.Pay];
+        public Money Payroll(TeamState team) => PayrollAt(team, team.Pay);
+        public Money PayrollAt(TeamState team, int level) => Scaled(team, GiantPack.League.Payroll) * GiantPack.League.PayLevels[level];
 
         /// <summary>The part of the seats that is sold. Dear tickets need more fans.</summary>
-        public Fix SeatsSold(TeamState team)
+        public Fix SeatsSold(TeamState team) => SeatsSoldAt(team, team.Tickets);
+        public Fix SeatsSoldAt(TeamState team, int level)
         {
-            Fix dear = Fix.Max(Fix.Ratio(1, 10), Fix.Ratio(16, 10) - Fix.Ratio(6, 10) * GiantPack.League.TicketLevels[team.Tickets]);
+            Fix dear = Fix.Max(Fix.Ratio(1, 10), Fix.Ratio(16, 10) - Fix.Ratio(6, 10) * GiantPack.League.TicketLevels[level]);
             return Fix.Min(Fix.One, team.Fans / Ordinary * Fix.Ratio(9, 10) * dear);
         }
 
         public bool Plays(Giant giant) => giant.Team != null && giant.Parts.Count == KindOf(giant).Steps.Count;
         public Money TelevisionOf(TeamState team) => Scaled(team, GiantPack.League.Television);
-        public Money TicketsOf(TeamState team) => Scaled(team, GiantPack.League.Gate) * (SeatsSold(team) * GiantPack.League.TicketLevels[team.Tickets]);
+        public Money TicketsOf(TeamState team) => TicketsAt(team, team.Tickets);
+        public Money TicketsAt(TeamState team, int level) => Scaled(team, GiantPack.League.Gate) * (SeatsSoldAt(team, level) * GiantPack.League.TicketLevels[level]);
         public Money FanSalesOf(TeamState team) => Scaled(team, GiantPack.League.Fans) * (team.Fans / Ordinary);
         public Money StaffOf(TeamState team) => Scaled(team, GiantPack.League.Staff);
 

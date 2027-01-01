@@ -1147,6 +1147,7 @@ lights0/house_wide_pool-2 61.9 -99.6 200 166
 lights0/house_worn-0 117.9 -77.6 98 144
 lights0/house_worn-1 95.9 -37.6 90 104
 lights0/house_worn-2 117.9 -87.6 124 154
+lights0/landmark-0 53.4 -2314.1 520 2454
 lights0/logistics_hall-0 241.9 -156.2 286 274
 lights0/logistics_hall-1 241.9 -156.2 304 274
 lights0/logistics_hall_worn-0 241.9 -156.2 242 274
@@ -1319,6 +1320,9 @@ lights0/skyscraper_tall-0 17.4 -2165.6 576 2332
 lights0/skyscraper_tall-1 -0.6 -2159.6 610 2326
 lights0/skyscraper_worn-0 35.4 -1621.9 538 1788
 lights0/skyscraper_worn-1 15.4 -1613.9 594 1780
+lights0/stadium_arena-0 95.5 -199.9 410 322
+lights0/stadium_ballpark-0 52.7 -300 506 444
+lights0/stadium_bowl-0 95.5 -184.8 412 316
 lights0/street-0 31.3 55.7 502 136
 lights0/street-1 -36.7 15.7 202 138
 lights0/street-2 31.3 55.7 596 76
@@ -1738,6 +1742,9 @@ lights1/skyscraper_tall-0 13.4 -2165.6 576 2332
 lights1/skyscraper_tall-1 -0.6 -2159.6 594 2322
 lights1/skyscraper_worn-0 37.4 -1621.9 548 1788
 lights1/skyscraper_worn-1 13.4 -1613.9 578 1776
+lights1/stadium_arena-0 95.5 -199.9 410 322
+lights1/stadium_ballpark-0 62.7 -298 492 432
+lights1/stadium_bowl-0 95.5 -184.8 412 318
 lights1/townhouse-0 15.5 -115.3 264 188
 lights1/townhouse-1 15.5 -115.3 262 158
 lights1/townhouse-2 17.5 -115.3 262 188
@@ -2148,6 +2155,9 @@ lights2/skyscraper_tall-0 11.4 -2165.6 566 2332
 lights2/skyscraper_tall-1 -6.6 -2159.6 612 2326
 lights2/skyscraper_worn-0 17.4 -1621.9 568 1788
 lights2/skyscraper_worn-1 -6.6 -1613.9 612 1780
+lights2/stadium_arena-0 95.5 -199.9 410 322
+lights2/stadium_ballpark-0 64.7 -140 476 252
+lights2/stadium_bowl-0 95.5 -184.8 412 320
 lights2/townhouse-0 23.5 -99.3 260 172
 lights2/townhouse-1 25.5 -115.3 258 188
 lights2/townhouse-2 25.5 -115.3 258 182
@@ -2556,6 +2566,9 @@ lights3/skyscraper_tall-0 13.4 -2165.6 580 2332
 lights3/skyscraper_tall-1 -4.6 -2159.6 598 2326
 lights3/skyscraper_worn-0 39.4 -1621.9 534 1788
 lights3/skyscraper_worn-1 -2.6 -1613.9 592 1768
+lights3/stadium_arena-0 95.5 -199.9 410 322
+lights3/stadium_ballpark-0 42.7 -300 498 442
+lights3/stadium_bowl-0 95.5 -184.8 412 320
 lights3/townhouse-0 19.5 -133.3 266 196
 lights3/townhouse-1 17.5 -133.3 270 160
 lights3/townhouse-2 43.5 -121.3 244 166
@@ -2803,6 +2816,7 @@ snow0/house_worn-2 5.9 -171.6 290 254
 snow0/land-1 7.1 -96.8 288 182
 snow0/land-2 5.1 -98.8 440 272
 snow0/land-4 5.1 -187.4 592 360
+snow0/landmark-0 -0.6 -2306.1 598 2478
 snow0/logistics_hall-0 37.9 -276.2 540 378
 snow0/logistics_hall-1 37.9 -276.2 540 378
 snow0/logistics_hall_worn-0 11.9 -276.2 580 438
@@ -2984,6 +2998,9 @@ snow0/skyscraper_tall-0 7.4 -2325.6 590 2498
 snow0/skyscraper_tall-1 7.4 -2317.6 590 2490
 snow0/skyscraper_worn-0 7.4 -1779.9 590 1952
 snow0/skyscraper_worn-1 7.4 -1771.9 590 1944
+snow0/stadium_arena-0 5.5 -227.9 590 400
+snow0/stadium_ballpark-0 6.7 -276 590 448
+snow0/stadium_bowl-0 5.5 -216.8 592 388
 snow0/street-0 -44.7 -206.3 694 408
 snow0/street-1 -44.7 -206.3 694 408
 snow0/street-2 -44.7 -206.3 694 408
@@ -3418,6 +3435,9 @@ snow1/skyscraper_tall-0 7.4 -2325.6 590 2498
 snow1/skyscraper_tall-1 7.4 -2317.6 590 2490
 snow1/skyscraper_worn-0 9.4 -1779.9 588 1952
 snow1/skyscraper_worn-1 7.4 -1771.9 590 1944
+snow1/stadium_arena-0 5.5 -227.9 590 400
+snow1/stadium_ballpark-0 6.7 -274 590 446
+snow1/stadium_bowl-0 -4.5 -214.8 600 386
 snow1/townhouse-0 7.5 -209.3 288 292
 snow1/townhouse-1 7.5 -209.3 288 292
 snow1/townhouse-2 7.5 -209.3 288 292
@@ -3846,6 +3866,9 @@ snow2/skyscraper_tall-0 7.4 -2325.6 590 2498
 snow2/skyscraper_tall-1 7.4 -2317.6 590 2490
 snow2/skyscraper_worn-0 7.4 -1779.9 590 1950
 snow2/skyscraper_worn-1 7.4 -1771.9 590 1944
+snow2/stadium_arena-0 5.5 -227.9 590 400
+snow2/stadium_ballpark-0 6.7 -224 590 396
+snow2/stadium_bowl-0 5.5 -206.8 590 378
 snow2/townhouse-0 7.5 -209.3 288 292
 snow2/townhouse-1 7.5 -209.3 288 292
 snow2/townhouse-2 7.5 -209.3 288 292
@@ -4274,6 +4297,9 @@ snow3/skyscraper_tall-0 7.4 -2325.6 590 2498
 snow3/skyscraper_tall-1 7.4 -2317.6 590 2490
 snow3/skyscraper_worn-0 7.4 -1779.9 590 1952
 snow3/skyscraper_worn-1 5.4 -1771.9 592 1944
+snow3/stadium_arena-0 5.5 -227.9 590 400
+snow3/stadium_ballpark-0 6.7 -276 590 448
+snow3/stadium_bowl-0 5.5 -206.8 602 378
 snow3/townhouse-0 7.5 -211.3 288 294
 snow3/townhouse-1 7.5 -211.3 288 294
 snow3/townhouse-2 7.5 -211.3 288 294
@@ -4504,6 +4530,7 @@ snow3/warehouse_worn-1 18.3 -230.6 420 302";
 0/house_worn-0 1.6 4.8 10.4 4.8 6.8 10.4 4.8 10.4 13 6.8
 0/house_worn-1 1.6 4.8 10.4 4.8 6.8 10.4 4.8 10.4 13 6.8
 0/house_worn-2 1.6 4.8 10.4 4.8 6.8 10.4 4.8 10.4 13 6.8
+0/landmark-0 15.1 10.4 17.2 11.2 168.9 19.1 15.4 18.2 17.6 168.9
 0/luxury_tower-0 12.4 12.4 22.5 12.4 102.7 22.5 12.4 22.5 22.5 102.7
 0/luxury_tower-1 12.6 12.6 22.3 12.6 106.5 22.3 12.6 22.3 22.3 106.5
 0/luxury_tower_tall-0 12.4 12.4 22.5 12.4 138.9 22.5 12.4 22.5 22.5 138.9
@@ -4664,6 +4691,9 @@ snow3/warehouse_worn-1 18.3 -230.6 420 302";
 0/skyscraper_tall-1 5.8 5.8 23.4 5.8 178.8 23.4 5.8 23.4 23.4 178.8
 0/skyscraper_worn-0 9.8 9.8 19.4 9.8 133.2 19.4 9.8 19.4 19.4 133.2
 0/skyscraper_worn-1 5.8 5.8 23.4 5.8 132.6 23.4 5.8 23.4 23.4 132.6
+0/stadium_arena-0 9 0.9 20.2 0.9 3.3 28.3 9 28.3 20.2 3.3
+0/stadium_ballpark-0 9 0.5 20.2 0.5 3.3 28.7 9 28.7 20.2 3.3
+0/stadium_bowl-0 9 0.9 20.2 0.9 3.3 28.3 9 28.3 20.2 3.3
 0/townhouse-0 0.9 1.4 7.2 1.4 9.9 13.4 1.4 13.4 13.2 9.9
 0/townhouse-1 0.9 1.4 7.2 1.4 9.9 13.4 1.4 13.4 13.2 9.9
 0/townhouse-2 0.9 1.4 7.2 1.4 9.9 13.4 1.4 13.4 13.2 9.9
@@ -5038,6 +5068,9 @@ snow3/warehouse_worn-1 18.3 -230.6 420 302";
 1/skyscraper_tall-1 5.8 5.8 23.4 5.8 178.8 23.4 5.8 23.4 23.4 178.8
 1/skyscraper_worn-0 9.8 9.8 19.4 9.8 133.2 19.4 9.8 19.4 19.4 133.2
 1/skyscraper_worn-1 5.8 5.8 23.4 5.8 132.6 23.4 5.8 23.4 23.4 132.6
+1/stadium_arena-0 9 0.9 20.2 0.9 3.3 28.3 9 28.3 20.2 3.3
+1/stadium_ballpark-0 9 0.5 20.2 0.5 3.3 28.7 9 28.7 20.2 3.3
+1/stadium_bowl-0 9 0.9 20.2 0.9 3.3 28.3 9 28.3 20.2 3.3
 1/townhouse-0 1.4 0.9 13.2 0.9 9.9 13.2 0.9 13.2 7.2 9.9
 1/townhouse-1 1.4 0.9 13.2 0.9 9.9 13.2 0.9 13.2 7.2 9.9
 1/townhouse-2 1.4 0.9 13.2 0.9 9.9 13.2 0.9 13.2 7.2 9.9
@@ -5412,6 +5445,9 @@ snow3/warehouse_worn-1 18.3 -230.6 420 302";
 2/skyscraper_tall-1 5.8 5.8 23.4 5.8 178.8 23.4 5.8 23.4 23.4 178.8
 2/skyscraper_worn-0 9.8 9.8 19.4 9.8 133.2 19.4 9.8 19.4 19.4 133.2
 2/skyscraper_worn-1 5.8 5.8 23.4 5.8 132.6 23.4 5.8 23.4 23.4 132.6
+2/stadium_arena-0 9 0.9 20.2 0.9 3.3 28.3 9 28.3 20.2 3.3
+2/stadium_ballpark-0 9 0.5 20.2 0.5 3.3 28.7 9 28.7 20.2 3.3
+2/stadium_bowl-0 9 0.9 20.2 0.9 3.3 28.3 9 28.3 20.2 3.3
 2/townhouse-0 7.4 1.4 13.7 1.4 9.9 13.7 1.4 13.7 13.2 9.9
 2/townhouse-1 7.4 1.4 13.7 1.4 9.9 13.7 1.4 13.7 13.2 9.9
 2/townhouse-2 7.4 1.4 13.7 1.4 9.9 13.7 1.4 13.7 13.2 9.9
@@ -5786,6 +5822,9 @@ snow3/warehouse_worn-1 18.3 -230.6 420 302";
 3/skyscraper_tall-1 5.8 5.8 23.4 5.8 178.8 23.4 5.8 23.4 23.4 178.8
 3/skyscraper_worn-0 9.8 9.8 19.4 9.8 133.2 19.4 9.8 19.4 19.4 133.2
 3/skyscraper_worn-1 5.8 5.8 23.4 5.8 132.6 23.4 5.8 23.4 23.4 132.6
+3/stadium_arena-0 9 0.9 20.2 0.9 3.3 28.3 9 28.3 20.2 3.3
+3/stadium_ballpark-0 9 0.5 20.2 0.5 3.3 28.7 9 28.7 20.2 3.3
+3/stadium_bowl-0 9 0.9 20.2 0.9 3.3 28.3 9 28.3 20.2 3.3
 3/townhouse-0 1.4 1.2 13.2 1.2 9.9 13.2 7.4 13.2 13.7 9.9
 3/townhouse-1 1.4 1.2 13.2 1.2 9.9 13.2 7.4 13.2 13.7 9.9
 3/townhouse-2 1.4 1.2 13.2 1.2 9.9 13.2 7.4 13.2 13.7 9.9

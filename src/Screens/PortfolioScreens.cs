@@ -227,7 +227,7 @@ namespace Tycoon.Screens
         {
             var parts = new List<(string Label, Money Amount)>
             {
-                ("Shares", HeldIn(mine, AssetKind.Share)), ("Funds", HeldIn(mine, AssetKind.Fund)), ("Bonds", HeldIn(mine, AssetKind.Bond)), ("Your businesses", life.Businesses), ("Your banks", life.Banks), ("Your hedge fund", life.HedgeFund), ("Your asset manager", life.AssetManager), ("Property", life.Property), ("Boats, cars and art", life.Things), ("Goods", life.Goods), ("Cash", Money.Max(Money.Zero, mine.HasAccount ? mine.BankCash + mine.Cash : life.Cash)), ("Set aside for tax", life.TaxSavings), ("Retirement", life.Retirement),
+                ("Shares", HeldIn(mine, AssetKind.Share)), ("Funds", HeldIn(mine, AssetKind.Fund)), ("Bonds", HeldIn(mine, AssetKind.Bond)), ("Your businesses", life.Businesses), ("Your banks", life.Banks), ("Your hedge fund", life.HedgeFund), ("Your asset manager", life.AssetManager), ("Property", life.Property), ("Boats, cars and art", life.Things), ("Giant projects", life.Giants), ("Goods", life.Goods), ("Cash", Money.Max(Money.Zero, mine.HasAccount ? mine.BankCash + mine.Cash : life.Cash)), ("Set aside for tax", life.TaxSavings), ("Retirement", life.Retirement),
             };
             AddSplit(page, "split", "", parts);
         }
@@ -367,6 +367,7 @@ namespace Tycoon.Screens
             if (life.Banks > Money.Zero) page.Row("banks", "Your banks", "", Words.Money(life.Banks), _kit.Go("Open", "See your banks", "banks"));
             if (life.HedgeFund > Money.Zero) page.Row("hedgefund", "Your part of your hedge fund", "", Words.Money(life.HedgeFund), _kit.Go("Open", "Open your hedge fund", "myfund"));
             if (life.AssetManager > Money.Zero) page.Row("manager", "Your asset manager", "", Words.Money(life.AssetManager), _kit.Go("Open", "Open your asset manager", "assetmanager"));
+            if (life.Giants > Money.Zero) page.Row("giants", "Giant projects", "", Words.Money(life.Giants), _kit.Go("Open", "See your giant projects", "giants"));
             if (life.Things > Money.Zero) page.Row("things", "Boats, cars and art", "", Words.Money(life.Things), _kit.Go("Open", "See your boats, cars and art", "things"));
             if (life.Goods > Money.Zero) page.Row("goods", "Goods in store and on the way", "", Words.Money(life.Goods), _kit.Go("Open", "Open freight and storage", "freight"));
             if (life.TaxSavings > Money.Zero) page.Row("tax", "Set aside for tax", "", Words.Money(life.TaxSavings), _kit.Go("Open", "Open taxes", "taxes"));
@@ -504,6 +505,7 @@ namespace Tycoon.Screens
             if (topic == NoticeTopic.Choice) return company.Length > 0 ? "choice:" + company : "choices";
             if (topic == NoticeTopic.Weekly) return "weekly";
             if (topic == NoticeTopic.Things) return "things";
+            if (topic == NoticeTopic.Giants) return company.Length > 0 ? "giant:" + company : "giants";
             if (topic == NoticeTopic.Fund) return "myfund";
             if (topic == NoticeTopic.Etfs) return company.Length > 0 ? "etf:" + company : "assetmanager";
             if (topic == NoticeTopic.Casino) return "casinos";
@@ -538,6 +540,7 @@ namespace Tycoon.Screens
             if (topic == NoticeTopic.Choice) return "choice";
             if (topic == NoticeTopic.Weekly) return "weekly";
             if (topic == NoticeTopic.Things) return "things";
+            if (topic == NoticeTopic.Giants) return "giants";
             if (topic == NoticeTopic.Fund) return "hedgefund";
             if (topic == NoticeTopic.Etfs) return "etf";
             if (topic == NoticeTopic.Casino) return "casino";

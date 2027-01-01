@@ -590,6 +590,8 @@ namespace Tycoon.Service
         public ValueTask<MixView> TryMixAsync(Mix mix, Money seed, Fix fee) => new ValueTask<MixView>(ManagerReader.Mix(World, mix, seed, fee));
 
         public ValueTask<ThingsView> GetThingsAsync() => new ValueTask<ThingsView>(ThingReader.All(World));
+        public ValueTask<GiantsView> GetGiantsAsync() => new ValueTask<GiantsView>(GiantReader.All(World));
+        public ValueTask<GiantStartView?> GetGiantStartAsync(string kind, string city, string sport) => new ValueTask<GiantStartView?>(GiantReader.Start(World, kind, city, sport));
         public ValueTask<CasinosView> GetCasinosAsync() => new ValueTask<CasinosView>(CasinoReader.All(World));
 
         public ValueTask<RivalsView> GetRivalsAsync()
