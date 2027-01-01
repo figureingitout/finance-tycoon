@@ -64,7 +64,7 @@ namespace Tycoon.Cli
                 if (onlyGoals) await GoalPictures.ShootStartAsync(app, (name, other) => Shoot(name, other));
                 if (onlyStates) await StatePictures.ShootStartAsync(app, (name, other) => Shoot(name, other));
                 if (onlyEvents) await EventPictures.ShootStartAsync(app, (name, other) => Shoot(name, other));
-                RunRules rules = RunRules.WealthTarget(Money.FromUnits(onlySky || onlyYears || onlyRivals || onlyChoices || onlyThings || onlyInvestors ? 100_000_000_000 : 1_000_000));
+                RunRules rules = RunRules.WealthTarget(Money.FromUnits(onlySky || onlyYears || onlyRivals || onlyChoices || onlyThings || onlyInvestors || onlyBeach ? 100_000_000_000 : 1_000_000));
                 (rules.Start, rules.PlayerName) = ("graduate", "Alex Reed");
                 rules.Aging = onlyFamily || onlyGroups;
                 session.Start(seed, rules);
@@ -106,6 +106,12 @@ namespace Tycoon.Cli
                 {
                     settings.FirstSteps = false;
                     await ChoicePictures.ShootAsync(app, session, (name, other) => Shoot(name, other));
+                    return;
+                }
+                if (onlyBeach)
+                {
+                    settings.FirstSteps = false;
+                    await BeachPictures.ShootAsync(app, game, (name, other) => Shoot(name, other));
                     return;
                 }
                 if (onlyEstate)
@@ -162,11 +168,6 @@ namespace Tycoon.Cli
                 if (onlyMoments)
                 {
                     await MomentPictures.ShootAsync(app, game, (name, other) => Shoot(name, other));
-                    return;
-                }
-                if (onlyBeach)
-                {
-                    await BeachPictures.ShootAsync(app, game, (name, other) => Shoot(name, other));
                     return;
                 }
                 if (onlyGrand)

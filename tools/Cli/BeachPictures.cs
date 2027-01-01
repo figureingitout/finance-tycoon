@@ -19,7 +19,7 @@ namespace Tycoon.Cli
             GameWorld world = game.World;
             MapSettings map = world.Estate.Map;
             var tall = new LayoutOptions { Width = 440, Height = 2000, Safe = new Edges(59, 0, 34, 0) };
-            var wide = new LayoutOptions { Width = 1400, Height = 1300, Safe = new Edges(59, 0, 34, 0) };
+            var wide = new LayoutOptions { Width = 1400, Height = 2100, Safe = new Edges(59, 0, 34, 0) };
             async Task Show(string place, string name, LayoutOptions? size = null)
             {
                 app.Show("property");
@@ -39,6 +39,7 @@ namespace Tycoon.Cli
             {
                 string name = map.Neighborhoods[place].Name.ToLowerInvariant().Replace(' ', '-');
                 await Show("townmap:" + place, "beach-" + name, wide);
+                await Show("townmap:" + place, "beach-" + name + "-phone");
                 await Show("town:" + place, "beach-" + name + "-list");
                 await Show("city:" + map.Neighborhoods[place].City, "beach-" + name + "-city");
             }

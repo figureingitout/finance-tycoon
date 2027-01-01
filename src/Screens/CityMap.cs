@@ -178,6 +178,13 @@ namespace Tycoon.Screens
             (Fix least, Fix most) = Range(town.Lots, layer, out low, out high);
             scene.LookX = scene.Width / 2;
             scene.LookY = scene.MiddleY = top + (scene.Height - top) / 2;
+            if (land.HasShore && !strip)
+            {
+                // A place by the sea shows its beach first.
+                (float seaX, float seaY, float seaWide, float seaDeep) = Turned((0, 2 * Pitch, land.Wide, Block), land, turn);
+                scene.LookX = draw.X(seaX + seaWide / 2, seaY + seaDeep / 2);
+                scene.LookY = draw.Y(seaX + seaWide / 2, seaY + seaDeep / 2);
+            }
 
             var blocks = new List<LotQuote>[LotMaker.ShoreBlocks];
             for (int i = 0; i < blocks.Length; i++) blocks[i] = new List<LotQuote>();
