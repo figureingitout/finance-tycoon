@@ -21,7 +21,7 @@ namespace Tycoon.Cli
     /// <summary>Plays a sensible life for a few years, then writes every screen of the app as a web page.</summary>
     internal static class ScreenPictures
     {
-        public static async Task WriteAsync(EraPack pack, GuideBook guide, string repository, string folder, ulong seed, int years, bool onlyEstate, bool onlyBank, bool onlyBanks, bool onlyContracts, bool onlyGoals, bool onlyFamily, bool onlyGroups, bool onlyGrand, bool onlyEvents, bool onlyLessons, bool onlyAlerts, bool onlyStates, bool onlyStocks, bool onlyMoments, bool onlyDesk, bool onlyFirst, bool onlySky, bool onlyYears, bool onlyRivals, bool onlyChoices, bool onlyThings, bool onlyInvestors, bool onlyBeach, bool onlyCasino, bool onlyEtfs, bool large, bool onlyRanches)
+        public static async Task WriteAsync(EraPack pack, GuideBook guide, string repository, string folder, ulong seed, int years, bool onlyEstate, bool onlyBank, bool onlyBanks, bool onlyContracts, bool onlyGoals, bool onlyFamily, bool onlyGroups, bool onlyGrand, bool onlyEvents, bool onlyLessons, bool onlyAlerts, bool onlyStates, bool onlyStocks, bool onlyMoments, bool onlyDesk, bool onlyFirst, bool onlySky, bool onlyYears, bool onlyRivals, bool onlyChoices, bool onlyThings, bool onlyInvestors, bool onlyBeach, bool onlyCasino, bool onlyEtfs, bool large, bool onlyRanches, bool onlyChallenges)
         {
             Directory.CreateDirectory(folder);
             string saves = Path.Combine(Path.GetTempPath(), "tycoon-screens-" + Guid.NewGuid().ToString("N"));
@@ -58,6 +58,12 @@ namespace Tycoon.Cli
                 if (onlyFirst)
                 {
                     await FirstPictures.ShootAsync(app, session, (name, other) => Shoot(name, other));
+                    return;
+                }
+
+                if (onlyChallenges)
+                {
+                    await ChallengePictures.ShootAsync(app, session, settings, (name, other) => Shoot(name, other));
                     return;
                 }
 

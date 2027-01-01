@@ -75,7 +75,7 @@ namespace Tycoon.Screens
             else
             {
                 page.Add("room", new PictureItem { Name = "home-room", Shows = "Your rented room at night" });
-                page.Text("welcome", challenge != null ? challenge.About + " " + ChallengeAbout : "You are " + beginning.Age + ", you rent a room, and you have a few hundred dollars. Work, save, buy your first share or your first building, and see how far you get.", Tone.Normal);
+                page.Text("welcome", challenge != null ? challenge.About + " Win or lose, you can play on afterwards." : "You are " + beginning.Age + ", you rent a room, and you have a few hundred dollars. Work, save, buy your first share or your first building, and see how far you get.", Tone.Normal);
             }
             page.Add("name", new FieldItem { Label = "Your name", Hint = "Player", Value = _name, MostLetters = RunRules.LongestName, Typed = text => _name = text });
             var genders = page.Add("gender", new ChipsItem { Title = "You are a" });

@@ -66,7 +66,7 @@ namespace Tycoon.Screens
             page.Title = goal.Mode == GameMode.Sandbox ? "Your run" : goal.Challenge != null ? "Your challenge" : "Your goal";
             if (goal.IsDone)
             {
-                page.Add("result", new CardItem { Kind = CardKind.Step, Title = Ended(goal), Detail = "On " + goal.DoneOn.Words + " you had " + Words.Money(goal.DoneWorth) + PlaceWords(goal.DonePlace) + (goal.IsOver ? ". This run is over." : ". That result stays, whatever happens now.") })
+                page.Add("result", new CardItem { Kind = CardKind.Step, Title = Ended(goal) + (goal.Challenge is ChallengeView won && won.Medal != Medal.None ? ": " + ChallengeScreens.MedalName(won.Medal).ToLowerInvariant() : ""), Detail = "On " + goal.DoneOn.Words + " you had " + Words.Money(goal.DoneWorth) + PlaceWords(goal.DonePlace) + (goal.IsOver ? ". This run is over." : ". That result stays, whatever happens now.") })
                     .Actions.Add(_kit.Sheet("See the result", "See how the run ended", "result"));
             }
             else if (goal.Challenge != null) ChallengeScreens.AddProgress(page, _kit, goal);
