@@ -155,6 +155,9 @@ namespace Tycoon.Sim.World
                 case "spin_roulette": return new SpinRoulette();
                 case "pull_slots": return new PullSlots(default);
                 case "set_table_limits": return new SetTableLimits(0, default);
+                case "buy_animals": return new BuyAnimals(0, "", 0);
+                case "sell_animals": return new SellAnimals(0, "", 0);
+                case "set_herd": return new SetHerd(0, "", false);
                 case "decide": return new Decide(0, 0);
                 case "apply_for_bank": return new ApplyForBank("", "", "", default);
                 case "apply_to_buy_bank": return new ApplyToBuyBank(0, default);

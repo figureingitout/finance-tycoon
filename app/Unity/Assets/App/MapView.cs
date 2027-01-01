@@ -89,6 +89,7 @@ namespace Tycoon.App
         private const float Follows = 0.16f, Seen = 0.01f;
         private readonly IVisualElementScheduledItem _light;
         private readonly FallingView _falling;
+        private readonly RoamingView _roaming;
         private Sky _sky = Sky.Plain, _painted = Sky.Plain;
 
         /// <summary>The side the map was turned to by hand, until the page knows it, or -1.</summary>
@@ -98,12 +99,13 @@ namespace Tycoon.App
         public MapView(bool moves, Pictures pictures, Func<bool> mayMove, Action<PageButton> tapped)
         {
             _falling = new FallingView();
+            _roaming = new RoamingView(pictures, mayMove);
             _moves = moves;
             _pictures = pictures;
             _mayMove = mayMove;
             _tapped = tapped;
             style.overflow = Overflow.Hidden;
-            foreach (VisualElement layer in new[] { _drawing, _model, _pins })
+            foreach (VisualElement layer in new[] { _drawing, _roaming, _model, _pins })
             {
                 layer.style.position = Position.Absolute;
                 layer.style.left = layer.style.top = 0;
@@ -154,6 +156,7 @@ namespace Tycoon.App
             }
             if (_sky.Apart(_painted) >= Seen || _sky == _scene.Sky) _drawing.MarkDirtyRepaint();
             _falling.Show(_sky);
+            _roaming.Light(_sky);
         }
 
         /// <param name="still">Points on the screen for one of the scene, for a map that stands still but shows only a part. 0 shows all of it.</param>
@@ -183,6 +186,8 @@ namespace Tycoon.App
                 _falling.Show(_mayMove() ? _sky : Sky.Plain);
             }
             else if (_sky.Apart(scene.Sky) > 0) _light.Resume();
+            _roaming.Show(scene);
+            _roaming.Light(_sky);
             var look = new Vector2(scene.LookX, scene.LookY);
             if (isNew)
             {
@@ -608,8 +613,8 @@ namespace Tycoon.App
                 _center = new Vector2(_scene.Width, layout.height / _zoom) / 2;
             }
             Vector2 corner = layout.size / 2 - _center * _zoom;
-            _drawing.style.translate = _pins.style.translate = new Translate(corner.x, corner.y);
-            _drawing.style.scale = new Scale(new Vector2(_zoom, _zoom));
+            _drawing.style.translate = _roaming.style.translate = _pins.style.translate = new Translate(corner.x, corner.y);
+            _drawing.style.scale = _roaming.style.scale = new Scale(new Vector2(_zoom, _zoom));
             if (_pinZoom == _zoom) return;
             _pinZoom = _zoom;
             for (int i = 0; i < _scene.Pins.Count; i++)

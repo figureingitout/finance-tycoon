@@ -124,6 +124,7 @@ namespace Tycoon.Screens
         private readonly StoryScreens _stories;
         private readonly EventScreens _events;
         private readonly EstateScreens _estate;
+        private readonly RanchScreens _ranches;
         private readonly StateScreens _states;
         private readonly ReserveScreens _reserve;
         private readonly BankScreens _banks;
@@ -178,7 +179,8 @@ namespace Tycoon.Screens
             _banks = new BankScreens(_kit);
             _places = new PlaceScreens(_kit, _firms, _banks, _events);
             _states = new StateScreens(_kit);
-            _estate = new EstateScreens(_kit, _states);
+            _ranches = new RanchScreens(_kit);
+            _estate = new EstateScreens(_kit, _states, _ranches);
             _reserve = new ReserveScreens(_kit);
             _help = new HelpScreens(_kit, tools);
             _away = new AwayScreens(_kit);
@@ -299,6 +301,7 @@ namespace Tycoon.Screens
                 _firms.Reset();
                 _deals.Reset();
                 _estate.Reset();
+                _ranches.Reset();
                 _states.Reset();
                 _freight.Reset();
                 _reserve.Reset();
@@ -543,6 +546,8 @@ namespace Tycoon.Screens
                 case "grand": await _estate.AddGrandAsync(page); break;
                 case "ranches": await _estate.AddRanchesAsync(page); break;
                 case "shore": await _estate.AddShoreAsync(page); break;
+                case "animals": await _ranches.AddAnimalsAsync(page, about); break;
+                case "herd": await _ranches.AddHerdAsync(page, about); break;
                 case "cities": await _estate.AddCitiesAsync(page); break;
                 case "city": await _estate.AddCityAsync(page, about); break;
                 case "beginnings": _start.AddBeginnings(page); break;

@@ -72,6 +72,7 @@ namespace Tycoon.Service
             int[] mine = CountMine(world, world.Estate.Map.Neighborhoods.Count, LotMaker.PlaceOf);
             int all = 0;
             for (int n = city.First; n < city.First + MapSettings.PerCity; n++) all += mine[n];
+            if (world.Estate.Map.RangeOf(index) is int range && range >= 0) all += mine[range];
             var view = new CityView { Quote = CityQuoteOf(world, index, all), Life = PlaceReader.LifeIn(world, index), Today = world.Today, Started = world.Started };
             for (int n = city.First; n < city.First + MapSettings.PerCity; n++) 
             {
@@ -84,6 +85,12 @@ namespace Tycoon.Service
                     town.Middle.Add(new LotQuote { Number = lot.Number, Block = lot.Block, Corner = lot.Corner, Size = lot.Size, Building = world.Estate.KindOf(holding)?.Id ?? "", Tall = holding.ExtraFloors > 0, Wide = Has(world, holding, "side_wing"), Pool = Has(world, holding, "pool"), Worn = IsWorn(world, holding), Works = world.JobOn(lot.Number) is Job { Work: JobWork.New } job && job.State >= JobState.Permit ? world.Firms.DoneOf(job) : -Fix.One });
                 }
                 view.Towns.Add(town);
+            }
+            if (world.Estate.Map.RangeOf(index) >= 0)
+            {
+                int outside = world.Estate.Map.RangeOf(index);
+                view.Outside = TownQuoteOf(world, outside, mine[outside]);
+                foreach (Lot lot in world.Estate.Lots.In(outside)) view.Outside.Middle.Add(Quote(world, lot, world.Estate.Of(lot)));
             }
             CityState state = world.Estate.Market.Cities[index];
             foreach (long price in state.HomePrices) view.Prices.Add(price / 100.0);
@@ -104,7 +111,7 @@ namespace Tycoon.Service
             return new TownQuote
             {
                 Mine = mine, Index = town, Name = place.Name, About = map.Characters[place.Character].About, City = place.City, CityName = map.PlaceName(place.City), Sky = SkyOver(world, place.City), HomePrice = PerFoot(homes.Price), HomeYield = homes.RentYield, HomeEmpty = homes.Empty,
-                IsPoor = map.LevelOf(place, Homes) < Fix.Ratio(80, 100), IsCountry = map.Characters[place.Character].IsCountry, HasBeach = place.Shore >= 0, Beach = place.Shore < 0 ? "" : map.Shores[place.Shore].About,
+                IsPoor = !map.IsRange(town) && map.LevelOf(place, Homes) < Fix.Ratio(80, 100), Range = RanchReader.Range(world, town), IsCountry = map.Characters[place.Character].IsCountry, HasBeach = place.Shore >= 0, Beach = place.Shore < 0 ? "" : map.Shores[place.Shore].About,
             };
         }
 
@@ -119,7 +126,7 @@ namespace Tycoon.Service
         }
 
         /// <summary>All lots on the grand streets and country roads that can be bought now, the cheapest first.</summary>
-        public static IReadOnlyList<LotQuote> Grand(GameWorld world) => Offered(world, lot => lot.IsGrand);
+        public static IReadOnlyList<LotQuote> Grand(GameWorld world) => Offered(world, lot => lot.IsGrand || world.Estate.IsRange(lot));
 
         /// <summary>All lots along the beaches that can be bought now, the cheapest first.</summary>
         public static IReadOnlyList<LotQuote> Shore(GameWorld world) => Offered(world, lot => lot.IsShore);
@@ -199,6 +206,10 @@ namespace Tycoon.Service
                 quote.IsCountry = plan != null && plan.IsCountry;
                 quote.IsOneHome = lot.Planned >= 0 && estate.Map.Buildings[lot.Planned].Units == 1;
             }
+            if (estate.IsRange(lot)) (quote.FieldsWide, quote.FieldsDeep, quote.IsCountry, quote.IsOneHome) = (lot.Wide, lot.Deep, true, true);
+            if (quote.IsCountry && quote.Building.Length == 0 && estate.Map.Country != null) quote.Pasture = estate.Map.LandOf(estate.Map.Neighborhoods[lot.Neighborhood].City).Look.ToString().ToLowerInvariant();
+            RanchReader.AddGrazing(world, lot, holding, quote.Grazing);
+            if (mine && world.HasAnimals) quote.Animals = world.AnimalsWorth(holding);
             if (estate.AuctionOf(lot.Number) is Auction auction)
             {
                 quote.HasAuction = true;
@@ -310,6 +321,7 @@ namespace Tycoon.Service
             }
             (view.SoldIn, view.SoldFor) = estate.LastSaleOf(holding);
             view.LoanYears.AddRange(map.Mortgages.Years);
+            view.Ranch = RanchReader.One(world, lot, holding);
             for (int i = 0; i < map.Extras.Count; i++) if (Estate.HasExtra(holding, i)) view.Extras.Add(map.Extras[i].Name);
             if (estate.AuctionOf(number) is Auction auction)
             {

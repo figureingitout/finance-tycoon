@@ -922,7 +922,7 @@
     {
       "id": "ranches",
       "title": "Ranches",
-      "text": "Ranch houses and ranches with a barn that you can buy now. Tap the words on the right to sort them by price, rent yield, size, condition or city.\nThey cost about as much for each square foot as other homes there. You can live in one, rent it out, fix it up or build one on empty land that is meant for it.",
+      "text": "Ranches, ranch houses and land for them that you can buy now. Tap the words on the right to sort them by price, rent yield, size, condition or city.\nThe large ones lie in the ranch country outside each city. What an acre costs depends on the state and its grass. You can keep animals there, live there, rent out the house or build one on empty land.",
       "terms": [
         {
           "id": "condition"
@@ -944,6 +944,18 @@
           "id": "rent_yield"
         }
       ]
+    },
+    {
+      "id": "animals",
+      "title": "Animals for your land",
+      "text": "Every kind needs its own amount of land and care. The price is for one grown animal with the truck that brings it.\nYoung ones are born in April and sold in October. Grass is free, hay is not, so a herd earns most when the land feeds all of it.",
+      "terms": []
+    },
+    {
+      "id": "herd",
+      "title": "Your herd",
+      "text": "Buy when prices are below usual and sell when they are above. Prices move every month.\nIf you let the herd grow, up to half of the young ones stay each fall until the grass is used up. Then the herd is worth more, but less comes in that year.\nFeed and care are paid on the first of each month. What you earn with animals is income for tax. If you sell the land, the animals go to market first.",
+      "terms": []
     },
     {
       "id": "leasebacks",

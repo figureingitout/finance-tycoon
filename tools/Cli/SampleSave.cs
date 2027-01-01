@@ -340,6 +340,11 @@ namespace Tycoon.Cli
             if (Buy(lot => Is(lot, "shop"), false, false) is Holding shop) Do(world, new SellLot(shop.Lot, world.Estate.ValueOf(shop) * Fix.Ratio(3, 2)));
             if (Buy(lot => Is(lot, "shop") && lot.Let == 0 && lot.Tenant < 0, false, false) is Holding taller) Do(world, new SetLetting(taller.Lot, false, Fix.One, Care.Basic, true));
             Buy(lot => lot.Building < 0, false, false);
+            if (Buy(lot => world.Estate.IsRange(world.Estate.GroundOf(lot)) && world.Estate.RoomFor(world.Estate.GroundOf(lot)) >= Fix.FromInt(12), false, false) is Holding ranch)
+            {
+                Do(world, new BuyAnimals(ranch.Lot, "cattle", 10));
+                Do(world, new SetHerd(ranch.Lot, "cattle", true));
+            }
             Do(world, new FoundFirm(world.Firms.Settings.Kinds.First(kind => kind.Builds).Id, "north", "Riley Homes", Money.FromUnits(3_000_000), 0));
         }
 

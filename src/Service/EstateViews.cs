@@ -114,6 +114,8 @@ namespace Tycoon.Service
         /// <summary>True if the sea is in front of it, and what its beach is like.</summary>
         public bool HasBeach;
         public string Beach = "";
+        /// <summary>For the ranch land outside a city: how it looks and what it costs. Null in the city.</summary>
+        public RangeView? Range;
 
         /// <summary>The lots of its four middle blocks, for the picture of the city.</summary>
         public List<LotQuote> Middle { get; } = new List<LotQuote>();
@@ -124,6 +126,9 @@ namespace Tycoon.Service
         public CityQuote Quote = new CityQuote();
         public CityLifeView Life = new CityLifeView();
         public List<TownQuote> Towns { get; } = new List<TownQuote>();
+
+        /// <summary>The ranch land outside, or null.</summary>
+        public TownQuote? Outside;
         public GameDate Today;
         public GameDate Started;
 
@@ -151,6 +156,14 @@ namespace Tycoon.Service
 
         /// <summary>The place on the map: a block, its first quarter, and how many quarters.</summary>
         public int Block, Corner, Size;
+
+        /// <summary>For ranch land outside the city: how many fields it has side by side and behind each other. 0 in the city.</summary>
+        public int FieldsWide, FieldsDeep;
+        public bool IsRange => FieldsWide > 0;
+
+        /// <summary>The animals one sees there, and what the player's own would bring.</summary>
+        public List<GrazingView> Grazing { get; } = new List<GrazingView>();
+        public Money Animals;
 
         /// <summary>The ID of the building, or empty for land.</summary>
         public string Building = "";
@@ -188,6 +201,8 @@ namespace Tycoon.Service
         /// <summary>True in the row along the beach, and true right on the sand.</summary>
         public bool IsShore;
         public bool IsOceanfront;
+        /// <summary>For empty land among ranches: how the land looks there, green, prairie or dry. Otherwise empty.</summary>
+        public string Pasture = "";
         public Money Value;
 
         /// <summary>A year's rent at market prices, against the value.</summary>
@@ -392,6 +407,9 @@ namespace Tycoon.Service
         public Money Cash;
         public int TownIndex;
         public string TownAbout = "";
+
+        /// <summary>The grazing land and its animals, or null where nothing may graze.</summary>
+        public RanchView? Ranch;
 
         /// <summary>What homes cost to rent in this neighborhood, compared with an ordinary one in the same city.</summary>
         public Fix TownLevel;

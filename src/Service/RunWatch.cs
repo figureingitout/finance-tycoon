@@ -181,7 +181,11 @@ namespace Tycoon.Service
             LookAtTrades();
             LookAtThings();
             LookAtCasino();
-            if (_acted || _day != _world.Today) LookAtPaint();
+            if (_acted || _day != _world.Today)
+            {
+                LookAtPaint();
+                LookAtHerds();
+            }
             _acted = false;
             if (_world.Hour == LastHour && _late != _world.Today) LookAtTheClose();
             if (_day == _world.Today) return;
@@ -372,6 +376,8 @@ namespace Tycoon.Service
             _nextParty = _world.NextParty;
         }
 
+        private int _herdMonth;
+
         /// <summary>Homes that were ordered in a style, and painted houses. A look or a color that changes by itself is a fault.</summary>
         private void LookAtPaint()
         {
@@ -409,6 +415,27 @@ namespace Tycoon.Service
                 if (before.Painting && !lot.Painting) Count("homes", "painted");
             }
             RememberHomes();
+        }
+
+        /// <summary>Animals on the player's land: how many months they were there, and what cannot be right.</summary>
+        private void LookAtHerds()
+        {
+            if (!_world.HasAnimals) return;
+            bool has = false;
+            foreach (Holding lot in _world.Estate.Holdings)
+            {
+                if (lot.Herds.Count == 0) continue;
+                if (lot.Owner == _world.Player) has = true;
+                Fix room = _world.Estate.RoomFor(_world.Estate.GroundOf(lot)), taken = _world.Estate.RoomTaken(lot);
+                if (taken > room * Fix.FromInt(2)) Odd("more animals than fit on the land", (taken - room).Raw / Fix.Scale, "room for " + Whole(room.Raw / Fix.Scale) + " cows");
+                foreach (Herd herd in lot.Herds)
+                {
+                    if (herd.Grown < 1 || herd.Young < 0 || herd.Paid < Money.Zero) Odd("a herd with a wrong number", herd.Grown, herd.Kind + ", " + Whole(herd.Young) + " young, paid " + herd.Paid.Said);
+                    if (herd.Young > 0 && (_world.Today.Month < 4 || _world.Today.Month > 10)) Odd("young animals outside their season", herd.Young, herd.Kind);
+                }
+            }
+            if (has && _world.Today.Month != _herdMonth) Count("homes", "months with animals on a ranch");
+            _herdMonth = _world.Today.Month;
         }
 
         private void RememberHomes()

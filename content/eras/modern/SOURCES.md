@@ -76,6 +76,16 @@ What a business may own, how trusts hold one, and which income is free of tax in
 - The chance to die at each age is rounded from the 2023 period life table of the US Social Security Administration, the average of men and women, up to age 90: https://www.ssa.gov/oact/STATS/table4c6.html . Below 65 nobody dies in the game, and the values above 90 are design choices.
 - What children, schools, weddings, adoption, trusts and court cases cost, how closeness grows and fades, the first names and the plans of the trusts are design choices. The rules for estates and trusts follow how US ones usually work, much simplified: gifts to a trust are final, a living trust avoids court, and shares count as bought on the day of death.
 
+## Ranch country, in `country.json`
+
+- **Land:** what an acre of pasture costs in each state, after the Land Values 2026 summary of the US Department of Agriculture as reported by the American Farm Bureau (https://www.fb.org) and DTN (https://www.dtnpf.com). Values that were published for a state are used for that state (Texas $2,420, Montana $940, New Mexico $650 and others). The other states are estimates from their region. How many acres a cow needs is rounded by judgment from how dry a state is.
+- **Cattle:** costs and weights after the cow and calf budgets of Texas A&M AgriLife Extension and the University of Missouri Extension (G679).
+- **Sheep and goats:** after budgets of Texas A&M AgriLife Extension for 2026, North Dakota State University (AS2304) and Mississippi State University (P2798).
+- **Bison:** after the monthly bison report of the US Department of Agriculture, November 2026.
+- **Horses, hay by month, price swings, names of ranches and who owns them:** design choices.
+
+Young animals are born in April and sold in October, the usual year of a US cow and calf ranch. Everything else about a herd, such as sickness, bulls and fences, is part of the care cost.
+
 ## States and cities, in `states.json` and `map.json`
 
 The outlines of the states come from us-atlas (https://github.com/topojson/us-atlas, ISC license), which is made from public files of the U.S. Census Bureau. `tools/usa_map/make.mjs` simplifies them and writes both files from `tools/usa_map/places.json`.

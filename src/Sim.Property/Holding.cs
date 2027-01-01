@@ -117,6 +117,16 @@ namespace Tycoon.Sim.Property
         /// <summary>Who made the offer, as the world counts people, or 0 for somebody it does not know.</summary>
         public int OfferBy;
 
+        // ---- Animals ----
+        public System.Collections.Generic.List<Herd> Herds { get; } = new System.Collections.Generic.List<Herd>();
+
+        /// <summary>What animals brought in and cost since the owner bought the land, without the price of the animals themselves.</summary>
+        public Money HerdEarned;
+        public Money HerdCosts;
+
+        /// <summary>Losses with animals that wait for later profits with them.</summary>
+        public Money HerdLoss;
+
         /// <summary>The day repairs are done, or the day it was bought if none are under way.</summary>
         public GameDate RepairedOn;
         public bool Repairing;
@@ -175,6 +185,10 @@ namespace Tycoon.Sim.Property
             h.Repairing = s.Value("repairing", h.Repairing);
             h.RepairedOn = s.Value("repaired_on", h.RepairedOn);
             h.Renovating = s.Value("renovating", h.Renovating);
+            s.List("herds", h.Herds, Herd.Sync);
+            h.HerdEarned = s.Value("herd_earned", h.HerdEarned);
+            h.HerdCosts = s.Value("herd_costs", h.HerdCosts);
+            h.HerdLoss = s.Value("herd_loss", h.HerdLoss);
             return h;
         }
     }

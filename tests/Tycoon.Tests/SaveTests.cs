@@ -292,6 +292,7 @@ public class SaveTests
             if (format >= 31) Assert.True(world.GuestOf(world.Player) is { IsPlaying: true, Firm: 0 } guest && guest.Rounds > 3 && world.Firms.Firms.Any(firm => firm.Owner == world.Player && firm.Kind.IsCasino && firm.Tables.Limits == TableLimits.High && firm.Tables.Past.Count > 0));
             else Assert.Null(world.GuestOf(world.Player));
             Assert.Equal(format >= 32, world.GuestOf(world.Player)?.Poker is { IsOver: false });
+            if (format >= 33) Assert.Contains(world.Estate.Holdings, lot => lot.Owner == world.Player && lot.Herds.Count > 0 && lot.HerdCosts > Money.Zero);
             if (file.Contains("format-13")) Assert.True(world.Firms.Firms.Any(firm => firm.HasIdea) && world.Goal.IsDone && world.Rules.HoldDays == 20 && (await game.GetAchievementsAsync()).Count(item => item.IsEarned) >= 10);
             else if (format < 14) Assert.False((await game.GetGoalAsync()).IsDone);
             Assert.Equal(format >= 14, world.Rules.Aging);

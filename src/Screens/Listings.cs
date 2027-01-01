@@ -19,14 +19,19 @@ namespace Tycoon.Screens
         public static string PhotoOf(LotQuote lot, int side = 0)
         {
             string name = CityMap.PictureOf(lot);
+            if (IsPasture(lot, name)) return "photo/pasture-" + lot.Pasture;
             return HasPhoto(name) ? "photo/" + HomeColors.Change(name, picture => picture + (side == 0 ? "-a" : "-b")) : "city/" + name;
         }
+
+        /// <summary>Empty land among ranches, where nothing is being built. The photos of other empty land show a city around it.</summary>
+        private static bool IsPasture(LotQuote lot, string picture) => lot.Pasture.Length > 0 && picture.StartsWith("land-", System.StringComparison.Ordinal);
 
         internal static bool HasPhoto(string name) => !name.StartsWith("site", System.StringComparison.Ordinal) && !name.Contains("_tall") && !name.Contains("_wide") && !name.Contains("_pool");
 
         /// <summary>Every photo of a lot, with where it was taken.</summary>
         public static List<(string Name, string Where)> PhotosOf(LotQuote lot)
         {
+            if (IsPasture(lot, CityMap.PictureOf(lot))) return new List<(string, string)> { (PhotoOf(lot), "From above") };
             var all = new List<(string, string)> { (PhotoOf(lot), HasPhoto(CityMap.PictureOf(lot)) ? IsOnSand(lot) ? "From the beach" : "From the street" : "From above") };
             if (HasPhoto(CityMap.PictureOf(lot)))
             {
