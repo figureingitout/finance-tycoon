@@ -316,6 +316,44 @@ public sealed class ReportTests : IDisposable
     }
 
     [Fact]
+    public async Task Giant_projects_are_in_the_report_without_their_names()
+    {
+        await Front();
+        await StartRun();
+        await Front(); // The run opens on its first page.
+        LocalGameService game = _session.Game!;
+        GameWorld world = game.World;
+        _book.SoFar(game);
+        for (int i = 0; i < 2; i++) Assert.True(world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(900_000_000_000))).Accepted);
+        async Task Do(Command command)
+        {
+            CommandResult result = await game.SubmitAsync(command);
+            Assert.True(result.Accepted, result.Message);
+        }
+        await Do(new BeginGiant("team", "Zebra", "new_yarrow", 0, "hockey", 1, 2));
+        await Do(new BeginGiant("island", "Zebra Key", "flamingrove", 0));
+        _book.SoFar(game);
+        Giant team = world.GiantOf(world.Player, "team")!, island = world.GiantOf(world.Player, "island")!;
+        await Do(new BuildGiant(team.Number, 0));
+        for (int day = 0; day < 65 && team.Parts.Count < 2; day++)
+        {
+            GiantScreenTests.Hurry(team, 0.999m);
+            game.Pass(24);
+            _book.SoFar(game);
+        }
+        typeof(Giant).GetProperty(nameof(Giant.Trouble))!.SetValue(island, world.KindOf(island).Troubles[0].Id);
+        game.Deliver();
+        string text = _book.SoFar(game);
+        foreach (string fact in new[] { "team, begun", "island, begun", "team stadium", "finished", "paid for building $", "island, trouble: " + world.KindOf(island).Troubles[0].Id, "giant project team in new_yarrow", "team hockey, pay and ticket levels" }) Assert.Contains(fact, text);
+        Assert.DoesNotContain("Zebra", text);
+        await Do(new SellGiant(team.Number));
+        text = _book.SoFar(game);
+        Assert.Contains("team, sold", text);
+        Assert.Contains("sold for $", text);
+        Assert.True(text.Length < 16_000, text.Length + " letters");
+    }
+
+    [Fact]
     public async Task The_players_own_orders_that_move_a_price_a_lot_are_listed_the_furthest_first()
     {
         await Front();
