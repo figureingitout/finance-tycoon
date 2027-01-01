@@ -14,6 +14,7 @@ using Tycoon.Sim.Banks;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
 using Tycoon.Sim.Markets;
+using Tycoon.Sim.Property;
 using Tycoon.Sim.World;
 using Xunit;
 
@@ -718,7 +719,7 @@ public sealed class PageTests : IDisposable
         var missing = new SortedSet<string>(StringComparer.Ordinal);
         foreach (string name in CitySprites.Names)
         {
-            if (!Listings.HasPhoto(name) || new[] { "park", "street", "front", "edge", "palm", "beach-", "beach_calm", "casino_" }.Any(kind => name.StartsWith(kind, StringComparison.Ordinal))) continue;
+            if (!Listings.HasPhoto(name) || new[] { "park", "street", "front", "edge", "palm", "beach-", "beach_calm", "casino_", "stadium_", "landmark" }.Any(kind => name.StartsWith(kind, StringComparison.Ordinal))) continue;
             foreach (string side in HomeColors.HasStyle(name) ? new[] { "-a" } : new[] { "-a", "-b" }) if (!File.Exists(Path.Combine(art, "photo", name + side + ".jpg"))) missing.Add(name + side);
         }
         Assert.True(missing.Count == 0, missing.Count + " missing: " + string.Join(", ", missing));
@@ -1247,6 +1248,23 @@ public sealed class PageTests : IDisposable
                 held = await _session.Game.GetPortfolioAsync();
                 if (held.Orders.Count > 0) _app.ShowSheet("change:" + held.Orders[(int)choices.NextBelow(held.Orders.Count)].Number);
             }
+            if (step % 50 == 3)
+            {
+                // A giant project takes more money than a player who taps at random ever has, and years. The next month ends the step.
+                GameWorld world = _session.Game!.World;
+                string kind = new[] { "team", "island", "space", "district" }[step / 50 % 4];
+                if (!richest) Send(world.CentralBank, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(20_000_000_000)));
+                if (world.GiantOf(world.Player, kind) == null && seen.Contains("giantstart")) await _session.Game.SubmitAsync(new BeginGiant(kind, "Quill " + kind, "new_yarrow", 0, kind == "team" ? "soccer" : "", 1, 2));
+                Giant? giant = world.GiantOf(world.Player, kind);
+                if (giant is { IsBuilding: false } && world.StepOf(giant) != null) await _session.Game.SubmitAsync(new BuildGiant(giant.Number, 0));
+                if (giant is { IsBuilding: true } && step % 100 == 53) GiantScreenTests.Hurry(giant, 0.99m);
+                var places = new List<string> { "giants", "giantstart:" + kind };
+                if (giant != null) places.Add("giant:" + giant.Number);
+                if (giant?.Team != null) places.Add("giantteam:" + giant.Number);
+                if (giant != null && world.StadiumOf(giant) is { } ground) places.Add("stadium:" + (ground.Neighborhood * LotMaker.NumbersPerPlace + ground.Block * 4));
+                _app.Show(places.Find(place => !seen.Contains(place.Split(':')[0])) ?? places[(int)choices.NextBelow(places.Count)]);
+            }
+            if (step % 200 == 104) _app.ShowSheet("giantcity:" + new[] { "island", "space" }[step / 200 % 2]);
             if (step % 100 == 0 && (await _session.Game!.GetJournalAsync()).Entries is { Count: > 0 } trades) _app.ShowSheet("trade:" + trades[(int)choices.NextBelow(trades.Count)].Id);
         }
         string[] expected =
@@ -1258,6 +1276,7 @@ public sealed class PageTests : IDisposable
             "stories", "launches", "launch", "launchpack", "founding", "gopublic", "offer", "boss", "reserve", "cases", "case", "askreserve",
             "banks", "openbank", "bank", "bankadvanced", "bankguide", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell", "bankbooks", "bankfailure", "goal", "result", "richlist", "rich", "achievements", "records",
             "desk", "yourlist", "rivals", "rival", "choices", "choice", "things", "thing", "dealer", "investors", "investor", "hedgefund", "traders", "citysales", "myfund", "fundmoney", "assetmanager", "managermoney", "etfbuild", "etfpick", "etf", "etffee", "casinos", "casino", "blackjack", "roulette", "slots", "holdem", "firmtables", "weekly", "years", "year", "family", "partner", "relative", "newchild", "passing", "trusts", "trust", "newtrust", "farewell",
+            "giants", "giantstart", "giantcity", "giant", "giantteam", "stadium",
         };
         Assert.Empty(expected.Except(seen));
         Assert.True(tapped.Count > 150, tapped.Count + " different buttons");
@@ -1443,7 +1462,7 @@ public sealed class PageTests : IDisposable
         _session.Game!.Pass(hours);
     }
 
-    private static void Check(PageLayout layout, AppFrame frame)
+    internal static void Check(PageLayout layout, AppFrame frame)
     {
         foreach (Page? page in new Page?[] { frame.Page, frame.Sheet })
         {

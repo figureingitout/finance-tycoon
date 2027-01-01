@@ -29,6 +29,7 @@ namespace Tycoon.Service
             Person person = world.PlayerPerson;
             view.Home = person.City;
             view.Now = world.CityNow(person);
+            if (world.HasGiants) foreach (Giant giant in world.Giants) if (giant.Owner == world.Player) view.Giants.Add(GiantReader.Read(world, giant));
             return view;
         }
 
@@ -79,7 +80,7 @@ namespace Tycoon.Service
             {
                 TownQuote town = TownQuoteOf(world, n, mine[n]);
                 GroundReader.AddTo(world, n, town.Casinos);
-                if (town.Casinos.Count > 0) (town.Row, town.Column) = (Math.Max(0, town.Casinos[0].Block / LotMaker.Side - 1), Math.Min(LotMaker.Side - 2, town.Casinos[0].Block % LotMaker.Side));
+                if ((town.Casinos.Find(lot => lot.Mine) ?? (town.Casinos.Count > 0 ? town.Casinos[0] : null)) is LotQuote shown) (town.Row, town.Column) = (Math.Max(0, shown.Block / LotMaker.Side - 1), Math.Min(LotMaker.Side - 2, shown.Block % LotMaker.Side));
                 foreach (Lot lot in world.Estate.Lots.In(n))
                 {
                     int row = lot.Block / LotMaker.Side, column = lot.Block % LotMaker.Side;
@@ -95,6 +96,7 @@ namespace Tycoon.Service
                 view.Outside = TownQuoteOf(world, outside, mine[outside]);
                 foreach (Lot lot in world.Estate.Lots.In(outside)) view.Outside.Middle.Add(Quote(world, lot, world.Estate.Of(lot)));
             }
+            view.Giants.AddRange(GiantReader.In(world, index));
             CityState state = world.Estate.Market.Cities[index];
             foreach (long price in state.HomePrices) view.Prices.Add(price / 100.0);
             foreach (long rent in state.HomeRents) view.Rents.Add(rent / 100.0);

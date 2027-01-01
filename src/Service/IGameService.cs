@@ -262,6 +262,12 @@ namespace Tycoon.Service
         /// <summary>Boats, cars and other fancy things, for sale and owned.</summary>
         ValueTask<ThingsView> GetThingsAsync();
 
+        /// <summary>The player's giant projects, and those that could be begun.</summary>
+        ValueTask<GiantsView> GetGiantsAsync();
+
+        /// <summary>Planning a new giant project in a city, for a team in a sport, or null. Empty for the usual choice.</summary>
+        ValueTask<GiantStartView?> GetGiantStartAsync(string kind, string city, string sport);
+
         /// <summary>The casinos, and the table the player sits at.</summary>
         ValueTask<CasinosView> GetCasinosAsync();
 

@@ -20,24 +20,24 @@ namespace Tycoon.Sim.World
 
         // How far prices usually go, counted in the share's own ordinary day. Measured with "tycoon options".
         private static readonly Fix CalmPart = Fix.Ratio(98, 100), LivelyPart = Fix.Ratio(50, 100), LivelyStays = Fix.Ratio(85, 100);
-        private static readonly Fix SurpriseEachDay = Fix.Ratio(4, 100), SurpriseSize = Fix.Ratio(6, 1);
+        private static readonly Fix SurpriseEachDay = Fix.Ratio(4, 100), SurpriseSize = Fix.Ratio(53, 10);
 
         // Results usually move a share this far, and now and then much further.
-        private static readonly Fix ResultsSize = Fix.Ratio(35, 10), ShockSize = Fix.Ratio(100, 10), ShockChance = Fix.Ratio(8, 100);
+        private static readonly Fix ResultsSize = Fix.Ratio(32, 10), ShockSize = Fix.Ratio(85, 10), ShockChance = Fix.Ratio(8, 100);
         private static readonly Fix WeekendPart = Fix.Ratio(158, 1000);
 
         // The same for funds, which follow the mood of the whole market and the economy's own news.
-        private static readonly Fix FundCalmPart = Fix.Ratio(62, 100), FundLivelyPart = Fix.Ratio(78, 100), FundNews = Fix.Ratio(2, 1);
-        private static readonly Fix FundSurpriseEachDay = Fix.Ratio(2, 100), FundSurpriseSize = Fix.Ratio(45, 10), GoldMoves = Fix.Ratio(145, 100), FundSlips = Fix.Ratio(80, 100), MostlyUsual = Fix.Ratio(50, 100);
+        private static readonly Fix FundCalmPart = Fix.Ratio(66, 100), FundLivelyPart = Fix.Ratio(83, 100), FundNews = Fix.Ratio(2, 1);
+        private static readonly Fix FundSurpriseEachDay = Fix.Ratio(2, 100), FundSurpriseSize = Fix.Ratio(45, 10), GoldMoves = Fix.Ratio(160, 100), FundSlips = Fix.Ratio(80, 100), MostlyUsual = Fix.Ratio(50, 100);
 
         // News keeps moving prices the same way for a while, so a month goes further than its days alone say: the part of a
         // squared move that counts at once, and the part that comes with time.
-        private static readonly Fix AtOnce = Fix.Ratio(78, 100), WithTime = Fix.Ratio(13, 100), TrendStays = Fix.Ratio(85, 100), FundTrend = Fix.Ratio(40, 100), FundTrendStays = Fix.Ratio(90, 100);
+        private static readonly Fix AtOnce = Fix.Ratio(78, 100), WithTime = Fix.Ratio(17, 100), TrendStays = Fix.Ratio(85, 100), FundTrend = Fix.Ratio(40, 100), FundTrendStays = Fix.Ratio(90, 100);
 
         // Once the morning's news is out, the rest of a day goes this much of its share of an expected squared move, for shares,
         // and for funds. Most of a day's news comes before the closing bell, so it is more than the share.
         private const int NewsIsOut = 7;
-        private static readonly Fix RestOfDay = Fix.Ratio(104, 100), FundRestOfDay = Fix.Ratio(117, 100);
+        private static readonly Fix RestOfDay = Fix.Ratio(104, 100), FundRestOfDay = Fix.Ratio(112, 100);
 
         /// <summary>A craze usually keeps a share this many days in the wildest trading.</summary>
         private static readonly Fix HotFor = Fix.FromInt(22);

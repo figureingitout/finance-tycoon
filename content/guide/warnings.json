@@ -283,6 +283,18 @@
       "confirm": "Sell it"
     },
     {
+      "id": "begin_giant",
+      "title": "Begin this step?",
+      "text": "The first month is paid now, and every next month on the 1st. Months that are paid do not come back, and if you sell before the step is finished, you get less than you paid. You can pause the work at any time.",
+      "confirm": "Begin"
+    },
+    {
+      "id": "sell_giant",
+      "title": "Sell all of it?",
+      "text": "All of it goes to new owners, with its name. Building the same thing again would take years and cost the full price.",
+      "confirm": "Sell it"
+    },
+    {
       "id": "start_fund",
       "title": "Start the fund?",
       "text": "Lawyers and papers are paid at once, and office and staff every month, even without clients. Your own money goes in first, and the fund can lose all of it.\nIf the fund closes, a year has to pass before you can start another.",

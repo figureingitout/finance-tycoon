@@ -47,6 +47,8 @@ namespace Tycoon.Screens
             if (house.CanExist) Link(page, "etf", house.Exists ? house.Name : "Your own asset manager", ManagerScreens.Summary(house), "assetmanager");
             ThingsView things = await _kit.Game.GetThingsAsync();
             if (things.Exist) Link(page, "things", "Boats, cars and art", ThingScreens.Summary(things));
+            GiantsView giants = await _kit.Game.GetGiantsAsync();
+            if (giants.Exist) Link(page, "giants", "Giant projects", GiantScreens.Summary(giants));
             CasinosView casinos = await _kit.Game.GetCasinosAsync();
             if (casinos.Exist) Link(page, "casino", "Casinos", CasinoScreens.Summary(casinos), "casinos");
             Link(page, "savings", "Savings and debts", life.Debts.Count == 0 ? "No debts" : Words.Count(life.Debts.Count, "debt"), "debts");

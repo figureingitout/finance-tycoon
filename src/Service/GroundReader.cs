@@ -8,7 +8,7 @@ using Tycoon.Sim.World;
 
 namespace Tycoon.Service
 {
-    /// <summary>The casinos as buildings on the map. They look like lots, but nobody can buy one there.</summary>
+    /// <summary>Casinos and stadiums as buildings on the map. They look like lots, but nobody can buy one there.</summary>
     internal static class GroundReader
     {
         /// <summary>The start of the ID of a building whose owner is somebody else now.</summary>
@@ -19,12 +19,41 @@ namespace Tycoon.Service
         private static string Text(int number) => number.ToString(CultureInfo.InvariantCulture);
 
         /// <summary>A park has no lots, so the numbers of its block are free.</summary>
-        private static int NumberOf(int town, int block) => town * LotMaker.NumbersPerPlace + block * 4;
+        internal static int NumberOf(int town, int block) => town * LotMaker.NumbersPerPlace + block * 4;
 
-        /// <summary>What stands in one neighborhood: first the houses of others, then those that players built.</summary>
+        /// <summary>What stands in one neighborhood: first the houses of others, then those that players built, then stadiums.</summary>
         public static void AddTo(GameWorld world, int town, List<LotQuote> casinos)
         {
-            if (!world.HasCasinos || !world.HasEstate) return;
+            if (!world.HasEstate) return;
+            if (world.HasCasinos) AddCasinos(world, town, casinos);
+            if (!world.HasGiants) return;
+            foreach (StadiumGround ground in world.Stadiums)
+            {
+                if (ground.Neighborhood != town || !(world.Settings.Giants!.League.Find(ground.Sport) is Sport sport)) continue;
+                Giant? team = Find(world, ground.Giant);
+                LotQuote lot = Put(world, town, ground.Block, "", ground.Name, (ground.IsOpen ? "S" : "Building site of a s") + "tadium for " + sport.Name.ToLowerInvariant());
+                lot.Building = "stadium_" + PictureOf(sport);
+                lot.Stadium = sport.Id;
+                lot.Mine = team?.Owner == world.Player;
+                lot.Giant = lot.Mine ? ground.Giant : 0;
+                lot.HasGame = ground.IsOpen && world.Today.Weekday >= 5 && (team?.Team != null ? team.Team.Week >= 0 : IsSeason(sport, world.Today));
+                if (!ground.IsOpen) lot.Works = team == null ? Fix.Zero : Fix.Min(AlmostDone, team.Done);
+                casinos.Add(lot);
+            }
+        }
+
+        private static bool IsSeason(Sport sport, GameDate today) => (today.Month - sport.StartMonth + 12) % 12 * 52 / 12 < sport.Weeks;
+
+        private static string PictureOf(Sport sport) => sport.Ground == "an arena" ? "arena" : sport.Ground == "a ballpark" ? "ballpark" : "bowl";
+
+        private static Giant? Find(GameWorld world, int number)
+        {
+            foreach (Giant giant in world.Giants) if (giant.Number == number) return giant;
+            return null;
+        }
+
+        private static void AddCasinos(GameWorld world, int town, List<LotQuote> casinos)
+        {
             foreach (CasinoPlace place in world.Settings.Casinos!.Places)
             {
                 if (!(world.GroundOf(place) is (int Neighborhood, int Block) at) || at.Neighborhood != town) continue;

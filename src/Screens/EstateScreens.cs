@@ -148,6 +148,7 @@ namespace Tycoon.Screens
                 Icon = "companies", Title = "Companies that sell and stay", Detail = "Buy a building and the company rents it back for years", Value = Words.Number(estate.Leasebacks.Count), Tap = _kit.Go("Open", "Open companies that sell and stay", "leasebacks"),
             });
             await AddHomeRowAsync(page);
+            AddGiants(page, country.Giants);
         }
 
         private void AddOwned(Page page, EstateView estate)
@@ -271,7 +272,7 @@ namespace Tycoon.Screens
             page.Title = city.Quote.Name;
             page.Subtitle = city.Quote.StateName + (city.Quote.Mine > 0 ? ", " + Words.Count(city.Quote.Mine, "lot") + " of yours" : "");
             page.Text("about", city.Quote.About + ".", Tone.Normal);
-            page.Add("map", new MapItem { Scene = CityMap.City(city, await SkyAsync(city.Quote.Sky), town => _kit.Go("Open", "Open " + town.Name, "town:" + town.Index)) });
+            page.Add("map", new MapItem { Scene = CityMap.City(city, await SkyAsync(city.Quote.Sky), town => _kit.Go("Open", "Open " + town.Name, "town:" + town.Index), own => _kit.Go("Open", "Open " + own.Name, "giant:" + own.Number)) });
             page.Add("figures", new FiguresItem().Add("A square foot of home", Words.Short(city.Quote.HomePrice)).Add("Rent yield", Words.Percent(city.Quote.HomeYield), _kit.Term("rent_yield"))
                 .Add("Empty homes", Words.Percent(city.Quote.HomeEmpty), _kit.Term("vacancy")).Add("Prices in a year", Words.Move(city.Quote.YearChange), null, Words.ToneOf(city.Quote.YearChange)));
             page.Add("for-sale", new RowItem { Icon = "property", Title = "For sale in " + city.Quote.Name, Detail = "Homes, buildings and land with photos and prices", Tap = _kit.Go("Open", "See everything for sale in " + city.Quote.Name, "citylots:" + city.Quote.Index) });
@@ -280,11 +281,19 @@ namespace Tycoon.Screens
             await _places.AddToCityAsync(page, city);
             var casinos = new List<LotQuote>();
             foreach (TownQuote town in city.Towns) casinos.AddRange(town.Casinos);
+            List<LotQuote> stadiums = casinos.FindAll(lot => lot.Stadium.Length > 0);
+            casinos.RemoveAll(lot => lot.Stadium.Length > 0);
             if (casinos.Count > 0)
             {
                 page.Heading("Casinos");
                 AddCasinos(page, casinos);
             }
+            if (stadiums.Count > 0)
+            {
+                page.Heading("Stadiums");
+                AddCasinos(page, stadiums);
+            }
+            AddGiants(page, city.Giants.FindAll(own => own.Team == null));
             page.Heading("Neighborhoods");
             foreach (TownQuote town in city.Towns)
             {
@@ -350,7 +359,7 @@ namespace Tycoon.Screens
             TownView town = found;
             page.Subtitle = town.Quote.CityName;
             page.Option = page.Pulled = ToMap(town.Quote, "Map");
-            PageButton ToLot(LotQuote lot) => lot.Casino.Length > 0 ? ToCasinoDoor(_kit, lot) : _kit.Go("Open", lot.Address + ", " + lot.Kind, "lot:" + lot.Number);
+            PageButton ToLot(LotQuote lot) => lot.IsLandmark ? ToCasinoDoor(_kit, lot) : _kit.Go("Open", lot.Address + ", " + lot.Kind, "lot:" + lot.Number);
             Sky sky = await SkyAsync(town.Quote.Sky);
             page.Add("map", new MapItem { Scene = town.Quote.Range != null ? RangeMap.Country(town, sky, -1, -1, true, ToLot) : CityMap.Town(town, sky, _layer, -1, _turn, true, ToLot, out _, out _), Height = StripHeight });
             page.Add("grip", new GripItem { Tap = ToMap(town.Quote, town.Quote.Range != null ? "All of the land" : "The whole neighborhood") });
@@ -401,7 +410,7 @@ namespace Tycoon.Screens
                 return;
             }
             page.Option = _kit.Sheet(Layers[(int)_layer].Name, "The edges of the lots show " + Layers[(int)_layer].Name.ToLowerInvariant() + ". Change it or see a list", "layers:" + town.Quote.Index);
-            PageButton Look(LotQuote lot) => lot.Casino.Length > 0 ? ToCasinoDoor(_kit, lot) : PageButton.Do("Look", lot.Address + ", " + lot.Kind, () => { _picked = _picked == lot.Number ? -1 : lot.Number; return ""; });
+            PageButton Look(LotQuote lot) => lot.IsLandmark ? ToCasinoDoor(_kit, lot) : PageButton.Do("Look", lot.Address + ", " + lot.Kind, () => { _picked = _picked == lot.Number ? -1 : lot.Number; return ""; });
             (MapLayer layer, int looked) = (_layer, _picked);
             (string low, string high) = ("", "");
             MapScene From(int side)
@@ -426,17 +435,45 @@ namespace Tycoon.Screens
             else page.Add("grip", new GripItem { IsDown = true, Tap = _kit.Go(Words.Count(town.Lots.FindAll(IsOffered).Count, "place") + " for sale", "See what is for sale in " + town.Quote.Name + " with photos", "town:" + town.Quote.Index) });
         }
 
-        /// <summary>What a tap on a casino opens: its tables, or a page about the building while nobody can play there.</summary>
+        /// <summary>What a tap on a casino opens: its tables, or a page about the building while nobody can play there. A stadium has a page of its own.</summary>
         internal static PageButton ToCasinoDoor(ScreenKit kit, LotQuote lot) =>
-            kit.Go("Open", "Open " + lot.Address + ", " + lot.Kind, lot.Works >= Fix.Zero || !(lot.Mine || lot.Casino.Length > 0 && !lot.Casino.StartsWith("old-", StringComparison.Ordinal)) ? "casinolot:" + Text(lot.Number) : "casino:" + lot.Casino);
+            kit.Go("Open", "Open " + lot.Address + ", " + lot.Kind, lot.Stadium.Length > 0 ? "stadium:" + Text(lot.Number) : lot.Works >= Fix.Zero || !(lot.Mine || lot.Casino.Length > 0 && !lot.Casino.StartsWith("old-", StringComparison.Ordinal)) ? "casinolot:" + Text(lot.Number) : "casino:" + lot.Casino);
 
         internal PageButton ToCasino(int number, string name, string label) => PageButton.Do(label, "Show " + name + " and its neighborhood from above", () => { _picked = number; _kit.Nav.Go("townmap:" + LotMaker.PlaceOf(number)); return ""; });
 
-        internal static string CasinoState(LotQuote lot) => lot.Works >= Fix.Zero ? "Being built, opens on " + lot.Ready.Words : lot.Kind + (lot.Mine ? ", yours" : "");
+        internal static string CasinoState(LotQuote lot) => lot.Stadium.Length > 0 ? lot.Kind + (lot.Mine ? ", yours" : "") + (lot.Works >= Fix.Zero ? ", " + Words.Percent(lot.Works, "0") + " done" : "") : lot.Works >= Fix.Zero ? "Being built, opens on " + lot.Ready.Words : lot.Kind + (lot.Mine ? ", yours" : "");
 
         private void AddCasinos(Page page, List<LotQuote> casinos)
         {
-            foreach (LotQuote lot in casinos) page.Add("casino " + lot.Number, new RowItem { Icon = "casino", Title = lot.Address, Detail = CasinoState(lot), Tap = ToCasinoDoor(_kit, lot) });
+            foreach (LotQuote lot in casinos) page.Add("casino " + lot.Number, new RowItem { Icon = lot.Stadium.Length > 0 ? "giants" : "casino", Title = lot.Address, Detail = CasinoState(lot), Tap = ToCasinoDoor(_kit, lot) });
+        }
+
+        /// <summary>The player's giant projects in the country or a city.</summary>
+        private void AddGiants(Page page, List<GiantView> giants)
+        {
+            if (giants.Count == 0) return;
+            page.Heading("Your giant projects");
+            foreach (GiantView own in giants) page.Add("giant " + own.Number, new RowItem { Icon = "giants", Title = own.Name, Detail = own.Place + "\n" + GiantScreens.StateOf(own), Value = Words.Short(own.Worth), Tap = _kit.Go("Open", "Open " + own.Name, "giant:" + own.Number) });
+        }
+
+        /// <summary>A stadium on the map, of the player's team or of one that was sold.</summary>
+        public async Task AddStadiumAsync(Page page, string about)
+        {
+            int number = Number(about);
+            LotQuote? lot = number < 0 ? null : (await _kit.Game.GetTownAsync(LotMaker.PlaceOf(number)))?.Casinos.Find(item => item.Number == number && item.Stadium.Length > 0);
+            page.Title = lot?.Address ?? "Stadium";
+            if (lot == null)
+            {
+                page.Text("none", "There is no stadium here any more.");
+                return;
+            }
+            page.Subtitle = lot.Town + ", " + lot.City;
+            page.Add("photo", new PhotoItem { Name = "city/" + CityMap.PictureOf(lot), Shows = "A picture of the building" });
+            bool isBuilt = lot.Works < Fix.Zero;
+            if (!isBuilt) page.Add("works", new FiguresItem().Add("Finished", Words.Percent(lot.Works, "0")));
+            page.Text("about", !isBuilt ? "The stands are going up. Your team plays from the day they are finished." : (lot.Mine ? "Your team plays here." : "The team that plays here belongs to new owners now.") + (lot.HasGame ? " There is a game tonight, and the lights are on." : " The lights go on in the evening when there is a game."), Tone.Normal);
+            page.Actions("map", ToCasino(lot.Number, lot.Address, "Show it on the map"));
+            if (lot.Mine) page.Footer.Add(_kit.Go("See the project", "Open " + lot.Address, "giant:" + lot.Giant, ButtonStyle.Main));
         }
 
         /// <summary>A casino that is being built, or one whose owner sold it.</summary>

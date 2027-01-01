@@ -89,7 +89,7 @@ namespace Tycoon.Sim.World
     public sealed partial class GameWorld
     {
         /// <summary>Raise this whenever a change to the engine changes results. Replays only match within a version.</summary>
-        public const int EngineVersion = 25;
+        public const int EngineVersion = 26;
 
         private const int TaxHour = 5;
         private static readonly Fix LargestShock = Fix.Ratio(20, 100);
@@ -168,6 +168,7 @@ namespace Tycoon.Sim.World
             if (settings.Map?.Country != null) OpenAnimals();
             if (!awaitsSave) OpenBuyers();
             if (settings.Casinos != null) OpenCasinos();
+            if (settings.Giants != null && settings.Map != null) OpenGiants();
         }
 
         /// <summary>Rebuilds a world from a save. The log is checked against its own chain of fingerprints.</summary>
@@ -217,6 +218,7 @@ namespace Tycoon.Sim.World
             s.Group("animals", SyncAnimals);
             s.Group("managers", SyncManagers);
             s.Group("trade", SyncTrade);
+            s.Group("giants", SyncGiants);
         }
 
         public ulong Seed { get; }
@@ -265,6 +267,7 @@ namespace Tycoon.Sim.World
             StepThings();
             StepCasinos();
             StepAnimals();
+            StepGiants();
             StepOffices();
             StepWorks();
             StepLeases();
@@ -387,6 +390,7 @@ namespace Tycoon.Sim.World
                 HashOf("casino", h => SyncCasinos(new HashSync(h))),
                 HashOf("managers", h => SyncManagers(new HashSync(h))),
                 HashOf("trade", h => SyncTrade(new HashSync(h))),
+                HashOf("giants", h => SyncGiants(new HashSync(h))),
                 HashOf("commands", h =>
                 {
                     h.Write((long)_log.Count);
@@ -499,6 +503,7 @@ namespace Tycoon.Sim.World
                 case PlaceCommand c: return ApplyToPlace(person, c, out message);
                 case RivalCommand c: return ApplyToRivals(actor, c, out message);
                 case ThingCommand c: return ApplyToThings(person, c, out message);
+                case GiantCommand c: return ApplyToGiants(person, c, out message);
                 case FundCommand c: return ApplyToFund(person, c, out message);
                 case ManagerCommand c: return ApplyToManager(person, c, out message);
                 case CasinoCommand c: return ApplyToCasino(person, c, out message);

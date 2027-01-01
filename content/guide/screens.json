@@ -2027,6 +2027,51 @@
       ]
     },
     {
+      "id": "giants",
+      "title": "Giant projects",
+      "text": "Four things that take years and cost billions: an island in the sea, a space company, a sports team, and a new part of a city. You can have one of each at the same time.\nAnybody who can pay may begin. What is finished earns or costs money every month, counts as your wealth, and can be sold.",
+      "terms": [
+        {
+          "id": "net_worth"
+        }
+      ]
+    },
+    {
+      "id": "giantstart",
+      "title": "Planning a giant project",
+      "text": "Choose the place, the name, and how the first step is done. The other steps come later, each when you say so.\nYou pay every month from your bank account. Steel, concrete and other goods cost what the market asks that month, so the price can rise or fall on the way.",
+      "terms": [
+        {
+          "id": "net_worth"
+        }
+      ]
+    },
+    {
+      "id": "giant",
+      "title": "One giant project",
+      "text": "What is being built, what stands already, and what it earns.\nIf your bank account cannot pay a month, the work stands still until it can. Nothing is lost. When something goes wrong, pay to solve it, wait, or take a risk. A risk can throw the work back later.\nNew places need some years until everybody knows them. You may stop after any step and keep what stands.",
+      "terms": [
+        {
+          "id": "net_worth"
+        },
+        {
+          "id": "reputation"
+        }
+      ]
+    },
+    {
+      "id": "giantteam",
+      "title": "Your team",
+      "text": "How the season goes, and the two things you decide: what the players may cost, and what a ticket costs.\nA season is played every year, one week after the other. The best of the league go on to the playoffs, and the last one left wins the title. Winning brings fans, and fans buy tickets. The best team costs more than it brings in.",
+      "terms": []
+    },
+    {
+      "id": "stadium",
+      "title": "A stadium on the map",
+      "text": "A stadium takes a whole block. Its lights are on in the evening when there is a game.\nIf you sell your team, its stadium stays where it is.",
+      "terms": []
+    },
+    {
       "id": "casinos",
       "title": "Casinos",
       "text": "Where you can play with the money of the game, and what kinds of casino you can own.\nPlaying is for fun: the house has the better odds in every game, so the longer you play, the more you lose. Owning the house is the business. Each casino is a building on the map of its city. No real money is ever used or won.",

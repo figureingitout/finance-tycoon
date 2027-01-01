@@ -66,7 +66,7 @@ namespace Tycoon.Service
         private const long Jump = 2_000, LastHour = 23;
         private const int MessagesADay = 40, Most = 3_000;
         private static readonly Money LeastJump = Money.FromUnits(1_000), NearTheLargest = Money.FromUnits(40_000_000_000_000_000), LargeCompany = Money.FromUnits(50_000_000_000);
-        private static readonly string[] PartNames = { "cash, savings and debts", "the broker", "businesses", "banks", "stored goods", "property", "boats, cars and other things", "the hedge fund", "the asset manager", "coins in their own wallet", "options" };
+        private static readonly string[] PartNames = { "cash, savings and debts", "the broker", "businesses", "banks", "stored goods", "property", "boats, cars and other things", "the hedge fund", "the asset manager", "coins in their own wallet", "options", "giant projects" };
 
         private readonly GameWorld _world;
         private readonly Dictionary<int, Money> _worths = new Dictionary<int, Money>();
@@ -125,6 +125,7 @@ namespace Tycoon.Service
             _option = NewestOption();
             if (world.Trade != null) foreach (TradeLoad load in world.Trade.Loads) if (IsMine(load)) _loads[load.Number] = new LoadSeen(load);
             RememberThings();
+            RememberGiants();
             RememberHomes();
             RememberRound();
             Remember();
@@ -202,6 +203,7 @@ namespace Tycoon.Service
             LookAtOptions();
             LookAtLoads();
             LookAtThings();
+            LookAtGiants();
             LookAtCasino();
             if (_acted || _day != _world.Today)
             {
@@ -269,6 +271,7 @@ namespace Tycoon.Service
             parts[8] = world.ManagerWorth(person);
             parts[9] = world.PlayerBroker is BrokerAccount own ? world.Broker.WalletValue(own) : Money.Zero;
             parts[10] = world.PlayerBroker is BrokerAccount trader ? world.Broker.OptionValue(trader) : Money.Zero;
+            parts[11] = world.GiantsWorth(person);
             parts[0] = world.NetWorthOf(person);
             for (int i = 1; i < parts.Length; i++) parts[0] -= parts[i];
         }
@@ -431,6 +434,61 @@ namespace Tycoon.Service
             if (_world.NextWeekOff != _nextWeekOff) Count("things", "weeks off on them");
             if (_world.NextParty != _nextParty) Count("things", "parties on them");
             RememberThings();
+        }
+
+        /// <summary>How a giant project was at the last look.</summary>
+        private struct GiantLook
+        {
+            public string Kind, Trouble;
+            public int Parts, Titles;
+            public bool IsShort;
+            public Money Sells, Spent;
+        }
+
+        private readonly Dictionary<int, GiantLook> _giants = new Dictionary<int, GiantLook>();
+
+        /// <summary>Giant projects: what was begun, finished and sold, and where the work stood still.</summary>
+        private void LookAtGiants()
+        {
+            if (!_world.HasGiants || _world.Giants.Count == 0 && _giants.Count == 0) return;
+            foreach (KeyValuePair<int, GiantLook> old in _giants)
+            {
+                if (GiantNow(old.Key) != null) continue;
+                Count("giants", old.Value.Kind + ", sold");
+                Dollars("giants", "sold for", old.Value.Sells);
+            }
+            foreach (Giant giant in _world.Giants)
+            {
+                if (giant.Owner != _world.Player) continue;
+                if (!_giants.TryGetValue(giant.Number, out GiantLook was)) Count("giants", giant.Kind + ", begun");
+                for (int i = was.Parts; i < giant.Parts.Count; i++)
+                {
+                    GiantStep step = _world.KindOf(giant).Steps[i];
+                    Count("giants", giant.Kind + " " + step.Id + " " + step.Plans[giant.Parts[i].Plan].Id + ", finished");
+                }
+                if (giant.Spent > was.Spent) Dollars("giants", "paid for building", giant.Spent - was.Spent);
+                if (giant.Trouble.Length > 0 && giant.Trouble != was.Trouble) Count("giants", giant.Kind + ", trouble: " + giant.Trouble);
+                if (giant.IsShort && !was.IsShort) Count("giants", "work stood still without money");
+                if (giant.Team != null && giant.Team.Titles > was.Titles) Count("giants", "titles won", giant.Team.Titles - was.Titles);
+                if (giant.Done < Fix.Zero || giant.Done > Fix.One + Fix.Ratio(1, 100)) Odd("a giant project is done by less than nothing or more than all", 1, giant.Kind + " " + Whole(giant.Parts.Count));
+            }
+            RememberGiants();
+        }
+
+        private Giant? GiantNow(int number)
+        {
+            foreach (Giant giant in _world.Giants) if (giant.Number == number && giant.Owner == _world.Player) return giant;
+            return null;
+        }
+
+        private void RememberGiants()
+        {
+            _giants.Clear();
+            if (!_world.HasGiants) return;
+            foreach (Giant giant in _world.Giants)
+            {
+                if (giant.Owner == _world.Player) _giants[giant.Number] = new GiantLook { Kind = giant.Kind, Trouble = giant.Trouble, Parts = giant.Parts.Count, Titles = giant.Team?.Titles ?? 0, IsShort = giant.IsShort, Sells = _world.SalePriceOf(giant), Spent = giant.Spent };
+            }
         }
 
         private static bool Has(IReadOnlyList<Thing> list, Thing wanted)

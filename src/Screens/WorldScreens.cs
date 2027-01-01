@@ -42,7 +42,7 @@ namespace Tycoon.Screens
             }
             if (_view.Length == 0 || country.Abroad.Count == 0)
             {
-                page.Add("map", new MapItem { Scene = CountryMap.Country(country, state => _kit.Go("Open", "Open " + state.Name, "state:" + state.Index)) });
+                page.Add("map", new MapItem { Scene = CountryMap.Country(country, state => _kit.Go("Open", "Open " + state.Name, "state:" + state.Index), own => _kit.Go("Open", "Open " + own.Name, "giant:" + own.Number)) });
                 page.Add("map-key", new LegendItem { Low = "You own property", High = "You live there", Inks = new List<Ink> { Ink.EdgeLow, Ink.EdgeMiddle } });
                 page.Add("states", new RowItem { Icon = "list", Title = "All states", Detail = "Cities and taxes side by side", Tap = _kit.Go("Open", "See all states as a list", "states") });
                 return;

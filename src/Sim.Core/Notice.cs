@@ -102,6 +102,9 @@ namespace Tycoon.Sim.Core
 
         /// <summary>The player's own asset manager and its ETFs.</summary>
         Etfs = 32,
+
+        /// <summary>A project that takes years, such as an own island. The notice's listing is its number.</summary>
+        Giants = 41,
     }
 
     /// <summary>Something that happened to one person, in words ready to show. The simulation never reads these back.</summary>

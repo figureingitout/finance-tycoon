@@ -88,7 +88,7 @@ namespace Tycoon.Service
                         if (world.HasInvestors) world.Submit(world.Player, ++playerNumber, FundAction(world, choices));
                         break;
                     case 23:
-                        if (world.HasThings) world.Submit(world.Player, ++playerNumber, ThingAction(world, choices));
+                        if (world.HasThings) world.Submit(world.Player, ++playerNumber, world.HasGiants && choices.NextBelow(3) == 0 ? GiantAction(world, choices) : ThingAction(world, choices));
                         break;
                     case 25:
                         if (!world.HasCasinos) break;
@@ -160,6 +160,22 @@ namespace Tycoon.Service
                 case 2: return new ThrowParty(number);
                 case 3: return new GiveThing(number);
                 default: return new BuyThing(Pick(world.Settings.Things!.Kinds, choices).Id);
+            }
+        }
+
+        private static Command GiantAction(GameWorld world, Rng choices)
+        {
+            int number = world.Giants.Count == 0 ? 0 : world.Giants[(int)choices.NextBelow(world.Giants.Count)].Number, pick = (int)choices.NextBelow(4);
+            switch (choices.NextBelow(9))
+            {
+                case 0: return new BuildGiant(number, pick);
+                case 1: return new PauseGiant(number, pick < 2);
+                case 2: return new AnswerGiant(number, pick);
+                case 3: return new RunTeam(number, pick, pick);
+                case 4: return new RenameGiant(number, pick < 1 ? "" : "Name " + pick);
+                case 5: return new VisitGiant(number, pick < 2);
+                case 6: return new SellGiant(number);
+                default: return new BeginGiant(Pick(world.Settings.Giants!.Kinds, choices).Id, "Far Corner", Pick(world.Estate.Map.Cities, choices).Id, pick, Pick(world.Settings.Giants.League.Sports, choices).Id, pick, pick + 1);
             }
         }
 

@@ -36,7 +36,7 @@ namespace Tycoon.Cli
                     ("goods", world.Storage.Rooms.Count > 0 && world.Goods.Sent.Any(load => load.Firm == 0) && world.Goods.Sent.Any(load => load.Firm == firm?.Number)),
                     ("offer", world.Offers.Any(offer => offer.SetAside > Money.Zero)), ("launch", world.Launches.Any(launch => launch.Bids.Count > 0)), ("company to run", world.Companies.Companies.Any(c => c.Boss == world.Player.Value)),
                     ("lots", HasEveryKindOfLot(world)), ("Central Bank", HasBankWork(world)), ("banks", HasBanks(world)), ("contracts", HasContracts(world)), ("coins", HasCoins(world)), ("options", HasOptions(world)), ("story", HasStory(world)), ("family", HasFamily(world)), ("group", HasGroup(world)),
-                    ("event", HasEvent(world)), ("rivals", HasRivals(world)), ("choices", HasChoices(world)), ("things", HasThings(world)), ("fund of my own", HasFund(world)), ("asset manager", HasManager(world)), ("casino", HasCasino(world)), ("lot abroad", HasAbroad(world)), ("trade", HasTrade(world)),
+                    ("event", HasEvent(world)), ("rivals", HasRivals(world)), ("choices", HasChoices(world)), ("things", HasThings(world)), ("fund of my own", HasFund(world)), ("asset manager", HasManager(world)), ("casino", HasCasino(world)), ("giant projects", HasGiants(world)), ("lot abroad", HasAbroad(world)), ("trade", HasTrade(world)),
                     ("business abroad", world.Firms.Firms.Any(item => item.IsAbroad && item.Owner == world.Player)), ("idea", world.Firms.Firms.Any(item => item.HasIdea)), ("goal", world.Goal.IsDone), ("marks", game.Record.Marks.Earned.Count >= 10),
                 };
                 string missing = string.Join(", ", parts.Where(part => !part.IsThere).Select(part => part.Name));
@@ -114,6 +114,17 @@ namespace Tycoon.Cli
             for (int i = 0; i < 20 && world.GuestOf(world.Player) is CasinoGuest guest && (!guest.IsPlaying || guest.Rounds < 4); i++) Do(world, guest.IsPlaying ? new PlayBlackjack(BlackjackMove.Stand) : (Command)new DealBlackjack(bet));
             while (world.GuestOf(world.Player) is { IsPlaying: true }) Do(world, new PlayBlackjack(BlackjackMove.Stand));
             for (int i = 0; i < 20 && world.GuestOf(world.Player)?.IsPlaying != true; i++) Do(world, new DealHoldem(bet));
+        }
+
+        /// <summary>A team whose stadium goes up, and an island that is still under water.</summary>
+        private static bool HasGiants(GameWorld world) => world.Giants.Count == 2 && world.Giants.All(giant => giant.IsBuilding) && world.Stadiums.Count == 1;
+
+        private static void BeginGiants(GameWorld world)
+        {
+            world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(28_000_000_000)));
+            Do(world, new BeginGiant("team", "Riley's Team", "new_yarrow", 0, "football", 3, 7));
+            if (world.Giants.Count > 0) Do(world, new BuildGiant(world.Giants[0].Number, 0));
+            Do(world, new BeginGiant("island", "Riley Island", "new_yarrow", 1));
         }
 
         private static void BuyThings(GameWorld world)
@@ -224,6 +235,7 @@ namespace Tycoon.Cli
             if (world.Today.Year == 2028 && world.Today.Month == 12 && world.Things.Count == 0) BuyThings(world);
             if (world.Today >= GameDate.Of(2028, 3, 1) && world.Hour == 12 && !world.Today.IsWeekend) RunFund(world);
             if (world.Today >= GameDate.Of(2028, 6, 1) && world.Hour == 12) RunManager(world);
+            if (world.Today == GameDate.Of(2028, 11, 1)) BeginGiants(world);
             if (world.Today.Day % 9 == 0 && world.OpenChoice is Choice open)
             {
                 int ways = world.StoryOf(open).Options.Count;

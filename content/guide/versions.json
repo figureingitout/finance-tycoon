@@ -1,5 +1,18 @@
 {
   "versions": [
+    {
+      "number": "0.44.0",
+      "date": "2027-01-01",
+      "changes": [
+        "Giant projects, for when you have billions: an island of your own, a space company, a sports team, and a whole new part of a city. Find them in your profile.",
+        "Each one takes years, step by step. You pay month by month, and the work waits if the money runs out. You can stop after any step and keep what stands.",
+        "Things go wrong on the way: storms, strikes, a rocket that blows up. Pay more, wait, or cut a corner and risk it.",
+        "The island lies in the sea off a coast you pick. First the land, then a harbor, hotels, and a town that pays you rent.",
+        "The space company begins with one rocket. Then come internet from space, a hotel in orbit, and a town on the Moon.",
+        "Pick the sport, the city, the name and the colors of your team. Its stadium goes up on the map, and its lights are on when there is a game. You decide what the players and the tickets cost, and a season is played every year.",
+        "Your new part of a city has its own map that fills up year after year, and ends with the tallest tower in the country."
+      ]
+    },
     {"number": "0.43.0", "date": "2027-01-01", "changes": [
       "Crypto: eight made-up coins that trade day and night, every day of the year, with charts, limit orders, alerts and loans like shares.",
       "Your own wallet: coins in it are safe from thieves at the broker, and some can be locked up to earn more of them.",
