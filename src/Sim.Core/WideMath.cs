@@ -15,7 +15,13 @@ namespace Tycoon.Sim.Core
                 ulong first = (ulong)((a ^ signA) - signA), second = (ulong)((b ^ signB) - signB);
                 if ((first | second) >> 32 == 0 && c > 0)
                 {
-                    ulong product = first * second, by = (ulong)c, whole = by == Billion ? product / Billion : product / by, rest = product - whole * by, missing = by - rest;
+                    ulong product = first * second, by = (ulong)c, whole;
+
+                    // Never write this as one line with a question mark. What turns the game into an iPhone app then keeps only
+                    // the last 32 bits of the answer, and large amounts of money come out far too small.
+                    if (by == Billion) whole = product / Billion;
+                    else whole = product / by;
+                    ulong rest = product - whole * by, missing = by - rest;
                     if (whole >> 62 == 0)
                     {
                         if (rest > missing || (rest == missing && (whole & 1) == 1)) whole++;
