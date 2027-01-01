@@ -1,9 +1,13 @@
 """Where words stand on a picture of the screen, for the trial on a simulated phone.
 find_words.py <picture> [words]: prints the middle as "x y" and fails if they are not there. Without words, prints all lines."""
+import os
 import subprocess
 import sys
 
 from PIL import Image, ImageOps
+
+# On a busy computer, several threads wait for each other and take a hundred times as long as one.
+QUICK = {**os.environ, "OMP_THREAD_LIMIT": "1"}
 
 
 def lines(path):
@@ -14,7 +18,7 @@ def lines(path):
     for look in (ImageOps.invert(picture), picture, picture.point(lambda light: 255 if light > 140 else 0)):
         look = ImageOps.autocontrast(look)
         look.save("look.png")
-        table = subprocess.run(["tesseract", "look.png", "-", "--psm", "11", "tsv"], capture_output=True, text=True, check=True).stdout
+        table = subprocess.run(["tesseract", "look.png", "-", "--psm", "11", "tsv"], capture_output=True, text=True, check=True, env=QUICK).stdout
         last = None
         for row in table.splitlines()[1:]:
             cells = row.split("\t")
