@@ -217,11 +217,12 @@ namespace Tycoon.Cli
         /// <summary>
         /// What others put in moves from one company to the next every two weeks, and the player buys each one first. A copy of the
         /// game, in which nobody does that, tells what the company would have done anyway.
+        /// Companies that can be the talk of the town are left out, because one craze would outweigh everything else.
         /// </summary>
         private static List<double> Ahead(EraPack pack, int seed)
         {
             var hand = new Hand(pack, seed);
-            int[] places = hand.BySize().Skip(120).Take(60).Select(company => company.Listing).ToArray();
+            int[] places = hand.BySize().Where(company => company.Settings.Hype == Fix.Zero).Skip(120).Take(60).Select(company => company.Listing).ToArray();
             Fund etf = hand.Make(1e6, 0.005, places[0]);
             hand.To(2, 11);
             hand.Others(etf, hand.Size(hand.World.Companies.At(places[0])!) * 0.045);
