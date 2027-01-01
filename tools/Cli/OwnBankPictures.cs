@@ -67,7 +67,7 @@ namespace Tycoon.Cli
             await Do(new SetBankStyle(number, BankStyle.Balanced));
             Days(30);
             await Show("bank" + mine, "bank-balanced");
-            await shootAs("bank-balanced-long", Long(1_900));
+            await shootAs("bank-balanced-long", Long(2_120));
             await Show("bankadvanced" + mine, "bankadvanced");
             await Show("bankguide:0", "bankguide-0");
             foreach (int choice in new[] { 0, 1, 2, 0, 2, 1, 0 })
@@ -75,10 +75,10 @@ namespace Tycoon.Cli
                 AppFrame frame = await app.PageAsync();
                 await frame.Page.Items.OfType<RowItem>().First(item => item.Key == "choice " + choice).Tap!.Run();
                 int part = frame.Page.Subject[^1] - '0';
-                await shootAs("bankguide-" + part + "-answer", Long(1_500));
+                await shootAs("bankguide-" + part + "-answer", Long(1_600));
                 await Press("Next");
             }
-            await shootAs("bankguide-7", Long(1_500));
+            await shootAs("bankguide-7", Long(1_600));
             foreach (string page in new[] { "bankplan", "bankboss", "bankmoney", "bankbranches", "bankrules", "banksell" }) await Show(page + mine, page);
             await Show("bankloan" + mine, "bankloan-empty");
             await Press("Half");
