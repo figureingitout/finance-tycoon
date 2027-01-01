@@ -42,7 +42,12 @@ jobs:
           - name: market 1
             run: market --seeds 8 --years 4 --from-trick 2 --to-trick 11
           - name: market 2
-            run: market --seeds 8 --years 4 --from-trick 12 --to-trick 18
+            run: |
+              market --seeds 8 --years 4 --from-trick 12 --to-trick 14
+              market --seeds 8 --years 4 --from-trick 16 --to-trick 18
+          # Two of these are close to nothing, so luck decides unless there are many games.
+          - name: after a big day
+            run: market --seeds 32 --years 4 --from-trick 15 --to-trick 15
           - name: market 3
             run: market --seeds 8 --years 4 --from-trick 20 --to-trick 26
           - name: market 4
@@ -53,10 +58,15 @@ jobs:
             run: futures --seeds 6 --years 3
           - name: trading
             run: |
-              setups --seeds 12 --years 5
               launches --seeds 6 --years 4
               active --seeds 6 --days 20
               funds --seeds 12 --years 15
+          - name: chart patterns
+            run: setups --seeds 72 --years 5
+          - name: large orders
+            run: |
+              orders --seeds 6 --part 2
+              orders --seeds 12 --part 4
           - name: companies
             run: |
               firms --seeds 16 --years 8

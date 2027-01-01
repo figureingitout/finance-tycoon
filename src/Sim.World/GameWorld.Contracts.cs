@@ -5,6 +5,7 @@ using Tycoon.Sim.Assets;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Contracts;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Life;
 using Tycoon.Sim.Macro;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.Tax;
@@ -124,6 +125,105 @@ namespace Tycoon.Sim.World
             if (_contracts == null) return;
             _contracts.Hear(Hour, news, _foreignNews);
             AnnounceForeign();
+        }
+
+        // ---- Rolling over ----------------------------------------------------------------------------------
+
+        /// <summary>The hour at which the broker moves positions into the next future, on the workday before the last day.</summary>
+        private const int RollHour = GameClock.MarketCloseHour - 1;
+
+        /// <summary>What moving a position into the next future would take now. Null when there is nothing to move, or nowhere to.</summary>
+        public RollResult? PlanRoll(BrokerAccount account, int listing) =>
+            HasContracts && Contracts.At(listing) is Contract contract && Contracts.After(contract) is Contract next && Broker.SharesOf(account, listing) != 0
+                ? Broker.PlanRoll(account, listing, next.Listing, Contracts.QuotedWith(contract, 0), Contracts.QuotedWith(next, Broker.RollPart(account, listing, next.Listing))) : (RollResult?)null;
+
+        private RollResult Roll(BrokerAccount account, Contract contract, Contract next)
+        {
+            RollResult done = Broker.Roll(account, contract.Listing, next.Listing, Contracts.QuotedWith(contract, 0), Contracts.QuotedWith(next, Broker.RollPart(account, contract.Listing, next.Listing)), TraderCrowd.Public);
+            if (done.Outcome != TradeOutcome.Done) return done;
+            Contracts.Requote(contract);
+            Contracts.Requote(next);
+            return done;
+        }
+
+        private CommandCode ApplyRoll(Person person, RollFuture command, out string message)
+        {
+            if (!FindAccount(person, out BrokerAccount account, out message)) return CommandCode.NotAvailable;
+            int listing = FindListing(command.Contract);
+            if (listing < 0 || !(_contracts?.At(listing) is Contract { HasEnd: true } contract))
+            {
+                message = "Only futures have a last day.";
+                return CommandCode.NotAvailable;
+            }
+            if (command.Choice < RollChoice.Now || command.Choice > RollChoice.Never)
+            {
+                message = "That is not a choice.";
+                return CommandCode.OutOfRange;
+            }
+            if (Broker.SharesOf(account, listing) == 0)
+            {
+                message = "You have none of these.";
+                return CommandCode.NotAvailable;
+            }
+            if (command.Choice != RollChoice.Now)
+            {
+                bool on = command.Choice == RollChoice.Always;
+                TradeOutcome set = Broker.SetRolls(account, listing, on);
+                message = set != TradeOutcome.Done ? RollTrouble(new RollResult(set, 0, 0, 0, default, default), contract, contract)
+                    : on ? "Your broker rolls it over at 3 PM on the workday before each last day." : "It closes and pays out on " + contract.Ends.Words + ".";
+                return set == TradeOutcome.Done ? CommandCode.Accepted : CommandCode.NotAvailable;
+            }
+            if (!(_contracts.After(contract) is Contract next))
+            {
+                message = "The next one does not trade yet. It opens when an earlier one ends.";
+                return CommandCode.NotAvailable;
+            }
+            string before = NameOf(listing);
+            RollResult done = Roll(account, contract, next);
+            message = done.Outcome == TradeOutcome.Done ? RollWords(done, before, next) + RollRest(account, contract, next) : RollTrouble(done, contract, next);
+            HandleBrokerEvents();
+            return done.Outcome == TradeOutcome.Done ? CommandCode.Accepted : done.Outcome == TradeOutcome.NotEnoughMoney ? CommandCode.NotEnoughMoney : CommandCode.NotAvailable;
+        }
+
+        /// <summary>Moves what players want moved, on the workday before a last day. If it fails there is one more try on the last day itself.</summary>
+        private void RollOver()
+        {
+            if (_contracts == null || Hour != RollHour || Today.IsWeekend) return;
+            GameDate tomorrow = Today.AddDays(1).NextWorkday();
+            foreach (Contract contract in _contracts.Contracts)
+            {
+                if (!contract.HasEnd || contract.Ends > tomorrow || !(_contracts.After(contract) is Contract next)) continue;
+                foreach (BrokerAccount account in Broker.Accounts)
+                {
+                    if (!Broker.Rolls(account, contract.Listing)) continue;
+                    string before = NameOf(contract.Listing);
+                    RollResult done = Roll(account, contract, next);
+                    if (done.Outcome == TradeOutcome.Done) Tell(account.Actor, NoticeKind.Info, RollWords(done, before, next) + RollRest(account, contract, next), NoticeTopic.Orders, default, next.Listing);
+                    else Tell(account.Actor, NoticeKind.Urgent, before + " could not be rolled over. " + RollTrouble(done, contract, next) + (contract.Ends > Today ? " Your broker tries again tomorrow at 3 PM." : " It pays out in cash today at 4 PM."), NoticeTopic.Orders, default, contract.Listing);
+                }
+            }
+        }
+
+        private string RollWords(RollResult done, string before, Contract next) =>
+            "Rolled " + Count(Math.Abs(done.Shares), next.Listing) + " over from " + before + " at " + PriceText(done.Closed) + " to " + NameOf(next.Listing) + " at " + PriceText(done.Opened) + ".";
+
+        /// <summary>What stays behind when only a part fits into the next one.</summary>
+        private string RollRest(BrokerAccount account, Contract contract, Contract next)
+        {
+            long rest = Math.Abs(Broker.SharesOf(account, contract.Listing));
+            return rest == 0 ? "" : " The other " + Count(rest, contract.Listing) + " would not fit, because nobody may hold more than " + Count(Broker.MostOf(next.Listing), next.Listing) + ". If you keep them, they pay out in cash on " + contract.Ends.Words + ".";
+        }
+
+        private string RollTrouble(RollResult plan, Contract contract, Contract next)
+        {
+            switch (plan.Outcome)
+            {
+                case TradeOutcome.NotEnoughMoney: return "The deposit for the next one is " + plan.Needed + ", and you have " + Money.Max(Money.Zero, plan.Room) + " for it. Add money to your brokerage account or close a part first.";
+                case TradeOutcome.WrongWay: return "Close or cancel what you have in " + NameOf(next.Listing) + " first. It bets the other way.";
+                case TradeOutcome.TooLarge: return "With what you already have or ordered there, it would be more than " + Count(Broker.MostOf(next.Listing), next.Listing) + ", the most one person may hold.";
+                case TradeOutcome.BrokerIsSelling: return "Your broker is closing positions. You can trade again when it is done.";
+                default: return "You have no more of " + NameOf(contract.Listing) + ".";
+            }
         }
 
         /// <summary>After the close every gain and loss is paid in cash, and futures on their last day end.</summary>

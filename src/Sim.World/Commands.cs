@@ -56,6 +56,7 @@ namespace Tycoon.Sim.World
                 case "place_order": return new PlaceOrder("", default, default, 0, 0, false);
                 case "cancel_order": return new CancelOrder(0);
                 case "change_order": return new ChangeOrder(0, 0, 0, false);
+                case "roll_future": return new RollFuture("", default);
                 case "move_brokerage_cash": return new MoveBrokerageCash(default, false);
                 case "set_margin": return new SetMargin(false);
                 case "watch_market": return new WatchMarket();
@@ -138,9 +139,20 @@ namespace Tycoon.Sim.World
                 case "race_rivals": return new RaceRivals(false);
                 case "buy_thing": return new BuyThing("");
                 case "sell_thing": return new SellThing(0);
+                case "start_fund": return new StartFund("", default);
+                case "move_fund_money": return new MoveFundMoney(default, false);
+                case "set_fund_clients": return new SetFundClients(false);
+                case "close_fund": return new CloseFund();
                 case "rest_on_board": return new RestOnBoard(0);
                 case "throw_party": return new ThrowParty(0);
                 case "give_thing": return new GiveThing(0);
+                case "visit_casino": return new VisitCasino("");
+                case "leave_casino": return new LeaveCasino();
+                case "deal_blackjack": return new DealBlackjack(default);
+                case "play_blackjack": return new PlayBlackjack(default);
+                case "spin_roulette": return new SpinRoulette();
+                case "pull_slots": return new PullSlots(default);
+                case "set_table_limits": return new SetTableLimits(0, default);
                 case "decide": return new Decide(0, 0);
                 case "apply_for_bank": return new ApplyForBank("", "", "", default);
                 case "apply_to_buy_bank": return new ApplyToBuyBank(0, default);
@@ -545,7 +557,7 @@ namespace Tycoon.Sim.World
             Lasting = lasting;
         }
 
-        /// <summary>The business that pays, or 0 for the player's own account.</summary>
+        /// <summary>The business that pays, or 0 for the player's own account, or <see cref="GameWorld.FundNumber"/> for their hedge fund.</summary>
         public int Firm { get; private set; }
         public string Company { get; private set; }
         public TradeSide Side { get; private set; }
@@ -637,6 +649,36 @@ namespace Tycoon.Sim.World
         {
             Order = s.Value("order", Order);
             Firm = s.Value("firm", Firm);
+        }
+    }
+
+    public enum RollChoice
+    {
+        /// <summary>Move the whole position into the next one now.</summary>
+        Now = 0,
+
+        /// <summary>Have the broker do it by itself before each last day, or no longer.</summary>
+        Always = 1,
+        Never = 2,
+    }
+
+    /// <summary>Moves a position in a future into the same one with a later last day.</summary>
+    public sealed class RollFuture : Command
+    {
+        public RollFuture(string contract, RollChoice choice)
+        {
+            Contract = contract;
+            Choice = choice;
+        }
+
+        public string Contract { get; private set; }
+        public RollChoice Choice { get; private set; }
+        public override string Kind => "roll_future";
+
+        public override void Sync(StateSync s)
+        {
+            Contract = s.Value("contract", Contract);
+            Choice = (RollChoice)s.Value("choice", (int)Choice);
         }
     }
 

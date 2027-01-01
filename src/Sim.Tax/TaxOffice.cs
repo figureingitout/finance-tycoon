@@ -215,7 +215,7 @@ namespace Tycoon.Sim.Tax
             // Regular income is assumed to keep coming. One-off gains are counted once.
             Fix grow = Fix.One / passed;
             TaxYear year = file.Year.Copy();
-            Money shortGains = year.ShortGains, longGains = year.LongGains, takenOut = year.RetirementTakenOut, carried = year.LossCarriedIn;
+            Money shortGains = year.ShortGains, longGains = year.LongGains, takenOut = year.RetirementTakenOut, carried = year.LossCarriedIn, winnings = year.Winnings;
             year.Wages *= grow;
             year.RetirementPaidIn *= grow;
             year.BusinessIncome *= grow;
@@ -223,12 +223,13 @@ namespace Tycoon.Sim.Tax
             year.PassedProfit *= grow;
             year.Interest *= grow;
             year.Dividends *= grow;
-            year.ShortGains = year.LongGains = year.RetirementTakenOut = year.LossCarriedIn = Money.Zero;
+            year.ShortGains = year.LongGains = year.RetirementTakenOut = year.LossCarriedIn = year.Winnings = Money.Zero;
             Money regular = TaxMath.Work(_current, year).Total;
             year.ShortGains = shortGains;
             year.LongGains = longGains;
             year.RetirementTakenOut = takenOut;
             year.LossCarriedIn = carried;
+            year.Winnings = winnings;
             Money everything = TaxMath.Work(_current, year).Total;
             return LessCleared(file.Year, regular * passed + (everything - regular) - file.Year.Withheld - file.Year.Billed);
         }

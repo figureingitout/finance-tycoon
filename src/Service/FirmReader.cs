@@ -92,6 +92,11 @@ namespace Tycoon.Service
                 FreeOfTax = Money.Max(Money.Zero, firm.PutIn + firm.TaxedProfit), Basis = FirmEngine.Basis(firm), PassesThrough = firm.PassesThrough, PassesNextYear = firm.PassesNextYear,
                 QuickPrice = firms.QuickPrice(firm), Fee = FirmEngine.FeeOn(firm.Asking), TalksFrom = firm.TalksFrom, Current = firm.Current,
             };
+            if (kind.IsCasino)
+            {
+                (view.IsCasino, view.Limits, view.TablesWin, view.Luck) = (true, firm.Tables.Limits, firms.TablesWin(firm), firm.Tables.Luck);
+                foreach (Money luck in firm.Tables.Past) view.PastLuck += luck;
+            }
             if (view.Quote.Mine) AddGroup(world, firm, view);
             view.Managers.AddRange(firms.Managers(firm));
             view.Opening.AddRange(firm.Opening);

@@ -57,10 +57,12 @@ namespace Tycoon.Service
         private LocalGameService(GameWorld world, EraPack pack, SaveHeader header, RunRecord record)
         {
             World = world;
+            Moves = new OwnMoves(world);
             _pack = pack;
             _header = header;
             Record = record;
             Record.Watch(world);
+            if (world.HasMarket) world.Exchange.Pushed = Moves.Add;
         }
 
         /// <summary>Opens a saved game. Throws <see cref="System.IO.InvalidDataException"/> with a plain reason if it cannot.</summary>
@@ -70,6 +72,13 @@ namespace Tycoon.Service
         };
 
         internal GameWorld World { get; }
+
+        /// <summary>The player's own orders that moved a price a lot, for the game report.</summary>
+        public OwnMoves Moves { get; }
+
+        /// <summary>What a game report wants to know about every part of the run. Nobody looks until a report asks for it.</summary>
+        public RunWatch Watcher => _watcher ??= new RunWatch(World);
+        private RunWatch? _watcher;
         internal RunRecord Record { get; }
         internal string RunId => _header.RunId;
 
@@ -306,7 +315,11 @@ namespace Tycoon.Service
         public ValueTask<CommandResult> SubmitAsync(Command command)
         {
             CommandResult result = World.Submit(World.Player, World.Actors.LastNumber(World.Player) + 1, command);
-            if (result.Accepted) ActionCount++;
+            if (result.Accepted)
+            {
+                ActionCount++;
+                _watcher?.Acted();
+            }
             Record.Watch(World);
             Deliver();
             return new ValueTask<CommandResult>(result);
@@ -383,7 +396,7 @@ namespace Tycoon.Service
         internal RunResult Result(long now) => GoalReader.Result(World, Record.Marks, RunId, now);
 
         /// <summary>How the run and its world are doing, for the game report. It names nobody.</summary>
-        public string GetRunReport() => RunReport.Make(World, PlayMilliseconds);
+        public string GetRunReport() => RunReport.Make(World, Record.Marks, Record.Weekly, PlayMilliseconds);
 
         /// <summary>The most the player ever owned in this run.</summary>
         public Money BestWorth => Result(0).BestWorth;
@@ -401,7 +414,7 @@ namespace Tycoon.Service
         public ValueTask<EventsView> GetEventsAsync() => new ValueTask<EventsView>(EventReader.All(World));
         public ValueTask<CompanyView?> GetCompanyAsync(string id, int firm = 0) => new ValueTask<CompanyView?>(MarketReader.Company(World, id, firm));
         public ValueTask<PortfolioView> GetPortfolioAsync(int firm = 0) => new ValueTask<PortfolioView>(MarketReader.Portfolio(World, firm));
-        public ValueTask<TradePreview?> GetTradePreviewAsync(string id, TradeSide side, long shares, long price) => new ValueTask<TradePreview?>(ContractReader.Preview(World, id, side, shares, price));
+        public ValueTask<TradePreview?> GetTradePreviewAsync(string id, TradeSide side, long shares, long price, int firm = 0) => new ValueTask<TradePreview?>(ContractReader.Preview(World, id, side, shares, price, firm));
         public ValueTask<EstimateView?> GetEstimateAsync(PlaceOrder order) => new ValueTask<EstimateView?>(MarketReader.Estimate(World, order));
         public ValueTask<IReadOnlyList<ForeignCountryView>> GetCountriesAsync() => new ValueTask<IReadOnlyList<ForeignCountryView>>(ContractReader.Countries(World));
         public ValueTask<GoodsView> GetGoodsAsync() => new ValueTask<GoodsView>(GoodsReader.All(World));
@@ -447,6 +460,8 @@ namespace Tycoon.Service
         public ValueTask<TravelView> GetTravelAsync() => new ValueTask<TravelView>(PlaceReader.Travel(World));
         public ValueTask<TripPlanView?> GetTripPlanAsync(int city, int nights) => new ValueTask<TripPlanView?>(PlaceReader.Trip(World, city, nights));
         public ValueTask<OfficeView?> GetOfficeAsync(int state) => new ValueTask<OfficeView?>(PlaceReader.OfficeIn(World, state));
+        public ValueTask<CitySalesView?> GetCitySalesAsync(int city) => new ValueTask<CitySalesView?>(BuyersReader.City(World, city));
+
         public ValueTask<TownView?> GetTownAsync(int town) => new ValueTask<TownView?>(WithSigns(EstateReader.Town(World, town)));
 
         private TownView? WithSigns(TownView? town)
@@ -524,7 +539,16 @@ namespace Tycoon.Service
 
         public ValueTask<ChoicesView> GetChoicesAsync() => new ValueTask<ChoicesView>(ChoiceReader.All(World));
 
+        /// <summary>False in a world without private investors and hedge funds.</summary>
+        public bool HasInvestors => World.HasInvestors;
+        public ValueTask<InvestorsView> GetInvestorsAsync() => new ValueTask<InvestorsView>(InvestorReader.All(World));
+        public ValueTask<InvestorView?> GetInvestorAsync(int number) => new ValueTask<InvestorView?>(InvestorReader.Investor(World, number));
+        public ValueTask<HedgeFundView?> GetHedgeFundAsync(int number) => new ValueTask<HedgeFundView?>(InvestorReader.Fund(World, number));
+        public ValueTask<TradersView?> GetTradersAsync(string company) => new ValueTask<TradersView?>(InvestorReader.Traders(World, company));
+        public ValueTask<OwnFundView> GetOwnFundAsync() => new ValueTask<OwnFundView>(InvestorReader.Own(World));
+
         public ValueTask<ThingsView> GetThingsAsync() => new ValueTask<ThingsView>(ThingReader.All(World));
+        public ValueTask<CasinosView> GetCasinosAsync() => new ValueTask<CasinosView>(CasinoReader.All(World));
 
         public ValueTask<RivalsView> GetRivalsAsync()
         {
@@ -606,6 +630,11 @@ namespace Tycoon.Service
         {
             List<NewsItem> news = Record.TakeFresh();
             List<GameEvent> events = World.TakeEvents();
+            if (_watcher != null)
+            {
+                foreach (GameEvent item in events) _watcher.Happened(item);
+                _watcher.Look();
+            }
             if (events.Count == 0) return news;
             foreach (GameEvent item in events)
             {

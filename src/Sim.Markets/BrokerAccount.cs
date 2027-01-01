@@ -28,6 +28,12 @@ namespace Tycoon.Sim.Markets
 
         /// <summary>Gets out of a position by itself: at a loss when the price reaches one level, or with a profit at another. Whichever comes first ends both.</summary>
         Exit = 4,
+
+        /// <summary>
+        /// Not an order to trade, but a standing one: before a future's last day the broker moves the whole position into the
+        /// next one. It goes when the position does.
+        /// </summary>
+        Roll = 5,
     }
 
     /// <summary>A player's order until it is filled, cancelled or out of time.</summary>
@@ -294,6 +300,31 @@ namespace Tycoon.Sim.Markets
 
         /// <summary>A future reached its last day. The amount is the whole gain or loss since it was opened.</summary>
         ContractEnded = 15,
+    }
+
+    /// <summary>What became of moving a position in a future to a later last day.</summary>
+    public readonly struct RollResult
+    {
+        public readonly TradeOutcome Outcome;
+
+        /// <summary>What moves, which can be a part of what is held. Below zero when short.</summary>
+        public readonly long Shares;
+        public readonly long Closed;
+        public readonly long Opened;
+
+        /// <summary>What the new position needs as a deposit, and what there is for it.</summary>
+        public readonly Money Needed;
+        public readonly Money Room;
+
+        public RollResult(TradeOutcome outcome, long shares, long closed, long opened, Money needed, Money room)
+        {
+            Outcome = outcome;
+            Shares = shares;
+            Closed = closed;
+            Opened = opened;
+            Needed = needed;
+            Room = room;
+        }
     }
 
     /// <summary>Something the rest of the game must hear about, such as a gain to tax.</summary>

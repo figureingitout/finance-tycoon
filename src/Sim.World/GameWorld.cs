@@ -92,6 +92,9 @@ namespace Tycoon.Sim.World
         private static readonly Fix LargestShock = Fix.Ratio(20, 100);
 
         private readonly LedgerBook _ledger = new LedgerBook();
+
+        /// <summary>For tests that need a gain or a loss out of nowhere.</summary>
+        internal LedgerBook Books => _ledger;
         private readonly ActorRegistry _actors = new ActorRegistry();
         private readonly GameClock _clock;
         private readonly MacroEngine _macro;
@@ -102,7 +105,10 @@ namespace Tycoon.Sim.World
         private readonly List<MacroNews> _news = new List<MacroNews>();
         private readonly List<GameEvent> _events = new List<GameEvent>();
 
-        public GameWorld(ulong seed, WorldSettings settings, RunRules? rules = null)
+        public GameWorld(ulong seed, WorldSettings settings, RunRules? rules = null) : this(seed, settings, rules, false) { }
+
+        /// <param name="isLoading">True if a save fills this world next, so that slow work nobody would see is left out.</param>
+        private GameWorld(ulong seed, WorldSettings settings, RunRules? rules, bool isLoading)
         {
             Seed = seed;
             Settings = settings ?? throw new ArgumentNullException(nameof(settings));
@@ -153,13 +159,15 @@ namespace Tycoon.Sim.World
             if (settings.Rivals != null) OpenRivals();
             if (settings.Choices != null) OpenChoices();
             if (settings.Things != null) OpenThings();
+            if (!isLoading) OpenBuyers();
+            if (settings.Casinos != null) OpenCasinos();
         }
 
         /// <summary>Rebuilds a world from a save. The log is checked against its own chain of fingerprints.</summary>
         /// <exception cref="ArgumentException">The log was changed, or the save names something the era pack no longer has.</exception>
         public static GameWorld Load(ulong seed, WorldSettings settings, RunRules rules, StateSync saved, IEnumerable<LoggedCommand> log)
         {
-            var world = new GameWorld(seed, settings, rules);
+            var world = new GameWorld(seed, settings, rules, true);
             world.Sync(saved);
             foreach (LoggedCommand entry in log)
             {
@@ -196,6 +204,9 @@ namespace Tycoon.Sim.World
             s.Group("rivals", SyncRivals);
             s.Group("choices", SyncChoices);
             s.Group("things", SyncThings);
+            s.Group("own_funds", SyncOwnFunds);
+            s.Group("buyers", SyncBuyers);
+            s.Group("casino", SyncCasinos);
         }
 
         public ulong Seed { get; }
@@ -241,6 +252,7 @@ namespace Tycoon.Sim.World
             StepTrips();
             StepEstate();
             StepThings();
+            StepCasinos();
             StepOffices();
             StepWorks();
             StepLeases();
@@ -358,6 +370,8 @@ namespace Tycoon.Sim.World
                 HashOf("rivals", h => SyncRivals(new HashSync(h))),
                 HashOf("choices", h => SyncChoices(new HashSync(h))),
                 HashOf("things", h => SyncThings(new HashSync(h))),
+                HashOf("own_funds", h => SyncOwnFunds(new HashSync(h))),
+                HashOf("casino", h => SyncCasinos(new HashSync(h))),
                 HashOf("commands", h =>
                 {
                     h.Write((long)_log.Count);
@@ -447,6 +461,7 @@ namespace Tycoon.Sim.World
                 case PlaceOrder c: return ApplyOrder(person, c, out message);
                 case CancelOrder c: return ApplyCancel(person, c, out message);
                 case ChangeOrder c: return ApplyChange(person, c, out message);
+                case RollFuture c: return ApplyRoll(person, c, out message);
                 case MoveBrokerageCash c: return ApplyMoveCash(person, c, out message);
                 case SetMargin c: return ApplyMargin(person, c, out message);
                 case BidForLaunch c: return ApplyBid(person, c, out message);
@@ -465,6 +480,8 @@ namespace Tycoon.Sim.World
                 case PlaceCommand c: return ApplyToPlace(person, c, out message);
                 case RivalCommand c: return ApplyToRivals(actor, c, out message);
                 case ThingCommand c: return ApplyToThings(person, c, out message);
+                case FundCommand c: return ApplyToFund(person, c, out message);
+                case CasinoCommand c: return ApplyToCasino(person, c, out message);
                 case Decide c: return ApplyDecide(person, c, out message);
                 default:
                     message = "This version of the game does not know that action.";

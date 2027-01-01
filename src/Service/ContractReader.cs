@@ -107,8 +107,12 @@ namespace Tycoon.Service
             Broker broker = world.Broker;
             ContractPosition item = broker.ContractOf(account, listing)!;
             Money now = broker.ValueOf(listing, shares), size = now < Money.Zero ? -now : now;
+            Contract contract = world.Contracts.At(listing)!;
+            Contract? next = world.Contracts.After(contract);
+            RollResult? roll = world.PlanRoll(account, listing);
             return new PositionView
             {
+                Rolls = broker.Rolls(account, listing), RollsTo = next == null ? null : Quote(world, next), RollShares = Math.Abs(roll?.Shares ?? 0), RollPrice = roll?.Opened ?? 0, RollDeposit = roll?.Needed ?? Money.Zero,
                 Quote = MarketReader.Quote(world, listing), Shares = shares, Value = size, Cost = item.Entry < Money.Zero ? -item.Entry : item.Entry, Gain = now - item.Entry,
                 Deposit = size * broker.OwnMoneyToKeep(listing, shares < 0), Interest = item.Interest, Unsettled = broker.UnsettledOf(account, item),
             };
@@ -127,9 +131,10 @@ namespace Tycoon.Service
         // ---- Before an order -------------------------------------------------------------------------------
 
         /// <returns>Null without a brokerage account, or if there is no such thing.</returns>
-        public static TradePreview? Preview(GameWorld world, string id, TradeSide side, long shares, long price)
+        public static TradePreview? Preview(GameWorld world, string id, TradeSide side, long shares, long price, int firm)
         {
-            BrokerAccount? account = world.PlayerBroker;
+            // A business only buys what it can pay for, so it needs no warning.
+            BrokerAccount? account = firm == GameWorld.FundNumber ? MarketReader.FundAccount(world) : firm == 0 ? world.PlayerBroker : null;
             int listing = account == null ? -1 : world.FindListing(id);
             if (account == null || listing < 0 || shares <= 0) return null;
             return Preview(world.Broker, account, listing, side, shares, price, world.Exchange.Listings[listing]);

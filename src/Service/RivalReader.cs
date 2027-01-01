@@ -43,9 +43,9 @@ namespace Tycoon.Service
         public int Lost;
         public GameDate MetOn;
 
-        /// <summary>Their number and place on the rich list, or 0.</summary>
+        /// <summary>Their number on the rich list, or 0, and their place in the world. Somebody who lost it all can end up behind billions of people, or has no place while they are off the list.</summary>
         public int Rich;
-        public int Place;
+        public long Place;
         public List<LotQuote> Lots { get; } = new List<LotQuote>();
 
         /// <summary>The newest first.</summary>
@@ -100,12 +100,13 @@ namespace Tycoon.Service
         {
             RivalStyle style = world.Settings.Rivals!.Styles[rival.Style];
             RivalField field = world.Settings.Rivals.Fields[rival.Field];
-            Money worth = world.WorthOf(rival);
+            // Between leaving the rich list and leaving the race at the end of the month, the last known fortune stands.
+            Money worth = rival.Rich == 0 || world.IsOnRichList(rival) ? world.WorthOf(rival) : rival.MonthStart;
             var view = new RivalView
             {
                 Number = rival.Number, Name = rival.Name, Initials = Initials(rival.Name), Age = AgeOn(rival.Birthday, world.Today), StyleIndex = rival.Style, Style = style.Name, About = style.About, Field = field.Name, FieldAbout = field.About,
                 Worth = worth, Change = worth - rival.MonthStart, Ahead = worth - mine, Mood = rival.Mood, SulksUntil = rival.SulksUntil > world.Today ? rival.SulksUntil : (GameDate?)null, Won = rival.Won, Lost = rival.Lost, MetOn = rival.MetOn,
-                Rich = rival.Rich, Place = rival.Rich == 0 ? 0 : (int)world.PlaceOf(worth),
+                Rich = rival.Rich, Place = world.IsOnRichList(rival) ? world.PlaceOf(worth) : 0,
             };
             foreach (RivalLot lot in rival.Lots) view.Lots.Add(EstateReader.QuoteOf(world, lot.Lot));
             RivalRemark? open = rival.Open(world.Today);

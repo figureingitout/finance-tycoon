@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Threading.Tasks;
 using Tycoon.Charts;
 using Tycoon.Service;
@@ -8,6 +9,7 @@ using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Macro;
 using Tycoon.Sim.Markets;
+using Tycoon.Sim.World;
 
 namespace Tycoon.Screens
 {
@@ -74,6 +76,7 @@ namespace Tycoon.Screens
 
         /// <summary>The desk that shows all of this at once.</summary>
         public DeskScreens Desk { get; }
+        public InvestorScreens Investors { get; }
 
         public MarketScreens(ScreenKit kit, GoodsScreens goods, DealScreens deals, ContractScreens contracts, StoryScreens stories, EventScreens events)
         {
@@ -84,6 +87,7 @@ namespace Tycoon.Screens
             _kit = kit;
             _goodsList = goods;
             Desk = new DeskScreens(kit, this);
+            Investors = new InvestorScreens(kit, Desk);
         }
 
         public void Reset()
@@ -94,6 +98,7 @@ namespace Tycoon.Screens
             _search = "";
             _rows = FirstRows;
             Desk.Reset();
+            Investors.Reset();
         }
 
         // ---- The market -------------------------------------------------------------------------------------
@@ -115,6 +120,7 @@ namespace Tycoon.Screens
                 Line = ChartScreens.Closes(market.IndexCandles, ChartRange.Year), LineWords = "Line of the index over the past year",
             });
             await Desk.AddRowAsync(page, market);
+            await Investors.AddRowAsync(page);
             page.Add("economy", new RowItem { Icon = "economy", Title = "The economy", Detail = "Rates, prices, jobs and growth", Tap = _kit.Go("Open", "Open the economy", "economy") });
 
             await _events.AddRowAsync(page, false);
@@ -255,6 +261,12 @@ namespace Tycoon.Screens
         /// <summary>What the charts cover now.</summary>
         public ChartRange Range => _range;
 
+        /// <summary>How far the price charts are slid to a side: the one on a company's page, the large one and the one on the desk.</summary>
+        /// <param name="id">What is on the chart.</param>
+        public ChartSlide Slide(string id) => _slide.For(id + " " + _range);
+
+        private readonly ChartSlide _slide = new ChartSlide();
+
         /// <param name="last">Opens the large chart, or its tools.</param>
         private void AddRanges(Page page, PageButton last)
         {
@@ -297,9 +309,10 @@ namespace Tycoon.Screens
             page.Subtitle = "Turn your iPhone for more room";
             AddRanges(page, _kit.Sheet("Tools", "Choose what the chart draws over the prices", "tools:" + id));
             ChartRange range = _range;
-            ChartTools tools = _kit.Settings.Tools;
-            page.Add("chart", new ChartItem { Fills = true, Draw = (width, height, text) => ChartScreens.Price(name, candles, range, tools, width, height, text, false, own) });
-            string latest = ToolWords.Latest(ChartScreens.Study(candles, range, tools));
+            ChartStudy study = ChartScreens.Study(candles, range, _kit.Settings.Tools);
+            ChartSlide slide = Slide(id);
+            page.Add("chart", new ChartItem { Fills = true, Slide = slide, Draw = (width, height, text) => ChartScreens.Price(name, range, study, width, height, text, false, own, slide.By) });
+            string latest = ToolWords.Latest(study);
             if (latest.Length > 0) page.Text("says", latest);
         }
 
@@ -321,9 +334,11 @@ namespace Tycoon.Screens
             page.Subtitle = company.Business.Length == 0 ? quote.Ticker : quote.Ticker + " \u00B7 " + company.Business;
             page.Add("price", new HeroItem
             {
-                Label = "Price", Value = Words.Price(quote.Price), Change = Words.Move(quote.Change) + " today", ChangeTone = Words.ToneOf(quote.Change), Picture = quote.Kind == AssetKind.Share ? _kit.Look.Building(id, quote.Sector) : "",
+                Stays = true, Label = "Price", Value = Words.Price(quote.Price), Change = Words.Move(quote.Change) + " today", ChangeTone = Words.ToneOf(quote.Change), Picture = quote.Kind == AssetKind.Share ? _kit.Look.Building(id, quote.Sector) : "",
                 Note = quote.IsWild ? "Wild: crazes form around it" : Words.KindName(quote),
             });
+            PositionView? position = mine.Positions.Find(item => item.Quote.Id == id);
+            if (position != null) AddOwned(page, quote, position);
             if (quote.Kind == AssetKind.Share) _deals.AddControl(page, id, company, mine.HasAccount);
             AddHalt(page, _kit, quote);
             if (quote.IsHot)
@@ -338,11 +353,9 @@ namespace Tycoon.Screens
                 daily.Actions.Add(_kit.Term("daily_fund"));
             }
             ChartRange range = _range;
-            PositionView? position = mine.Positions.Find(item => item.Quote.Id == id);
-            page.Add("chart", new ChartItem
-            {
-                Draw = (width, height, text) => ChartScreens.Everyday(quote.Name, company.Candles, range, width, height, text, position),
-            });
+            ChartStudy study = ChartScreens.Study(company.Candles, range, ChartScreens.Plain);
+            ChartSlide slide = Slide(id);
+            page.Add("chart", new ChartItem { Slide = slide, Draw = (width, height, text) => ChartScreens.Everyday(quote.Name, range, study, width, height, text, position, slide.By) });
             AddRanges(page, _kit.Go("Larger", "Open the large chart", "chart:" + id));
             if (quote.Setup != SetupKind.None)
                 page.Add("setup", new RowItem { Icon = "economy", Title = "Chart traders saw a sign", Detail = Words.SetupName(quote), Tap = _kit.Sheet("Open", "How chart traders trade this", "term:chart_setup") });
@@ -350,7 +363,7 @@ namespace Tycoon.Screens
 
             if (position != null)
             {
-                page.Heading(position.Shares > 0 ? (quote.IsContract ? "You hold " : "You own ") + Words.Units(position.Shares, quote) : "You are short " + Words.Units(position.Shares, quote), _kit.Go("Journal", "Open the trade journal", "journal"));
+                page.Heading("Your position", _kit.Go("Journal", "Open the trade journal", "journal"));
                 if (quote.IsContract) _contracts.AddPosition(page, position);
                 else page.Add("position", new FiguresItem()
                     .Add(position.Shares > 0 ? "Worth now" : "To buy back", Words.Money(position.Value))
@@ -364,7 +377,14 @@ namespace Tycoon.Screens
                 if (order.CompanyId == id) PortfolioScreens.AddOrder(page, _kit, order);
             }
             foreach ((int firm, string name, long shares) in company.HeldByFirms)
-                page.Add("held " + firm, new RowItem { Icon = "companies", Title = name + " owns " + Words.Units(shares, quote.Kind), Detail = "One of your businesses", Value = Words.Money(quote.Cost(quote.Price, shares)), Tap = _kit.Sheet("Sell", "Sell what " + name + " owns", "order:" + id + ":sell:" + firm) });
+            {
+                bool isFund = firm == GameWorld.FundNumber, isShort = shares < 0;
+                page.Add("held " + firm, new RowItem
+                {
+                    Icon = isFund ? "hedgefund" : "companies", Title = name + (isShort ? " is short " : " owns ") + (isFund ? Words.Units(shares, quote) : Words.Units(shares, quote.Kind)), Detail = isFund ? "Your hedge fund" : "One of your businesses", Value = Words.Money(quote.Cost(quote.Price, Math.Abs(shares))),
+                    Tap = _kit.Sheet(isShort ? "Buy back" : "Sell", isShort ? "Buy back what " + name + " sold short" : "Sell what " + name + " owns", "order:" + id + (isShort ? ":cover:" : ":sell:") + firm),
+                });
+            }
 
             if (company.State != CompanyState.Failed && company.State != CompanyState.Bought) await AlertScreens.AddRowAsync(page, _kit, id, quote.Name);
             if (company.Story != null) _stories.Add(page, company.Story);
@@ -374,6 +394,19 @@ namespace Tycoon.Screens
             else AddBusiness(page, id, company);
             page.Text("note", Words.Disclaimer);
             AddFooter(page, company, mine);
+        }
+
+        /// <summary>How much of it the player has, right under the price, so that a trade that went through shows at once.</summary>
+        private static void AddOwned(Page page, QuoteView quote, PositionView position)
+        {
+            string many = Words.Units(position.Shares, quote);
+            page.Add("owned", new RowItem
+            {
+                Icon = "portfolio", Title = position.Shares < 0 ? "You are short " + many : (quote.IsContract ? "You hold " : "You own ") + many,
+                Detail = (quote.IsContract ? "Gain or loss" : position.Shares > 0 ? "Worth now" : "To buy back") + ", average price " + Words.Price(position.AveragePrice),
+                Value = Words.Money(quote.IsContract ? position.Gain : position.Value),
+                Note = quote.IsContract ? "" : Words.Money(Words.Size(position.Gain)) + (position.Gain < Money.Zero ? " loss" : " gain"), NoteTone = Words.ToneOf(position.Gain),
+            });
         }
 
         /// <summary>The buttons to buy and sell, for whatever can be done now.</summary>
@@ -406,6 +439,7 @@ namespace Tycoon.Screens
             page.Heading("Key figures");
             page.Add("figures", new FiguresItem()
                 .Add("Company worth", Words.Short(company.Quote.Worth), _kit.Term("company_worth"))
+                .Add("Total shares", Words.Number(company.Shares), _kit.Term("total_shares"))
                 .Add("Price to profit", company.PriceToProfit <= Fix.Zero ? "No profit" : Words.Times(company.PriceToProfit), _kit.Term("price_to_profit"))
                 .Add("Dividend yield", company.Dividend == 0 ? "None" : Words.Percent(company.DividendYield, "0.0#") + " a year", _kit.Term("dividend_yield"))
                 .Add("Dividend", company.Dividend == 0 ? "None" : Words.Price(company.Dividend, true) + " a quarter", _kit.Term("dividend"))
@@ -419,6 +453,7 @@ namespace Tycoon.Screens
             if (company.BondId.Length > 0) page.Add("bond", new RowItem { Title = "Lend to this company", Detail = "It has a bond on the exchange", Tap = _kit.Go("Open", "Open the bond", "company:" + company.BondId) });
             AddBookRow(page, id);
             GoodsScreens.AddLinks(page, _kit, company);
+            AddOwners(page, company);
 
             page.Heading("Results");
             if (company.Statements.Count > 0)
@@ -434,6 +469,38 @@ namespace Tycoon.Screens
                     Tap = _kit.Sheet("Open", "Open these results", "statement:" + id + ":" + q.Year + "-" + q.Quarter),
                 });
             }
+        }
+
+        /// <summary>Everyone who owns more than 5%, and the way to all others.</summary>
+        private void AddOwners(Page page, CompanyView company)
+        {
+            if (!company.ShowsOwners) return;
+            page.Heading("Who owns more than 5%");
+            if (company.Owners.Count == 0) page.Text("no-owners", "Nobody owns more than 5% of this company.");
+            foreach (BigOwnerView owner in company.Owners)
+            {
+                string number = owner.Number.ToString(CultureInfo.InvariantCulture);
+                (string icon, string detail, string to) = owner.Kind switch
+                {
+                    BigOwnerKind.You => ("profile", "Your own shares", ""),
+                    BigOwnerKind.YouTogether => ("profile", "With your businesses, trusts and hedge fund", ""),
+                    BigOwnerKind.YourBusiness => ("companies", "One of your businesses", "firm:" + number),
+                    BigOwnerKind.YourTrust => ("savings", "One of your trusts", "trust:" + number),
+                    BigOwnerKind.YourFund => ("hedgefund", "Your hedge fund", "myfund"),
+                    BigOwnerKind.HedgeFund => ("hedgefund", "Hedge fund of " + owner.About, "hedgefund:" + number),
+                    BigOwnerKind.Person => ("profile", owner.About == company.Quote.Name ? "Built a fortune with this company" : "Fortune from " + owner.About, "rich:" + number),
+                    BigOwnerKind.CentralBank => ("economy", "From a rescue. It sells these shares bit by bit", "reserve"),
+                    BigOwnerKind.IndexFund => ("market", "A fund that anyone can buy", "company:" + owner.Id),
+                    _ => ("profile", "", ""),
+                };
+                page.Add("owner " + (int)owner.Kind + " " + number, new RowItem
+                {
+                    Icon = icon, Title = owner.Name, Detail = detail, Value = Words.Percent(owner.Part), Note = Words.Short(owner.Value), NoteTone = Tone.Quiet,
+                    Tap = to.Length == 0 ? null : _kit.Go("Open", "Open " + owner.Name, to),
+                });
+            }
+            if (company.Owners.Count > 0) page.Text("other-owners", "Everyone else owns " + Words.Percent(company.EveryoneElse) + ", each of them 5% or less.");
+            if (_kit.Game.HasInvestors) Investors.AddTradersRow(page, company.Quote);
         }
 
         private void AddFund(Page page, CompanyView company, FundView fund)

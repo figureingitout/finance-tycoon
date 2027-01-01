@@ -134,8 +134,19 @@ namespace Tycoon.Service
         public static CompanyView? Company(GameWorld world, string id, int firm)
         {
             CompanyView? view = Company(world, id);
-            if (view == null || !world.HasFirms) return view;
+            if (view == null) return view;
             int listing = world.FindListing(id);
+            if (listing >= 0 && FundAccount(world) is BrokerAccount fund)
+            {
+                long shares = world.Broker.SharesOf(fund, listing);
+                if (shares != 0) view.HeldByFirms.Add((GameWorld.FundNumber, world.FundOf(world.Player)!.Name, shares));
+                if (firm == GameWorld.FundNumber)
+                {
+                    view.Quote.Held = shares;
+                    view.BuyingPower = world.Broker.BuyingPower(fund, listing);
+                }
+            }
+            if (!world.HasFirms) return view;
             foreach (Firm mine in world.Firms.Firms)
             {
                 if (mine.Owner != world.Player) continue;
@@ -148,6 +159,9 @@ namespace Tycoon.Service
             }
             return view;
         }
+
+        /// <summary>The account of the player's own hedge fund, or null.</summary>
+        internal static BrokerAccount? FundAccount(GameWorld world) => world.MayHaveFunds && world.FundOf(world.Player) is OwnFund fund ? world.Broker.AccountOf(fund.Actor) : null;
 
         private static CompanyView? Company(GameWorld world, string id)
         {
@@ -303,15 +317,26 @@ namespace Tycoon.Service
             else levels.Add(new BookLevel(order.Price, order.Shares));
         }
 
-        /// <param name="number">One of the player's businesses, or 0 for the player.</param>
+        /// <param name="number">One of the player's businesses, <see cref="GameWorld.FundNumber"/> for their hedge fund, or 0 for the player.</param>
         public static PortfolioView Portfolio(GameWorld world, int number = 0)
         {
+            if (number == GameWorld.FundNumber)
+            {
+                var own = new PortfolioView();
+                if (FundAccount(world) is BrokerAccount held) AddAccount(world, held, own);
+                return own;
+            }
             Firm? firm = number == 0 || !world.HasFirms ? null : world.Firms.Find(number);
             if (firm != null && firm.Owner != world.Player) firm = null;
             var view = new PortfolioView { BankCash = firm == null ? world.GetAccount(world.PlayerCash).Balance : world.Firms.CashOf(firm), HasAccount = firm != null && world.HasMarket };
             if (number != 0 && firm == null) return new PortfolioView();
             BrokerAccount? account = firm == null ? world.PlayerBroker : world.HasMarket ? world.Broker.AccountOf(firm.Actor) : null;
-            if (account == null) return view;
+            if (account != null) AddAccount(world, account, view);
+            return view;
+        }
+
+        private static void AddAccount(GameWorld world, BrokerAccount account, PortfolioView view)
+        {
             Broker broker = world.Broker;
             view.HasAccount = true;
             view.Cash = broker.Cash(account);
@@ -360,13 +385,13 @@ namespace Tycoon.Service
             AddToday(world, account, view);
             foreach (PlayerOrder order in account.Orders)
             {
+                if (order.Type == TradeType.Roll) continue; // It shows as a switch on the position.
                 view.Orders.Add(new OrderView
                 {
                     Number = order.Number, CompanyId = world.IdOf(order.Listing), Company = world.NameOf(order.Listing), Kind = KindOf(world, order.Listing), Full = ContractReader.FullOf(world, order.Listing), Side = order.Side, Type = order.Type, Shares = order.Shares,
                     Filled = order.Filled, Price = order.Type == TradeType.Stop ? order.Stop : order.Limit, Lasting = order.Lasting, ExitStop = order.ExitStop, ExitTarget = order.ExitTarget,
                 });
             }
-            return view;
         }
 
         /// <summary>

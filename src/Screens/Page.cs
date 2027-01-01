@@ -97,6 +97,9 @@ namespace Tycoon.Screens
         public ReadableLine? Line;
         public string LineWords = "";
 
+        /// <summary>True to keep the value in sight under the name of the page once it has scrolled away.</summary>
+        public bool Stays;
+
         /// <summary>A picture beside the figure, or empty.</summary>
         public string Picture = "";
         public PageButton? Tap;
@@ -263,15 +266,42 @@ namespace Tycoon.Screens
         public override string Words => Join(Title, Detail);
     }
 
+    /// <summary>How far the player has slid the price charts to a side. They all share it.</summary>
+    public sealed class ChartSlide
+    {
+        private string _of = "";
+
+        /// <summary>A part of the width of the candles. Above zero there is that much room to the right of the newest one. Below zero it goes back in time.</summary>
+        public float By;
+
+        /// <summary>The room to the right stays from one chart to the next. Going back in time was only meant for the chart it was done on.</summary>
+        /// <param name="chart">What is on it, and how much time it covers.</param>
+        public ChartSlide For(string chart)
+        {
+            if (_of != chart && By < 0) By = 0;
+            _of = chart;
+            return this;
+        }
+    }
+
     /// <summary>A chart. A finger on it reads the values, so it is never a button.</summary>
     public sealed class ChartItem : PageItem
     {
         /// <summary>Makes a drawing for a width, a height and a text size.</summary>
         public Func<float, float, float, Drawing> Draw = null!;
+
+        /// <summary>How far a finger has slid it to a side, or null if it stays put.</summary>
+        public ChartSlide? Slide;
         public float Height = 260;
 
         /// <summary>True to fill everything the page has left.</summary>
         public bool Fills;
+
+        /// <summary>True while the drawing changes by itself, so it is made anew all the time.</summary>
+        public bool Lives;
+
+        /// <summary>What a touch does while it changes, or null. The page has a button for the same.</summary>
+        public PageButton? Skips;
         public override string Words => "";
     }
 
@@ -316,6 +346,10 @@ namespace Tycoon.Screens
         public string Today = "";
         public Tone TodayTone;
 
+        /// <summary>Whose trades these are, or empty where only the player trades. Then a tap changes who trades.</summary>
+        public string TodayOf = "";
+        public PageButton? ChangeTrader;
+
         /// <summary>How many to trade, and what is counted. For futures a tap changes it.</summary>
         public FieldItem Amount = new FieldItem();
         public string Unit = "";
@@ -348,6 +382,9 @@ namespace Tycoon.Screens
         /// <summary>Makes the chart for a width, a height and a text size.</summary>
         public Func<float, float, float, Drawing> Draw = null!;
 
+        /// <summary>How far a finger has slid the chart to a side.</summary>
+        public ChartSlide? Slide;
+
         /// <summary>The best price first.</summary>
         public List<DeskOrder> Sellers = new List<DeskOrder>();
         public List<DeskOrder> Buyers = new List<DeskOrder>();
@@ -369,6 +406,7 @@ namespace Tycoon.Screens
                 foreach (PageButton range in Ranges.Choices) yield return range;
                 yield return OpenOrders;
                 if (Pad == null) yield break;
+                if (Pad.ChangeTrader != null) yield return Pad.ChangeTrader;
                 if (Pad.ChangeUnit != null) yield return Pad.ChangeUnit;
                 foreach (PageButton amount in Pad.Amounts) yield return amount;
                 yield return Pad.More;
@@ -378,7 +416,7 @@ namespace Tycoon.Screens
 
         public override string Words => Join(Name, Price, Change, string.Join("\n", List.ConvertAll(quote => quote.Ticker + " " + quote.Price + " " + quote.Change)), string.Join("\n", News.ConvertAll(news => news.When + " " + news.Text)), Ranges.Words,
             string.Join("\n", Sellers.ConvertAll(order => order.Price + " " + order.Shares)), Apart, string.Join("\n", Buyers.ConvertAll(order => order.Price + " " + order.Shares)),
-            Pad == null ? "" : Join(Pad.Held, Pad.Gain, Pad.Today, Pad.Unit, Pad.Amount.Value, string.Join("\n", Pad.Trades.ConvertAll(trade => trade.Note))));
+            Pad == null ? "" : Join(Pad.Held, Pad.Gain, Pad.TodayOf, Pad.Today, Pad.Unit, Pad.Amount.Value, string.Join("\n", Pad.Trades.ConvertAll(trade => trade.Note))));
     }
 
     public sealed class PictureItem : PageItem
