@@ -124,7 +124,7 @@ namespace Tycoon.Sim.World
             {
                 Number = ++_lastGift, Giver = person.Actor, Cause = cause.Id, Gift = kind.Id, City = city, Name = command.Name, Given = Today, Opens = Today.AddDays(kind.Days), Price = price, Paid = now, NextDue = YearLater(Today),
             };
-            if (kind.IsBuilding && FreeIn(city, HasCasinos ? Houses() : new List<(int, int)>(), true, out int town, out int block))
+            if (kind.IsBuilding && FreeIn(city, HasCasinos ? Houses() : new List<(int, int)>(), true, out int town, out int block, cause.Near))
             {
                 gift.Neighborhood = town;
                 gift.Block = block;

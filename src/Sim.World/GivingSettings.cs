@@ -42,6 +42,9 @@ namespace Tycoon.Sim.World
         /// <summary>How a page is called, and how a sentence goes on, such as "the children's hospital in Chicago".</summary>
         public string Name = "";
         public string Place = "";
+
+        /// <summary>The kind of neighborhood where a new building of this kind goes, if there is room.</summary>
+        public string Near = "";
         public string About = "";
         public List<GiftKind> Gifts { get; } = new List<GiftKind>();
 

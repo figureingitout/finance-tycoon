@@ -63,7 +63,7 @@ namespace Tycoon.Screens
                 foreach (NamedGiftView gift in giving.Mine)
                     page.Add("mine " + Text(gift.Number), new RowItem
                     {
-                        Icon = "giving", Title = gift.Sign, Detail = Sentence(gift.Place), Note = StateOf(gift), NoteTone = gift.Owed > Money.Zero && !gift.IsOpen ? Tone.Normal : Tone.Quiet, Meter = gift.IsOpen ? -1 : (double)gift.Done.ToDecimal(),
+                        Icon = "giving", Title = gift.Sign, Detail = Sentence(gift.Place) + (gift.Owed > Money.Zero ? ". You still owe " + Words.Money(gift.Owed) + " of your promise." : ""), Note = StateOf(gift), NoteTone = gift.Owed > Money.Zero && !gift.IsOpen ? Tone.Normal : Tone.Quiet, Meter = gift.IsOpen ? -1 : (double)gift.Done.ToDecimal(),
                         Tap = _kit.Go("Open", "Open " + gift.Sign, "named:" + Text(gift.Number)),
                     });
             }
@@ -243,7 +243,7 @@ namespace Tycoon.Screens
                     Tap = PageButton.Do("Pay over " + giving.PledgeYears + " years", _inParts ? "Pay everything now instead" : "Pay it in " + giving.PledgeYears + " parts", () => { _inParts = !_inParts; return ""; }),
                 });
             if (gift.IsBuilding) page.Text("map", "It goes up on the map of the city, with the name on the roof, as long as a block there is free.");
-            page.Text("good", (gift.Price >= giving.NewsFrom ? "The papers will write about it. " : "") + "The town thinks more of you for as long as the name is there, and never less than that.");
+            page.Text("good", (gift.Price >= giving.NewsFrom ? "The papers will write about it. " : "") + "The town thinks more of you for as long as the name is there.");
             page.Add("tax", new RowItem { Title = "It lowers your tax", Detail = "Up to 60% of a year's income, and what is left over counts in the next five years.", Tap = _kit.Term("gift_deduction") });
             if (giving.IsMinor)
             {
@@ -277,10 +277,10 @@ namespace Tycoon.Screens
             }
             page.Subtitle = Sentence(gift.Place);
             AddSign(page, gift.Sign, "Given on " + gift.Given.Words);
-            if (gift.Lot >= 0)
+            if (gift.Lot >= 0 && !gift.IsOpen)
             {
                 TownView? town = await _kit.Game.GetTownAsync(LotMaker.PlaceOf(gift.Lot));
-                if (town?.Casinos.Find(item => item.Number == gift.Lot) is LotQuote lot) page.Add("photo", new PhotoItem { Name = "city/" + CityMap.PictureOf(lot), Shows = "A picture of the building" });
+                if (town?.Casinos.Find(item => item.Number == gift.Lot) is LotQuote lot) page.Add("photo", new PictureItem { Name = "city/" + CityMap.PictureOf(lot), Shows = "The place where it is being built" });
             }
             else page.Add("photo", new PhotoItem { Name = PhotoOf(gift), Shows = "The " + gift.Cause.Place });
             page.Text("about", gift.Offer.About, Tone.Normal);
@@ -301,7 +301,7 @@ namespace Tycoon.Screens
         }
 
         private static string StateOf(NamedGiftView gift) =>
-            (gift.IsOpen ? "Open since " + gift.Opens.Words : "Opens on " + gift.Opens.Words) + (gift.Owed > Money.Zero ? ", " + Words.Money(gift.Owed) + " still promised" : "");
+            (gift.IsOpen ? "Open since " : "Opens on ") + gift.Opens.Words;
 
         private static string Sentence(string text) => char.ToUpperInvariant(text[0]) + text.Substring(1);
 

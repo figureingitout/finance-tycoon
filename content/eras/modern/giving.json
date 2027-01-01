@@ -5,7 +5,7 @@
   "pledge_waits_days": 60,
   "in_the_news_from": 1000000,
   "causes": [
-    {"id": "hospital", "name": "Children's hospital", "place": "children's hospital",
+    {"id": "hospital", "near": "heights", "name": "Children's hospital", "place": "children's hospital",
       "about": "Treats every sick child in the city, whether the family can pay or not. Gifts pay for what insurance never does.",
       "gifts": [
         {"id": "bench", "name": "A bench in the garden", "about": "Where parents sit for a minute between two visits.", "sign": "Bench", "price": 1500, "days": 14, "lasting": 1, "opening": "{sign} stands in the garden of {place} now. A father was asleep on it an hour later."},
@@ -22,7 +22,7 @@
         "A boy sent a drawing to you by way of {place}. It shows {sign}, a very large dog, and you, in a cape.",
         "A doctor at {place} writes: \"Ten years ago I would have had to send that child away. Today I did not. Thank you for {sign}.\""
       ]},
-    {"id": "school", "name": "Public school", "place": "public school",
+    {"id": "school", "near": "suburb", "name": "Public school", "place": "public school",
       "about": "Takes every child in the neighborhood. What the city cannot pay for, somebody has to give.",
       "gifts": [
         {"id": "books", "name": "Books for a classroom", "about": "Two hundred new books that no one has scribbled in yet.", "sign": "Classroom Library", "price": 800, "days": 7, "lasting": 1, "opening": "{sign} is on the shelves at {place}. By noon half of the books were gone, which is the idea."},
@@ -39,7 +39,7 @@
         "A former student writes: \"I was the first in my family to finish school. I did my homework in {sign}, because it was quiet there. I start college in September.\"",
         "The principal of {place} writes: \"We used to lose good teachers every summer. This summer we lost none. {sign} is a part of that.\""
       ]},
-    {"id": "college", "name": "College", "place": "college",
+    {"id": "college", "near": "campus", "name": "College", "place": "college",
       "about": "Young people who could not pay for it otherwise study here, and so does whoever comes back at forty.",
       "gifts": [
         {"id": "seat", "name": "A seat in the lecture hall", "about": "Row F, seat 12, with a small brass plate.", "sign": "Seat", "price": 1000, "days": 14, "lasting": 1, "opening": "{sign} is taken, at {place}. Somebody already sat on it and ate a sandwich."},
@@ -56,7 +56,7 @@
         "A graduate of {place} writes: \"I am forty-four and got my degree last week. My kids took a picture of me under your name.\"",
         "The student paper of {place} did a story on {sign}. The headline: \"Who is this, and can we have coffee with them?\""
       ]},
-    {"id": "library", "name": "Public library", "place": "public library",
+    {"id": "library", "near": "old_town", "name": "Public library", "place": "public library",
       "about": "Warm, free, and open to everybody. Books, computers, help with forms, and a place to sit.",
       "gifts": [
         {"id": "shelf", "name": "A shelf of new books", "about": "Two hundred books, chosen by the people who will have to find them again.", "sign": "Shelf", "price": 500, "days": 10, "lasting": 1, "opening": "{sign} is full at {place}. The librarian put her own favorite in the middle."},
@@ -73,7 +73,7 @@
         "A man writes: \"When I lost my apartment I spent my days in {place}. Nobody ever asked me to leave. I have a home again. I still come to {sign}.\"",
         "The staff of {place} sent a card. In it is a library card with your name and the words \"no fines, ever\"."
       ]},
-    {"id": "museum", "name": "City museum", "place": "city museum",
+    {"id": "museum", "near": "waterfront", "name": "City museum", "place": "city museum",
       "about": "Dinosaurs on the ground floor, paintings upstairs, and school classes everywhere.",
       "gifts": [
         {"id": "bench", "name": "A bench in front of a painting", "about": "For people who need longer than a minute.", "sign": "Bench", "price": 5000, "days": 14, "lasting": 1, "opening": "{sign} stands in front of the big landscape at {place}. People sit on it and forget the time."},
@@ -90,7 +90,7 @@
         "A painter writes: \"I copied pictures in {place} every Sunday for eight years. Next month one of mine hangs there, not far from {sign}.\"",
         "The director of {place} writes: \"We counted. Since {sign} there are a third more children in the building. It is also a third louder. We love it.\""
       ]},
-    {"id": "shelter", "name": "Animal shelter", "place": "animal shelter",
+    {"id": "shelter", "near": "edge", "name": "Animal shelter", "place": "animal shelter",
       "about": "Takes in dogs, cats and now and then a goat, and finds them somebody.",
       "gifts": [
         {"id": "kennel", "name": "A kennel", "about": "Dry, warm, and with a door to the yard.", "sign": "Kennel", "price": 1000, "days": 14, "lasting": 1, "opening": "{sign} is ready at {place}. A brown dog with one ear moved in and turned around three times."},

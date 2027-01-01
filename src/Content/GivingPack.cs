@@ -20,7 +20,7 @@ namespace Tycoon.Content
             var ids = new HashSet<string>();
             foreach (FieldReader item in file.Items("causes", 1, 30))
             {
-                var cause = new CauseKind { Id = item.NewId("id", ids), Name = item.Text("name"), Place = item.Text("place"), About = item.Text("about") };
+                var cause = new CauseKind { Id = item.NewId("id", ids), Name = item.Text("name"), Place = item.Text("place"), Near = item.Text("near"), About = item.Text("about") };
                 var gifts = new HashSet<string>();
                 int buildings = 0, countries = 0;
                 Money before = Money.Zero;

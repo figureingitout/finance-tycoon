@@ -105,7 +105,14 @@ namespace Tycoon.Sim.World
         /// <summary>What the town adds to a person's reputation in the long run, in points.</summary>
         public Fix TownAdds(Person person) => Trusted(person.Actor, TrustGroup.Town) * TownMost;
 
-        /// <summary>The town never thinks less of somebody than this while their name stands on its walls.</summary>
+        /// <summary>A name on a wall lifts what the town thinks up to its level within a year, and keeps it there.</summary>
+        private static void HoldUp(GoodName name, Fix level)
+        {
+            Fix now = name.Trust[(int)TrustGroup.Town], top = Fix.Min(Full, level);
+            if (now < top) name.Trust[(int)TrustGroup.Town] = Fix.Min(top, now + top / Fix.FromInt(12));
+        }
+
+        /// <summary>In the long run the town never thinks less of somebody than this while their name stands on its walls.</summary>
         public Fix NamesHold(Person person)
         {
             Fix level = Fix.Zero;
@@ -193,7 +200,7 @@ namespace Tycoon.Sim.World
             LookAtHomes(person);
             GoodName name = NameOf(person);
             for (int i = 0; i < name.Trust.Length; i++) name.Trust[i] *= StillThought;
-            name.Trust[(int)TrustGroup.Town] = Fix.Max(name.Trust[(int)TrustGroup.Town], Fix.Min(Full, NamesHold(person)));
+            HoldUp(name, NamesHold(person));
             CallFirst(person);
         }
 
@@ -280,7 +287,6 @@ namespace Tycoon.Sim.World
             if (!HasGiving) return;
             GoodName name = NameOf(person);
             for (int i = 0; i < name.Trust.Length; i++) name.Trust[i] *= Fix.Ratio(1, 2);
-            name.Trust[(int)TrustGroup.Town] = Fix.Max(name.Trust[(int)TrustGroup.Town], Fix.Min(Full, NamesHold(person)));
         }
     }
 }
