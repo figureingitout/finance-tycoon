@@ -117,7 +117,7 @@ namespace Tycoon.Screens
         {
             get
             {
-                foreach (LotQuote lot in Scene.Town.Lots) if (WalkTown.Has(lot)) yield return Scene.Tap(lot);
+                foreach (LotQuote lot in WalkTown.All(Scene.Town)) yield return Scene.Tap(lot);
                 foreach (WalkOwned one in Scene.Owned) yield return Scene.Take(one);
                 if (Scene.Leave != null) yield return Scene.Leave;
             }

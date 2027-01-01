@@ -769,7 +769,7 @@
     {
       "id": "townmap",
       "title": "From above",
-      "text": "Drag the map to move and pinch to zoom. To see what stands behind a tall building, twist with two fingers or tap the round button: the map turns a quarter each time. Tap a building to see its price and rent. The color of the lot edges shows the rent yield, and the button at the top right changes that to price or condition. White edges are yours or the one you tapped.\nTap the bar at the bottom to go back to the list with photos.",
+      "text": "Drag the map to move and pinch to zoom. To see what stands behind a tall building, twist with two fingers or tap the round button: the map turns a quarter each time. Tap a building to see its price and rent, or a casino to go in. The color of the lot edges shows the rent yield, and the button at the top right changes that to price or condition. White edges are yours or the one you tapped.\nTap the bar at the bottom to go back to the list with photos.",
       "terms": [
         {
           "id": "rent_yield"
@@ -1740,7 +1740,7 @@
     {
       "id": "founding",
       "title": "Start a business",
-      "text": "Pick what the business does. The price shown covers the first place of work, the papers and the first months.\nIt opens after some weeks and starts with few customers. Good quality, fair prices and some marketing make it known during the first year.",
+      "text": "Pick what the business does. The price shown covers the first place of work, the papers and the first months. For a casino you also choose the city where it is built.\nIt opens after some weeks and starts with few customers. Good quality, fair prices and some marketing make it known during the first year.",
       "terms": [
         {
           "id": "reserve"
@@ -1946,7 +1946,7 @@
     {
       "id": "casinos",
       "title": "Casinos",
-      "text": "Where you can play with the money of the game, and what kinds of casino you can own.\nPlaying is for fun: the house has the better odds in every game, so the longer you play, the more you lose. Owning the house is the business. No real money is ever used or won.",
+      "text": "Where you can play with the money of the game, and what kinds of casino you can own.\nPlaying is for fun: the house has the better odds in every game, so the longer you play, the more you lose. Owning the house is the business. Each casino is a building on the map of its city. No real money is ever used or won.",
       "terms": [
         {
           "id": "net_worth"
@@ -1962,6 +1962,12 @@
           "id": "net_worth"
         }
       ]
+    },
+    {
+      "id": "casinolot",
+      "title": "A casino on the map",
+      "text": "A casino where nobody can play now: one that is still being built, or one whose owner sold it.\nYour own opens on the day shown here. After that, a tap on the building takes you in.",
+      "terms": []
     },
     {
       "id": "blackjack",

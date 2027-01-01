@@ -30,6 +30,12 @@ namespace Tycoon.Screens
 
         public CasinoScreens(ScreenKit kit) { _kit = kit; }
 
+        /// <summary>A button that shows the lot with this number on the map.</summary>
+        public Func<int, string, string, PageButton>? ToMap { private get; set; }
+
+        /// <summary>A button that goes in through the door, to walk around between the tables.</summary>
+        public Func<CasinoView, PageButton>? WalkIn { private get; set; }
+
         /// <summary>The movement at the table the player sits at.</summary>
         public CasinoShow Show { get; } = new CasinoShow();
 
@@ -98,7 +104,8 @@ namespace Tycoon.Screens
             if (place == null)
             {
                 page.Title = "Not found";
-                page.Text("gone", "There is no open casino here.");
+                page.Text("gone", about.StartsWith("own-", StringComparison.Ordinal) ? "It is not open to you now. You can only play at a casino that is open and that you own yourself, not through a trust or another business." : "There is no open casino here.");
+                if (about.StartsWith("own-", StringComparison.Ordinal)) page.Actions("firm", _kit.Go("See the business", "Open the business", "firm:" + about.Substring(4)));
                 return;
             }
             page.Title = place.Name;
@@ -112,6 +119,7 @@ namespace Tycoon.Screens
                 if (all.Blinds.Count > 0) Game(page, "holdem", "Texas hold 'em", "Poker against five others. Play better than they do, and you can win. The casino takes a small part of each pot.");
                 Game(page, "roulette", "Roulette", "Red, black or a number. It costs you about " + Keeps(all.RouletteEdge) + ".");
                 Game(page, "slots", "Slot machines", "Three reels and big prizes. They cost you about " + Keeps(all.SlotEdge) + ".");
+                if (place.Lot >= 0 && WalkIn != null) page.Actions("walk", WalkIn(place));
                 if (!all.IsPlaying) page.Footer.Add(new PageButton("Leave", "Leave " + place.Name, async () =>
                 {
                     CommandResult result = await _kit.SubmitAsync(new LeaveCasino());
@@ -122,6 +130,7 @@ namespace Tycoon.Screens
             }
             page.Add("photo", new PhotoItem { Name = PhotoOf(place.Picture), Shows = "A picture of " + place.Name });
             page.Text("about", place.About, Tone.Normal);
+            if (place.Lot >= 0 && ToMap != null) page.Add("place", new RowItem { Icon = "property", Title = place.City, Detail = place.Town, Tap = ToMap(place.Lot, place.Name, "Map") });
             page.Add("bets", new FiguresItem().Add("Lowest bet", Words.Money(place.Lowest)).Add("Highest bet", Words.Money(place.Highest)));
             page.Heading("What the house keeps");
             page.Row("blackjack", "Blackjack", "If you make no mistakes", Words.Percent(all.BlackjackEdge, "0.0"));
@@ -133,6 +142,7 @@ namespace Tycoon.Screens
                 page.Text("why not", place.WhyNot, Tone.Warning);
                 return;
             }
+            if (place.Lot >= 0 && WalkIn != null) page.Footer.Add(WalkIn(place));
             page.Footer.Add(_kit.Act("Go in", "Go into " + place.Name, new VisitCasino(place.Firm > 0 ? "" : place.Id, place.Firm), ButtonStyle.Main));
         }
 

@@ -90,7 +90,7 @@ namespace Tycoon.Cli
         {
             FirmKind kind = world.Firms.Settings.Kinds.First(item => item.IsCasino);
             world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, kind.SiteCost * Fix.FromInt(4)));
-            Do(world, new FoundFirm(kind.Id, "north", "Riley's Tables", kind.SiteCost * Fix.FromInt(3), 0));
+            Do(world, new FoundFirm(kind.Id, "east", "Riley's Tables", kind.SiteCost * Fix.FromInt(3), 0, city: "new_yarrow"));
             if (world.Firms.Firms.LastOrDefault(firm => firm.Owner == world.Player && firm.Kind.IsCasino) is Firm own) Do(world, new SetTableLimits(own.Number, TableLimits.High));
         }
 

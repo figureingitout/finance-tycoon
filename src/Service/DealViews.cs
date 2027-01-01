@@ -89,6 +89,9 @@ namespace Tycoon.Service
         public int DaysToOpen;
         public int HoursNeeded;
         public int Staff;
+
+        /// <summary>True if it stands on the map, so that the owner chooses a city for it.</summary>
+        public bool HasCity;
         public Money Needed => SiteCost + Papers + Reserve;
     }
 
@@ -100,6 +103,9 @@ namespace Tycoon.Service
         /// <summary>Cheapest first.</summary>
         public List<StartKindView> Kinds { get; } = new List<StartKindView>();
         public List<(string Id, string Name)> Regions { get; } = new List<(string, string)>();
+
+        /// <summary>The cities of each region. Those known for their casinos come first, then the largest.</summary>
+        public List<(string Id, string Name, string Region)> Cities { get; } = new List<(string, string, string)>();
     }
 
     /// <summary>What taking a business public would bring.</summary>

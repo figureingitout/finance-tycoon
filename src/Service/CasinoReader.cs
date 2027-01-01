@@ -27,6 +27,11 @@ namespace Tycoon.Service
 
         /// <summary>Why the player cannot go in now, or empty.</summary>
         public string WhyNot = "";
+
+        /// <summary>The number of its lot on the map and where that is, or -1 and nothing in a world without a map.</summary>
+        public int Lot = -1;
+        public string Town = "";
+        public string City = "";
     }
 
     public sealed class CardHandView
@@ -148,6 +153,7 @@ namespace Tycoon.Service
                         Id = Own + firm.Number.ToString(System.Globalization.CultureInfo.InvariantCulture), Firm = firm.Number, Picture = firm.Kind.Id, Name = firm.Name, Kind = "Your own " + firm.Kind.Name.ToLowerInvariant(),
                         About = "It is your house, so what you lose here stays in its till, and what you win comes out of it.", Lowest = world.LowestBet(firm), Highest = world.HighestBet(firm), WhyNot = why.Length > 0 ? why : closed,
                     });
+                    GroundReader.Place(world, view.Places[view.Places.Count - 1], null);
                 }
             }
             Money worth = world.NetWorthOf(world.PlayerPerson);
@@ -159,6 +165,7 @@ namespace Tycoon.Service
                     Id = place.Id, Picture = place.Id, Name = place.Name, Kind = place.Kind, About = place.About, Lowest = world.LowestBet(place), Highest = world.HighestBet(place), Worth = needed,
                     WhyNot = worth < needed ? "Only for guests who own at least " + needed + "." : closed,
                 });
+                GroundReader.Place(world, view.Places[view.Places.Count - 1], place);
             }
             CasinoGuest? guest = world.GuestOf(world.Player);
             if (guest == null) return view;

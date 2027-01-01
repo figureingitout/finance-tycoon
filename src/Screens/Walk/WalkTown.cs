@@ -91,9 +91,8 @@ namespace Tycoon.Screens
             Rows = town.Lots.Exists(lot => lot.IsGrand) ? LotMaker.Side + 1 : LotMaker.Side;
             _blocks = new List<WalkThing>[LotMaker.Side * Rows];
             for (int i = 0; i < _blocks.Length; i++) _blocks[i] = new List<WalkThing>();
-            foreach (LotQuote lot in town.Lots)
+            foreach (LotQuote lot in All(town))
             {
-                if (!Has(lot)) continue;
                 string picture = CityMap.PictureOf(lot);
                 WalkModel model = models.Get(WalkThing.Bare(picture));
                 _blocks[lot.Block].Add(new WalkThing
@@ -112,6 +111,13 @@ namespace Tycoon.Screens
             }
         }
 
+        /// <summary>Every lot one can walk to, and the casinos, which nobody can buy.</summary>
+        public static IEnumerable<LotQuote> All(TownView town)
+        {
+            foreach (LotQuote lot in town.Lots) if (Has(lot)) yield return lot;
+            foreach (LotQuote lot in town.Casinos) yield return lot;
+        }
+
         /// <summary>True if one can walk there. The beach and the ranch land outside a city are not part of the walk yet.</summary>
         public static bool Has(LotQuote lot) => !lot.IsShore && !lot.IsRange;
 
@@ -125,7 +131,7 @@ namespace Tycoon.Screens
         public static string KeyOf(TownView town)
         {
             var key = new System.Text.StringBuilder().Append(town.Quote.Index);
-            foreach (LotQuote lot in town.Lots) if (Has(lot)) key.Append('|').Append(CityMap.PictureOf(lot));
+            foreach (LotQuote lot in All(town)) key.Append('|').Append(CityMap.PictureOf(lot));
             return key.ToString();
         }
 

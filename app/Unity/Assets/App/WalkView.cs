@@ -387,7 +387,7 @@ namespace Tycoon.App
             return null;
         }
 
-        private LotQuote? LotOf(int number) => _scene!.Town.Lots.Find(lot => lot.Number == number);
+        private LotQuote? LotOf(int number) => _scene!.Town.Lots.Find(lot => lot.Number == number) ?? _scene.Town.Casinos.Find(lot => lot.Number == number);
 
         // ---- Fingers ----------------------------------------------------------------------------------------
 
