@@ -68,11 +68,14 @@ namespace Tycoon.Sim.World
 
         /// <summary>The free block nearest to the middle, in the first neighborhood of the city that has one. Neighborhoods begin with the busiest.</summary>
         /// <param name="others">False for the houses of others. They were there first, so they give way to nothing.</param>
-        private bool FreeIn(int city, List<(int Neighborhood, int Block)> houses, bool others, out int town, out int block)
+        /// <param name="near">The kind of neighborhood to look in first, or empty. After those it looks from the quietest on, so that a gift is not lost between towers.</param>
+        private bool FreeIn(int city, List<(int Neighborhood, int Block)> houses, bool others, out int town, out int block, string near = "")
         {
             int first = Map.Cities[city].First;
-            for (town = first; town < first + MapSettings.PerCity; town++)
+            for (int turn = near.Length > 0 ? -MapSettings.PerCity : 0; turn < MapSettings.PerCity; turn++)
             {
+                town = turn < 0 ? first + MapSettings.PerCity + turn : near.Length > 0 ? first + MapSettings.PerCity - 1 - turn : first + turn;
+                if (turn < 0 && Map.Characters[Map.Neighborhoods[town].Character].Id != near) continue;
                 block = -1;
                 int here = town, nearest = int.MaxValue;
                 var taken = new bool[LotMaker.Blocks];
@@ -80,6 +83,7 @@ namespace Tycoon.Sim.World
                 foreach ((int at, int house) in houses) if (at == here) taken[house] = true;
                 if (others) foreach (CasinoGround ground in _grounds) if (ground.Neighborhood == here) taken[ground.Block] = true;
                 if (others) foreach (StadiumGround ground in _stadiums) if (ground.Neighborhood == here) taken[ground.Block] = true;
+                if (others) foreach (NamedGift gift in _gifts) if (gift.Neighborhood == here && gift.IsOnMap) taken[gift.Block] = true;
                 for (int i = 0; i < taken.Length; i++)
                 {
                     int far = Math.Abs(i / LotMaker.Side - Middle) + Math.Abs(i % LotMaker.Side - Middle);

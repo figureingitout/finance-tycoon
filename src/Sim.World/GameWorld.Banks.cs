@@ -146,6 +146,7 @@ namespace Tycoon.Sim.World
                         TaxYear year = _taxes.FileOf(owner!.Value).Year;
                         if (Today.DayNumber - item.OwnedSince.DayNumber > DaysForLongGain) year.LongGains += item.Gain;
                         else year.ShortGains += item.Gain;
+                        if (item.Amount <= Money.Zero) Remember(owner.Value, DeedKind.LostABank, "Your bank failed, and people were afraid for their savings.");
                         Tell(owner.Value, item.Amount > Money.Zero ? NoticeKind.Income : NoticeKind.Urgent, item.Text, NoticeTopic.Bank, item.Amount);
                         break;
                     case BankEventKind.Shock:

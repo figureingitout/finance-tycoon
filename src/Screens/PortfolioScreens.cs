@@ -519,6 +519,7 @@ namespace Tycoon.Screens
             if (topic == NoticeTopic.Fund) return "myfund";
             if (topic == NoticeTopic.Etfs) return company.Length > 0 ? "etf:" + company : "assetmanager";
             if (topic == NoticeTopic.Casino) return "casinos";
+            if (topic == NoticeTopic.Giving) return company.Length > 0 ? "named:" + company : "giving";
             if (topic == NoticeTopic.PriceAlert) return AlertScreens.PlaceOf(company);
             if (company.Length > 0) return "company:" + company;
             switch (topic)
@@ -554,6 +555,7 @@ namespace Tycoon.Screens
             if (topic == NoticeTopic.Fund) return "hedgefund";
             if (topic == NoticeTopic.Etfs) return "etf";
             if (topic == NoticeTopic.Casino) return "casino";
+            if (topic == NoticeTopic.Giving) return "giving";
             if (topic == NoticeTopic.Travel) return "freight";
             if (topic == NoticeTopic.OwnBusiness || topic == NoticeTopic.Bank || topic == NoticeTopic.Offices) return "companies";
             if (group != NewsGroup.You) return group == NewsGroup.Economy ? "economy" : "companies";

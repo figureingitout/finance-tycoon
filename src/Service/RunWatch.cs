@@ -126,6 +126,7 @@ namespace Tycoon.Service
             if (world.Trade != null) foreach (TradeLoad load in world.Trade.Loads) if (IsMine(load)) _loads[load.Number] = new LoadSeen(load);
             RememberThings();
             RememberGiants();
+            RememberGiving();
             RememberHomes();
             RememberRound();
             Remember();
@@ -205,6 +206,7 @@ namespace Tycoon.Service
             LookAtThings();
             LookAtGiants();
             LookAtCasino();
+            if (_acted || _day != _world.Today) LookAtGiving();
             if (_acted || _day != _world.Today)
             {
                 LookAtPaint();
@@ -504,6 +506,39 @@ namespace Tycoon.Service
             _things.AddRange(_world.Things);
             _nextWeekOff = _world.NextWeekOff;
             _nextParty = _world.NextParty;
+        }
+
+        private Money _given;
+        private int _times;
+        private Deed? _lastDeed;
+        private readonly List<int> _named = new List<int>();
+
+        /// <summary>What was given since the last look, and what people will remember.</summary>
+        private void LookAtGiving()
+        {
+            if (!_world.HasGiving || !(_world.FindName(_world.Player) is GoodName name)) return;
+            if (name.Times != _times) Count("giving", "gifts and parts of them", name.Times - _times);
+            if (name.Given != _given) Dollars("giving", "given", name.Given - _given);
+            foreach (NamedGift gift in _world.NamedGifts) if (gift.Giver == _world.Player && !_named.Contains(gift.Number)) Count("giving", gift.Cause + " " + gift.Gift + (gift.Owed > Money.Zero ? ", in parts" : ", at once"));
+            foreach (int number in _named) if (!Stands(number)) Count("giving", "names that came down");
+            for (int i = _lastDeed == null ? 0 : name.Deeds.IndexOf(_lastDeed) + 1; i < name.Deeds.Count; i++) Count("trust", name.Deeds[i].Kind.ToString());
+            RememberGiving();
+        }
+
+        private bool Stands(int number)
+        {
+            foreach (NamedGift gift in _world.NamedGifts) if (gift.Number == number) return true;
+            return false;
+        }
+
+        private void RememberGiving()
+        {
+            if (!_world.HasGiving) return;
+            _named.Clear();
+            foreach (NamedGift gift in _world.NamedGifts) if (gift.Giver == _world.Player) _named.Add(gift.Number);
+            if (!(_world.FindName(_world.Player) is GoodName name)) return;
+            (_given, _times) = (name.Given, name.Times);
+            if (name.Deeds.Count > 0) _lastDeed = name.Deeds[name.Deeds.Count - 1];
         }
 
         private int _herdMonth;

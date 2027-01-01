@@ -719,8 +719,14 @@ public sealed class PageTests : IDisposable
         var missing = new SortedSet<string>(StringComparer.Ordinal);
         foreach (string name in CitySprites.Names)
         {
-            if (!Listings.HasPhoto(name) || new[] { "park", "street", "front", "edge", "palm", "beach-", "beach_calm", "casino_", "stadium_", "landmark" }.Any(kind => name.StartsWith(kind, StringComparison.Ordinal))) continue;
+            if (!Listings.HasPhoto(name) || new[] { "park", "street", "front", "edge", "palm", "beach-", "beach_calm", "casino_", "stadium_", "giving_", "landmark" }.Any(kind => name.StartsWith(kind, StringComparison.Ordinal))) continue;
             foreach (string side in HomeColors.HasStyle(name) ? new[] { "-a" } : new[] { "-a", "-b" }) if (!File.Exists(Path.Combine(art, "photo", name + side + ".jpg"))) missing.Add(name + side);
+        }
+        // Nobody can buy a hospital or a school, but the pages about giving show one photo of each.
+        foreach (string name in CitySprites.Names.Where(name => name.StartsWith("giving_", StringComparison.Ordinal)))
+        {
+            string photo = "cause-" + name.Substring(7, name.Length - 9);
+            if (!File.Exists(Path.Combine(art, "photo", photo + ".jpg"))) missing.Add(photo);
         }
         Assert.True(missing.Count == 0, missing.Count + " missing: " + string.Join(", ", missing));
     }
@@ -1203,6 +1209,17 @@ public sealed class PageTests : IDisposable
                 BankQuote other = banks.Others.Where(b => b.CompanyId.Length == 0 && b != cheap).MaxBy(b => b.Deposits.Cents)!;
                 Send(world.GameOwner, new OwnerAction(OwnerReason.Test, new DecideBank(other.Number, BankStep.Close)));
             }
+            if (step % 50 == 23)
+            {
+                // Most of what can be given costs more than somebody has who taps at random.
+                GameWorld world = _session.Game!.World;
+                Send(world.CentralBank, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(3_000_000)));
+                string cause = new[] { "hospital", "school", "college", "library", "museum", "shelter" }[step / 50 % 6], name = world.Actors.NameOf(world.Player);
+                GiftKind gift = world.Giving.Find(cause)!.Gifts.Last(item => item.Price <= Money.FromUnits(2_500_000));
+                await _session.Game.SubmitAsync(new GiveNamed(cause, gift.Id, world.Estate.Map.Cities[0].Id, name, step % 100 == 23));
+                _app.Show(new[] { "giving", "cause:" + cause, "gift:" + cause + ":" + gift.Id, "reputation", "named:" + (world.NamedGifts.Count > 0 ? world.NamedGifts[^1].Number : 1) }[step / 50 % 5]);
+            }
+            if (step % 200 == 173) _app.ShowSheet(step % 400 == 173 ? "give:school" : "givecity");
             if (step % 20 == 8 && (await _session.Game!.GetBanksAsync()).Mine is { Count: > 0 } myBanks)
                 _app.Show(new[] { "bank", "bankplan", "bankadvanced", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell" }[step / 20 % 9] + ":" + myBanks[0].Number);
             if (step % 40 == 21) _app.Show("stories");
@@ -1275,7 +1292,7 @@ public sealed class PageTests : IDisposable
             "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks", "firmshares", "firmowner", "soon", "feedback", "freight", "route", "keep", "kept", "firmorder", "shipping", "goodabroad", "import",
             "stories", "launches", "launch", "launchpack", "founding", "gopublic", "offer", "boss", "reserve", "cases", "case", "askreserve",
             "banks", "openbank", "bank", "bankadvanced", "bankguide", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell", "bankbooks", "bankfailure", "goal", "result", "richlist", "rich", "achievements", "records",
-            "desk", "yourlist", "rivals", "rival", "choices", "choice", "things", "thing", "dealer", "investors", "investor", "hedgefund", "traders", "citysales", "myfund", "fundmoney", "assetmanager", "managermoney", "etfbuild", "etfpick", "etf", "etffee", "casinos", "casino", "blackjack", "roulette", "slots", "holdem", "firmtables", "weekly", "years", "year", "family", "partner", "relative", "newchild", "passing", "trusts", "trust", "newtrust", "farewell",
+            "desk", "yourlist", "rivals", "rival", "choices", "choice", "things", "thing", "dealer", "investors", "investor", "hedgefund", "traders", "citysales", "myfund", "fundmoney", "assetmanager", "managermoney", "etfbuild", "etfpick", "etf", "etffee", "casinos", "casino", "blackjack", "roulette", "slots", "holdem", "giving", "cause", "gift", "named", "reputation", "give", "givecity", "firmtables", "weekly", "years", "year", "family", "partner", "relative", "newchild", "passing", "trusts", "trust", "newtrust", "farewell",
             "giants", "giantstart", "giantcity", "giant", "giantteam", "stadium",
         };
         Assert.Empty(expected.Except(seen));

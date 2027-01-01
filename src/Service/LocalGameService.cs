@@ -601,6 +601,7 @@ namespace Tycoon.Service
         public ValueTask<ThingsView> GetThingsAsync() => new ValueTask<ThingsView>(ThingReader.All(World));
         public ValueTask<GiantsView> GetGiantsAsync() => new ValueTask<GiantsView>(GiantReader.All(World));
         public ValueTask<GiantStartView?> GetGiantStartAsync(string kind, string city, string sport) => new ValueTask<GiantStartView?>(GiantReader.Start(World, kind, city, sport));
+        public ValueTask<GivingView> GetGivingAsync() => new ValueTask<GivingView>(GivingReader.All(World));
         public ValueTask<CasinosView> GetCasinosAsync() => new ValueTask<CasinosView>(CasinoReader.All(World));
 
         public ValueTask<RivalsView> GetRivalsAsync()

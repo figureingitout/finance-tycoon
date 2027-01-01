@@ -174,6 +174,13 @@ namespace Tycoon.Service
             return views;
         }
 
+        private static Money Sum(Money[] parts)
+        {
+            Money all = Money.Zero;
+            foreach (Money part in parts) all += part;
+            return all;
+        }
+
         public static TaxView Taxes(GameWorld world)
         {
             TaxFile file = world.Taxes.FileOf(world.Player);
@@ -189,6 +196,7 @@ namespace Tycoon.Service
                 SettingAside = file.SetAside,
                 RefundComing = file.Refund,
                 NextDeadline = NextDeadline(today),
+                Gifts = file.Year.Gifts, GiftsWaiting = Sum(file.Year.GiftsCarriedIn),
                 RetirementRoom = Money.Max(Money.Zero, world.Taxes.Rules.RetirementLimit - file.Year.RetirementPaidIn),
             };
             foreach (TaxBill bill in file.Bills)

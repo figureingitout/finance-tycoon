@@ -283,7 +283,7 @@
     {
       "id": "reputation",
       "name": "Reputation",
-      "text": "How others see you at work, from 0 to 100. It helps when you apply for jobs."
+      "text": "How others see you, from 0 to 100. It helps when you apply for jobs and ask for raises. Work, parties and gifts to the town raise it, and broken promises bring it down."
     },
     {
       "id": "skills",
@@ -904,6 +904,21 @@
       "id": "gift_allowance",
       "name": "Yearly gifts",
       "text": "Each year you can give a fixed amount for every child and grandchild without any tax, and twice that while you are married. What you give above it uses up your lifetime limit. Beyond that, gift tax is due."
+    },
+    {
+      "id": "gift_deduction",
+      "name": "Gifts and tax",
+      "text": "What you give to good causes comes off your income before tax is worked out, up to 60% of a year's income. The rest waits for up to five years. At the highest tax rate, a dollar given saves at most 35 cents, so giving always costs more than it saves."
+    },
+    {
+      "id": "pledge",
+      "name": "Promised gift",
+      "text": "A large gift that you pay in five equal parts, one each year. If a part is 60 days late, the name comes down, and what you paid stays with the place."
+    },
+    {
+      "id": "good_name",
+      "name": "Trust",
+      "text": "What a group of people thinks of you, from how you treated others like them. It fades a little every month, so what you did lately counts most."
     },
     {
       "id": "price_alert",

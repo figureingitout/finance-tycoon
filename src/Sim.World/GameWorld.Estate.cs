@@ -28,6 +28,7 @@ namespace Tycoon.Sim.World
         {
             _estate = new Estate(map, _macro, Seed, Settings.Start, Today, OutlookOf);
             _estate.RentFromOwn = RentFromOwn;
+            _estate.TenantsStay = TenantsStay;
             _estate.GetsTaller = lot => AnyJob(lot, job => job.State == JobState.Building && job.Work == JobWork.Floors);
             SetUpPlaces();
             _estate.OwnerKnown = KnownOwnerOf;
@@ -395,9 +396,11 @@ namespace Tycoon.Sim.World
             Money needed = price - borrow + price * Map.BuyingFeeIn(city) + borrow * terms.Fee + moving;
             if (_ledger.Get(person.Cash).Balance < needed) return TooPoor(person, needed, out message);
 
-            OfferAnswer answer = Estate.Ask(holding, price, person.Skills.Negotiation * MostTalk, VisitGets(person, city), out Money wants);
+            Money asked = Estate.PriceNow(Estate.ListingOf(holding), VisitGets(person, city));
+            OfferAnswer answer = Estate.Ask(holding, price, person.Skills.Negotiation * MostTalk + SellersGive(person), VisitGets(person, city), out Money wants);
             if (answer != OfferAnswer.Accepted)
             {
+                if (answer == OfferAnswer.Refused) NoteOffer(person, price, asked, AddressOf(holding));
                 if (answer == OfferAnswer.Counter && person.Actor == Player && !Map.IsAbroad(city))
                 {
                     if (RivalsRace) WantLot(holding.Lot);
@@ -419,6 +422,7 @@ namespace Tycoon.Sim.World
             PayForLot(person, holding, price);
             holding = Estate.Find(holding.Lot)!;
             holding.Loan = number;
+            NoteDeal(person, price, asked, address);
             message = "You bought " + address + " in " + CityOf(holding) + " for " + price + ".";
             if (deal != null) message += " " + BeginLease(holding, deal);
             if (command.Live) MoveIn(person, holding);

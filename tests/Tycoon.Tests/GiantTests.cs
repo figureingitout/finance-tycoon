@@ -84,6 +84,7 @@ public sealed class GiantTests
     {
         Assert.Contains("coast", No(new BeginGiant("island", "Dry Island", "highmile", 0)));
         No(new BeginGiant("island", "x", "new_yarrow", 0));
+        Assert.Contains("United States", No(new BeginGiant("space", "Far Out", "munich", 0)));
         No(new BeginGiant("castle", "My castle", "new_yarrow", 0));
         Money before = Cash;
         Ok(new BeginGiant("island", "  Quill Key ", "new_yarrow", 0));

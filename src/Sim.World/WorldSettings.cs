@@ -19,7 +19,7 @@ namespace Tycoon.Sim.World
     public sealed class WorldSettings
     {
         public WorldSettings(string eraId, string contentVersion, GameDate start, MacroSettings macro, LifeSettings life, TaxRules tax, GoodsPlan? goods = null, FirmsSettings? firms = null,
-            CompaniesSettings? companies = null, AssetsSettings? assets = null, LaunchesSettings? launches = null, MapSettings? map = null, BanksSettings? banks = null, ContractsSettings? contracts = null, RichSettings? rich = null, FamilySettings? family = null, EventsSettings? events = null, RivalsSettings? rivals = null, ChoicesSettings? choices = null, ThingsSettings? things = null, InvestorsSettings? investors = null, CasinoSettings? casinos = null, CoinsSettings? coins = null, GiantsSettings? giants = null)
+            CompaniesSettings? companies = null, AssetsSettings? assets = null, LaunchesSettings? launches = null, MapSettings? map = null, BanksSettings? banks = null, ContractsSettings? contracts = null, RichSettings? rich = null, FamilySettings? family = null, EventsSettings? events = null, RivalsSettings? rivals = null, ChoicesSettings? choices = null, ThingsSettings? things = null, InvestorsSettings? investors = null, CasinoSettings? casinos = null, CoinsSettings? coins = null, GiantsSettings? giants = null, GivingSettings? giving = null)
         {
             EraId = eraId ?? throw new ArgumentNullException(nameof(eraId));
             ContentVersion = contentVersion ?? throw new ArgumentNullException(nameof(contentVersion));
@@ -45,6 +45,7 @@ namespace Tycoon.Sim.World
             Investors = investors;
             Casinos = casinos;
             Giants = giants;
+            Giving = giving;
         }
 
         public string EraId { get; }
@@ -107,6 +108,9 @@ namespace Tycoon.Sim.World
         /// <summary>Projects that take years, or null for a world without them. They need a map.</summary>
         public GiantsSettings? Giants { get; }
 
+        /// <summary>Hospitals, schools and other places to give to, or null for a world where nobody gives and nobody remembers. They need a map.</summary>
+        public GivingSettings? Giving { get; }
+
         /// <summary>Only the economy and people, for tests of a hundred years of life.</summary>
         public WorldSettings OnlyPeople() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, family: Family, things: Things, casinos: Casinos);
 
@@ -114,12 +118,12 @@ namespace Tycoon.Sim.World
         public WorldSettings OnlyBanks() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, banks: Banks, family: Family);
 
         /// <summary>The same world without a stock market, but with everybody in it and everything that happens to the player, for long tests of choices.</summary>
-        public WorldSettings OnlyStories() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, Goods, Firms, map: Map, banks: Banks, rich: Rich, family: Family, events: Events, rivals: Rivals, choices: Choices, things: Things, casinos: Casinos, giants: Giants);
+        public WorldSettings OnlyStories() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, Goods, Firms, map: Map, banks: Banks, rich: Rich, family: Family, events: Events, rivals: Rivals, choices: Choices, things: Things, casinos: Casinos, giants: Giants, giving: Giving);
 
         /// <summary>The economy, people, goods, cities and giant projects, for long tests of those projects.</summary>
         public WorldSettings OnlyGiants() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, Goods, map: Map, family: Family, things: Things, giants: Giants);
 
         /// <summary>The same world without a stock market. Long tests of everything else run much faster on it.</summary>
-        public WorldSettings WithoutMarket() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, Goods, Firms, map: Map, banks: Banks, family: Family, events: Events, casinos: Casinos, giants: Giants);
+        public WorldSettings WithoutMarket() => new WorldSettings(EraId, ContentVersion, Start, Macro, Life, Tax, Goods, Firms, map: Map, banks: Banks, family: Family, events: Events, casinos: Casinos, giants: Giants, giving: Giving);
     }
 }

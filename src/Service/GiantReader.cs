@@ -358,7 +358,7 @@ namespace Tycoon.Service
             MapSettings map = world.Estate.Map;
             var view = new GiantStartView { Kind = KindOf(world, kind), Cash = world.GetAccount(world.PlayerPerson.Cash).Balance };
             int home = world.CityNow(world.PlayerPerson);
-            for (int i = 0; i < map.Cities.Count; i++)
+            for (int i = 0; i < map.HomeCities; i++)
             {
                 if (kind.NeedsSea && !world.IsAtSea(i)) continue;
                 view.Cities.Add(new GiantCityView { Index = i, Id = map.Cities[i].Id, Place = map.PlaceName(i), About = map.Cities[i].About });

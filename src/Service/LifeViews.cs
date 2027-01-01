@@ -193,6 +193,9 @@ namespace Tycoon.Service
         public Money RefundComing;
         public GameDate NextDeadline;
         public Money RetirementRoom;
+
+        /// <summary>Given to good causes this year, and gifts of earlier years that still wait to lower the tax.</summary>
+        public Money Gifts, GiftsWaiting;
         public List<TaxBillView> Bills { get; } = new List<TaxBillView>();
 
         /// <summary>Newest first.</summary>

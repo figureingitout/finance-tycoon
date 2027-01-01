@@ -2027,6 +2027,81 @@
       ]
     },
     {
+      "id": "giving",
+      "title": "Giving",
+      "text": "Hospitals, schools, colleges, libraries, museums and animal shelters live from gifts. Pay for something they need, and it carries a name you choose, from a bench to a building of its own on the map.\nYour name stays there for good, and children and grandchildren carry on with it. You get no money back, but the town thinks more of you and your tax is lower.",
+      "terms": [
+        {
+          "id": "gift_deduction"
+        },
+        {
+          "id": "reputation"
+        }
+      ]
+    },
+    {
+      "id": "cause",
+      "title": "A good cause",
+      "text": "What this place needs, the cheapest first. Choose another city at the top if you want your name somewhere else. Each thing can carry your name once in every city.\nYou can also give any amount without a name on anything.",
+      "terms": [
+        {
+          "id": "gift_deduction"
+        }
+      ]
+    },
+    {
+      "id": "gift",
+      "title": "Your name on it",
+      "text": "The sign shows how it will read. Use your own name, the family's, or the name of somebody you love. Large gifts can be paid over five years.\nIf you promise and do not pay, the name comes down and people talk about it.",
+      "terms": [
+        {
+          "id": "gift_deduction"
+        },
+        {
+          "id": "pledge"
+        }
+      ]
+    },
+    {
+      "id": "give",
+      "title": "Any amount",
+      "text": "The money helps right away and carries no name. People look at how much it is, and at how much it is for you, so $100 from somebody who has little counts too.",
+      "terms": [
+        {
+          "id": "gift_deduction"
+        }
+      ]
+    },
+    {
+      "id": "givecity",
+      "title": "Which city",
+      "text": "The city where you live comes first, then all others. What you pay for stands there.",
+      "terms": []
+    },
+    {
+      "id": "named",
+      "title": "A place with your name",
+      "text": "What you paid for, and how far it is. Letters from people there come now and then. If you promised to pay in parts, you see here what is still due.",
+      "terms": [
+        {
+          "id": "pledge"
+        }
+      ]
+    },
+    {
+      "id": "reputation",
+      "title": "How people see you",
+      "text": "Five groups remember how you deal with them. The bar is in the middle while they have no opinion, and goes to the right when they trust you.\nWho trusts you asks a better price, works more happily, stays longer, or calls you before a building is for sale. Who does not, does the opposite. Everything fades with time, so nobody is stuck with a bad name.",
+      "terms": [
+        {
+          "id": "reputation"
+        },
+        {
+          "id": "good_name"
+        }
+      ]
+    },
+    {
       "id": "giants",
       "title": "Giant projects",
       "text": "Four things that take years and cost billions: an island in the sea, a space company, a sports team, and a new part of a city. You can have one of each at the same time.\nAnybody who can pay may begin. What is finished earns or costs money every month, counts as your wealth, and can be sold.",

@@ -355,6 +355,7 @@ namespace Tycoon.Service
                 view.VisitGets = world.VisitGets(person, view.CityIndex);
                 view.PriceNow = estate.PriceNow(estate.ListingOf(holding), view.VisitGets);
                 view.IsTalking = estate.IsTalking(number);
+                if (estate.CallOf(number) is OwnersCall call) (view.Called, view.CalledUntil) = (true, call.Until);
                 return view;
             }
             if (!view.Quote.Mine) return view;

@@ -271,6 +271,12 @@
       "confirm": "Close the office"
     },
     {
+      "id": "give",
+      "title": "Give it?",
+      "text": "The money is gone and you do not get it back. Your tax is lower for it, but never by as much as you give.",
+      "confirm": "Give it"
+    },
+    {
       "id": "buy_thing",
       "title": "Buy it?",
       "text": "The money leaves your bank account now, and keeping it costs money every month. If you sell it again, you get less than you paid for most things.",

@@ -19,7 +19,7 @@ namespace Tycoon.Sim.World
         private static bool MovesMoney(Command command) =>
             (command is FamilyCommand family && family.MovesMoney) || (command is PlaceCommand place && place.MovesMoney) || command is ChooseLiving || command is StartCourse || command is SetRetirementShare || command is WithdrawRetirement || command is PayDebt
             || command is PayTaxes || command is TakeLoan || command is OpenCard || command is CloseCard || command is TakeCardCash || command is FileBankruptcy
-            || command is OpenBrokerage || command is PlaceOrder || command is RollFuture || command is TradeOptions || command is UseOptions || command is MoveBrokerageCash || command is SetMargin || command is FirmCommand || command is StorageCommand || command is BankCommand || command is EstateCommand || command is ThingCommand || command is GiantCommand || command is FundCommand || command is ManagerCommand || (command is CasinoCommand && !(command is LeaveCasino));
+            || command is OpenBrokerage || command is PlaceOrder || command is RollFuture || command is TradeOptions || command is UseOptions || command is MoveBrokerageCash || command is SetMargin || command is FirmCommand || command is StorageCommand || command is BankCommand || command is EstateCommand || command is ThingCommand || command is GiantCommand || command is GivingCommand || command is FundCommand || command is ManagerCommand || (command is CasinoCommand && !(command is LeaveCasino));
 
         /// <summary>What could be used to pay debts: everything except retirement savings and a home deposit. Businesses count at the price of a quick sale.</summary>
         public Money CanPayWith(Person person)
@@ -55,6 +55,7 @@ namespace Tycoon.Sim.World
             GiveUpEstate(person);
             GiveUpThings(person);
             GiveUpGiants(person);
+            GiveUpPledges(person);
             GiveUpFund(person);
             GiveUpManager(person);
             BrokerAccount? account = _broker?.AccountOf(person.Actor);

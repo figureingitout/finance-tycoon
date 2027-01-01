@@ -89,7 +89,7 @@ namespace Tycoon.Sim.World
     public sealed partial class GameWorld
     {
         /// <summary>Raise this whenever a change to the engine changes results. Replays only match within a version.</summary>
-        public const int EngineVersion = 26;
+        public const int EngineVersion = 27;
 
         private const int TaxHour = 5;
         private static readonly Fix LargestShock = Fix.Ratio(20, 100);
@@ -142,6 +142,7 @@ namespace Tycoon.Sim.World
 
             _life.WealthOf = NetWorthOf;
             _life.RentOf = RentIncome;
+            _life.TownAdds = TownAdds;
 
             Player = _actors.Add(Rules.PlayerName, Role.Player);
             PlayerCash = _ledger.Open(Player, AccountKind.Cash);
@@ -169,6 +170,7 @@ namespace Tycoon.Sim.World
             if (!awaitsSave) OpenBuyers();
             if (settings.Casinos != null) OpenCasinos();
             if (settings.Giants != null && settings.Map != null) OpenGiants();
+            if (settings.Giving != null && HasEstate) OpenGiving();
         }
 
         /// <summary>Rebuilds a world from a save. The log is checked against its own chain of fingerprints.</summary>
@@ -219,6 +221,7 @@ namespace Tycoon.Sim.World
             s.Group("managers", SyncManagers);
             s.Group("trade", SyncTrade);
             s.Group("giants", SyncGiants);
+            s.Group("giving", SyncGiving);
         }
 
         public ulong Seed { get; }
@@ -286,6 +289,7 @@ namespace Tycoon.Sim.World
             StepDeaths();
             StepRivals();
             StepChoices();
+            StepGiving();
             StepGoal();
             AnnounceNotices();
         }
@@ -391,6 +395,7 @@ namespace Tycoon.Sim.World
                 HashOf("managers", h => SyncManagers(new HashSync(h))),
                 HashOf("trade", h => SyncTrade(new HashSync(h))),
                 HashOf("giants", h => SyncGiants(new HashSync(h))),
+                HashOf("giving", h => SyncGiving(new HashSync(h))),
                 HashOf("commands", h =>
                 {
                     h.Write((long)_log.Count);
@@ -507,6 +512,7 @@ namespace Tycoon.Sim.World
                 case FundCommand c: return ApplyToFund(person, c, out message);
                 case ManagerCommand c: return ApplyToManager(person, c, out message);
                 case CasinoCommand c: return ApplyToCasino(person, c, out message);
+                case GivingCommand c: return ApplyToGiving(person, c, out message);
                 case Decide c: return ApplyDecide(person, c, out message);
                 default:
                     message = "This version of the game does not know that action.";

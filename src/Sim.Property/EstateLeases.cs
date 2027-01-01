@@ -139,7 +139,7 @@ namespace Tycoon.Sim.Property
                 IReadOnlyList<Lot> lots = Lots.In((int)_rng.NextBelow(_map.HomeNeighborhoods));
                 Holding holding = Of(lots[(int)_rng.NextBelow(lots.Count)]);
                 BuildingKind? kind = KindOf(holding);
-                if (kind == null || holding.Owner != null || kind.Use == 0 || !(kind.Units == 1 || kind.Area >= 50_000) || isTaken(holding.Lot) || AuctionOf(holding.Lot) != null || LeasebackOf(holding.Lot) != null) continue;
+                if (kind == null || holding.Owner != null || kind.Use == 0 || !(kind.Units == 1 || kind.Area >= 50_000) || isTaken(holding.Lot) || AuctionOf(holding.Lot) != null || IsFixed(holding.Lot)) continue;
                 Money value = ValueOf(holding);
                 if (value > most) continue;
                 Money price = Rounded(value * Fix.Ratio(96 + _rng.NextBelow(9), 100));

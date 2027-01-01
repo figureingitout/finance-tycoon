@@ -8,13 +8,13 @@ using Tycoon.Sim.World;
 
 namespace Tycoon.Service
 {
-    /// <summary>Casinos and stadiums as buildings on the map. They look like lots, but nobody can buy one there.</summary>
+    /// <summary>Casinos, stadiums, and the buildings that the player gave, on the map. They look like lots, but nobody can buy one there.</summary>
     internal static class GroundReader
     {
         /// <summary>The start of the ID of a building whose owner is somebody else now.</summary>
         public const string Old = "old-";
 
-        private static readonly Fix AlmostDone = Fix.Ratio(99, 100);
+        internal static readonly Fix AlmostDone = Fix.Ratio(99, 100);
 
         private static string Text(int number) => number.ToString(CultureInfo.InvariantCulture);
 
@@ -26,6 +26,7 @@ namespace Tycoon.Service
         {
             if (!world.HasEstate) return;
             if (world.HasCasinos) AddCasinos(world, town, casinos);
+            if (world.HasGiving) AddGifts(world, town, casinos);
             if (!world.HasGiants) return;
             foreach (StadiumGround ground in world.Stadiums)
             {
@@ -75,7 +76,23 @@ namespace Tycoon.Service
             }
         }
 
-        private static LotQuote Put(GameWorld world, int town, int block, string picture, string name, string kind)
+        /// <summary>A hospital, school or library that carries a name the player chose.</summary>
+        private static void AddGifts(GameWorld world, int town, List<LotQuote> found)
+        {
+            foreach (NamedGift gift in world.NamedGifts)
+            {
+                if (gift.Neighborhood != town || !gift.IsOnMap) continue;
+                LotQuote lot = Put(world, town, gift.Block, gift.Cause, world.SignOf(gift), world.CauseOf(gift).Name, "giving_");
+                lot.Sign = RunRecord.Letters(gift.Name);
+                lot.Mine = gift.Giver == world.Player;
+                lot.Casino = GivingReader.Gift + Text(gift.Number);
+                lot.Ready = gift.Opens;
+                if (!gift.IsOpen) lot.Works = GivingReader.DoneOf(world, gift);
+                found.Add(lot);
+            }
+        }
+
+        private static LotQuote Put(GameWorld world, int town, int block, string picture, string name, string kind, string sort = "casino_")
         {
             MapSettings map = world.Estate.Map;
             int city = map.Neighborhoods[town].City;
@@ -83,7 +100,7 @@ namespace Tycoon.Service
             return new LotQuote
             {
                 Number = NumberOf(town, block), Address = name, Kind = kind, Sign = RunRecord.Letters(sign), Town = map.Neighborhoods[town].Name, City = map.PlaceName(city), CityIndex = city, State = map.Cities[city].State,
-                Block = block, Size = 4, Building = "casino_" + picture,
+                Block = block, Size = 4, Building = sort + picture,
             };
         }
 

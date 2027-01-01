@@ -31,6 +31,15 @@ namespace Tycoon.Content
             tax.EstateExemption = file.Amount("estate_exemption", 0, most);
             tax.GiftAllowance = file.Amount("yearly_gift_allowance", 0, most);
             tax.RetirementLimit = file.Amount("retirement_limit", 0, most);
+            FieldReader? gifts = file.Section("gifts");
+            if (gifts != null)
+            {
+                tax.GiftLimit = gifts.Rate("most_of_income", 0m, 1m);
+                tax.GiftFloor = gifts.Rate("counts_above", 0m, 0.1m);
+                tax.GiftsAtMost = gifts.Rate("saves_at_most", 0m, highest);
+                tax.GiftsForAll = gifts.Amount("for_everybody", 0, most);
+                gifts.RejectUnknownFields();
+            }
             tax.LossLimit = file.Amount("investment_loss_limit", 0, most);
             tax.QuarterlyFrom = file.Amount("quarterly_payments_from", 0, most);
             tax.LateFeePerMonth = file.Rate("late_fee_per_month", 0m, 0.05m);

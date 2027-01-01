@@ -80,6 +80,8 @@ namespace Tycoon.Screens
             new GamePart("things", "boats, cars and art", 50_000, "things thing dealer"),
             new GamePart("giants", "giant projects", 1_000_000_000, "giants giant giantstart giantcity giantteam stadium"),
             new GamePart("casino", "casinos", 0, "casinos casino casinolot blackjack roulette slots holdem firmtables"),
+            new GamePart("giving", "giving and your name on walls", 1_000, "giving cause gift give givecity named"),
+            new GamePart("trust", "how people see you", 0, "reputation"),
             new GamePart("portfolio", "your portfolio and orders", 0, "portfolio worth coming orders change free money"),
             new GamePart("phone", "notifications, widgets and suggestions", 0, "notifications widgets feedback"),
             new GamePart("help", "lessons and help", 0, "lessons help glossary howtoplay"),

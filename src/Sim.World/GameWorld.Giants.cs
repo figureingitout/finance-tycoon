@@ -416,9 +416,10 @@ namespace Tycoon.Sim.World
             if (kind == null) return Deny("Nobody can build that.", out message);
             if (person.IsMinor) return Deny("You can do that when you are 18.", out message);
             if (GiantOf(person.Actor, kind.Id) != null) return Deny("You already have " + kind.Noun + ". You can begin another one after you sell it.", out message);
-            if (!GoodName(command.Name, out string name, out message)) return CommandCode.OutOfRange;
+            if (!FitsOnSign(command.Name, out string name, out message)) return CommandCode.OutOfRange;
             int city = Map.FindCity(command.City);
             if (city < 0) return Deny("Choose a city.", out message, CommandCode.OutOfRange);
+            if (Map.IsAbroad(city)) return Deny("Giant projects stand in the United States. Choose a city there.", out message, CommandCode.OutOfRange);
             if (kind.NeedsSea && !IsAtSea(city)) return Deny(Map.Cities[city].Name + " is not at the sea. Choose a city with a coast.", out message, CommandCode.OutOfRange);
             var giant = new Giant { Kind = kind.Id, Owner = person.Actor, Name = name, City = command.City, Started = Today };
             if (kind.IsTeam)
@@ -513,7 +514,7 @@ namespace Tycoon.Sim.World
             _taxes.FileOf(owner.Actor).Year.PassedProfit += amount - used;
         }
 
-        private static bool GoodName(string typed, out string name, out string message)
+        private static bool FitsOnSign(string typed, out string name, out string message)
         {
             name = (typed ?? "").Trim();
             message = name.Length < 2 || name.Length > LongestGiantName ? "The name can have from 2 to " + LongestGiantName + " letters." : "";
@@ -523,7 +524,7 @@ namespace Tycoon.Sim.World
 
         private CommandCode Rename(Giant giant, string typed, out string message)
         {
-            if (!GoodName(typed, out string name, out message)) return CommandCode.OutOfRange;
+            if (!FitsOnSign(typed, out string name, out message)) return CommandCode.OutOfRange;
             giant.Name = name;
             if (_stadiums.Find(ground => ground.Giant == giant.Number) is StadiumGround stadium) stadium.Name = name;
             message = "From now on it is called " + name + ".";

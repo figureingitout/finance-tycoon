@@ -36,7 +36,7 @@ namespace Tycoon.Cli
                     ("goods", world.Storage.Rooms.Count > 0 && world.Goods.Sent.Any(load => load.Firm == 0) && world.Goods.Sent.Any(load => load.Firm == firm?.Number)),
                     ("offer", world.Offers.Any(offer => offer.SetAside > Money.Zero)), ("launch", world.Launches.Any(launch => launch.Bids.Count > 0)), ("company to run", world.Companies.Companies.Any(c => c.Boss == world.Player.Value)),
                     ("lots", HasEveryKindOfLot(world)), ("Central Bank", HasBankWork(world)), ("banks", HasBanks(world)), ("contracts", HasContracts(world)), ("coins", HasCoins(world)), ("options", HasOptions(world)), ("story", HasStory(world)), ("family", HasFamily(world)), ("group", HasGroup(world)),
-                    ("event", HasEvent(world)), ("rivals", HasRivals(world)), ("choices", HasChoices(world)), ("things", HasThings(world)), ("fund of my own", HasFund(world)), ("asset manager", HasManager(world)), ("casino", HasCasino(world)), ("giant projects", HasGiants(world)), ("lot abroad", HasAbroad(world)), ("trade", HasTrade(world)),
+                    ("event", HasEvent(world)), ("rivals", HasRivals(world)), ("choices", HasChoices(world)), ("things", HasThings(world)), ("fund of my own", HasFund(world)), ("asset manager", HasManager(world)), ("casino", HasCasino(world)), ("giant projects", HasGiants(world)), ("giving", HasGiving(world)), ("lot abroad", HasAbroad(world)), ("trade", HasTrade(world)),
                     ("business abroad", world.Firms.Firms.Any(item => item.IsAbroad && item.Owner == world.Player)), ("idea", world.Firms.Firms.Any(item => item.HasIdea)), ("goal", world.Goal.IsDone), ("marks", game.Record.Marks.Earned.Count >= 10),
                 };
                 string missing = string.Join(", ", parts.Where(part => !part.IsThere).Select(part => part.Name));
@@ -165,6 +165,20 @@ namespace Tycoon.Cli
             }
         }
 
+        /// <summary>A name that is up, a building that is promised and not paid, and people who remember things.</summary>
+        private static bool HasGiving(GameWorld world) =>
+            world.NamedGifts.Any(gift => gift.IsOpen && gift.Owed == Money.Zero) && world.NamedGifts.Any(gift => !gift.IsOpen && gift.Owed > Money.Zero && gift.Block >= 0) && world.FindName(world.Player) is GoodName name && name.Deeds.Count > 3;
+
+        private static void GiveAway(GameWorld world)
+        {
+            string city = world.Estate.Map.Cities[world.PlayerPerson.City].Id;
+            GiftKind books = world.Giving.Find("school")!.Gifts[0], shelter = world.Giving.Find("shelter")!.Gifts.First(gift => gift.IsBuilding);
+            world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, world.PriceOf(books) + world.PartOf(world.PriceOf(shelter)) + Money.FromUnits(5_000)));
+            Do(world, new GiveNamed("school", books.Id, city, "Riley", false));
+            Do(world, new GiveNamed("shelter", shelter.Id, city, "Riley", true));
+            Do(world, new GiveToCause("hospital", city, Money.FromUnits(5_000)));
+        }
+
         private static LocalGameService Play(EraPack pack, ulong seed)
         {
             var game = new LocalGameService(seed, pack, new RunRules { Start = "graduate", PlayerName = "Riley", Mode = GameMode.WealthTarget, Target = Money.FromUnits(1_000_000_000), HoldDays = 20, Aging = true });
@@ -261,6 +275,7 @@ namespace Tycoon.Cli
             if (world.Today == GameDate.Of(2028, 12, 31)) PlayAtCasino(world);
             if (world.Today.Year == 2028 && world.Today.Month == 12) KeepCoins(world);
             if (world.Today.Year == 2028 && world.Today.Month == 12) KeepOptions(world);
+            if (world.Today == GameDate.Of(2028, 12, 8)) GiveAway(world);
             if (world.Today.Year == 2028 && world.Today.Month >= 7) RunBanks(world);
             if (world.Today.Day != 5) return;
             if (world.PlayerPerson.Job != "office_clerk" && world.PlayerPerson.Applications.Count == 0) Do(world, new ApplyForJob("office_clerk"));

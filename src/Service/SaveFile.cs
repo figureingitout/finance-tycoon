@@ -9,6 +9,7 @@ using Newtonsoft.Json.Linq;
 using Tycoon.Content;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Credit;
+using Tycoon.Sim.Tax;
 using Tycoon.Sim.World;
 
 namespace Tycoon.Service
@@ -130,7 +131,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 41;
+        public const int Format = 42;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -827,6 +828,26 @@ namespace Tycoon.Service
 
             // Format 40 had no giant projects. They open when the save is loaded.
             (header, body) => ((JObject)CommandLog.Need(body, "state"))["giants"] = new JObject { ["open"] = 0 },
+
+            // In format 41 nobody gave anything away, nobody remembered a deal, and no owner called anybody first.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["giving"] = new JObject { ["open"] = 0 };
+                if (CommandLog.Need(state, "estate")["leasebacks"] != null) state["estate"]!["calls"] = new JArray();
+                var tax = (JObject)CommandLog.Need(state, "tax");
+                JToken rules = CommandLog.Need(tax, "rules");
+                rules["gift_limit"] = Fix.Ratio(60, 100).Raw;
+                rules["gift_floor"] = Fix.Ratio(5, 1_000).Raw;
+                rules["gifts_at_most"] = Fix.Ratio(35, 100).Raw;
+                rules["gifts_for_all"] = Money.FromUnits(1_000).Cents;
+                foreach (JToken file in CommandLog.Need(tax, "files"))
+                {
+                    JToken year = file["year"]!;
+                    year["gifts"] = 0;
+                    for (int i = 0; i < TaxYear.YearsToCarry; i++) year["gifts_carried_" + i] = 0;
+                }
+            },
         };
 
         /// <summary>A stream of chance as it is before anything was drawn from it.</summary>

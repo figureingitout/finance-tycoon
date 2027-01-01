@@ -21,7 +21,7 @@ namespace Tycoon.Sim.World
         private void OpenFirms(FirmsSettings settings)
         {
             _firms = new FirmEngine(settings, Rng.ForStream(Seed, "firms"), Rng.ForStream(Seed, "firms abroad"), Goods, _macro, _ledger, OutsideAccount, GovernmentCash, () => _taxes.Rules.Corporate,
-                name => _actors.Add(name, Role.Ai), Today) { AskShares = SharesOf, CustomersIn = CustomersIn, CostsAbroad = BuildingAbroad, NamesAbroad = NamesAbroad, Trade = _trade, Around = AroundBusinesses, PeopleOf = PeopleIn };
+                name => _actors.Add(name, Role.Ai), Today) { AskShares = SharesOf, CustomersIn = CustomersIn, StaffFeels = StaffFeels, BuildersAsk = BuildersAsk, CostsAbroad = BuildingAbroad, NamesAbroad = NamesAbroad, Trade = _trade, Around = AroundBusinesses, PeopleOf = PeopleIn };
             OpenStorage();
         }
 
@@ -83,6 +83,7 @@ namespace Tycoon.Sim.World
                 // Inside a group the books of the business above keep count, and it pays the tax.
                 TaxYear? year = firm.Parent != 0 ? null : _taxes.FileOf(firm.Trust >= 0 ? new ActorId(firm.Trust) : owner).Year;
                 string holder = HolderOf(firm);
+                NoteFirm(owner, firm, item.Kind);
                 switch (item.Kind)
                 {
                     case FirmEventKind.PaidOut:
@@ -248,7 +249,12 @@ namespace Tycoon.Sim.World
             {
                 case BuyFirm c:
                     if (!FindParent(person, c.Parent, out Firm? parent, out message)) return FirmOutcome.NotAvailable;
-                    return Firms.Buy(firm, person.Actor, parent?.Account ?? person.Cash, c.Offer, person.Skills.Negotiation * Fix.Ratio(1, 100), Today, out message, parent);
+                    Money asked = firm.Asking;
+                    bool talked = Today >= firm.TalksFrom;
+                    FirmOutcome bought = Firms.Buy(firm, person.Actor, parent?.Account ?? person.Cash, c.Offer, person.Skills.Negotiation * Fix.Ratio(1, 100), Today, out message, parent, BusinessOwnersGive(person));
+                    if (bought == FirmOutcome.Done) NoteDeal(person, c.Offer, asked, firm.Name);
+                    else if (talked && Today < firm.TalksFrom) NoteOffer(person, c.Offer, asked, firm.Name);
+                    return bought;
                 case MoveFirm c: return Move(person, firm, c.To, out message);
                 case SetFirmPlan c: return Firms.SetPlan(firm, c.Plan, c.Automatic, out message);
                 case SetFirmControl c: return Firms.SetControl(firm, c.Control, out message);
@@ -280,7 +286,10 @@ namespace Tycoon.Sim.World
                     return Firms.OrderAbroad(firm, Goods.Settings.Find(c.Good), country, _trade.Settings.FindWay(c.Way), c.Days, Today, out message);
                 case OrderMaterials c: return Firms.Order(firm, Goods.Settings.Find(c.Good), Goods.Settings.FindRegion(c.From), Goods.Settings.Freight.Find(c.Way), c.Days, Today, out message);
                 case OpenFirmSites c: return Firms.OpenSites(firm, c.Count, Today, out message);
-                case CloseFirmSite _: return Firms.CloseSite(firm, out message);
+                case CloseFirmSite _:
+                    FirmOutcome closed = Firms.CloseSite(firm, out message);
+                    if (closed == FirmOutcome.Done) Remember(person, DeedKind.ClosedAPlace, firm.Name + " closed a " + firm.Kind.Site + ", and people lost their jobs.");
+                    return closed;
                 case OfferFirm c: return Firms.Offer(firm, c.Lowest, out message);
                 case SellFirm _: return Firms.SellNow(firm, Today, out message);
                 case CloseFirm _: return Firms.CloseDown(firm, Today, out message);

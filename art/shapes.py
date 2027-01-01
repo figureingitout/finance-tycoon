@@ -147,7 +147,7 @@ def move(old, new):
     replace(old, new)
 os.replace = move
 if __name__ == '__main__':
-    folder, part, parts, only = os.path.abspath(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4:]; os.makedirs(folder, exist_ok=True); import grand, ranch, shore, casino_buildings, stadium_buildings
+    folder, part, parts, only = os.path.abspath(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4:]; os.makedirs(folder, exist_ok=True); import grand, ranch, shore, casino_buildings, stadium_buildings, giving_buildings
     for i, n in enumerate(sorted(city.T) if not os.environ.get('STYLES') else ()):
         if (n in only) if only else (i % int(parts) == int(part)): w, d, h, f = city.T[n]; model(folder, n, w, d, h, f, 1)
     # The same scripts that draw the changed buildings.

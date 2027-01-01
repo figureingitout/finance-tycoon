@@ -357,7 +357,7 @@ namespace Tycoon.Sim.Firms
         public static Money FeeOn(Money price) => price * BuyersFee;
 
         /// <param name="talks">The buyer's negotiation skill, from 0 to 1.</param>
-        public FirmOutcome Buy(Firm firm, ActorId buyer, AccountId account, Money offer, Fix talks, GameDate today, out string message, Firm? parent = null)
+        public FirmOutcome Buy(Firm firm, ActorId buyer, AccountId account, Money offer, Fix talks, GameDate today, out string message, Firm? parent = null, Fix trust = default)
         {
             if (parent != null && !MayInvest(parent, 1, out message)) return FirmOutcome.NotAvailable;
             if (firm.Owner != null || !firm.IsForSale)
@@ -386,7 +386,7 @@ namespace Tycoon.Sim.Firms
                 message = "With the 2% fee you need " + (total - cash) + " more.";
                 return FirmOutcome.NotEnoughMoney;
             }
-            Money lowest = firm.Asking * (Fix.One - firm.Patience - talks * Fix.Ratio(6, 100));
+            Money lowest = firm.Asking * (Fix.One - firm.Patience - talks * Fix.Ratio(6, 100) - trust);
             if (offer < lowest)
             {
                 firm.TalksFrom = today.AddDays(TalksPause);

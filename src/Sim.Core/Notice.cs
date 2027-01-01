@@ -103,6 +103,9 @@ namespace Tycoon.Sim.Core
         /// <summary>The player's own asset manager and its ETFs.</summary>
         Etfs = 32,
 
+        /// <summary>Gifts to hospitals, schools and other places. The notice's listing is the number of the gift.</summary>
+        Giving = 40,
+
         /// <summary>A project that takes years, such as an own island. The notice's listing is its number.</summary>
         Giants = 41,
     }

@@ -423,7 +423,7 @@ namespace Tycoon.Sim.World
         }
 
         private bool CanTake(Holding holding) =>
-            holding.Owner == null && holding.Building >= 0 && Estate.AuctionOf(holding.Lot) == null && Estate.LeasebackOf(holding.Lot) == null && JobOn(holding.Lot) == null && RivalAt(holding.Lot) == null && !IsKnownOwner(holding.Lot);
+            holding.Owner == null && holding.Building >= 0 && Estate.AuctionOf(holding.Lot) == null && !Estate.IsFixed(holding.Lot) && JobOn(holding.Lot) == null && RivalAt(holding.Lot) == null && !IsKnownOwner(holding.Lot);
 
         /// <summary>What someone well known asks for a building of theirs depends on what they think of the player.</summary>
         private KnownOwner? KnownOwnerOf(int lot)

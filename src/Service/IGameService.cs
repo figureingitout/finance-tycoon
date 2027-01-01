@@ -268,6 +268,9 @@ namespace Tycoon.Service
         /// <summary>Planning a new giant project in a city, for a team in a sport, or null. Empty for the usual choice.</summary>
         ValueTask<GiantStartView?> GetGiantStartAsync(string kind, string city, string sport);
 
+        /// <summary>What the player gave to hospitals, schools and other places, and what people think of the player.</summary>
+        ValueTask<GivingView> GetGivingAsync();
+
         /// <summary>The casinos, and the table the player sits at.</summary>
         ValueTask<CasinosView> GetCasinosAsync();
 

@@ -101,9 +101,9 @@ namespace Tycoon.Sim.World
         {
             var team = new TeamState { Sport = sport.Id, Color = Math.Max(0, Math.Min(TeamColors - 1, color)), SecondColor = Math.Max(0, Math.Min(TeamColors - 1, second)), Strength = Fix.FromInt(42), Fans = Fix.FromInt(45) };
 
-            // The league is in the largest cities.
+            // The league is in the largest cities of the country.
             var cities = new List<int>();
-            for (int i = 0; i < Map.Cities.Count; i++) if (i != city) cities.Add(i);
+            for (int i = 0; i < Map.HomeCities; i++) if (i != city) cities.Add(i);
             cities.Sort((a, b) => Map.Cities[a].Size != Map.Cities[b].Size ? Map.Cities[b].Size.CompareTo(Map.Cities[a].Size) : a.CompareTo(b));
             for (int i = 0; i < Math.Min(GiantPack.League.Teams - 1, cities.Count); i++) team.Others.Add(new LeagueTeam { City = cities[i], Strength = Level(Ordinary + _giantRng!.NextNormal() * Fix.FromInt(9)) });
             return team;
