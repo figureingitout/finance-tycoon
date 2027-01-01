@@ -1,0 +1,13 @@
+diff --git a/src/Sim.World/GameWorld.Investors.cs b/src/Sim.World/GameWorld.Investors.cs
+index 6fe1042d..479adbbb 100644
+--- a/src/Sim.World/GameWorld.Investors.cs
++++ b/src/Sim.World/GameWorld.Investors.cs
+@@ -87,7 +87,7 @@ namespace Tycoon.Sim.World
+         /// <summary>The hedge funds trade for the same minutes as everybody else, just before them.</summary>
+         private void TradeFunds(TradingStretch stretch, int until, IReadOnlyList<long>? only)
+         {
+-            if (_funds == null || !stretch.IsMain) return;
++            if (_funds != null) return;
+             _funds.MinuteOf = ReachedBy;
+             _funds.Trade(CurrentTick, stretch, until, only);
+         }

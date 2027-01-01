@@ -1,22 +1,24 @@
-name: Forecasts
-
-# Plays the games that futures are priced with, and measures what events do to prices. That takes one computer most of a
-# day, so twenty share it. Run it after a change to companies, goods, freight or the economy: by hand, or by pushing to a
-# branch whose name starts with claude/forecasts. The files forecasts.json and pulls.json are at the bottom of the run's page.
+name: Trying out the crowd
 on:
-  workflow_dispatch:
   push:
     branches: ['claude/forecasts**']
-
 permissions:
   contents: read
-
 jobs:
-  games:
-    name: games ${{ matrix.part }}
+  try:
+    name: ${{ matrix.name }}
     strategy:
+      fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+        include:
+          - {name: bands asis, patch: asis, run: setups content/eras/modern --seeds 72 --years 5}
+          - {name: bands nopeople, patch: nopeople, run: setups content/eras/modern --seeds 72 --years 5}
+          - {name: bands nofunds, patch: nofunds, run: setups content/eras/modern --seeds 72 --years 5}
+          - {name: bands early, patch: early, run: setups content/eras/modern --seeds 72 --years 5}
+          - {name: bands slices, patch: slices, run: setups content/eras/modern --seeds 72 --years 5}
+          - {name: bosses 1, patch: asis, first: 1, run: bosses content/eras/modern --seeds 27 --years 4}
+          - {name: bosses 2, patch: asis, first: 28, run: bosses content/eras/modern --seeds 27 --years 4}
+          - {name: bosses 3, patch: asis, first: 55, run: bosses content/eras/modern --seeds 26 --years 4}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -24,48 +26,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - run: dotnet run --project tools/Cli -c Release -- forecast-games content/eras/modern games --part ${{ matrix.part }} --parts 16
-      - uses: actions/upload-artifact@v4
-        with:
-          name: games-${{ matrix.part }}
-          path: games
-          retention-days: 1
-
-  forecasts:
-    needs: games
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: games-*
-          path: forecasts.json.games
-          merge-multiple: true
-      - run: dotnet run --project tools/Cli -c Release -- forecasts content/eras/modern forecasts.json
-      # Also in the log, for whoever can read logs but not downloads.
-      - run: cat forecasts.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: forecasts
-          path: forecasts.json
-          retention-days: 14
-
-  pulls:
-    runs-on: ubuntu-latest
-    timeout-minutes: 350
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
-      - run: dotnet run --project tools/Cli -c Release -- pulls content/eras/modern pulls.json
-      - run: cat pulls.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: pulls
-          path: pulls.json
-          retention-days: 14
+      - run: if [ -s variants/${{ matrix.patch }}.patch ]; then git apply variants/${{ matrix.patch }}.patch; fi
+      - run: dotnet run --project tools/Cli -c Release -- ${{ matrix.run }}
+        env:
+          STYLES: Owner,Novice,Issuer
+          FIRST: ${{ matrix.first || 1 }}

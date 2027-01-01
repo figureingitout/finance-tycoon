@@ -46,13 +46,16 @@ namespace Tycoon.Cli
         public static int Run(EraPack pack, int seeds, int years)
         {
             var timer = Stopwatch.StartNew();
-            Style[] styles = Enum.GetValues<Style>();
+            Style[] styles = (Environment.GetEnvironmentVariable("STYLES") ?? "").Split(",").Select(Enum.Parse<Style>).ToArray(); int first = int.Parse(Environment.GetEnvironmentVariable("FIRST") ?? "1");
 
             // What skill adds is small next to what luck does, so it takes many more games to see it than the other styles need.
             int few = Math.Max(1, seeds / 4);
-            (ulong Seed, Style Style)[] wanted = Enumerable.Range(1, seeds).SelectMany(seed => styles.Where(style => seed <= few || style is Style.Owner or Style.Skilled).Select(style => ((ulong)seed, style))).ToArray();
+            (ulong Seed, Style Style)[] wanted = Enumerable.Range(first, seeds).SelectMany(seed => styles.Select(style => ((ulong)seed, style))).ToArray();
             var games = new Game[wanted.Length];
             Parallel.For(0, games.Length, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, i => games[i] = Play(pack, wanted[i].Seed, wanted[i].Style, years));
+            for (int i = 0; i < games.Length; i++) Console.WriteLine($"GAME {wanted[i].Seed} {wanted[i].Style} {games[i].Won} {games[i].Growth:0.000}");
+            return 0;
+#pragma warning disable CS0162
             Console.WriteLine($"{games.Length} games of {years} years in {timer.Elapsed.TotalSeconds:0.0} s");
             double Mean(Style style, int first = int.MaxValue) => games.Where((g, i) => g.Style == style && wanted[i].Seed <= (ulong)first && (g.Won || style == Style.Raider)).Select(g => g.Growth).DefaultIfEmpty(1).Average();
             foreach (Style style in styles)

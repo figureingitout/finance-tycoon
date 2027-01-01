@@ -1,0 +1,13 @@
+diff --git a/src/Sim.World/GameWorld.Investors.cs b/src/Sim.World/GameWorld.Investors.cs
+index 6fe1042d..a1dfeef2 100644
+--- a/src/Sim.World/GameWorld.Investors.cs
++++ b/src/Sim.World/GameWorld.Investors.cs
+@@ -81,7 +81,7 @@ namespace Tycoon.Sim.World
+         private void TradePeople(TradingStretch stretch)
+         {
+             if (_investors == null || !stretch.IsMain) return;
+-            _investors.StepHour(CurrentTick);
++
+         }
+ 
+         /// <summary>The hedge funds trade for the same minutes as everybody else, just before them.</summary>

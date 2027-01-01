@@ -1,0 +1,20 @@
+diff --git a/src/Sim.World/GameWorld.Hours.cs b/src/Sim.World/GameWorld.Hours.cs
+index 86b5ee07..70698d5d 100644
+--- a/src/Sim.World/GameWorld.Hours.cs
++++ b/src/Sim.World/GameWorld.Hours.cs
+@@ -133,6 +133,7 @@ namespace Tycoon.Sim.World
+             _allReached = reached;
+             if (_assets != null) _assets.SharesAhead = Fix.Zero;
+             MoveMoods(stretch, minute, false);
++            if (minute == 60) TradePeople(stretch);
+             TradeFunds(stretch, minute, null);
+             foreach (Company company in Companies.Companies) TradeCompany(company, stretch, minute);
+ 
+@@ -150,7 +151,6 @@ namespace Tycoon.Sim.World
+                 foreach (Contract contract in _contracts.Contracts) TradeContract(contract, stretch, minute);
+             }
+             Exchange.SetMinute(minute - 1);
+-            if (minute == 60) TradePeople(stretch);
+             _allReached = minute;
+             _tradedMood = Companies.MarketMood;
+             Broker.StepHour(stretch.IsMain);

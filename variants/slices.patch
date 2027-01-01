@@ -1,0 +1,80 @@
+diff --git a/src/Sim.Actors/Investors.cs b/src/Sim.Actors/Investors.cs
+index 04382e51..f2606537 100644
+--- a/src/Sim.Actors/Investors.cs
++++ b/src/Sim.Actors/Investors.cs
+@@ -127,6 +127,9 @@ namespace Tycoon.Sim.Actors
+ 
+         /// <summary>Hears of everybody who gives up. Somebody new has their place at once.</summary>
+         public Action<int>? Left { get; set; }
++
++        /// <summary>The minute of this hour that trading in a share has reached.</summary>
++        public Func<int, int>? MinuteOf { get; set; }
+         public int NameOf(int person) => _people[person].Name;
+         public Money CashOf(int person) => Money.FromCents(_people[person].Cash);
+         public Money PutInBy(int person) => Money.FromCents(_people[person].PutIn);
+@@ -260,9 +263,9 @@ namespace Tycoon.Sim.Actors
+         }
+ 
+         /// <summary>One busy hour. Whoever wants to look at the market now does so.</summary>
+-        public void StepHour(long tick)
++        public void Step(long tick, int until)
+         {
+-            for (int i = 0; i < _people.Length; i++) if (_people[i].Next <= tick) Look(i, tick);
++            for (int i = 0; i < _people.Length; i++) if (_people[i].Next <= tick && i % 60 < until) Look(i, tick);
+         }
+ 
+         /// <summary>
+@@ -405,6 +408,7 @@ namespace Tycoon.Sim.Actors
+             if (buy) shares = Math.Min(shares, Exchange.Affordable(CashOf(person), price));
+             if (shares <= 0) return;
+             long before = _exchange.Traders[_trader].SharesOf(listing);
++            if (MinuteOf != null) _exchange.SetMinute(MinuteOf(listing));
+             if (_exchange.Place(listing, _trader, buy, price, shares, false, false) == 0) return;
+             long change = _exchange.Traders[_trader].SharesOf(listing) - before;
+             if (change == 0) return;
+diff --git a/src/Sim.World/GameWorld.Hours.cs b/src/Sim.World/GameWorld.Hours.cs
+index 86b5ee07..09bb336a 100644
+--- a/src/Sim.World/GameWorld.Hours.cs
++++ b/src/Sim.World/GameWorld.Hours.cs
+@@ -53,6 +53,7 @@ namespace Tycoon.Sim.World
+             {
+                 if (_exchange != null)
+                 {
++                    if (_watched.Count > 0) TradePeople(StretchAt(_clock.Minute), _clock.Minute + 1);
+                     if (_watched.Count > 0) TradeFunds(StretchAt(_clock.Minute), _clock.Minute + 1, _watched);
+                     foreach (long listing in _watched) TradeMinute((int)listing);
+                     if (_watched.Count > 0) AfterMinute();
+@@ -133,6 +134,7 @@ namespace Tycoon.Sim.World
+             _allReached = reached;
+             if (_assets != null) _assets.SharesAhead = Fix.Zero;
+             MoveMoods(stretch, minute, false);
++            TradePeople(stretch, minute);
+             TradeFunds(stretch, minute, null);
+             foreach (Company company in Companies.Companies) TradeCompany(company, stretch, minute);
+ 
+@@ -150,7 +152,6 @@ namespace Tycoon.Sim.World
+                 foreach (Contract contract in _contracts.Contracts) TradeContract(contract, stretch, minute);
+             }
+             Exchange.SetMinute(minute - 1);
+-            if (minute == 60) TradePeople(stretch);
+             _allReached = minute;
+             _tradedMood = Companies.MarketMood;
+             Broker.StepHour(stretch.IsMain);
+diff --git a/src/Sim.World/GameWorld.Investors.cs b/src/Sim.World/GameWorld.Investors.cs
+index 6fe1042d..1d0430e6 100644
+--- a/src/Sim.World/GameWorld.Investors.cs
++++ b/src/Sim.World/GameWorld.Investors.cs
+@@ -78,10 +78,11 @@ namespace Tycoon.Sim.World
+         }
+ 
+         /// <summary>After an hour in which most people trade. They act one after the other, once the hour's prices are settled.</summary>
+-        private void TradePeople(TradingStretch stretch)
++        private void TradePeople(TradingStretch stretch, int until)
+         {
+             if (_investors == null || !stretch.IsMain) return;
+-            _investors.StepHour(CurrentTick);
++            _investors.MinuteOf ??= ReachedBy;
++            _investors.Step(CurrentTick, until);
+         }
+ 
+         /// <summary>The hedge funds trade for the same minutes as everybody else, just before them.</summary>
