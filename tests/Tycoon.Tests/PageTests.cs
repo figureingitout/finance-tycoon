@@ -1510,7 +1510,7 @@ public sealed class PageTests : IDisposable
 
         // The era pack only gets a new number when something in it changes, so that recordings stay good.
         string build = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "iphone.yml")).Single(line => line.Trim().StartsWith("version: ", StringComparison.Ordinal)).Trim();
-        Assert.Equal("version: " + Guide.Versions[0].Number, build);
+        Assert.Equal("version: \"" + Guide.Versions[0].Number + "\"", build);
         Assert.Contains(Guide.Versions, version => version.Number == TestPack.Modern.Settings.ContentVersion);
     }
 

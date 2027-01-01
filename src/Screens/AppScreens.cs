@@ -559,7 +559,10 @@ namespace Tycoon.Screens
                 case "privacy": _help.AddPrivacy(page); break;
                 case "order": await _orders.AddAsync(page, about); break;
                 case "change": await _orders.AddChangeAsync(page, about); break;
-                case "portfolio": await _portfolio.AddPortfolioAsync(page); break;
+                case "portfolio":
+                    await _portfolio.AddPortfolioAsync(page);
+                    await _help.AddQuestionAsync(page);
+                    break;
                 case "worth": await _portfolio.AddWorthAsync(page); break;
                 case "coming": await _portfolio.AddComingAsync(page); break;
                 case "orders": await _portfolio.AddOrdersAsync(page); break;

@@ -329,6 +329,7 @@ public sealed class RivalTests : IDisposable
         Assert.Equal((rival.Name, rival.Number, rival.Name), (view.Quote.Rival, view.Quote.RivalNumber, view.Owner));
         Assert.Equal(rival.LastName.ToUpperInvariant(), view.Quote.Sign);
         TownView town = (await game.GetTownAsync(view.TownIndex))!;
+        town.Casinos.Clear(); // Their names are in gold too.
         MapScene scene = CityMap.Town(town, Sky.Plain, MapLayer.Price, -1, 0, false, lot => PageButton.Do("Look", lot.Number.ToString(), () => ""), out _, out _);
         List<string> letters = scene.Sprites.Select(sprite => sprite.Name).Where(name => name.StartsWith("silverletter/", StringComparison.Ordinal)).ToList();
         Assert.True(letters.Count >= rival.LastName.Length);

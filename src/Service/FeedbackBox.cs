@@ -13,7 +13,7 @@ namespace Tycoon.Service
         Idea = 0,
         Problem = 1,
 
-        /// <summary>A game report that the player chose to send from a test build.</summary>
+        /// <summary>A game report, see ReportBook.</summary>
         Report = 2,
     }
 

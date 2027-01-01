@@ -472,7 +472,7 @@ public sealed class ReportTests : IDisposable
         await Visit("settings", 10_000);
         await Tap("Open", "report");
         Assert.True((await Front()).Items.OfType<ToggleItem>().Single().On);
-        await Tap("Send reports by itself");
+        await Tap("Send reports automatically");
         Assert.False(_settings.Reports);
         Assert.False(DeviceSettings.Read(_settings.Write()).Reports);
         _today = _today.AddDays(1);
@@ -495,6 +495,96 @@ public sealed class ReportTests : IDisposable
         Assert.DoesNotContain((await plain.BuildAsync()).Page.Items, item => item.Key == "report");
         plain.Show("report");
         Assert.DoesNotContain((await plain.BuildAsync()).Page.AllButtons(), button => button.Label == "Send now");
+    }
+
+    /// <summary>Long enough to be asked about reports.</summary>
+    private void PlayForAWhile()
+    {
+        while (_session.Game!.PlayMilliseconds < 21 * 60_000) _session.Update(1_000);
+    }
+
+    [Fact]
+    public async Task A_build_for_players_asks_once_and_sends_nothing_before_a_yes()
+    {
+        _book.ForPlayers = true;
+        await Front();
+        await StartRun();
+        await Front();
+        _app.Show("portfolio");
+        Assert.DoesNotContain((await Front()).Items, item => item.Key == "reports"); // Not before they know the game.
+        await Visit("market", 10_000);
+        PlayForAWhile();
+        _book.Broke("market", "Something broke before the answer");
+        _app.Show("portfolio");
+        Page page = await Front();
+        CardItem card = Assert.IsType<CardItem>(page.Items.Single(item => item.Key == "reports"));
+        Assert.InRange(page.Items.IndexOf(card), 1, 3); // Near the top, where a lesson may stand above it.
+        Assert.Equal(card.Actions[0].Style, card.Actions[1].Style); // Neither answer is pushed.
+
+        // No answer is not a yes, not even in settings that a test build kept with reports on.
+        Assert.True(_settings.Reports);
+        Assert.Null(DeviceSettings.Read(_settings.Write()).Agreed);
+        Assert.False(_book.MaySend(_settings));
+        for (int day = 0; day < 9; day++)
+        {
+            _today = _today.AddDays(1);
+            _book.Update(_box, _book.MaySend(_settings), _session.Game, day * 100);
+        }
+        Assert.Empty(Waiting());
+
+        // A yes only counts from then on, and only the weekly report goes out.
+        _book.Broke("market", "Something broke before the answer");
+        await Visit("market", 10_000);
+        _app.Show("portfolio");
+        await Tap("Yes");
+        Assert.True(DeviceSettings.Read(_settings.Write()).Agreed);
+        Assert.DoesNotContain((await Front()).Items, item => item.Key == "reports");
+        Assert.DoesNotContain("before the answer", _book.SoFar(_session.Game));
+        _book.Update(_box, _book.MaySend(_settings), _session.Game, 2_000);
+        _book.Update(_box, _book.MaySend(_settings), _session.Game, 2_000 + ReportBook.SecondsAfterFault);
+        Assert.Empty(Waiting());
+        for (int day = 0; day < 40; day++)
+        {
+            _book.Use("screen market");
+            _today = _today.AddDays(1);
+            _book.Update(_box, _book.MaySend(_settings), _session.Game, 3_000 + day * 100);
+        }
+        Assert.Equal(ReportBook.MostWaitingForPlayers, Waiting().Length);
+        Assert.All(Waiting(), text => Assert.StartsWith("WEEKLY REPORT", text));
+
+        // What breaks is told once a day at most, and the maker cannot ask such a phone for a report.
+        foreach (FeedbackNote note in _box.Waiting.ToArray()) _box.Delete(note.Id);
+        _book.Asked(50);
+        foreach (string fault in new[] { "first", "second" })
+        {
+            _book.Broke("market", fault + " fault");
+            _book.Update(_box, _book.MaySend(_settings), _session.Game, 9_000);
+            _book.Update(_box, _book.MaySend(_settings), _session.Game, 9_000 + ReportBook.SecondsAfterFault);
+        }
+        Assert.StartsWith("REPORT ABOUT A FAULT", Assert.Single(Waiting()));
+
+        // A change of mind also deletes what still waits, and the game does not ask again.
+        _app.Show("settings");
+        await Tap("Open", "report");
+        await Tap("Send reports automatically");
+        Assert.Empty(Waiting());
+        Assert.False(DeviceSettings.Read(_settings.Write()).Agreed);
+        _app.Show("portfolio");
+        Assert.DoesNotContain((await Front()).Items, item => item.Key == "reports");
+    }
+
+    [Fact]
+    public async Task A_child_is_never_asked_about_reports()
+    {
+        _book.ForPlayers = true;
+        await Front();
+        await StartRun();
+        await Front();
+        await Visit("market", 10_000);
+        PlayForAWhile();
+        _box.IsClosed = true;
+        _app.Show("portfolio");
+        Assert.DoesNotContain((await Front()).Items, item => item.Key == "reports");
     }
 
     [Fact]

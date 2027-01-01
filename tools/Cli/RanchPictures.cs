@@ -78,6 +78,8 @@ namespace Tycoon.Cli
             await Show("townmap:" + land.Quote.Index, "ranch-film");
             await Show("lot:" + lot.Number, "ranch-film-own");
             MapWriter.Film = 0;
+            Until(6, 3);
+            await Show("townmap:" + land.Quote.Index, "ranch-summer");
             Until(10, 3);
             await Show("lot:" + lot.Number, "ranch-fall", tall);
             Until(1, 15);
