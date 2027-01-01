@@ -23,7 +23,7 @@ namespace Tycoon.Cli
             CommandResult moved = await game.SubmitAsync(new MoveBrokerageCash(Money.FromUnits(2_500_000), true));
             if (!moved.Accepted) throw new InvalidOperationException(moved.Message);
             app.Show("market");
-            foreach (string choice in new[] { "Largest", "Under $5", "Busy" })
+            foreach (string choice in new[] { "Largest", "Busy", "More", "Under $5" })
             {
                 await (await app.BuildAsync()).Page.Items.OfType<ChipsItem>().SelectMany(chips => chips.Choices).First(button => button.Label == choice).Run();
                 await shoot("stocks-" + choice.Replace("$", "").Replace(" ", "-").ToLowerInvariant(), tall);

@@ -188,7 +188,7 @@ namespace Tycoon.Screens
                 if (kind.Id != Housing) continue;
                 LivingOptionView home = kind.Options.Find(option => option.Chosen)!;
                 TravelView travel = await _kit.Game.GetTravelAsync();
-                page.Add("home", new RowItem { Icon = "property", Title = home.Name, Detail = "In " + travel.HomePlace + "\nComfort " + Words.Whole(home.Comfort), Value = home.IsOwn ? "Yours" : home.MonthlyCost <= Money.Zero ? "Free" : Words.Money(home.MonthlyCost) + " a month", Tap = _kit.Go("Open", "Open where you live", "home") });
+                page.Add("home", new RowItem { Icon = "property", Title = home.Name, Detail = "In " + travel.HomePlace + "\n" + LifeScreens.Comfort(home.Comfort), Value = home.IsOwn ? "Yours" : home.MonthlyCost <= Money.Zero ? "Free" : Words.Money(home.MonthlyCost) + " a month", Tap = _kit.Go("Open", "Open where you live", "home") });
             }
         }
 
@@ -249,7 +249,7 @@ namespace Tycoon.Screens
             page.Title = city.Quote.Name;
             page.Subtitle = city.Quote.StateName + (city.Quote.Mine > 0 ? ", " + Words.Count(city.Quote.Mine, "lot") + " of yours" : "");
             page.Text("about", city.Quote.About + ".", Tone.Normal);
-            page.Add("map", new MapItem { Scene = CityMap.City(city, town => _kit.Go("Open", "Open " + town.Name, "town:" + town.Index)) });
+            page.Add("map", new MapItem { Scene = CityMap.City(city, await SkyAsync(city.Quote.Sky), town => _kit.Go("Open", "Open " + town.Name, "town:" + town.Index)) });
             page.Add("figures", new FiguresItem().Add("A square foot of home", Words.Short(city.Quote.HomePrice)).Add("Rent yield", Words.Percent(city.Quote.HomeYield), _kit.Term("rent_yield"))
                 .Add("Empty homes", Words.Percent(city.Quote.HomeEmpty), _kit.Term("vacancy")).Add("Prices in a year", Words.Move(city.Quote.YearChange), null, Words.ToneOf(city.Quote.YearChange)));
             page.Add("for-sale", new RowItem { Icon = "property", Title = "For sale in " + city.Quote.Name, Detail = "Homes, buildings and land with photos and prices", Tap = _kit.Go("Open", "See everything for sale in " + city.Quote.Name, "citylots:" + city.Quote.Index) });
@@ -287,6 +287,14 @@ namespace Tycoon.Screens
             (MapLayer.Condition, "Condition", "How well a building was looked after. Worn ones are cheaper, bring less rent and can be repaired."),
         };
 
+        /// <summary>The light and the weather over a place right now, or a plain day for someone who wants to see everything well.</summary>
+        private async Task<Sky> SkyAsync(SkyPlace place)
+        {
+            if (!_kit.Settings.LivingSky) return Sky.Plain;
+            ClockView clock = await _kit.Game.GetClockAsync();
+            return Sky.Over(place, clock.Date, clock.Hour, clock.Minute);
+        }
+
         private PageButton ToMap(TownQuote town, string label) => _kit.Go(label, "See all of " + town.Name + " on the map", "townmap:" + town.Index);
 
         /// <summary>What is for sale in a neighborhood, under a view of it from above.</summary>
@@ -302,7 +310,7 @@ namespace Tycoon.Screens
             TownView town = found;
             page.Subtitle = town.Quote.CityName;
             page.Option = page.Pulled = ToMap(town.Quote, "Map");
-            page.Add("map", new MapItem { Scene = CityMap.Town(town, _layer, -1, _turn, true, lot => _kit.Go("Open", lot.Address + ", " + lot.Kind, "lot:" + lot.Number), out _, out _), Height = StripHeight });
+            page.Add("map", new MapItem { Scene = CityMap.Town(town, await SkyAsync(town.Quote.Sky), _layer, -1, _turn, true, lot => _kit.Go("Open", lot.Address + ", " + lot.Kind, "lot:" + lot.Number), out _, out _), Height = StripHeight });
             page.Add("grip", new GripItem { Tap = ToMap(town.Quote, "The whole neighborhood") });
             var chips = page.Add("show", new ChipsItem());
             bool hasGrand = town.Lots.Exists(lot => lot.IsGrand);
@@ -339,14 +347,15 @@ namespace Tycoon.Screens
                 return;
             }
             TownView town = found;
-            page.Subtitle = town.Quote.CityName;
+            Sky sky = await SkyAsync(town.Quote.Sky);
+            page.Subtitle = town.Quote.CityName + (_kit.Settings.LivingSky ? " \u00B7 " + sky.Words : "");
             page.Option = _kit.Sheet(Layers[(int)_layer].Name, "The edges of the lots show " + Layers[(int)_layer].Name.ToLowerInvariant() + ". Change it or see a list", "layers:" + town.Quote.Index);
             PageButton Look(LotQuote lot) => PageButton.Do("Look", lot.Address + ", " + lot.Kind, () => { _picked = _picked == lot.Number ? -1 : lot.Number; return ""; });
             (MapLayer layer, int looked) = (_layer, _picked);
             (string low, string high) = ("", "");
             MapScene From(int side)
             {
-                MapScene one = CityMap.Town(town, layer, looked, side, false, Look, out low, out high);
+                MapScene one = CityMap.Town(town, sky, layer, looked, side, false, Look, out low, out high);
                 one.Side = From;
                 one.TurnedTo = to => PageButton.Do("Turn", "Turn the map", () => Turn(to - _turn + 4));
                 one.TurnLeft = PageButton.Do("Turn", "Turn the map a quarter to the left", () => Turn(1));
@@ -726,6 +735,60 @@ namespace Tycoon.Screens
             });
         }
 
+        /// <summary>The name on the roof of an own building.</summary>
+        private string _sign = "";
+        private int _signOf = -1;
+
+        private void AddSignRow(Page page, LotQuote quote)
+        {
+            if (!CityMap.TakesSign(quote)) return;
+            page.Add("sign", new RowItem { Title = "Name on the roof", Detail = quote.Sign.Length == 0 ? "Gold letters that everyone sees on the map" : quote.Sign, Tap = _kit.Sheet(quote.Sign.Length == 0 ? "Put one up" : "Change", "Change the name on the roof of " + quote.Address, "sign:" + quote.Number) });
+        }
+
+        public async Task AddSignAsync(Page page, string about)
+        {
+            page.Title = "Name on the roof";
+            LotView? lot = await _kit.Game.GetLotAsync(Number(about));
+            if (lot == null || !CityMap.TakesSign(lot.Quote))
+            {
+                page.Text("none", "There is no roof of yours here that can carry a name.");
+                return;
+            }
+            int number = lot.Quote.Number;
+            if (_signOf != number)
+            {
+                _signOf = number;
+                _sign = lot.Quote.Sign.Length > 0 ? lot.Quote.Sign : LastNameOf((await _kit.Game.GetPlayerAsync()).Name);
+            }
+            page.Subtitle = lot.Quote.Address;
+            page.Add("name", new FieldItem { Label = "Name", Value = _sign, Hint = "Up to " + LocalGameService.LongestSign + " letters", MostLetters = LocalGameService.LongestSign, Typed = text => _sign = text });
+            page.Text("about", "Gold letters on the edge of the roof, lit at night. They cost nothing and change nothing about the building. Short names are easier to read from far away.");
+            page.Actions("put", new PageButton("Put it up", "Put this name on the roof", async () =>
+            {
+                string typed = _sign.Trim();
+                if (LocalGameService.SignFrom(typed).Length == 0) return "Type a name with at least one letter or number.";
+                string? stands = await _kit.Game.PutSignAsync(number, typed);
+                if (stands == null) return "This building is not yours anymore.";
+                _signOf = -1;
+                _kit.Nav.Go("townmap:" + lot.TownIndex);
+                _picked = number;
+                return stands + " is on the roof now.";
+            }, ButtonStyle.Main));
+            if (lot.Quote.Sign.Length > 0) page.Actions("take", new PageButton("Take it down", "Take the name off the roof", async () =>
+            {
+                await _kit.Game.PutSignAsync(number, "");
+                _signOf = -1;
+                _kit.Nav.CloseAllSheets();
+                return "The letters are gone.";
+            }, ButtonStyle.Quiet));
+        }
+
+        private static string LastNameOf(string name)
+        {
+            string sign = LocalGameService.SignFrom(name.Substring(name.TrimEnd().LastIndexOf(' ') + 1));
+            return sign.Length > 0 ? sign : LocalGameService.SignFrom(name);
+        }
+
         /// <summary>The light card under the photo.</summary>
         private void AddSummary(Page page, LotView lot, Money price)
         {
@@ -777,7 +840,8 @@ namespace Tycoon.Screens
             page.Heading("What it is worth", isLand ? null : _kit.Term("rent_yield"));
             page.Row("worth", "Our estimate of its value", price > quote.Value ? "The price is above it" : price < quote.Value ? "The price is below it" : "", Words.Money(quote.Value));
             if (lot.SoldIn > 0) page.Row("sold", "Last sold", "", lot.SoldFor > Money.Zero ? Words.Money(lot.SoldFor) + " in " + Text(lot.SoldIn) : "In " + Text(lot.SoldIn));
-            page.Row("owner", "Owner", "", lot.Owner);
+            if (quote.RivalNumber == 0) page.Row("owner", "Owner", "", lot.Owner);
+            else page.Add("owner", new RowItem { Title = "Owner", Detail = "Your rival", Value = lot.Owner, Tap = _kit.Go("Open", "Open " + lot.Owner, "rival:" + quote.RivalNumber.ToString(System.Globalization.CultureInfo.InvariantCulture)) });
         }
 
         private static MortgageView? LongestOf(IReadOnlyList<MortgageView> loans)
@@ -798,6 +862,7 @@ namespace Tycoon.Screens
             {
                 if (lot.MyBid > Money.Zero) page.Add("my-bid", new CardItem { Kind = CardKind.Step, Title = "Your bid is in", Detail = "You would pay at most " + Words.Money(lot.MyBid) + "." });
                 page.Text("auction-day", "The auction is on " + quote.AuctionDay.Words + ".", Tone.Accent);
+                AddBidders(page, lot);
             }
             else if (isBusy) page.Add("works", new CardItem { Title = "Builders are at work here", Detail = "The owner will not sell now.", Meter = Math.Max(0, (double)quote.Works.ToDecimal()) });
             else if (quote.Leaseback.Length > 0)
@@ -870,6 +935,7 @@ namespace Tycoon.Screens
             }
             if (quote.Building.Length > 0 && !leased && !lot.Jobs.Exists(job => job.Work == JobWork.New) && lot.Upgrades.Exists(item => !item.Blocked))
                 Row(page, "upgrade", number, lot.Works == null ? "Upgrade it" : "Upgrade more", lot.Works != null ? "Several things can be done at the same time" : "Make it nicer" + (lot.Upgrades.Exists(item => item.Work == JobWork.Floors) ? ", taller" : "") + (lot.Upgrades.Exists(item => item.Name.Length > 0) ? " or add on to it" : ""));
+            AddSignRow(page, quote);
             Row(page, "mortgage", number, "Mortgage", lot.Loan == 0 ? "None. Borrow on it" : Words.Money(quote.Owed) + " at " + Words.Percent(lot.Rate) + ", change it");
             if (lot.Works == null) Row(page, "build", number, quote.Building.Length == 0 ? "Build something" : "Tear down and build new", Words.Count(lot.Plans.Count, "kind") + " of building may stand here");
             Row(page, "selllot", number, "Sell it", quote.ForSale ? "For sale at " + Words.Money(quote.Asking) : "About " + Words.Money(quote.Value));
@@ -1073,6 +1139,12 @@ namespace Tycoon.Screens
             return loans[loans.Count - 1];
         }
 
+        /// <summary>Who else goes there because the player does.</summary>
+        private static void AddBidders(Page page, LotView lot)
+        {
+            if (lot.Bidders.Count > 0) page.Add("bidders", new CardItem { Kind = CardKind.Step, Title = string.Join(" and ", lot.Bidders) + (lot.Bidders.Count == 1 ? " is" : " are") + " bidding too", Detail = "They saw your bid. You can raise it until " + lot.Quote.AuctionDay.Words + "." });
+        }
+
         public async Task AddBidAsync(Page page, string about)
         {
             LotView? lot = await FindAsync(page, about, false);
@@ -1085,6 +1157,7 @@ namespace Tycoon.Screens
                 return;
             }
             if (!lot.CanBid) AddPresence(page, lot);
+            AddBidders(page, lot);
             Money start = lot.Quote.AuctionStart;
             if (IsNew("bidlot:" + about)) _amount = Words.Typed(lot.MyBid > Money.Zero ? lot.MyBid : start);
             page.Add("figures", new FiguresItem().Add("Starts at", Words.Money(start)).Add("Worth about", Words.Money(lot.Quote.Value)).Add("Auction", lot.Quote.AuctionDay.Words).Add("In your bank account", Words.Money(lot.Cash)));

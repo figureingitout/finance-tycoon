@@ -133,6 +133,78 @@ namespace Tycoon.App
             yield return new WaitForSecondsRealtime(1);
         }
 
+        private void Move<T>(TouchPhase phase, VisualElement target, Vector2 at) where T : PointerEventBase<T>, new()
+        {
+            var touch = new Touch { fingerId = 0, phase = phase, position = at, tapCount = 1, pressure = 1, maximumPossiblePressure = 1 };
+            using T sent = PointerEventBase<T>.GetPooled(touch);
+            sent.target = target;
+            target.SendEvent(sent);
+        }
+
+        private IEnumerator Drag(Vector2 by, float holds, string name)
+        {
+            _root = (VisualElement)Get(_app, "_root")!;
+            ChartView chart = _root.Q<ChartView>();
+            Vector2 from = chart.worldBound.center;
+            VisualElement hit = _root.panel.Pick(from);
+            Log("drag " + name + " by " + by + " on " + chart.worldBound + ", which hits " + (hit == chart ? "the chart" : hit?.GetType().Name));
+            Move<PointerDownEvent>(TouchPhase.Began, hit, from);
+            yield return new WaitForSecondsRealtime(holds);
+            for (int i = 1; i <= 20; i++)
+            {
+                Move<PointerMoveEvent>(TouchPhase.Moved, hit, from + by * i / 20);
+                yield return null;
+            }
+            Where("before letting go");
+            yield return new WaitForSecondsRealtime(4);
+            Move<PointerUpEvent>(TouchPhase.Ended, hit, from + by);
+            yield return new WaitForSecondsRealtime(1);
+            Where("after letting go");
+        }
+
+        private void Where(string when)
+        {
+            ChartView? chart = _root.Q<ChartView>();
+            ScrollView? page = chart?.GetFirstAncestorOfType<ScrollView>();
+            string title = _root.Query<Label>().ToList().First(label => label.worldBound.height > 0 && label.resolvedStyle.fontSize > 18).text;
+            Log(when + ": " + title + "; slid " + (chart == null ? "no chart" : (Get(chart, "_slide") as ChartSlide)?.By + ", reads " + Get(chart, "_reads") + " at " + Get(chart, "_at")) + "; page at " + page?.scrollOffset.y
+                + "; small price " + string.Join(" ", _root.Query<VisualElement>().ToList().Where(part => part.style.opacity.value == 0 && part.style.opacity.keyword == StyleKeyword.Undefined && part is not ScrollView).Select(part => part is Label label ? "hides '" + label.text + "'" : "hides " + string.Join(" ", part.Query<Label>().ToList().Select(label => label.text)))));
+        }
+
+        private IEnumerator Charts(object nav, string id)
+        {
+            _errors = 0;
+            void Go(string place) { nav.GetType().GetMethod("Go", All)!.Invoke(nav, new object[] { place }); Set(_app, "_stale", true); }
+            Log("---- charts");
+            Go("company:" + id);
+            yield return new WaitForSecondsRealtime(3);
+            _root = (VisualElement)Get(_app, "_root")!;
+            Where("company");
+            yield return Drag(new Vector2(-150, 4), 0.02f, "left");
+            yield return Drag(new Vector2(260, 4), 0.02f, "right");
+            yield return Drag(new Vector2(-150, 4), 0.02f, "left");
+            yield return Drag(new Vector2(60, 0), 0.5f, "after holding");
+            yield return Drag(new Vector2(3, -220), 0.02f, "up, which scrolls the page");
+            _root.Q<ChartView>().GetFirstAncestorOfType<ScrollView>().scrollOffset = new Vector2(0, 260);
+            yield return new WaitForSecondsRealtime(4);
+            Where("scrolled down");
+            _root.Q<ChartView>().GetFirstAncestorOfType<ScrollView>().scrollOffset = Vector2.zero;
+            yield return new WaitForSecondsRealtime(1);
+            Where("scrolled back");
+            Go("chart:" + id);
+            yield return new WaitForSecondsRealtime(4);
+            Where("large chart");
+            yield return Drag(new Vector2(-150, 4), 0.02f, "left");
+            Go("desk:" + id);
+            yield return new WaitForSecondsRealtime(4);
+            Where("desk");
+            yield return Drag(new Vector2(60, 4), 0.02f, "right");
+            yield return Tap(_root.Q<ChartView>(), "the chart on the desk");
+            _root = (VisualElement)Get(_app, "_root")!;
+            Where("after the tap");
+            Log("errors " + _errors);
+        }
+
         private IEnumerator Play()
         {
             yield return new WaitForSecondsRealtime(3);
@@ -193,6 +265,7 @@ namespace Tycoon.App
             yield return Replace(true);
             yield return Tap(Words("Half"), "Half");
             Tell("after Half");
+            yield return Charts(nav, id);
             yield return new WaitForSecondsRealtime(3);
         }
     }

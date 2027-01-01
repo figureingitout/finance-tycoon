@@ -24,7 +24,7 @@ namespace Tycoon.Cli
             }
             async Task Press(string label)
             {
-                AppFrame frame = await app.BuildAsync();
+                AppFrame frame = await app.PageAsync();
                 await (frame.Sheet?.AllButtons() ?? Enumerable.Empty<PageButton>()).Concat(frame.Page.AllButtons()).First(button => button.Label == label).Run(); // A goal that was just reached can lie on top.
             }
             void Order(Command command)

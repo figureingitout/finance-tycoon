@@ -225,19 +225,27 @@ def turned(w,d):
     M=Matrix(((0,-1,0,d),(1,0,0,0),(0,0,1,0),(0,0,0,1)));bpy.context.view_layer.update()
     for o in bpy.context.scene.objects:
         if o.type=='MESH': o.matrix_world=M@o.matrix_world
+    TOPS[:]=[(M@a,M@b,(M.to_3x3()@n)) for a,b,n in TOPS]
     return d,w
 def shot(folder,n,w,d,h,f,samples):
     # TURNS: from which side it is seen, 0 to 3. SMALL: the size of the picture, as a part of the usual one.
     turns=int(os.environ.get('TURNS','0'));PX=globals()['PX']*float(os.environ.get('SMALL','1'));BACK[0]=random.Random(n+' back') if turns else None
-    reset();MATS.clear();TREES.clear();light(sun=3.1,skys=.85);m=more(P());R=random.Random(n);G=Geo();f(G,m,R);G.build()
+    reset();MATS.clear();TREES.clear();TOPS.clear();light(sun=3.1,skys=.85);m=more(P());R=random.Random(n);G=Geo();f(G,m,R);G.build()
     for _ in range(turns): w,d=turned(w,d)
+    kind=os.environ.get('LAYER','') # lights, snow or leaves: only that, to lie over the usual picture
     flat=n.startswith('street');ground=ST+W if flat or n.startswith('front') else 0
-    if not flat: bpy.ops.mesh.primitive_plane_add(size=1,location=(w/2,d/2,.19 if n.startswith('front') else .015));o=bpy.context.object;o.scale=(120,120,1);o.is_shadow_catcher=True
+    if not flat and not kind: bpy.ops.mesh.primitive_plane_add(size=1,location=(w/2,d/2,.19 if n.startswith('front') else .015));o=bpy.context.object;o.scale=(120,120,1);o.is_shadow_catcher=True
     e=math.radians(EL);r=math.sqrt(2)/2;lamp=bool(ground) and not flat
     x0,x1=0-ground,(w+d)*r+ground;extra=0 if flat else min(7,2+h*.22);x0-=extra+(.3 if not flat else 0);x1+=1.2;top=h*math.cos(e)+(d)*r*math.sin(e)+(ground*.8 if flat else 0)+.5;low=-w*r*math.sin(e)-(ground*1.45 if ground else 0)-.8
     rx,ry=round((x1-x0)*PX),round((top-low)*PX);a,b=(x0+x1)/2,(top+low)/2;right=V((r,r,0));up=V((-r*math.sin(e),r*math.sin(e),math.cos(e)))
     camera(tuple(right*a+up*b),1,rx,ry,elev=EL);bpy.context.scene.camera.data.ortho_scale=max(rx,ry)/PX
-    p='%s/%s.png'%(folder,n);render(p,samples,film=True,exposure=.55)
+    p='%s/%s.png'%(folder,n)
+    if kind: layer(kind)
+    render(p,samples,film=True,exposure=.55)
+    if kind:
+        # Where the picture lies, from the lot's nearest left corner, in pixels of the usual size.
+        cut=finish(p,kind=='lights',PX);k=globals()['PX']/PX
+        json.dump(dict(cut=cut and [round(v,1) for v in((cut[0]+x0*PX)*k,(cut[1]-top*PX)*k,cut[2]*k,cut[3]*k)],roof=edges() if kind=='lights' else None),open('%s/%s.json'%(folder,n),'w'));return
     if extra: fade(p,extra*PX)
     json.dump(dict(w=rx,h=ry,x=round(-x0*PX,1),y=round(top*PX,1)),open('%s/%s.json'%(folder,n),'w'))
 if __name__=='__main__':

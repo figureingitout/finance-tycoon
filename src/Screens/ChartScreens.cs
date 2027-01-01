@@ -16,11 +16,12 @@ namespace Tycoon.Screens
         private static readonly string[] MonthNames = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
 
         /// <param name="bare">True for a chart on a monitor that says the name and the price itself.</param>
-        public static Drawing Price(string title, CandleSeries series, ChartRange range, ChartTools tools, float width, float height, float textSize, bool bare = false, PositionView? own = null)
-        {
-            ChartStudy study = Study(series, range, tools);
-            return ChartBuilder.Candles(title, Period(range), study, width, height, textSize, ToolWords.Latest(study), bare, Own(own));
-        }
+        public static Drawing Price(string title, CandleSeries series, ChartRange range, ChartTools tools, float width, float height, float textSize, bool bare = false, PositionView? own = null, float slid = 0) =>
+            Price(title, range, Study(series, range, tools), width, height, textSize, bare, own, slid);
+
+        /// <summary>The same, for a chart that is drawn many times while a finger slides it.</summary>
+        public static Drawing Price(string title, ChartRange range, ChartStudy study, float width, float height, float textSize, bool bare = false, PositionView? own = null, float slid = 0) =>
+            ChartBuilder.Candles(title, Period(range), study, width, height, textSize, ToolWords.Latest(study), bare, Own(own), slid);
 
         /// <summary>What the chosen tools make of a chart.</summary>
         public static ChartStudy Study(CandleSeries series, ChartRange range, ChartTools tools)
@@ -30,11 +31,16 @@ namespace Tycoon.Screens
         }
 
         /// <summary>The simpler chart on a company's own page.</summary>
-        public static Drawing Everyday(string title, CandleSeries series, ChartRange range, float width, float height, float textSize, PositionView? own = null)
-        {
-            List<ChartCandle> candles = Read(series, range, out int shown);
-            return ChartBuilder.Simple(title, Period(range), candles, shown, width, height, textSize, Own(own));
-        }
+        public static Drawing Everyday(string title, CandleSeries series, ChartRange range, float width, float height, float textSize, PositionView? own = null, float slid = 0) =>
+            Everyday(title, range, Study(series, range, Plain), width, height, textSize, own, slid);
+
+        /// <summary>The same, for a chart that is drawn many times while a finger slides it.</summary>
+        /// <param name="study">Made with <see cref="Plain"/>.</param>
+        public static Drawing Everyday(string title, ChartRange range, ChartStudy study, float width, float height, float textSize, PositionView? own = null, float slid = 0) =>
+            ChartBuilder.Simple(title, Period(range), study.Candles, study.Candles.Count - study.First, width, height, textSize, Own(own), slid);
+
+        /// <summary>No tools at all.</summary>
+        public static readonly ChartTools Plain = ChartTools.Read("0,0,0;0,0,0;0,0,0;0,0,0;0,0,0;0,0,0;0,0,0;0,0,0;0,0,0");
 
         /// <summary>What the player paid on average, or got for what they sold short.</summary>
         private static PriceMark? Own(PositionView? own) => own == null || own.Shares == 0 ? (PriceMark?)null : new PriceMark("Your average", own.AveragePrice / 10000.0, own.GainNow >= Money.Zero);

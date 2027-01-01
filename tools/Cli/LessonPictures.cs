@@ -53,7 +53,7 @@ namespace Tycoon.Cli
             string last = "";
             for (int turn = 0; turn < 80; turn++)
             {
-                AppFrame frame = await app.BuildAsync();
+                AppFrame frame = await app.PageAsync();
                 LessonBar? bar = frame.Lesson;
                 if (bar == null)
                 {

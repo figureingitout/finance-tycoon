@@ -21,7 +21,7 @@ namespace Tycoon.App
     {
         private const float DesignWidth = 390;
         private const float SecondsBetweenDrawings = 0.25f;
-        private const float ShortestToast = 2.5f, SecondsPerLetter = 0.05f, SecondsBetweenReportSaves = 120;
+        private const float ShortestToast = 2.5f, SecondsPerLetter = 0.05f, SecondsBetweenReportSaves = 120, SecondsBetweenRequests = 600;
 
         private GameSession _session = null!;
         private AppScreens _screens = null!;
@@ -43,7 +43,7 @@ namespace Tycoon.App
         private PhoneSound _sound = null!;
         private long _moment;
         private float _toastUntil, _drawAgainAt, _milliseconds;
-        private float _nextNewPanel;
+        private float _nextNewPanel, _askAgainAt;
         private bool _busy, _drawing, _stale, _gameMoved, _canTurn, _timeFailed, _panelFailed;
         private (int Width, int Height, Rect Safe, float Text, bool Bold, float Keyboard) _phone;
 
@@ -149,7 +149,7 @@ namespace Tycoon.App
                 _feedback = new FeedbackBox(Path.Combine(PrivateFolder, "feedback.json"), new PhoneMail(), () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Application.version, SystemInfo.deviceModel + ", " + SystemInfo.operatingSystem);
                 _screens = new AppScreens(_session, _settings, guide, new AppTools
                 {
-                    NewSeed = () => (ulong)DateTime.UtcNow.Ticks, SelfTest = SelfTest, Version = Application.version, Extra = NewExtra(), Feedback = _feedback, Reports = _reports, Notes = _notes, Widget = NewWidget(), OpenLink = Application.OpenURL,
+                    NewSeed = () => (ulong)DateTime.UtcNow.Ticks, SelfTest = SelfTest, Version = Application.version, Extra = NewExtra(), Feedback = _feedback, Reports = _reports, Notes = _notes, Widget = NewWidget(), OpenLink = Application.OpenURL, Share = (poster, words) => SharedPicture.Make(PageLayout.Shared(poster), PageLayout.PosterWidth, PageLayout.PosterHeight, picture => PhoneFeel.Share(picture, words)),
                 });
                 _screens.ComeBack();
                 NoticeOpened();
@@ -217,9 +217,24 @@ namespace Tycoon.App
 
         // ---- What a test build notices about itself -----------------------------------------------------------
 
+        /// <summary>Whether the maker of the game asked for a report. Looked at whenever the app opens, and now and then while it is open.</summary>
+        private async void LookForRequest()
+        {
+            _askAgainAt = Time.unscaledTime + SecondsBetweenRequests;
+            try
+            {
+                _reports!.Asked(await PhoneMail.NewestRequestAsync());
+            }
+            catch (Exception error)
+            {
+                Debug.LogException(error);
+            }
+        }
+
         private void NoticeOpened()
         {
             if (_reports == null) return;
+            _askAgainAt = 0;
             _wasAway = true;
             _battery = SystemInfo.batteryStatus == BatteryStatus.Discharging ? SystemInfo.batteryLevel : 0;
             _reports.Opened();
@@ -241,7 +256,8 @@ namespace Tycoon.App
             // The first frame after a while away lasted as long as the player was gone.
             if (!_wasAway) _reports.Frame(MapView.TurnedOn >= Time.frameCount - 1 ? "map while it turns" : _screens.Open, Time.unscaledDeltaTime * 1000);
             _wasAway = false;
-            if (_reports.Update(_feedback, _settings.Reports)) _keepReportsAt = 0;
+            if (_reports.Update(_feedback, _settings.Reports, _session.Game, Time.unscaledTime)) _keepReportsAt = 0;
+            if (_settings.Reports && Time.unscaledTime >= _askAgainAt) LookForRequest();
             if (Time.unscaledTime < _keepReportsAt) return;
             _keepReportsAt = Time.unscaledTime + SecondsBetweenReportSaves;
             _reports.Most("most memory, MB", UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong() >> 20);

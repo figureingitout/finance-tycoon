@@ -1,5 +1,43 @@
 {
   "versions": [
+    {"number": "0.33.0", "date": "2026-12-31", "changes": [
+      "Boats, cars, aircraft, watches, jewelry and art. Twenty-four things to buy, from a watch for $9,000 to the largest yacht for $450 million. Find them under Profile.",
+      "Take a week off on your yacht, or give a party that people talk about. A watch or a jewel makes a present for the person you are married to.",
+      "Your own helicopter or jet takes you to another city in an hour, at any time.",
+      "They cost money to keep, and most lose value every year. Rare watches, an old racing car, jewels and art can gain value, and art follows the economy.",
+      "Everything counts toward your net worth, and your family inherits it.",
+      "Slide any price chart with your finger: left until the newest price is in the middle, right to go back in time. Hold your finger on it for a moment first to read the price at each point.",
+      "Scroll down on the page of a company and its price stays at the top, smaller."
+    ]},
+    {"number": "0.32.0", "date": "2026-12-31", "changes": [
+      "Choices with a story. A few times a year somebody asks you for something, or something falls into your lap: a friend with an idea, a locked safe behind a wall, a piano on the third floor.",
+      "What you decide is remembered. Something may come of it weeks later, or years later, and some stories go on. How a choice turns out is never told before.",
+      "The stories fit your life. Some are about your business, your buildings, your family or your rivals.",
+      "Weekly goals. Every week of your own calendar the game offers three goals that fit how you play. Pick one, or none. They pay nothing, and you miss nothing without them.",
+      "Find both under Profile, Your run."
+    ]},
+    {"number": "0.31.0", "date": "2026-12-31", "changes": [
+      "Rivals. Up to three people from the city want the same things as you: somebody close to you, somebody ahead of you, and later somebody from the rich list.",
+      "They each have a character. Some brag, some sulk, some break chairs. Answer with a kind word or a joke at their cost, or let it pass. They remember it.",
+      "Rivals bid against you at auctions and for buildings you haggle over too long. When a tall building is theirs, their name stands on the roof in silver.",
+      "Make friends with a rival and they stop bidding against you, and sell to you for less. Annoy them, and they bid too much just to win.",
+      "Find them under Profile, Rivals. You can turn the race off there at any time."
+    ]},
+    {"number": "0.30.0", "date": "2026-12-31", "changes": [
+      "The city has day and night. Windows and street lights go on at dusk, and the sun colors the houses in the morning and the evening.",
+      "Weather that fits the place and the month, with rain, snow that stays on the roofs, green and golden trees. The map says how warm it is. Turn it off under Settings.",
+      "Put your name on the roof of a tall building you own, in gold letters that shine at night. You choose the words on the page of the building.",
+      "A look back at every year: what you earned, your best trade, your biggest buy and what you own, in one picture that you can send to friends. Find all of them under Profile, Your years."
+    ]},
+    {"number": "0.29.0", "date": "2026-12-31", "changes": [
+      "The start page fits on one screen. Everything has a good answer already, so you can start with one tap, or change who you are, where you live and how you play.",
+      "Work: the jobs you can get come first. Jobs that need more study or experience wait below, with the ones within reach on top.",
+      "The market shows fewer buttons at the beginning. Tap More to see all the ways to look through the list.",
+      "Plainer words, such as what a loan costs you a year, and how much comfort a home adds.",
+      "The page of a company shows how many shares it has in total, next to what it is worth.",
+      "Easier reading: with large text on your iPhone, no page cuts off or breaks words anymore, from the money at the top to the trading desk.",
+      "The bills listed for the days ahead no longer show rent for your first day, which was never charged."
+    ], "tests": "The game reports cover every part of the game now: what brought money in, how your trades ended, how each business, bank and building does, your work, debts, family and goals, and what happened in the world. Numbers that look wrong come first."},
     {"number": "0.28.0", "date": "2026-12-31", "changes": [
       "Sounds: the bell when the market opens and closes while you look at a share, a click when your order is filled, a sound for new property and for price alerts, and the quiet city on the map. Turn them off under Settings, Feel. The silent switch of your iPhone turns them off too.",
       "Three big moments have a scene of their own with piano music: your first million, your first skyscraper, and taking a business public. Each comes once in a run, and a tap ends it.",
@@ -13,8 +51,10 @@
       "Futures roll over: with one tap you move a position into the next one, or you switch it on and your broker does it before each last day.",
       "Repaired: in games begun before version 0.26.0 the broker ran out of money. Purchases on credit failed, time stood still on trading pages, and your loan grew by money you never got. Money you moved to your brokerage went into that loan.",
       "If that happened to you, the broker gives back what you paid, writes off the loan, and tells you how much.",
-      "Repaired: typing over a whole number could mix up the words on the screen."
-    ], "tests": "The owner's menu gives or lends up to $100 trillion at a time."},
+      "The page where you move money shows what you owe your broker, and says when money pays that back.",
+      "How many shares you own, and what they are worth, stands right under the price on every company's page.",
+      "Repaired: typing over a whole number could mix up the words on the screen, and the keyboard hid the box you were typing in."
+    ], "tests": "The owner's menu gives or lends up to $100 trillion at a time. A game report now also goes out by itself when something new breaks, at most three a day, and when the maker asks for one."},
     {"number": "0.27.1", "date": "2026-12-31", "changes": [
       "Turning the map is smooth now. The ground stays level and follows your two fingers like a model on a table, and when you let go it glides softly to the nearest side. Nothing tilts or jumps.",
       "The round button turns the map in one calm move. If your iPhone is set to reduce motion, the next side fades in instead.",

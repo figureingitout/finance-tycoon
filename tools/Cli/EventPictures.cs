@@ -15,8 +15,10 @@ namespace Tycoon.Cli
     {
         public static async Task ShootStartAsync(AppScreens app, Func<string, LayoutOptions?, Task> shoot)
         {
-            await (await app.BuildAsync()).Page.AllButtons().First(button => button.Label == "Sandbox").Run();
+            app.ShowSheet("howtoplay");
+            await (await app.BuildAsync()).Sheet!.AllButtons().First(button => button.Label == "Sandbox").Run();
             await shoot("event-switch", new LayoutOptions { Width = 440, Height = 1500, Safe = new Edges(59, 0, 34, 0) });
+            app.HideSheets();
         }
 
         public static async Task ShootAsync(AppScreens app, LocalGameService game, Func<string, LayoutOptions?, Task> shoot)

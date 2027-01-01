@@ -242,7 +242,9 @@ public sealed class CloudTests : IDisposable
         _cloud.IsReady = false;
         GameSession phone = Session("phone");
         phone.Update(16);
-        Assert.Contains((await Show(phone)).Items, i => i.Words.StartsWith("iCloud sync: waiting", StringComparison.Ordinal));
+        var app = new AppScreens(phone, new DeviceSettings { Tips = false }, PageTests.Guide, new AppTools());
+        await (await app.BuildAsync()).Page.Items.Single(i => i.Key == "copies").Buttons.Single().Run();
+        Assert.Contains((await app.BuildAsync()).Sheet!.Items, i => i.Words.StartsWith("iCloud sync: waiting", StringComparison.Ordinal));
         phone.Start(5, new RunRules());
         phone.Pause();
         Assert.Single(_cloud.Files);

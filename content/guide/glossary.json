@@ -26,6 +26,11 @@
       "text": "The price of one share times the number of shares. It is what the market thinks the whole company is worth now.\nPeople also call it market cap."
     },
     {
+      "id": "total_shares",
+      "name": "Total shares",
+      "text": "All shares of the company, no matter who owns them. Own more than half of them and you run it.\nA split, new shares or shares the company buys back change the number. People also call them outstanding shares."
+    },
+    {
       "id": "index",
       "name": "Market index",
       "text": "One number for all listed companies together, with bigger companies counting for more. Compare your own results with it to see whether picking shares paid off."
@@ -288,7 +293,7 @@
     {
       "id": "comfort",
       "name": "Comfort",
-      "text": "How pleasant a choice is to live with. More comfort helps your energy recover."
+      "text": "How pleasant a choice is to live with, from 0 for the plainest. All of them add up. More comfort helps your energy recover."
     },
     {
       "id": "quarter",
@@ -783,7 +788,22 @@
     {
       "id": "rich_list",
       "name": "Rich list",
-      "text": "The 50 richest people in the world, worked out every day. Many of them own parts of companies on the exchange, so their fortunes rise and fall with the same share prices you see. They do not know or care how you are doing."
+      "text": "The 50 richest people in the world, worked out every day. Many of them own parts of companies on the exchange, so their fortunes rise and fall with the same share prices you see. Most of them have never heard of you. Once you are rich enough, one of them may become your rival."
+    },
+    {
+      "id": "rival",
+      "name": "Rival",
+      "text": "Somebody in the city who wants the same things as you. A rival bids with their own money at the same prices as you, and never gets richer because you do.\nWhat you say to them changes how they treat you. You can turn rivals off."
+    },
+    {
+      "id": "choice",
+      "name": "Choice",
+      "text": "A few times a year somebody asks you for something, or something falls into your lap. You decide what to do, and something may come of it weeks or years later.\nChoices can change your money, your skills, your reputation, your energy, and what people think of you."
+    },
+    {
+      "id": "weekly_goal",
+      "name": "Weekly goal",
+      "text": "A small goal for one week of your own calendar, picked by you from three that fit how you play. It pays nothing. It is only for fun."
     },
     {
       "id": "world_place",

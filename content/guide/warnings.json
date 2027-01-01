@@ -269,6 +269,18 @@
       "title": "Close this office?",
       "text": "Everyone who works there leaves, and nobody bids for you or looks after your tenants in this state. Agents take over and keep 8% of the rent. Opening it again costs the setup once more.",
       "confirm": "Close the office"
+    },
+    {
+      "id": "buy_thing",
+      "title": "Buy it?",
+      "text": "The money leaves your bank account now, and keeping it costs money every month. If you sell it again, you get less than you paid for most things.",
+      "confirm": "Buy it"
+    },
+    {
+      "id": "sell_thing",
+      "title": "Sell it?",
+      "text": "A dealer pays at once and keeps a part of the price. Buying the same thing again costs the full price.",
+      "confirm": "Sell it"
     }
   ]
 }

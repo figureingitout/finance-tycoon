@@ -14,7 +14,12 @@ namespace Tycoon.Screens
     {
         private const string Housing = "housing";
 
+        /// <summary>With at least this chance a job counts as one the player can get now.</summary>
+        private static readonly Fix GoodChance = Fix.Ratio(20, 100);
+        private const int LaterShown = 4;
+
         private readonly ScreenKit _kit;
+        private bool _allJobs;
 
         public LifeScreens(ScreenKit kit) { _kit = kit; }
 
@@ -36,6 +41,8 @@ namespace Tycoon.Screens
             Link(page, "work", "Work", life.JobTitle.Length == 0 ? "Find a job or do side work" : life.JobTitle + ", " + Words.Money(life.YearlyPay) + " a year");
             Link(page, "study", "Study", life.Course.Length == 0 ? "Courses that open better jobs" : life.Course + ", " + Words.Percent(life.CourseProgress, "0") + " done");
             Link(page, "living", "Daily life", "Spending about " + Words.Money(life.MonthlySpending) + " a month");
+            ThingsView things = await _kit.Game.GetThingsAsync();
+            if (things.Exist) Link(page, "things", "Boats, cars and art", ThingScreens.Summary(things));
             Link(page, "savings", "Savings and debts", life.Debts.Count == 0 ? "No debts" : Words.Count(life.Debts.Count, "debt"), "debts");
             CreditView credit = await _kit.Game.GetCreditAsync();
             Link(page, "score", "Credit report", "Your score is " + credit.Score + ", " + Words.BandName(credit.Band).ToLowerInvariant(), "credit");
@@ -46,7 +53,14 @@ namespace Tycoon.Screens
             if (target != null) page.Add("to goal", target);
             else Link(page, "goal", "This run", "A sandbox run, without a goal");
             Link(page, "economy", "Rich list", goal.Place <= 0 ? "The richest people in the world" : "You are number " + Words.Number(goal.Place) + " in the world", "richlist");
+            Link(page, "weekly", "Weekly goals", WeeklyScreens.Summary(await _kit.Game.GetWeeklyAsync()));
+            ChoicesView choices = await _kit.Game.GetChoicesAsync();
+            if (choices.Exist) Link(page, "choice", "Your choices", ChoiceScreens.Summary(choices), "choices");
+            RivalsView rivals = await _kit.Game.GetRivalsAsync();
+            if (rivals.Exist) Link(page, "rivals", "Rivals", RivalScreens.Summary(rivals));
             Link(page, "medal", "Achievements", goal.Earned + " of " + goal.AllAchievements, "achievements");
+            IReadOnlyList<YearView> years = await _kit.Game.GetYearsAsync();
+            Link(page, "journal", "Your years", years.Count == 0 ? "The first one comes on January 1" : "Look back at " + years[0].Year.ToString(System.Globalization.CultureInfo.InvariantCulture) + (years.Count == 1 ? "" : " and before"), "years");
             Link(page, "list", "Best runs", "Your records on this iPhone", "records");
 
             page.Heading("The app");
@@ -78,6 +92,43 @@ namespace Tycoon.Screens
                 card.Actions.Add(_kit.Risky("quit", "Quit", "Quit your job", new QuitJob()));
             }
 
+            var open = new List<JobView>();
+            var later = new List<JobView>();
+            foreach (JobView job in jobs) if (job.Status != JobStatus.Current) (job.Status == JobStatus.Open && job.Chance < GoodChance ? later : open).Add(job);
+            if (life.JobTitle.Length == 0) AddOpenJobs(page, open, "Jobs you can get");
+            await AddSideWorkAsync(page);
+            if (life.JobTitle.Length > 0) AddOpenJobs(page, open, "Other jobs you can get");
+            if (later.Count == 0) return;
+            page.Heading("Jobs for later");
+            page.Text("later", "Study and months of work raise your chance. You can apply for these now, but they will most likely say no.");
+            // The ones within reach come first.
+            later.Sort((a, b) => a.Chance != b.Chance ? b.Chance.CompareTo(a.Chance) : a.YearlyPay.CompareTo(b.YearlyPay));
+            int shown = _allJobs ? later.Count : Math.Min(LaterShown, later.Count);
+            for (int i = 0; i < shown; i++) AddJob(page, later[i]);
+            if (shown < later.Count) page.Add("more-jobs", new ButtonsItem()).All.Add(PageButton.Do("Show all " + later.Count, "Show all " + later.Count + " jobs for later", () => { _allJobs = true; return ""; }));
+        }
+
+        private void AddOpenJobs(Page page, List<JobView> open, string title)
+        {
+            page.Heading(title);
+            page.Text("apply", open.Count == 0 ? "None right now." : "Tap a job to apply. Applying is free.");
+            foreach (JobView job in open) AddJob(page, job);
+        }
+
+        private void AddJob(Page page, JobView job)
+        {
+            string state = job.Status == JobStatus.Applied ? "Applied. They answer by " + job.Day.Words
+                : job.Status == JobStatus.Waiting ? "They chose someone else. Open again on " + job.Day.Words : job.Improve;
+            page.Add("job " + job.Id, new RowItem
+            {
+                Title = job.Title, Detail = job.WeeklyHours + " hours a week" + (state.Length == 0 ? "" : "\n" + state), Value = Words.Money(job.YearlyPay),
+                Note = job.Status == JobStatus.Open ? Words.Chance(job.Chance) + " chance" : "", NoteTone = Tone.Quiet,
+                Tap = job.Status == JobStatus.Open ? _kit.Act("Apply", "Apply to be " + job.Title, new ApplyForJob(job.Id)) : null,
+            });
+        }
+
+        private async Task AddSideWorkAsync(Page page)
+        {
             page.Heading("Side work");
             var shifts = new ChipsItem();
             foreach (SideWorkView work in await _kit.Game.GetSideWorkAsync())
@@ -92,21 +143,6 @@ namespace Tycoon.Screens
             }
             page.Text("shift", "Or work one 4 hour shift now:");
             page.Add("shifts", shifts);
-
-            page.Heading(life.JobTitle.Length == 0 ? "Jobs" : "Other jobs");
-            foreach (JobView job in jobs)
-            {
-                if (job.Status == JobStatus.Current) continue;
-                string state = job.Status == JobStatus.Applied ? "Applied. They answer by " + job.Day.Words
-                    : job.Status == JobStatus.Waiting ? "They chose someone else. Open again on " + job.Day.Words : job.Improve;
-                page.Add("job " + job.Id, new RowItem
-                {
-                    Title = job.Title, Detail = job.WeeklyHours + " hours a week" + (state.Length == 0 ? "" : "\n" + state), Value = Words.Money(job.YearlyPay),
-                    Note = job.Status == JobStatus.Open ? Words.Chance(job.Chance) + " chance" : "", NoteTone = Tone.Quiet,
-                    Tap = job.Status == JobStatus.Open ? _kit.Act("Apply", "Apply to be " + job.Title, new ApplyForJob(job.Id)) : null,
-                });
-            }
-            page.Text("apply", "Tap a job to apply. Applying is free.");
         }
 
         public async Task AddStudyAsync(Page page)
@@ -141,8 +177,11 @@ namespace Tycoon.Screens
         {
             page.Title = "Daily life";
             LifeView life = await _kit.Game.GetLifeAsync();
-            page.Add("spending", new FiguresItem().Add("Spending a month", Words.Money(life.MonthlySpending)).Add("Energy", Words.Whole(life.Energy), _kit.Term("energy")));
-            foreach (LivingView kind in await _kit.Game.GetLivingAsync())
+            IReadOnlyList<LivingView> living = await _kit.Game.GetLivingAsync();
+            Fix comfort = Fix.Zero;
+            foreach (LivingView kind in living) foreach (LivingOptionView option in kind.Options) if (option.Chosen) comfort += option.Comfort;
+            page.Add("spending", new FiguresItem().Add("Spending a month", Words.Money(life.MonthlySpending)).Add("Comfort of it all", Words.Whole(comfort), _kit.Term("comfort")).Add("Energy", Words.Whole(life.Energy), _kit.Term("energy")));
+            foreach (LivingView kind in living)
             {
                 page.Heading(kind.Name);
                 if (kind.Id == Housing)
@@ -163,12 +202,15 @@ namespace Tycoon.Screens
                 page.Add("living " + kind.Id + " " + option.Id, new RowItem
                 {
                     Title = option.Name, Value = Cost(option), Chosen = option.Chosen,
-                    Detail = "Comfort " + Words.Whole(option.Comfort) + (option.WeeklyHours > 0 ? ", takes " + option.WeeklyHours + " hours a week" : "")
+                    Detail = Comfort(option.Comfort) + (option.WeeklyHours > 0 ? ", takes " + option.WeeklyHours + " hours a week" : "")
                         + (option.MoveCost > Money.Zero && !option.Chosen ? ", " + Words.Money(option.MoveCost) + " to switch" : "") + Landlord(option),
                     Tap = option.Chosen || option.Landlord == LandlordAnswer.No ? null : kit.Act("Choose", "Choose " + option.Name, new ChooseLiving(kind.Id, option.Id)),
                 });
             }
         }
+
+        /// <summary>How pleasant a choice is, in words that say what the number is about.</summary>
+        public static string Comfort(Fix comfort) => comfort >= Fix.One ? "Adds " + Words.Whole(comfort) + " comfort" : "Adds no comfort";
 
         /// <summary>What the landlord says to the player's credit score.</summary>
         private static string Landlord(LivingOptionView option) => option.Chosen || option.Landlord == LandlordAnswer.Yes ? ""

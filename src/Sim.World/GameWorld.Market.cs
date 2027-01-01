@@ -511,7 +511,7 @@ namespace Tycoon.Sim.World
         /// <summary>Everything one person owns less everything they owe, with shares at their last price.</summary>
         public Money NetWorthOf(Person person)
         {
-            Money total = _life.NetWorth(person, Today) + BusinessWorth(person) + BankWorth(person) + GoodsWorth(person) + EstateWorth(person);
+            Money total = _life.NetWorth(person, Today) + BusinessWorth(person) + BankWorth(person) + GoodsWorth(person) + EstateWorth(person) + ThingsWorth(person);
             BrokerAccount? account = _broker?.AccountOf(person.Actor);
             return account == null ? total : total + Broker.HeldValue(account) - Broker.ShortValue(account) + Broker.Unsettled(account) - account.Loan;
         }
@@ -692,10 +692,13 @@ namespace Tycoon.Sim.World
                 return CommandCode.NotEnoughMoney;
             }
             _ledger.Transfer(command.ToBroker ? person.Cash : person.Brokerage, command.ToBroker ? person.Brokerage : person.Cash, command.Amount);
+            Money owed = account.Loan;
             Broker.CashMoved(account);
             HandleBrokerEvents();
             AnnounceNotices();
-            message = command.ToBroker ? "Moved " + command.Amount + " to your brokerage account." : "Moved " + command.Amount + " to your bank account.";
+            Money paid = command.ToBroker ? owed - account.Loan : Money.Zero;
+            message = paid > Money.Zero ? "Moved " + command.Amount + " to your brokerage account. " + (paid == command.Amount ? "All of it" : paid.ToString()) + " went to pay back your broker's loan." + (account.Loan > Money.Zero ? " You still owe " + account.Loan + "." : "")
+                : command.ToBroker ? "Moved " + command.Amount + " to your brokerage account." : "Moved " + command.Amount + " to your bank account.";
             return CommandCode.Accepted;
         }
 

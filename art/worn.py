@@ -103,5 +103,6 @@ if __name__ == '__main__':
         if i % parts != part or os.path.exists('%s/%s.json' % (folder, name_of(n))): continue
         t = time.time(); w, d, h, f = city.T[n]; own = '%s/part%d' % (folder, part); os.makedirs(own, exist_ok=True)
         city.shot(own, n, w, d, h, draw(n, f, w, d), int(os.environ.get('SAMPLES', '48')))
-        for e in ('png', 'json'): os.replace('%s/%s.%s' % (own, n, e), '%s/%s.%s' % (folder, name_of(n), e))
+        for e in ('png', 'json'):
+            if os.path.exists('%s/%s.%s' % (own, n, e)): os.replace('%s/%s.%s' % (own, n, e), '%s/%s.%s' % (folder, name_of(n), e))
         print('DONE', name_of(n), round(time.time() - t, 1), flush=True)

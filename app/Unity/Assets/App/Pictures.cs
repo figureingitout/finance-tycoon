@@ -78,8 +78,8 @@ namespace Tycoon.App
         public void PrepareShapes()
         {
             if (_shapes != null) return;
-            byte[] file = Resources.Load<TextAsset>("Art/city-shapes").bytes;
-            _shapes = Task.Run(() => new SpriteShapes(file));
+            byte[] file = Resources.Load<TextAsset>("Art/city-shapes").bytes, coats = Resources.Load<TextAsset>("Art/city-coats").bytes;
+            _shapes = Task.Run(() => new SpriteShapes(file, coats));
         }
 
         public SpriteShapes Shapes
@@ -95,8 +95,8 @@ namespace Tycoon.App
         public void KeepSides(Predicate<int> needed)
         {
             var others = new List<string>();
-            foreach (string name in _all.Keys) if (SideOf(name) is int side && side > 0 && !needed(side)) others.Add(name);
-            foreach (string name in _coming.Keys) if (SideOf(name) is int side && side > 0 && !needed(side) && _coming[name].isDone) others.Add(name);
+            foreach (string name in _all.Keys) if (SideOf(name) is int side && side >= 0 && !needed(side)) others.Add(name);
+            foreach (string name in _coming.Keys) if (SideOf(name) is int side && side >= 0 && !needed(side) && _coming[name].isDone) others.Add(name);
             foreach (string name in others)
             {
                 Texture2D picture = Get(name);
@@ -105,7 +105,12 @@ namespace Tycoon.App
             }
         }
 
-        /// <summary>The side a picture shows. The city from the front also stands on other pages.</summary>
-        private static int SideOf(string name) => name.Length > 5 && name[5] == '/' && name.StartsWith("city", StringComparison.Ordinal) ? name[4] - '0' : 0;
+        /// <summary>The side a picture shows, such as 2 for "city2/house-1" and "snow2/house-1". -1 for the city from the front, which also stands on other pages, and for streets, which look the same from every side.</summary>
+        private static int SideOf(string name)
+        {
+            int end = name.IndexOf('/');
+            if (end <= 0 || name[end - 1] < '0' || name[end - 1] > '3') return -1;
+            return string.CompareOrdinal(name, end + 1, "street", 0, 6) == 0 || string.CompareOrdinal(name, end + 1, "front", 0, 5) == 0 ? -1 : name[end - 1] - '0';
+        }
     }
 }
