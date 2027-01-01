@@ -294,7 +294,7 @@ public class ContractTests
         string first = _world.Contracts.At(At("crude_oil_future_1"))!.Ends < _world.Contracts.At(At("crude_oil_future_2"))!.Ends ? "crude_oil_future_1" : "crude_oil_future_2";
         string next = first == "crude_oil_future_1" ? "crude_oil_future_2" : "crude_oil_future_1";
         Assert.Equal("You have none of these.", Do(new RollFuture(first, RollChoice.Now)).Message);
-        Assert.Equal("Only futures have a last day.", Do(new RollFuture("florin", RollChoice.Now)).Message);
+        Assert.Equal("Only futures have a last day.", Do(new RollFuture("euro", RollChoice.Now)).Message);
         last = _world.Exchange.Listings[At(first)].Last;
         long stop = Exchange.RoundTo(100, last - way * last / 5), target = Exchange.RoundTo(100, last + way * last / 5);
         Assert.True(Do(new PlaceOrder(first, side, TradeType.Market, 40, 0, false, 0, stop, target)).Accepted);
@@ -404,7 +404,7 @@ public class ContractTests
     [InlineData("market_future_1", 11)]
     [InlineData("market_future_1", 2)]
     [InlineData("crude_oil_future_1", 11)]
-    [InlineData("florin", 2)]
+    [InlineData("euro", 2)]
     public void Even_the_largest_order_moves_a_price_only_a_few_days_worth(string id, int hour)
     {
         // Before, the largest one moved the index by a quarter in the day and nearly tripled it at night.
@@ -420,7 +420,7 @@ public class ContractTests
         Assert.True(sold.Accepted && Held(id) == 0, up / day + " " + sold.Message + " " + Held(id));
         decimal back = _world.Exchange.Listings[listing].Last / (decimal)before - 1;
         Assert.InRange(back / day, -7.5m, 2m);
-        Assert.True(Broker.Equity(Mine) < Money.FromUnits(9_000_000_000_000), "Buying and selling at once must cost something.");
+        Assert.True(Broker.Equity(Mine) < Money.FromUnits(9_000_000_000_000), "Buying and selling at once must cost something: " + Broker.Equity(Mine) + ", up " + up / day + " and back " + back / day + ", units " + most + ", day " + day + ", price " + before + ", bought at " + string.Join(", ", Mine.History.Select(t => t.Side + " " + t.Price + " x " + t.Shares + " gain " + t.Gain)));
     }
 
     [Fact]
