@@ -285,7 +285,7 @@ public sealed class ReportTests : IDisposable
     public async Task A_report_goes_out_once_for_each_request()
     {
         await Front();
-        await Tap("Start", "start fresh_start");
+        await StartRun();
         await Front();
         _book.Asked(0);
         Assert.False(_book.Update(_box, true, _session.Game, 1));
