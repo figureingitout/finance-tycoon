@@ -216,7 +216,7 @@ namespace Tycoon.Service
                 default:
                     // Few companies, so that positions are closed as well as opened.
                     int listing = (int)choices.NextBelow(11);
-                    if (listing >= 8 && world.HasContracts) listing = world.Contracts.Find(listing == 8 ? "ryn" : listing == 9 ? "copper_ore_future_1" : "base_rate_future_2");
+                    if (listing >= 8 && world.HasContracts) listing = world.Contracts.Find(listing == 8 ? "yen" : listing == 9 ? "copper_ore_future_1" : "base_rate_future_2");
                     else if (listing >= 5 && listing < 8 && world.HasAssets) listing = world.Assets.Find(listing == 5 ? "growth_20_triple" : listing == 6 ? "big_30_fund" : "government_2_a");
                     long price = world.Exchange.Listings[listing].Last, grain = world.Exchange.StepOf(listing);
                     price = Exchange.RoundTo(grain, price / 100 * (90 + choices.NextBelow(21)));

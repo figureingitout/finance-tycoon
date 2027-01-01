@@ -11,6 +11,7 @@ using Tycoon.Sim.Property;
 using Tycoon.Sim.Assets;
 using Tycoon.Sim.Banks;
 using Tycoon.Sim.Firms;
+using Tycoon.Sim.Goods;
 using Tycoon.Sim.World;
 
 namespace Tycoon.Service
@@ -91,7 +92,7 @@ namespace Tycoon.Service
                 {
                     if (firm.Owner != world.Player || ++shown > MostShown) continue;
                     FirmReport? quarter = firm.Reports.Count == 0 ? null : firm.Reports[firm.Reports.Count - 1];
-                    Line(text, "business " + firm.Kind.Id + ", places, staff, cash, debt, last quarter's sales and profit", Whole(firm.Sites) + ", " + Whole(firm.Staff) + ", " + world.GetAccount(firm.Account).Balance.Said + ", " + firm.Debt.Said
+                    Line(text, "business " + firm.Kind.Id + (firm.IsAbroad ? " in " + world.Trade!.Settings.Countries[firm.Country].Name : "") + ", places, staff, cash, debt, last quarter's sales and profit", Whole(firm.Sites) + ", " + Whole(firm.Staff) + ", " + world.GetAccount(firm.Account).Balance.Said + ", " + firm.Debt.Said
                         + (quarter == null ? ", none yet" : ", " + quarter.Sales.Said + ", " + quarter.OwnProfit.Said));
                 }
             }
@@ -116,6 +117,7 @@ namespace Tycoon.Service
                 }
             }
             if (world.HasEstate) AddLots(text, world);
+            AddAbroad(text, world);
             if (world.HasThings && world.Things.Count > 0)
             {
                 var kinds = new List<(string Kind, int Count, Money Worth)>();
@@ -219,6 +221,41 @@ namespace Tycoon.Service
             }
             if (painted + painting > 0) Line(text, "houses painted, painters at work", Whole(painted) + ", " + Whole(painting));
             Line(text, "let, looking for a tenant, being worked on, last month's rent and costs, owed on them", Whole(let) + ", " + Whole(empty) + ", " + Whole(works) + ", " + rent.Said + ", " + costs.Said + ", " + owed.Said);
+        }
+
+        /// <summary>What the player owns in each other country, and the loads on their way from and to them.</summary>
+        private static void AddAbroad(StringBuilder text, GameWorld world)
+        {
+            if (world.HasEstate && world.Estate.Map.Nations.Count > 0)
+            {
+                foreach (Nation nation in world.Estate.Map.Nations)
+                {
+                    int lots = 0;
+                    Money worth = Money.Zero, rent = Money.Zero, costs = Money.Zero;
+                    foreach (Holding lot in world.Estate.Holdings)
+                    {
+                        if (lot.Owner != world.Player || world.Estate.Map.NationOf(world.Estate.CityOf(lot.Lot)) != nation) continue;
+                        lots++;
+                        worth += world.Estate.ValueOf(lot);
+                        rent += lot.LastRent;
+                        costs += lot.LastCosts;
+                    }
+                    if (lots > 0) Line(text, "in " + world.Estate.Map.States[nation.State].Name + ", buildings and lots, worth, last month's rent and costs", Whole(lots) + ", " + worth.Said + ", " + rent.Said + ", " + costs.Said);
+                }
+            }
+            if (!(world.Trade is TradeEngine trade)) return;
+            int coming = 0, going = 0, ordered = 0, late = 0;
+            Money paid = Money.Zero;
+            foreach (TradeLoad load in trade.Loads)
+            {
+                if (load.Owner != world.Player) continue;
+                if (load.IsExport) going++;
+                else if (load.Firm != 0) ordered++;
+                else coming++;
+                if (load.Late > 0) late++;
+                paid += load.Cost;
+            }
+            if (coming + going + ordered > 0) Line(text, "loads from other countries, to them, for businesses, late, what they cost", Whole(coming) + ", " + Whole(going) + ", " + Whole(ordered) + ", " + Whole(late) + ", " + paid.Said);
         }
 
         /// <summary>Work, debts, family and goals. No names.</summary>

@@ -16,6 +16,8 @@
     "map": "map.json",
     "states": "states.json",
     "country": "country.json",
+    "world": "world.json",
+    "trade": "trade.json",
     "businesses": "businesses.json",
     "companies": "companies.json",
     "stories": "stories.json",

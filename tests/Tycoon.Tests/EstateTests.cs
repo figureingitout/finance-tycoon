@@ -104,13 +104,13 @@ public class EstateTests
     }
 
     [Fact]
-    public void The_same_seed_gives_the_same_80_000_lots()
+    public void The_same_seed_gives_the_same_80_000_lots_at_home_and_as_many_abroad()
     {
         MapSettings map = Settings.Map!;
         var first = new LotMaker(map, 7, 2027);
         var second = new LotMaker(map, 7, 2027);
         var other = new LotMaker(map, 8, 2027);
-        int count = 0, same = 0;
+        int count = 0, home = 0, same = 0;
         for (int n = map.Neighborhoods.Count - 1; n >= 0; n--) second.In(n);
         for (int n = 0; n < map.Neighborhoods.Count; n++)
         {
@@ -121,9 +121,11 @@ public class EstateTests
             // No quarter of a block is used twice, and none is forgotten.
             Assert.All(first.In(n).GroupBy(lot => lot.Block), block => Assert.Equal(new[] { 0, 1, 2, 3 }, block.SelectMany(lot => Enumerable.Range(lot.Corner, lot.Size)).Order()));
             count += first.In(n).Count;
+            if (n < map.HomeNeighborhoods) home += first.In(n).Count;
             same += first.In(n).Zip(other.In(n)).Count(pair => pair.First.Building == pair.Second.Building && pair.First.Address == pair.Second.Address);
         }
-        Assert.InRange(count, 78_000, 84_000);
+        Assert.InRange(home, 78_000, 84_000);
+        Assert.InRange(count - home, 65_000, 84_000);
         Assert.True(same < count / 20);
         Assert.Null(first.Find(-1));
         Assert.Null(first.Find(int.MaxValue));
@@ -267,7 +269,7 @@ public class EstateTests
     [Fact]
     public void The_highest_bidder_pays_a_little_more_than_the_second()
     {
-        GameWorld world = World(2_000_000_000);
+        GameWorld world = World(20_000_000_000);
         Estate estate = world.Estate;
         List<Auction> auctions = estate.Auctions.ToList();
         Assert.InRange(auctions.Count, 50, 180);

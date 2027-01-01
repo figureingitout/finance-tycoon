@@ -20,7 +20,7 @@ namespace Tycoon.Screens
             int home = country.Cities[country.Home].State;
             var key = new StringBuilder(scene.Area);
             var small = new List<MapSpot>();
-            foreach (StateView state in country.States)
+            foreach (StateView state in country.AtHome)
             {
                 PageButton button = tap(state);
                 Ink ink = state.Index == home ? Ink.EdgeMiddle : state.Mine > 0 || state.HasOffice ? Ink.EdgeLow : Ink.Land;
@@ -39,6 +39,7 @@ namespace Tycoon.Screens
             scene.Spots.AddRange(small);
             foreach (CityQuote city in country.Cities)
             {
+                if (city.IsAbroad) continue;
                 bool isHome = city.Index == country.Home, isNow = city.Index == country.Now;
                 float x = Side + city.X * Scale, y = Side + city.Y * Scale;
                 scene.Pins.Add(new MapPin("", x, y, PinStyle.Dot, city.Mine > 0 || isHome || isNow ? Ink.Gold : Ink.Accent, isHome || isNow ? 7 : 4));
@@ -46,7 +47,7 @@ namespace Tycoon.Screens
             }
             void Plate(int city, string text) => scene.Pins.Add(new MapPin(text, Side + country.Cities[city].X * Scale, Side + country.Cities[city].Y * Scale - 3, PinStyle.Light));
             Plate(country.Home, "Home");
-            if (country.Now >= 0 && country.Now != country.Home) Plate(country.Now, "You");
+            if (country.Now >= 0 && country.Now != country.Home && !country.Cities[country.Now].IsAbroad) Plate(country.Now, "You");
             scene.Key = key.Append(country.Home).Append(':').Append(country.Now).ToString();
             return scene;
         }
@@ -111,7 +112,17 @@ namespace Tycoon.Screens
                 CityQuote city = country.Cities[index];
                 float x = x0 + city.X * scale, y = y0 + city.Y * scale;
                 bool here = index == country.Home || index == country.Now;
-                scene.Pins.Add(new MapPin(city.Name, x, y, PinStyle.Dot, here || city.Mine > 0 ? Ink.Gold : Ink.Accent, 10 + (float)Math.Sqrt((double)city.Size.ToDecimal()) * 24));
+                float dot = 10 + (float)Math.Sqrt((double)city.Size.ToDecimal()) * 24;
+
+                // Of two cities side by side the northern one has its name above it.
+                bool isAbove = false;
+                foreach (int other in state.Cities)
+                {
+                    CityQuote next = country.Cities[other];
+                    if (other != index && Math.Abs(next.X - city.X) * scale < 60 && Math.Abs(next.Y - city.Y) * scale < 24 && (next.Y > city.Y || next.Y == city.Y && other > index)) isAbove = true;
+                }
+                scene.Pins.Add(new MapPin(isAbove ? "" : city.Name, x, y, PinStyle.Dot, here || city.Mine > 0 ? Ink.Gold : Ink.Accent, dot));
+                if (isAbove) scene.Pins.Add(new MapPin(city.Name, x, y - dot / 2 - 8, PinStyle.Label));
                 scene.Spots.Add(new MapSpot(new[] { x - 40, y - 18, x + 40, y - 18, x + 40, y + 26, x - 40, y + 26 }, tap(city)));
                 key.Append(here ? 'h' : city.Mine > 0 ? '1' : '0');
             }
@@ -133,7 +144,7 @@ namespace Tycoon.Screens
             return all;
         }
 
-        private static float Size(float[] corners)
+        internal static float Size(float[] corners)
         {
             float twice = 0;
             for (int i = 0; i < corners.Length; i += 2)
@@ -142,6 +153,19 @@ namespace Tycoon.Screens
                 twice += corners[i] * corners[next + 1] - corners[next] * corners[i + 1];
             }
             return twice / 2;
+        }
+
+        internal static float Middle(float[] corners, int axis)
+        {
+            double sum = 0, area = 0;
+            for (int i = 0; i < corners.Length; i += 2)
+            {
+                int next = (i + 2) % corners.Length;
+                double cross = (double)corners[i] * corners[next + 1] - (double)corners[next] * corners[i + 1];
+                area += cross;
+                sum += (corners[i + axis] + corners[next + axis]) * cross;
+            }
+            return (float)(sum / (3 * area));
         }
 
         /// <summary>The balance point of a piece of land, across or down.</summary>

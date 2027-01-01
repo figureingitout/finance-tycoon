@@ -26,14 +26,14 @@ namespace Tycoon.Sim.World
 
         private void OpenEstate(MapSettings map)
         {
-            _estate = new Estate(map, _macro, Seed, Settings.Start, Today);
+            _estate = new Estate(map, _macro, Seed, Settings.Start, Today, OutlookOf);
             _estate.RentFromOwn = RentFromOwn;
             _estate.GetsTaller = lot => AnyJob(lot, job => job.State == JobState.Building && job.Work == JobWork.Floors);
             SetUpPlaces();
             _estate.OwnerKnown = KnownOwnerOf;
             _estate.HandedOver = lot => _buyers?.Lose(lot);
             _estate.RivalBids = BidsOfRivals;
-            _estate.CanPay = (actor, most) => _ledger.Get(_life.PersonOf(actor).Cash).Balance >= most + most * map.BuyingFee;
+            _estate.CanPay = (actor, lot, most) => _ledger.Get(_life.PersonOf(actor).Cash).Balance >= most + most * map.BuyingFeeIn(_estate.CityOf(lot));
         }
 
         private void SyncEstate(StateSync s)
@@ -214,9 +214,8 @@ namespace Tycoon.Sim.World
             {
                 if (item.Kind != EstateEventKind.MonthClosed || item.Person != person.Actor) continue;
                 rent += item.Amount;
-                costs += item.Costs + item.Tax;
-                tax += item.Tax;
-                CountIncome(person, item);
+                costs += item.Costs + item.Tax + CountIncome(person, item);
+                if (!Map.IsAbroad(Estate.CityOf(item.Lot.Lot))) tax += item.Tax;
                 if (item.Lot.IsHome) person.HomeComfort = ComfortOf(item.Lot);
             }
             if (costs <= Money.Zero) return;
@@ -227,12 +226,13 @@ namespace Tycoon.Sim.World
         }
 
         /// <summary>What a building leaves after costs, interest and wear is income for tax. Losses wait for later profits.</summary>
-        private void CountIncome(Person person, EstateEvent item)
+        /// <returns>What another country takes of it at once.</returns>
+        private Money CountIncome(Person person, EstateEvent item)
         {
             Holding holding = item.Lot;
             BuildingKind? kind = Estate.KindOf(holding);
             bool earns = kind != null && (holding.Letting || item.Amount > Money.Zero);
-            if (!earns) return;
+            if (!earns) return Money.Zero;
             Fix part = holding.IsHome ? Fix.Ratio(Estate.UnitsIn(kind!, holding) - 1, Estate.UnitsIn(kind!, holding)) : Fix.One;
             Money interest = person.Credit.Find(holding.Loan) is CreditAccount loan ? loan.Balance * (loan.Rate * Fix.Ratio(1, 12)) : Money.Zero;
             Money wear = holding.Paid * (BuildingPart * Fix.Ratio(1, kind!.Use == 0 ? HomeLife : OtherLife));
@@ -242,11 +242,12 @@ namespace Tycoon.Sim.World
             if (profit <= Money.Zero)
             {
                 holding.LossKept -= profit;
-                return;
+                return Money.Zero;
             }
             Money used = Money.Min(profit, holding.LossKept);
             holding.LossKept -= used;
             _taxes.FileOf(person.Actor).Year.PassedProfit += profit - used;
+            return TaxRentAbroad(person, holding, profit - used);
         }
 
         /// <summary>From about 8 for a small worn flat to 40 for the best ordinary house, and more in a luxury home that is well kept.</summary>
@@ -266,7 +267,7 @@ namespace Tycoon.Sim.World
         private void PayForLot(Person person, Holding holding, Money price)
         {
             StopWorks(holding);
-            Money fee = price * Estate.Map.BuyingFee;
+            Money fee = price * Map.BuyingFeeIn(Estate.CityOf(holding.Lot));
             _ledger.Transfer(person.Cash, OutsideAccount, price + fee);
             _buyers?.Sold(holding.Lot, price, person.Actor == Player ? HomeBuyers.You : 0, 0, Today);
             holding = Estate.HandOver(holding, person.Actor, price + fee);
@@ -283,14 +284,16 @@ namespace Tycoon.Sim.World
             Money fee = price * Estate.Map.SellingFee, gain = price - fee - (holding.Paid - holding.WrittenOff) - holding.LossKept;
             if (holding.DaysLived >= DaysLivedForRelief && gain > Money.Zero) gain -= Money.Min(gain, HomeRelief * macro.PriceLevel);
             TaxYear year = _taxes.FileOf(person.Actor).Year;
-            if (Today.DayNumber - holding.Since.DayNumber > DaysForLongGain) year.LongGains += gain;
+            bool isLong = Today.DayNumber - holding.Since.DayNumber > DaysForLongGain;
+            if (isLong) year.LongGains += gain;
             else year.ShortGains += gain;
-            _ledger.Transfer(OutsideAccount, person.Cash, price - fee);
+            Money abroad = TaxGainAbroad(year, holding, gain, isLong);
+            _ledger.Transfer(OutsideAccount, person.Cash, price - fee - abroad);
 
             Money owed = LifeEngine.OwedOn(person, holding.Loan), debt = holding.Loan == 0 ? Money.Zero : _life.ClearMortgage(person, holding.Loan, Today);
             if (person.HomeLot == holding.Lot) _life.LeaveOwnHome(person);
-            Tell(person.Actor, debt > Money.Zero ? NoticeKind.Urgent : NoticeKind.Income, address + " was sold " + (buyer == 0 ? "" : "to " + NameOfBuyer(buyer) + " ") + "for " + price + ". The agent took " + fee + (owed > Money.Zero ? " and the bank got " + (owed - debt) + " for the mortgage" : "")
-                + (debt > Money.Zero ? ". You still owe " + debt + ", which is now a debt paid off each month." : "."), NoticeTopic.Property, price - fee, holding.Lot);
+            Tell(person.Actor, debt > Money.Zero ? NoticeKind.Urgent : NoticeKind.Income, address + " was sold " + (buyer == 0 ? "" : "to " + NameOfBuyer(buyer) + " ") + "for " + price + ". The agent took " + fee + (abroad > Money.Zero ? ", " + Map.StateOf(Estate.CityOf(holding.Lot)).Name + " took " + abroad + " of tax on the gain" : "") + (owed > Money.Zero ? " and the bank got " + (owed - debt) + " for the mortgage" : "")
+                + (debt > Money.Zero ? ". You still owe " + debt + ", which is now a debt paid off each month." : "."), NoticeTopic.Property, price - fee - abroad, holding.Lot);
             Estate.HandOver(holding, null, Money.Zero);
             _buyers?.Sold(holding.Lot, price, buyer, person.Actor == Player ? HomeBuyers.You : 0, Today);
         }
@@ -348,12 +351,14 @@ namespace Tycoon.Sim.World
             bool isHome = live && kind != null && kind.Use == 0 && kind.Units == 1;
             Fix empty = kind == null ? Fix.One : Estate.EmptyAt(holding, Fix.One);
             Money costs = Estate.MonthlyKeep(holding) + Estate.MonthlyTax(holding), left = Estate.FullRent(holding) * (Fix.One - empty - Estate.AgentFee) - costs;
+            Nation? abroad = Map.NationOf(Estate.CityOf(holding.Lot));
+            Fix extra = abroad == null ? Fix.Zero : LoanExtraAbroad + Fix.Max(Fix.Zero, abroad.ExtraYield) * RiskInLoans;
             if (holding.Tenant >= 0) left = Estate.RentNow(holding);
             else if (Estate.LeasebackOf(holding.Lot) is Leaseback lease) left = lease.Rent * Fix.Ratio(1, 12);
             return _life.OfferFor(person, new MortgageAsk
             {
                 Worth = Money.Min(price, Estate.ValueOf(holding)), IsHome = isHome, IsLand = kind == null, Costs = costs, RentLeft = left, Years = years,
-                Shares = isHome ? terms.HomeShare : terms.LetShare, Spread = isHome ? terms.Spread : terms.Spread + terms.LetExtra, ScoreShare = terms.ScoreShare, MostOfIncome = terms.MostOfIncome, RentCover = terms.RentCover,
+                Shares = isHome ? terms.HomeShare : abroad != null ? SharesAbroad(terms) : terms.LetShare, Spread = isHome ? terms.Spread : terms.Spread + terms.LetExtra + extra, ScoreShare = terms.ScoreShare, MostOfIncome = terms.MostOfIncome, RentCover = terms.RentCover,
                 Replaces = IsMine(holding, person) ? holding.Loan : 0,
             }, Today);
         }
@@ -370,6 +375,7 @@ namespace Tycoon.Sim.World
                 return LifeOutcome.OutOfRange;
             }
             if (command.Live && !CanLiveIn(holding)) return No("Nobody can live there.", out message);
+            if (command.Live && Map.IsAbroad(Estate.CityOf(holding.Lot))) return No(HomeOnly, out message);
             Listing listing = Estate.ListingOf(holding);
             Money price = Money.Min(command.Offer, listing.Asking), borrow = Money.Min(command.Borrow, price);
             CreditOffer loan = default;
@@ -386,13 +392,13 @@ namespace Tycoon.Sim.World
             }
             int city = Estate.CityOf(holding.Lot);
             Money moving = command.Live ? MoveCostTo(person, city) : Money.Zero;
-            Money needed = price - borrow + price * Estate.Map.BuyingFee + borrow * terms.Fee + moving;
+            Money needed = price - borrow + price * Map.BuyingFeeIn(city) + borrow * terms.Fee + moving;
             if (_ledger.Get(person.Cash).Balance < needed) return TooPoor(person, needed, out message);
 
             OfferAnswer answer = Estate.Ask(holding, price, person.Skills.Negotiation * MostTalk, VisitGets(person, city), out Money wants);
             if (answer != OfferAnswer.Accepted)
             {
-                if (answer == OfferAnswer.Counter && person.Actor == Player)
+                if (answer == OfferAnswer.Counter && person.Actor == Player && !Map.IsAbroad(city))
                 {
                     if (RivalsRace) WantLot(holding.Lot);
                     _buyers?.Want(holding.Lot, Today);
@@ -461,7 +467,7 @@ namespace Tycoon.Sim.World
             }
             int city = Estate.CityOf(holding.Lot);
             if (!CanBidIn(person, city)) return No("You have to be in " + Map.StateOf(city).Name + " to bid there. Travel there, or open an office with a deal maker.", out message);
-            Money needed = most + most * Estate.Map.BuyingFee;
+            Money needed = most + most * Map.BuyingFeeIn(city);
             if (_ledger.Get(person.Cash).Balance < needed) return TooPoor(person, needed, out message);
             Estate.PlaceBid(auction, person.Actor, most);
             message = "Your bid is in. You will pay at most " + most + " and a fee of " + (needed - most) + ". The auction is on " + auction.Day.Words + ", and the money must be in the bank that day.";
@@ -497,6 +503,7 @@ namespace Tycoon.Sim.World
                 case RepairLot _: return Repair(person, holding, address, out message);
                 case MoveInto _:
                     if (!CanLiveIn(holding)) return No("Nobody can live there.", out message);
+                    if (Map.IsAbroad(Estate.CityOf(holding.Lot))) return No(HomeOnly, out message);
                     if (holding.IsHome) return No("You already live there.", out message);
                     if (holding.Let >= Estate.UnitsIn(Estate.KindOf(holding)!, holding)) return No("Every home there is let. Stop looking for tenants and wait until one leaves.", out message);
                     Money moving = MoveCostTo(person, Estate.CityOf(holding.Lot));

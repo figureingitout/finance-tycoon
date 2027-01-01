@@ -132,7 +132,7 @@ namespace Tycoon.Cli
                 double score = 0;
                 for (int i = 0; i < 8; i++)
                 {
-                    foreach (Lot ground in estate.Lots.In(choices.Next(estate.Map.CityPlaces)))
+                    foreach (Lot ground in estate.Lots.In(choices.Next(estate.Map.HomeNeighborhoods)))
                     {
                         Holding lot = estate.Of(ground);
                         if (lot.Owner != null || lot.Building < 0 || estate.AuctionOf(lot.Lot) != null) continue;

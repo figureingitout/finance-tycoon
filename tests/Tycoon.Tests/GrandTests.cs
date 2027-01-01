@@ -21,7 +21,7 @@ public class GrandTests
 
     private static CommandResult Do(GameWorld world, Command command) => world.Submit(world.Player, Interlocked.Increment(ref _number), command);
 
-    private static IEnumerable<Lot> Grand(LotMaker lots) => Enumerable.Range(0, Map.CityPlaces).SelectMany(n => lots.In(n)).Where(lot => lot.IsGrand);
+    private static IEnumerable<Lot> Grand(LotMaker lots) => Enumerable.Range(0, Map.HomeNeighborhoods).SelectMany(n => lots.In(n)).Where(lot => lot.IsGrand);
 
     private static Holding First(GameWorld world, string kind) =>
         Grand(world.Estate.Lots).Select(world.Estate.Of).First(lot => lot.Building == Map.FindBuilding(kind) && lot.Owner == null && world.Estate.AuctionOf(lot.Lot) == null && world.Estate.LeasebackOf(lot.Lot) == null);
@@ -64,7 +64,7 @@ public class GrandTests
         Estate estate = World().Estate;
         int ranch = Map.FindBuilding("ranch"), house = Map.FindBuilding("ranch_house");
         var acres = new List<long>();
-        for (int n = 0; n < Map.CityPlaces; n++)
+        for (int n = 0; n < Map.HomeNeighborhoods; n++)
         {
             foreach (Lot lot in estate.Lots.In(n))
             {
@@ -84,7 +84,7 @@ public class GrandTests
         {
             var lots = new LotMaker(Map, seed, 2027);
             var kinds = new HashSet<int>();
-            for (int n = 0; n < Map.CityPlaces; n++)
+            for (int n = 0; n < Map.HomeNeighborhoods; n++)
             {
                 Neighborhood place = Map.Neighborhoods[n];
                 Character character = Map.Characters[place.Character];
@@ -115,7 +115,7 @@ public class GrandTests
     {
         GameWorld world = World();
         Estate estate = world.Estate;
-        for (int n = 0; n < Map.CityPlaces; n++)
+        for (int n = 0; n < Map.HomeNeighborhoods; n++)
         {
             foreach (Lot lot in estate.Lots.In(n).Where(lot => !lot.IsShore))
             {
@@ -154,7 +154,7 @@ public class GrandTests
         Holding lot = Buy(world, First(world, "estate"), true);
         lot.Condition = Fix.One;
         Assert.Equal(Fix.FromInt(60), world.ComfortOf(lot));
-        Fix best = Enumerable.Range(0, Map.CityPlaces).SelectMany(n => world.Estate.Lots.In(n)).Where(item => !item.IsGrand && !item.IsShore && item.Building >= 0 && Map.Buildings[item.Building].Use == 0).Max(item => world.ComfortOf(world.Estate.Of(item)));
+        Fix best = Enumerable.Range(0, Map.HomeNeighborhoods).SelectMany(n => world.Estate.Lots.In(n)).Where(item => !item.IsGrand && !item.IsShore && item.Building >= 0 && Map.Buildings[item.Building].Use == 0).Max(item => world.ComfortOf(world.Estate.Of(item)));
         Assert.InRange(best.Raw, Fix.FromInt(30).Raw, Fix.FromInt(40).Raw);
         Assert.True(world.PlayerPerson.HomeComfort > best);
         lot.Condition = Fix.Ratio(1, 2);

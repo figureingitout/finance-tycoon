@@ -72,10 +72,18 @@ namespace Tycoon.Sim.Firms
         public static bool Suits(FirmKind kind, int area) => kind.Builds && area >= kind.SmallestJob && area <= kind.LargestJob;
 
         /// <summary>The usual price of a job today, with an ordinary builder's profit.</summary>
-        public Money UsualPrice(Job job) => UsualPriceOf(job.Value, job.Area, job.Region) * LeftFrom(job) * (job.IsResumed ? ResumedCosts : Fix.One);
+        public Money UsualPrice(Job job) => UsualPriceOf(job.Value, job.Area, job.Region, job.Lot) * LeftFrom(job) * (job.IsResumed ? ResumedCosts : Fix.One);
 
-        public Money UsualPriceOf(Money value, int area, int region)
+        /// <summary>For a lot in another country: what work and materials cost there against the prices of the first year at home. The world sets this.</summary>
+        public Func<int, Fix> CostsAbroad { get; set; } = lot => Fix.One;
+
+        /// <summary>The family names of a lot's country, for the builders there. The world sets this.</summary>
+        public Func<int, IReadOnlyList<string>> NamesAbroad { get; set; } = lot => Array.Empty<string>();
+
+        /// <param name="region">-1 for a lot in another country.</param>
+        public Money UsualPriceOf(Money value, int area, int region, int lot)
         {
+            if (region < 0) return value * (CostsAbroad(lot) / CostPart);
             FirmKind? kind = _settings.Kinds.Find(item => Suits(item, area));
             return kind == null ? value : value * (UsualPrice(kind, region) / CostPart);
         }
@@ -118,7 +126,7 @@ namespace Tycoon.Sim.Firms
         /// <param name="days">How long it takes when all goes well.</param>
         public Job AskToUpgrade(int lot, JobWork work, int goal, int building, int area, string name, int region, Money cost, int days, ActorId client, AccountId account, GameDate today)
         {
-            Job job = Ask(lot, building, area, name, region, UpgradeValue(work, cost), (int)((Fix.FromInt(days) / WorkFrom(FirstStageOf(work))).Raw / Fix.Scale), client, account, today);
+            Job job = Ask(lot, building, area, name, region, UpgradeValue(work, cost, region, lot), (int)((Fix.FromInt(days) / WorkFrom(FirstStageOf(work))).Raw / Fix.Scale), client, account, today);
             job.Work = work;
             job.Goal = goal;
             job.First = job.From = job.Stage = FirstStageOf(work);
@@ -126,9 +134,9 @@ namespace Tycoon.Sim.Firms
         }
 
         /// <summary>What usual builders would ask for such work today.</summary>
-        public Money UpgradePrice(JobWork work, int area, int region, Money cost) => UsualPriceOf(UpgradeValue(work, cost), area, region) * WorkFrom(FirstStageOf(work));
+        public Money UpgradePrice(JobWork work, int area, int region, int lot, Money cost) => UsualPriceOf(UpgradeValue(work, cost, region, lot), area, region, lot) * WorkFrom(FirstStageOf(work));
 
-        private Money UpgradeValue(JobWork work, Money cost) => cost * (Fix.One / (WorkFrom(FirstStageOf(work)) * _macro.PriceLevel));
+        private Money UpgradeValue(JobWork work, Money cost, int region, int lot) => cost * (Fix.One / (WorkFrom(FirstStageOf(work)) * (region < 0 ? CostsAbroad(lot) : _macro.PriceLevel)));
 
         /// <summary>Names a price for a job that is still open. A second price replaces the first; zero takes it back.</summary>
         public FirmOutcome Bid(Firm firm, int number, Money price, out string message)
@@ -141,7 +149,7 @@ namespace Tycoon.Sim.Firms
             }
             if (!Suits(firm.Kind, job.Area) || firm.Region != job.Region)
             {
-                message = firm.Region != job.Region ? firm.Name + " does not work in that region." : firm.Name + " does not take on buildings of that size.";
+                message = firm.Region != job.Region ? firm.Name + (job.Region < 0 ? " does not work abroad." : " does not work in that region.") : firm.Name + " does not take on buildings of that size.";
                 return FirmOutcome.NotAvailable;
             }
             job.Bids.RemoveAll(bid => bid.Firm == firm.Number);
@@ -249,7 +257,7 @@ namespace Tycoon.Sim.Firms
                 for (long left = 2 + _rng.NextBelow(3); left > 0; left--)
                 {
                     Fix standing = Between(85, 118), price = mood * Between(98, 116) * (Fix.One + (standing - Fix.One) * Fix.Ratio(3, 10));
-                    job.Bids.Add(new JobBid(0, NewName(kind), Rounded(UsualPrice(job) * price), DaysBefore(job) + (int)WideMath.MulDiv(job.UsualDays * (100 + _rng.NextBelow(26)) / 100, LeftFrom(job).Raw, Fix.Scale) + 5, standing));
+                    job.Bids.Add(new JobBid(0, job.Region < 0 ? Pick(NamesAbroad(job.Lot)) + " " + Pick(kind.NameEndings) : NewName(kind), Rounded(UsualPrice(job) * price), DaysBefore(job) + (int)WideMath.MulDiv(job.UsualDays * (100 + _rng.NextBelow(26)) / 100, LeftFrom(job).Raw, Fix.Scale) + 5, standing));
                 }
             }
             if (job.Bids.Count == 0)
@@ -362,7 +370,7 @@ namespace Tycoon.Sim.Firms
             if (today < job.Next) return Fix.Zero;
             Fix step = Fix.Ratio(1, Math.Max(1, job.UsualDays)) * Between(85, 112) * (Half + job.Standing * Half) * SpeedOf(job.Pace);
             FirmKind? kind = _settings.Kinds.Find(item => Suits(item, job.Area));
-            if (kind == null) return step;
+            if (kind == null || job.Region < 0) return step;
             long made = WideMath.MulDiv(WorkOf(kind, job), step.Raw, Fix.Scale);
             int k = _settings.Kinds.IndexOf(kind);
             for (int i = 0; i < kind.Inputs.Count; i++)

@@ -23,7 +23,7 @@ public class RanchTests
     private static CommandResult Do(GameWorld world, Command command) => world.Submit(world.Player, Interlocked.Increment(ref _number), command);
     private static void Ok(CommandResult result) => Assert.True(result.Code == CommandCode.Accepted, result.Message);
     private static void Days(GameWorld world, int days) { for (int i = 0; i < days * 24; i++) world.Tick(); }
-    private static IEnumerable<Lot> Ranches(Estate estate) => Enumerable.Range(Map.CityPlaces, Map.Cities.Count).SelectMany(n => estate.Lots.In(n));
+    private static IEnumerable<Lot> Ranches(Estate estate) => Enumerable.Range(Map.HomeNeighborhoods, Map.HomeCities).SelectMany(n => estate.Lots.In(n));
     private static LivestockKind Kind(string id) => Map.Country!.Livestock[Map.Country.Find(id)];
 
     /// <summary>A ranch with room for a real herd. Owners who do not want to sell do so for more.</summary>
@@ -38,10 +38,10 @@ public class RanchTests
     public void Every_city_has_ten_ranches_that_fill_their_square()
     {
         Estate estate = World().Estate;
-        for (int city = 0; city < Map.Cities.Count; city++)
+        for (int city = 0; city < Map.HomeCities; city++)
         {
             int n = Map.RangeOf(city);
-            Assert.True(n >= Map.CityPlaces && n < Map.Neighborhoods.Count && Map.Neighborhoods[n].City == city);
+            Assert.True(n >= Map.HomeNeighborhoods && n < Map.FirstAbroad && Map.Neighborhoods[n].City == city);
             IReadOnlyList<Lot> lots = estate.Lots.In(n);
             Assert.Equal(10, lots.Count);
             var taken = new HashSet<(int, int)>();
@@ -79,7 +79,7 @@ public class RanchTests
         int signs = 0, cities = 0;
         for (int month = 0; month < 6; month++, Days(world, 30))
         {
-            for (int city = 0; city < Map.Cities.Count; city++)
+            for (int city = 0; city < Map.HomeCities; city++)
             {
                 int here = world.Estate.Lots.In(Map.RangeOf(city)).Count(lot => world.Estate.ListingOf(world.Estate.Of(lot)).ForSale);
                 signs += here;
@@ -103,7 +103,7 @@ public class RanchTests
         Assert.NotEqual(CommandCode.Accepted, Do(world, new BuyAnimals(other.Number, "cattle", 1)).Code);
 
         // A lot in town has no grazing.
-        Holding house = Enumerable.Range(0, Map.CityPlaces).SelectMany(n => world.Estate.Lots.In(n)).Select(world.Estate.Of).First(lot => lot.Building == Map.FindBuilding("house") && world.Estate.ListingOf(lot).ForSale);
+        Holding house = Enumerable.Range(0, Map.HomeNeighborhoods).SelectMany(n => world.Estate.Lots.In(n)).Select(world.Estate.Of).First(lot => lot.Building == Map.FindBuilding("house") && world.Estate.ListingOf(lot).ForSale);
         Ok(Do(world, new BuyLot(house.Lot, world.Estate.ListingOf(house).Asking, Money.Zero, 0, false)));
         Assert.NotEqual(CommandCode.Accepted, Do(world, new BuyAnimals(house.Lot, "goats", 1)).Code);
 

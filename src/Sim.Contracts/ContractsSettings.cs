@@ -22,12 +22,26 @@ namespace Tycoon.Sim.Contracts
         LongRate = 6,
     }
 
-    /// <summary>One made-up country, from the era pack. Rates are yearly fractions.</summary>
+    /// <summary>What a country calls its money.</summary>
+    public sealed class MoneySettings
+    {
+        public string One = "";
+        public string Many = "";
+
+        /// <summary>What stands before an amount, such as "€".</summary>
+        public string Sign = "";
+
+        /// <summary>What one of it costs in dollars at the start of the era.</summary>
+        public Fix Dollars = Fix.One;
+    }
+
+    /// <summary>One country with money of its own, or several that share theirs, from the era pack. Rates are yearly fractions.</summary>
     public sealed class CountrySettings
     {
         public string Id = "";
         public string Name = "";
         public string About = "";
+        public MoneySettings Money = new MoneySettings();
         public Fix BaseRate;
         public Fix Inflation;
         public Fix InflationTarget;
@@ -47,6 +61,9 @@ namespace Tycoon.Sim.Contracts
 
         /// <summary>The chance of a crash in a calm year.</summary>
         public Fix CrashChance;
+
+        /// <summary>The money has a fixed price in dollars, so its Central Bank does what the one at home does. Nobody trades it.</summary>
+        public bool FollowsDollar;
 
         /// <summary>Goods the country lives from. A share of 0.2 moves the currency by 2% when that price moves by 10%.</summary>
         public readonly List<GoodLink> Goods = new List<GoodLink>();
@@ -72,7 +89,7 @@ namespace Tycoon.Sim.Contracts
         public string Ticker = "";
         public string About = "";
 
-        /// <summary>What the price is for, such as "10 barrels" or "100 florins".</summary>
+        /// <summary>What the price is for, such as "10 barrels" or "100 euros".</summary>
         public string PricedPer = "";
 
         /// <summary>What one micro contract covers in all, such as "100 barrels", and what a contract of the usual size covers.</summary>

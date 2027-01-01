@@ -107,7 +107,7 @@ namespace Tycoon.Sim.World
         private static Fix DealersShare(ThingKind kind) =>
             kind.OnlyOne ? Fix.One : Fix.Clamp((Fix.One - kind.LosesAtOnce) * (Fix.One - kind.SellingFee) + StillLost, LowestForDealers, Fix.One);
 
-        /// <summary>The person's own open business that sells this, or null. One in a trust or below another business does not count.</summary>
+        /// <summary>The person's own open business that sells this, or null. One in a trust, below another business or in another country does not count.</summary>
         public Firm? OwnDealerFor(Person person, ThingKind kind)
         {
             string business = Settings.Things!.DealerOf(kind)?.Business ?? "";
@@ -117,7 +117,7 @@ namespace Tycoon.Sim.World
         public Firm? OwnDealer(Person person, string business)
         {
             if (_firms == null || business.Length == 0) return null;
-            foreach (Firm firm in _firms.Firms) if (firm.Owner == person.Actor && firm.IsHeldDirectly && firm.Sites > 0 && firm.Kind.Id == business) return firm;
+            foreach (Firm firm in _firms.Firms) if (firm.Owner == person.Actor && firm.IsHeldDirectly && !firm.IsAbroad && firm.Sites > 0 && firm.Kind.Id == business) return firm;
             return null;
         }
 

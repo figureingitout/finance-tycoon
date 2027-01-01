@@ -54,7 +54,7 @@ Routes between the made-up regions, their days and prices, how often they are bl
 
 ## Futures and currencies, in `contracts.json` and `forecasts.json`
 
-The eight countries and their currencies are made up. Their interest rates, inflation, trade and price swings are design choices that cover the usual kinds: large and steady, low interest, living from goods, and high interest with crashes. Contract sizes are small, so that a new player can trade one. Deposits, end dates in the third month of each quarter, daily settling in cash, the limit on one player's position and the 60/40 tax split follow how US futures usually work, much simplified. The starting price of gold is a round number.
+The currencies and their countries are real since version 28 of the saves; before that there were eight made-up ones. Their first prices in dollars, interest rates and inflation are rounded from late 2026 (central banks' published rates, after the November 2026 overview by KPMG: https://kpmg.com/us/en/articles/2026/november-2026-central-bank-scanner.html ). How much they swing, what moves them and whether they can crash are design choices, and what happens to them in the game is made up. Contract sizes are small, so that a new player can trade one. Deposits, end dates in the third month of each quarter, daily settling in cash, the limit on one player's position and the 60/40 tax split follow how US futures usually work, much simplified. The starting price of gold is a round number.
 
 `forecasts.json` is never edited by hand. `tycoon forecasts` plays 800 years of games and works out what public facts say about later prices and interest rates, so that futures cost what an informed trader would pay. Run it again after changes to goods, freight, shares or the economy, and then `tycoon futures`, which checks that simple trading tricks are not free money. The `swing` values in `contracts.json` were measured in the same games.
 
@@ -97,3 +97,16 @@ The outlines of the states come from us-atlas (https://github.com/topojson/us-at
 - **Living costs, the level of home prices, growth and swings:** rounded by judgment from what is widely known about each city. They are game settings and not statistics.
 
 The names and places of states and cities are real. All neighborhoods, their homes and their owners are made up, and what happens to a city in the game says nothing about the real one.
+
+## Other countries, in `world.json`
+
+The outlines come from world-atlas (https://github.com/topojson/world-atlas, ISC license), which is made from the public domain files of Natural Earth. `tools/world_map/make.mjs` simplifies them and writes the file from `tools/world_map/places.json`. Land that two countries claim (Crimea, Kashmir, the southern Kurils) is drawn as land where nothing can be bought.
+
+- **Which countries:** the largest by the size of their economy after the International Monetary Fund's figures for 2026, and the ones that trade the most after the World Trade Organization's ranking for 2025. More follow later.
+- **Taxes and fees:** one rate each for rent, for a gain, for owning and for buying, rounded from what an owner from abroad usually pays, after the Global Property Guide's comparisons: https://www.globalpropertyguide.com/transaction-costs . Real rules have many steps and exceptions. Bans and extra charges for buyers from abroad (such as in Singapore, Canada and Australia) are left out on purpose.
+- **Tax on a business:** one rate for each country, rounded from the Tax Foundation's list for 2025: https://taxfoundation.org/data/all/global/corporate-tax-rates-by-country-2025/ . France is without its surcharge for one year, and India has the lower rate that most firms there may choose.
+- **Prices, rents, pay, building costs, growth and extra yield:** rounded by judgment from what is widely known about each city. They are game settings and not statistics.
+
+**Trade, in `trade.json`.** What each country makes and needs, how large its market is, customs, the days a ship takes and what a ton by plane costs are rounded estimates for the game, set so that a usual trip about breaks even. They are not official rates, and no list of a country's customs was copied. Ports stand near the country's largest harbor. The lines of the ships are worked out by `tools/world_map/lanes.py` over open water on the map and are not real shipping routes.
+
+The names and places of countries and cities are real. All neighborhoods, streets as they are used here, homes, owners and builders are made up, and what happens to a country in the game says nothing about the real one.

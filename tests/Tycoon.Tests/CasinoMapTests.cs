@@ -112,6 +112,29 @@ public sealed class CasinoMapTests : IDisposable
     }
 
     [Fact]
+    public async Task Casinos_stand_at_home_only()
+    {
+        var game = new LocalGameService(6, TestPack.Modern, new RunRules { Surprises = false, StartingCash = Dollars(1_000_000_000_000) });
+        GameWorld world = game.World;
+        Assert.All(new[] { ("north", "munich"), ("DEU", "munich"), ("DEU", "") }, at => Assert.False(Do(world, new FoundFirm("casino", at.Item1, "Glück", Dollars(1_000_000_000), 0, city: at.Item2)).Accepted));
+        StartFirmView starts = await game.GetStartsAsync();
+        Assert.Equal(Map.HomeCities, starts.Cities.Count);
+        Assert.All(starts.Cities, city => Assert.True(Map.IsHomeCity(city.Id)));
+        Assert.DoesNotContain((await game.GetStartsAsync("DEU")).Kinds, kind => kind.HasCity);
+
+        // A chain that fills its whole region never goes on in another country.
+        Firm firm = Build(world, "card_room", "west", times: 400);
+        TestPack.Run(world, firm.Kind.DaysToOpen + 1);
+        for (int i = 0; i < 5; i++)
+        {
+            Ok(world, new OpenFirmSites(firm.Number, Math.Max(1, firm.Sites)));
+            TestPack.Run(world, firm.Kind.DaysToOpen + 1);
+        }
+        Assert.All(world.Grounds, ground => Assert.True(ground.Neighborhood < Map.HomeNeighborhoods));
+        OnlyOnParks(world);
+    }
+
+    [Fact]
     public void A_sold_casino_stays_and_a_closed_one_becomes_a_park_again()
     {
         GameWorld world = Rich();

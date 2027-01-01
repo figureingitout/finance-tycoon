@@ -64,7 +64,7 @@ namespace Tycoon.Service
         public long InWallet;
         public bool IsCoin => Kind == AssetKind.Coin;
 
-        /// <summary>What the price is for, such as "barrel" or "100 florins".</summary>
+        /// <summary>What the price is for, such as "barrel" or "100 euros".</summary>
         public string PricedPer = "";
 
         /// <summary>The good, share fund or country it is about, or empty.</summary>

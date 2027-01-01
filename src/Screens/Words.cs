@@ -34,6 +34,17 @@ namespace Tycoon.Screens
         /// <summary>Money for figures where every cent counts, such as what one tick is worth.</summary>
         public static string Cents(Money amount) => (amount.Cents < 0 ? "-$" : "$") + Math.Abs(amount.Cents / 100m).ToString("N2", Plain);
 
+        /// <summary>A number with the four digits that say the most, such as 1.12 or 0.7134.</summary>
+        public static string Digits(decimal value) => value.ToString(value >= 100 ? "N0" : value >= 1 ? "0.00" : "0.00##", Plain);
+
+        /// <summary>An amount of any money, rounded to what one remembers of it, such as 1.24 million.</summary>
+        public static string Rounded(decimal amount)
+        {
+            decimal size = Math.Abs(amount);
+            return size >= 1_000_000_000_000m ? (amount / 1_000_000_000_000m).ToString("0.00", Plain) + " trillion" : size >= 1_000_000_000m ? (amount / 1_000_000_000m).ToString("0.00", Plain) + " billion"
+                : size >= 1_000_000m ? (amount / 1_000_000m).ToString("0.00", Plain) + " million" : amount.ToString("N0", Plain);
+        }
+
         /// <summary>Large amounts in a few letters, such as $4.90T.</summary>
         public static string Short(Money amount)
         {

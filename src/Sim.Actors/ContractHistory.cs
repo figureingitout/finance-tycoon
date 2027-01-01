@@ -14,13 +14,17 @@ namespace Tycoon.Sim.Actors
     {
         private static readonly Fix Half = Fix.Ratio(1, 2);
 
+        /// <param name="added">What was listed today.</param>
         /// <param name="pastOf">The past prices of what a contract is about, or null if there are none.</param>
-        public static void Fill(Exchange exchange, ContractEngine contracts, Func<ContractSettings, IReadOnlyList<Candle>?> pastOf, Rng rng)
+        public static void Fill(Exchange exchange, IReadOnlyList<Contract> added, Func<ContractSettings, IReadOnlyList<Candle>?> pastOf, Rng rng, GameDate today)
         {
-            IReadOnlyList<Candle> days = exchange.Listings[0].Candles.Daily;
+            // What joins a saved game in the middle of a day trades from the next hour on, so its past ends the day before.
+            IReadOnlyList<Candle> traded = exchange.Listings[0].Candles.Daily;
+            var days = new List<Candle>();
+            for (int i = 0; i < traded.Count; i++) if (traded[i].Date < today) days.Add(traded[i]);
             ContractSettings? before = null;
             var moves = new Fix[days.Count];
-            foreach (Contract contract in contracts.Contracts)
+            foreach (Contract contract in added)
             {
                 // Contracts on the same thing moved together, whatever month they end in.
                 if (contract.Settings != before)

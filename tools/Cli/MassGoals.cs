@@ -140,7 +140,7 @@ namespace Tycoon.Cli
                     Fix bestReturn = Fix.Ratio(12, 100);
                     foreach (Firm firm in world.Firms.Firms)
                     {
-                        if (firm.Owner != null || !firm.IsForSale || firm.Asking > most || firm.TalksFrom > world.Today) continue;
+                        if (firm.Owner != null || !firm.IsForSale || firm.IsAbroad || firm.Asking > most || firm.TalksFrom > world.Today) continue;
                         Money earns = firm.LastYear(q => q.Profit) - (firm.RunByOwner ? world.Firms.Managers(firm)[0].YearlyPay : Money.Zero);
                         Fix part = Fix.Ratio(earns.Cents, firm.Asking.Cents);
                         if (part <= bestReturn) continue;
@@ -157,7 +157,7 @@ namespace Tycoon.Cli
                 Money reach = (Cash() - kept) * Fix.FromInt(3);
                 foreach (Firm firm in world.Firms.Firms)
                 {
-                    if (firm.Owner != null || !firm.IsForSale || firm.Asking > reach) continue;
+                    if (firm.Owner != null || !firm.IsForSale || firm.IsAbroad || firm.Asking > reach) continue;
                     Money earns = firm.LastYear(q => q.Profit) - (firm.RunByOwner ? world.Firms.Managers(firm)[0].YearlyPay : Money.Zero);
                     if (Fix.Ratio(earns.Cents, firm.Asking.Cents) > Fix.Ratio(12, 100)) return;
                 }

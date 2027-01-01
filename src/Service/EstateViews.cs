@@ -36,16 +36,19 @@ namespace Tycoon.Service
         public string StateId = "";
         public string StateName = "";
 
-        /// <summary>The city with its state, such as "Dallas, TX".</summary>
-        public string Place => Name + ", " + StateId;
+        /// <summary>True for a city in another country. Its state is the country.</summary>
+        public bool IsAbroad;
+
+        /// <summary>The city with its state or country, such as "Dallas, TX".</summary>
+        public string Place => !IsAbroad ? Name + ", " + StateId : Name == StateName ? Name : Name + ", " + StateName;
         public string Region = "";
         public string About = "";
 
         /// <summary>Where it lies, for the weather and the hours of the day.</summary>
         public SkyPlace Sky = new SkyPlace();
 
-        /// <summary>Where it lies on the map of the country.</summary>
-        public int X, Y;
+        /// <summary>Where it lies on the map of the country, and for a city abroad on the map of the world.</summary>
+        public int X, Y, WorldX, WorldY;
 
         /// <summary>Its part of all buildings in the country.</summary>
         public Fix Size;
@@ -69,7 +72,15 @@ namespace Tycoon.Service
     {
         public bool Exists;
         public List<CityQuote> Cities { get; } = new List<CityQuote>();
+
+        /// <summary>The states, and behind them the other countries.</summary>
         public List<StateView> States { get; } = new List<StateView>();
+        public List<StateView> AtHome => States.FindAll(state => state.Abroad == null);
+        public List<StateView> Abroad => States.FindAll(state => state.Abroad != null);
+
+        /// <summary>For the map of the world: the player's country, and the land where nothing is for sale yet.</summary>
+        public IReadOnlyList<List<int>> HomeLand = new List<List<int>>();
+        public IReadOnlyList<List<int>> PlainLand = new List<List<int>>();
 
         /// <summary>The cities where the player lives and is now. The second is -1 on the way somewhere.</summary>
         public int Home;
@@ -79,7 +90,7 @@ namespace Tycoon.Service
     /// <summary>What decides how light it is over a city and what the weather is like there.</summary>
     public sealed class SkyPlace
     {
-        /// <summary>The two letters of the state.</summary>
+        /// <summary>The two letters of the state, or the city abroad.</summary>
         public string State = "";
         public int City;
 
@@ -127,6 +138,9 @@ namespace Tycoon.Service
     {
         public CityQuote Quote = new CityQuote();
         public CityLifeView Life = new CityLifeView();
+
+        /// <summary>The country, for a city abroad.</summary>
+        public NationView? Abroad;
         public List<TownQuote> Towns { get; } = new List<TownQuote>();
 
         /// <summary>The ranch land outside, or null.</summary>
@@ -482,6 +496,9 @@ namespace Tycoon.Service
         public bool IsNear;
         public bool CanBid;
         public int CityIndex;
+
+        /// <summary>The country, for a lot abroad.</summary>
+        public NationView? Abroad;
 
         /// <summary>True if living there means living in another city.</summary>
         public bool IsOtherCity;

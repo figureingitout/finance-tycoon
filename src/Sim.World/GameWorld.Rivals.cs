@@ -136,7 +136,7 @@ namespace Tycoon.Sim.World
         public List<Rival> RivalsAt(Auction auction)
         {
             var found = new List<Rival>();
-            if (!RivalsRace || !auction.Bids.Exists(bid => bid.Person == Player) || Estate.Find(auction.Lot) is not Holding holding) return found;
+            if (!RivalsRace || !auction.Bids.Exists(bid => bid.Person == Player) || Estate.Find(auction.Lot) is not Holding holding || Map.IsAbroad(Estate.CityOf(auction.Lot))) return found;
             Money value = Estate.ValueOf(holding);
             foreach (Rival rival in _rivals)
             {
@@ -408,7 +408,7 @@ namespace Tycoon.Sim.World
             if (!HasEstate) return;
             Rng rng = _rivalRng!;
             Money most = WorthOf(rival) * Fix.Ratio(35, 100), best = Money.Zero;
-            int chosen = -1, city = rng.Chance(Fix.Ratio(80, 100)) ? PlayerPerson.City : (int)rng.NextBelow(Map.Cities.Count);
+            int chosen = -1, city = rng.Chance(Fix.Ratio(80, 100)) ? PlayerPerson.City : (int)rng.NextBelow(Map.HomeCities);
             for (int tries = 0; tries < 40; tries++)
             {
                 IReadOnlyList<Lot> lots = Estate.Lots.In(Map.Cities[city].First + (int)rng.NextBelow(MapSettings.PerCity));

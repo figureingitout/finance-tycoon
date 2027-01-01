@@ -106,7 +106,7 @@ namespace Tycoon.Service
 
         public static CitySalesView? City(GameWorld world, int city)
         {
-            if (!world.HasBuyers || city < 0 || city >= world.Estate.Map.Cities.Count) return null;
+            if (!world.HasBuyers || city < 0 || city >= world.Estate.Map.HomeCities) return null;
             Estate estate = world.Estate;
             var view = new CitySalesView { City = city, Name = estate.Map.Cities[city].Name };
             for (int n = estate.Map.Cities[city].First; n < estate.Map.Cities[city].First + MapSettings.PerCity; n++) view.Lots += estate.Lots.In(n).Count;

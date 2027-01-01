@@ -641,7 +641,7 @@ namespace Tycoon.Screens.Layout
         {
             switch (icon)
             {
-                case "property": case "world": case "freight": return Ink.Coral;
+                case "property": case "world": case "freight": case "ship": case "plane": return Ink.Coral;
                 case "companies": case "desk": case "goods": case "runs": case "work": return Ink.Teal;
                 case "savings": case "goal": case "medal": case "taxes": case "alert": case "rivals": case "weekly": case "things": case "hedgefund": case "etf": case "casino": return Ink.Gold;
                 case "economy": case "score": case "family": case "living": return Ink.Green;

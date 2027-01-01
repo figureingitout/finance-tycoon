@@ -174,6 +174,37 @@ public sealed class ReportTests : IDisposable
     }
 
     [Fact]
+    public async Task Property_and_goods_in_other_countries_are_in_the_report()
+    {
+        await Front();
+        await StartRun();
+        await Front();
+        LocalGameService game = _session.Game!;
+        GameWorld world = game.World;
+        _book.SoFar(game); // From here on it is watched.
+        Assert.True(world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(50_000_000))).Accepted);
+        Assert.True((await game.SubmitAsync(new BuyGoods("grain", "south", 200_000))).Accepted);
+        Assert.True((await game.SubmitAsync(new BuyAbroad("motors", "west", "DEU", "plane", 5_000))).Accepted);
+        Assert.True((await game.SubmitAsync(new SendAbroad("grain", "south", "JPN", "ship", 100_000))).Accepted);
+        int city = world.Estate.Map.States[world.Estate.Map.Nations.First(n => world.Estate.Map.States[n.State].Name == "Germany").State].Cities[0];
+        var estate = world.Estate;
+        var lot = Enumerable.Range(estate.Map.Cities[city].First, Tycoon.Sim.Property.MapSettings.PerCity).SelectMany(estate.Lots.In).Select(estate.Of)
+            .First(item => item.Building >= 0 && item.Owner == null && estate.AuctionOf(item.Lot) == null && !world.IsWorkedOn(item.Lot) && estate.ListingOf(item).Asking < Money.FromUnits(20_000_000));
+        Assert.True((await game.SubmitAsync(new BuyLot(lot.Lot, estate.ListingOf(lot).Asking, Money.Zero, 0, false))).Accepted);
+        Assert.Contains("loads from other countries, to them, for businesses, late, what they cost: 1, 1, 0, ", _book.SoFar(game));
+        game.Pass(24 * 90);
+        string text = _book.SoFar(game);
+        _output.WriteLine(text);
+        Assert.Matches("  in Germany, buildings and lots, worth, last month's rent and costs: 1, \\$[1-9]", text);
+        Assert.Matches("\n  goods abroad: [^\n]*loads from Germany by plane 1", text);
+        Assert.Matches("\n  goods abroad: [^\n]*loads to Japan by ship 1", text);
+        Assert.Matches("loads arrived (on time|late) [12]", text);
+        Assert.Matches("goods in other countries against home, least [0-9.]+%", text);
+        foreach (string wrong in new[] { "too dear", "should have arrived", "days late" }) Assert.DoesNotContain(wrong, text);
+            Assert.True(text.Length < 16_000, text.Length + " letters");
+        }
+
+        [Fact]
     public async Task Fancy_things_and_dealerships_are_in_the_report_and_it_stays_short()
     {
         await Front();

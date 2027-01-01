@@ -110,7 +110,7 @@ namespace Tycoon.Screens
 
         public static void AddFirm(Page page, ScreenKit kit, string key, FirmQuote firm) => page.Add(key, new RowItem
         {
-            Icon = firm.Bills > Money.Zero || firm.IsStopped ? "alert" : "", Title = firm.Name, Detail = firm.Kind + " in the " + firm.Region, Value = Words.Money(firm.Worth),
+            Icon = firm.Bills > Money.Zero || firm.IsStopped ? "alert" : "", Title = firm.Name, Detail = firm.Kind + " " + firm.Where, Value = Words.Money(firm.Worth),
             Note = Words.Money(Words.Size(firm.LastProfit)) + (firm.LastProfit < Money.Zero ? " lost" : " profit") + " last quarter", NoteTone = Words.ToneOf(firm.LastProfit), Tap = kit.Go("Open", "Open " + firm.Name, "firm:" + firm.Number),
         });
 

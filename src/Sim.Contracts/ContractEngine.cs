@@ -90,18 +90,45 @@ namespace Tycoon.Sim.Contracts
         public void List()
         {
             _hour = GameClock.MarketCloseHour;
-            foreach (Contract contract in _contracts)
-            {
-                CountPayouts(contract);
-                contract.Value = contract.Quoted = Worth(contract);
-                contract.Listing = _exchange.AddContract(contract.Value, 1, Terms(contract));
-                SetVolume(contract);
-            }
+            ListMissing();
+        }
+
+        private void List(Contract contract)
+        {
+            CountPayouts(contract);
+            contract.Value = contract.Quoted = Worth(contract);
+            contract.Listing = _exchange.AddContract(contract.Value, 1, Terms(contract));
+            NoteListing(contract);
+            SetVolume(contract);
         }
 
         private static ContractTerms Terms(Contract contract) => new ContractTerms(contract.Settings.Size, contract.Settings.Step, contract.Settings.ToOpen, contract.Settings.ToKeep, Exchange.RoundTo(contract.Settings.Step, contract.Quoted));
 
-        public Contract? At(int listing) => _contracts.Count > 0 && listing >= _contracts[0].Listing && listing < _contracts[0].Listing + _contracts.Count ? _contracts[listing - _contracts[0].Listing] : null;
+        public Contract? At(int listing) => listing >= 0 && listing < _byListing.Count ? _byListing[listing] : null;
+
+        /// <summary>By place on the exchange. Contracts that joined later stand apart from the first ones.</summary>
+        private readonly List<Contract?> _byListing = new List<Contract?>();
+
+        private void NoteListing(Contract contract)
+        {
+            while (_byListing.Count <= contract.Listing) _byListing.Add(null);
+            _byListing[contract.Listing] = contract;
+        }
+
+        private int _listed;
+
+        /// <summary>Lists what this version of the game added after the game was saved.</summary>
+        public IReadOnlyList<Contract> ListMissing()
+        {
+            var added = new List<Contract>();
+            for (; _listed < _contracts.Count; _listed++)
+            {
+                List(_contracts[_listed]);
+                added.Add(_contracts[_listed]);
+            }
+            return added;
+        }
+
         public int Find(string id) => _contracts.Find(item => item.Id == id)?.Listing ?? -1;
 
         // ---- End dates -------------------------------------------------------------------------------------
@@ -508,7 +535,8 @@ namespace Tycoon.Sim.Contracts
             s.Group("foreign", Foreign.Sync);
             int kinds = _atClose.Count;
             s.Packed("at_close", _atClose);
-            if (_atClose.Count != kinds) throw new ArgumentException("This save has different contracts.");
+            if (_atClose.Count > kinds) throw new ArgumentException("This save has different contracts.");
+            while (_atClose.Count < kinds) _atClose.Add(_settings.Contracts[_atClose.Count].Price);
             int at = 0, count = _past.Count;
             s.List("past", _past, (x, past) =>
             {
@@ -529,9 +557,15 @@ namespace Tycoon.Sim.Contracts
                 contract.Sync(x);
                 return contract;
             });
-            if (_contracts.Count != count) throw new ArgumentException("This save has different contracts.");
             if (!s.Loading) return;
-            foreach (Contract contract in _contracts) _exchange.SetTerms(contract.Listing, Terms(contract));
+            _byListing.Clear();
+            _listed = _contracts.Count;
+            foreach (Contract contract in _contracts)
+            {
+                NoteListing(contract);
+                _exchange.SetTerms(contract.Listing, Terms(contract));
+            }
+            for (int i = _listed; i < count; i++) _contracts.Add(known[i]);
         }
     }
 }

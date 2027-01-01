@@ -774,8 +774,31 @@ namespace Tycoon.Service
                 foreach (JToken entry in (JArray)CommandLog.Need(body, "log")) if ((string?)entry["kind"] == "found_firm") CommandLog.Need((JObject)entry, "data")["city"] = "";
             },
 
-            // Nothing changed in format 38. Its number is kept for the other countries.
-            (header, body) => { },
+            // Format 37 had eight invented countries. Each became a real one, and what people held in its money stays theirs.
+            // Buildings stood in one country only. The other countries and trade with them open when the save is loaded, and nobody has earned anything there yet.
+            (header, body) =>
+            {
+                RenameMoney(body);
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["trade"] = new JObject { ["open"] = 0 };
+                var estate = (JObject)CommandLog.Need(state, "estate");
+                if ((bool)CommandLog.Need(estate, "open"))
+                {
+                    ulong seed = CommandLog.FromHex(CommandLog.Need(body, "seed"));
+                    var market = (JObject)CommandLog.Need(estate, "market");
+                    estate["random_abroad"] = Stream(seed, "estate abroad");
+                    market["random_abroad"] = Stream(seed, "cities abroad");
+                    market["economies"] = new JArray();
+                }
+                var firms = (JObject)CommandLog.Need(state, "firms");
+                if ((bool)CommandLog.Need(firms, "open"))
+                {
+                    firms["random_abroad"] = Stream(CommandLog.FromHex(CommandLog.Need(body, "seed")), "firms abroad");
+                    foreach (JToken firm in CommandLog.Need(firms, "firms")) firm["country"] = "";
+                }
+                foreach (JToken file in CommandLog.Need((JObject)CommandLog.Need(state, "tax"), "files"))
+                    foreach (string added in new[] { "abroad_profit", "abroad_profit_tax", "abroad_short_gains", "abroad_long_gains", "abroad_gains_tax" }) file["year"]![added] = 0;
+            },
 
             // Format 38 had no crypto. It is listed when the save is loaded, and nothing before it traded day and night.
             (header, body) =>
@@ -802,6 +825,39 @@ namespace Tycoon.Service
                 }
             },
         };
+
+        /// <summary>A stream of chance as it is before anything was drawn from it.</summary>
+        private static JObject Stream(ulong seed, string name)
+        {
+            var written = new JObject();
+            Rng.ForStream(seed, name).Sync(new JsonStateWriter(written));
+            return written;
+        }
+
+        private static readonly (string Old, string New)[] MoneySince38 =
+        {
+            ("Merovane florin", "Euro"), ("Kosaru ryn", "Japanese yen"), ("Albrough sovereign", "British pound"), ("Bergmere thaler", "Swiss franc"),
+            ("Corrawind talent", "Australian dollar"), ("Skeldmark crown", "Norwegian krone"), ("Tolvara escoro", "Brazilian real"), ("Ozmara mirra", "Turkish lira"),
+            ("Merovane", "Euro area"), ("Kosaru", "Japan"), ("Albrough", "United Kingdom"), ("Bergmere", "Switzerland"),
+            ("Corrawind", "Australia"), ("Skeldmark", "Norway"), ("Tolvara", "Brazil"), ("Ozmara", "Turkey"),
+        };
+
+        private static readonly Dictionary<string, string> MoneyIdsSince38 = new Dictionary<string, string>
+        {
+            ["florin"] = "euro", ["ryn"] = "yen", ["sovereign"] = "pound", ["thaler"] = "swiss_franc",
+            ["talent"] = "australian_dollar", ["crown"] = "norwegian_krone", ["escoro"] = "brazilian_real", ["mirra"] = "turkish_lira",
+        };
+
+        private static void RenameMoney(JObject body)
+        {
+            Rename(body, MoneySince38);
+            foreach (JToken token in new List<JToken>(body.Descendants()))
+            {
+                // One of the jewels is a crown as well.
+                if (token.Parent is JProperty { Name: "kind" or "thing" }) continue;
+                if (token.Type == JTokenType.String && MoneyIdsSince38.TryGetValue((string)token!, out string? now)) ((JValue)token).Value = now;
+            }
+        }
 
         private static void AddPaint(JObject state)
         {

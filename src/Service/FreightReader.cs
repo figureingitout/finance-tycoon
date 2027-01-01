@@ -19,7 +19,8 @@ namespace Tycoon.Service
             GoodsEngine goods = world.Goods;
             view.Worth = world.GoodsWorth(world.PlayerPerson);
             foreach (Route route in goods.Routes) view.Routes.Add(Read(world, route));
-            AddLoads(world, view.Loads, _ => true);
+            AddLoads(world, view.Loads);
+            view.HasTrade = world.Trade != null;
             foreach (LoadView load in view.Loads) view.Cost += load.Firm == 0 ? load.Cost : Money.Zero;
             for (int r = 0; r < goods.Settings.Regions.Count; r++)
             {
@@ -110,25 +111,28 @@ namespace Tycoon.Service
             return view;
         }
 
-        /// <summary>Adds the player's loads that fit, soonest first.</summary>
-        internal static void AddLoads(GameWorld world, List<LoadView> to, Predicate<Shipment> wanted)
+        /// <summary>Adds the player's loads, or those for one of their businesses, soonest first.</summary>
+        internal static void AddLoads(GameWorld world, List<LoadView> to, int firm = -1)
         {
             GoodsEngine goods = world.Goods;
             foreach (Shipment load in goods.Sent)
             {
-                if (load.Owner != world.Player || !wanted(load)) continue;
+                if (load.Owner != world.Player || (firm >= 0 && load.Firm != firm)) continue;
                 Route route = goods.Routes[load.Route];
                 GoodSettings good = goods.Settings.Goods[load.Good];
                 to.Add(new LoadView
                 {
                     Number = load.Number, Good = good.Id, Name = good.Name, Amount = FreightWords.Units(good, load.Amount), Route = route.Settings.Id, Way = goods.Settings.Freight.Ways[route.Settings.Way].Name,
                     From = goods.Settings.Regions[goods.CameFrom(load)].Name, To = goods.Settings.Regions[goods.HeadedFor(load)].Name, Left = load.Left, Arrives = load.Arrives, Late = load.Late, Cost = load.Cost,
-                    Progress = Fix.Clamp(Fix.Ratio(world.Today.DayNumber - load.Left.DayNumber, Math.Max(1, load.Arrives.DayNumber - load.Left.DayNumber)), Fix.Zero, Fix.One),
+                    Progress = Progress(world.Today, load.Left, load.Arrives),
                     Firm = load.Firm, FirmName = load.Firm == 0 ? "" : world.Firms.Find(load.Firm)?.Name ?? "", CarriedBy = load.Carrier == 0 ? "" : world.Firms.Find(load.Carrier)?.Name ?? "",
                 });
             }
-            to.Sort((a, b) => a.Arrives != b.Arrives ? a.Arrives.CompareTo(b.Arrives) : a.Number.CompareTo(b.Number));
+            TradeReader.AddLoads(world, to, firm);
+            to.Sort((a, b) => a.Arrives != b.Arrives ? a.Arrives.CompareTo(b.Arrives) : a.State != b.State ? a.State.CompareTo(b.State) : a.Number.CompareTo(b.Number));
         }
+
+        internal static Fix Progress(GameDate today, GameDate left, GameDate arrives) => Fix.Clamp(Fix.Ratio(today.DayNumber - left.DayNumber, Math.Max(1, arrives.DayNumber - left.DayNumber)), Fix.Zero, Fix.One);
 
         public static KeepView? Keep(GameWorld world, string id, string regionId, long amount)
         {
@@ -160,6 +164,7 @@ namespace Tycoon.Service
                 view.RentPerMonth = storage.RentPerDay(region, goods.Kilograms(good, amount)) * Fix.FromInt(DaysInMonth);
             }
             if (amount <= 0 || amount > have) return view;
+            TradeReader.AddSends(world, view, good, region, amount);
             view.Sale = storage.SaleOf(good, region, amount);
             view.SaleGain = view.Sale - StorageOffice.CostPart(kept!, amount);
             foreach (Route route in goods.Routes)
@@ -181,7 +186,7 @@ namespace Tycoon.Service
             Firm? firm = world.HasFirms ? world.Firms.Find(number) : null;
             int good = firm == null ? -1 : world.Goods.Settings.Find(id);
             int input = firm == null ? -1 : firm.Kind.Inputs.FindIndex(item => item.Good == good);
-            if (firm == null || firm.Owner != world.Player || input < 0 || days < 1 || days > 365) return null;
+            if (firm == null || firm.Owner != world.Player || firm.IsAbroad || input < 0 || days < 1 || days > 365) return null;
             GoodsEngine goods = world.Goods;
             GoodSettings settings = goods.Settings.Goods[good];
             long amount = world.Firms.DailyNeed(firm, input) * days;
@@ -204,10 +209,11 @@ namespace Tycoon.Service
                     Trip = trip, Cost = cost, UnitCost = Each(cost, amount), Fits = goods.Fits(route, good, amount),
                 });
             }
+            TradeReader.AddOffers(world, view, firm, good, amount);
             view.Offers.Sort((a, b) => a.Cost != b.Cost ? a.Cost.CompareTo(b.Cost) : string.CompareOrdinal(a.WayId + a.FromId, b.WayId + b.FromId));
             return view;
         }
 
-        private static Money Each(Money cost, long amount) => amount <= 0 ? Money.Zero : Money.FromCents(WideMath.MulDiv(cost.Cents, 1_000, amount));
+        internal static Money Each(Money cost, long amount) => amount <= 0 ? Money.Zero : Money.FromCents(WideMath.MulDiv(cost.Cents, 1_000, amount));
     }
 }
