@@ -8,6 +8,8 @@ mkdir -p "$pictures"
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 
 pip install --quiet --break-system-packages pillow
+sudo apt-get update -qq
+sudo apt-get install -y -qq tesseract-ocr > /dev/null
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules > /dev/null
 sudo udevadm control --reload-rules
 sudo udevadm trigger --name-match=kvm
@@ -74,6 +76,34 @@ tap() {
   adb shell input tap $((width * $1 / 1000)) $((height * $2 / 1000))
 }
 
+# Steps that did not work are counted, so that one trial shows all of them.
+wrong=0
+miss() { echo "::error::$1"; wrong=$((wrong + 1)); }
+where() {
+  adb exec-out screencap -p > now.png
+  python3 "$(dirname "$0")/find_words.py" now.png "$1" 2> where.txt
+}
+# Looks for words on the screen, for a while, and taps them.
+press() {
+  local at
+  for i in 1 2 3 4; do
+    if at=$(where "$1"); then adb shell input tap $at; sleep "${2:-5}"; lives "after pressing $1"; return; fi
+    sleep 2
+  done
+  miss "Could not press: $(cat where.txt)"
+}
+# The same, but the words may be further down the page.
+press_below() {
+  local at
+  for i in $(seq 1 25); do
+    if at=$(where "$1") && [ "${at#* }" -gt 250 ] && [ "${at#* }" -lt 2050 ]; then adb shell input tap $at; sleep "${2:-5}"; lives "after pressing $1"; return; fi
+    adb shell input swipe 500 1700 500 900 700
+    sleep 1
+  done
+  miss "Could not find further down: $(cat where.txt)"
+}
+see() { for i in $(seq 1 "${2:-5}"); do if where "$1" > /dev/null; then return; fi; sleep 2; done; miss "Missing: $(cat where.txt)"; }
+
 adb logcat -c
 adb install "$app"
 adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$id/com.unity3d.player.UnityPlayerActivity"
@@ -84,4 +114,5 @@ source "$(dirname "$0")/android_steps.sh"
 
 adb logcat -d -v time > "$pictures/log.txt"
 if grep -E "Unity +\( *[0-9]+\): .*(Exception|Self-test FAILED)|E/AndroidRuntime" "$pictures/log.txt" | head -20 | grep .; then fail "Something in the app went wrong."; fi
+if [ "$wrong" -gt 0 ]; then fail "$wrong steps did not work."; fi
 echo "Nothing went wrong."
