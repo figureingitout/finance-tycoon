@@ -670,7 +670,8 @@ public class SaveTests
         // Since trading goes on day and night, the charts of the last day and the last week take 500 KB more: five-minute
         // candles for 24 hours and hourly ones for a week, of everything on the exchange. That does not grow either.
         // The chart of ten days in half hours adds about 250 KB. With 250 companies there is three times as much history:
-        // between 7 and 9 MB, depending on the machine that packs it.
-        Assert.True(bytes.Length < 9_500_000, bytes.Length + " bytes");
+        // between 7 and 9 MB, depending on the machine that packs it. The many computer traders and what they own add 0.6 MB,
+        // and the livelier exchange 0.3 MB. Neither grows with the years. Linux packs all of it into 7.5 MB, Windows into 9.5.
+        Assert.True(bytes.Length < 10_500_000, bytes.Length + " bytes");
     }
 }
